@@ -737,6 +737,15 @@ private Q_SLOTS:
         QCOMPARE(int(radii.size()), 2);
         std::sort(radii.begin(), radii.end());
         QVERIFY2(std::abs(radii[0] / radii[1] - 0.5) < 0.02, qPrintable(QString::number(radii[0] / radii[1])));
+        // and they stand at their x (the first domain) and y (the second): the two are 30 apart across and 1 apart up, so they are spread across much more than up
+        QVector<QPointF> centers;
+        QRegularExpressionMatchIterator at = QRegularExpression(QStringLiteral("<(?:circle|ellipse)[^>]*?\\scx=\"([-0-9.]+)\"[^>]*?\\scy=\"([-0-9.]+)\"")).globalMatch(QString::fromUtf8(svg));
+        while (at.hasNext()) {
+            const QRegularExpressionMatch m = at.next();
+            centers << QPointF(m.captured(1).toDouble(), m.captured(2).toDouble());
+        }
+        QCOMPARE(int(centers.size()), 2);
+        QVERIFY2(std::abs(centers[0].x() - centers[1].x()) > 2 * std::abs(centers[0].y() - centers[1].y()), qPrintable(QString("%1,%2 and %3,%4").arg(centers[0].x()).arg(centers[0].y()).arg(centers[1].x()).arg(centers[1].y())));
     }
 
     // A series that has no color of its own takes the next of the palette, as a slice of a pie does; it isn't black.
