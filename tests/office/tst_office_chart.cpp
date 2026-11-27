@@ -1642,7 +1642,7 @@ private Q_SLOTS:
             {QStringLiteral("width"), bubblePlot(north(false) + south(false, 25), QStringLiteral("<c:bubbleScale val=\"100\"/><c:showNegBubbles val=\"0\"/><c:sizeRepresents val=\"w\"/>"))},
             {QStringLiteral("negative"), bubblePlot(north(false) + south(false, -25), QStringLiteral("<c:bubbleScale val=\"100\"/><c:showNegBubbles val=\"1\"/>"))},
             {QStringLiteral("labels"), bubblePlot(north(false, labels))},
-            {QStringLiteral("many"), bubblePlot(manyBubbles(2000))},
+            {QStringLiteral("many"), bubblePlot(manyBubbles(2000), QStringLiteral("<c:bubbleScale val=\"20\"/><c:showNegBubbles val=\"0\"/>"))},
         };
         for (auto it = shots.cbegin(); it != shots.cend(); ++it) {
             Chart c = bubbleChart(it.value(), bubbleAxes(QStringLiteral("<c:max val=\"6\"/><c:min val=\"0\"/>"), QStringLiteral("<c:max val=\"9\"/><c:min val=\"0\"/>")), legend);
