@@ -768,6 +768,16 @@ private Q_SLOTS:
             QCOMPARE(c.plots[0].series[1].values[3], 8.0);
             QVERIFY(c.plots[0].bubbles);
             QCOMPARE(c.plots[0].series[0].color, chartOfData(form, sample, defaultTheme()).plots[0].series[0].color);   // (the series that were there keep their look)
+            // the labels can show the bubble size (the menu's Label Contains), with the other parts, and then say so when written
+            ChartLabelParts parts = labelPartsOf(c);
+            QVERIFY(!parts.bubbleSize);
+            parts.bubbleSize = true;
+            setDataLabelParts(&c, parts);
+            QVERIFY(c.plots[0].series[0].labels.bubbleSize && c.plots[0].series[1].labels.bubbleSize && labelPartsOf(c).bubbleSize);
+            QVERIFY(writeChartPart(c).contains("<c:showBubbleSize val=\"1\"/>"));
+            parts.bubbleSize = false;
+            setDataLabelParts(&c, parts);
+            QVERIFY(!c.plots[0].series[0].labels.shown());
             // a list taken away (or one added) would pair the wrong y numbers and sizes: refused, and the chart as it was
             ChartData fewer = edited, more = edited;
             fewer.values.removeLast();

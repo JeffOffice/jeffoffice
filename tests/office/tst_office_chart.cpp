@@ -1537,11 +1537,10 @@ private Q_SLOTS:
         QVERIFY(svg.contains("Zed; 5; 100"));
         QVERIFY(svg.contains("Zed; 5; 36"));
         QCOMPARE(svg.count("Zed; 5; 0"), 0);   // the bubble of size 0 has no label
-        // the legend's key is a dot of the series' color, not a line
+        // the legend's key is a dot of the series' color, not a line or a diamond: a circle beside the two bubbles drawn (the one of size 0 is not)
+        QCOMPARE(svg.count("<circle") + svg.count("<ellipse"), 3);
         const QImage img = renderChart(c, QSizeF(400, 300), 2);
-        const QRect legend = colorBounds(img.copy(0, int(img.height() * 0.9), img.width(), int(img.height() * 0.1)), QColor(Qt::blue), false);
-        QVERIFY(!legend.isEmpty());
-        QVERIFY(legend.width() <= legend.height() + 4);
+        QVERIFY(!colorBounds(img.copy(0, int(img.height() * 0.9), img.width(), int(img.height() * 0.1)), QColor(Qt::blue), false).isEmpty());
         // without the size on, the label has no size
         QString plain = labels;
         plain.replace(QStringLiteral("<c:showBubbleSize val=\"1\"/>"), QStringLiteral("<c:showBubbleSize val=\"0\"/>"));
