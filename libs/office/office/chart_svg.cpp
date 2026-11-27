@@ -33,6 +33,7 @@ constexpr double kNaN = std::numeric_limits<double>::quiet_NaN();
 constexpr int kMaxDrawnPoints = 2000;      // of a series
 constexpr int kMaxDrawnTotal = 10000;      // of all the series of a chart
 constexpr int kMaxDrawnPieces = 1500;      // columns and the shapes of areas, each of its own
+constexpr int kMaxDrawnBubbles = 2500;     // bubbles (a flat one is one tag; a shaded one gets a fourth of this): the 2,000 of a big chart are all drawn
 constexpr int kMaxDrawnMarkers = 6000;     // markers on points, drawn one by one up to kMaxSeparateMarkers of them, past that as one path for a series
 constexpr int kMaxDrawnSlices = 500;       // of a pie's series; a doughnut's rings together may have twice that
 constexpr int kMaxSeparateLines = 300;     // gridlines and the marks of axes drawn one by one; past that, one path of them
@@ -81,7 +82,7 @@ QString safeFamily(const QString &name)
 
 // How much of a chart is drawn, and in how many pieces. Each level past the first halves what the one before allowed.
 struct Limits {
-    int points = kMaxDrawnPoints, total = kMaxDrawnTotal, pieces = kMaxDrawnPieces, markers = kMaxDrawnMarkers, slices = kMaxDrawnSlices;
+    int points = kMaxDrawnPoints, total = kMaxDrawnTotal, pieces = kMaxDrawnPieces, bubbles = kMaxDrawnBubbles, markers = kMaxDrawnMarkers, slices = kMaxDrawnSlices;
     int separateLines = kMaxSeparateLines, separateMarkers = kMaxSeparateMarkers, dataLabels = kMaxDataLabels, legend = kMaxLegendEntries, axisLabels = kMaxAxisLabels;
     int segmentsPerPath = kPathSegments;
 };
@@ -92,6 +93,7 @@ Limits limitsAt(int level)
     l.points >>= level;
     l.total >>= level;
     l.pieces >>= level;
+    l.bubbles >>= level;
     l.markers >>= level;
     l.slices >>= level;
     l.separateLines >>= level;
@@ -103,6 +105,14 @@ Limits limitsAt(int level)
 }
 
 // ---- bubbles
+
+// The radius of the largest bubble, from the height of the plot with its axis labels (`height`) and the scale in percent. Fitted to the sizes measured in a reference program's pictures (the largest bubble was 13.5, 24.1, 39.6, and
+// 50.1 percent of the plot's height at scales of 50, 100, 200, and 300): the diameter is 1.0875 x height x scale / (scale + 350), so it grows more slowly than the scale and a scale of 300 is a bit more than twice one of 100.
+double bubbleLargestRadius(double height, int scale)
+{
+    const double s = std::clamp(scale, 0, 300);
+    return 0.5 * height * 1.0875 * s / (s + 350);
+}
 
 // The size of the point i of a bubble series: its own, or 1 for a series that has no sizes at all (its bubbles are then all of one size). NaN for a blank.
 double bubbleSizeOf(const ChartSeries &s, qsizetype i)
@@ -231,6 +241,33 @@ Scale scaleOf(const ChartAxis &axis, double dataLow, double dataHigh, bool perce
     return s;
 }
 
+// One bubble for the axes to make room for: where its middle is and the room it needs round it, in pixels.
+struct BubbleDot {
+    double x, y, r;
+};
+
+// The two scales of a bubble chart whose automatic axes are widened so that no bubble is cut off at the edge of the plot (`w` and `h` pixels across and up). The room a bubble needs is a number of pixels, which is a number
+// of units that depends on the scale, so the scales are made again until every bubble has it; only an automatic end of an axis is moved. As the reference program does (its axes for bubbles of every size at the scales
+// of 50 to 300 are all matched by it), every bubble gets the room of the largest one plus 3 pixels of the reference's pictures (2.25 points), in units of the plot's shorter side both across and up.
+void bubbleScales(const ChartAxis &xAxis, const ChartAxis &yAxis, double xlo, double xhi, double ylo, double yhi, const QVector<BubbleDot> &dots, double w, double h, Scale *xs, Scale *ys)
+{
+    const double side = std::max(1.0, std::min(w, h)), most = 0.4 * side;   // (a bubble wider than the plot would never fit; the axes would run away)
+    for (int round = 0; round < 24; ++round) {
+        *xs = scaleOf(xAxis, xlo, xhi, false);
+        *ys = scaleOf(yAxis, ylo, yhi, false);
+        const double ux = (xs->max - xs->min) / side, uy = (ys->max - ys->min) / side;
+        bool grew = false;
+        for (const BubbleDot &d : dots) {
+            const double r = std::min(d.r, most) + 2.25;
+            if (xAxis.autoMin && d.x - r * ux < xs->min - 1e-9 * ux) xlo = std::min(xlo, d.x - r * ux), grew = true;
+            if (xAxis.autoMax && d.x + r * ux > xs->max + 1e-9 * ux) xhi = std::max(xhi, d.x + r * ux), grew = true;
+            if (yAxis.autoMin && d.y - r * uy < ys->min - 1e-9 * uy) ylo = std::min(ylo, d.y - r * uy), grew = true;
+            if (yAxis.autoMax && d.y + r * uy > ys->max + 1e-9 * uy) yhi = std::max(yhi, d.y + r * uy), grew = true;
+        }
+        if (!grew) return;
+    }
+}
+
 QVector<qreal> dashPattern(const QString &name)
 {
     if (name == QLatin1String("sysDot")) return {1, 1};
@@ -329,8 +366,9 @@ private:
     // The drop lines, high-low lines, and up-down bars of a line or area plot, under its series.
     void drawBetweenSeries(const View &v, const Scale &scale);
     void drawScatter(const View &v, const Scale &xs, const Scale &ys);
-    // One bubble of radius `r` at `c`: the series' color with some of the page showing through, shaded like a sphere for the 3-D effect; a negative one is hollow.
-    void drawBubble(const QPointF &c, double r, const ChartSeries &s, bool negative);
+    // The pen and brush of the bubbles of a series: its color with some of the page showing through, shaded like a sphere for the 3-D effect (that brush is round the bubble of radius `r` at `c`, so it is for that one only, and
+    // false is returned); a negative one is white with a thin black outline. Bubbles that share a look are drawn one after the other in one state, which keeps the picture small.
+    bool setBubbleLook(const QPointF &c, double r, const ChartSeries &s, bool negative);
     // The trendlines of a series, over the plot: `xs` are the x of each of its values (a scatter's, else the places 1, 2, 3...), and `map` takes an x and a y to the page.
     void drawTrendlines(const ChartSeries &s, const QVector<double> &xs, const std::function<QPointF(double, double)> &map);
     QVector<double> categoryPlaces(const ChartSeries &s) const;
@@ -363,6 +401,7 @@ private:
 
     // The plot with axes, once laid out.
     QRectF m_inner;
+    double m_bubbleBase = 0;   // the height a bubble chart's bubbles are sized from: the plot and the labels under it
     bool m_swap = false;                  // categories run up the page (bars across)
     bool m_between = true;
     int m_n = 0;                          // categories
@@ -1529,8 +1568,8 @@ void ChartPainter::drawScatter(const View &v, const Scale &xs, const Scale &ys)
     static const ChartMarker::Symbol autoSymbols[] = {ChartMarker::Diamond, ChartMarker::Square, ChartMarker::Triangle, ChartMarker::X,
                                                       ChartMarker::Star,    ChartMarker::Circle, ChartMarker::Plus,     ChartMarker::Dash};
     m_p->save();
-    // (a bubble plot: the largest bubble is a quarter of the plot's shorter side, at a scale of 100 percent)
-    const BubbleRadii radii = plot.bubbles ? bubbleRadii(plot, 0.25 * std::min(m_inner.width(), m_inner.height()) * plot.bubbleScale / 100.0) : BubbleRadii();
+    // (a bubble plot: the largest bubble's size follows the plot's height and the scale; see bubbleLargestRadius)
+    const BubbleRadii radii = plot.bubbles ? bubbleRadii(plot, bubbleLargestRadius(m_bubbleBase, plot.bubbleScale)) : BubbleRadii();
     for (int k = 0; k < plot.series.size(); ++k) {
         const ChartSeries &s = plot.series[k];
         const int n = int(std::min(s.values.size(), s.xValues.size()));
@@ -1577,9 +1616,25 @@ void ChartPainter::drawScatter(const View &v, const Scale &xs, const Scale &ys)
             for (int i = 0; i < n; ++i)
                 if (present[i] && i < radius.size() && radius[i] > 0) order << i;
             std::stable_sort(order.begin(), order.end(), [&](int a, int b) { return radius[a] > radius[b]; });
+            // (the picture's format has no clipping: a bubble that crosses the plot's edge is drawn as the part of its disc inside)
+            QPainterPath plotArea;
+            plotArea.addRect(m_inner);
             m_p->save();
-            m_p->setClipRect(m_inner);
-            for (const int i : std::as_const(order)) drawBubble(pts[i], radius[i], s, bubbleSizeOf(s, i) < 0);
+            for (const bool negative : {false, true}) {
+                bool shared = false;   // (the pen and brush are set once for bubbles that look alike, so the picture holds one state, not one for each)
+                for (const int i : std::as_const(order)) {
+                    if ((bubbleSizeOf(s, i) < 0) != negative) continue;
+                    if (!shared) shared = setBubbleLook(pts[i], radius[i], s, negative);
+                    if (m_inner.contains(QRectF(pts[i].x() - radius[i], pts[i].y() - radius[i], 2 * radius[i], 2 * radius[i]))) {
+                        m_p->drawEllipse(pts[i], radius[i], radius[i]);
+                        continue;
+                    }
+                    QPainterPath disc;
+                    disc.addEllipse(pts[i], radius[i], radius[i]);
+                    disc = disc.intersected(plotArea);
+                    if (!disc.isEmpty()) m_p->drawPath(disc);
+                }
+            }
             m_p->restore();
         }
         int pieces = 0;
@@ -1597,11 +1652,12 @@ void ChartPainter::drawScatter(const View &v, const Scale &xs, const Scale &ys)
                 const double half = plot.bubbles ? radius[i] : s.marker.size / 2;
                 QPointF p = pts[i];
                 double ha = 0, va = 0.5;
-                if (pos == QLatin1String("t")) p += QPointF(0, -half - 2), ha = 0.5, va = 1;
-                else if (pos == QLatin1String("b")) p += QPointF(0, half + 2), ha = 0.5, va = 0;
-                else if (pos == QLatin1String("l")) p += QPointF(-half - 2, 0), ha = 1;
+                const double gap = plot.bubbles ? 10.5 : 2;   // (a bubble's label stands about 14 pixels, 10.5 points, from its edge)
+                if (pos == QLatin1String("t")) p += QPointF(0, -half - gap), ha = 0.5, va = 1;
+                else if (pos == QLatin1String("b")) p += QPointF(0, half + gap), ha = 0.5, va = 0;
+                else if (pos == QLatin1String("l")) p += QPointF(-half - gap, 0), ha = 1;
                 else if (pos == QLatin1String("ctr")) ha = 0.5;
-                else p += QPointF(half + 2, 0);
+                else p += QPointF(half + gap, 0);
                 drawLabels(plot, s, i, p, 0, ha, va, false, QColor());
             }
         }
@@ -1616,34 +1672,35 @@ void ChartPainter::drawScatter(const View &v, const Scale &xs, const Scale &ys)
     m_p->restore();
 }
 
-void ChartPainter::drawBubble(const QPointF &c, double r, const ChartSeries &s, bool negative)
+bool ChartPainter::setBubbleLook(const QPointF &c, double r, const ChartSeries &s, bool negative)
 {
-    m_p->save();
     QColor color = s.color;
-    QPen pen(color.darker(120), 0.75);
-    if (!s.outline.none && s.outline.set) pen = penFor(s.outline, s.color, 0.75);
+    // (a bubble has no outline unless the series gives it one)
+    QPen pen = !s.outline.none && s.outline.set ? penFor(s.outline, s.color, 0.75) : QPen(Qt::NoPen);
     if (negative) {
-        // (a negative bubble is a ring in the series' color, with the page showing through)
-        m_p->setPen(QPen(color, 1.5));
-        m_p->setBrush(Qt::NoBrush);
+        // (a negative bubble is white with a thin black outline, whatever the series' color)
+        m_p->setPen(QPen(Qt::black, 0.75));
+        m_p->setBrush(Qt::white);
     } else if (s.noFill) {
         m_p->setPen(pen);
         m_p->setBrush(Qt::NoBrush);
     } else if (s.bubble3D) {
         // the 3-D effect: a light spot up and left of the middle, the color, and a darker rim
         QRadialGradient g(c, r, c + QPointF(-0.35 * r, -0.35 * r));
-        g.setColorAt(0, color.lighter(185));
-        g.setColorAt(0.55, color);
-        g.setColorAt(1, color.darker(160));
-        m_p->setPen(Qt::NoPen);
+        if (color.alpha() == 255) color.setAlpha(191);
+        g.setColorAt(0, color.lighter(300));
+        g.setColorAt(0.2, color.lighter(170));
+        g.setColorAt(0.6, color);
+        g.setColorAt(1, color.darker(190));
+        m_p->setPen(pen);
         m_p->setBrush(QBrush(g));
+        return false;
     } else {
-        color.setAlpha(170);
+        if (color.alpha() == 255) color.setAlpha(191);   // (three quarters of the color, the page showing through the rest)
         m_p->setPen(pen);
         m_p->setBrush(color);
     }
-    m_p->drawEllipse(c, r, r);
-    m_p->restore();
+    return true;
 }
 
 void ChartPainter::drawErrorBars(const ChartSeries &s, const std::function<bool(int, double, bool, QPointF *)> &place)
@@ -1897,6 +1954,26 @@ void ChartPainter::paintAxes(const QRectF &outer)
                 }
         m_xScale = scaleOf(*m_cat, xlo, xhi, false);
         m_scale = scaleOf(*m_val, ylo, yhi, false);
+        // A bubble chart's automatic axes are widened so that no bubble is cut off (the plot's size is guessed here, from the room the labels usually take; the bubbles are sized from the plot's height with its labels).
+        const ChartPlot *bubblePlot = nullptr;
+        for (const View &v : m_views)
+            if (v.plot->bubbles && !bubblePlot) bubblePlot = v.plot;
+        if (bubblePlot && std::isfinite(xlo) && std::isfinite(ylo)) {
+            const QRectF area = c.plotManual ? manualPlot() : outer;
+            const double base = std::max(1.0, area.height() - 6), w = std::max(10.0, area.width() - 40), h = std::max(10.0, area.height() - 28);
+            QVector<BubbleDot> dots;
+            for (const View &v : m_views) {
+                if (!v.plot->bubbles) continue;
+                const BubbleRadii radii = bubbleRadii(*v.plot, 1);
+                const double largest = bubbleLargestRadius(base, v.plot->bubbleScale);
+                for (int k = 0; k < v.plot->series.size(); ++k) {
+                    const ChartSeries &s = v.plot->series[k];
+                    for (int i = 0; i < radii.radius[k].size() && dots.size() < 2 * kMaxDrawnBubbles; ++i)
+                        if (radii.radius[k][i] > 0) dots << BubbleDot{s.xValues[i], s.values[i], largest};
+                }
+            }
+            bubbleScales(*m_cat, *m_val, xlo, xhi, ylo, yhi, dots, w, h, &m_xScale, &m_scale);
+        }
     } else {
         rangeOf(false, &lo, &hi);
         m_scale = scaleOf(*m_val, lo, hi, m_percent);
@@ -2014,6 +2091,7 @@ void ChartPainter::paintAxes(const QRectF &outer)
         }
         m_inner = fixed ? fixedInner : QRectF(given.left() + leftSpace, given.top() + topSpace, given.width() - leftSpace - rightSpace, given.height() - topSpace - bottomSpace);
         if (m_inner.width() < 10 || m_inner.height() < 10) return;
+        m_bubbleBase = m_inner.height() + bottomSpace;
         m_slot = (m_swap ? m_inner.height() : m_inner.width()) / categoriesAcross();
         if (fixed) break;
     }
@@ -2641,11 +2719,13 @@ bool onDateScale(const Chart &chart, Chart *out, QVector<bool> *absent)
 void thinBubblePlot(ChartPlot *plot, qsizetype all, qsizetype budget)
 {
     const ChartPlot probe = *plot;   // (what is drawn, decided on the plot as it is read)
+    // (a series keeps its ends and one more for the rounding on top of its share, so the shares are of what is left of the budget after those: the bubbles kept are never more than the budget)
+    const qsizetype room = std::max<qsizetype>(plot->series.size(), budget - 5 * plot->series.size());
     for (ChartSeries &s : plot->series) {
         QVector<int> drawn;
         for (qsizetype i = 0; i < s.values.size(); ++i)
             if (bubbleDrawn(probe, s, i)) drawn << int(i);
-        const qsizetype share = std::max<qsizetype>(1, budget * drawn.size() / std::max<qsizetype>(1, all));
+        const qsizetype share = std::max<qsizetype>(1, room * drawn.size() / std::max<qsizetype>(1, all));
         QVector<int> keep;
         if (drawn.size() > share) {
             const qsizetype bucket = (drawn.size() + share - 1) / share;
@@ -2738,7 +2818,7 @@ Chart drawnChart(const Chart &given, const Limits &limits, bool *thinned)
     auto times = [](qsizetype n, int limit) { return (n + std::max(1, limit) - 1) / std::max(1, limit); };
     const int stride = int(std::max<qsizetype>({1, times(most, slices ? limits.slices : limits.points), times(total, slices ? 2 * limits.slices : limits.total), times(shapes, limits.pieces), times(markers, limits.markers)}));
     // (a shaded bubble is several tags: a gradient and its stops)
-    const qsizetype bubbleBudget = std::max(1, shaded ? limits.pieces / 4 : limits.pieces);
+    const qsizetype bubbleBudget = std::max(1, shaded ? limits.bubbles / 4 : limits.bubbles);
     const bool thinBubbles = bubbles > bubbleBudget;
     *thinned = stride > 1 || thinBubbles;
     if (stride == 1 && !unusable && !thinBubbles) return chart;

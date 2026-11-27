@@ -136,12 +136,13 @@ private:
     void colorFill(const QColor &color)
     {
         w.writeStartElement(QStringLiteral("a:solidFill"));
-        w.writeEmptyElement(QStringLiteral("a:srgbClr"));
+        w.writeStartElement(QStringLiteral("a:srgbClr"));
         w.writeAttribute(QStringLiteral("val"), hex(color));
         if (color.alpha() < 255) {
             w.writeEmptyElement(QStringLiteral("a:alpha"));
-            w.writeAttribute(QStringLiteral("val"), QString::number(int(std::lround(color.alphaF() * 100000))));
+            w.writeAttribute(QStringLiteral("val"), QString::number(1000 * int(std::lround(color.alphaF() * 100))));
         }
+        w.writeEndElement();
         w.writeEndElement();
     }
 
@@ -493,6 +494,13 @@ private:
                 l.none = true;
             }
             shapeProps(QColor(), false, l, s.color, 2.25, true, &s.kept);
+        } else if (plot.bubbles) {
+            // (a bubble's fill is its color at three quarters, with no outline unless the series has one)
+            QColor fill = s.color;
+            if (fill.isValid() && fill.alpha() == 255) fill.setAlpha(191);
+            ChartLine l = s.outline;
+            if (!l.set) l.set = l.none = true;
+            shapeProps(s.noFill ? QColor() : fill, s.noFill, l, QColor(), 0, false, &s.kept);
         } else {
             shapeProps(s.noFill ? QColor() : s.color, s.noFill, s.outline, QColor(), 0, false, &s.kept);
         }
@@ -538,8 +546,9 @@ private:
             numberData("c:xVal", s.xRef, s.xValues, s.categoryFormat);
             numberData("c:yVal", s.valueRef, s.values, s.format);
             if (plot.bubbles) {
-                // (a series that has no sizes writes none: the file then says so as it was read)
+                // (a series that has no sizes writes a list of 1s, one for each point, as a bubble chart needs sizes)
                 if (!s.sizes.isEmpty() || !s.sizeRef.isEmpty()) numberData("c:bubbleSize", s.sizeRef, s.sizes, QStringLiteral("General"));
+                else numberData("c:bubbleSize", QString(), QVector<double>(std::min<qsizetype>(s.values.size(), 100000), 1.0), QStringLiteral("General"));
                 flag("c:bubble3D", s.bubble3D);
             }
         } else {
@@ -665,6 +674,12 @@ private:
             }
             series(p, p.series[i]);
         }
+        if (p.bubbles) {
+            // (the plot's own labels, none of them on)
+            w.writeStartElement(QStringLiteral("c:dLbls"));
+            for (const char *name : {"c:showLegendKey", "c:showVal", "c:showCatName", "c:showSerName", "c:showPercent", "c:showBubbleSize"}) flag(name, false);
+            w.writeEndElement();
+        }
         // lines and bars between the series
         if ((p.type == ChartType::Line || p.type == ChartType::Area) && p.dropLines) {
             w.writeStartElement(QStringLiteral("c:dropLines"));
@@ -703,10 +718,11 @@ private:
             break;
         case ChartType::Scatter:
             if (p.bubbles) {
-                flag("c:bubble3D", p.bubble3D);
+                // (as the programs that make these charts write them: a plot-level 3-D flag only when the chart had one, and the size as width only when it is, as the default is the area)
+                if (p.bubble3D) flag("c:bubble3D", true);
                 val("c:bubbleScale", QString::number(p.bubbleScale));
                 flag("c:showNegBubbles", p.showNegBubbles);
-                val("c:sizeRepresents", QString::fromLatin1(p.sizeAsWidth ? "w" : "area"));
+                if (p.sizeAsWidth) val("c:sizeRepresents", QStringLiteral("w"));
             }
             break;
         default: break;
