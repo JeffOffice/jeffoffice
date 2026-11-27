@@ -267,6 +267,7 @@ QVector<ChartBlock> chartReads(const Chart &chart, int ownSheet, const ChartCell
             add(s.categoryRef);
             add(s.valueRef);
             add(s.xRef);
+            add(s.sizeRef);
             add(s.labelCellsRef);
             for (int i = 0; i < 2; ++i) {
                 add(s.errorBars.value(i).plusRef);
@@ -378,7 +379,7 @@ QStringList chartRefs(const Chart &chart)
     QStringList out;
     for (const ChartPlot &plot : chart.plots)
         for (const ChartSeries &s : plot.series) {
-            out << s.nameRef << s.categoryRef << s.valueRef << s.xRef << s.labelCellsRef;
+            out << s.nameRef << s.categoryRef << s.valueRef << s.xRef << s.sizeRef << s.labelCellsRef;
             for (int i = 0; i < 2; ++i) out << s.errorBars.value(i).plusRef << s.errorBars.value(i).minusRef;
         }
     out << chart.title.ref;
@@ -396,6 +397,7 @@ void setChartRefs(Chart *chart, const QStringList &refs)
             s.categoryRef = next();
             s.valueRef = next();
             s.xRef = next();
+            s.sizeRef = next();
             s.labelCellsRef = next();
             for (int i = 0; i < 2; ++i) {
                 const QString plus = next(), minus = next();
@@ -413,7 +415,7 @@ void moveChartRefs(Chart *chart, const QStringList &sheetNames, const std::vecto
     if (edits.empty()) return;
     for (ChartPlot &plot : chart->plots)
         for (ChartSeries &s : plot.series)
-            for (QString *ref : {&s.nameRef, &s.categoryRef, &s.valueRef, &s.xRef, &s.labelCellsRef})
+            for (QString *ref : {&s.nameRef, &s.categoryRef, &s.valueRef, &s.xRef, &s.sizeRef, &s.labelCellsRef})
                 if (!ref->isEmpty()) *ref = movedRef(*ref, sheetNames, edits, ownSheet);
     for (ChartPlot &plot : chart->plots)
         for (ChartSeries &s : plot.series)
@@ -452,6 +454,17 @@ int applyChartCells(Chart *chart, int ownSheet, const ChartCells &cells)
                 }
                 s.values = values;
                 ++read;
+            }
+            // a bubble's sizes (a blank or a text is no size)
+            if (plot.bubbles && !s.sizeRef.isEmpty() && readChartRef(s.sizeRef, ownSheet, cells, std::max(0, std::min(kMaxChartSeriesCells, budget)), &d, false)) {
+                budget -= int(d.points.size());
+                QVector<double> sizes;
+                sizes.reserve(int(d.points.size()));
+                for (const ChartPoint &p : std::as_const(d.points)) {
+                    if (p.hidden && chart->plotVisibleOnly) continue;
+                    sizes.push_back(p.isNumber ? p.number : kNaN);
+                }
+                s.sizes = sizes;
             }
             // the words "value from cells" shows
             if (s.labels.cells && !s.labelCellsRef.isEmpty() && readChartRef(s.labelCellsRef, ownSheet, cells, std::max(0, std::min(kMaxChartSeriesCells, budget)), &d)) {

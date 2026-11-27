@@ -5,6 +5,8 @@
 #include "core/fonts.h"
 #include "office/chart_write.h"
 #include "office/theme.h"
+#include "sheet/chartdata.h"
+#include "sheet/chartedit.h"
 #include "sheet/chartmake.h"
 #include "sheet/chartops.h"
 
@@ -263,7 +265,7 @@ private Q_SLOTS:
         const Cells f = regional();
         const ChartKind kinds[] = {ChartKind::Column, ChartKind::ColumnStacked, ChartKind::ColumnPercent, ChartKind::Bar, ChartKind::BarStacked, ChartKind::BarPercent, ChartKind::Line,
                                    ChartKind::LineMarkers, ChartKind::LineStacked, ChartKind::Pie, ChartKind::Doughnut, ChartKind::Area, ChartKind::AreaStacked, ChartKind::Scatter,
-                                   ChartKind::ScatterLines, ChartKind::ScatterSmooth, ChartKind::Combo, ChartKind::Radar, ChartKind::RadarMarkers, ChartKind::RadarFilled};
+                                   ChartKind::ScatterLines, ChartKind::ScatterSmooth, ChartKind::Combo, ChartKind::Radar, ChartKind::RadarMarkers, ChartKind::RadarFilled, ChartKind::Bubble, ChartKind::Bubble3D};
         for (const ChartKind kind : kinds) {
             const ChartPlan plan = planChart(f, 0, QStringLiteral("Sheet1"), range(QStringLiteral("A1:C4")), kind);
             QVERIFY(!plan.series.isEmpty());
@@ -622,6 +624,207 @@ private Q_SLOTS:
         const CellRange all = chartBlockOf(f, 0, range(QStringLiteral("B5")));
         QCOMPARE(int(all.row2 - all.row1 + 1), 30000);
         QVERIFY(f.reads - start > 20000);
+    }
+
+    // ---- bubble charts (slice 3)
+
+    // Cells of x, y, and sizes make one bubble series that reads each from its own column, with the header's name; the 3-D effect is a setting of the series and the plot; there is no title for one series (as a scatter's).
+    void aBubbleChartIsMadeFromXYAndSizeColumns()
+    {
+        Cells f;
+        f.put(QStringLiteral("A1"), QStringLiteral("X"));
+        f.put(QStringLiteral("B1"), QStringLiteral("Sales"));
+        f.put(QStringLiteral("C1"), QStringLiteral("Share"));
+        for (int i = 0; i < 3; ++i) {
+            f.put(QStringLiteral("A%1").arg(i + 2), 10.0 * (i + 1));
+            f.put(QStringLiteral("B%1").arg(i + 2), 3.0 + i);
+            f.put(QStringLiteral("C%1").arg(i + 2), 100.0 + i);
+        }
+        const ChartPlan plan = planChart(f, 0, QStringLiteral("Sheet1"), range(QStringLiteral("A1:C4")), ChartKind::Bubble);
+        QVERIFY2(plan.problem.isEmpty(), qPrintable(plan.problem));
+        QCOMPARE(int(plan.series.size()), 1);
+        QCOMPARE(plan.series[0].xRef, QStringLiteral("Sheet1!$A$2:$A$4"));
+        QCOMPARE(plan.series[0].valueRef, QStringLiteral("Sheet1!$B$2:$B$4"));
+        QCOMPARE(plan.series[0].sizeRef, QStringLiteral("Sheet1!$C$2:$C$4"));
+        QCOMPARE(plan.series[0].nameRef, QStringLiteral("Sheet1!$B$1"));
+        QCOMPARE(plan.points, 3);
+        const Chart flat = makeChart(ChartKind::Bubble, plan, defaultTheme()), shaded = makeChart(ChartKind::Bubble3D, plan, defaultTheme());
+        QCOMPARE(int(kindOfChart(flat)), int(ChartKind::Bubble));
+        QCOMPARE(int(kindOfChart(shaded)), int(ChartKind::Bubble3D));
+        QVERIFY(flat.plots[0].bubbles && !flat.plots[0].lines && !flat.plots[0].bubble3D && !flat.plots[0].series[0].bubble3D);
+        QVERIFY(shaded.plots[0].bubble3D && shaded.plots[0].series[0].bubble3D);
+        QCOMPARE(int(flat.axes[0].kind), int(ChartAxis::Value));   // (x and y are both value axes, as a scatter's)
+        QVERIFY(!flat.title.present && !flat.legend.shown);
+        // the part written is a bubble chart that is all of the model, read back as the same kind with its cells
+        for (const Chart *c : {&flat, &shaded}) {
+            const QByteArray part = writeChartPart(*c);
+            QString why;
+            QVERIFY2(chartIsFullyModeled(part, &why), qPrintable(why));
+            QVERIFY(part.contains("<c:bubbleChart>") && part.contains("<c:bubbleSize>"));
+            Chart back;
+            QVERIFY2(readChart(part, defaultTheme(), ColorMap(), &back, &why), qPrintable(why));
+            QCOMPARE(int(kindOfChart(back)), int(kindOfChart(*c)));
+            QCOMPARE(back.plots[0].series[0].sizeRef, plan.series[0].sizeRef);
+            QCOMPARE(back.plots[0].series[0].xRef, plan.series[0].xRef);
+        }
+        // the cells fill it: x, y, and the sizes (a blank or a text is no size)
+        f.put(QStringLiteral("C3"), QStringLiteral("n/a"));
+        Chart filled = flat;
+        applyChartCells(&filled, 0, f);
+        const ChartSeries &s = filled.plots[0].series[0];
+        QCOMPARE(s.xValues, (QVector<double>{10, 20, 30}));
+        QCOMPARE(s.values, (QVector<double>{3, 4, 5}));
+        QCOMPARE(s.sizes.size(), 3);
+        QCOMPARE(s.sizes[0], 100.0);
+        QVERIFY(std::isnan(s.sizes[1]));
+        QCOMPARE(s.sizes[2], 102.0);
+        // the references move with the cells, and the sizes' are among those a chart reads
+        QVERIFY(chartRefs(flat).contains(QStringLiteral("Sheet1!$C$2:$C$4")));
+        QStringList refs = chartRefs(flat);
+        for (QString &r : refs) r.replace(QStringLiteral("$C$"), QStringLiteral("$D$"));
+        Chart moved = flat;
+        setChartRefs(&moved, refs);
+        QCOMPARE(moved.plots[0].series[0].sizeRef, QStringLiteral("Sheet1!$D$2:$D$4"));
+        QCOMPARE(moved.plots[0].series[0].valueRef, flat.plots[0].series[0].valueRef);
+    }
+
+    // A bubble chart holds only bubbles of the first series' look (as a radar holds only radar): series of other kinds made with it are bubbles too.
+    void aBubbleChartHoldsOnlyBubbles()
+    {
+        QVector<ChartSeries> series(3);
+        for (int i = 0; i < 3; ++i) {
+            series[i].name = QStringLiteral("S%1").arg(i);
+            series[i].values = {1.0 + i, 2.0};
+            series[i].xValues = {1, 2};
+            series[i].sizes = {5, 6};
+        }
+        const Chart c = chartFromSeries(series, {SeriesKind{ChartKind::Bubble3D, false}, SeriesKind{ChartKind::Column, false}, SeriesKind{ChartKind::Line, true}}, defaultTheme());
+        QCOMPARE(c.plots.size(), 1);
+        QCOMPARE(int(c.plots[0].series.size()), 3);
+        QVERIFY(c.plots[0].bubbles && c.plots[0].bubble3D);
+        QCOMPARE(c.axes.size(), 2);   // (no second pair of axes for the line that was asked to be on one)
+        // and a column chart given a bubble kind later in its series stays columns
+        const Chart columns = chartFromSeries(series, {SeriesKind{ChartKind::Column, false}, SeriesKind{ChartKind::Bubble, false}, SeriesKind{ChartKind::Column, false}}, defaultTheme());
+        for (const ChartPlot &p : columns.plots) QVERIFY(!p.bubbles);
+    }
+
+    // A column chart that reads cells, changed to bubbles, puts its points by the category cells (or 1, 2, 3 for words), and its bubbles are of one size, never nothing; back again, the sizes it had are kept.
+    void aChartChangedToBubblesIsPlacedByItsCategoriesAndKeepsItsSizes()
+    {
+        Cells f = regional();
+        const ChartPlan plan = planChart(f, 0, QStringLiteral("Sheet1"), range(QStringLiteral("A1:C4")), ChartKind::Column);
+        Chart column = makeChart(ChartKind::Column, plan, defaultTheme());
+        applyChartCells(&column, 0, f);
+        const Chart bubbles = withKind(column, ChartKind::Bubble, defaultTheme());
+        QVERIFY(bubbles.plots.size() == 1 && bubbles.plots[0].bubbles);
+        for (const ChartSeries &s : bubbles.plots[0].series) {
+            QCOMPARE(s.xRef, s.categoryRef);   // (the category cells are the x; the words in them make the places 1, 2, 3)
+            QCOMPARE(s.xValues, (QVector<double>{1, 2, 3}));
+            QVERIFY(s.sizes.isEmpty() && s.sizeRef.isEmpty());
+        }
+        const QByteArray svg = chartSvg(bubbles, QSizeF(400, 300));
+        QCOMPARE(svg.count("<circle") + svg.count("<ellipse"), 6 + 2);   // (a bubble for each of the 2 series' 3 points, and the legend's 2 keys)
+        // the sizes of a bubble series stay with it through another kind and back
+        Chart withSizes = bubbles;
+        for (ChartSeries &s : withSizes.plots[0].series) s.sizes = {7, 8, 9};
+        const Chart asColumns = withKind(withSizes, ChartKind::Column, defaultTheme());
+        QVERIFY(!asColumns.plots[0].bubbles);
+        QCOMPARE(asColumns.plots[0].series[0].sizes, (QVector<double>{7, 8, 9}));
+        const Chart again = withKind(asColumns, ChartKind::Bubble3D, defaultTheme());
+        QVERIFY(again.plots[0].bubbles && again.plots[0].series[1].bubble3D);
+        QCOMPARE(again.plots[0].series[1].sizes, (QVector<double>{7, 8, 9}));
+        // a bubble chart's cells are not read the other way round: refused, and the chart is not changed
+        bool ok = true;
+        switchedRowsColumns(again, defaultTheme(), &ok);
+        QVERIFY(!ok);
+    }
+
+    // The forms of Write, Deck, and Pub: a bubble chart's numbers are pairs of lists (y, then the sizes), made, shown in the data grid, changed there, and kept through another form and back.
+    void aBubbleFormMakesAndEditsItsNumbersAsPairsOfLists()
+    {
+        const ChartData sample = sampleChartData(ChartForm::Bubble);
+        QVERIFY(chartDataIsUsable(sample));
+        QCOMPARE(int(sample.values.size()), 4);   // two series, each its y numbers and its sizes
+        QCOMPARE(sample.categories.size(), 4);
+        for (const ChartForm form : {ChartForm::Bubble, ChartForm::Bubble3D}) {
+            Chart c = chartOfData(form, sample, defaultTheme());
+            QVERIFY(c.plots.size() == 1 && c.plots[0].bubbles && c.plots[0].bubble3D == (form == ChartForm::Bubble3D));
+            QCOMPARE(int(c.plots[0].series.size()), 2);
+            QCOMPARE(c.plots[0].series[1].values, sample.values[2]);
+            QCOMPARE(c.plots[0].series[1].sizes, sample.values[3]);
+            QCOMPARE(c.plots[0].series[1].xValues, (QVector<double>{1, 2, 3, 4}));
+            const QByteArray part = writeChartPart(c);
+            const ChartInfo info = chartInfoOf(c, part);
+            QVERIFY(info.valid && info.dataEditable);
+            QCOMPARE(int(info.form), int(form));
+            QCOMPARE(info.data.values, sample.values);
+            QCOMPARE(info.data.categories, sample.categories);
+            // changed in the grid: a size, and a second series' y
+            ChartData edited = info.data;
+            edited.values[1][0] = 99;
+            edited.values[2][3] = 8;
+            QVERIFY(chartSetData(c, edited, defaultTheme()));
+            QCOMPARE(c.plots[0].series[0].sizes[0], 99.0);
+            QCOMPARE(c.plots[0].series[1].values[3], 8.0);
+            QVERIFY(c.plots[0].bubbles);
+            QCOMPARE(c.plots[0].series[0].color, chartOfData(form, sample, defaultTheme()).plots[0].series[0].color);   // (the series that were there keep their look)
+            // a list taken away (or one added) would pair the wrong y numbers and sizes: refused, and the chart as it was
+            ChartData fewer = edited, more = edited;
+            fewer.values.removeLast();
+            fewer.seriesNames.removeLast();
+            more.values << QVector<double>{1, 2, 3, 4};
+            more.seriesNames << QStringLiteral("More");
+            const QByteArray before = writeChartPart(c);
+            QVERIFY(!chartSetData(c, fewer, defaultTheme()) && !chartSetData(c, more, defaultTheme()));
+            QCOMPARE(writeChartPart(c), before);
+            // another form and back: the sizes are kept
+            QVERIFY(chartSetForm(c, ChartForm::Column, defaultTheme()));
+            QVERIFY(!c.plots[0].bubbles);
+            QVERIFY(chartSetForm(c, ChartForm::Bubble, defaultTheme()));
+            QCOMPARE(c.plots[0].series[0].sizes[0], 99.0);
+        }
+        // a series with no sizes shows as sizes of 1 in the grid, and is drawn the same
+        Chart bare = chartOfData(ChartForm::Bubble, ChartData{{"1", "2"}, {"A"}, QVector<QVector<double>>{QVector<double>{3, 4}}}, defaultTheme());
+        QVERIFY(bare.plots[0].series[0].sizes.isEmpty());
+        QCOMPARE(chartInfoOf(bare, writeChartPart(bare)).data.values.value(1), (QVector<double>{1, 1}));
+        // a bubble chart that reads cells has numbers that are theirs
+        Chart reads = chartOfData(ChartForm::Bubble, sample, defaultTheme());
+        reads.plots[0].series[0].sizeRef = QStringLiteral("Sheet1!$C$2:$C$5");
+        QVERIFY(!chartDataProblem(reads).isEmpty());
+        // a data grid of a bubble chart: more series than the form holds are refused, not cut
+        ChartData many = sample;
+        for (int i = 0; i < 30; ++i) many.values << QVector<double>{1, 2, 3, 4};
+        QVERIFY(!chartDataIsUsable(many));
+    }
+
+    // Cells in shapes a bubble chart can be made of: one series of three columns, two series sharing x (five columns), x and y alone (bubbles of one size); and a block that fits none says how it must be and makes nothing.
+    void aBubblePlanKnowsItsShapesAndRefusesTheOthers()
+    {
+        Cells f;
+        for (int r = 0; r < 4; ++r)
+            for (int c = 0; c < 4; ++c) f.put(QStringLiteral("%1%2").arg(QChar('A' + c)).arg(r + 1), double(10 * r + c + 1));
+        auto plan = [&](const char *rangeText, int inRows = -1) { return planChart(f, 0, QStringLiteral("Sheet1"), range(QString::fromLatin1(rangeText)), ChartKind::Bubble, inRows); };
+        // (four columns by four rows of numbers: x and three more fits none, and four rows fit none, so it is refused whichever way)
+        const ChartPlan none = plan("A1:D4");
+        QVERIFY(none.series.isEmpty() && none.problem.contains(QStringLiteral("x values")));
+        QVERIFY(plan("A1:D4", 0).series.isEmpty() && plan("A1:D4", 1).series.isEmpty());
+        // x and y: one series with no sizes; x, y, and size: one with sizes
+        const ChartPlan two = plan("A1:B4");
+        QCOMPARE(int(two.series.size()), 1);
+        QVERIFY(two.series[0].sizeRef.isEmpty() && !two.series[0].valueRef.isEmpty());
+        const ChartPlan three = plan("A1:C4");
+        QVERIFY(three.series.size() == 1 && !three.series[0].sizeRef.isEmpty());
+        QVERIFY(!three.seriesInRows);
+        // asked for rows, three columns of four rows: the first row is the x values and the rows after it are in pairs, which three rows are not (four rows are x and three): refused
+        QVERIFY(plan("A1:C4", 1).series.isEmpty());
+        // a block of three rows is x, y, and sizes in rows, and that is chosen for it when it is wider than tall
+        const ChartPlan rowsOfThree = plan("A1:D3");
+        QVERIFY2(rowsOfThree.seriesInRows, "three rows by four columns: x, y, size in rows");
+        QCOMPARE(int(rowsOfThree.series.size()), 1);
+        QCOMPARE(rowsOfThree.points, 4);
+        QCOMPARE(rowsOfThree.series[0].xRef, QStringLiteral("Sheet1!$A$1:$D$1"));
+        QCOMPARE(rowsOfThree.series[0].valueRef, QStringLiteral("Sheet1!$A$2:$D$2"));
+        QCOMPARE(rowsOfThree.series[0].sizeRef, QStringLiteral("Sheet1!$A$3:$D$3"));
     }
 };
 

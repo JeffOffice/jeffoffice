@@ -16,9 +16,10 @@ namespace jp::office::sheet {
 
 // The kinds of chart Insert offers (and a chart's kind, as nearly as these say it).
 enum class ChartForm { Column, ColumnStacked, ColumnPercent, Bar, BarStacked, Line, LineMarkers, Pie, Doughnut, Area, AreaStacked, Scatter, Radar, RadarMarkers, RadarFilled,
-                     StockHighLowClose, StockOpenHighLowClose, StockVolumeHighLowClose, StockVolumeOpenHighLowClose };
+                     StockHighLowClose, StockOpenHighLowClose, StockVolumeHighLowClose, StockVolumeOpenHighLowClose, Bubble, Bubble3D };
 const QVector<ChartForm> &chartForms();
-// What a chart plots: the words under the points (or a scatter's x numbers), the name of each series, and the numbers (a list for each series, a number for each category).
+// What a chart plots: the words under the points (or a scatter's or a bubble chart's x numbers), the name of each series, and the numbers (a list for each series, a number for each category). A bubble chart's
+// series come in pairs of lists: the y numbers of a series, then its sizes (a last list alone is a series with no sizes).
 struct ChartData {
     QStringList categories, seriesNames;
     QVector<QVector<double>> values;

@@ -15,12 +15,13 @@ namespace jp::office::sheet {
 
 enum class ChartKind : quint8 {
     Column, ColumnStacked, ColumnPercent, Bar, BarStacked, BarPercent, Line, LineMarkers, LineStacked, Pie, Doughnut, Area, AreaStacked, Scatter, ScatterLines, ScatterSmooth, Combo, Radar, RadarMarkers, RadarFilled,
-    StockHLC, StockOHLC, StockVHLC, StockVOHLC   // stock: high-low-close, open-high-low-close, and the same with the volume first (a series of columns, the prices against a second axis)
+    StockHLC, StockOHLC, StockVHLC, StockVOHLC,  // stock: high-low-close, open-high-low-close, and the same with the volume first (a series of columns, the prices against a second axis)
+    Bubble, Bubble3D                             // bubbles: a circle for each point, its size from a third column; the 3-D effect shades them (they stay flat circles)
 };
 
 // Where a series reads (empty: none).
 struct ChartSeriesRefs {
-    QString nameRef, categoryRef, valueRef, xRef;
+    QString nameRef, categoryRef, valueRef, xRef, sizeRef;   // (xRef and sizeRef: a scatter's and a bubble's)
 };
 
 struct ChartPlan {
@@ -31,6 +32,7 @@ struct ChartPlan {
     bool truncated = false;         // the selection was larger than a chart reads
     int points = 0;                 // the points of each series
     bool dates = false;             // the categories are dates (for a stock chart: it is spaced by the day)
+    QString problem;                // why a bubble chart can't be made of the cells (no series then), in a sentence that says how the cells must be
 };
 
 constexpr int kMaxMadeSeries = 255;
@@ -76,6 +78,8 @@ jp::office::Chart chartFromSeries(const QVector<jp::office::ChartSeries> &series
 QString stockProblem(ChartKind kind, int seriesCount);
 // Whether the kind is one of the four stock kinds.
 bool isStockKind(ChartKind kind);
+// Whether the kind is a bubble kind. A bubble chart's cells are an x column (or row) and then a y and a size for each series; planChart refuses others with `problem`, never drawing them as something else.
+bool isBubbleKind(ChartKind kind);
 
 // The kind of one plot, as this makes it.
 ChartKind kindOfPlot(const jp::office::ChartPlot &plot);

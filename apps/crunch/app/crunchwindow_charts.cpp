@@ -82,6 +82,8 @@ const KindAction kKindActions[] = {
     {"chart.stock.ohlc", QT_TRANSLATE_NOOP("jp::CrunchWindow", "Open-high-low-close"), "chart-candlestick", ChartKind::StockOHLC},
     {"chart.stock.vhlc", QT_TRANSLATE_NOOP("jp::CrunchWindow", "Volume-high-low-close"), "chart-candlestick", ChartKind::StockVHLC},
     {"chart.stock.vohlc", QT_TRANSLATE_NOOP("jp::CrunchWindow", "Volume-open-high-low-close"), "chart-candlestick", ChartKind::StockVOHLC},
+    {"chart.bubble.plain", QT_TRANSLATE_NOOP("jp::CrunchWindow", "Bubble"), "circle-dot", ChartKind::Bubble},
+    {"chart.bubble.3d", QT_TRANSLATE_NOOP("jp::CrunchWindow", "Bubble with 3-D effect"), "circle-dot", ChartKind::Bubble3D},
 };
 
 struct GroupAction {
@@ -98,6 +100,7 @@ const GroupAction kGroupActions[] = {
     {"chart.combo", QT_TRANSLATE_NOOP("jp::CrunchWindow", "Combo"), "chart-no-axes-combined", ChartKind::Combo},
     {"chart.radar", QT_TRANSLATE_NOOP("jp::CrunchWindow", "Radar"), "radar", ChartKind::Radar},
     {"chart.stock", QT_TRANSLATE_NOOP("jp::CrunchWindow", "Stock"), "chart-candlestick", ChartKind::StockHLC},
+    {"chart.bubble", QT_TRANSLATE_NOOP("jp::CrunchWindow", "Bubble"), "circle-dot", ChartKind::Bubble},
 };
 
 } // namespace
@@ -190,7 +193,7 @@ bool CrunchWindow::chartPlanFor(ChartKind kind, int inRows, ChartPlan *plan, boo
         selection = m_previewBlock;
     }
     *plan = planChart(cells, m_sheet, name, selection, kind);
-    if (!plan->series.isEmpty() && inRows == 2) {
+    if ((!plan->series.isEmpty() || !plan->problem.isEmpty()) && inRows == 2) {
         // the other way from the one the shape of the cells gives
         *plan = planChart(cells, m_sheet, name, selection, kind, plan->seriesInRows ? 0 : 1);
     }
@@ -242,7 +245,8 @@ bool CrunchWindow::insertChart(ChartKind kind, int inRows)
         return false;
     }
     if (!chartPlanFor(kind, inRows, &plan)) {
-        notice(tr("New Chart"), tr("Select the cells that hold the numbers to chart. If the first row has names and the first column has labels, select those too."), false);
+        // (a bubble chart's cells that fit none of its shapes say how they must be)
+        notice(tr("New Chart"), !plan.problem.isEmpty() ? plan.problem : tr("Select the cells that hold the numbers to chart. If the first row has names and the first column has labels, select those too."), false);
         return false;
     }
     if (const QString problem = jp::office::sheet::stockProblem(kind, int(plan.series.size())); !problem.isEmpty()) {
@@ -534,7 +538,8 @@ SelectDataRequest CrunchWindow::selectDataRequest(int id)
         if (problem) *problem = tr("\"%1\" isn't cells JeffCrunch can find. Write them like Sheet1!$B$2:$B$9.").arg(ref);
         return false;
     };
-    request.planFor = [this, sheet](const QString &range, int inRows) {
+    const bool bubbles = !request.chart.plots.isEmpty() && request.chart.plots.first().bubbles;
+    request.planFor = [this, sheet, bubbles](const QString &range, int inRows) {
         ChartPlan none;
         if (!m_objects || !m_objects->cells() || !m_loaded || !m_loaded->book) return none;
         // "Sheet1!$A$1:$D$8", or the cells of this sheet
@@ -549,7 +554,7 @@ SelectDataRequest CrunchWindow::selectDataRequest(int id)
         const int other = m_objects->cells()->sheetIndex(name);
         jp::office::sheet::CellRange r;
         if (other < 0 || !parseRangeRef(cells, &r)) return none;
-        const ChartKind kind = ChartKind::Column;
+        const ChartKind kind = bubbles ? ChartKind::Bubble : ChartKind::Column;
         return planChart(*m_objects->cells(), other, name, r, kind, inRows);
     };
     request.switcher = [this](const Chart &now, Chart *out) {
@@ -1147,7 +1152,7 @@ bool CrunchWindow::pasteObject()
             Chart probe;
             if (clip.chart(m_objects->theme(), true, &probe)) {
                 for (const ChartSeries &s : seriesOf(probe))
-                    for (const QString &ref : {s.nameRef, s.categoryRef, s.valueRef, s.xRef}) {
+                    for (const QString &ref : {s.nameRef, s.categoryRef, s.valueRef, s.xRef, s.sizeRef}) {
                         QVector<ChartBlock> blocks;
                         if (!ref.isEmpty() && !chartBlocks(ref, m_sheet, *m_objects->cells(), &blocks)) sameBook = false;
                     }

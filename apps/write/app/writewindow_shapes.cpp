@@ -387,6 +387,8 @@ const ChartName kChartNames[] = {
     {write::ChartForm::StockOpenHighLowClose, "stockOpenHighLowClose", QT_TRANSLATE_NOOP("jp::WriteWindow", "Open-High-Low-Close"), "chart-candlestick"},
     {write::ChartForm::StockVolumeHighLowClose, "stockVolumeHighLowClose", QT_TRANSLATE_NOOP("jp::WriteWindow", "Volume-High-Low-Close"), "chart-candlestick"},
     {write::ChartForm::StockVolumeOpenHighLowClose, "stockVolumeOpenHighLowClose", QT_TRANSLATE_NOOP("jp::WriteWindow", "Volume-Open-High-Low-Close"), "chart-candlestick"},
+    {write::ChartForm::Bubble, "bubble", QT_TRANSLATE_NOOP("jp::WriteWindow", "Bubble"), "circle-dot"},
+    {write::ChartForm::Bubble3D, "bubble3D", QT_TRANSLATE_NOOP("jp::WriteWindow", "Bubble with 3-D Effect"), "circle-dot"},
 };
 
 } // namespace

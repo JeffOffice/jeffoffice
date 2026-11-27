@@ -79,7 +79,7 @@ void setDataLabels(Chart *chart, bool shown, const QString &position = QString()
 // What the data labels hold: the value, the category's name, the series' name, and the percentage, with what stands between them ("" for the usual comma and space) and a number format
 // ("" for the values' own). Read from the first series that has labels; set on every series: one that has none gets labels in the usual place, and none chosen takes the labels away.
 struct ChartLabelParts {
-    bool value = false, category = false, series = false, percent = false, legendKey = false;
+    bool value = false, category = false, series = false, percent = false, legendKey = false, bubbleSize = false;
     QString separator, format;
 };
 ChartLabelParts labelPartsOf(const Chart &chart);

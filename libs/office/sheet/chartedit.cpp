@@ -404,6 +404,8 @@ Chart chartWithLook(const Chart &target, const Chart &look)
         s.categoryRef = t.categoryRef;
         s.valueRef = t.valueRef;
         s.xRef = t.xRef;
+        s.sizes = t.sizes;
+        s.sizeRef = t.sizeRef;
         s.categoryRefNumeric = t.categoryRefNumeric;
         s.categoryNumbers = t.categoryNumbers;
         s.categoryFormat = t.categoryFormat;
@@ -439,6 +441,7 @@ ChartLabelParts labelPartsOf(const Chart &chart)
                 out.category = s.labels.category;
                 out.series = s.labels.series;
                 out.percent = s.labels.percent;
+                out.bubbleSize = s.labels.bubbleSize;
                 out.legendKey = s.labels.legendKey;
                 out.separator = s.labels.separator;
                 out.format = s.labels.format;
@@ -449,7 +452,7 @@ ChartLabelParts labelPartsOf(const Chart &chart)
 
 void setDataLabelParts(Chart *chart, const ChartLabelParts &parts)
 {
-    const bool any = parts.value || parts.category || parts.series || parts.percent || parts.legendKey;
+    const bool any = parts.value || parts.category || parts.series || parts.percent || parts.legendKey || parts.bubbleSize;
     for (ChartPlot &p : chart->plots)
         for (ChartSeries &s : p.series) {
             if (!any && !s.labels.cells) {
@@ -460,6 +463,7 @@ void setDataLabelParts(Chart *chart, const ChartLabelParts &parts)
             s.labels.category = parts.category;
             s.labels.series = parts.series;
             s.labels.percent = parts.percent;
+            s.labels.bubbleSize = parts.bubbleSize;
             s.labels.legendKey = parts.legendKey;
             s.labels.separator = parts.separator;
             s.labels.format = parts.format;
@@ -887,6 +891,18 @@ Chart withSeries(const Chart &chart, const QVector<ChartSeries> &series, const Q
     while (kinds.size() < series.size()) kinds << (kinds.isEmpty() ? (before.isEmpty() ? SeriesKind() : before.last()) : kinds.last());
     kinds.resize(series.size());
     Chart c = chartFromSeries(series, kinds, theme, &chart);
+    // a scatter or bubble plot places its points by x: the cells of a series' categories (words make the places 1, 2, 3), or their numbers, when the series has none of its own
+    for (ChartPlot &p : c.plots)
+        if (p.type == ChartType::Scatter)
+            for (ChartSeries &s : p.series) {
+                if (!s.xValues.isEmpty() || !s.xRef.isEmpty()) continue;
+                if (!s.categoryRef.isEmpty()) s.xRef = s.categoryRef;
+                for (int i = 0; i < s.values.size(); ++i) {
+                    bool ok = false;
+                    const double v = s.categories.value(i).toDouble(&ok);
+                    s.xValues << (ok && std::isfinite(v) ? v : double(i + 1));
+                }
+            }
     // what a series was kept to say of single points (their looks and labels) was said of the kind it was drawn as
     bool sameKinds = kinds.size() == before.size();
     for (int i = 0; sameKinds && i < kinds.size(); ++i) sameKinds = kinds[i].kind == before[i].kind && kinds[i].secondary == before[i].secondary;
@@ -942,7 +958,7 @@ QString chartDataRange(const Chart &chart)
     QString sheet;
     CellRange hull;
     for (const ChartSeries &s : seriesOf(chart))
-        for (const QString &ref : {s.nameRef, s.categoryRef, s.valueRef, s.xRef}) {
+        for (const QString &ref : {s.nameRef, s.categoryRef, s.valueRef, s.xRef, s.sizeRef}) {
             if (ref.isEmpty()) continue;
             QString name;
             CellRange r;
@@ -976,6 +992,7 @@ Chart switchedRowsColumns(const Chart &chart, const jp::office::Theme &theme, bo
     *ok = false;
     const QVector<ChartSeries> all = seriesOf(chart);
     if (all.isEmpty()) return Chart();
+    if (!chart.plots.isEmpty() && chart.plots.first().bubbles) return Chart();   // (a bubble chart's x, y, and sizes are not cells that can be read the other way round: refused, never drawn as something else)
     QString sheet;
     CellRange hull;
     bool columns = true, rows = true, names = true, cats = false;

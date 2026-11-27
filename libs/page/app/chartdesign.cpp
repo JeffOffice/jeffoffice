@@ -142,15 +142,18 @@ QMenu *ChartDesign::elementsMenu(QWidget *owner)
                 bool on;
                 bool ChartLabelParts::*member;
             };
-            const Part list[] = {{tr("Value"), parts.value, &ChartLabelParts::value}, {tr("Category Name"), parts.category, &ChartLabelParts::category},
-                                 {tr("Series Name"), parts.series, &ChartLabelParts::series}, {tr("Percentage"), parts.percent, &ChartLabelParts::percent},
-                                 {tr("Legend Key"), parts.legendKey, &ChartLabelParts::legendKey}};
-            for (const Part &part : list)
+            QVector<Part> list = {{tr("Value"), parts.value, &ChartLabelParts::value}, {tr("Category Name"), parts.category, &ChartLabelParts::category},
+                                  {tr("Series Name"), parts.series, &ChartLabelParts::series}, {tr("Percentage"), parts.percent, &ChartLabelParts::percent},
+                                  {tr("Legend Key"), parts.legendKey, &ChartLabelParts::legendKey}};
+            if (!chart.plots.isEmpty() && chart.plots.first().bubbles) list.push_back({tr("Bubble Size"), parts.bubbleSize, &ChartLabelParts::bubbleSize});
+            for (int index = 0; index < list.size(); ++index) {
+                const Part &part = list[index];
                 check(contains, part.text, part.on, [parts, member = part.member, on = !part.on](Chart *c) {
                     ChartLabelParts now = parts;
                     now.*member = on;
                     setDataLabelParts(c, now);
-                }, tr("Data Labels"))->setObjectName(contains->objectName() + QStringLiteral(".part%1").arg(int(&part - list)));
+                }, tr("Data Labels"))->setObjectName(contains->objectName() + QStringLiteral(".part%1").arg(index));
+            }
             QMenu *separator = labels->addMenu(tr("Separator"));
             separator->setObjectName(QStringLiteral("labelSeparatorMenu"));
             auto *separatorGroup = new QActionGroup(separator);
@@ -538,7 +541,7 @@ bool ChartDesign::switchRowsAndColumns()
         return false;
     }
     const ChartKind kind = kindOfChart(chart);
-    if (kind == ChartKind::Scatter || kind == ChartKind::ScatterLines || kind == ChartKind::ScatterSmooth || !switchedChartData(data, &switched)) {
+    if (kind == ChartKind::Scatter || kind == ChartKind::ScatterLines || kind == ChartKind::ScatterSmooth || jp::office::sheet::isBubbleKind(kind) || !switchedChartData(data, &switched)) {
         m_host->chartNotice(tr("Swap Rows and Columns"), tr("The rows and columns of this chart can't be turned the other way."));
         return false;
     }
@@ -595,7 +598,7 @@ namespace {
 // What names a series for Current Selection: where its data is read from when it is read from cells (the name and the numbers then change as the cells do), else its name and its numbers.
 QString seriesKey(const ChartSeries &s)
 {
-    if (!s.valueRef.isEmpty() || !s.xRef.isEmpty()) return QStringLiteral("r\x1f") + s.nameRef + QLatin1Char('\x1f') + s.valueRef + QLatin1Char('\x1f') + s.xRef;
+    if (!s.valueRef.isEmpty() || !s.xRef.isEmpty() || !s.sizeRef.isEmpty()) return QStringLiteral("r\x1f") + s.nameRef + QLatin1Char('\x1f') + s.valueRef + QLatin1Char('\x1f') + s.xRef + QLatin1Char('\x1f') + s.sizeRef;
     QCryptographicHash hash(QCryptographicHash::Md5);
     hash.addData(QByteArrayView(reinterpret_cast<const char *>(s.values.constData()), s.values.size() * qsizetype(sizeof(double))));
     hash.addData(QByteArrayView(reinterpret_cast<const char *>(s.xValues.constData()), s.xValues.size() * qsizetype(sizeof(double))));

@@ -58,6 +58,8 @@ const QVector<ChartKindEntry> &chartKindEntries()
         {ChartKind::StockOHLC, QT_TRANSLATE_NOOP("jp::ChartKinds", "Open-high-low-close")},
         {ChartKind::StockVHLC, QT_TRANSLATE_NOOP("jp::ChartKinds", "Volume-high-low-close")},
         {ChartKind::StockVOHLC, QT_TRANSLATE_NOOP("jp::ChartKinds", "Volume-open-high-low-close")},
+        {ChartKind::Bubble, QT_TRANSLATE_NOOP("jp::ChartKinds", "Bubble")},
+        {ChartKind::Bubble3D, QT_TRANSLATE_NOOP("jp::ChartKinds", "Bubble with 3-D effect")},
     };
     return entries;
 }
@@ -172,7 +174,7 @@ namespace {
 
 class SeriesDialog : public QDialog {
 public:
-    SeriesDialog(const ChartSeries &series, bool scatter, const SelectDataRequest &request, QWidget *parent) : QDialog(parent), m_series(series), m_scatter(scatter), m_request(request)
+    SeriesDialog(const ChartSeries &series, bool scatter, bool bubble, const SelectDataRequest &request, QWidget *parent) : QDialog(parent), m_series(series), m_scatter(scatter), m_request(request)
     {
         setWindowTitle(tr("Edit Series"));
         auto *form = new QFormLayout(this);
@@ -187,6 +189,11 @@ public:
             form->addRow(tr("X values"), m_x);
         }
         form->addRow(scatter ? tr("Y values") : tr("Values"), m_values);
+        if (bubble) {
+            m_sizes = new QLineEdit(series.sizeRef, this);
+            m_sizes->setAccessibleName(tr("Bubble sizes, a reference to cells"));
+            form->addRow(tr("Bubble sizes"), m_sizes);
+        }
         m_problem = plainLabel(new QLabel(this));
         m_problem->setWordWrap(true);
         form->addRow(m_problem);
@@ -204,8 +211,8 @@ private:
     {
         QString why;
         auto ok = [&](const QString &ref) { return ref.isEmpty() || !m_request.checkRef || m_request.checkRef(ref, &why); };
-        const QString values = m_values->text().trimmed(), x = m_x ? m_x->text().trimmed() : QString();
-        if (values.isEmpty() || !ok(values) || !ok(x)) {
+        const QString values = m_values->text().trimmed(), x = m_x ? m_x->text().trimmed() : QString(), sizes = m_sizes ? m_sizes->text().trimmed() : QString();
+        if (values.isEmpty() || !ok(values) || !ok(x) || !ok(sizes)) {
             m_problem->setText(why.isEmpty() ? tr("Type the cells the values are in.") : why);
             return false;
         }
@@ -216,12 +223,13 @@ private:
         if (!isRef && !name.isEmpty()) m_series.name = name;
         m_series.valueRef = values;
         if (m_scatter) m_series.xRef = x;
+        if (m_sizes) m_series.sizeRef = sizes;
         return true;
     }
     ChartSeries m_series;
     bool m_scatter;
     SelectDataRequest m_request;
-    QLineEdit *m_name = nullptr, *m_values = nullptr, *m_x = nullptr;
+    QLineEdit *m_name = nullptr, *m_values = nullptr, *m_x = nullptr, *m_sizes = nullptr;
     QLabel *m_problem = nullptr;
 };
 
@@ -338,7 +346,7 @@ void SelectDataDialog::rebuildList()
 bool SelectDataDialog::editSeries(int index)
 {
     if (index < 0 || index >= m_series.size()) return false;
-    SeriesDialog d(m_series[index], m_chart.type() == ChartType::Scatter, m_request, this);
+    SeriesDialog d(m_series[index], m_chart.type() == ChartType::Scatter, !m_chart.plots.isEmpty() && m_chart.plots.first().bubbles, m_request, this);
     if (d.exec() != QDialog::Accepted) return false;
     m_series[index] = d.result();
     return true;
@@ -389,7 +397,7 @@ void SelectDataDialog::applyDataRange(const QString &range)
     if (!m_request.planFor) return;
     const ChartPlan plan = m_request.planFor(range.trimmed(), -1);
     if (plan.series.isEmpty()) {
-        m_problem->setText(tr("JeffCrunch can't find numbers to chart in those cells."));
+        m_problem->setText(!plan.problem.isEmpty() ? plan.problem : tr("JeffCrunch can't find numbers to chart in those cells."));
         return;
     }
     QVector<ChartSeries> fresh;
@@ -404,6 +412,7 @@ void SelectDataDialog::applyDataRange(const QString &range)
         s.categoryRef = plan.series[i].categoryRef;
         s.valueRef = plan.series[i].valueRef;
         s.xRef = plan.series[i].xRef;
+        s.sizeRef = plan.series[i].sizeRef;
         fresh << s;
     }
     m_series = fresh;

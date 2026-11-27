@@ -634,6 +634,145 @@ private Q_SLOTS:
         QCOMPARE(chartSvg(again, QSizeF(480, 288)), svg);
     }
 
+    // ---- bubble charts: the ribbon commands, and the shapes of cells they are made from
+
+    // The Bubble button and both of its forms make their kind from an x column, then a y and a size column for each series, with a header row of names.
+    void everyBubbleCommandOnTheRibbonMakesItsKind()
+    {
+        struct Case {
+            const char *id;
+            ChartKind kind;
+            bool shaded;
+        };
+        const Case cases[] = {{"chart.bubble", ChartKind::Bubble, false}, {"chart.bubble.plain", ChartKind::Bubble, false}, {"chart.bubble.3d", ChartKind::Bubble3D, true}};
+        for (const Case &c : cases) {
+            EditWindow e;
+            QVERIFY(e.openBlank());
+            QVERIFY(e.settle());
+            typeStockTable(e, {{"X", "North", "Size", "South", "Size"}, {"1", "3", "10", "5", "35"}, {"2", "6", "20", "3", "15"}, {"3", "2", "30", "6", "45"}, {"4", "5", "40", "2", "25"}});
+            QVERIFY2(e.win.w.act(QString::fromLatin1(c.id)) && e.win.w.act(QString::fromLatin1(c.id))->isEnabled(), c.id);
+            e.win.w.act(QString::fromLatin1(c.id))->trigger();
+            QVERIFY2(e.win.w.objects()->layer()->count() == 1, c.id);
+            const Chart made = chartOf(e);
+            QCOMPARE(int(kindOfChart(made)), int(c.kind));
+            QVERIFY(made.plots.size() == 1 && made.plots[0].bubbles);
+            const QVector<ChartSeries> all = chartAllSeries(made);
+            QCOMPARE(int(all.size()), 2);
+            QCOMPARE(all[0].name, QStringLiteral("North"));
+            QCOMPARE(all[1].name, QStringLiteral("South"));
+            QCOMPARE(all[0].xValues, (QVector<double>{1, 2, 3, 4}));   // (both series share the x column)
+            QCOMPARE(all[1].xValues, (QVector<double>{1, 2, 3, 4}));
+            QCOMPARE(all[0].values, (QVector<double>{3, 6, 2, 5}));
+            QCOMPARE(all[0].sizes, (QVector<double>{10, 20, 30, 40}));
+            QCOMPARE(all[1].sizes, (QVector<double>{35, 15, 45, 25}));
+            QVERIFY(!all[0].sizeRef.isEmpty() && all[0].sizeRef != all[1].sizeRef);
+            QCOMPARE(all[0].bubble3D, c.shaded);
+            QVERIFY(chartSvg(made, QSizeF(480, 288)).contains("<circle") || chartSvg(made, QSizeF(480, 288)).contains("<ellipse"));
+        }
+    }
+
+    // Cells of each of the shapes a bubble chart's data comes in: x, y, and size columns (with and without names); x and y alone (bubbles of one size); several series sharing one x; rows of two and of three; and a
+    // two-row selection. What fits none is refused with the way the cells must be, and no chart is made.
+    void aBubbleChartTakesItsSeriesFromTheShapesOfTheCells()
+    {
+        struct Case {
+            const char *what;
+            QVector<QStringList> rows;
+            int series;
+            int points;
+            bool sizes;      // each series has sizes
+            bool inRows;     // the series are rows
+            double firstX;   // the x of the first point
+            double lastY;    // the y of the last point of the first series
+        };
+        const Case cases[] = {
+            {"x, y, and size columns with names", {{"X", "Y", "S"}, {"1", "3", "10"}, {"2", "6", "20"}, {"3", "2", "30"}}, 1, 3, true, false, 1, 2},
+            {"x, y, and size columns, no names", {{"1", "3", "10"}, {"2", "6", "20"}, {"3", "2", "30"}, {"4", "9", "40"}}, 1, 4, true, false, 1, 9},
+            {"x and y alone", {{"X", "Y"}, {"1", "3"}, {"2", "6"}, {"3", "2"}}, 1, 3, false, false, 1, 2},
+            {"two series sharing x", {{"X", "A", "SA", "B", "SB"}, {"1", "3", "10", "4", "11"}, {"2", "6", "20", "5", "12"}, {"3", "2", "30", "6", "13"}, {"4", "8", "40", "7", "14"}}, 2, 4, true, false, 1, 8},
+            {"three series, a few points", {{"X", "A", "SA", "B", "SB", "C", "SC"}, {"1", "3", "10", "4", "11", "1", "1"}, {"2", "6", "20", "5", "12", "2", "2"}}, 3, 2, true, false, 1, 6},
+            {"two rows: x and y", {{"X", "1", "2", "3", "4"}, {"Y", "3", "6", "2", "5"}}, 1, 4, false, true, 1, 5},
+            {"three rows: x, y, and size", {{"X", "1", "2", "3", "4"}, {"Y", "3", "6", "2", "5"}, {"Size", "10", "20", "30", "40"}}, 1, 4, true, true, 1, 5},
+            {"five rows: two series in rows", {{"X", "1", "2", "3"}, {"A", "3", "6", "2"}, {"SA", "10", "20", "30"}, {"B", "4", "5", "6"}, {"SB", "1", "2", "3"}}, 2, 3, true, true, 1, 2},
+            {"rows of numbers only, no names", {{"1", "2", "3", "4", "5"}, {"3", "6", "2", "5", "7"}, {"10", "20", "30", "40", "50"}}, 1, 5, true, true, 1, 7},
+        };
+        for (const Case &c : cases) {
+            EditWindow e;
+            QVERIFY(e.openBlank());
+            QVERIFY(e.settle());
+            typeStockTable(e, c.rows);
+            QVERIFY2(e.win.w.act(QStringLiteral("chart.bubble.plain")) && e.win.w.act(QStringLiteral("chart.bubble.plain"))->isEnabled(), c.what);
+            e.win.w.act(QStringLiteral("chart.bubble.plain"))->trigger();
+            QVERIFY2(e.win.w.objects()->layer()->count() == 1, c.what);
+            const Chart made = chartOf(e);
+            const QVector<ChartSeries> all = chartAllSeries(made);
+            QVERIFY2(all.size() == c.series, c.what);
+            for (const ChartSeries &s : all) {
+                QVERIFY2(s.values.size() == c.points && s.xValues.size() == c.points, c.what);
+                QVERIFY2(c.sizes ? s.sizes.size() == c.points : s.sizes.isEmpty(), c.what);
+                QVERIFY2(c.sizes == !s.sizeRef.isEmpty(), c.what);
+            }
+            QVERIFY2(all[0].xValues.first() == c.firstX, c.what);
+            QVERIFY2(all[0].values.last() == c.lastY, c.what);
+            // what is drawn: a bubble for each point of each series that has a size, and for a series with none, of one size
+            const QByteArray svg = chartSvg(made, QSizeF(480, 288));
+            QVERIFY2(svg.count("<circle") + svg.count("<ellipse") >= c.series * c.points, c.what);
+        }
+        // cells that fit none: the x values and then pairs are needed, and the chart is not made as something else
+        const QVector<QVector<QStringList>> refused = {
+            {{"X", "A", "B", "C"}, {"1", "3", "4", "5"}, {"2", "6", "7", "8"}, {"3", "2", "1", "9"}},   // x and three columns, four rows
+            {{"1", "2", "3", "4"}, {"3", "6", "2", "5"}, {"4", "5", "6", "7"}, {"5", "5", "5", "5"}},                           // four rows of four numbers
+        };
+        for (const QVector<QStringList> &rows : refused) {
+            EditWindow e;
+            QVERIFY(e.openBlank());
+            QVERIFY(e.settle());
+            typeStockTable(e, rows);
+            e.win.w.act(QStringLiteral("chart.bubble"))->trigger();
+            QCOMPARE(e.win.w.objects()->layer()->count(), 0);
+            QVERIFY2(e.win.told.size() == 1 && e.win.told[0].contains(QStringLiteral("x values first")), qPrintable(e.win.told.join(QLatin1Char('|'))));
+        }
+        // one column of numbers has no x and no y
+        EditWindow one;
+        QVERIFY(one.openBlank());
+        QVERIFY(one.settle());
+        typeStockTable(one, {{"1"}, {"2"}, {"3"}});
+        one.win.w.act(QStringLiteral("chart.bubble"))->trigger();
+        QCOMPARE(one.win.w.objects()->layer()->count(), 0);
+        QCOMPARE(int(one.win.told.size()), 1);
+    }
+
+    // Saved, closed, and opened again, a bubble chart keeps its sizes, its cells, and its 3-D effect.
+    void aBubbleChartKeepsItsSizesAndCellsWhenSavedAndOpened()
+    {
+        EditWindow e;
+        QVERIFY(e.openBlank());
+        QVERIFY(e.settle());
+        typeStockTable(e, {{"X", "A", "S"}, {"10", "3", "5"}, {"20", "6", "6"}, {"30", "2", "7"}});
+        e.win.w.act(QStringLiteral("chart.bubble.3d"))->trigger();
+        QCOMPARE(e.win.w.objects()->layer()->count(), 1);
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString file = dir.filePath(QStringLiteral("bubbles.xlsx"));
+        QSignalSpy savedSpy(&e.win.w, &CrunchWindow::saved);
+        QVERIFY(e.win.w.saveAs(file) && savedOk(savedSpy));
+        const QVector<SavedChart> saved = savedCharts(file);
+        QCOMPARE(saved.size(), 1);
+        QVERIFY(saved[0].chart.plots[0].bubbles);
+        const ChartSeries first = chartAllSeries(saved[0].chart).first();
+        QCOMPARE(first.sizes, (QVector<double>{5, 6, 7}));
+        QVERIFY(!first.sizeRef.isEmpty() && !first.xRef.isEmpty() && first.bubble3D);
+        Window second;
+        const QString copy = dir.filePath(QStringLiteral("copy.xlsx"));
+        QVERIFY(QFile::copy(file, copy));
+        QVERIFY(second.open(copy));
+        QTRY_VERIFY(second.w.objects()->layer()->count() == 1);
+        const Chart again = second.w.objects()->chartNow(0, 0);
+        QCOMPARE(chartAllSeries(again).first().sizes, (QVector<double>{5, 6, 7}));
+        QCOMPARE(chartSvg(again, QSizeF(480, 288)), chartSvg(second.w.objects()->chartNow(0, 0), QSizeF(480, 288)));
+        QCOMPARE(int(kindOfChart(again)), int(ChartKind::Bubble3D));
+    }
+
     // A chart of text beside text (names and the names turned around) draws no path with a number that is none: every kind, from the cells a person typed.
     void everyKindOfChartOfTextCellsDrawsOnlyFinitePaths()
     {

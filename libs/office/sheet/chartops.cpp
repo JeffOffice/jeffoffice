@@ -8,6 +8,7 @@
 #include <QLocale>
 #include <algorithm>
 #include <cmath>
+#include <limits>
 
 namespace jp::office::sheet {
 
@@ -37,6 +38,8 @@ ChartKind kindOfForm(ChartForm form)
     case ChartForm::StockOpenHighLowClose: return K::StockOHLC;
     case ChartForm::StockVolumeHighLowClose: return K::StockVHLC;
     case ChartForm::StockVolumeOpenHighLowClose: return K::StockVOHLC;
+    case ChartForm::Bubble: return K::Bubble;
+    case ChartForm::Bubble3D: return K::Bubble3D;
     }
     return K::Column;
 }
@@ -67,16 +70,18 @@ ChartForm formOfKind(ChartKind kind)
     case K::StockOHLC: return ChartForm::StockOpenHighLowClose;
     case K::StockVHLC: return ChartForm::StockVolumeHighLowClose;
     case K::StockVOHLC: return ChartForm::StockVolumeOpenHighLowClose;
+    case K::Bubble: return ChartForm::Bubble;
+    case K::Bubble3D: return ChartForm::Bubble3D;
     default: return ChartForm::Column;
     }
 }
 
 // The series of a chart from the data: each its name, the categories, and its numbers. A scatter's categories are its x numbers (or 1, 2, 3 for words).
-QVector<ChartSeries> seriesOfData(const ChartData &data, bool scatter)
+QVector<ChartSeries> seriesOfData(const ChartData &data, bool scatter, bool bubbles = false)
 {
     QVector<ChartSeries> out;
     QVector<double> xs;
-    if (scatter) {
+    if (scatter || bubbles) {
         for (int i = 0; i < data.categories.size(); ++i) {
             bool ok = false;
             const double v = data.categories[i].toDouble(&ok);
@@ -89,9 +94,30 @@ QVector<ChartSeries> seriesOfData(const ChartData &data, bool scatter)
         series.categories = data.categories;
         series.values = data.values[s];
         series.xValues = xs;
+        if (bubbles) {
+            // (a bubble chart's lists come in pairs: the y numbers, then the sizes of the same series)
+            if (s + 1 < data.values.size()) series.sizes = data.values[++s];
+        }
         out << series;
     }
     return out;
+}
+
+bool isBubbleForm(ChartForm form) { return form == ChartForm::Bubble || form == ChartForm::Bubble3D; }
+
+// The lists a chart's series make as data: a bubble chart's series each as two, the y numbers and the sizes.
+void dataOfSeries(const QVector<ChartSeries> &series, bool bubbles, ChartData *out)
+{
+    for (const ChartSeries &s : series) {
+        out->seriesNames << s.name;
+        out->values << s.values;
+        if (!bubbles) continue;
+        QVector<double> sizes = s.sizes;
+        if (s.sizes.isEmpty() && s.sizeRef.isEmpty()) sizes = QVector<double>(s.values.size(), 1.0);   // (a series with no sizes has bubbles of one size)
+        sizes.resize(s.values.size(), std::numeric_limits<double>::quiet_NaN());
+        out->seriesNames << QCoreApplication::translate("jp::write::Pictures", "%1 size").arg(s.name);
+        out->values << sizes;
+    }
 }
 
 // A chart made again from its series keeps the links to the parts it came with (the workbook it was made from, the shapes over it), which the part's relationships name.
@@ -109,7 +135,8 @@ const QVector<ChartForm> &chartForms()
     static const QVector<ChartForm> forms = {ChartForm::Column, ChartForm::ColumnStacked, ChartForm::ColumnPercent, ChartForm::Bar, ChartForm::BarStacked, ChartForm::Line, ChartForm::LineMarkers,
                                              ChartForm::Pie, ChartForm::Doughnut, ChartForm::Area, ChartForm::AreaStacked, ChartForm::Scatter,
                                              ChartForm::Radar, ChartForm::RadarMarkers, ChartForm::RadarFilled,
-                                             ChartForm::StockHighLowClose, ChartForm::StockOpenHighLowClose, ChartForm::StockVolumeHighLowClose, ChartForm::StockVolumeOpenHighLowClose};
+                                             ChartForm::StockHighLowClose, ChartForm::StockOpenHighLowClose, ChartForm::StockVolumeHighLowClose, ChartForm::StockVolumeOpenHighLowClose,
+                                             ChartForm::Bubble, ChartForm::Bubble3D};
     return forms;
 }
 
@@ -125,6 +152,14 @@ ChartData sampleChartData()
 ChartData sampleChartData(ChartForm form)
 {
     ChartData d = sampleChartData();
+    if (isBubbleForm(form)) {
+        // four bubbles of two series: their x numbers, then each series' y numbers and sizes
+        const QString first = QCoreApplication::translate("jp::write::Pictures", "Series %1").arg(1), second = QCoreApplication::translate("jp::write::Pictures", "Series %1").arg(2);
+        d.categories = {QStringLiteral("1"), QStringLiteral("2"), QStringLiteral("3"), QStringLiteral("4")};
+        d.seriesNames = {first, QCoreApplication::translate("jp::write::Pictures", "%1 size").arg(first), second, QCoreApplication::translate("jp::write::Pictures", "%1 size").arg(second)};
+        d.values = {QVector<double>{3, 6, 2, 5}, QVector<double>{10, 30, 20, 40}, QVector<double>{5, 3, 6, 2}, QVector<double>{35, 15, 45, 25}};
+        return d;
+    }
     if (form != ChartForm::StockHighLowClose && form != ChartForm::StockOpenHighLowClose && form != ChartForm::StockVolumeHighLowClose && form != ChartForm::StockVolumeOpenHighLowClose) return d;
     const bool volume = form == ChartForm::StockVolumeHighLowClose || form == ChartForm::StockVolumeOpenHighLowClose;
     const bool open = form == ChartForm::StockOpenHighLowClose || form == ChartForm::StockVolumeOpenHighLowClose;
@@ -197,7 +232,7 @@ QVector<ChartSeries> chartAllSeries(const Chart &chart)
 Chart chartOfData(ChartForm form, const ChartData &data, const Theme &theme)
 {
     const ChartKind kind = kindOfForm(form);
-    const QVector<ChartSeries> series = seriesOfData(data, form == ChartForm::Scatter);
+    const QVector<ChartSeries> series = seriesOfData(data, form == ChartForm::Scatter, isBubbleForm(form));
     const QVector<SeriesKind> kinds(series.size(), SeriesKind{kind, false});
     return chartFromSeries(series, kinds, theme);
 }
@@ -241,10 +276,7 @@ ChartInfo chartInfoOf(const Chart &made, const QByteArray &part, const QByteArra
         if (info.data.categories.isEmpty())
             for (double x : series.first().xValues) info.data.categories << chartNumberText(x);
     }
-    for (const ChartSeries &s : series) {
-        info.data.seriesNames << s.name;
-        info.data.values << s.values;
-    }
+    dataOfSeries(series, isBubbleForm(info.form), &info.data);
     return info;
 }
 
@@ -260,7 +292,7 @@ bool chartSetForm(Chart &chart, ChartForm form, const Theme &theme)
         if (s.categories.isEmpty())
             for (double x : s.xValues) s.categories << chartNumberText(x);
     // (A scatter's points are placed by x numbers: the categories, read as numbers, or 1, 2, 3.)
-    if (form == ChartForm::Scatter)
+    if (form == ChartForm::Scatter || isBubbleForm(form))
         for (ChartSeries &s : series)
             if (s.xValues.isEmpty())
                 for (int i = 0; i < s.values.size(); ++i) {
@@ -360,16 +392,13 @@ QString chartDataProblem(const Chart &chart, ChartData *data, const QByteArray &
         return embeddedChartProblem(chart, workbook, data);
     }
     for (const ChartSeries &s : series)
-        if (!s.valueRef.isEmpty() || !s.categoryRef.isEmpty() || !s.nameRef.isEmpty() || !s.xRef.isEmpty()) return QCoreApplication::translate("jp::ChartData", "This chart reads its numbers from cells, so they can't be changed here.");
+        if (!s.valueRef.isEmpty() || !s.categoryRef.isEmpty() || !s.nameRef.isEmpty() || !s.xRef.isEmpty() || !s.sizeRef.isEmpty()) return QCoreApplication::translate("jp::ChartData", "This chart reads its numbers from cells, so they can't be changed here.");
     ChartData out;
     out.categories = series.first().categories;
     // (A scatter's x numbers are its categories.)
     if (out.categories.isEmpty())
         for (double x : series.first().xValues) out.categories << chartNumberText(x);
-    for (const ChartSeries &s : series) {
-        out.seriesNames << s.name;
-        out.values << s.values;
-    }
+    dataOfSeries(series, !chart.plots.isEmpty() && chart.plots.first().bubbles, &out);
     if (data) *data = out;
     if (!chartDataIsUsable(out))
         return QCoreApplication::translate("jp::ChartData", "This chart has more than %1 series or %2 points, or numbers that are not numbers, so its numbers can't be changed here.").arg(kMostChartSeries).arg(kMostChartCategories);
@@ -386,7 +415,10 @@ bool chartSetData(Chart &chart, const ChartData &data, const Theme &theme)
         if (!s.valueRef.isEmpty() || !s.categoryRef.isEmpty() || !s.nameRef.isEmpty()) return false;
     const ChartKind kind = kindOfChart(chart);
     if (chartStockForm(chart) != ChartStockForm::None && data.values.size() != old.size()) return false;   // (a stock chart's series are fixed in number and order)
-    QVector<ChartSeries> series = seriesOfData(data, kind == ChartKind::Scatter || kind == ChartKind::ScatterLines || kind == ChartKind::ScatterSmooth);
+    if (kind == ChartKind::Bubble || kind == ChartKind::Bubble3D) {
+        if (data.values.size() != 2 * old.size()) return false;   // (a bubble chart's lists come in pairs, the y numbers and the sizes of each series: a list taken away or added would pair the wrong ones)
+    }
+    QVector<ChartSeries> series = seriesOfData(data, kind == ChartKind::Scatter || kind == ChartKind::ScatterLines || kind == ChartKind::ScatterSmooth, isBubbleKind(kind));
     // The look of the series that were there stays with them (their colors, lines, and markers).
     for (int i = 0; i < series.size() && i < old.size(); ++i) {
         ChartSeries made = old[i];
@@ -394,6 +426,7 @@ bool chartSetData(Chart &chart, const ChartData &data, const Theme &theme)
         made.categories = series[i].categories;
         made.values = series[i].values;
         made.xValues = series[i].xValues;
+        if (isBubbleKind(kind)) made.sizes = series[i].sizes;
         made.categoryNumbers.clear();
         made.categoryRefNumeric = false;
         made.filtered = false;   // (a filter belongs to the series that was there: new numbers are new series, all shown)

@@ -93,6 +93,7 @@ void dropReferences(jp::office::Chart *chart)
             s.categoryRef.clear();
             s.valueRef.clear();
             s.xRef.clear();
+            s.sizeRef.clear();
         }
     chart->title.ref.clear();
     for (jp::office::ChartAxis &a : chart->axes) a.title.ref.clear();

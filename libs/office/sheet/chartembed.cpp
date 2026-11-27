@@ -147,7 +147,7 @@ QString plan(Chart &chart, Plan *out)
     if (out->series.size() > kMostChartSeries) return tooMany();
     bool first = true;
     for (ChartSeries *s : std::as_const(out->series)) {
-        if (!s->xRef.isEmpty() || s->valueRef.isEmpty()) return notFollowed();
+        if (!s->xRef.isEmpty() || !s->sizeRef.isEmpty() || s->valueRef.isEmpty()) return notFollowed();
         Line v;
         if (!splitRef(s->valueRef, &v.sheet, &v.range)) return notFollowed();
         v.set = true;
@@ -330,7 +330,7 @@ QByteArray digestOf(const QByteArray &book)
 QString signatureOf(Chart &chart)
 {
     QString sig = chart.externalDataId;
-    for (const ChartSeries *s : allSeries(chart)) sig += QLatin1Char('\x1f') + s->valueRef + QLatin1Char('\x1e') + s->nameRef + QLatin1Char('\x1e') + s->categoryRef + QLatin1Char('\x1e') + s->xRef + QLatin1Char('\x1e') + s->name + QLatin1Char('\x1e') + s->categories.join(QLatin1Char('\x1d'));
+    for (const ChartSeries *s : allSeries(chart)) sig += QLatin1Char('\x1f') + s->valueRef + QLatin1Char('\x1e') + s->nameRef + QLatin1Char('\x1e') + s->categoryRef + QLatin1Char('\x1e') + s->xRef + QLatin1Char('\x1e') + s->sizeRef + QLatin1Char('\x1e') + s->name + QLatin1Char('\x1e') + s->categories.join(QLatin1Char('\x1d'));
     return sig;
 }
 

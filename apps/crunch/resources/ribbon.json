@@ -194,7 +194,8 @@
             {"column": true},
             {"small": "chart.combo", "keytip": "CO"},
             {"small": "chart.radar", "keytip": "CK", "split": true, "menu": ["chart.radar.plain", "chart.radar.markers", "chart.radar.filled"]},
-            {"small": "chart.stock", "keytip": "CH", "split": true, "menu": ["chart.stock.hlc", "chart.stock.ohlc", "chart.stock.vhlc", "chart.stock.vohlc"]}
+            {"small": "chart.stock", "keytip": "CH", "split": true, "menu": ["chart.stock.hlc", "chart.stock.ohlc", "chart.stock.vhlc", "chart.stock.vohlc"]},
+            {"small": "chart.bubble", "keytip": "CU", "split": true, "menu": ["chart.bubble.plain", "chart.bubble.3d"]}
           ]
         },
         {

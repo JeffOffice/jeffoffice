@@ -41,6 +41,8 @@ const ChartName kChartNames[] = {
     {ChartForm::StockOpenHighLowClose, "stockOpenHighLowClose", QT_TRANSLATE_NOOP("jp::ChartActions", "Open-High-Low-Close"), "chart-candlestick"},
     {ChartForm::StockVolumeHighLowClose, "stockVolumeHighLowClose", QT_TRANSLATE_NOOP("jp::ChartActions", "Volume-High-Low-Close"), "chart-candlestick"},
     {ChartForm::StockVolumeOpenHighLowClose, "stockVolumeOpenHighLowClose", QT_TRANSLATE_NOOP("jp::ChartActions", "Volume-Open-High-Low-Close"), "chart-candlestick"},
+    {ChartForm::Bubble, "bubble", QT_TRANSLATE_NOOP("jp::ChartActions", "Bubble"), "circle-dot"},
+    {ChartForm::Bubble3D, "bubble3D", QT_TRANSLATE_NOOP("jp::ChartActions", "Bubble with 3-D Effect"), "circle-dot"},
 };
 
 struct LegendName {

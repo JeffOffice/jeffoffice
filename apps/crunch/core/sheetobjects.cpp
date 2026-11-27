@@ -2092,7 +2092,7 @@ qint64 SheetObjects::pointsOf(int sheet, const Chart &chart) const
                 for (const ChartBlock &b : std::as_const(blocks)) total += std::min<qint64>(b.range.cellCount(), kMaxChartSeriesCells);
                 return std::min<qint64>(total, kMaxChartSeriesCells);
             };
-            n += cells(s.valueRef, s.values.size()) + cells(s.categoryRef, s.categories.size()) + cells(s.xRef, s.xValues.size()) + 8;   // (and what its name and settings hold)
+            n += cells(s.valueRef, s.values.size()) + cells(s.categoryRef, s.categories.size()) + cells(s.xRef, s.xValues.size()) + cells(s.sizeRef, s.sizes.size()) + 8;   // (and what its name and settings hold)
         }
     return n;
 }

@@ -202,8 +202,89 @@ int stockSeriesCount(ChartKind kind)
 
 } // namespace
 
+namespace {
+
+// The plan for a bubble chart: the first column (or row) holds the x values, and the others come in pairs, a y and a size for each series; one other alone is the y of a series with no sizes (its bubbles are
+// all of one size). A header row (or column) of words names the series. Cells that fit none of this get no series, and say why.
+ChartPlan planBubbles(const ChartCells &cells, int sheet, const QString &sheetName, const CellRange &selection, int inRowsAsked)
+{
+    ChartPlan plan;
+    bool truncated = false;
+    const CellRange r = chartBlockOf(cells, sheet, selection, &truncated);
+    if (!r.valid) return plan;
+    const quint32 n = r.row2 - r.row1 + 1, m = r.col2 - r.col1 + 1;
+    auto fits = [](quint32 count) { return count >= 2 && (count == 2 || count % 2 == 1); };
+    const bool colsFit = fits(m), rowsFit = fits(n) && m >= 2;
+    // words along the first row and down the first column, each without their shared corner
+    quint32 rowWords = 0, rowNumbers = 0, colWords = 0, colNumbers = 0;
+    for (quint32 c = r.col1 + 1; c <= r.col2 && c < r.col1 + 512; ++c) {
+        const Kind k = kindAt(cells, sheet, r.row1, c);
+        rowWords += k == Kind::Text;
+        rowNumbers += k == Kind::Number || k == Kind::Date;
+    }
+    for (quint32 row = r.row1 + 1; row <= r.row2 && row < r.row1 + 512; ++row) {
+        const Kind k = kindAt(cells, sheet, row, r.col1);
+        colWords += k == Kind::Text;
+        colNumbers += k == Kind::Number || k == Kind::Date;
+    }
+    bool inRows;
+    if (inRowsAsked >= 0) inRows = inRowsAsked == 1;
+    else if (colsFit != rowsFit) inRows = rowsFit;
+    else if (colWords > 0 && colNumbers == 0 && !(rowWords > 0 && rowNumbers == 0)) inRows = true;   // (the series' names run down the first column)
+    else if (rowWords > 0 && rowNumbers == 0 && !(colWords > 0 && colNumbers == 0)) inRows = false;   // (and across the first row)
+    else inRows = n < m;   // (the longer side holds the points)
+    plan.seriesInRows = inRows;
+    const quint32 k = (inRows ? n : m) - 1;   // the x values, and then k lines of y and sizes
+    if (k < 1 || (k > 1 && k % 2 == 1)) {
+        plan.problem = QCoreApplication::translate("jp::ChartKinds", "A bubble chart needs the x values first, then a column or row of y values and a column or row of sizes for each series. Select the cells again so that the x values come first and the others come in pairs.");
+        return plan;
+    }
+    const bool names = inRows ? (colWords > 0 && colNumbers == 0) : (rowWords > 0 && rowNumbers == 0);
+    quint32 p1, p2;   // the points: rows (series down columns) or columns of the data
+    if (!inRows) {
+        p1 = r.row1 + (names ? 1 : 0);
+        p2 = r.row2;
+    } else {
+        p1 = r.col1 + (names ? 1 : 0);
+        p2 = r.col2;
+    }
+    if (p1 > p2) return plan;
+    if (qint64(p2) - p1 + 1 > kMaxChartSeriesCells) {
+        p2 = p1 + kMaxChartSeriesCells - 1;
+        truncated = true;
+    }
+    plan.points = int(p2 - p1 + 1);
+    plan.headerRow = inRows ? true : names;
+    plan.headerColumn = inRows ? names : true;
+    const int most = std::max(1, std::min(kMaxMadeSeries, kMaxChartCells / std::max(1, 3 * plan.points)));
+    int made = int(k == 1 ? 1 : k / 2);
+    if (made > most) {
+        made = most;
+        truncated = true;
+    }
+    auto line = [&](quint32 at, quint32 from, quint32 to) { return inRows ? rangeOf(at, from, at, to) : rangeOf(from, at, to, at); };   // one column (or row) of the points
+    const quint32 xAt = inRows ? r.row1 : r.col1, first = (inRows ? r.row1 : r.col1) + 1;
+    const quint32 nameAt = inRows ? r.col1 : r.row1;
+    for (int i = 0; i < made; ++i) {
+        ChartSeriesRefs s;
+        const quint32 yAt = first + quint32(k == 1 ? 0 : 2 * i), sizeAt = yAt + 1;
+        s.xRef = chartRef(sheetName, line(xAt, p1, p2));
+        s.valueRef = chartRef(sheetName, line(yAt, p1, p2));
+        if (k > 1) s.sizeRef = chartRef(sheetName, line(sizeAt, p1, p2));
+        if (names) s.nameRef = chartRef(sheetName, inRows ? rangeOf(yAt, nameAt, yAt, nameAt) : rangeOf(nameAt, yAt, nameAt, yAt));
+        plan.series.push_back(s);
+    }
+    // the cells of the data, without the x values
+    plan.data = inRows ? rangeOf(r.row1 + 1, p1, r.row1 + k, p2) : rangeOf(p1, r.col1 + 1, p2, r.col1 + k);
+    plan.truncated = truncated;
+    return plan;
+}
+
+} // namespace
+
 ChartPlan planChart(const ChartCells &cells, int sheet, const QString &sheetName, const CellRange &selection, ChartKind kind, int inRowsAsked)
 {
+    if (isBubbleKind(kind)) return planBubbles(cells, sheet, sheetName, selection, inRowsAsked);
     ChartPlan none;
     bool truncated = false;
     const CellRange r = chartBlockOf(cells, sheet, selection, &truncated);
@@ -324,6 +405,14 @@ ChartPlot plotOf(ChartKind kind)
     case ChartKind::Radar: p.type = ChartType::Radar; p.grouping = ChartGrouping::Standard; p.markers = false; break;
     case ChartKind::RadarMarkers: p.type = ChartType::Radar; p.grouping = ChartGrouping::Standard; p.markers = true; break;
     case ChartKind::RadarFilled: p.type = ChartType::Radar; p.grouping = ChartGrouping::Standard; p.filled = true; break;
+    case ChartKind::Bubble:
+    case ChartKind::Bubble3D:
+        p.type = ChartType::Scatter;
+        p.grouping = ChartGrouping::Standard;
+        p.lines = false;
+        p.bubbles = true;
+        p.bubble3D = kind == ChartKind::Bubble3D;
+        break;
     case ChartKind::StockHLC:
     case ChartKind::StockVHLC:
     case ChartKind::StockOHLC:
@@ -376,7 +465,7 @@ QVector<SeriesKind> resolveStock(const QVector<SeriesKind> &in, int count)
 
 bool samePlot(const ChartPlot &a, const ChartPlot &b)
 {
-    return a.type == b.type && a.grouping == b.grouping && a.horizontal == b.horizontal && a.markers == b.markers && a.lines == b.lines && a.smooth == b.smooth && a.filled == b.filled && a.stock == b.stock && a.upDownBars == b.upDownBars;
+    return a.type == b.type && a.grouping == b.grouping && a.horizontal == b.horizontal && a.markers == b.markers && a.lines == b.lines && a.smooth == b.smooth && a.filled == b.filled && a.stock == b.stock && a.upDownBars == b.upDownBars && a.bubbles == b.bubbles && a.bubble3D == b.bubble3D;
 }
 
 int rankOf(ChartType t)
@@ -417,6 +506,8 @@ Chart chartFromSeries(const QVector<ChartSeries> &series, const QVector<SeriesKi
     const bool onlyPie = count > 0 && kinds.value(0).kind != ChartKind::Combo && (plotOf(kinds.value(0).kind).type == ChartType::Pie || plotOf(kinds.value(0).kind).type == ChartType::Doughnut);
     // (a radar holds only radar, all of one look: the first series' kind)
     const bool onlyRadar = count > 0 && kinds.value(0).kind != ChartKind::Combo && plotOf(kinds.value(0).kind).type == ChartType::Radar;
+    // (and so is a bubble chart: of one look, the first series' kind)
+    const bool onlyBubble = count > 0 && kinds.value(0).kind != ChartKind::Combo && plotOf(kinds.value(0).kind).bubbles;
     bool stockLike = false, newVolume = false;   // the chart this one is made from has a stock plot, and this one is a volume form
     if (like)
         for (const ChartPlot &lp : like->plots) stockLike = stockLike || lp.stock;
@@ -437,6 +528,8 @@ Chart chartFromSeries(const QVector<ChartSeries> &series, const QVector<SeriesKi
         if (!onlyPie && pie) p = plotOf(ChartKind::Column);
         if (onlyRadar) k.kind = kinds.value(0).kind, p = plotOf(k.kind), k.secondary = false;
         else if (p.type == ChartType::Radar) p = plotOf(ChartKind::Column);
+        if (onlyBubble) k.kind = kinds.value(0).kind, p = plotOf(k.kind), k.secondary = false;
+        else if (p.bubbles) p = plotOf(ChartKind::Column);
         if (p.horizontal && count > 1) {
             // bars across mix with nothing: with other kinds they are columns
             bool others = false;
@@ -457,6 +550,7 @@ Chart chartFromSeries(const QVector<ChartSeries> &series, const QVector<SeriesKi
             s.colorFromFile = true;
         }
         if (p.type == ChartType::Scatter) s.smooth = p.lines && p.smooth;
+        if (p.bubbles) s.bubble3D = p.bubble3D;
         if (p.stock) {
             // a stock chart's series are not joined; the close has a dot where there are no bars (3 points, 5 with a volume), and nothing else has a mark
             const bool withVolume = kinds.value(0).kind == ChartKind::Column;
@@ -612,6 +706,7 @@ Chart makeChart(ChartKind kind, const ChartPlan &plan, const jp::office::Theme &
         s.categoryRef = plan.series[i].categoryRef;
         s.valueRef = plan.series[i].valueRef;
         s.xRef = plan.series[i].xRef;
+        s.sizeRef = plan.series[i].sizeRef;
         s.categoryRefNumeric = plan.dates && isStockKind(kind);   // (the days of a stock chart are numbers: the chart is spaced by the day)
         if (s.categoryRefNumeric) s.categoryFormat = QStringLiteral("m/d/yyyy");
         series << s;
@@ -647,6 +742,11 @@ ChartKind kindOfPlot(const ChartPlot &p)
     case ChartType::Doughnut: return ChartKind::Doughnut;
     case ChartType::Radar: return p.filled ? ChartKind::RadarFilled : p.markers ? ChartKind::RadarMarkers : ChartKind::Radar;
     case ChartType::Scatter: {
+        if (p.bubbles) {
+            bool shaded = !p.series.isEmpty();
+            for (const ChartSeries &s : p.series) shaded = shaded && s.bubble3D;
+            return shaded ? ChartKind::Bubble3D : ChartKind::Bubble;
+        }
         if (!p.lines) return ChartKind::Scatter;
         bool smooth = p.smooth || !p.series.isEmpty();
         for (const ChartSeries &s : p.series) smooth = smooth && s.smooth;
@@ -707,6 +807,8 @@ QVector<ChartKind> recommendChartKinds(const ChartCells &cells, int sheet, const
     if (!labels || n == 1) add(ChartKind::Line);
     return out;
 }
+
+bool isBubbleKind(ChartKind kind) { return kind == ChartKind::Bubble || kind == ChartKind::Bubble3D; }
 
 bool isStockKind(ChartKind kind) { return kind == ChartKind::StockHLC || kind == ChartKind::StockOHLC || kind == ChartKind::StockVHLC || kind == ChartKind::StockVOHLC; }
 
