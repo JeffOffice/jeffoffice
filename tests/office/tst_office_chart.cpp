@@ -1346,7 +1346,7 @@ private:
     }
     // Axes of 0 to 100 across and 0 to 10 up, so that a bubble of a quarter of the plot's shorter side is whole at x of 20 to 80.
     static QString bubbleFixedAxes() { return bubbleAxes(QStringLiteral("<c:max val=\"100\"/><c:min val=\"0\"/>"), QStringLiteral("<c:max val=\"10\"/><c:min val=\"0\"/>")); }
-    static QString bubblePlot(const QString &series, const QString &settings = QStringLiteral("<c:bubble3D val=\"0\"/><c:bubbleScale val=\"100\"/><c:showNegBubbles val=\"0\"/>"))
+    static QString bubblePlot(const QString &series, const QString &settings = QStringLiteral("<c:bubbleScale val=\"100\"/><c:showNegBubbles val=\"0\"/>"))
     {
         return QStringLiteral("<c:bubbleChart><c:varyColors val=\"0\"/>") + series + settings + QStringLiteral("<c:axId val=\"111\"/><c:axId val=\"222\"/></c:bubbleChart>");
     }
@@ -1357,13 +1357,13 @@ private:
         [&] { QVERIFY2(readChart(chartPart(plot + axes, QString(), legend), defaultTheme(), ColorMap(), &c, &err), qPrintable(err)); }();
         return c;
     }
-    // The patches of the fill a bubble of the color 0000FF has on a white page (the series' color, with the page showing through), from the left.
-    // (only patches that are filled: the slivers an anti-aliased ring leaves of that color are narrow)
-    static QVector<QRect> bubbleBoxes(const QImage &img)
+    // The patches of the fill a bubble of the color 0000FF has on a white page (the series' color at three quarters, with the page showing through), from the left.
+    // (only patches that are filled: the slivers an anti-aliased edge leaves of that color are narrow)
+    static QVector<QRect> bubbleBoxes(const QImage &img, int least = 12)
     {
         QVector<QRect> out;
-        for (const QRect &b : colorRuns(img, QColor(85, 85, 255), false))
-            if (b.width() >= 12 && b.height() >= 12 && isColor(img.pixel(b.center()), QColor(85, 85, 255), 40)) out << b;
+        for (const QRect &b : colorRuns(img, QColor(64, 64, 255), false))
+            if (b.width() >= least && b.height() >= least && isColor(img.pixel(b.center()), QColor(64, 64, 255), 40)) out << b;
         return out;
     }
 
@@ -1425,11 +1425,11 @@ private Q_SLOTS:
         const QDomNodeList plots = doc.elementsByTagNameNS(cns, QStringLiteral("bubbleChart"));
         QCOMPARE(plots.size(), 1);
         const QDomElement bubble = plots.at(0).toElement();
-        QCOMPARE(names(bubble), (QStringList{"varyColors", "ser", "ser", "bubble3D", "bubbleScale", "showNegBubbles", "sizeRepresents", "axId", "axId"}));
+        QCOMPARE(names(bubble), (QStringList{"varyColors", "ser", "ser", "dLbls", "bubbleScale", "showNegBubbles", "sizeRepresents", "axId", "axId"}));
         const QDomNodeList sers = bubble.elementsByTagNameNS(cns, QStringLiteral("ser"));
         QCOMPARE(sers.size(), 2);
         QCOMPARE(names(sers.at(0).toElement()), (QStringList{"idx", "order", "tx", "spPr", "invertIfNegative", "dLbls", "xVal", "yVal", "bubbleSize", "bubble3D"}));
-        QCOMPARE(names(sers.at(1).toElement()), (QStringList{"idx", "order", "tx", "spPr", "invertIfNegative", "xVal", "yVal", "bubble3D"}));   // (a series without sizes writes none)
+        QCOMPARE(names(sers.at(1).toElement()), (QStringList{"idx", "order", "tx", "spPr", "invertIfNegative", "xVal", "yVal", "bubbleSize", "bubble3D"}));   // (a series without sizes writes a list of 1s)
         QVERIFY(!written.contains("scatterStyle") && !written.contains("<c:smooth") && !written.contains("<c:marker"));
         Chart b;
         QVERIFY2(readChart(written, defaultTheme(), ColorMap(), &b, &err), qPrintable(err));
@@ -1438,7 +1438,8 @@ private Q_SLOTS:
         QCOMPARE(p.series[0].sizes.size(), 3);
         QCOMPARE(p.series[0].sizes[2], -30.0);
         QVERIFY(std::isnan(p.series[0].sizes[1]) && p.series[0].bubble3D && p.series[0].labels.bubbleSize);
-        QVERIFY(p.series[1].sizes.isEmpty());
+        QCOMPARE(p.series[1].sizes, (QVector<double>{1, 1}));
+        QVERIFY(p.series[1].sizeRef.isEmpty());
         QCOMPARE(p.series[0].sizeRef, QStringLiteral("Sheet1!$C$2:$C$9"));
         QCOMPARE(chartSvg(a, QSizeF(400, 300)), chartSvg(b, QSizeF(400, 300)));
         // a part with no sizes at all is still the same chart written again
@@ -1451,6 +1452,215 @@ private Q_SLOTS:
         QVERIFY(!chartIsFullyModeled(extra.toUtf8(), nullptr));
     }
 
+    // ---- what the reference program writes and draws (Nov 27): its own markup is read without what it never writes, ours is written the same way, and the picture follows its measurements
+
+private:
+    // The whole of a reference-shaped bubble chart part: plot-level labels all off, scale 100, negatives off, no size-represents (area) and no plot-level 3-D flag.
+    static QString referencePlot(const QString &series, const QString &tail = QString())
+    {
+        return QStringLiteral("<c:bubbleChart><c:varyColors val=\"0\"/>") + series
+               + QStringLiteral("<c:dLbls><c:showLegendKey val=\"0\"/><c:showVal val=\"0\"/><c:showCatName val=\"0\"/><c:showSerName val=\"0\"/><c:showPercent val=\"0\"/><c:showBubbleSize val=\"0\"/></c:dLbls>")
+               + (tail.isEmpty() ? QStringLiteral("<c:bubbleScale val=\"100\"/><c:showNegBubbles val=\"0\"/>") : tail) + QStringLiteral("<c:axId val=\"111\"/><c:axId val=\"222\"/></c:bubbleChart>");
+    }
+    static QDomElement childOf(const QDomElement &e, const char *local)
+    {
+        for (QDomElement c = e.firstChildElement(); !c.isNull(); c = c.nextSiblingElement())
+            if (c.localName() == QLatin1String(local)) return c;
+        return QDomElement();
+    }
+    static QStringList childNames(const QDomElement &e)
+    {
+        QStringList out;
+        for (QDomElement c = e.firstChildElement(); !c.isNull(); c = c.nextSiblingElement()) out << c.localName();
+        return out;
+    }
+
+private Q_SLOTS:
+    // Fact 1: the writer writes the shapes the reference program writes, and the reader needs nothing it does not write. Fails when off: yes (the plot-level 3-D flag, the area word, and the missing labels are each written by the old writer).
+    void aBubblePlotIsWrittenAsTheReferenceProgramWritesIt()
+    {
+        const QString plain = referencePlot(bubbleSeries(0, QStringLiteral("S1"), {1, 2}, {3, 4}, {10, 20}, QStringLiteral("4472C4"), false) + bubbleSeries(1, QStringLiteral("S2"), {1, 2}, {5, 6}, {5, 6}, QStringLiteral("ED7D31"), true));
+        Chart a = bubbleChart(plain);
+        QCOMPARE(a.plots[0].bubbleScale, 100);
+        QVERIFY(!a.plots[0].showNegBubbles && !a.plots[0].sizeAsWidth && !a.plots[0].bubble3D);   // (none of it is in the markup, and nothing is needed)
+        QVERIFY(!a.plots[0].series[0].bubble3D && a.plots[0].series[1].bubble3D);
+        const QString cns = QStringLiteral("http://schemas.openxmlformats.org/drawingml/2006/chart");
+        auto parse = [&](const Chart &c, QDomDocument *doc) { return doc->setContent(writeChartPart(c), QDomDocument::ParseOption::UseNamespaceProcessing); };
+        QDomDocument doc;
+        QVERIFY(parse(a, &doc));
+        QDomElement bubble = doc.elementsByTagNameNS(cns, QStringLiteral("bubbleChart")).at(0).toElement();
+        QCOMPARE(childNames(bubble), (QStringList{"varyColors", "ser", "ser", "dLbls", "bubbleScale", "showNegBubbles", "axId", "axId"}));   // (no size-represents for the area, no plot-level 3-D flag)
+        QCOMPARE(childOf(bubble, "bubbleScale").isNull(), false);
+        const QDomNodeList sers = bubble.elementsByTagNameNS(cns, QStringLiteral("ser"));
+        QStringList fills;
+        for (int i = 0; i < 2; ++i) {
+            const QDomElement ser = sers.at(i).toElement();
+            QCOMPARE(childNames(ser), (QStringList{"idx", "order", "tx", "spPr", "invertIfNegative", "xVal", "yVal", "bubbleSize", "bubble3D"}));
+            QCOMPARE(ser.elementsByTagNameNS(cns, QStringLiteral("invertIfNegative")).at(0).toElement().attribute(QStringLiteral("val")), QStringLiteral("0"));
+            const QDomElement sp = childOf(ser, "spPr");
+            QString xml;
+            QTextStream stream(&xml);
+            sp.save(stream, 0);
+            const QString ans = QStringLiteral("http://schemas.openxmlformats.org/drawingml/2006/main");
+            QVERIFY2(sp.elementsByTagNameNS(ans, QStringLiteral("alpha")).size() == 1, qPrintable(xml));
+            QCOMPARE(sp.elementsByTagNameNS(ans, QStringLiteral("alpha")).at(0).toElement().attribute(QStringLiteral("val")), QStringLiteral("75000"));
+            QVERIFY(!childOf(sp.elementsByTagNameNS(ans, QStringLiteral("ln")).at(0).toElement(), "noFill").isNull());   // (no outline)
+            fills << QString::number(childOf(ser, "bubble3D").attribute(QStringLiteral("val")).toInt());
+        }
+        QCOMPARE(fills, (QStringList{"0", "1"}));   // (the shaded look is the series' flag only: the fill above is the same in both)
+        // width: the size-represents element is written for the width only
+        a.plots[0].sizeAsWidth = true;
+        a.plots[0].showNegBubbles = true;
+        a.plots[0].bubbleScale = 250;
+        QVERIFY(parse(a, &doc));
+        bubble = doc.elementsByTagNameNS(cns, QStringLiteral("bubbleChart")).at(0).toElement();
+        QCOMPARE(childNames(bubble), (QStringList{"varyColors", "ser", "ser", "dLbls", "bubbleScale", "showNegBubbles", "sizeRepresents", "axId", "axId"}));
+        QCOMPARE(childOf(bubble, "sizeRepresents").attribute(QStringLiteral("val")), QStringLiteral("w"));
+        QCOMPARE(childOf(bubble, "bubbleScale").attribute(QStringLiteral("val")), QStringLiteral("250"));
+        QCOMPARE(childOf(bubble, "showNegBubbles").attribute(QStringLiteral("val")), QStringLiteral("1"));
+        // a series with no sizes writes a literal list of 1s, one for each point
+        QString noSizes = bubbleSeries(0, QStringLiteral("S"), {1, 2, 3, 4, 5}, {3, 6, 2, 7, 4}, {});
+        Chart b = bubbleChart(referencePlot(noSizes));
+        QVERIFY(parse(b, &doc));
+        const QDomElement lit = childOf(doc.elementsByTagNameNS(cns, QStringLiteral("bubbleSize")).at(0).toElement(), "numLit");
+        QVERIFY(!lit.isNull());
+        QCOMPARE(childOf(lit, "ptCount").attribute(QStringLiteral("val")), QStringLiteral("5"));
+        QCOMPARE(lit.elementsByTagNameNS(cns, QStringLiteral("v")).size(), 5);
+        for (int i = 0; i < 5; ++i) QCOMPARE(lit.elementsByTagNameNS(cns, QStringLiteral("v")).at(i).toElement().text(), QStringLiteral("1"));
+        // and that literal, as the other program writes it, is read as sizes of 1 with no cells behind them
+        Chart back;
+        QString err;
+        QVERIFY2(readChart(writeChartPart(b), defaultTheme(), ColorMap(), &back, &err), qPrintable(err));
+        QCOMPARE(back.plots[0].series[0].sizes, (QVector<double>(5, 1.0)));
+        QVERIFY(back.plots[0].series[0].sizeRef.isEmpty());
+    }
+
+    // Fact 2 (reading): the sizes 10, 0, -5, blank, 40, text, 20 as the reference program caches them (zero for the text, no point for the blank, the count unchanged), and what is drawn of them.
+    // Fails when off: yes (a zero, a text, or a blank drawn as a bubble; a shown negative drawn in the series' color; or the largest picked by its signed size).
+    void sizesOfZeroTextBlankAndNegativeAreReadAndDrawnAsInTheReference()
+    {
+        const QString cache = QStringLiteral("<c:bubbleSize><c:numRef><c:f>Sheet1!$C$2:$C$8</c:f><c:numCache><c:formatCode>General</c:formatCode><c:ptCount val=\"7\"/><c:pt idx=\"0\"><c:v>10</c:v></c:pt><c:pt idx=\"1\"><c:v>0</c:v></c:pt>"
+                                              "<c:pt idx=\"2\"><c:v>-5</c:v></c:pt><c:pt idx=\"4\"><c:v>40</c:v></c:pt><c:pt idx=\"5\"><c:v>0</c:v></c:pt><c:pt idx=\"6\"><c:v>20</c:v></c:pt></c:numCache></c:numRef></c:bubbleSize>");
+        QString ser = bubbleSeries(0, QStringLiteral("Y"), {1, 2, 3, 4, 5, 6, 7}, {5, 5, 5, 5, 5, 5, 5}, {1});   // (the sizes of the helper are replaced by the reference's)
+        ser.replace(QRegularExpression(QStringLiteral("<c:bubbleSize>.*?</c:bubbleSize>")), cache);
+        const QString hidden = referencePlot(ser), shown = referencePlot(ser, QStringLiteral("<c:bubbleScale val=\"100\"/><c:showNegBubbles val=\"1\"/>"));
+        const Chart ch = bubbleChart(hidden, bubbleAxes());
+        const QVector<double> sizes = ch.plots[0].series[0].sizes;
+        QCOMPARE(sizes.size(), 7);
+        QCOMPARE(sizes[1], 0.0);
+        QCOMPARE(sizes[2], -5.0);
+        QVERIFY(std::isnan(sizes[3]));
+        QCOMPARE(sizes[5], 0.0);
+        QCOMPARE(bubbleBoxes(renderChart(ch, QSizeF(480, 288), 2)).size(), 3);   // (x of 1, 5, and 7: nothing for the zero, the negative, the blank, or the text)
+        const QImage img = renderChart(bubbleChart(shown, bubbleAxes()), QSizeF(480, 288), 2);
+        const QVector<QRect> blue = bubbleBoxes(img);
+        QCOMPARE(blue.size(), 3);   // (the negative one is not in the series' color)
+        // the -5 at x of 3: between the 10 (x of 1) and the 40 (x of 5), white inside and black on its edge, as wide as the 40 by the root of 5/40
+        const double step = (blue[1].center().x() - blue[0].center().x()) / 4.0;
+        const QPoint mid(int(blue[0].center().x() + 2 * step + 0.5), blue[0].center().y());
+        QVERIFY2(isColor(img.pixel(mid), Qt::white, 6), "white inside");
+        int edge = -1;
+        for (int dx = 0; dx < 400 && edge < 0; ++dx)
+            if (qGray(img.pixel(mid + QPoint(dx, 0))) < 110) edge = dx;
+        QVERIFY(edge > 0);
+        QVERIFY2(std::abs(edge - 0.5 * blue[1].width() * std::sqrt(5.0 / 40.0)) < 0.12 * edge + 3, qPrintable(QString("outline at %1, 40 is %2 wide").arg(edge).arg(blue[1].width())));
+        QVERIFY(qGray(img.pixel(mid + QPoint(edge + 4, 3))) > 150);   // (nothing past the edge: no fill outside, and a thin outline)
+        // the largest is picked by size without the sign, among the bubbles drawn: a shown -80 is the largest, a hidden one does not count
+        const QString big = bubbleSeries(0, QStringLiteral("S"), {1, 2, 3, 4}, {5, 5, 5, 5}, {10, 0, -80, 40});
+        const int wHidden = bubbleBoxes(renderChart(bubbleChart(referencePlot(big), bubbleAxes()), QSizeF(480, 288), 2)).last().width();
+        const int wNoNegative = bubbleBoxes(renderChart(bubbleChart(referencePlot(bubbleSeries(0, QStringLiteral("S"), {1, 2, 3, 4}, {5, 5, 5, 5}, {10, 0, 0, 40})), bubbleAxes()), QSizeF(480, 288), 2)).last().width();
+        const int wShown = bubbleBoxes(renderChart(bubbleChart(referencePlot(big, QStringLiteral("<c:bubbleScale val=\"100\"/><c:showNegBubbles val=\"1\"/>")), bubbleAxes()), QSizeF(480, 288), 2)).last().width();
+        QVERIFY2(std::abs(wHidden - wNoNegative) <= 2, qPrintable(QString("%1 %2").arg(wHidden).arg(wNoNegative)));
+        QVERIFY2(std::abs(double(wShown) / wHidden - std::sqrt(0.5)) < 0.04, qPrintable(QString("%1 %2").arg(wShown).arg(wHidden)));
+    }
+
+    // Fact 3: the largest bubble at the scales 50, 100, 200, and 300 is 43.3, 77.3, 126.9, and 160.4 pixels in the reference program's picture (13.5, 24.1, 39.6, and 50.1 percent of the plot's height): ours has the same
+    // ratios between the scales within 4 percent, and the same share of the picture's height at 100. Fails when off: yes (the old rule, a quarter of the shorter side times the scale, gives 0.5, 1, 2, and 3).
+    void theLargestBubbleFollowsTheMeasuredRuleOfTheScale()
+    {
+        const QString ser = bubbleSeries(0, QStringLiteral("S"), {50}, {5}, {50});
+        QVector<double> widths;
+        for (const int scale : {50, 100, 200, 300}) {
+            const QImage img = renderChart(bubbleChart(referencePlot(ser, QStringLiteral("<c:bubbleScale val=\"%1\"/><c:showNegBubbles val=\"0\"/>").arg(scale))), QSizeF(480, 288), 2);
+            const QVector<QRect> boxes = bubbleBoxes(img);
+            QCOMPARE(boxes.size(), 1);
+            QVERIFY2(std::abs(boxes[0].width() - boxes[0].height()) <= 2, "a round bubble");
+            widths << boxes[0].width();
+        }
+        const double reference[] = {43.3 / 77.3, 1.0, 126.9 / 77.3, 160.4 / 77.3};
+        for (int i = 0; i < 4; ++i) QVERIFY2(std::abs(widths[i] / widths[1] / reference[i] - 1) < 0.04, qPrintable(QString("scale %1: %2 of %3 wanted %4").arg(i).arg(widths[i]).arg(widths[1]).arg(reference[i])));
+        // the same share of the picture's height at 100 (20.1 percent of 385 pixels in the reference; here the plot has a different margin)
+        QVERIFY2(widths[1] / (288 * 2.0) > 0.18 && widths[1] / (288 * 2.0) < 0.23, qPrintable(QString::number(widths[1] / (288 * 2.0))));
+        // as area the diameters go by the root of the size and as width by the size, the largest the same: 19.5, 27, 39, 55, and 77 against 4.7, 9, 19, 39, and 77 pixels in the reference
+        const QString five = bubbleSeries(0, QStringLiteral("S"), {10, 30, 50, 70, 90}, {5, 5, 5, 5, 5}, {1, 2, 4, 8, 16});
+        auto ratios = [&](const QString &settings) {
+            QVector<double> w;
+            for (const QRect &b : bubbleBoxes(renderChart(bubbleChart(referencePlot(five, settings)), QSizeF(480, 288), 2), 5)) w << b.width();
+            QVector<double> out;
+            if (w.size() == 5)
+                for (const double x : w) out << x / w.last();
+            return out;
+        };
+        const QVector<double> area = ratios(QStringLiteral("<c:bubbleScale val=\"100\"/><c:showNegBubbles val=\"0\"/>")), width = ratios(QStringLiteral("<c:bubbleScale val=\"100\"/><c:showNegBubbles val=\"0\"/><c:sizeRepresents val=\"w\"/>"));
+        QCOMPARE(area.size(), 5);
+        QCOMPARE(width.size(), 5);
+        const double byArea[] = {19.5 / 77, 27.0 / 77, 39.0 / 77, 55.0 / 77, 1}, byWidth[] = {4.7 / 77, 9.0 / 77, 19.0 / 77, 39.0 / 77, 1};
+        for (int i = 0; i < 5; ++i) {
+            QVERIFY2(std::abs(area[i] - byArea[i]) < 0.03, qPrintable(QString("area %1: %2 wanted %3").arg(i).arg(area[i]).arg(byArea[i])));
+            QVERIFY2(std::abs(width[i] - byWidth[i]) < 0.03, qPrintable(QString("width %1: %2 wanted %3").arg(i).arg(width[i]).arg(byWidth[i])));
+        }
+    }
+
+    // Fact 4: automatic axes widen so that no bubble is cut off (at the plot's corners too); fixed axes cut the bubbles at the edge of the plot. A cut bubble is a half disc: wider than high.
+    // Fails when off: yes (without the widening, the four big bubbles are cut; with fixed axes drawn unclipped, the half discs are whole).
+    void automaticAxesWidenAndFixedAxesClipBubbles()
+    {
+        const QString corners = bubbleSeries(0, QStringLiteral("S"), {1, 10, 1, 10, 5}, {1, 10, 10, 1, 5}, {100, 100, 100, 100, 10});
+        const QImage img = renderChart(bubbleChart(referencePlot(corners), bubbleAxes()), QSizeF(480, 288), 2);
+        const QVector<QRect> auto_ = bubbleBoxes(img);
+        QCOMPARE(auto_.size(), 5);
+        for (const QRect &b : auto_) QVERIFY2(std::abs(b.width() - b.height()) <= 2, qPrintable(QString("%1 x %2").arg(b.width()).arg(b.height())));   // (round: whole)
+        // widened: the axis labels run past the data (at the left and the right, from under 1 to over 10)
+        const QByteArray svg = chartSvg(bubbleChart(referencePlot(corners), bubbleAxes()), QSizeF(480, 288));
+        QVERIFY(svg.contains(">-2<") || svg.contains(">-1<") || svg.contains(">0<"));
+        QVERIFY(svg.contains(">12<") || svg.contains(">11<"));
+        // fixed axes 2 to 9: the bubbles at (2,2), (9,9), and (9,2) are cut at the plot's edge, so what is drawn of them is a quarter of a disc each (a whole one is the area of a disc of the width the widened chart shows)
+        const QString fixedAxes = bubbleAxes(QStringLiteral("<c:max val=\"9\"/><c:min val=\"2\"/>"), QStringLiteral("<c:max val=\"9\"/><c:min val=\"2\"/>"));
+        const QString edge = bubbleSeries(0, QStringLiteral("S"), {2, 9, 9}, {2, 9, 2}, {100, 100, 100});
+        const QImage cutImg = renderChart(bubbleChart(referencePlot(edge), fixedAxes), QSizeF(480, 288), 2);
+        double ink = 0;
+        for (int y = 0; y < cutImg.height(); ++y)
+            for (int x = 0; x < cutImg.width(); ++x) ink += isColor(cutImg.pixel(x, y), QColor(64, 64, 255), 30);
+        const double disc = 3.14159265 * auto_[0].width() * auto_[0].width() / 4;
+        QVERIFY2(ink > 0.5 * disc && ink < 1.1 * disc, qPrintable(QString("ink %1 of a disc of %2").arg(ink).arg(disc)));   // (three quarters of a disc; three whole ones are three times that)
+    }
+
+    // Fact 5: a series with no sizes is a list of 1s that draws equal bubbles, each as large as the largest of a chart with sizes at the scale of 100; and 2,000 bubbles are all drawn (our bound is 2,500).
+    // Fails when off: yes (a bubble drawn smaller than the largest when all are 1; a bound of 1,500 draws fewer than 2,000).
+    void aSeriesWithNoSizesDrawsEqualBubblesAndTwoThousandBubblesAreAllDrawn()
+    {
+        const QString literal = QStringLiteral("<c:bubbleSize><c:numLit><c:formatCode>General</c:formatCode><c:ptCount val=\"3\"/><c:pt idx=\"0\"><c:v>1</c:v></c:pt><c:pt idx=\"1\"><c:v>1</c:v></c:pt><c:pt idx=\"2\"><c:v>1</c:v></c:pt></c:numLit></c:bubbleSize>");
+        QString ser = bubbleSeries(0, QStringLiteral("S"), {20, 50, 80}, {5, 5, 5}, {1});
+        ser.replace(QRegularExpression(QStringLiteral("<c:bubbleSize>.*?</c:bubbleSize>")), literal);
+        const QVector<QRect> equal = bubbleBoxes(renderChart(bubbleChart(referencePlot(ser)), QSizeF(480, 288), 2));
+        const QVector<QRect> one = bubbleBoxes(renderChart(bubbleChart(referencePlot(bubbleSeries(0, QStringLiteral("S"), {50}, {5}, {7}))), QSizeF(480, 288), 2));
+        QCOMPARE(equal.size(), 3);
+        QCOMPARE(one.size(), 1);
+        for (const QRect &b : equal) QVERIFY2(std::abs(b.width() - one[0].width()) <= 2, qPrintable(QString("%1 %2").arg(b.width()).arg(one[0].width())));
+        // 2,000 bubbles (the reference draws them all): none thinned, no note of a coarser picture
+        bool coarser = true;
+        const QByteArray svg = chartSvg(bubbleChart(referencePlot(manyBubbles(2000)), bubbleAxes()), QSizeF(480, 288), &coarser);
+        QVERIFY2(!coarser, qPrintable(QString("%1 bubbles, %2 tags").arg(svg.count("<circle") + svg.count("<ellipse")).arg(svg.count('<'))));
+        QCOMPARE(svg.count("<circle") + svg.count("<ellipse"), 2000);
+        // past the bound they are thinned to it
+        bool more = false;
+        const QByteArray many = chartSvg(bubbleChart(referencePlot(manyBubbles(5000)), bubbleAxes()), QSizeF(480, 288), &more);
+        QVERIFY(more);
+        const int drawn = many.count("<circle") + many.count("<ellipse");
+        QVERIFY2(drawn > 1000 && drawn <= 2500 + 8, qPrintable(QString::number(drawn)));
+    }
+
+private Q_SLOTS:
     // Size as area (the default): the bubble of half the largest size has 0.71 of its width, and one of a quarter of it half; as width: a half and a quarter. The largest is about a quarter of the plot's shorter side, and the scale percent multiplies it.
     void aBubbleIsDrawnBySizeAsAreaOrAsWidthAtTheScale()
     {
@@ -1464,19 +1674,19 @@ private Q_SLOTS:
         const QVector<double> byArea = widths(QStringLiteral("<c:bubbleScale val=\"100\"/><c:showNegBubbles val=\"0\"/>"));
         QCOMPARE(byArea.size(), 3);
         QVERIFY2(std::abs(byArea[1] / byArea[0] - std::sqrt(0.5)) < 0.05 && std::abs(byArea[2] / byArea[0] - 0.5) < 0.05, qPrintable(QString("%1 %2 %3").arg(byArea[0]).arg(byArea[1]).arg(byArea[2])));
-        // (the largest is a quarter of the plot's shorter side: between a quarter and a half of the picture's height here)
-        QVERIFY2(byArea[0] > 300 * 2 * 0.28 && byArea[0] < 300 * 2 * 0.5, qPrintable(QString::number(byArea[0])));
+        // (the largest is about a quarter of the plot's height: between a fifth and a third of the picture's height here)
+        QVERIFY2(byArea[0] > 300 * 2 * 0.2 && byArea[0] < 300 * 2 * 0.33, qPrintable(QString::number(byArea[0])));
         const QVector<double> byWidth = widths(QStringLiteral("<c:bubbleScale val=\"100\"/><c:showNegBubbles val=\"0\"/><c:sizeRepresents val=\"w\"/>"));
         QCOMPARE(byWidth.size(), 3);
         QVERIFY2(std::abs(byWidth[0] - byArea[0]) < 8, qPrintable(QString("the largest is the same: %1 %2 / %3 %4").arg(byWidth[0]).arg(byArea[0]).arg(byWidth[1]).arg(byArea[1])));
         QVERIFY2(std::abs(byWidth[1] / byWidth[0] - 0.5) < 0.05 && std::abs(byWidth[2] / byWidth[0] - 0.25) < 0.05, qPrintable(QString::number(byWidth[1] / byWidth[0])));
         const QVector<double> half = widths(QStringLiteral("<c:bubbleScale val=\"50\"/><c:showNegBubbles val=\"0\"/>"));
         QCOMPARE(half.size(), 3);
-        QVERIFY2(std::abs(half[0] / byArea[0] - 0.5) < 0.05, qPrintable(QString::number(half[0] / byArea[0])));
+        QVERIFY2(std::abs(half[0] / byArea[0] - 43.3 / 77.3) < 0.04, qPrintable(QString::number(half[0] / byArea[0])));   // (a scale of 50 is 0.56 of the width at 100, not a half: see the measured rule)
         QVERIFY(widths(QStringLiteral("<c:bubbleScale val=\"0\"/><c:showNegBubbles val=\"0\"/>")).isEmpty());   // (a scale of 0 draws bubbles of no size)
     }
 
-    // Zero, blank, and missing sizes are not drawn; a negative size is drawn (as a ring, by its size without the sign) only when the plot says so; sizes missing altogether are bubbles of one size.
+    // Zero, blank, and missing sizes are not drawn; a negative size is drawn (white with a black outline, by its size without the sign) only when the plot says so; sizes missing altogether are bubbles of one size.
     void zeroBlankAndNegativeBubblesFollowThePlotsFlag()
     {
         const QString series = bubbleSeries(0, QStringLiteral("S"), {10, 25, 40, 55, 70, 85}, {5, 5, 5, 5, 5, 5}, {10, 0, -80, NAN, 40});   // (the sixth has no size cell at all)
@@ -1487,10 +1697,15 @@ private Q_SLOTS:
         QCOMPARE(shown.size(), 2);    // (the ring of the -80 has no fill of the bubbles' color)
         // with the negative one shown, the -80 is the largest: the 40 is then 1/sqrt(2) of the width it has when the 40 is the largest
         QVERIFY2(std::abs(double(shown[1].width()) / hidden[1].width() - std::sqrt(0.5)) < 0.06, qPrintable(QString::number(double(shown[1].width()) / hidden[1].width())));
-        // the ring is drawn: ink in the series' own blue where the middle of the -80 bubble's edge is
+        // the negative bubble is drawn white with a black outline: dark ink that the hidden chart does not have
         const QImage img = renderChart(bubbleChart(bubblePlot(series, shownSettings)), QSizeF(400, 300), 2);
-        QVERIFY(colorArea(img, QColor(Qt::blue)) > 100);
-        QVERIFY(colorArea(renderChart(bubbleChart(bubblePlot(series, hiddenSettings)), QSizeF(400, 300), 2), QColor(Qt::blue)) < colorArea(img, QColor(Qt::blue)));
+        auto darkInk = [](const QImage &i) {
+            int n = 0;
+            for (int y = 0; y < i.height(); ++y)
+                for (int x = 0; x < i.width(); ++x) n += qGray(i.pixel(x, y)) < 60;
+            return n;
+        };
+        QVERIFY(darkInk(img) > darkInk(renderChart(bubbleChart(bubblePlot(series, hiddenSettings)), QSizeF(400, 300), 2)) + 100);
         // sizes missing altogether: three bubbles of one size
         const QVector<QRect> equal = bubbleBoxes(renderChart(bubbleChart(bubblePlot(bubbleSeries(0, QStringLiteral("S"), {20, 50, 80}, {5, 5, 5}, {}))), QSizeF(400, 300), 2));
         QCOMPARE(equal.size(), 3);
@@ -1573,7 +1788,7 @@ private Q_SLOTS:
             ++drawn;
             big += it.next().captured(1).toDouble() > 10;
         }
-        QVERIFY2(drawn > 100 && drawn <= 1500, qPrintable(QString::number(drawn)));   // (the budget of pieces: a picture of many bubbles that is still bounded)
+        QVERIFY2(drawn > 100 && drawn <= 2500, qPrintable(QString::number(drawn)));   // (the budget of pieces: a picture of many bubbles that is still bounded)
         QCOMPARE(big, 1);                                                               // (the largest is there, and it is the only large one: the others are a thousandth of its area)
         // a chart of few bubbles is drawn whole
         QVector<double> few = xs.mid(0, 50), fewY = ys.mid(0, 50), fewS = sizes.mid(0, 50);
@@ -1595,7 +1810,7 @@ private Q_SLOTS:
         QCOMPARE(int(wide.plots[0].series[0].sizes.size()), 10000);   // (a series' points; the x, y, and sizes are counted together against the chart's 100,000)
         QCOMPARE(int(wide.plots[0].series[0].xValues.size()), 10000);
         const QByteArray svg = chartSvg(wide, QSizeF(480, 288));
-        QVERIFY(svg.count("<circle") + svg.count("<ellipse") <= 1500);
+        QVERIFY(svg.count("<circle") + svg.count("<ellipse") <= 2500);
         QVERIFY(svg.count('<') <= 6000);
         // 256 series that each say they have 10,000 points (and a few that they do have) are read to the chart's 100,000 in all, and drawn within the same bounds
         QString many;
@@ -1611,7 +1826,7 @@ private Q_SLOTS:
         QCOMPARE(readSeries, 256);
         QCOMPARE(points, qsizetype(100000));   // (the chart's total: three caches of 10,000 for the first 33 series, and what is left of it for the next)
         const QByteArray crowdSvg = chartSvg(crowd, QSizeF(480, 288));
-        QVERIFY(crowdSvg.count("<circle") + crowdSvg.count("<ellipse") <= 1500);
+        QVERIFY(crowdSvg.count("<circle") + crowdSvg.count("<ellipse") <= 2500);
         QVERIFY(crowdSvg.count('<') <= 6000);
     }
 

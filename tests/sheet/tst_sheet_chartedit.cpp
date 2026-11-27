@@ -1312,6 +1312,31 @@ private Q_SLOTS:
         for (int i = 0; i < 5; ++i) QVERIFY(chartDataProblem(other, nullptr, book).isEmpty());
         QCOMPARE(embeddedWorkbooksOpenedForTest() - before, qint64(1));
     }
+
+    // A bubble chart's settings are changed together and kept through the file; the scale stays from 0 to 300, and a chart of another kind has none of them. Fails when off: yes (the scale is written as given).
+    void bubbleSettingsAreSetClampedAndKept()
+    {
+        QVERIFY(!bubbleOptionsApply(columns()));
+        Chart c = columns(ChartKind::Bubble);
+        QVERIFY(bubbleOptionsApply(c));
+        QCOMPARE(bubbleOptions(c).scale, 100);
+        BubbleOptions o;
+        o.scale = 450;
+        o.showNegative = true;
+        o.sizeIsWidth = true;
+        setBubbleOptions(&c, o);
+        QCOMPARE(bubbleOptions(c).scale, 300);
+        o.scale = -20;
+        setBubbleOptions(&c, o);
+        QCOMPARE(bubbleOptions(c).scale, 0);
+        o.scale = 175;
+        setBubbleOptions(&c, o);
+        const BubbleOptions back = bubbleOptions(roundTrip(c));
+        QVERIFY(back.scale == 175 && back.showNegative && back.sizeIsWidth);
+        Chart plain = columns();
+        setBubbleOptions(&plain, o);   // (a chart without bubbles is left as it is)
+        QCOMPARE(writeChartPart(plain), writeChartPart(columns()));
+    }
 };
 
 JP_TEST_CLASS(SheetChartEditTests)

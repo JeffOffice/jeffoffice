@@ -672,7 +672,7 @@ private Q_SLOTS:
     }
 
     // Cells of each of the shapes a bubble chart's data comes in: x, y, and size columns (with and without names); x and y alone (bubbles of one size); several series sharing one x; rows of two and of three; and a
-    // two-row selection. What fits none is refused with the way the cells must be, and no chart is made.
+    // two-row selection. Four to seven columns are series by columns; a single column is refused with the way the cells must be, and no chart is made.
     void aBubbleChartTakesItsSeriesFromTheShapesOfTheCells()
     {
         struct Case {
@@ -718,19 +718,32 @@ private Q_SLOTS:
             const QByteArray svg = chartSvg(made, QSizeF(480, 288));
             QVERIFY2(svg.count("<circle") + svg.count("<ellipse") >= c.series * c.points, c.what);
         }
-        // cells that fit none: the x values and then pairs are needed, and the chart is not made as something else
-        const QVector<QVector<QStringList>> refused = {
-            {{"X", "A", "B", "C"}, {"1", "3", "4", "5"}, {"2", "6", "7", "8"}, {"3", "2", "1", "9"}},   // x and three columns, four rows
-            {{"1", "2", "3", "4"}, {"3", "6", "2", "5"}, {"4", "5", "6", "7"}, {"5", "5", "5", "5"}},                           // four rows of four numbers
+        // every other shape of two columns or more is read by columns (the reference program reads 5, 6, and 7 columns by rows, which is plainly unhelpful), a last column without a partner having no sizes
+        struct Wide {
+            QVector<QStringList> rows;
+            int series;
+            int withSizes;
         };
-        for (const QVector<QStringList> &rows : refused) {
+        const Wide wide[] = {
+            {{{"X", "A", "B", "C"}, {"1", "3", "4", "5"}, {"2", "6", "7", "8"}, {"3", "2", "1", "9"}}, 2, 1},                                                                              // 4 columns
+            {{{"1", "2", "3", "4"}, {"3", "6", "2", "5"}, {"4", "5", "6", "7"}, {"5", "5", "5", "5"}}, 2, 1},                                                                              // 4 by 4, no names
+            {{{"X", "A", "SA", "B", "SB"}, {"1", "3", "10", "4", "11"}, {"2", "6", "20", "5", "12"}, {"3", "2", "30", "6", "13"}}, 2, 2},                                                  // 5 columns
+            {{{"X", "A", "SA", "B", "SB", "C"}, {"1", "3", "10", "4", "11", "5"}, {"2", "6", "20", "5", "12", "6"}, {"3", "2", "30", "6", "13", "7"}}, 3, 2},                              // 6 columns
+            {{{"X", "A", "SA", "B", "SB", "C", "SC"}, {"1", "3", "10", "4", "11", "5", "1"}, {"2", "6", "20", "5", "12", "6", "2"}, {"3", "2", "30", "6", "13", "7", "3"}, {"4", "1", "1", "1", "1", "1", "1"}, {"5", "2", "2", "2", "2", "2", "2"}}, 3, 3},   // 7 columns, 5 data rows
+        };
+        for (const Wide &w : wide) {
             EditWindow e;
             QVERIFY(e.openBlank());
             QVERIFY(e.settle());
-            typeStockTable(e, rows);
+            typeStockTable(e, w.rows);
             e.win.w.act(QStringLiteral("chart.bubble"))->trigger();
-            QCOMPARE(e.win.w.objects()->layer()->count(), 0);
-            QVERIFY2(e.win.told.size() == 1 && e.win.told[0].contains(QStringLiteral("x values first")), qPrintable(e.win.told.join(QLatin1Char('|'))));
+            QCOMPARE(e.win.w.objects()->layer()->count(), 1);
+            QVERIFY(e.win.told.isEmpty());
+            const QVector<ChartSeries> all = chartAllSeries(chartOf(e));
+            QCOMPARE(int(all.size()), w.series);
+            int sized = 0;
+            for (const ChartSeries &s : all) sized += !s.sizeRef.isEmpty();
+            QCOMPARE(sized, w.withSizes);
         }
         // one column of numbers has no x and no y
         EditWindow one;
@@ -740,6 +753,7 @@ private Q_SLOTS:
         one.win.w.act(QStringLiteral("chart.bubble"))->trigger();
         QCOMPARE(one.win.w.objects()->layer()->count(), 0);
         QCOMPARE(int(one.win.told.size()), 1);
+        QVERIFY(one.win.told[0].contains(QStringLiteral("two columns")));
     }
 
     // Saved, closed, and opened again, a bubble chart keeps its sizes, its cells, and its 3-D effect.
@@ -1329,6 +1343,83 @@ private Q_SLOTS:
         QVERIFY(!plotLinesOn(chartOf(e), PlotLines::UpDown) && plotLinesOn(chartOf(e), PlotLines::HighLow));
         QVERIFY(fire({"Lines", "Drop Lines"}));
         QVERIFY(plotLinesOn(chartOf(e), PlotLines::Drop));
+    }
+
+    // Fact 8: a bubble chart's own settings are in the elements list: the scale of the bubbles (0 to 300), negative bubbles shown or not, and the size as the area or the width; each one step of Undo, a
+    // scale out of range refused with nothing changed, kept in the saved file, and not offered for another kind of chart. The list is the shared one: Write, Deck, and Pub get the same.
+    // Fails when off: yes (without the submenu the first call finds nothing).
+    void bubbleSettingsAreChosenInTheElementsList()
+    {
+        EditWindow e;
+        QVERIFY(e.open(plainBook()));
+        QVERIFY(e.settle());
+        QString told;
+        e.win.w.setNotifier([&told](const QString &, const QString &text) { told = text; });
+        selectRange(e, QStringLiteral("A1:C4"));
+        QVERIFY(e.win.w.insertChart(ChartKind::Bubble));
+        e.win.w.objects()->layer()->prepareAll();
+        QTRY_VERIFY(e.win.w.chartElementsButton() && e.win.w.chartElementsButton()->isVisible());
+        QMenu *menu = e.win.w.chartElementsButton()->menu();
+        auto fire = [&](const QStringList &path) {
+            QMetaObject::invokeMethod(menu, "aboutToShow", Qt::DirectConnection);
+            QMenu *m = menu;
+            QAction *found = nullptr;
+            for (int i = 0; i < path.size(); ++i) {
+                found = nullptr;
+                for (QAction *a : m->actions())
+                    if (a->text() == path[i]) found = a;
+                if (!found) return false;
+                if (i + 1 < path.size()) m = found->menu();
+            }
+            found->trigger();
+            return true;
+        };
+        QVERIFY(bubbleOptionsApply(chartOf(e)));
+        QCOMPARE(bubbleOptions(chartOf(e)).scale, 100);
+        const int steps = e.win.w.session()->undoStack()->count();
+        QVERIFY(fire({"Bubbles", "Show Negative Bubbles"}));
+        QVERIFY(fire({"Bubbles", "Size Is the Width"}));
+        QString answer = QStringLiteral("180");
+        e.win.w.setChartTextAsker([&answer](const QString &, QString *text) {
+            *text = answer;
+            return true;
+        });
+        QVERIFY(fire({"Bubbles", "Bubble Size Scale…"}));
+        QCOMPARE(e.win.w.session()->undoStack()->count(), steps + 3);
+        BubbleOptions now = bubbleOptions(chartOf(e));
+        QVERIFY(now.scale == 180 && now.showNegative && now.sizeIsWidth);
+        // a scale past 300, below 0, or not a number is refused with a word, and changes nothing
+        for (const char *bad : {"301", "-1", "many", ""}) {
+            answer = QString::fromLatin1(bad);
+            told.clear();
+            QVERIFY(fire({"Bubbles", "Bubble Size Scale…"}));
+            QVERIFY2(!told.isEmpty(), bad);
+            QCOMPARE(e.win.w.session()->undoStack()->count(), steps + 3);
+            QCOMPARE(bubbleOptions(chartOf(e)).scale, 180);
+        }
+        // the file holds the three, and the reopened chart has them
+        QVERIFY(save(e));
+        const BubbleOptions saved = bubbleOptions(savedCharts(e.path)[0].chart);
+        QVERIFY(saved.scale == 180 && saved.showNegative && saved.sizeIsWidth);
+        // each is one step of Undo, newest first
+        pressUndo(&e.win.w);
+        QVERIFY(bubbleOptions(chartOf(e)).scale == 100 && bubbleOptions(chartOf(e)).sizeIsWidth);
+        pressUndo(&e.win.w);
+        QVERIFY(!bubbleOptions(chartOf(e)).sizeIsWidth && bubbleOptions(chartOf(e)).showNegative);
+        pressUndo(&e.win.w);
+        QVERIFY(!bubbleOptions(chartOf(e)).showNegative);
+        // a column chart has none of it
+        EditWindow plain;
+        QVERIFY(plain.open(plainBook()));
+        QVERIFY(plain.settle());
+        selectRange(plain, QStringLiteral("A1:C4"));
+        QVERIFY(plain.win.w.insertChart(ChartKind::Column));
+        plain.win.w.objects()->layer()->prepareAll();
+        QTRY_VERIFY(plain.win.w.chartElementsButton() && plain.win.w.chartElementsButton()->isVisible());
+        QVERIFY(!bubbleOptionsApply(chartOf(plain)));
+        QMenu *columns = plain.win.w.chartElementsButton()->menu();
+        QMetaObject::invokeMethod(columns, "aboutToShow", Qt::DirectConnection);
+        for (QAction *a : columns->actions()) QVERIFY(a->text() != QLatin1String("Bubbles"));
     }
 
     // Value From Cells, in the Data Labels list: the labels show the words of a range of cells (one step of Undo), the words follow the cells, and the file holds the range and its words.

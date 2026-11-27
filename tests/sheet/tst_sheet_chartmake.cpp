@@ -807,34 +807,69 @@ private Q_SLOTS:
         QVERIFY(!chartDataIsUsable(many));
     }
 
-    // Cells in shapes a bubble chart can be made of: one series of three columns, two series sharing x (five columns), x and y alone (bubbles of one size); and a block that fits none says how it must be and makes nothing.
-    void aBubblePlanKnowsItsShapesAndRefusesTheOthers()
+    // Fact 7: what a selection of columns makes. The reference program plots a selection of 5, 6, or 7 columns (x, then pairs of y and size) by ROWS, which is plainly unhelpful; ours reads it by columns (x first, then a
+    // y and a size for each series; a last column without a partner is a series with no sizes) and never refuses what that program accepts. Fails when off: yes (the old plan refused 4 and 6 columns, and read wide cells by rows).
+    void aBubblePlanReadsEverySelectionByColumnsAndRefusesOnlyASingleColumn()
     {
         Cells f;
-        for (int r = 0; r < 4; ++r)
-            for (int c = 0; c < 4; ++c) f.put(QStringLiteral("%1%2").arg(QChar('A' + c)).arg(r + 1), double(10 * r + c + 1));
+        const char *heads[] = {"X", "Y1", "Size1", "Y2", "Size2", "Y3", "Size3"};
+        for (int c = 0; c < 7; ++c) {
+            f.put(QStringLiteral("%1%2").arg(QChar('A' + c)).arg(1), QString::fromLatin1(heads[c]));
+            for (int r = 2; r <= 6; ++r) f.put(QStringLiteral("%1%2").arg(QChar('A' + c)).arg(r), double(10 * r + c));
+        }
         auto plan = [&](const char *rangeText, int inRows = -1) { return planChart(f, 0, QStringLiteral("Sheet1"), range(QString::fromLatin1(rangeText)), ChartKind::Bubble, inRows); };
-        // (four columns by four rows of numbers: x and three more fits none, and four rows fit none, so it is refused whichever way)
-        const ChartPlan none = plan("A1:D4");
-        QVERIFY(none.series.isEmpty() && none.problem.contains(QStringLiteral("x values")));
-        QVERIFY(plan("A1:D4", 0).series.isEmpty() && plan("A1:D4", 1).series.isEmpty());
-        // x and y: one series with no sizes; x, y, and size: one with sizes
-        const ChartPlan two = plan("A1:B4");
-        QCOMPARE(int(two.series.size()), 1);
-        QVERIFY(two.series[0].sizeRef.isEmpty() && !two.series[0].valueRef.isEmpty());
-        const ChartPlan three = plan("A1:C4");
-        QVERIFY(three.series.size() == 1 && !three.series[0].sizeRef.isEmpty());
-        QVERIFY(!three.seriesInRows);
-        // asked for rows, three columns of four rows: the first row is the x values and the rows after it are in pairs, which three rows are not (four rows are x and three): refused
-        QVERIFY(plan("A1:C4", 1).series.isEmpty());
-        // a block of three rows is x, y, and sizes in rows, and that is chosen for it when it is wider than tall
-        const ChartPlan rowsOfThree = plan("A1:D3");
-        QVERIFY2(rowsOfThree.seriesInRows, "three rows by four columns: x, y, size in rows");
-        QCOMPARE(int(rowsOfThree.series.size()), 1);
-        QCOMPARE(rowsOfThree.points, 4);
-        QCOMPARE(rowsOfThree.series[0].xRef, QStringLiteral("Sheet1!$A$1:$D$1"));
-        QCOMPARE(rowsOfThree.series[0].valueRef, QStringLiteral("Sheet1!$A$2:$D$2"));
-        QCOMPARE(rowsOfThree.series[0].sizeRef, QStringLiteral("Sheet1!$A$3:$D$3"));
+        struct Shape {
+            const char *cells;
+            QVector<bool> sizes;   // for each series: whether it has sizes
+        };
+        const Shape shapes[] = {{"A1:B6", {false}}, {"A1:C6", {true}}, {"A1:D6", {true, false}}, {"A1:E6", {true, true}}, {"A1:F6", {true, true, false}}, {"A1:G6", {true, true, true}}};
+        for (const Shape &shape : shapes) {
+            const ChartPlan p = plan(shape.cells);
+            QVERIFY2(p.problem.isEmpty(), shape.cells);
+            QVERIFY2(!p.seriesInRows, shape.cells);
+            QCOMPARE(int(p.series.size()), int(shape.sizes.size()));
+            QCOMPARE(p.points, 5);
+            for (int i = 0; i < p.series.size(); ++i) {
+                QCOMPARE(p.series[i].xRef, QStringLiteral("Sheet1!$A$2:$A$6"));   // (every series shares the x column)
+                QCOMPARE(p.series[i].valueRef, QStringLiteral("Sheet1!$%1$2:$%1$6").arg(QChar('B' + 2 * i)));
+                QCOMPARE(p.series[i].sizeRef.isEmpty(), !shape.sizes[i]);
+                if (shape.sizes[i]) QCOMPARE(p.series[i].sizeRef, QStringLiteral("Sheet1!$%1$2:$%1$6").arg(QChar('C' + 2 * i)));
+                QCOMPARE(p.series[i].nameRef, QStringLiteral("Sheet1!$%1$1").arg(QChar('B' + 2 * i)));
+            }
+            // and a chart is made of it, of that many series
+            QCOMPARE(int(makeChart(ChartKind::Bubble, p, defaultTheme()).plots[0].series.size()), int(shape.sizes.size()));
+        }
+        // without a header: the same shapes (cells of numbers only, 5 columns by 6 rows)
+        Cells g;
+        for (int r = 0; r < 6; ++r)
+            for (int c = 0; c < 5; ++c) g.put(QStringLiteral("%1%2").arg(QChar('A' + c)).arg(r + 1), double(10 * r + c + 1));
+        const ChartPlan bare = planChart(g, 0, QStringLiteral("Sheet1"), range(QStringLiteral("A1:E6")), ChartKind::Bubble, -1);
+        QVERIFY(!bare.seriesInRows && bare.series.size() == 2 && bare.points == 6 && bare.series[1].sizeRef == QStringLiteral("Sheet1!$E$1:$E$6"));
+        // names run down the first column: the rows are the series' lines (x, then pairs), as asked for or found
+        Cells h;
+        const char *names[] = {"x", "y1", "size1", "y2", "size2"};
+        for (int r = 0; r < 5; ++r) {
+            h.put(QStringLiteral("A%1").arg(r + 1), QString::fromLatin1(names[r]));
+            for (int c = 1; c <= 4; ++c) h.put(QStringLiteral("%1%2").arg(QChar('A' + c)).arg(r + 1), double(r + c));
+        }
+        const ChartPlan byRows = planChart(h, 0, QStringLiteral("Sheet1"), range(QStringLiteral("A1:E5")), ChartKind::Bubble, -1);
+        QVERIFY(byRows.seriesInRows && byRows.series.size() == 2 && byRows.points == 4);
+        QCOMPARE(byRows.series[0].xRef, QStringLiteral("Sheet1!$B$1:$E$1"));
+        QCOMPARE(byRows.series[0].sizeRef, QStringLiteral("Sheet1!$B$3:$E$3"));
+        // asked for the other way: rows of numbers, x first; four rows are x, a y with its sizes, and a last y alone
+        const ChartPlan asked = plan("A1:D4", 1);
+        QVERIFY(asked.seriesInRows && asked.series.size() == 2 && asked.series[1].sizeRef.isEmpty());
+        // x, y, and sizes in three rows, wide: the rows are the lines (three rows or fewer, and wider than tall)
+        Cells w;
+        for (int r = 0; r < 3; ++r)
+            for (int c = 0; c < 8; ++c) w.put(QStringLiteral("%1%2").arg(QChar('A' + c)).arg(r + 1), double(10 * r + c + 1));
+        const ChartPlan wide = planChart(w, 0, QStringLiteral("Sheet1"), range(QStringLiteral("A1:H3")), ChartKind::Bubble, -1);
+        QVERIFY2(wide.seriesInRows, "three rows by eight columns: x, y, size in rows");
+        QCOMPARE(wide.points, 8);
+        QCOMPARE(wide.series[0].sizeRef, QStringLiteral("Sheet1!$A$3:$H$3"));
+        // a single column or row says what is needed and makes nothing (the reference program's way with it was not measured)
+        const ChartPlan one = plan("B1:B6");
+        QVERIFY(one.series.isEmpty() && one.problem.contains(QStringLiteral("two columns")));
     }
 };
 

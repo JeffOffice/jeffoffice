@@ -284,7 +284,7 @@ private Q_SLOTS:
         }
     }
 
-    // A bubble chart is a bubble chart in the open-document form: its sizes are the series' values and its two domains are y, then x; read back with the same x, y, and sizes (a blank stays blank), the
+    // A bubble chart is a bubble chart in the open-document form: its sizes are the series' values and its two domains are x, then y (as the reference program writes it); read back with the same x, y, and sizes (a blank stays blank), the
     // 3-D effect and the settings that form has no place for are told as not kept, and a bubble chart of another program is read by its class.
     void aBubbleChartSurvivesSaveAsOds()
     {
@@ -307,6 +307,11 @@ private Q_SLOTS:
             const QByteArray content = s.parts.value(QStringLiteral("Object 1/content.xml"));
             QVERIFY(content.contains("chart:class=\"chart:bubble\""));
             QCOMPARE(content.count("<chart:domain"), 4);   // (two for each series)
+            // the first series' lists: the first domain is its x column, the second its y column, and the values are the sizes (columns B, C, and D of the table that holds them)
+            const QRegularExpressionMatch m = QRegularExpression(QStringLiteral("<chart:series chart:values-cell-range-address=\"([^\"]*)\"[^>]*><chart:domain table:cell-range-address=\"([^\"]*)\"/><chart:domain table:cell-range-address=\"([^\"]*)\"/>")).match(QString::fromUtf8(content));
+            QVERIFY(m.hasMatch());
+            QVERIFY2(m.captured(2).contains(QLatin1Char('B')) && m.captured(3).contains(QLatin1Char('C')) && m.captured(1).contains(QLatin1Char('D')), qPrintable(m.captured(1) + "|" + m.captured(2) + "|" + m.captured(3)));
+            QVERIFY(content.contains("chart:three-dimensional=\"false\"") || !content.contains("chart:three-dimensional=\"true\""));   // (the 3-D look is not kept)
             Back b;
             QVERIFY2(readBack(s.ods, &b, &why), qPrintable(why));
             QCOMPARE(b.charts.size(), 1);
@@ -327,10 +332,10 @@ private Q_SLOTS:
             QCOMPARE(told.contains(QStringLiteral("size scale, negative bubbles, and size as width")), shaded);
             QVERIFY(!s.report.notKept.contains(QStringLiteral("charts")));
         }
-        // by its class alone, in a chart of another program: x in the second domain, y in the first, the sizes the values
+        // by its class alone, in a chart of the reference program's own kind: x in the first domain, y in the second, the sizes the values
         const QString plot = QStringLiteral("<chart:axis chart:dimension=\"x\" chart:name=\"primary-x\"/><chart:axis chart:dimension=\"y\" chart:name=\"primary-y\"/>"
                                             "<chart:series chart:values-cell-range-address=\"local-table.D1:local-table.D3\" chart:class=\"chart:bubble\">"
-                                            "<chart:domain table:cell-range-address=\"local-table.C1:local-table.C3\"/><chart:domain table:cell-range-address=\"local-table.B1:local-table.B3\"/></chart:series>");
+                                            "<chart:domain table:cell-range-address=\"local-table.B1:local-table.B3\"/><chart:domain table:cell-range-address=\"local-table.C1:local-table.C3\"/></chart:series>");
         const QString cell = QStringLiteral("<table:table-cell office:value-type=\"float\" office:value=\"%1\"><text:p>%1</text:p></table:table-cell>");
         QString rows;
         for (int r = 0; r < 3; ++r) rows += QStringLiteral("<table:table-row><table:table-cell office:value-type=\"string\"><text:p>c%1</text:p></table:table-cell>%2%3%4</table:table-row>").arg(r).arg(cell.arg(r + 1), cell.arg(20 + r), cell.arg(100 * (r + 1)));
@@ -346,6 +351,34 @@ private Q_SLOTS:
         QCOMPARE(back.plots[0].series[0].values, (QVector<double>{20, 21, 22}));
         QCOMPARE(back.plots[0].series[0].sizes, (QVector<double>{100, 200, 300}));
         QCOMPARE(int(back.axes[0].kind), int(ChartAxis::Value));
+    }
+
+    // Fact 6: the reference program's own open-document bubble chart (three series sharing the x column, each with its y column and its sizes, the cells named with the sheet's name and no table kept in the chart):
+    // values are the sizes, the first domain is x, the second is y, the label is the y header; and the 3-D look is not in the file. Fails when off: yes (the old reader took the first domain for y).
+    void theReferenceProgramsOwnBubbleSeriesAreReadWithXThenYAndSizesAsValues()
+    {
+        QString plot = QStringLiteral("<chart:axis chart:dimension=\"x\" chart:name=\"primary-x\"><chart:grid chart:class=\"major\"/></chart:axis><chart:axis chart:dimension=\"y\" chart:name=\"primary-y\"><chart:grid chart:class=\"major\"/></chart:axis>");
+        const char *cols[][3] = {{"B", "C", "A"}, {"D", "E", "A"}, {"F", "G", "A"}};   // (y, sizes, x)
+        for (const auto &c : cols)
+            plot += QStringLiteral("<chart:series chart:label-cell-address=\"Sheet1.$%1$1\" chart:values-cell-range-address=\"Sheet1.$%2$2:.$%2$6\" chart:class=\"chart:bubble\" chart:attached-axis=\"primary-y\">"
+                                   "<chart:domain table:cell-range-address=\"Sheet1.$%3$2:.$%3$6\"/><chart:domain table:cell-range-address=\"Sheet1.$%1$2:.$%1$6\"/><chart:data-point chart:repeated=\"5\"/></chart:series>")
+                        .arg(QLatin1String(c[0]), QLatin1String(c[1]), QLatin1String(c[2]));
+        const QByteArray doc = miniChart(QStringLiteral("chart:bubble"), plot);
+        jp::office::sheet::ods::StyleStore store;
+        QString why;
+        QVERIFY2(jp::office::sheet::odschart::parseStyles(doc, Limits(), &store, &why), qPrintable(why));
+        Chart back;
+        QVERIFY2(jp::office::sheet::odschart::chartFromOdf(doc, store, nullptr, &back, &why, nullptr), qPrintable(why));
+        QVERIFY(back.plots[0].bubbles && !back.plots[0].lines);
+        QCOMPARE(int(back.plots[0].series.size()), 3);
+        const char *y[] = {"$B$2:$B$6", "$D$2:$D$6", "$F$2:$F$6"}, *sz[] = {"$C$2:$C$6", "$E$2:$E$6", "$G$2:$G$6"};
+        for (int i = 0; i < 3; ++i) {
+            const ChartSeries &s = back.plots[0].series[i];
+            QCOMPARE(s.xRef, QStringLiteral("Sheet1!$A$2:$A$6"));
+            QCOMPARE(s.valueRef, QStringLiteral("Sheet1!") + QLatin1String(y[i]));
+            QCOMPARE(s.sizeRef, QStringLiteral("Sheet1!") + QLatin1String(sz[i]));
+        }
+        QVERIFY(!back.plots[0].series[0].bubble3D);
     }
 
     // A stock chart is a stock chart in the open-document form (high-low-close, and open-high-low-close with its bars) and is read back as one; a stock chart of another program is read by its class.
