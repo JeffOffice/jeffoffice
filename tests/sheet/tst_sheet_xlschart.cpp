@@ -329,7 +329,49 @@ private Q_SLOTS:
         }
     }
 
-    // A chart of a kind the model does not draw (surfaces, bubbles) is left out, and said to be.
+    // A bubble group of the old format (the scatter record with its bubble flag, the size of the largest bubble, whether the size is the width, and negative bubbles; the series' sizes in their fourth source)
+    // is read as a bubble plot, with each series' sizes from the cells it names.
+    void aBubbleGroupIsReadWithItsSizesAndSettings()
+    {
+        Workbook wb;
+        QString why;
+        QVector<Chart> charts;
+        int count = -1;
+        auto bubbleSeries = [&](int valCol, int sizeCol, int flags) {
+            QByteArray s = rec(0x1003, W().u16(1).u16(1).u16(3).u16(3).u16(1).u16(3)) + begin();
+            s += named(0, valCol);
+            s += refAi(1, 1, valCol, 3, valCol);
+            s += refAi(2, 1, 0, 3, 0);
+            s += refAi(3, 1, sizeCol, 3, sizeCol);
+            s += rec(0x1006, W().u16(0xFFFF).u16(0).u16(0).u16(0)) + begin() + rec(0x105D, W().u16(flags)) + end();
+            return s + rec(0x1045, W().u16(0)) + end();
+        };
+        // 150 percent, the size is the width, negative bubbles drawn; the series has the 3-D effect
+        const QByteArray bubbles = rec(0x101B, W().u16(150).u16(2).u16(3));
+        QVERIFY2(readCharts(bookWith(chartBody(bubbleSeries(1, 2, 2), columnParents(group(bubbles)))), &wb, 0, &charts, &why, &count), qPrintable(why));
+        QCOMPARE(count, 1);
+        QCOMPARE(charts.size(), 1);
+        const ChartPlot &p = charts[0].plots[0];
+        QVERIFY(p.bubbles && p.type == ChartType::Scatter && !p.lines);
+        QCOMPARE(p.bubbleScale, 150);
+        QVERIFY(p.sizeAsWidth && p.showNegBubbles);
+        QCOMPARE(int(p.series.size()), 1);
+        QVERIFY(!p.series[0].sizeRef.isEmpty() && p.series[0].sizeRef != p.series[0].valueRef);
+        QVERIFY(p.series[0].bubble3D);
+        // the area, no negative bubbles, and no 3-D effect
+        Workbook wb2;
+        QVector<Chart> plain;
+        QVERIFY2(readCharts(bookWith(chartBody(bubbleSeries(1, 2, 0), columnParents(group(rec(0x101B, W().u16(100).u16(1).u16(1)))))), &wb2, 0, &plain, &why, &count), qPrintable(why));
+        QCOMPARE(count, 1);
+        QVERIFY(plain[0].plots[0].bubbles && !plain[0].plots[0].sizeAsWidth && !plain[0].plots[0].showNegBubbles && plain[0].plots[0].bubbleScale == 100 && !plain[0].plots[0].series[0].bubble3D);
+        // a scatter without the flag is not one
+        Workbook wb3;
+        QVector<Chart> scatter;
+        QVERIFY2(readCharts(bookWith(chartBody(bubbleSeries(1, 2, 0), columnParents(group(scatterKind(0))))), &wb3, 0, &scatter, &why, &count), qPrintable(why));
+        QVERIFY(!scatter[0].plots[0].bubbles);
+    }
+
+    // A chart of a kind the model does not draw (surfaces) is left out, and said to be.
     void whatTheModelCannotHoldIsSkipped()
     {
         Workbook wb;
@@ -340,11 +382,6 @@ private Q_SLOTS:
         QVERIFY2(readCharts(bookWith(chartBody(series(0, named(0, 1), 1), columnParents(group(radar)))), &wb, 0, &charts, &why, &count), qPrintable(why));
         QCOMPARE(count, 0);
         QVERIFY(wb.skippedFeatures().contains(QStringLiteral("charts")));
-        // bubbles are a scatter that says so
-        Workbook wb2;
-        QVector<Chart> none;
-        QVERIFY2(readCharts(bookWith(chartBody(series(0, named(0, 1), 1), columnParents(group(scatterKind(1))))), &wb2, 0, &none, &why, &count), qPrintable(why));
-        QCOMPARE(count, 0);
         // a chart that is read whole is not said to be skipped
         Workbook wb3;
         QVector<Chart> one;

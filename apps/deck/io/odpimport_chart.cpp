@@ -12,6 +12,7 @@
 #include <QCoreApplication>
 #include <QRegularExpression>
 #include <algorithm>
+#include <utility>
 #include <cmath>
 #include <limits>
 
@@ -184,7 +185,7 @@ QString Reader::drawChart(const QString &part, const QSizeF &size)
         if (c == QLatin1String("chart:area")) return office::ChartType::Area;
         if (c == QLatin1String("chart:circle")) return office::ChartType::Pie;
         if (c == QLatin1String("chart:ring")) return office::ChartType::Doughnut;
-        if (c == QLatin1String("chart:scatter")) return office::ChartType::Scatter;
+        if (c == QLatin1String("chart:scatter") || c == QLatin1String("chart:bubble")) return office::ChartType::Scatter;   // (a bubble chart is a scatter plot that says so, below)
         if (c == QLatin1String("chart:radar") || c == QLatin1String("chart:filled-radar")) return office::ChartType::Radar;
         if (c == QLatin1String("chart:stock")) return office::ChartType::Line;   // (a stock chart is a line plot of its own look; one that fits no form is made Other below)
         return office::ChartType::Other;
@@ -260,7 +261,23 @@ QString Reader::drawChart(const QString &part, const QSizeF &size)
         const QString seriesClass = a.get("chart:class", cls);
         const office::ChartType type = kindOf(seriesClass);
         const bool filledRadar = seriesClass == QLatin1String("chart:filled-radar");
-        QColor color = parseColor(b.get(Graphic, type == office::ChartType::Line || type == office::ChartType::Scatter || (type == office::ChartType::Radar && !filledRadar) ? "svg:stroke-color" : "draw:fill-color"));
+        const bool bubble = seriesClass == QLatin1String("chart:bubble");
+        if (bubble) {
+            // a bubble series: its values are the sizes, and its two domains are y, then x
+            const QVector<QDomElement> domains = kids(s, "chart:domain");
+            int yc0, yr0, yc1, yr1, xc0, xr0, xc1, xr1;
+            if (domains.size() >= 2 && cellsOf(at(domains[0], "table:cell-range-address"), table, &yc0, &yr0, &yc1, &yr1) && cellsOf(at(domains[1], "table:cell-range-address"), table, &xc0, &xr0, &xc1, &xr1)) {
+                series.sizes = series.values;
+                series.values.clear();
+                series.xValues.clear();
+                for (int r = yr0; r <= yr1 && int(series.values.size()) < kMaxRows; ++r) series.values.append(table.numberAt(r, yc0));
+                for (int r = xr0; r <= xr1 && int(series.xValues.size()) < kMaxRows; ++r) series.xValues.append(table.numberAt(r, xc0));
+                bool any = false;
+                for (const double x : std::as_const(series.xValues)) any = any || std::isfinite(x);
+                if (!any) series.xValues.clear();
+            }
+        }
+        QColor color = parseColor(b.get(Graphic, (type == office::ChartType::Line || (type == office::ChartType::Scatter && !bubble) || (type == office::ChartType::Radar && !filledRadar)) ? "svg:stroke-color" : "draw:fill-color"));
         if (!color.isValid()) color = parseColor(b.get(Graphic, "draw:fill-color"));
         if (color.isValid()) {
             series.color = color;
@@ -286,8 +303,9 @@ QString Reader::drawChart(const QString &part, const QSizeF &size)
             series.labels.value = b.get(Graphic, "chart:data-label-number") == QLatin1String("value");
             series.labels.percent = !series.labels.value;
         }
+        if (bubble && series.labels.value) series.labels.bubbleSize = std::exchange(series.labels.value, false);   // (the value of a bubble, in this format, is its size)
         // A scatter's x values: the cells the series' domain names.
-        if (type == office::ChartType::Scatter) {
+        if (type == office::ChartType::Scatter && !bubble) {
             int dc0, dr0, dc1, dr1;
             const QDomElement domain = kid(s, "chart:domain");
             if (!domain.isNull() && cellsOf(at(domain, "table:cell-range-address"), table, &dc0, &dr0, &dc1, &dr1)) {
@@ -337,7 +355,8 @@ QString Reader::drawChart(const QString &part, const QSizeF &size)
             plot.axisIds[0] = 1;
             plot.axisIds[1] = 2;
             plot.varyColors = type == office::ChartType::Pie || type == office::ChartType::Doughnut;
-            plot.lines = type != office::ChartType::Scatter || plotBag.get(Graphic, "chart:lines") != QLatin1String("false");
+            plot.bubbles = bubble;
+            plot.lines = !bubble && (type != office::ChartType::Scatter || plotBag.get(Graphic, "chart:lines") != QLatin1String("false"));
             plots.append(plot);
             index = int(plots.size()) - 1;
         }

@@ -18,6 +18,7 @@
 #include <QXmlStreamReader>
 
 #include <algorithm>
+#include <utility>
 #include <cmath>
 
 namespace jp::office::sheet::odschart {
@@ -235,6 +236,7 @@ public:
                 }
                 kept.values = s.values.mid(0, int(allowed));
                 kept.xValues = s.xValues.mid(0, int(allowed));
+                kept.sizes = s.sizes.mid(0, int(allowed));
                 kept.categories = s.categories.mid(0, int(allowed));
                 all.push_back({&p, kept});
             }
@@ -257,7 +259,7 @@ public:
         QVector<QPair<QString, QVector<double>>> columns;   // header and numbers, from column 1
         QVector<QPair<QString, QVector<double>>> extras;    // the typed-in amounts of custom error bars, in the columns after the series'
         int seriesColumns = 0;
-        for (size_t i = 0; i < all.size(); ++i) seriesColumns += scatter ? 2 : 1;
+        for (const Entry &e : all) seriesColumns += scatter ? (e.plot->bubbles ? 3 : 2) : 1;   // (a bubble series: its x, its y, and its sizes)
         QString firstCategoryRef;
         for (const Entry &e : all)
             if (firstCategoryRef.isEmpty()) firstCategoryRef = odfRange(e.series.categoryRef);
@@ -275,10 +277,20 @@ public:
             const QVector<double> ys = s.values.mid(0, rows);
             columns.append({s.name, ys});
             const QString valueRef = odfRange(s.valueRef), nameRef = odfRange(s.nameRef);
-            const QString values = !valueRef.isEmpty() ? valueRef : localAddress(col, ys.size());
+            QString values = !valueRef.isEmpty() ? valueRef : localAddress(col, ys.size());
+            const int nameCol = col;
+            if (scatter && e.plot->bubbles) {
+                // a bubble series: the sizes are the series' values, and its two domains are its y values and then its x values (this format's own bubble charts are read and written so; see the report)
+                ++col;
+                const QVector<double> sizes = s.sizes.mid(0, rows);
+                columns.append({QString(), sizes});
+                const QString sizeRef = odfRange(s.sizeRef);
+                domain = QStringLiteral("<chart:domain table:cell-range-address=\"%1\"/>").arg(odsdraw::xmlText(values)) + domain;
+                values = !sizeRef.isEmpty() ? sizeRef : localAddress(col, sizes.size());
+            }
             QString x = QStringLiteral("<chart:series chart:values-cell-range-address=\"%1\"").arg(odsdraw::xmlText(values));
             if (!nameRef.isEmpty() && !nameRef.contains(QLatin1Char(':'))) x += QStringLiteral(" chart:label-cell-address=\"%1\"").arg(odsdraw::xmlText(nameRef));
-            else if (!s.name.isEmpty()) x += QStringLiteral(" chart:label-cell-address=\"%1\"").arg(odsdraw::xmlText(localHeader(col)));
+            else if (!s.name.isEmpty()) x += QStringLiteral(" chart:label-cell-address=\"%1\"").arg(odsdraw::xmlText(localHeader(nameCol)));
             x += QStringLiteral(" chart:class=\"%1\" chart:style-name=\"%2\">").arg(classOfPlot(*e.plot), styleName(seriesStyle(s, *e.plot))) + domain;
             x += curvesOf(s) + errorBarsOf(s, &extras, 1 + seriesColumns, rows) + pointsOf(s);
             x += QStringLiteral("</chart:series>");
@@ -351,7 +363,10 @@ private:
     {
         for (const ChartPlot &p : m_c.plots) {
             if (p.dropLines || p.hiLowLines || p.upDownBars) note(QCoreApplication::translate("Sheet", "drop lines, high-low lines, and up-down bars of charts"));
+            if (p.bubbles && (p.bubbleScale != 100 || p.showNegBubbles || p.sizeAsWidth)) note(QCoreApplication::translate("Sheet", "the size scale, negative bubbles, and size as width of bubble charts"));
             for (const ChartSeries &s : p.series) {
+                if (p.bubbles && s.bubble3D) note(QCoreApplication::translate("Sheet", "the 3-D effect of bubble charts"));
+                if (p.bubbles && s.labels.value) note(QCoreApplication::translate("Sheet", "y values in the labels of bubble charts"));
                 if (s.trendlines.size() > kMaxOdfTrendlines) note(QCoreApplication::translate("Sheet", "trendlines of charts past the %1 a series may have").arg(kMaxOdfTrendlines));
                 if (s.kept.any()) note(QCoreApplication::translate("Sheet", "gradient and pattern fills of charts (they are written as one color)"));
                 if (!s.labels.kept.isEmpty()) note(QCoreApplication::translate("Sheet", "the labels of single points of charts"));
@@ -372,7 +387,7 @@ private:
     static qint64 longest(const T &all)
     {
         qint64 n = 0;
-        for (const auto &e : all) n = std::max<qint64>({n, e.series.values.size(), e.series.categories.size(), e.series.xValues.size()});
+        for (const auto &e : all) n = std::max<qint64>({n, e.series.values.size(), e.series.categories.size(), e.series.xValues.size(), e.series.sizes.size()});
         return n;
     }
 
@@ -454,10 +469,11 @@ private:
     static QString classOfPlot(const ChartPlot &p)
     {
         if (p.stock) return QStringLiteral("chart:stock");
+        if (p.bubbles) return QStringLiteral("chart:bubble");
         return p.type == ChartType::Radar && p.filled ? QStringLiteral("chart:filled-radar") : classOf(p.type);
     }
     // a series drawn as a line (a radar's too, unless it is filled)
-    static bool isLineLike(const ChartPlot &p) { return p.type == ChartType::Line || p.type == ChartType::Scatter || (p.type == ChartType::Radar && !p.filled); }
+    static bool isLineLike(const ChartPlot &p) { return p.type == ChartType::Line || (p.type == ChartType::Scatter && !p.bubbles) || (p.type == ChartType::Radar && !p.filled); }
 
     Sty chartAreaStyle() const
     {
@@ -526,7 +542,8 @@ private:
             if (s.noFill) st.graphic = QStringLiteral(" draw:fill=\"none\"") + lineOf(s.outline);
         }
         if (s.explosion > 0) st.chart += QStringLiteral(" chart:pie-offset=\"%1\"").arg(int(std::lround(s.explosion)));
-        const ChartDataLabels &d = s.labels;
+        ChartDataLabels d = s.labels;
+        if (p.bubbles) d.value = d.bubbleSize;   // (what this format calls the value of a bubble is its size)
         if (d.value && d.percent) st.chart += QStringLiteral(" chart:data-label-number=\"value-and-percentage\"");
         else if (d.value) st.chart += QStringLiteral(" chart:data-label-number=\"value\"");
         else if (d.percent) st.chart += QStringLiteral(" chart:data-label-number=\"percentage\"");
@@ -852,15 +869,18 @@ public:
                 const QString sc = n->attrs.value(QStringLiteral("chart:class"));
                 if (!sc.isEmpty()) typeOf(sc, &st, &el);
                 m_filledRadar = (sc.isEmpty() ? cls : sc) == QLatin1String("chart:filled-radar");
+                const bool bubble = st == ChartType::Scatter && el == QLatin1String("bubbleChart");
+                m_bubbleSeries = bubble;
                 ChartSeries s = seriesOf(n, k, st, palette, categoriesAddress, &cutPoints, &total);
                 const bool stock = st == ChartType::Line && el == QLatin1String("stockChart");
-                const int key = int(st) * 2 + (st == ChartType::Radar && m_filledRadar ? 1 : 0) + (stock ? 100 : 0);
+                const int key = int(st) * 2 + (st == ChartType::Radar && m_filledRadar ? 1 : 0) + (stock ? 100 : 0) + (bubble ? 200 : 0);
                 if (!plotOfType.contains(key)) {
                     ChartPlot p;
                     p.type = st;
                     p.element = st == ChartType::Other ? el : QString();
                     p.filled = st == ChartType::Radar && m_filledRadar;
                     p.stock = stock;
+                    p.bubbles = bubble;
                     p.axisIds[0] = 111;
                     p.axisIds[1] = 222;
                     p.varyColors = st == ChartType::Pie || st == ChartType::Doughnut;
@@ -893,7 +913,7 @@ public:
                 const QString said = plotProps.value(QStringLiteral("chart:chart:symbol-type"));
                 p.markers = said.isEmpty() ? any : said != QLatin1String("none");
             }
-            if (p.type == ChartType::Scatter) p.lines = plotProps.value(QStringLiteral("chart:chart:lines")) != QLatin1String("false");
+            if (p.type == ChartType::Scatter) p.lines = !p.bubbles && plotProps.value(QStringLiteral("chart:chart:lines")) != QLatin1String("false");
             if (p.stock) {
                 p.grouping = jp::office::ChartGrouping::Standard;
                 p.markers = false;
@@ -992,7 +1012,10 @@ private:
         else if (cls == QLatin1String("chart:stock")) {
             *type = ChartType::Line;   // (a stock chart is a line plot of its own look; the chart is made Other below when its series fit no form)
             *element = QStringLiteral("stockChart");
-        } else if (cls == QLatin1String("chart:bubble") || cls == QLatin1String("chart:gantt")) {
+        } else if (cls == QLatin1String("chart:bubble")) {
+            *type = ChartType::Scatter;   // (a scatter plot that is a bubble chart; the element says so)
+            *element = QStringLiteral("bubbleChart");
+        } else if (cls == QLatin1String("chart:gantt")) {
             *type = ChartType::Other;
             *element = QStringLiteral("bubbleChart");
         } else if (cls.isEmpty()) {
@@ -1224,6 +1247,7 @@ private:
     }
 
     bool m_filledRadar = false;   // the series being read is of a filled radar
+    bool m_bubbleSeries = false;  // and of a bubble chart
     ChartSeries seriesOf(const NodePtr &n, int k, ChartType type, const QVector<QColor> &palette, const QString &categoriesAddress, bool *cutPoints, qint64 *total)
     {
         ChartSeries s;
@@ -1231,18 +1255,52 @@ private:
         const QString valuesAddress = n->attrs.value(QStringLiteral("chart:values-cell-range-address")), labelAddress = n->attrs.value(QStringLiteral("chart:label-cell-address"));
         int col = 0, r1 = 0, r2 = 0;
         // the numbers
-        if (localRange(valuesAddress, &col, &r1, &r2)) {
+        if (m_bubbleSeries) {
+            // a bubble series: its values are the sizes, and its domains are y, then x
+            QVector<QString> domains;
+            for (const NodePtr &d : n->children)
+                if (d->name == QLatin1String("chart:domain") && domains.size() < 2) domains << d->attrs.value(QStringLiteral("table:cell-range-address"));
+            auto column = [&](const QString &address, int fallback, QVector<double> *out, QString *ref, int *usedCol) {
+                int c = 0, a = 0, b = 0;
+                if (localRange(address, &c, &a, &b)) {
+                    *out = numbersOf(c, a, b, cutPoints);
+                } else {
+                    *ref = xlsxRange(address, m_renames);
+                    c = fallback;
+                    *out = numbersOf(c, bodyStart(), m_grid.size() - 1, cutPoints);
+                }
+                if (usedCol) *usedCol = c;
+                if (*total + out->size() > kMaxPointsInChart) {
+                    out->clear();
+                    *cutPoints = true;
+                }
+                *total += out->size();
+            };
+            int yCol = 3 * k + 2;
+            if (domains.size() >= 2) {
+                column(domains[0], 3 * k + 2, &s.values, &s.valueRef, &yCol);
+                column(domains[1], 3 * k + 1, &s.xValues, &s.xRef, nullptr);
+                column(valuesAddress, 3 * k + 3, &s.sizes, &s.sizeRef, nullptr);
+            } else {
+                // (one domain: the x values, and the values are y; no sizes)
+                if (!domains.isEmpty()) column(domains[0], 3 * k + 1, &s.xValues, &s.xRef, nullptr);
+                column(valuesAddress, 3 * k + 2, &s.values, &s.valueRef, &yCol);
+            }
+            col = yCol;
+        } else if (localRange(valuesAddress, &col, &r1, &r2)) {
             s.values = numbersOf(col, r1, r2, cutPoints);
         } else {
             s.valueRef = xlsxRange(valuesAddress, m_renames);
             col = type == ChartType::Scatter ? 2 * k + 2 : k + 1;
             s.values = numbersOf(col, bodyStart(), m_grid.size() - 1, cutPoints);
         }
-        if (*total + s.values.size() > kMaxPointsInChart) {
-            s.values.clear();
-            *cutPoints = true;
+        if (!m_bubbleSeries) {
+            if (*total + s.values.size() > kMaxPointsInChart) {
+                s.values.clear();
+                *cutPoints = true;
+            }
+            *total += s.values.size();
         }
-        *total += s.values.size();
         const int valuesCol = col;
         // the name
         if (localRange(labelAddress, &col, &r1, &r2)) {
@@ -1262,7 +1320,7 @@ private:
         }
         if (s.categories.size() > s.values.size() && !s.values.isEmpty()) s.categories = s.categories.mid(0, s.values.size());
         // a scatter's x values
-        if (type == ChartType::Scatter)
+        if (type == ChartType::Scatter && !m_bubbleSeries)
             for (const NodePtr &d : n->children)
                 if (d->name == QLatin1String("chart:domain")) {
                     const QString address = d->attrs.value(QStringLiteral("table:cell-range-address"));
@@ -1275,7 +1333,7 @@ private:
                     break;
                 }
         // how it looks
-        const bool lineLike = type == ChartType::Line || type == ChartType::Scatter || (type == ChartType::Radar && !m_filledRadar);
+        const bool lineLike = type == ChartType::Line || (type == ChartType::Scatter && !m_bubbleSeries) || (type == ChartType::Radar && !m_filledRadar);
         s.color = palette.isEmpty() ? QColor(Qt::gray) : palette[k % palette.size()];
         QColor color;
         const QString fill = p.value(QStringLiteral("graphic:draw:fill"));
@@ -1312,6 +1370,7 @@ private:
         if (ok) s.explosion = std::clamp(explosion, 0, 400);
         const QString number = p.value(QStringLiteral("chart:chart:data-label-number"));
         s.labels.value = number == QLatin1String("value") || number == QLatin1String("value-and-percentage");
+        if (m_bubbleSeries) s.labels.bubbleSize = std::exchange(s.labels.value, false);   // (the value of a bubble, in this format, is its size)
         s.labels.percent = number == QLatin1String("percentage") || number == QLatin1String("value-and-percentage");
         s.labels.category = p.value(QStringLiteral("chart:chart:data-label-text")) == QLatin1String("true");
         s.labels.legendKey = p.value(QStringLiteral("chart:chart:data-label-symbol")) == QLatin1String("true");

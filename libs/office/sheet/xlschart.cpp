@@ -21,8 +21,9 @@ constexpr int kMaxBlockDepth = 64;
 constexpr int kMaxGroups = 64;
 
 struct RawSeries {
-    QString name, nameRef, valueRef, categoryRef;
-    QVector<double> values;
+    QString name, nameRef, valueRef, categoryRef, sizeRef;
+    QVector<double> values, sizes;
+    bool bubble3d = false;
     QStringList categories;
     bool valuesLiteral = false, categoriesLiteral = false;
     int group = 0;
@@ -37,6 +38,8 @@ struct RawGroup {
     int parent = 0;
     bool varied = false;
     bool is3d = false, bubbles = false, dropLines = false, hiLowLines = false, upDownBars = false;
+    int bubbleRatio = 100;                         // a bubble chart's size of the largest bubble, percent
+    bool bubbleWidth = false, negBubbles = false;  // the size is the width (else the area), and negative bubbles are drawn
     int overlap = 0, gap = 150, grbit = 0, start = 0, donut = 0;
 };
 
@@ -385,6 +388,20 @@ XlsChartRead readXlsChart(const QByteArray &d, qsizetype from, qsizetype to, con
                 } else {
                     s.valueRef = reference(text.text);
                 }
+            } else if (what == 3) {
+                if (literal) {
+                    for (const QString &item : arrayItems(text.text)) {
+                        bool ok = false;
+                        const double v = item.trimmed().toDouble(&ok);
+                        if (s.sizes.size() >= kMaxXlsChartPoints) {
+                            res.lost = true;
+                            break;
+                        }
+                        s.sizes << (ok ? v : std::numeric_limits<double>::quiet_NaN());
+                    }
+                } else {
+                    s.sizeRef = reference(text.text);
+                }
             } else if (what == 2) {
                 if (literal) {
                     s.categoriesLiteral = true;
@@ -520,8 +537,11 @@ XlsChartRead readXlsChart(const QByteArray &d, qsizetype from, qsizetype to, con
                     g.start = b.u16();
                     g.donut = b.u16();
                 } else if (id == 0x101B) {
-                    b.skip(4);
-                    g.bubbles = b.u16() & 1;
+                    g.bubbleRatio = std::clamp<int>(b.u16(), 0, 300);
+                    g.bubbleWidth = b.u16() == 2;
+                    const int flags = b.u16();
+                    g.bubbles = flags & 1;
+                    g.negBubbles = flags & 2;
                 } else {
                     g.grbit = b.u16();
                 }
@@ -596,7 +616,7 @@ XlsChartRead readXlsChart(const QByteArray &d, qsizetype from, qsizetype to, con
         case 0x105D:   // SerFmt
             if (inFormat) {
                 const int flags = b.u16();
-                if (!b.bad()) series[curSeries].smooth = flags & 1;
+                if (!b.bad()) series[curSeries].smooth = flags & 1, series[curSeries].bubble3d = flags & 2;
             }
             break;
         default: break;
@@ -610,7 +630,7 @@ XlsChartRead readXlsChart(const QByteArray &d, qsizetype from, qsizetype to, con
     QVector<int> planOf(groups.size(), -1);
     for (int gi = 0; gi < groups.size(); ++gi) {
         const RawGroup &g = groups[gi];
-        const bool known = g.kind == 0x1017 || g.kind == 0x1018 || g.kind == 0x1019 || g.kind == 0x101A || g.kind == 0x103E || g.kind == 0x1040 || (g.kind == 0x101B && !g.bubbles);
+        const bool known = g.kind == 0x1017 || g.kind == 0x1018 || g.kind == 0x1019 || g.kind == 0x101A || g.kind == 0x103E || g.kind == 0x1040 || g.kind == 0x101B;
         if (!known) {
             res.lost = true;
             continue;
@@ -647,6 +667,12 @@ XlsChartRead readXlsChart(const QByteArray &d, qsizetype from, qsizetype to, con
         default:
             p.type = ChartType::Scatter;
             p.grouping = ChartGrouping::Standard;
+            p.bubbles = g.bubbles;
+            if (g.bubbles) {
+                p.bubbleScale = g.bubbleRatio;
+                p.sizeAsWidth = g.bubbleWidth;
+                p.showNegBubbles = g.negBubbles;
+            }
             break;
         }
         p.varyColors = g.varied;
@@ -669,6 +695,11 @@ XlsChartRead readXlsChart(const QByteArray &d, qsizetype from, qsizetype to, con
         s.nameRef = r.nameRef;
         s.valueRef = r.valueRef;
         s.values = r.values;
+        if (p.bubbles) {
+            s.sizes = r.sizes;
+            s.sizeRef = r.sizeRef;
+            s.bubble3D = r.bubble3d;
+        }
         if (p.type == ChartType::Scatter) {
             s.xRef = r.categoryRef;
             for (const QString &t : r.categories) {
@@ -680,7 +711,7 @@ XlsChartRead readXlsChart(const QByteArray &d, qsizetype from, qsizetype to, con
             s.categoryRef = r.categoryRef;
             for (const QString &t : r.categories) s.categories << t.left(kChartMaxLabel);
         }
-        const bool lineLike = p.type == ChartType::Line || p.type == ChartType::Scatter || (p.type == ChartType::Radar && !p.filled);
+        const bool lineLike = p.type == ChartType::Line || (p.type == ChartType::Scatter && !p.bubbles) || (p.type == ChartType::Radar && !p.filled);
         const QColor color = lineLike ? r.line : r.fill;
         if (color.isValid() && p.type != ChartType::Pie && p.type != ChartType::Doughnut) {
             s.color = color;
@@ -715,7 +746,7 @@ XlsChartRead readXlsChart(const QByteArray &d, qsizetype from, qsizetype to, con
         if (p.type == ChartType::Line) p.markers = !markerSeen[pi] || markerOn[pi];
         if (p.type == ChartType::Radar) p.markers = markerSeen[pi] && markerOn[pi];
         if (p.type == ChartType::Scatter) {
-            p.lines = lineOn[pi];
+            p.lines = lineOn[pi] && !p.bubbles;
             p.smooth = smoothOn[pi];
         }
     }

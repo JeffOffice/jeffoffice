@@ -711,6 +711,34 @@ private Q_SLOTS:
         QVERIFY(none != automatic);
     }
 
+    // A bubble chart is read with its sizes (the series' values), its y values (the first domain), and its x values (the second domain), and drawn with a circle for each point, the area in proportion to the size.
+    void odpBubbleChartIsReadWithItsSizesAndDrawnAsBubbles()
+    {
+        QString rows;
+        const double xs[] = {20, 50, 80}, ys[] = {4, 5, 6}, sizes[] = {100, 25, 0};
+        for (int i = 0; i < 3; ++i)
+            rows += QStringLiteral("<table:table-row><table:table-cell office:value-type=\"string\"><text:p>r%1</text:p></table:table-cell><table:table-cell office:value-type=\"float\" office:value=\"%2\"/>"
+                                   "<table:table-cell office:value-type=\"float\" office:value=\"%3\"/><table:table-cell office:value-type=\"float\" office:value=\"%4\"/></table:table-row>")
+                        .arg(i).arg(xs[i]).arg(ys[i]).arg(sizes[i]);
+        const QString content = QStringLiteral("<?xml version=\"1.0\"?><office:document-content") + odptest::kNs + QStringLiteral("><office:body><office:chart>"
+            "<chart:chart chart:class=\"chart:bubble\"><chart:plot-area><chart:axis chart:dimension=\"x\" chart:name=\"primary-x\"/><chart:axis chart:dimension=\"y\" chart:name=\"primary-y\"/>"
+            "<chart:series chart:values-cell-range-address=\"local-table.$D$1:.$D$3\" chart:class=\"chart:bubble\"><chart:domain table:cell-range-address=\"local-table.$C$1:.$C$3\"/>"
+            "<chart:domain table:cell-range-address=\"local-table.$B$1:.$B$3\"/></chart:series>"
+            "</chart:plot-area><table:table table:name=\"local-table\"><table:table-rows>") + rows + QStringLiteral("</table:table-rows></table:table></chart:chart></office:chart></office:body></office:document-content>");
+        QString err;
+        const auto d = deck::importOdp(odptest::chartDeck(content.toUtf8(), {QSizeF(300, 200)}), &err);
+        QVERIFY2(d, qPrintable(err));
+        const QByteArray svg = chartPictures(*d).value(0);
+        QVERIFY(!svg.isEmpty());
+        // two bubbles are drawn (the size 0 is not), the second's area a quarter of the first's: half its radius
+        QVector<double> radii;
+        QRegularExpressionMatchIterator it = QRegularExpression(QStringLiteral("<(?:circle|ellipse)[^>]*?\\sr[x]?=\"([0-9.]+)\"")).globalMatch(QString::fromUtf8(svg));
+        while (it.hasNext()) radii << it.next().captured(1).toDouble();
+        QCOMPARE(int(radii.size()), 2);
+        std::sort(radii.begin(), radii.end());
+        QVERIFY2(std::abs(radii[0] / radii[1] - 0.5) < 0.02, qPrintable(QString::number(radii[0] / radii[1])));
+    }
+
     // A series that has no color of its own takes the next of the palette, as a slice of a pie does; it isn't black.
     void odpChartSeriesWithoutColorTakeThePalette()
     {
