@@ -419,7 +419,7 @@ private:
         flag("c:showCatName", l.category);
         flag("c:showSerName", l.series);
         flag("c:showPercent", l.percent);
-        flag("c:showBubbleSize", false);
+        flag("c:showBubbleSize", l.bubbleSize);
         if (!l.separator.isEmpty()) text("c:separator", l.separator);
         if (pie) flag("c:showLeaderLines", true);
         if (l.cells) {
@@ -468,7 +468,7 @@ private:
     void series(const ChartPlot &plot, const ChartSeries &s, const char *element = "c:ser")
     {
         m_formulaRefs = plot.type == ChartType::Radar && QLatin1String(element) == QLatin1String("c15:ser");
-        const bool stroked = plot.type == ChartType::Line || plot.type == ChartType::Scatter || (plot.type == ChartType::Radar && !plot.filled);
+        const bool stroked = plot.type == ChartType::Line || (plot.type == ChartType::Scatter && !plot.bubbles) || (plot.type == ChartType::Radar && !plot.filled);
         const bool scatter = plot.type == ChartType::Scatter;
         const int index = m_serial++;
         w.writeStartElement(QString::fromLatin1(element));
@@ -506,7 +506,7 @@ private:
         }
         if (plot.type == ChartType::Pie || plot.type == ChartType::Doughnut) {
             if (s.explosion > 0) val("c:explosion", QString::number(int(std::lround(s.explosion))));
-        } else if (plot.type == ChartType::Bar) {
+        } else if (plot.type == ChartType::Bar || plot.bubbles) {
             flag("c:invertIfNegative", false);
         }
         QList<int> places = s.pointColors.keys();
@@ -537,6 +537,11 @@ private:
         if (scatter) {
             numberData("c:xVal", s.xRef, s.xValues, s.categoryFormat);
             numberData("c:yVal", s.valueRef, s.values, s.format);
+            if (plot.bubbles) {
+                // (a series that has no sizes writes none: the file then says so as it was read)
+                if (!s.sizes.isEmpty() || !s.sizeRef.isEmpty()) numberData("c:bubbleSize", s.sizeRef, s.sizes, QStringLiteral("General"));
+                flag("c:bubble3D", s.bubble3D);
+            }
         } else {
             categoryData("c:cat", s);
             numberData("c:val", s.valueRef, s.values, s.format);
@@ -620,7 +625,7 @@ private:
         case ChartType::Pie: element = "c:pieChart"; break;
         case ChartType::Doughnut: element = "c:doughnutChart"; break;
         case ChartType::Area: element = "c:areaChart"; break;
-        case ChartType::Scatter: element = "c:scatterChart"; break;
+        case ChartType::Scatter: element = p.bubbles ? "c:bubbleChart" : "c:scatterChart"; break;
         case ChartType::Radar: element = "c:radarChart"; break;
         case ChartType::Other: element = "c:barChart"; break;
         }
@@ -639,7 +644,7 @@ private:
             flag("c:varyColors", p.varyColors);
             break;
         case ChartType::Scatter:
-            val("c:scatterStyle", QString::fromLatin1(p.lines ? "lineMarker" : "marker"));
+            if (!p.bubbles) val("c:scatterStyle", QString::fromLatin1(p.lines ? "lineMarker" : "marker"));
             flag("c:varyColors", p.varyColors);
             break;
         case ChartType::Radar:
@@ -695,6 +700,14 @@ private:
         case ChartType::Doughnut:
             val("c:firstSliceAng", QString::number(p.firstSliceAngle));
             val("c:holeSize", QString::number(p.holeSize));
+            break;
+        case ChartType::Scatter:
+            if (p.bubbles) {
+                flag("c:bubble3D", p.bubble3D);
+                val("c:bubbleScale", QString::number(p.bubbleScale));
+                flag("c:showNegBubbles", p.showNegBubbles);
+                val("c:sizeRepresents", QString::fromLatin1(p.sizeAsWidth ? "w" : "area"));
+            }
             break;
         default: break;
         }
@@ -983,7 +996,7 @@ QStringList refsOf(const Chart &c)
     out << c.title.ref;
     for (const ChartAxis &a : c.axes) out << a.title.ref;
     for (const ChartPlot &p : c.plots)
-        for (const ChartSeries &s : p.series) out << s.nameRef << s.categoryRef << s.valueRef << s.xRef << s.labelCellsRef;
+        for (const ChartSeries &s : p.series) out << s.nameRef << s.categoryRef << s.valueRef << s.xRef << s.sizeRef << s.labelCellsRef;
     return out;
 }
 

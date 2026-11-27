@@ -704,6 +704,7 @@ ChartDataLabels Reader::readLabels(const QDomElement &e) const
     l.category = flagOf(cChild(e, "showCatName"), false);
     l.series = flagOf(cChild(e, "showSerName"), false);
     l.percent = flagOf(cChild(e, "showPercent"), false);
+    l.bubbleSize = flagOf(cChild(e, "showBubbleSize"), false);
     l.position = valOf(cChild(e, "dLblPos"));
     // "Value from cells" is the extension's flag: taken out of the extension kept, which the writer puts it in again
     if (QDomElement list = cChild(e, "extLst"); !list.isNull()) {
@@ -769,7 +770,7 @@ ChartSeries Reader::readSeries(const QDomElement &ser, const ChartPlot &plot, in
     if (s.name.isEmpty()) s.name = QCoreApplication::translate("Chart", "Series%1").arg(idx + 1);
     // Its look.
     const QDomElement spPr = cChild(ser, "spPr");
-    const bool stroked = plot.type == ChartType::Line || plot.type == ChartType::Scatter || (plot.type == ChartType::Radar && !plot.filled);
+    const bool stroked = plot.type == ChartType::Line || (plot.type == ChartType::Scatter && !plot.bubbles) || (plot.type == ChartType::Radar && !plot.filled);
     QColor fill;
     readFill(spPr, &fill, &s.noFill);
     s.outline = readLine(spPr);
@@ -863,6 +864,14 @@ ChartSeries Reader::readSeries(const QDomElement &ser, const ChartPlot &plot, in
             }
         }
     }
+    if (plot.bubbles) {
+        // its sizes, and its 3-D effect (the plot's own when the series says none)
+        const Data sizes = readData(cChild(ser, "bubbleSize"));
+        s.sizes = sizes.numbers;
+        s.sizeRef = sizes.ref;
+        const QDomElement own = cChild(ser, "bubble3D");
+        s.bubble3D = own.isNull() ? plot.bubble3D : flagOf(own, false);
+    }
     // Its data.
     const bool scatter = plot.type == ChartType::Scatter;
     const Data values = readData(cChild(ser, scatter ? "yVal" : "val"));
@@ -917,7 +926,7 @@ bool Reader::readPlot(const QDomElement &e)
     else if (base == QLatin1String("area")) plot.type = ChartType::Area;
     else if (base == QLatin1String("pie") || base == QLatin1String("ofPie")) plot.type = ChartType::Pie;
     else if (base == QLatin1String("doughnut")) plot.type = ChartType::Doughnut;
-    else if (base == QLatin1String("scatter") || base == QLatin1String("bubble")) plot.type = ChartType::Scatter;
+    else if (base == QLatin1String("scatter") || base == QLatin1String("bubble")) plot.type = ChartType::Scatter, plot.bubbles = base == QLatin1String("bubble") && !threeD;
     else if (base == QLatin1String("radar") && !threeD) plot.type = ChartType::Radar;
     else plot.type = ChartType::Other;
 
@@ -964,6 +973,14 @@ bool Reader::readPlot(const QDomElement &e)
                 plot.downBarLine = readLine(cChild(cChild(bars, "downBars"), "spPr"));
             }
         }
+    }
+    if (plot.bubbles) {
+        QString scale = valOf(cChild(e, "bubbleScale"), QStringLiteral("100")).trimmed();
+        if (scale.endsWith(QLatin1Char('%'))) scale.chop(1);
+        plot.bubbleScale = int(std::clamp<qint64>(parseInt(scale, 100), 0, 300));
+        plot.showNegBubbles = flagOf(cChild(e, "showNegBubbles"), false);
+        plot.sizeAsWidth = valOf(cChild(e, "sizeRepresents")) == QLatin1String("w");
+        plot.bubble3D = flagOf(cChild(e, "bubble3D"), false);
     }
     const QVector<QDomElement> ids = cChildren(e, "axId");
     for (int i = 0; i < 2 && i < ids.size(); ++i) plot.axisIds[i] = parseInt(valOf(ids[i]), 0);

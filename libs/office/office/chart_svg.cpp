@@ -102,6 +102,47 @@ Limits limitsAt(int level)
     return l;
 }
 
+// ---- bubbles
+
+// The size of the point i of a bubble series: its own, or 1 for a series that has no sizes at all (its bubbles are then all of one size). NaN for a blank.
+double bubbleSizeOf(const ChartSeries &s, qsizetype i)
+{
+    if (s.sizes.isEmpty() && s.sizeRef.isEmpty()) return 1;
+    return i < s.sizes.size() ? s.sizes[i] : kNaN;
+}
+
+// Whether the point i of a bubble series is drawn: it has x, y, and a size that is not zero, and a negative size only when the plot shows those.
+bool bubbleDrawn(const ChartPlot &plot, const ChartSeries &s, qsizetype i)
+{
+    if (i >= s.values.size() || i >= s.xValues.size() || !std::isfinite(s.values[i]) || !std::isfinite(s.xValues[i])) return false;
+    const double size = bubbleSizeOf(s, i);
+    return std::isfinite(size) && size != 0 && (size > 0 || plot.showNegBubbles);
+}
+
+// The radius of each bubble of a plot (0 for a point that is not drawn): the plot's largest size gets `largest`, and the others are in proportion by area, or by width when the plot says so.
+struct BubbleRadii {
+    QVector<QVector<double>> radius;
+    double biggest = 0;   // the largest size drawn (the size of the bubble of radius `largest`)
+};
+
+BubbleRadii bubbleRadii(const ChartPlot &plot, double largest)
+{
+    BubbleRadii out;
+    for (const ChartSeries &s : plot.series)
+        for (qsizetype i = 0; i < s.values.size(); ++i)
+            if (bubbleDrawn(plot, s, i)) out.biggest = std::max(out.biggest, std::fabs(bubbleSizeOf(s, i)));
+    for (const ChartSeries &s : plot.series) {
+        QVector<double> r(s.values.size(), 0.0);
+        for (qsizetype i = 0; i < r.size() && out.biggest > 0; ++i) {
+            if (!bubbleDrawn(plot, s, i)) continue;
+            const double share = std::fabs(bubbleSizeOf(s, i)) / out.biggest;
+            r[i] = largest * (plot.sizeAsWidth ? share : std::sqrt(share));
+        }
+        out.radius << r;
+    }
+    return out;
+}
+
 // The color a fraction of the way to white, in linear light: what the chart styles do to the text color for the lines of a chart.
 QColor tinted(const QColor &c, double keep)
 {
@@ -288,6 +329,8 @@ private:
     // The drop lines, high-low lines, and up-down bars of a line or area plot, under its series.
     void drawBetweenSeries(const View &v, const Scale &scale);
     void drawScatter(const View &v, const Scale &xs, const Scale &ys);
+    // One bubble of radius `r` at `c`: the series' color with some of the page showing through, shaded like a sphere for the 3-D effect; a negative one is hollow.
+    void drawBubble(const QPointF &c, double r, const ChartSeries &s, bool negative);
     // The trendlines of a series, over the plot: `xs` are the x of each of its values (a scatter's, else the places 1, 2, 3...), and `map` takes an x and a y to the page.
     void drawTrendlines(const ChartSeries &s, const QVector<double> &xs, const std::function<QPointF(double, double)> &map);
     QVector<double> categoryPlaces(const ChartSeries &s) const;
@@ -599,12 +642,13 @@ QVector<Entry> ChartPainter::legendEntries() const
             e.name = writable(s.name, kChartMaxLabel);
             e.color = s.color;
             if (plot.type == ChartType::Line || plot.type == ChartType::Scatter || (plot.type == ChartType::Radar && !plot.filled)) {
-                e.line = !s.outline.none && (plot.type != ChartType::Scatter || plot.lines);
+                e.line = !s.outline.none && (plot.type != ChartType::Scatter || plot.lines) && !plot.bubbles;
                 e.width = s.outline.width > 0 ? s.outline.width : 2.25;
                 ChartMarker::Symbol symbol = s.marker.symbol;
                 if (symbol == ChartMarker::Auto) symbol = plot.markers || plot.type == ChartType::Scatter ? autoSymbols[index % 8] : ChartMarker::None;
+                if (plot.bubbles) symbol = ChartMarker::Circle;   // (a bubble's key is a dot of its color)
                 e.marker = symbol;
-                e.markerFill = s.marker.fill.isValid() ? s.marker.fill : s.color;
+                e.markerFill = s.marker.fill.isValid() && !plot.bubbles ? s.marker.fill : s.color;
                 e.box = plot.stock && !e.line && e.marker == ChartMarker::None;
             }
             out << e;
@@ -740,6 +784,10 @@ QString ChartPainter::labelText(const ChartPlot &plot, const ChartSeries &s, int
     const double v = i < s.values.size() ? s.values[i] : kNaN;
     if (l.value && !std::isnan(v)) parts << formatChartNumber(v, l.format.isEmpty() ? s.format : l.format);
     if (l.percent && total > 0 && !std::isnan(v)) parts << formatChartNumber(std::fabs(v) / total, l.format.contains(QLatin1Char('%')) ? l.format : QStringLiteral("0%"));
+    if (l.bubbleSize && plot.bubbles) {
+        const double size = bubbleSizeOf(s, i);
+        if (std::isfinite(size)) parts << formatChartNumber(size, QString());
+    }
     return parts.join(l.separator.isEmpty() ? QStringLiteral(", ") : writable(l.separator, kChartMaxLabel));
 }
 
@@ -1481,6 +1529,8 @@ void ChartPainter::drawScatter(const View &v, const Scale &xs, const Scale &ys)
     static const ChartMarker::Symbol autoSymbols[] = {ChartMarker::Diamond, ChartMarker::Square, ChartMarker::Triangle, ChartMarker::X,
                                                       ChartMarker::Star,    ChartMarker::Circle, ChartMarker::Plus,     ChartMarker::Dash};
     m_p->save();
+    // (a bubble plot: the largest bubble is a quarter of the plot's shorter side, at a scale of 100 percent)
+    const BubbleRadii radii = plot.bubbles ? bubbleRadii(plot, 0.25 * std::min(m_inner.width(), m_inner.height()) * plot.bubbleScale / 100.0) : BubbleRadii();
     for (int k = 0; k < plot.series.size(); ++k) {
         const ChartSeries &s = plot.series[k];
         const int n = int(std::min(s.values.size(), s.xValues.size()));
@@ -1507,8 +1557,8 @@ void ChartPainter::drawScatter(const View &v, const Scale &xs, const Scale &ys)
         }
         ChartMarker::Symbol symbol = s.marker.symbol;
         if (symbol == ChartMarker::Auto) symbol = autoSymbols[k % 8];
-        if (plot.element == QLatin1String("bubbleChart") && s.marker.symbol == ChartMarker::Auto) symbol = ChartMarker::Circle;
-        const double markSize = plot.element == QLatin1String("bubbleChart") ? std::max(s.marker.size, 10.0) : s.marker.size;
+        if (plot.bubbles) symbol = ChartMarker::None;
+        const double markSize = s.marker.size;
         const QColor markFill = s.marker.fill.isValid() ? s.marker.fill : s.color;
         const QColor markLine = s.marker.line.isValid() ? s.marker.line : markFill;
         if (!s.errorBars.isEmpty())
@@ -1519,6 +1569,19 @@ void ChartPainter::drawScatter(const View &v, const Scale &xs, const Scale &ys)
                 *out = QPointF(m_inner.left() + (m_catReversed ? 1 - fx : fx) * m_inner.width(), m_inner.bottom() - (m_valReversed ? 1 - fy : fy) * m_inner.height());
                 return true;
             });
+        const QVector<double> noRadius;
+        const QVector<double> &radius = plot.bubbles ? radii.radius[k] : noRadius;
+        if (plot.bubbles) {
+            // the bubbles, the largest first so that a small one is not hidden under it; they stop at the plot area's edge
+            QVector<int> order;
+            for (int i = 0; i < n; ++i)
+                if (present[i] && i < radius.size() && radius[i] > 0) order << i;
+            std::stable_sort(order.begin(), order.end(), [&](int a, int b) { return radius[a] > radius[b]; });
+            m_p->save();
+            m_p->setClipRect(m_inner);
+            for (const int i : std::as_const(order)) drawBubble(pts[i], radius[i], s, bubbleSizeOf(s, i) < 0);
+            m_p->restore();
+        }
         int pieces = 0;
         for (int i = 0; i < n; ++i) pieces += present[i];
         // The markers of a series that has many are one path, drawn before the labels; else each is drawn with its label.
@@ -1527,16 +1590,18 @@ void ChartPainter::drawScatter(const View &v, const Scale &xs, const Scale &ys)
         else if (symbol != ChartMarker::None) m_markersLeft -= pieces;
         for (int i = 0; i < n; ++i) {
             if (!present[i]) continue;
+            if (plot.bubbles && !(i < radius.size() && radius[i] > 0)) continue;   // (a bubble that is not drawn has no label)
             if (!together) drawMarker(pts[i], symbol, markSize, markFill, markLine, s.marker.noFill, s.marker.noLine);
             if (s.labels.shown()) {
                 const QString pos = s.labels.position.isEmpty() ? QStringLiteral("r") : s.labels.position;
+                const double half = plot.bubbles ? radius[i] : s.marker.size / 2;
                 QPointF p = pts[i];
                 double ha = 0, va = 0.5;
-                if (pos == QLatin1String("t")) p += QPointF(0, -s.marker.size / 2 - 2), ha = 0.5, va = 1;
-                else if (pos == QLatin1String("b")) p += QPointF(0, s.marker.size / 2 + 2), ha = 0.5, va = 0;
-                else if (pos == QLatin1String("l")) p += QPointF(-s.marker.size / 2 - 2, 0), ha = 1;
+                if (pos == QLatin1String("t")) p += QPointF(0, -half - 2), ha = 0.5, va = 1;
+                else if (pos == QLatin1String("b")) p += QPointF(0, half + 2), ha = 0.5, va = 0;
+                else if (pos == QLatin1String("l")) p += QPointF(-half - 2, 0), ha = 1;
                 else if (pos == QLatin1String("ctr")) ha = 0.5;
-                else p += QPointF(s.marker.size / 2 + 2, 0);
+                else p += QPointF(half + 2, 0);
                 drawLabels(plot, s, i, p, 0, ha, va, false, QColor());
             }
         }
@@ -1548,6 +1613,36 @@ void ChartPainter::drawScatter(const View &v, const Scale &xs, const Scale &ys)
             return QPointF(m_inner.left() + (m_catReversed ? 1 - fx : fx) * m_inner.width(), m_inner.bottom() - (m_valReversed ? 1 - fy : fy) * m_inner.height());
         });
     }
+    m_p->restore();
+}
+
+void ChartPainter::drawBubble(const QPointF &c, double r, const ChartSeries &s, bool negative)
+{
+    m_p->save();
+    QColor color = s.color;
+    QPen pen(color.darker(120), 0.75);
+    if (!s.outline.none && s.outline.set) pen = penFor(s.outline, s.color, 0.75);
+    if (negative) {
+        // (a negative bubble is a ring in the series' color, with the page showing through)
+        m_p->setPen(QPen(color, 1.5));
+        m_p->setBrush(Qt::NoBrush);
+    } else if (s.noFill) {
+        m_p->setPen(pen);
+        m_p->setBrush(Qt::NoBrush);
+    } else if (s.bubble3D) {
+        // the 3-D effect: a light spot up and left of the middle, the color, and a darker rim
+        QRadialGradient g(c, r, c + QPointF(-0.35 * r, -0.35 * r));
+        g.setColorAt(0, color.lighter(185));
+        g.setColorAt(0.55, color);
+        g.setColorAt(1, color.darker(160));
+        m_p->setPen(Qt::NoPen);
+        m_p->setBrush(QBrush(g));
+    } else {
+        color.setAlpha(170);
+        m_p->setPen(pen);
+        m_p->setBrush(color);
+    }
+    m_p->drawEllipse(c, r, r);
     m_p->restore();
 }
 
@@ -1794,6 +1889,7 @@ void ChartPainter::paintAxes(const QRectF &outer)
             for (const ChartSeries &s : v.plot->series)
                 for (int i = 0; v.type == ChartType::Scatter && i < s.values.size() && i < s.xValues.size(); ++i) {
                     if (!std::isfinite(s.values[i]) || !std::isfinite(s.xValues[i])) continue;
+                    if (v.plot->bubbles && !bubbleDrawn(*v.plot, s, i)) continue;   // (a bubble that is not drawn does not widen the axes)
                     xlo = std::min(xlo, s.xValues[i]);
                     xhi = std::max(xhi, s.xValues[i]);
                     ylo = std::min(ylo, s.values[i]);
@@ -2540,6 +2636,60 @@ bool onDateScale(const Chart &chart, Chart *out, QVector<bool> *absent)
     return true;
 }
 
+// A bubble plot with `all` bubbles to draw, kept to about `budget`: each series keeps a share of that, from the bubbles it draws, one of every bucket of them (the largest of the bucket), and always the largest
+// bubble of the series and the ones at the ends of its x and y, so that the biggest is never lost and the axes stay as the whole data makes them. Points that are not drawn are dropped.
+void thinBubblePlot(ChartPlot *plot, qsizetype all, qsizetype budget)
+{
+    const ChartPlot probe = *plot;   // (what is drawn, decided on the plot as it is read)
+    for (ChartSeries &s : plot->series) {
+        QVector<int> drawn;
+        for (qsizetype i = 0; i < s.values.size(); ++i)
+            if (bubbleDrawn(probe, s, i)) drawn << int(i);
+        const qsizetype share = std::max<qsizetype>(1, budget * drawn.size() / std::max<qsizetype>(1, all));
+        QVector<int> keep;
+        if (drawn.size() > share) {
+            const qsizetype bucket = (drawn.size() + share - 1) / share;
+            for (qsizetype from = 0; from < drawn.size(); from += bucket) {
+                int best = drawn[from];
+                for (qsizetype k = from; k < std::min<qsizetype>(from + bucket, drawn.size()); ++k)
+                    if (std::fabs(bubbleSizeOf(s, drawn[k])) > std::fabs(bubbleSizeOf(s, best))) best = drawn[k];
+                keep << best;
+            }
+            // the ends: the left, right, lowest, and highest points, so the axes do not change
+            int ends[4] = {drawn[0], drawn[0], drawn[0], drawn[0]};
+            for (const int i : std::as_const(drawn)) {
+                if (s.xValues[i] < s.xValues[ends[0]]) ends[0] = i;
+                if (s.xValues[i] > s.xValues[ends[1]]) ends[1] = i;
+                if (s.values[i] < s.values[ends[2]]) ends[2] = i;
+                if (s.values[i] > s.values[ends[3]]) ends[3] = i;
+            }
+            for (const int i : ends) keep << i;
+            std::sort(keep.begin(), keep.end());
+            keep.erase(std::unique(keep.begin(), keep.end()), keep.end());
+        } else {
+            keep = drawn;
+        }
+        ChartSeries thin = s;
+        thin.values.clear();
+        thin.xValues.clear();
+        thin.sizes.clear();
+        thin.categories.clear();
+        thin.pointColors.clear();
+        thin.labelCellsText.clear();
+        const bool noSizes = s.sizes.isEmpty() && s.sizeRef.isEmpty();
+        for (int at = 0; at < keep.size(); ++at) {
+            const int i = keep[at];
+            thin.values << s.values[i];
+            thin.xValues << s.xValues[i];
+            if (!noSizes) thin.sizes << bubbleSizeOf(s, i);
+            if (i < s.categories.size()) thin.categories << s.categories[i];
+            if (i < s.labelCellsText.size()) thin.labelCellsText << s.labelCellsText[i];
+            if (s.pointColors.contains(i)) thin.pointColors.insert(at, s.pointColors.value(i));
+        }
+        s = thin;
+    }
+}
+
 // The chart as it is drawn: every nth point of each series when the chart has more than a picture can show (the same n for all of them, so
 // that their points still line up), and numbers no scale is made of as blanks. `thinned` is told whether points were left out.
 Chart drawnChart(const Chart &given, const Limits &limits, bool *thinned)
@@ -2560,10 +2710,20 @@ Chart drawnChart(const Chart &given, const Limits &limits, bool *thinned)
         source = &filled;
     }
     const Chart &chart = *source;
-    qsizetype most = 0, total = 0, shapes = 0, markers = 0;
+    qsizetype most = 0, total = 0, shapes = 0, markers = 0, bubbles = 0;
     bool unusable = false;
+    bool shaded = false;
     for (const ChartPlot &plot : chart.plots)
         for (const ChartSeries &s : plot.series) {
+            if (plot.bubbles) {
+                // (bubbles are thinned by themselves, below: by the bubbles drawn, keeping the largest)
+                for (qsizetype i = 0; i < s.values.size(); ++i) bubbles += bubbleDrawn(plot, s, i);
+                shaded = shaded || s.bubble3D;
+                for (const double v : s.values) unusable = unusable || (std::isfinite(v) && std::fabs(v) > kMaxMagnitude);
+                for (const double v : s.xValues) unusable = unusable || (std::isfinite(v) && std::fabs(v) > kMaxMagnitude);
+                for (const double v : s.sizes) unusable = unusable || (std::isfinite(v) && std::fabs(v) > kMaxMagnitude);
+                continue;
+            }
             const qsizetype n = std::max({s.values.size(), s.categories.size(), s.xValues.size()});
             most = std::max(most, n);
             total += n;
@@ -2577,8 +2737,11 @@ Chart drawnChart(const Chart &given, const Limits &limits, bool *thinned)
     const bool slices = !chart.plots.isEmpty() && (chart.plots.first().type == ChartType::Pie || chart.plots.first().type == ChartType::Doughnut || chart.plots.first().type == ChartType::Radar);
     auto times = [](qsizetype n, int limit) { return (n + std::max(1, limit) - 1) / std::max(1, limit); };
     const int stride = int(std::max<qsizetype>({1, times(most, slices ? limits.slices : limits.points), times(total, slices ? 2 * limits.slices : limits.total), times(shapes, limits.pieces), times(markers, limits.markers)}));
-    *thinned = stride > 1;
-    if (stride == 1 && !unusable) return chart;
+    // (a shaded bubble is several tags: a gradient and its stops)
+    const qsizetype bubbleBudget = std::max(1, shaded ? limits.pieces / 4 : limits.pieces);
+    const bool thinBubbles = bubbles > bubbleBudget;
+    *thinned = stride > 1 || thinBubbles;
+    if (stride == 1 && !unusable && !thinBubbles) return chart;
     auto usable = [](const QVector<double> &numbers) {
         QVector<double> out = numbers;
         for (double &v : out)
@@ -2587,6 +2750,15 @@ Chart drawnChart(const Chart &given, const Limits &limits, bool *thinned)
     };
     Chart out = chart;
     for (ChartPlot &plot : out.plots) {
+        if (plot.bubbles) {
+            for (ChartSeries &s : plot.series) {
+                s.values = usable(s.values);
+                s.xValues = usable(s.xValues);
+                s.sizes = usable(s.sizes);
+            }
+            if (thinBubbles) thinBubblePlot(&plot, bubbles, bubbleBudget);
+            continue;
+        }
         // (a stock plot, and a line plot with high-low lines, are thinned by buckets, so that no high or low is lost)
         const QVector<Pick> picks = stride > 1 ? thinPicks(chart, plot) : QVector<Pick>();
         const bool between = stride > 1 && picks.isEmpty() && plot.type == ChartType::Line && plot.hiLowLines && plot.series.size() > 1;

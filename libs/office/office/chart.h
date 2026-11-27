@@ -38,7 +38,7 @@ enum class ChartType {
     Area,
     Scatter,
     Radar,      // each category a spoke from the middle, each series a closed shape through its values (ChartPlot::filled: filled)
-    Other       // a kind not drawn yet (surface, bubble, and a stock chart that fits none of the four forms): drawn as columns of its values
+    Other       // a kind not drawn yet (surface, and a stock chart that fits none of the four forms): drawn as columns of its values
 };
 
 enum class ChartGrouping { Clustered, Stacked, PercentStacked, Standard };
@@ -100,7 +100,8 @@ struct ChartDataLabels {
     ChartFont font;
     QString separator;              // empty: ", "
     bool cells = false;             // "value from cells": each label holds the text of a cell of the series' labelCellsRef (the extension's c15:showDataLabelsRange)
-    bool shown() const { return value || category || series || percent || legendKey || cells; }
+    bool bubbleSize = false;        // a bubble's size (c:showBubbleSize)
+    bool shown() const { return value || category || series || percent || legendKey || cells || bubbleSize; }
 };
 
 // The most trendlines a chart is read with, and the points they are fitted to in all (a line of a series counts the series' values).
@@ -143,6 +144,8 @@ struct ChartSeries {
     QStringList categories;
     QVector<double> values;
     QVector<double> xValues;        // a scatter's, and a bubble's: its c:xVal
+    QVector<double> sizes;          // a bubble's sizes (c:bubbleSize): a number for each point, NaN for a blank; none at all (empty) for a series that has no sizes
+    bool bubble3D = false;          // a bubble's "3-D effect" (c:bubble3D): the bubbles are shaded like spheres; they stay flat circles
     QString format;                 // the number format of the values ("General")
     // The series' own color: the fill of its bars, area, and slices, the
     // stroke of its line. The file's, else the theme's accent for its place
@@ -160,7 +163,7 @@ struct ChartSeries {
     ChartKept kept;                 // of the series' c:spPr
     // Where a chart in a workbook reads the series' data (the c:f of its name, its categories, and its values, or of a scatter's x and y values); empty when
     // the file gives a literal or says nothing. The name, categories, and values above are what the file stored; a program that has the cells puts theirs in.
-    QString nameRef, categoryRef, valueRef, xRef;
+    QString nameRef, categoryRef, valueRef, xRef, sizeRef;   // (sizeRef: a bubble's c:bubbleSize)
     bool categoryRefNumeric = false;    // the categories are numbers (c:numRef): `categories` shows them through the category axis's number format when that is not linked to the source, else the source's
     QVector<double> categoryNumbers;    // and these are the numbers (NaN for a blank); empty for text categories
     QString categoryFormat;             // the number format of the source (c:formatCode of the cache)
@@ -192,6 +195,12 @@ struct ChartPlot {
     int firstSliceAngle = 0;        // pie: degrees clockwise from twelve o'clock
     int holeSize = 50;              // doughnut: percent of the diameter
     bool lines = true;              // scatter: the points are joined (else markers only)
+    // A scatter plot that is a bubble chart (c:bubbleChart): a circle for each point, its size from the series' sizes; see ChartSeries::sizes. A bubble plot has no lines and no markers.
+    bool bubbles = false;
+    int bubbleScale = 100;          // percent of the usual size of the largest bubble, 0 to 300
+    bool showNegBubbles = false;    // bubbles of negative size are drawn (else left out)
+    bool sizeAsWidth = false;       // the size is the bubble's width (else its area)
+    bool bubble3D = false;          // the plot's own c:bubble3D (a series says its own; this is what a series that says none has)
     bool smooth = false;            // scatter: made with smooth lines (each series says so in the file: the kind of a plot read from a file is told from its series)
     qint64 axisIds[2] = {0, 0};     // the category (or horizontal) and the value axes it is drawn against
     // Lines and bars a line or area plot draws between its series: drop lines (from a category's highest point down to the axis), high-low lines (from its highest point to its lowest), and
