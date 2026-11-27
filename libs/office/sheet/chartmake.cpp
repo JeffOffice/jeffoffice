@@ -204,17 +204,24 @@ int stockSeriesCount(ChartKind kind)
 
 namespace {
 
-// The plan for a bubble chart: the first column (or row) holds the x values, and the others come in pairs, a y and a size for each series; one other alone is the y of a series with no sizes (its bubbles are
-// all of one size). A header row (or column) of words names the series. Cells that fit none of this get no series, and say why.
+// The plan for a bubble chart: the first column (or row) holds the x values, and the others come in pairs, a y and a size for each series; a column left over (one alone, or the last of an odd number) is the y of a
+// series with no sizes (its bubbles are all of one size). A header row (or column) of words names the series. Every selection of two or more columns (or rows) is made into a chart: the other program reads a
+// selection of seven columns as rows, which helps nobody, so a selection is always read by columns (or by rows when its words run down the first column or it is three rows or fewer and wider than tall).
 ChartPlan planBubbles(const ChartCells &cells, int sheet, const QString &sheetName, const CellRange &selection, int inRowsAsked)
 {
     ChartPlan plan;
+    auto need = [] { return QCoreApplication::translate("jp::ChartKinds", "A bubble chart needs at least two columns or rows of numbers: the x values first, then the y values of each series, each followed by its sizes. Select more cells."); };
     bool truncated = false;
     const CellRange r = chartBlockOf(cells, sheet, selection, &truncated);
     if (!r.valid) return plan;
     const quint32 n = r.row2 - r.row1 + 1, m = r.col2 - r.col1 + 1;
-    auto fits = [](quint32 count) { return count >= 2 && (count == 2 || count % 2 == 1); };
-    const bool colsFit = fits(m), rowsFit = fits(n) && m >= 2;
+    if (m < 2) {
+        // (one column of cells has no x and no y)
+        plan.problem = need();
+        return plan;
+    }
+    auto fits = [](quint32 count) { return count >= 2; };
+    const bool colsFit = fits(m), rowsFit = fits(n);
     // words along the first row and down the first column, each without their shared corner
     quint32 rowWords = 0, rowNumbers = 0, colWords = 0, colNumbers = 0;
     for (quint32 c = r.col1 + 1; c <= r.col2 && c < r.col1 + 512; ++c) {
@@ -232,11 +239,11 @@ ChartPlan planBubbles(const ChartCells &cells, int sheet, const QString &sheetNa
     else if (colsFit != rowsFit) inRows = rowsFit;
     else if (colWords > 0 && colNumbers == 0 && !(rowWords > 0 && rowNumbers == 0)) inRows = true;   // (the series' names run down the first column)
     else if (rowWords > 0 && rowNumbers == 0 && !(colWords > 0 && colNumbers == 0)) inRows = false;   // (and across the first row)
-    else inRows = n < m;   // (the longer side holds the points)
+    else inRows = n < m && n <= 3;   // (columns, unless the cells are three rows or fewer and wider than that: then x, y, and the sizes are rows)
     plan.seriesInRows = inRows;
     const quint32 k = (inRows ? n : m) - 1;   // the x values, and then k lines of y and sizes
-    if (k < 1 || (k > 1 && k % 2 == 1)) {
-        plan.problem = QCoreApplication::translate("jp::ChartKinds", "A bubble chart needs the x values first, then a column or row of y values and a column or row of sizes for each series. Select the cells again so that the x values come first and the others come in pairs.");
+    if (k < 1) {
+        plan.problem = need();
         return plan;
     }
     const bool names = inRows ? (colWords > 0 && colNumbers == 0) : (rowWords > 0 && rowNumbers == 0);
@@ -257,7 +264,7 @@ ChartPlan planBubbles(const ChartCells &cells, int sheet, const QString &sheetNa
     plan.headerRow = inRows ? true : names;
     plan.headerColumn = inRows ? names : true;
     const int most = std::max(1, std::min(kMaxMadeSeries, kMaxChartCells / std::max(1, 3 * plan.points)));
-    int made = int(k == 1 ? 1 : k / 2);
+    int made = int((k + 1) / 2);
     if (made > most) {
         made = most;
         truncated = true;
@@ -267,10 +274,10 @@ ChartPlan planBubbles(const ChartCells &cells, int sheet, const QString &sheetNa
     const quint32 nameAt = inRows ? r.col1 : r.row1;
     for (int i = 0; i < made; ++i) {
         ChartSeriesRefs s;
-        const quint32 yAt = first + quint32(k == 1 ? 0 : 2 * i), sizeAt = yAt + 1;
+        const quint32 yAt = first + quint32(2 * i), sizeAt = yAt + 1;
         s.xRef = chartRef(sheetName, line(xAt, p1, p2));
         s.valueRef = chartRef(sheetName, line(yAt, p1, p2));
-        if (k > 1) s.sizeRef = chartRef(sheetName, line(sizeAt, p1, p2));
+        if (sizeAt < first + k) s.sizeRef = chartRef(sheetName, line(sizeAt, p1, p2));   // (a last column with no partner has no sizes)
         if (names) s.nameRef = chartRef(sheetName, inRows ? rangeOf(yAt, nameAt, yAt, nameAt) : rangeOf(nameAt, yAt, nameAt, yAt));
         plan.series.push_back(s);
     }

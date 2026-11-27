@@ -280,12 +280,12 @@ public:
             QString values = !valueRef.isEmpty() ? valueRef : localAddress(col, ys.size());
             const int nameCol = col;
             if (scatter && e.plot->bubbles) {
-                // a bubble series: the sizes are the series' values, and its two domains are its y values and then its x values (this format's own bubble charts are read and written so; see the report)
+                // a bubble series: the sizes are the series' values, and its two domains are its x values and then its y values (as the reference program writes them)
                 ++col;
                 const QVector<double> sizes = s.sizes.mid(0, rows);
                 columns.append({QString(), sizes});
                 const QString sizeRef = odfRange(s.sizeRef);
-                domain = QStringLiteral("<chart:domain table:cell-range-address=\"%1\"/>").arg(odsdraw::xmlText(values)) + domain;
+                domain += QStringLiteral("<chart:domain table:cell-range-address=\"%1\"/>").arg(odsdraw::xmlText(values));
                 values = !sizeRef.isEmpty() ? sizeRef : localAddress(col, sizes.size());
             }
             QString x = QStringLiteral("<chart:series chart:values-cell-range-address=\"%1\"").arg(odsdraw::xmlText(values));
@@ -1256,7 +1256,7 @@ private:
         int col = 0, r1 = 0, r2 = 0;
         // the numbers
         if (m_bubbleSeries) {
-            // a bubble series: its values are the sizes, and its domains are y, then x
+            // a bubble series: its values are the sizes, and its domains are x, then y
             QVector<QString> domains;
             for (const NodePtr &d : n->children)
                 if (d->name == QLatin1String("chart:domain") && domains.size() < 2) domains << d->attrs.value(QStringLiteral("table:cell-range-address"));
@@ -1278,8 +1278,8 @@ private:
             };
             int yCol = 3 * k + 2;
             if (domains.size() >= 2) {
-                column(domains[0], 3 * k + 2, &s.values, &s.valueRef, &yCol);
-                column(domains[1], 3 * k + 1, &s.xValues, &s.xRef, nullptr);
+                column(domains[0], 3 * k + 1, &s.xValues, &s.xRef, nullptr);
+                column(domains[1], 3 * k + 2, &s.values, &s.valueRef, &yCol);
                 column(valuesAddress, 3 * k + 3, &s.sizes, &s.sizeRef, nullptr);
             } else {
                 // (one domain: the x values, and the values are y; no sizes)

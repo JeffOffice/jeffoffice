@@ -114,6 +114,17 @@ bool plotLinesApply(const Chart &chart, PlotLines kind);
 bool plotLinesOn(const Chart &chart, PlotLines kind);
 void setPlotLines(Chart *chart, PlotLines kind, bool on);
 
+// A bubble chart's own settings: the scale of its bubbles (0 to 300 percent, 100 the usual size of the largest), whether bubbles of negative size are drawn (in white, with a thin black outline), and
+// whether the size is the bubble's area or its width. `bubbleOptionsApply` says whether the chart is a bubble chart; the setters change every bubble plot and keep the scale to 0 to 300.
+struct BubbleOptions {
+    int scale = 100;
+    bool showNegative = false;
+    bool sizeIsWidth = false;
+};
+bool bubbleOptionsApply(const Chart &chart);
+BubbleOptions bubbleOptions(const Chart &chart);
+void setBubbleOptions(Chart *chart, const BubbleOptions &options);
+
 // The data table under the plot area: the series' values in a grid lined up with the categories. Offered for columns, lines, and areas (not for bars across, scatter, or pie). Turning it on gives
 // the lines between rows and columns and the outline, without the keys; the four parts are each set alone.
 enum class DataTablePart : quint8 { Table, RowLines, ColumnLines, Outline, Keys };

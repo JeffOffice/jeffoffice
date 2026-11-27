@@ -638,6 +638,38 @@ void setPlotLines(Chart *chart, PlotLines kind, bool on)
     }
 }
 
+// ---- bubbles
+
+bool bubbleOptionsApply(const Chart &chart)
+{
+    for (const ChartPlot &p : chart.plots)
+        if (p.bubbles) return true;
+    return false;
+}
+
+BubbleOptions bubbleOptions(const Chart &chart)
+{
+    BubbleOptions o;
+    for (const ChartPlot &p : chart.plots)
+        if (p.bubbles) {
+            o.scale = p.bubbleScale;
+            o.showNegative = p.showNegBubbles;
+            o.sizeIsWidth = p.sizeAsWidth;
+            break;
+        }
+    return o;
+}
+
+void setBubbleOptions(Chart *chart, const BubbleOptions &options)
+{
+    for (ChartPlot &p : chart->plots)
+        if (p.bubbles) {
+            p.bubbleScale = std::clamp(options.scale, 0, 300);
+            p.showNegBubbles = options.showNegative;
+            p.sizeAsWidth = options.sizeIsWidth;
+        }
+}
+
 // ---- the data table
 
 bool dataTableApplies(const Chart &chart)

@@ -278,6 +278,31 @@ QMenu *ChartDesign::elementsMenu(QWidget *owner)
                 check(lines, tr("Up/Down Bars"), plotLinesOn(chart, PlotLines::UpDown), [on = !plotLinesOn(chart, PlotLines::UpDown)](Chart *c) { setPlotLines(c, PlotLines::UpDown, on); }, tr("Lines"), "Up/Down Bars");
             }
         }
+        if (bubbleOptionsApply(chart)) {
+            QMenu *bubbles = menu->addMenu(tr("Bubbles"));
+            bubbles->setObjectName(QStringLiteral("bubbleOptionsMenu"));
+            const BubbleOptions now = bubbleOptions(chart);
+            QAction *scale = bubbles->addAction(tr("Bubble Size Scale…"));
+            scale->setObjectName(bubbles->objectName() + QStringLiteral(".scale"));
+            connect(scale, &QAction::triggered, this, [this, now] {
+                QString text = QString::number(now.scale);
+                if (!m_host->askChartText(tr("Bubble Size Scale"), tr("How big the largest bubble is, from 0 to 300 percent (100 is the usual size):"), &text)) return;
+                bool ok = false;
+                const int percent = text.trimmed().remove(QLatin1Char('%')).trimmed().toInt(&ok);
+                if (!ok || percent < 0 || percent > 300) {
+                    m_host->chartNotice(tr("Bubble Size Scale"), tr("The scale is a whole number from 0 to 300."));
+                    return;
+                }
+                BubbleOptions made = now;
+                made.scale = percent;
+                m_host->changeChart(tr("Bubble Size Scale"), [made](Chart *c) { setBubbleOptions(c, made); });
+            });
+            check(bubbles, tr("Show Negative Bubbles"), now.showNegative, [now, on = !now.showNegative](Chart *c) { BubbleOptions o = now; o.showNegative = on; setBubbleOptions(c, o); }, tr("Bubbles"), "Show Negative Bubbles");
+            bubbles->addSeparator();
+            QActionGroup *sizeGroup = new QActionGroup(bubbles);
+            choice(bubbles, sizeGroup, tr("Size Is the Area"), !now.sizeIsWidth, [now](Chart *c) { BubbleOptions o = now; o.sizeIsWidth = false; setBubbleOptions(c, o); }, tr("Bubbles"), "Size Is the Area");
+            choice(bubbles, sizeGroup, tr("Size Is the Width"), now.sizeIsWidth, [now](Chart *c) { BubbleOptions o = now; o.sizeIsWidth = true; setBubbleOptions(c, o); }, tr("Bubbles"), "Size Is the Width");
+        }
         if (dataTableApplies(chart)) {
             QMenu *table = menu->addMenu(tr("Data Table"));
             table->setObjectName(QStringLiteral("dataTableMenu"));

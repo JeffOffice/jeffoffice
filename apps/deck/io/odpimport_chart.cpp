@@ -263,10 +263,10 @@ QString Reader::drawChart(const QString &part, const QSizeF &size)
         const bool filledRadar = seriesClass == QLatin1String("chart:filled-radar");
         const bool bubble = seriesClass == QLatin1String("chart:bubble");
         if (bubble) {
-            // a bubble series: its values are the sizes, and its two domains are y, then x
+            // a bubble series: its values are the sizes, and its two domains are x, then y
             const QVector<QDomElement> domains = kids(s, "chart:domain");
             int yc0, yr0, yc1, yr1, xc0, xr0, xc1, xr1;
-            if (domains.size() >= 2 && cellsOf(at(domains[0], "table:cell-range-address"), table, &yc0, &yr0, &yc1, &yr1) && cellsOf(at(domains[1], "table:cell-range-address"), table, &xc0, &xr0, &xc1, &xr1)) {
+            if (domains.size() >= 2 && cellsOf(at(domains[0], "table:cell-range-address"), table, &xc0, &xr0, &xc1, &xr1) && cellsOf(at(domains[1], "table:cell-range-address"), table, &yc0, &yr0, &yc1, &yr1)) {
                 series.sizes = series.values;
                 series.values.clear();
                 series.xValues.clear();
