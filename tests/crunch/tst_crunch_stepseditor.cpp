@@ -11,6 +11,7 @@
 #include "crunchwindowhelpers.h"
 #include "editwindow.h"
 #include "savedok.h"
+#include "../sheet/sheethelpers.h"
 #include "sheet/datasource.h"
 
 #include <QDir>
@@ -834,6 +835,181 @@ private Q_SLOTS:
         QCOMPARE(order[7], QStringLiteral("stepsPreview"));
         QCOMPARE(order[9], QStringLiteral("stepsLoad"));
         QVERIFY(ed.findChild<QPushButton *>(QStringLiteral("stepDelete"))->accessibleName() != ed.findChild<QPushButton *>(QStringLiteral("stepDelete"))->text());
+    }
+
+    // The query saved after editing is the very text slice 1 writes for the same steps (bytes, apart from the time of the run).
+    void theSavedFormAfterEditingEqualsWhatTheFirstSliceWrites()
+    {
+        auto savedText = [](EditWindow &e) {
+            DataConnection c;
+            if (!DataConnection::parse(e.win.w.session()->workbook()->tables().first().dataSource, &c)) return QString();
+            c.ranAt = 0;
+            c.path = QStringLiteral("P");
+            return c.text();
+        };
+        QString direct, edited;
+        {
+            EditWindow e;
+            QVERIFY(e.open(plainBook()));
+            e.win.w.session()->setLocale(kUs);
+            QVERIFY(e.settle());
+            QVERIFY(!makeQuery(e, threeSteps()).isEmpty());
+            direct = savedText(e);
+        }
+        {
+            EditWindow e;
+            QVERIFY(e.open(plainBook()));
+            e.win.w.session()->setLocale(kUs);
+            QVERIFY(e.settle());
+            QVERIFY(!makeQuery(e, {}).isEmpty());
+            e.select(QStringLiteral("A2"));
+            e.win.w.setStepsEditorAsker([&](jp::StepsEditor *ed) {
+                for (const DataStep &step : threeSteps())
+                    if (!ed->addStep(step)) return false;
+                return true;
+            });
+            e.win.w.act(QStringLiteral("data.editQuery"))->trigger();
+            QVERIFY(e.settle());
+            QCOMPARE(e.win.told.size(), 0);
+            edited = savedText(e);
+        }
+        QVERIFY(!direct.isEmpty());
+        QCOMPARE(edited.toUtf8(), direct.toUtf8());
+    }
+
+    // A query saved by a newer version (a newer form, or a step this version does not have) is refused in words: no window, no read, nothing changed, and the saved text stays as it was.
+    void aQueryFromANewerVersionIsRefusedClearly()
+    {
+        const QString forms[] = {QStringLiteral("jo-data:3?kind=json&path=%2Ftmp%2Fnowhere.json&future=%E2%9C%93"),
+                                 QStringLiteral("jo-data:2?kind=json&path=%2Ftmp%2Fnowhere.json&steps=") + QString::fromLatin1(QByteArray("[{\"op\":\"future\"}]").toPercentEncoding())};
+        for (const QString &form : forms) {
+            const QString part = QStringLiteral("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<table xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" id=\"1\" name=\"Future\" displayName=\"Future\" ref=\"A1:B2\">"
+                                               "<tableColumns count=\"2\"><tableColumn id=\"1\" name=\"a\"/><tableColumn id=\"2\" name=\"b\"/></tableColumns><tableStyleInfo name=\"TableStyleMedium2\" showRowStripes=\"1\"/>"
+                                               "<extLst><ext uri=\"{6A1F0C3E-5B7D-4E29-9C41-0D3B7A52E8F1}\"><jo:dataSource xmlns:jo=\"urn:jeffoffice:data-source\" text=\"%1\"/></ext></extLst></table>")
+                                    .arg(form.toHtmlEscaped());
+            const QString rows = rowOf(1, textCell(QStringLiteral("A1"), QStringLiteral("a")) + textCell(QStringLiteral("B1"), QStringLiteral("b"))) + rowOf(2, textCell(QStringLiteral("A2"), QStringLiteral("x")) + textCell(QStringLiteral("B2"), QStringLiteral("y")));
+            EditWindow e;
+            QVERIFY(e.open(sheettest::withTables(buildXlsx({worksheet(rows)}), {part})));
+            QVERIFY(e.settle());
+            std::atomic<int> reads{0};
+            e.win.w.setGetDataHold([&](const std::atomic<bool> &) { ++reads; });
+            int editors = 0, asks = 0;
+            e.win.w.setStepsEditorAsker([&](jp::StepsEditor *) {
+                ++editors;
+                return true;
+            });
+            e.win.w.setGetDataTrustAsker([&](const QStringList &, const QString &) {
+                ++asks;
+                return true;
+            });
+            const int undoCount = e.win.w.undoStack()->count();
+            e.select(QStringLiteral("A2"));
+            e.win.w.act(QStringLiteral("data.editQuery"))->trigger();
+            QCOMPARE(e.win.told.size(), 1);
+            QVERIFY2(e.win.told.first().contains(QLatin1String("can't be read here")), qPrintable(e.win.told.first()));
+            QCOMPARE(editors, 0);
+            QCOMPARE(asks, 0);
+            QCOMPARE(int(reads), 0);
+            QCOMPARE(e.win.w.undoStack()->count(), undoCount);
+            QCOMPARE(e.win.w.session()->workbook()->tables().first().dataSource, form);
+        }
+    }
+
+    // The most steps (100) with the longest labels (1,000 characters each) are held, shown, and run a counted number of times; one more step is refused in words.
+    void aHundredStepsWithThousandCharacterLabelsAreHandled()
+    {
+        EditWindow e;
+        QVERIFY(e.open(plainBook()));
+        e.win.w.session()->setLocale(kUs);
+        QVERIFY(e.settle());
+        QVector<DataStep> steps;
+        for (int i = 0; i < 100; ++i) {
+            DataStep s = sortStep(QStringLiteral("n"), i % 2 == 0);
+            s.label = QString(900, QLatin1Char(QLatin1Char('a').unicode() + i % 26));
+            steps << s;
+        }
+        const QString made = makeQuery(e, steps);
+        QStringList told = e.win.told;
+        if (made.isEmpty() || e.win.w.session()->workbook()->tables().isEmpty()) {
+            // refused whole when made: said in words, never cut
+            QVERIFY(!told.isEmpty());
+            return;
+        }
+        int shownSteps = 0, runs = 0, width = 0;
+        QString addMessage;
+        e.select(QStringLiteral("A2"));
+        e.win.w.setStepsEditorAsker([&](jp::StepsEditor *ed) {
+            ed->show();
+            QCoreApplication::processEvents();
+            shownSteps = ed->stepCount();
+            runs = ed->stepRuns();
+            width = ed->sizeHint().width();
+            ed->addStep(sortStep(QStringLiteral("n"), false));
+            addMessage = ed->message();
+            return false;
+        });
+        e.win.w.act(QStringLiteral("data.editQuery"))->trigger();
+        QCOMPARE(shownSteps, 100);
+        QVERIFY(runs <= 4);
+        QVERIFY(width <= 1600);
+        QVERIFY2(addMessage.contains(QLatin1String("100")), qPrintable(addMessage));
+    }
+
+    // The saved form of the steps is held to the limit that reading it back has: a label that would make the list too long to be read again is refused in words, and the steps stay as they were.
+    void stepsTooLongToBeSavedAreRefused()
+    {
+        jp::office::sheet::DataRows raw;
+        raw.header = {QStringLiteral("n")};
+        raw.rows.push_back({{QStringLiteral("1"), 'n'}});
+        DataConnection conn;
+        conn.kind = QStringLiteral("json");
+        conn.path = QStringLiteral("/home/person/a.json");
+        const int limit = jp::office::sheet::kMaxDataStepsJsonChars;
+        while (jp::office::sheet::dataStepsToJson(conn.steps).size() + 1100 < limit) {
+            DataStep s = sortStep(QStringLiteral("n"), false);
+            s.label = QString(1000, QLatin1Char('a'));
+            conn.steps << s;
+        }
+        conn.steps[0].label = QStringLiteral("x");
+        // (the last label is made longer until the list is ten characters under the limit: a label of a thousand characters more is over it)
+        conn.steps.last().label += QString(limit - 10 - jp::office::sheet::dataStepsToJson(conn.steps).size(), QLatin1Char('a'));
+        QVERIFY(conn.steps.size() < 100);
+        QVERIFY(jp::office::sheet::dataStepsToJson(conn.steps).size() <= limit);
+        jp::StepsEditor ed(conn, raw, false);
+        const QVector<DataStep> before = ed.steps();
+        QVERIFY(!ed.setStepLabel(0, QString(1000, QLatin1Char('b'))));
+        QVERIFY(ed.message().contains(QLatin1String("too long")));
+        QCOMPARE(ed.steps(), before);
+        QVERIFY(ed.setStepLabel(0, QStringLiteral("short")));   // (a shorter one is fine)
+        QVERIFY(jp::office::sheet::dataStepsToJson(ed.steps()).size() <= jp::office::sheet::kMaxDataStepsJsonChars);
+    }
+
+    // The file gone between the preview and Close & Load: said in words (or asked about as another place), the workbook as it was.
+    void aFileThatVanishesBeforeCloseAndLoadChangesNothing()
+    {
+        EditWindow e;
+        QVERIFY(e.open(plainBook()));
+        crunch::EditSession *s = e.win.w.session();
+        s->setLocale(kUs);
+        QVERIFY(e.settle());
+        const QString file = makeQuery(e, {sortStep(QStringLiteral("n"), false)});
+        QVERIFY(!file.isEmpty());
+        const QString source = s->workbook()->tables().first().dataSource;
+        const int undoCount = e.win.w.undoStack()->count();
+        int asks = 0;
+        e.win.w.setGetDataTrustAsker([&](const QStringList &, const QString &) {
+            ++asks;
+            return false;
+        });
+        e.select(QStringLiteral("A2"));
+        e.win.w.setStepsEditorAsker([&](jp::StepsEditor *ed) { return ed->doColumnCommand(3, QStringLiteral("Remove This Column")) && QFile::remove(file); });
+        e.win.w.act(QStringLiteral("data.editQuery"))->trigger();
+        QVERIFY(e.settle());
+        QVERIFY(e.win.told.size() == 1 || asks == 1);
+        QCOMPARE(e.win.w.undoStack()->count(), undoCount);
+        QCOMPARE(s->workbook()->tables().first().dataSource, source);
+        QCOMPARE(valueAt(e, 1, 0), QStringLiteral("s:Cy"));
+        QCOMPARE(valueAt(e, 0, 3), QStringLiteral("s:amt"));
     }
 
     // A change that would lose a column the person added, or break a formula that names a column, is refused whole.

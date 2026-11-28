@@ -592,6 +592,14 @@ void StepsEditor::updateButtons()
 // A list of steps replaces the one held, unless it would make the steps fail where they did not (`refuseNewFailure`); the reason then is the message and nothing changes.
 bool StepsEditor::tryList(const QVector<DataStep> &steps, int select, bool refuseNewFailure)
 {
+    // (the saved form of the steps has a limit of its own: a list that would be too long to be read back is refused, never saved)
+    if (steps.size() > m_steps.size() || (!steps.isEmpty() && steps != m_steps)) {
+        if (dataStepsToJson(steps).size() > kMaxDataStepsJsonChars && dataStepsToJson(steps).size() > dataStepsToJson(m_steps).size()) {
+            m_message = tr("These steps are too long to be saved with the query. Shorten the names or take out a step.");
+            setNote(m_message);
+            return false;
+        }
+    }
     if (refuseNewFailure && !m_wide && m_failed < 0 && !steps.isEmpty()) {
         DataRows rows = m_source;
         ++m_runs;
