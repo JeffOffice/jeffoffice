@@ -4468,6 +4468,7 @@ void settleRecords(WriteDoc &doc, int at, int depth, const QVector<Settled> &rec
                 if (r.record.startsWith("<w:tblPrExChange")) {
                     xr.open = exChangeSettled(xr.open, accept);
                     // The old properties of the row are in no record of the file when it had none: given back, it has none (the other program's rejected files have no height or style flags in such a row).
+                    // (The reference's own rejected copies of such files, made here before the row's record was written, have no height there either.)
                     if (!accept && r.folded && !ownRecord.contains(cell.row) && !xr.open.contains("<w:trPrChange")) xr.open = patchPr(xr.open, kRow, {{"trHeight", QByteArray()}, {"cnfStyle", QByteArray()}});
                 } else xr.open = !accept ? withOldProps(xr.open, kRow, "trPrChange") : patchPr(xr.open, kRow, {{"trPrChange", QByteArray()}});
                 break;

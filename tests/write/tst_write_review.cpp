@@ -8297,6 +8297,36 @@ private Q_SLOTS:
         }
     }
 
+    // A file whose touched row has a height but no record of it (as the program wrote before the record was made) loses the height and the style flags of that row on Reject All: the reference's own
+    // rejected copies of such files, made from samples where the row's record was left out, have no height in that row.
+    void aTouchedRowWithAHeightAndNoRecordOfItLosesTheHeightOnReject()
+    {
+        QByteArray body = lookBase();
+        body.replace("</w:tblPrEx>", "</w:tblPrEx><w:trPr><w:trHeight w:val=\"720\"/></w:trPr>");
+        WriteWindow made;
+        made.setNotifier([](const QString &, const QString &) {});
+        made.show();
+        made.setDocument(open(makeDocx(body)), QString());
+        made.document()->setReviewer(QStringLiteral("Ann"), QStringLiteral("A"));
+        made.document()->setTrackChanges(true);
+        QTextCursor c = inParagraph(*made.document(), "R1C1");
+        setShading(*made.document(), c, QColor(255, 0, 0));
+        const QByteArray xml = documentXml(savedByWindow(made));
+        QString table = QString::fromUtf8(xml.mid(xml.indexOf("<w:tbl>")));
+        table.truncate(table.indexOf(QStringLiteral("</w:tbl>")) + 8);
+        static const QRegularExpression record(QStringLiteral("<w:trPrChange\\b.*?</w:trPrChange>"));
+        QCOMPARE(table.count(record), 1);
+        table.remove(record);
+        WriteWindow w;
+        w.setNotifier([](const QString &, const QString &) {});
+        w.show();
+        w.setDocument(open(makeDocx(table.toUtf8() + para(run("after")))), QString());
+        w.act(QStringLiteral("review.rejectAll"))->trigger();
+        const QByteArray result = documentXml(savedByWindow(w));
+        QVERIFY2(!result.contains("Change"), result.constData());
+        QCOMPARE(count(result, "<w:trHeight w:val=\"720\"/>"), 1);   // (row 1 lost its height, row 2 was not touched)
+    }
+
     // The ids of the records a table look change makes are above every id the file has, the table records of other tables included, and each is its own.
     void theRecordsOfATableLookChangeTakeIdsAboveEveryIdTheFileHas()
     {
