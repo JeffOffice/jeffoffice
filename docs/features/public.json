@@ -1317,7 +1317,7 @@
         },
         {
          "status": "partly",
-         "text": "e978a63c54fcc9440d2f72f2ddbd35fd8b3e507979e753ac2efbeea03ca0ebf5"
+         "text": "f54263f5b980fcc3a16713c94dd81c63f16d2bd3e1f38ef9effb66397b65809c"
         }
        ]
       }
@@ -1735,8 +1735,9 @@
          "text": "3e2ea13d39d6bffa3267412de9daa6ab8071fe24ce083eab901f3de600e55112"
         },
         {
-         "status": "partly",
-         "text": "7452083de3b71e371b6268ade0a690aacd1116bc77fb96848214fcc8c54f99da"
+         "hide_soon": true,
+         "status": "done",
+         "text": "0ec19595e52913f572d79ec8053bab7fbff46cb4b51f3cf5532db0960ac623ff"
         },
         {
          "status": "partly",
@@ -1999,7 +2000,7 @@
         },
         {
          "status": "partly",
-         "text": "ae0fa2d800e6bd427d4acb7b001770403856e8e3eb952fd9ba10a7ab49a25337"
+         "text": "43d5170b8e3e322cd93d53b63ceddcfa73666196b6348076f244987c1696e4c0"
         },
         {
          "hide_soon": true,
@@ -4901,7 +4902,7 @@
       },
       {
        "status": "partly",
-       "text": "864177aa958296c2d7c890c8f31ac47af1c2b67f03bb08d10cee67bc3226275c"
+       "text": "c557271dfd3eb144aef17921b21d0f8990cdb293a0bac8593269524ded52f9d4"
       },
       {
        "hide_soon": true,
@@ -4915,7 +4916,7 @@
       },
       {
        "status": "partly",
-       "text": "ef07bb5de90a7ff1c92476fa6cc1955f1aecfbf78849bfc129f1baed855d250c"
+       "text": "09d4c7257053c05c441fcc0378cd89d092ef608308877d461a72f7c13bf5bc53"
       },
       {
        "hide_soon": true,
@@ -5100,7 +5101,7 @@
       },
       {
        "status": "partly",
-       "text": "9f652e0760db20020b11954d15796002f6c59789452162884b2bf2cfb18e2ead"
+       "text": "577f8f729bd5ae519e2d37ef992a24d1264614200ad7ccb3969d3089c604914e"
       },
       {
        "hide_soon": true,
@@ -8675,6 +8676,18 @@
     "fr": ""
    }
   },
+  "09d4c7257053c05c441fcc0378cd89d092ef608308877d461a72f7c13bf5bc53": {
+   "drop": false,
+   "en": "Insert a chart of one of 12 kinds, and edit its data in a grid or change its type. The chart is an object that moves, resizes, rotates, and undoes like the others. The Chart Format tab covers the title, legend, axes, gridlines, styles, data labels, trendlines, error bars, layouts, colors, and swapping rows and columns. A `.jpub` file keeps the chart as a chart, a `.pub` file keeps a picture of it, and PDF and print draw it as vectors.",
+   "es": "Inserte un gráfico de uno de 12 tipos y edite sus datos en una cuadrícula o cambie su tipo. El gráfico es un objeto que se mueve, cambia de tamaño, gira y se deshace como los demás. La pestaña Formato de gráfico incluye título, leyenda, ejes, líneas de cuadrícula, estilos, etiquetas de datos, líneas de tendencia, barras de error, diseños, colores e intercambio de filas y columnas. Un archivo `.jpub` conserva el gráfico como gráfico, un archivo `.pub` conserva una imagen, y el PDF y la impresión lo dibujan como vectores.",
+   "fr": "Insérez un graphique parmi 12 types, puis modifiez ses données dans une grille ou changez son type. Le graphique est un objet qui se déplace, se redimensionne, pivote et s’annule comme les autres. L’onglet Format du graphique couvre le titre, la légende, les axes, le quadrillage, les styles, les étiquettes de données, les courbes de tendance, les barres d’erreur, les dispositions, les couleurs et l’inversion des lignes et des colonnes. Un fichier `.jpub` conserve le graphique en tant que graphique, un fichier `.pub` en conserve une image, et le PDF et l’impression le dessinent en vectoriel.",
+   "soon": {
+    "drop": false,
+    "en": "Chart data: edit in a workbook",
+    "es": "Datos del gráfico: edición en un libro",
+    "fr": "Données du graphique : modification dans un classeur"
+   }
+  },
   "09dc87bf59e1b28145f674f9b5a7452b479650b14f650c7ccf1094816ee96f74": {
    "drop": false,
    "en": "Number lines continuously or restart each page or section, with options for count by, start at, and distance from text, for a section or the whole document. Suppress line numbers for a paragraph, in `.docx` and `.odt`.",
@@ -9004,6 +9017,18 @@
    "en": "During a slide show, click a link to a slide, the last slide viewed, a custom show, another presentation, or a file, or click an action button. Press `Tab` and `Shift+Tab` to move between links and `Enter` to follow one.",
    "es": "Durante una presentación, haga clic en un vínculo a una diapositiva, a la última diapositiva vista, a una presentación personalizada, a otra presentación o a un archivo, o en un botón de acción. Pulse `Tab` y `Shift+Tab` para pasar de un vínculo a otro y `Enter` para seguir uno.",
    "fr": "Pendant un diaporama, cliquez sur un lien vers une diapositive, la dernière diapositive affichée, un diaporama personnalisé, une autre présentation ou un fichier, ou sur un bouton d’action. Appuyez sur `Tab` et `Shift+Tab` pour passer d’un lien à l’autre et sur `Enter` pour en suivre un.",
+   "soon": {
+    "drop": true,
+    "en": "",
+    "es": "",
+    "fr": ""
+   }
+  },
+  "0ec19595e52913f572d79ec8053bab7fbff46cb4b51f3cf5532db0960ac623ff": {
+   "drop": false,
+   "en": "Build a clickable link with a formula using `HYPERLINK`. When the address is typed in between quotation marks, the link can be followed with `Ctrl`+click or Open Link, and it works in an exported PDF.",
+   "es": "Cree un vínculo en el que se puede hacer clic mediante una fórmula con `HYPERLINK`. Cuando la dirección se escribe entre comillas, el vínculo se puede seguir con `Ctrl`+clic o con Abrir vínculo, y funciona en un PDF exportado.",
+   "fr": "Créez un lien cliquable à l’aide d’une formule avec `HYPERLINK`. Lorsque l’adresse est saisie entre guillemets, le lien peut être suivi par `Ctrl`+clic ou Ouvrir le lien, et il fonctionne dans un PDF exporté.",
    "soon": {
     "drop": true,
     "en": "",
@@ -13403,6 +13428,18 @@
     "fr": ""
    }
   },
+  "43d5170b8e3e322cd93d53b63ceddcfa73666196b6348076f244987c1696e4c0": {
+   "drop": false,
+   "en": "External references such as `[Prices.xlsx]Sheet1!$A$1`, or a defined name in another workbook, show the values the file stored without opening the other workbook. Edit Links updates them on request. The app reads the other workbook in the background, read only, from an `.xlsx`, `.xls`, `.ods`, or `.csv` file, so formulas that use it, such as sums, lookups, and arithmetic, are worked out. If the source is missing, over 512 MB, or takes over 30 seconds to read, the stored values are kept.",
+   "es": "Las referencias externas, como `[Prices.xlsx]Sheet1!$A$1` o un nombre definido en otro libro, muestran los valores almacenados en el archivo sin abrir el otro libro. Editar vínculos los actualiza a petición. La aplicación lee el otro libro en segundo plano y en solo lectura, desde un archivo `.xlsx`, `.xls`, `.ods` o `.csv`, de modo que se calculan las fórmulas que lo usan, como sumas, búsquedas y operaciones aritméticas. Si el origen no existe, supera los 512 MB o tarda más de 30 segundos en leerse, se conservan los valores almacenados.",
+   "fr": "Les références externes, comme `[Prices.xlsx]Sheet1!$A$1` ou un nom défini dans un autre classeur, affichent les valeurs enregistrées dans le fichier sans ouvrir l’autre classeur. Modifier les liens les met à jour à la demande. L’application lit l’autre classeur en arrière-plan, en lecture seule, à partir d’un fichier `.xlsx`, `.xls`, `.ods` ou `.csv`, de sorte que les formules qui l’utilisent, comme les sommes, les recherches et les calculs, sont évaluées. Si la source est absente, dépasse 512 Mo ou met plus de 30 secondes à être lue, les valeurs enregistrées sont conservées.",
+   "soon": {
+    "drop": false,
+    "en": "External references to a web address",
+    "es": "Referencias externas a una dirección web",
+    "fr": "Références externes vers une adresse web"
+   }
+  },
   "442df84388d30626643fff636d6a2992da75e8a086f1f75575c634f7f74501ce": {
    "drop": false,
    "en": "Start from built-in templates: pitch, status update, lesson, photo album, report, training, minimal light, and minimal dark, each with its own theme and sample slides.",
@@ -14805,6 +14842,18 @@
     "en": "",
     "es": "",
     "fr": ""
+   }
+  },
+  "577f8f729bd5ae519e2d37ef992a24d1264614200ad7ccb3969d3089c604914e": {
+   "drop": false,
+   "en": "Grammar and style checking runs on your own computer, in English, for text boxes, shapes, and table cells. Issues get a blue dotted line, and right-clicking shows the message and suggestions. A suggestion changes the text as one undo step. Ignore This Issue and Ignore All are available, and the spelling check (`F7`) continues on to grammar issues. Only the changed paragraph is checked again.",
+   "es": "La revisión de gramática y estilo se ejecuta en su propio equipo, en inglés, para cuadros de texto, formas y celdas de tabla. Los problemas se marcan con una línea azul punteada, y al hacer clic derecho se muestran el mensaje y las sugerencias. Una sugerencia cambia el texto en un solo paso de deshacer. Están disponibles Omitir este problema y Omitir todo, y la revisión ortográfica (`F7`) continúa con los problemas de gramática. Solo se vuelve a revisar el párrafo modificado.",
+   "fr": "La vérification de la grammaire et du style s’exécute sur votre propre ordinateur, en anglais, pour les zones de texte, les formes et les cellules de tableau. Les problèmes sont soulignés d’une ligne pointillée bleue, et un clic droit affiche le message et les suggestions. Une suggestion modifie le texte en une seule étape d’annulation. Ignorer ce problème et Tout ignorer sont disponibles, et la vérification orthographique (`F7`) se poursuit avec les problèmes de grammaire. Seul le paragraphe modifié est revérifié.",
+   "soon": {
+    "drop": false,
+    "en": "Grammar checking for French, German, and Spanish text",
+    "es": "Revisión gramatical para texto en francés, alemán y español",
+    "fr": "Vérification grammaticale pour le texte en français, en allemand et en espagnol"
    }
   },
   "57a97100cd61826e7a17a18d6c3b64d697e478e2840d91322683fc40ca4cab51": {
@@ -17171,18 +17220,6 @@
     "fr": ""
    }
   },
-  "7452083de3b71e371b6268ade0a690aacd1116bc77fb96848214fcc8c54f99da": {
-   "drop": false,
-   "en": "`HYPERLINK` builds a link from a formula, and the link works in an exported PDF.",
-   "es": "`HYPERLINK` crea un vínculo a partir de una fórmula, y el vínculo funciona en un PDF exportado.",
-   "fr": "`HYPERLINK` crée un lien à partir d’une formule, et le lien fonctionne dans un PDF exporté.",
-   "soon": {
-    "drop": false,
-    "en": "`HYPERLINK`: clickable link in the cell on screen",
-    "es": "`HYPERLINK`: vínculo en el que se puede hacer clic en la celda en pantalla",
-    "fr": "`HYPERLINK` : lien cliquable dans la cellule à l’écran"
-   }
-  },
   "7478cca15a82e2118bd5d718e13a2c861e57685a887eedbe2e2dabf58b471ee5": {
    "drop": false,
    "en": "Saves `.docx` files that keep the document's content and look.",
@@ -18285,18 +18322,6 @@
     "en": "",
     "es": "",
     "fr": ""
-   }
-  },
-  "864177aa958296c2d7c890c8f31ac47af1c2b67f03bb08d10cee67bc3226275c": {
-   "drop": false,
-   "en": "Put an equation on the page as an object, typed in a line: fractions, powers and subscripts, roots, sums, integrals, brackets, accents, matrices, and symbols, plus built-in equations. An Equation tab offers Professional and Linear forms, Normal Text, and symbol menus.",
-   "es": "Coloque una ecuación en la página como objeto, escrita en una línea: fracciones, potencias y subíndices, raíces, sumas, integrales, paréntesis, acentos, matrices y símbolos, además de ecuaciones integradas. Una pestaña Ecuación ofrece las formas Profesional y Lineal, Texto normal y menús de símbolos.",
-   "fr": "Placez une équation sur la page comme objet, saisie sur une ligne : fractions, puissances et indices, racines, sommes, intégrales, parenthèses, accents, matrices et symboles, ainsi que des équations intégrées. Un onglet Équation propose les formes Professionnelle et Linéaire, Texte normal et des menus de symboles.",
-   "soon": {
-    "drop": false,
-    "en": "Equations in `.pub` files made by other programs",
-    "es": "Ecuaciones en archivos `.pub` creados por otros programas",
-    "fr": "Équations dans les fichiers `.pub` créés par d’autres programmes"
    }
   },
   "866bc94f4c9dbff2e8a87cb71aa3bd12d582f24f218446ac02ffb61ef7dbed90": {
@@ -20063,18 +20088,6 @@
     "fr": ""
    }
   },
-  "9f652e0760db20020b11954d15796002f6c59789452162884b2bf2cfb18e2ead": {
-   "drop": false,
-   "en": "Grammar and style checking runs on your own computer in text boxes, shapes, and table cells. Issues get a blue dotted line, and right-clicking shows the message and suggestions. A suggestion changes the text as one step that can be undone. Use Ignore This Issue or Ignore All, and the Spelling check (`F7`) continues on to grammar issues after spelling. Only the changed paragraph is checked again. English, French, German, and Spanish text is checked, one language for each paragraph.",
-   "es": "La revisión de gramática y estilo se ejecuta en su propio equipo en cuadros de texto, formas y celdas de tabla. Los problemas se marcan con una línea punteada azul, y al hacer clic con el botón derecho se muestran el mensaje y las sugerencias. Una sugerencia cambia el texto en un solo paso que se puede deshacer. Use Ignorar este problema o Ignorar todo, y la revisión ortográfica (`F7`) continúa con los problemas de gramática después de la ortografía. Solo se vuelve a revisar el párrafo modificado. Se revisa texto en inglés, francés, alemán y español, un idioma por párrafo.",
-   "fr": "La vérification de la grammaire et du style s’exécute sur votre propre ordinateur dans les zones de texte, les formes et les cellules de tableau. Les problèmes sont soulignés d’une ligne pointillée bleue, et un clic droit affiche le message et les suggestions. Une suggestion modifie le texte en une seule étape annulable. Utilisez Ignorer ce problème ou Tout ignorer ; la vérification orthographique (`F7`) passe aux problèmes de grammaire après l’orthographe. Seul le paragraphe modifié est revérifié. Le texte en anglais, français, allemand et espagnol est vérifié, une langue par paragraphe.",
-   "soon": {
-    "drop": false,
-    "en": "More grammar and style rules",
-    "es": "Más reglas de gramática y estilo",
-    "fr": "Davantage de règles de grammaire et de style"
-   }
-  },
   "9f6cc5d35f270f1bf7f90a6e6edc9c5a8143edc2429e4411f8f180c65a02a002": {
    "drop": true,
    "en": "",
@@ -20949,18 +20962,6 @@
     "en": "Gridlines, Formula Bar, and Headings: turn on and off for each sheet",
     "es": "Líneas de cuadrícula, barra de fórmulas y encabezados: activar y desactivar para cada hoja",
     "fr": "Quadrillage, barre de formule et en-têtes : activation et désactivation pour chaque feuille"
-   }
-  },
-  "ae0fa2d800e6bd427d4acb7b001770403856e8e3eb952fd9ba10a7ab49a25337": {
-   "drop": false,
-   "en": "External references (`[Prices.xlsx]Sheet1!$A$1`, or a defined name in another workbook) show the values the file stored without opening the other workbook. Edit Links updates them on request from an `.xlsx`, `.xls`, `.ods`, or `.csv` source, including formulas that sum, look up, or calculate on the source’s cells. If a source is missing, too big, or too slow, the stored values stay.",
-   "es": "Las referencias externas (`[Prices.xlsx]Sheet1!$A$1` o un nombre definido en otro libro) muestran los valores almacenados en el archivo sin abrir el otro libro. Editar vínculos las actualiza a petición desde un origen `.xlsx`, `.xls`, `.ods` o `.csv`, incluidas las fórmulas que suman, buscan o calculan con las celdas del origen. Si un origen falta, es demasiado grande o demasiado lento, se conservan los valores almacenados.",
-   "fr": "Les références externes (`[Prices.xlsx]Sheet1!$A$1` ou un nom défini dans un autre classeur) affichent les valeurs stockées dans le fichier sans ouvrir l’autre classeur. Modifier les liens les actualise à la demande à partir d’une source `.xlsx`, `.xls`, `.ods` ou `.csv`, y compris les formules qui additionnent, recherchent ou calculent sur les cellules de la source. Si une source est absente, trop volumineuse ou trop lente, les valeurs stockées sont conservées.",
-   "soon": {
-    "drop": false,
-    "en": "Links made by typing the name of another open workbook, and web address sources",
-    "es": "Vínculos creados escribiendo el nombre de otro libro abierto y orígenes de direcciones web",
-    "fr": "Liens créés en saisissant le nom d’un autre classeur ouvert et sources en adresse web"
    }
   },
   "ae159ced970bf7d91e473761a975a9e6cf844e8955294dd51cc4652bfa8f5dd1": {
@@ -22461,6 +22462,18 @@
     "en": "Embed only the characters used",
     "es": "Incrustar solo los caracteres utilizados",
     "fr": "Intégration des seuls caractères utilisés"
+   }
+  },
+  "c557271dfd3eb144aef17921b21d0f8990cdb293a0bac8593269524ded52f9d4": {
+   "drop": false,
+   "en": "Type an equation in a line and place it on the page as an object. It supports fractions, powers and subscripts, roots, sums, integrals, brackets, accents, matrices, and symbols, with built-in equations to start from. An Equation tab offers Professional and Linear display, Normal Text, and symbol menus. The equation moves, resizes, rotates, and takes a color like any other object, and a double-click or `Enter` reopens the editor. In a `.pub` file, each equation is saved as a picture.",
+   "es": "Escriba una ecuación en una línea y colóquela en la página como un objeto. Admite fracciones, potencias y subíndices, raíces, sumas, integrales, paréntesis, acentos, matrices y símbolos, con ecuaciones integradas como punto de partida. Una pestaña Ecuación ofrece la visualización Profesional y Lineal, Texto normal y menús de símbolos. La ecuación se mueve, cambia de tamaño, gira y admite color como cualquier otro objeto, y al hacer doble clic o pulsar `Enter` se vuelve a abrir el editor. En un archivo `.pub`, cada ecuación se guarda como imagen.",
+   "fr": "Saisissez une équation sur une ligne et placez-la sur la page comme un objet. Elle prend en charge les fractions, les puissances et les indices, les racines, les sommes, les intégrales, les parenthèses, les accents, les matrices et les symboles, avec des équations intégrées comme point de départ. Un onglet Équation propose l’affichage Professionnel et Linéaire, Texte normal et des menus de symboles. L’équation se déplace, se redimensionne, pivote et prend une couleur comme tout autre objet, et un double-clic ou `Enter` rouvre l’éditeur. Dans un fichier `.pub`, chaque équation est enregistrée comme image.",
+   "soon": {
+    "drop": false,
+    "en": "Equations in `.pub` files: edit as equations",
+    "es": "Ecuaciones en archivos `.pub`: edición como ecuaciones",
+    "fr": "Équations dans les fichiers `.pub` : modification en tant qu’équations"
    }
   },
   "c5702a9ec899a02443ec5c13d1ffd9516c2845ea3f4f568d3e0cc12b31a80063": {
@@ -25403,18 +25416,6 @@
     "fr": "Biseau pour les lettres"
    }
   },
-  "e978a63c54fcc9440d2f72f2ddbd35fd8b3e507979e753ac2efbeea03ca0ebf5": {
-   "drop": false,
-   "en": "Collapse the ribbon (`Ctrl+F1`) and use Full Screen (`Ctrl+Shift+F1`). Right-click the status bar numbers to choose Average, Count, Numerical Count, Minimum, Maximum, and Sum.",
-   "es": "Contraiga la cinta de opciones (`Ctrl+F1`) y use Pantalla completa (`Ctrl+Mayús+F1`). Haga clic con el botón derecho en los números de la barra de estado para elegir Promedio, Recuento, Recuento numérico, Mínimo, Máximo y Suma.",
-   "fr": "Réduisez le ruban (`Ctrl+F1`) et utilisez le mode Plein écran (`Ctrl+Maj+F1`). Faites un clic droit sur les nombres de la barre d’état pour choisir Moyenne, Nombre, Nombre de valeurs numériques, Minimum, Maximum et Somme.",
-   "soon": {
-    "drop": false,
-    "en": "Calculation mode choice in the status bar",
-    "es": "Elección del modo de cálculo en la barra de estado",
-    "fr": "Choix du mode de calcul dans la barre d’état"
-   }
-  },
   "e9ddc2103219380bf21287d39be060b9d17f585a55d54c6d4effdebb3d1df2b4": {
    "drop": false,
    "en": "A reopened document opens where you stopped editing, and `Shift+F5` jumps among the last three editing places.",
@@ -25845,18 +25846,6 @@
     "en": "",
     "es": "",
     "fr": ""
-   }
-  },
-  "ef07bb5de90a7ff1c92476fa6cc1955f1aecfbf78849bfc129f1baed855d250c": {
-   "drop": false,
-   "en": "Insert a chart of one of 12 kinds, edit its data in a grid, and change its type. Edit the chart title, legend, axes, gridlines, styles, data labels, trendlines, and error bars, and format the chart, plot area, or a series.",
-   "es": "Inserte un gráfico de uno de 12 tipos, edite sus datos en una cuadrícula y cambie su tipo. Edite el título, la leyenda, los ejes, las líneas de cuadrícula, los estilos, las etiquetas de datos, las líneas de tendencia y las barras de error, y dé formato al gráfico, al área de trazado o a una serie.",
-   "fr": "Insérez un graphique parmi 12 types, modifiez ses données dans une grille et changez son type. Modifiez le titre, la légende, les axes, le quadrillage, les styles, les étiquettes de données, les courbes de tendance et les barres d’erreur, et mettez en forme le graphique, la zone de tracé ou une série.",
-   "soon": {
-    "drop": false,
-    "en": "Chart data: edit in a workbook",
-    "es": "Datos del gráfico: edición en un libro",
-    "fr": "Données du graphique : modification dans un classeur"
    }
   },
   "ef5aa12f922054c4eeb7ed32c2cb48d1aff535a10788573a8a749acf4fd19890": {
@@ -26313,6 +26302,18 @@
     "en": "",
     "es": "",
     "fr": ""
+   }
+  },
+  "f54263f5b980fcc3a16713c94dd81c63f16d2bd3e1f38ef9effb66397b65809c": {
+   "drop": false,
+   "en": "Collapse the ribbon with `Ctrl+F1` and switch to full screen with `Ctrl+Shift+F1`. Right-click the status bar numbers to choose Average, Count, Numerical Count, Minimum, Maximum, and Sum of the selection. The zoom slider works in both directions, and the status bar shows Calculate while formulas wait for manual calculation and how many cells are in circular references.",
+   "es": "Contraiga la cinta de opciones con `Ctrl+F1` y cambie a pantalla completa con `Ctrl+Shift+F1`. Haga clic derecho en los números de la barra de estado para elegir Promedio, Recuento, Recuento numérico, Mínimo, Máximo y Suma de la selección. El control deslizante de zoom funciona en ambos sentidos, y la barra de estado muestra Calcular mientras las fórmulas esperan el cálculo manual e indica cuántas celdas están en referencias circulares.",
+   "fr": "Réduisez le ruban avec `Ctrl+F1` et passez en plein écran avec `Ctrl+Shift+F1`. Faites un clic droit sur les nombres de la barre d’état pour choisir Moyenne, Nombre, Nombre numérique, Minimum, Maximum et Somme de la sélection. Le curseur de zoom fonctionne dans les deux sens, et la barre d’état affiche Calculer lorsque les formules attendent un calcul manuel et indique combien de cellules sont dans des références circulaires.",
+   "soon": {
+    "drop": false,
+    "en": "Calculation mode as a status bar choice",
+    "es": "Modo de cálculo como opción de la barra de estado",
+    "fr": "Mode de calcul comme choix de la barre d’état"
    }
   },
   "f583069d68a2eb19df52865d61a8719ed3e3d2b308fe0152001085d5cb3e04e5": {
