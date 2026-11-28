@@ -341,6 +341,7 @@ private:
     void paintAxes(const QRectF &area);
     void drawLabels(const ChartPlot &plot, const ChartSeries &s, int index, QPointF at, double total, double ha, double va, bool inside, const QColor &under);
     QString labelText(const ChartPlot &plot, const ChartSeries &s, int i, double total, const ChartDataLabels &l) const;
+    double bubbleLabelOverflow(const ChartPlot &plot, double right, double baseHeight) const;
     QColor pointColor(const ChartPlot &plot, const ChartSeries &s, int i) const;
     void titleBlock(const ChartTitle &t, double defaultSize, QFont *font, QColor *color) const;
 
@@ -828,6 +829,34 @@ QString ChartPainter::labelText(const ChartPlot &plot, const ChartSeries &s, int
         if (std::isfinite(size)) parts << formatChartNumber(size, QString());
     }
     return parts.join(l.separator.isEmpty() ? QStringLiteral(", ") : writable(l.separator, kChartMaxLabel));
+}
+
+// How far the labels of a bubble plot's points reach past `right`, the chart's right edge, with the plot as m_inner now has it: the plot is then made narrower by that much (the reference's plot stands back from labels at its edge).
+double ChartPainter::bubbleLabelOverflow(const ChartPlot &plot, double right, double baseHeight) const
+{
+    const BubbleRadii radii = bubbleRadii(plot, bubbleLargestRadius(baseHeight, plot.bubbleScale));
+    double over = 0;
+    int seen = 0;
+    for (int k = 0; k < plot.series.size() && seen < kMaxDataLabels; ++k) {
+        const ChartSeries &s = plot.series[k];
+        if (!s.labels.shown()) continue;
+        const QFont font = fontOf(s.labels.font, 10, false);
+        const QString pos = s.labels.position.isEmpty() ? QStringLiteral("r") : s.labels.position;
+        for (int i = 0; i < radii.radius[k].size() && i < s.xValues.size() && seen < kMaxDataLabels; ++i) {
+            if (!(radii.radius[k][i] > 0)) continue;
+            const double fx = m_xScale.frac(s.xValues[i]);
+            if (!(fx >= 0 && fx <= 1)) continue;
+            ++seen;
+            const QString text = labelText(plot, s, i, 0, s.labels);
+            const double w = (text.isEmpty() ? 0 : widthOf(font, text)) + (s.labels.legendKey ? 9 : 0);
+            const double x = m_inner.left() + (m_catReversed ? 1 - fx : fx) * m_inner.width();
+            double edge = x + w / 2;
+            if (pos == QLatin1String("r")) edge = x + radii.radius[k][i] + 10.5 + w;
+            else if (pos == QLatin1String("l")) edge = x - radii.radius[k][i] - 10.5;
+            over = std::max(over, edge - right);
+        }
+    }
+    return over;
 }
 
 // Writes the label of one point, near `at`: `ha` and `va` say where the label sits against it.
@@ -2092,6 +2121,15 @@ void ChartPainter::paintAxes(const QRectF &outer)
         m_inner = fixed ? fixedInner : QRectF(given.left() + leftSpace, given.top() + topSpace, given.width() - leftSpace - rightSpace, given.height() - topSpace - bottomSpace);
         if (m_inner.width() < 10 || m_inner.height() < 10) return;
         m_bubbleBase = m_inner.height() + bottomSpace;
+        if (!fixed && first.bubbles) {
+            // Labels at the plot's right edge keep inside the chart: the plot gives up the room they need.
+            const double over = bubbleLabelOverflow(first, given.right(), m_bubbleBase);
+            if (over > 0) {
+                rightSpace += std::min(over, given.width() / 2);
+                m_inner = QRectF(given.left() + leftSpace, given.top() + topSpace, given.width() - leftSpace - rightSpace, given.height() - topSpace - bottomSpace);
+                if (m_inner.width() < 10) return;
+            }
+        }
         m_slot = (m_swap ? m_inner.height() : m_inner.width()) / categoriesAcross();
         if (fixed) break;
     }

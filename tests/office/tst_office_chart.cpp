@@ -1763,6 +1763,26 @@ private Q_SLOTS:
         QVERIFY(without.contains("Zed; 5<") && !without.contains("Zed; 5; 100"));
     }
 
+    // A label to the right of a bubble at the plot's right edge is drawn whole: the plot stands back from the chart's edge for it (the reference's does).
+    void aBubbleLabelAtTheRightEdgeIsNotCutOff()
+    {
+        const QString labels = QStringLiteral("<c:dLbls><c:showLegendKey val=\"0\"/><c:showVal val=\"1\"/><c:showCatName val=\"1\"/><c:showSerName val=\"1\"/><c:showPercent val=\"0\"/><c:showBubbleSize val=\"1\"/><c:separator>, </c:separator></c:dLbls>");
+        const QVector<double> xs = {3, 3}, ys = {5, 15}, sizes = {30, 20};
+        const QString axes = bubbleAxes(QStringLiteral("<c:max val=\"3.5\"/><c:min val=\"0\"/>"), QStringLiteral("<c:max val=\"30\"/><c:min val=\"0\"/>"));
+        const Chart withLabels = bubbleChart(bubblePlot(bubbleSeries(0, QStringLiteral("Y2"), xs, ys, sizes, QStringLiteral("0000FF"), false, labels)), axes);
+        const Chart without = bubbleChart(bubblePlot(bubbleSeries(0, QStringLiteral("Y2"), xs, ys, sizes, QStringLiteral("0000FF"))), axes);
+        // anything drawn in the last columns of the picture: the label ran past the edge
+        auto edgeInk = [](const QImage &img) {
+            int n = 0;
+            const QRgb page = img.pixel(0, 0);
+            for (int x = img.width() - 2; x < img.width(); ++x)
+                for (int y = 0; y < img.height(); ++y) n += img.pixel(x, y) != page;
+            return n;
+        };
+        QCOMPARE(edgeInk(renderChart(without, QSizeF(400, 300), 2)), 0);
+        QCOMPARE(edgeInk(renderChart(withLabels, QSizeF(400, 300), 2)), 0);
+    }
+
     // Many bubbles are drawn from a share of them that always has the largest and the ends of x and y, and the picture says it is coarser.
     void manyBubblesAreThinnedKeepingTheLargestAndTheEnds()
     {
