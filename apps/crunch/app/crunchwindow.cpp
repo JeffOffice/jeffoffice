@@ -518,7 +518,7 @@ void CrunchWindow::buildStatusBar()
     m_zoomSlider->setFixedWidth(140);
     m_zoomSlider->setAccessibleName(tr("Zoom"));
     m_zoomSlider->setAccessibleDescription(tr("Left and Right arrows zoom out and in."));
-    connect(m_zoomSlider, &QSlider::valueChanged, this, [this](int v) { setViewZoom(std::pow(1.05, v)); });
+    connect(m_zoomSlider, &QSlider::valueChanged, this, [this](int v) { setViewZoom(v <= m_zoomSlider->minimum() ? 0.1 : v >= m_zoomSlider->maximum() ? 4.0 : std::pow(1.05, v)); });   // (the ends are exactly 10% and 400%)
     sb->addPermanentWidget(m_zoomSlider);
     button("zoom.in");
     m_zoomLabel = plainLabel(new QLabel(QStringLiteral("100%")));

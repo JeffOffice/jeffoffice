@@ -337,6 +337,30 @@ private Q_SLOTS:
         QCOMPARE(w.act("view.fullScreen")->shortcut().toString(QKeySequence::NativeText), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_F1).toString(QKeySequence::NativeText));
     }
 
+    // The slider's two ends are exactly 10% and 400%, and its middle is exactly 100%.
+    void theZoomSliderEndsAreExactlyTenAndFourHundredPercent()
+    {
+        EditWindow e;
+        QVERIFY(e.open(sheetOf({"A1=1"})));
+        auto *slider = e.win.w.findChild<QSlider *>(QStringLiteral("zoomSlider"));
+        auto *percent = e.win.w.findChild<QLabel *>(QStringLiteral("zoomPercent"));
+        QVERIFY(slider && percent);
+        slider->setValue(slider->maximum());
+        QCOMPARE(e.view()->zoom(), 4.0);
+        QCOMPARE(percent->text(), QStringLiteral("400%"));
+        slider->setValue(slider->minimum());
+        QCOMPARE(e.view()->zoom(), 0.1);
+        QCOMPARE(percent->text(), QStringLiteral("10%"));
+        slider->setValue(0);
+        QCOMPARE(e.view()->zoom(), 1.0);
+        QCOMPARE(percent->text(), QStringLiteral("100%"));
+        // and the view's own limits put the slider on its ends
+        e.view()->setZoom(4.0);
+        QCOMPARE(slider->value(), slider->maximum());
+        e.view()->setZoom(0.1);
+        QCOMPARE(slider->value(), slider->minimum());
+    }
+
     // Flash Fill finds how the cells typed by hand come from the cells beside them, and fills the empty cells of the column the same way, as one step.
     void flashFillLearnsFromTheExamples()
     {
