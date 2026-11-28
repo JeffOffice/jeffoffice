@@ -28,6 +28,7 @@
 #include <QClipboard>
 #include <QDir>
 #include <QFileInfo>
+#include <atomic>
 #include <QImage>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -2068,10 +2069,56 @@ void Editor::cut()
     deleteSelection();
 }
 
+static std::atomic<qint64> g_blockBytesRead{0};
+qint64 Editor::blockBytesReadForTest() { return g_blockBytesRead.load(); }
+
+QByteArray Editor::readBlockFile(const QString &path)
+{
+    const QFileInfo fi(path);
+    if (!fi.isFile() || fi.size() <= 0 || fi.size() > kMaxBlockBytes) return QByteArray();
+    QFile f(path);
+    if (!f.open(QIODevice::ReadOnly) || f.size() > kMaxBlockBytes) return QByteArray();
+    const QByteArray bytes = f.read(kMaxBlockBytes + 1);
+    g_blockBytesRead += bytes.size();
+    return bytes.size() > kMaxBlockBytes ? QByteArray() : bytes;
+}
+
+QStringList Editor::insertBlockFile(const QString &path, const QString &label)
+{
+    const QByteArray bytes = readBlockFile(path);
+    if (bytes.isEmpty()) {
+        Q_EMIT status(tr("That building block can't be read, so nothing was inserted."));
+        return {};
+    }
+    return insertItemsJson(bytes, label);
+}
+
+// Whether the objects of a block are few enough, nested shallowly enough, and the pictures and stories of it few enough, all counted before anything is made.
+static bool blockWithinLimits(const QJsonObject &o)
+{
+    int items = 0;
+    std::function<bool(const QJsonArray &, int)> count = [&](const QJsonArray &list, int depth) {
+        for (const auto &v : list) {
+            if (depth > Editor::kMaxBlockDepth || ++items > Editor::kMaxBlockItems) return false;
+            if (!count(v.toObject()["children"].toArray(), depth + 1)) return false;
+        }
+        return true;
+    };
+    return count(o["items"].toArray(), 1) && o["images"].toObject().size() <= Editor::kMaxBlockPictures && o["stories"].toObject().size() <= Editor::kMaxBlockStories;
+}
+
 QStringList Editor::insertItemsJson(const QByteArray &json, const QString &label)
 {
+    if (json.size() > kMaxBlockBytes) {
+        Q_EMIT status(tr("That is too large to insert, so nothing was inserted."));
+        return {};
+    }
     {
         const QJsonObject o = QJsonDocument::fromJson(json).object();
+        if (!blockWithinLimits(o)) {
+            Q_EMIT status(tr("That has more objects or pictures than can be inserted, so nothing was inserted."));
+            return {};
+        }
         beginChange(label);
         QHash<QString, QString> storyMap, imageMap;
         const QJsonObject stories = o["stories"].toObject(), images = o["images"].toObject();

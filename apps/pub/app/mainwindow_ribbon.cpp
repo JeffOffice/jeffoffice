@@ -547,14 +547,14 @@ void MainWindow::ribbonGalleryParts(RibbonParts &parts)
                     const QString path = fi.absoluteFilePath();
                     Editor *e = m_ed;
                     v << GalleryItem{QStringLiteral("user:") + path, fi.completeBaseName(), drawnIcon([e, path](QPainter *p, const QRectF &rc) {
-                        QFile f(path);
-                        if (!f.open(QIODevice::ReadOnly)) return;
+                        const QByteArray block = Editor::readBlockFile(path);
+                        if (block.isEmpty()) return;
                         Editor tmp;
                         auto d = Document::blank(QSizeF(612, 792));
                         d->colors = e->doc()->colors;
                         d->fonts = e->doc()->fonts;
                         tmp.setDocument(std::move(d));
-                        tmp.insertItemsJson(f.readAll(), QString());
+                        tmp.insertItemsJson(block, QString());
                         const ItemList &items = tmp.surfaceItems();
                         const QRectF b = unionBounds(items);
                         if (b.isEmpty()) return;
@@ -575,8 +575,7 @@ void MainWindow::ribbonGalleryParts(RibbonParts &parts)
         });
         connect(b, &GalleryButton::activated, this, [this](const QString &id) {
             if (id.startsWith(QLatin1String("user:"))) {
-                QFile f(id.mid(5));
-                if (f.open(QIODevice::ReadOnly)) m_ed->insertItemsJson(f.readAll(), tr("Insert Building Block"));
+                m_ed->insertBlockFile(id.mid(5), tr("Insert Building Block"));
                 return;
             }
             const BuildingBlock *blk = findBlock(id);

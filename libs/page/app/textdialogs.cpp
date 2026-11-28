@@ -1148,15 +1148,15 @@ bool fillEffectsDialog(QWidget *p, Editor *ed, Fill &fill, const QString &title)
     QObject::connect(otherTex, &QPushButton::clicked, &dlg.d, [&] {
         const QString file = QFileDialog::getOpenFileName(&dlg.d, QCoreApplication::translate("Dialogs", "Texture"), QString(), QCoreApplication::translate("Dialogs", "Pictures (*.png *.jpg *.jpeg *.bmp *.gif)"));
         if (file.isEmpty()) return;
-        QFile fl(file);
-        if (fl.open(QIODevice::ReadOnly)) texChoice = "file:" + ed->doc()->addImage(fl.readAll(), QFileInfo(file).suffix().toLower(), file);
+        const QString id = addPictureFile(*ed->doc(), file);
+        if (!id.isEmpty()) texChoice = "file:" + id;
     });
     QObject::connect(pickPic, &QPushButton::clicked, &dlg.d, [&] {
         const QString file = QFileDialog::getOpenFileName(&dlg.d, QCoreApplication::translate("Dialogs", "Picture"), QString(), QCoreApplication::translate("Dialogs", "Pictures (*.png *.jpg *.jpeg *.bmp *.gif *.svg)"));
         if (file.isEmpty()) return;
-        QFile fl(file);
-        if (!fl.open(QIODevice::ReadOnly)) return;
-        picChoice = ed->doc()->addImage(fl.readAll(), QFileInfo(file).suffix().toLower(), file);
+        const QString id = addPictureFile(*ed->doc(), file);
+        if (id.isEmpty()) return;
+        picChoice = id;
         picLabel->setPixmap(QPixmap::fromImage(ed->doc()->image(picChoice).scaled(200, 140, Qt::KeepAspectRatio, Qt::SmoothTransformation)));
     });
     if (!dlg.exec()) return false;

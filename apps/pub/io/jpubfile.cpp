@@ -158,7 +158,19 @@ std::unique_ptr<Document> publicationFromBytes(const QByteArray &bytes, QString 
             d.bytes.clear();
             continue;
         }
-        if (!d.pixelSize.isValid()) d.pixelSize = d.image().size();
+        // (A picture's size is learned from its header, never from its pixels: those are decoded when it is drawn, within the cache's budget, and a header that declares
+        // more than a picture may have leaves the picture out. Only a kind that gives no size in its header is decoded here, and not kept.)
+        if (!d.pixelSize.isValid()) {
+            if (pictureHeaderTooBig(d.bytes)) {
+                d.bytes.clear();
+                continue;
+            }
+            d.pixelSize = pictureHeaderSize(d.bytes);
+            if (!d.pixelSize.isValid()) {
+                d.pixelSize = d.image().size();
+                d.cache = QImage();
+            }
+        }
     }
     // Only the files in the publication's own folder are read for the links
     // it names; the rest wait until the user asks for them.

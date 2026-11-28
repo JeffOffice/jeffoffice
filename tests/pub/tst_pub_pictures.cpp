@@ -2771,6 +2771,106 @@ private Q_SLOTS:
 #endif
     }
 
+    // Answers the dialogs a picker opens: when `button` is given, presses the button of that name on the dialog found first, and the file dialog it opens (or the one `open` opens) is
+    // given `file`; then the first dialog is closed. Looks every 20 ms, for as long as 10 seconds.
+    static void pickFile(const std::function<void()> &open, const QString &button, const QString &file)
+    {
+        QTimer poll;
+        poll.setInterval(20);
+        int looks = 0;
+        bool pressed = button.isEmpty(), chosen = false;
+        QObject::connect(&poll, &QTimer::timeout, [&] {
+            QWidget *top = QApplication::activeModalWidget();
+            if (++looks > 500) {
+                poll.stop();
+                if (top) top->close();
+                return;
+            }
+            if (!top) return;
+            if (auto *chooser = qobject_cast<QFileDialog *>(top)) {
+                if (chosen) return;
+                chosen = true;
+                if (auto *typed = chooser->findChild<QLineEdit *>(QStringLiteral("fileNameEdit"))) typed->setText(file);
+                QMetaObject::invokeMethod(chooser, "accept", Qt::QueuedConnection);
+                return;
+            }
+            if (!pressed) {
+                pressed = true;
+                // (pressed from the event loop, not here: a timer's own slot is not entered again while it waits in a dialog)
+                for (auto *b : top->findChildren<QPushButton *>())
+                    if (b->text() == button) {
+                        QTimer::singleShot(0, b, [b] { b->click(); });
+                        break;
+                    }
+                return;
+            }
+            if (chosen || looks > 400) {
+                poll.stop();
+                top->close();
+            }
+        });
+        poll.start();
+        open();
+        poll.stop();
+        QVERIFY2(looks <= 500, "the picker's dialog was not found");
+    }
+
+    // A picture file one byte over the limit, and one under it, for the pickers: a real picture followed by zeros (sparse on disk).
+    static QString pickerFile(const QString &path, bool tooBig)
+    {
+        const QString made = linkPicture(path, QSize(40, 30), QColor(200, 30, 30));
+        if (tooBig) {
+            QFile f(made);
+            if (!f.open(QIODevice::ReadWrite) || !f.resize(jp::kMaxPictureFile + 1)) return QString();
+        }
+        return made;
+    }
+
+    // Each picker that takes a picture for a fill, a texture, or a logo reads it as every picture is read: the file's size is checked before any byte is read, so a file past
+    // kMaxPictureFile adds nothing and none of its bytes were read (counted), and a small one is read whole and added.
+    void pickersCheckTheFileSizeBeforeReading_data()
+    {
+        QTest::addColumn<int>("which");
+        QTest::newRow("picture fill command") << 0;
+        QTest::newRow("fill effects picture") << 1;
+        QTest::newRow("fill effects texture") << 2;
+        QTest::newRow("business logo") << 3;
+    }
+
+    void pickersCheckTheFileSizeBeforeReading()
+    {
+        QFETCH(int, which);
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        jp::MainWindow w;
+        w.editor()->setDocument(jp::Document::blank(QSizeF(612, 792)));
+        jp::Document *doc = w.editor()->doc();
+        auto pick = [&](const QString &file) {
+            if (which == 0) {
+                auto shape = std::make_shared<jp::ShapeItem>();
+                shape->rect = QRectF(50, 50, 100, 100);
+                w.editor()->addItem(shape);
+                pickFile([&] { w.act(QStringLiteral("fill.picture"))->trigger(); }, QString(), file);
+            } else if (which == 3) {
+                pickFile([&] { jp::businessInfoDialog(&w, w.editor()); }, QStringLiteral("Add Logo…"), file);
+            } else {
+                jp::Fill fill;
+                pickFile([&] { jp::fillEffectsDialog(&w, w.editor(), fill); }, which == 1 ? QStringLiteral("Select Picture…") : QStringLiteral("Other Texture…"), file);
+            }
+        };
+        const QString small = pickerFile(dir.filePath(QStringLiteral("small.png")), false);
+        const QString big = pickerFile(dir.filePath(QStringLiteral("big.png")), true);
+        QVERIFY(!small.isEmpty() && !big.isEmpty());
+        QCOMPARE(QFileInfo(big).size(), jp::kMaxPictureFile + 1);
+        const qint64 imagesBefore = doc->images.size(), readBefore = jp::pictureFileBytesReadForTest();
+        pick(big);
+        QCOMPARE(jp::pictureFileBytesReadForTest(), readBefore);
+        QCOMPARE(qint64(doc->images.size()), imagesBefore);
+        pick(small);
+        QCOMPARE(jp::pictureFileBytesReadForTest(), readBefore + QFileInfo(small).size());
+        QCOMPARE(qint64(doc->images.size()), imagesBefore + 1);
+    }
+
     // A .jpub with its image entries changed by `edit` (a crafted file).
     static QByteArray rewriteImageEntries(const QByteArray &jpub, const std::function<void(QJsonArray &)> &edit)
     {

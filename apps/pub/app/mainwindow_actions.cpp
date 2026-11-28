@@ -1103,9 +1103,8 @@ void MainWindow::createActions()
     mk("fill.picture", tr("Picture Fill…"), "image", QKeySequence(), [this] {
         const QString p = QFileDialog::getOpenFileName(this, tr("Picture Fill"), QString(), tr("Pictures (*.png *.jpg *.jpeg *.gif *.bmp *.tif *.webp *.svg)"));
         if (p.isEmpty()) return;
-        QFile file(p);
-        if (!file.open(QIODevice::ReadOnly)) return;
-        const QString id = m_ed->doc()->addImage(file.readAll(), QFileInfo(p).suffix().toLower(), p);
+        const QString id = addPictureFile(*m_ed->doc(), p);
+        if (id.isEmpty()) return;
         m_ed->forEachSelected(tr("Picture Fill"), [id](Item *x) { x->fill.type = Fill::Picture; x->fill.imageId = id; x->fill.tile = false; });
     });
     mk("fill.none", tr("No Fill"), "ban", QKeySequence(), [ed] { ed->forEachSelected(tr("Fill"), [](Item *x) { x->fill = Fill(); }); });

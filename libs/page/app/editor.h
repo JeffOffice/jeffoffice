@@ -436,6 +436,19 @@ public:
     // the page being edited and selected: what pasting and building blocks
     // saved by Save as Building Block do. Returns their ids.
     QStringList insertItemsJson(const QByteArray &json, const QString &label);
+    // What a saved building block (or the objects on the clipboard) may hold, all of it counted: real ones hold a few objects and a few pictures, so these are far above that. A
+    // block past any of them is refused whole, with a status saying so, and nothing is inserted.
+    static constexpr qint64 kMaxBlockBytes = qint64(64) << 20;
+    static constexpr int kMaxBlockItems = 10000;       // objects, with those inside groups
+    static constexpr int kMaxBlockDepth = 32;          // groups inside groups
+    static constexpr int kMaxBlockPictures = 1000;
+    static constexpr int kMaxBlockStories = 10000;
+    // The bytes of a building block file: of a regular file of at most kMaxBlockBytes, its size checked before a byte is read. Empty when it is not one, or can't be read.
+    static QByteArray readBlockFile(const QString &path);
+    // For tests: the bytes readBlockFile has read from files, in all.
+    static qint64 blockBytesReadForTest();
+    // insertItemsJson on the file's blocks (see readBlockFile), with a status when it is refused.
+    QStringList insertBlockFile(const QString &path, const QString &label);
 
     // Replaces the whole document with `made` as one step that undoes,
     // named `what` in the Undo list, and goes to its first page (Change

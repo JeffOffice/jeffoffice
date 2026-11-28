@@ -1280,7 +1280,7 @@ static QImage mergePicture(const Document &d, const QString &field, int record)
         fresh->time = fi.lastModified();
         fresh->size = fi.size();
         if (entry && entry->time == fresh->time && entry->size == fresh->size) fresh->image = entry->image;   // unchanged
-        else fresh->image = QImage::fromData(readPictureBytes(path));
+        else fresh->image = decodePictureWithinLimits(readPictureBytes(path));
     }
     fresh->checked.start();
     const QImage image = fresh->image;

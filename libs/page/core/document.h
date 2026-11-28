@@ -674,6 +674,11 @@ constexpr qint64 kMaxPictureFile = 256 * 1024 * 1024;
 // from 1 byte to kMaxPictureFile, and never more than a byte past that.
 // Empty when the file isn't one of those or can't be read.
 QByteArray readPictureBytes(const QString &path);
+// For tests: the bytes readPictureBytes has read from files on this thread (a file refused for its size, or for not being a regular file, adds none).
+qint64 pictureFileBytesReadForTest();
+// The picture file at `path` added to `doc` as a picture of its own (addImage with the file's kind and path): what the pickers of a logo, a picture fill, and a texture do. The file
+// is read as every picture is (readPictureBytes: its size is checked before any byte is read). Empty when the file is not read or addImage leaves the picture out.
+QString addPictureFile(Document &doc, const QString &path);
 
 // Reads a picture file as Insert Picture does: its bytes and format (a PDF as
 // the one page `pdfPage` alone), and its size in pixels. `bytes` may already

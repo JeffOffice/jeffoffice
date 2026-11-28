@@ -1051,9 +1051,9 @@ void businessInfoDialog(QWidget *p, Editor *ed)
     QObject::connect(addLogo, &QPushButton::clicked, &dlg.d, [&] {
         const QString f = QFileDialog::getOpenFileName(&dlg.d, QCoreApplication::translate("Dialogs", "Logo"), QString(), QCoreApplication::translate("Dialogs", "Pictures (*.png *.jpg *.jpeg *.gif *.bmp *.svg *.wmf *.emf)"));
         if (f.isEmpty()) return;
-        QFile file(f);
-        if (!file.open(QIODevice::ReadOnly)) return;
-        sets[current].logoImageId = doc->addImage(file.readAll(), QFileInfo(f).suffix().toLower(), f);
+        const QString id = addPictureFile(*doc, f);
+        if (id.isEmpty()) return;
+        sets[current].logoImageId = id;
         load(current);
     });
     QObject::connect(removeLogo, &QPushButton::clicked, &dlg.d, [&] { sets[current].logoImageId.clear(); load(current); });

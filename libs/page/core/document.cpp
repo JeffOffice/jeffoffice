@@ -184,7 +184,7 @@ QSize svgImageSize(const QSvgRenderer &r)
 
 } // namespace
 
-static thread_local qint64 g_imageDecodes = 0, g_imageBytesCompared = 0, g_svgLoads = 0, g_itemsWalked = 0;
+static thread_local qint64 g_imageDecodes = 0, g_imageBytesCompared = 0, g_svgLoads = 0, g_itemsWalked = 0, g_pictureFileBytes = 0;
 
 qint64 Document::imageDecodesForTest() { return g_imageDecodes; }
 qint64 Document::imageBytesComparedForTest() { return g_imageBytesCompared; }
@@ -261,7 +261,17 @@ QByteArray readPictureBytes(const QString &path)
     const qint64 size = f.size();
     if (size <= 0 || size > kMaxPictureFile) return QByteArray();
     const QByteArray bytes = f.read(size + 1);
+    g_pictureFileBytes += bytes.size();
     return bytes.size() == size ? bytes : QByteArray();
+}
+
+qint64 pictureFileBytesReadForTest() { return g_pictureFileBytes; }
+
+QString addPictureFile(Document &doc, const QString &path)
+{
+    const QByteArray bytes = readPictureBytes(path);
+    if (bytes.isEmpty()) return QString();
+    return doc.addImage(bytes, QFileInfo(path).suffix().toLower(), path);
 }
 
 static QByteArray hashOf(const QByteArray &bytes) { return QCryptographicHash::hash(bytes, QCryptographicHash::Sha1).toHex(); }
