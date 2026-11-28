@@ -26934,7 +26934,7 @@ Source: %3</source>
         <location line="+134"/>
         <location line="+10"/>
         <location filename="../apps/crunch/app/crunchwindow_format.cpp" line="+143"/>
-        <location filename="../apps/crunch/app/crunchwindow_notes.cpp" line="+161"/>
+        <location filename="../apps/crunch/app/crunchwindow_notes.cpp" line="+163"/>
         <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="+348"/>
         <location filename="../apps/crunch/app/crunchwindow_savecopy.cpp" line="+157"/>
         <location filename="../apps/crunch/app/crunchwindow_sort.cpp" line="+298"/>
@@ -32397,7 +32397,7 @@ This file is protected with a password. Password:</source>
         <location line="+33"/>
         <location line="+14"/>
         <location line="+8"/>
-        <location line="+35"/>
+        <location line="+58"/>
         <location line="+6"/>
         <location line="+3"/>
         <location line="+17"/>
@@ -32408,7 +32408,7 @@ This file is protected with a password. Password:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-535"/>
+        <location line="-558"/>
         <source>Open Link</source>
         <translation type="unfinished"></translation>
     </message>
@@ -32565,7 +32565,7 @@ This file is protected with a password. Password:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_notes.cpp" line="+45"/>
+        <location filename="../apps/crunch/app/crunchwindow_notes.cpp" line="+68"/>
         <source>This link goes to a program or a script, or carries a page inside itself, so JeffCrunch does not open it.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -78575,7 +78575,7 @@ The password couldn&apos;t be put on the file.</source>
 <context>
     <name>jp::crunch::PrintJob</name>
     <message>
-        <location filename="../apps/crunch/core/printjob.cpp" line="+231"/>
+        <location filename="../apps/crunch/core/printjob.cpp" line="+228"/>
         <source>Cell %1: </source>
         <translation type="unfinished"></translation>
     </message>
