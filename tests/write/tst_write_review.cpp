@@ -2,6 +2,7 @@
 // Each document is built here from a few lines of XML.
 
 #include <QScopeGuard>
+#include <QSpinBox>
 #include "../isolatesettings.h"
 #include "../withdialog.h"
 #include "../pub/threadscript.h"
@@ -7977,6 +7978,55 @@ private Q_SLOTS:
                 QVERIFY2(documentXml(doc->toDocx()) == saved && !doc->canUndo(), command.first);
             }
             QVERIFY2(result[0] == result[1], command.first);
+        }
+    }
+
+    // Delete Columns, Merge Cells across and down, and Split Cells of the window, with Track Changes on: each is made as it is with Track Changes off (no mark, the same file), and the status bar says
+    // it was not recorded (the other program records none of them either).
+    void columnDeleteMergeAndSplitOfTheWindowWorkWithTrackingOnAndSaySo()
+    {
+        struct Case {
+            const char *name;
+            const char *id;
+            const char *from;   // the paragraph the selection starts in
+            const char *to;     // the paragraph it ends in ("" for none)
+            const char *work;   // what the saved file has more of after it (fewer for a cell, which is taken away)
+        };
+        const Case cases[] = {{"delete columns", "table.deleteColumns", "b1", "", "<w:tc>"},
+                              {"merge across", "table.merge", "b1", "b2", "<w:gridSpan w:val=\"2\"/>"},
+                              {"merge down", "table.merge", "a1", "b1", "<w:vMerge"},
+                              {"split", "table.split", "b1", "", "<w:gridSpan"}};
+        for (const Case &k : cases) {
+            QByteArray result[2];
+            for (const bool tracking : {true, false}) {
+                WriteWindow w;
+                w.setNotifier([](const QString &, const QString &) {});
+                w.show();
+                w.setDocument(open(makeDocx(twoByTwoTable())), QString());
+                WriteDoc *doc = w.document();
+                doc->setTrackChanges(tracking);
+                const QByteArray saved = documentXml(doc->toDocx());
+                QTextCursor c = inParagraph(*doc, k.from);
+                if (*k.to) c.setPosition(inParagraph(*doc, k.to).block().position() + 1, QTextCursor::KeepAnchor);
+                w.view()->setCursor(c);
+                w.refreshNow();
+                QVERIFY2(w.act(QString::fromLatin1(k.id))->isEnabled(), k.name);
+                w.statusBar()->clearMessage();
+                if (QString::fromLatin1(k.id) == QLatin1String("table.split"))
+                    withDialog([&] { w.act(QString::fromLatin1(k.id))->trigger(); }, QStringLiteral("splitCellsDialog"), [](QDialog *d) {
+                        d->findChild<QSpinBox *>(QStringLiteral("columns"))->setValue(2);
+                        d->findChild<QSpinBox *>(QStringLiteral("rows"))->setValue(1);
+                    });
+                else
+                    w.act(QString::fromLatin1(k.id))->trigger();
+                result[tracking ? 0 : 1] = documentXml(doc->toDocx());
+                QVERIFY2(result[tracking ? 0 : 1] != saved, k.name);
+                QVERIFY2(marksIn(result[tracking ? 0 : 1]) == marksIn(saved), k.name);
+                QVERIFY2(QByteArray(k.work) == "<w:tc>" ? count(result[tracking ? 0 : 1], k.work) < count(saved, k.work) : count(result[tracking ? 0 : 1], k.work) > count(saved, k.work), k.name);
+                QVERIFY2((w.statusBar()->currentMessage() == untrackedNoticeText()) == tracking, k.name);
+                QVERIFY2(doc->undo() && documentXml(doc->toDocx()) == saved, k.name);
+            }
+            QVERIFY2(result[0] == result[1], k.name);
         }
     }
 
