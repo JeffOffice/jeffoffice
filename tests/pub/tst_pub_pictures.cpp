@@ -60,12 +60,14 @@ struct Outside {
                 ++requests;
                 const int slot = seen.size() < 20 + fromControl ? int(seen.size()) : -1;
                 if (slot >= 0) seen.push_back(QStringLiteral("#%1 (no bytes)").arg(slot + 1 - fromControl));
-                // (closed once the request has come, or the other side has gone: closed at once, a client may send it again)
+                // (answered once the request has come, and closed when the other side has gone)
                 QObject::connect(s, &QTcpSocket::readyRead, s, [this, s, slot] {
                     const QByteArray got = s->readAll();
                     if (slot >= 0 && seen[slot].endsWith(QStringLiteral("(no bytes)")))
                         seen[slot] = QStringLiteral("#%1 ").arg(slot + 1 - fromControl) + QString::fromLatin1(got.left(2000)).replace(QStringLiteral("\r\n"), QStringLiteral(" | "));
-                    s->close();
+                    // (answered, so the client has nothing to send again: a client that sees the connection close without an answer connects once more, and that one arrives late)
+                    s->write("HTTP/1.1 200 OK\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+                    s->disconnectFromHost();
                 });
                 QObject::connect(s, &QTcpSocket::disconnected, s, &QObject::deleteLater);
             }
