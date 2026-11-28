@@ -3002,6 +3002,109 @@ private Q_SLOTS:
         QVERIFY(std::max(doc->image(svgId).width(), doc->image(svgId).height()) <= jp::kMaxSvgRasterSide);
     }
 
+    // A picture (JPEG) that carries `profile` as its color profile, the way a camera or an editor writes one: in APP2 segments of at most 65,519 bytes.
+    static QByteArray jpegWithProfile(const QByteArray &profile)
+    {
+        QByteArray jpeg;
+        QBuffer buf(&jpeg);
+        buf.open(QIODevice::WriteOnly);
+        QImage img(24, 16, QImage::Format_RGB32);
+        img.fill(QColor(200, 30, 30));
+        img.save(&buf, "JPG");
+        const int chunk = 65519, count = std::max(1, int((profile.size() + chunk - 1) / chunk));
+        QByteArray out = jpeg.left(2);
+        for (int i = 0; i < count; ++i) {
+            const QByteArray part = profile.mid(i * chunk, chunk);
+            const int length = 2 + 14 + int(part.size());
+            out.append("\xFF\xE2", 2).append(char(length >> 8)).append(char(length & 255)).append("ICC_PROFILE", 11).append('\0').append(char(i + 1)).append(char(count)).append(part);
+        }
+        return out + jpeg.mid(2);
+    }
+
+    // A color profile made hostile in each way a profile can be: sizes and counts that declare absurd numbers, tables that point past the end or into the header, tags that
+    // overlap, curves and tables that declare billions of entries, one cut short at many places, and one of 64 MB.
+    static QVector<QByteArray> hostileProfiles()
+    {
+        const QByteArray good = QColorSpace(QColorSpace::SRgb).iccProfile();
+        auto be32 = [](QByteArray &b, qsizetype at, quint32 v) {
+            if (at < 0 || at + 4 > b.size()) return;
+            for (int i = 0; i < 4; ++i) b[at + i] = char((v >> (8 * (3 - i))) & 255);
+        };
+        auto readBe32 = [](const QByteArray &b, qsizetype at) {
+            return at + 4 <= b.size() ? (quint32(uchar(b[at])) << 24) | (quint32(uchar(b[at + 1])) << 16) | (quint32(uchar(b[at + 2])) << 8) | uchar(b[at + 3]) : 0u;
+        };
+        QVector<QByteArray> out{good};
+        QByteArray p = good;
+        be32(p, 0, 0xFFFFFFFFu);
+        out << p;
+        p = good;
+        be32(p, 0, 0);
+        out << p;
+        p = good;
+        be32(p, 128, 0xFFFFFFFFu);   // the number of tags
+        out << p;
+        p = good;
+        be32(p, 128, 0x7FFFFFFFu);
+        out << p;
+        const quint32 tags = std::min<quint32>(readBe32(good, 128), 64);
+        for (quint32 t = 0; t < tags; ++t) {
+            const qsizetype entry = 132 + 12 * qsizetype(t);
+            const quint32 at = readBe32(good, entry + 4);
+            for (const auto &edit : std::vector<std::pair<qsizetype, quint32>>{{4, 0xFFFFFFF0u}, {4, 0}, {4, 0x7FFFFFFFu}, {8, 0xFFFFFFFFu}, {8, 0}, {8, 0x7FFFFFFFu}}) {
+                p = good;
+                be32(p, entry + edit.first, edit.second);
+                out << p;
+            }
+            p = good;   // two tags in the same place, as large as the whole profile
+            be32(p, entry + 4, 0);
+            be32(p, entry + 8, quint32(good.size()));
+            out << p;
+            // The count a curve, a parametric curve, or a table starts with.
+            const QByteArray type = good.mid(at, 4);
+            if (type == "curv" || type == "para" || type == "mft1" || type == "mft2" || type == "mAB " || type == "mBA " || type == "XYZ ") {
+                for (quint32 v : {0xFFFFFFFFu, 0x40000000u, 0x00FFFFFFu, 0x00010000u}) {
+                    for (qsizetype where : {8, 12, 16, 20}) {
+                        p = good;
+                        be32(p, at + where, v);
+                        out << p;
+                    }
+                }
+            }
+        }
+        for (qsizetype cut : {0, 3, 4, 100, 127, 128, 131, 132, 140, 200, int(good.size() / 2), int(good.size() - 1)}) out << good.left(cut);
+        p = good;   // a profile of 64 MB: a valid beginning, and the rest zeros
+        p.resize(qsizetype(64) << 20);
+        be32(p, 0, quint32(p.size()));
+        out << p;
+        return out;
+    }
+
+    // A color profile that is huge, cut short, contradicts its own tag table, or declares absurd table sizes is refused or ignored, and the picture that carries it is still
+    // shown: every profile of hostileProfiles(), alone and in a JPEG added to a publication, within bounded memory (Linux counts the process's peak).
+    void hostileColorProfilesAreIgnoredAndThePictureStillShows()
+    {
+        jp::initCore();
+        const QVector<QByteArray> profiles = hostileProfiles();
+        QVERIFY(profiles.size() > 100);
+#ifdef Q_OS_LINUX
+        const qint64 before = peakMemoryKb();
+#endif
+        int shown = 0;
+        for (int i = 0; i < profiles.size(); ++i) {
+            const QColorSpace alone = QColorSpace::fromIccProfile(profiles[i]);
+            Q_UNUSED(alone);
+            auto doc = jp::Document::blank(QSizeF(612, 792));
+            const QString id = doc->addImage(jpegWithProfile(profiles[i]), QStringLiteral("jpg"));
+            QVERIFY2(!id.isEmpty(), qPrintable(QStringLiteral("profile %1: the picture was left out").arg(i)));
+            QVERIFY2(!doc->image(id).isNull(), qPrintable(QStringLiteral("profile %1: the picture is not shown").arg(i)));
+            ++shown;
+        }
+        QCOMPARE(shown, int(profiles.size()));
+#ifdef Q_OS_LINUX
+        QVERIFY2(peakMemoryKb() - before < 1024 * 1024, "hostile color profiles took over a gigabyte");
+#endif
+    }
+
     // A .jpub with its image entries changed by `edit` (a crafted file).
     static QByteArray rewriteImageEntries(const QByteArray &jpub, const std::function<void(QJsonArray &)> &edit)
     {
