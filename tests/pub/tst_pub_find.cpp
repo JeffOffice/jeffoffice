@@ -388,17 +388,17 @@ private Q_SLOTS:
             ctx.doc = ed->doc();
             ctx.cache = &ed->cache();
             ctx.opt = ed->renderOptions();
-            const QImage img = jp::Renderer::renderToImage(ctx, 0, 2.0).convertToFormat(QImage::Format_ARGB32);
+            const QImage img = jp::Renderer::renderToImage(ctx, 0, 5.0).convertToFormat(QImage::Format_ARGB32);   // (the line is 0.8 points wide: at 5 times it is whole pixels of its own color)
             int n = 0;
             for (int y = 0; y < img.height(); ++y)
                 for (int x = 0; x < img.width(); ++x) {
                     const QRgb c = img.pixel(x, y);
-                    if (std::abs(qRed(c) - 30) < 40 && std::abs(qGreen(c) - 90) < 40 && std::abs(qBlue(c) - 220) < 40) ++n;
+                    if (std::abs(qRed(c) - 30) <= 6 && std::abs(qGreen(c) - 90) <= 6 && std::abs(qBlue(c) - 220) <= 6) ++n;   // (the color the line is drawn in)
                 }
             return n;
         };
         QVERIFY(!ed->renderOptions().grammar.isEmpty());
-        QVERIFY(bluePixels() > 0);
+        QVERIFY2(bluePixels() >= 20, "the dotted line is not drawn in its color");
         jp::setGrammarAsYouType(false);
         QVERIFY(ed->renderOptions().grammar.isEmpty());
         QCOMPARE(bluePixels(), 0);
