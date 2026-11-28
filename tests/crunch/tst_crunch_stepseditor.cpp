@@ -765,6 +765,44 @@ private Q_SLOTS:
         QVERIFY(!ed.isVisible());
     }
 
+    // A step already in the list can have its settings changed (the same window as Add Step, filled in); a change that would break a later step is refused with the reason.
+    void aStepInTheListCanHaveItsSettingsChanged()
+    {
+        jp::office::sheet::DataRows raw;
+        raw.header = {QStringLiteral("name"), QStringLiteral("n")};
+        for (int i = 0; i < 6; ++i) raw.rows.push_back({{QStringLiteral("P%1").arg(i), 's'}, {QString::number(i), 'n'}});
+        DataConnection conn;
+        conn.kind = QStringLiteral("json");
+        conn.path = QStringLiteral("/home/person/a.json");
+        conn.steps = {filterStep(QStringLiteral("n"), QStringLiteral("gt"), QStringLiteral("1")), renameStep(QStringLiteral("name"), QStringLiteral("Who")), sortStep(QStringLiteral("Who"), false)};
+        jp::StepsEditor ed(conn, raw, false);
+        QStringList columnsAsked;
+        DataStep seen;
+        ed.setStepAsker([&](DataStep *step, const QStringList &columns) {
+            columnsAsked = columns;
+            seen = *step;   // (filled in with what the step has now)
+            if (step->op == DataStep::Op::Filter) step->value = QStringLiteral("3");
+            if (step->op == DataStep::Op::Rename) step->to = QStringLiteral("Person");
+            return true;
+        });
+        QCOMPARE(ed.previewRows(), 4);
+        ed.selectStep(0);
+        QVERIFY(ed.findChild<QPushButton *>(QStringLiteral("stepEdit"))->isEnabled());
+        QVERIFY(ed.editStepSettings(0));
+        QCOMPARE(seen.value, QStringLiteral("1"));
+        QCOMPARE(columnsAsked, (QStringList{QStringLiteral("name"), QStringLiteral("n")}));
+        QCOMPARE(ed.steps()[0].value, QStringLiteral("3"));
+        QCOMPARE(ed.previewRows(), 2);
+        QVERIFY(ed.changed());
+        // the new name would leave the sort on "Who" without its column: refused, with the reason, and the list is as it was
+        const QVector<DataStep> before = ed.steps();
+        QVERIFY(!ed.editStepSettings(1));
+        QVERIFY(ed.message().contains(QLatin1String("Who")));
+        QVERIFY(ed.message().contains(QLatin1String("not changed")));
+        QCOMPARE(ed.steps(), before);
+        QCOMPARE(ed.failedStep(), -1);
+    }
+
     // A change that would lose a column the person added, or break a formula that names a column, is refused whole.
     void aTableWithAddedColumnsOrNamedColumnsIsNotReshaped()
     {

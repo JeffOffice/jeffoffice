@@ -69,14 +69,27 @@ QString inTitle(const QString &text) { return QCoreApplication::translate("jp::S
 // Asks what a new step needs besides its kind: the columns of a choice, the new name, what a filter compares with, or how a value is written.
 class StepArgsDialog : public QDialog {
 public:
-    StepArgsDialog(DataStep *step, const QStringList &columns, QWidget *parent) : QDialog(parent), m_step(step)
+    StepArgsDialog(DataStep *step, const QStringList &columns, QWidget *parent, bool editing = false, const QStringList &before = QStringList()) : QDialog(parent), m_step(step), m_editing(editing)
     {
         setObjectName(QStringLiteral("stepArgsDialog"));
-        setWindowTitle(tr("Add Step"));
+        setWindowTitle(editing ? tr("Edit Step Settings") : tr("Add Step"));
         auto *layout = new QVBoxLayout(this);
         auto *form = new QFormLayout;
         layout->addLayout(form);
         const auto op = step->op;
+        if (editing && op != DataStep::Op::Keep && op != DataStep::Op::Remove) {
+            m_col = new QComboBox(this);
+            m_col->setObjectName(QStringLiteral("stepColumn"));
+            m_col->setAccessibleName(tr("Column"));
+            for (const QString &c : before) m_col->addItem(shortText(c, 120), c);
+            const int at = m_col->findData(step->col);
+            if (at >= 0) m_col->setCurrentIndex(at);
+            else if (!step->col.isEmpty()) {
+                m_col->addItem(shortText(step->col, 120), step->col);
+                m_col->setCurrentIndex(m_col->count() - 1);
+            }
+            form->addRow(tr("Column"), m_col);
+        }
         if (op == DataStep::Op::Keep || op == DataStep::Op::Remove) {
             auto *about = new QLabel(op == DataStep::Op::Keep ? tr("Tick the columns to keep.") : tr("Tick the columns to take out."), this);
             about->setWordWrap(true);
@@ -87,12 +100,12 @@ public:
             for (const QString &c : columns) {
                 auto *item = new QListWidgetItem(shortText(c, 120), m_columns);
                 item->setFlags(item->flags() | Qt::ItemIsUserCheckable);
-                item->setCheckState(op == DataStep::Op::Keep || c.compare(step->col, Qt::CaseInsensitive) == 0 ? Qt::Checked : Qt::Unchecked);
+                item->setCheckState(editing ? (step->cols.contains(c) ? Qt::Checked : Qt::Unchecked) : (op == DataStep::Op::Keep || c.compare(step->col, Qt::CaseInsensitive) == 0 ? Qt::Checked : Qt::Unchecked));
                 item->setData(Qt::UserRole, c);
             }
             layout->insertWidget(1, m_columns);
         } else if (op == DataStep::Op::Rename) {
-            m_text = new QLineEdit(step->col, this);
+            m_text = new QLineEdit(editing ? step->to : step->col, this);
             m_text->setObjectName(QStringLiteral("stepNewName"));
             m_text->setAccessibleName(tr("New name"));
             m_text->setMaxLength(kMaxDataStepChars);
@@ -109,6 +122,11 @@ public:
             form->addRow(tr("Keep rows where %1").arg(shortText(step->col, 60)), m_compare);
             form->addRow(tr("Value"), m_text);
             connect(m_compare, &QComboBox::currentIndexChanged, this, [this] { m_text->setEnabled(m_compare->currentIndex() < 8); });
+            if (editing) {
+                m_compare->setCurrentIndex(std::max(0, m_compare->findData(step->cmp)));
+                m_text->setText(step->value);
+                m_text->setEnabled(m_compare->currentIndex() < 8);
+            }
         } else if (op == DataStep::Op::Kind && step->kind == QLatin1String("date")) {
             m_order = new QComboBox(this);
             m_order->setObjectName(QStringLiteral("stepOrder"));
@@ -116,6 +134,7 @@ public:
             m_order->addItem(tr("Month, day, year"), QStringLiteral("MDY"));
             m_order->addItem(tr("Day, month, year"), QStringLiteral("DMY"));
             m_order->addItem(tr("Year, month, day"), QStringLiteral("YMD"));
+            if (editing) m_order->setCurrentIndex(std::max(0, m_order->findData(step->order)));
             form->addRow(tr("Dates are written"), m_order);
         } else if (op == DataStep::Op::Kind && step->kind == QLatin1String("number")) {
             m_decimal = new QComboBox(this);
@@ -129,8 +148,21 @@ public:
             m_group->addItem(tr("Comma"), QStringLiteral(","));
             m_group->addItem(tr("Period"), QStringLiteral("."));
             m_group->addItem(tr("Space"), QStringLiteral(" "));
+            if (editing) {
+                m_decimal->setCurrentIndex(std::max(0, m_decimal->findData(step->decimal.isEmpty() ? QStringLiteral(".") : step->decimal)));
+                m_group->setCurrentIndex(std::max(0, m_group->findData(step->group.isEmpty() ? QStringLiteral(",") : step->group)));
+            }
             form->addRow(tr("Decimal mark"), m_decimal);
             form->addRow(tr("Thousands mark"), m_group);
+        }
+        if (editing && op == DataStep::Op::Sort) {
+            m_dir = new QComboBox(this);
+            m_dir->setObjectName(QStringLiteral("stepDirection"));
+            m_dir->setAccessibleName(tr("Order"));
+            m_dir->addItem(tr("Smallest first"), false);
+            m_dir->addItem(tr("Largest first"), true);
+            m_dir->setCurrentIndex(step->descending ? 1 : 0);
+            form->addRow(tr("Order"), m_dir);
         }
         auto *buttons = new jp::ButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
         layout->addWidget(buttons);
@@ -140,6 +172,8 @@ public:
     }
     void accept() override
     {
+        if (m_col && m_col->currentIndex() >= 0) m_step->col = m_col->currentData().toString();
+        if (m_dir) m_step->descending = m_dir->currentData().toBool();
         if (m_columns) {
             m_step->cols.clear();
             for (int i = 0; i < m_columns->count(); ++i)
@@ -170,6 +204,8 @@ private:
                 {QStringLiteral("blank"), inTitle("is blank")}, {QStringLiteral("notblank"), inTitle("is not blank")}};
     }
     DataStep *m_step;
+    bool m_editing = false;
+    QComboBox *m_col = nullptr, *m_dir = nullptr;
     QListWidget *m_columns = nullptr;
     QLineEdit *m_text = nullptr;
     QComboBox *m_compare = nullptr, *m_order = nullptr, *m_decimal = nullptr, *m_group = nullptr;
@@ -300,11 +336,14 @@ StepsEditor::StepsEditor(const DataConnection &conn, const DataRows &source, boo
     auto *buttons1 = new QHBoxLayout;
     m_rename = new QPushButton(tr("Rename Step…"), left);
     m_rename->setObjectName(QStringLiteral("stepRename"));
+    m_edit = new QPushButton(tr("Edit Step Settings…"), left);
+    m_edit->setObjectName(QStringLiteral("stepEdit"));
     m_delete = new QPushButton(tr("Delete Step"), left);
     m_delete->setObjectName(QStringLiteral("stepDelete"));
     buttons1->addWidget(m_rename);
     buttons1->addWidget(m_delete);
     leftLayout->addLayout(buttons1);
+    leftLayout->addWidget(m_edit);
     auto *buttons2 = new QHBoxLayout;
     m_up = new QPushButton(tr("Move Up"), left);
     m_up->setObjectName(QStringLiteral("stepUp"));
@@ -366,6 +405,7 @@ StepsEditor::StepsEditor(const DataConnection &conn, const DataRows &source, boo
         updateButtons();
     });
     connect(m_rename, &QPushButton::clicked, this, [this] { askRename(); });
+    connect(m_edit, &QPushButton::clicked, this, [this] { editStepSettings(currentStep()); });
     connect(m_delete, &QPushButton::clicked, this, [this] { removeStep(currentStep()); });
     connect(m_up, &QPushButton::clicked, this, [this] { moveStep(currentStep(), -1); });
     connect(m_down, &QPushButton::clicked, this, [this] { moveStep(currentStep(), 1); });
@@ -526,6 +566,7 @@ void StepsEditor::updateButtons()
     const int at = currentStep();
     const bool step = at >= 0;
     m_rename->setEnabled(step);
+    m_edit->setEnabled(step);
     m_delete->setEnabled(step);
     m_up->setEnabled(step && at > 0);
     m_down->setEnabled(step && at + 1 < m_steps.size());
@@ -607,6 +648,40 @@ bool StepsEditor::setStepLabel(int step, const QString &label)
     QVector<DataStep> now = m_steps;
     now[step].label = cleaned;
     return tryList(now, step, false);
+}
+
+// The columns the step at `step` is given (the names after the steps before it).
+QStringList StepsEditor::columnsBefore(int step) const
+{
+    if (step <= 0 || m_wide) return m_source.header;
+    DataRows rows = m_source;
+    rows.rows.clear();   // (the names are what is wanted: the steps run on no rows)
+    QVector<DataStep> some = m_steps.mid(0, step);
+    applyDataSteps(some, &rows, nullptr);
+    return rows.header;
+}
+
+// Changes the settings of the step in the list: asked in the same small window as Add Step, filled in. A change that would make a later step fail is refused, with the reason.
+bool StepsEditor::editStepSettings(int step)
+{
+    if (step < 0 || step >= m_steps.size()) return false;
+    DataStep now = m_steps[step];
+    const QStringList columns = columnsBefore(step);
+    if (m_stepAsker) {
+        if (!m_stepAsker(&now, columns)) return false;
+    } else {
+        StepArgsDialog dialog(&now, columns, this, true, columns);
+        if (dialog.exec() != QDialog::Accepted) return false;
+    }
+    if (now == m_steps[step]) return false;
+    QVector<DataStep> list = m_steps;
+    list[step] = now;
+    if (!tryList(list, step, true)) {
+        m_message += QLatin1Char(' ') + tr("The step was not changed.");
+        setNote(m_message);
+        return false;
+    }
+    return true;
 }
 
 void StepsEditor::askRename()

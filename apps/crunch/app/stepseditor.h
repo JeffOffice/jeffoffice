@@ -45,6 +45,7 @@ public:
     bool addStep(const jp::office::sheet::DataStep &step);   // after the chosen line; false (with message()) when it would make the steps fail or there are too many
     bool removeStep(int step);
     bool moveStep(int step, int by);               // by -1 or +1; false (with message()) when the order would make a step fail
+    bool editStepSettings(int step);              // the same window as Add Step, filled in; false (with message()) when cancelled, unchanged, or it would make a later step fail
     bool setStepLabel(int step, const QString &label);
     QString message() const;
 
@@ -79,6 +80,7 @@ private:
     void askRename();
     void setNote(const QString &text);
     QString tooWideText() const;
+    QStringList columnsBefore(int step) const;
 
     jp::office::sheet::DataConnection m_conn;
     jp::office::sheet::DataRows m_source;
@@ -90,7 +92,7 @@ private:
     QTableView *m_view = nullptr;
     StepsPreviewModel *m_model = nullptr;
     QLabel *m_head = nullptr, *m_note = nullptr;
-    QPushButton *m_rename = nullptr, *m_delete = nullptr, *m_up = nullptr, *m_down = nullptr, *m_add = nullptr, *m_load = nullptr;
+    QPushButton *m_rename = nullptr, *m_edit = nullptr, *m_delete = nullptr, *m_up = nullptr, *m_down = nullptr, *m_add = nullptr, *m_load = nullptr;
     std::function<bool(jp::office::sheet::DataStep *, const QStringList &)> m_stepAsker;
     std::function<bool(QString *)> m_labelAsker;
     std::function<bool()> m_discardAsker;
