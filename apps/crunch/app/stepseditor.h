@@ -90,7 +90,7 @@ private:
     QPushButton *m_rename = nullptr, *m_delete = nullptr, *m_up = nullptr, *m_down = nullptr, *m_add = nullptr, *m_load = nullptr;
     std::function<bool(jp::office::sheet::DataStep *, const QStringList &)> m_stepAsker;
     std::function<bool(QString *)> m_labelAsker;
-    bool m_building = false, m_wide = false;
+    bool m_building = false, m_wide = false, m_noRows = false;
 };
 
 }   // namespace jp

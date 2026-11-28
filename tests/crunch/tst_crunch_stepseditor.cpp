@@ -17,6 +17,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QMenu>
+#include <QLabel>
 #include <QListWidget>
 #include <QPainter>
 #include <QPointer>
@@ -684,6 +685,32 @@ private Q_SLOTS:
         };
         QVERIFY(reds(failed) >= 20);
         QCOMPARE(reds(fine), 0);
+    }
+
+    // A result of no rows is said in the preview, and Close & Load is off when the preview holds every row of the file (certain); with more rows past the preview it stays on, since they may give some.
+    void aResultOfNoRowsIsSaidAndStopsCloseAndLoad()
+    {
+        jp::office::sheet::DataRows raw;
+        raw.header = {QStringLiteral("name")};
+        for (int i = 0; i < 3; ++i) raw.rows.push_back({{QStringLiteral("Ann"), 's'}});
+        DataConnection conn;
+        conn.kind = QStringLiteral("json");
+        conn.path = QStringLiteral("/home/person/a.json");
+        conn.steps = {filterStep(QStringLiteral("name"), QStringLiteral("eq"), QStringLiteral("nobody"))};
+        auto note = [](jp::StepsEditor &ed) { return ed.findChild<QLabel *>(QStringLiteral("stepsNote")); };
+        {
+            jp::StepsEditor ed(conn, raw, false);
+            QCOMPARE(ed.previewRows(), 0);
+            QVERIFY(note(ed)->text().contains(QLatin1String("No rows are left after this step.")));
+            QVERIFY(!ed.loadButton()->isEnabled());
+            ed.selectStep(-1);   // (the choice of a line does not change the final result)
+            QVERIFY(!ed.loadButton()->isEnabled());
+        }
+        {
+            jp::StepsEditor ed(conn, raw, true);
+            QVERIFY(note(ed)->text().contains(QLatin1String("No rows are left after this step.")));
+            QVERIFY(ed.loadButton()->isEnabled());
+        }
     }
 
     // A change that would lose a column the person added, or break a formula that names a column, is refused whole.

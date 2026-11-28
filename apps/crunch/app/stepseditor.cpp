@@ -412,6 +412,7 @@ void StepsEditor::runAll()
 {
     m_failed = -1;
     m_why.clear();
+    m_noRows = !m_wide && m_steps.isEmpty() && m_source.rows.isEmpty() && !m_more;
     if (m_wide || m_steps.isEmpty()) return;
     DataRows rows = m_source;
     ++m_runs;
@@ -419,6 +420,9 @@ void StepsEditor::runAll()
     if (!run.ok) {
         m_failed = run.failedStep;
         m_why = run.why;
+    } else {
+        // (certain only when the preview holds every row of the file: with more rows past it, the rest may still give some)
+        m_noRows = rows.rows.isEmpty() && !m_more;
     }
 }
 
@@ -453,8 +457,12 @@ void StepsEditor::showStep(int step)
         note = m_why;
         if (step >= m_failed) note += QLatin1Char(' ') + (last >= 0 ? tr("The rows shown are after step %1, the last one that could run.").arg(last + 1) : tr("The rows shown are the rows of the file."));
     }
+    if (m_failed < 0 && rows.rows.isEmpty()) {
+        const QString none = last < 0 ? tr("The file has no rows.") : tr("No rows are left after this step.");
+        note = note.isEmpty() ? none : note + QLatin1Char(' ') + none;
+    }
     setNote(note);
-    m_load->setEnabled(m_failed < 0);
+    m_load->setEnabled(m_failed < 0 && !m_noRows);
 }
 
 // The message under the list: wrapped inside the width the window has, and cut at a length that fits a few lines; the whole text is in the tooltip and the accessible description.
