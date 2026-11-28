@@ -248,6 +248,104 @@ EditSession::Outcome EditSession::refreshDataTable(int table, const DataRows &da
     return out;
 }
 
+// A query whose steps were edited: the table takes the new columns and rows, in the order the steps made them, in one step of Undo. The table must hold only the file's own columns (`fileColumns`, as
+// the table was made or last refreshed): a column the person added is not carried over, so the change is refused. A formula that names one of the table's columns is not rewritten, so the change is refused
+// when a column that formula could name would go or change its name.
+EditSession::Outcome EditSession::reshapeDataTable(int table, const DataRows &data, const QVector<char> &kinds, const QStringList &fileColumns, const QString &newSource)
+{
+    Outcome out;
+    auto refuse = [&](const QString &why) {
+        out.ok = false;
+        out.problem = why;
+        return out;
+    };
+    QString why;
+    if (!canEdit(&why)) return refuse(why);
+    Workbook &book = *m_book->book;
+    if (table < 0 || table >= book.tables().size()) return refuse(tr("That table is not there."));
+    const Table was = book.tables()[table];
+    if (!canEditSheet(was.sheet, &why)) return refuse(why);
+    if (m_book->calc->sheet(was.sheet).isProtected) return refuse(tr("This sheet is protected, so the table can't be changed."));
+    if (was.dataSource.isEmpty()) return refuse(tr("This table was not made by Get Data, so it has no file to read again."));
+    if (newSource.size() > jp::office::sheet::kMaxDataSourceChars) return refuse(tr("The steps of this query are too long to be saved with the table."));
+    if (was.headerRows != 1 || was.totalsRows != 0) return refuse(tr("The table has a row of totals or no row of names. Take the row of totals off first, and try again."));
+    if (fileColumns.isEmpty()) return refuse(tr("This table was made before its columns were kept, so its steps can't be changed here. Make the table again with Get Data."));
+    if (was.filter.active()) return refuse(tr("The table's filter is on. Clear the filter first, and try again."));
+    if (data.header.isEmpty() || data.rows.isEmpty()) return refuse(tr("There are no rows to load."));
+    auto has = [](const QStringList &list, const QString &name) {
+        for (const QString &n : list)
+            if (n.compare(name, Qt::CaseInsensitive) == 0) return true;
+        return false;
+    };
+    for (const QString &c : was.columns)
+        if (!has(fileColumns, c)) return refuse(tr("The table has a column that was added beside the file's, \"%1\", and it would be lost. Take that column out of the table first, and try again.").arg(c));
+    const QStringList names = uniqueNames(data.header);
+    const qint64 columns = names.size(), rows = qint64(data.rows.size()) + 1;
+    if (qint64(was.col1) + columns > 16384 || qint64(was.row1) + rows > 1048576) return refuse(tr("There is no room for the table there: it needs %1 rows and %2 columns from its first cell.").arg(rows).arg(columns));
+    bool sameNames = names.size() == was.columns.size();
+    for (const QString &n : names)
+        if (!has(was.columns, n)) sameNames = false;
+    if (!sameNames) {
+        // (formulas that name a column of this table by its name)
+        std::unique_ptr<WorkbookLoader::Hold> hold = m_loader->hold();
+        if (!hold) return refuse(tr("The workbook is busy. Try again in a moment."));
+        bool named = false;
+        const QString lookFor = was.name + QLatin1Char('[');
+        hold->calculation()->forEachFormulaText([&](int, quint32, quint32, const QString &text) {
+            if (!named && text.contains(lookFor, Qt::CaseInsensitive)) named = true;
+        });
+        if (named) return refuse(tr("A formula uses this table's columns by name, and the columns are changing. Change that formula first, and try again."));
+    }
+    CellRange r;
+    r.valid = true;
+    r.row1 = was.row1;
+    r.col1 = was.col1;
+    r.row2 = quint32(was.row1 + rows - 1);
+    r.col2 = quint32(was.col1 + columns - 1);
+    if (!tableFree(was.sheet, r, table, &why)) return refuse(why);
+    for (const CellRange &m : m_book->calc->mergesOf(was.sheet))
+        if (!(m.row2 < r.row1 || m.row1 > r.row2 || m.col2 < r.col1 || m.col1 > r.col2)) return refuse(tr("Merged cells are in the way, so nothing was changed."));
+    // (the cells the table gains must be empty: the ones it already had are the file's)
+    for (int part = 0; part < 2; ++part) {
+        CellRange extra = r;
+        if (part == 0) extra.row1 = std::max<quint32>(r.row1, was.row2 + 1);
+        else {
+            extra.col1 = std::max<quint32>(r.col1, was.col2 + 1);
+            extra.row2 = std::min<quint32>(r.row2, was.row2);
+        }
+        if (extra.row1 > extra.row2 || extra.col1 > extra.col2) continue;
+        if (!cellsEmpty(was.sheet, extra)) return refuse(tr("There is no room for the table's new cells: something is next to it or under it. Nothing was changed."));
+    }
+    Step step;
+    for (qint64 c = 0; c < columns; ++c) step.cells.push_back(textCell(was.sheet, was.row1, quint32(was.col1 + c), names[int(c)]));
+    for (int i = 0; i < data.rows.size(); ++i)
+        for (qint64 c = 0; c < columns; ++c) step.cells.push_back(dataCell(was.sheet, quint32(was.row1 + 1 + i), quint32(was.col1 + c), data.rows[i].value(int(c)), kinds.value(int(c), 't')));
+    // (what the table had and has no more)
+    for (quint32 rr = was.row1; rr <= was.row2; ++rr)
+        for (quint32 cc = was.col1; cc <= was.col2; ++cc) {
+            if (rr <= r.row2 && cc <= r.col2) continue;
+            if (m_book->calc->content(was.sheet, rr, cc, false).exists) step.cells.push_back(clearedCell(was.sheet, rr, cc));
+        }
+    Table now = was;
+    now.dataSource = newSource.isEmpty() ? was.dataSource : newSource;
+    now.row2 = r.row2;
+    now.col2 = r.col2;
+    now.fileRow2 = now.row2;
+    now.fileCol2 = now.col2;
+    now.columns = names;
+    now.info.clear();
+    now.info.resize(names.size());
+    for (int i = 0; i < now.info.size(); ++i) now.info[i].id = i + 1;
+    if (now.filter.valid()) now.filter.ref = r;
+    TableEdit e;
+    e.kind = TableEdit::Kind::Replace;
+    e.index = table;
+    e.before = was;
+    e.after = now;
+    step.tables.push_back(std::move(e));
+    return pushTableStep(std::move(step), tr("Editing a query"));
+}
+
 // Takes the link to a file off every table that has one (Inspect): the tables and their cells stay. One step of Undo.
 EditSession::Outcome EditSession::removeDataLinks(int *removed)
 {

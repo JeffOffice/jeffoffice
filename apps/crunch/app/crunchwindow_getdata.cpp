@@ -4,6 +4,7 @@
 
 #include "app/connectionspane.h"
 #include "app/getdata.h"
+#include "app/stepseditor.h"
 #include "sheet/cellref.h"
 #include "sheet/datasource.h"
 
@@ -114,7 +115,8 @@ void CrunchWindow::createGetDataActions()
     mk("data.refresh", tr("Refresh"), "refresh-cw", QKeySequence(), [this] { refreshDataCommand(false); });
     mk("data.refreshAll", tr("Refresh All"), "refresh-ccw", QKeySequence(), [this] { refreshDataCommand(true); });
     mk("data.connections", tr("Queries & Connections…"), "list", QKeySequence(), [this] { connectionsCommand(); }, false, false);
-    for (const char *id : {"data.fromFile", "data.refresh", "data.refreshAll", "data.connections"}) m_opsActions << QString::fromLatin1(id);
+    mk("data.editQuery", tr("Edit Query…"), "list", QKeySequence(), [this] { editQueryCommand(selectedTable(), this); });
+    for (const char *id : {"data.fromFile", "data.refresh", "data.refreshAll", "data.connections", "data.editQuery"}) m_opsActions << QString::fromLatin1(id);
 }
 
 void CrunchWindow::getDataCommand()
@@ -228,9 +230,108 @@ void CrunchWindow::connectionsCommand()
         refreshQueries(tables, all, &pane);
         pane.reload();
     });
+    connect(&pane, &ConnectionsPane::editRequested, this, [this, &pane](int table) {
+        editQueryCommand(table, &pane);
+        pane.reload();
+    });
     connect(m_session->undoStack(), &QUndoStack::indexChanged, &pane, [&pane] { pane.reload(); });
     if (m_connectionsAsker) m_connectionsAsker(&pane);
     else pane.exec();
+}
+
+// Edit Query: the steps of a query in a window with the first rows of its file after each step. The file is read once, for the window's life, and only after the same ask as Refresh (approveFiles, and the
+// same gate before the read); Close & Load reads it again through the new steps, and puts the table in as one step of Undo; Cancel, a failing step, or a refusal leaves the workbook as it was.
+void CrunchWindow::editQueryCommand(int t, QWidget *parent)
+{
+    if (m_edit.active && !commitEdit(CellEditor::Way::Stay)) return;
+    if (!editingAllowed() || !m_session || !m_loaded) return;
+    const QString title = tr("Edit Query");
+    const auto &book = m_session->workbook()->tables();
+    if (t < 0 || t >= book.size() || book[t].dataSource.isEmpty()) {
+        notice(title, tr("Click a cell in a table that was made by Get Data first."), false);
+        return;
+    }
+    const jp::office::sheet::Table table = book[t];
+    DataConnection conn;
+    if (!DataConnection::parse(table.dataSource, &conn) || !conn.stepsProblem.isEmpty()) {
+        notice(title, tr("%1: this query can't be read here, so its steps can't be edited.").arg(table.name));
+        return;
+    }
+    const QString key = getDataTrustKey(conn.path);
+    if (key.isEmpty()) {
+        notice(title, tr("%1 has no file to read.").arg(table.name));
+        return;
+    }
+    QWidget *over = parent ? parent : this;
+    // (the same ask as Refresh: before the file is opened for the preview, never after)
+    if (!getDataTrusted(conn.path) && !approveFiles(over, title, {}, false, {table.name}, {key})) {
+        setStatus(tr("Nothing was read."));
+        return;
+    }
+    if (!m_getDataTrusted.contains(key)) return;
+    QPointer<CrunchWindow> self(this);
+    auto read = [&](const DataConnection &what, int rows, GetDataFetch *result) {
+        if (!m_getDataTrusted.contains(key)) return false;   // (one gate for every read of the file)
+        DataConnection toRead = what;
+        toRead.path = key;
+        std::atomic<bool> cancel{false};
+        const auto hold = m_getDataHold;
+        const bool finished = runGetDataWork(over, tr("Reading %1…").arg(QFileInfo(conn.path).fileName()), &cancel, [&] {
+            if (hold) hold(cancel);
+            *result = fetchGetData(toRead, rows, [&cancel] { return cancel.load(); });
+        });
+        return finished;
+    };
+    DataConnection raw = conn;
+    raw.steps.clear();
+    GetDataFetch first;
+    const bool read1 = read(raw, StepsEditor::kPreviewRows + 1, &first);
+    if (!self) return;
+    if (!read1) {
+        setStatus(tr("The read was stopped. Nothing was changed."));
+        return;
+    }
+    if (!first.ok) {
+        notice(title, first.why + QLatin1Char(' ') + tr("Nothing was changed."));
+        return;
+    }
+    const bool more = first.rows.rows.size() > StepsEditor::kPreviewRows;
+    if (more) first.rows.rows.resize(StepsEditor::kPreviewRows);
+    QPointer<StepsEditor> editor = new StepsEditor(conn, first.rows, more, over);
+    const bool accepted = m_stepsEditorAsker ? m_stepsEditorAsker(editor) : editor->exec() == QDialog::Accepted;
+    const bool changed = accepted && editor && editor->changed();
+    const QVector<jp::office::sheet::DataStep> steps = editor ? editor->steps() : QVector<jp::office::sheet::DataStep>();
+    delete editor.data();
+    if (!self || !changed) return;
+    if (!m_session || !editingAllowed() || t >= m_session->workbook()->tables().size() || m_session->workbook()->tables()[t].dataSource != table.dataSource) {
+        notice(title, tr("The workbook changed while the steps were being edited. Nothing was changed."));
+        return;
+    }
+    DataConnection edited = conn;
+    edited.steps = steps;
+    edited.stepsText.clear();
+    GetDataFetch result;
+    const bool read2 = read(edited, 0, &result);
+    if (!self) return;
+    if (!read2) {
+        setStatus(tr("The read was stopped. Nothing was changed."));
+        return;
+    }
+    if (!result.ok) {
+        notice(title, result.why + QLatin1Char(' ') + tr("Nothing was changed."));
+        return;
+    }
+    DataConnection ran = edited;
+    ran.ranAt = QDateTime::currentSecsSinceEpoch();
+    ran.rowCount = result.rows.rows.size();
+    ran.columns = m_session->dataTableNames(result.rows.header);
+    const auto outcome = m_session->reshapeDataTable(t, result.rows, result.kinds, conn.columns, ran.text());
+    if (!outcome.ok) {
+        notice(title, outcome.problem + QLatin1Char(' ') + tr("Nothing was changed."));
+        return;
+    }
+    m_session->finishFills();
+    setStatus(tr("The query was changed and its rows were read again.") + (result.rows.notes.isEmpty() ? QString() : QLatin1Char(' ') + result.rows.notes.join(QLatin1Char(' '))));
 }
 
 // Reads the tables again (each through the steps of its query, on a thread of its own), and puts the rows in, with the time and the row count in the table's source text, in the same step of Undo. A table

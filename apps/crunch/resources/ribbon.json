@@ -857,7 +857,8 @@
           "keytip": "ZU",
           "items": [
             {"small": "table.summarize", "keytip": "TZ"},
-            {"small": "table.removeDuplicates", "keytip": "TD"}
+            {"small": "table.removeDuplicates", "keytip": "TD"},
+            {"small": "data.editQuery", "keytip": "TQ"}
           ]
         },
         {

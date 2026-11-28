@@ -633,6 +633,8 @@ public:
     Outcome placeDataTable(int sheet, quint32 row, quint32 col, const jp::office::sheet::DataRows &data, const QVector<char> &kinds, const QString &source, bool replace, int *made = nullptr);
     // `fileColumns` are the names the file's columns had when the table was made (empty for an older link); the columns the person added beside them are kept, and the formulas of added columns are filled into new rows. `onlyCheck` says whether it would be done, and changes nothing. `newSource` (when not empty) is the table's source text from now on (when it ran and the rows it gave), in the same step of Undo.
     Outcome refreshDataTable(int table, const jp::office::sheet::DataRows &data, const QVector<char> &kinds, const QStringList &fileColumns = QStringList(), bool onlyCheck = false, const QString &newSource = QString());
+    // The table takes the columns and rows the edited steps of its query made, in their order, in one step of Undo (refused when the table holds columns the person added, or a formula names a column that changes).
+    Outcome reshapeDataTable(int table, const jp::office::sheet::DataRows &data, const QVector<char> &kinds, const QStringList &fileColumns, const QString &newSource);
     Outcome removeDataLinks(int *removed = nullptr);   // the link to the file of every table that has one: the tables stay
     int dataLinkCount() const;
     bool cellsHoldData(int sheet, const jp::office::sheet::CellRange &range) const;

@@ -46,8 +46,12 @@ ConnectionsPane::ConnectionsPane(crunch::EditSession *session, bool canChange, Q
     m_refresh->setObjectName(QStringLiteral("connectionsRefresh"));
     m_refreshAll = new QPushButton(tr("Refresh All"), this);
     m_refreshAll->setObjectName(QStringLiteral("connectionsRefreshAll"));
+    m_edit = new QPushButton(tr("Edit…"), this);
+    m_edit->setObjectName(QStringLiteral("connectionsEdit"));
+    m_edit->setAccessibleName(tr("Edit the steps of the chosen query"));
     row->addWidget(m_refresh);
     row->addWidget(m_refreshAll);
+    row->addWidget(m_edit);
     row->addStretch(1);
     layout->addLayout(row);
     auto *buttons = new jp::ButtonBox(QDialogButtonBox::Close, this);
@@ -58,6 +62,10 @@ ConnectionsPane::ConnectionsPane(crunch::EditSession *session, bool canChange, Q
     connect(m_refresh, &QPushButton::clicked, this, [this] {
         const int at = tableOfRow(m_table->currentRow());
         if (at >= 0) Q_EMIT refreshRequested(QVector<int>{at}, false);
+    });
+    connect(m_edit, &QPushButton::clicked, this, [this] {
+        const int at = tableOfRow(m_table->currentRow());
+        if (at >= 0) Q_EMIT editRequested(at);
     });
     connect(m_refreshAll, &QPushButton::clicked, this, [this] {
         QVector<int> all;
@@ -116,6 +124,7 @@ void ConnectionsPane::updateButtons()
     }
     m_refresh->setEnabled(m_canChange && runnable);
     m_refreshAll->setEnabled(m_canChange && any);
+    m_edit->setEnabled(m_canChange && runnable);
 }
 
 }   // namespace jp

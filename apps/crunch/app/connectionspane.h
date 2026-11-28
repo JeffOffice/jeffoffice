@@ -21,6 +21,7 @@ public:
     QTableWidget *table() const { return m_table; }
     QPushButton *refreshButton() const { return m_refresh; }
     QPushButton *refreshAllButton() const { return m_refreshAll; }
+    QPushButton *editButton() const { return m_edit; }
     int queryCount() const { return int(m_tables.size()); }
     // The table (its place in the workbook's list) the row is for.
     int tableOfRow(int row) const { return m_tables.value(row, -1); }
@@ -31,12 +32,13 @@ public:
 
 Q_SIGNALS:
     void refreshRequested(const QVector<int> &tables, bool all);
+    void editRequested(int table);
 
 private:
     crunch::EditSession *m_session;
     bool m_canChange;
     QTableWidget *m_table = nullptr;
-    QPushButton *m_refresh = nullptr, *m_refreshAll = nullptr;
+    QPushButton *m_refresh = nullptr, *m_refreshAll = nullptr, *m_edit = nullptr;
     QLabel *m_note = nullptr;
     QVector<int> m_tables;
     void updateButtons();

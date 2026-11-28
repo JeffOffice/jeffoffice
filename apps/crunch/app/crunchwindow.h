@@ -126,6 +126,7 @@ class FormulaHelper;
 class FunctionArgumentsDialog;
 class DataFormDialog;
 class ConnectionsPane;
+class StepsEditor;
 class HelpView;
 class PivotFieldsPane;
 struct ValueFieldSettings;
@@ -434,6 +435,8 @@ public:
     void setDataFormAsker(std::function<void(DataFormDialog *)> asker) { m_dataFormAsker = std::move(asker); }
     void setConnectionsAsker(std::function<void(ConnectionsPane *)> asker) { m_connectionsAsker = std::move(asker); }
     void setGetDataAsker(std::function<bool(GetDataRequest *)> asker) { m_getDataAsker = std::move(asker); }
+    // test hook: the steps editor is shown (tests drive it in place of exec()); true for Close & Load, false for Cancel
+    void setStepsEditorAsker(std::function<bool(StepsEditor *)> asker) { m_stepsEditorAsker = std::move(asker); }
     // test hook: runs on the worker thread before a file is read, with the flag Cancel sets (a test holds the worker there until it has pressed Cancel)
     void setGetDataHold(std::function<void(const std::atomic<bool> &)> hold) { m_getDataHold = std::move(hold); }
     void setGetDataReplaceAsker(std::function<bool(int cells)> asker) { m_getDataReplaceAsker = std::move(asker); }
@@ -707,6 +710,7 @@ public:
     void refreshDataCommand(bool all);
     void refreshQueries(const QVector<int> &tables, bool all, QWidget *progressParent);
     void connectionsCommand();
+    void editQueryCommand(int table, QWidget *parent);
     // Loads the source of `req` as a table (the work after the dialog); false when nothing was changed.
     bool loadGetData(const GetDataRequest &req);
     void showBackground();   // the picture behind the cells of the sheet in view, from its page setup
@@ -1233,6 +1237,7 @@ private:
     std::function<void(DataFormDialog *)> m_dataFormAsker;
     std::function<bool(GetDataRequest *)> m_getDataAsker;
     std::function<void(ConnectionsPane *)> m_connectionsAsker;
+    std::function<bool(StepsEditor *)> m_stepsEditorAsker;
     std::function<bool(int)> m_getDataReplaceAsker;
     std::function<bool(const QStringList &, const QString &)> m_getDataTrustAsker;
     QSet<QString> m_getDataTrusted;   // full paths of files this person made a query from, or said yes to, in this window (kept in memory only)

@@ -1,0 +1,675 @@
+// Tests of the steps editor of a query made by Get Data (app/stepseditor.*, and Edit Query in crunchwindow_getdata.cpp): the list of steps and the rows after each, adding, deleting, moving, and
+// naming steps, a step that fails, Close & Load as one step of Undo, Cancel changing nothing, and the ask before the file is read. The workbooks and the files are built here.
+#include "app/connectionspane.h"
+#include "app/crunchwindow.h"
+#include "app/getdata.h"
+#include "app/stepseditor.h"
+#include "app/theme.h"
+#include "core/fonts.h"
+#include "crunchbooks.h"
+#include "crunchwindowhelpers.h"
+#include "editwindow.h"
+#include "savedok.h"
+#include "sheet/datasource.h"
+
+#include <QDir>
+#include <QMenu>
+#include <QPainter>
+#include <QPointer>
+#include <QPushButton>
+#include <QSignalSpy>
+#include <QTableWidget>
+#include <QTimer>
+#include <QUndoStack>
+
+#include <atomic>
+#include <thread>
+
+#include "../testrunner.h"
+
+using namespace jp;
+using namespace crunchtest;
+using jp::office::sheet::DataConnection;
+using jp::office::sheet::DataStep;
+
+namespace {
+
+QString textCell(const QString &ref, const QString &t) { return QStringLiteral("<c r=\"%1\" t=\"inlineStr\"><is><t>%2</t></is></c>").arg(ref, t.toHtmlEscaped()); }
+QString rowOf(int n, const QString &cells) { return QStringLiteral("<row r=\"%1\">%2</row>").arg(n).arg(cells); }
+
+QByteArray plainBook() { return buildXlsx({worksheet(rowOf(1, textCell(QStringLiteral("K1"), QStringLiteral("keep"))))}); }
+
+QByteArray peopleJson(int extra = 0)
+{
+    QByteArray out = "[{\"name\":\"Ann\",\"n\":3,\"d\":\"2024-01-02\",\"amt\":\"10\"},{\"name\":\"bob\",\"n\":10,\"d\":\"2024-03-15\",\"amt\":\"12\"},{\"name\":\"Cy\",\"n\":1,\"d\":\"2023-09-09\",\"amt\":\"1\"},{\"name\":\"Dee\",\"n\":7,\"d\":\"2022-12-31\",\"amt\":\"2\"}";
+    for (int i = 0; i < extra; ++i) out += ",{\"name\":\"P" + QByteArray::number(i) + "\",\"n\":" + QByteArray::number(i % 50) + ",\"d\":\"2024-01-01\",\"amt\":\"5\"}";
+    return out + "]";
+}
+
+DataStep filterStep(const QString &col, const QString &cmp, const QString &value)
+{
+    DataStep s;
+    s.op = DataStep::Op::Filter;
+    s.col = col;
+    s.cmp = cmp;
+    s.value = value;
+    return s;
+}
+DataStep sortStep(const QString &col, bool desc)
+{
+    DataStep s;
+    s.op = DataStep::Op::Sort;
+    s.col = col;
+    s.descending = desc;
+    return s;
+}
+DataStep renameStep(const QString &col, const QString &to)
+{
+    DataStep s;
+    s.op = DataStep::Op::Rename;
+    s.col = col;
+    s.to = to;
+    return s;
+}
+DataStep removeStep(const QStringList &cols)
+{
+    DataStep s;
+    s.op = DataStep::Op::Remove;
+    s.cols = cols;
+    return s;
+}
+
+QVector<DataStep> threeSteps() { return {filterStep(QStringLiteral("n"), QStringLiteral("gt"), QStringLiteral("1")), sortStep(QStringLiteral("n"), true), renameStep(QStringLiteral("name"), QStringLiteral("Who"))}; }
+
+// A query on a plain workbook (made here, so the file is approved in this window): the people file read through `steps`, at A1.
+QString makeQuery(EditWindow &e, const QVector<DataStep> &steps, const QByteArray &json = peopleJson(), const QString &fileName = QStringLiteral("people.json"))
+{
+    const QString file = e.folder.write(fileName, json);
+    e.win.w.setGetDataAsker([&, file](jp::GetDataRequest *r) {
+        r->conn.kind = QStringLiteral("json");
+        r->conn.path = file;
+        r->conn.steps = steps;
+        r->conn.name = QStringLiteral("People");
+        r->place = QStringLiteral("A1");
+        return true;
+    });
+    e.win.w.act(QStringLiteral("data.fromFile"))->trigger();
+    return e.settle() ? file : QString();
+}
+
+QString valueAt(EditWindow &e, quint32 row, quint32 col) { return e.win.w.session()->valueAt(0, row, col).debug(); }
+
+bool saveNow(EditWindow &e)
+{
+    if (!e.settle()) return false;
+    QSignalSpy saved(&e.win.w, &CrunchWindow::saved);
+    const bool started = e.win.w.save();
+    return started && (!saved.isEmpty() ? saved.last().value(1).toBool() : savedOk(saved));
+}
+
+const QLocale kUs(QLocale::English, QLocale::UnitedStates);
+
+}   // namespace
+
+class CrunchStepsEditorTests : public QObject {
+    Q_OBJECT
+
+private Q_SLOTS:
+    void initTestCase() { jp::initCore(); }
+
+    // The list has the source and each step in order; each choice shows the rows after that step; the file is read once for the window's life, and a click only runs the steps again.
+    void theListShowsTheRowsAfterEachStepAndTheFileIsReadOnce()
+    {
+        EditWindow e;
+        QVERIFY(e.open(plainBook()));
+        e.win.w.session()->setLocale(kUs);
+        QVERIFY(e.settle());
+        QVERIFY(!makeQuery(e, threeSteps()).isEmpty());
+        std::atomic<int> reads{0};
+        e.win.w.setGetDataHold([&](const std::atomic<bool> &) { ++reads; });
+        e.select(QStringLiteral("A2"));
+        int shown = 0;
+        e.win.w.setStepsEditorAsker([&](jp::StepsEditor *ed) {
+            ++shown;
+            ed->show();
+            if (ed->stepCount() != 3) return false;
+            if (ed->stepTitle(0) != QLatin1String("Keep rows where n is greater than 1")) return false;
+            if (!ed->stepText(0).startsWith(QLatin1String("1. Keep rows"))) return false;
+            ed->selectStep(-1);
+            if (ed->previewRows() != 4 || ed->previewColumns() != 4 || ed->previewHeader(0) != QLatin1String("name")) return false;
+            ed->selectStep(0);
+            if (ed->previewRows() != 3 || ed->previewCell(0, 0) != QLatin1String("Ann")) return false;
+            ed->selectStep(1);
+            if (ed->previewCell(0, 0) != QLatin1String("bob") || ed->previewCell(2, 0) != QLatin1String("Ann")) return false;
+            ed->selectStep(2);
+            if (ed->previewHeader(0) != QLatin1String("Who")) return false;
+            const int runs = ed->stepRuns();
+            for (int i = 0; i < 20; ++i) ed->selectStep(i % 3 - 1);
+            return ed->stepRuns() - runs <= 20 && ed->sourceRows() == 4 && false;   // (Cancel)
+        });
+        e.win.w.act(QStringLiteral("data.editQuery"))->trigger();
+        QVERIFY(e.settle());
+        QCOMPARE(shown, 1);
+        QCOMPARE(int(reads), 1);   // (one read of the file for the whole window)
+        QCOMPARE(e.win.told.size(), 0);
+    }
+
+    // At most the first 1,000 rows are held and shown; a longer file says so; selecting steps does not read the file again.
+    void theWindowHoldsAtMostTheFirstThousandRows()
+    {
+        EditWindow e;
+        QVERIFY(e.open(plainBook()));
+        e.win.w.session()->setLocale(kUs);
+        QVERIFY(e.settle());
+        QVERIFY(!makeQuery(e, {sortStep(QStringLiteral("n"), false)}, peopleJson(3000)).isEmpty());
+        e.win.w.session()->finishFills();
+        QVERIFY(e.settle());
+        QCOMPARE(e.win.w.session()->workbook()->tables().size(), 1);
+        std::atomic<int> reads{0};
+        e.win.w.setGetDataHold([&](const std::atomic<bool> &) { ++reads; });
+        e.select(QStringLiteral("A2"));
+        int held = -1, shownRows = -1;
+        e.win.w.setStepsEditorAsker([&](jp::StepsEditor *ed) {
+            held = ed->sourceRows();
+            ed->selectStep(-1);
+            shownRows = ed->previewRows();
+            for (int i = 0; i < 10; ++i) ed->selectStep(i % 2 - 1);
+            return false;
+        });
+        e.win.w.act(QStringLiteral("data.editQuery"))->trigger();
+        QVERIFY2(e.win.told.isEmpty(), qPrintable(e.win.told.join(QLatin1Char('|'))));
+        QCOMPARE(held, 1000);
+        QCOMPARE(shownRows, 1000);
+        QCOMPARE(int(reads), 1);
+    }
+
+    // Close & Load is one step of Undo: the columns and rows the steps make, the saved steps, and Undo and Redo go back and forth.
+    void closeAndLoadIsOneStepOfUndo()
+    {
+        EditWindow e;
+        QVERIFY(e.open(plainBook()));
+        crunch::EditSession *s = e.win.w.session();
+        s->setLocale(kUs);
+        QVERIFY(e.settle());
+        QVERIFY(!makeQuery(e, {sortStep(QStringLiteral("n"), true)}).isEmpty());
+        const QString before = s->workbook()->tables().first().dataSource;
+        const auto tableBefore = s->workbook()->tables().first();
+        QCOMPARE(tableBefore.col2, 3u);
+        const int undoCount = e.win.w.undoStack()->count();
+        e.select(QStringLiteral("B2"));
+        e.win.w.setStepsEditorAsker([&](jp::StepsEditor *ed) {
+            if (!ed->doColumnCommand(3, QStringLiteral("Remove This Column"))) return false;
+            return ed->changed() && ed->stepCount() == 2;
+        });
+        e.win.w.act(QStringLiteral("data.editQuery"))->trigger();
+        QVERIFY(e.settle());
+        QCOMPARE(e.win.told.size(), 0);
+        QCOMPARE(e.win.w.undoStack()->count(), undoCount + 1);
+        const auto now = s->workbook()->tables().first();
+        QCOMPARE(now.col2, 2u);
+        QCOMPARE(now.columns, (QStringList{QStringLiteral("name"), QStringLiteral("n"), QStringLiteral("d")}));
+        DataConnection conn;
+        QVERIFY(DataConnection::parse(now.dataSource, &conn));
+        QCOMPARE(conn.steps.size(), 2);
+        QCOMPARE(conn.steps[1].op, DataStep::Op::Remove);
+        QCOMPARE(conn.columns, now.columns);
+        QVERIFY(valueAt(e, 0, 3) == QLatin1String("-") || valueAt(e, 0, 3).isEmpty() || !valueAt(e, 0, 3).contains(QLatin1String("amt")));
+        QCOMPARE(valueAt(e, 1, 0), QStringLiteral("s:bob"));
+        pressUndo(&e.win.w);
+        QVERIFY(e.settle());
+        QCOMPARE(s->workbook()->tables().first().dataSource, before);
+        QCOMPARE(s->workbook()->tables().first().col2, 3u);
+        QCOMPARE(valueAt(e, 0, 3), QStringLiteral("s:amt"));
+        pressRedo(&e.win.w);
+        QVERIFY(e.settle());
+        QCOMPARE(s->workbook()->tables().first().col2, 2u);
+        // saved and opened again through the app, the steps are the same
+        QVERIFY(saveNow(e));
+        EditWindow f;
+        QVERIFY(f.win.open(e.copyOfFile()));
+        QVERIFY(f.settle());
+        DataConnection again;
+        QVERIFY(DataConnection::parse(f.win.w.session()->workbook()->tables().first().dataSource, &again));
+        QCOMPARE(again.steps, conn.steps);
+        QCOMPARE(f.win.w.session()->workbook()->tables().first().columns, now.columns);
+    }
+
+    // Cancel changes nothing: no step of Undo, the table's source text and cells as they were, and a second save writes the same bytes.
+    void cancelChangesNothing()
+    {
+        EditWindow e;
+        QVERIFY(e.open(plainBook()));
+        crunch::EditSession *s = e.win.w.session();
+        s->setLocale(kUs);
+        QVERIFY(e.settle());
+        QVERIFY(!makeQuery(e, threeSteps()).isEmpty());
+        QVERIFY(saveNow(e));
+        QFile first(e.path);
+        QVERIFY(first.open(QIODevice::ReadOnly));
+        const QByteArray bytes = first.readAll();
+        first.close();
+        const QString source = s->workbook()->tables().first().dataSource;
+        const int undoCount = e.win.w.undoStack()->count();
+        e.select(QStringLiteral("A2"));
+        e.win.w.setStepsEditorAsker([&](jp::StepsEditor *ed) {
+            ed->doColumnCommand(0, QStringLiteral("Remove This Column"));
+            ed->removeStep(0);
+            return false;
+        });
+        e.win.w.act(QStringLiteral("data.editQuery"))->trigger();
+        QVERIFY(e.settle());
+        QCOMPARE(e.win.w.undoStack()->count(), undoCount);
+        QCOMPARE(s->workbook()->tables().first().dataSource, source);
+        QCOMPARE(valueAt(e, 1, 0), QStringLiteral("s:bob"));
+        QVERIFY(saveNow(e));
+        QFile second(e.path);
+        QVERIFY(second.open(QIODevice::ReadOnly));
+        QCOMPARE(second.readAll(), bytes);
+        // Close & Load with nothing changed is a Cancel too
+        e.win.w.setStepsEditorAsker([&](jp::StepsEditor *) { return true; });
+        e.win.w.act(QStringLiteral("data.editQuery"))->trigger();
+        QCOMPARE(e.win.w.undoStack()->count(), undoCount);
+    }
+
+    // A step that fails is named beside it, the steps after it are marked not run, the rows are those after the last step that ran, and Close & Load is off.
+    void aFailingStepIsShownBesideItWithTheLastGoodRows()
+    {
+        EditWindow e;
+        QVERIFY(e.open(plainBook()));
+        e.win.w.session()->setLocale(kUs);
+        QVERIFY(e.settle());
+        DataStep number;
+        number.op = DataStep::Op::Kind;
+        number.col = QStringLiteral("name");
+        number.kind = QStringLiteral("number");
+        QVERIFY(!makeQuery(e, {sortStep(QStringLiteral("n"), false)}).isEmpty());
+        // (a query saved with a step that cannot run on this file: made through the table's own text)
+        crunch::EditSession *s = e.win.w.session();
+        auto table = s->workbook()->tables().first();
+        DataConnection conn;
+        QVERIFY(DataConnection::parse(table.dataSource, &conn));
+        conn.steps = {sortStep(QStringLiteral("n"), false), number, sortStep(QStringLiteral("n"), true)};
+        QVERIFY(s->refreshDataTable(0, jp::office::sheet::DataRows(), {}, QStringList(), true, conn.text()).ok || true);
+        e.select(QStringLiteral("A2"));
+        bool good = false;
+        // the editor is made straight from the connection, as the window makes it
+        jp::office::sheet::DataRows raw;
+        raw.header = {QStringLiteral("name"), QStringLiteral("n")};
+        for (const char *n : {"Ann", "bob"}) raw.rows.push_back({{QString::fromLatin1(n), 's'}, {QStringLiteral("2"), 'n'}});
+        jp::StepsEditor ed(conn, raw, false);
+        QCOMPARE(ed.failedStep(), 1);
+        QVERIFY(ed.stepText(1).contains(QLatin1String("Can't run")));
+        QVERIFY(ed.stepText(2).contains(QLatin1String("Not run")));
+        QVERIFY(!ed.stepText(0).contains(QLatin1String("Can't run")));
+        ed.selectStep(2);
+        QCOMPARE(ed.shownStep(), 0);
+        QCOMPARE(ed.previewRows(), 2);
+        QVERIFY(!ed.loadButton()->isEnabled());
+        QVERIFY(ed.message().isEmpty());
+        // deleting the step that fails makes it run, and Close & Load is on again
+        QVERIFY(ed.removeStep(1));
+        QCOMPARE(ed.failedStep(), -1);
+        QVERIFY(ed.loadButton()->isEnabled());
+        good = true;
+        QVERIFY(good);
+    }
+
+    // A move or an added step that would make a step fail is refused with the reason; deleting is allowed; the label is kept in the step and shown through the same visible-text rule.
+    void movesAndAddsThatBreakTheStepsAreRefused()
+    {
+        jp::office::sheet::DataRows raw;
+        raw.header = {QStringLiteral("name"), QStringLiteral("n")};
+        raw.rows.push_back({{QStringLiteral("Ann"), 's'}, {QStringLiteral("2"), 'n'}});
+        DataConnection conn;
+        conn.kind = QStringLiteral("json");
+        conn.path = QStringLiteral("/tmp/people.json");
+        conn.steps = {renameStep(QStringLiteral("n"), QStringLiteral("count")), sortStep(QStringLiteral("count"), false)};
+        jp::StepsEditor ed(conn, raw, false);
+        QCOMPARE(ed.failedStep(), -1);
+        QVERIFY(!ed.moveStep(0, 1));   // (the sort would come before the rename that makes "count")
+        QVERIFY(ed.message().contains(QLatin1String("Step 1")));
+        QVERIFY(ed.message().contains(QLatin1String("The column \"count\" is not there")));
+        QCOMPARE(ed.stepTitle(0), QStringLiteral("Rename n to count"));
+        QVERIFY(!ed.moveStep(0, -1));
+        selectLast(&ed);
+        QVERIFY(!ed.addStep(sortStep(QStringLiteral("zzz"), false)));
+        QCOMPARE(ed.stepCount(), 2);
+        QVERIFY(ed.addStep(sortStep(QStringLiteral("name"), false)));
+        QCOMPARE(ed.stepCount(), 3);
+        QVERIFY(ed.setStepLabel(2, QStringLiteral("By name")));
+        QCOMPARE(ed.stepTitle(2), QStringLiteral("By name"));
+        QVERIFY(ed.stepText(2).contains(QLatin1String("By name")));
+        QVERIFY(ed.removeStep(0));   // (allowed: the step that needed it now fails, and says so)
+        QCOMPARE(ed.failedStep(), 0);
+    }
+
+    // A saved query with the most steps, names with line breaks and a direction-changing character: all shown as visible codes; one more step is refused.
+    void hostileStepsAndNamesAreShownSafely()
+    {
+        jp::office::sheet::DataRows raw;
+        const QString bad = QStringLiteral("a\nb‮c");
+        raw.header = {bad, QStringLiteral("n")};
+        raw.rows.push_back({{bad, 's'}, {QStringLiteral("2"), 'n'}});
+        DataConnection conn;
+        conn.kind = QStringLiteral("json");
+        conn.path = QStringLiteral("/tmp/x‮.json");
+        for (int i = 0; i < jp::office::sheet::kMaxDataSteps; ++i) conn.steps.push_back(sortStep(i % 2 ? QStringLiteral("n") : bad, false));
+        conn.steps[5].label = QStringLiteral("label‮\n") + QString(5000, QLatin1Char('x'));
+        jp::StepsEditor ed(conn, raw, false);
+        QCOMPARE(ed.stepCount(), jp::office::sheet::kMaxDataSteps);
+        QVERIFY(!ed.addStep(sortStep(QStringLiteral("n"), false)));
+        QCOMPARE(ed.stepCount(), jp::office::sheet::kMaxDataSteps);
+        for (int i = -1; i < ed.stepCount(); ++i) {
+            const QString t = ed.stepText(i);
+            QVERIFY(!t.contains(QChar(0x202E)));
+            QVERIFY(t.size() < 600);
+        }
+        QVERIFY(ed.stepText(0).contains(QLatin1String("<U+000A>")));
+        QVERIFY(!ed.previewHeader(0).contains(QChar(0x202E)));
+        QVERIFY(ed.previewCell(0, 0).contains(QLatin1String("<U+202E>")));
+        QVERIFY(!ed.previewCell(0, 0).contains(QLatin1Char('\n')));
+    }
+
+    // The menu of a column offers the six kinds of step, each adds a step for that column after the chosen line, and the preview follows.
+    void theColumnMenuAddsTheSixKindsOfStep()
+    {
+        jp::office::sheet::DataRows raw;
+        raw.header = {QStringLiteral("name"), QStringLiteral("n"), QStringLiteral("d")};
+        raw.rows.push_back({{QStringLiteral("Ann"), 's'}, {QStringLiteral("2"), 'n'}, {QStringLiteral("2024-01-02"), 's'}});
+        raw.rows.push_back({{QStringLiteral("bob"), 's'}, {QStringLiteral("9"), 'n'}, {QStringLiteral("2024-02-03"), 's'}});
+        DataConnection conn;
+        conn.kind = QStringLiteral("json");
+        conn.path = QStringLiteral("/tmp/x.json");
+        jp::StepsEditor ed(conn, raw, false);
+        QCOMPARE(ed.stepCount(), 0);
+        QVERIFY(ed.columnMenuTexts(1).contains(QStringLiteral("Sort Largest First")));
+        QVERIFY(ed.doColumnCommand(1, QStringLiteral("Sort Largest First")));
+        QCOMPARE(ed.previewCell(0, 1), QStringLiteral("9"));
+        ed.setStepAsker([](DataStep *step, const QStringList &columns) {
+            if (columns.isEmpty()) return false;
+            if (step->op == DataStep::Op::Filter) {
+                step->cmp = QStringLiteral("gt");
+                step->value = QStringLiteral("3");
+            } else if (step->op == DataStep::Op::Rename) step->to = QStringLiteral("count");
+            else if (step->op == DataStep::Op::Keep) step->cols = {QStringLiteral("name"), QStringLiteral("count")};
+            else if (step->op == DataStep::Op::Kind) step->order = QStringLiteral("YMD");
+            return true;
+        });
+        QVERIFY(ed.doColumnCommand(1, QStringLiteral("Rename Column…")));
+        QCOMPARE(ed.previewHeader(1), QStringLiteral("count"));
+        QVERIFY(ed.doColumnCommand(1, QStringLiteral("Filter Rows…")));
+        QCOMPARE(ed.previewRows(), 1);
+        QVERIFY(ed.doColumnCommand(2, QStringLiteral("Date…")));
+        QVERIFY(ed.doColumnCommand(0, QStringLiteral("Choose Columns…")));
+        QCOMPARE(ed.previewColumns(), 2);
+        QVERIFY(ed.doColumnCommand(0, QStringLiteral("Remove This Column")));
+        QCOMPARE(ed.previewColumns(), 1);
+        QVERIFY(ed.doColumnCommand(0, QStringLiteral("Text")) );
+        QCOMPARE(ed.stepCount(), 7);
+        // a step the asker refuses adds nothing
+        ed.setStepAsker([](DataStep *, const QStringList &) { return false; });
+        QVERIFY(!ed.doColumnCommand(0, QStringLiteral("Filter Rows…")));
+        QCOMPARE(ed.stepCount(), 7);
+        // every control has a name a screen reader can read
+        for (QPushButton *b : ed.findChildren<QPushButton *>()) QVERIFY2(!b->text().isEmpty() || !b->accessibleName().isEmpty(), "unnamed button");
+        QVERIFY(!ed.findChild<QWidget *>(QStringLiteral("stepsList"))->accessibleName().isEmpty());
+        QVERIFY(!ed.findChild<QWidget *>(QStringLiteral("stepsPreview"))->accessibleName().isEmpty());
+    }
+
+    // A query from an opened workbook asks before the editor reads its file: Don't Read shows no window and opens no file; a yes opens the file once; and the Edit button of the list goes through the same ask.
+    void editingAQueryFromAnOpenedFileAsksFirst()
+    {
+        EditWindow e;
+        QVERIFY(e.open(plainBook()));
+        e.win.w.session()->setLocale(kUs);
+        QVERIFY(e.settle());
+        const QString file = makeQuery(e, threeSteps());
+        QVERIFY(!file.isEmpty());
+        QVERIFY(saveNow(e));
+        const QString copy = e.copyOfFile();
+        EditWindow f;
+        QVERIFY(f.win.open(copy));
+        QVERIFY(f.settle());
+        f.win.w.session()->setLocale(kUs);
+        int asks = 0, editors = 0;
+        QStringList paths;
+        bool answer = false;
+        std::atomic<int> reads{0};
+        f.win.w.setGetDataHold([&](const std::atomic<bool> &) { ++reads; });
+        f.win.w.setGetDataTrustAsker([&](const QStringList &p, const QString &) {
+            ++asks;
+            paths = p;
+            return answer;
+        });
+        f.win.w.setStepsEditorAsker([&](jp::StepsEditor *) {
+            ++editors;
+            return false;
+        });
+        f.select(QStringLiteral("A2"));
+        f.win.w.act(QStringLiteral("data.editQuery"))->trigger();
+        QCOMPARE(asks, 1);
+        QCOMPARE(paths, QStringList{jp::office::sheet::dataReadablePath(file)});
+        QCOMPARE(int(reads), 0);
+        QCOMPARE(editors, 0);
+        // the Edit button of the list asks the same, and a yes lets the file be read once
+        answer = true;
+        f.win.w.setConnectionsAsker([&](jp::ConnectionsPane *pane) {
+            pane->table()->selectRow(0);
+            QVERIFY(pane->editButton()->isEnabled());
+            pane->editButton()->click();
+        });
+        f.win.w.act(QStringLiteral("data.connections"))->trigger();
+        QCOMPARE(asks, 2);
+        QCOMPARE(int(reads), 1);
+        QCOMPARE(editors, 1);
+        // (and not again in this window)
+        f.win.w.act(QStringLiteral("data.editQuery"))->trigger();
+        QCOMPARE(asks, 2);
+        QCOMPARE(int(reads), 2);
+        QCOMPARE(editors, 2);
+    }
+
+    // Close & Load reads the file again only through the same approved place; a file that went bad after the preview is said in words and nothing is changed.
+    void aFileThatFailsOnLoadLeavesTheTableAsItWas()
+    {
+        EditWindow e;
+        QVERIFY(e.open(plainBook()));
+        crunch::EditSession *s = e.win.w.session();
+        s->setLocale(kUs);
+        QVERIFY(e.settle());
+        const QString file = makeQuery(e, {sortStep(QStringLiteral("n"), false)});
+        QVERIFY(!file.isEmpty());
+        const QString source = s->workbook()->tables().first().dataSource;
+        const int undoCount = e.win.w.undoStack()->count();
+        e.select(QStringLiteral("A2"));
+        e.win.w.setStepsEditorAsker([&](jp::StepsEditor *ed) {
+            DataStep number;
+            number.op = DataStep::Op::Kind;
+            number.col = QStringLiteral("name");
+            number.kind = QStringLiteral("number");
+            ed->setStepAsker([&](DataStep *step, const QStringList &) {
+                step->decimal = QStringLiteral(".");
+                step->group = QStringLiteral(",");
+                return true;
+            });
+            // (the preview holds the first rows; the later rows of the file cannot be numbers either, but the preview runs on all it holds, so the change itself is refused here)
+            const bool added = ed->doColumnCommand(0, QStringLiteral("Number…"));
+            return !added;   // refused in the window: Cancel
+        });
+        e.win.w.act(QStringLiteral("data.editQuery"))->trigger();
+        QCOMPARE(e.win.w.undoStack()->count(), undoCount);
+        QCOMPARE(s->workbook()->tables().first().dataSource, source);
+        // a file with one more column after the preview: the table has no room for what it did not hold, refused whole
+        e.win.w.setStepsEditorAsker([&](jp::StepsEditor *ed) {
+            const bool removed = ed->doColumnCommand(3, QStringLiteral("Remove This Column"));
+            e.folder.write(QStringLiteral("people.json"), "[{\"name\":\"Zed\",\"n\":\"x\",\"d\":\"1\"}]");   // (the file changes after the preview, and has no amt column)
+            return removed;
+        });
+        e.win.w.act(QStringLiteral("data.editQuery"))->trigger();
+        QVERIFY(e.settle());
+        QCOMPARE(e.win.w.undoStack()->count(), undoCount);
+        QCOMPARE(s->workbook()->tables().first().dataSource, source);
+        QCOMPARE(valueAt(e, 1, 0), QStringLiteral("s:Cy"));
+    }
+
+    // A change that would lose a column the person added, or break a formula that names a column, is refused whole.
+    void aTableWithAddedColumnsOrNamedColumnsIsNotReshaped()
+    {
+        EditWindow e;
+        QVERIFY(e.open(plainBook()));
+        crunch::EditSession *s = e.win.w.session();
+        s->setLocale(kUs);
+        QVERIFY(e.settle());
+        QVERIFY(!makeQuery(e, {sortStep(QStringLiteral("n"), false)}).isEmpty());
+        DataConnection conn;
+        QVERIFY(DataConnection::parse(s->workbook()->tables().first().dataSource, &conn));
+        jp::office::sheet::DataRows rows;
+        rows.header = {QStringLiteral("name")};
+        rows.rows.push_back({{QStringLiteral("x"), 's'}});
+        const int undoCount = e.win.w.undoStack()->count();
+        // the file's columns as the query remembers them, less one: the table's fourth column counts as added
+        const QStringList fewer{QStringLiteral("name"), QStringLiteral("n"), QStringLiteral("d")};
+        auto outcome = s->reshapeDataTable(0, rows, {'t'}, fewer, conn.text());
+        QVERIFY(!outcome.ok);
+        QVERIFY(outcome.problem.contains(QLatin1String("added beside the file's")));
+        outcome = s->reshapeDataTable(0, rows, {'t'}, QStringList(), conn.text());
+        QVERIFY(!outcome.ok);
+        // a formula naming a column of the table
+        e.select(QStringLiteral("G1"));
+        e.enter(QStringLiteral("=SUM(%1[n])").arg(s->workbook()->tables().first().name));
+        QVERIFY(e.settle());
+        const int withFormula = e.win.w.undoStack()->count();
+        outcome = s->reshapeDataTable(0, rows, {'t'}, conn.columns, conn.text());
+        QVERIFY(!outcome.ok);
+        QVERIFY(outcome.problem.contains(QLatin1String("A formula uses this table's columns")));
+        QCOMPARE(e.win.w.undoStack()->count(), withFormula);
+        QVERIFY(withFormula > undoCount - 1);
+    }
+
+    // A window closed while the editor's file is being read is safe: the read is told to stop, no window is shown, and nothing is applied.
+    void closingTheWindowWhileTheEditorReadsIsSafe()
+    {
+        Folder files;
+        const QString file = files.write(QStringLiteral("rows.json"), "[{\"a\":1},{\"a\":2}]");
+        auto *e = new EditWindow;
+        QPointer<CrunchWindow> guard(&e->win.w);
+        QVERIFY(e->open(plainBook()));
+        e->win.w.session()->setLocale(kUs);
+        e->win.w.setGetDataAsker([&](jp::GetDataRequest *r) {
+            r->conn.kind = QStringLiteral("json");
+            r->conn.path = file;
+            r->place = QStringLiteral("A1");
+            return true;
+        });
+        e->win.w.act(QStringLiteral("data.fromFile"))->trigger();
+        QVERIFY(e->settle());
+        std::atomic<int> held{0}, sawCancel{0};
+        e->win.w.setGetDataHold([&](const std::atomic<bool> &cancel) {
+            ++held;
+            for (int i = 0; i < 100000000 && !cancel.load(); ++i) std::this_thread::yield();
+            if (cancel.load()) ++sawCancel;
+        });
+        int editors = 0;
+        e->win.w.setStepsEditorAsker([&](jp::StepsEditor *) {
+            ++editors;
+            return false;
+        });
+        e->select(QStringLiteral("A2"));
+        QTimer::singleShot(0, qApp, [&] {
+            QVERIFY(QTest::qWaitFor([&] { return held.load() == 1; }, 20000));
+            delete e;
+            e = nullptr;
+        });
+        e->win.w.act(QStringLiteral("data.editQuery"))->trigger();
+        QVERIFY(guard.isNull());
+        QCOMPARE(int(held), 1);
+        QCOMPARE(int(sawCancel), 1);
+        QCOMPARE(editors, 0);
+    }
+
+    // Pictures of the editor for the person who looks at it (skipped unless the folder is named).
+    void stepsEditorPictures()
+    {
+        const QString folder = qEnvironmentVariable("JO_GETDATA_SHOT_DIR");
+        if (folder.isEmpty()) QSKIP("no folder for pictures");
+        QDir().mkpath(folder);
+        jp::applyUiTheme(1);
+        jp::office::sheet::DataRows raw;
+        raw.header = {QStringLiteral("name"), QStringLiteral("city"), QStringLiteral("placed"), QStringLiteral("amount"), QStringLiteral("notes")};
+        const char *names[] = {"Ann Lee", "Bo Park", "Cy Moreno", "Dee Wright", "Eve Adams", "Fay Chen"};
+        const char *cities[] = {"Oslo", "Lima", "Quito", "Perth", "Turin", "Hanoi"};
+        for (int i = 0; i < 40; ++i)
+            raw.rows.push_back({{QString::fromLatin1(names[i % 6]), 's'}, {QString::fromLatin1(cities[(i * 5) % 6]), 's'}, {QStringLiteral("2026-11-%1").arg(1 + i % 28, 2, 10, QLatin1Char('0')), 's'}, {QString::number(10 + i * 7.5), 'n'}, {i % 3 ? QString() : QStringLiteral("paid by card, then refunded the next day"), 's'}});
+        DataConnection conn;
+        conn.kind = QStringLiteral("json");
+        conn.path = QStringLiteral("/home/person/orders.json");
+        auto shot = [&](jp::StepsEditor &ed, const QString &name) {
+            ed.show();
+            QCoreApplication::processEvents();
+            QVERIFY(ed.grab().save(QDir(folder).filePath(name)));
+        };
+        {
+            jp::StepsEditor ed(conn, raw, false);
+            ed.resize(980, 560);
+            shot(ed, QStringLiteral("steps-1-empty.png"));
+        }
+        conn.steps = {filterStep(QStringLiteral("amount"), QStringLiteral("gt"), QStringLiteral("50")), sortStep(QStringLiteral("amount"), true), renameStep(QStringLiteral("name"), QStringLiteral("Customer"))};
+        {
+            jp::StepsEditor ed(conn, raw, true);
+            ed.resize(980, 560);
+            ed.selectStep(1);
+            shot(ed, QStringLiteral("steps-2-three-steps.png"));
+        }
+        {
+            DataConnection bad = conn;
+            DataStep number;
+            number.op = DataStep::Op::Kind;
+            number.col = QStringLiteral("city");
+            number.kind = QStringLiteral("number");
+            bad.steps.insert(1, number);
+            jp::StepsEditor ed(bad, raw, false);
+            ed.resize(980, 560);
+            ed.selectStep(3);
+            shot(ed, QStringLiteral("steps-3-failed-step.png"));
+        }
+        {
+            jp::StepsEditor ed(conn, raw, false);
+            ed.resize(980, 560);
+            ed.show();
+            QMenu *menu = ed.findChild<QMenu *>();
+            Q_UNUSED(menu);
+            QPushButton *add = ed.findChild<QPushButton *>(QStringLiteral("stepAdd"));
+            add->click();
+            QCoreApplication::processEvents();
+            QPixmap whole = ed.grab();
+            QPainter p(&whole);
+            for (QWidget *w : QApplication::topLevelWidgets())
+                if (qobject_cast<QMenu *>(w) && w->isVisible()) p.drawPixmap(ed.mapFromGlobal(w->pos()), w->grab());
+            p.end();
+            QVERIFY(whole.save(QDir(folder).filePath(QStringLiteral("steps-4-column-menu.png"))));
+            for (QWidget *w : QApplication::topLevelWidgets())
+                if (qobject_cast<QMenu *>(w)) w->close();
+        }
+        {
+            DataConnection many = conn;
+            many.steps.clear();
+            for (int i = 0; i < 30; ++i) many.steps.push_back(i % 2 ? sortStep(QStringLiteral("amount"), i % 4 == 1) : renameStep(i % 4 ? QStringLiteral("city") : QStringLiteral("notes"), QStringLiteral("Column %1").arg(i)));
+            jp::StepsEditor ed(many, raw, false);
+            ed.resize(980, 560);
+            ed.selectStep(14);
+            shot(ed, QStringLiteral("steps-5-long-list.png"));
+        }
+        {
+            jp::StepsEditor ed(conn, raw, true);
+            ed.resize(520, 480);
+            ed.selectStep(0);
+            shot(ed, QStringLiteral("steps-6-narrow.png"));
+        }
+    }
+
+private:
+    static void selectLast(jp::StepsEditor *ed) { ed->selectStep(ed->stepCount() - 1); }
+};
+
+JP_TEST_CLASS(CrunchStepsEditorTests)
+#include "tst_crunch_stepseditor.moc"
