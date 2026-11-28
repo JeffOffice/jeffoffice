@@ -1369,7 +1369,8 @@ int resolveRevisions(WriteDoc &doc, QTextDocument *story, const QVector<Revision
                 QVector<Revision> all;
                 addRevisionsOf(b, &all, false);
                 for (const Revision &x : std::as_const(all))
-                    if (x.folded && x.depth == r.depth && x.author == r.author && x.from >= r.from && x.from <= r.to) more.push_back(x);
+                    if (x.folded && x.depth == r.depth && (x.author == r.author || x.author.isEmpty()) &&   // (a grid's record has no author: it is the table's)
+                         x.from >= r.from && x.from <= r.to) more.push_back(x);
             }
         }
         foldedExtra += int(more.size());

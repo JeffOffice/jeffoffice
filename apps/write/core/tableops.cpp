@@ -1812,7 +1812,9 @@ struct LookChange {
 
     static QByteArray record(WriteDoc &doc, const char *change, const char *inner, const QByteArray &oldKids)
     {
-        return revisionStartTag(doc, QString::fromLatin1(change)) + "<w:" + inner + ">" + oldKids + "</w:" + inner + "></w:" + change + ">";
+        QByteArray start = revisionStartTag(doc, QString::fromLatin1(change));
+        if (QByteArray(change) == "tblGridChange") start = start.left(start.indexOf(" w:author")) + ">";   // (the samples' record of a grid has an id and nothing else)
+        return start + "<w:" + inner + ">" + oldKids + "</w:" + inner + "></w:" + change + ">";
     }
 
     // The start of a table with the record of a change of its grid put in the grid (the grid as it is: it is what the other program writes), and the start of a row with its record put in its exceptions.
@@ -4254,7 +4256,7 @@ void tableChangesAt(const flow::TableStore &store, const QTextBlock &b, QVector<
                     }
                 }
             }
-            return coverState > 0 && revisionAuthorOf(xml) == coveredBy;
+            return coverState > 0 && (revisionAuthorOf(xml) == coveredBy || (xml.startsWith("<w:tblGridChange") && !xml.contains(" w:author=")));   // (a grid's record has no author: it is the table's)
         };
         if (newTable && tp) {
             bool first = true;

@@ -8084,7 +8084,7 @@ private Q_SLOTS:
         QByteArray out = "<w:tbl><w:tblPr>" + tblNow;
         out += rec("tblPrChange");   // (a statement each: the ids come in this order)
         out += "<w:tblPr>" + tblWas + "</w:tblPr></w:tblPrChange></w:tblPr><w:tblGrid>" + grid;
-        out += rec("tblGridChange");
+        out += "<w:tblGridChange w:id=\"" + QByteArray::number(id++) + "\">";   // (the samples' record of a grid has an id and no author or date)
         out += "<w:tblGrid>" + grid + "</w:tblGrid></w:tblGridChange></w:tblGrid>";
         for (const LookRow &r : rows) {
             out += "<w:tr><w:tblPrEx>" + lookMargins();
@@ -8363,7 +8363,7 @@ private Q_SLOTS:
         QTextCursor c = inParagraph(*doc, "R1C1");
         setShading(*doc, c, QColor(0, 255, 0));
         const QByteArray xml = documentXml(savedByWindow(w));
-        static const QRegularExpression record(QStringLiteral("<w:(?:tblPrChange|tblGridChange|tblPrExChange|tcPrChange) w:id=\"(\\d+)\" w:author=\"(\\w+)\""));
+        static const QRegularExpression record(QStringLiteral("<w:(?:tblPrChange|tblGridChange|tblPrExChange|tcPrChange) w:id=\"(\\d+)\"(?: w:author=\"(\\w+)\")?"));   // (the record of a grid made here has no author, as in the samples)
         QSet<int> ids;
         int fromFile = 0, made = 0, mostOfFile = -1, leastMade = 1 << 30;
         for (QRegularExpressionMatchIterator it = record.globalMatch(QString::fromUtf8(xml)); it.hasNext();) {
@@ -8371,7 +8371,7 @@ private Q_SLOTS:
             const int id = m.captured(1).toInt();
             QVERIFY2(!ids.contains(id), qPrintable(m.captured(0)));
             ids.insert(id);
-            if (m.captured(2) == QLatin1String("Bob")) {
+            if (m.captured(2) == QLatin1String("Bob") || (m.captured(2).isEmpty() && m.captured(0).startsWith(QLatin1String("<w:tblGridChange")))) {
                 ++made;
                 leastMade = std::min(leastMade, id);
             } else {
