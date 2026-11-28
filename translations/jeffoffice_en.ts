@@ -758,11 +758,19 @@
 <context>
     <name>jp::ReviewPane</name>
     <message numerus="yes">
-        <location filename="../apps/write/app/reviewpane.cpp" line="+261"/>
+        <location filename="../apps/write/app/reviewpane.cpp" line="+267"/>
         <source>%n more change(s) are inside text boxes that are not listed here, and are done only by Accept All Changes and Reject All Changes.</source>
         <translation>
             <numerusform>%n more change is inside a text box that is not listed here, and is done only by Accept All Changes and Reject All Changes.</numerusform>
             <numerusform>%n more changes are inside text boxes that are not listed here, and are done only by Accept All Changes and Reject All Changes.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location line="+6"/>
+        <source>%n table(s) with changes are too large to be shown as tables, so their changes are not listed here and are kept as written.</source>
+        <translation>
+            <numerusform>%n table with changes is too large to be shown as a table, so its changes are not listed here and are kept as written.</numerusform>
+            <numerusform>%n tables with changes are too large to be shown as tables, so their changes are not listed here and are kept as written.</numerusform>
         </translation>
     </message>
 </context>
@@ -770,7 +778,7 @@
     <name>jp::ShapeTools</name>
     <message numerus="yes">
         <location filename="../libs/page/app/shapetools.cpp" line="+142"/>
-        <location filename="../apps/write/app/writewindow_shapes.cpp" line="+1273"/>
+        <location filename="../apps/write/app/writewindow_shapes.cpp" line="+1275"/>
         <source>Made %n shapes.</source>
         <translation>
             <numerusform>Made %n shape.</numerusform>
