@@ -40,9 +40,17 @@ struct Outside {
     QTcpServer server;
     int requests = 0;
     QString base;
+    // what each connection sent, first line and headers (at most 20 connections, 2,000 characters each; a connection that sent nothing says so, and still counts)
+    QStringList seen;
+    int fromControl = 0;   // (what the control request made is in seen before this)
     static void settle()
     {
         for (int i = 0; i < 40; ++i) QCoreApplication::processEvents(QEventLoop::AllEvents, 5);
+    }
+    QString evidence() const
+    {
+        settle();
+        return QStringLiteral("%1 connection(s): ").arg(requests) + seen.mid(fromControl).join(QStringLiteral(" || "));
     }
     void start()
     {
@@ -50,8 +58,16 @@ struct Outside {
         QObject::connect(&server, &QTcpServer::newConnection, &server, [this] {
             while (QTcpSocket *s = server.nextPendingConnection()) {
                 ++requests;
-                s->close();
-                s->deleteLater();
+                const int slot = seen.size() < 20 + fromControl ? int(seen.size()) : -1;
+                if (slot >= 0) seen.push_back(QStringLiteral("#%1 (no bytes)").arg(slot + 1 - fromControl));
+                // (closed once the request has come, or the other side has gone: closed at once, a client may send it again)
+                QObject::connect(s, &QTcpSocket::readyRead, s, [this, s, slot] {
+                    const QByteArray got = s->readAll();
+                    if (slot >= 0 && seen[slot].endsWith(QStringLiteral("(no bytes)")))
+                        seen[slot] = QStringLiteral("#%1 ").arg(slot + 1 - fromControl) + QString::fromLatin1(got.left(2000)).replace(QStringLiteral("\r\n"), QStringLiteral(" | "));
+                    s->close();
+                });
+                QObject::connect(s, &QTcpSocket::disconnected, s, &QObject::deleteLater);
             }
         });
         base = QStringLiteral("http://127.0.0.1:%1/").arg(server.serverPort());
@@ -62,6 +78,7 @@ struct Outside {
         delete reply;
         settle();
         requests = 0;
+        fromControl = int(seen.size());
     }
 };
 
@@ -2124,7 +2141,7 @@ private Q_SLOTS:
             QVERIFY(w.exportPdfTo(dir.filePath(QStringLiteral("out.pdf")), jp::MainWindow::PdfSettings()));
             Outside::settle();
         }
-        QCOMPARE(out.requests, 0);
+        QVERIFY2(out.requests == 0, qPrintable(out.evidence()));
     }
 
     // The source of a mail merge is a path and the list's rows, which are only data: a list whose path and picture column hold web addresses is opened, shown record by record, exported, and
@@ -2166,7 +2183,7 @@ private Q_SLOTS:
             QVERIFY(w.exportPdfTo(dir.filePath(QStringLiteral("out.pdf")), jp::MainWindow::PdfSettings()));
             Outside::settle();
         }
-        QCOMPARE(out.requests, 0);
+        QVERIFY2(out.requests == 0, qPrintable(out.evidence()));
     }
 
     // An object another program made (kept on its page as the package it came in, with the picture that shows it) is drawn from its picture: whatever links its package holds, and the
@@ -2213,7 +2230,7 @@ private Q_SLOTS:
             QVERIFY(w.saveTo(dir.filePath(QStringLiteral("copy.jpub")), true));
             Outside::settle();
         }
-        QCOMPARE(out.requests, 0);
+        QVERIFY2(out.requests == 0, qPrintable(out.evidence()));
     }
 
     // With "Never", a linked picture that keeps no copy is drawn from its preview, and PDF export and printing say so in the status bar.
