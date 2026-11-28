@@ -3477,6 +3477,27 @@ private Q_SLOTS:
         }
     }
 
+    // The records of 20,000 cells: each start is read once while the story is looked through again and again (the memory of what was read holds a whole table), and the change is settled as one.
+    void aTableOf20000CellsWithARecordOnEachIsReadOnceAndSettledAsOneChange()
+    {
+        const QByteArray tw = "<w:tcW w:w=\"4680\" w:type=\"dxa\"/>", shdAuto = "<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"auto\"/>", autoWidth = "<w:tblW w:w=\"0\" w:type=\"auto\"/>";
+        const int rows = 10000;
+        QVector<RefPropRow> many;
+        for (int i = 0; i < rows; ++i) many.push_back({{}, {{shdAuto, tw + shdAuto, "a"}, {shdAuto, tw + shdAuto, "b"}}});
+        auto doc = open(makeDocx(refPropTable(autoWidth, autoWidth, 2, many)));
+        QVERIFY(doc);
+        qint64 before = tableRecordParsesForTest();
+        QCOMPARE(revisionCount(doc->story()), 1);
+        const qint64 first = tableRecordParsesForTest() - before;
+        QVERIFY2(first <= 1 + 3 * rows, qPrintable(QString::number(first)));
+        before = tableRecordParsesForTest();
+        for (int i = 0; i < 3; ++i) QCOMPARE(revisionCount(doc->story()), 1);
+        QVERIFY2(tableRecordParsesForTest() - before == 0, qPrintable(QString::number(tableRecordParsesForTest() - before)));
+        before = tableRecordParsesForTest();
+        QCOMPARE(rejectAll(*doc), 1);
+        QVERIFY2(tableRecordParsesForTest() - before <= 1 + 3 * rows, qPrintable(QString::number(tableRecordParsesForTest() - before)));
+    }
+
     // A table with a record on each of its many cells is one change, found and resolved with the table's start read once, and a table with a very long start is not looked into for it.
     void aTableWithARecordOnEachOfManyCellsIsOneChangeAndCostsNoMoreThanItsRecords()
     {

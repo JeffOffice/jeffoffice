@@ -3900,6 +3900,7 @@ QVector<Record> recordsOf(const QByteArray &open, int kind)
     if (!open.contains("Change") && !namesElement(open, "ins") && !namesElement(open, "del") && !namesElement(open, "cellIns") && !namesElement(open, "cellDel") && !namesElement(open, "cellMerge")) return {};
     static QMutex lock;
     static QHash<QByteArray, QVector<Record>> parsed;
+    static qint64 parsedBytes = 0;   // (what the memory holds: a table of the most cells fits, and a pass over it does not push out what it read first)
     const QByteArray key = QByteArray(1, char('0' + kind)) + open;
     {
         const QMutexLocker locker(&lock);
@@ -3925,7 +3926,12 @@ QVector<Record> recordsOf(const QByteArray &open, int kind)
         }
     }
     const QMutexLocker locker(&lock);
-    if (parsed.size() > 4096) parsed.clear();
+    parsedBytes += key.size() + 64;
+    for (const Record &r : out) parsedBytes += r.name.size() + r.xml.size() + 64;
+    if (parsedBytes > 160 * 1024 * 1024) {
+        parsed.clear();
+        parsedBytes = 0;
+    }
     parsed.insert(key, out);
     return out;
 }
