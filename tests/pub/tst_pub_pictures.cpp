@@ -1533,7 +1533,7 @@ private Q_SLOTS:
         for (int i = 0; i <= jp::Editor::kMaxBlockStories; ++i) stories[QString::number(i)] = QJsonObject();
         QCOMPARE(inserted(block(QJsonArray{shapeJson()}, QJsonObject(), stories)), (QPair<int, int>(0, 1)));
         // Bytes past the most are refused without a look; damaged ones insert nothing.
-        QCOMPARE(inserted(QByteArray(int(jp::Editor::kMaxBlockBytes + 1), ' ')), (QPair<int, int>(0, 1)));
+        QCOMPARE(inserted(QByteArray(int(jp::Editor::kMaxBlockStructureBytes + 1), ' ')), (QPair<int, int>(0, 1)));
         QCOMPARE(inserted(QByteArray("{\"items\": [{\"type\": \"shape\"")), (QPair<int, int>(0, 0)));
         QCOMPARE(inserted(QByteArray("[1, 2, 3]")), (QPair<int, int>(0, 0)));
         // The file: one a byte past the most is not read (none of its bytes counted), one within is read whole.
@@ -1558,6 +1558,133 @@ private Q_SLOTS:
         QCOMPARE(int(said.size()), told + 1);
         QVERIFY(ed.insertBlockFile(dir.filePath(QStringLiteral("none.json")), QStringLiteral("Insert Building Block")).isEmpty());
         QCOMPARE(int(said.size()), told + 2);
+    }
+
+    // A 24-bit bitmap of `side` pixels square, padded with zeros to `size` bytes (its pixels are black, and what follows them is ignored): a picture of any size, made without
+    // any work.
+    static QByteArray bitmapOfSize(int side, qint64 size)
+    {
+        QByteArray b(qsizetype(size), '\0');
+        const quint32 stride = quint32((side * 3 + 3) / 4 * 4);
+        auto put32 = [&](int at, quint32 v) { qToLittleEndian<quint32>(v, b.data() + at); };
+        b[0] = 'B';
+        b[1] = 'M';
+        put32(2, quint32(size));
+        put32(10, 54);
+        put32(14, 40);
+        put32(18, quint32(side));
+        put32(22, quint32(side));
+        qToLittleEndian<quint16>(1, b.data() + 26);
+        qToLittleEndian<quint16>(24, b.data() + 28);
+        put32(34, stride * quint32(side));
+        return b;
+    }
+
+    // A block of the objects `ed` has, as copied: one picture, its bytes kept apart for the tests to compare.
+    static QByteArray blockOfPictures(const QVector<QByteArray> &pictures, const QStringList &formats = {})
+    {
+        QJsonObject images;
+        QJsonArray items;
+        for (int i = 0; i < pictures.size(); ++i) {
+            const QString id = QStringLiteral("img%1").arg(i);
+            images[id] = QJsonObject{{QStringLiteral("format"), formats.value(i, QStringLiteral("bmp"))}, {QStringLiteral("data"), QString::fromLatin1(pictures[i].toBase64())}};
+            auto pic = std::make_shared<jp::PictureItem>();
+            pic->rect = QRectF(10 + i, 10, 50, 50);
+            pic->imageId = id;
+            items.append(pic->toJson());
+        }
+        return QJsonDocument(QJsonObject{{QStringLiteral("items"), items}, {QStringLiteral("images"), images}, {QStringLiteral("stories"), QJsonObject()}}).toJson(QJsonDocument::Compact);
+    }
+
+    // A picture copied and pasted inside one publication: Copy writes the picture's bytes as text into the clipboard's data, so a picture up to the picture limit (kMaxPictureFile,
+    // 256 MB) has to pass the block limits too. 50 MB, and a byte under the limit, are pasted whole (the same bytes); a byte over the limit is refused in words, with the document and
+    // the undo steps as they were.
+    void aPictureUpToThePictureLimitCopiesAndPastes()
+    {
+        jp::initCore();
+        for (const qint64 size : {qint64(50) << 20, jp::kMaxPictureFile - 1}) {
+            const QByteArray bitmap = bitmapOfSize(size > (qint64(100) << 20) ? 9000 : 3600, size);
+            auto doc = jp::Document::blank(QSizeF(612, 792));
+            const QString id = doc->addImage(bitmap, QStringLiteral("bmp"));
+            QVERIFY2(!id.isEmpty(), qPrintable(QString::number(size)));
+            auto pic = std::make_shared<jp::PictureItem>();
+            pic->rect = QRectF(100, 100, 100, 100);
+            pic->imageId = id;
+            doc->pages[0]->items.push_back(pic);
+            jp::Editor ed;
+            ed.setDocument(std::move(doc));
+            QSignalSpy said(&ed, &jp::Editor::status);
+            ed.select(pic->id);
+            ed.copy();
+            ed.select(QStringList());
+            const int steps = ed.undoStack()->count(), items = int(ed.surfaceItems().size());
+            ed.paste();
+            QVERIFY2(said.isEmpty(), qPrintable(QString::number(size)));
+            QCOMPARE(int(ed.surfaceItems().size()), items + 1);
+            QCOMPARE(ed.undoStack()->count(), steps + 1);
+            const auto *pasted = dynamic_cast<jp::PictureItem *>(ed.surfaceItems().back().get());
+            QVERIFY(pasted);
+            // The same picture (one copy of its bytes: a picture already in the publication is not added twice).
+            QCOMPARE(ed.doc()->images.size(), 1);
+            QCOMPARE(pasted->imageId, id);
+            QVERIFY(ed.doc()->images[id].bytes == bitmap);
+        }
+        // One byte over the limit: refused before it is decoded or added, in words, and nothing is made.
+        jp::Editor ed;
+        ed.setDocument(jp::Document::blank(QSizeF(612, 792)));
+        QSignalSpy said(&ed, &jp::Editor::status);
+        const QByteArray over = blockOfPictures({bitmapOfSize(100, jp::kMaxPictureFile + 1)});
+        const int steps = ed.undoStack()->count(), items = int(ed.surfaceItems().size());
+        const qint64 refused = jp::pictureRefusalsForTest();
+        QVERIFY(ed.insertItemsJson(over, QStringLiteral("Paste")).isEmpty());
+        QCOMPARE(said.size(), 1);
+        QVERIFY(said.last().first().toString().contains(QStringLiteral("picture in that is too large")));
+        QCOMPARE(int(ed.surfaceItems().size()), items);
+        QCOMPARE(ed.undoStack()->count(), steps);
+        QVERIFY(ed.doc()->images.isEmpty());
+        QCOMPARE(jp::pictureRefusalsForTest(), refused);   // (counted from the size alone: nothing was decoded to learn it)
+    }
+
+    // The pictures of a block are held to the picture limits through the guard every picture goes through, and to a total a real page can meet: the pictures' header is judged before one
+    // is added (a picture that declares more than the limits is refused, not left out of a pasted group half-made), and a catalog spread of 60 print photos copied as one group pastes.
+    void pastedPicturesAreHeldToThePictureLimitsAndATotal()
+    {
+        jp::initCore();
+        jp::Editor ed;
+        ed.setDocument(jp::Document::blank(QSizeF(612, 792)));
+        QSignalSpy said(&ed, &jp::Editor::status);
+        auto outcome = [&](const QByteArray &block) {
+            const int told = int(said.size()), items = int(ed.surfaceItems().size()), steps = ed.undoStack()->count();
+            const QStringList made = ed.insertItemsJson(block, QStringLiteral("Paste"));
+            return QVector<int>{int(made.size()), int(said.size()) - told, int(ed.surfaceItems().size()) - items, ed.undoStack()->count() - steps};
+        };
+        // A picture whose header declares more than the limits: one real picture the toolkit would decode (400 million pixels at one bit), and a header-only one of 11,586 square.
+        const qint64 images = ed.doc()->images.size();
+        for (const QByteArray &hostile : {monoPng(20000), headerOnlyPng(11586, 11586)}) {
+            const qint64 refused = jp::pictureRefusalsForTest();
+            QCOMPARE(outcome(blockOfPictures({hostile}, {QStringLiteral("png")})), (QVector<int>{0, 1, 0, 0}));
+            QVERIFY(said.last().first().toString().contains(QStringLiteral("too large")));
+            QCOMPARE(jp::pictureRefusalsForTest(), refused + 1);
+            QCOMPARE(ed.doc()->images.size(), images);
+        }
+        // The same picture, refused among good ones: nothing at all is made (one of them is not half pasted).
+        const QByteArray good = linkPictureBytes(QSize(30, 20), Qt::red);
+        QCOMPARE(outcome(blockOfPictures({good, monoPng(20000)}, {QStringLiteral("png"), QStringLiteral("png")})), (QVector<int>{0, 1, 0, 0}));
+        QCOMPARE(ed.doc()->images.size(), images);
+        QCOMPARE(outcome(blockOfPictures({good}, {QStringLiteral("png")})), (QVector<int>{1, 0, 1, 1}));
+        // A catalog spread: 60 photos of 8 MB each (a print photo of 5,100 by 6,600 pixels is a JPEG of 8 to 17 MB): 480 MB in all, within the total of 1 GiB, is pasted whole, each one
+        // added from its header, as one step that undoes.
+        QVector<QByteArray> photos;
+        for (int i = 0; i < 60; ++i) photos << bitmapOfSize(1600, (qint64(8) << 20) + i);   // (a distinct picture each: the bytes after the picture differ)
+        const qint64 before = ed.doc()->images.size();
+        QCOMPARE(outcome(blockOfPictures(photos)), (QVector<int>{60, 0, 60, 1}));
+        QCOMPARE(ed.doc()->images.size(), before + 60);
+        // One more than the total allows is refused as a whole, in words.
+        QVector<QByteArray> tooMany;
+        for (int i = 0; i < 5; ++i) tooMany << bitmapOfSize(2000, (qint64(210) << 20) + i);   // 5 x 210 MB: 1.03 GB (the text of it is within the block's limit), each within the picture limit
+        QCOMPARE(outcome(blockOfPictures(tooMany)), (QVector<int>{0, 1, 0, 0}));
+        QVERIFY(said.last().first().toString().contains(QStringLiteral("add up")));
+        QCOMPARE(ed.doc()->images.size(), before + 60);
     }
 
     // A picture field shows each record's picture in the preview, printing,

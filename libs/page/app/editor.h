@@ -437,13 +437,21 @@ public:
     // saved by Save as Building Block do. Returns their ids.
     QStringList insertItemsJson(const QByteArray &json, const QString &label);
     // What a saved building block (or the objects on the clipboard) may hold, all of it counted: real ones hold a few objects and a few pictures, so these are far above that. A
-    // block past any of them is refused whole, with a status saying so, and nothing is inserted.
-    static constexpr qint64 kMaxBlockBytes = qint64(64) << 20;
+    // block past any of them is refused whole, with a status saying so, and nothing is inserted (nothing is made, and the undo steps are as they were). Its STRUCTURE (everything
+    // but the pictures' bytes: objects, groups, stories, their text) is bounded tightly: real blocks are kilobytes, and a whole publication's text is a few megabytes. Each picture
+    // inside is held to the picture limits (checkPictureBytes: kMaxPictureFile bytes, and a header within kMaxPicturePixels and kMaxPicturePeakBytes), so a picture that can be
+    // inserted can be copied and pasted; and the pictures of a block together to kMaxBlockPictureBytes: 1 GiB, four times the largest picture, and the 60 print photos of a catalog
+    // (5,100 by 6,600 pixels, a JPEG of 8 to 17 MB each) come to 0.5 to 1 GB. Pasting such a block takes about five times its pictures' bytes while it reads (the text of the clipboard,
+    // its parse, one picture's text, and the pictures decoded), which is the price of the clipboard carrying pictures as text.
+    static constexpr qint64 kMaxBlockStructureBytes = qint64(64) << 20;
+    static constexpr qint64 kMaxBlockPictureBytes = qint64(1) << 30;
+    // The whole text of a block: its structure, and its pictures as base64 (four characters for three bytes).
+    static constexpr qint64 kMaxBlockBytes = kMaxBlockStructureBytes + (kMaxBlockPictureBytes + 2) / 3 * 4;
     static constexpr int kMaxBlockItems = 10000;       // objects, with those inside groups
     static constexpr int kMaxBlockDepth = 32;          // groups inside groups
     static constexpr int kMaxBlockPictures = 1000;
     static constexpr int kMaxBlockStories = 10000;
-    // The bytes of a building block file: of a regular file of at most kMaxBlockBytes, its size checked before a byte is read. Empty when it is not one, or can't be read.
+    // The bytes of a building block file: of a regular file of at most kMaxBlockBytes (all of a block, pictures too), its size checked before a byte is read. Empty when it is not one, or can't be read.
     static QByteArray readBlockFile(const QString &path);
     // For tests: the bytes readBlockFile has read from files, in all.
     static qint64 blockBytesReadForTest();

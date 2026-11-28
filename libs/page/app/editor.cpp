@@ -1,4 +1,5 @@
 #include "app/editor.h"
+#include "render/pictureguard.h"
 
 #include <QSet>
 #include <QThreadPool>
@@ -2107,9 +2108,42 @@ static bool blockWithinLimits(const QJsonObject &o)
     return count(o["items"].toArray(), 1) && o["images"].toObject().size() <= Editor::kMaxBlockPictures && o["stories"].toObject().size() <= Editor::kMaxBlockStories;
 }
 
+// The bytes of a block that are not pictures' data, as far as a scan of the text can tell before it is parsed (the characters of every "data" string are taken for a picture's): what is left is
+// the structure, and a block whose structure is past its limit is not parsed at all.
+static qint64 structureBytesBeforeParsing(const QByteArray &json)
+{
+    qint64 pictures = 0;
+    const QByteArray key("\"data\"");
+    for (qsizetype at = json.indexOf(key); at >= 0;) {
+        qsizetype from = at + key.size();
+        while (from < json.size() && (json[from] == ' ' || json[from] == '\n' || json[from] == '\r' || json[from] == '\t')) ++from;
+        if (from >= json.size() || json[from] != ':') { at = json.indexOf(key, at + key.size()); continue; }
+        ++from;
+        while (from < json.size() && (json[from] == ' ' || json[from] == '\n' || json[from] == '\r' || json[from] == '\t')) ++from;
+        if (from >= json.size() || json[from] != '"') { at = json.indexOf(key, at + key.size()); continue; }
+        ++from;
+        const qsizetype end = json.indexOf('"', from);
+        if (end < 0) break;
+        pictures += end - from;
+        at = json.indexOf(key, end);
+    }
+    return json.size() - pictures;
+}
+
+// The bytes a base64 text of this many characters holds (as many as its padding leaves).
+static qint64 base64BytesOf(const QString &text)
+{
+    qint64 n = text.size() / 4 * 3;
+    if (text.endsWith(QLatin1Char('='))) --n;
+    if (text.endsWith(QLatin1String("=="))) --n;
+    return n;
+}
+
 QStringList Editor::insertItemsJson(const QByteArray &json, const QString &label)
 {
-    if (json.size() > kMaxBlockBytes) {
+    // Everything is judged before anything is made, in the order of what each costs: the whole text, the structure (scanned, then counted), each picture's size and the pictures' total
+    // (from the text, before any is decoded), then each picture's header. A refusal changes nothing: no change is begun, so the undo steps stay as they were.
+    if (json.size() > kMaxBlockBytes || structureBytesBeforeParsing(json) > kMaxBlockStructureBytes) {
         Q_EMIT status(tr("That is too large to insert, so nothing was inserted."));
         return {};
     }
@@ -2119,12 +2153,41 @@ QStringList Editor::insertItemsJson(const QByteArray &json, const QString &label
             Q_EMIT status(tr("That has more objects or pictures than can be inserted, so nothing was inserted."));
             return {};
         }
+        const QJsonObject stories = o["stories"].toObject(), images = o["images"].toObject();
+        qint64 pictureBytes = 0, pictureText = 0;
+        for (auto it = images.begin(); it != images.end(); ++it) {
+            const QString data = it.value().toObject()["data"].toString();
+            const qint64 bytes = base64BytesOf(data);
+            if (bytes > kMaxPictureFile) {
+                Q_EMIT status(tr("A picture in that is too large to insert, so nothing was inserted."));
+                return {};
+            }
+            pictureBytes += bytes;
+            pictureText += data.size();
+        }
+        if (pictureBytes > kMaxBlockPictureBytes) {
+            Q_EMIT status(tr("The pictures in that add up to more than can be inserted, so nothing was inserted."));
+            return {};
+        }
+        if (json.size() - pictureText > kMaxBlockStructureBytes) {
+            Q_EMIT status(tr("That is too large to insert, so nothing was inserted."));
+            return {};
+        }
+        // Each picture's bytes, read once here and used below, once its header is within the limits (the same guard every picture goes through).
+        QHash<QString, QByteArray> pictures;
+        for (auto it = images.begin(); it != images.end(); ++it) {
+            QByteArray bytes = QByteArray::fromBase64(it.value().toObject()["data"].toString().toLatin1());
+            if (checkPictureBytes(bytes) != PictureRefusal::None) {
+                Q_EMIT status(tr("A picture in that is too large to insert, so nothing was inserted."));
+                return {};
+            }
+            pictures.insert(it.key(), std::move(bytes));
+        }
         beginChange(label);
         QHash<QString, QString> storyMap, imageMap;
-        const QJsonObject stories = o["stories"].toObject(), images = o["images"].toObject();
         for (auto it = images.begin(); it != images.end(); ++it) {
             const QJsonObject io = it.value().toObject();
-            const QByteArray bytes = QByteArray::fromBase64(io["data"].toString().toLatin1());
+            const QByteArray bytes = pictures.take(it.key());
             const QJsonObject link = io["link"].toObject();
             if (link.isEmpty()) {
                 imageMap[it.key()] = m_doc->addImage(bytes, io["format"].toString());
