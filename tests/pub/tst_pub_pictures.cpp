@@ -1736,10 +1736,11 @@ private Q_SLOTS:
         jp::initCore();
         const qint64 fourEach = (qint64(966367641) + 3) / 4;   // 0.9 GiB in four pictures
         const qint64 sixtyEach = qint64(15) << 20;
+        const qint64 hostileBytes = qint64(1400) << 20;
         const QByteArray what = qgetenv("JP_BLOCK_CHILD");
         if (what.isEmpty()) {
             struct Run { const char *name; int made; };
-            for (const Run &r : {Run{"paste-four", 4}, Run{"paste-sixty", 60}, Run{"open-four", 4}, Run{"open-sixty", 60}}) {
+            for (const Run &r : {Run{"paste-four", 4}, Run{"paste-sixty", 60}, Run{"open-four", 4}, Run{"open-sixty", 60}, Run{"open-hostile", 0}}) {
                 QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
                 env.insert(QStringLiteral("JP_BLOCK_CHILD"), QString::fromLatin1(r.name));
                 QProcess run;
@@ -1755,8 +1756,13 @@ private Q_SLOTS:
                 QVERIFY2(field("BLOCK_PEAK_KB=") > 0, out.right(2000).constData());
                 QCOMPARE(field("BLOCK_MADE="), qint64(r.made));
                 const QString line = QStringLiteral("%1: peak %2 KB, growth %3 KB").arg(QLatin1String(r.name)).arg(field("BLOCK_PEAK_KB=")).arg(field("BLOCK_GROWTH_KB="));
-                QCOMPARE(field("BLOCK_SAID="), qint64(0));
-                QVERIFY2(field("BLOCK_PEAK_KB=") < qint64(3000) * 1000 * 1000 / 1024, qPrintable(line));
+                if (qstrcmp(r.name, "open-hostile") == 0) {
+                    QCOMPARE(field("BLOCK_SAID="), qint64(1));
+                    QVERIFY2(field("BLOCK_GROWTH_KB=") < (hostileBytes + (qint64(200) << 20)) / 1024, qPrintable(line));
+                } else {
+                    QCOMPARE(field("BLOCK_SAID="), qint64(0));
+                    QVERIFY2(field("BLOCK_PEAK_KB=") < qint64(3000) * 1000 * 1000 / 1024, qPrintable(line));
+                }
             }
             return;
         }
@@ -1765,7 +1771,13 @@ private Q_SLOTS:
         const QString file = dir.filePath(QStringLiteral("block.json"));
         const bool open = what.startsWith("open-");
         QByteArray text;
-        {
+        if (what.endsWith("-hostile")) {
+            // One string of 1.4 GB under a key "data" in an object, which is not a picture.
+            text = "{\"items\":[{\"data\":\"";
+            text.reserve(qsizetype(hostileBytes) + 100);
+            text.append(QByteArray(qsizetype(hostileBytes), 'A'));
+            text += "\"}],\"images\":{},\"stories\":{}}";
+        } else {
             text = what.endsWith("-four") ? hugeBlock(4, fourEach, 8000) : hugeBlock(60, sixtyEach, 2000);
         }
         if (open) {
@@ -1793,10 +1805,46 @@ private Q_SLOTS:
             made = ed.selection();
             printf("BLOCK_GROWTH_KB=%lld\n", static_cast<long long>(statusKb("VmHWM:") - held));
         }
-        QCOMPARE(int(ed.doc()->images.size()), made.size());
+        if (!what.endsWith("-hostile")) QCOMPARE(int(ed.doc()->images.size()), made.size());
         printf("BLOCK_PEAK_KB=%lld\nBLOCK_MADE=%d\nBLOCK_SAID=%d\n", static_cast<long long>(statusKb("VmHWM:")), int(made.size()), int(said.size()));
         fflush(stdout);
 #endif
+    }
+
+    // The pictures of a block are found in its text as it is written, however: indented, with its picture names and base64 written with escapes ("\/" for a slash, b for b), and
+    // beside strings of the same key "data" that are not pictures (they stay in the structure).
+    void aBlocksPicturesAreFoundWhereTheyAreWritten()
+    {
+        jp::initCore();
+        QByteArray bitmap = bitmapOfSize(100, 4000);
+        bitmap.replace(3000, 900, QByteArray(900, '\xFF'));   // (base64 of it has many slashes)
+        auto plain = QJsonDocument::fromJson(blockOfPictures({bitmap}));
+        QJsonObject o = plain.object();
+        QJsonArray items = o[QStringLiteral("items")].toArray();
+        QJsonObject extra = items.first().toObject();
+        extra[QStringLiteral("data")] = QStringLiteral("not a picture");
+        items.append(extra);
+        o[QStringLiteral("items")] = items;
+        QByteArray text = QJsonDocument(o).toJson(QJsonDocument::Indented);
+        QVERIFY(text.contains("  \"data\": \"") && text.contains("/"));
+        QByteArray escaped = text;
+        const int at = escaped.indexOf("\"img0\": {");
+        QVERIFY(at > 0);
+        escaped.replace(at, 6, "\"img\\u0030\"");
+        escaped.replace(escaped.indexOf("\"data\": \"", at) , 0, QByteArray());
+        QByteArray slashes = escaped.mid(escaped.indexOf("\"data\": \"", at));
+        slashes.replace("/", "\\/");
+        escaped = escaped.left(escaped.indexOf("\"data\": \"", at)) + slashes;
+        for (const QByteArray &block : {text, escaped}) {
+            jp::Editor ed;
+            ed.setDocument(jp::Document::blank(QSizeF(612, 792)));
+            QSignalSpy said(&ed, &jp::Editor::status);
+            const QStringList made = ed.insertItemsJson(block, QStringLiteral("Paste"));
+            QCOMPARE(made.size(), 2);
+            QVERIFY(said.isEmpty());
+            QCOMPARE(ed.doc()->images.size(), 1);
+            QVERIFY(ed.doc()->images.first().bytes == bitmap);
+        }
     }
 
     // A picture file's resolution is read from its header (PNG, JPEG, and BMP say it in a few bytes) and is what a decode of it gives: at several resolutions, and none (the file
