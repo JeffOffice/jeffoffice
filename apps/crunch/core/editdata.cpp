@@ -5,6 +5,7 @@
 #include "sheet/datasource.h"
 
 #include <QCoreApplication>
+#include <QRegularExpression>
 #include <QSet>
 
 namespace jp::crunch {
@@ -32,7 +33,139 @@ QStringList uniqueNames(const QStringList &header)
     return out;
 }
 
+// Whether a formula's text has a reference (A1, $A$1:B2, B:B, with or without a sheet in front) to a cell of `sheet` that is in one of `ranges`. Text in quotes is not read; a word that only looks like a cell
+// (LOG10( ) is not one. A reference with no sheet is to `own` (-1: to none).
+bool refersToRanges(const QString &formula, int own, const QStringList &sheetNames, int sheet, const QVector<CellRange> &ranges)
+{
+    static const QRegularExpression ref(QStringLiteral("(?<![A-Za-z0-9_.!'$])(?:(?:'((?:[^']|'')+)'|([A-Za-z_][A-Za-z0-9_.]*))!)?(\\$?[A-Za-z]{1,3}\\$?[0-9]{1,7}|\\$?[A-Za-z]{1,3})(?::(\\$?[A-Za-z]{1,3}\\$?[0-9]{1,7}|\\$?[A-Za-z]{1,3}))?(?![A-Za-z0-9_(])"));
+    QString text;
+    bool quoted = false;
+    for (const QChar c : formula) {
+        if (c == QLatin1Char('"')) quoted = !quoted;
+        else if (!quoted) text += c;
+    }
+    auto colOf = [](QString letters, quint32 *col) {
+        letters.remove(QLatin1Char('$'));
+        int i = 0;
+        quint32 v = 0;
+        for (; i < letters.size() && letters[i].isLetter(); ++i) v = v * 26 + quint32(letters[i].toUpper().unicode() - 'A' + 1);
+        if (i == 0 || i > 3) return false;
+        *col = v - 1;
+        return true;
+    };
+    auto parse = [&](const QString &part, quint32 *row, quint32 *col) {
+        QString p = part;
+        p.remove(QLatin1Char('$'));
+        int digits = 0;
+        while (digits < p.size() && p[p.size() - 1 - digits].isDigit()) ++digits;
+        if (digits == 0) {
+            *row = 0;
+            return colOf(p, col);
+        }
+        *row = p.right(digits).toUInt() - 1;
+        return colOf(p.left(p.size() - digits), col);
+    };
+    QRegularExpressionMatchIterator it = ref.globalMatch(text);
+    while (it.hasNext()) {
+        const QRegularExpressionMatch m = it.next();
+        const QString prefix = m.captured(1).isEmpty() ? m.captured(2) : QString(m.captured(1)).replace(QStringLiteral("''"), QStringLiteral("'"));
+        int where = own;
+        if (!prefix.isEmpty()) {
+            where = -2;
+            for (int i = 0; i < sheetNames.size(); ++i)
+                if (sheetNames[i].compare(prefix, Qt::CaseInsensitive) == 0) where = i;
+        }
+        if (where != sheet) continue;
+        const QString a = m.captured(3), b = m.captured(4);
+        const bool wholeColumns = !a.isEmpty() && !a.contains(QRegularExpression(QStringLiteral("[0-9]")));
+        if (wholeColumns && b.isEmpty()) continue;   // (a bare word is a name, not a reference)
+        quint32 r1 = 0, c1 = 0, r2 = 0, c2 = 0;
+        if (!parse(a, &r1, &c1)) continue;
+        if (b.isEmpty()) {
+            r2 = r1;
+            c2 = c1;
+        } else if (!parse(b, &r2, &c2)) continue;
+        if (r2 < r1) std::swap(r1, r2);
+        if (c2 < c1) std::swap(c1, c2);
+        if (wholeColumns) {
+            r1 = 0;
+            r2 = 1048575;
+        }
+        for (const CellRange &r : ranges)
+            if (!(r2 < r.row1 || r1 > r.row2 || c2 < r.col1 || c1 > r.col2)) return true;
+    }
+    return false;
+}
+
 }   // namespace
+
+EditSession::ChangedColumns EditSession::usesOfChangedColumns(int table, const DataRows &data, const QVector<char> &kinds, int most)
+{
+    ChangedColumns out;
+    Workbook &book = *m_book->book;
+    if (table < 0 || table >= book.tables().size()) return out;
+    const Table was = book.tables()[table];
+    out.sheet = was.sheet;
+    const QStringList names = uniqueNames(data.header);
+    // (a column is changed when it is gone or another one is in its place; the same name is the same column, and a new name over the same values is a rename)
+    const int oldRows = int(was.row2 - was.row1);
+    for (int c = 0; c < was.columns.size(); ++c) {
+        bool same = c < names.size() && names[c].compare(was.columns[c], Qt::CaseInsensitive) == 0;
+        if (!same && c < names.size() && !data.rows.isEmpty() && oldRows > 0) {
+            same = true;
+            for (int i = 0; i < std::min<int>({20, int(data.rows.size()), oldRows}) && same; ++i) {
+                const CellChange now = dataCell(was.sheet, quint32(was.row1 + 1 + i), quint32(was.col1 + c), data.rows[i].value(c), kinds.value(c, 't'));
+                const QString nowText = now.after.value.isNumber() ? now.after.value.debug() : QStringLiteral("s:") + data.rows[i].value(c).text;
+                const QString oldText = valueAt(was.sheet, quint32(was.row1 + 1 + i), quint32(was.col1 + c)).debug();
+                if (nowText != oldText && !(data.rows[i].value(c).text.isEmpty() && oldText.isEmpty())) same = false;
+            }
+        }
+        if (same) continue;
+        CellRange r;
+        r.valid = true;
+        r.row1 = was.row1;
+        r.row2 = was.row2;
+        r.col1 = r.col2 = quint32(was.col1 + c);
+        out.ranges.push_back(r);
+    }
+    if (out.ranges.isEmpty()) return out;
+    QStringList sheetNames;
+    for (const jp::office::sheet::SheetEntry &se : book.info().sheets) sheetNames << (se.deleted ? QString() : se.name);
+    const QString here = was.sheet >= 0 && was.sheet < sheetNames.size() ? sheetNames[was.sheet] : QString();
+    // defined names
+    for (int id = 0; id < m_nameTable.slots() && out.uses.size() < most; ++id) {
+        const NameEntry &e = m_nameTable.at(id);
+        QString text;
+        if (!e.alive || !m_book->calc->nameText(e.scope, e.name, &text)) continue;
+        if (refersToRanges(text, e.scope, sheetNames, was.sheet, out.ranges)) out.uses << tr("the name \"%1\"").arg(e.name);
+    }
+    // conditional formats
+    for (int i = 0; i < m_book->calc->sheetCount() && out.uses.size() < most; ++i)
+        for (const CondRule &rule : condRules(i)) {
+            bool uses = refersToRanges(rule.formula1, i, sheetNames, was.sheet, out.ranges) || refersToRanges(rule.formula2, i, sheetNames, was.sheet, out.ranges);
+            if (i == was.sheet)
+                for (const CellRange &rr : rule.ranges)
+                    for (const CellRange &r : out.ranges)
+                        if (!(rr.row2 < r.row1 || rr.row1 > r.row2 || rr.col2 < r.col1 || rr.col1 > r.col2)) uses = true;
+            if (uses) {
+                out.uses << tr("a conditional format on the sheet \"%1\"").arg(i < sheetNames.size() ? sheetNames[i] : QString());
+                break;
+            }
+        }
+    // formulas in cells (the table's own cells are the file's)
+    if (out.uses.size() < most) {
+        std::unique_ptr<WorkbookLoader::Hold> hold = m_loader->hold();
+        if (hold) {
+            hold->calculation()->forEachFormulaText([&](int sheet, quint32 row, quint32 col, const QString &text) {
+                if (out.uses.size() >= most) return;
+                if (sheet == was.sheet && row >= was.row1 && row <= was.row2 && col >= was.col1 && col <= was.col2) return;
+                if (refersToRanges(text, sheet, sheetNames, was.sheet, out.ranges))
+                    out.uses << tr("the formula in %1!%2").arg(sheet < sheetNames.size() ? sheetNames[sheet] : QString(), jp::office::sheet::cellName(row, col));
+            });
+        }
+    }
+    return out;
+}
 
 QStringList EditSession::dataTableNames(const QStringList &header) const { return uniqueNames(header); }
 
@@ -295,6 +428,10 @@ EditSession::Outcome EditSession::reshapeDataTable(int table, const DataRows &da
             if (!named && text.contains(lookFor, Qt::CaseInsensitive)) named = true;
         });
         if (named) return refuse(tr("A formula uses this table's columns by name, and the columns are changing. Change that formula first, and try again."));
+    }
+    {
+        const ChangedColumns used = usesOfChangedColumns(table, data, kinds);
+        if (!used.uses.isEmpty()) return refuse(tr("These read columns of this table by their place, and would read other data after the change: %1. Change them first, and try again.").arg(used.uses.join(QStringLiteral(", "))));
     }
     CellRange r;
     r.valid = true;

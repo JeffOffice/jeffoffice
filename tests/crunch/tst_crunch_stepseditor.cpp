@@ -6,12 +6,14 @@
 #include "app/icons.h"
 #include "app/stepseditor.h"
 #include "app/theme.h"
+#include "core/sheetobjects.h"
 #include "core/fonts.h"
 #include "crunchbooks.h"
 #include "crunchwindowhelpers.h"
 #include "editwindow.h"
 #include "savedok.h"
 #include "../sheet/sheethelpers.h"
+#include "sheet/chartmake.h"
 #include "sheet/datasource.h"
 
 #include <QDir>
@@ -1010,6 +1012,89 @@ private Q_SLOTS:
         QCOMPARE(s->workbook()->tables().first().dataSource, source);
         QCOMPARE(valueAt(e, 1, 0), QStringLiteral("s:Cy"));
         QCOMPARE(valueAt(e, 0, 3), QStringLiteral("s:amt"));
+    }
+
+    // Close & Load that removes a column refuses, naming what reads the table by cell address (a defined name, a conditional format, a formula in a cell, a chart), since after the change each would read other
+    // data; a column only renamed (same values), or a column nothing reads, goes through; Undo and the workbook after a refusal are as they were.
+    void closeAndLoadRefusesWhenSomethingReadsTheChangedColumnsByPlace()
+    {
+        const char *what[] = {"name", "condition", "formula", "chart", "free", "rename"};
+        for (const QString kind : what) {
+            EditWindow e;
+            QVERIFY(e.open(plainBook()));
+            crunch::EditSession *s = e.win.w.session();
+            s->setLocale(kUs);
+            QVERIFY(e.settle());
+            QVERIFY(!makeQuery(e, {sortStep(QStringLiteral("n"), false)}).isEmpty());
+            QString mention;
+            if (kind == QLatin1String("name")) {
+                crunch::EditSession::NameDraft d;
+                d.name = QStringLiteral("Ns");
+                d.text = QStringLiteral("=Sheet1!$B$2:$B$5");
+                QVERIFY(s->defineName(d).ok);
+                mention = QStringLiteral("the name \"Ns\"");
+            } else if (kind == QLatin1String("condition")) {
+                jp::office::sheet::CondRule rule;
+                rule.type = jp::office::sheet::CondRule::Type::CellIs;
+                rule.op = jp::office::sheet::CondRule::Operator::GreaterThan;
+                rule.formula1 = QStringLiteral("5");
+                jp::office::sheet::CellRange range;
+                range.valid = true;
+                range.row1 = 1;
+                range.row2 = 4;
+                range.col1 = 1;
+                range.col2 = 1;
+                rule.ranges.push_back(range);
+                QVERIFY(s->addCondRule(0, rule, jp::office::sheet::DifferentialFormat()).ok);
+                mention = QStringLiteral("a conditional format");
+            } else if (kind == QLatin1String("formula")) {
+                e.select(QStringLiteral("G1"));
+                e.enter(QStringLiteral("=SUM(B2:B5)"));
+                mention = QStringLiteral("the formula in Sheet1!G1");
+            } else if (kind == QLatin1String("chart")) {
+                e.select(QStringLiteral("B1:B5"));
+                QVERIFY(e.win.w.insertChart(jp::office::sheet::ChartKind::Column));
+                QTRY_VERIFY(!e.win.w.objects()->describe(0).empty());
+                mention = QStringLiteral("the chart");
+            } else {
+                // something that reads a column that stays where it is (A), and a name for the column that is renamed: no refusal
+                crunch::EditSession::NameDraft d;
+                d.name = QStringLiteral("Names");
+                d.text = QStringLiteral("=Sheet1!$A$2:$A$5");
+                QVERIFY(s->defineName(d).ok);
+                e.select(QStringLiteral("G1"));
+                e.enter(QStringLiteral("=SUM(B2:B5)"));
+            }
+            QVERIFY(e.settle());
+            const QString source = s->workbook()->tables().first().dataSource;
+            const int undoCount = e.win.w.undoStack()->count();
+            e.select(QStringLiteral("B2"));
+            e.win.w.setStepsEditorAsker([&](jp::StepsEditor *ed) {
+                if (kind == QLatin1String("free")) return ed->doColumnCommand(3, QStringLiteral("Remove This Column"));   // (the last column: nothing reads it)
+                if (kind == QLatin1String("rename")) {
+                    ed->setStepAsker([&](DataStep *step, const QStringList &) {
+                        step->to = QStringLiteral("Count");
+                        return true;
+                    });
+                    return ed->doColumnCommand(1, QStringLiteral("Rename Column…"));
+                }
+                return ed->doColumnCommand(1, QStringLiteral("Remove This Column"));
+            });
+            e.win.w.act(QStringLiteral("data.editQuery"))->trigger();
+            QVERIFY(e.settle());
+            if (kind == QLatin1String("free") || kind == QLatin1String("rename")) {
+                QVERIFY2(e.win.told.isEmpty(), qPrintable(kind + e.win.told.join(QLatin1Char(0x7c))));
+                QCOMPARE(e.win.w.undoStack()->count(), undoCount + 1);
+                if (kind == QLatin1String("rename")) QCOMPARE(valueAt(e, 0, 6), QStringLiteral("n:%1").arg(21));
+                continue;
+            }
+            QCOMPARE(e.win.told.size(), 1);
+            QVERIFY2(e.win.told.first().contains(mention), qPrintable(kind + e.win.told.first()));
+            QVERIFY(e.win.told.first().contains(QLatin1String("Nothing was changed")));
+            QCOMPARE(e.win.w.undoStack()->count(), undoCount);
+            QCOMPARE(s->workbook()->tables().first().dataSource, source);
+            QCOMPARE(valueAt(e, 0, 1), QStringLiteral("s:n"));
+        }
     }
 
     // A change that would lose a column the person added, or break a formula that names a column, is refused whole.

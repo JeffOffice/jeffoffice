@@ -635,6 +635,14 @@ public:
     Outcome refreshDataTable(int table, const jp::office::sheet::DataRows &data, const QVector<char> &kinds, const QStringList &fileColumns = QStringList(), bool onlyCheck = false, const QString &newSource = QString());
     // The table takes the columns and rows the edited steps of its query made, in their order, in one step of Undo (refused when the table holds columns the person added, or a formula names a column that changes).
     Outcome reshapeDataTable(int table, const jp::office::sheet::DataRows &data, const QVector<char> &kinds, const QStringList &fileColumns, const QString &newSource);
+    // The columns of a table that a reshape would change (a column goes, or another one is in its place; a column only renamed, with the same values, is not changed), as cells of the sheet, and what in the
+    // workbook (a defined name, a conditional format, a formula in a cell) refers to those cells by address and would then read other data: each as words, at most `most`. Charts are the window's to look at.
+    struct ChangedColumns {
+        int sheet = 0;
+        QVector<jp::office::sheet::CellRange> ranges;
+        QStringList uses;
+    };
+    ChangedColumns usesOfChangedColumns(int table, const jp::office::sheet::DataRows &data, const QVector<char> &kinds, int most = 6);
     Outcome removeDataLinks(int *removed = nullptr);   // the link to the file of every table that has one: the tables stay
     int dataLinkCount() const;
     bool cellsHoldData(int sheet, const jp::office::sheet::CellRange &range) const;
