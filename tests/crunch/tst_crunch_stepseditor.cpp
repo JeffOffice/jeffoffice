@@ -607,6 +607,40 @@ private Q_SLOTS:
         }
     }
 
+    // The editor works on no more columns than a file read is held to (256): above that no step is run at all, in words, and Close & Load is off; 1,000 rows by 256 columns with 100 steps is run, counted.
+    void theEditorIsHeldToTheColumnLimitOfFileReads()
+    {
+        jp::office::sheet::DataRows wide;
+        for (int c = 0; c < 4096; ++c) wide.header << QStringLiteral("c%1").arg(c);
+        for (int r = 0; r < 1000; ++r) {
+            QVector<jp::office::sheet::DataCell> row;
+            for (int c = 0; c < 4096; ++c) row.push_back({QStringLiteral("v"), 's'});
+            wide.rows.push_back(row);
+        }
+        DataConnection conn;
+        conn.kind = QStringLiteral("json");
+        conn.path = QStringLiteral("/home/person/wide.json");
+        for (int i = 0; i < 100; ++i) conn.steps.push_back(renameStep(QStringLiteral("c%1").arg(i), QStringLiteral("d%1").arg(i)));
+        {
+            jp::StepsEditor ed(conn, wide, false);
+            QCOMPARE(ed.stepRuns(), 0);
+            QVERIFY(!ed.loadButton()->isEnabled());
+            QCOMPARE(ed.previewRows(), 0);
+            QVERIFY(ed.message().isEmpty());
+            QVERIFY(!ed.addStep(renameStep(QStringLiteral("c1"), QStringLiteral("x"))));
+            QVERIFY(ed.message().contains(QLatin1String("256")));
+            QCOMPARE(ed.stepRuns(), 0);
+        }
+        wide.header = wide.header.mid(0, 256);
+        for (auto &row : wide.rows) row.resize(256);
+        jp::StepsEditor ed(conn, wide, false);
+        QVERIFY(ed.stepRuns() > 0);
+        QVERIFY(ed.stepRuns() <= 4);
+        QVERIFY(ed.loadButton()->isEnabled());
+        QCOMPARE(ed.previewColumns(), 256);
+        QCOMPARE(ed.previewHeader(0), QStringLiteral("d0"));
+    }
+
     // A change that would lose a column the person added, or break a formula that names a column, is refused whole.
     void aTableWithAddedColumnsOrNamedColumnsIsNotReshaped()
     {

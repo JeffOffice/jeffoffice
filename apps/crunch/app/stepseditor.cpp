@@ -200,6 +200,12 @@ private:
 StepsEditor::StepsEditor(const DataConnection &conn, const DataRows &source, bool moreRows, QWidget *parent)
     : QDialog(parent), m_conn(conn), m_source(source), m_more(moreRows), m_steps(conn.steps), m_original(conn.steps)
 {
+    // (the same limits as the reads of a file: what is held, and what the steps run on, is counted here before any step runs)
+    if (m_source.rows.size() > kPreviewRows) {
+        m_source.rows.resize(kPreviewRows);
+        m_more = true;
+    }
+    m_wide = m_source.header.size() > DataLimits().maxCols;
     setObjectName(QStringLiteral("stepsEditor"));
     setWindowTitle(tr("Edit Query"));
     setMinimumSize(520, 380);
@@ -346,7 +352,7 @@ void StepsEditor::runAll()
 {
     m_failed = -1;
     m_why.clear();
-    if (m_steps.isEmpty()) return;
+    if (m_wide || m_steps.isEmpty()) return;
     DataRows rows = m_source;
     ++m_runs;
     const DataStepsRun run = applyDataSteps(m_steps, &rows, nullptr);
@@ -359,6 +365,14 @@ void StepsEditor::runAll()
 // The rows after `step` (-1: as the file has them); a step that failed, and the ones after it, show the rows after the last step that ran.
 void StepsEditor::showStep(int step)
 {
+    if (m_wide) {
+        m_shown = -1;
+        m_model->set(DataRows());
+        m_head->setText(tr("The rows of the file can't be shown"));
+        setNote(tooWideText());
+        m_load->setEnabled(false);
+        return;
+    }
     int last = std::min<int>(step, int(m_steps.size()) - 1);
     if (m_failed >= 0 && last >= m_failed) last = m_failed - 1;
     DataRows rows = m_source;
@@ -424,7 +438,7 @@ void StepsEditor::updateButtons()
 // A list of steps replaces the one held, unless it would make the steps fail where they did not (`refuseNewFailure`); the reason then is the message and nothing changes.
 bool StepsEditor::tryList(const QVector<DataStep> &steps, int select, bool refuseNewFailure)
 {
-    if (refuseNewFailure && m_failed < 0 && !steps.isEmpty()) {
+    if (refuseNewFailure && !m_wide && m_failed < 0 && !steps.isEmpty()) {
         DataRows rows = m_source;
         ++m_runs;
         const DataStepsRun run = applyDataSteps(steps, &rows, nullptr);
@@ -440,8 +454,18 @@ bool StepsEditor::tryList(const QVector<DataStep> &steps, int select, bool refus
     return true;
 }
 
+QString StepsEditor::tooWideText() const
+{
+    return tr("This file has %1 columns, and the steps can work on no more than %2, so its steps can't be edited here.").arg(QLocale().toString(qlonglong(m_source.header.size())), QLocale().toString(DataLimits().maxCols));
+}
+
 bool StepsEditor::addStep(const DataStep &step)
 {
+    if (m_wide) {
+        m_message = tooWideText();
+        setNote(m_message);
+        return false;
+    }
     if (m_steps.size() >= kMaxDataSteps) {
         m_message = tr("A query can have no more than %1 steps.").arg(kMaxDataSteps);
         setNote(m_message);
