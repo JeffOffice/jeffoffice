@@ -674,6 +674,12 @@ constexpr qint64 kMaxPictureFile = 256 * 1024 * 1024;
 // from 1 byte to kMaxPictureFile, and never more than a byte past that.
 // Empty when the file isn't one of those or can't be read.
 QByteArray readPictureBytes(const QString &path);
+// The pixels a raster picture's header declares (the way addImage reads them, with its turn applied): empty when the header gives no size. Only the header is read, never a pixel.
+QSize pictureHeaderSize(const QByteArray &bytes);
+// Whether the header declares more than kMaxPicturePixels, judged before any pixel is allocated: such a picture is not decoded anywhere.
+bool pictureHeaderTooBig(const QByteArray &bytes);
+// A raster picture's bytes decoded as QImage::fromData would, unless its header declares more than kMaxPicturePixels (a null image then, with nothing allocated).
+QImage decodePictureWithinLimits(const QByteArray &bytes);
 // For tests: the bytes readPictureBytes has read from files on this thread (a file refused for its size, or for not being a regular file, adds none).
 qint64 pictureFileBytesReadForTest();
 // The picture file at `path` added to `doc` as a picture of its own (addImage with the file's kind and path): what the pickers of a logo, a picture fill, and a texture do. The file

@@ -12,6 +12,8 @@
 #include "app/picturetools.h"
 #include "core/picturestyles.h"
 #include <QBuffer>
+#include <QImageReader>
+#include <QColorSpace>
 #include <QPainter>
 #include <QScopeGuard>
 #include <QTemporaryDir>
@@ -2869,6 +2871,135 @@ private Q_SLOTS:
         pick(small);
         QCOMPARE(jp::pictureFileBytesReadForTest(), readBefore + QFileInfo(small).size());
         QCOMPARE(qint64(doc->images.size()), imagesBefore + 1);
+    }
+
+    // A PNG that is only its header: the size it declares, and no pixels at all (a few dozen bytes).
+    static QByteArray headerOnlyPng(quint32 width, quint32 height)
+    {
+        auto chunk = [](const char *type, const QByteArray &data) {
+            auto be = [](quint32 v) { QByteArray b(4, '\0'); for (int i = 0; i < 4; ++i) b[i] = char((v >> (8 * (3 - i))) & 255); return b; };
+            return be(quint32(data.size())) + QByteArray(type, 4) + data + be(jp::crc32(QByteArray(type, 4) + data));
+        };
+        QByteArray header;
+        for (quint32 v : {width, height})
+            for (int i = 3; i >= 0; --i) header.append(char((v >> (8 * i)) & 255));
+        header.append(char(8)).append(char(2)).append(char(0)).append(char(0)).append(char(0));
+        return QByteArray("\x89PNG\r\n\x1a\n", 8) + chunk("IHDR", header) + chunk("IDAT", QByteArray()) + chunk("IEND", QByteArray());
+    }
+
+#ifdef Q_OS_LINUX
+    // The most memory this process has held, in kilobytes (VmHWM).
+    static qint64 peakMemoryKb()
+    {
+        QFile f(QStringLiteral("/proc/self/status"));
+        if (!f.open(QIODevice::ReadOnly)) return 0;
+        for (const QByteArray &line : f.readAll().split('\n'))
+            if (line.startsWith("VmHWM:")) return line.mid(6).trimmed().split(' ').value(0).toLongLong();
+        return 0;
+    }
+#endif
+
+    // A picture's header says how many pixels it has, and a picture that declares more than kMaxPicturePixels is refused from the header, before any pixel is made: a 60,000 by
+    // 60,000 picture of a few dozen bytes is left out of every path that decodes a picture, in bounded memory, and Qt's own limit on one decode is the one initCore sets.
+    void hugePictureHeadersAreRefusedBeforeDecoding()
+    {
+        jp::initCore();
+        QCOMPARE(QImageReader::allocationLimit(), 2048);   // megabytes: one decode never allocates more (print covers carry 600 dpi photos)
+        const QByteArray huge = headerOnlyPng(60000, 60000);
+        QVERIFY(huge.size() < 100);
+        QCOMPARE(jp::pictureHeaderSize(huge), QSize(60000, 60000));
+        QVERIFY(jp::pictureHeaderTooBig(huge));
+        QVERIFY(!jp::pictureHeaderTooBig(headerOnlyPng(16384, 16384)));   // 256 Mi pixels: the most
+        QVERIFY(jp::pictureHeaderTooBig(headerOnlyPng(16385, 16384)));
+        QVERIFY(!jp::pictureHeaderTooBig(linkPictureBytes(QSize(30, 20), Qt::red)));
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        QFile out(dir.filePath(QStringLiteral("huge.png")));
+        QVERIFY(out.open(QIODevice::WriteOnly));
+        QCOMPARE(out.write(huge), qint64(huge.size()));
+        out.close();
+#ifdef Q_OS_LINUX
+        const qint64 before = peakMemoryKb();
+#endif
+        // Insert, Change Link and the rest: the file is not a picture that can be read.
+        QByteArray bytes;
+        QString format;
+        QSize px;
+        QVERIFY(!jp::readPictureFile(out.fileName(), 0, &bytes, &format, &px));
+        // Added to a publication: left out, and counted as left out.
+        auto doc = jp::Document::blank(QSizeF(612, 792));
+        const int leftOut = doc->imagesLeftOut;
+        QVERIFY(doc->addImage(huge, QStringLiteral("png")).isEmpty());
+        QCOMPARE(doc->imagesLeftOut, leftOut + 1);
+        QVERIFY(jp::decodePictureWithinLimits(huge).isNull());
+        // A picture stored in a publication with no size of its own, and one a link's file holds, are not decoded either.
+        jp::ImageData stored;
+        stored.bytes = huge;
+        stored.format = QStringLiteral("png");
+        const qint64 decodes = jp::Document::imageDecodesForTest();
+        QVERIFY(stored.image().isNull());
+        QCOMPARE(jp::Document::imageDecodesForTest(), decodes + 1);   // (asked for once; the header ended it)
+        QVERIFY(stored.cache.isNull());
+#ifdef Q_OS_LINUX
+        QVERIFY2(peakMemoryKb() - before < 200 * 1024, "a header-only picture took memory");
+#endif
+    }
+
+    // A publication whose pictures have no size of their own is opened from their headers, with no picture decoded (counted), none kept decoded, and a picture whose header declares
+    // more than the limit is left out (its bytes dropped), the rest of the publication opening.
+    void openingAPublicationReadsPictureHeadersNotPixels()
+    {
+        auto source = jp::Document::blank(QSizeF(612, 792));
+        const QByteArray good = linkPictureBytes(QSize(48, 32), QColor(30, 160, 60));
+        const QString goodId = source->addImage(good, QStringLiteral("png"));
+        QVERIFY(!goodId.isEmpty());
+        auto pic = std::make_shared<jp::PictureItem>();
+        pic->rect = QRectF(40, 40, 96, 64);
+        pic->imageId = goodId;
+        source->pages[0]->items.push_back(pic);
+        const QByteArray saved = jp::publicationBytes(*source, QImage());
+        QMap<QString, QByteArray> entries;
+        QVERIFY(jp::readZip(saved, entries));
+        QJsonObject json = QJsonDocument::fromJson(entries[QStringLiteral("document.json")]).object();
+        QJsonArray list = json[QStringLiteral("images")].toArray();
+        const QString hugeId = QStringLiteral("hugehuge");
+        QVERIFY(!list.isEmpty());
+        list = QJsonArray();   // (the pictures are in the package only, with no record of their size)
+        json[QStringLiteral("images")] = list;
+        entries[QStringLiteral("document.json")] = QJsonDocument(json).toJson(QJsonDocument::Compact);
+        entries[QStringLiteral("images/") + hugeId + QStringLiteral(".png")] = headerOnlyPng(60000, 60000);
+        jp::ZipWriter z;
+        z.add(QStringLiteral("mimetype"), entries.take(QStringLiteral("mimetype")));
+        for (auto it = entries.cbegin(); it != entries.cend(); ++it) z.add(it.key(), it.value());
+        const qint64 decodes = jp::Document::imageDecodesForTest();
+        QString error;
+        auto opened = jp::publicationFromBytes(z.finish(), &error);
+        QVERIFY2(opened, qPrintable(error));
+        QCOMPARE(jp::Document::imageDecodesForTest(), decodes);
+        QCOMPARE(opened->images[goodId].pixelSize, QSize(48, 32));
+        QVERIFY(opened->images[goodId].cache.isNull());
+        QVERIFY(opened->images.contains(hugeId));
+        QVERIFY(opened->images[hugeId].bytes.isEmpty());
+    }
+
+    // What a picture may take when it is a page of a PDF, or a drawing, is bounded by the kind: a PDF page of ten million points square is drawn 2,400 pixels across at most,
+    // and a drawing that asks for a billion pixels is 4,096 across at most (the PDF library and the vector reader do the rest of the reading).
+    void pdfPagesAndDrawingsArePlacedWithinBounds()
+    {
+        auto doc = jp::Document::blank(QSizeF(612, 792));
+        const QByteArray pdf = "%PDF-1.4\n1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n"
+                               "3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 10000000 5000000] >> endobj\ntrailer << /Size 4 /Root 1 0 R >>\n%%EOF\n";
+        const QString pdfId = doc->addImage(pdf, QStringLiteral("pdf"));
+        if (!pdfId.isEmpty()) {
+            const QSize s = doc->images[pdfId].pixelSize;
+            QVERIFY(std::max(s.width(), s.height()) <= 2400);
+        }
+        const QString svgId = doc->addImage("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1000000000\" height=\"500000000\"><rect width=\"10\" height=\"10\"/></svg>", QStringLiteral("svg"));
+        QVERIFY(!svgId.isEmpty());
+        const QSize s = doc->images[svgId].pixelSize;
+        QVERIFY(std::max(s.width(), s.height()) <= jp::kMaxSvgRasterSide);
+        QVERIFY(!doc->image(svgId).isNull());
+        QVERIFY(std::max(doc->image(svgId).width(), doc->image(svgId).height()) <= jp::kMaxSvgRasterSide);
     }
 
     // A .jpub with its image entries changed by `edit` (a crafted file).

@@ -227,6 +227,9 @@ QImage ImageData::image() const
     // An SVG that isn't called one is not drawn by the reader: it would draw it, whatever it asks for.
     const QByteArray detected = rd.format();
     if (detected == "svg" || detected == "svgz") return QImage();
+    // (The header says what the pixels would take, and a picture past the limit is not decoded.)
+    const QSize declared = rd.size();
+    if (declared.isValid() && qint64(declared.width()) * declared.height() > kMaxPicturePixels) return QImage();
     cache = rd.read();
     return cache;
 }
@@ -263,6 +266,27 @@ QByteArray readPictureBytes(const QString &path)
     const QByteArray bytes = f.read(size + 1);
     g_pictureFileBytes += bytes.size();
     return bytes.size() == size ? bytes : QByteArray();
+}
+
+QSize pictureHeaderSize(const QByteArray &bytes)
+{
+    QBuffer buf;
+    buf.setData(bytes);
+    QImageReader rd(&buf);
+    rd.setAutoTransform(true);
+    return rd.size();
+}
+
+bool pictureHeaderTooBig(const QByteArray &bytes)
+{
+    const QSize size = pictureHeaderSize(bytes);
+    return size.isValid() && qint64(size.width()) * size.height() > kMaxPicturePixels;
+}
+
+QImage decodePictureWithinLimits(const QByteArray &bytes)
+{
+    if (pictureHeaderTooBig(bytes)) return QImage();
+    return QImage::fromData(bytes);
 }
 
 qint64 pictureFileBytesReadForTest() { return g_pictureFileBytes; }
@@ -307,6 +331,7 @@ bool readPictureFile(const QString &path, int pdfPage, QByteArray *bytes, QStrin
     QBuffer buffer(bytes);
     QImageReader r(&buffer, format->toLatin1());
     *pixels = r.size();
+    if (qint64(pixels->width()) * pixels->height() > kMaxPicturePixels) return false;
     return pixels->isValid() || *format == "svg";
 }
 
