@@ -3659,15 +3659,33 @@ private Q_SLOTS:
 #endif
 
     // A color profile that is huge, cut short, contradicts its own tag table, or declares absurd table sizes is refused or ignored, and the picture that carries it is still
-    // shown: every profile of hostileProfiles(), alone and in a JPEG added to a publication, within bounded memory (Linux counts the process's peak).
+    // shown: every profile of hostileProfiles(), alone and in a JPEG added to a publication. The bytes the guard let through are counted (a few hundred bytes a picture), and on Linux
+    // the memory the profiles took is measured in a process of its own (this program, run for this one test): a process's high-water mark only grows, so in this one an earlier
+    // test that peaked higher would hide what the profiles took.
     void hostileColorProfilesAreIgnoredAndThePictureStillShows()
     {
         jp::initCore();
         const QVector<QByteArray> profiles = hostileProfiles();
         QVERIFY(profiles.size() > 100);
 #ifdef Q_OS_LINUX
+        if (!qEnvironmentVariableIsSet("JP_PROFILE_CHILD")) {
+            QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
+            env.insert(QStringLiteral("JP_PROFILE_CHILD"), QStringLiteral("1"));
+            QProcess run;
+            run.setProcessEnvironment(env);
+            run.start(QCoreApplication::applicationFilePath(), {QStringLiteral("hostileColorProfilesAreIgnoredAndThePictureStillShows")});
+            QVERIFY(run.waitForFinished(600000));
+            const QByteArray out = run.readAllStandardOutput();
+            QVERIFY2(run.exitStatus() == QProcess::NormalExit && run.exitCode() == 0, out.right(2000).constData());
+            const int at = out.indexOf("PROFILE_GROWTH_KB=");
+            QVERIFY2(at >= 0, out.right(2000).constData());
+            const qint64 growth = out.mid(at + 18).split('\n').value(0).trimmed().toLongLong();
+            QVERIFY2(growth < 1024 * 1024, qPrintable(QStringLiteral("hostile color profiles took %1 KB").arg(growth)));
+            return;
+        }
         const qint64 before = peakMemoryKb();
 #endif
+        const qint64 decoded = jp::pictureDecodedBytesForTest();
         int shown = 0;
         for (int i = 0; i < profiles.size(); ++i) {
             const QColorSpace alone = QColorSpace::fromIccProfile(profiles[i]);
@@ -3679,8 +3697,12 @@ private Q_SLOTS:
             ++shown;
         }
         QCOMPARE(shown, int(profiles.size()));
+        // Each picture is 24 by 16 pixels: a decode the guard let through is at most 8 bytes a pixel, and there is one per profile.
+        QVERIFY(jp::pictureDecodedBytesForTest() - decoded >= qint64(profiles.size()) * 24 * 16);
+        QVERIFY(jp::pictureDecodedBytesForTest() - decoded <= qint64(profiles.size()) * 24 * 16 * 8);
 #ifdef Q_OS_LINUX
-        QVERIFY2(peakMemoryKb() - before < 1024 * 1024, "hostile color profiles took over a gigabyte");
+        printf("PROFILE_GROWTH_KB=%lld\n", static_cast<long long>(peakMemoryKb() - before));
+        fflush(stdout);
 #endif
     }
 
