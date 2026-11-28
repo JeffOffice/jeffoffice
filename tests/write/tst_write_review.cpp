@@ -641,6 +641,24 @@ QByteArray tableOf(const QVector<TableRow> &rows, int columns, const QByteArray 
 QByteArray cellOf(const QByteArray &props, const QByteArray &content) { return props + "|" + content; }
 QByteArray revTag(const char *name, int id, const char *author = "Ann") { return "<w:" + QByteArray(name) + rev(id, author) + "/>"; }
 
+// (what the tests of a change of a table's look build)
+struct LookCell {
+    QByteArray now, was;   // the cell's properties after its width, and the old ones its record has (empty: no record)
+};
+
+struct LookRow {
+    QByteArray props;      // the row's properties
+    bool record = true;    // the record of the row's old exceptions
+    QByteArray rowWas;     // the old properties of the row, when it records them
+    QVector<LookCell> cells;
+};
+
+struct LookCase {
+    const char *name;
+    std::function<void(WriteWindow &)> run;
+    QByteArray recorded, accepted, rejected;   // the table once the change is made, and once it is accepted and rejected
+};
+
 // A table the way the reference program saves a change of how a table looks: the new properties of the table, of its rows, and of its cells, each with a record of the old ones, and ids that run on
 // through the file in the order of the records (the table's, its grid's, then each row's and each cell's). A cell with no old properties has no record.
 struct RefPropCell {
@@ -3408,7 +3426,7 @@ private Q_SLOTS:
              "FF0000", "w:fill=\"auto\"", 2},
             {"row height", refPropTable(autoWidth, autoWidth, 2,
                  {{"<w:trHeight w:val=\"1200\"/>", {{shdAuto, tw + shdAuto, "R1C1"}, {shdAuto, tw + shdAuto, "R1C2"}}}, {{}, {{shdAuto, {}, "R2C1"}, {shdAuto, {}, "R2C2"}}, false}}),
-             "w:val=\"1200\"", "w:val=\"1200\"", 2},   // (the old height is in no record of the file: it stays, as the file has it)
+             "w:val=\"1200\"", "w:type=\"auto\"", 2},   // (no record has the old height, so a row the change touched has none once it is rejected, as the reference's rejected file has it)
         };
         for (const Sample &sample : samples) {
             for (const bool accept : {true, false}) {
@@ -3422,6 +3440,7 @@ private Q_SLOTS:
                 const QByteArray saved = documentXml(doc->toDocx());
                 QVERIFY2(!saved.contains("Change"), sample.name);
                 QVERIFY2(saved.contains(accept ? sample.acceptedHas : sample.rejectedHas), sample.name);
+                if (QByteArray(sample.name) == "row height") QCOMPARE(saved.contains("trHeight"), accept);
                 const QVector<SavedTable> tables = savedTables(saved);
                 QVERIFY2(tables.size() == 1 && tables[0].columns == sample.columns && tables[0].valid(), sample.name);
                 QCOMPARE(documentRevisionCount(*doc), 0);
@@ -7940,13 +7959,10 @@ private Q_SLOTS:
         const QByteArray file = makeDocx(twoByTwoTable());
         using Command = std::function<void(WriteDoc &, QTextCursor &)>;
         const QVector<std::pair<const char *, Command>> commands = {
-            {"insert column", [](WriteDoc &d, QTextCursor &c) { insertTableColumn(d, c, true); }},
             {"delete columns", [](WriteDoc &d, QTextCursor &c) { deleteTableColumns(d, c); }},
             {"delete cells left", [](WriteDoc &d, QTextCursor &c) { deleteTableCellsShiftLeft(d, c); }},
             {"delete cells up", [](WriteDoc &d, QTextCursor &c) { deleteTableCellsShiftUp(d, c); }},
-            {"shading", [](WriteDoc &d, QTextCursor &c) { setShading(d, c, QColor(255, 0, 0)); }},
             {"column width", [](WriteDoc &d, QTextCursor &c) { setColumnWidth(d, c, 90); }},
-            {"row height", [](WriteDoc &d, QTextCursor &c) { setRowHeight(d, c, 40, false); }},
             {"distribute rows", [](WriteDoc &d, QTextCursor &c) { distributeRows(d, c); }},
             {"fit", [](WriteDoc &d, QTextCursor &c) { fitTable(d, c, TableFit::Window); }},
             {"split table", [](WriteDoc &d, QTextCursor &c) { splitTable(d, c); }},
@@ -8028,6 +8044,252 @@ private Q_SLOTS:
             }
             QVERIFY2(result[0] == result[1], k.name);
         }
+    }
+
+    // ---- a change of a table's look, made with Track Changes on
+
+    static QByteArray lookMargins() { return "<w:tblCellMar><w:top w:w=\"0\" w:type=\"dxa\"/><w:bottom w:w=\"0\" w:type=\"dxa\"/></w:tblCellMar>"; }
+    static QByteArray lookWidth() { return "<w:tcW w:w=\"4680\" w:type=\"dxa\"/>"; }
+    static QByteArray lookShd() { return "<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"auto\"/>"; }
+    static QByteArray lookTblPr() { return "<w:tblW w:w=\"0\" w:type=\"auto\"/><w:tblLayout w:type=\"fixed\"/>"; }
+    // The table that has a change recorded the way the reference program's samples (a column inserted, a table style, shading, a row's height) have it: the properties of the table, its grid, each
+    // row, and each cell, each with a record of the old ones, ids running on in that order (shown here as 0, 1, 2, ...; `lookShape` numbers a saved table's the same way).
+    static QByteArray lookTable(const QByteArray &tblNow, const QByteArray &tblWas, int columns, const QVector<LookRow> &rows)
+    {
+        int id = 0;
+        auto rec = [&](const char *name) { return "<w:" + QByteArray(name) + " w:id=\"" + QByteArray::number(id++) + "\" w:author=\"Ann\">"; };
+        QByteArray grid;
+        for (int i = 0; i < columns; ++i) grid += "<w:gridCol w:w=\"4680\"/>";
+        QByteArray out = "<w:tbl><w:tblPr>" + tblNow;
+        out += rec("tblPrChange");   // (a statement each: the ids come in this order)
+        out += "<w:tblPr>" + tblWas + "</w:tblPr></w:tblPrChange></w:tblPr><w:tblGrid>" + grid;
+        out += rec("tblGridChange");
+        out += "<w:tblGrid>" + grid + "</w:tblGrid></w:tblGridChange></w:tblGrid>";
+        for (const LookRow &r : rows) {
+            out += "<w:tr><w:tblPrEx>" + lookMargins();
+            if (r.record) out += rec("tblPrExChange") + "<w:tblPrEx>" + lookMargins() + "</w:tblPrEx></w:tblPrExChange>";
+            out += "</w:tblPrEx>";
+            if (!r.props.isEmpty()) {
+                out += "<w:trPr>" + r.props;
+                if (!r.rowWas.isEmpty()) out += rec("trPrChange") + "<w:trPr>" + r.rowWas + "</w:trPr></w:trPrChange>";
+                out += "</w:trPr>";
+            }
+            for (const LookCell &c : r.cells) {
+                out += "<w:tc><w:tcPr>" + lookWidth() + c.now;
+                if (!c.was.isEmpty()) out += rec("tcPrChange") + "<w:tcPr>" + c.was + "</w:tcPr></w:tcPrChange>";
+                out += "</w:tcPr><w:p/></w:tc>";
+            }
+            out += "</w:tr>";
+        }
+        return out + "</w:tbl>";
+    }
+    // The table with no record: what is left once the change is accepted or rejected.
+    static QByteArray lookPlain(const QByteArray &tblPr, int columns, const QVector<LookRow> &rows)
+    {
+        QByteArray grid;
+        for (int i = 0; i < columns; ++i) grid += "<w:gridCol w:w=\"4680\"/>";
+        QByteArray out = "<w:tbl><w:tblPr>" + tblPr + "</w:tblPr><w:tblGrid>" + grid + "</w:tblGrid>";
+        for (const LookRow &r : rows) {
+            out += "<w:tr><w:tblPrEx>" + lookMargins() + "</w:tblPrEx>";
+            if (!r.props.isEmpty()) out += "<w:trPr>" + r.props + "</w:trPr>";
+            for (const LookCell &c : r.cells) out += "<w:tc><w:tcPr>" + lookWidth() + c.now + "</w:tcPr><w:p/></w:tc>";
+            out += "</w:tr>";
+        }
+        return out + "</w:tbl>";
+    }
+    // The first table of a saved document, with no dates, each id numbered by where it comes (so that "one counter through the file" is what is compared), and each paragraph shortened.
+    static QByteArray lookShape(const QByteArray &saved)
+    {
+        QString x = QString::fromUtf8(saved.mid(saved.indexOf("<w:tbl>")));
+        x.truncate(x.indexOf(QStringLiteral("</w:tbl>")) + 8);
+        x.remove(QRegularExpression(QStringLiteral(" w:date=\"[^\"]*\"")));
+        x.replace(QRegularExpression(QStringLiteral("<w:p>.*?</w:p>")), QStringLiteral("<w:p/>"));
+        QHash<QString, int> numbers;
+        QString out;
+        static const QRegularExpression id(QStringLiteral("w:id=\"(\\d+)\""));
+        qsizetype last = 0;
+        for (QRegularExpressionMatchIterator it = id.globalMatch(x); it.hasNext();) {
+            const QRegularExpressionMatch m = it.next();
+            out += x.mid(last, m.capturedStart() - last);
+            const QString v = m.captured(1);
+            if (!numbers.contains(v)) numbers.insert(v, int(numbers.size()));
+            out += QStringLiteral("w:id=\"") + QString::number(numbers.value(v)) + QLatin1Char('"');
+            last = m.capturedEnd();
+        }
+        return (out + x.mid(last)).toUtf8();
+    }
+    // The table the samples start from: two rows of two cells, with the exceptions each row says.
+    static QByteArray lookBase()
+    {
+        auto row = [](const char *a, const char *b) {
+            return "<w:tr><w:tblPrEx>" + lookMargins() + "</w:tblPrEx><w:tc><w:tcPr>" + lookWidth() + lookShd() + "</w:tcPr>" + para(run(a)) + "</w:tc><w:tc><w:tcPr>" + lookWidth() + lookShd() + "</w:tcPr>" + para(run(b)) +
+                   "</w:tc></w:tr>";
+        };
+        return "<w:tbl><w:tblPr>" + lookTblPr() + "</w:tblPr><w:tblGrid><w:gridCol w:w=\"4680\"/><w:gridCol w:w=\"4680\"/></w:tblGrid>" + row("R1C1", "R1C2") + row("R2C1", "R2C2") + "</w:tbl>" + para(run("after"));
+    }
+
+    static QVector<LookCase> lookCases()
+    {
+        const QByteArray plain = lookWidth() + lookShd();
+        const LookCell same{lookShd(), plain};      // a cell that is as it was, with its record
+        const LookCell bare{lookShd(), QByteArray()};
+        QVector<LookCase> cases;
+        // A column inserted: every row and cell records, the grid is a column wider, and Reject All leaves the column in place (as the reference's rejected file does).
+        cases.push_back({"column inserted", [](WriteWindow &w) { w.act(QStringLiteral("table.insertRight"))->trigger(); },
+                         lookTable(lookTblPr(), lookTblPr(), 3, {{{}, true, {}, {same, {lookShd(), lookWidth() + lookShd()}, same}}, {{}, true, {}, {same, {lookShd(), lookWidth() + lookShd()}, same}}}),
+                         lookPlain(lookTblPr(), 3, {{{}, true, {}, {bare, bare, bare}}, {{}, true, {}, {bare, bare, bare}}}), lookPlain(lookTblPr(), 3, {{{}, true, {}, {bare, bare, bare}}, {{}, true, {}, {bare, bare, bare}}})});
+        // A table style.
+        cases.push_back({"table style", [](WriteWindow &w) { w.act(QStringLiteral("table.style.clear"))->trigger(); },
+                         lookTable("<w:tblStyle w:val=\"TableNormal\"/>" + lookTblPr(), lookTblPr(), 2, {{{}, true, {}, {same, same}}, {{}, true, {}, {same, same}}}),
+                         lookPlain("<w:tblStyle w:val=\"TableNormal\"/>" + lookTblPr(), 2, {{{}, true, {}, {bare, bare}}, {{}, true, {}, {bare, bare}}}),
+                         lookPlain(lookTblPr(), 2, {{{}, true, {}, {bare, bare}}, {{}, true, {}, {bare, bare}}})});
+        // A cell's shading: the rows of the cell record (its neighbor's record says nothing changed), the other rows do not.
+        const LookCell red{"<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"FF0000\"/>", plain};
+        cases.push_back({"cell shaded", [](WriteWindow &w) { QTextCursor c = inParagraph(*w.document(), "R1C1"); setShading(*w.document(), c, QColor(255, 0, 0)); },
+                         lookTable(lookTblPr(), lookTblPr(), 2, {{{}, true, {}, {red, same}}, {{}, false, {}, {bare, bare}}}),
+                         lookPlain(lookTblPr(), 2, {{{}, true, {}, {{red.now, {}}, bare}}, {{}, true, {}, {bare, bare}}}), lookPlain(lookTblPr(), 2, {{{}, true, {}, {bare, bare}}, {{}, true, {}, {bare, bare}}})});
+        // A row's height: no record of the row's own properties (it had none), the same records as the others.
+        cases.push_back({"row height", [](WriteWindow &w) { QTextCursor c = inParagraph(*w.document(), "R1C1"); setRowHeight(*w.document(), c, 60, false); },
+                         lookTable(lookTblPr(), lookTblPr(), 2, {{"<w:trHeight w:val=\"1200\" w:hRule=\"atLeast\"/>", true, {}, {same, same}}, {{}, false, {}, {bare, bare}}}),
+                         lookPlain(lookTblPr(), 2, {{"<w:trHeight w:val=\"1200\" w:hRule=\"atLeast\"/>", true, {}, {bare, bare}}, {{}, true, {}, {bare, bare}}}),
+                         lookPlain(lookTblPr(), 2, {{{}, true, {}, {bare, bare}}, {{}, true, {}, {bare, bare}}})});
+        return cases;
+    }
+    static QByteArray lookStart(WriteWindow &w, bool tracking)
+    {
+        w.setNotifier([](const QString &, const QString &) {});
+        w.show();
+        w.setDocument(open(makeDocx(lookBase())), QString());
+        WriteDoc *doc = w.document();
+        doc->setReviewer(QStringLiteral("Ann"), QStringLiteral("A"));
+        const QByteArray saved = documentXml(doc->toDocx());
+        doc->setTrackChanges(tracking);
+        w.view()->setCursor(inParagraph(*doc, "R1C1"));
+        w.refreshNow();
+        w.statusBar()->clearMessage();
+        return saved;
+    }
+
+    void aChangeOfATablesLookMadeWithTrackingOnIsOneChangeInTheOtherProgramsSavedForm()
+    {
+        for (const LookCase &k : lookCases()) {
+            for (const bool tracking : {true, false}) {
+                WriteWindow w;
+                const QByteArray before = lookStart(w, tracking);
+                WriteDoc *doc = w.document();
+                QSignalSpy said(doc, &WriteDoc::untrackedChange);
+                k.run(w);
+                // The status bar does not say it was not recorded, and the document does not either.
+                QVERIFY2(w.statusBar()->currentMessage() != untrackedNoticeText(), k.name);
+                QVERIFY2(said.count() == 0 && doc->trackNotice.isEmpty(), k.name);
+                const QByteArray saved = savedByWindow(w);   // (the window's own save)
+                const QByteArray xml = documentXml(saved);
+                if (!tracking) {
+                    QVERIFY2(!xml.contains("Change"), k.name);
+                    continue;
+                }
+                QVERIFY2(xml != before, k.name);
+                QVERIFY2(lookShape(xml) == lookShape(k.recorded), qPrintable(QString::fromLatin1(k.name) + QStringLiteral("\n") + QString::fromUtf8(lookShape(xml))));
+                // Every id of a record is its own, and the table is one change in the list once the file is opened again.
+                auto again = open(saved);
+                QVERIFY2(again, k.name);
+                const QVector<Revision> list = revisionsIn(again->story());
+                QVERIFY2(list.size() == 1 && list[0].kind == Revision::TableFormat, k.name);
+                QCOMPARE(documentRevisionCount(*again), 1);
+                // One step undoes all of it.
+                QVERIFY2(doc->undo() && documentXml(doc->toDocx()) == before && !doc->canUndo(), k.name);
+            }
+        }
+    }
+
+    void aSavedChangeOfATablesLookIsAcceptedAndRejectedLikeTheSamplesAre()
+    {
+        for (const LookCase &k : lookCases()) {
+            WriteWindow made;
+            lookStart(made, true);
+            k.run(made);
+            const QByteArray saved = savedByWindow(made);
+            for (const bool accept : {true, false}) {
+                WriteWindow w;
+                w.setNotifier([](const QString &, const QString &) {});
+                w.show();
+                w.setDocument(open(saved), QString());
+                w.act(QString::fromLatin1(accept ? "review.acceptAll" : "review.rejectAll"))->trigger();
+                const QByteArray xml = documentXml(savedByWindow(w));
+                QVERIFY2(!xml.contains("Change"), k.name);
+                const QByteArray want = accept ? k.accepted : k.rejected;
+                QVERIFY2(lookShape(xml) == lookShape(want), qPrintable(QString::fromLatin1(k.name) + (accept ? " accepted\n" : " rejected\n") + QString::fromUtf8(lookShape(xml))));
+                QCOMPARE(documentRevisionCount(*w.document()), 0);
+            }
+        }
+    }
+
+    // A row that had a height keeps a record of it when the height is changed (the reference's samples have no such row), so Reject gives that height back, not none.
+    void aRowHeightChangedOnARowThatHadOneIsRejectedBackToThatHeight()
+    {
+        QByteArray body = lookBase();
+        body.replace("</w:tblPrEx>", "</w:tblPrEx><w:trPr><w:trHeight w:val=\"600\" w:hRule=\"atLeast\"/></w:trPr>");   // (both rows have 600)
+        for (const bool accept : {true, false}) {
+            WriteWindow w;
+            w.setNotifier([](const QString &, const QString &) {});
+            w.show();
+            w.setDocument(open(makeDocx(body)), QString());
+            WriteDoc *doc = w.document();
+            doc->setReviewer(QStringLiteral("Ann"), QStringLiteral("A"));
+            doc->setTrackChanges(true);
+            QTextCursor c = inParagraph(*doc, "R2C1");
+            setRowHeight(*doc, c, 60, false);
+            const QByteArray saved = savedByWindow(w);
+            const QByteArray xml = lookShape(documentXml(saved));
+            QVERIFY2(xml.contains("<w:trPrChange w:id=\"3\" w:author=\"Ann\"><w:trPr><w:trHeight w:val=\"600\" w:hRule=\"atLeast\"/></w:trPr></w:trPrChange>"), xml.constData());
+            QCOMPARE(count(xml, "<w:trPrChange"), 1);   // (the row that was not touched has none)
+            WriteWindow again;
+            again.setNotifier([](const QString &, const QString &) {});
+            again.show();
+            again.setDocument(open(saved), QString());
+            QCOMPARE(revisionsIn(again.document()->story()).size(), qsizetype(1));
+            again.act(QString::fromLatin1(accept ? "review.acceptAll" : "review.rejectAll"))->trigger();
+            const QByteArray result = documentXml(savedByWindow(again));
+            QVERIFY2(!result.contains("Change"), result.constData());
+            QCOMPARE(count(result, accept ? "w:val=\"1200\"" : "w:val=\"600\""), accept ? 1 : 2);   // (accepted: the second row is taller; rejected: both are 600 again)
+            QCOMPARE(count(result, accept ? "w:val=\"600\"" : "w:val=\"1200\""), accept ? 1 : 0);
+        }
+    }
+
+    // The ids of the records a table look change makes are above every id the file has, the table records of other tables included, and each is its own.
+    void theRecordsOfATableLookChangeTakeIdsAboveEveryIdTheFileHas()
+    {
+        const QByteArray tw = "<w:tcW w:w=\"4680\" w:type=\"dxa\"/>", shdAuto = "<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"auto\"/>", autoWidth = "<w:tblW w:w=\"0\" w:type=\"auto\"/>";
+        const QByteArray other = refPropTable(autoWidth, autoWidth, 2, {{{}, {{shdAuto, tw + shdAuto, "a"}, {shdAuto, tw + shdAuto, "b"}}}});
+        WriteWindow w;
+        w.setNotifier([](const QString &, const QString &) {});
+        w.show();
+        w.setDocument(open(makeDocx(lookBase() + other)), QString());
+        WriteDoc *doc = w.document();
+        doc->setReviewer(QStringLiteral("Bob"), QStringLiteral("B"));
+        doc->setTrackChanges(true);
+        QTextCursor c = inParagraph(*doc, "R1C1");
+        setShading(*doc, c, QColor(0, 255, 0));
+        const QByteArray xml = documentXml(savedByWindow(w));
+        static const QRegularExpression record(QStringLiteral("<w:(?:tblPrChange|tblGridChange|tblPrExChange|tcPrChange) w:id=\"(\\d+)\" w:author=\"(\\w+)\""));
+        QSet<int> ids;
+        int fromFile = 0, made = 0, mostOfFile = -1, leastMade = 1 << 30;
+        for (QRegularExpressionMatchIterator it = record.globalMatch(QString::fromUtf8(xml)); it.hasNext();) {
+            const QRegularExpressionMatch m = it.next();
+            const int id = m.captured(1).toInt();
+            QVERIFY2(!ids.contains(id), qPrintable(m.captured(0)));
+            ids.insert(id);
+            if (m.captured(2) == QLatin1String("Bob")) {
+                ++made;
+                leastMade = std::min(leastMade, id);
+            } else {
+                ++fromFile;
+                mostOfFile = std::max(mostOfFile, id);
+            }
+        }
+        QCOMPARE(fromFile, 5);   // (the other table's own: its table, grid, row, and two cells' records)
+        QCOMPARE(made, 5);       // (the table, its grid, a row, and two cells)
+        QVERIFY2(leastMade > mostOfFile, qPrintable(QString::number(leastMade) + " " + QString::number(mostOfFile)));
     }
 
     // The commands that are not recorded and would take part of a row that is tracked.

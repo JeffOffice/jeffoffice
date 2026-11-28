@@ -4,6 +4,7 @@
 
 #include "core/commentops.h"
 #include "core/reviewops.h"
+#include "core/tablemodel.h"
 #include "core/writeprops.h"
 #include "text/textprops.h"
 
@@ -11,6 +12,7 @@
 #include <QTextDocument>
 
 #include <atomic>
+#include <set>
 
 using namespace jp::office;
 using namespace jp::office::wml;
@@ -97,6 +99,20 @@ int WriteDoc::nextRevisionId()
             }
         };
         lookThrough(story());
+        // The records of changes in the tables' parts (a table's, a row's, a cell's properties): each part is looked at once.
+        {
+            const flow::TableStore &store = flow().tables;
+            std::set<const void *> seen;
+            for (int key = 1; key <= store.count(); ++key) {
+                const flow::CellRecord *rec = store.get(key);
+                if (!rec) continue;
+                if (rec->table && seen.insert(rec->table.get()).second)
+                    if (const auto *part = static_cast<const TablePart *>(rec->table->app.get())) note(part->open);
+                if (rec->row && seen.insert(rec->row.get()).second)
+                    if (const auto *part = static_cast<const RowPart *>(rec->row->app.get())) note(part->open);
+                if (const auto *part = static_cast<const CellPart *>(rec->cell.app.get())) note(part->open);
+            }
+        }
         // Every other story the program has made of a part, the parts as they were read (headers, footers, notes, comments), and every comment.
         for (const HeaderPart &part : std::as_const(m_headerParts))
             if (part.story && part.editForm) lookThrough(part.story.get());

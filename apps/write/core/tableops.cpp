@@ -286,6 +286,11 @@ QByteArray markRowInserted(WriteDoc &doc, const QByteArray &open);
 // Puts the mark `tag` ("ins" or "del") on the end of each of the paragraphs (by number) that does not have the reviewer's mark of that kind. (Defined with the tracked changes.)
 void markParagraphs(WriteDoc &doc, const QVector<int> &blocks, const char *tag, bool fresh = false);
 
+// The look of a table as it is before a command that records a change of it, and putting the records on the table once the command is done. (Defined after the table's parts.)
+struct LookChange;
+std::shared_ptr<LookChange> beginLookChange(WriteDoc &doc, const QTextCursor &c, bool allRows);
+void endLookChange(WriteDoc &doc, QTextCursor &c, const std::shared_ptr<LookChange> &look, int insertedColumn = -1);
+
 // The rows and columns of the cells a selection is in (grid columns, so a cell that spans columns has all of them).
 struct Area {
     int r0 = 0, r1 = 0, c0 = 0, c1 = 0;
@@ -959,7 +964,8 @@ bool insertTableRowRuns(WriteDoc &doc, const QVector<RowRun> &runs)
 void insertTableColumn(WriteDoc &doc, QTextCursor &c, bool right)
 {
     if (lockedByControl(c)) return;   // (a content control keeps what is in it)
-    TableCommand command(doc);
+    TableCommand command(doc, trackedMarksCanBeResolved(doc));   // (a change of the look is recorded)
+    const auto look = beginLookChange(doc, c, true);
     auto v = viewAt(doc, c.selectionStart());
     if (!v) return;
     flow::TableLayout &t = *v->layout;
@@ -1060,6 +1066,7 @@ void insertTableColumn(WriteDoc &doc, QTextCursor &c, bool right)
     Rekey rekey(doc, &t.data(), table, stop, changed);
     applyRekey(doc, &t.data(), &rekey);
     restyleTable(doc, c);
+    endLookChange(doc, c, look, gc);
     c.endEditBlock();
 }
 
@@ -1751,6 +1758,153 @@ void restyleTable(WriteDoc &doc, QTextCursor &c)
     editTable(doc, c, [](XTable &, const View &, const Area &) { return true; });
 }
 
+// ---- a change of a table's look, recorded
+
+// What a command that changes the look of a table records while Track Changes is on, in the form another program writes: one record on the table (its properties as they were), one on its grid, one on
+// each row it touched (the exceptions the row says), and one on each cell of those rows (the cell's properties as they were). It takes the table as it is before the command, and `finish` puts the
+// records on the table as the command left it. A record that a part has already (from the file, or from an earlier edit) stays as it is: the old properties are the first ones.
+struct LookChange {
+    bool on = false;
+    XTable was;
+    int r0 = 0, r1 = -1;   // the rows the command touches
+
+    // `all`: every row is touched (the table's own look, a column); else the rows of the selection.
+    LookChange(WriteDoc &doc, const QTextCursor &c, bool all)
+    {
+        if (!doc.trackChanges() || untrackedEditActive() || !trackedMarksCanBeResolved(doc)) return;
+        const auto v = viewAt(doc, c.selectionStart());
+        if (!v) return;
+        const Area area = areaOf(*v, c);
+        was = modelOf(*v);
+        r0 = all ? 0 : std::max(0, area.r0);
+        r1 = all ? int(was.rows.size()) - 1 : std::min(area.r1, int(was.rows.size()) - 1);
+        on = true;
+    }
+
+    // The elements inside the properties of a table, a row, or a cell (`prName`) that it has now, without the record of a change and the marks of an inserted or a deleted row or cell.
+    static QByteArray kidsOf(const QByteArray &open, int kind, const char *prName)
+    {
+        XmlTree t;
+        int el = -1;
+        const char *closing = kind == kTbl ? "</w:tbl>" : kind == kRow ? "</w:tr>" : "</w:tc>";
+        if (!parseKept(&t, open, closing, &el)) return QByteArray();
+        QByteArray out;
+        for (int c = t.firstChild(el); c >= 0; c = t.next(c))
+            if (t.is(c, prName))
+                for (int k = t.firstChild(c); k >= 0; k = t.next(k)) {
+                    const QByteArray name = t.localName(k);
+                    if (!name.endsWith("Change") && name != "ins" && name != "del" && name != "cellIns" && name != "cellDel" && name != "cellMerge") out += t.raw(k);
+                }
+        return out;
+    }
+
+    static QByteArray record(WriteDoc &doc, const char *change, const char *inner, const QByteArray &oldKids)
+    {
+        return revisionStartTag(doc, QString::fromLatin1(change)) + "<w:" + inner + ">" + oldKids + "</w:" + inner + "></w:" + change + ">";
+    }
+
+    // The start of a table with the record of a change of its grid put in the grid (the grid as it is: it is what the other program writes), and the start of a row with its record put in its exceptions.
+    static QByteArray withGridRecord(WriteDoc &doc, const QByteArray &open)
+    {
+        XmlTree t;
+        int el = -1;
+        if (!parseKept(&t, open, "</w:tbl>", &el)) return open;
+        QByteArray out = t.startTag(el);
+        for (int c = t.firstChild(el); c >= 0; c = t.next(c)) {
+            if (!t.is(c, "tblGrid") || open.contains("<w:tblGridChange")) {
+                out += t.raw(c);
+                continue;
+            }
+            QByteArray cols;
+            for (int k = t.firstChild(c); k >= 0; k = t.next(k)) cols += t.raw(k);
+            out += t.startTag(c) + cols + record(doc, "tblGridChange", "tblGrid", cols) + t.endTag(c);
+        }
+        return out;
+    }
+
+    static QByteArray withExceptionRecord(WriteDoc &doc, const QByteArray &open, const QByteArray &oldOpen)
+    {
+        if (open.contains("<w:tblPrExChange")) return open;
+        XmlTree t;
+        int el = -1;
+        if (!parseKept(&t, open, "</w:tr>", &el)) return open;
+        const QByteArray old = [&] {
+            XmlTree o;
+            int oe = -1;
+            QByteArray kids;
+            if (!parseKept(&o, oldOpen, "</w:tr>", &oe)) return kids;
+            for (int c = o.firstChild(oe); c >= 0; c = o.next(c))
+                if (o.is(c, "tblPrEx"))
+                    for (int k = o.firstChild(c); k >= 0; k = o.next(k))
+                        if (!o.localName(k).endsWith("Change")) kids += o.raw(k);
+            return kids;
+        }();
+        QByteArray out = t.startTag(el);
+        for (int c = t.firstChild(el); c >= 0; c = t.next(c)) {
+            if (!t.is(c, "tblPrEx")) {
+                out += t.raw(c);
+                continue;
+            }
+            QByteArray kids;
+            for (int k = t.firstChild(c); k >= 0; k = t.next(k)) kids += t.raw(k);
+            out += t.startTag(c) + kids + record(doc, "tblPrExChange", "tblPrEx", old) + t.endTag(c);
+        }
+        return out;
+    }
+
+    // Puts the records on the table the command made (the cursor is in it). `inserted`: the grid column a new column was put at (-1: none was).
+    void finish(WriteDoc &doc, QTextCursor &c, int inserted = -1)
+    {
+        if (!on) return;
+        editTable(doc, c, [&](XTable &x, const View &v, const Area &) {
+            if (x.rows.size() != was.rows.size()) return false;
+            bool changed = x.open != was.open;
+            for (int r = 0; r < x.rows.size() && !changed; ++r) {
+                changed = x.rows[r].open != was.rows[r].open || x.rows[r].cells.size() != was.rows[r].cells.size();
+                for (int i = 0; i < x.rows[r].cells.size() && !changed; ++i) changed = x.rows[r].cells[i].open != was.rows[r].cells[i].open;
+            }
+            if (!changed) return false;
+            // (in the order the file has them: the table, its grid, and each row with its cells)
+            if (!x.open.contains("<w:tblPrChange"))
+                x.open = patchPr(x.open, kTbl, {{"tblPrChange", record(doc, "tblPrChange", "tblPr", kidsOf(was.open, kTbl, "tblPr"))}});
+            x.open = withGridRecord(doc, x.open);
+            for (int r = std::max(r0, 0); r <= r1 && r < x.rows.size(); ++r) {
+                XRow &row = x.rows[r];
+                const XRow &old = was.rows[r];
+                row.open = withExceptionRecord(doc, row.open, old.open);
+                // (Where the row's own properties changed and it had some, their record is kept too: the other program writes none, as a row that had none is given none back.)
+                const QByteArray oldRow = kidsOf(old.open, kRow, "trPr");
+                if (!oldRow.isEmpty() && oldRow != kidsOf(row.open, kRow, "trPr") && !row.open.contains("<w:trPrChange"))
+                    row.open = patchPr(row.open, kRow, {{"trPrChange", record(doc, "trPrChange", "trPr", oldRow)}});
+                // The cell each one was: the same place in the row, less the one a new column put in.
+                int added = -1;
+                if (inserted >= 0 && row.cells.size() == old.cells.size() + 1)
+                    for (int i = 0; i < row.cells.size() && added < 0; ++i)
+                        if (v.layout->cell(row.cells[i].li).col >= inserted) added = i;
+                for (int i = 0; i < row.cells.size(); ++i) {
+                    XCell &cell = row.cells[i];
+                    if (cell.open.contains("<w:tcPrChange")) continue;
+                    const int was_ = row.cells.size() == old.cells.size() ? i : added >= 0 ? (i == added ? -1 : i < added ? i : i - 1) : -2;
+                    const QByteArray before = was_ >= 0 ? kidsOf(old.cells[was_].open, kCell, "tcPr") : kidsOf(cell.open, kCell, "tcPr");   // (a cell that is new says it was as it is)
+                    cell.open = patchPr(cell.open, kCell, {{"tcPrChange", record(doc, "tcPrChange", "tcPr", before)}});
+                }
+            }
+            return true;
+        });
+    }
+};
+
+std::shared_ptr<LookChange> beginLookChange(WriteDoc &doc, const QTextCursor &c, bool allRows)
+{
+    auto look = std::make_shared<LookChange>(doc, c, allRows);
+    return look->on ? look : nullptr;
+}
+
+void endLookChange(WriteDoc &doc, QTextCursor &c, const std::shared_ptr<LookChange> &look, int insertedColumn)
+{
+    if (look) look->finish(doc, c, insertedColumn);
+}
+
 
 bool hits(const flow::TableLayout::Cell &cell, const Area &a)
 {
@@ -1823,11 +1977,15 @@ double naturalWidth(const QTextDocument *d, int from, int to, QHash<QString, QFo
 
 void setShading(WriteDoc &doc, QTextCursor &c, const QColor &fill)
 {
-    TableCommand command(doc);
+    TableCommand command(doc, trackedMarksCanBeResolved(doc));   // (a change of the look is recorded)
+    const auto look = beginLookChange(doc, c, false);
+    c.beginEditBlock();
     editTable(doc, c, [&](XTable &x, const View &v, const Area &a) {
         forCells(x, v, a, [&](XCell &cell, const flow::TableLayout::Cell &) { cell.open = patchPr(cell.open, kCell, {{"shd", shdXml(fill)}}); });
         return true;
     });
+    endLookChange(doc, c, look);
+    c.endEditBlock();
 }
 
 void setBorders(WriteDoc &doc, QTextCursor &c, int sides, const flow::TableLine &line)
@@ -2109,12 +2267,16 @@ void setTableWidth(WriteDoc &doc, QTextCursor &c, double points)
 
 void setRowHeight(WriteDoc &doc, QTextCursor &c, double points, bool exact)
 {
-    TableCommand command(doc);
+    TableCommand command(doc, trackedMarksCanBeResolved(doc));   // (a change of the look is recorded)
+    const auto look = beginLookChange(doc, c, false);
+    c.beginEditBlock();
     editTable(doc, c, [&](XTable &x, const View &, const Area &a) {
         const QByteArray height = points > 0 ? "<w:trHeight w:val=\"" + twipsText(points) + "\" w:hRule=\"" + (exact ? "exact" : "atLeast") + "\"/>" : QByteArray();
         for (int r = a.r0; r <= a.r1 && r < x.rows.size(); ++r) x.rows[r].open = patchPr(x.rows[r].open, kRow, {{"trHeight", height}});
         return true;
     });
+    endLookChange(doc, c, look);
+    c.endEditBlock();
 }
 
 void distributeColumns(WriteDoc &doc, QTextCursor &c)
@@ -2342,12 +2504,16 @@ void setTableProps(WriteDoc &doc, QTextCursor &c, const TableProps &was, const T
 
 void setTableStyle(WriteDoc &doc, QTextCursor &c, const QString &styleId)
 {
-    TableCommand command(doc);
+    TableCommand command(doc, trackedMarksCanBeResolved(doc));   // (a change of the look is recorded)
+    const auto look = beginLookChange(doc, c, true);
     if (!styleId.isEmpty()) doc.ensureTableStyle(styleId);
+    c.beginEditBlock();
     editTable(doc, c, [&](XTable &x, const View &, const Area &) {
         x.open = patchPr(x.open, kTbl, {{"tblStyle", styleId.isEmpty() ? QByteArray() : "<w:tblStyle w:val=\"" + escapeXml(styleId, true) + "\"/>"}});
         return true;
     });
+    endLookChange(doc, c, look);
+    c.endEditBlock();
 }
 
 void restyleTablesOfStyles(WriteDoc &doc, const QSet<QString> &styleIds)
@@ -4246,6 +4412,10 @@ void settleRecords(WriteDoc &doc, int at, int depth, const QVector<Settled> &rec
     c.setPosition(at);
     editTable(doc, c, [&](XTable &x, const View &w, const Area &) {
         const flow::TableLayout &lay = *w.layout;
+        QSet<int> ownRecord;   // (the rows that have a record of their own properties: it gives them back, whatever the table's change says)
+        for (const Settled &s : records)
+            if (s.change.kind == TableChange::RowProps && !s.change.record.startsWith("<w:tblPrExChange"))
+                if (const int ci = lay.cellOfPosition(s.change.from); ci >= 0) ownRecord.insert(lay.cell(ci).row);
         for (const Settled &s : records) {
             const TableChange &r = s.change;
             const int ci = lay.cellOfPosition(r.from);
@@ -4283,8 +4453,11 @@ void settleRecords(WriteDoc &doc, int at, int depth, const QVector<Settled> &rec
                 break;
             }
             case TableChange::RowProps:
-                if (r.record.startsWith("<w:tblPrExChange")) xr.open = exChangeSettled(xr.open, accept);
-                else xr.open = !accept ? withOldProps(xr.open, kRow, "trPrChange") : patchPr(xr.open, kRow, {{"trPrChange", QByteArray()}});
+                if (r.record.startsWith("<w:tblPrExChange")) {
+                    xr.open = exChangeSettled(xr.open, accept);
+                    // The old properties of the row are in no record of the file when it had none: given back, it has none (the other program's rejected files have no height or style flags in such a row).
+                    if (!accept && r.folded && !ownRecord.contains(cell.row) && !xr.open.contains("<w:trPrChange")) xr.open = patchPr(xr.open, kRow, {{"trHeight", QByteArray()}, {"cnfStyle", QByteArray()}});
+                } else xr.open = !accept ? withOldProps(xr.open, kRow, "trPrChange") : patchPr(xr.open, kRow, {{"trPrChange", QByteArray()}});
                 break;
             case TableChange::CellProps: xc.open = !accept ? withOldProps(xc.open, kCell, "tcPrChange") : patchPr(xc.open, kCell, {{"tcPrChange", QByteArray()}}); break;
             }
