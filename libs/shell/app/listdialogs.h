@@ -33,6 +33,8 @@ struct ListLevelLook {
 // Picks a symbol for a bullet (the app's Symbol box): true when one was chosen, with its character and font.
 using SymbolPicker = std::function<bool(QWidget *parent, QString *character, QString *font)>;
 
+// The bytes of a picture file chosen for a bullet: a file of at most 2 MB that a bullet can use (bulletPictureFits) and that decodes within the picture limits. Empty when it is not one.
+QByteArray readBulletPictureFile(const QString &file);
 // Define New Bullet: a symbol (from `pick`, or typed), its font, size, and color. False when canceled; `look` is then as it was.
 bool defineBulletDialog(QWidget *parent, ListLevelLook *look, const SymbolPicker &pick, ListBoxes mode = ListBoxes::Full);
 // Define New Number Format: the style (1, 2, 3 / A, B, C / a, b, c / I, II, III / i, ii, iii), the text round the number (with %1 for the number), its alignment, and where it starts.

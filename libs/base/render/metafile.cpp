@@ -2,6 +2,7 @@
 
 #include "core/fonts.h"
 #include "render/paintwork.h"
+#include "render/pictureguard.h"
 
 #include <QFont>
 #include <QFontDatabase>
@@ -148,7 +149,7 @@ QImage dibToImage(const uchar *bmi, qsizetype bmiLen, const uchar *bits, qsizety
     file.append(reinterpret_cast<const char *>(bmi), bmiLen);
     file.append(reinterpret_cast<const char *>(bits), bitsLen);
     Q_UNUSED(colors);
-    return QImage::fromData(file, "BMP");
+    return decodePictureWithinLimits(file, "BMP");
 }
 
 // Splits a DIB that follows a WMF record header into header and bits.

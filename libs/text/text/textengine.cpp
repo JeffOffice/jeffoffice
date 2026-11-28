@@ -91,7 +91,6 @@ QSize bulletPictureSize(const QByteArray &bytes, QImageReader *reader, QBuffer *
     buffer->setData(bytes);
     if (!buffer->open(QIODevice::ReadOnly)) return QSize();
     reader->setDevice(buffer);
-    reader->setAllocationLimit(64);
     const QByteArray format = reader->format();
     if (format != "png" && format != "jpeg" && format != "gif" && format != "bmp") return QSize();
     const QSize size = reader->size();

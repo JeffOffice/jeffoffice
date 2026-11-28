@@ -1,6 +1,8 @@
 #include "app/uistyle.h"
 #include "app/listdialogs.h"
 #include "text/numbersystems.h"
+#include "text/textengine.h"
+#include "render/pictureguard.h"
 
 #include <QCheckBox>
 #include <QColorDialog>
@@ -25,6 +27,15 @@
 #include <QVBoxLayout>
 
 namespace jp {
+
+QByteArray readBulletPictureFile(const QString &file)
+{
+    QFile f(file);
+    if (!f.open(QIODevice::ReadOnly) || f.size() > 2000000) return QByteArray();
+    const QByteArray bytes = f.readAll();
+    // The header is judged before a pixel is made: a small file can declare a picture of a gigabyte, and one that no bullet can use is not decoded at all.
+    return bulletPictureFits(bytes) && !decodePictureWithinLimits(bytes).isNull() ? bytes : QByteArray();
+}
 
 namespace {
 
@@ -107,10 +118,8 @@ bool defineBulletDialog(QWidget *parent, ListLevelLook *look, const SymbolPicker
     QObject::connect(pictureButton, &QPushButton::clicked, &d, [&] {
         const QString file = QFileDialog::getOpenFileName(&d, QCoreApplication::translate("jp::ListDialogs", "Choose a Picture for the Bullet"), QString(), QCoreApplication::translate("jp::ListDialogs", "Pictures (*.png *.jpg *.jpeg *.gif *.bmp)"));
         if (file.isEmpty()) return;
-        QFile f(file);
-        if (!f.open(QIODevice::ReadOnly) || f.size() > 2000000) return;
-        const QByteArray bytes = f.readAll();
-        if (QImage::fromData(bytes).isNull()) return;
+        const QByteArray bytes = readBulletPictureFile(file);
+        if (bytes.isEmpty()) return;
         picture = bytes;
         pictureButton->setText(QCoreApplication::translate("jp::ListDialogs", "Picture… (chosen)"));
     });

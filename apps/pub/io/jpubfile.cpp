@@ -9,6 +9,7 @@
 #include "io/zip.h"
 #include "office/officecrypt.h"
 #include "render/metafile.h"
+#include "render/pictureguard.h"
 
 #include <QBuffer>
 #include <QCoreApplication>
@@ -193,9 +194,8 @@ std::unique_ptr<Document> loadPublication(const QString &path, QString *error, q
 // bitmap), drawn at most maxSide pixels across.
 static QImage readThumbnail(const QString &path);
 
-static QImage pubPreview(const QString &path, int maxSide)
+QImage pubPreviewFromSummary(const QByteArray &si, int maxSide)
 {
-    const QByteArray si = cfb::readStream(path, QStringLiteral("\x05SummaryInformation"));
     auto u32 = [&](qint64 o) -> quint32 { return o >= 0 && o + 4 <= si.size() ? qFromLittleEndian<quint32>(si.constData() + o) : 0; };
     if (si.size() < 48 || qFromLittleEndian<quint16>(si.constData()) != 0xFFFE) return {};
     const qint64 section = u32(44);
@@ -239,12 +239,17 @@ static QImage pubPreview(const QString &path, int maxSide)
             QByteArray head(12, '\0');
             qToLittleEndian<quint32>(quint32(14 + data.size()), head.data());
             qToLittleEndian<quint32>(14 + header + palette, head.data() + 8);
-            const QImage img = QImage::fromData(bmp + head + data, "BMP");
+            const QImage img = decodePictureWithinLimits(bmp + head + data, "BMP");
             return img.isNull() ? img : img.scaled(maxSide, maxSide, Qt::KeepAspectRatio, Qt::SmoothTransformation);
         }
         return {};
     }
     return {};
+}
+
+static QImage pubPreview(const QString &path, int maxSide)
+{
+    return pubPreviewFromSummary(cfb::readStream(path, QStringLiteral("\x05SummaryInformation")), maxSide);
 }
 
 QImage publicationThumbnail(const QString &path)
@@ -270,7 +275,8 @@ static QImage readThumbnail(const QString &path)
         f.close();
         return pubPreview(path, 256);
     }
-    return QImage::fromData(readZipEntry(path, QStringLiteral("thumbnail.png")), "PNG");
+    // Read at the size it is shown (a list of files keeps up to 200 of these), and not at all when its header declares more than a picture may have.
+    return decodePictureWithinLimits(readZipEntry(path, QStringLiteral("thumbnail.png")), "PNG", QSize(256, 256));
 }
 
 } // namespace jp

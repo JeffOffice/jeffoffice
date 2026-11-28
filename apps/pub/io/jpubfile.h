@@ -32,5 +32,8 @@ std::unique_ptr<Document> publicationFromBytes(const QByteArray &bytes, QString 
 // A publication's preview for lists of files: a .jpub's thumbnail, or the
 // picture a .pub file keeps in its summary (null when there is none).
 QImage publicationThumbnail(const QString &path);
+// The picture a .pub file's summary information (the bytes of its stream) keeps as its preview, drawn at most maxSide pixels across: null when there is none, it is not a picture of
+// a kind read here, or its header declares more than a picture may have.
+QImage pubPreviewFromSummary(const QByteArray &summary, int maxSide);
 
 } // namespace jp

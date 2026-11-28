@@ -14,6 +14,7 @@
 #include <QBuffer>
 #include <QImageReader>
 #include <QImageWriter>
+#include "app/listdialogs.h"
 #include <QColorSpace>
 #include <QPainter>
 #include <QScopeGuard>
@@ -1786,6 +1787,143 @@ private Q_SLOTS:
             QVERIFY(!d->image(made->imageId).isNull());
             QCOMPARE(jp::Document::imageDecodesForTest(), decodes + 1);
         }
+    }
+
+    // A publication's stored thumbnail, the preview picture of a .pub file (a bitmap in its summary information), a picture chosen for a bullet, and a bitmap inside a metafile are
+    // judged from the header, by the guard every picture goes through, before a pixel is made: a file of 2 MB can declare 16,384 pixels square (2.1 GB), and each is refused (counted),
+    // where the toolkit alone would decode them. A thumbnail within the limits is read at the size it is shown, so what a list of 200 recent files keeps is small.
+    void picturesFromHostileFilesAreRefusedFromTheirHeaders()
+    {
+        jp::initCore();
+        // (Judging a picture for a bullet once lowered the toolkit's limit for every decode after it, to 64 MB: a process-wide setting.)
+        const int allocationLimit = QImageReader::allocationLimit();
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QByteArray huge = monoPng(20000);
+        // The stored thumbnail.
+        auto publication = [&](const QString &name, const QByteArray &png) {
+            jp::ZipWriter z;
+            z.add(QStringLiteral("thumbnail.png"), png);
+            return writeFile(dir.filePath(name), z.finish());
+        };
+        qint64 refused = jp::pictureRefusalsForTest(), decodedBytes = jp::pictureDecodedBytesForTest();
+        QVERIFY(jp::publicationThumbnail(publication(QStringLiteral("huge.jpub"), huge)).isNull());
+        QCOMPARE(jp::pictureRefusalsForTest(), ++refused);
+        QCOMPARE(jp::pictureDecodedBytesForTest(), decodedBytes);
+        QImage fine(600, 400, QImage::Format_RGB32);
+        fine.fill(Qt::blue);
+        QByteArray finePng;
+        QBuffer out(&finePng);
+        out.open(QIODevice::WriteOnly);
+        QVERIFY(fine.save(&out, "PNG"));
+        const QImage thumbnail = jp::publicationThumbnail(publication(QStringLiteral("fine.jpub"), finePng));
+        QCOMPARE(thumbnail.size(), QSize(256, 170));   // (read at its shown size: 600 by 400 pixels were not kept)
+        QCOMPARE(jp::pictureRefusalsForTest(), refused);
+        QCOMPARE(jp::pictureDecodedBytesForTest(), decodedBytes + 256 * 170 * 4);
+        // The preview of a .pub file: property 17 of its summary information, a bitmap (CF_DIB) that declares 16,384 pixels square at one bit. And a small one, which is read.
+        auto summary = [&](const QByteArray &dib) {
+            QByteArray value;
+            auto put32 = [](QByteArray &b, quint32 v) { QByteArray x(4, '\0'); qToLittleEndian<quint32>(v, x.data()); b.append(x); };
+            QByteArray cf;
+            put32(cf, 0xFFFFFFFFu);
+            put32(cf, 8);
+            cf.append(dib);
+            put32(value, 0x47);
+            put32(value, quint32(cf.size()));
+            value.append(cf);
+            QByteArray si(2, '\0');
+            si[0] = char(0xFE);
+            si[1] = char(0xFF);
+            si.append(QByteArray(42, '\0'));
+            put32(si, 48);                     // the section's place
+            put32(si, quint32(8 + 8 + value.size()));   // its size
+            put32(si, 1);                      // one property
+            put32(si, 17);
+            put32(si, 16);                     // its place, from the section's start
+            si.append(value);
+            return si;
+        };
+        auto dibOf = [](quint32 width, quint32 height, int bits, int bitsBytes) {
+            QByteArray dib(40, '\0');
+            qToLittleEndian<quint32>(40, dib.data());
+            qToLittleEndian<quint32>(width, dib.data() + 4);
+            qToLittleEndian<quint32>(height, dib.data() + 8);
+            qToLittleEndian<quint16>(1, dib.data() + 12);
+            qToLittleEndian<quint16>(quint16(bits), dib.data() + 14);
+            if (bits <= 8) dib.append(QByteArray(4 << bits, '\0'));
+            return dib + QByteArray(bitsBytes, '\xff');
+        };
+        const int hugeBits = 2048 * 16384;   // 16,384 pixels square at one bit (the toolkit gives no size for a bitmap whose pixels are not all there, or wider than that)
+        QVERIFY(jp::pubPreviewFromSummary(summary(dibOf(16384, 16384, 1, hugeBits)), 256).isNull());
+        QCOMPARE(jp::pictureRefusalsForTest(), ++refused);
+        QVERIFY(!jp::pubPreviewFromSummary(summary(dibOf(8, 8, 24, 8 * 24)), 256).isNull());
+        QCOMPARE(jp::pictureRefusalsForTest(), refused);
+        // The picture chosen for a bullet: a file the toolkit decodes (50 MB) is not decoded, and not taken.
+        const qint64 beforeBullet = jp::pictureDecodedBytesForTest();
+        QCOMPARE(jp::readBulletPictureFile(writeFile(dir.filePath(QStringLiteral("bullet.png")), huge)), QByteArray());
+        QCOMPARE(jp::pictureDecodedBytesForTest(), beforeBullet);
+        QVERIFY(!jp::readBulletPictureFile(writeFile(dir.filePath(QStringLiteral("small.png")), linkPictureBytes(QSize(16, 16), Qt::red))).isEmpty());
+        QCOMPARE(QImageReader::allocationLimit(), allocationLimit);
+        // A bitmap inside a metafile: an EMF that stretches a 16,384 square bitmap (one bit a pixel) onto its page.
+        QByteArray emf;
+        auto le32 = [&](quint32 v) { QByteArray x(4, '\0'); qToLittleEndian<quint32>(v, x.data()); emf.append(x); };
+        le32(1);
+        le32(88);
+        for (int v : {0, 0, 100, 100, 0, 0, 2540, 2540}) le32(quint32(v));
+        le32(0x464D4520u);
+        le32(0x10000);
+        le32(quint32(88 + 128 + hugeBits));
+        le32(2);
+        le32(1);
+        for (int i = 0; i < 3; ++i) le32(0);
+        for (int v : {1024, 768, 320, 240}) le32(quint32(v));
+        QCOMPARE(emf.size(), 88);
+        le32(81);   // EMR_STRETCHDIBITS
+        le32(quint32(128 + hugeBits));
+        for (int i = 0; i < 4; ++i) le32(0);   // bounds
+        for (int v : {0, 0, 0, 0, 16384, 16384}) le32(quint32(v));   // destination, source, source size
+        le32(80);   // the header of the bitmap, 80 bytes into the record
+        le32(48);
+        le32(128);
+        le32(quint32(hugeBits));
+        le32(0);
+        le32(0x00CC0020);
+        le32(100);
+        le32(100);
+        QCOMPARE(emf.size(), 88 + 80);
+        emf.append(dibOf(16384, 16384, 1, hugeBits));
+        QCOMPARE(emf.size(), 88 + 128 + hugeBits);
+        jp::Metafile m;
+        QVERIFY(m.load(emf));
+        m.toImage(100);
+        QCOMPARE(jp::pictureRefusalsForTest(), ++refused);
+        // The merged picture of a picture field (the renderer's own decode) is not drawn either.
+        QVERIFY(jp::decodePictureWithinLimits(huge).isNull());
+        QCOMPARE(jp::pictureRefusalsForTest(), ++refused);
+        auto doc = jp::Document::blank(QSizeF(200, 200));
+        const QString file = writeFile(dir.filePath(QStringLiteral("big.png")), huge);
+        QVERIFY(!file.isEmpty());
+        doc->merge.path = dir.filePath(QStringLiteral("list.csv"));
+        doc->merge.fields = {QStringLiteral("Photo")};
+        doc->merge.rows = {{QStringLiteral("big.png")}};
+        doc->merge.include = {true};
+        auto pic = std::make_shared<jp::PictureItem>();
+        pic->name = QStringLiteral("merge:Photo");
+        pic->rect = QRectF(50, 50, 100, 100);
+        doc->pages[0]->items.push_back(pic);
+        jp::LayoutCache cache;
+        jp::PaintContext ctx;
+        ctx.doc = doc.get();
+        ctx.cache = &cache;
+        ctx.opt.output = true;
+        ctx.opt.mergeRecord = 0;
+        QImage page(200, 200, QImage::Format_RGB32);
+        page.fill(Qt::white);
+        QPainter p(&page);
+        jp::Renderer::paintPage(&p, ctx, 0);
+        p.end();
+        QCOMPARE(jp::pictureRefusalsForTest(), ++refused);
+        QCOMPARE(page.pixelColor(100, 100), QColor(Qt::white));   // (drawn black when the toolkit's own decode is used)
     }
 
     // A picture field shows each record's picture in the preview, printing,
