@@ -1477,6 +1477,89 @@ private Q_SLOTS:
         QDir(jp::userBlocksDir()).removeRecursively();
     }
 
+    // A saved building block (a file in the blocks folder, and the objects the clipboard holds) is held to counted limits: the size of the file is checked before a byte is read, and
+    // the objects (with those in groups), the depth of groups, the pictures, and the stories are counted before anything is made. A block past one is refused whole, with a status
+    // that says so; one within them is inserted.
+    void buildingBlocksAreHeldToLimits()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        jp::Editor ed;
+        ed.setDocument(jp::Document::blank(QSizeF(612, 792)));
+        QSignalSpy said(&ed, &jp::Editor::status);
+        auto shapeJson = [] {
+            auto shape = std::make_shared<jp::ShapeItem>();
+            shape->rect = QRectF(10, 10, 20, 20);
+            return shape->toJson();
+        };
+        auto block = [&](const QJsonArray &items, const QJsonObject &images = QJsonObject(), const QJsonObject &stories = QJsonObject()) {
+            return QJsonDocument(QJsonObject{{QStringLiteral("items"), items}, {QStringLiteral("images"), images}, {QStringLiteral("stories"), stories}}).toJson(QJsonDocument::Compact);
+        };
+        auto inserted = [&](const QByteArray &bytes) {
+            const int before = int(ed.surfaceItems().size()), told = int(said.size());
+            ed.insertItemsJson(bytes, QStringLiteral("Insert Building Block"));
+            return QPair<int, int>(int(ed.surfaceItems().size()) - before, int(said.size()) - told);
+        };
+        // A few objects: inserted, and nothing said.
+        QCOMPARE(inserted(block(QJsonArray{shapeJson(), shapeJson(), shapeJson()})), (QPair<int, int>(3, 0)));
+        // One object past the most, with them inside groups too.
+        QJsonArray many;
+        for (int i = 0; i <= jp::Editor::kMaxBlockItems; ++i) many.append(shapeJson());
+        QCOMPARE(inserted(block(many)), (QPair<int, int>(0, 1)));
+        QVERIFY(said.last().first().toString().contains(QStringLiteral("nothing was inserted")));
+        QJsonObject group = shapeJson();
+        group[QStringLiteral("type")] = QStringLiteral("group");
+        QJsonArray inside;
+        for (int i = 0; i < jp::Editor::kMaxBlockItems / 2 + 1; ++i) inside.append(shapeJson());
+        group[QStringLiteral("children")] = inside;
+        QCOMPARE(inserted(block(QJsonArray{group, group})), (QPair<int, int>(0, 1)));
+        // Groups inside groups: the most deep is inserted (as one object), one deeper is refused.
+        auto nested = [&](int depth) {
+            QJsonObject leaf = shapeJson();
+            for (int d = 1; d < depth; ++d) {
+                QJsonObject g = shapeJson();
+                g[QStringLiteral("type")] = QStringLiteral("group");
+                g[QStringLiteral("children")] = QJsonArray{leaf};
+                leaf = g;
+            }
+            return block(QJsonArray{leaf});
+        };
+        QCOMPARE(inserted(nested(jp::Editor::kMaxBlockDepth)), (QPair<int, int>(1, 0)));
+        QCOMPARE(inserted(nested(jp::Editor::kMaxBlockDepth + 1)), (QPair<int, int>(0, 1)));
+        // Pictures and stories, counted by their entries (empty ones: the count alone is refused).
+        QJsonObject pictures, stories;
+        for (int i = 0; i <= jp::Editor::kMaxBlockPictures; ++i) pictures[QString::number(i)] = QJsonObject();
+        QCOMPARE(inserted(block(QJsonArray{shapeJson()}, pictures)), (QPair<int, int>(0, 1)));
+        for (int i = 0; i <= jp::Editor::kMaxBlockStories; ++i) stories[QString::number(i)] = QJsonObject();
+        QCOMPARE(inserted(block(QJsonArray{shapeJson()}, QJsonObject(), stories)), (QPair<int, int>(0, 1)));
+        // Bytes past the most are refused without a look; damaged ones insert nothing.
+        QCOMPARE(inserted(QByteArray(int(jp::Editor::kMaxBlockBytes + 1), ' ')), (QPair<int, int>(0, 1)));
+        QCOMPARE(inserted(QByteArray("{\"items\": [{\"type\": \"shape\"")), (QPair<int, int>(0, 0)));
+        QCOMPARE(inserted(QByteArray("[1, 2, 3]")), (QPair<int, int>(0, 0)));
+        // The file: one a byte past the most is not read (none of its bytes counted), one within is read whole.
+        const QString small = dir.filePath(QStringLiteral("small.json")), big = dir.filePath(QStringLiteral("big.json"));
+        QFile f(small);
+        QVERIFY(f.open(QIODevice::WriteOnly));
+        const QByteArray one = block(QJsonArray{shapeJson()});
+        QCOMPARE(f.write(one), qint64(one.size()));
+        f.close();
+        QFile g(big);
+        QVERIFY(g.open(QIODevice::WriteOnly));
+        QVERIFY(g.resize(jp::Editor::kMaxBlockBytes + 1));
+        g.close();
+        const qint64 readBefore = jp::Editor::blockBytesReadForTest();
+        const int told = int(said.size()), before = int(ed.surfaceItems().size());
+        QVERIFY(ed.insertBlockFile(big, QStringLiteral("Insert Building Block")).isEmpty());
+        QCOMPARE(jp::Editor::blockBytesReadForTest(), readBefore);
+        QCOMPARE(int(said.size()), told + 1);
+        QCOMPARE(ed.insertBlockFile(small, QStringLiteral("Insert Building Block")).size(), 1);
+        QCOMPARE(jp::Editor::blockBytesReadForTest(), readBefore + one.size());
+        QCOMPARE(int(ed.surfaceItems().size()), before + 1);
+        QCOMPARE(int(said.size()), told + 1);
+        QVERIFY(ed.insertBlockFile(dir.filePath(QStringLiteral("none.json")), QStringLiteral("Insert Building Block")).isEmpty());
+        QCOMPARE(int(said.size()), told + 2);
+    }
+
     // A picture field shows each record's picture in the preview, printing,
     // PDF, and email (only merging to a new publication did).
     void pictureFieldsShowEachRecord()
