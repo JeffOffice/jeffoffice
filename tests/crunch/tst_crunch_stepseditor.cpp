@@ -13,6 +13,8 @@
 #include "sheet/datasource.h"
 
 #include <QDir>
+#include <QFile>
+#include <QFileInfo>
 #include <QMenu>
 #include <QPainter>
 #include <QPointer>
@@ -510,6 +512,68 @@ private Q_SLOTS:
         QCOMPARE(e.win.w.undoStack()->count(), undoCount);
         QCOMPARE(s->workbook()->tables().first().dataSource, source);
         QCOMPARE(valueAt(e, 1, 0), QStringLiteral("s:Cy"));
+    }
+
+    // The file approved is the file read, every time: a link put in place of the file while the editor is open is another file, which is asked about before any read of it (Close & Load included).
+    void aFileSwappedForALinkWhileTheEditorIsOpenIsAskedAboutFirst()
+    {
+        EditWindow e;
+        QVERIFY(e.open(plainBook()));
+        crunch::EditSession *s = e.win.w.session();
+        s->setLocale(kUs);
+        QVERIFY(e.settle());
+        const QByteArray original = peopleJson();
+        const QString a = makeQuery(e, {sortStep(QStringLiteral("n"), false)}, original, QStringLiteral("a.json"));
+        QVERIFY(!a.isEmpty());
+        const QString b = e.folder.write(QStringLiteral("b.json"), "[{\"name\":\"Zed\",\"n\":5,\"d\":\"2020-01-01\",\"amt\":\"9\"}]");
+        const QString probe = QDir(QFileInfo(b).absolutePath()).filePath(QStringLiteral("probe.json"));
+        if (!QFile::link(b, probe) || jp::office::sheet::dataReadablePath(probe) != jp::office::sheet::dataReadablePath(b)) QSKIP("this machine makes no links to files");
+        QFile::remove(probe);
+        std::atomic<int> reads{0};
+        e.win.w.setGetDataHold([&](const std::atomic<bool> &) { ++reads; });
+        int asks = 0;
+        QStringList asked;
+        QVector<int> readsAtAsk;
+        bool answer = false;
+        e.win.w.setGetDataTrustAsker([&](const QStringList &p, const QString &) {
+            ++asks;
+            asked << p;
+            readsAtAsk << int(reads);
+            return answer;
+        });
+        auto swap = [&] {
+            QFile::remove(a);
+            return QFile::link(b, a);
+        };
+        const QString source = s->workbook()->tables().first().dataSource;
+        const int undoCount = e.win.w.undoStack()->count();
+        e.select(QStringLiteral("A2"));
+        e.win.w.setStepsEditorAsker([&](jp::StepsEditor *ed) { return ed->doColumnCommand(3, QStringLiteral("Remove This Column")) && swap(); });
+        e.win.w.act(QStringLiteral("data.editQuery"))->trigger();
+        QVERIFY(e.settle());
+        // "Don't Read": asked once, about the other file, after the one read of the preview and before any other; nothing read, nothing changed
+        QCOMPARE(asks, 1);
+        QCOMPARE(asked, QStringList{jp::office::sheet::dataReadablePath(b)});
+        QCOMPARE(readsAtAsk, QVector<int>{1});
+        QCOMPARE(int(reads), 1);
+        QCOMPARE(e.win.w.undoStack()->count(), undoCount);
+        QCOMPARE(s->workbook()->tables().first().dataSource, source);
+        QCOMPARE(valueAt(e, 1, 0), QStringLiteral("s:Cy"));
+        // "Read the File": the other file, the one that was asked about, is what is read
+        QFile::remove(a);
+        e.folder.write(QStringLiteral("a.json"), original);
+        reads = 0;
+        asks = 0;
+        asked.clear();
+        readsAtAsk.clear();
+        answer = true;
+        e.win.w.act(QStringLiteral("data.editQuery"))->trigger();
+        QVERIFY(e.settle());
+        QCOMPARE(asks, 1);
+        QCOMPARE(asked, QStringList{jp::office::sheet::dataReadablePath(b)});
+        QCOMPARE(readsAtAsk, QVector<int>{1});
+        QCOMPARE(int(reads), 2);
+        QCOMPARE(valueAt(e, 1, 0), QStringLiteral("s:Zed"));
     }
 
     // A change that would lose a column the person added, or break a formula that names a column, is refused whole.

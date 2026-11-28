@@ -257,38 +257,37 @@ void CrunchWindow::editQueryCommand(int t, QWidget *parent)
         notice(title, tr("%1: this query can't be read here, so its steps can't be edited.").arg(table.name));
         return;
     }
-    const QString key = getDataTrustKey(conn.path);
-    if (key.isEmpty()) {
-        notice(title, tr("%1 has no file to read.").arg(table.name));
-        return;
-    }
     QWidget *over = parent ? parent : this;
-    // (the same ask as Refresh: before the file is opened for the preview, never after)
-    if (!getDataTrusted(conn.path) && !approveFiles(over, title, {}, false, {table.name}, {key})) {
-        setStatus(tr("Nothing was read."));
-        return;
-    }
-    if (!m_getDataTrusted.contains(key)) return;
     QPointer<CrunchWindow> self(this);
+    enum class Read { Done, Stopped, NotApproved };
+    // Every read of the file in this window comes through here: the place is worked out again from the path just now (a link may have been put there since), that place is asked about when it is not approved, and
+    // that very place is read.
     auto read = [&](const DataConnection &what, int rows, GetDataFetch *result) {
-        if (!m_getDataTrusted.contains(key)) return false;   // (one gate for every read of the file)
+        const QString file = getDataTrustKey(conn.path);
+        if (file.isEmpty()) {
+            result->ok = false;
+            result->why = tr("%1 has no file to read.").arg(table.name);
+            return Read::Done;
+        }
+        if (!approvedFile(file) && (!approveFiles(over, title, {}, false, {table.name}, {file}) || !self)) return Read::NotApproved;
+        if (!self || !m_getDataTrusted.contains(file)) return Read::NotApproved;
         DataConnection toRead = what;
-        toRead.path = key;
+        toRead.path = file;
         std::atomic<bool> cancel{false};
         const auto hold = m_getDataHold;
         const bool finished = runGetDataWork(over, tr("Reading %1…").arg(QFileInfo(conn.path).fileName()), &cancel, [&] {
             if (hold) hold(cancel);
             *result = fetchGetData(toRead, rows, [&cancel] { return cancel.load(); });
         });
-        return finished;
+        return finished ? Read::Done : Read::Stopped;
     };
     DataConnection raw = conn;
     raw.steps.clear();
     GetDataFetch first;
-    const bool read1 = read(raw, StepsEditor::kPreviewRows + 1, &first);
+    const Read read1 = read(raw, StepsEditor::kPreviewRows + 1, &first);
     if (!self) return;
-    if (!read1) {
-        setStatus(tr("The read was stopped. Nothing was changed."));
+    if (read1 != Read::Done) {
+        setStatus(read1 == Read::NotApproved ? tr("Nothing was read.") : tr("The read was stopped. Nothing was changed."));
         return;
     }
     if (!first.ok) {
@@ -311,10 +310,10 @@ void CrunchWindow::editQueryCommand(int t, QWidget *parent)
     edited.steps = steps;
     edited.stepsText.clear();
     GetDataFetch result;
-    const bool read2 = read(edited, 0, &result);
+    const Read read2 = read(edited, 0, &result);
     if (!self) return;
-    if (!read2) {
-        setStatus(tr("The read was stopped. Nothing was changed."));
+    if (read2 != Read::Done) {
+        setStatus(read2 == Read::NotApproved ? tr("Nothing was read. Nothing was changed.") : tr("The read was stopped. Nothing was changed."));
         return;
     }
     if (!result.ok) {
