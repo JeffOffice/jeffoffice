@@ -37,8 +37,9 @@
        "text": "c5eb815a8d1dada5949f111706adf54bb82aed132a53518fa0ecb92f83bc3194"
       },
       {
-       "status": "partly",
-       "text": "bd91ebad9dcdfa30b97236b9114d0c1665cc758013af8c82efacedfe83b1c490"
+       "hide_soon": true,
+       "status": "done",
+       "text": "0fb535a474a0154f0f1b3075039defc28dafac0a705c78ee835857891dc0aeab"
       },
       {
        "hide_soon": true,
@@ -221,7 +222,7 @@
         },
         {
          "status": "partly",
-         "text": "354e5eca774946e4cf0e72ab28303013744a05309c574975590fbf3711958572"
+         "text": "d45cedb5076eb41cb6a37334616ca5d399527dd3bdb6d2dda6d01f8db18cb3bc"
         },
         {
          "hide_soon": true,
@@ -448,8 +449,9 @@
          "text": "bae15634168309e8350b3b0309ee8f64a4a836c66faa2138c5210aac3aed4b8d"
         },
         {
-         "status": "partly",
-         "text": "457229178a127c1d67b3f215457c3aac7871afb2e99bfabf2c00846d3de7ec01"
+         "hide_soon": true,
+         "status": "done",
+         "text": "c743dba1a849a222a4e003c2892e275e15321c68f0f22bc4e530bf569bcfbb06"
         },
         {
          "hide_soon": true,
@@ -559,7 +561,7 @@
         },
         {
          "status": "partly",
-         "text": "2afcc200186d74e5088328a0e2979291111500bd1359f1f902fbdbfbc044ff59"
+         "text": "1aa4996eda982dc1885dc115b9fdb172e858bab06df57a7cf8067cdabe82ab6a"
         },
         {
          "status": "partly",
@@ -644,8 +646,9 @@
          "text": "2dab1a2372bd4a44835768a35602c83a164e4443b91514034d8f8d413cab7b9b"
         },
         {
-         "status": "partly",
-         "text": "bb28fc47f126fb5e775a18b60eef64e980e3ae87db713dc8a89ec2a167b7813a"
+         "hide_soon": true,
+         "status": "done",
+         "text": "12f75525260b80f6c12caa92d290d85689a18796b24037f29ce8d70579859ba1"
         }
        ]
       }
@@ -728,7 +731,7 @@
         },
         {
          "status": "partly",
-         "text": "f0c11f2fbb39a831252240b6d221a16f0257e5d305e70aea3a3c625197263057"
+         "text": "8179b8c96fd7c598cf377451573aee038f5baa10ac0cd2e37ad5978789d465f0"
         },
         {
          "hide_soon": true,
@@ -1048,8 +1051,8 @@
          "text": "fc996b463501e61051c61f934abec7a1d51e50ef6657ea3f015b24ab36289175"
         },
         {
-         "status": "todo",
-         "text": "a7d49d96f39be719785793f0d7b87fa118cc74dbe4246f13fa0d289f088c676b"
+         "status": "partly",
+         "text": "d174ed247d734cf276d145a71f17417009c58919ef96b30907e1cc948be3a823"
         },
         {
          "hide_soon": true,
@@ -1057,8 +1060,8 @@
          "text": "a3d39d17fb55fb6da972c1d0693b0e3be5b4c690477d3cbb6ca54930233bbb68"
         },
         {
-         "status": "todo",
-         "text": "bc96919060e7d1d8ab943ca348fb678d8f5f036360cbda0e8bbc8d32414be9b9"
+         "status": "partly",
+         "text": "0828d6c37813103200125943a7cf4f6b2702d262039d48eea78be5433909d84f"
         },
         {
          "status": "partly",
@@ -1294,8 +1297,9 @@
          "text": "adfa41987629cd0c9ae8e2ec8f26bc39edf5699c2c3a1036ef85cc49e3f485ee"
         },
         {
-         "status": "partly",
-         "text": "aef60d800937c80af3820adc108cdbc23ab13330eff5ac98e1147adc0a595e9c"
+         "hide_soon": true,
+         "status": "done",
+         "text": "fab904077c9c7481513f7171f3c327af58ce7366f7632a66fed3f9704ffc15bc"
         },
         {
          "hide_soon": true,
@@ -2004,7 +2008,7 @@
         },
         {
          "status": "partly",
-         "text": "1cdaa1d9ccff8a8ef1ea230764db803a50d3754f6441c93162039d2b019c2475"
+         "text": "42e16a362873451980ee00318229adfaf2315e394f4e27b7f766b58c16a51330"
         }
        ]
       }
@@ -2019,7 +2023,7 @@
        "items": [
         {
          "status": "partly",
-         "text": "099c713a70deb372f3ba7d92587179c605067548bc2da95117ea991b4d68d80a"
+         "text": "593e696c79be03b6338372e09b0532cdc5498a528851a5d34a657856618cd029"
         },
         {
          "status": "partly",
@@ -2120,16 +2124,18 @@
        "text": "0102794135214a0b9bf9ae8a58777eb129fd899da6f81ce9b7c56c9baa1a047e"
       },
       {
-       "status": "partly",
-       "text": "33fb818bfe1321ef098e29bdcd2cc43b0799946c906cde6870a368b90be2fe46"
+       "hide_soon": true,
+       "status": "done",
+       "text": "8c78c706e0069f732df58bc5046cbda6c9482e541a285c8b1ca10b58655b1ef2"
       },
       {
        "status": "partly",
        "text": "532b38649f67069e61c1edb0ccb450e36e8b067f78e7353aeff0d977b258b89b"
       },
       {
-       "status": "partly",
-       "text": "772b2a266aa7fe06e9b98cd49b414c3982b346d88ccd2076aae770e6222cfc70"
+       "hide_soon": true,
+       "status": "done",
+       "text": "41ae8be1238d124dcfa8928988eca8dfb96db58a9445d3d453dfb1d9f09b6903"
       }
      ]
     },
@@ -2171,8 +2177,9 @@
        "text": "80c3498e868adb35a9fc501eaa5289d9e54ca8ee130f58fea0530c701ff0e7b8"
       },
       {
-       "status": "partly",
-       "text": "a7c895c1acfa1265fe0b1388bcc35b349d57650033bff2a31a36d5fae2750fae"
+       "hide_soon": true,
+       "status": "done",
+       "text": "de696aa52311e1e995e721732dd934c5727ed08e30e05a712e92ee3cb5fc4cbb"
       },
       {
        "hide_soon": true,
@@ -2254,7 +2261,7 @@
         },
         {
          "status": "partly",
-         "text": "1c49eb7387471f0b179bdce595c73f6695893dc45930661569f2fd4bd7e87b2a"
+         "text": "c98b7687792ad2589106ddb45338ab8fd54384d7cd44a5eedda0dabf135b0b6f"
         },
         {
          "hide_soon": true,
@@ -2346,8 +2353,9 @@
          "text": "7d2f0aea4d9c0656c8ad2c26f7cb1132878f5b32dd7c251f22cc4238f6f1d423"
         },
         {
-         "status": "partly",
-         "text": "ba1ca42b9259b19184313a11b0e967faea6e817f8fa2a4d3cf57e505323322a8"
+         "hide_soon": true,
+         "status": "done",
+         "text": "185a611b012b0ac345d8a62ffcc2021363027bcaf628dd186e5c38a38472c51a"
         }
        ]
       }
@@ -3468,8 +3476,9 @@
        "text": "3b9531d3894b44d8f76b6de3603841d5a05ef4d6fb59400b14bd48f8e03519f2"
       },
       {
-       "status": "partly",
-       "text": "e1ae8c377e2aa094f1529fed9406e61dc3d5a9bed92e1ded423c12ca1d016b9c"
+       "hide_soon": true,
+       "status": "done",
+       "text": "14d6f1b9b0289f05d2f007c85d9fdc95da59e22067d49cf5a9048c0190389d0f"
       },
       {
        "hide_soon": true,
@@ -7090,8 +7099,9 @@
          "text": "96262416043fce4851657903e322a2b4b91a38fc048391fc456b9f0efcdef0a7"
         },
         {
-         "status": "partly",
-         "text": "b6684165de511ee7a7729a2fa43a7c030f108fc0150e9c651807acd7cf969cc3"
+         "hide_soon": true,
+         "status": "done",
+         "text": "55afbb57e4ed60e5702c5edb10f2ac08e381ef266b83f7fa2c2c7f0cd4512fef"
         },
         {
          "hide_soon": true,
@@ -7162,12 +7172,14 @@
      "heading": "c83d1940c2e2be214eb60d0bd064b10018b3fef9d22bc3115fa614462fa9dbfb",
      "items": [
       {
-       "status": "partly",
-       "text": "49aafd023260a8ba30c6f81308b072bc75afac1652114e8f31a84e56ac317a42"
+       "hide_soon": true,
+       "status": "done",
+       "text": "9c8a1e57bbe48804b8e1064b9a010f37fdaaa160676bde584fa51d7b5a421108"
       },
       {
-       "status": "partly",
-       "text": "16633d997ba6daf3f82c659f3063ce197e1558a0214b93f4c31bf355bc108430"
+       "hide_soon": true,
+       "status": "done",
+       "text": "723c091b6aed338b323ae1a8571971129446c6eb441c55c848d4906fcc7ee689"
       },
       {
        "hide_soon": true,
@@ -7198,8 +7210,9 @@
          "text": "50d947115ceff42cada768368d3032b0ba6a93706089da4fc81f61ccda3104ea"
         },
         {
-         "status": "partly",
-         "text": "e530aa88cff8360078ae168316473c8d0e404fba3ea5df1ccdb2c5deac681e65"
+         "hide_soon": true,
+         "status": "done",
+         "text": "5aa0b5b8d16f37a805c01e83b3459fa8ceaab976bcfd41faef0bcfd77fe7c1ab"
         },
         {
          "hide_soon": true,
@@ -7517,8 +7530,9 @@
          "text": "3c142267c6dec7f70f692344cf8cae5108e0cf03f4d85724e3973e6b50450d88"
         },
         {
-         "status": "partly",
-         "text": "42954b794c9aa79c741a67807439662681fb9b9cca973649e0ac5c80521ae2de"
+         "hide_soon": true,
+         "status": "done",
+         "text": "da45a57ef7d0fa9b7499c83f80a1789fd040ceb726ec76799e7ed72a7b7301eb"
         },
         {
          "status": "partly",
@@ -7573,7 +7587,7 @@
        "items": [
         {
          "status": "partly",
-         "text": "d74eff852a078b352e0c03f813faddefefd4ba5626faf7779a380fee8e6c8347"
+         "text": "05d466318d02f488ba5a31bea026d83dfcbdd34a2ed97cc003e146a3be7f078b"
         },
         {
          "hide_soon": true,
@@ -8241,6 +8255,18 @@
     "fr": ""
    }
   },
+  "05d466318d02f488ba5a31bea026d83dfcbdd34a2ed97cc003e146a3be7f078b": {
+   "drop": false,
+   "en": "Tracked changes in a file are shown and kept: insertions, deletions, moves, and formatting changes. Changes in `.rtf` and `.odt` files are read and kept when you save as `.docx` or `.odt`.",
+   "es": "Los cambios con seguimiento de un archivo se muestran y se conservan: inserciones, eliminaciones, movimientos y cambios de formato. Los cambios de los archivos `.rtf` y `.odt` se leen y se conservan al guardar como `.docx` o `.odt`.",
+   "fr": "Les modifications suivies d’un fichier sont affichées et conservées : insertions, suppressions, déplacements et modifications de mise en forme. Les modifications des fichiers `.rtf` et `.odt` sont lues et conservées lors de l’enregistrement en `.docx` ou `.odt`.",
+   "soon": {
+    "drop": true,
+    "en": "",
+    "es": "",
+    "fr": ""
+   }
+  },
   "05e2f846bd6e2fc16918bf373f959fc0488dee44b34be3e8bda9450cea18b9ea": {
    "drop": true,
    "en": "",
@@ -8505,6 +8531,18 @@
     "fr": ""
    }
   },
+  "0828d6c37813103200125943a7cf4f6b2702d262039d48eea78be5433909d84f": {
+   "drop": false,
+   "en": "The Queries & Connections pane lists every query made by Get Data with its name, source file, last run, rows, and state, and has Refresh and Refresh All.",
+   "es": "El panel Consultas y conexiones muestra cada consulta creada con Obtener datos con su nombre, archivo de origen, última ejecución, filas y estado, y tiene Actualizar y Actualizar todo.",
+   "fr": "Le volet Requêtes et connexions répertorie chaque requête créée avec Obtenir des données avec son nom, son fichier source, sa dernière exécution, ses lignes et son état, et propose Actualiser et Tout actualiser.",
+   "soon": {
+    "drop": false,
+    "en": "Queries: edit, rename, delete, and change source; refresh on open; background refresh",
+    "es": "Consultas: editar, cambiar nombre, eliminar y cambiar origen; actualizar al abrir; actualización en segundo plano",
+    "fr": "Requêtes : modifier, renommer, supprimer et changer la source ; actualisation à l’ouverture ; actualisation en arrière-plan"
+   }
+  },
   "08f6ee380de54b8f4cbac7cc02c958c127ee77e8a9cd2424866ceab492c3127f": {
    "drop": false,
    "en": "Repeat rows at the top and columns at the left of every printed page. Print titles are kept when saving and move with edits.",
@@ -8594,18 +8632,6 @@
    "en": "`SUM` adds numbers in cells, ranges, 3-D ranges, and a list of arguments. It skips text and blanks in a range, but counts a number typed as an argument and text typed as a number.",
    "es": "`SUM` suma números de celdas, rangos, rangos 3D y una lista de argumentos. Omite el texto y las celdas en blanco de un rango, pero cuenta un número escrito como argumento y un texto escrito como número.",
    "fr": "`SUM` additionne les nombres de cellules, de plages, de plages 3D et d’une liste d’arguments. Elle ignore le texte et les cellules vides d’une plage, mais compte un nombre saisi comme argument et un texte saisi comme nombre.",
-   "soon": {
-    "drop": true,
-    "en": "",
-    "es": "",
-    "fr": ""
-   }
-  },
-  "099c713a70deb372f3ba7d92587179c605067548bc2da95117ea991b4d68d80a": {
-   "drop": false,
-   "en": "The grid is drawn sharp from 10% to 400% zoom, with cell text, borders in all 13 styles, diagonal borders, wrapped and rotated text, text overflow into empty neighboring cells, and `####` when a number doesn’t fit.",
-   "es": "La cuadrícula se dibuja nítida con zoom del 10 % al 400 %, con texto de celda, bordes en los 13 estilos, bordes diagonales, texto ajustado y girado, desbordamiento del texto a celdas vecinas vacías y `####` cuando un número no cabe.",
-   "fr": "Le quadrillage est dessiné net de 10 % à 400 % de zoom, avec le texte des cellules, les bordures des 13 styles, les bordures diagonales, le texte renvoyé à la ligne et pivoté, le débordement du texte dans les cellules voisines vides et `####` lorsqu’un nombre ne tient pas.",
    "soon": {
     "drop": true,
     "en": "",
@@ -9033,6 +9059,18 @@
     "fr": "Graphique croisé dynamique : boutons de champ, filtres et suivi d’un tableau qui gagne ou perd des lignes ou des colonnes"
    }
   },
+  "0fb535a474a0154f0f1b3075039defc28dafac0a705c78ee835857891dc0aeab": {
+   "drop": false,
+   "en": "A formula whose function the app doesn't have yet keeps the result the file stored and is written back as it was.",
+   "es": "Una fórmula cuya función la aplicación aún no tiene conserva el resultado almacenado en el archivo y se vuelve a escribir tal como estaba.",
+   "fr": "Une formule dont l’application ne possède pas encore la fonction conserve le résultat stocké dans le fichier et est réécrite telle quelle.",
+   "soon": {
+    "drop": false,
+    "en": "More functions",
+    "es": "Más funciones",
+    "fr": "Davantage de fonctions"
+   }
+  },
   "102b122b81a9e221543c19ee46aeefba41193f35385d0688eb372b1559900811": {
    "drop": false,
    "en": "A backup copy is kept on every save. Turn it on in Options > General.",
@@ -9321,6 +9359,18 @@
     "fr": ""
    }
   },
+  "12f75525260b80f6c12caa92d290d85689a18796b24037f29ce8d70579859ba1": {
+   "drop": false,
+   "en": "Replace Fonts lists the fonts used in the cells, with the number of cells for each, and renames the chosen font throughout the workbook, including styles, shapes, charts, and comments, as one step of Undo.",
+   "es": "Reemplazar fuentes muestra las fuentes usadas en las celdas, con el número de celdas de cada una, y cambia el nombre de la fuente elegida en todo el libro, incluidos estilos, formas, gráficos y comentarios, en un solo paso de deshacer.",
+   "fr": "Remplacer les polices répertorie les polices utilisées dans les cellules, avec le nombre de cellules pour chacune, et renomme la police choisie dans tout le classeur, y compris les styles, formes, graphiques et commentaires, en une seule étape d’annulation.",
+   "soon": {
+    "drop": true,
+    "en": "",
+    "es": "",
+    "fr": ""
+   }
+  },
   "130a515f66e99171494d910f20c46ecceb30d557de542cbeec9eaa9c3ebd1d47": {
    "drop": false,
    "en": "Adjust pictures with brightness and contrast presets, sharpen and soften, recolor presets, color temperature, and a set transparent color. Apply blur, pencil grayscale, glow edges, or mosaic effects from a gallery that shows a sample of the picture, compress pictures, and reset a picture to remove the changes.",
@@ -9453,6 +9503,18 @@
     "fr": ""
    }
   },
+  "14d6f1b9b0289f05d2f007c85d9fdc95da59e22067d49cf5a9048c0190389d0f": {
+   "drop": false,
+   "en": "Check grammar and style in slide text and speaker notes, in English, on your own computer. Grammar and style issues get a blue dotted line, and right-clicking shows the message and suggestions.",
+   "es": "Revise la gramática y el estilo del texto de las diapositivas y de las notas del orador, en inglés, en su propio equipo. Los problemas de gramática y estilo se marcan con una línea azul punteada, y al hacer clic con el botón derecho se muestran el mensaje y las sugerencias.",
+   "fr": "Vérifiez la grammaire et le style du texte des diapositives et des notes du présentateur, en anglais, sur votre propre ordinateur. Les problèmes de grammaire et de style sont soulignés d’une ligne bleue pointillée, et un clic droit affiche le message et les suggestions.",
+   "soon": {
+    "drop": true,
+    "en": "",
+    "es": "",
+    "fr": ""
+   }
+  },
   "14fb445ee7dcea0f54531e85271ac3f26c899958217e42647577c8d664e7a5f5": {
    "drop": false,
    "en": "Copy as Picture and Copy as Bitmap put an image of the selected cells on the clipboard, drawn as on screen with the gridlines and without the selection tint. Copy as Printed Picture draws the cells as the paper would, with the gridlines the page setup prints.",
@@ -9482,18 +9544,6 @@
    "en": "Regroup objects, use the Selection Pane to name, reorder, and hide objects, and open More Rotation Options to type a rotation to the degree.",
    "es": "Reagrupe objetos, use el panel de selección para nombrar, reordenar y ocultar objetos, y abra Más opciones de rotación para escribir la rotación en grados.",
    "fr": "Regroupez des objets, utilisez le volet Sélection pour nommer, réordonner et masquer les objets, et ouvrez Autres options de rotation pour saisir la rotation au degré près.",
-   "soon": {
-    "drop": true,
-    "en": "",
-    "es": "",
-    "fr": ""
-   }
-  },
-  "16633d997ba6daf3f82c659f3063ce197e1558a0214b93f4c31bf355bc108430": {
-   "drop": false,
-   "en": "A Help tab with Help, Keyboard Shortcuts (a table made from the commands themselves), What’s New, and Feedback. About with Check for Updates is on the File screen.",
-   "es": "Una pestaña Ayuda con Ayuda, Métodos abreviados de teclado (una tabla generada a partir de los propios comandos), Novedades y Comentarios. Acerca de, con Buscar actualizaciones, está en la pantalla Archivo.",
-   "fr": "Un onglet Aide avec Aide, Raccourcis clavier (un tableau généré à partir des commandes elles-mêmes), Nouveautés et Commentaires. À propos, avec Rechercher les mises à jour, se trouve dans l’écran Fichier.",
    "soon": {
     "drop": true,
     "en": "",
@@ -9631,6 +9681,18 @@
     "en": "Grammar checking in headers, footers, footnotes, and text boxes as you type; agreement between nouns and verbs",
     "es": "Revisión gramatical en encabezados, pies de página, notas al pie y cuadros de texto mientras se escribe; concordancia entre sustantivos y verbos",
     "fr": "Vérification grammaticale dans les en-têtes, pieds de page, notes de bas de page et zones de texte pendant la saisie ; accord entre noms et verbes"
+   }
+  },
+  "185a611b012b0ac345d8a62ffcc2021363027bcaf628dd186e5c38a38472c51a": {
+   "drop": false,
+   "en": "A workbook names fonts without embedding them; a missing font is drawn with a stand-in of the same letter widths so columns and wraps hold.",
+   "es": "Un libro nombra las fuentes sin incrustarlas; una fuente que falta se dibuja con un sustituto de igual ancho de letra para que las columnas y los saltos de línea se mantengan.",
+   "fr": "Un classeur nomme les polices sans les incorporer ; une police manquante est remplacée par une police de substitution aux mêmes largeurs de lettres afin que les colonnes et les retours à la ligne tiennent.",
+   "soon": {
+    "drop": true,
+    "en": "",
+    "es": "",
+    "fr": ""
    }
   },
   "186c2b1deb8ad1e2ead27f6c451b794e9ccb662be94a3a523a0b494f3c9a4afb": {
@@ -9801,6 +9863,18 @@
     "fr": ""
    }
   },
+  "1aa4996eda982dc1885dc115b9fdb172e858bab06df57a7cf8067cdabe82ab6a": {
+   "drop": false,
+   "en": "Apply cell styles from the gallery, create a new cell style, and modify a style so the cells that use it follow. Themed styles follow a theme change.",
+   "es": "Aplique estilos de celda desde la galería, cree un estilo de celda nuevo y modifique un estilo para que las celdas que lo usan lo sigan. Los estilos con tema siguen los cambios de tema.",
+   "fr": "Appliquez des styles de cellule depuis la galerie, créez un nouveau style de cellule et modifiez un style pour que les cellules qui l’utilisent le suivent. Les styles à thème suivent un changement de thème.",
+   "soon": {
+    "drop": true,
+    "en": "",
+    "es": "",
+    "fr": ""
+   }
+  },
   "1ab4d6efd74f9ffbed3fc715e09f99c872de85444bcc971aaf950782aaf688f5": {
    "drop": false,
    "en": "Insert a chart from the selected cells: clustered, stacked, and 100% column and bar; line, plain, with markers, or stacked; pie; doughnut; area, plain or stacked; scatter with points, joined points, or smooth lines; and combo. The series run down columns or along rows by the shape of the data, or can be switched.",
@@ -9897,18 +9971,6 @@
     "fr": ""
    }
   },
-  "1c49eb7387471f0b179bdce595c73f6695893dc45930661569f2fd4bd7e87b2a": {
-   "drop": false,
-   "en": "Macro projects and OLE objects in an `.xls` file are noticed, and Save as `.xlsx` says that the macros won’t be kept.",
-   "es": "Los proyectos de macros y los objetos OLE de un archivo `.xls` se detectan, y Guardar como `.xlsx` avisa de que las macros no se conservarán.",
-   "fr": "Les projets de macros et les objets OLE d’un fichier `.xls` sont détectés, et Enregistrer sous `.xlsx` indique que les macros ne seront pas conservées.",
-   "soon": {
-    "drop": false,
-    "en": "Macro projects and OLE objects kept with the workbook",
-    "es": "Proyectos de macros y objetos OLE conservados con el libro",
-    "fr": "Projets de macros et objets OLE conservés avec le classeur"
-   }
-  },
   "1c4e6112b53705ca74a23115ace906859a38cdfa772096e959d1c60c9b608458": {
    "drop": false,
    "en": "Open and save `.pptm`, `.ppsm`, and `.potm` files. The macro project is kept unchanged and is never run.",
@@ -9950,18 +10012,6 @@
    "en": "Free and open source (GPL-3.0), with no license fee, subscription, account, or sign-in, and nothing that has to be online.",
    "es": "Gratuito y de código abierto (GPL-3.0), sin cuota de licencia, suscripción, cuenta ni inicio de sesión, y sin nada que requiera conexión.",
    "fr": "Libre et gratuit (GPL-3.0), sans frais de licence, abonnement, compte ni connexion, et rien ne nécessite d’être en ligne.",
-   "soon": {
-    "drop": true,
-    "en": "",
-    "es": "",
-    "fr": ""
-   }
-  },
-  "1cdaa1d9ccff8a8ef1ea230764db803a50d3754f6441c93162039d2b019c2475": {
-   "drop": false,
-   "en": "Formulas, defined names (including those of one sheet), rules, hyperlinks, and chart series follow a renamed or moved sheet, and anything that read a deleted sheet shows `#REF!`.",
-   "es": "Las fórmulas, los nombres definidos (también los de una sola hoja), las reglas, los hipervínculos y las series de gráficos siguen a una hoja cambiada de nombre o movida, y todo lo que leía una hoja eliminada muestra `#REF!`.",
-   "fr": "Les formules, les noms définis (y compris ceux d’une seule feuille), les règles, les liens hypertexte et les séries de graphiques suivent une feuille renommée ou déplacée, et tout ce qui lisait une feuille supprimée affiche `#REF!`.",
    "soon": {
     "drop": true,
     "en": "",
@@ -11385,18 +11435,6 @@
     "fr": "Application macOS signée et notariée pour s’ouvrir sans avertissement"
    }
   },
-  "2afcc200186d74e5088328a0e2979291111500bd1359f1f902fbdbfbc044ff59": {
-   "drop": false,
-   "en": "Apply cell styles from a gallery, create a new cell style, and modify a style so the cells that use it follow. Themed styles follow a theme change. Built-in styles also work in workbooks opened from text, older binary, or OpenDocument files.",
-   "es": "Aplique estilos de celda desde una galería, cree un estilo de celda nuevo y modifique un estilo para que las celdas que lo usan lo sigan. Los estilos con tema siguen un cambio de tema. Los estilos integrados también funcionan en libros abiertos desde archivos de texto, binarios antiguos u OpenDocument.",
-   "fr": "Appliquez des styles de cellule depuis une galerie, créez un nouveau style de cellule et modifiez un style pour que les cellules qui l’utilisent le suivent. Les styles à thème suivent un changement de thème. Les styles intégrés fonctionnent aussi dans les classeurs ouverts à partir de fichiers texte, binaires anciens ou OpenDocument.",
-   "soon": {
-    "drop": true,
-    "en": "",
-    "es": "",
-    "fr": ""
-   }
-  },
   "2b3ae44a23b3f16100a2d5d75d1e9887c71ba324b2002e3dec93f730f654f2de": {
    "drop": false,
    "en": "Use the lookup and reference functions GETPIVOTDATA, FILTER, FORMULATEXT, SORT, SORTBY, UNIQUE, XLOOKUP, and XMATCH. In an array formula they give their block of results.",
@@ -12117,18 +12155,6 @@
     "fr": ""
    }
   },
-  "33fb818bfe1321ef098e29bdcd2cc43b0799946c906cde6870a368b90be2fe46": {
-   "drop": false,
-   "en": "Accounting and currency formats show the symbol, align numbers on the decimal, and show negatives in parentheses or red.",
-   "es": "Los formatos de contabilidad y moneda muestran el símbolo, alinean los números en el decimal y muestran los negativos entre paréntesis o en rojo.",
-   "fr": "Les formats comptabilité et monétaire affichent le symbole, alignent les nombres sur la virgule décimale et affichent les négatifs entre parenthèses ou en rouge.",
-   "soon": {
-    "drop": true,
-    "en": "",
-    "es": "",
-    "fr": ""
-   }
-  },
   "341f21fb161bb64cafb25f95362749082a81e6ab998805cb8711b39c1fbcde0a": {
    "drop": false,
    "en": "Numbers are shown with the marks of the system’s language, and Format Cells lists ready-made dates, times, and currencies. The file keeps the neutral form.",
@@ -12247,18 +12273,6 @@
     "en": "",
     "es": "",
     "fr": ""
-   }
-  },
-  "354e5eca774946e4cf0e72ab28303013744a05309c574975590fbf3711958572": {
-   "drop": false,
-   "en": "Open and Repair recovers cell values, formulas, and styles that can be read from a damaged `.xlsx`, and cell values from a damaged `.xls`. The workbook opens as a copy with a note of what was dropped.",
-   "es": "Abrir y reparar recupera los valores de celda, las fórmulas y los estilos que se pueden leer de un `.xlsx` dañado, y los valores de celda de un `.xls` dañado. El libro se abre como copia con una nota de lo que se descartó.",
-   "fr": "Ouvrir et réparer récupère les valeurs de cellule, les formules et les styles lisibles d’un `.xlsx` endommagé, et les valeurs de cellule d’un `.xls` endommagé. Le classeur s’ouvre comme copie, avec une note sur ce qui a été abandonné.",
-   "soon": {
-    "drop": false,
-    "en": "Formulas and styles recovered from a damaged `.xls`",
-    "es": "Fórmulas y estilos recuperados de un `.xls` dañado",
-    "fr": "Formules et styles récupérés d’un `.xls` endommagé"
    }
   },
   "35d755aadb9a81fa2c77f8ab28ab243d0db5bcba6cbc250b00a1060507c93e50": {
@@ -13221,6 +13235,18 @@
     "fr": ""
    }
   },
+  "41ae8be1238d124dcfa8928988eca8dfb96db58a9445d3d453dfb1d9f09b6903": {
+   "drop": false,
+   "en": "The same number format codes drive `TEXT`, `FIXED`, `DOLLAR`, chart labels, pivot values, and `.csv` export \"as shown\".",
+   "es": "Los mismos códigos de formato de número controlan `TEXT`, `FIXED`, `DOLLAR`, las etiquetas de gráficos, los valores de tablas dinámicas y la exportación a `.csv` «como se muestra».",
+   "fr": "Les mêmes codes de format de nombre pilotent `TEXT`, `FIXED`, `DOLLAR`, les étiquettes de graphique, les valeurs de tableau croisé dynamique et l’export `.csv` « tel qu’affiché ».",
+   "soon": {
+    "drop": true,
+    "en": "",
+    "es": "",
+    "fr": ""
+   }
+  },
   "41f1adeb641eee0f913f6c8d822f2304729e280d7780da49dc25cbce24d057a0": {
    "drop": true,
    "en": "",
@@ -13281,18 +13307,6 @@
     "fr": ""
    }
   },
-  "42954b794c9aa79c741a67807439662681fb9b9cca973649e0ac5c80521ae2de": {
-   "drop": false,
-   "en": "Fields are worked out and updated: `PAGE`, `NUMPAGES`, `SECTIONPAGES`, `SECTION`, `STYLEREF`, `REF`, `PAGEREF`, `NOTEREF`, `TOC`, and `SEQ`. `HYPERLINK` keeps its result.",
-   "es": "Los campos se calculan y se actualizan: `PAGE`, `NUMPAGES`, `SECTIONPAGES`, `SECTION`, `STYLEREF`, `REF`, `PAGEREF`, `NOTEREF`, `TOC` y `SEQ`. `HYPERLINK` conserva su resultado.",
-   "fr": "Les champs sont calculés et mis à jour : `PAGE`, `NUMPAGES`, `SECTIONPAGES`, `SECTION`, `STYLEREF`, `REF`, `PAGEREF`, `NOTEREF`, `TOC` et `SEQ`. `HYPERLINK` conserve son résultat.",
-   "soon": {
-    "drop": true,
-    "en": "",
-    "es": "",
-    "fr": ""
-   }
-  },
   "42b7ba4c25cc2c8c715c1a590ce2401c634aef93846d67c3d4be1fc507413208": {
    "drop": false,
    "en": "Text shrinks to fit its placeholder, a shape can grow to fit its text, and the Format Shape pane sets how text fits, margins, wrap, and columns for text boxes.",
@@ -13310,6 +13324,18 @@
    "en": "Help that works offline, with a search that also finds commands and runs them.",
    "es": "Ayuda que funciona sin conexión, con una búsqueda que también encuentra comandos y los ejecuta.",
    "fr": "Aide qui fonctionne hors ligne, avec une recherche qui trouve aussi les commandes et les exécute.",
+   "soon": {
+    "drop": true,
+    "en": "",
+    "es": "",
+    "fr": ""
+   }
+  },
+  "42e16a362873451980ee00318229adfaf2315e394f4e27b7f766b58c16a51330": {
+   "drop": false,
+   "en": "Formulas, defined names, rules, hyperlinks, and chart series follow a renamed or moved sheet, and anything that read a deleted sheet shows `#REF!`.",
+   "es": "Las fórmulas, los nombres definidos, las reglas, los hipervínculos y las series de gráficos siguen a una hoja cuyo nombre o posición cambia, y todo lo que leía una hoja eliminada muestra `#REF!`.",
+   "fr": "Les formules, les noms définis, les règles, les liens hypertextes et les séries de graphiques suivent une feuille renommée ou déplacée, et tout ce qui lisait une feuille supprimée affiche `#REF!`.",
    "soon": {
     "drop": true,
     "en": "",
@@ -13502,18 +13528,6 @@
    "en": "Recover unsaved workbooks from the Open screen, and get an offer to recover them at the next start after a crash.",
    "es": "Recupere libros no guardados desde la pantalla Abrir, y reciba la oferta de recuperarlos en el siguiente inicio tras un fallo.",
    "fr": "Récupérez les classeurs non enregistrés depuis l’écran Ouvrir, et recevez une proposition de les récupérer au démarrage suivant après un plantage.",
-   "soon": {
-    "drop": true,
-    "en": "",
-    "es": "",
-    "fr": ""
-   }
-  },
-  "457229178a127c1d67b3f215457c3aac7871afb2e99bfabf2c00846d3de7ec01": {
-   "drop": false,
-   "en": "Set font color and cell fill color from theme colors with tints, standard colors, and More Colors, or choose No Fill. A theme color is stored as a theme reference, so it follows a theme change.",
-   "es": "Defina el color de fuente y el color de relleno de celda con colores del tema con matices, colores estándar y Más colores, o elija Sin relleno. Un color del tema se guarda como referencia al tema, por lo que sigue un cambio de tema.",
-   "fr": "Définissez la couleur de police et la couleur de remplissage des cellules avec des couleurs de thème avec nuances, des couleurs standard et Autres couleurs, ou choisissez Aucun remplissage. Une couleur de thème est enregistrée comme référence au thème et suit donc un changement de thème.",
    "soon": {
     "drop": true,
     "en": "",
@@ -13903,18 +13917,6 @@
     "en": "",
     "es": "",
     "fr": ""
-   }
-  },
-  "49aafd023260a8ba30c6f81308b072bc75afac1652114e8f31a84e56ac317a42": {
-   "drop": false,
-   "en": "Help (`F1`): a built-in, offline pane of plain-language topics.",
-   "es": "Ayuda (`F1`): un panel integrado y sin conexión con temas en lenguaje sencillo.",
-   "fr": "Aide (`F1`) : un volet intégré, hors ligne, de sujets en langage simple.",
-   "soon": {
-    "drop": false,
-    "en": "Help pane: contents page, links, Back and Forward, and search for topics and commands",
-    "es": "Panel de ayuda: página de contenido, vínculos, Atrás y Adelante, y búsqueda de temas y comandos",
-    "fr": "Volet d’aide : sommaire, liens, Précédent et Suivant, et recherche de sujets et de commandes"
    }
   },
   "49d7a6f58c6341aade779a2e66f593093fb7bb76b2b0729b3f181407e913487a": {
@@ -14745,6 +14747,18 @@
     "fr": ""
    }
   },
+  "55afbb57e4ed60e5702c5edb10f2ac08e381ef266b83f7fa2c2c7f0cd4512fef": {
+   "drop": false,
+   "en": "Use the Navigation pane to browse Headings, Pages, and Results. Click, drag to reorder, promote, demote, and collapse headings; Pages shows thumbnails, and Results lists where a word appears.",
+   "es": "Use el panel de navegación para explorar Encabezados, Páginas y Resultados. Haga clic, arrastre para reordenar, suba de nivel, baje de nivel y contraiga los encabezados; Páginas muestra miniaturas y Resultados indica dónde aparece una palabra.",
+   "fr": "Utilisez le volet de navigation pour parcourir les titres, les pages et les résultats. Cliquez, faites glisser pour réorganiser, promouvez, rétrogradez et réduisez les titres ; Pages affiche des miniatures et Résultats indique où figure un mot.",
+   "soon": {
+    "drop": true,
+    "en": "",
+    "es": "",
+    "fr": ""
+   }
+  },
   "55ec9dea8a6cf8ffee77e01f22610b2327e4a4f1e4fc9571e46691fd7df3e78e": {
    "drop": false,
    "en": "Chart Data lists the series, each with a name, values, and X values from cells, plus the horizontal axis labels. Swap Rows and Columns, edit, add, and remove series, and choose how hidden and empty cells are shown: gaps, zero, or a connecting line, with or without hidden rows and columns.",
@@ -14889,6 +14903,18 @@
     "fr": ""
    }
   },
+  "593e696c79be03b6338372e09b0532cdc5498a528851a5d34a657856618cd029": {
+   "drop": false,
+   "en": "The grid is drawn at zoom levels from 10% to 400%, with cell text, borders, diagonal borders, wrapped and rotated text, text overflow into empty cells, and `####` when a number doesn't fit.",
+   "es": "La cuadrícula se dibuja con zoom del 10 % al 400 %, con texto de celda, bordes, bordes diagonales, texto ajustado y girado, desbordamiento de texto a celdas vacías y `####` cuando un número no cabe.",
+   "fr": "La grille est dessinée avec un zoom de 10 % à 400 %, avec le texte des cellules, les bordures, les bordures diagonales, le texte renvoyé à la ligne et pivoté, le débordement du texte dans les cellules vides et `####` lorsqu’un nombre ne tient pas.",
+   "soon": {
+    "drop": true,
+    "en": "",
+    "es": "",
+    "fr": ""
+   }
+  },
   "5950a744c2ea33933b0f6626f276e74e197760548fa6875497f38e06939223ab": {
    "drop": false,
    "en": "Set the proofing language for selected text; spelling and automatic hyphenation follow it. Available: English (US, UK, Canada, and Australia), Spanish (21 regions, with other Spanish regions checked as Mexico's), French, German, Italian, Dutch, and Portuguese (Brazil and Portugal).",
@@ -14990,6 +15016,18 @@
    "en": "The menus and Help are available in English, German, Spanish, French, Italian, Dutch, and Portuguese. The translations are machine-made and can be corrected by anyone.",
    "es": "Los menús y la Ayuda están disponibles en inglés, alemán, español, francés, italiano, neerlandés y portugués. Las traducciones son automáticas y cualquier persona puede corregirlas.",
    "fr": "Les menus et l’aide sont disponibles en anglais, allemand, espagnol, français, italien, néerlandais et portugais. Les traductions sont automatiques et chacun peut les corriger.",
+   "soon": {
+    "drop": true,
+    "en": "",
+    "es": "",
+    "fr": ""
+   }
+  },
+  "5aa0b5b8d16f37a805c01e83b3459fa8ceaab976bcfd41faef0bcfd77fe7c1ab": {
+   "drop": false,
+   "en": "Apply shading and borders to table cells: any border style, width, and color on any side or inside, with the border painter, the Borders and Shading dialog, and View Gridlines.",
+   "es": "Aplique sombreado y bordes a las celdas de una tabla: cualquier estilo, ancho y color de borde en cualquier lado o en el interior, con el pincel de bordes, el cuadro de diálogo Bordes y sombreado y Ver cuadrícula.",
+   "fr": "Appliquez une trame de fond et des bordures aux cellules d’un tableau : tout style, épaisseur et couleur de bordure sur n’importe quel côté ou à l’intérieur, avec le pinceau de bordures, la boîte de dialogue Bordures et trame et Afficher le quadrillage.",
    "soon": {
     "drop": true,
     "en": "",
@@ -17001,6 +17039,18 @@
     "fr": ""
    }
   },
+  "723c091b6aed338b323ae1a8571971129446c6eb441c55c848d4906fcc7ee689": {
+   "drop": false,
+   "en": "See a table of keyboard shortcuts made from the commands themselves, read What's New, send feedback through a GitHub page with the version filled in, and open About with Check for Updates.",
+   "es": "Consulte una tabla de métodos abreviados de teclado generada a partir de los propios comandos, lea las novedades, envíe comentarios mediante una página de GitHub con la versión ya indicada y abra Acerca de con Buscar actualizaciones.",
+   "fr": "Consultez un tableau des raccourcis clavier généré à partir des commandes elles-mêmes, lisez les nouveautés, envoyez des commentaires via une page GitHub avec la version déjà renseignée, et ouvrez À propos avec la recherche de mises à jour.",
+   "soon": {
+    "drop": true,
+    "en": "",
+    "es": "",
+    "fr": ""
+   }
+  },
   "7260a2dd7bd8aefc51e658a1c0ab4be78c2300aaf8d7139e3855c8677130e575": {
    "drop": false,
    "en": "Animations tab",
@@ -17275,18 +17325,6 @@
     "en": "Setting paragraph shading and borders",
     "es": "Definir el sombreado y los bordes de párrafo",
     "fr": "Définition de l’ombrage et des bordures de paragraphe"
-   }
-  },
-  "772b2a266aa7fe06e9b98cd49b414c3982b346d88ccd2076aae770e6222cfc70": {
-   "drop": false,
-   "en": "The same number format codes drive `TEXT`, `FIXED`, `DOLLAR`, pivot values, chart labels, and CSV export “as shown”.",
-   "es": "Los mismos códigos de formato numérico se aplican en `TEXT`, `FIXED`, `DOLLAR`, los valores de tablas dinámicas, las etiquetas de gráficos y la exportación a CSV «tal como se muestra».",
-   "fr": "Les mêmes codes de format numérique s’appliquent à `TEXT`, `FIXED`, `DOLLAR`, aux valeurs de tableaux croisés dynamiques, aux étiquettes de graphiques et à l’export CSV « tel qu’affiché ».",
-   "soon": {
-    "drop": true,
-    "en": "",
-    "es": "",
-    "fr": ""
    }
   },
   "776f0e98cab0e105065be58f6563b1a9819d43517543c1e237001488e252f00e": {
@@ -17959,6 +17997,18 @@
     "en": "",
     "es": "",
     "fr": ""
+   }
+  },
+  "8179b8c96fd7c598cf377451573aee038f5baa10ac0cd2e37ad5978789d465f0": {
+   "drop": false,
+   "en": "Make bubble, radar, filled radar, stock, doughnut, and combo charts with a secondary axis.",
+   "es": "Cree gráficos de burbujas, radar, radar relleno, bursátiles, de anillos y combinados con eje secundario.",
+   "fr": "Créez des graphiques à bulles, en radar, en radar rempli, boursiers, en anneau et combinés avec axe secondaire.",
+   "soon": {
+    "drop": false,
+    "en": "Pie of pie, bar of pie, 3-D, and surface charts",
+    "es": "Gráficos circulares de circular, de barras de circular, 3D y de superficie",
+    "fr": "Graphiques secteurs de secteurs, barres de secteurs, 3D et de surface"
    }
   },
   "81a4d0877d78680d5c96e0e1aa04fc44d14bd9627c829868f8cb5eca73c62d30": {
@@ -18662,6 +18712,18 @@
    "en": "Charts",
    "es": "Gráficos",
    "fr": "Graphiques",
+   "soon": {
+    "drop": true,
+    "en": "",
+    "es": "",
+    "fr": ""
+   }
+  },
+  "8c78c706e0069f732df58bc5046cbda6c9482e541a285c8b1ca10b58655b1ef2": {
+   "drop": false,
+   "en": "Show accounting and currency formats: symbol at the left edge, numbers aligned on the decimal, negatives in parentheses or red, the symbol per currency and country, and the euro with either order.",
+   "es": "Muestre formatos contables y de moneda: símbolo en el borde izquierdo, números alineados por el decimal, negativos entre paréntesis o en rojo, el símbolo según la moneda y el país, y el euro con cualquiera de los dos órdenes.",
+   "fr": "Affichez des formats comptables et monétaires : symbole au bord gauche, nombres alignés sur la virgule décimale, négatifs entre parenthèses ou en rouge, symbole selon la devise et le pays, et euro dans l’un ou l’autre ordre.",
    "soon": {
     "drop": true,
     "en": "",
@@ -19833,6 +19895,18 @@
     "fr": ""
    }
   },
+  "9c8a1e57bbe48804b8e1064b9a010f37fdaaa160676bde584fa51d7b5a421108": {
+   "drop": false,
+   "en": "Press `F1` to open a built-in, offline Help pane with a contents page, links, Back and Forward, and a search that finds topics and commands.",
+   "es": "Pulse `F1` para abrir un panel de ayuda integrado y sin conexión, con una página de contenido, vínculos, Atrás y Adelante, y una búsqueda que encuentra temas y comandos.",
+   "fr": "Appuyez sur `F1` pour ouvrir un volet d’aide intégré et hors ligne, avec une page de sommaire, des liens, Précédent et Suivant, et une recherche qui trouve des sujets et des commandes.",
+   "soon": {
+    "drop": true,
+    "en": "",
+    "es": "",
+    "fr": ""
+   }
+  },
   "9cafd28ea5cb0b248652a46d200e1a5619817b105691666b30b9376fc903e6c8": {
    "drop": false,
    "en": "Paste Special offers all, formulas, values, formats, all except borders, formulas and number formats, values and number formats, column widths, and comments and notes. It also has the four operations, skip blanks, and transpose. Pasted widths or notes and the paste are one step of Undo.",
@@ -20421,30 +20495,6 @@
     "fr": ""
    }
   },
-  "a7c895c1acfa1265fe0b1388bcc35b349d57650033bff2a31a36d5fae2750fae": {
-   "drop": false,
-   "en": "A file that misstates its own contents, such as a part that inflates to gigabytes or a formula nested 10,000 deep, is stopped with a message, never a crash or a frozen window.",
-   "es": "Un archivo que declara de forma falsa su propio contenido, como una parte que se expande a gigabytes o una fórmula anidada 10 000 veces, se detiene con un mensaje, nunca con un bloqueo ni una ventana congelada.",
-   "fr": "Un fichier qui déclare faussement son contenu, comme une partie qui se décompresse en gigaoctets ou une formule imbriquée sur 10 000 niveaux, est arrêté avec un message, sans plantage ni fenêtre figée.",
-   "soon": {
-    "drop": true,
-    "en": "",
-    "es": "",
-    "fr": ""
-   }
-  },
-  "a7d49d96f39be719785793f0d7b87fa118cc74dbe4246f13fa0d289f088c676b": {
-   "drop": true,
-   "en": "",
-   "es": "",
-   "fr": "",
-   "soon": {
-    "drop": false,
-    "en": "Query steps editor: choose columns, filter, sort, split, group, pivot, merge, append, and load",
-    "es": "Editor de pasos de consulta: elegir columnas, filtrar, ordenar, dividir, agrupar, dinamizar, combinar, anexar y cargar",
-    "fr": "Éditeur d’étapes de requête : choisir des colonnes, filtrer, trier, fractionner, regrouper, pivoter, fusionner, ajouter et charger"
-   }
-  },
   "a7fa0c9e5ec73ba19f2efa9c8bbfd34256f2ca0a5ce7fe6c5220cae266eacdba": {
    "drop": false,
    "en": "Show a cell’s value in a shape or text box: with it selected, type `=A1` in the formula bar and the text follows the cell.",
@@ -20959,18 +21009,6 @@
     "en": "Picture properties: locked, and a picture as a cell’s fill or the sheet’s background",
     "es": "Propiedades de imagen: bloqueada, e imagen como relleno de celda o fondo de la hoja",
     "fr": "Propriétés d’image : verrouillée, et image en remplissage de cellule ou en arrière-plan de la feuille"
-   }
-  },
-  "aef60d800937c80af3820adc108cdbc23ab13330eff5ac98e1147adc0a595e9c": {
-   "drop": false,
-   "en": "Zoom from 10% to 400%, kept for each sheet.",
-   "es": "Zoom del 10 % al 400 %, conservado para cada hoja.",
-   "fr": "Zoom de 10 % à 400 %, conservé pour chaque feuille.",
-   "soon": {
-    "drop": false,
-    "en": "100% and Zoom to Selection",
-    "es": "100 % y Ampliar selección",
-    "fr": "100 % et Zoom sur la sélection"
    }
   },
   "af2773748096f099a3cf5e03605755f0b21f43c0581731306be55e976fda028e": {
@@ -21501,18 +21539,6 @@
     "fr": ""
    }
   },
-  "b6684165de511ee7a7729a2fa43a7c030f108fc0150e9c651807acd7cf969cc3": {
-   "drop": false,
-   "en": "Navigation pane with Headings (click to go, drag to move a section, collapse, promote, and demote), Pages (thumbnails of the first 60 pages), and Results (a word’s places, listed as text, under each heading, or under each page).",
-   "es": "Panel de navegación con Encabezados (haga clic para ir, arrastre para mover una sección, contraiga, promueva y degrade), Páginas (miniaturas de las primeras 60 páginas) y Resultados (los lugares de una palabra, en forma de texto, bajo cada encabezado o bajo cada página).",
-   "fr": "Volet de navigation avec Titres (cliquez pour aller, faites glisser pour déplacer une section, réduisez, promouvez et rétrogradez), Pages (miniatures des 60 premières pages) et Résultats (les occurrences d’un mot, listées en texte, sous chaque titre ou sous chaque page).",
-   "soon": {
-    "drop": true,
-    "en": "",
-    "es": "",
-    "fr": ""
-   }
-  },
   "b69f742330b854087b7fcc866a32a8c45b076cd0179abfbee3fe90245f4ae20d": {
    "drop": false,
    "en": "Print with a choice of paper size, one-sided or two-sided output (flipped on the long or short edge, or by hand with a message to turn the stack over), and color, grayscale, or composite output.",
@@ -21717,18 +21743,6 @@
     "fr": ""
    }
   },
-  "ba1ca42b9259b19184313a11b0e967faea6e817f8fa2a4d3cf57e505323322a8": {
-   "drop": false,
-   "en": "A workbook names fonts without embedding them, and a missing font is drawn with a stand-in of the same letter widths so columns and wraps hold.",
-   "es": "Un libro nombra las fuentes sin incrustarlas, y una fuente ausente se dibuja con un sustituto de los mismos anchos de letra para que se mantengan las columnas y los saltos de línea.",
-   "fr": "Un classeur nomme les polices sans les incorporer, et une police manquante est dessinée avec une police de remplacement de mêmes largeurs de lettres afin que les colonnes et les retours à la ligne tiennent.",
-   "soon": {
-    "drop": true,
-    "en": "",
-    "es": "",
-    "fr": ""
-   }
-  },
   "ba430fbcd281ee39fd8349536ccd1d224a9e3debeda3521ae83ee9a216e52a8a": {
    "drop": false,
    "en": "Insert and edit equations with an equation editor.",
@@ -21789,18 +21803,6 @@
     "fr": "Saisie dans le second volet et modifications non enregistrées partagées entre les fenêtres"
    }
   },
-  "bb28fc47f126fb5e775a18b60eef64e980e3ae87db713dc8a89ec2a167b7813a": {
-   "drop": false,
-   "en": "Replace Fonts lists the fonts the cells use, with a cell count for each, and renames the chosen font throughout the workbook (cell formats, named styles, shapes, charts, rich text, and comments) in one step that undoes.",
-   "es": "Reemplazar fuentes muestra las fuentes que usan las celdas, con el número de celdas de cada una, y cambia el nombre de la fuente elegida en todo el libro (formatos de celda, estilos con nombre, formas, gráficos, texto enriquecido y comentarios) en un solo paso que se puede deshacer.",
-   "fr": "Remplacer les polices liste les polices utilisées par les cellules, avec le nombre de cellules pour chacune, et renomme la police choisie dans tout le classeur (formats de cellule, styles nommés, formes, graphiques, texte enrichi et commentaires) en une seule étape annulable.",
-   "soon": {
-    "drop": true,
-    "en": "",
-    "es": "",
-    "fr": ""
-   }
-  },
   "bb7f7d357aeb3a0c50832d81ef7603494e0c0921d7e97ea3a2d232896b609cf3": {
    "drop": false,
    "en": "Add captions to a video from a WebVTT (`.vtt`) file for each language, and remove them again, on the Playback tab. Captions appear over the bottom of the video in the slide show and in the editor, follow playback, and scale with the video. A file that is damaged, too large (over 4 MB, 20,000 cues, or 2,000 characters in a cue), or not WebVTT is refused with a message.",
@@ -21849,18 +21851,6 @@
     "fr": ""
    }
   },
-  "bc96919060e7d1d8ab943ca348fb678d8f5f036360cbda0e8bbc8d32414be9b9": {
-   "drop": true,
-   "en": "",
-   "es": "",
-   "fr": "",
-   "soon": {
-    "drop": false,
-    "en": "Queries and connections pane: list, Refresh All, refresh on open, timed refresh, and connection properties",
-    "es": "Panel de consultas y conexiones: lista, Actualizar todo, actualizar al abrir, actualización periódica y propiedades de conexión",
-    "fr": "Volet des requêtes et connexions : liste, Tout actualiser, actualisation à l’ouverture, actualisation périodique et propriétés de connexion"
-   }
-  },
   "bcae4bd7fb9fb8e4f166acba8b417c50aee202a72027f62ad56b3a194ce9474f": {
    "drop": false,
    "en": "Apply a picture style from a gallery, add a border and effects, add a caption from a gallery, and give a picture any closed shape.",
@@ -21895,18 +21885,6 @@
     "en": "",
     "es": "",
     "fr": ""
-   }
-  },
-  "bd91ebad9dcdfa30b97236b9114d0c1665cc758013af8c82efacedfe83b1c490": {
-   "drop": false,
-   "en": "A formula whose function the app doesn't have yet keeps the result the file stored and is written back as it was.",
-   "es": "Una fórmula cuya función la aplicación aún no tiene conserva el resultado almacenado en el archivo y se vuelve a escribir tal como estaba.",
-   "fr": "Une formule dont la fonction n’existe pas encore dans l’application conserve le résultat stocké dans le fichier et est réécrite telle quelle.",
-   "soon": {
-    "drop": false,
-    "en": "More functions",
-    "es": "Más funciones",
-    "fr": "Davantage de fonctions"
    }
   },
   "bddc8d737ee0e569a1843dbd3653afec67fec0ce99de6338bc96abbee5734144": {
@@ -22581,6 +22559,18 @@
     "fr": ""
    }
   },
+  "c743dba1a849a222a4e003c2892e275e15321c68f0f22bc4e530bf569bcfbb06": {
+   "drop": false,
+   "en": "Set the font color (theme colors with tints, standard colors, and more colors) and the cell fill color, with No Fill. Theme colors follow a theme change.",
+   "es": "Establezca el color de fuente (colores del tema con matices, colores estándar y más colores) y el color de relleno de las celdas, con Sin relleno. Los colores del tema siguen los cambios de tema.",
+   "fr": "Définissez la couleur de police (couleurs du thème avec nuances, couleurs standard et autres couleurs) et la couleur de remplissage des cellules, avec Aucun remplissage. Les couleurs du thème suivent un changement de thème.",
+   "soon": {
+    "drop": true,
+    "en": "",
+    "es": "",
+    "fr": ""
+   }
+  },
   "c7cb70fdf0b130f39fa06bc1cb9f0fe48fc0368aaa61eeb4031507e5580674ba": {
    "drop": true,
    "en": "",
@@ -22759,6 +22749,18 @@
     "en": "",
     "es": "",
     "fr": ""
+   }
+  },
+  "c98b7687792ad2589106ddb45338ab8fd54384d7cd44a5eedda0dabf135b0b6f": {
+   "drop": false,
+   "en": "Macro projects and OLE objects in an `.xls` file are noticed, and saving as `.xlsx` says that the macros won't be kept.",
+   "es": "Los proyectos de macros y los objetos OLE de un archivo `.xls` se detectan, y al guardar como `.xlsx` se avisa de que las macros no se conservarán.",
+   "fr": "Les projets de macros et les objets OLE d’un fichier `.xls` sont détectés, et l’enregistrement en `.xlsx` indique que les macros ne seront pas conservées.",
+   "soon": {
+    "drop": false,
+    "en": "Macro projects and embedded objects of `.xls` files kept in a saved copy",
+    "es": "Proyectos de macros y objetos incrustados de archivos `.xls` conservados en una copia guardada",
+    "fr": "Projets de macros et objets incorporés des fichiers `.xls` conservés dans une copie enregistrée"
    }
   },
   "c9a41ab3a956005a0e4ca2981896c538fe0eabdb46ded7d4be3308077dad57d6": {
@@ -23433,6 +23435,18 @@
     "fr": ""
    }
   },
+  "d174ed247d734cf276d145a71f17417009c58919ef96b30907e1cc948be3a823": {
+   "drop": false,
+   "en": "A query made by Get Data can carry steps: choose columns, remove columns, rename, filter rows, sort, and change a column's type. Refresh runs them and names a failing step.",
+   "es": "Una consulta creada con Obtener datos puede incluir pasos: elegir columnas, quitar columnas, cambiar nombre, filtrar filas, ordenar y cambiar el tipo de una columna. Actualizar los ejecuta e indica el paso que falla.",
+   "fr": "Une requête créée avec Obtenir des données peut comporter des étapes : choisir des colonnes, supprimer des colonnes, renommer, filtrer des lignes, trier et changer le type d’une colonne. L’actualisation les exécute et indique l’étape en échec.",
+   "soon": {
+    "drop": false,
+    "en": "Query steps editor window, with more steps, text and delimited files as a source, and group, pivot, merge, and append",
+    "es": "Ventana del editor de pasos de consulta, con más pasos, archivos de texto y delimitados como origen, y agrupar, dinamizar, combinar y anexar",
+    "fr": "Fenêtre de l’éditeur d’étapes de requête, avec davantage d’étapes, fichiers texte et délimités comme source, et regrouper, pivoter, fusionner et ajouter"
+   }
+  },
   "d17960f1bc3ead998fceaa5ef08df013196f9c6cbc65c31f694b1e0c826040c2": {
    "drop": false,
    "en": "File > Options > Formulas sets calculation (automatic, automatic except data tables, or manual), recalculation before saving, iterative calculation (maximum iterations and change), formula autocomplete, and error-checking rules, for the open workbook as one step of Undo.",
@@ -23649,6 +23663,18 @@
     "fr": ""
    }
   },
+  "d45cedb5076eb41cb6a37334616ca5d399527dd3bdb6d2dda6d01f8db18cb3bc": {
+   "drop": false,
+   "en": "Open and Repair recovers the cell values, formulas, and styles that can be read from a damaged `.xlsx` or `.xls` file, opens the workbook as a copy, and says what was dropped.",
+   "es": "Abrir y reparar recupera los valores de celda, las fórmulas y los estilos que se pueden leer de un archivo `.xlsx` o `.xls` dañado, abre el libro como copia e indica lo que se descartó.",
+   "fr": "Ouvrir et réparer récupère les valeurs de cellule, les formules et les styles lisibles d’un fichier `.xlsx` ou `.xls` endommagé, ouvre le classeur sous forme de copie et indique ce qui a été écarté.",
+   "soon": {
+    "drop": true,
+    "en": "",
+    "es": "",
+    "fr": ""
+   }
+  },
   "d4747b0f0ca102383779bfddf17e76e9d5a0757bcec4d5e2f6dad4e45311ca68": {
    "drop": false,
    "en": "Undo and Redo with a history list of up to 100 steps, newest first. Press `F4` to repeat the last format, cell style, clear, or row and column insert or delete on the selected cells.",
@@ -23851,18 +23877,6 @@
     "en": "Grid choices saved in the document, arrow keys moving objects by a grid step, ruler guides, and snapping for objects in headers and footers",
     "es": "Opciones de cuadrícula guardadas en el documento, teclas de flecha que mueven objetos según un paso de la cuadrícula, guías de regla y ajuste de objetos en encabezados y pies de página",
     "fr": "Choix de grille enregistrés dans le document, touches fléchées déplaçant les objets d’un pas de grille, repères de règle et alignement des objets dans les en-têtes et pieds de page"
-   }
-  },
-  "d74eff852a078b352e0c03f813faddefefd4ba5626faf7779a380fee8e6c8347": {
-   "drop": false,
-   "en": "Tracked changes in a file are shown and kept: insertions, deletions, moves, and formatting changes. Changes in `.rtf` and `.odt` files are read and kept when you save as `.docx` or `.odt`.",
-   "es": "Los cambios con seguimiento de un archivo se muestran y se conservan: inserciones, eliminaciones, movimientos y cambios de formato. Los cambios de los archivos `.rtf` y `.odt` se leen y se conservan al guardar como `.docx` o `.odt`.",
-   "fr": "Les modifications suivies d’un fichier sont affichées et conservées : insertions, suppressions, déplacements et changements de mise en forme. Les modifications des fichiers `.rtf` et `.odt` sont lues et conservées lorsque vous enregistrez en `.docx` ou `.odt`.",
-   "soon": {
-    "drop": true,
-    "en": "",
-    "es": "",
-    "fr": ""
    }
   },
   "d799b480a801a925214fb6b1c36987d9c10351c69be662e223c9acc11d24e863": {
@@ -24129,6 +24143,18 @@
     "fr": "Déplacer ou copier une sélection en faisant glisser sa bordure"
    }
   },
+  "da45a57ef7d0fa9b7499c83f80a1789fd040ceb726ec76799e7ed72a7b7301eb": {
+   "drop": false,
+   "en": "Fields such as `PAGE`, `NUMPAGES`, `SECTIONPAGES`, `SECTION`, `STYLEREF`, `REF`, `PAGEREF`, `NOTEREF`, `TOC`, `HYPERLINK`, and `SEQ` are worked out and updated, except `HYPERLINK`, which keeps its result and address.",
+   "es": "Campos como `PAGE`, `NUMPAGES`, `SECTIONPAGES`, `SECTION`, `STYLEREF`, `REF`, `PAGEREF`, `NOTEREF`, `TOC`, `HYPERLINK` y `SEQ` se calculan y se actualizan, salvo `HYPERLINK`, que conserva su resultado y su dirección.",
+   "fr": "Les champs tels que `PAGE`, `NUMPAGES`, `SECTIONPAGES`, `SECTION`, `STYLEREF`, `REF`, `PAGEREF`, `NOTEREF`, `TOC`, `HYPERLINK` et `SEQ` sont calculés et mis à jour, sauf `HYPERLINK`, qui conserve son résultat et son adresse.",
+   "soon": {
+    "drop": true,
+    "en": "",
+    "es": "",
+    "fr": ""
+   }
+  },
   "da7fb64837fb11736def11d807579833f837a5b0358736ab221ba57f62a52c12": {
    "drop": false,
    "en": "Open and save macro-enabled files (`.xlsm`, `.xltm`), keeping the macro project untouched and never running it. Save As offers `.xlsm` when the workbook came from a file with macros.",
@@ -24374,6 +24400,18 @@
    "en": "Compare",
    "es": "Comparar",
    "fr": "Comparer",
+   "soon": {
+    "drop": true,
+    "en": "",
+    "es": "",
+    "fr": ""
+   }
+  },
+  "de696aa52311e1e995e721732dd934c5727ed08e30e05a712e92ee3cb5fc4cbb": {
+   "drop": false,
+   "en": "A file that misrepresents itself, such as a part that inflates to gigabytes or a formula nested 10,000 deep, is stopped with a message, not a crash or a frozen window.",
+   "es": "Un archivo que falsea sus propias características, como una parte que se expande a gigabytes o una fórmula anidada 10 000 veces, se detiene con un mensaje, sin bloqueos ni ventanas congeladas.",
+   "fr": "Un fichier qui falsifie ses propres caractéristiques, comme une partie qui se décompresse en gigaoctets ou une formule imbriquée sur 10 000 niveaux, est arrêté avec un message, sans plantage ni fenêtre figée.",
    "soon": {
     "drop": true,
     "en": "",
@@ -24655,18 +24693,6 @@
     "en": "Reroute Connectors: reroute by hand",
     "es": "Redirigir conectores: redirigir manualmente",
     "fr": "Réacheminer les connecteurs : réacheminer manuellement"
-   }
-  },
-  "e1ae8c377e2aa094f1529fed9406e61dc3d5a9bed92e1ded423c12ca1d016b9c": {
-   "drop": false,
-   "en": "Grammar and style checking runs on your own computer for slide text and speaker notes, in English. Issues get a blue dotted line, and right-clicking shows the message and suggestions. A suggestion changes the text in one step that undoes, and you can ignore one issue or all. The spelling check (`F7`) continues on to grammar issues.",
-   "es": "La revisión de gramática y estilo se ejecuta en su propio equipo para el texto de las diapositivas y las notas del orador, en inglés. Los problemas se marcan con una línea azul punteada, y al hacer clic con el botón derecho se muestran el mensaje y las sugerencias. Una sugerencia cambia el texto en un solo paso que se puede deshacer, y puede ignorar un problema o todos. La revisión ortográfica (`F7`) continúa con los problemas de gramática.",
-   "fr": "La vérification de la grammaire et du style s’exécute sur votre propre ordinateur pour le texte des diapositives et les notes du présentateur, en anglais. Les problèmes sont soulignés par une ligne pointillée bleue, et un clic droit affiche le message et les suggestions. Une suggestion modifie le texte en une seule étape annulable, et vous pouvez ignorer un problème ou tous. La vérification orthographique (`F7`) se poursuit avec les problèmes de grammaire.",
-   "soon": {
-    "drop": false,
-    "en": "Grammar and style checking in other languages",
-    "es": "Revisión de gramática y estilo en otros idiomas",
-    "fr": "Vérification de la grammaire et du style dans d’autres langues"
    }
   },
   "e1c571928aeaa36f78783d7b7e6538879e64c192426b9cf57f89d6cb08764e90": {
@@ -24979,18 +25005,6 @@
     "en": "Defaults for new documents",
     "es": "Valores predeterminados para documentos nuevos",
     "fr": "Valeurs par défaut pour les nouveaux documents"
-   }
-  },
-  "e530aa88cff8360078ae168316473c8d0e404fba3ea5df1ccdb2c5deac681e65": {
-   "drop": false,
-   "en": "Shade cells and set borders from the Table Design tab or the Borders and Shading dialog, with style, width, color, sides, and fill for cells or the table. Draw borders with the border painter, and show cell edges with View Gridlines. Kept in `.docx`, `.odt`, and `.rtf` files.",
-   "es": "Sombree celdas y defina bordes desde la pestaña Diseño de tabla o el cuadro de diálogo Bordes y sombreado, con estilo, ancho, color, lados y relleno para las celdas o la tabla. Dibuje bordes con el pincel de bordes y muestre los bordes de las celdas con Ver cuadrícula. Se conserva en archivos `.docx`, `.odt` y `.rtf`.",
-   "fr": "Ombrez des cellules et définissez des bordures depuis l’onglet Création de tableau ou la boîte de dialogue Bordures et trame, avec style, épaisseur, couleur, côtés et remplissage pour les cellules ou le tableau. Dessinez des bordures avec le pinceau de bordures et affichez les bords des cellules avec Afficher le quadrillage. Conservé dans les fichiers `.docx`, `.odt` et `.rtf`.",
-   "soon": {
-    "drop": true,
-    "en": "",
-    "es": "",
-    "fr": ""
    }
   },
   "e561e4ef2ebbcd573b45a6935e2f0a8a9dd38d9a35d0cb281f67e94138f87076": {
@@ -25941,18 +25955,6 @@
     "fr": ""
    }
   },
-  "f0c11f2fbb39a831252240b6d221a16f0257e5d305e70aea3a3c625197263057": {
-   "drop": false,
-   "en": "Create doughnut, radar (with markers and filled), and stock charts (high-low-close, open-high-low-close, and the two volume forms), plus combo charts that put a column and a line together with a secondary axis. Charts open and save in `.xlsx` and `.ods` files, and open from `.xls` and `.odp` files.",
-   "es": "Cree gráficos de anillos, radiales (con marcadores y rellenos) y de cotizaciones (máximos-mínimos-cierre, apertura-máximos-mínimos-cierre y las dos formas con volumen), además de gráficos combinados que unen columnas y líneas con un eje secundario. Los gráficos se abren y se guardan en `.xlsx` y `.ods`, y se abren desde `.xls` y `.odp`.",
-   "fr": "Créez des graphiques en anneau, en radar (avec marqueurs et remplis) et boursiers (haut-bas-clôture, ouverture-haut-bas-clôture et les deux formes avec volume), ainsi que des graphiques combinés associant colonnes et courbes avec un axe secondaire. Les graphiques s’ouvrent et s’enregistrent en `.xlsx` et `.ods`, et s’ouvrent depuis `.xls` et `.odp`.",
-   "soon": {
-    "drop": false,
-    "en": "More chart kinds: bubble, pie of pie, bar of pie, surface, and 3-D column, bar, line, pie, and area",
-    "es": "Más tipos de gráficos: burbujas, circular de circular, barra de circular, de superficie y en 3D de columnas, barras, líneas, circular y áreas",
-    "fr": "Autres types de graphiques : bulles, secteur de secteur, barre de secteur, surface, et colonnes, barres, courbes, secteurs et aires en 3D"
-   }
-  },
   "f0cea6489a10036df2daf8bbdbcc3762135ffe4392ea5948a3af26227ca7ceb1": {
    "drop": false,
    "en": "Insert form controls and use them without macros when linked to a cell: a check box writes `TRUE` or `FALSE`, an option button writes its place in its group, a list box writes the line clicked, a drop-down writes the line chosen, and a spin button or scroll bar steps a number within its minimum and maximum. Format Control sets the cell, input range, minimum, maximum, step, page, and checked state. Controls follow inserted or deleted rows and columns, and each change is one step of Undo. A button does nothing, because macros do not run.",
@@ -26714,6 +26716,18 @@
    "en": "Page Setup",
    "es": "Configurar página",
    "fr": "Mise en page",
+   "soon": {
+    "drop": true,
+    "en": "",
+    "es": "",
+    "fr": ""
+   }
+  },
+  "fab904077c9c7481513f7171f3c327af58ce7366f7632a66fed3f9704ffc15bc": {
+   "drop": false,
+   "en": "Zoom from 10% to 400%, return to 100%, or use Zoom to Selection to fill the window with the selected cells.",
+   "es": "Ajuste el zoom del 10 % al 400 %, vuelva al 100 % o use Zoom a la selección para llenar la ventana con las celdas seleccionadas.",
+   "fr": "Réglez le zoom de 10 % à 400 %, revenez à 100 % ou utilisez Zoom sur la sélection pour remplir la fenêtre avec les cellules sélectionnées.",
    "soon": {
     "drop": true,
     "en": "",
