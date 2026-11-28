@@ -13,6 +13,7 @@
 #include "core/picturestyles.h"
 #include <QBuffer>
 #include <QImageReader>
+#include <QImageWriter>
 #include <QColorSpace>
 #include <QPainter>
 #include <QScopeGuard>
@@ -1685,6 +1686,106 @@ private Q_SLOTS:
         QCOMPARE(outcome(blockOfPictures(tooMany)), (QVector<int>{0, 1, 0, 0}));
         QVERIFY(said.last().first().toString().contains(QStringLiteral("add up")));
         QCOMPARE(ed.doc()->images.size(), before + 60);
+    }
+
+    // A picture file's resolution is read from its header (PNG, JPEG, and BMP say it in a few bytes) and is what a decode of it gives: at several resolutions, and none (the file
+    // then has what a picture read without one has). A kind that keeps it elsewhere (TIFF) says so, and the caller reads it from the picture it decodes anyway.
+    void aPicturesResolutionIsReadFromItsHeader()
+    {
+        jp::initCore();
+        const int none = QImage(1, 1, QImage::Format_Mono).dotsPerMeterX();
+        for (const char *format : {"PNG", "JPG", "BMP"}) {
+            for (const int dpi : {0, 72, 96, 150, 300, 600}) {
+                QImage img(40, 30, QImage::Format_RGB32);
+                img.fill(Qt::red);
+                img.setDotsPerMeterX(int(dpi / 0.0254));
+                img.setDotsPerMeterY(int(dpi / 0.0254));
+                QByteArray bytes;
+                QBuffer out(&bytes);
+                out.open(QIODevice::WriteOnly);
+                QVERIFY(img.save(&out, format));
+                int dpm = -1;
+                QVERIFY2(jp::pictureHeaderResolution(bytes, &dpm), format);
+                const int decoded = QImage::fromData(bytes).dotsPerMeterX();
+                QVERIFY2(dpm >= 0, qPrintable(QStringLiteral("%1 at %2 dpi").arg(QLatin1String(format)).arg(dpi)));
+                QCOMPARE(dpm > 0 ? dpm : none, decoded);
+            }
+        }
+        // Not a picture, and a header cut short, give none, and read nothing past what is there.
+        int dpm = -1;
+        QVERIFY(!jp::pictureHeaderResolution(QByteArray("not a picture at all"), &dpm));
+        QCOMPARE(dpm, 0);
+        for (const QByteArray &whole : {headerOnlyPng(40, 30, 8, 2, 11811), QByteArray("\xFF\xD8\xFF\xE0\x00\x10JFIF\0\x01\x01\x01\x00\x48\x00\x48", 18), QByteArray("BM") + QByteArray(60, '\0')})
+            for (int cut = 0; cut <= whole.size(); ++cut) {
+                dpm = -1;
+                jp::pictureHeaderResolution(whole.left(cut), &dpm);
+                QVERIFY(dpm >= 0);
+            }
+        // A PNG's chunks are read until the pixels begin (11,811 dots a meter is 300 dpi).
+        QVERIFY(jp::pictureHeaderResolution(headerOnlyPng(40, 30, 8, 2, 11811), &dpm));
+        QCOMPARE(dpm, 11811);
+        if (QImageWriter::supportedImageFormats().contains("tiff")) {
+            QImage img(40, 30, QImage::Format_RGB32);
+            img.fill(Qt::red);
+            QByteArray bytes;
+            QBuffer out(&bytes);
+            out.open(QIODevice::WriteOnly);
+            QVERIFY(img.save(&out, "TIFF"));
+            QVERIFY(!jp::pictureHeaderResolution(bytes, &dpm));
+        }
+    }
+
+    // Insert Picture takes the picture's resolution from its header and decodes nothing for it: a picture of 1,200 by 600 pixels at 300 dpi comes in 288 by 144 points. The file here is
+    // only its header (no pixels), so a decode made to read the resolution would find nothing and give the 96 dpi default; and decodes are counted (none at insert, one when the picture
+    // is drawn, for a kind whose header has the resolution; one in all for a kind that keeps it in the picture: it is read from the decode the publication keeps).
+    void insertPictureReadsTheResolutionWithoutADecode()
+    {
+        jp::initCore();
+        jp::MainWindow w;
+        w.editor()->setDocument(jp::Document::blank(QSizeF(612, 792)));
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const jp::Document *d = w.editor()->doc();
+        auto near = [](const QSizeF &a, const QSizeF &b) { return std::abs(a.width() - b.width()) < 0.01 && std::abs(a.height() - b.height()) < 0.01; };   // (11,811 dots a meter is 299.9994 dpi)
+        // The header alone.
+        const QString bare = writeFile(dir.filePath(QStringLiteral("bare.png")), headerOnlyPng(1200, 600, 8, 2, 11811));
+        qint64 decodes = jp::Document::imageDecodesForTest(), guarded = jp::pictureDecodesForTest();
+        w.insertFiles({bare}, QPointF(-1, -1));
+        QCOMPARE(int(d->pages[0]->items.size()), 1);
+        QVERIFY(near(d->pages[0]->items.back()->rect.size(), QSizeF(288, 144)));
+        QCOMPARE(jp::Document::imageDecodesForTest(), decodes);
+        QCOMPARE(jp::pictureDecodesForTest(), guarded);
+        // A real picture: one decode in all, made when it is drawn.
+        QImage img(1200, 600, QImage::Format_RGB32);
+        img.fill(QColor(30, 120, 60));
+        img.setDotsPerMeterX(11811);
+        img.setDotsPerMeterY(11811);
+        const QString real = dir.filePath(QStringLiteral("real.png"));
+        QVERIFY(img.save(real));
+        decodes = jp::Document::imageDecodesForTest();
+        guarded = jp::pictureDecodesForTest();
+        w.insertFiles({real}, QPointF(-1, -1));
+        QCOMPARE(int(d->pages[0]->items.size()), 2);
+        const auto *pic = dynamic_cast<const jp::PictureItem *>(d->pages[0]->items.back().get());
+        QVERIFY(pic);
+        QVERIFY(near(pic->rect.size(), QSizeF(288, 144)));
+        QCOMPARE(jp::Document::imageDecodesForTest(), decodes);
+        QCOMPARE(jp::pictureDecodesForTest(), guarded);
+        QVERIFY(!d->image(pic->imageId).isNull());
+        QCOMPARE(jp::Document::imageDecodesForTest(), decodes + 1);
+        QCOMPARE(jp::pictureDecodesForTest(), guarded + 1);
+        // A kind that keeps its resolution outside its header (TIFF): read from the picture the publication draws, which is decoded once and kept.
+        if (QImageWriter::supportedImageFormats().contains("tiff")) {
+            const QString tiff = dir.filePath(QStringLiteral("real.tif"));
+            QVERIFY(img.save(tiff, "TIFF"));
+            decodes = jp::Document::imageDecodesForTest();
+            w.insertFiles({tiff}, QPointF(-1, -1));
+            const auto *made = dynamic_cast<const jp::PictureItem *>(d->pages[0]->items.back().get());
+            QVERIFY(made);
+            QVERIFY(near(made->rect.size(), QSizeF(288, 144)));
+            QVERIFY(!d->image(made->imageId).isNull());
+            QCOMPARE(jp::Document::imageDecodesForTest(), decodes + 1);
+        }
     }
 
     // A picture field shows each record's picture in the preview, printing,

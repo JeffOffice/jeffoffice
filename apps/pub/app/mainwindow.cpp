@@ -75,7 +75,6 @@
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QHBoxLayout>
-#include <QImageReader>
 #include <QInputDialog>
 #include <QLabel>
 #include <QVBoxLayout>
@@ -2097,11 +2096,13 @@ void MainWindow::insertFiles(const QStringList &paths, const QPointF &atIn, Pict
         auto pic = std::make_shared<PictureItem>();
         pic->imageId = addPicture(d, path, bytes, fmt, page, how, hash);
         // Natural size from the picture's resolution (96 dpi if unknown), limited to the page.
-        QImageReader r(path);
         double dpi = 96;
         if (fmt != "svg" && fmt != "wmf" && fmt != "emf" && fmt != "pdf") {
-            const QImage probe = r.read();
-            if (!probe.isNull() && probe.dotsPerMeterX() > 0) dpi = probe.dotsPerMeterX() * 0.0254;
+            // The resolution is read from the header; no pixel is decoded for it. (A kind whose header doesn't hold it gives it from the picture the publication draws, decoded once and kept.)
+            int dpm = 0;
+            if (!pictureHeaderResolution(bytes, &dpm)) dpm = d->image(pic->imageId).dotsPerMeterX();
+            else if (dpm <= 0) dpm = QImage(1, 1, QImage::Format_Mono).dotsPerMeterX();   // none in the file: what a picture read without one has
+            if (dpm > 0) dpi = dpm * 0.0254;
             if (dpi < 30 || dpi > 2400) dpi = 96;
         }
         QSizeF sz(px.width() * 72.0 / dpi, px.height() * 72.0 / dpi);
