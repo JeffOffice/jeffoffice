@@ -184,7 +184,8 @@ QSize svgImageSize(const QSvgRenderer &r)
 
 } // namespace
 
-static thread_local qint64 g_imageDecodes = 0, g_imageBytesCompared = 0, g_svgLoads = 0, g_itemsWalked = 0, g_pictureFileBytes = 0;
+static thread_local qint64 g_imageDecodes = 0, g_imageBytesCompared = 0, g_svgLoads = 0, g_itemsWalked = 0;
+static std::atomic<qint64> g_pictureFileBytes{0};
 
 qint64 Document::imageDecodesForTest() { return g_imageDecodes; }
 qint64 Document::imageBytesComparedForTest() { return g_imageBytesCompared; }
@@ -289,7 +290,7 @@ QImage decodePictureWithinLimits(const QByteArray &bytes)
     return QImage::fromData(bytes);
 }
 
-qint64 pictureFileBytesReadForTest() { return g_pictureFileBytes; }
+qint64 pictureFileBytesReadForTest() { return g_pictureFileBytes.load(); }
 
 QString addPictureFile(Document &doc, const QString &path)
 {
