@@ -1798,6 +1798,18 @@ struct LookChange {
         return out;
     }
 
+    // The properties a row had besides its conditional-format mark.
+    static QByteArray withoutMark(const QByteArray &kids)
+    {
+        XmlTree t;
+        int el = -1;
+        if (!parseKept(&t, "<w:trPr>" + kids + "</w:trPr>", "</w:trPr>", &el)) return kids;
+        QByteArray out;
+        for (int k = t.firstChild(el); k >= 0; k = t.next(k))
+            if (t.localName(k) != "cnfStyle") out += t.raw(k);
+        return out;
+    }
+
     static QByteArray record(WriteDoc &doc, const char *change, const char *inner, const QByteArray &oldKids)
     {
         return revisionStartTag(doc, QString::fromLatin1(change)) + "<w:" + inner + ">" + oldKids + "</w:" + inner + "></w:" + change + ">";
@@ -1872,9 +1884,9 @@ struct LookChange {
                 XRow &row = x.rows[r];
                 const XRow &old = was.rows[r];
                 row.open = withExceptionRecord(doc, row.open, old.open);
-                // (Where the row's own properties changed and it had some, their record is kept too: the other program writes none, as a row that had none is given none back.)
+                // (A touched row that had properties besides the conditional-format mark gets a record of them as they were, even where they did not change, as the other program's samples do; a row with only the mark gets none.)
                 const QByteArray oldRow = kidsOf(old.open, kRow, "trPr");
-                if (!oldRow.isEmpty() && oldRow != kidsOf(row.open, kRow, "trPr") && !row.open.contains("<w:trPrChange"))
+                if (!row.open.contains("<w:trPrChange") && !withoutMark(oldRow).isEmpty())
                     row.open = patchPr(row.open, kRow, {{"trPrChange", record(doc, "trPrChange", "trPr", oldRow)}});
                 // The cell each one was: the same place in the row, less the one a new column put in.
                 int added = -1;

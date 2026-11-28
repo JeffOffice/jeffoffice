@@ -8256,6 +8256,47 @@ private Q_SLOTS:
         }
     }
 
+    // A table look change touches rows that have a height: each touched row records its height as it was, though the change did not change it (the reference's samples), so no way of settling the change
+    // takes the height away. Shading touches the row of its cell; a table style and a column touch every row.
+    void aTableLookChangeOnRowsWithHeightsRecordsAndKeepsEveryTouchedHeight()
+    {
+        struct Kind { const char *name; const char *id; int touched; };
+        const Kind kinds[] = {{"shading", nullptr, 1}, {"table style", "table.style.clear", 2}, {"column", "table.insertRight", 2}};
+        QByteArray body = lookBase();
+        body.replace("</w:tblPrEx>", "</w:tblPrEx><w:trPr><w:trHeight w:val=\"720\"/></w:trPr>");   // (both rows are 36 points)
+        for (const Kind &k : kinds) {
+            WriteWindow w;
+            w.setNotifier([](const QString &, const QString &) {});
+            w.show();
+            w.setDocument(open(makeDocx(body)), QString());
+            WriteDoc *doc = w.document();
+            doc->setReviewer(QStringLiteral("Ann"), QStringLiteral("A"));
+            const QByteArray before = documentXml(doc->toDocx());
+            doc->setTrackChanges(true);
+            w.view()->setCursor(inParagraph(*doc, "R1C1"));
+            w.refreshNow();
+            if (k.id) w.act(QString::fromLatin1(k.id))->trigger();
+            else { QTextCursor c = inParagraph(*doc, "R1C1"); setShading(*doc, c, QColor(255, 0, 0)); }
+            const QByteArray saved = savedByWindow(w);
+            const QByteArray xml = documentXml(saved);
+            QVERIFY2(count(xml, "<w:trPrChange") == k.touched, k.name);
+            QVERIFY2(count(xml, "<w:trPrChange w:id=\"") == k.touched, k.name);
+            QVERIFY2(count(xml, "<w:trPr><w:trHeight w:val=\"720\"/></w:trPr></w:trPrChange>") == k.touched, k.name);
+            QVERIFY2(doc->undo() && documentXml(doc->toDocx()) == before && !doc->canUndo(), k.name);   // (one step)
+            for (const char *how : {"review.accept", "review.reject", "review.acceptAll", "review.rejectAll"}) {
+                WriteWindow again;
+                again.setNotifier([](const QString &, const QString &) {});
+                again.show();
+                again.setDocument(open(saved), QString());
+                if (QByteArray(how) == "review.accept" || QByteArray(how) == "review.reject") again.act(QStringLiteral("review.nextChange"))->trigger();
+                again.act(QString::fromLatin1(how))->trigger();
+                const QByteArray result = documentXml(savedByWindow(again));
+                QVERIFY2(count(result, "<w:trHeight w:val=\"720\"/>") == 2, qPrintable(QString::fromLatin1(k.name) + " " + how));
+                QVERIFY2(!result.contains("trPrChange"), qPrintable(QString::fromLatin1(k.name) + " " + how));
+            }
+        }
+    }
+
     // The ids of the records a table look change makes are above every id the file has, the table records of other tables included, and each is its own.
     void theRecordsOfATableLookChangeTakeIdsAboveEveryIdTheFileHas()
     {
