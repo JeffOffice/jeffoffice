@@ -2,6 +2,7 @@
 
 #include "app/getdata.h"
 #include "app/icons.h"
+#include "core/syslocale.h"
 #include "app/plaintext.h"
 #include "app/uistyle.h"
 
@@ -60,7 +61,7 @@ QString groupedCount(QString text, int n)
 {
     const QString plain = QString::number(n);
     const int at = text.indexOf(plain);
-    if (at >= 0) text.replace(at, plain.size(), QLocale().toString(n));
+    if (at >= 0) text.replace(at, plain.size(), jp::systemLocale().locale.toString(n));
     return text;
 }
 
@@ -530,7 +531,7 @@ void StepsEditor::showStep(int step)
     const int shown = int(rows.rows.size());
     QString head = last < 0 ? tr("The rows of the file, as they are read") : tr("The rows after step %1").arg(last + 1);
     head += QStringLiteral(", ") + groupedCount(tr("%n row(s) in the preview", nullptr, shown), shown) + QStringLiteral(", ") + groupedCount(tr("%n column(s)", nullptr, int(rows.header.size())), int(rows.header.size()));
-    if (m_more) head += QStringLiteral(". ") + tr("The preview uses the first %1 rows of the file. Close & Load reads them all.").arg(QLocale().toString(kPreviewRows));
+    if (m_more) head += QStringLiteral(". ") + tr("The preview uses the first %1 rows of the file. Close & Load reads them all.").arg(jp::systemLocale().locale.toString(kPreviewRows));
     m_head->setText(head);
     QString note = m_message;
     if (m_failed >= 0) {
@@ -621,7 +622,7 @@ bool StepsEditor::tryList(const QVector<DataStep> &steps, int select, bool refus
 
 QString StepsEditor::tooWideText() const
 {
-    return tr("This file has %1 columns, and the steps can work on no more than %2, so its steps can't be edited here.").arg(QLocale().toString(qlonglong(m_source.header.size())), QLocale().toString(DataLimits().maxCols));
+    return tr("This file has %1 columns, and the steps can work on no more than %2, so its steps can't be edited here.").arg(jp::systemLocale().locale.toString(qlonglong(m_source.header.size())), jp::systemLocale().locale.toString(DataLimits().maxCols));
 }
 
 bool StepsEditor::addStep(const DataStep &step)
