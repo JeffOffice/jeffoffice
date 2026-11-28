@@ -6,11 +6,13 @@
 #include "sheet/calculation.h"
 #include "sheet/cellinfo.h"
 #include "sheet/externalbooks.h"
+#include "sheet/oldsave.h"
 
 #include "core/threadtime.h"
 
 #include <QFile>
 #include <QRandomGenerator>
+#include <QScopeGuard>
 #include <QTemporaryDir>
 
 #include <atomic>
@@ -1278,6 +1280,82 @@ private Q_SLOTS:
             const bool again = (books.resolve(QStringLiteral("[1]Sheet1!A:A"), &v) && v.rows() == 12000) || (books.resolve(QStringLiteral("[1]big!A:A"), &v) && v.rows() == 12000);
             QVERIFY2(again, name);
         }
+    }
+
+    // A source may be an .xlsx, an .xls, an .ods, or a .csv file: each gives the same cells to a reference.
+    void aSourceMayBeAnXlsxAnXlsAnOdsOrACsvFile()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QByteArray xlsx = buildXlsx({worksheet(rowXml(1, constant("A1", "10") + constant("B1", "20")) + rowXml(2, constant("A2", "30") + constant("B2", "40")))});
+        jp::office::Package pkg;
+        Workbook book;
+        QString why;
+        QVERIFY2(pkg.readLazy(xlsx, &why) && book.open(pkg, &why), qPrintable(why));
+        QByteArray xls, ods;
+        QVERIFY2(jp::office::sheet::saveXls(book, &xls, nullptr, &why), qPrintable(why));
+        QVERIFY2(jp::office::sheet::saveOds(book, &ods, nullptr, &why), qPrintable(why));
+        const std::pair<const char *, QByteArray> files[] = {{"s.xlsx", xlsx}, {"s.xls", xls}, {"s.ods", ods}, {"s.csv", QByteArray("10,20\n30,40\n")}};
+        for (const auto &[name, bytes] : files) {
+            QVERIFY(writeFile(dir.filePath(QString::fromLatin1(name)), bytes));
+            ExternalBooks books;
+            const int n = books.addLink(dir.filePath(QString::fromLatin1(name)), {QStringLiteral("Sheet1"), QStringLiteral("s")});
+            books.setLive(n, true);
+            Value v;
+            const bool got = books.resolve(QString::fromLatin1(name) == QLatin1String("s.csv") ? QStringLiteral("[1]s!A1:B2") : QStringLiteral("[1]Sheet1!A1:B2"), &v);
+            QVERIFY2(got, name);
+            QVERIFY2(v.rows() == 2 && v.cols() == 2, name);
+            auto num = [&](int r, int c) {
+                const Value &x = v.at(r, c);
+                double d = x.number();
+                if (x.isText()) textToNumber(x.text(), DateSystem::Date1900, &d);
+                return d;
+            };
+            QVERIFY2(num(0, 0) == 10 && num(0, 1) == 20 && num(1, 0) == 30 && num(1, 1) == 40, name);
+            QCOMPARE(int(books.state(n)), int(ExternalBooks::State::Ok));
+        }
+    }
+
+    // A source over 512 MB is not read (the link says it is unreadable, and the formulas keep the values the file stored); one that takes past the time allowed ends the same way.
+    void aSourceTooBigOrTooSlowIsNotReadAndTheStoredValuesAreUsed()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString path = dir.filePath(QStringLiteral("big.xlsx"));
+        {
+            QFile f(path);
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            QVERIFY(f.resize(jp::office::sheet::kMaxExternalFileBytes + 1));   // (a file with a hole in it: nothing is written)
+        }
+        {
+            ExternalBooks books;
+            const int n = books.addLink(path, {QStringLiteral("Sheet1")});
+            books.setLive(n, true);
+            Value v;
+            QVERIFY(!(books.resolve(QStringLiteral("[1]Sheet1!A1"), &v) && v.kind() == Value::Kind::Number));
+            QCOMPARE(int(books.state(n)), int(ExternalBooks::State::Unreadable));
+            QString why;
+            QVERIFY(!books.prefetch(path, &why));
+            QCOMPARE(why, QStringLiteral("too big"));
+        }
+        QString manyRows;
+        for (int r = 1; r <= 12000; ++r) manyRows += rowXml(r, constant(QStringLiteral("A%1").arg(r), QStringLiteral("10")));
+        QVERIFY(writeFile(path, buildXlsx({worksheet(manyRows)})));
+        const auto restore = qScopeGuard([] { ExternalBooks::setCapsForTest(5000000, qint64(128) << 20, 5000000, 30000); });
+        ExternalBooks::setCapsForTest(5000000, qint64(128) << 20, 5000000, -1);   // (a time already past when the read begins)
+        {
+            ExternalBooks books;
+            const int n = books.addLink(path, {QStringLiteral("Sheet1")});
+            books.setLive(n, true);
+            Value v;
+            QVERIFY(!(books.resolve(QStringLiteral("[1]Sheet1!A:A"), &v) && v.rows() == 12000));
+        }
+        ExternalBooks::setCapsForTest(5000000, qint64(128) << 20, 5000000, 30000);
+        ExternalBooks books;
+        const int n = books.addLink(path, {QStringLiteral("Sheet1")});
+        books.setLive(n, true);
+        Value v;
+        QVERIFY(books.resolve(QStringLiteral("[1]Sheet1!A:A"), &v) && v.rows() == 12000);
     }
 
     // What all the links store, and all the sources read, is bounded: a link whose values do not fit is left out whole (its formulas keep what the file stored), and a source with more cells than

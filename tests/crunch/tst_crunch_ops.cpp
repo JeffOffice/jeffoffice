@@ -14,6 +14,7 @@
 #include "grid/gridview.h"
 #include "sheet/pivotbook.h"
 
+#include <cmath>
 #include <QAction>
 #include <QApplication>
 #include <QTabWidget>
@@ -22,6 +23,8 @@
 #include <QLineEdit>
 #include <QSpinBox>
 #include <QLabel>
+#include <QSlider>
+#include <QKeySequence>
 #include <QDialogButtonBox>
 #include <QPlainTextEdit>
 #include <QPushButton>
@@ -300,6 +303,38 @@ private Q_SLOTS:
         for (int i : {0, 1, 5, 3}) e.win.w.statsChoiceMenu()->actions().at(i)->trigger();   // Average, Count, Sum, then Minimum off: the last one stays
         QCOMPARE(e.view()->statChoices(), int(grid::StatMinimum));
         Settings::get().setValue(QStringLiteral("crunch/statusStats"), grid::kDefaultStatChoices);   // (the choice is the person's: the next window starts as it was)
+    }
+
+    // The status bar: all six numbers of the selection with their values, the zoom slider both ways, and the keys that fold the ribbon and fill the screen.
+    void theStatusBarShowsEverySelectionNumberAndTheZoomSliderFollowsTheView()
+    {
+        EditWindow e;
+        QVERIFY(e.open(sheetOf({"A1=1", "A2=2", "A3=6"})));
+        CrunchWindow &w = e.win.w;
+        e.view()->selectRange(0, 0, 2, 0);
+        const int all = grid::StatAverage | grid::StatCount | grid::StatNumericalCount | grid::StatMinimum | grid::StatMaximum | grid::StatSum;
+        e.view()->setStatChoices(all);
+        QLabel *stats = w.findChild<QLabel *>(QStringLiteral("selectionStats"));
+        QTRY_COMPARE(stats->text(), QStringLiteral("Average: 3    Count: 3    Numerical Count: 3    Minimum: 1    Maximum: 6    Sum: 9"));
+        e.view()->setStatChoices(grid::kDefaultStatChoices);
+        // the slider sets the view's zoom, and the view's zoom moves the slider
+        auto *slider = w.findChild<QSlider *>(QStringLiteral("zoomSlider"));
+        auto *percent = w.findChild<QLabel *>(QStringLiteral("zoomPercent"));
+        QVERIFY(slider && percent);
+        slider->setValue(14);
+        QCOMPARE(e.view()->zoom(), std::pow(1.05, 14));
+        QCOMPARE(percent->text(), QStringLiteral("198%"));
+        slider->setValue(slider->minimum());
+        QCOMPARE(percent->text(), QStringLiteral("10%"));
+        QVERIFY(e.view()->zoom() < 0.11);
+        e.view()->setZoom(2.0);
+        QCOMPARE(percent->text(), QStringLiteral("200%"));
+        QCOMPARE(slider->value(), 14);
+        w.act("zoom.100")->trigger();
+        QCOMPARE(slider->value(), 0);
+        // the keys
+        QCOMPARE(w.act("view.collapseRibbon")->shortcut().toString(QKeySequence::NativeText), QKeySequence(Qt::CTRL | Qt::Key_F1).toString(QKeySequence::NativeText));
+        QCOMPARE(w.act("view.fullScreen")->shortcut().toString(QKeySequence::NativeText), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_F1).toString(QKeySequence::NativeText));
     }
 
     // Flash Fill finds how the cells typed by hand come from the cells beside them, and fills the empty cells of the column the same way, as one step.
