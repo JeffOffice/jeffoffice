@@ -1781,7 +1781,7 @@ void CrunchEditTests::theRepairFileIsDeletedOnlyWhenTheReadHasLetGoOfIt()
     crunch::WorkbookLoader::setStartHookForTest([held] {
         if (held->used.exchange(true)) return;
         held->started = true;
-        for (int i = 0; i < 4000 && crunch::WorkbookLoader::waitPollsForTest() < 3; ++i) QThread::usleep(500);   // (counted: ends by itself if nobody waits)
+        for (int i = 0; i < 240000 && crunch::WorkbookLoader::waitPollsForTest() < 3; ++i) QThread::usleep(500);   // (counted: ends by itself if nobody waits; two minutes at most, because two seconds ran out on a loaded machine before the window began to wait)
         held->ended = true;
     });
     QString file;
