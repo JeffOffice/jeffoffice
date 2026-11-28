@@ -245,6 +245,23 @@ private Q_SLOTS:
         const QVector<QByteArray> pages = pdfcheck::pageContents(f.readAll());
         QVERIFY(!pages.isEmpty());
         QVERIFY2(QString::fromLatin1(pages.first()).contains(QRegularExpression(QStringLiteral("(?m)^1 0 0 scn?$"))), "the equation is not painted in its color");
+        // and the page is drawn with the equation in exactly that color (the page has nothing else on it), and without it once the fill is taken off
+        auto redPixels = [&] {
+            jp::PaintContext ctx;
+            ctx.doc = again.editor()->doc();
+            ctx.cache = &again.editor()->cache();
+            const QImage img = jp::Renderer::renderToImage(ctx, 0, 2.0).convertToFormat(QImage::Format_ARGB32);
+            int n = 0;
+            for (int y = 0; y < img.height(); ++y)
+                for (int x = 0; x < img.width(); ++x) {
+                    const QRgb c = img.pixel(x, y);
+                    if (qRed(c) >= 250 && qGreen(c) <= 5 && qBlue(c) <= 5) ++n;
+                }
+            return n;
+        };
+        QVERIFY2(redPixels() >= 20, "the equation is not drawn in its color");
+        found[0]->fill = jp::Fill::none();
+        QCOMPARE(redPixels(), 0);
     }
 
     // A double click on an equation, and Enter with it selected, open its editor again with the line it was typed as.
