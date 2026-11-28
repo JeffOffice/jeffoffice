@@ -2130,10 +2130,14 @@ private Q_SLOTS:
         cb.opt.output = true;
         const QImage ia = Renderer::renderToImage(ca, 1, 1.0).convertToFormat(QImage::Format_RGB32), ib = Renderer::renderToImage(cb, 1, 1.0).convertToFormat(QImage::Format_RGB32);
         QCOMPARE(ia.size(), ib.size());
-        qint64 total = 0;
+        // The same drawing twice, so text and edges have the same fringes in both: any pixel that differs at all by more than a rounding is a real difference.
+        qint64 differing = 0;
         for (int y = 0; y < ia.height(); ++y)
-            for (int x = 0; x < ia.width(); ++x) total += std::abs(qRed(ia.pixel(x, y)) - qRed(ib.pixel(x, y))) + std::abs(qBlue(ia.pixel(x, y)) - qBlue(ib.pixel(x, y)));
-        QVERIFY2(double(total) / (ia.width() * ia.height()) < 1.0, qPrintable(QString::number(double(total) / (ia.width() * ia.height()))));
+            for (int x = 0; x < ia.width(); ++x) {
+                const QRgb a = ia.pixel(x, y), b = ib.pixel(x, y);
+                differing += std::abs(qRed(a) - qRed(b)) > 8 || std::abs(qGreen(a) - qGreen(b)) > 8 || std::abs(qBlue(a) - qBlue(b)) > 8;
+            }
+        QVERIFY2(differing == 0, qPrintable(QString::number(differing)));
     }
 
     // A presentation's own parts call a movie "video/unknown", which the other suite doesn't take for a movie it can play: the type written

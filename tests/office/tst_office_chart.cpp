@@ -1340,7 +1340,7 @@ private:
     {
         return QStringLiteral("<c:valAx><c:axId val=\"111\"/><c:scaling><c:orientation val=\"minMax\"/>%1</c:scaling><c:delete val=\"0\"/><c:axPos val=\"b\"/><c:numFmt formatCode=\"General\" sourceLinked=\"1\"/>"
                               "<c:majorTickMark val=\"out\"/><c:minorTickMark val=\"none\"/><c:tickLblPos val=\"nextTo\"/><c:crossAx val=\"222\"/><c:crosses val=\"autoZero\"/><c:crossBetween val=\"midCat\"/></c:valAx>"
-                              "<c:valAx><c:axId val=\"222\"/><c:scaling><c:orientation val=\"minMax\"/>%2</c:scaling><c:delete val=\"0\"/><c:axPos val=\"l\"/><c:majorGridlines/><c:numFmt formatCode=\"General\" sourceLinked=\"1\"/>"
+                              "<c:valAx><c:axId val=\"222\"/><c:scaling><c:orientation val=\"minMax\"/>%2</c:scaling><c:delete val=\"0\"/><c:axPos val=\"l\"/><c:numFmt formatCode=\"General\" sourceLinked=\"1\"/>"
                               "<c:majorTickMark val=\"out\"/><c:minorTickMark val=\"none\"/><c:tickLblPos val=\"nextTo\"/><c:crossAx val=\"111\"/><c:crosses val=\"autoZero\"/><c:crossBetween val=\"midCat\"/></c:valAx>")
             .arg(xScaling, yScaling);
     }
@@ -1362,8 +1362,9 @@ private:
     static QVector<QRect> bubbleBoxes(const QImage &img, int least = 12)
     {
         QVector<QRect> out;
-        for (const QRect &b : colorRuns(img, QColor(64, 64, 255), false))
-            if (b.width() >= least && b.height() >= least && isColor(img.pixel(b.center()), QColor(64, 64, 255), 40)) out << b;
+        // (the exact color drawn, 64 64 255, a small allowance for edges; the axes have no gridlines, which would tint what they cross, and text fringes are not within it)
+        for (const QRect &b : colorRuns(img, QColor(64, 64, 255), false, 10))
+            if (b.width() >= least && b.height() >= least && isColor(img.pixel(b.center()), QColor(64, 64, 255), 10)) out << b;
         return out;
     }
 
@@ -1624,15 +1625,20 @@ private Q_SLOTS:
         const QByteArray svg = chartSvg(bubbleChart(referencePlot(corners), bubbleAxes()), QSizeF(480, 288));
         QVERIFY(svg.contains(">-2<") || svg.contains(">-1<") || svg.contains(">0<"));
         QVERIFY(svg.contains(">12<") || svg.contains(">11<"));
-        // fixed axes 2 to 9: the bubbles at (2,2), (9,9), and (9,2) are cut at the plot's edge, so what is drawn of them is a quarter of a disc each (a whole one is the area of a disc of the width the widened chart shows)
-        const QString fixedAxes = bubbleAxes(QStringLiteral("<c:max val=\"9\"/><c:min val=\"2\"/>"), QStringLiteral("<c:max val=\"9\"/><c:min val=\"2\"/>"));
-        const QString edge = bubbleSeries(0, QStringLiteral("S"), {2, 9, 9}, {2, 9, 2}, {100, 100, 100});
-        const QImage cutImg = renderChart(bubbleChart(referencePlot(edge), fixedAxes), QSizeF(480, 288), 2);
-        double ink = 0;
-        for (int y = 0; y < cutImg.height(); ++y)
-            for (int x = 0; x < cutImg.width(); ++x) ink += isColor(cutImg.pixel(x, y), QColor(64, 64, 255), 30);
-        const double disc = 3.14159265 * auto_[0].width() * auto_[0].width() / 4;
-        QVERIFY2(ink > 0.5 * disc && ink < 1.1 * disc, qPrintable(QString("ink %1 of a disc of %2").arg(ink).arg(disc)));   // (three quarters of a disc; three whole ones are three times that)
+        // fixed axes 2 to 9: the bubbles at (2,2), (9,9), and (9,2) are cut at the plot's edge, so what is drawn of them is three quarters of a disc in all
+        // (counted in a picture with no axis labels, where nothing but the bubbles has their color: text's fringes would count; a whole disc is measured the same way)
+        auto bare = [](QString axes) { return axes.replace(QStringLiteral("<c:delete val=\"0\"/>"), QStringLiteral("<c:delete val=\"1\"/>")); };
+        auto ink = [](const QImage &img) {
+            double n = 0;
+            for (int y = 0; y < img.height(); ++y)
+                for (int x = 0; x < img.width(); ++x) n += isColor(img.pixel(x, y), QColor(64, 64, 255), 10);
+            return n;
+        };
+        const QString fixedAxes = bare(bubbleAxes(QStringLiteral("<c:max val=\"9\"/><c:min val=\"2\"/>"), QStringLiteral("<c:max val=\"9\"/><c:min val=\"2\"/>")));
+        const double disc = ink(renderChart(bubbleChart(referencePlot(bubbleSeries(0, QStringLiteral("S"), {5}, {5}, {100})), fixedAxes), QSizeF(480, 288), 2));
+        const double cut = ink(renderChart(bubbleChart(referencePlot(bubbleSeries(0, QStringLiteral("S"), {2, 9, 9}, {2, 9, 2}, {100, 100, 100})), fixedAxes), QSizeF(480, 288), 2));
+        QVERIFY2(disc > 1000, qPrintable(QString::number(disc)));
+        QVERIFY2(cut > 0.7 * disc && cut < 0.8 * disc, qPrintable(QString("ink %1 of a disc of %2").arg(cut).arg(disc)));   // (three quarters of a disc; three whole ones are four times that)
     }
 
     // Fact 5: a series with no sizes is a list of 1s that draws equal bubbles, each as large as the largest of a chart with sizes at the scale of 100; and 2,000 bubbles are all drawn (our bound is 2,500).
@@ -1698,14 +1704,16 @@ private Q_SLOTS:
         // with the negative one shown, the -80 is the largest: the 40 is then 1/sqrt(2) of the width it has when the 40 is the largest
         QVERIFY2(std::abs(double(shown[1].width()) / hidden[1].width() - std::sqrt(0.5)) < 0.06, qPrintable(QString::number(double(shown[1].width()) / hidden[1].width())));
         // the negative bubble is drawn white with a black outline: dark ink that the hidden chart does not have
-        const QImage img = renderChart(bubbleChart(bubblePlot(series, shownSettings)), QSizeF(400, 300), 2);
+        // (counted with the axes' labels left out, so that no text is among the dark pixels)
+        const QString bare = bubbleFixedAxes().replace(QStringLiteral("<c:delete val=\"0\"/>"), QStringLiteral("<c:delete val=\"1\"/>"));
+        const QImage img = renderChart(bubbleChart(bubblePlot(series, shownSettings), bare), QSizeF(400, 300), 2);
         auto darkInk = [](const QImage &i) {
             int n = 0;
             for (int y = 0; y < i.height(); ++y)
                 for (int x = 0; x < i.width(); ++x) n += qGray(i.pixel(x, y)) < 60;
             return n;
         };
-        QVERIFY(darkInk(img) > darkInk(renderChart(bubbleChart(bubblePlot(series, hiddenSettings)), QSizeF(400, 300), 2)) + 100);
+        QVERIFY(darkInk(img) > darkInk(renderChart(bubbleChart(bubblePlot(series, hiddenSettings), bare), QSizeF(400, 300), 2)) + 100);
         // sizes missing altogether: three bubbles of one size
         const QVector<QRect> equal = bubbleBoxes(renderChart(bubbleChart(bubblePlot(bubbleSeries(0, QStringLiteral("S"), {20, 50, 80}, {5, 5, 5}, {}))), QSizeF(400, 300), 2));
         QCOMPARE(equal.size(), 3);
@@ -1719,7 +1727,8 @@ private Q_SLOTS:
     // The 3-D effect is a shaded bubble: lighter toward the upper left, darker at the rim, and still a circle of the same size.
     void aBubbleWithThe3DEffectIsShadedLikeASphere()
     {
-        const QString axes = bubbleFixedAxes().replace(QStringLiteral("<c:majorGridlines/>"), QString());
+        // (no axis labels: text has colored fringes that would widen the box)
+        const QString axes = bubbleFixedAxes().replace(QStringLiteral("<c:majorGridlines/>"), QString()).replace(QStringLiteral("<c:delete val=\"0\"/>"), QStringLiteral("<c:delete val=\"1\"/>"));
         auto picture = [&](bool shaded) { return renderChart(bubbleChart(bubblePlot(bubbleSeries(0, QStringLiteral("S"), {50}, {5}, {50}, QStringLiteral("2060C0"), shaded)), axes), QSizeF(400, 300), 2); };
         const QImage flat = picture(false), shaded = picture(true);
         // the bubble: the pixels that are bluish
@@ -3166,13 +3175,13 @@ private:
         return qAbs(qRed(p) - c.red()) <= tolerance && qAbs(qGreen(p) - c.green()) <= tolerance && qAbs(qBlue(p) - c.blue()) <= tolerance;
     }
     // The boxes of the separate patches of one color at least four pixels across and high (the bars of a chart), in order from the left, or from the top.
-    static QVector<QRect> colorRuns(const QImage &img, const QColor &color, bool fromTop)
+    static QVector<QRect> colorRuns(const QImage &img, const QColor &color, bool fromTop, int tolerance = 40)
     {
         QVector<QRect> out;
         QVector<char> seen(img.width() * img.height(), 0);
         for (int y0 = 0; y0 < img.height(); ++y0)
             for (int x0 = 0; x0 < img.width(); ++x0) {
-                if (seen[y0 * img.width() + x0] || !isColor(img.pixel(x0, y0), color, 40)) continue;
+                if (seen[y0 * img.width() + x0] || !isColor(img.pixel(x0, y0), color, tolerance)) continue;
                 QRect box(x0, y0, 1, 1);
                 QVector<QPoint> stack{QPoint(x0, y0)};
                 seen[y0 * img.width() + x0] = 1;
@@ -3181,7 +3190,7 @@ private:
                     box = box.united(QRect(p, QSize(1, 1)));
                     for (const QPoint d : {QPoint(1, 0), QPoint(-1, 0), QPoint(0, 1), QPoint(0, -1)}) {
                         const QPoint q = p + d;
-                        if (q.x() < 0 || q.y() < 0 || q.x() >= img.width() || q.y() >= img.height() || seen[q.y() * img.width() + q.x()] || !isColor(img.pixel(q), color, 40)) continue;
+                        if (q.x() < 0 || q.y() < 0 || q.x() >= img.width() || q.y() >= img.height() || seen[q.y() * img.width() + q.x()] || !isColor(img.pixel(q), color, tolerance)) continue;
                         seen[q.y() * img.width() + q.x()] = 1;
                         stack << q;
                     }
