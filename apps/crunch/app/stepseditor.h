@@ -74,6 +74,7 @@ private:
     bool tryList(const QVector<jp::office::sheet::DataStep> &steps, int select, bool refuseNewFailure);
     void updateButtons();
     void askRename();
+    void setNote(const QString &text);
 
     jp::office::sheet::DataConnection m_conn;
     jp::office::sheet::DataRows m_source;

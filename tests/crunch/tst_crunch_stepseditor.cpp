@@ -576,6 +576,37 @@ private Q_SLOTS:
         QCOMPARE(valueAt(e, 1, 0), QStringLiteral("s:Zed"));
     }
 
+    // Long unbroken text (a step label, a column name, a message) wraps or is cut inside a bounded width: the window's own size never follows the text, at the usual type size and at 150%.
+    void longTextNeverMakesTheWindowWide()
+    {
+        const QString longName = QString(1000, QLatin1Char('N'));
+        jp::office::sheet::DataRows raw;
+        raw.header = {longName, QStringLiteral("city")};
+        for (int i = 0; i < 50; ++i) raw.rows.push_back({{QString(1000, QLatin1Char('x')), 's'}, {QStringLiteral("Oslo"), 's'}});
+        for (const double scale : {1.0, 1.5}) {
+            DataConnection conn;
+            conn.kind = QStringLiteral("json");
+            conn.path = QStringLiteral("/home/person/") + QString(1000, QLatin1Char('x')) + QStringLiteral(".json");
+            DataStep label = sortStep(QStringLiteral("city"), false);
+            label.label = QString(1000, QLatin1Char('L'));
+            DataStep missing = filterStep(QString(1000, QLatin1Char('m')), QStringLiteral("contains"), QString(1000, QLatin1Char('v')));
+            conn.steps = {label, missing, renameStep(QStringLiteral("city"), QString(1000, QLatin1Char('R')))};
+            jp::StepsEditor ed(conn, raw, true);
+            QFont f = ed.font();
+            f.setPointSizeF(f.pointSizeF() * scale);
+            ed.setFont(f);
+            ed.show();
+            QCoreApplication::processEvents();
+            ed.selectStep(2);
+            QCoreApplication::processEvents();
+            QVERIFY2(ed.sizeHint().width() <= 1600, qPrintable(QString::number(ed.sizeHint().width())));
+            QVERIFY2(ed.minimumSizeHint().width() <= 1000, qPrintable(QString::number(ed.minimumSizeHint().width())));
+            QVERIFY2(ed.width() <= 1600, qPrintable(QString::number(ed.width())));
+            QVERIFY(ed.minimumWidth() >= 400);
+            QVERIFY(ed.minimumHeight() >= 300);
+        }
+    }
+
     // A change that would lose a column the person added, or break a formula that names a column, is refused whole.
     void aTableWithAddedColumnsOrNamedColumnsIsNotReshaped()
     {

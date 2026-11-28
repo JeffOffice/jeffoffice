@@ -35,6 +35,23 @@ QString shortText(const QString &text, int most)
     return text.size() > most ? visible.left(most) + QChar(0x2026) : visible;
 }
 
+// Text for a label or a list line: a way to break the line is put into every long run of characters with no space, so that one long name wraps inside the width it is given and never makes the window wider.
+QString breakable(const QString &text)
+{
+    QString out;
+    out.reserve(text.size() + text.size() / 16);
+    int run = 0;
+    for (const QChar c : text) {
+        run = c.isSpace() ? 0 : run + 1;
+        out += c;
+        if (run == 24) {
+            out += QChar(0x200B);
+            run = 0;
+        }
+    }
+    return out;
+}
+
 QString inTitle(const QString &text) { return QCoreApplication::translate("jp::StepsEditor", text.toUtf8().constData()); }
 
 // Asks what a new step needs besides its kind: the columns of a choice, the new name, what a filter compares with, or how a value is written.
@@ -185,6 +202,7 @@ StepsEditor::StepsEditor(const DataConnection &conn, const DataRows &source, boo
 {
     setObjectName(QStringLiteral("stepsEditor"));
     setWindowTitle(tr("Edit Query"));
+    setMinimumSize(520, 380);
     resize(980, 560);
     auto *layout = new QVBoxLayout(this);
     auto *split = new QSplitter(Qt::Horizontal, this);
@@ -228,6 +246,8 @@ StepsEditor::StepsEditor(const DataConnection &conn, const DataRows &source, boo
     m_note->setObjectName(QStringLiteral("stepsNote"));
     m_note->setWordWrap(true);
     m_note->setAccessibleName(tr("Message"));
+    m_note->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+    m_note->setMinimumWidth(0);
     leftLayout->addWidget(m_note);
 
     auto *right = new QWidget(split);
@@ -236,6 +256,7 @@ StepsEditor::StepsEditor(const DataConnection &conn, const DataRows &source, boo
     m_head = plainLabel(new QLabel(right));
     m_head->setObjectName(QStringLiteral("stepsPreviewHead"));
     m_head->setWordWrap(true);
+    m_head->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
     rightLayout->addWidget(m_head);
     m_model = new StepsPreviewModel(this);
     m_view = new QTableView(right);
@@ -358,8 +379,16 @@ void StepsEditor::showStep(int step)
         note = m_why;
         if (step >= m_failed) note += QLatin1Char(' ') + (last >= 0 ? tr("The rows shown are after step %1, the last one that could run.").arg(last + 1) : tr("The rows shown are the rows of the file."));
     }
-    m_note->setText(note);
+    setNote(note);
     m_load->setEnabled(m_failed < 0);
+}
+
+// The message under the list: wrapped inside the width the window has, and cut at a length that fits a few lines; the whole text is in the tooltip and the accessible description.
+void StepsEditor::setNote(const QString &text)
+{
+    m_note->setText(breakable(shortText(text, 600)));
+    m_note->setToolTip(jp::plainToolTip(getDataVisibleText(text)));
+    m_note->setAccessibleDescription(getDataVisibleText(text));
 }
 
 void StepsEditor::rebuild(int select)
@@ -401,7 +430,7 @@ bool StepsEditor::tryList(const QVector<DataStep> &steps, int select, bool refus
         const DataStepsRun run = applyDataSteps(steps, &rows, nullptr);
         if (!run.ok) {
             m_message = run.why;
-            m_note->setText(m_message);
+            setNote(m_message);
             return false;
         }
     }
@@ -415,7 +444,7 @@ bool StepsEditor::addStep(const DataStep &step)
 {
     if (m_steps.size() >= kMaxDataSteps) {
         m_message = tr("A query can have no more than %1 steps.").arg(kMaxDataSteps);
-        m_note->setText(m_message);
+        setNote(m_message);
         return false;
     }
     QVector<DataStep> now = m_steps;
@@ -423,7 +452,7 @@ bool StepsEditor::addStep(const DataStep &step)
     now.insert(at, step);
     if (!tryList(now, at, true)) {
         m_message += QLatin1Char(' ') + tr("The step was not added.");
-        m_note->setText(m_message);
+        setNote(m_message);
         return false;
     }
     return true;
@@ -445,7 +474,7 @@ bool StepsEditor::moveStep(int step, int by)
     std::swap(now[step], now[to]);
     if (!tryList(now, to, true)) {
         m_message += QLatin1Char(' ') + tr("The step was not moved.");
-        m_note->setText(m_message);
+        setNote(m_message);
         return false;
     }
     return true;
