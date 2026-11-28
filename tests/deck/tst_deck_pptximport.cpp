@@ -749,19 +749,20 @@ private Q_SLOTS:
         QVERIFY(d.image(junk).isNull());
     }
 
-    // A picture of more than 256 million pixels (a decode of a gigabyte), and a
+    // A picture of more than 256 million pixels, or one whose decode would take more than a
+    // gigabyte at its peak (what drawing copies to 4 bytes a pixel counts), and a
     // metafile of more than 32 MB, are left out, and the document counts them
     // for the importer's notes. The reference decks' largest picture has 9 million
     // pixels, JeffPub's own files' 101 million, and the largest metafile is under 1 MB.
     void addImageLeavesOutPicturesPastTheLimits()
     {
         Document d;
-        QImage atLimit(16384, 16384, QImage::Format_Mono);
+        QImage atLimit(16000, 16000, QImage::Format_Mono);   // 256 million pixels: 32 MB, and 1.06 GB with the copy drawing makes
         atLimit.fill(0);
         const QString kept = d.addImage(imageBytes(atLimit), QStringLiteral("png"));
         QVERIFY(!kept.isEmpty());
         QVERIFY(d.images.value(kept).cache.isNull());
-        QCOMPARE(d.images.value(kept).pixelSize, QSize(16384, 16384));
+        QCOMPARE(d.images.value(kept).pixelSize, QSize(16000, 16000));
         QCOMPARE(d.imagesLeftOut, 0);
         QImage past(20000, 16384, QImage::Format_Mono);
         past.fill(0);
@@ -782,6 +783,11 @@ private Q_SLOTS:
         QCOMPARE(d.imagesLeftOut, 3);
         QVERIFY(!d.addImage(emfBytes(), QStringLiteral("emf")).isEmpty());
         QCOMPARE(d.imagesLeftOut, 3);
+        // Within the pixel limit and still too big in bytes: 16,384 square at one bit is 1.1 GB at its peak.
+        QImage tooMany(16384, 16384, QImage::Format_Mono);
+        tooMany.fill(0);
+        QVERIFY(d.addImage(imageBytes(tooMany), QStringLiteral("png")).isEmpty());
+        QCOMPARE(d.imagesLeftOut, 4);
     }
 
     // The pictures decoded are kept up to a budget; past it, those used longest
