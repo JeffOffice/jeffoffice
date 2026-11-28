@@ -206,6 +206,74 @@ private Q_SLOTS:
         QCOMPARE(eq()->rect.size(), before);
     }
 
+    // An equation turns with the Rotate commands and takes a fill color like any object: both go through the window's own save and open of a .jpub, and the color is the one the PDF paints.
+    void anEquationTurnsAndTakesAColorThatASaveAndAnExportKeep()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString path = dir.filePath(QStringLiteral("turned.jpub"));
+        {
+            jp::MainWindow w;
+            jp::Editor *ed = w.editor();
+            const QString id = jp::insertEquation(ed, QStringLiteral("a/b"));
+            QVERIFY(!id.isEmpty());
+            ed->select(id);
+            auto eq = [&] { return dynamic_cast<jp::EquationItem *>(ed->doc()->item(id)); };
+            QCOMPARE(eq()->rotation, 0.0);
+            QTRY_VERIFY(w.act(QStringLiteral("arr.rotR"))->isEnabled());
+            w.act(QStringLiteral("arr.rotR"))->trigger();
+            QCOMPARE(eq()->rotation, 90.0);
+            ed->undo();
+            QCOMPARE(eq()->rotation, 0.0);
+            w.act(QStringLiteral("arr.rotL"))->trigger();
+            QCOMPARE(eq()->rotation, 270.0);
+            ed->forEachSelected(QStringLiteral("Fill"), [](jp::Item *x) { x->fill = jp::Fill::solid(jp::ColorRef::rgb(QColor(255, 0, 0))); });
+            QVERIFY(eq()->fill.type == jp::Fill::Solid);
+            QVERIFY(w.saveTo(path));
+        }
+        jp::MainWindow again;
+        QVERIFY(again.openFile(path));
+        const QVector<jp::EquationItem *> found = equationsOn(again.editor());
+        QCOMPARE(found.size(), 1);
+        QCOMPARE(found[0]->rotation, 270.0);
+        QVERIFY(found[0]->fill.type == jp::Fill::Solid);
+        QCOMPARE(found[0]->fill.color.rgbValue(), QColor(255, 0, 0));
+        const QString pdfPath = dir.filePath(QStringLiteral("turned.pdf"));
+        again.exportPdf(pdfPath, false, false);
+        QFile f(pdfPath);
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        const QVector<QByteArray> pages = pdfcheck::pageContents(f.readAll());
+        QVERIFY(!pages.isEmpty());
+        QVERIFY2(QString::fromLatin1(pages.first()).contains(QRegularExpression(QStringLiteral("(?m)^1 0 0 scn?$"))), "the equation is not painted in its color");
+    }
+
+    // A double click on an equation, and Enter with it selected, open its editor again with the line it was typed as.
+    void aDoubleClickOrEnterOpensTheEquationEditorAgain()
+    {
+        jp::MainWindow w;
+        jp::Editor *ed = w.editor();
+        const QString id = jp::insertEquation(ed, QStringLiteral("a/b"));
+        QVERIFY(!id.isEmpty());
+        auto *eq = dynamic_cast<jp::EquationItem *>(ed->doc()->item(id));
+        jp::Canvas *c = w.canvas();
+        QWidget *vp = c->viewport();
+        const QPoint centre = c->pageToView(eq->rect.center()).toPoint();
+        int opened = 0;
+        auto check = [&](QDialog *d) {
+            ++opened;
+            auto *input = d->findChild<QLineEdit *>(QStringLiteral("equationInput"));
+            QVERIFY(input);
+            QCOMPARE(input->text(), QStringLiteral("a/b"));
+        };
+        ed->select(id);
+        withDialog([&] { QTest::keyClick(vp, Qt::Key_Return); }, QStringLiteral("equationDialog"), check, false);
+        QCOMPARE(opened, 1);
+        ed->clearSelection();
+        withDialog([&] { QTest::mouseDClick(vp, Qt::LeftButton, Qt::NoModifier, centre); }, QStringLiteral("equationDialog"), check, false);
+        QCOMPARE(opened, 2);
+        QCOMPARE(equationsOn(ed).size(), 1);
+    }
+
     // For a picture of the window with an equation in it (JP_SCREENSHOT_DIR names the folder; the test does nothing without it).
     void aWindowPictureOfAnEquation()
     {

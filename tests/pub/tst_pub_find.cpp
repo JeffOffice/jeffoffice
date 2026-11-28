@@ -4,6 +4,7 @@
 #include "../withdialog.h"
 
 #include "app/grammar.h"
+#include "render/renderer.h"
 #include <QElapsedTimer>
 #include <QLabel>
 #include <QMenu>
@@ -346,6 +347,61 @@ private Q_SLOTS:
         QVERIFY(ed->renderOptions().grammar.isEmpty());
         QMenu again;
         QVERIFY(!jp::addGrammarSuggestions(again, ed));
+    }
+
+    // A grammar suggestion changes the text as one step that Undo takes back, and Redo makes again.
+    void aGrammarSuggestionIsOneStepOfUndo()
+    {
+        const jptest::SettingGuard grammar(kGrammarOn, true, true);
+        jp::MainWindow w;
+        jp::Editor *ed = w.editor();
+        const auto box = boxWith(w, kAnTest);
+        QTRY_VERIFY(!ed->grammarIssuesIn(box->storyId).isEmpty());
+        const auto issue = ed->grammarIssuesIn(box->storyId).first();
+        QVERIFY(!issue.suggestions.isEmpty());
+        ed->beginTextEdit(box->id, issue.start + 1);
+        QTextDocument *story = ed->doc()->storyDoc(box->storyId);
+        QMenu menu;
+        QVERIFY(jp::addGrammarSuggestions(menu, ed));
+        for (QAction *a : menu.actions())
+            if (a->text() == issue.suggestions.first()) a->trigger();
+        const QString fixed = story->toPlainText();
+        QVERIFY(fixed != kAnTest);
+        QCOMPARE(fixed, QStringLiteral("This is a test of the checker."));
+        ed->undo();
+        QCOMPARE(ed->doc()->storyDoc(box->storyId)->toPlainText(), kAnTest);
+        ed->redo();
+        QCOMPARE(ed->doc()->storyDoc(box->storyId)->toPlainText(), fixed);
+    }
+
+    // The issue is drawn as a blue dotted line under its words and nowhere else (this looks at pixels: it needs the Mac and Windows check as well): a page with an issue has pixels of that blue, the
+    // same page with the issue ignored has none, and the red wave of a misspelling is not that blue.
+    void aGrammarIssueIsDrawnAsABlueDottedLine()
+    {
+        const jptest::SettingGuard grammar(kGrammarOn, true, true);
+        jp::MainWindow w;
+        jp::Editor *ed = w.editor();
+        const auto box = boxWith(w, kAnTest);
+        QTRY_VERIFY(!ed->grammarIssuesIn(box->storyId).isEmpty());
+        auto bluePixels = [&] {
+            jp::PaintContext ctx;
+            ctx.doc = ed->doc();
+            ctx.cache = &ed->cache();
+            ctx.opt = ed->renderOptions();
+            const QImage img = jp::Renderer::renderToImage(ctx, 0, 2.0).convertToFormat(QImage::Format_ARGB32);
+            int n = 0;
+            for (int y = 0; y < img.height(); ++y)
+                for (int x = 0; x < img.width(); ++x) {
+                    const QRgb c = img.pixel(x, y);
+                    if (std::abs(qRed(c) - 30) < 40 && std::abs(qGreen(c) - 90) < 40 && std::abs(qBlue(c) - 220) < 40) ++n;
+                }
+            return n;
+        };
+        QVERIFY(!ed->renderOptions().grammar.isEmpty());
+        QVERIFY(bluePixels() > 0);
+        jp::setGrammarAsYouType(false);
+        QVERIFY(ed->renderOptions().grammar.isEmpty());
+        QCOMPARE(bluePixels(), 0);
     }
 
     // The grammar of a window that is closed with a backlog of paragraphs waiting is not finished first: closing is quick.

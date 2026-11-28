@@ -11,6 +11,7 @@
 #include "app/ribbon.h"
 #include "app/theme.h"
 #include "sheet/chartedit.h"
+#include <QTableWidget>
 #include <QToolButton>
 
 class PubChartTests : public QObject {
@@ -97,6 +98,102 @@ private Q_SLOTS:
             QVERIFY(QTest::qWaitForWindowExposed(&w));
             QVERIFY(w.grab().save(shots + QStringLiteral("/pub-chart.png")));
         }
+    }
+
+    // Every kind Insert > Chart offers is put in with its sample numbers, the Chart Format tab's choices (kind, title, legend, axes, gridlines, style, data labels, swapping rows and columns) are one step
+    // each that undoes, and the grid edits the numbers in one step.
+    void everyKindAndEveryChoiceOfTheChartTabIsOneStep()
+    {
+        using jp::office::sheet::ChartForm;
+        const struct {
+            const char *id;
+            ChartForm form;
+        } kinds[] = {{"column", ChartForm::Column}, {"columnStacked", ChartForm::ColumnStacked}, {"columnPercent", ChartForm::ColumnPercent}, {"bar", ChartForm::Bar}, {"barStacked", ChartForm::BarStacked},
+                     {"line", ChartForm::Line}, {"lineMarkers", ChartForm::LineMarkers}, {"pie", ChartForm::Pie}, {"doughnut", ChartForm::Doughnut}, {"area", ChartForm::Area},
+                     {"areaStacked", ChartForm::AreaStacked}, {"scatter", ChartForm::Scatter}, {"radar", ChartForm::Radar}};
+        for (const auto &k : kinds) {
+            jp::MainWindow w;
+            jp::Editor *ed = w.editor();
+            const int before = int(ed->doc()->pages[ed->currentPage()]->items.size());
+            w.act(QStringLiteral("insert.chart.") + QLatin1String(k.id))->trigger();
+            QCOMPARE(int(ed->doc()->pages[ed->currentPage()]->items.size()), before + 1);
+            const jp::office::sheet::ChartInfo info = jp::selectedChartInfo(ed);
+            QVERIFY2(info.valid, k.id);
+            QCOMPARE(info.form, k.form);
+            QCOMPARE(info.data.values, jp::office::sheet::sampleChartData(k.form).values);
+            // the kind changes to the others and back
+            const bool isLine = k.form == ChartForm::Line;
+            w.act(QString::fromLatin1(isLine ? "chart.type.bar" : "chart.type.line"))->trigger();
+            QCOMPARE(jp::selectedChartInfo(ed).form, isLine ? ChartForm::Bar : ChartForm::Line);
+            ed->undo();
+            QCOMPARE(jp::selectedChartInfo(ed).form, k.form);
+        }
+        jp::MainWindow w;
+        jp::Editor *ed = w.editor();
+        w.act(QStringLiteral("insert.chart.column"))->trigger();
+        auto info = [&] { return jp::selectedChartInfo(ed); };
+        // each choice: the command, what it changes, and that one Undo takes it back
+        const bool titleWas = info().titleShown;
+        w.act(QStringLiteral("chart.title"))->trigger();
+        QCOMPARE(info().titleShown, !titleWas);
+        ed->undo();
+        QCOMPARE(info().titleShown, titleWas);
+        const bool labelsWas = info().dataLabels;
+        w.act(QStringLiteral("chart.dataLabels"))->trigger();
+        QCOMPARE(info().dataLabels, !labelsWas);
+        ed->undo();
+        QCOMPARE(info().dataLabels, labelsWas);
+        const bool valueAxisWas = info().valueAxisShown, categoryAxisWas = info().categoryAxisShown;
+        w.act(QStringLiteral("chart.axis.value"))->trigger();
+        QCOMPARE(info().valueAxisShown, !valueAxisWas);
+        ed->undo();
+        QCOMPARE(info().valueAxisShown, valueAxisWas);
+        w.act(QStringLiteral("chart.axis.category"))->trigger();
+        QCOMPARE(info().categoryAxisShown, !categoryAxisWas);
+        ed->undo();
+        QCOMPARE(info().categoryAxisShown, categoryAxisWas);
+        const bool gridWas = info().valueGridlines, minorWas = info().valueMinorGridlines, categoryGridWas = info().categoryGridlines;
+        w.act(QStringLiteral("chart.grid.valueMajor"))->trigger();
+        QCOMPARE(info().valueGridlines, !gridWas);
+        ed->undo();
+        QCOMPARE(info().valueGridlines, gridWas);
+        w.act(QStringLiteral("chart.grid.valueMinor"))->trigger();
+        QCOMPARE(info().valueMinorGridlines, !minorWas);
+        ed->undo();
+        w.act(QStringLiteral("chart.grid.categoryMajor"))->trigger();
+        QCOMPARE(info().categoryGridlines, !categoryGridWas);
+        ed->undo();
+        QCOMPARE(info().categoryGridlines, categoryGridWas);
+        const int styleWas = info().style;
+        w.act(QStringLiteral("chart.style.5"))->trigger();
+        QCOMPARE(info().style, 5);
+        ed->undo();
+        QCOMPARE(info().style, styleWas);
+        for (const char *where : {"top", "right", "bottom", "left"}) {
+            w.act(QStringLiteral("chart.legend.") + QLatin1String(where))->trigger();
+            QVERIFY2(info().legendShown, where);
+        }
+        w.act(QStringLiteral("chart.legend.none"))->trigger();
+        QVERIFY(!info().legendShown);
+        // swapping rows and columns turns the table of numbers on its side, and Undo turns it back
+        const auto data = info().data;
+        w.act(QStringLiteral("chartdesign.switch"))->trigger();
+        QCOMPARE(info().data.categories, data.seriesNames);
+        QCOMPARE(info().data.seriesNames, data.categories);
+        ed->undo();
+        QCOMPARE(info().data.values, data.values);
+        // the grid: a changed number and a changed series name are one step
+        withDialog([&] { w.act(QStringLiteral("chart.editData"))->trigger(); }, QStringLiteral("chartDataDialog"), [&](QDialog *d) {
+            auto *table = d->findChild<QTableWidget *>(QStringLiteral("chartDataTable"));
+            QVERIFY(table);
+            table->item(1, 1)->setText(QStringLiteral("42"));
+            table->item(0, 1)->setText(QStringLiteral("Renamed"));
+        });
+        QCOMPARE(info().data.values[0][0], 42.0);
+        QCOMPARE(info().data.seriesNames[0], QStringLiteral("Renamed"));
+        ed->undo();
+        QCOMPARE(info().data.values, data.values);
+        QCOMPARE(info().data.seriesNames, data.seriesNames);
     }
 
     // .jpub keeps the chart model: it opens as the same chart, with the same data, that can still be changed.
