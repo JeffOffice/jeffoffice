@@ -118,6 +118,7 @@ private:
     QByteArray out;
     QXmlStreamWriter w;
     int m_serial = 0;
+    bool m_threeQuarters = false;   // a bubble's fill is written as 75 percent, not 191 of 255 (74902)
     bool m_formulaRefs = false;   // the series being written is one a filter leaves out of a radar
 
     void val(const char *name, const QString &v)
@@ -140,7 +141,7 @@ private:
         w.writeAttribute(QStringLiteral("val"), hex(color));
         if (color.alpha() < 255) {
             w.writeEmptyElement(QStringLiteral("a:alpha"));
-            w.writeAttribute(QStringLiteral("val"), QString::number(1000 * int(std::lround(color.alphaF() * 100))));
+            w.writeAttribute(QStringLiteral("val"), QString::number(m_threeQuarters && color.alpha() == 191 ? 75000 : int(std::lround(color.alphaF() * 100000))));
         }
         w.writeEndElement();
         w.writeEndElement();
@@ -500,7 +501,9 @@ private:
             if (fill.isValid() && fill.alpha() == 255) fill.setAlpha(191);
             ChartLine l = s.outline;
             if (!l.set) l.set = l.none = true;
+            m_threeQuarters = true;
             shapeProps(s.noFill ? QColor() : fill, s.noFill, l, QColor(), 0, false, &s.kept);
+            m_threeQuarters = false;
         } else {
             shapeProps(s.noFill ? QColor() : s.color, s.noFill, s.outline, QColor(), 0, false, &s.kept);
         }

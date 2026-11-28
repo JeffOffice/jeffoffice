@@ -99,6 +99,29 @@ class OfficeChartWriteTests : public QObject {
 private Q_SLOTS:
     void initTestCase() { jp::initCore(); }
 
+    // A fill's transparency is written inside its color, as 8 bits make it (128 of 255 is 50196 of 100000, not a whole percent), and is read from there or from beside the color, where released versions wrote it.
+    void aFillsTransparencyIsWrittenInsideItsColorAndKeptExact()
+    {
+        Chart c = comboChart();
+        QColor half("#4472C4");
+        half.setAlpha(128);
+        c.plots[0].series[0].color = half;
+        const QByteArray xml = writeChartPart(c);
+        QVERIFY2(xml.contains("<a:srgbClr val=\"4472C4\"><a:alpha val=\"50196\"/></a:srgbClr>"), xml.constData());
+        Chart r;
+        QString err;
+        QVERIFY2(readChart(xml, defaultTheme(), ColorMap(), &r, &err), qPrintable(err));
+        QCOMPARE(r.plots[0].series[0].color.alpha(), 128);
+        QCOMPARE(writeChartPart(r), xml);   // (an unedited save writes the same value)
+        // the old placement: beside the color element
+        QByteArray old = xml;
+        old.replace("<a:srgbClr val=\"4472C4\"><a:alpha val=\"50196\"/></a:srgbClr>", "<a:srgbClr val=\"4472C4\"/><a:alpha val=\"50196\"/>");
+        QVERIFY(old != xml);
+        Chart o;
+        QVERIFY2(readChart(old, defaultTheme(), ColorMap(), &o, &err), qPrintable(err));
+        QCOMPARE(o.plots[0].series[0].color.alpha(), 128);
+    }
+
     void aWrittenChartReadsBackAsTheChart()
     {
         const Chart c = comboChart();

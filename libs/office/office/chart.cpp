@@ -419,7 +419,14 @@ public:
     bool read(const QDomElement &root, QString *error);
 
 private:
-    QColor colorIn(const QDomElement &parent) const { return readColor(parent, m_theme, m_map); }
+    // (versions before the format's own placement wrote the transparency beside the color element, not in it: that is read too)
+    QColor colorIn(const QDomElement &parent) const
+    {
+        QColor c = readColor(parent, m_theme, m_map);
+        if (const QDomElement beside = aChild(parent, "alpha"); c.isValid() && c.alpha() == 255 && !beside.isNull())
+            c.setAlpha(int(std::lround(std::clamp(beside.attribute(QStringLiteral("val")).toDouble(), 0.0, 100000.0) / 100000.0 * 255)));
+        return c;
+    }
     void readFill(const QDomElement &spPr, QColor *color, bool *none) const;
     ChartLine readLine(const QDomElement &spPr) const;
     void applyRunProps(const QDomElement &rPr, ChartFont *font) const;
