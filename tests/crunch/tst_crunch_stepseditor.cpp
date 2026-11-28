@@ -3,6 +3,7 @@
 #include "app/connectionspane.h"
 #include "app/crunchwindow.h"
 #include "app/getdata.h"
+#include "app/icons.h"
 #include "app/stepseditor.h"
 #include "app/theme.h"
 #include "core/fonts.h"
@@ -16,6 +17,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QMenu>
+#include <QListWidget>
 #include <QPainter>
 #include <QPointer>
 #include <QPushButton>
@@ -639,6 +641,49 @@ private Q_SLOTS:
         QVERIFY(ed.loadButton()->isEnabled());
         QCOMPARE(ed.previewColumns(), 256);
         QCOMPARE(ed.previewHeader(0), QStringLiteral("d0"));
+    }
+
+    // A step that can't run shows its problem as part of its step (under it, with the warning sign in the warning color); the steps after it say "Not run" and are dimmed; the same words are the accessible text.
+    void aFailedStepShowsItsProblemUnderItWithTheWarningColor()
+    {
+        jp::applyUiTheme(1);
+        jp::office::sheet::DataRows raw;
+        raw.header = {QStringLiteral("name"), QStringLiteral("city")};
+        for (int i = 0; i < 5; ++i) raw.rows.push_back({{QStringLiteral("Ann"), 's'}, {QStringLiteral("Oslo"), 's'}});
+        DataConnection conn;
+        conn.kind = QStringLiteral("json");
+        conn.path = QStringLiteral("/home/person/a.json");
+        conn.steps = {sortStep(QStringLiteral("name"), false), filterStep(QStringLiteral("gone"), QStringLiteral("eq"), QStringLiteral("1")), sortStep(QStringLiteral("city"), false)};
+        jp::StepsEditor ed(conn, raw, false);
+        ed.resize(900, 520);
+        ed.show();
+        ed.selectStep(0);
+        QCoreApplication::processEvents();
+        QCOMPARE(ed.failedStep(), 1);
+        auto *list = ed.findChild<QListWidget *>(QStringLiteral("stepsList"));
+        QVERIFY(list);
+        QListWidgetItem *failed = list->item(2), *later = list->item(3), *fine = list->item(1);
+        QVERIFY(!failed->data(Qt::UserRole + 2).toString().isEmpty());
+        QVERIFY(failed->data(Qt::UserRole + 2).toString().contains(QLatin1String("Can't run")));
+        QVERIFY(fine->data(Qt::UserRole + 2).toString().isEmpty());
+        QVERIFY(later->data(Qt::UserRole + 4).toString().contains(QLatin1String("Not run")));
+        QVERIFY(failed->data(Qt::AccessibleTextRole).toString().contains(QLatin1String("Can't run")));
+        QVERIFY(later->data(Qt::AccessibleTextRole).toString().contains(QLatin1String("Not run")));
+        // the warning color is in the picture of the failed step and nowhere in the picture of a step that runs
+        const QImage shot = list->viewport()->grab().toImage();
+        const QColor danger = jp::uiDanger();
+        auto reds = [&](QListWidgetItem *item) {
+            const QRect r = list->visualItemRect(item).intersected(shot.rect());
+            int n = 0;
+            for (int y = r.top(); y <= r.bottom(); ++y)
+                for (int x = r.left(); x <= r.right(); ++x) {
+                    const QColor c = shot.pixelColor(x, y);
+                    if (std::abs(c.red() - danger.red()) < 40 && std::abs(c.green() - danger.green()) < 40 && std::abs(c.blue() - danger.blue()) < 40) ++n;
+                }
+            return n;
+        };
+        QVERIFY(reds(failed) >= 20);
+        QCOMPARE(reds(fine), 0);
     }
 
     // A change that would lose a column the person added, or break a formula that names a column, is refused whole.

@@ -1,6 +1,7 @@
 #include "app/stepseditor.h"
 
 #include "app/getdata.h"
+#include "app/icons.h"
 #include "app/plaintext.h"
 #include "app/uistyle.h"
 
@@ -17,6 +18,8 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
+#include <QPainter>
+#include <QStyledItemDelegate>
 #include <QMenu>
 #include <QPushButton>
 #include <QSplitter>
@@ -163,6 +166,61 @@ private:
     QComboBox *m_compare = nullptr, *m_order = nullptr, *m_decimal = nullptr, *m_group = nullptr;
 };
 
+// The lines of the list of steps. A step that can't run shows its problem under it, indented, with the warning sign and its color; the steps after it are dimmed.
+class StepLineDelegate : public QStyledItemDelegate {
+public:
+    enum { TitleRole = Qt::UserRole + 1, ProblemRole, DimRole, SubRole };
+    using QStyledItemDelegate::QStyledItemDelegate;
+    void paint(QPainter *painter, const QStyleOptionViewItem &option, const QModelIndex &index) const override
+    {
+        QStyleOptionViewItem o = option;
+        initStyleOption(&o, index);
+        const QString title = index.data(TitleRole).toString(), problem = index.data(ProblemRole).toString();
+        if (title.isEmpty()) {
+            QStyledItemDelegate::paint(painter, option, index);
+            return;
+        }
+        o.text.clear();
+        o.widget->style()->drawControl(QStyle::CE_ItemViewItem, &o, painter, o.widget);
+        const bool selected = option.state & QStyle::State_Selected;
+        const QRect box = o.rect.adjusted(kPad, kPad / 2, -kPad, -kPad / 2);
+        QColor ink = selected ? option.palette.color(QPalette::HighlightedText) : option.palette.color(QPalette::Text);
+        if (!selected && index.data(DimRole).toBool()) ink = jp::uiMuted();
+        painter->save();
+        painter->setFont(o.font);
+        painter->setPen(ink);
+        const QRect titleBox = painter->fontMetrics().boundingRect(box, Qt::TextWordWrap, title);
+        painter->drawText(box, Qt::TextWordWrap, title);
+        if (!problem.isEmpty()) {
+            const int pad = kIndent + kSign + 4;
+            const QRect at(box.left() + kIndent, titleBox.bottom() + 3, box.width() - kIndent, 0);
+            const QPixmap sign = jp::boxSign(QMessageBox::Warning, kSign, painter->device()->devicePixelRatioF());
+            painter->drawPixmap(QRect(at.left(), at.top() + 1, kSign, kSign), sign);
+            painter->setPen(selected ? ink : jp::uiDanger());
+            painter->drawText(QRect(box.left() + pad, at.top(), box.width() - pad, o.rect.bottom() - at.top()), Qt::TextWordWrap, problem);
+        }
+        if (const QString sub = index.data(SubRole).toString(); !sub.isEmpty()) {
+            painter->setPen(selected ? ink : jp::uiMuted());
+            painter->drawText(QRect(box.left() + kIndent, titleBox.bottom() + 3, box.width() - kIndent, o.rect.bottom() - titleBox.bottom() - 3), Qt::TextWordWrap, sub);
+        }
+        painter->restore();
+    }
+    QSize sizeHint(const QStyleOptionViewItem &option, const QModelIndex &index) const override
+    {
+        const QString title = index.data(TitleRole).toString(), problem = index.data(ProblemRole).toString();
+        if (title.isEmpty()) return QStyledItemDelegate::sizeHint(option, index);
+        const QFontMetrics fm(option.font);
+        const int width = std::max(120, option.rect.width() - 2 * kPad);
+        int h = fm.boundingRect(QRect(0, 0, width, 100000), Qt::TextWordWrap, title).height();
+        if (!index.data(SubRole).toString().isEmpty()) h += 3 + fm.height();
+        if (!problem.isEmpty()) h += 3 + std::max(kSign, fm.boundingRect(QRect(0, 0, width - kIndent - kSign - 4, 100000), Qt::TextWordWrap, problem).height());
+        return QSize(width, h + kPad);
+    }
+
+private:
+    static constexpr int kPad = 6, kIndent = 14, kSign = 16;
+};
+
 }   // namespace
 
 // The rows shown. A cell is shown with anything that could fake what is read (a line break, a direction override) as a visible code, and no more than the first part of a long value.
@@ -225,6 +283,8 @@ StepsEditor::StepsEditor(const DataConnection &conn, const DataRows &source, boo
     m_list->setAccessibleName(tr("Applied steps"));
     m_list->setTextElideMode(Qt::ElideRight);
     m_list->setWordWrap(true);
+    m_list->setItemDelegate(new StepLineDelegate(m_list));
+    m_list->setUniformItemSizes(false);
     m_list->setMinimumWidth(240);
     stepsHead->setBuddy(m_list);
     leftLayout->addWidget(m_list, 1);
@@ -413,11 +473,19 @@ void StepsEditor::rebuild(int select)
     source->setToolTip(jp::plainToolTip(getDataVisibleText(m_conn.path)));
     runAll();
     for (int i = 0; i < m_steps.size(); ++i) {
-        QString text = QStringLiteral("%1. ").arg(i + 1) + shortText(dataStepTitle(m_steps[i]), 150);
-        if (m_failed >= 0 && i == m_failed) text += QLatin1Char('\n') + tr("Can't run: %1").arg(shortText(m_why, 200));
-        else if (m_failed >= 0 && i > m_failed) text += QLatin1Char('\n') + tr("Not run");
+        const QString title = QStringLiteral("%1. ").arg(i + 1) + shortText(dataStepTitle(m_steps[i]), 150);
+        QString text = title, problem;
+        const bool dim = m_failed >= 0 && i > m_failed;
+        if (m_failed >= 0 && i == m_failed) problem = tr("Can't run: %1").arg(shortText(m_why, 200));
+        else if (dim) problem = tr("Not run");
+        if (!problem.isEmpty()) text += QLatin1Char('\n') + problem;
         auto *item = new QListWidgetItem(text, m_list);
-        item->setToolTip(jp::plainToolTip(getDataVisibleText(dataStepTitle(m_steps[i]))));
+        item->setData(StepLineDelegate::TitleRole, breakable(title));
+        if (i == m_failed) item->setData(StepLineDelegate::ProblemRole, breakable(problem));
+        else if (dim) item->setData(StepLineDelegate::SubRole, problem);
+        item->setData(StepLineDelegate::DimRole, dim);
+        item->setToolTip(jp::plainToolTip(getDataVisibleText(dataStepTitle(m_steps[i]) + (problem.isEmpty() ? QString() : QStringLiteral("\n") + problem))));
+        item->setData(Qt::AccessibleTextRole, text);
     }
     m_building = false;
     m_list->setCurrentRow(std::min<int>(select + 1, int(m_steps.size())));
