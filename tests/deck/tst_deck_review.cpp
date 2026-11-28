@@ -2796,6 +2796,8 @@ private Q_SLOTS:
         w.show();
         QTRY_COMPARE(w.reviewPane()->visibleCount(), run.expected);
         QTRY_VERIFY(!w.statusBar()->currentMessage().isEmpty());
+        // (Compare shows its message for six seconds; shown again here with no time limit, so a slow run cannot outlast it)
+        w.statusBar()->showMessage(w.statusBar()->currentMessage());
         QLabel *label = w.findChild<QLabel *>(QStringLiteral("slideNumber"));
         QVERIFY(label);
         // (the window's own refresh of its labels runs on a timer: waited for by what it writes)
