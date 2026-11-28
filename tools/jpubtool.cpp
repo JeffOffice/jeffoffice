@@ -60,7 +60,7 @@ int main(int argc, char **argv)
         }
     QTextStream out(stdout);
     if (args.size() < 4) {
-        out << "usage: jpubtool [--hyphenate-only en,es,...] render <file> <outdir> [dpi [pages]] | convert <in> <out.jpub> | repack <in.pub> <out.pub> | topub <in> <out.pub> | layout <file> x | sweep <reader|all> [count seed seconds megabytes]\n";
+        out << "usage: jpubtool [--hyphenate-only en,es,...] render <file> <outdir> [dpi [pages]] | convert <in> <out.jpub> | repack <in.pub> <out.pub> | topub <in> <out.pub> | layout <file> x | sweep <reader|all> [count seed seconds megabytes [repair]]\n";
         return 2;
     }
     const QString cmd = args[1], in = args[2];

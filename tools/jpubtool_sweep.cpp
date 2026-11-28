@@ -1,10 +1,13 @@
 // The sweep of JeffPub's file readers for crashes, hangs, and memory past a cap (docs/features/jeffpub.md, "every file reader is fuzzed and held to limits").
-//   jpubtool sweep <reader|all> [count=2000] [seed=1] [seconds=10] [megabytes=6144]
+//   jpubtool sweep <reader|all> [count=2000] [seed=1] [seconds=10] [megabytes=6144] [repair]
 // A reader is one of: png jpeg gif bmp svg metafile pdf icc block jpub. Its seed files are made in code, small and valid; each case is the seed damaged deterministically (the
 // same seed gives the same cases): bits flipped, a run set to 0 or 0xFF, the end cut off, a piece repeated, and four-byte length fields given extreme values (both byte orders).
 // `count` is the most cases per reader. Each case runs in a child process with its address space held to `megabytes` and `seconds` of time, and the parent reports, by reader:
 // cases, how many a reader refused or showed, crashes (a signal, or the memory cap reached), hangs, and the largest peak memory of any case. Exit 1 when there is a crash or hang.
-// A case that crashes or hangs is saved as crash-<reader>-<n>.bin in the folder named by JP_SWEEP_KEEP, when it is set. Linux and macOS only.
+// A case that crashes is saved as crash-<reader>-<n>.bin, and one that hangs as hang-<reader>-<n>.bin, in the folder named by JP_SWEEP_KEEP, when it is set. Linux and macOS only.
+// With `repair` as the last argument, a damaged PNG is made so that the decoder is reached: its header's fields given extreme values and its pixel data damaged inflated, then packed again
+// with the zlib check and every chunk's checksum right (a PNG whose checksum is wrong is refused by the reader at the first chunk, and 94 of 100 damaged PNGs were); the other readers'
+// formats have no checksum to repair (a package's are made by the packer).
 
 #include "core/document.h"
 #include "app/editor.h"
@@ -22,8 +25,10 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QTextStream>
+#include <QtEndian>
 
 #include <algorithm>
+#include <array>
 #include <cstdio>
 #include <random>
 
@@ -241,7 +246,72 @@ void damageNumbers(QByteArray &d, Rng &rng)
     }
 }
 
-QByteArray damagedCase(const QString &reader, const QByteArray &seed, Rng &rng)
+// The checksum of every PNG chunk that lies whole in the bytes made right again (the chunks are read as far as their lengths hold).
+void repairPngChecksums(QByteArray &d)
+{
+    if (!d.startsWith(QByteArray("\x89PNG\r\n\x1a\n", 8))) return;
+    qsizetype at = 8;
+    while (at + 12 <= d.size()) {
+        const quint32 length = qFromBigEndian<quint32>(reinterpret_cast<const uchar *>(d.constData()) + at);
+        if (length > quint32(d.size()) || at + 12 + qsizetype(length) > d.size()) return;
+        qToBigEndian<quint32>(crc32(d.mid(at + 4, 4 + qsizetype(length))), d.data() + at + 8 + qsizetype(length));
+        at += 12 + qsizetype(length);
+    }
+}
+
+// A PNG damaged where the decoder is, not where its checksums are: the header's fields given extreme values (sizes, depth, color type, interlace), the pixel data (inflated) damaged,
+// then packed again as one chunk with the zlib check and every chunk's checksum right. For one in four the whole file is damaged as well, and its checksums made right.
+QByteArray damagedPngWithChecksums(const QByteArray &seed, Rng &rng)
+{
+    struct Chunk { QByteArray type, data; };
+    QVector<Chunk> chunks;
+    qsizetype at = 8;
+    while (at + 12 <= seed.size()) {
+        const quint32 length = qFromBigEndian<quint32>(reinterpret_cast<const uchar *>(seed.constData()) + at);
+        if (at + 12 + qsizetype(length) > seed.size()) break;
+        chunks.push_back({seed.mid(at + 4, 4), seed.mid(at + 8, qsizetype(length))});
+        at += 12 + qsizetype(length);
+    }
+    QByteArray pixels;
+    QVector<Chunk> kept;
+    for (const Chunk &c : chunks) {
+        if (c.type == "IDAT") pixels += c.data;
+        else kept.push_back(c);
+    }
+    QByteArray raw;
+    {
+        QByteArray prefixed(4, '\0');
+        qToBigEndian<quint32>(1u << 20, prefixed.data());
+        raw = qUncompress(prefixed + pixels);
+    }
+    for (Chunk &c : kept) {
+        if (c.type != "IHDR" || c.data.size() != 13) continue;
+        static const quint32 sizes[] = {0xFFFFFFFFu, 0x7FFFFFFFu, 0x80000000u, 0x00FFFFFFu, 0x10000000u, 0x00010000u, 0x0000FFFFu, 0u, 1u, 16384u, 16385u, 20000u, 32768u, 100000u, 11585u, 11586u};
+        for (int field = 0; field < 2; ++field)
+            if (rng.below(3) == 0) qToBigEndian<quint32>(sizes[rng.below(16)], c.data.data() + 4 * field);
+        if (rng.below(3) == 0) c.data[8] = char(std::array<int, 7>{0, 1, 2, 4, 8, 16, 33}[rng.below(7)]);
+        if (rng.below(3) == 0) c.data[9] = char(std::array<int, 6>{0, 2, 3, 4, 6, 9}[rng.below(6)]);
+        if (rng.below(4) == 0) c.data[12] = char(rng.below(3));
+        if (rng.below(8) == 0) c.data[10] = char(rng.below(256));
+    }
+    if (rng.below(2)) damage(raw, rng);
+    QByteArray packed = qCompress(raw, 6).mid(4);
+    QByteArray out("\x89PNG\r\n\x1a\n", 8);
+    auto put = [&](const QByteArray &type, const QByteArray &data) {
+        QByteArray len(4, '\0');
+        qToBigEndian<quint32>(quint32(data.size()), len.data());
+        out += len + type + data + QByteArray(4, '\0');
+    };
+    for (const Chunk &c : kept) {
+        if (c.type == "IEND") put("IDAT", packed);
+        put(c.type, c.data);
+    }
+    if (rng.below(4) == 0) damage(out, rng);
+    repairPngChecksums(out);
+    return out;
+}
+
+QByteArray damagedCase(const QString &reader, const QByteArray &seed, Rng &rng, bool repair)
 {
     QByteArray d = seed;
     if (reader == QLatin1String("block")) {
@@ -267,6 +337,7 @@ QByteArray damagedCase(const QString &reader, const QByteArray &seed, Rng &rng)
         if (rng.below(4) == 0) damage(d, rng);
         return d;
     }
+    if (repair && reader == QLatin1String("png")) return damagedPngWithChecksums(seed, rng);
     damage(d, rng);
     return d;
 }
@@ -287,6 +358,7 @@ int jpubSweep(const QStringList &args)
     const quint64 seed = args.size() > 4 ? args[4].toULongLong() : 1;
     const int seconds = args.size() > 5 ? std::max(1, args[5].toInt()) : 10;
     const qint64 megabytes = args.size() > 6 ? std::max(256, args[6].toInt()) : 6144;
+    const bool repair = args.value(7) == QLatin1String("repair");
     const QStringList readers = which == QLatin1String("all") ? all : QStringList{which};
     const QString keep = qEnvironmentVariable("JP_SWEEP_KEEP");
     bool bad = false;
@@ -300,7 +372,7 @@ int jpubSweep(const QStringList &args)
         qint64 peakKb = 0;
         for (int n = 0; n < count; ++n) {
             const QByteArray seedBytes = seedFor(reader, n);
-            const QByteArray bytes = n == 0 ? seedBytes : damagedCase(reader, seedBytes, rng);
+            const QByteArray bytes = n == 0 ? seedBytes : damagedCase(reader, seedBytes, rng, repair);
             out.flush();
             const pid_t child = fork();
             if (child == 0) {
