@@ -1689,6 +1689,116 @@ private Q_SLOTS:
         QCOMPARE(ed.doc()->images.size(), before + 60);
     }
 
+#ifdef Q_OS_LINUX
+    // The kilobytes the kernel reports for this process under `name` (VmRSS: held now, VmHWM: the most held).
+    static qint64 statusKb(const char *name)
+    {
+        QFile f(QStringLiteral("/proc/self/status"));
+        if (!f.open(QIODevice::ReadOnly)) return 0;
+        for (const QByteArray &line : f.readAll().split('\n'))
+            if (line.startsWith(name)) return line.mid(int(strlen(name))).trimmed().split(' ').value(0).toLongLong();
+        return 0;
+    }
+
+    // The text of a block of `count` bitmaps of `each` bytes (told apart by their last bytes), as the clipboard carries it, made one picture at a time.
+    static QByteArray hugeBlock(int count, qint64 each, int side)
+    {
+        QJsonArray items;
+        for (int i = 0; i < count; ++i) {
+            auto pic = std::make_shared<jp::PictureItem>();
+            pic->rect = QRectF(10 + i, 10, 50, 50);
+            pic->imageId = QStringLiteral("img%1").arg(i);
+            items.append(pic->toJson());
+        }
+        QByteArray out = "{\"items\":" + QJsonDocument(items).toJson(QJsonDocument::Compact) + ",\"images\":{";
+        out.reserve(out.size() + qsizetype(count * ((each + 2) / 3 * 4 + 64)));
+        for (int i = 0; i < count; ++i) {
+            if (i) out += ',';
+            out += "\"img" + QByteArray::number(i) + "\":{\"format\":\"bmp\",\"data\":\"";
+            out += bitmapOfSize(side, each + i).toBase64();
+            out += "\"}";
+        }
+        out += "},\"stories\":{}}";
+        return out;
+    }
+#endif
+
+    // The memory of a big block pasted, and of one opened from a file. Pasting a block whose pictures total 0.9 GiB (four pictures, and a catalog spread of 60 of 15 MB) must peak under
+    // 3 GB, the text of it (the clipboard's own copy: 1.2 GB) and the pictures kept in the publication (0.9 GiB) included; the text is not parsed whole, each picture's text is read in
+    // place and decoded to its bytes. A file whose one string under a key "data" outside the pictures is 1.4 GB is refused from its structure's size before it is parsed: its peak is
+    // its own text plus 200 MB. Each is measured in a process of its own (this program, run for this one test), because a process's high-water mark only grows: it is restarted after
+    // the text is made, so the figure is of the work (and the text, which the work always has beside it).
+    void bigBlocksPasteAndOpenWithinTheMemoryBound()
+    {
+#ifndef Q_OS_LINUX
+        QSKIP("The peak of the process is read from /proc.");
+#else
+        jp::initCore();
+        const qint64 fourEach = (qint64(966367641) + 3) / 4;   // 0.9 GiB in four pictures
+        const qint64 sixtyEach = qint64(15) << 20;
+        const QByteArray what = qgetenv("JP_BLOCK_CHILD");
+        if (what.isEmpty()) {
+            struct Run { const char *name; int made; };
+            for (const Run &r : {Run{"paste-four", 4}, Run{"paste-sixty", 60}, Run{"open-four", 4}, Run{"open-sixty", 60}}) {
+                QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
+                env.insert(QStringLiteral("JP_BLOCK_CHILD"), QString::fromLatin1(r.name));
+                QProcess run;
+                run.setProcessEnvironment(env);
+                run.start(QCoreApplication::applicationFilePath(), {QStringLiteral("bigBlocksPasteAndOpenWithinTheMemoryBound")});
+                QVERIFY(run.waitForFinished(900000));
+                const QByteArray out = run.readAllStandardOutput();
+                QVERIFY2(run.exitStatus() == QProcess::NormalExit && run.exitCode() == 0, out.right(2000).constData());
+                auto field = [&](const char *key) {
+                    const int at = out.indexOf(key);
+                    return at < 0 ? qint64(-1) : out.mid(at + int(strlen(key))).split('\n').value(0).trimmed().toLongLong();
+                };
+                QVERIFY2(field("BLOCK_PEAK_KB=") > 0, out.right(2000).constData());
+                QCOMPARE(field("BLOCK_MADE="), qint64(r.made));
+                const QString line = QStringLiteral("%1: peak %2 KB, growth %3 KB").arg(QLatin1String(r.name)).arg(field("BLOCK_PEAK_KB=")).arg(field("BLOCK_GROWTH_KB="));
+                QCOMPARE(field("BLOCK_SAID="), qint64(0));
+                QVERIFY2(field("BLOCK_PEAK_KB=") < qint64(3000) * 1000 * 1000 / 1024, qPrintable(line));
+            }
+            return;
+        }
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString file = dir.filePath(QStringLiteral("block.json"));
+        const bool open = what.startsWith("open-");
+        QByteArray text;
+        {
+            text = what.endsWith("-four") ? hugeBlock(4, fourEach, 8000) : hugeBlock(60, sixtyEach, 2000);
+        }
+        if (open) {
+            QFile f(file);
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            QCOMPARE(f.write(text), qint64(text.size()));
+            f.close();
+            text = QByteArray();
+        }
+        jp::Editor ed;
+        ed.setDocument(jp::Document::blank(QSizeF(612, 792)));
+        QSignalSpy said(&ed, &jp::Editor::status);
+        QStringList made;
+        if (open) {
+            const qint64 held = [] { QFile r(QStringLiteral("/proc/self/clear_refs")); if (r.open(QIODevice::WriteOnly)) r.write("5"); return statusKb("VmRSS:"); }();
+            made = ed.insertBlockFile(file, QStringLiteral("Insert Building Block"));
+            printf("BLOCK_GROWTH_KB=%lld\n", static_cast<long long>(statusKb("VmHWM:") - held));
+        } else {
+            auto *md = new QMimeData;
+            md->setData(QStringLiteral("application/x-jeffpub-items"), text);
+            text = QByteArray();   // (the clipboard's data is the one copy)
+            QApplication::clipboard()->setMimeData(md);
+            const qint64 held = [] { QFile r(QStringLiteral("/proc/self/clear_refs")); if (r.open(QIODevice::WriteOnly)) r.write("5"); return statusKb("VmRSS:"); }();
+            ed.paste();
+            made = ed.selection();
+            printf("BLOCK_GROWTH_KB=%lld\n", static_cast<long long>(statusKb("VmHWM:") - held));
+        }
+        QCOMPARE(int(ed.doc()->images.size()), made.size());
+        printf("BLOCK_PEAK_KB=%lld\nBLOCK_MADE=%d\nBLOCK_SAID=%d\n", static_cast<long long>(statusKb("VmHWM:")), int(made.size()), int(said.size()));
+        fflush(stdout);
+#endif
+    }
+
     // A picture file's resolution is read from its header (PNG, JPEG, and BMP say it in a few bytes) and is what a decode of it gives: at several resolutions, and none (the file
     // then has what a picture read without one has). A kind that keeps it elsewhere (TIFF) says so, and the caller reads it from the picture it decodes anyway.
     void aPicturesResolutionIsReadFromItsHeader()

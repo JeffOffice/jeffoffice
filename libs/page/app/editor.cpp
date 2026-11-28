@@ -2108,75 +2108,163 @@ static bool blockWithinLimits(const QJsonObject &o)
     return count(o["items"].toArray(), 1) && o["images"].toObject().size() <= Editor::kMaxBlockPictures && o["stories"].toObject().size() <= Editor::kMaxBlockStories;
 }
 
-// The bytes of a block that are not pictures' data, as far as a scan of the text can tell before it is parsed (the characters of every "data" string are taken for a picture's): what is left is
-// the structure, and a block whose structure is past its limit is not parsed at all.
-static qint64 structureBytesBeforeParsing(const QByteArray &json)
+namespace {
+// Where the text of one picture lies in the text of a block: the characters of the string between its quotes.
+struct BlockPictureText {
+    QString name;
+    qsizetype from = 0, size = 0;
+};
+
+struct BlockScan {
+    QVector<BlockPictureText> pictures;
+    qint64 pictureChars = 0;
+    bool tooMany = false;
+};
+}
+
+// The characters of a JSON string (as written between its quotes, with escapes) as the text they stand for.
+static QString unescapedJsonString(QByteArrayView raw)
 {
-    qint64 pictures = 0;
-    const QByteArray key("\"data\"");
-    for (qsizetype at = json.indexOf(key); at >= 0;) {
-        qsizetype from = at + key.size();
-        while (from < json.size() && (json[from] == ' ' || json[from] == '\n' || json[from] == '\r' || json[from] == '\t')) ++from;
-        if (from >= json.size() || json[from] != ':') { at = json.indexOf(key, at + key.size()); continue; }
-        ++from;
-        while (from < json.size() && (json[from] == ' ' || json[from] == '\n' || json[from] == '\r' || json[from] == '\t')) ++from;
-        if (from >= json.size() || json[from] != '"') { at = json.indexOf(key, at + key.size()); continue; }
-        ++from;
-        const qsizetype end = json.indexOf('"', from);
-        if (end < 0) break;
-        pictures += end - from;
-        at = json.indexOf(key, end);
+    return QJsonDocument::fromJson("[\"" + raw.toByteArray() + "\"]").array().first().toString();
+}
+
+// The pictures of a block, found in its text without parsing it: the strings under the key "data" of each entry of the object "images" of the whole block, and nothing else (a string
+// of any other place is structure). The text is walked once, with no recursion and a stack of the depth the text has (a text deeper than the parser accepts is not walked past).
+static BlockScan scanBlockPictures(const QByteArray &json)
+{
+    BlockScan scan;
+    struct Frame {
+        bool object;
+        bool wantKey;
+        qsizetype keyFrom, keySize;
+    };
+    std::vector<Frame> stack;
+    const char *d = json.constData();
+    const qsizetype n = json.size();
+    auto stringEnd = [&](qsizetype from) -> qsizetype {
+        for (qsizetype at = json.indexOf('"', from); at >= 0; at = json.indexOf('"', at + 1)) {
+            qsizetype slashes = 0;
+            while (at - 1 - slashes >= from && d[at - 1 - slashes] == '\\') ++slashes;
+            if (slashes % 2 == 0) return at;
+        }
+        return -1;
+    };
+    auto keyIs = [&](const Frame &f, const char *name) { return f.keySize == qsizetype(strlen(name)) && memcmp(d + f.keyFrom, name, size_t(f.keySize)) == 0; };
+    for (qsizetype i = 0; i < n;) {
+        const char c = d[i];
+        if (c == ' ' || c == '\n' || c == '\r' || c == '\t') {
+            ++i;
+        } else if (c == '{' || c == '[') {
+            if (stack.size() > 1100) break;
+            stack.push_back({c == '{', c == '{', 0, 0});
+            ++i;
+        } else if (c == '}' || c == ']') {
+            if (!stack.empty()) stack.pop_back();
+            ++i;
+        } else if (c == ',') {
+            if (!stack.empty() && stack.back().object) stack.back().wantKey = true;
+            ++i;
+        } else if (c == ':') {
+            if (!stack.empty() && stack.back().object) stack.back().wantKey = false;
+            ++i;
+        } else if (c == '"') {
+            const qsizetype end = stringEnd(i + 1);
+            if (end < 0) break;
+            if (!stack.empty() && stack.back().object && stack.back().wantKey) {
+                stack.back().keyFrom = i + 1;
+                stack.back().keySize = end - i - 1;
+            } else if (stack.size() == 3 && stack[0].object && stack[1].object && stack[2].object && keyIs(stack[0], "images") && keyIs(stack[2], "data")) {
+                if (scan.pictures.size() >= Editor::kMaxBlockPictures) {
+                    scan.tooMany = true;
+                    break;
+                }
+                const QByteArrayView name(d + stack[1].keyFrom, stack[1].keySize);
+                scan.pictures.append(BlockPictureText{name.contains('\\') ? unescapedJsonString(name) : QString::fromUtf8(name), i + 1, end - i - 1});
+                scan.pictureChars += end - i - 1;
+            }
+            i = end + 1;
+        } else {
+            while (i < n && d[i] != ',' && d[i] != '}' && d[i] != ']' && d[i] != ' ' && d[i] != '\n' && d[i] != '\r' && d[i] != '\t') ++i;
+        }
     }
-    return json.size() - pictures;
+    return scan;
+}
+
+// The text of a block with every picture's characters left out (its structure alone, which is what is parsed).
+static QByteArray blockWithoutPictures(const QByteArray &json, const BlockScan &scan)
+{
+    if (scan.pictures.isEmpty()) return json;
+    QByteArray out;
+    out.reserve(json.size() - scan.pictureChars);
+    qsizetype at = 0;
+    for (const BlockPictureText &p : scan.pictures) {
+        out.append(json.constData() + at, p.from - at);
+        at = p.from + p.size;
+    }
+    out.append(json.constData() + at, json.size() - at);
+    return out;
 }
 
 // The bytes a base64 text of this many characters holds (as many as its padding leaves).
-static qint64 base64BytesOf(const QString &text)
+static qint64 base64BytesOf(const QByteArray &json, const BlockPictureText &t)
 {
-    qint64 n = text.size() / 4 * 3;
-    if (text.endsWith(QLatin1Char('='))) --n;
-    if (text.endsWith(QLatin1String("=="))) --n;
+    qint64 n = t.size / 4 * 3;
+    if (t.size > 0 && json[t.from + t.size - 1] == '=') --n;
+    if (t.size > 1 && json[t.from + t.size - 1] == '=' && json[t.from + t.size - 2] == '=') --n;
     return n;
+}
+
+// The picture a block's text holds, decoded from the text where it lies (no copy of the text is made unless it has escapes).
+static QByteArray pictureBytesOf(const QByteArray &json, const BlockPictureText &t)
+{
+    const QByteArray text = QByteArray::fromRawData(json.constData() + t.from, t.size);
+    return QByteArray::fromBase64(text.contains('\\') ? unescapedJsonString(text).toLatin1() : text);
 }
 
 QStringList Editor::insertItemsJson(const QByteArray &json, const QString &label)
 {
-    // Everything is judged before anything is made, in the order of what each costs: the whole text, the structure (scanned, then counted), each picture's size and the pictures' total
-    // (from the text, before any is decoded), then each picture's header. A refusal changes nothing: no change is begun, so the undo steps stay as they were.
-    if (json.size() > kMaxBlockBytes || structureBytesBeforeParsing(json) > kMaxBlockStructureBytes) {
+    // Everything is judged before anything is made, in the order of what each costs: the whole text, the structure (the text less the pictures', found by a scan, then counted), each
+    // picture's size and the pictures' total (from the text, before any is decoded), then each picture's header. The text is parsed without its pictures, and each picture is decoded
+    // from the text where it lies, so the pictures cost their own bytes once beside the text. A refusal changes nothing: no change is begun, so the undo steps stay as they were.
+    if (json.size() > kMaxBlockBytes) {
         Q_EMIT status(tr("That is too large to insert, so nothing was inserted."));
         return {};
     }
+    const BlockScan scan = scanBlockPictures(json);
+    if (json.size() - scan.pictureChars > kMaxBlockStructureBytes) {
+        Q_EMIT status(tr("That is too large to insert, so nothing was inserted."));
+        return {};
+    }
+    if (scan.tooMany) {
+        Q_EMIT status(tr("That has more objects or pictures than can be inserted, so nothing was inserted."));
+        return {};
+    }
     {
-        const QJsonObject o = QJsonDocument::fromJson(json).object();
+        const QJsonObject o = QJsonDocument::fromJson(blockWithoutPictures(json, scan)).object();
         if (!blockWithinLimits(o)) {
             Q_EMIT status(tr("That has more objects or pictures than can be inserted, so nothing was inserted."));
             return {};
         }
         const QJsonObject stories = o["stories"].toObject(), images = o["images"].toObject();
-        qint64 pictureBytes = 0, pictureText = 0;
+        QHash<QString, int> textOf;
+        for (int i = 0; i < scan.pictures.size(); ++i) textOf[scan.pictures[i].name] = i;
+        qint64 pictureBytes = 0;
         for (auto it = images.begin(); it != images.end(); ++it) {
-            const QString data = it.value().toObject()["data"].toString();
-            const qint64 bytes = base64BytesOf(data);
+            const qint64 bytes = textOf.contains(it.key()) ? base64BytesOf(json, scan.pictures[textOf[it.key()]]) : 0;
             if (bytes > kMaxPictureFile) {
                 Q_EMIT status(tr("A picture in that is too large to insert, so nothing was inserted."));
                 return {};
             }
             pictureBytes += bytes;
-            pictureText += data.size();
         }
         if (pictureBytes > kMaxBlockPictureBytes) {
             Q_EMIT status(tr("The pictures in that add up to more than can be inserted, so nothing was inserted."));
             return {};
         }
-        if (json.size() - pictureText > kMaxBlockStructureBytes) {
-            Q_EMIT status(tr("That is too large to insert, so nothing was inserted."));
-            return {};
-        }
         // Each picture's bytes, read once here and used below, once its header is within the limits (the same guard every picture goes through).
         QHash<QString, QByteArray> pictures;
         for (auto it = images.begin(); it != images.end(); ++it) {
-            QByteArray bytes = QByteArray::fromBase64(it.value().toObject()["data"].toString().toLatin1());
+            QByteArray bytes = textOf.contains(it.key()) ? pictureBytesOf(json, scan.pictures[textOf[it.key()]]) : QByteArray();
             if (checkPictureBytes(bytes) != PictureRefusal::None) {
                 Q_EMIT status(tr("A picture in that is too large to insert, so nothing was inserted."));
                 return {};

@@ -441,8 +441,9 @@ public:
     // but the pictures' bytes: objects, groups, stories, their text) is bounded tightly: real blocks are kilobytes, and a whole publication's text is a few megabytes. Each picture
     // inside is held to the picture limits (checkPictureBytes: kMaxPictureFile bytes, and a header within kMaxPicturePixels and kMaxPicturePeakBytes), so a picture that can be
     // inserted can be copied and pasted; and the pictures of a block together to kMaxBlockPictureBytes: 1 GiB, four times the largest picture, and the 60 print photos of a catalog
-    // (5,100 by 6,600 pixels, a JPEG of 8 to 17 MB each) come to 0.5 to 1 GB. Pasting such a block takes about five times its pictures' bytes while it reads (the text of the clipboard,
-    // its parse, one picture's text, and the pictures decoded), which is the price of the clipboard carrying pictures as text.
+    // (5,100 by 6,600 pixels, a JPEG of 8 to 17 MB each) come to 0.5 to 1 GB. Pasting such a block (or opening it from a file) peaks at about two and a half times its pictures' bytes, measured: 2.2 GB for 0.9 GiB
+    // of pictures. The text (the clipboard's own copy, a third larger than the pictures: base64) is read once and not parsed whole: its structure is parsed without the pictures, and each
+    // picture is decoded from the text where it lies. What stays beside the text is the pictures' bytes, which the publication keeps.
     static constexpr qint64 kMaxBlockStructureBytes = qint64(64) << 20;
     static constexpr qint64 kMaxBlockPictureBytes = qint64(1) << 30;
     // The whole text of a block: its structure, and its pictures as base64 (four characters for three bytes).
