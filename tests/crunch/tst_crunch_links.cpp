@@ -59,6 +59,18 @@ QByteArray linksBook(bool hostile = false)
     return z.finish();
 }
 
+// A workbook whose cells A1 and down are HYPERLINK formulas with the addresses typed in (the file may hold what the window's entry would refuse: an address longer than any link has).
+QByteArray formulaLinksBook(const QStringList &addresses)
+{
+    QString rows;
+    for (int i = 0; i < addresses.size(); ++i) {
+        QString a = addresses[i];
+        a.replace(QLatin1Char('"'), QStringLiteral("\"\""));
+        rows += QStringLiteral("<row r=\"%1\"><c r=\"A%1\" t=\"str\"><f>%2</f><v>x</v></c></row>").arg(i + 1).arg(QStringLiteral("HYPERLINK(\"%1\",\"x\")").arg(a).toHtmlEscaped());
+    }
+    return buildXlsx({worksheet(rows)});
+}
+
 QPoint centerOf(EditWindow &e, const QString &ref)
 {
     quint32 r = 0, c = 0;
@@ -98,6 +110,33 @@ class CrunchLinksTests : public QObject {
             seen->urls << u;
             return true;
         };
+    }
+
+    struct Followed {
+        QList<QUrl> urls;
+        QStringList asked;
+        qsizetype told = 0;
+        bool operator==(const Followed &o) const { return urls == o.urls && asked == o.asked && told == o.told; }
+    };
+    // Ctrl+click on a cell with the opener and the question both standing in (nothing is opened); the answer to the question is given.
+    static Followed followCell(EditWindow &e, const QString &ref, bool answer)
+    {
+        Followed f;
+        e.win.w.anchorHooks().opener = [&f](const QUrl &u) {
+            f.urls << u;
+            return true;
+        };
+        e.win.w.setConfirmAsker([&f, answer](const QString &, const QString &text) {
+            f.asked << text;
+            return answer;
+        });
+        const qsizetype before = e.win.told.size();
+        e.select(QStringLiteral("C9"));
+        QTest::mouseClick(e.view()->viewport(), Qt::LeftButton, Qt::ControlModifier, centerOf(e, ref));
+        f.told = e.win.told.size() - before;
+        e.win.w.anchorHooks().opener = nullptr;
+        e.win.w.setConfirmAsker(nullptr);
+        return f;
     }
 
 private Q_SLOTS:
@@ -187,6 +226,90 @@ private Q_SLOTS:
             QTest::mouseClick(e.view()->viewport(), Qt::LeftButton, Qt::ControlModifier, centerOf(e, QString::fromLatin1(none)));
         }
         QCOMPARE(int(seen.urls.size()), 2);
+    }
+
+    // The same address as a HYPERLINK formula (column A) and as an ordinary link (column B) of the same row is treated alike: the same opened address, the same question, the same notice.
+    void aFormulaLinkIsTreatedAsTheOrdinaryLinkOfTheSameKind()
+    {
+        const QStringList safe = {QStringLiteral("https://example.org/a b?x=1"),
+                                  QStringLiteral("mailto:a@example.org"),
+                                  QStringLiteral("data/report.pdf"),                        // a file beside the workbook
+                                  QStringLiteral("C:\\Data\\report.pdf"),                    // a file by its whole path
+                                  QStringLiteral("\\\\server\\share\\report.pdf"),            // a file on a network machine
+                                  QStringLiteral("file://server/share/report.pdf"),
+                                  QStringLiteral("smb://server/share/report.pdf"),         // an address of another kind
+                                  QStringLiteral("custom-app://open/thing"),
+                                  QStringLiteral("ms-settings:network"),
+                                  QStringLiteral("https://example.org/a\tb\u2028c\u202Ed\u200F"),   // a tab, a line separator, and direction changes
+                                  QStringLiteral("data/\u202Efdp.pdf"),
+                                  QStringLiteral("data/x.exe\u202E")};
+        EditWindow e;
+        QVERIFY(e.open(formulaLinksBook(safe)));
+        for (int i = 0; i < safe.size(); ++i) {
+            LinkSpec link;
+            link.range.row1 = link.range.row2 = quint32(i);
+            link.range.col1 = link.range.col2 = 1;
+            link.range.valid = true;
+            link.target = safe[i];
+            QVERIFY2(e.win.w.session()->setLink(0, link.range, link, QStringLiteral("x")).ok, qPrintable(safe[i]));
+        }
+        for (const bool answer : {false, true})
+            for (int i = 0; i < safe.size(); ++i) {
+                const Followed formula = followCell(e, QStringLiteral("A%1").arg(i + 1), answer);
+                const Followed ordinary = followCell(e, QStringLiteral("B%1").arg(i + 1), answer);
+                QVERIFY2(formula == ordinary, qPrintable(QStringLiteral("%1 answer %2").arg(safe[i]).arg(answer)));
+                // (it did something: it opened, or asked, or said it could not)
+                QVERIFY2(!formula.urls.isEmpty() || !formula.asked.isEmpty() || formula.told > 0, qPrintable(safe[i]));
+                if (!formula.asked.isEmpty()) QVERIFY2(formula.urls.isEmpty() == !answer, qPrintable(safe[i]));   // (nothing is opened without a yes)
+            }
+    }
+
+    // A program, a script, a shortcut, and a page carried inside the address are never opened, and never asked about, from a formula as from a link (a link of the file is read for the same
+    // kinds in aLinkToAProgramIsNeverOpenedOrAskedAbout); the address of such a link is not made a link by the window either.
+    void aFormulaLinkToAProgramOrAScriptIsNeverOpenedOrAskedAbout()
+    {
+        const QStringList unsafe = {QStringLiteral("tools/clean.cmd"),       QStringLiteral("C:\\Tools\\Setup.EXE"),     QStringLiteral("\\\\server\\share\\setup.exe"),
+                                    QStringLiteral("file:///usr/bin/tool.sh"), QStringLiteral("doc.txt:evil.exe"),     QStringLiteral("javascript:alert(1)"),
+                                    QStringLiteral("vbscript:x"),            QStringLiteral("data:text/html,<b>x</b>"), QStringLiteral("data/run.exe . "),
+                                    QStringLiteral("smb://server/share/a.exe")};
+        EditWindow e;
+        QVERIFY(e.open(formulaLinksBook(unsafe)));
+        for (int i = 0; i < unsafe.size(); ++i) {
+            LinkSpec link;
+            link.range.row1 = link.range.row2 = quint32(i);
+            link.range.col1 = link.range.col2 = 1;
+            link.range.valid = true;
+            link.target = unsafe[i];
+            QVERIFY2(!e.win.w.session()->checkLink(0, link.range, link).ok, qPrintable(unsafe[i]));   // (so no ordinary link of the window is one)
+            const Followed f = followCell(e, QStringLiteral("A%1").arg(i + 1), true);
+            QVERIFY2(f.urls.isEmpty() && f.asked.isEmpty() && f.told == 1, qPrintable(unsafe[i]));
+        }
+    }
+
+    // An address no link can hold (a file's own links are cut off above 8192 characters) is no link; one of the longest size is followed as a link is, and its program name at the very end is seen.
+    void aVeryLongFormulaAddressIsBoundedAndStillChecked()
+    {
+        const int most = jp::office::sheet::kMaxLinkTarget;
+        const QString exe = QStringLiteral(".exe");
+        const QStringList addresses = {QString(most - exe.size(), QLatin1Char('a')) + exe,       // exactly as long as a link may be: a program
+                                       QString(most + 1000, QLatin1Char('a')) + exe,             // too long to be a link, with a program at its end
+                                       QStringLiteral("https://example.org/") + QString(most, QLatin1Char('b')),   // too long: a web address
+                                       QStringLiteral("https://example.org/") + QString(most - 30, QLatin1Char('b'))};
+        EditWindow e;
+        QVERIFY(e.open(formulaLinksBook(addresses)));
+        e.select(QStringLiteral("A1"));
+        QVERIFY(e.win.w.act(QStringLiteral("link.open"))->isEnabled());
+        Followed f = followCell(e, QStringLiteral("A1"), true);
+        QVERIFY(f.urls.isEmpty() && f.asked.isEmpty() && f.told == 1);
+        for (const char *none : {"A2", "A3"}) {
+            e.select(QString::fromLatin1(none));
+            QVERIFY2(!e.win.w.act(QStringLiteral("link.open"))->isEnabled(), none);
+            f = followCell(e, QString::fromLatin1(none), true);
+            QVERIFY2(f.urls.isEmpty() && f.asked.isEmpty() && f.told == 0, none);
+        }
+        f = followCell(e, QStringLiteral("A4"), true);
+        QCOMPARE(int(f.urls.size()), 1);
+        QCOMPARE(f.urls[0].toString().size(), most - 30 + 20);
     }
 
     // What a file says in a tip or an address is shown as the words it is, never as markup (markup can name a picture to fetch).

@@ -542,6 +542,8 @@ bool CrunchWindow::formulaLinkAt(quint32 row, quint32 col, LinkSpec *out) const
     const std::optional<jp::office::sheet::Cell> cell = m_view->sheet().cellAt(row, col);
     QString address;
     if (!cell || !cell->hasFormula() || !jp::office::sheet::hyperlinkFormulaAddress(sheet->formulaText(*cell), &address)) return false;
+    // (the links of a file are cut off here too: the check for a program looks no further, so a longer address is no link)
+    if (address.size() > jp::office::sheet::kMaxLinkTarget) return false;
     LinkSpec link;
     link.range.row1 = link.range.row2 = row;
     link.range.col1 = link.range.col2 = col;
