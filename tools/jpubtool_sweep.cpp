@@ -1,0 +1,336 @@
+// The sweep of JeffPub's file readers for crashes, hangs, and memory past a cap (docs/features/jeffpub.md, "every file reader is fuzzed and held to limits").
+//   jpubtool sweep <reader|all> [count=2000] [seed=1] [seconds=10] [megabytes=6144]
+// A reader is one of: png jpeg gif bmp svg metafile pdf icc block jpub. Its seed files are made in code, small and valid; each case is the seed damaged deterministically (the
+// same seed gives the same cases): bits flipped, a run set to 0 or 0xFF, the end cut off, a piece repeated, and four-byte length fields given extreme values (both byte orders).
+// `count` is the most cases per reader. Each case runs in a child process with its address space held to `megabytes` and `seconds` of time, and the parent reports, by reader:
+// cases, how many a reader refused or showed, crashes (a signal, or the memory cap reached), hangs, and the largest peak memory of any case. Exit 1 when there is a crash or hang.
+// A case that crashes or hangs is saved as crash-<reader>-<n>.bin in the folder named by JP_SWEEP_KEEP, when it is set. Linux and macOS only.
+
+#include "core/document.h"
+#include "app/editor.h"
+#include "core/items.h"
+#include "io/jpubfile.h"
+#include "io/zip.h"
+#include "render/metafile.h"
+#include "render/pdfpage.h"
+
+#include <QBuffer>
+#include <QColorSpace>
+#include <QFile>
+#include <QImage>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QTextStream>
+
+#include <algorithm>
+#include <cstdio>
+#include <random>
+
+#ifdef Q_OS_UNIX
+#include <csignal>
+#include <sys/resource.h>
+#include <sys/wait.h>
+#include <unistd.h>
+#endif
+
+using namespace jp;
+
+namespace {
+
+struct Rng {
+    std::mt19937_64 gen;
+    explicit Rng(quint64 seed) : gen(seed) {}
+    qint64 below(qint64 n) { return n <= 0 ? 0 : qint64(gen() % quint64(n)); }
+};
+
+QImage seedPicture()
+{
+    QImage img(24, 16, QImage::Format_RGB32);
+    img.fill(QColor(200, 30, 30));
+    for (int x = 0; x < 12; ++x)
+        for (int y = 0; y < 16; ++y) img.setPixel(x, y, qRgb(30, 30, 200));
+    return img;
+}
+
+QByteArray pictureBytes(const char *format)
+{
+    QByteArray out;
+    QBuffer buf(&out);
+    buf.open(QIODevice::WriteOnly);
+    seedPicture().save(&buf, format);
+    return out;
+}
+
+QByteArray jpegWithProfile(const QByteArray &profile)
+{
+    const QByteArray jpeg = pictureBytes("JPG");
+    // The profile in APP2 segments of at most 65,519 bytes each (ICC_PROFILE, the segment's number and the count of them).
+    const int chunk = 65519, count = std::max(1, int((profile.size() + chunk - 1) / chunk));
+    QByteArray out = jpeg.left(2);
+    for (int i = 0; i < count; ++i) {
+        const QByteArray part = profile.mid(i * chunk, chunk);
+        QByteArray seg("\xFF\xE2");
+        const int length = 2 + 14 + int(part.size());
+        seg.append(char(length >> 8)).append(char(length & 255));
+        seg.append("ICC_PROFILE", 11).append('\0').append(char(i + 1)).append(char(count));
+        out += seg + part;
+    }
+    return out + jpeg.mid(2);
+}
+
+QByteArray emfSeed()
+{
+    auto le = [](QByteArray &b, quint32 v) { for (int i = 0; i < 4; ++i) b.append(char((v >> (8 * i)) & 255)); };
+    QByteArray b;
+    le(b, 1); le(b, 88);                                   // EMR_HEADER, its size
+    le(b, 0); le(b, 0); le(b, 99); le(b, 99);              // bounds
+    le(b, 0); le(b, 0); le(b, 2000); le(b, 2000);          // frame, in 0.01 mm
+    le(b, 0x464D4520); le(b, 0x10000); le(b, 108); le(b, 2); // signature, version, bytes, records
+    le(b, 1); le(b, 0); le(b, 0);                          // handles, reserved, description
+    le(b, 0); le(b, 0); le(b, 0);                          // palette
+    le(b, 100); le(b, 100); le(b, 20); le(b, 20);          // device and millimeters
+    b.resize(88);
+    le(b, 14); le(b, 20); le(b, 0); le(b, 16); le(b, 20);  // EMR_EOF
+    return b;
+}
+
+QByteArray pdfSeed()
+{
+    QByteArray pdf = "%PDF-1.4\n1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n"
+                     "3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 200 100] /Contents 4 0 R >> endobj\n"
+                     "4 0 obj << /Length 22 >> stream\n0 0 1 rg 10 10 80 40 re f\nendstream endobj\n";
+    QList<qsizetype> at;
+    for (int n = 1; n <= 4; ++n) at << pdf.indexOf(QByteArray::number(n) + " 0 obj");
+    const qsizetype xref = pdf.size();
+    pdf += "xref\n0 5\n0000000000 65535 f \n";
+    for (qsizetype a : at) pdf += QByteArray::number(a).rightJustified(10, '0') + " 00000 n \n";
+    pdf += "trailer << /Size 5 /Root 1 0 R >>\nstartxref\n" + QByteArray::number(xref) + "\n%%EOF\n";
+    return pdf;
+}
+
+QByteArray svgSeed()
+{
+    return "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"60\" viewBox=\"0 0 100 60\"><defs><linearGradient id=\"g\"><stop offset=\"0\" stop-color=\"#f00\"/>"
+           "<stop offset=\"1\" stop-color=\"#00f\"/></linearGradient></defs><rect width=\"100\" height=\"60\" fill=\"url(#g)\"/><circle cx=\"50\" cy=\"30\" r=\"20\" fill=\"#fff\"/>"
+           "<text x=\"5\" y=\"55\" font-size=\"8\">Seed</text></svg>";
+}
+
+QByteArray blockSeed()
+{
+    auto shape = std::make_shared<ShapeItem>();
+    shape->rect = QRectF(10, 10, 80, 40);
+    auto group = std::make_shared<GroupItem>();
+    group->children.push_back(shape);
+    group->syncRect();
+    QJsonObject images;
+    QByteArray png = pictureBytes("PNG");
+    images[QStringLiteral("img1")] = QJsonObject{{QStringLiteral("format"), QStringLiteral("png")}, {QStringLiteral("data"), QString::fromLatin1(png.toBase64())}};
+    return QJsonDocument(QJsonObject{{QStringLiteral("items"), QJsonArray{shape->toJson(), group->toJson()}}, {QStringLiteral("images"), images}, {QStringLiteral("stories"), QJsonObject()}})
+        .toJson(QJsonDocument::Compact);
+}
+
+QByteArray jpubSeed()
+{
+    auto doc = Document::blank(QSizeF(612, 792));
+    const QString id = doc->addImage(pictureBytes("PNG"), QStringLiteral("png"));
+    auto pic = std::make_shared<PictureItem>();
+    pic->rect = QRectF(50, 50, 120, 80);
+    pic->imageId = id;
+    doc->pages[0]->items.push_back(pic);
+    return publicationBytes(*doc, QImage());
+}
+
+// What a reader runs on one case's bytes. Returns true when the reader showed something, false when it refused.
+bool readCase(const QString &reader, const QByteArray &bytes)
+{
+    if (reader == QLatin1String("png") || reader == QLatin1String("jpeg") || reader == QLatin1String("gif") || reader == QLatin1String("bmp") || reader == QLatin1String("svg") ||
+        reader == QLatin1String("metafile") || reader == QLatin1String("pdf") || reader == QLatin1String("icc")) {
+        QString format = reader == QLatin1String("icc") ? QStringLiteral("jpg") : reader;
+        if (format == QLatin1String("metafile")) format = QStringLiteral("emf");
+        if (reader == QLatin1String("icc")) {
+            // The profile on its own, and in a picture.
+            const QColorSpace space = QColorSpace::fromIccProfile(bytes);
+            (void)space.isValid();
+            const QByteArray inPicture = jpegWithProfile(bytes);
+            auto doc = Document::blank(QSizeF(612, 792));
+            const QString id = doc->addImage(inPicture, QStringLiteral("jpg"));
+            return !id.isEmpty() && !doc->image(id).isNull();
+        }
+        auto doc = Document::blank(QSizeF(612, 792));
+        const QString id = doc->addImage(bytes, format);
+        return !id.isEmpty() && !doc->image(id).isNull();
+    }
+    if (reader == QLatin1String("block")) {
+        Editor ed;
+        ed.setDocument(Document::blank(QSizeF(612, 792)));
+        return !ed.insertItemsJson(bytes, QStringLiteral("Insert Building Block")).isEmpty();
+    }
+    if (reader == QLatin1String("jpub")) {
+        QString error;
+        return publicationFromBytes(bytes, &error) != nullptr;
+    }
+    return false;
+}
+
+QByteArray seedFor(const QString &reader, int variant)
+{
+    if (reader == QLatin1String("png")) return pictureBytes("PNG");
+    if (reader == QLatin1String("jpeg")) return pictureBytes("JPG");
+    if (reader == QLatin1String("gif")) return QByteArray::fromHex("47494638396101000100800000000000ffffff2c00000000010001000002024401003b");   // 1 by 1 (Qt reads GIF, it does not write it)
+    if (reader == QLatin1String("bmp")) return pictureBytes("BMP");
+    if (reader == QLatin1String("svg")) return svgSeed();
+    if (reader == QLatin1String("metafile")) return emfSeed();
+    if (reader == QLatin1String("pdf")) return pdfSeed();
+    if (reader == QLatin1String("icc")) return variant % 2 ? QColorSpace(QColorSpace::DisplayP3).iccProfile() : QColorSpace(QColorSpace::SRgb).iccProfile();
+    if (reader == QLatin1String("block")) return blockSeed();
+    if (reader == QLatin1String("jpub")) return jpubSeed();
+    return QByteArray();
+}
+
+void damage(QByteArray &d, Rng &rng)
+{
+    if (d.isEmpty()) return;
+    const int steps = 1 + int(rng.below(3));
+    for (int step = 0; step < steps && !d.isEmpty(); ++step) {
+        switch (rng.below(6)) {
+        case 0: {   // bits flipped
+            const int n = 1 + int(rng.below(8));
+            for (int i = 0; i < n; ++i) d[qsizetype(rng.below(d.size()))] ^= char(1 << rng.below(8));
+            break;
+        }
+        case 1: {   // a run set to 0 or 0xFF
+            const qsizetype at = rng.below(d.size()), n = std::min<qsizetype>(1 + rng.below(32), d.size() - at);
+            for (qsizetype i = 0; i < n; ++i) d[at + i] = rng.below(2) ? char(0xFF) : char(0);
+            break;
+        }
+        case 2:     // the end cut off
+            d.truncate(rng.below(d.size()));
+            break;
+        case 3: {   // a piece repeated
+            const qsizetype at = rng.below(d.size()), n = std::min<qsizetype>(1 + rng.below(64), d.size() - at);
+            d.insert(at, d.mid(at, n));
+            break;
+        }
+        default: {  // a four-byte length field given an extreme value, in either byte order
+            if (d.size() < 4) break;
+            static const quint32 extremes[] = {0xFFFFFFFFu, 0x7FFFFFFFu, 0x80000000u, 0x00FFFFFFu, 0x10000000u, 0x00010000u, 0x0000FFFFu, 0u, 1u};
+            const quint32 v = extremes[rng.below(9)];
+            const qsizetype at = rng.below(d.size() - 3);
+            const bool big = rng.below(2);
+            for (int i = 0; i < 4; ++i) d[at + i] = char((v >> (8 * (big ? 3 - i : i))) & 255);
+            break;
+        }
+        }
+    }
+}
+
+// The text of a block or the entries of a package damaged in their own way: a number given an extreme value.
+void damageNumbers(QByteArray &d, Rng &rng)
+{
+    static const char *const extremes[] = {"4294967295", "2147483647", "-2147483648", "1e308", "-1", "99999999999", "0"};
+    for (int tries = 0; tries < 8; ++tries) {
+        const qsizetype at = rng.below(std::max<qsizetype>(1, d.size()));
+        qsizetype start = at;
+        while (start < d.size() && !(d[start] >= '0' && d[start] <= '9')) ++start;
+        if (start >= d.size()) continue;
+        qsizetype end = start;
+        while (end < d.size() && ((d[end] >= '0' && d[end] <= '9') || d[end] == '.')) ++end;
+        d.replace(start, end - start, extremes[rng.below(7)]);
+        return;
+    }
+}
+
+QByteArray damagedCase(const QString &reader, const QByteArray &seed, Rng &rng)
+{
+    QByteArray d = seed;
+    if (reader == QLatin1String("block")) {
+        if (rng.below(2)) damageNumbers(d, rng);
+        if (rng.below(2)) damage(d, rng);
+        return d;
+    }
+    if (reader == QLatin1String("jpub")) {
+        // The package's parts damaged, then packed again; the whole package damaged as well for one in four.
+        QMap<QString, QByteArray> entries;
+        if (readZip(seed, entries)) {
+            const QStringList keys = entries.keys();
+            const QString key = keys.at(int(rng.below(keys.size())));
+            if (key != QLatin1String("mimetype")) {
+                if (key.endsWith(QLatin1String("json")) && rng.below(2)) damageNumbers(entries[key], rng);
+                else damage(entries[key], rng);
+            }
+            ZipWriter z;
+            z.add(QStringLiteral("mimetype"), entries.take(QStringLiteral("mimetype")));
+            for (auto it = entries.cbegin(); it != entries.cend(); ++it) z.add(it.key(), it.value());
+            d = z.finish();
+        }
+        if (rng.below(4) == 0) damage(d, rng);
+        return d;
+    }
+    damage(d, rng);
+    return d;
+}
+
+} // namespace
+
+int jpubSweep(const QStringList &args)
+{
+    QTextStream out(stdout);
+#ifndef Q_OS_UNIX
+    out << "the sweep runs on Linux and macOS only\n";
+    return 2;
+#else
+    const QStringList all = {QStringLiteral("png"), QStringLiteral("jpeg"), QStringLiteral("gif"), QStringLiteral("bmp"), QStringLiteral("svg"), QStringLiteral("metafile"),
+                             QStringLiteral("pdf"), QStringLiteral("icc"), QStringLiteral("block"), QStringLiteral("jpub")};
+    const QString which = args.value(2);
+    const int count = args.size() > 3 ? std::max(1, args[3].toInt()) : 2000;
+    const quint64 seed = args.size() > 4 ? args[4].toULongLong() : 1;
+    const int seconds = args.size() > 5 ? std::max(1, args[5].toInt()) : 10;
+    const qint64 megabytes = args.size() > 6 ? std::max(256, args[6].toInt()) : 6144;
+    const QStringList readers = which == QLatin1String("all") ? all : QStringList{which};
+    const QString keep = qEnvironmentVariable("JP_SWEEP_KEEP");
+    bool bad = false;
+    for (const QString &reader : readers) {
+        if (!all.contains(reader)) {
+            out << "unknown reader " << reader << "\n";
+            return 2;
+        }
+        Rng rng(seed);
+        int shown = 0, refused = 0, crashed = 0, hung = 0;
+        qint64 peakKb = 0;
+        for (int n = 0; n < count; ++n) {
+            const QByteArray seedBytes = seedFor(reader, n);
+            const QByteArray bytes = n == 0 ? seedBytes : damagedCase(reader, seedBytes, rng);
+            out.flush();
+            const pid_t child = fork();
+            if (child == 0) {
+                if (qEnvironmentVariableIsEmpty("JP_SWEEP_VERBOSE") && !freopen("/dev/null", "w", stderr)) _exit(4);   // (the libraries' own complaints about damaged files)
+                struct rlimit cap{rlim_t(megabytes) << 20, rlim_t(megabytes) << 20};
+                setrlimit(RLIMIT_AS, &cap);
+                alarm(unsigned(seconds));
+                _exit(readCase(reader, bytes) ? 0 : 3);
+            }
+            int status = 0;
+            struct rusage usage{};
+            if (child < 0 || wait4(child, &status, 0, &usage) != child) {
+                out << reader << ": could not run a case\n";
+                return 2;
+            }
+            peakKb = std::max<qint64>(peakKb, usage.ru_maxrss);   // (kilobytes on Linux)
+            if (WIFEXITED(status) && WEXITSTATUS(status) == 0) ++shown;
+            else if (WIFEXITED(status) && WEXITSTATUS(status) == 3) ++refused;
+            else {
+                const bool hang = WIFSIGNALED(status) && WTERMSIG(status) == SIGALRM;
+                (hang ? hung : crashed)++;
+                if (!keep.isEmpty()) {
+                    QFile f(keep + QStringLiteral("/%1-%2-%3.bin").arg(hang ? QStringLiteral("hang") : QStringLiteral("crash"), reader).arg(n));
+                    if (f.open(QIODevice::WriteOnly)) f.write(bytes);
+                }
+            }
+        }
+        out << reader << ": " << count << " cases, " << shown << " shown, " << refused << " refused, " << crashed << " crashed, " << hung << " hung, peak " << (peakKb >> 10) << " MB\n";
+        bad = bad || crashed || hung;
+    }
+    return bad ? 1 : 0;
+#endif
+}

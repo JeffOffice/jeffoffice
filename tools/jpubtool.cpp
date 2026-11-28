@@ -39,6 +39,8 @@
 
 using namespace jp;
 
+int jpubSweep(const QStringList &args);   // tools/jpubtool_sweep.cpp
+
 int main(int argc, char **argv)
 {
     // No typing here, so no input method: Qt's IBus plugin can wait 15-20
@@ -58,10 +60,11 @@ int main(int argc, char **argv)
         }
     QTextStream out(stdout);
     if (args.size() < 4) {
-        out << "usage: jpubtool [--hyphenate-only en,es,...] render <file> <outdir> [dpi [pages]] | convert <in> <out.jpub> | repack <in.pub> <out.pub> | topub <in> <out.pub> | layout <file> x\n";
+        out << "usage: jpubtool [--hyphenate-only en,es,...] render <file> <outdir> [dpi [pages]] | convert <in> <out.jpub> | repack <in.pub> <out.pub> | topub <in> <out.pub> | layout <file> x | sweep <reader|all> [count seed seconds megabytes]\n";
         return 2;
     }
     const QString cmd = args[1], in = args[2];
+    if (cmd == "sweep") return jpubSweep(args);
     if (cmd == "advances") {
         // advances <family> <b|i|bi|r> <characters>: each character's advance
         // in thousandths of an em as drawn here (a missing font's stand-in,
