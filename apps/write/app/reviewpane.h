@@ -57,6 +57,7 @@ private:
     QTabWidget *m_tabs;
     QTreeWidget *m_comments, *m_changes;
     QLabel *m_boxLine = nullptr;
+    QLabel *m_tableLine = nullptr;
     QLineEdit *m_reply;
     QComboBox *m_person;
     QPushButton *m_new, *m_post, *m_resolve, *m_delete, *m_prevComment, *m_nextComment;

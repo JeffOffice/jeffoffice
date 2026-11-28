@@ -1832,6 +1832,18 @@ int textBoxChangeCount(WriteDoc &doc)
     return n;
 }
 
+int standInTableChangeCount(WriteDoc &doc)
+{
+    int n = 0;
+    for (QTextBlock b = doc.story()->begin(); b.isValid(); b = b.next()) {
+        const QTextBlockFormat bf = b.blockFormat();
+        if (!bf.hasProperty(prop::RawBlock)) continue;
+        for (const office::wml::Block &blk : unpackBlocks(storedBytes(bf, prop::RawBlock)))
+            if (blk.tag == QLatin1String("tbl") && (xmlHasChanges(blk.raw) || xmlHasTableChanges(blk.raw))) ++n;
+    }
+    return n;
+}
+
 bool documentHasRevisions(WriteDoc &doc)
 {
     const EndnoteScope scope;

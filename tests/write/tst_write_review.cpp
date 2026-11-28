@@ -4162,6 +4162,34 @@ private Q_SLOTS:
         QCOMPARE(textBoxChangeCount(*doc), 0);
     }
 
+    // A table past the reader's cell limit is shown as a stand-in, and its changes are kept as written: the Reviewing pane says how many tables there are, and the line goes with none.
+    void aTablePastTheCellLimitSaysItsChangesAreNotListed()
+    {
+        for (const bool tooLarge : {true, false}) {
+            QVector<TableRow> rows;
+            for (int i = 0; i < (tooLarge ? 25001 : 2); ++i) rows.push_back({QByteArray(), {cellOf({}, para(run("c"))), cellOf({}, para(run("d")))}});
+            const QByteArray tblPr = "<w:tblW w:w=\"5000\" w:type=\"dxa\"/><w:tblPrChange" + rev(100) + "><w:tblPr><w:tblW w:w=\"0\" w:type=\"auto\"/></w:tblPr></w:tblPrChange>";
+            WriteWindow w;
+            w.setNotifier([](const QString &, const QString &) {});
+            w.resize(900, 700);
+            w.show();
+            w.setDocument(open(makeDocx(tableOf(rows, 2, tblPr) + para(run("after")))), QString());
+            WriteDoc *doc = w.document();
+            QVERIFY(doc);
+            QCOMPARE(standInTableChangeCount(*doc), tooLarge ? 1 : 0);
+            w.act(QStringLiteral("review.reviewingPane"))->trigger();
+            ReviewPane *pane = w.reviewPane();
+            QVERIFY(pane);
+            pane->showPage(ReviewPane::Changes);
+            pane->refresh();
+            QLabel *line = pane->findChild<QLabel *>(QStringLiteral("tableStandInLine"));
+            QVERIFY(line);
+            QCOMPARE(line->isHidden(), !tooLarge);
+            if (tooLarge) QVERIFY2(line->text().contains(QStringLiteral("1 table")) && line->text().contains(QStringLiteral("not listed")), qPrintable(line->text()));
+            QCOMPARE(pane->changeList()->topLevelItemCount(), tooLarge ? 0 : 1);
+        }
+    }
+
     void changesInATextBoxAreListedOneByOneAndReachedByNextAndPrevious()
     {
         const QByteArray body = para(run("a ") + inserted(300, "first ") + boxOf(para(run("x") + inserted(301, "in ") + deleted(302, "out"))) + run(" b") + inserted(303, "last"));

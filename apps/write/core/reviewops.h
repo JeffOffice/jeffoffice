@@ -94,6 +94,9 @@ qint64 reviewStamp(const WriteDoc &doc);
 // read as words (a group, a chain of linked boxes, a box inside another box, a box in a header or a note, a box past that many) are kept as the XML they are written in, so they are only counted, but
 // Accept All and Reject All do them.
 int textBoxChangeCount(WriteDoc &doc);
+// How many tables of the text that hold records of changes were too large to read as tables (they are shown as a stand-in and kept as the XML they are written in): their changes are not listed, and
+// Accept and Reject do not reach them.
+int standInTableChangeCount(WriteDoc &doc);
 // The most text boxes of the text that are listed as words (the rest, past it, are counted by textBoxChangeCount and done by Accept All and Reject All).
 constexpr int kMostBoxStories = 200;
 // How many stories of text boxes have been made, a count for tests: a box whose drawing is as it was is not made again.

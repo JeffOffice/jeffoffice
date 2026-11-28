@@ -129,6 +129,12 @@ ReviewPane::ReviewPane(WriteWindow *win, QWidget *parent) : QWidget(parent), m_w
     m_boxLine->setWordWrap(true);
     m_boxLine->hide();
     hv->addWidget(m_boxLine);
+    m_tableLine = new QLabel(hp);
+    m_tableLine->setObjectName(QStringLiteral("tableStandInLine"));
+    m_tableLine->setTextFormat(Qt::PlainText);
+    m_tableLine->setWordWrap(true);
+    m_tableLine->hide();
+    hv->addWidget(m_tableLine);
     auto *h1 = new QHBoxLayout;
     m_accept = new QPushButton(tr("Accept"), hp);
     m_accept->setObjectName(QStringLiteral("acceptButton"));
@@ -260,6 +266,12 @@ void ReviewPane::rebuild()
         const int inBoxes = write::textBoxChangeCount(*doc);
         m_boxLine->setText(tr("%n more change(s) are inside text boxes that are not listed here, and are done only by Accept All Changes and Reject All Changes.", "", inBoxes));
         m_boxLine->setVisible(inBoxes > 0);
+    }
+    // A table too large to be read as a table keeps its changes as the XML they are written in: they are not listed and Accept and Reject don't reach them.
+    {
+        const int tooLarge = write::standInTableChangeCount(*doc);
+        m_tableLine->setText(tr("%n table(s) with changes are too large to be shown as tables, so their changes are not listed here and are kept as written.", "", tooLarge));
+        m_tableLine->setVisible(tooLarge > 0);
     }
     // The comments, replies under the comment they answer.
     m_comments->clear();
