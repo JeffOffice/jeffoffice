@@ -3700,6 +3700,8 @@ struct Record {
 };
 
 std::atomic<qint64> g_recordParses{0};
+// A table whose start is longer than this (bytes) does not take its rows' and cells' records of changes into its own.
+constexpr qsizetype kLongestTableStart = 16384;
 
 // Whether the bytes name an element (`name`, as the last part of a tag: "<w:ins " and "<w:ins/>" but not "<w:insideH ").
 bool namesElement(const QByteArray &x, const char *name)
@@ -4053,20 +4055,46 @@ void tableChangesAt(const flow::TableStore &store, const QTextBlock &b, QVector<
         const int depth = cellsDeep - 1 - int(li);   // (how many cells deep this cell's table is)
         const bool newTable = !sibling || sibling->table != rec->table;
         const bool newRow = newTable || sibling->row != rec->row;
-        if (newTable && tp)
-            for (const Record &r : recordsOf(tp->open, kTbl))
-                out->push_back(at(depth, makeChange(TableChange::TableProps, r.xml, b.position(), endOf([&](int k) { for (const flow::CellRecord *q = store.get(k); q; q = store.get(q->parent)) if (q->table == rec->table) return true; return false; }), block)));
+        // What a table's own record of a change of properties covers: its grid's record, and the records of its rows and cells that the same person made (one change, as another program lists it, and
+        // as it writes one change of a table as a record on the table, its grid, each row, and each cell). A table that has a long start is not looked into for it, so a table of many cells costs no more.
+        int coverState = 0;   // (0: not looked at yet, 1: the table has a record of its own, -1: it has none)
+        QString coveredBy;
+        auto covered = [&](const QByteArray &xml) {
+            if (!coverState) {
+                coverState = -1;
+                if (tp && tp->open.size() <= kLongestTableStart) {
+                    const QVector<Record> own = recordsOf(tp->open, kTbl);
+                    if (!own.isEmpty()) {
+                        coverState = 1;
+                        coveredBy = revisionAuthorOf(own.first().xml);
+                    }
+                }
+            }
+            return coverState > 0 && revisionAuthorOf(xml) == coveredBy;
+        };
+        if (newTable && tp) {
+            bool first = true;
+            for (const Record &r : recordsOf(tp->open, kTbl)) {
+                TableChange c = makeChange(TableChange::TableProps, r.xml, b.position(), endOf([&](int k) { for (const flow::CellRecord *q = store.get(k); q; q = store.get(q->parent)) if (q->table == rec->table) return true; return false; }), block);
+                c.folded = !first && covered(r.xml);
+                first = false;
+                out->push_back(at(depth, c));
+            }
+        }
         if (newRow && rp)
             for (const Record &r : recordsOf(rp->open, kRow)) {
                 const TableChange::Kind kind = r.name == "ins" ? TableChange::RowInserted : r.name == "del" ? TableChange::RowDeleted : TableChange::RowProps;
                 TableChange c = makeChange(kind, r.xml, b.position(), endOf([&](int k) { for (const flow::CellRecord *q = store.get(k); q; q = store.get(q->parent)) if (q->row == rec->row) return true; return false; }), block);
                 c.level = int(li);
+                c.folded = kind == TableChange::RowProps && covered(r.xml);
                 out->push_back(at(depth, c));
             }
         if (cp)
             for (const Record &r : recordsOf(cp->open, kCell)) {
                 const TableChange::Kind kind = r.name == "cellIns" ? TableChange::CellInserted : r.name == "cellDel" ? TableChange::CellDeleted : r.name == "cellMerge" ? TableChange::CellMerged : TableChange::CellProps;
-                out->push_back(at(depth, makeChange(kind, r.xml, b.position(), endOf([&](int k) { return inCellOf(store, k, key); }), block)));
+                TableChange c = makeChange(kind, r.xml, b.position(), endOf([&](int k) { return inCellOf(store, k, key); }), block);
+                c.folded = kind == TableChange::CellProps && covered(r.xml);
+                out->push_back(at(depth, c));
             }
     }
 }

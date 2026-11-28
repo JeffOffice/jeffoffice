@@ -341,6 +341,8 @@ void addRevisionsOfAll(const QTextBlock &b, QVector<Revision> *out)
                 r.to = c.to;
                 r.block = blockNo;
                 r.level = c.level;
+                r.folded = c.folded;
+                r.depth = c.depth;
                 out->push_back(r);
             }
         }
@@ -353,6 +355,9 @@ void addRevisionsOf(const QTextBlock &b, QVector<Revision> *out, bool folded = t
 {
     const qsizetype first = out->size();
     addRevisionsOfAll(b, out);
+    if (folded)
+        for (qsizetype i = out->size(); i-- > first;)
+            if (out->at(i).folded) out->removeAt(i);
     if (!folded || !b.blockFormat().hasProperty(flow::fp::Cell) || out->size() == first) return;
     const QVariant store = b.document()->property(kTableStoreProperty);
     if (!store.isValid()) return;
@@ -1354,6 +1359,20 @@ int resolveRevisions(WriteDoc &doc, QTextDocument *story, const QVector<Revision
             }
         }
         foldedExtra = int(more.size());
+        which += more;
+    }
+    {   // A change of a table's properties takes along what its grid, rows, and cells record with it (by the same person, in that table): one change.
+        QVector<Revision> more;
+        for (const Revision &r : std::as_const(whichGiven)) {
+            if (r.kind != Revision::TableFormat || r.folded) continue;
+            for (QTextBlock b = story->findBlock(r.from); b.isValid() && b.position() <= r.to; b = b.next()) {
+                QVector<Revision> all;
+                addRevisionsOf(b, &all, false);
+                for (const Revision &x : std::as_const(all))
+                    if (x.folded && x.depth == r.depth && x.author == r.author && x.from >= r.from && x.from <= r.to) more.push_back(x);
+            }
+        }
+        foldedExtra += int(more.size());
         which += more;
     }
     if (story == doc.story()) {

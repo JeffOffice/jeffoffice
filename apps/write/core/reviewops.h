@@ -29,6 +29,8 @@ struct Revision {
     int block = 0;                // the number of the paragraph it begins in
     int level = 0;                // for a row (RowInserted, RowDeleted): how many tables hold the paragraph inside the row's own table (0: the row is the paragraph's own row)
     bool partner = false;         // set where changes are listed or resolved together: the second half of a move, and the paragraph marks that went with it (a move is shown once)
+    bool folded = false;          // a change of a table's grid, a row's, or a cell's properties that the table's own record covers: not listed apart, and resolved with the table's
+    int depth = 0;                // for what a table records: how many cells deep the table is
     bool moved = false;           // a paragraph mark (MarkInserted, MarkDeleted) that a move inserted or took away (w:moveTo, w:moveFrom), which goes with its move
 
     bool isDeletion() const { return kind == Deletion || kind == MovedFrom || kind == MarkDeleted || kind == RowDeleted || kind == CellDeleted; }

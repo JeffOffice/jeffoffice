@@ -134,6 +134,7 @@ struct TableChange {
     int block = 0;           // the number of the first paragraph
     int depth = -1;          // how many cells deep the table is that holds the changed row, cell, or table (-1: the innermost table that has the place)
     int level = 0;           // for a row: how many cells hold the paragraph inside its own row's cell (0 when the row is the paragraph's own row, more for a row that holds the paragraph's table)
+    bool folded = false;     // a change of properties that the table's own record covers (a grid's, a row's, or a cell's by the same person): it is not listed apart, and goes with the table's
 };
 // Whether the paragraph is in a row (or in a row that holds its table) that is marked as an inserted or a deleted row.
 bool inTrackedRow(const QTextBlock &b);

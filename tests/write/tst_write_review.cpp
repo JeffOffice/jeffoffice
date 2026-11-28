@@ -640,6 +640,40 @@ QByteArray tableOf(const QVector<TableRow> &rows, int columns, const QByteArray 
 QByteArray cellOf(const QByteArray &props, const QByteArray &content) { return props + "|" + content; }
 QByteArray revTag(const char *name, int id, const char *author = "Ann") { return "<w:" + QByteArray(name) + rev(id, author) + "/>"; }
 
+// A table the way the reference program saves a change of how a table looks: the new properties of the table, of its rows, and of its cells, each with a record of the old ones, and ids that run on
+// through the file in the order of the records (the table's, its grid's, then each row's and each cell's). A cell with no old properties has no record.
+struct RefPropCell {
+    QByteArray now, was, text;    // the cell's new properties after its width, the old ones as the record has them (empty: no record), and its words
+};
+struct RefPropRow {
+    QByteArray props;
+    QVector<RefPropCell> cells;
+    bool record = true;           // the row's record of its old extra properties
+};
+QByteArray refPropTable(const QByteArray &tblNow, const QByteArray &tblWas, int columns, const QVector<RefPropRow> &rows, int wasColumns = -1)
+{
+    int id = 0;
+    auto grid = [](int n) {
+        QByteArray g;
+        for (int i = 0; i < n; ++i) g += "<w:gridCol w:w=\"4680\"/>";
+        return g;
+    };
+    QByteArray out = "<w:tbl><w:tblPr>" + tblNow + "<w:tblPrChange" + rev(id++) + "><w:tblPr>" + tblWas + "</w:tblPr></w:tblPrChange></w:tblPr><w:tblGrid>" + grid(columns) + "<w:tblGridChange" + rev(id++) +
+                     "><w:tblGrid>" + grid(wasColumns < 0 ? columns : wasColumns) + "</w:tblGrid></w:tblGridChange></w:tblGrid>";
+    for (const RefPropRow &r : rows) {
+        out += "<w:tr>";
+        if (r.record) out += "<w:tblPrEx><w:tblPrExChange" + rev(id++) + "><w:tblPrEx/></w:tblPrExChange></w:tblPrEx>";
+        if (!r.props.isEmpty()) out += "<w:trPr>" + r.props + "</w:trPr>";
+        for (const RefPropCell &c : r.cells) {
+            out += "<w:tc><w:tcPr><w:tcW w:w=\"4680\" w:type=\"dxa\"/>" + c.now;
+            if (!c.was.isEmpty()) out += "<w:tcPrChange" + rev(id++) + "><w:tcPr>" + c.was + "</w:tcPr></w:tcPrChange>";
+            out += "</w:tcPr>" + para(run(c.text.constData())) + "</w:tc>";
+        }
+        out += "</w:tr>";
+    }
+    return out + "</w:tbl>" + para(run("after"));
+}
+
 int count(const QByteArray &haystack, const char *needle) { return int(haystack.count(needle)); }
 
 // What a saved table says: the columns of its grid, and for each row the text of each cell and the columns the row takes (its cells' spans, and what the row leaves before and after).
@@ -3333,8 +3367,8 @@ private Q_SLOTS:
             QVERIFY(doc);
             QVector<Revision::Kind> kinds;
             for (const Revision &r : revisionsIn(doc->story())) kinds << r.kind;
-            QCOMPARE(kinds, (QVector<Revision::Kind>{Revision::TableFormat, Revision::RowFormat, Revision::CellFormat}));
-            QCOMPARE(rejectAll(*doc), 3);
+            QCOMPARE(kinds, (QVector<Revision::Kind>{Revision::TableFormat, Revision::RowFormat}));   // (the cell's is the table's: the same person)
+            QCOMPARE(rejectAll(*doc), 2);
             const QByteArray saved = documentXml(doc->toDocx());
             QVERIFY2(!saved.contains("Change") && !saved.contains("cantSplit") && !saved.contains("FFFF00") && !saved.contains("w:w=\"5000\"") && saved.contains("w:type=\"auto\""), saved.constData());
             QVERIFY(doc->undo());
@@ -3344,10 +3378,108 @@ private Q_SLOTS:
         {
             auto doc = open(makeDocx(body));
             QVERIFY(doc);
-            QCOMPARE(acceptAll(*doc), 3);
+            QCOMPARE(acceptAll(*doc), 2);
             const QByteArray saved = documentXml(doc->toDocx());
             QVERIFY2(!saved.contains("Change") && saved.contains("<w:cantSplit/>") && saved.contains("FFFF00") && saved.contains("w:w=\"5000\""), saved.constData());
         }
+    }
+
+    // What the reference program writes when the look of a table changes while changes are tracked: one record on the table, its grid, each row, and each cell, all one change in its list. The saved
+    // forms below are those of its samples (a column inserted, a table style, a cell's shading, and a row's height). Accept and Reject each do the one change in one step.
+    void aChangeOfATablesLookAsAnotherProgramWritesItIsOneChangeInTheListAndOneStepToResolve()
+    {
+        const QByteArray tw = "<w:tcW w:w=\"4680\" w:type=\"dxa\"/>", shdAuto = "<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"auto\"/>", autoWidth = "<w:tblW w:w=\"0\" w:type=\"auto\"/>";
+        struct Sample {
+            const char *name;
+            QByteArray body;
+            QByteArray acceptedHas, rejectedHas;   // what the table has once the change is accepted, and once it is rejected
+            int columns;
+        };
+        const QVector<Sample> samples = {
+            {"column inserted", refPropTable("<w:tblW w:w=\"14040\" w:type=\"dxa\"/>", autoWidth, 3,
+                 {{{}, {{shdAuto, tw + shdAuto, "R1C1"}, {{}, tw, ""}, {shdAuto, tw + shdAuto, "R1C2"}}}, {{}, {{shdAuto, tw + shdAuto, "R2C1"}, {{}, tw, ""}, {shdAuto, tw + shdAuto, "R2C2"}}}}),
+             "w:w=\"14040\"", "w:type=\"auto\"", 3},
+            {"table style", refPropTable("<w:tblStyle w:val=\"GridTable4-Accent1\"/>" + autoWidth, autoWidth, 2,
+                 {{{}, {{{}, tw + shdAuto, "R1C1"}, {{}, tw + shdAuto, "R1C2"}}}, {{}, {{{}, tw + shdAuto, "R2C1"}, {{}, tw + shdAuto, "R2C2"}}}}),
+             "GridTable4-Accent1", "w:type=\"auto\"", 2},
+            {"cell shaded", refPropTable(autoWidth, autoWidth, 2,
+                 {{{}, {{"<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"FF0000\"/>", tw + shdAuto, "R1C1"}, {shdAuto, tw + shdAuto, "R1C2"}}}, {{}, {{shdAuto, {}, "R2C1"}, {shdAuto, {}, "R2C2"}}, false}}),
+             "FF0000", "w:fill=\"auto\"", 2},
+            {"row height", refPropTable(autoWidth, autoWidth, 2,
+                 {{"<w:trHeight w:val=\"1200\"/>", {{shdAuto, tw + shdAuto, "R1C1"}, {shdAuto, tw + shdAuto, "R1C2"}}}, {{}, {{shdAuto, {}, "R2C1"}, {shdAuto, {}, "R2C2"}}, false}}),
+             "w:val=\"1200\"", "w:val=\"1200\"", 2},   // (the old height is in no record of the file: it stays, as the file has it)
+        };
+        for (const Sample &sample : samples) {
+            for (const bool accept : {true, false}) {
+                auto doc = open(makeDocx(sample.body));
+                QVERIFY2(doc, sample.name);
+                const QVector<Revision> list = revisionsIn(doc->story());
+                QVERIFY2(list.size() == 1 && list[0].kind == Revision::TableFormat, sample.name);
+                QCOMPARE(documentRevisionCount(*doc), 1);
+                // One change, one step: resolved as the one change of the list.
+                QCOMPARE(resolveRevisions(*doc, doc->story(), list, accept), 1);
+                const QByteArray saved = documentXml(doc->toDocx());
+                QVERIFY2(!saved.contains("Change"), sample.name);
+                QVERIFY2(saved.contains(accept ? sample.acceptedHas : sample.rejectedHas), sample.name);
+                const QVector<SavedTable> tables = savedTables(saved);
+                QVERIFY2(tables.size() == 1 && tables[0].columns == sample.columns && tables[0].valid(), sample.name);
+                QCOMPARE(documentRevisionCount(*doc), 0);
+                QVERIFY(doc->undo());
+                QVERIFY(!doc->canUndo());
+                QCOMPARE(documentRevisionCount(*doc), 1);
+                QVERIFY(documentXml(doc->toDocx()).contains("tblPrChange"));
+                QVERIFY(open(doc->toDocx()));
+            }
+        }
+        // Rejecting a cell's shading gives the old shading back, and nothing else of the table changes.
+        {
+            auto doc = open(makeDocx(samples[2].body));
+            QCOMPARE(rejectAll(*doc), 1);
+            QVERIFY(!documentXml(doc->toDocx()).contains("FF0000"));
+        }
+    }
+
+    // A record of a row or a cell that another person made is a change of its own: only the same person's records go into the table's.
+    void aRecordOfAnotherPersonInATableWithAChangeOfItsLookIsListedApart()
+    {
+        const QByteArray tw = "<w:tcW w:w=\"4680\" w:type=\"dxa\"/>", shdAuto = "<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"auto\"/>";
+        QByteArray body = refPropTable("<w:tblW w:w=\"0\" w:type=\"auto\"/>", "<w:tblW w:w=\"0\" w:type=\"auto\"/>", 2,
+                                       {{{}, {{"<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"FF0000\"/>", tw + shdAuto, "R1C1"}, {shdAuto, tw + shdAuto, "R1C2"}}}});
+        body.replace("<w:tcPrChange w:id=\"3\" w:author=\"Ann\"", "<w:tcPrChange w:id=\"3\" w:author=\"Bob\"");
+        for (const bool accept : {true, false}) {
+            auto doc = open(makeDocx(body));
+            QVERIFY(doc);
+            QStringList who;
+            for (const Revision &r : revisionsIn(doc->story())) who << QString::number(int(r.kind)) + r.author;
+            QCOMPARE(who, (QStringList{QString::number(int(Revision::TableFormat)) + "Ann", QString::number(int(Revision::CellFormat)) + "Bob"}));
+            QCOMPARE(acceptAllOrReject(*doc, accept), 2);
+            QVERIFY(!documentXml(doc->toDocx()).contains("Change"));
+        }
+    }
+
+    // A table with a record on each of its many cells is one change, found and resolved with the table's start read once, and a table with a very long start is not looked into for it.
+    void aTableWithARecordOnEachOfManyCellsIsOneChangeAndCostsNoMoreThanItsRecords()
+    {
+        const QByteArray tw = "<w:tcW w:w=\"4680\" w:type=\"dxa\"/>", shdAuto = "<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"auto\"/>", autoWidth = "<w:tblW w:w=\"0\" w:type=\"auto\"/>";
+        const int rows = 400;
+        QVector<RefPropRow> many;
+        for (int i = 0; i < rows; ++i) many.push_back({{}, {{shdAuto, tw + shdAuto, "a"}, {shdAuto, tw + shdAuto, "b"}}});
+        const QByteArray big = refPropTable(autoWidth, autoWidth, 2, many);
+        auto doc = open(makeDocx(big));
+        QVERIFY(doc);
+        const qint64 before = tableRecordParsesForTest();
+        QCOMPARE(revisionCount(doc->story()), 1);
+        // (the table's start once, each row's and each cell's start once at most: 1 + rows + 2 * rows)
+        QVERIFY(tableRecordParsesForTest() - before <= 1 + 3 * rows);
+        QCOMPARE(rejectAll(*doc), 1);
+        QVERIFY(!documentXml(doc->toDocx()).contains("Change"));
+        QVERIFY(open(doc->toDocx()));
+        // A start too long to look into for the records of its rows and cells: they are listed as they were.
+        const QByteArray longStart = "<w:tblCaption w:val=\"" + QByteArray(20000, 'x') + "\"/>";
+        auto apart = open(makeDocx(refPropTable(autoWidth + longStart, autoWidth, 2, {{{}, {{shdAuto, tw + shdAuto, "a"}, {shdAuto, tw + shdAuto, "b"}}}})));
+        QVERIFY(apart);
+        QCOMPARE(revisionCount(apart->story()), 5);   // (the table's two records, the row's, and the two cells')
+        QCOMPARE(rejectAll(*apart), 5);
     }
 
     void aTablesRecordsWithHostileValuesAreResolvedWithoutHarm()
@@ -3855,7 +3987,7 @@ private Q_SLOTS:
         const QByteArray rpr = "<w:r><w:rPr><w:b/><w:rPrChange" + rev(106) + "><w:rPr><w:rPrChange" + rev(107) + "><w:rPr/></w:rPrChange></w:rPr></w:rPrChange></w:rPr><w:t>x</w:t></w:r>";
         auto doc = open(makeDocx(tableOf({{tr, {cellOf(tc, para(run("c")))}}}, 1, tbl) + para(rpr)));
         QVERIFY(doc);
-        QVERIFY(rejectAll(*doc) >= 4);
+        QCOMPARE(rejectAll(*doc), 2);
         const QByteArray saved = documentXml(doc->toDocx());
         QVERIFY2(!saved.contains("Change"), saved.constData());
         QCOMPARE(revisionCount(doc->story()), 0);
