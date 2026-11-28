@@ -117,13 +117,10 @@ std::vector<PrintLink> BookPrintSource::links(int sheet) const
     // The cells that are HYPERLINK("address", ...) with the address typed in (one worked out from other cells has no address to give here).
     const Sheet *sh = data(sheet).sheet;
     if (!sh) return out;
-    static const QRegularExpression call(QStringLiteral("^\\s*HYPERLINK\\s*\\(\\s*\"((?:[^\"]|\"\")*)\""), QRegularExpression::CaseInsensitiveOption);
     sh->cells.forEach([&](quint32 row, quint32 col, const Cell &cell) {
         if (out.size() >= size_t(kMaxLinks) || !cell.hasFormula()) return;
-        const auto m = call.match(sh->formulaText(cell));
-        if (!m.hasMatch()) return;
-        QString address = m.captured(1);
-        address.replace(QStringLiteral("\"\""), QStringLiteral("\""));
+        QString address;
+        if (!hyperlinkFormulaAddress(sh->formulaText(cell), &address)) return;
         PrintLink k;
         k.range.row1 = k.range.row2 = row;
         k.range.col1 = k.range.col2 = col;

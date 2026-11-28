@@ -2139,6 +2139,7 @@ private:
     void removeSelectedLinks(bool withLook = false);
     void followSelectedLink();
     void followLinkAt(quint32 row, quint32 col);
+    bool formulaLinkAt(quint32 row, quint32 col, jp::office::sheet::LinkSpec *out) const;   // a cell whose formula is HYPERLINK with the address typed in
     void goToPlace(const QString &place);
     void cellClicked(qint64 row, qint64 col, Qt::KeyboardModifiers modifiers);
     bool openAddress(const QUrl &url);

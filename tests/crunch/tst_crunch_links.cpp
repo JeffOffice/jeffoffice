@@ -155,6 +155,40 @@ private Q_SLOTS:
         QCOMPARE(int(seen.urls.size()), count);
     }
 
+    // A cell whose formula is HYPERLINK with the address typed in is a link on the screen too: Ctrl+click and Open Link follow it, and the pointer's tip says so; one whose address comes from other
+    // cells, and a formula that is not HYPERLINK, have no link.
+    void aHyperlinkFormulaIsFollowedOnTheScreen()
+    {
+        EditWindow e;
+        QVERIFY(e.open(linksBook()));
+        Opened seen;
+        watchOpener(e, &seen);
+        e.select(QStringLiteral("F1"));
+        e.enter(QStringLiteral("=HYPERLINK(\"https://example.org/formula\",\"Go\")"));
+        QVERIFY(e.settle());
+        e.select(QStringLiteral("F2"));
+        e.enter(QStringLiteral("=HYPERLINK(F1,\"Computed\")"));
+        QVERIFY(e.settle());
+        e.select(QStringLiteral("F3"));
+        e.enter(QStringLiteral("=UPPER(\"https://example.org/no\")"));
+        QVERIFY(e.settle());
+        QCOMPARE(e.win.w.session()->anchors().links(0).size(), size_t(5));   // (the formula is no link of the file: nothing is added to the cells' links)
+        QTest::mouseClick(e.view()->viewport(), Qt::LeftButton, Qt::NoModifier, centerOf(e, QStringLiteral("F1")));
+        QVERIFY(seen.urls.isEmpty());
+        QTest::mouseClick(e.view()->viewport(), Qt::LeftButton, Qt::ControlModifier, centerOf(e, QStringLiteral("F1")));
+        QCOMPARE(seen.urls, (QList<QUrl>{QUrl(QStringLiteral("https://example.org/formula"))}));
+        e.select(QStringLiteral("F1"));
+        QVERIFY(e.win.w.act(QStringLiteral("link.open"))->isEnabled());
+        e.win.w.act(QStringLiteral("link.open"))->trigger();
+        QCOMPARE(int(seen.urls.size()), 2);
+        for (const char *none : {"F2", "F3"}) {
+            e.select(QString::fromLatin1(none));
+            QVERIFY2(!e.win.w.act(QStringLiteral("link.open"))->isEnabled(), none);
+            QTest::mouseClick(e.view()->viewport(), Qt::LeftButton, Qt::ControlModifier, centerOf(e, QString::fromLatin1(none)));
+        }
+        QCOMPARE(int(seen.urls.size()), 2);
+    }
+
     // What a file says in a tip or an address is shown as the words it is, never as markup (markup can name a picture to fetch).
     void aTipOrAnAddressFromAFileIsShownAsPlainText()
     {

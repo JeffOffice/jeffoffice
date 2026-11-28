@@ -86,6 +86,8 @@ Looks for a value in the first row of a table and gives a value from the same co
 
 Makes a cell that opens a link when it is clicked.
 
+Hold **Ctrl** and click the cell to follow the link, or select the cell and use **Open Link**. This works when the address is typed in the formula between quotation marks, as in `HYPERLINK("https://example.org", "Go")`. An address worked out from other cells is shown but not followed.
+
 - `link_location`: Where the link goes: a web address, a file, or a place in this workbook.
 - `friendly_name` (optional): The text to show in the cell (the link itself if left out).
 

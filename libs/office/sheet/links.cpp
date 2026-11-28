@@ -64,6 +64,17 @@ LinkKind targetKind(const QString &target)
     return LinkKind::Other;
 }
 
+bool hyperlinkFormulaAddress(const QString &formula, QString *address)
+{
+    static const QRegularExpression call(QStringLiteral("^\\s*HYPERLINK\\s*\\(\\s*\"((?:[^\"]|\"\")*)\""), QRegularExpression::CaseInsensitiveOption);
+    const auto m = call.match(formula);
+    if (!m.hasMatch()) return false;
+    QString text = m.captured(1);
+    text.replace(QStringLiteral("\"\""), QStringLiteral("\""));
+    *address = text;
+    return true;
+}
+
 LinkKind linkKind(const LinkSpec &link) { return link.target.isEmpty() ? LinkKind::Place : targetKind(link.target); }
 
 QString webAddressFromTyped(const QString &typed)

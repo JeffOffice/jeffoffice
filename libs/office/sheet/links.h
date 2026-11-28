@@ -46,6 +46,8 @@ bool namesAProgram(const QString &target);
 // The text cut in the middle (a "..." between its start and its end) if it is longer than `most` characters, so that a long address is shown with both ends.
 QString elidedMiddle(const QString &text, int most);
 LinkKind targetKind(const QString &target);
+// The address a formula of the form HYPERLINK("address", ...) names, with the address typed in as text (no "=" in front); false for any other formula, or one that works the address out from cells.
+bool hyperlinkFormulaAddress(const QString &formula, QString *address);
 
 // A web address as a person typed it, made one a link can hold: spaces at the ends taken off, "mailto:" put before one that looks like an e-mail address and has no scheme, and
 // "https://" before any other that has none. Empty if nothing was typed.

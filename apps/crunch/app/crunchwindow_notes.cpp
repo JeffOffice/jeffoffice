@@ -10,6 +10,8 @@
 #include "app/ribbon.h"
 #include "core/anchors.h"
 #include "core/notebox.h"
+#include "sheet/links.h"
+#include "sheet/sheetmodel.h"
 
 #include <QAction>
 #include <QAccessible>
@@ -256,7 +258,7 @@ void CrunchWindow::updateNoteActions()
     const LinkSpec *link = open ? m_session->anchors().linkAt(m_sheet, row, col) : nullptr;
     act("insert.link")->setEnabled(can);
     act("insert.link")->setText(link ? tr("Edit Link") : tr("Link"));
-    act("link.open")->setEnabled(open && link);
+    act("link.open")->setEnabled(open && (link || formulaLinkAt(row, col, nullptr)));
     bool anyLinks = false;
     if (open)
         for (const LinkSpec &l : m_session->anchors().links(m_sheet))
@@ -528,7 +530,26 @@ void CrunchWindow::followSelectedLink()
 void CrunchWindow::cellClicked(qint64 row, qint64 col, Qt::KeyboardModifiers modifiers)
 {
     if (!(modifiers & Qt::ControlModifier) || !m_session || m_sheet < 0) return;
-    if (m_session->anchors().linkAt(m_sheet, quint32(row), quint32(col))) followLinkAt(quint32(row), quint32(col));
+    LinkSpec formula;
+    if (m_session->anchors().linkAt(m_sheet, quint32(row), quint32(col)) || formulaLinkAt(quint32(row), quint32(col), &formula)) followLinkAt(quint32(row), quint32(col));
+}
+
+// A cell whose formula is HYPERLINK("address", ...) is a link to the address typed in it; one whose address is worked out from other cells has none to follow.
+bool CrunchWindow::formulaLinkAt(quint32 row, quint32 col, LinkSpec *out) const
+{
+    const jp::office::sheet::Sheet *sheet = m_view->sheet().data().sheet;
+    if (!sheet) return false;
+    const std::optional<jp::office::sheet::Cell> cell = m_view->sheet().cellAt(row, col);
+    QString address;
+    if (!cell || !cell->hasFormula() || !jp::office::sheet::hyperlinkFormulaAddress(sheet->formulaText(*cell), &address)) return false;
+    LinkSpec link;
+    link.range.row1 = link.range.row2 = row;
+    link.range.col1 = link.range.col2 = col;
+    link.range.valid = true;
+    if (address.startsWith(QLatin1Char('#'))) link.location = address.mid(1);
+    else link.target = address;
+    if (out) *out = link;
+    return true;
 }
 
 bool CrunchWindow::openAddress(const QUrl &url)
@@ -541,6 +562,8 @@ void CrunchWindow::followLinkAt(quint32 row, quint32 col)
 {
     if (!m_session) return;
     const LinkSpec *found = m_session->anchors().linkAt(m_sheet, row, col);
+    LinkSpec fromFormula;
+    if (!found && formulaLinkAt(row, col, &fromFormula)) found = &fromFormula;
     if (!found) return;
     const LinkSpec link = *found;
     switch (jp::office::sheet::linkKind(link)) {
