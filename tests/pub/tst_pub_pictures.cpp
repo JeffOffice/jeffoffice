@@ -2956,76 +2956,194 @@ private Q_SLOTS:
         QCOMPARE(qint64(doc->images.size()), imagesBefore + 1);
     }
 
-    // A PNG that is only its header: the size it declares, and no pixels at all (a few dozen bytes).
-    static QByteArray headerOnlyPng(quint32 width, quint32 height)
+    // A PNG that is only its header: the size, depth, and color type it declares, a physical-size chunk when `dpm` is more than 0, and no pixels at all (a few dozen bytes).
+    static QByteArray headerOnlyPng(quint32 width, quint32 height, int depth = 8, int colorType = 2, quint32 dpm = 0)
     {
-        auto chunk = [](const char *type, const QByteArray &data) {
-            auto be = [](quint32 v) { QByteArray b(4, '\0'); for (int i = 0; i < 4; ++i) b[i] = char((v >> (8 * (3 - i))) & 255); return b; };
-            return be(quint32(data.size())) + QByteArray(type, 4) + data + be(jp::crc32(QByteArray(type, 4) + data));
-        };
+        auto be = [](quint32 v) { QByteArray b(4, '\0'); for (int i = 0; i < 4; ++i) b[i] = char((v >> (8 * (3 - i))) & 255); return b; };
+        auto chunk = [&](const char *type, const QByteArray &data) { return be(quint32(data.size())) + QByteArray(type, 4) + data + be(jp::crc32(QByteArray(type, 4) + data)); };
         QByteArray header;
         for (quint32 v : {width, height})
             for (int i = 3; i >= 0; --i) header.append(char((v >> (8 * i)) & 255));
-        header.append(char(8)).append(char(2)).append(char(0)).append(char(0)).append(char(0));
-        return QByteArray("\x89PNG\r\n\x1a\n", 8) + chunk("IHDR", header) + chunk("IDAT", QByteArray()) + chunk("IEND", QByteArray());
+        header.append(char(depth)).append(char(colorType)).append(char(0)).append(char(0)).append(char(0));
+        const QByteArray physical = dpm ? chunk("pHYs", be(dpm) + be(dpm) + QByteArray(1, '\1')) : QByteArray();
+        return QByteArray("\x89PNG\r\n\x1a\n", 8) + chunk("IHDR", header) + physical + chunk("IDAT", QByteArray()) + chunk("IEND", QByteArray());
     }
 
-#ifdef Q_OS_LINUX
-    // The most memory this process has held, in kilobytes (VmHWM).
-    static qint64 peakMemoryKb()
+    // A real picture of one bit a pixel, all black, `side` pixels square: 20,000 of them is 400 million pixels (past the limit), which the toolkit decodes in 50 MB, and the file is
+    // a few dozen kilobytes. Made once.
+    static const QByteArray &monoPng(int side)
     {
-        QFile f(QStringLiteral("/proc/self/status"));
-        if (!f.open(QIODevice::ReadOnly)) return 0;
-        for (const QByteArray &line : f.readAll().split('\n'))
-            if (line.startsWith("VmHWM:")) return line.mid(6).trimmed().split(' ').value(0).toLongLong();
-        return 0;
+        static QHash<int, QByteArray> made;
+        QByteArray &png = made[side];
+        if (png.isEmpty()) {
+            QImage img(side, side, QImage::Format_Mono);
+            img.setColorTable({qRgb(0, 0, 0), qRgb(0, 0, 0)});
+            img.fill(0);
+            QBuffer out(&png);
+            out.open(QIODevice::WriteOnly);
+            img.save(&out, "PNG");
+        }
+        return png;
     }
-#endif
 
-    // A picture's header says how many pixels it has, and a picture that declares more than kMaxPicturePixels is refused from the header, before any pixel is made: a 60,000 by
-    // 60,000 picture of a few dozen bytes is left out of every path that decodes a picture, in bounded memory, and Qt's own limit on one decode is the one initCore sets.
+    // A picture's file bytes written to `path`.
+    static QString writeFile(const QString &path, const QByteArray &bytes)
+    {
+        QFile f(path);
+        if (!f.open(QIODevice::WriteOnly) || f.write(bytes) != bytes.size()) return QString();
+        return path;
+    }
+
+    // A picture's header says what a decode takes, and a picture that would take more than kMaxPicturePeakBytes (or has more than kMaxPicturePixels) is refused from the header, before
+    // any pixel is made, by every path that decodes one: a stored picture, the preview's merged picture, Insert Picture, and a picture added to a publication. The picture is a real one
+    // the toolkit WOULD decode (20,000 square, one bit a pixel, 50 MB), so a guard that is off shows as a picture that appears; each refusal is counted.
     void hugePictureHeadersAreRefusedBeforeDecoding()
     {
         jp::initCore();
         QCOMPARE(QImageReader::allocationLimit(), 2048);   // megabytes: one decode never allocates more (print covers carry 600 dpi photos)
-        const QByteArray huge = headerOnlyPng(60000, 60000);
-        QVERIFY(huge.size() < 100);
-        QCOMPARE(jp::pictureHeaderSize(huge), QSize(60000, 60000));
+        const QByteArray huge = monoPng(20000);
+        QVERIFY(huge.size() < 200 * 1024);
+        QCOMPARE(jp::pictureHeaderSize(huge), QSize(20000, 20000));
         QVERIFY(jp::pictureHeaderTooBig(huge));
-        QVERIFY(!jp::pictureHeaderTooBig(headerOnlyPng(16384, 16384)));   // 256 Mi pixels: the most
-        QVERIFY(jp::pictureHeaderTooBig(headerOnlyPng(16385, 16384)));
         QVERIFY(!jp::pictureHeaderTooBig(linkPictureBytes(QSize(30, 20), Qt::red)));
+        // Insert, Change Link and the rest: the file is not a picture that can be read.
         QTemporaryDir dir;
         QVERIFY(dir.isValid());
-        QFile out(dir.filePath(QStringLiteral("huge.png")));
-        QVERIFY(out.open(QIODevice::WriteOnly));
-        QCOMPARE(out.write(huge), qint64(huge.size()));
-        out.close();
-#ifdef Q_OS_LINUX
-        const qint64 before = peakMemoryKb();
-#endif
-        // Insert, Change Link and the rest: the file is not a picture that can be read.
+        const QString file = writeFile(dir.filePath(QStringLiteral("huge.png")), huge);
+        QVERIFY(!file.isEmpty());
+        qint64 refused = jp::pictureRefusalsForTest();
+        const qint64 decoded = jp::pictureDecodedBytesForTest(), decodes = jp::pictureDecodesForTest();
         QByteArray bytes;
         QString format;
         QSize px;
-        QVERIFY(!jp::readPictureFile(out.fileName(), 0, &bytes, &format, &px));
+        QVERIFY(!jp::readPictureFile(file, 0, &bytes, &format, &px));
+        QCOMPARE(jp::pictureRefusalsForTest(), ++refused);
         // Added to a publication: left out, and counted as left out.
         auto doc = jp::Document::blank(QSizeF(612, 792));
         const int leftOut = doc->imagesLeftOut;
         QVERIFY(doc->addImage(huge, QStringLiteral("png")).isEmpty());
         QCOMPARE(doc->imagesLeftOut, leftOut + 1);
+        QCOMPARE(jp::pictureRefusalsForTest(), ++refused);
+        // The renderer's merged picture (a picture field's file) and every other decode by bytes.
         QVERIFY(jp::decodePictureWithinLimits(huge).isNull());
+        QCOMPARE(jp::pictureRefusalsForTest(), ++refused);
         // A picture stored in a publication with no size of its own, and one a link's file holds, are not decoded either.
         jp::ImageData stored;
         stored.bytes = huge;
         stored.format = QStringLiteral("png");
-        const qint64 decodes = jp::Document::imageDecodesForTest();
+        const qint64 imageDecodes = jp::Document::imageDecodesForTest();
         QVERIFY(stored.image().isNull());
-        QCOMPARE(jp::Document::imageDecodesForTest(), decodes + 1);   // (asked for once; the header ended it)
+        QCOMPARE(jp::Document::imageDecodesForTest(), imageDecodes + 1);   // (asked for once; the header ended it)
+        QCOMPARE(jp::pictureRefusalsForTest(), ++refused);
         QVERIFY(stored.cache.isNull());
-#ifdef Q_OS_LINUX
-        QVERIFY2(peakMemoryKb() - before < 200 * 1024, "a header-only picture took memory");
-#endif
+        // Nothing was decoded by any of them: not one pixel got past the guard.
+        QCOMPARE(jp::pictureDecodedBytesForTest(), decoded);
+        QCOMPARE(jp::pictureDecodesForTest(), decodes);
+        // The toolkit alone decodes it (so a path that skips the guard shows the picture): 400 million pixels, 50 MB.
+        QCOMPARE(QImage::fromData(huge).size(), QSize(20000, 20000));
+    }
+
+    // What a decode takes is judged in bytes, not pixels: the same pixels take 1 byte, 4, or 8, and the toolkit makes a second copy for some formats and drawing makes one at 4 bytes a
+    // pixel. The most a decode may take at its peak is 1 GiB (kMaxPicturePeakBytes, the budget of a publication's decoded pictures): here are the numbers at the edges, the print
+    // photos and the book cover that must go in whole, and the 16,384-pixel squares that took 1.6 to 4.2 GB.
+    void aPicturesDecodeIsJudgedInBytes()
+    {
+        jp::initCore();
+        auto header = [](quint32 w, quint32 h, int depth, int type) { return jp::pictureHeaderOf(headerOnlyPng(w, h, depth, type)); };
+        // 32 bits a pixel (8-bit color): held 4 bytes a pixel, the peak twice that.
+        const jp::PictureHeader photo = header(5100, 6600, 8, 2);   // a 600 dpi letter page
+        QCOMPARE(photo.size, QSize(5100, 6600));
+        QCOMPARE(photo.heldBytes, qint64(5100) * 6600 * 4);
+        QCOMPARE(photo.peakBytes, qint64(5100) * 6600 * 8);
+        QVERIFY(!photo.tooBig());
+        QVERIFY(!header(10000, 10100, 8, 2).tooBig());     // a book cover at 300 dpi: 101 million pixels, 808 MB at its peak
+        QVERIFY(!header(11585, 11585, 8, 2).tooBig());     // the last square whose peak is under 1 GiB
+        QVERIFY(header(11586, 11586, 8, 2).tooBig());
+        // The same pixels at other depths: 64 bits (16-bit color with see-through) take twice as much, so a square that is fine at 32 bits is refused at 64.
+        QVERIFY(!header(8200, 8200, 8, 6).tooBig());
+        QCOMPARE(header(8200, 8200, 16, 6).heldBytes, qint64(8200) * 8200 * 8);
+        QVERIFY(header(8200, 8200, 16, 6).tooBig());
+        QVERIFY(!header(5100, 6600, 16, 6).tooBig());      // (a print photo at 16 bits: 539 MB at its peak)
+        // 16,384 square: 268 million pixels, which is the pixel limit and no more; as gray, color, and 16-bit color it took 1.6, 2.1, and 4.2 GB, and is refused in all three.
+        for (const QPair<int, int> &kind : {QPair<int, int>(8, 0), QPair<int, int>(8, 2), QPair<int, int>(16, 6)}) {
+            const jp::PictureHeader big = header(16384, 16384, kind.first, kind.second);
+            QVERIFY2(big.tooBig(), qPrintable(QStringLiteral("depth %1, type %2").arg(kind.first).arg(kind.second)));
+            QVERIFY(big.peakBytes > jp::kMaxPicturePeakBytes);
+        }
+        // One bit a pixel holds 32 times as many pixels in a file, but drawing copies it to 4 bytes: 16,000 square is within, 16,384 is not, and the pixel limit holds besides.
+        QVERIFY(!header(16000, 16000, 1, 0).tooBig());
+        QVERIFY(header(16384, 16384, 1, 0).tooBig());
+        QVERIFY(header(20000, 20000, 1, 0).tooBig());
+        // A header that declares a size no picture has is judged without overflowing.
+        QVERIFY(header(999999, 999999, 8, 2).tooBig());
+        // A picture that is turned (a camera's) has a third copy.
+        QVERIFY(!jp::pictureHeaderOf(linkPictureBytes(QSize(30, 20), Qt::red)).tooBig());
+        // The numbers are in the limit's constants.
+        QCOMPARE(jp::kMaxPicturePeakBytes, qint64(1) << 30);
+        QCOMPARE(jp::kMaxPicturePixels, qint64(256) << 20);
+    }
+
+    // A 600 dpi letter-size page photo (5,100 by 6,600 pixels, color) goes in at its full size, through the same path Insert Picture uses (readPictureFile, then the publication), and
+    // is decoded whole when drawn.
+    void aPrintSizePhotoInsertsAtFullSize()
+    {
+        jp::initCore();
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        QImage photo(5100, 6600, QImage::Format_RGB32);
+        photo.fill(QColor(40, 90, 160));
+        const QString file = dir.filePath(QStringLiteral("photo.png"));
+        QVERIFY(photo.save(file));
+        QByteArray bytes;
+        QString format;
+        QSize px;
+        QVERIFY(jp::readPictureFile(file, 0, &bytes, &format, &px));
+        QCOMPARE(px, QSize(5100, 6600));
+        auto doc = jp::Document::blank(QSizeF(612, 792));
+        const int leftOut = doc->imagesLeftOut;
+        const QString id = doc->addImage(bytes, format);
+        QVERIFY(!id.isEmpty());
+        QCOMPARE(doc->imagesLeftOut, leftOut);
+        QCOMPARE(doc->images[id].pixelSize, QSize(5100, 6600));
+        const qint64 refused = jp::pictureRefusalsForTest();
+        QCOMPARE(doc->image(id).size(), QSize(5100, 6600));
+        QCOMPARE(jp::pictureRefusalsForTest(), refused);
+        QCOMPARE(jp::Document::imageDecodesForTest() > 0, true);
+    }
+
+    // A publication that holds 200 large pictures keeps their decodes within the budget: room is made before each decode (the pictures used longest ago go), so the decodes held never
+    // pass the budget, whatever the pictures come to in all. The numbers are scaled to a small budget (200 pictures of 4 MB each, 800 MB in all, in a 64 MB budget); at the real one
+    // (1 GiB) 200 print photos of 135 MB each (27 GB in all) keep 7 or 8 decoded at once, and the peak of the decode being made, 269 MB, is made after room is.
+    void twoHundredLargePicturesStayWithinTheCacheBudget()
+    {
+        jp::initCore();
+        auto doc = jp::Document::blank(QSizeF(612, 792));
+        doc->imageCacheBudget = qint64(64) << 20;
+        QStringList ids;
+        for (int i = 0; i < 200; ++i) {
+            QImage img(1000, 1000, QImage::Format_RGB32);
+            img.fill(QColor::fromRgb(i, (i * 7) % 256, (i * 13) % 256));
+            QBuffer out;
+            out.open(QIODevice::WriteOnly);
+            QVERIFY(img.save(&out, "PNG"));
+            const QString id = doc->addImage(out.data(), QStringLiteral("png"));
+            QVERIFY(!id.isEmpty());
+            ids << id;
+        }
+        QCOMPARE(ids.size(), 200);
+        const qint64 decodes = jp::Document::imageDecodesForTest();
+        qint64 most = 0, all = 0;
+        for (const QString &id : ids) {
+            QVERIFY(!doc->image(id).isNull());
+            qint64 held = 0;
+            for (auto it = doc->images.cbegin(); it != doc->images.cend(); ++it) held += it->cache.sizeInBytes();
+            most = std::max(most, held);
+            all += 1000 * 1000 * 4;
+        }
+        QCOMPARE(jp::Document::imageDecodesForTest(), decodes + 200);
+        QCOMPARE(all, qint64(800000000));
+        QVERIFY2(most <= doc->imageCacheBudget, qPrintable(QString::number(most)));
+        QVERIFY(most >= 8 * 4000000);   // (the cache did keep decodes: it is not empty after each)
     }
 
     // A publication whose pictures have no size of their own is opened from their headers, with no picture decoded (counted), none kept decoded, and a picture whose header declares
@@ -3161,6 +3279,18 @@ private Q_SLOTS:
         out << p;
         return out;
     }
+
+#ifdef Q_OS_LINUX
+    // The most memory this process has held, in kilobytes (VmHWM).
+    static qint64 peakMemoryKb()
+    {
+        QFile f(QStringLiteral("/proc/self/status"));
+        if (!f.open(QIODevice::ReadOnly)) return 0;
+        for (const QByteArray &line : f.readAll().split('\n'))
+            if (line.startsWith("VmHWM:")) return line.mid(6).trimmed().split(' ').value(0).toLongLong();
+        return 0;
+    }
+#endif
 
     // A color profile that is huge, cut short, contradicts its own tag table, or declares absurd table sizes is refused or ignored, and the picture that carries it is still
     // shown: every profile of hostileProfiles(), alone and in a JPEG added to a publication, within bounded memory (Linux counts the process's peak).

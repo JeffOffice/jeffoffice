@@ -1,0 +1,64 @@
+#pragma once
+// What a raster picture may take, judged from its header before any pixel is made. Every place that decodes a picture a file or a person supplies goes through readPictureWithinLimits (or
+// decodePictureWithinLimits, which wraps it), so one rule holds everywhere and one counter shows what was refused.
+
+#include <QByteArray>
+#include <QImage>
+#include <QSize>
+
+class QImageReader;
+
+namespace jp {
+
+// The most a picture file can be, in bytes; a larger file isn't read.
+constexpr qint64 kMaxPictureFile = 256LL * 1024 * 1024;
+// The most pixels a picture may have: 256 million (2.5 times the largest real picture found: a book cover at 300 dpi has 101 million). Pixels alone don't say what a decode takes: a
+// 16-bit picture takes twice a 32-bit one, a one-bit picture one thirty-second, and Qt's readers make a second copy for some formats; so the bytes are judged too.
+constexpr qint64 kMaxPicturePixels = 256LL * 1024 * 1024;
+// The most memory one decode may take at its peak: 1 GiB, the budget of a document's decoded pictures (kImageCacheBudget), so a decode made after the cache has made room for it fits.
+// A 600 dpi page photo (5,100 by 6,600, 32 bits a pixel) takes 269 MB at its peak, a book cover at 300 dpi (101 million pixels) 808 MB, and the most pixels at 4 bytes 2 GB (refused).
+constexpr qint64 kMaxPicturePeakBytes = 1024LL * 1024 * 1024;
+
+// What a picture's header says it will take when decoded.
+struct PictureHeader {
+    QSize size;                                          // as the reader will give it, with its turn applied; invalid when the header says none
+    QImage::Format format = QImage::Format_Invalid;      // what the reader decodes to; invalid when it can't say
+    qint64 heldBytes = 0;                                // the decoded picture: pixels at the format's bits (4 bytes a pixel when the format is not known)
+    qint64 peakBytes = 0;                                // the most memory a decode takes: the decoded picture, and a second copy (the larger of itself and the 4-byte-a-pixel copy that drawing
+                                                         // makes), and a third when the picture is turned; INT64_MAX when it declares more than kMaxPicturePixels
+    bool tooBig() const;                                 // a size that is known, and past the pixel limit or the peak limit
+};
+
+// Whether the header is refused: tooBig(), and a refusal counted (for tests) when it is.
+bool pictureRefused(const PictureHeader &header);
+// The header's account of the picture the reader holds (nothing is decoded).
+PictureHeader pictureHeaderOf(QImageReader &reader);
+// The same for bytes (autoTransform on, the way pictures are added to a publication); `format` names the kind when the bytes may not say it.
+PictureHeader pictureHeaderOf(const QByteArray &bytes, const char *format = nullptr);
+// The pixels a raster picture's header declares (with its turn applied): invalid when the header gives no size. Only the header is read, never a pixel.
+QSize pictureHeaderSize(const QByteArray &bytes);
+// Whether the header declares more than the limits allow, judged before any pixel is allocated (a refusal is counted).
+bool pictureHeaderTooBig(const QByteArray &bytes, const char *format = nullptr);
+
+// Decodes what the reader holds, unless its header says the decode would pass the limits (a null image then, and nothing allocated). `scaledTo`, when valid, has the reader scale while it reads
+// (JPEG does it as it decodes, at a fraction of the memory; the other formats scale once decoded): the picture comes out no larger than that, aspect kept. A header that says nothing about the size
+// is decoded, and refused when what came out is past the pixel limit.
+QImage readPictureWithinLimits(QImageReader &reader, const QSize &scaledTo = QSize());
+// A raster picture's bytes decoded as QImage::fromData would (no turn applied), within the limits. `scaledTo` as above.
+QImage decodePictureWithinLimits(const QByteArray &bytes, const char *format = nullptr, const QSize &scaledTo = QSize());
+
+// Whether picture bytes that came from a file or a person may be added to a publication: no more than kMaxPictureFile of them, and, of a raster picture (not a drawing, which is drawn within
+// its own bounds), a header that is within the limits. Nothing is decoded.
+enum class PictureRefusal { None, TooManyBytes, TooBig };
+PictureRefusal checkPictureBytes(const QByteArray &bytes);
+
+// A picture's resolution as its header holds it, in dots per meter, without decoding a pixel: PNG, JPEG, and BMP say it in a few bytes. False when the format keeps it elsewhere (the
+// caller reads it from the decoded picture then). `dpm` is 0 when the header says none.
+bool pictureHeaderResolution(const QByteArray &bytes, int *dpm);
+
+// For tests, counted over all threads: decodes the guard let through, pictures it refused, and the bytes it let through (heldBytes of each decode).
+qint64 pictureDecodesForTest();
+qint64 pictureRefusalsForTest();
+qint64 pictureDecodedBytesForTest();
+
+} // namespace jp

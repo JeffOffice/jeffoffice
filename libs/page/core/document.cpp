@@ -228,10 +228,8 @@ QImage ImageData::image() const
     // An SVG that isn't called one is not drawn by the reader: it would draw it, whatever it asks for.
     const QByteArray detected = rd.format();
     if (detected == "svg" || detected == "svgz") return QImage();
-    // (The header says what the pixels would take, and a picture past the limit is not decoded.)
-    const QSize declared = rd.size();
-    if (declared.isValid() && qint64(declared.width()) * declared.height() > kMaxPicturePixels) return QImage();
-    cache = rd.read();
+    // (The header says what the decode would take, and a picture past the limits is not decoded.)
+    cache = readPictureWithinLimits(rd);
     return cache;
 }
 
@@ -267,27 +265,6 @@ QByteArray readPictureBytes(const QString &path)
     const QByteArray bytes = f.read(size + 1);
     g_pictureFileBytes += bytes.size();
     return bytes.size() == size ? bytes : QByteArray();
-}
-
-QSize pictureHeaderSize(const QByteArray &bytes)
-{
-    QBuffer buf;
-    buf.setData(bytes);
-    QImageReader rd(&buf);
-    rd.setAutoTransform(true);
-    return rd.size();
-}
-
-bool pictureHeaderTooBig(const QByteArray &bytes)
-{
-    const QSize size = pictureHeaderSize(bytes);
-    return size.isValid() && qint64(size.width()) * size.height() > kMaxPicturePixels;
-}
-
-QImage decodePictureWithinLimits(const QByteArray &bytes)
-{
-    if (pictureHeaderTooBig(bytes)) return QImage();
-    return QImage::fromData(bytes);
 }
 
 qint64 pictureFileBytesReadForTest() { return g_pictureFileBytes.load(); }
@@ -331,8 +308,9 @@ bool readPictureFile(const QString &path, int pdfPage, QByteArray *bytes, QStrin
     // From the bytes read, not from the path opened again.
     QBuffer buffer(bytes);
     QImageReader r(&buffer, format->toLatin1());
-    *pixels = r.size();
-    if (qint64(pixels->width()) * pixels->height() > kMaxPicturePixels) return false;
+    const PictureHeader header = pictureHeaderOf(r);
+    *pixels = header.size;
+    if (pictureRefused(header)) return false;
     return pixels->isValid() || *format == "svg";
 }
 
@@ -376,7 +354,7 @@ bool inlinePictureIsSafe(QStringView address, qint64 *pixels, qint64 *weight)
     if (kind.isEmpty() || kind == "svg" || kind == "svgz" || !size.isValid()) return false;
     const qint64 n = qint64(size.width()) * size.height();
     *pixels += n;
-    if (n > kMaxPicturePixels || *pixels > kMaxPicturePixels) return false;
+    if (n > kMaxPicturePixels || *pixels > kMaxPicturePixels || pictureRefused(pictureHeaderOf(reader))) return false;
     *weight += n / 4096;
     return true;
 }
@@ -1142,8 +1120,9 @@ QString Document::addImage(const QByteArray &bytes, const QString &format, const
             QImageReader rd(&buf);
             rd.setAutoTransform(true);
             const QByteArray detected = rd.format();
-            size = rd.size();
-            if (detected == "svg" || detected == "svgz") { ++imagesLeftOut; return QString(); }
+            const PictureHeader header = pictureHeaderOf(rd);
+            size = header.size;
+            if (detected == "svg" || detected == "svgz" || pictureRefused(header)) { ++imagesLeftOut; return QString(); }
             // A kind that gives no size before it is decoded: decoded once, to learn it.
             if (!size.isValid()) {
                 d.cache = d.image();
@@ -1395,7 +1374,8 @@ QImage Document::image(const QString &id) const
     const bool decoded = !it->cache.isNull();
     if (!decoded && it->pixelSize.isValid()) {
         // Room is made before the decode, not after: a picture can come out at four bytes a pixel.
-        const qint64 need = qint64(it->pixelSize.width()) * it->pixelSize.height() * 4;
+        qint64 need = qint64(it->pixelSize.width()) * it->pixelSize.height() * 4;
+        if (kindOf(it->format, it->bytes) == PictureKind::Raster) need = std::max(need, pictureHeaderOf(it->bytes).heldBytes);
         if (m_decodedBytes + need > imageCacheBudget) trimImageCache(id, need);
     }
     const QImage img = it->image();

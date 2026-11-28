@@ -6,6 +6,7 @@
 #include "core/fill.h"
 #include "core/itemsfwd.h"
 #include "office/customprop.h"
+#include "render/pictureguard.h"
 #include "text/fieldsource.h"
 
 #include <QByteArray>
@@ -296,10 +297,6 @@ struct MediaData {
 // JeffPub's 284 sample publications' 101 million (a book cover at 300 dpi), and
 // the largest metafile in either is under 1 MB. Of 10,377 SVG files found on
 // disk, none has more than 889 parts or is nested deeper than 5.
-// The most pixels a picture may have: 256 million, a decode of a gigabyte at
-// four bytes a pixel (2.5 times the largest above; Qt's own limit on one decode
-// is 2 GB, and a higher one would let one picture take the machine).
-constexpr qint64 kMaxPicturePixels = 256LL * 1024 * 1024;
 // The most bytes a metafile may be (as inflated, from a presentation file): 32 MB.
 constexpr qint64 kMaxMetafileBytes = 32LL * 1024 * 1024;
 // The decodes of all a document's pictures kept at once: 1 GiB, twice what the
@@ -668,18 +665,11 @@ private:
     mutable int m_scans = 0, m_indexings = 0;
 };
 
-// The most a picture file can be, in bytes; a larger file isn't read.
-constexpr qint64 kMaxPictureFile = 256 * 1024 * 1024;
 // A picture file's bytes: of a regular file only (never a pipe or a device),
 // from 1 byte to kMaxPictureFile, and never more than a byte past that.
 // Empty when the file isn't one of those or can't be read.
 QByteArray readPictureBytes(const QString &path);
-// The pixels a raster picture's header declares (the way addImage reads them, with its turn applied): empty when the header gives no size. Only the header is read, never a pixel.
-QSize pictureHeaderSize(const QByteArray &bytes);
-// Whether the header declares more than kMaxPicturePixels, judged before any pixel is allocated: such a picture is not decoded anywhere.
-bool pictureHeaderTooBig(const QByteArray &bytes);
-// A raster picture's bytes decoded as QImage::fromData would, unless its header declares more than kMaxPicturePixels (a null image then, with nothing allocated).
-QImage decodePictureWithinLimits(const QByteArray &bytes);
+// (The picture limits and the guard every decode goes through are in render/pictureguard.h.)
 // For tests: the bytes readPictureBytes has read from files on this thread (a file refused for its size, or for not being a regular file, adds none).
 qint64 pictureFileBytesReadForTest();
 // The picture file at `path` added to `doc` as a picture of its own (addImage with the file's kind and path): what the pickers of a logo, a picture fill, and a texture do. The file
