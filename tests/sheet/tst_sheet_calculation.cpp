@@ -1338,6 +1338,20 @@ private Q_SLOTS:
             QVERIFY(!books.prefetch(path, &why));
             QCOMPARE(why, QStringLiteral("too big"));
         }
+        // (a file that is damaged is unreadable too, but the reason it gives is its own: it is not "too big")
+        QString damagedWhy;
+        {
+            QVERIFY(writeFile(path, QByteArray("this is not a workbook")));
+            ExternalBooks books;
+            const int n = books.addLink(path, {QStringLiteral("Sheet1")});
+            books.setLive(n, true);
+            Value v;
+            QVERIFY(!(books.resolve(QStringLiteral("[1]Sheet1!A1"), &v) && v.kind() == Value::Kind::Number));
+            QCOMPARE(int(books.state(n)), int(ExternalBooks::State::Unreadable));
+            QVERIFY(!books.prefetch(path, &damagedWhy));
+            QVERIFY(!damagedWhy.isEmpty());
+            QVERIFY(damagedWhy != QStringLiteral("too big"));
+        }
         QString manyRows;
         for (int r = 1; r <= 12000; ++r) manyRows += rowXml(r, constant(QStringLiteral("A%1").arg(r), QStringLiteral("10")));
         QVERIFY(writeFile(path, buildXlsx({worksheet(manyRows)})));
@@ -1349,6 +1363,11 @@ private Q_SLOTS:
             books.setLive(n, true);
             Value v;
             QVERIFY(!(books.resolve(QStringLiteral("[1]Sheet1!A:A"), &v) && v.rows() == 12000));
+            // (a read that ran out of time is not a damaged or too big file: the link is not marked unreadable, and the same link reads the file once the time allowed is there)
+            QVERIFY(books.state(n) != ExternalBooks::State::Unreadable);
+            ExternalBooks::setCapsForTest(5000000, qint64(128) << 20, 5000000, 30000);
+            books.invalidate(n);
+            QVERIFY(books.resolve(QStringLiteral("[1]Sheet1!A:A"), &v) && v.rows() == 12000);
         }
         ExternalBooks::setCapsForTest(5000000, qint64(128) << 20, 5000000, 30000);
         ExternalBooks books;
