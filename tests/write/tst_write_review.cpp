@@ -8376,6 +8376,59 @@ private Q_SLOTS:
         QCOMPARE(count(result, "<w:trHeight w:val=\"720\"/>"), 1);   // (row 1 lost its height, row 2 was not touched)
     }
 
+    // Accepting or rejecting a table look change is one step: Undo brings the records back as they were saved, and Redo settles them again as the first time did.
+    void redoAfterAcceptAndRejectOfATableLookChangeSettlesItAgain()
+    {
+        for (const LookCase &k : lookCases()) {
+            WriteWindow made;
+            lookStart(made, true);
+            k.run(made);
+            const QByteArray saved = savedByWindow(made);
+            for (const bool accept : {true, false}) {
+                WriteWindow w;
+                w.setNotifier([](const QString &, const QString &) {});
+                w.show();
+                w.setDocument(open(saved), QString());
+                WriteDoc *doc = w.document();
+                const QByteArray before = documentXml(doc->toDocx());
+                w.act(QString::fromLatin1(accept ? "review.acceptAll" : "review.rejectAll"))->trigger();
+                const QByteArray settled = documentXml(doc->toDocx());
+                QVERIFY2(settled != before && !settled.contains("Change"), k.name);
+                QVERIFY2(doc->undo() && documentXml(doc->toDocx()) == before, k.name);
+                QVERIFY2(doc->canRedo() && doc->redo() && documentXml(doc->toDocx()) == settled && !doc->canRedo(), k.name);
+                QCOMPARE(documentRevisionCount(*doc), 0);
+            }
+        }
+    }
+
+    // The ids of a look change run on above the records of a table in a footnote (one counter for the whole file, the footnotes' part included), and each is its own.
+    void theRecordsOfATableLookChangeTakeIdsAboveThoseOfATableInAFootnote()
+    {
+        StoryParts p;
+        p.body = lookBase();
+        p.footnote = tableOf({{QByteArray(), {cellOf({}, para(run("f1")))}}}, 1, "<w:tblW w:w=\"5000\" w:type=\"dxa\"/><w:tblPrChange" + rev(500) + "><w:tblPr/></w:tblPrChange>") + para(run("f2"));
+        WriteWindow w;
+        w.setNotifier([](const QString &, const QString &) {});
+        w.show();
+        w.setDocument(open(makeDocxWithStories(p)), QString());
+        WriteDoc *doc = w.document();
+        doc->setReviewer(QStringLiteral("Bob"), QStringLiteral("B"));
+        doc->setTrackChanges(true);
+        QTextCursor c = inParagraph(*doc, "R1C1");
+        setShading(*doc, c, QColor(0, 255, 0));
+        const QByteArray xml = documentXml(savedByWindow(w));
+        static const QRegularExpression record(QStringLiteral("<w:(?:tblPrChange|tblGridChange|tblPrExChange|tcPrChange) w:id=\"(\\d+)\""));
+        QSet<int> ids;
+        int made = 0;
+        for (QRegularExpressionMatchIterator it = record.globalMatch(QString::fromUtf8(xml)); it.hasNext();) {
+            const int id = it.next().captured(1).toInt();
+            QVERIFY2(!ids.contains(id) && id > 500, qPrintable(QString::number(id)));
+            ids.insert(id);
+            ++made;
+        }
+        QCOMPARE(made, 5);   // (the table, its grid, a row, and two cells)
+    }
+
     // The ids of the records a table look change makes are above every id the file has, the table records of other tables included, and each is its own.
     void theRecordsOfATableLookChangeTakeIdsAboveEveryIdTheFileHas()
     {
