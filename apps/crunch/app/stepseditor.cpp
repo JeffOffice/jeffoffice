@@ -394,6 +394,17 @@ StepsEditor::StepsEditor(const DataConnection &conn, const DataRows &source, boo
 
 StepsEditor::~StepsEditor() = default;
 
+// Cancel and Escape: with steps changed, asked once whether to throw the changes away.
+void StepsEditor::reject()
+{
+    if (changed()) {
+        const bool discard = m_discardAsker ? m_discardAsker()
+                                            : plainQuestion(this, tr("Edit Query"), tr("Discard the changes to this query's steps?"), QMessageBox::Discard | QMessageBox::Cancel, QMessageBox::Cancel) == QMessageBox::Discard;
+        if (!discard) return;
+    }
+    QDialog::reject();
+}
+
 bool StepsEditor::changed() const { return !(m_steps == m_original); }
 QString StepsEditor::message() const { return m_message; }
 int StepsEditor::previewRows() const { return m_model->rowCount(); }

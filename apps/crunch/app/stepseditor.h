@@ -63,6 +63,9 @@ public:
     bool doColumnCommand(int column, const QString &text);
     // Asks the arguments of a new step: `step` has its kind and the column set; `columns` are the names now. False: cancelled.
     void setStepAsker(std::function<bool(jp::office::sheet::DataStep *step, const QStringList &columns)> asker) { m_stepAsker = std::move(asker); }
+    // Asked once when the window is closed with Cancel or Escape and the steps were changed; false keeps the window open (tests).
+    void setDiscardAsker(std::function<bool()> asker) { m_discardAsker = std::move(asker); }
+    void reject() override;
     void setLabelAsker(std::function<bool(QString *label)> asker) { m_labelAsker = std::move(asker); }
 
 private:
@@ -90,6 +93,7 @@ private:
     QPushButton *m_rename = nullptr, *m_delete = nullptr, *m_up = nullptr, *m_down = nullptr, *m_add = nullptr, *m_load = nullptr;
     std::function<bool(jp::office::sheet::DataStep *, const QStringList &)> m_stepAsker;
     std::function<bool(QString *)> m_labelAsker;
+    std::function<bool()> m_discardAsker;
     bool m_building = false, m_wide = false, m_noRows = false;
 };
 

@@ -734,6 +734,37 @@ private Q_SLOTS:
         QVERIFY2(text.contains(QLatin1String("first 1,000 rows")), qPrintable(text));
     }
 
+    // Cancel or Escape with changed steps asks once before the changes are thrown away; with nothing changed it closes without a word.
+    void cancelWithChangesAsksOnce()
+    {
+        jp::office::sheet::DataRows raw;
+        raw.header = {QStringLiteral("name"), QStringLiteral("city")};
+        raw.rows.push_back({{QStringLiteral("Ann"), 's'}, {QStringLiteral("Oslo"), 's'}});
+        DataConnection conn;
+        conn.kind = QStringLiteral("json");
+        conn.path = QStringLiteral("/home/person/a.json");
+        jp::StepsEditor ed(conn, raw, false);
+        int asks = 0;
+        bool answer = false;
+        ed.setDiscardAsker([&] {
+            ++asks;
+            return answer;
+        });
+        ed.show();
+        QTest::keyClick(&ed, Qt::Key_Escape);
+        QCOMPARE(asks, 0);
+        QVERIFY(!ed.isVisible());
+        ed.show();
+        QVERIFY(ed.addStep(sortStep(QStringLiteral("name"), false)));
+        QTest::keyClick(&ed, Qt::Key_Escape);
+        QCOMPARE(asks, 1);
+        QVERIFY(ed.isVisible());
+        answer = true;
+        ed.reject();
+        QCOMPARE(asks, 2);
+        QVERIFY(!ed.isVisible());
+    }
+
     // A change that would lose a column the person added, or break a formula that names a column, is refused whole.
     void aTableWithAddedColumnsOrNamedColumnsIsNotReshaped()
     {
