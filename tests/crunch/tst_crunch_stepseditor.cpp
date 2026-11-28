@@ -713,6 +713,27 @@ private Q_SLOTS:
         }
     }
 
+    // Counts are written in the person's grouping: 1,000 rows, not 1000.
+    void countsUseTheLocalesGrouping()
+    {
+        const QLocale before = QLocale();
+        QLocale::setDefault(kUs);
+        jp::office::sheet::DataRows raw;
+        raw.header = {QStringLiteral("a")};
+        for (int i = 0; i < 1200; ++i) raw.rows.push_back({{QString::number(i), 'n'}});
+        DataConnection conn;
+        conn.kind = QStringLiteral("json");
+        conn.path = QStringLiteral("/home/person/a.json");
+        QString text;
+        {
+            jp::StepsEditor ed(conn, raw, true);
+            text = ed.findChild<QLabel *>(QStringLiteral("stepsPreviewHead"))->text();
+        }
+        QLocale::setDefault(before);
+        QVERIFY2(text.contains(QLatin1String("1,000 row")), qPrintable(text));
+        QVERIFY2(text.contains(QLatin1String("first 1,000 rows")), qPrintable(text));
+    }
+
     // A change that would lose a column the person added, or break a formula that names a column, is refused whole.
     void aTableWithAddedColumnsOrNamedColumnsIsNotReshaped()
     {

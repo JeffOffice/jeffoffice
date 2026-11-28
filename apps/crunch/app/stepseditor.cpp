@@ -55,6 +55,15 @@ QString breakable(const QString &text)
     return out;
 }
 
+// A counted message with its number in the person's grouping (1,000): the %n form stays as it is for the plural forms, and the digits it printed are replaced.
+QString groupedCount(QString text, int n)
+{
+    const QString plain = QString::number(n);
+    const int at = text.indexOf(plain);
+    if (at >= 0) text.replace(at, plain.size(), QLocale().toString(n));
+    return text;
+}
+
 QString inTitle(const QString &text) { return QCoreApplication::translate("jp::StepsEditor", text.toUtf8().constData()); }
 
 // Asks what a new step needs besides its kind: the columns of a choice, the new name, what a filter compares with, or how a value is written.
@@ -449,8 +458,8 @@ void StepsEditor::showStep(int step)
     m_model->set(rows);
     const int shown = int(rows.rows.size());
     QString head = last < 0 ? tr("The rows of the file, as they are read") : tr("The rows after step %1").arg(last + 1);
-    head += QStringLiteral(", ") + tr("%n row(s) in the preview", nullptr, shown) + QStringLiteral(", ") + tr("%n column(s)", nullptr, int(rows.header.size()));
-    if (m_more) head += QStringLiteral(". ") + tr("The preview uses the first %1 rows of the file. Close & Load reads them all.").arg(kPreviewRows);
+    head += QStringLiteral(", ") + groupedCount(tr("%n row(s) in the preview", nullptr, shown), shown) + QStringLiteral(", ") + groupedCount(tr("%n column(s)", nullptr, int(rows.header.size())), int(rows.header.size()));
+    if (m_more) head += QStringLiteral(". ") + tr("The preview uses the first %1 rows of the file. Close & Load reads them all.").arg(QLocale().toString(kPreviewRows));
     m_head->setText(head);
     QString note = m_message;
     if (m_failed >= 0) {
