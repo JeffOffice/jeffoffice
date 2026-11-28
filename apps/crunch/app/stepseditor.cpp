@@ -47,7 +47,7 @@ QString breakable(const QString &text)
     for (const QChar c : text) {
         run = c.isSpace() ? 0 : run + 1;
         out += c;
-        if (run == 24) {
+        if (run == 28) {
             out += QChar(0x200B);
             run = 0;
         }
@@ -331,6 +331,8 @@ StepsEditor::StepsEditor(const DataConnection &conn, const DataRows &source, boo
     m_list->setItemDelegate(new StepLineDelegate(m_list));
     m_list->setUniformItemSizes(false);
     m_list->setMinimumWidth(240);
+    m_list->setMinimumHeight(150);
+    m_list->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     stepsHead->setBuddy(m_list);
     leftLayout->addWidget(m_list, 1);
     auto *buttons1 = new QHBoxLayout;
@@ -362,6 +364,7 @@ StepsEditor::StepsEditor(const DataConnection &conn, const DataRows &source, boo
     m_note->setAccessibleName(tr("Message"));
     m_note->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
     m_note->setMinimumWidth(0);
+    m_note->setMaximumHeight(m_note->fontMetrics().lineSpacing() * 5 + 4);
     leftLayout->addWidget(m_note);
 
     auto *right = new QWidget(split);
@@ -545,7 +548,7 @@ void StepsEditor::showStep(int step)
 // The message under the list: wrapped inside the width the window has, and cut at a length that fits a few lines; the whole text is in the tooltip and the accessible description.
 void StepsEditor::setNote(const QString &text)
 {
-    m_note->setText(breakable(shortText(text, 600)));
+    m_note->setText(breakable(shortText(text, 260)));
     m_note->setToolTip(jp::plainToolTip(getDataVisibleText(text)));
     m_note->setAccessibleDescription(getDataVisibleText(text));
 }

@@ -1250,6 +1250,74 @@ private Q_SLOTS:
             ed.selectStep(0);
             shot(ed, QStringLiteral("steps-6-narrow.png"));
         }
+        // the states the review looked at: 60 columns, long text, direction marks and line breaks, no rows, a thousand rows, a failed step in the middle of five
+        {
+            jp::office::sheet::DataRows wide;
+            for (int c = 0; c < 60; ++c) wide.header << QStringLiteral("column %1").arg(c + 1);
+            for (int r = 0; r < 30; ++r) {
+                QVector<jp::office::sheet::DataCell> row;
+                for (int c = 0; c < 60; ++c) row.push_back({QString::number(r * c), 'n'});
+                wide.rows.push_back(row);
+            }
+            jp::StepsEditor ed(DataConnection(conn), wide, false);
+            ed.resize(980, 560);
+            shot(ed, QStringLiteral("a-60cols.png"));
+        }
+        auto longOne = [&](const QString &name, double scale, bool dark) {
+            jp::office::sheet::DataRows longRows;
+            longRows.header = {QString(1000, QLatin1Char('N')), QStringLiteral("city")};
+            for (int i = 0; i < 50; ++i) longRows.rows.push_back({{QString(1000, QLatin1Char('x')), 's'}, {QStringLiteral("Oslo"), 's'}});
+            DataConnection c = conn;
+            c.path = QStringLiteral("/home/person/") + QString(300, QLatin1Char('x')) + QStringLiteral(".json");
+            DataStep label = sortStep(QStringLiteral("city"), false);
+            label.label = QString(1000, QLatin1Char('L'));
+            c.steps = {label, filterStep(QString(500, QLatin1Char('m')), QStringLiteral("contains"), QString(1000, QLatin1Char('v'))), renameStep(QStringLiteral("city"), QString(1000, QLatin1Char('R')))};
+            jp::applyUiTheme(dark ? 2 : 1);
+            jp::StepsEditor ed(c, longRows, true);
+            QFont f = ed.font();
+            f.setPointSizeF(f.pointSizeF() * scale);
+            ed.setFont(f);
+            ed.selectStep(2);
+            shot(ed, name);
+            jp::applyUiTheme(1);
+        };
+        longOne(QStringLiteral("b-long.png"), 1.0, false);
+        longOne(QStringLiteral("b-long-150.png"), 1.5, false);
+        longOne(QStringLiteral("b-long-dark.png"), 1.0, true);
+        {
+            jp::office::sheet::DataRows odd;
+            odd.header = {QStringLiteral("na\u202Eme"), QStringLiteral("two\nlines")};
+            odd.rows.push_back({{QStringLiteral("a\u202Eb\r\nc"), 's'}, {QStringLiteral("x\u200By"), 's'}});
+            DataConnection c = conn;
+            c.steps = {sortStep(QStringLiteral("na\u202Eme"), false)};
+            jp::StepsEditor ed(c, odd, false);
+            ed.resize(980, 560);
+            shot(ed, QStringLiteral("c-bidi.png"));
+        }
+        {
+            DataConnection c = conn;
+            c.steps = {filterStep(QStringLiteral("name"), QStringLiteral("eq"), QStringLiteral("nobody"))};
+            jp::StepsEditor ed(c, raw, false);
+            ed.resize(980, 560);
+            shot(ed, QStringLiteral("d-zero.png"));
+        }
+        {
+            jp::office::sheet::DataRows many;
+            many.header = {QStringLiteral("a"), QStringLiteral("b")};
+            for (int i = 0; i < 1000; ++i) many.rows.push_back({{QString::number(i), 'n'}, {QStringLiteral("row %1").arg(i), 's'}});
+            QLocale::setDefault(kUs);
+            jp::StepsEditor ed(conn, many, true);
+            ed.resize(980, 560);
+            shot(ed, QStringLiteral("e-thousand.png"));
+        }
+        {
+            DataConnection c = conn;
+            c.steps = {sortStep(QStringLiteral("amount"), true), renameStep(QStringLiteral("name"), QStringLiteral("Customer")), filterStep(QStringLiteral("gone"), QStringLiteral("eq"), QStringLiteral("1")), sortStep(QStringLiteral("city"), false), renameStep(QStringLiteral("city"), QStringLiteral("Town"))};
+            jp::StepsEditor ed(c, raw, false);
+            ed.resize(980, 560);
+            ed.selectStep(1);
+            shot(ed, QStringLiteral("f-failed.png"));
+        }
     }
 
 private:
