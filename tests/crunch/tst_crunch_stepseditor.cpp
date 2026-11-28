@@ -17,7 +17,10 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QMenu>
+#include <QAbstractScrollArea>
+#include <QHeaderView>
 #include <QLabel>
+#include <QScrollBar>
 #include <QListWidget>
 #include <QPainter>
 #include <QPointer>
@@ -801,6 +804,36 @@ private Q_SLOTS:
         QVERIFY(ed.message().contains(QLatin1String("not changed")));
         QCOMPARE(ed.steps(), before);
         QCOMPARE(ed.failedStep(), -1);
+    }
+
+    // Every control has an accessible name of its own, and the keyboard goes list, step buttons, rows, Cancel, Close & Load.
+    void everyControlHasAnAccessibleNameAndTheTabOrderIsStated()
+    {
+        jp::office::sheet::DataRows raw;
+        raw.header = {QStringLiteral("a")};
+        raw.rows.push_back({{QStringLiteral("x"), 's'}});
+        DataConnection conn;
+        conn.kind = QStringLiteral("json");
+        conn.path = QStringLiteral("/home/person/a.json");
+        conn.steps = {sortStep(QStringLiteral("a"), false)};
+        jp::StepsEditor ed(conn, raw, false);
+        ed.show();
+        QStringList order;
+        QWidget *start = ed.findChild<QWidget *>(QStringLiteral("stepsList"));
+        QVERIFY(start);
+        QWidget *w = start;
+        do {
+            if (w->isVisible() && w->focusPolicy() != Qt::NoFocus && ed.isAncestorOf(w) && !qobject_cast<QScrollBar *>(w) && w->parentWidget() && !qobject_cast<QAbstractScrollArea *>(w->parentWidget()) && !qobject_cast<QHeaderView *>(w)) {
+                order << (w->objectName().isEmpty() ? w->accessibleName() : w->objectName());
+                QVERIFY2(!w->accessibleName().isEmpty(), qPrintable(w->objectName()));
+            }
+            w = w->nextInFocusChain();
+        } while (w && w != start && order.size() < 30);
+        QCOMPARE(order.mid(0, 7), (QStringList{QStringLiteral("stepsList"), QStringLiteral("stepRename"), QStringLiteral("stepEdit"), QStringLiteral("stepDelete"), QStringLiteral("stepUp"), QStringLiteral("stepDown"), QStringLiteral("stepAdd")}));
+        QCOMPARE(order.size(), 10);
+        QCOMPARE(order[7], QStringLiteral("stepsPreview"));
+        QCOMPARE(order[9], QStringLiteral("stepsLoad"));
+        QVERIFY(ed.findChild<QPushButton *>(QStringLiteral("stepDelete"))->accessibleName() != ed.findChild<QPushButton *>(QStringLiteral("stepDelete"))->text());
     }
 
     // A change that would lose a column the person added, or break a formula that names a column, is refused whole.

@@ -429,6 +429,23 @@ StepsEditor::StepsEditor(const DataConnection &conn, const DataRows &source, boo
         const QModelIndex at = m_view->indexAt(p).isValid() ? m_view->indexAt(p) : m_view->currentIndex();
         if (at.isValid()) popupFor(p, at.column());
     });
+    m_rename->setAccessibleName(tr("Rename the chosen step"));
+    m_edit->setAccessibleName(tr("Change the settings of the chosen step"));
+    m_delete->setAccessibleName(tr("Delete the chosen step"));
+    m_up->setAccessibleName(tr("Move the chosen step up"));
+    m_down->setAccessibleName(tr("Move the chosen step down"));
+    m_load->setAccessibleName(tr("Close and load the rows"));
+    box->button(QDialogButtonBox::Cancel)->setAccessibleName(tr("Cancel and keep the query as it was"));
+    // (the keyboard goes through the list first, then the step buttons, the rows, and the two closing buttons)
+    setTabOrder(m_list, m_rename);
+    setTabOrder(m_rename, m_edit);
+    setTabOrder(m_edit, m_delete);
+    setTabOrder(m_delete, m_up);
+    setTabOrder(m_up, m_down);
+    setTabOrder(m_down, m_add);
+    setTabOrder(m_add, m_view);
+    setTabOrder(m_view, box->button(QDialogButtonBox::Cancel));
+    setTabOrder(box->button(QDialogButtonBox::Cancel), m_load);
     rebuild(m_steps.isEmpty() ? -1 : int(m_steps.size()) - 1);
 }
 
