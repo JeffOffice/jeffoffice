@@ -1661,10 +1661,13 @@ private:
             box = QRectF(QPointF(len(n, "x1", true), len(n, "y1", false)), QPointF(len(n, "x2", true), len(n, "y2", false))).normalized();
         } else if (name == QLatin1String("polyline") || name == QLatin1String("polygon")) {
             const QVector<double> v = numbers(n.attrs.value(QStringLiteral("points")));
+            // (by the extremes: a united box leaves out a null one, and a box of points is null until it has two apart)
+            double l = 1e300, t = 1e300, r = -1e300, b = -1e300;
             for (int i = 0; i + 1 < v.size(); i += 2) {
-                const QPointF p(std::clamp(v[i], -1e9, 1e9), std::clamp(v[i + 1], -1e9, 1e9));
-                box = box.isNull() && i == 0 ? QRectF(p, QSizeF(0, 0)) : box.united(QRectF(p, QSizeF(0, 0)));
+                const double x = std::clamp(v[i], -1e9, 1e9), y = std::clamp(v[i + 1], -1e9, 1e9);
+                l = std::min(l, x), r = std::max(r, x), t = std::min(t, y), b = std::max(b, y);
             }
+            if (l <= r && t <= b) box = QRectF(QPointF(l, t), QPointF(r, b));
         } else if (name == QLatin1String("path")) {
             const QString d = n.attrs.value(QStringLiteral("d"));
             if (!d.isEmpty()) box = pathData(d).controlPointRect();
@@ -1751,6 +1754,53 @@ private:
         return double(px);
     }
 
+    const QPainterPath &pathOf(int idx)
+    {
+        auto it = m_paths.find(idx);
+        if (it == m_paths.end()) it = m_paths.insert(idx, pathData(m_nodes[idx].attrs.value(QStringLiteral("d"))));
+        return it.value();
+    }
+
+    // What a stroke takes. Measured: each stroked shape about 25 microseconds, and each part of it that is not along a pixel row or column (a line across a drawing took 2 milliseconds) by the pixels
+    // of its box: 2 nanoseconds a pixel, 3 if it shows through (a circle's stroke 0.8 and 2). `area` is the pixels of the shape's own box.
+    void chargeStroke(int idx, const QTransform &ctm, bool seeThrough, double area)
+    {
+        const double rate = seeThrough ? 3 : 2;
+        const WorkNode &n = m_nodes[idx];
+        charge(25000);
+        auto part = [&](QPointF a, QPointF b, const QPointF *more = nullptr, int extra = 0) {
+            QRectF r = QRectF(ctm.map(a), ctm.map(b)).normalized();
+            for (int k = 0; k < extra; ++k) r = r.united(QRectF(ctm.map(more[k]), QSizeF(0, 0)));
+            const QRectF cut = r.intersected(m_raster);
+            charge((cut.isValid() ? areaOf(cut) : 0) * rate + 300);
+        };
+        if (n.name == QLatin1String("path")) {
+            const QPainterPath &path = pathOf(idx);
+            QPointF at;
+            for (int i = 0; i < path.elementCount() && !over(); ++i) {
+                const QPainterPath::Element e = path.elementAt(i);
+                const QPointF pt(e.x, e.y);
+                if (e.type == QPainterPath::MoveToElement) at = pt;
+                else if (e.type == QPainterPath::LineToElement) {
+                    part(at, pt);
+                    at = pt;
+                } else if (e.type == QPainterPath::CurveToElement && i + 2 < path.elementCount()) {
+                    const QPointF more[2] = {QPointF(path.elementAt(i + 1).x, path.elementAt(i + 1).y), QPointF(path.elementAt(i + 2).x, path.elementAt(i + 2).y)};
+                    part(at, pt, more, 2);
+                    at = more[1];
+                    i += 2;
+                }
+            }
+        } else if (n.name == QLatin1String("polyline") || n.name == QLatin1String("polygon")) {
+            const QVector<double> v = numbers(n.attrs.value(QStringLiteral("points")));
+            for (int i = 2; i + 1 < v.size() && !over(); i += 2) part(QPointF(std::clamp(v[i - 2], -1e9, 1e9), std::clamp(v[i - 1], -1e9, 1e9)), QPointF(std::clamp(v[i], -1e9, 1e9), std::clamp(v[i + 1], -1e9, 1e9)));
+        } else if (n.name == QLatin1String("line")) {
+            part(QPointF(len(n, "x1", true), len(n, "y1", false)), QPointF(len(n, "x2", true), len(n, "y2", false)));
+        } else if (n.name == QLatin1String("circle") || n.name == QLatin1String("ellipse")) {
+            charge(area * rate);
+        }
+    }
+
     void walkChildren(int idx, const QTransform &ctm, int depth)
     {
         for (int c : m_nodes[idx].children) {
@@ -1790,6 +1840,12 @@ private:
             }
         }
         if (over()) return;
+        // A group that shows through is drawn into a picture of its own box first (measured: 1.8 nanoseconds a pixel and 20 microseconds a group).
+        if (const QString o = property(idx, QStringLiteral("opacity")); !o.isEmpty() && o.toDouble() < 1 && shapeBox(idx).isNull()) {
+            const QRectF device = parent.mapRect(mine);
+            const bool finite = std::isfinite(device.x()) && std::isfinite(device.width()) && std::isfinite(device.y()) && std::isfinite(device.height());
+            charge((finite ? areaOf(device.intersected(m_raster)) : areaOf(m_raster)) * 1.8 + 20000);
+        }
         if (name == QLatin1String("use")) {
             if (const int t = target(n.attrs.value(QStringLiteral("href"))); t >= 0 && t != idx) {
                 const QTransform at = QTransform::fromTranslate(len(n, "x", true), len(n, "y", false)) * ctm;
@@ -1815,16 +1871,28 @@ private:
             double weight = 1;
             const QString fill = property(idx, QStringLiteral("fill"));
             const QString opacity = property(idx, QStringLiteral("opacity")), fillOpacity = property(idx, QStringLiteral("fill-opacity"));
-            if (fill.startsWith(QLatin1String("url(")) || (!opacity.isEmpty() && opacity.toDouble() < 1) || (!fillOpacity.isEmpty() && fillOpacity.toDouble() < 1)) weight = 4;
+            const bool seeThrough = (!opacity.isEmpty() && opacity.toDouble() < 1) || (!fillOpacity.isEmpty() && fillOpacity.toDouble() < 1);
+            if (fill.startsWith(QLatin1String("url(")) || seeThrough) weight = 4;
             if (name == QLatin1String("text")) {
-                charge(double(n.letters) * 9000 + 200);
+                // (measured: a letter takes about 24 microseconds and 25 nanoseconds for each pixel of its size squared, and a see-through one a seventh more)
+                const double size = std::clamp(length(property(idx, QStringLiteral("font-size")), 16, 16), 0.0, 1e6);
+                const double em = std::min(1e6, size * std::sqrt(std::fabs(ctm.determinant())));
+                charge(double(n.letters) * (24000 + 25 * em * em) * (seeThrough ? 1.15 : 1) + 200);
             } else if (name == QLatin1String("image")) {
                 charge(imagePixels(idx) * 0.7);
                 weight = 6;
             }
+            if (fill == QLatin1String("none") && name != QLatin1String("text") && name != QLatin1String("image")) weight = 0;   // (nothing painted inside)
             charge(seen * weight + 300);
             if (name == QLatin1String("path")) charge(double(n.attrs.value(QStringLiteral("d")).size()) * 25);
             else if (name == QLatin1String("polyline") || name == QLatin1String("polygon")) charge(double(n.attrs.value(QStringLiteral("points")).size()) * 25);
+            if (name != QLatin1String("text") && name != QLatin1String("image")) {
+                const QString stroke = property(idx, QStringLiteral("stroke"));
+                if (!stroke.isEmpty() && stroke != QLatin1String("none")) {
+                    const QString strokeOpacity = property(idx, QStringLiteral("stroke-opacity"));
+                    chargeStroke(idx, ctm, seeThrough || (!strokeOpacity.isEmpty() && strokeOpacity.toDouble() < 1), seen);
+                }
+            }
             return;
         }
         walkChildren(idx, ctm, depth);
@@ -1842,6 +1910,7 @@ private:
     QVector<QRectF> m_boxes;
     std::vector<char> m_boxState;
     std::vector<qint64> m_decoded;
+    QHash<int, QPainterPath> m_paths;
     double m_work = 0;
     qint64 m_steps = 0;
     bool m_tooManyStops = false;

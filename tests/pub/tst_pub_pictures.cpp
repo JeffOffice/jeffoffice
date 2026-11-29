@@ -1939,9 +1939,9 @@ private Q_SLOTS:
         QVERIFY(seen >= qint64(1200) * 1200 * 4 && seen < qint64(1200) * 1200 * 41 / 10);   // (shows through: four times)
         // Parts outside the picture cost what they take to be passed over.
         QVERIFY(workOf(svgOf("<rect x=\"500\" width=\"100\" height=\"100\"/>")) < 10000);
-        // Text counts by its letters.
+        // Text counts by its letters and their size (a letter at 96 pixels: 24 microseconds and 25 nanoseconds a pixel of its size squared).
         const qint64 text = workOf(svgOf("<text x=\"0\" y=\"30\" font-size=\"8\">abcdefghij</text>"));
-        QVERIFY(text >= qint64(10) * 9000 && text < qint64(10) * 9000 + 200000);
+        QVERIFY(text >= qint64(10) * (24000 + 25 * 96 * 96) && text < qint64(10) * (24000 + 25 * 96 * 96) + 400000);
         // A count ends as soon as the limit is passed.
         QByteArray many;
         for (int i = 0; i < 3000; ++i) many += "<rect width=\"100\" height=\"100\"/>";
@@ -2078,6 +2078,55 @@ private Q_SLOTS:
         QCOMPARE(jp::svg::drawnImage(quick, QSize(100, 100)).size(), QSize(100, 100));
         QCOMPARE(jp::svg::drawnImage(quick, QSize(100, 100)).size(), QSize(100, 100));
         QCOMPARE(jp::svg::drawnImagesMadeForTest(), made + 3);
+    }
+
+    // Strokes, text, and groups that show through, counted from what they were measured to take (they were counted as plain fills of their boxes, and a drawing of 2,300 of them took 18 seconds).
+    void aStrokeIsCountedForEachPartThatIsNotAlongTheRows()
+    {
+        const QByteArray cross = "<path d=\"M0 0 L100 100 M100 0 L0 100\" stroke=\"red\" stroke-width=\"2\"/>";
+        const QByteArray crossSeen = "<path d=\"M0 0 L100 100 M100 0 L0 100\" stroke=\"red\" stroke-opacity=\".5\" stroke-width=\"2\"/>";
+        const qint64 plain = workOf(svgOf(cross)), seen = workOf(svgOf(crossSeen));
+        // (two lines across the picture: each 2 or 3 nanoseconds a pixel of its box, and 25 microseconds for the shape; the fill of an open shape is counted as its box)
+        QVERIFY(plain > 7000000 && plain < 8000000);
+        QVERIFY(seen > 10000000 && seen < 11000000);
+        QVERIFY(!jp::svg::drawsWithin(svgOf(crossSeen.repeated(700)), QSize(1200, 1200)));
+        QVERIFY(jp::svg::drawsWithin(svgOf(cross.repeated(300)), QSize(1200, 1200)));
+        // How wide the line is does not change what it takes, and a line along the rows is cheap whatever its length.
+        QVERIFY(std::llabs(workOf(svgOf("<path d=\"M0 0 L100 100 M100 0 L0 100\" stroke=\"red\" stroke-width=\"40\"/>")) - plain) < plain / 50);
+        QVERIFY(workOf(svgOf(QByteArray("<path d=\"M0 50 L100 50\" stroke=\"red\" stroke-width=\"2\"/>").repeated(1000))) < 100000000);
+    }
+
+    void aLetterIsCountedByItsSize()
+    {
+        const QByteArray big = "<text x=\"0\" y=\"50\" font-size=\"30\" opacity=\".5\">WWWWWWWWWW</text>", small = "<text x=\"0\" y=\"50\" font-size=\"3\" opacity=\".5\">WWWWWWWWWW</text>";
+        QVERIFY(!jp::svg::drawsWithin(svgOf(big.repeated(200)), QSize(1200, 1200)));
+        QVERIFY(jp::svg::drawsWithin(svgOf(small.repeated(200)), QSize(1200, 1200)));
+        // Twice the size is four times what the shape of the letter takes.
+        const qint64 twice = workOf(svgOf("<text x=\"0\" y=\"50\" font-size=\"20\">WWWWWWWWWW</text>")), one = workOf(svgOf("<text x=\"0\" y=\"50\" font-size=\"10\">WWWWWWWWWW</text>"));
+        QVERIFY(twice > 3 * one && twice < 4.5 * one);
+    }
+
+    void aGroupThatShowsThroughIsCountedForItsOwnPicture()
+    {
+        const QByteArray group = "<g opacity=\".5\"><rect width=\"100\" height=\"100\" fill=\"red\"/><rect width=\"100\" height=\"100\" fill=\"blue\"/></g>";
+        const QByteArray bare = "<g><rect width=\"100\" height=\"100\" fill=\"red\"/><rect width=\"100\" height=\"100\" fill=\"blue\"/></g>";
+        // (a picture of the group's box, 1.8 nanoseconds a pixel)
+        QVERIFY(workOf(svgOf(group)) > workOf(svgOf(bare)) + qint64(1200) * 1200 * 17 / 10);
+        QVERIFY(!jp::svg::drawsWithin(svgOf(group.repeated(1500)), QSize(1200, 1200)));
+        QVERIFY(jp::svg::drawsWithin(svgOf(group.repeated(100)), QSize(1200, 1200)));
+        // Groups inside groups are each one.
+        QByteArray nested;
+        for (int i = 0; i < 30; ++i) nested += "<g opacity=\".9\">";
+        nested += "<rect width=\"100\" height=\"100\"/>" + QByteArray("</g>").repeated(30);
+        QVERIFY(workOf(svgOf(nested)) > 30 * qint64(1200) * 1200 * 17 / 10);
+    }
+
+    void aPolygonIsCountedByItsBox()
+    {
+        // (a box made of points was left empty, and a polygon the size of the picture counted as nothing)
+        QVERIFY(workOf(svgOf("<polygon points=\"0,0 100,0 100,100 0,100\" fill=\"blue\"/>")) >= qint64(1200) * 1200);
+        QVERIFY(workOf(svgOf("<polyline points=\"0,0 100,0 100,100 0,100\" fill=\"blue\"/>")) >= qint64(1200) * 1200);
+        QVERIFY(!jp::svg::drawsWithin(svgOf(QByteArray("<polygon points=\"0,0 100,0 100,100 0,100\" fill=\"blue\" opacity=\".5\"/>").repeated(2000)), QSize(1200, 1200)));
     }
 
     // ---- The same for a page of a PDF: counted from its objects (those inside forms to any depth), cut to the page, and held ----
