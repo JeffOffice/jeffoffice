@@ -213,7 +213,22 @@ bool HoldGate::eventFilter(QObject *o, QEvent *e)
 class NumberField::Spin : public QDoubleSpinBox {
 public:
     explicit Spin(QWidget *parent) : QDoubleSpinBox(parent) {}
-    bool measure = false, mixed = false;
+    bool measure = false;
+    // A blank box shows nothing at all: the unit is taken off while it is blank and put back after.
+    struct MixedFlag {
+        Spin *spin;
+        bool on = false;
+        MixedFlag &operator=(bool v)
+        {
+            if (v == on) return *this;
+            on = v;
+            if (v) spin->unit = spin->suffix();
+            spin->setSuffix(v ? QString() : spin->unit);
+            return *this;
+        }
+        operator bool() const { return on; }
+    } mixed{this};
+    QString unit;
     QString textFromValue(double v) const override
     {
         if (mixed) return QString();
