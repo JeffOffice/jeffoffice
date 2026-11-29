@@ -1052,7 +1052,7 @@
         },
         {
          "status": "partly",
-         "text": "d174ed247d734cf276d145a71f17417009c58919ef96b30907e1cc948be3a823"
+         "text": "cbfbd3200b581fc2113099f397ece95ca3eebf87ab17069894ca3a7a40d48c13"
         },
         {
          "hide_soon": true,
@@ -23040,6 +23040,18 @@
     "fr": ""
    }
   },
+  "cbfbd3200b581fc2113099f397ece95ca3eebf87ab17069894ca3a7a40d48c13": {
+   "drop": false,
+   "en": "Edit a query in a steps editor: choose columns, remove columns, rename, filter rows, sort, and change a column's type. Each step shows the first 1,000 rows, a failing step is named, and Close & Load applies the result to the sheet.",
+   "es": "Edite una consulta en un editor de pasos: elegir columnas, quitar columnas, cambiar nombres, filtrar filas, ordenar y cambiar el tipo de una columna. Cada paso muestra las primeras 1.000 filas, se indica el paso que falla y Close & Load aplica el resultado a la hoja.",
+   "fr": "Modifiez une requête dans un éditeur d’étapes : choisir des colonnes, supprimer des colonnes, renommer, filtrer des lignes, trier et changer le type d’une colonne. Chaque étape affiche les 1 000 premières lignes, une étape en échec est nommée et Close & Load applique le résultat à la feuille.",
+   "soon": {
+    "drop": false,
+    "en": "Query steps: remove duplicates, split, replace, group, pivot, merge, and append",
+    "es": "Pasos de consulta: quitar duplicados, dividir, reemplazar, agrupar, pivotar, combinar y anexar",
+    "fr": "Étapes de requête : supprimer les doublons, fractionner, remplacer, regrouper, pivoter, fusionner et ajouter"
+   }
+  },
   "cc2c6d13ae7830afdb4e355ca2ce4ee192c44013b350d513c811e279338e890d": {
    "drop": false,
    "en": "Slides",
@@ -23446,18 +23458,6 @@
     "en": "",
     "es": "",
     "fr": ""
-   }
-  },
-  "d174ed247d734cf276d145a71f17417009c58919ef96b30907e1cc948be3a823": {
-   "drop": false,
-   "en": "A query made by Get Data can carry steps: choose columns, remove columns, rename, filter rows, sort, and change a column's type. Refresh runs them and names a failing step.",
-   "es": "Una consulta creada con Obtener datos puede incluir pasos: elegir columnas, quitar columnas, cambiar nombre, filtrar filas, ordenar y cambiar el tipo de una columna. Actualizar los ejecuta e indica el paso que falla.",
-   "fr": "Une requête créée avec Obtenir des données peut comporter des étapes : choisir des colonnes, supprimer des colonnes, renommer, filtrer des lignes, trier et changer le type d’une colonne. L’actualisation les exécute et indique l’étape en échec.",
-   "soon": {
-    "drop": false,
-    "en": "Query steps editor window, with more steps, text and delimited files as a source, and group, pivot, merge, and append",
-    "es": "Ventana del editor de pasos de consulta, con más pasos, archivos de texto y delimitados como origen, y agrupar, dinamizar, combinar y anexar",
-    "fr": "Fenêtre de l’éditeur d’étapes de requête, avec davantage d’étapes, fichiers texte et délimités comme source, et regrouper, pivoter, fusionner et ajouter"
    }
   },
   "d17960f1bc3ead998fceaa5ef08df013196f9c6cbc65c31f694b1e0c826040c2": {
