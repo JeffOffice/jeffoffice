@@ -560,6 +560,7 @@ private:
     bool openStream(const QByteArray &stream, bool hasMacros, QString *error, const Limits &limits);
     bool openFileWith(const QString &path, QString *error, const Limits &limits);
     bool openHeldWith(const QByteArray &all, const QString &name, QString *error, const Limits &limits);
+    bool openByContent(const QByteArray &head, qint64 size, const std::function<bool(QByteArray *)> &whole, const QString &path, QString *error, const Limits &limits);
     bool openProtectedFile(const QString &path, QString *error, const Limits &limits);
     bool openBinaryWith(const QByteArray &file, QString *error, const Limits &limits);
     bool openProtectedPackage(const QByteArray &info, const QByteArray &package, QString *error, const Limits &limits);

@@ -2958,33 +2958,10 @@ bool Workbook::openHeldWith(const QByteArray &all, const QString &path, QString 
         if (ok && m_protected) m_fileDigest = QCryptographicHash::hash(all, QCryptographicHash::Sha256);
         return ok;
     }
-    const bool zip = head.startsWith(QByteArrayView("PK\x03\x04", 4)) || head.startsWith(QByteArrayView("PK\x05\x06", 4)) || head.startsWith(QByteArrayView("PK\x07\x08", 4));
-    if (!zip) {
-        const bool flat = looksLikeFlatOpenDocument(head);
-        if (flat || isDelimitedName(path) || isHtmlName(path)) {
-            if (!flat && isHtmlName(path)) return openHtml(all, path, error, limits);
-            return flat ? openOpenDocument(all, true, error, limits) : openDelimited(all, path, error, limits);
-        }
-        if (QFileInfo(path).suffix().compare(QLatin1String("xls"), Qt::CaseInsensitive) == 0) {
-            const QByteArray readable = readableHead(head);
-            const bool page = wml::looksLikeHtml(readable) || readable.left(1024).toLower().contains("<html");
-            if (page || (plainKindOfText(head).isEmpty() && looksLikePlainText(head))) return page ? openHtml(readableHead(all), path, error, limits) : openDelimited(all, path, error, limits);
-        }
-        const QString ending = QFileInfo(path).suffix().toLower();
-        const QString kind = plainKindOfText(head, ending.isEmpty() ? QStringLiteral("xls") : ending);
-        if (!kind.isEmpty()) {
-            if (error) *error = kind;
-            return false;
-        }
-        if (error) *error = notAWorkbookMessage(head, all.size());
-        return false;
-    }
-    if (looksLikeOpenDocumentZip(all)) {
-        const bool ok = openOpenDocument(all, false, error, limits);
-        if (ok && m_protected) m_fileDigest = QCryptographicHash::hash(all, QCryptographicHash::Sha256);
-        return ok;
-    }
-    return openPackageBytes(all, error, limits);
+    return openByContent(head, all.size(), [&all](QByteArray *bytes) {
+        *bytes = all;
+        return true;
+    }, path, error, limits);
 }
 
 // A file that is protected with a password, whole: its bytes are read once, and the digest that tells later whether another program changed the file is of those same bytes.
@@ -3043,6 +3020,13 @@ bool Workbook::openFileWith(const QString &path, QString *error, const Limits &l
         if (!readWholeFile(path, &whole, error, limits.fileBytes)) return false;
         return openStream(whole, false, error, limits);
     }
+    return openByContent(head, QFileInfo(path).size(), [&](QByteArray *bytes) { return readWholeFile(path, bytes, error, limits.fileBytes); }, path, error, limits);
+}
+
+// What comes of a file that is neither a compound file nor a bare stream, for opening by its first bytes: the one body behind opening a file by name and opening one already read. `whole` brings all of its
+// bytes (only when they are needed); `size` is the file's size, for what is said of a file nothing is known of.
+bool Workbook::openByContent(const QByteArray &head, qint64 size, const std::function<bool(QByteArray *)> &whole, const QString &path, QString *error, const Limits &limits)
+{
     // (a package begins with the signature of its first entry, or of an empty package's end; text that merely begins with the letters PK is not one)
     const bool zip = head.startsWith(QByteArrayView("PK\x03\x04", 4)) || head.startsWith(QByteArrayView("PK\x05\x06", 4)) || head.startsWith(QByteArrayView("PK\x07\x08", 4));
     if (!zip) {
@@ -3050,7 +3034,7 @@ bool Workbook::openFileWith(const QString &path, QString *error, const Limits &l
         const bool flat = looksLikeFlatOpenDocument(head);
         if (flat || isDelimitedName(path) || isHtmlName(path)) {
             QByteArray text;
-            if (!readWholeFile(path, &text, error, limits.fileBytes)) return false;
+            if (!whole(&text)) return false;
             if (!flat && isHtmlName(path)) return openHtml(text, path, error, limits);
             return flat ? openOpenDocument(text, true, error, limits) : openDelimited(text, path, error, limits);
         }
@@ -3060,7 +3044,7 @@ bool Workbook::openFileWith(const QString &path, QString *error, const Limits &l
             const bool page = wml::looksLikeHtml(readable) || readable.left(1024).toLower().contains("<html");
             if (page || (plainKindOfText(head).isEmpty() && looksLikePlainText(head))) {
                 QByteArray text;
-                if (!readWholeFile(path, &text, error, limits.fileBytes)) return false;
+                if (!whole(&text)) return false;
                 return page ? openHtml(readableHead(text), path, error, limits) : openDelimited(text, path, error, limits);
             }
         }
@@ -3071,11 +3055,11 @@ bool Workbook::openFileWith(const QString &path, QString *error, const Limits &l
             return false;
         }
         // (nothing is known of it: it is said to be what it looks like, and not a damaged workbook)
-        if (error) *error = notAWorkbookMessage(head, QFileInfo(path).size());
+        if (error) *error = notAWorkbookMessage(head, size);
         return false;
     }
     QByteArray bytes;
-    if (!readWholeFile(path, &bytes, error, limits.fileBytes)) return false;
+    if (!whole(&bytes)) return false;
     if (zip && looksLikeOpenDocumentZip(bytes)) {
         const bool ok = openOpenDocument(bytes, false, error, limits);
         if (ok && m_protected) m_fileDigest = QCryptographicHash::hash(bytes, QCryptographicHash::Sha256);   // (of the very bytes that were read)
