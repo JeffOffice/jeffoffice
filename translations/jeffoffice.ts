@@ -6055,7 +6055,7 @@ Back page story	4</source>
     </message>
     <message>
         <location filename="../libs/page/app/saveoptions.cpp" line="-15"/>
-        <location filename="../apps/pub/app/mainwindow.cpp" line="+462"/>
+        <location filename="../apps/pub/app/mainwindow.cpp" line="+464"/>
         <location filename="../apps/write/app/writewindow.cpp" line="+920"/>
         <source>Save</source>
         <translation type="unfinished"></translation>
@@ -7571,7 +7571,7 @@ Save without a backup?</source>
 <context>
     <name>FillEditor</name>
     <message>
-        <location filename="../libs/shell/app/propertyeditors.cpp" line="+979"/>
+        <location filename="../libs/shell/app/propertyeditors.cpp" line="+994"/>
         <source>Horizontal</source>
         <translation type="unfinished"></translation>
     </message>
@@ -9512,7 +9512,7 @@ Open them with your email program to send.</source>
 <context>
     <name>MainWindow</name>
     <message>
-        <location filename="../apps/pub/app/mainwindow.cpp" line="+609"/>
+        <location filename="../apps/pub/app/mainwindow.cpp" line="+620"/>
         <source>A picture on page %1 has low resolution (%2 ppi; printers ask for 300).</source>
         <translation type="unfinished"></translation>
     </message>
@@ -50721,8 +50721,8 @@ Source: %3</source>
 <context>
     <name>jp::MainWindow</name>
     <message>
-        <location filename="../apps/pub/app/mainwindow.cpp" line="-1677"/>
-        <location filename="../apps/pub/app/mainwindow_actions.cpp" line="+505"/>
+        <location filename="../apps/pub/app/mainwindow.cpp" line="-1689"/>
+        <location filename="../apps/pub/app/mainwindow_actions.cpp" line="+511"/>
         <source>%1 (%2)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -50737,7 +50737,7 @@ Source: %3</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+203"/>
+        <location line="+204"/>
         <source>Moved your text and pictures into the new design. What had no place is in Extra Content.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -50747,7 +50747,7 @@ Source: %3</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+47"/>
+        <location line="+58"/>
         <location line="+18"/>
         <location line="+34"/>
         <location line="+51"/>
@@ -50755,7 +50755,7 @@ Source: %3</source>
         <location line="+4"/>
         <location line="+1"/>
         <location line="+251"/>
-        <location filename="../apps/pub/app/mainwindow_actions.cpp" line="-532"/>
+        <location filename="../apps/pub/app/mainwindow_actions.cpp" line="-538"/>
         <source>Open</source>
         <translation type="unfinished"></translation>
     </message>
@@ -50805,19 +50805,19 @@ Source: %3</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-289"/>
-        <location line="+271"/>
+        <location line="-300"/>
+        <location line="+282"/>
         <location line="+18"/>
         <source>.pub Publication Files (*.pub)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-503"/>
+        <location line="-515"/>
         <source> (Read-Only)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+280"/>
+        <location line="+292"/>
         <location line="+6"/>
         <location line="+63"/>
         <location line="+1"/>
@@ -50972,7 +50972,7 @@ Source: %3</source>
     <message>
         <location line="+9"/>
         <location line="+7"/>
-        <location filename="../apps/pub/app/mainwindow_actions.cpp" line="+593"/>
+        <location filename="../apps/pub/app/mainwindow_actions.cpp" line="+599"/>
         <location filename="../apps/pub/app/mainwindow_comments.cpp" line="+25"/>
         <source>Delete</source>
         <translation type="unfinished"></translation>
@@ -51016,7 +51016,7 @@ Source: %3</source>
         <location line="+21"/>
         <location line="+52"/>
         <location line="+15"/>
-        <location filename="../apps/pub/app/mainwindow_actions.cpp" line="-589"/>
+        <location filename="../apps/pub/app/mainwindow_actions.cpp" line="-595"/>
         <source>Create PDF</source>
         <translation type="unfinished"></translation>
     </message>
@@ -51132,7 +51132,7 @@ Source: %3</source>
     </message>
     <message>
         <location line="+303"/>
-        <location filename="../apps/pub/app/mainwindow_actions.cpp" line="+1439"/>
+        <location filename="../apps/pub/app/mainwindow_actions.cpp" line="+1445"/>
         <source>Page %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -51173,8 +51173,8 @@ Source: %3</source>
         </translation>
     </message>
     <message>
-        <location line="-1151"/>
-        <location line="+585"/>
+        <location line="-1162"/>
+        <location line="+596"/>
         <location filename="../apps/pub/app/mainwindow_actions.cpp" line="-823"/>
         <source>All Files (*)</source>
         <translation type="unfinished"></translation>
@@ -51300,8 +51300,8 @@ Source: %3</source>
         <location line="+19"/>
         <location line="+8"/>
         <location line="+4"/>
-        <location filename="../apps/pub/app/mainwindow_actions.cpp" line="-615"/>
-        <location line="+1311"/>
+        <location filename="../apps/pub/app/mainwindow_actions.cpp" line="-621"/>
+        <location line="+1317"/>
         <source>Save as Picture</source>
         <translation type="unfinished"></translation>
     </message>
@@ -51391,7 +51391,7 @@ Source: %3</source>
     </message>
     <message>
         <location line="+75"/>
-        <location filename="../apps/pub/app/mainwindow_actions.cpp" line="-1310"/>
+        <location filename="../apps/pub/app/mainwindow_actions.cpp" line="-1316"/>
         <source>Save as Web Page</source>
         <translation type="unfinished"></translation>
     </message>
@@ -51413,7 +51413,7 @@ Source: %3</source>
     </message>
     <message>
         <location line="-47"/>
-        <location filename="../apps/pub/app/mainwindow_actions.cpp" line="+1164"/>
+        <location filename="../apps/pub/app/mainwindow_actions.cpp" line="+1170"/>
         <source>Change Picture</source>
         <translation type="unfinished"></translation>
     </message>
@@ -51434,7 +51434,7 @@ Source: %3</source>
     </message>
     <message>
         <location line="+1"/>
-        <location filename="../apps/pub/app/mainwindow_actions.cpp" line="-902"/>
+        <location filename="../apps/pub/app/mainwindow_actions.cpp" line="-908"/>
         <source>An equation can&apos;t be put here.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -51451,7 +51451,7 @@ Source: %3</source>
     <message>
         <location line="+24"/>
         <location line="+34"/>
-        <location filename="../apps/pub/app/mainwindow_actions.cpp" line="+766"/>
+        <location filename="../apps/pub/app/mainwindow_actions.cpp" line="+772"/>
         <location line="+10"/>
         <source>Text Fit</source>
         <translation type="unfinished"></translation>
@@ -51463,12 +51463,12 @@ Source: %3</source>
     </message>
     <message>
         <location line="+5"/>
-        <location filename="../apps/pub/app/mainwindow_actions.cpp" line="-607"/>
+        <location filename="../apps/pub/app/mainwindow_actions.cpp" line="-613"/>
         <source>Wrap Text</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+36"/>
+        <location line="+37"/>
         <location filename="../apps/pub/app/mainwindow_ribbon.cpp" line="+350"/>
         <location line="+1"/>
         <location line="+725"/>
@@ -51486,7 +51486,7 @@ Source: %3</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../apps/pub/app/mainwindow.cpp" line="-1693"/>
+        <location filename="../apps/pub/app/mainwindow.cpp" line="-1705"/>
         <location filename="../apps/pub/app/mainwindow_actions.cpp" line="+204"/>
         <source>Publications (*.jpub *.pub)</source>
         <translation type="unfinished"></translation>
@@ -51554,12 +51554,12 @@ Source: %3</source>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+555"/>
+        <location line="+561"/>
         <source>Duplicate</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-553"/>
+        <location line="-559"/>
         <source>Delete Object</source>
         <translation type="unfinished"></translation>
     </message>
@@ -51714,12 +51714,12 @@ Source: %3</source>
     <message>
         <location line="+1"/>
         <location line="+3"/>
-        <location line="+1038"/>
+        <location line="+1044"/>
         <source>Small Caps</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-1036"/>
+        <location line="-1042"/>
         <location line="+3"/>
         <source>All Caps</source>
         <translation type="unfinished"></translation>
@@ -51756,38 +51756,38 @@ Source: %3</source>
     </message>
     <message>
         <location line="+15"/>
-        <location line="+1255"/>
+        <location line="+1261"/>
         <source>Very Tight</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-1255"/>
+        <location line="-1261"/>
         <location line="+297"/>
-        <location line="+958"/>
+        <location line="+964"/>
         <source>Tight</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-1255"/>
-        <location line="+439"/>
+        <location line="-1261"/>
+        <location line="+445"/>
         <location line="+816"/>
         <source>Normal</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-1255"/>
-        <location line="+1255"/>
+        <location line="-1261"/>
+        <location line="+1261"/>
         <source>Loose</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-1255"/>
-        <location line="+1255"/>
+        <location line="-1261"/>
+        <location line="+1261"/>
         <source>Very Loose</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-1249"/>
+        <location line="-1255"/>
         <source>Character Spacing</source>
         <translation type="unfinished"></translation>
     </message>
@@ -51813,7 +51813,7 @@ Source: %3</source>
     </message>
     <message>
         <location line="+278"/>
-        <location line="+88"/>
+        <location line="+94"/>
         <location line="+80"/>
         <location line="+476"/>
         <location filename="../apps/pub/app/mainwindow_ribbon.cpp" line="+118"/>
@@ -51821,7 +51821,7 @@ Source: %3</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-919"/>
+        <location line="-925"/>
         <source>Bullets and Numbering…</source>
         <translation type="unfinished"></translation>
     </message>
@@ -51858,12 +51858,12 @@ Source: %3</source>
     </message>
     <message>
         <location line="-239"/>
-        <location line="+1239"/>
+        <location line="+1245"/>
         <source>Center</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-1238"/>
+        <location line="-1244"/>
         <location line="+240"/>
         <source>Align Right</source>
         <translation type="unfinished"></translation>
@@ -51988,7 +51988,7 @@ Source: %3</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../apps/pub/app/mainwindow.cpp" line="+1567"/>
+        <location filename="../apps/pub/app/mainwindow.cpp" line="+1578"/>
         <location line="+1"/>
         <location line="+7"/>
         <location line="+1"/>
@@ -52236,24 +52236,24 @@ Source: %3</source>
     </message>
     <message>
         <location line="+2"/>
-        <location line="+646"/>
+        <location line="+652"/>
         <source>Align Top</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-645"/>
-        <location line="+645"/>
+        <location line="-651"/>
+        <location line="+651"/>
         <source>Align Middle</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-644"/>
-        <location line="+644"/>
+        <location line="-650"/>
+        <location line="+650"/>
         <source>Align Bottom</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-643"/>
+        <location line="-649"/>
         <source>Distribute Horizontally</source>
         <translation type="unfinished"></translation>
     </message>
@@ -52339,7 +52339,7 @@ Source: %3</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="+8"/>
         <source>Format Object…</source>
         <translation type="unfinished"></translation>
     </message>
@@ -52722,7 +52722,7 @@ Source: %3</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-722"/>
+        <location line="-728"/>
         <source>Insert Date</source>
         <translation type="unfinished"></translation>
     </message>
@@ -52895,7 +52895,12 @@ Source: %3</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+211"/>
+        <location line="+42"/>
+        <source>Format Pane</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+175"/>
         <source>Data Sources (*.csv *.txt *.tsv *.xlsx *.xlsm *.xls *.ods *.fods *.vcf)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -54408,7 +54413,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../apps/pub/app/mainwindow.cpp" line="-1949"/>
+        <location filename="../apps/pub/app/mainwindow.cpp" line="-1962"/>
         <location filename="../apps/pub/app/mainwindow_ribbon.cpp" line="+2"/>
         <source>Tints…</source>
         <translation type="unfinished"></translation>
@@ -54818,7 +54823,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../apps/pub/app/mainwindow.cpp" line="+926"/>
+        <location filename="../apps/pub/app/mainwindow.cpp" line="+939"/>
         <location filename="../apps/pub/app/mainwindow_info.cpp" line="-31"/>
         <source>Pages</source>
         <translation type="unfinished"></translation>
