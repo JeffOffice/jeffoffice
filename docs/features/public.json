@@ -4485,6 +4485,10 @@
        "text": "4627c99ec9cc49efaf636dd1a8f3e5bf13e59a0a27cce9ac0f7a4596b0625bd0"
       },
       {
+       "status": "partly",
+       "text": "478f73599d7a7662eaaeb03c05dacaaf8f11589f9649f0bdcacf82194fae02de"
+      },
+      {
        "hide_soon": true,
        "status": "done",
        "text": "b87f7bf9120370a724bedfee5c9c6f2ca2c9cfd4cac11a9613246dd69422b617"
@@ -5752,7 +5756,7 @@
       },
       {
        "status": "partly",
-       "text": "34f1d93cb38f7d9c307381f7ce8db2aa1f0e9b438cd4963cfa16bad666f64a2a"
+       "text": "8417655bfc66ed157eceec7a8dfd5a74b6d2d50bb5c945127650b18594978429"
       },
       {
        "hide_soon": true,
@@ -12264,18 +12268,6 @@
     "fr": "Show Values As : pourcentage du total parent, pourcentage du cumul et rang dans les tableaux sans ligne parent"
    }
   },
-  "34f1d93cb38f7d9c307381f7ce8db2aa1f0e9b438cd4963cfa16bad666f64a2a": {
-   "drop": false,
-   "en": "Opens damaged `.pub` files as far as it can.",
-   "es": "Abre los archivos `.pub` dañados hasta donde sea posible.",
-   "fr": "Ouvre les fichiers `.pub` endommagés autant que possible.",
-   "soon": {
-    "drop": true,
-    "en": "",
-    "es": "",
-    "fr": ""
-   }
-  },
   "350c51dce4cf51d847df9ed355fd2845ce83a2f4645d840c67e7b5547ee8e17e": {
    "drop": false,
    "en": "Turn on Header Row, Total Row, Banded Rows, First Column, Last Column, and Banded Columns, and pick a table style from a gallery of Light, Medium, and Dark styles drawn in theme colors.",
@@ -13762,6 +13754,18 @@
     "en": "",
     "es": "",
     "fr": ""
+   }
+  },
+  "478f73599d7a7662eaaeb03c05dacaaf8f11589f9649f0bdcacf82194fae02de": {
+   "drop": false,
+   "en": "A drawing (SVG) or PDF page that would take more than a few seconds to draw is shown as a gray box with words instead, in print and exports too. The picture is kept through save and open, and the status bar says so once.",
+   "es": "Un dibujo (SVG) o una página PDF que tardaría más de unos segundos en dibujarse se muestra en su lugar como un recuadro gris con texto, también al imprimir y exportar. La imagen se conserva al guardar y abrir, y la barra de estado lo indica una sola vez.",
+   "fr": "Un dessin (SVG) ou une page PDF qui mettrait plus de quelques secondes à s’afficher est remplacé par un cadre gris avec un texte, y compris à l’impression et à l’exportation. L’image est conservée à l’enregistrement et à l’ouverture, et la barre d’état l’indique une seule fois.",
+   "soon": {
+    "drop": false,
+    "en": "Slow-drawing shapes of unknown kinds: detect before drawing",
+    "es": "Formas de dibujo lento de tipos desconocidos: detección antes de dibujar",
+    "fr": "Formes lentes à dessiner de types inconnus : détection avant le dessin"
    }
   },
   "47ba73f4793eef83b76eb553783db0d35bb2e2ac7e79d816a16b40a8227108a8": {
@@ -18262,6 +18266,18 @@
     "en": "Picture bullets",
     "es": "Viñetas de imagen",
     "fr": "Puces image"
+   }
+  },
+  "8417655bfc66ed157eceec7a8dfd5a74b6d2d50bb5c945127650b18594978429": {
+   "drop": false,
+   "en": "Opens damaged `.pub` files as far as it can.",
+   "es": "Abre archivos `.pub` dañados hasta donde sea posible.",
+   "fr": "Ouvre les fichiers `.pub` endommagés dans la mesure du possible.",
+   "soon": {
+    "drop": true,
+    "en": "",
+    "es": "",
+    "fr": ""
    }
   },
   "844070ff3f18a60b9e50e79b9036f4bd880ecd6a2e8a15ea7d76c3bd92902b2e": {
