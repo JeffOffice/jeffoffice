@@ -6776,7 +6776,7 @@ Artikel auf der Rückseite	4</translation>
 <context>
     <name>DrawingWriter</name>
     <message>
-        <location filename="../libs/office/office/drawingml_write.cpp" line="+752"/>
+        <location filename="../libs/office/office/drawingml_write.cpp" line="+753"/>
         <location line="+162"/>
         <source>Placeholder</source>
         <translation type="unfinished">Platzhalter</translation>
@@ -6899,7 +6899,7 @@ Artikel auf der Rückseite	4</translation>
 <context>
     <name>EpubExport</name>
     <message>
-        <location filename="../apps/write/core/epubexport.cpp" line="+195"/>
+        <location filename="../apps/write/core/epubexport.cpp" line="+196"/>
         <source>This reference is to the note above.</source>
         <translation type="unfinished">Dieser Verweis bezieht sich auf die Fußnote oben.</translation>
     </message>
@@ -7499,7 +7499,7 @@ Oder speichern Sie in einem Ordner, der nicht geschützt ist.</translation>
 <context>
     <name>FileTasks</name>
     <message>
-        <location filename="../libs/shell/app/filetasks.cpp" line="+151"/>
+        <location filename="../libs/shell/app/filetasks.cpp" line="+152"/>
         <source>Save</source>
         <translation type="unfinished">Speichern</translation>
     </message>
@@ -17750,7 +17750,7 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">Fehlerindikatoren bei Diagrammen, die nach der Varianz berechnet werden</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/odsdraw_write.cpp" line="+79"/>
+        <location filename="../libs/office/sheet/odsdraw_write.cpp" line="+80"/>
         <source>drawing objects the file does not let be read</source>
         <translation type="unfinished">Zeichnungsobjekte, die die Datei nicht lesen lässt</translation>
     </message>
@@ -21899,6 +21899,15 @@ Desktop-Publishing</translation>
     </message>
 </context>
 <context>
+    <name>WriteWindow</name>
+    <message>
+        <location filename="../apps/write/app/pageview_input.cpp" line="+517"/>
+        <location line="+140"/>
+        <source>The picture on the clipboard is too large to use.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>Xml</name>
     <message>
         <location filename="../libs/office/office/xml.cpp" line="+254"/>
@@ -25717,7 +25726,7 @@ Quelle: %3</translation>
 <context>
     <name>jp::CompressPictures</name>
     <message>
-        <location filename="../libs/shell/app/compresspictures.cpp" line="+23"/>
+        <location filename="../libs/shell/app/compresspictures.cpp" line="+24"/>
         <source>Compress Pictures</source>
         <translation type="unfinished">Bilder komprimieren</translation>
     </message>
@@ -31289,7 +31298,7 @@ Die Datei ist nicht vorhanden.</translation>
     </message>
     <message>
         <location line="+51"/>
-        <location filename="../apps/crunch/app/crunchwindow_insertobjects.cpp" line="+818"/>
+        <location filename="../apps/crunch/app/crunchwindow_insertobjects.cpp" line="+824"/>
         <source>A text box can&apos;t go on a chart sheet, which holds only its chart.</source>
         <translation type="unfinished">Ein Textfeld kann nicht auf einem Diagrammblatt platziert werden, das nur sein Diagramm enthält.</translation>
     </message>
@@ -34995,7 +35004,7 @@ Die Datei kann nicht gelesen werden.</translation>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="-1063"/>
         <location line="+30"/>
-        <location filename="../apps/crunch/app/crunchwindow_insertobjects.cpp" line="-753"/>
+        <location filename="../apps/crunch/app/crunchwindow_insertobjects.cpp" line="-758"/>
         <location filename="../apps/crunch/app/crunchwindow_quick.cpp" line="+3"/>
         <location filename="../apps/crunch/app/crunchwindow_sparklines.cpp" line="+13"/>
         <source>Line</source>
@@ -36539,26 +36548,27 @@ Die Datei kann nicht gelesen werden.</translation>
         <location line="+8"/>
         <location line="+21"/>
         <location line="+8"/>
-        <location line="+102"/>
+        <location line="+107"/>
         <source>Insert Picture</source>
         <translation type="unfinished">Bild einfügen</translation>
     </message>
     <message>
-        <location line="-128"/>
-        <location line="+131"/>
+        <location line="-133"/>
+        <location line="+136"/>
         <source>The picture &quot;%1&quot; can&apos;t be opened.</source>
         <translation type="unfinished">Das Bild &quot;%1&quot; kann nicht geöffnet werden.</translation>
     </message>
     <message>
-        <location line="-127"/>
-        <location line="+131"/>
+        <location line="-132"/>
+        <location line="+136"/>
         <source>That picture is larger than %1 MB, which is as much as JeffCrunch keeps in a workbook.</source>
         <translation type="unfinished">Dieses Bild ist größer als %1 MB. So viel speichert JeffCrunch höchstens in einer Arbeitsmappe.</translation>
     </message>
     <message>
-        <location line="-105"/>
+        <location line="-110"/>
         <location line="+8"/>
         <location line="+15"/>
+        <location line="+5"/>
         <location line="+20"/>
         <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-650"/>
         <source>&quot;%1&quot; is not a picture JeffCrunch can read, or it is too large.</source>
@@ -36659,8 +36669,8 @@ Die Datei kann nicht gelesen werden.</translation>
         <translation type="unfinished">Gleichung bearbeiten</translation>
     </message>
     <message>
-        <location line="-672"/>
-        <location line="+178"/>
+        <location line="-677"/>
+        <location line="+183"/>
         <source>Picture inserted</source>
         <translation type="unfinished">Bild eingefügt</translation>
     </message>
@@ -56607,14 +56617,14 @@ Ihr Webbrowser öffnet LibreTranslate, einen kostenlosen Open-Source-Übersetzun
 <context>
     <name>jp::OutlineView</name>
     <message>
-        <location filename="../apps/deck/app/outlineview.cpp" line="+229"/>
+        <location filename="../apps/deck/app/outlineview.cpp" line="+230"/>
         <location line="+207"/>
         <location line="+191"/>
         <source>Outline</source>
         <translation type="unfinished">Gliederung</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+8"/>
         <source>Paste</source>
         <translation type="unfinished">Einfügen</translation>
     </message>
@@ -67064,7 +67074,7 @@ Ihr Webbrowser öffnet LibreTranslate, einen kostenlosen Open-Source-Übersetzun
         <translation type="unfinished">Auswählen</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writewindow_pictures.cpp" line="+103"/>
+        <location filename="../apps/write/app/writewindow_pictures.cpp" line="+104"/>
         <location filename="../apps/write/app/writewindow_tables.cpp" line="+9"/>
         <source>Fit</source>
         <translation type="unfinished">Anpassen</translation>
@@ -69402,6 +69412,11 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <location line="+26"/>
         <source>There is no picture on the clipboard.</source>
         <translation type="unfinished">In der Zwischenablage befindet sich kein Bild.</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The picture on the clipboard is too large to use.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+76"/>
@@ -87800,24 +87815,24 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">+%1 weitere</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/pageview_input.cpp" line="+154"/>
-        <location line="+611"/>
+        <location filename="../apps/write/app/pageview_input.cpp" line="-502"/>
+        <location line="+620"/>
         <source>Keep Source Formatting</source>
         <translation type="unfinished">Quellformatierung beibehalten</translation>
     </message>
     <message>
-        <location line="-503"/>
+        <location line="-512"/>
         <source>The Spike is full. Paste it to empty it.</source>
         <translation type="unfinished">Der Spike ist voll. Fügen Sie ihn ein, um ihn zu leeren.</translation>
     </message>
     <message>
         <location line="-107"/>
-        <location line="+611"/>
+        <location line="+620"/>
         <source>Merge Formatting</source>
         <translation type="unfinished">Formatierung zusammenführen</translation>
     </message>
     <message>
-        <location line="-661"/>
+        <location line="-670"/>
         <source>The notes in this selection are too long to copy or cut. Select less of the text, and try again.</source>
         <translation type="unfinished">Die Notizen in dieser Auswahl sind zu lang zum Kopieren oder Ausschneiden. Wählen Sie weniger Text aus und versuchen Sie es erneut.</translation>
     </message>
@@ -87838,12 +87853,12 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
     </message>
     <message>
         <location line="+44"/>
-        <location line="+612"/>
+        <location line="+621"/>
         <source>Keep Text Only</source>
         <translation type="unfinished">Nur Text beibehalten</translation>
     </message>
     <message>
-        <location line="-611"/>
+        <location line="-620"/>
         <source>Pasting within the same document</source>
         <translation type="unfinished">Einfügen innerhalb desselben Dokuments</translation>
     </message>
@@ -87858,7 +87873,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Einfügen aus anderen Programmen</translation>
     </message>
     <message>
-        <location line="+611"/>
+        <location line="+620"/>
         <location filename="../apps/write/app/writewindow_options.cpp" line="+11"/>
         <source>Continue List</source>
         <translation type="unfinished">Liste fortsetzen</translation>
@@ -88183,7 +88198,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
     <message>
         <location filename="../apps/write/app/pageview_input.cpp" line="-692"/>
         <location filename="../apps/write/app/pageview_pictures.cpp" line="+18"/>
-        <location filename="../apps/write/core/pictureops.cpp" line="+2261"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="+2262"/>
         <source>That shape can&apos;t be put here.</source>
         <translation type="unfinished">Diese Form kann hier nicht eingefügt werden.</translation>
     </message>
@@ -89350,7 +89365,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Diese Änderung wurde nicht vorgenommen: Die Zeilen enthalten zu viele Tabellen, um sie als gelöscht zu markieren.</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/pageview_input.cpp" line="-1047"/>
+        <location filename="../apps/write/app/pageview_input.cpp" line="-1053"/>
         <location filename="../apps/write/core/homeops.cpp" line="-62"/>
         <location line="+35"/>
         <source>To paste cells as new columns, click in a table that has room for them.</source>

@@ -6776,7 +6776,7 @@ Artikel achterpagina	4</translation>
 <context>
     <name>DrawingWriter</name>
     <message>
-        <location filename="../libs/office/office/drawingml_write.cpp" line="+752"/>
+        <location filename="../libs/office/office/drawingml_write.cpp" line="+753"/>
         <location line="+162"/>
         <source>Placeholder</source>
         <translation type="unfinished">Tijdelijke aanduiding</translation>
@@ -6899,7 +6899,7 @@ Artikel achterpagina	4</translation>
 <context>
     <name>EpubExport</name>
     <message>
-        <location filename="../apps/write/core/epubexport.cpp" line="+195"/>
+        <location filename="../apps/write/core/epubexport.cpp" line="+196"/>
         <source>This reference is to the note above.</source>
         <translation type="unfinished">Deze verwijzing verwijst naar de noot hierboven.</translation>
     </message>
@@ -7499,7 +7499,7 @@ Of sla op in een map die niet beveiligd is.</translation>
 <context>
     <name>FileTasks</name>
     <message>
-        <location filename="../libs/shell/app/filetasks.cpp" line="+151"/>
+        <location filename="../libs/shell/app/filetasks.cpp" line="+152"/>
         <source>Save</source>
         <translation type="unfinished">Opslaan</translation>
     </message>
@@ -17750,7 +17750,7 @@ Open het bestand in uw e-mailprogramma, voeg geadresseerden toe en verzend het.<
         <translation type="unfinished">Foutbalken van grafieken die op de variantie zijn gebaseerd</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/odsdraw_write.cpp" line="+79"/>
+        <location filename="../libs/office/sheet/odsdraw_write.cpp" line="+80"/>
         <source>drawing objects the file does not let be read</source>
         <translation type="unfinished">tekenobjecten die het bestand niet kan lezen</translation>
     </message>
@@ -21899,6 +21899,15 @@ Desktop publishing</translation>
     </message>
 </context>
 <context>
+    <name>WriteWindow</name>
+    <message>
+        <location filename="../apps/write/app/pageview_input.cpp" line="+517"/>
+        <location line="+140"/>
+        <source>The picture on the clipboard is too large to use.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>Xml</name>
     <message>
         <location filename="../libs/office/office/xml.cpp" line="+254"/>
@@ -25717,7 +25726,7 @@ Bron: %3</translation>
 <context>
     <name>jp::CompressPictures</name>
     <message>
-        <location filename="../libs/shell/app/compresspictures.cpp" line="+23"/>
+        <location filename="../libs/shell/app/compresspictures.cpp" line="+24"/>
         <source>Compress Pictures</source>
         <translation type="unfinished">Afbeeldingen comprimeren</translation>
     </message>
@@ -31289,7 +31298,7 @@ Het bestand bestaat niet.</translation>
     </message>
     <message>
         <location line="+51"/>
-        <location filename="../apps/crunch/app/crunchwindow_insertobjects.cpp" line="+818"/>
+        <location filename="../apps/crunch/app/crunchwindow_insertobjects.cpp" line="+824"/>
         <source>A text box can&apos;t go on a chart sheet, which holds only its chart.</source>
         <translation type="unfinished">Een tekstvak kan niet op een grafiekblad, dat alleen de grafiek bevat.</translation>
     </message>
@@ -34995,7 +35004,7 @@ Het bestand kan niet worden gelezen.</translation>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="-1063"/>
         <location line="+30"/>
-        <location filename="../apps/crunch/app/crunchwindow_insertobjects.cpp" line="-753"/>
+        <location filename="../apps/crunch/app/crunchwindow_insertobjects.cpp" line="-758"/>
         <location filename="../apps/crunch/app/crunchwindow_quick.cpp" line="+3"/>
         <location filename="../apps/crunch/app/crunchwindow_sparklines.cpp" line="+13"/>
         <source>Line</source>
@@ -36539,26 +36548,27 @@ Het bestand kan niet worden gelezen.</translation>
         <location line="+8"/>
         <location line="+21"/>
         <location line="+8"/>
-        <location line="+102"/>
+        <location line="+107"/>
         <source>Insert Picture</source>
         <translation type="unfinished">Afbeelding invoegen</translation>
     </message>
     <message>
-        <location line="-128"/>
-        <location line="+131"/>
+        <location line="-133"/>
+        <location line="+136"/>
         <source>The picture &quot;%1&quot; can&apos;t be opened.</source>
         <translation type="unfinished">De afbeelding &quot;%1&quot; kan niet worden geopend.</translation>
     </message>
     <message>
-        <location line="-127"/>
-        <location line="+131"/>
+        <location line="-132"/>
+        <location line="+136"/>
         <source>That picture is larger than %1 MB, which is as much as JeffCrunch keeps in a workbook.</source>
         <translation type="unfinished">Die afbeelding is groter dan %1 MB, het maximum dat JeffCrunch in een werkmap bewaart.</translation>
     </message>
     <message>
-        <location line="-105"/>
+        <location line="-110"/>
         <location line="+8"/>
         <location line="+15"/>
+        <location line="+5"/>
         <location line="+20"/>
         <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-650"/>
         <source>&quot;%1&quot; is not a picture JeffCrunch can read, or it is too large.</source>
@@ -36659,8 +36669,8 @@ Het bestand kan niet worden gelezen.</translation>
         <translation type="unfinished">Vergelijking bewerken</translation>
     </message>
     <message>
-        <location line="-672"/>
-        <location line="+178"/>
+        <location line="-677"/>
+        <location line="+183"/>
         <source>Picture inserted</source>
         <translation type="unfinished">Afbeelding ingevoegd</translation>
     </message>
@@ -56607,14 +56617,14 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
 <context>
     <name>jp::OutlineView</name>
     <message>
-        <location filename="../apps/deck/app/outlineview.cpp" line="+229"/>
+        <location filename="../apps/deck/app/outlineview.cpp" line="+230"/>
         <location line="+207"/>
         <location line="+191"/>
         <source>Outline</source>
         <translation type="unfinished">Overzicht</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+8"/>
         <source>Paste</source>
         <translation type="unfinished">Plakken</translation>
     </message>
@@ -67064,7 +67074,7 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
         <translation type="unfinished">Selecteren</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writewindow_pictures.cpp" line="+103"/>
+        <location filename="../apps/write/app/writewindow_pictures.cpp" line="+104"/>
         <location filename="../apps/write/app/writewindow_tables.cpp" line="+9"/>
         <source>Fit</source>
         <translation type="unfinished">Aanpassen</translation>
@@ -69402,6 +69412,11 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <location line="+26"/>
         <source>There is no picture on the clipboard.</source>
         <translation type="unfinished">Er staat geen afbeelding op het klembord.</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The picture on the clipboard is too large to use.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+76"/>
@@ -87800,24 +87815,24 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">+%1 meer</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/pageview_input.cpp" line="+154"/>
-        <location line="+611"/>
+        <location filename="../apps/write/app/pageview_input.cpp" line="-502"/>
+        <location line="+620"/>
         <source>Keep Source Formatting</source>
         <translation type="unfinished">Bronopmaak behouden</translation>
     </message>
     <message>
-        <location line="-503"/>
+        <location line="-512"/>
         <source>The Spike is full. Paste it to empty it.</source>
         <translation type="unfinished">Het Klembord is vol. Plak het om het leeg te maken.</translation>
     </message>
     <message>
         <location line="-107"/>
-        <location line="+611"/>
+        <location line="+620"/>
         <source>Merge Formatting</source>
         <translation type="unfinished">Opmaak samenvoegen</translation>
     </message>
     <message>
-        <location line="-661"/>
+        <location line="-670"/>
         <source>The notes in this selection are too long to copy or cut. Select less of the text, and try again.</source>
         <translation type="unfinished">De notities in deze selectie zijn te lang om te kopiëren of knippen. Selecteer minder tekst en probeer het opnieuw.</translation>
     </message>
@@ -87838,12 +87853,12 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
     </message>
     <message>
         <location line="+44"/>
-        <location line="+612"/>
+        <location line="+621"/>
         <source>Keep Text Only</source>
         <translation type="unfinished">Alleen tekst behouden</translation>
     </message>
     <message>
-        <location line="-611"/>
+        <location line="-620"/>
         <source>Pasting within the same document</source>
         <translation type="unfinished">Plakken binnen hetzelfde document</translation>
     </message>
@@ -87858,7 +87873,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">Plakken uit andere programma&apos;s</translation>
     </message>
     <message>
-        <location line="+611"/>
+        <location line="+620"/>
         <location filename="../apps/write/app/writewindow_options.cpp" line="+11"/>
         <source>Continue List</source>
         <translation type="unfinished">Lijst voortzetten</translation>
@@ -88183,7 +88198,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
     <message>
         <location filename="../apps/write/app/pageview_input.cpp" line="-692"/>
         <location filename="../apps/write/app/pageview_pictures.cpp" line="+18"/>
-        <location filename="../apps/write/core/pictureops.cpp" line="+2261"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="+2262"/>
         <source>That shape can&apos;t be put here.</source>
         <translation type="unfinished">Die vorm kan hier niet worden geplaatst.</translation>
     </message>
@@ -89350,7 +89365,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">Deze wijziging is niet doorgevoerd: de rijen bevatten te veel tabellen om als verwijderd te markeren.</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/pageview_input.cpp" line="-1047"/>
+        <location filename="../apps/write/app/pageview_input.cpp" line="-1053"/>
         <location filename="../apps/write/core/homeops.cpp" line="-62"/>
         <location line="+35"/>
         <source>To paste cells as new columns, click in a table that has room for them.</source>
