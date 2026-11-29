@@ -23,6 +23,7 @@
 #include <QStyledItemDelegate>
 #include <QMenu>
 #include <QPushButton>
+#include <QScrollArea>
 #include <QSplitter>
 #include <QTableView>
 #include <QVBoxLayout>
@@ -359,14 +360,25 @@ StepsEditor::StepsEditor(const DataConnection &conn, const DataRows &source, boo
     m_add->setObjectName(QStringLiteral("stepAdd"));
     m_add->setAccessibleName(tr("Add a step for the chosen column"));
     leftLayout->addWidget(m_add);
-    m_note = plainLabel(new QLabel(left));
+    // (the message has all the height its lines need, inside an area of a few lines that scrolls: lines are never cut off)
+    auto *noteArea = new QScrollArea(left);
+    noteArea->setObjectName(QStringLiteral("stepsNoteArea"));
+    noteArea->setAccessibleName(tr("Message"));
+    noteArea->setFrameShape(QFrame::NoFrame);
+    noteArea->setWidgetResizable(true);
+    noteArea->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    noteArea->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
+    noteArea->setMinimumWidth(0);
+    noteArea->setFixedHeight(noteArea->fontMetrics().lineSpacing() * 5 + 4);
+    noteArea->viewport()->setAutoFillBackground(false);
+    m_note = plainLabel(new QLabel);
     m_note->setObjectName(QStringLiteral("stepsNote"));
     m_note->setWordWrap(true);
+    m_note->setAlignment(Qt::AlignLeft | Qt::AlignTop);
     m_note->setAccessibleName(tr("Message"));
-    m_note->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
     m_note->setMinimumWidth(0);
-    m_note->setMaximumHeight(m_note->fontMetrics().lineSpacing() * 5 + 4);
-    leftLayout->addWidget(m_note);
+    noteArea->setWidget(m_note);
+    leftLayout->addWidget(noteArea);
 
     auto *right = new QWidget(split);
     auto *rightLayout = new QVBoxLayout(right);
@@ -447,7 +459,8 @@ StepsEditor::StepsEditor(const DataConnection &conn, const DataRows &source, boo
     setTabOrder(m_delete, m_up);
     setTabOrder(m_up, m_down);
     setTabOrder(m_down, m_add);
-    setTabOrder(m_add, m_view);
+    setTabOrder(m_add, m_note->parentWidget()->parentWidget());
+    setTabOrder(m_note->parentWidget()->parentWidget(), m_view);
     setTabOrder(m_view, box->button(QDialogButtonBox::Cancel));
     setTabOrder(box->button(QDialogButtonBox::Cancel), m_load);
     rebuild(m_steps.isEmpty() ? -1 : int(m_steps.size()) - 1);

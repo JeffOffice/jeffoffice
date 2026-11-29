@@ -720,6 +720,39 @@ private Q_SLOTS:
         }
     }
 
+    // A very long message under the step buttons is never cut at the top or bottom: the text has all the height its lines need, and the area that shows it is bounded (it scrolls).
+    void aLongMessageUnderTheButtonsIsNotCutOff()
+    {
+        jp::applyUiTheme(1);
+        jp::office::sheet::DataRows raw;
+        raw.header = {QStringLiteral("city")};
+        for (int i = 0; i < 5; ++i) raw.rows.push_back({{QStringLiteral("Oslo"), 's'}});
+        DataConnection conn;
+        conn.kind = QStringLiteral("json");
+        conn.path = QStringLiteral("/home/person/a.json");
+        conn.steps = {filterStep(QString(500, QLatin1Char('m')), QStringLiteral("contains"), QString(1000, QLatin1Char('v')))};
+        for (const double scale : {1.0, 1.5}) {
+            jp::StepsEditor ed(conn, raw, true);
+            QFont f = ed.font();
+            f.setPointSizeF(f.pointSizeF() * scale);
+            ed.setFont(f);
+            ed.resize(980, 560);
+            ed.show();
+            QCoreApplication::processEvents();
+            auto *note = ed.findChild<QLabel *>(QStringLiteral("stepsNote"));
+            QVERIFY(note);
+            QVERIFY(note->text().size() > 100);
+            QVERIFY(note->heightForWidth(note->width()) > note->fontMetrics().lineSpacing() * 5);   // (more lines than the area shows at once)
+            QVERIFY2(note->height() >= note->heightForWidth(note->width()), qPrintable(QStringLiteral("%1 of %2").arg(note->height()).arg(note->heightForWidth(note->width()))));
+            QVERIFY(note->parentWidget() && note->parentWidget() != note->window());
+            auto *area = qobject_cast<QAbstractScrollArea *>(note->parentWidget()->parentWidget());
+            QVERIFY(area);
+            QVERIFY(area->height() <= note->fontMetrics().lineSpacing() * 6 + 12);
+            QVERIFY(area->verticalScrollBar()->maximum() > 0);
+            QCOMPARE(note->mapTo(area->viewport(), QPoint(0, 0)).y(), 0);   // (the first line is at the top)
+        }
+    }
+
     // Counts are written in the person's grouping: 1,000 rows, not 1000.
     void countsUseTheLocalesGrouping()
     {
@@ -833,10 +866,11 @@ private Q_SLOTS:
             }
             w = w->nextInFocusChain();
         } while (w && w != start && order.size() < 30);
-        QCOMPARE(order.mid(0, 7), (QStringList{QStringLiteral("stepsList"), QStringLiteral("stepRename"), QStringLiteral("stepEdit"), QStringLiteral("stepDelete"), QStringLiteral("stepUp"), QStringLiteral("stepDown"), QStringLiteral("stepAdd")}));
-        QCOMPARE(order.size(), 10);
-        QCOMPARE(order[7], QStringLiteral("stepsPreview"));
-        QCOMPARE(order[9], QStringLiteral("stepsLoad"));
+        // (the message under the buttons is a stop of its own, so that a long one can be scrolled from the keyboard)
+        QCOMPARE(order.mid(0, 8), (QStringList{QStringLiteral("stepsList"), QStringLiteral("stepRename"), QStringLiteral("stepEdit"), QStringLiteral("stepDelete"), QStringLiteral("stepUp"), QStringLiteral("stepDown"), QStringLiteral("stepAdd"), QStringLiteral("stepsNoteArea")}));
+        QCOMPARE(order.size(), 11);
+        QCOMPARE(order[8], QStringLiteral("stepsPreview"));
+        QCOMPARE(order[10], QStringLiteral("stepsLoad"));
         QVERIFY(ed.findChild<QPushButton *>(QStringLiteral("stepDelete"))->accessibleName() != ed.findChild<QPushButton *>(QStringLiteral("stepDelete"))->text());
     }
 
