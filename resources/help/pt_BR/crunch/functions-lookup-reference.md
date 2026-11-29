@@ -1,233 +1,235 @@
 # Funções de pesquisa e referência
-<!-- keywords: funções, ADDRESS, AREAS, COLUMN, COLUMNS, FILTER, FORMULATEXT, GETPIVOTDATA, HLOOKUP, HYPERLINK, INDEX, INDIRECT, LOOKUP, MATCH, OFFSET, ROW, ROWS, SORT, SORTBY, TRANSPOSE, UNIQUE, VLOOKUP, XLOOKUP, XMATCH -->
+<!-- keywords: funções, ADDRESS, ENDEREÇO, AREAS, ÁREAS, COLUMN, COLUNA, COLUMNS, COLUNAS, FILTER, FILTRO, FORMULATEXT, TEXTOFÓRMULA, GETPIVOTDATA, LERDADOSDINÂMICOS, HLOOKUP, PROCH, HYPERLINK, HIPERLINK, INDEX, ÍNDICE, INDIRECT, INDIRETO, LOOKUP, PROC, MATCH, CORRESP, OFFSET, DESLOC, ROW, LIN, ROWS, LINS, SORT, CLASSIFICAR, SORTBY, CLASSIFICARPOR, TRANSPOSE, TRANSPOR, UNIQUE, EXCLUSIVO, VLOOKUP, PROCV, XLOOKUP, PROCX, XMATCH, CORRESPX -->
 
-Estas são as funções de pesquisa e referência que o JeffCrunch consegue calcular. Cada uma mostra como é escrita, o que faz e o que é cada um de seus argumentos. Um argumento entre colchetes é opcional, e "..." significa que você pode informar quantos outros do último tipo forem necessários. Para experimentar uma delas, consulte [Escolher uma função](insert-function). Enquanto você digita uma função em uma célula, uma pequena dica abaixo da célula mostra seus argumentos, e um clique no nome da função na dica abre o item correspondente aqui.
+Estas são as funções de pesquisa e referência que o JeffCrunch pode calcular. Cada uma mostra como é escrita, o que faz e o que é cada um dos seus argumentos. Um argumento entre colchetes é opcional, e "..." significa que você pode informar quantos outros forem necessários após o último. Para experimentar uma delas, veja [Escolher uma função](insert-function). Enquanto você digita uma função em uma célula, uma pequena dica abaixo da célula mostra os seus argumentos, e um clique no nome da função na dica abre a sua entrada aqui.
 
 ## ADDRESS
 
-`ADDRESS(row_num, column_num, [abs_num], [a1], [sheet_text])`
+`ADDRESS(núm_linha, núm_coluna, [núm_abs], [a1], [texto_planilha])`
 
-Escreve o endereço de uma célula como texto, a partir de seus números de linha e coluna.
+Escreve o endereço de uma célula como texto, a partir dos seus números de linha e coluna.
 
-- `row_num`: O número da linha no intervalo, contando a primeira linha como 1.
-- `column_num`: O número da coluna no intervalo, contando a primeira coluna como 1.
-- `abs_num` (opcional): Quanto do endereço fica fixo: 1 tudo, 2 somente a linha, 3 somente a coluna, 4 nada.
-- `a1` (opcional): Verdadeiro ou omitido para ler o endereço como letra de coluna e número de linha; falso para ler como números de linha e coluna.
-- `sheet_text` (opcional): O nome da planilha a colocar antes do endereço.
+- `núm_linha`: O número da linha no intervalo, contando a primeira linha como 1.
+- `núm_coluna`: O número da coluna no intervalo, contando a primeira coluna como 1.
+- `núm_abs` (opcional): Quanto do endereço fica fixo: 1 tudo, 2 somente a linha, 3 somente a coluna, 4 nada.
+- `a1` (opcional): Verdadeiro ou omitido para ler o endereço como letra de coluna e número de linha; falso para lê-lo como números de linha e coluna.
+- `texto_planilha` (opcional): O nome da planilha a colocar antes do endereço.
 
 ## AREAS
 
-`AREAS(reference)`
+`AREAS(referência)`
 
-Informa o número de intervalos separados de células em uma referência.
+Informa o número de blocos separados de células em uma referência.
 
-- `reference`: Uma célula ou intervalo de células.
+- `referência`: Uma célula ou um intervalo de células.
 
 ## COLUMN
 
-`COLUMN([reference])`
+`COLUNA([referência])`
 
 Informa o número da coluna de uma célula.
 
-- `reference` (opcional): Uma célula ou intervalo de células.
+- `referência` (opcional): Uma célula ou um intervalo de células.
 
 ## COLUMNS
 
-`COLUMNS(array)`
+`COLUNAS(matriz)`
 
 Conta as colunas de um intervalo de células.
 
-- `array`: Um intervalo de células ou uma lista de valores escrita entre chaves.
+- `matriz`: Um intervalo de células, ou uma lista de valores escrita entre chaves.
 
 ## FILTER
 
-`FILTER(array, include, [if_empty])`
+`FILTRO(matriz, incluir, [se_vazio])`
 
-Informa as linhas ou colunas de um intervalo que passam em um teste.
+Retorna as linhas ou colunas de um intervalo que passam por um teste.
 
-- `array`: Um intervalo de células ou uma lista de valores escrita entre chaves.
-- `include`: Uma coluna ou linha de valores verdadeiro e falso, um para cada linha ou coluna do intervalo: verdadeiro mantém a linha ou coluna.
-- `if_empty` (opcional): O que retornar quando nenhuma linha ou coluna passar no teste (o erro #CALC! se omitido).
+- `matriz`: Um intervalo de células, ou uma lista de valores escrita entre chaves.
+- `incluir`: Uma coluna ou linha de valores verdadeiro e falso, um para cada linha ou coluna do intervalo: verdadeiro mantém a linha ou coluna.
+- `se_vazio` (opcional): O que retornar quando nenhuma linha ou coluna passa no teste (o erro #CÁLC! se for omitido).
 
 ## FORMULATEXT
 
-`FORMULATEXT(reference)`
+`TEXTOFÓRMULA(referência)`
 
 Informa a fórmula de uma célula como texto.
 
-- `reference`: Uma célula ou intervalo de células.
+- `referência`: Uma célula ou um intervalo de células.
 
 ## GETPIVOTDATA
 
-`GETPIVOTDATA(data_field, pivot_table, [field1], [item1], ...)`
+`LERDADOSDINÂMICOS(campo_dados, tabela_dinâmica, [campo1], [item1], ...)`
 
-Informa o valor que uma tabela dinâmica mostra para um valor e para os itens de suas linhas e colunas. Uma célula da tabela é o segundo argumento; os campos indicados devem ser os primeiros das linhas ou das colunas.
+Retorna o valor que uma tabela dinâmica mostra para um valor e para os itens de suas linhas e colunas. Uma célula da tabela é o segundo argumento; os campos informados devem ser os primeiros das linhas ou das colunas.
 
-- `data_field`: O nome do valor a obter, entre aspas, como a tabela dinâmica o mostra ("Soma de Amount").
-- `pivot_table`: Qualquer célula da tabela dinâmica.
-- `field1` (opcional): O nome de um campo das linhas ou das colunas, entre aspas (pode ser omitido junto com o item).
-- `item1` (opcional): O item desse campo para o qual se deseja obter o valor, entre aspas.
+- `campo_dados`: O nome do valor a obter, entre aspas, como a tabela dinâmica o mostra ("Soma de Valor").
+- `tabela_dinâmica`: Qualquer célula da tabela dinâmica.
+- `campo1` (opcional): O nome de um campo das linhas ou das colunas, entre aspas (pode ser omitido junto com o seu item).
+- `item1` (opcional): O item desse campo para o qual obter o valor, entre aspas.
 - `...`: Quantos outros forem necessários, do mesmo tipo do anterior.
 
 ## HLOOKUP
 
-`HLOOKUP(lookup_value, table_array, row_index_num, [range_lookup])`
+`PROCH(valor_procurado, matriz_tabela, núm_índice_linha, [procurar_intervalo])`
 
-Procura um valor na primeira linha de uma tabela e informa um valor da mesma coluna.
+Procura um valor na primeira linha de uma tabela e retorna um valor da mesma coluna.
 
-- `lookup_value`: O valor a procurar.
-- `table_array`: O intervalo de células em que procurar; o valor procurado deve estar em sua primeira coluna.
-- `row_index_num`: O número da linha da tabela da qual obter um valor, contando a primeira linha como 1.
-- `range_lookup` (opcional): Falso encontra uma correspondência exata; verdadeiro ou omitido encontra o valor mais próximo abaixo dele (a primeira coluna deve estar classificada em ordem crescente).
+- `valor_procurado`: O valor a procurar.
+- `matriz_tabela`: O intervalo de células em que procurar; o valor procurado deve estar em sua primeira coluna.
+- `núm_índice_linha`: O número da linha da tabela de onde retornar um valor, contando a primeira linha como 1.
+- `procurar_intervalo` (opcional): Falso encontra uma correspondência exata; verdadeiro ou omitido encontra o valor mais próximo abaixo dele (a primeira linha precisa estar classificada em ordem crescente).
 
 ## HYPERLINK
 
-`HYPERLINK(link_location, [friendly_name])`
+`HIPERLINK(local_link, [nome_amigável])`
 
 Cria uma célula que abre um link quando é clicada.
 
-- `link_location`: Para onde o link leva: um endereço da web, um arquivo ou um local nesta pasta de trabalho.
-- `friendly_name` (opcional): O texto a mostrar na célula (o próprio link, se omitido).
+Mantenha **Ctrl** pressionada e clique na célula para seguir o link, ou selecione a célula e use **Abrir Link**. Isso funciona quando o endereço é digitado na fórmula entre aspas, como em `HIPERLINK("https://example.org"; "Ir")`. Um endereço calculado a partir de outras células é mostrado, mas não é seguido.
+
+- `local_link`: Para onde o link leva: um endereço da web, um arquivo ou um local nesta pasta de trabalho.
+- `nome_amigável` (opcional): O texto a mostrar na célula (o próprio link, se omitido).
 
 ## INDEX
 
-`INDEX(array, row_num, [column_num], [area_num])`
+`ÍNDICE(matriz, núm_linha, [núm_coluna], [núm_área])`
 
-Informa o valor em uma linha e coluna de um intervalo de células.
+Retorna o valor em uma linha e coluna de um intervalo de células.
 
-- `array`: Um intervalo de células ou uma lista de valores escrita entre chaves.
-- `row_num`: O número da linha no intervalo, contando a primeira linha como 1.
-- `column_num` (opcional): O número da coluna no intervalo, contando a primeira coluna como 1.
-- `area_num` (opcional): Qual intervalo usar quando o primeiro argumento indica vários (1 para o primeiro).
+- `matriz`: Um intervalo de células, ou uma lista de valores escrita entre chaves.
+- `núm_linha`: O número da linha no intervalo, contando a primeira linha como 1.
+- `núm_coluna` (opcional): O número da coluna no intervalo, contando a primeira coluna como 1.
+- `núm_área` (opcional): Qual intervalo usar quando o primeiro argumento indica vários (1 para o primeiro).
 
 ## INDIRECT
 
-`INDIRECT(ref_text, [a1])`
+`INDIRETO(texto_ref, [a1])`
 
-Informa a célula para a qual aponta um endereço escrito como texto.
+Retorna a célula para a qual aponta um endereço escrito como texto.
 
-- `ref_text`: Um endereço escrito como texto, como "B5".
-- `a1` (opcional): Verdadeiro ou omitido para ler o endereço como letra de coluna e número de linha; falso para ler como números de linha e coluna.
+- `texto_ref`: Um endereço escrito como texto, como "B5".
+- `a1` (opcional): Verdadeiro ou omitido para ler o endereço como letra de coluna e número de linha; falso para lê-lo como números de linha e coluna.
 
 ## LOOKUP
 
-`LOOKUP(lookup_value, lookup_vector, [result_vector])`
+`PROC(valor_procurado, vetor_pesquisa, [vetor_resultado])`
 
-Procura um valor em uma linha ou coluna e informa o valor na mesma posição de outra.
+Procura um valor em uma linha ou coluna e retorna o valor da mesma posição em outra.
 
-- `lookup_value`: O valor a procurar.
-- `lookup_vector`: A única linha ou a única coluna de células em que procurar.
-- `result_vector` (opcional): A única linha ou a única coluna de células da qual obter o resultado.
+- `valor_procurado`: O valor a procurar.
+- `vetor_pesquisa`: A única linha ou a única coluna de células em que procurar.
+- `vetor_resultado` (opcional): A única linha ou a única coluna de células de onde retornar o resultado.
 
 ## MATCH
 
-`MATCH(lookup_value, lookup_array, [match_type])`
+`CORRESP(valor_procurado, matriz_procurada, [tipo_correspondência])`
 
 Informa a posição de um valor em uma lista.
 
-- `lookup_value`: O valor a procurar.
-- `lookup_array`: O intervalo de células, uma linha ou uma coluna, em que procurar.
-- `match_type` (opcional): 1 ou omitido encontra o maior valor que não seja superior a ele (a lista deve estar classificada em ordem crescente); 0 encontra uma correspondência exata; -1 encontra o menor valor que não seja inferior a ele (a lista deve estar classificada em ordem decrescente).
+- `valor_procurado`: O valor a procurar.
+- `matriz_procurada`: O intervalo de células, uma linha ou uma coluna, em que procurar.
+- `tipo_correspondência` (opcional): 1 ou omitido encontra o maior valor que não seja maior que ele (a lista precisa estar em ordem crescente); 0 encontra uma correspondência exata; -1 encontra o menor valor que não seja menor que ele (a lista precisa estar em ordem decrescente).
 
 ## OFFSET
 
-`OFFSET(reference, rows, cols, [height], [width])`
+`DESLOC(referência, linhas, colunas, [altura], [largura])`
 
-Informa as células a um determinado número de linhas e colunas de uma célula inicial.
+Retorna as células a um determinado número de linhas e colunas de uma célula inicial.
 
-- `reference`: Uma célula ou intervalo de células.
-- `rows`: Quantas linhas mover: positivo para baixo, negativo para cima.
-- `cols`: Quantas colunas mover: positivo para a direita, negativo para a esquerda.
-- `height` (opcional): Quantas linhas de altura terá o resultado.
-- `width` (opcional): Quantas colunas de largura terá o resultado.
+- `referência`: Uma célula ou um intervalo de células.
+- `linhas`: Quantas linhas mover: positivo para baixo, negativo para cima.
+- `colunas`: Quantas colunas mover: positivo para a direita, negativo para a esquerda.
+- `altura` (opcional): Quantas linhas de altura terá o resultado.
+- `largura` (opcional): Quantas colunas de largura terá o resultado.
 
 ## ROW
 
-`ROW([reference])`
+`LIN([referência])`
 
 Informa o número da linha de uma célula.
 
-- `reference` (opcional): Uma célula ou intervalo de células.
+- `referência` (opcional): Uma célula ou um intervalo de células.
 
 ## ROWS
 
-`ROWS(array)`
+`LINS(matriz)`
 
 Conta as linhas de um intervalo de células.
 
-- `array`: Um intervalo de células ou uma lista de valores escrita entre chaves.
+- `matriz`: Um intervalo de células, ou uma lista de valores escrita entre chaves.
 
 ## SORT
 
-`SORT(array, [sort_index], [sort_order], [by_col])`
+`CLASSIFICAR(matriz, [índice_classificação], [ordem_classificação], [por_coluna])`
 
-Informa um intervalo com suas linhas ou colunas colocadas em ordem.
+Retorna um intervalo com suas linhas ou colunas colocadas em ordem.
 
-- `array`: Um intervalo de células ou uma lista de valores escrita entre chaves.
-- `sort_index` (opcional): O número da coluna (ou linha) pela qual classificar (1, se omitido).
-- `sort_order` (opcional): 1 ou omitido para crescente; -1 para decrescente.
-- `by_col` (opcional): Verdadeiro para trabalhar com colunas; falso ou omitido para trabalhar com linhas.
+- `matriz`: Um intervalo de células, ou uma lista de valores escrita entre chaves.
+- `índice_classificação` (opcional): O número da coluna (ou linha) pela qual classificar (1, se omitido).
+- `ordem_classificação` (opcional): 1 ou omitido para crescente; -1 para decrescente.
+- `por_coluna` (opcional): Verdadeiro para trabalhar com colunas; falso ou omitido para trabalhar com linhas.
 
 ## SORTBY
 
-`SORTBY(array, by_array1, [sort_order1], ...)`
+`CLASSIFICARPOR(matriz, matriz_ordem1, [ordem_classificação1], ...)`
 
-Informa um intervalo colocado na ordem de um ou mais outros intervalos.
+Retorna um intervalo colocado na ordem de um ou mais outros intervalos.
 
-- `array`: Um intervalo de células ou uma lista de valores escrita entre chaves.
-- `by_array1`: O intervalo de células pelo qual ordenar o primeiro intervalo; deve ter o mesmo tamanho do primeiro.
-- `sort_order1` (opcional): 1 ou omitido para crescente; -1 para decrescente.
+- `matriz`: Um intervalo de células, ou uma lista de valores escrita entre chaves.
+- `matriz_ordem1`: O intervalo de células pelo qual colocar o primeiro intervalo em ordem; deve ter o mesmo tamanho do primeiro.
+- `ordem_classificação1` (opcional): 1 ou omitido para crescente; -1 para decrescente.
 - `...`: Quantos outros forem necessários, do mesmo tipo do anterior.
 
 ## TRANSPOSE
 
-`TRANSPOSE(array)`
+`TRANSPOR(matriz)`
 
 Transforma linhas em colunas e colunas em linhas.
 
-- `array`: Um intervalo de células ou uma lista de valores escrita entre chaves.
+- `matriz`: Um intervalo de células, ou uma lista de valores escrita entre chaves.
 
 ## UNIQUE
 
-`UNIQUE(array, [by_col], [exactly_once])`
+`EXCLUSIVO(matriz, [por_coluna], [aparece_uma_vez])`
 
-Informa as linhas ou colunas diferentes de um intervalo.
+Retorna as linhas ou colunas diferentes de um intervalo.
 
-- `array`: Um intervalo de células ou uma lista de valores escrita entre chaves.
-- `by_col` (opcional): Verdadeiro para trabalhar com colunas; falso ou omitido para trabalhar com linhas.
-- `exactly_once` (opcional): Verdadeiro para informar somente os itens que aparecem uma única vez; falso ou omitido para informar cada item diferente.
+- `matriz`: Um intervalo de células, ou uma lista de valores escrita entre chaves.
+- `por_coluna` (opcional): Verdadeiro para trabalhar com colunas; falso ou omitido para trabalhar com linhas.
+- `aparece_uma_vez` (opcional): Verdadeiro para retornar somente os itens que aparecem uma única vez; falso ou omitido para retornar cada item diferente.
 
 ## VLOOKUP
 
-`VLOOKUP(lookup_value, table_array, col_index_num, [range_lookup])`
+`PROCV(valor_procurado, matriz_tabela, núm_índice_coluna, [procurar_intervalo])`
 
-Procura um valor na primeira coluna de uma tabela e informa um valor da mesma linha.
+Procura um valor na primeira coluna de uma tabela e retorna um valor da mesma linha.
 
-- `lookup_value`: O valor a procurar.
-- `table_array`: O intervalo de células em que procurar; o valor procurado deve estar em sua primeira coluna.
-- `col_index_num`: O número da coluna da tabela da qual obter um valor, contando a primeira coluna como 1.
-- `range_lookup` (opcional): Falso encontra uma correspondência exata; verdadeiro ou omitido encontra o valor mais próximo abaixo dele (a primeira coluna deve estar classificada em ordem crescente).
+- `valor_procurado`: O valor a procurar.
+- `matriz_tabela`: O intervalo de células em que procurar; o valor procurado deve estar em sua primeira coluna.
+- `núm_índice_coluna`: O número da coluna da tabela de onde retornar um valor, contando a primeira coluna como 1.
+- `procurar_intervalo` (opcional): Falso encontra uma correspondência exata; verdadeiro ou omitido encontra o valor mais próximo abaixo dele (a primeira coluna precisa estar classificada em ordem crescente).
 
 ## XLOOKUP
 
-`XLOOKUP(lookup_value, lookup_array, return_array, [if_not_found], [match_mode], [search_mode])`
+`PROCX(valor_procurado, matriz_procurada, matriz_retorno, [se_não_encontrado], [modo_correspondência], [modo_pesquisa])`
 
-Procura um valor em uma lista e informa o item correspondente de outra lista.
+Procura um valor em uma lista e retorna o item correspondente de outra lista.
 
-- `lookup_value`: O valor a procurar.
-- `lookup_array`: O intervalo de células, uma linha ou uma coluna, em que procurar.
-- `return_array`: O intervalo de células do qual obter o resultado da correspondência.
-- `if_not_found` (opcional): O que retornar quando não houver correspondência (o erro #N/D se omitido).
-- `match_mode` (opcional): 0 ou omitido para correspondência exata; -1 para o próximo menor; 1 para o próximo maior; 2 para usar curingas.
-- `search_mode` (opcional): 1 ou omitido para pesquisar do primeiro; -1 do último; 2 ou -2 para uma pesquisa binária em uma lista classificada.
+- `valor_procurado`: O valor a procurar.
+- `matriz_procurada`: O intervalo de células, uma linha ou uma coluna, em que procurar.
+- `matriz_retorno`: O intervalo de células de onde retornar o resultado da correspondência.
+- `se_não_encontrado` (opcional): O que retornar quando não há correspondência (o erro #N/D se for omitido).
+- `modo_correspondência` (opcional): 0 ou omitido para correspondência exata; -1 para o próximo menor; 1 para o próximo maior; 2 para usar curingas.
+- `modo_pesquisa` (opcional): 1 ou omitido para pesquisar do primeiro; -1 do último; 2 ou -2 para uma pesquisa binária em uma lista classificada.
 
 ## XMATCH
 
-`XMATCH(lookup_value, lookup_array, [match_mode], [search_mode])`
+`CORRESPX(valor_procurado, matriz_procurada, [modo_correspondência], [modo_pesquisa])`
 
-Informa a posição de um valor em uma lista, com opções de como correspondê-lo e em que sentido procurar.
+Informa a posição de um valor em uma lista, com opções de como corresponder e em que sentido procurar.
 
-- `lookup_value`: O valor a procurar.
-- `lookup_array`: O intervalo de células, uma linha ou uma coluna, em que procurar.
-- `match_mode` (opcional): 0 ou omitido para correspondência exata; -1 para o próximo menor; 1 para o próximo maior; 2 para usar curingas.
-- `search_mode` (opcional): 1 ou omitido para pesquisar do primeiro; -1 do último; 2 ou -2 para uma pesquisa binária em uma lista classificada.
+- `valor_procurado`: O valor a procurar.
+- `matriz_procurada`: O intervalo de células, uma linha ou uma coluna, em que procurar.
+- `modo_correspondência` (opcional): 0 ou omitido para correspondência exata; -1 para o próximo menor; 1 para o próximo maior; 2 para usar curingas.
+- `modo_pesquisa` (opcional): 1 ou omitido para pesquisar do primeiro; -1 do último; 2 ou -2 para uma pesquisa binária em uma lista classificada.

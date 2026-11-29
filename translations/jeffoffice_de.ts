@@ -1586,7 +1586,7 @@ Artikel auf der Rückseite	4</translation>
     <message>
         <location line="+400"/>
         <source>A picture here is too complex to draw, so a gray box shows in its place. The picture is kept, and saving keeps it as it is.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Hier ist ein Bild zu komplex zum Zeichnen, daher wird an seiner Stelle ein graues Feld angezeigt. Das Bild bleibt erhalten, und beim Speichern bleibt es so, wie es ist.</translation>
     </message>
     <message>
         <location line="+1246"/>
@@ -14093,7 +14093,7 @@ Jetzt von %2 herunterladen? (%3, einmalig.)</translation>
     <message>
         <location filename="../libs/page/render/renderer.cpp" line="+1116"/>
         <source>This picture is too complex to draw.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Dieses Bild ist zu komplex zum Zeichnen.</translation>
     </message>
 </context>
 <context>
@@ -17684,17 +17684,17 @@ Open it in your email program, add recipients and send.</source>
     <message>
         <location line="+1"/>
         <source>the size scale, negative bubbles, and size as width of bubble charts</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">die Größenskala, negative Blasen und Größe als Breite der Blasen in Blasendiagrammen</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>the 3-D effect of bubble charts</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">der 3D-Effekt von Blasendiagrammen</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>y values in the labels of bubble charts</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">y-Werte in den Beschriftungen von Blasendiagrammen</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -21917,7 +21917,7 @@ Desktop-Publishing</translation>
         <location filename="../apps/write/app/pageview_input.cpp" line="+517"/>
         <location line="+140"/>
         <source>The picture on the clipboard is too large to use.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Das Bild in der Zwischenablage ist zu groß zum Verwenden.</translation>
     </message>
 </context>
 <context>
@@ -24071,12 +24071,12 @@ Quelle: %3</translation>
     <message>
         <location line="+1"/>
         <source>Bubble</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Blase</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Bubble with 3-D Effect</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Blase mit 3D-Effekt</translation>
     </message>
     <message>
         <location line="+50"/>
@@ -24494,7 +24494,7 @@ Quelle: %3</translation>
     <message>
         <location line="+1"/>
         <source>Bubble Size</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Blasengröße</translation>
     </message>
     <message>
         <location line="+9"/>
@@ -24732,44 +24732,44 @@ Quelle: %3</translation>
         <location line="+3"/>
         <location line="+1"/>
         <source>Bubbles</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Blasen</translation>
     </message>
     <message>
         <location line="-19"/>
         <source>Bubble Size Scale…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Blasengrößenskala…</translation>
     </message>
     <message>
         <location line="+4"/>
         <location line="+4"/>
         <location line="+5"/>
         <source>Bubble Size Scale</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Blasengrößenskala</translation>
     </message>
     <message>
         <location line="-9"/>
         <source>How big the largest bubble is, from 0 to 300 percent (100 is the usual size):</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Wie groß die größte Blase ist, von 0 bis 300 Prozent (100 ist die übliche Größe):</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>The scale is a whole number from 0 to 300.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Die Skala ist eine ganze Zahl von 0 bis 300.</translation>
     </message>
     <message>
         <location line="+7"/>
         <source>Show Negative Bubbles</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Negative Blasen anzeigen</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>Size Is the Area</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Größe ist die Fläche</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Size Is the Width</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Größe ist die Breite</translation>
     </message>
     <message>
         <location line="+3"/>
@@ -25183,17 +25183,17 @@ Quelle: %3</translation>
     <message>
         <location line="+1"/>
         <source>Bubble</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Blase</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Bubble with 3-D effect</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Blase mit 3D-Effekt</translation>
     </message>
     <message>
         <location filename="../libs/office/sheet/chartmake.cpp" line="-430"/>
         <source>A bubble chart needs at least two columns or rows of numbers: the x values first, then the y values of each series, each followed by its sizes. Select more cells.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ein Blasendiagramm benötigt mindestens zwei Spalten oder Zeilen mit Zahlen: zuerst die x-Werte, dann die y-Werte jeder Reihe, jeweils gefolgt von ihren Größen. Wählen Sie mehr Zellen aus.</translation>
     </message>
     <message>
         <location line="+614"/>
@@ -26239,7 +26239,7 @@ Quelle: %3</translation>
     <message>
         <location filename="../apps/crunch/app/connectionspane.cpp" line="+28"/>
         <source>Queries &amp; Connections</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Abfragen und Verbindungen</translation>
     </message>
     <message>
         <location line="+8"/>
@@ -26249,12 +26249,12 @@ Quelle: %3</translation>
     <message>
         <location line="+0"/>
         <source>Source file</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Quelldatei</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Last run</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Zuletzt ausgeführt</translation>
     </message>
     <message>
         <location line="+0"/>
@@ -26264,7 +26264,7 @@ Quelle: %3</translation>
     <message>
         <location line="+0"/>
         <source>State</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Status</translation>
     </message>
     <message>
         <location line="+9"/>
@@ -26284,7 +26284,7 @@ Quelle: %3</translation>
     <message>
         <location line="+2"/>
         <source>Edit the steps of the chosen query</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Schritte der gewählten Abfrage bearbeiten</translation>
     </message>
     <message>
         <location line="+46"/>
@@ -26294,37 +26294,37 @@ Quelle: %3</translation>
     <message>
         <location line="+1"/>
         <source>Made by a newer version, can&apos;t be run</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Von einer neueren Version erstellt, kann nicht ausgeführt werden</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Can&apos;t be read, so it can&apos;t be run</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Kann nicht gelesen werden, daher nicht ausführbar</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Steps can&apos;t be run: made by a newer version</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Schritte können nicht ausgeführt werden: von einer neueren Version erstellt</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>The steps can&apos;t be read, so it can&apos;t be run</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Die Schritte können nicht gelesen werden, daher kann die Abfrage nicht ausgeführt werden.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Not recorded</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Nicht aufgezeichnet</translation>
     </message>
     <message>
         <location line="+10"/>
         <source>This workbook has no queries. Get Data &gt; From File makes one.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Diese Arbeitsmappe hat keine Abfragen. Daten abrufen &gt; Aus Datei erstellt eine.</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>This workbook is read-only, so a query can&apos;t be run.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Diese Arbeitsmappe ist schreibgeschützt, daher kann keine Abfrage ausgeführt werden.</translation>
     </message>
 </context>
 <context>
@@ -27490,7 +27490,7 @@ Quelle: %3</translation>
     <message>
         <location line="+11"/>
         <source>Zoom to Selection</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Auf Auswahl zoomen</translation>
     </message>
     <message>
         <location line="+11"/>
@@ -27676,12 +27676,12 @@ Quelle: %3</translation>
         <location line="+1"/>
         <location line="+18"/>
         <source>Bubble</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Blase</translation>
     </message>
     <message>
         <location line="-17"/>
         <source>Bubble with 3-D effect</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Blase mit 3D-Effekt</translation>
     </message>
     <message>
         <location line="+16"/>
@@ -33444,12 +33444,12 @@ Die Datei kann nicht gelesen werden.</translation>
     <message>
         <location line="-341"/>
         <source>Queries &amp; Connections…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Abfragen und Verbindungen…</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Edit Query…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Abfrage bearbeiten…</translation>
     </message>
     <message>
         <location line="+25"/>
@@ -33503,17 +33503,17 @@ Die Datei kann nicht gelesen werden.</translation>
     <message>
         <location line="-3"/>
         <source>Edit Query</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Abfrage bearbeiten</translation>
     </message>
     <message>
         <location line="+9"/>
         <source>%1: this query can&apos;t be read here, so its steps can&apos;t be edited.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">%1: Diese Abfrage kann hier nicht gelesen werden, daher können ihre Schritte nicht bearbeitet werden.</translation>
     </message>
     <message>
         <location line="+12"/>
         <source>%1 has no file to read.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">%1 hat keine Datei zum Lesen.</translation>
     </message>
     <message>
         <location line="+21"/>
@@ -33526,37 +33526,37 @@ Die Datei kann nicht gelesen werden.</translation>
     <message>
         <location line="-86"/>
         <source>The workbook changed while the steps were being edited. Nothing was changed.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Die Arbeitsmappe wurde geändert, während die Schritte bearbeitet wurden. Nichts wurde geändert.</translation>
     </message>
     <message>
         <location line="+10"/>
         <source>Nothing was read. Nothing was changed.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Nichts wurde gelesen. Nichts wurde geändert.</translation>
     </message>
     <message>
         <location line="+18"/>
         <source>the chart &quot;%1&quot;</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">das Diagramm &quot;%1&quot;</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>the shape &quot;%1&quot;</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">die Form &quot;%1&quot;</translation>
     </message>
     <message>
         <location line="+9"/>
         <source>the form control &quot;%1&quot;</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">das Formularsteuerelement &quot;%1&quot;</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>These read columns of this table by their place, and would read other data after the change: %1. Change them first, and try again.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Diese lesen Spalten der Tabelle anhand ihrer Position und würden nach der Änderung andere Daten lesen: %1. Ändern Sie diese zuerst und versuchen Sie es erneut.</translation>
     </message>
     <message>
         <location line="+14"/>
         <source>The query was changed and its rows were read again.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Die Abfrage wurde geändert und ihre Zeilen wurden erneut gelesen.</translation>
     </message>
     <message>
         <location line="+43"/>
@@ -34835,7 +34835,7 @@ Die Datei kann nicht gelesen werden.</translation>
     <message>
         <location line="+0"/>
         <source>Tables made by Get Data remember the file they were loaded from, with its path on this computer, and the name and steps of their query. Removing the links removes that path, name, and steps. It keeps the tables and their cells, and Refresh no longer reads the files.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Tabellen, die durch Daten abrufen erstellt wurden, speichern die Datei, aus der sie geladen wurden, mit deren Pfad auf diesem Computer, sowie den Namen und die Schritte ihrer Abfrage. Das Entfernen der Verknüpfungen entfernt diesen Pfad, Namen und diese Schritte. Die Tabellen und ihre Zellen bleiben erhalten, und Aktualisieren liest die Dateien nicht mehr.</translation>
     </message>
     <message>
         <location line="+6"/>
@@ -38175,55 +38175,55 @@ Die Datei kann nicht gelesen werden.</translation>
     <message>
         <location filename="../libs/office/sheet/datasteps.cpp" line="+93"/>
         <source>The list of steps is too long.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Die Liste der Schritte ist zu lang.</translation>
     </message>
     <message>
         <location line="+3"/>
         <location line="+11"/>
         <location line="+3"/>
         <source>The list of steps can&apos;t be read.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Die Liste der Schritte kann nicht gelesen werden.</translation>
     </message>
     <message>
         <location line="-12"/>
         <location line="+378"/>
         <source>There are more steps than JeffCrunch runs.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Es gibt mehr Schritte, als JeffCrunch ausführt.</translation>
     </message>
     <message>
         <location line="-363"/>
         <source>Step %1 is of a kind this version of JeffCrunch does not have. It may have been made in a newer version.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Schritt %1 ist von einer Art, die diese Version von JeffCrunch nicht kennt. Er wurde möglicherweise in einer neueren Version erstellt.</translation>
     </message>
     <message>
         <location line="+20"/>
         <source>Step %1 can&apos;t be read.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Schritt %1 kann nicht gelesen werden.</translation>
     </message>
     <message>
         <location line="+11"/>
         <source>Choose columns: %1</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Spalten auswählen: %1</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Remove columns: %1</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Spalten entfernen: %1</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Rename %1 to %2</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">%1 in %2 umbenennen</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>equals</source>
-        <translation type="unfinished">gleich</translation>
+        <translation type="unfinished">ist gleich</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>does not equal</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">ist ungleich</translation>
     </message>
     <message>
         <location line="+0"/>
@@ -38238,57 +38238,57 @@ Die Datei kann nicht gelesen werden.</translation>
     <message>
         <location line="+0"/>
         <source>is greater than</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">ist größer als</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>is at least</source>
-        <translation type="unfinished">größer oder gleich</translation>
+        <translation type="unfinished">ist mindestens</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>is less than</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">ist kleiner als</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>is at most</source>
-        <translation type="unfinished">kleiner oder gleich</translation>
+        <translation type="unfinished">ist höchstens</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>is blank</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">ist leer</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>is not blank</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">ist nicht leer</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>Keep rows where %1 %2</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Zeilen behalten, wo %1 %2</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Keep rows where %1 %2 %3</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Zeilen behalten, wo %1 %2 %3</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>Sort %1, largest first</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">%1 absteigend sortieren</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Sort %1, smallest first</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">%1 aufsteigend sortieren</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Change %1 to %2</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">%1 in %2 ändern</translation>
     </message>
     <message>
         <location line="+0"/>
@@ -38308,12 +38308,12 @@ Die Datei kann nicht gelesen werden.</translation>
     <message>
         <location line="+27"/>
         <source>The column &quot;%1&quot; is not there. The columns are: %2.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Die Spalte &quot;%1&quot; ist nicht vorhanden. Die Spalten sind: %2.</translation>
     </message>
     <message>
         <location line="+7"/>
         <source>The steps would take too long on this many rows.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Die Schritte würden bei so vielen Zeilen zu lange dauern.</translation>
     </message>
     <message>
         <location line="+81"/>
@@ -38326,42 +38326,42 @@ Die Datei kann nicht gelesen werden.</translation>
     <message>
         <location line="-123"/>
         <source>No column is chosen.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Keine Spalte ist ausgewählt.</translation>
     </message>
     <message>
         <location line="+7"/>
         <source>The column &quot;%1&quot; is named twice.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Die Spalte &quot;%1&quot; ist doppelt benannt.</translation>
     </message>
     <message>
         <location line="+18"/>
         <source>That would leave no columns.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Dann bliebe keine Spalte übrig.</translation>
     </message>
     <message>
         <location line="+31"/>
         <source>The new name is empty.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Der neue Name ist leer.</translation>
     </message>
     <message>
         <location line="+5"/>
         <source>Another column is already called &quot;%1&quot;.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Eine andere Spalte heißt bereits &quot;%1&quot;.</translation>
     </message>
     <message>
         <location line="+70"/>
         <source>The value &quot;%1&quot; in row %2 of &quot;%3&quot; is not a number.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Der Wert &quot;%1&quot; in Zeile %2 von &quot;%3&quot; ist keine Zahl.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>The value &quot;%1&quot; in row %2 of &quot;%3&quot; is not a date in that order.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Der Wert &quot;%1&quot; in Zeile %2 von &quot;%3&quot; ist in dieser Reihenfolge kein Datum.</translation>
     </message>
     <message>
         <location line="+39"/>
         <source>Step %1 (%2): %3</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Schritt %1 (%2): %3</translation>
     </message>
 </context>
 <context>
@@ -44022,7 +44022,7 @@ Die Datei kann nicht gelesen werden.</translation>
     <message>
         <location line="+7"/>
         <source>A picture is too complex to draw and will print as a gray box.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ein Bild ist zu komplex zum Zeichnen und wird als graues Feld gedruckt.</translation>
     </message>
     <message>
         <location line="+3"/>
@@ -44703,30 +44703,30 @@ Die Datei kann nicht gelesen werden.</translation>
     <message>
         <location line="+28"/>
         <source>That building block can&apos;t be read, so nothing was inserted.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Dieser Baustein kann nicht gelesen werden, daher wurde nichts eingefügt.</translation>
     </message>
     <message>
         <location line="+139"/>
         <location line="+5"/>
         <source>That is too large to insert, so nothing was inserted.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Das ist zu groß zum Einfügen, daher wurde nichts eingefügt.</translation>
     </message>
     <message>
         <location line="+4"/>
         <location line="+6"/>
         <source>That has more objects or pictures than can be inserted, so nothing was inserted.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Das enthält mehr Objekte oder Bilder, als eingefügt werden können, daher wurde nichts eingefügt.</translation>
     </message>
     <message>
         <location line="+10"/>
         <location line="+14"/>
         <source>A picture in that is too large to insert, so nothing was inserted.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ein Bild darin ist zu groß zum Einfügen, daher wurde nichts eingefügt.</translation>
     </message>
     <message>
         <location line="-8"/>
         <source>The pictures in that add up to more than can be inserted, so nothing was inserted.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Die Bilder darin ergeben zusammen mehr, als eingefügt werden kann, daher wurde nichts eingefügt.</translation>
     </message>
     <message>
         <location line="+97"/>
@@ -48822,16 +48822,16 @@ Effektive Auflösung: %3 ppi</translation>
         <location filename="../libs/shell/app/grayboxes.cpp" line="+31"/>
         <source>%n picture is too complex to draw, so it will print as a gray box.</source>
         <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+            <numerusform>%n Bild ist zu komplex zum Zeichnen, daher wird es als graues Feld gedruckt.</numerusform>
+            <numerusform>%n Bilder sind zu komplex zum Zeichnen, daher werden sie als graue Felder gedruckt.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <location line="+1"/>
         <source>%n picture is too complex to draw, so it will be exported as a gray box.</source>
         <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+            <numerusform>%n Bild ist zu komplex zum Zeichnen, daher wird es als graues Feld exportiert.</numerusform>
+            <numerusform>%n Bilder sind zu komplex zum Zeichnen, daher werden sie als graue Felder exportiert.</numerusform>
         </translation>
     </message>
     <message>
@@ -48847,12 +48847,12 @@ Effektive Auflösung: %3 ppi</translation>
     <message>
         <location line="+4"/>
         <source>Print Anyway</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Trotzdem drucken</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Export Anyway</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Trotzdem exportieren</translation>
     </message>
 </context>
 <context>
@@ -59652,8 +59652,8 @@ Ihr Webbrowser öffnet LibreTranslate, einen kostenlosen Open-Source-Übersetzun
         <location line="+6"/>
         <source>%n table(s) with changes are too large to be shown as tables, so their changes are not listed here and are kept as written.</source>
         <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+            <numerusform>%n Tabelle mit Änderungen ist zu groß, um als Tabelle angezeigt zu werden, daher werden ihre Änderungen hier nicht aufgelistet und bleiben wie geschrieben erhalten.</numerusform>
+            <numerusform>%n Tabellen mit Änderungen sind zu groß, um als Tabellen angezeigt zu werden, daher werden ihre Änderungen hier nicht aufgelistet und bleiben wie geschrieben erhalten.</numerusform>
         </translation>
     </message>
     <message>
@@ -60293,12 +60293,12 @@ Ihr Webbrowser öffnet LibreTranslate, einen kostenlosen Open-Source-Übersetzun
     <message>
         <location line="+3"/>
         <source>Bubble sizes, a reference to cells</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Blasengrößen, ein Verweis auf Zellen</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Bubble sizes</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Blasengrößen</translation>
     </message>
     <message>
         <location line="+21"/>
@@ -61436,12 +61436,12 @@ Ihr Webbrowser öffnet LibreTranslate, einen kostenlosen Open-Source-Übersetzun
     <message>
         <location filename="../apps/crunch/app/stepseditor.cpp" line="+77"/>
         <source>Edit Step Settings</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Schritteinstellungen bearbeiten</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Add Step</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Schritt hinzufügen</translation>
     </message>
     <message>
         <location line="+8"/>
@@ -61452,12 +61452,12 @@ Ihr Webbrowser öffnet LibreTranslate, einen kostenlosen Open-Source-Übersetzun
     <message>
         <location line="+3"/>
         <source>Tick the columns to keep.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Markieren Sie die Spalten, die beibehalten werden sollen.</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Tick the columns to take out.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Markieren Sie die Spalten, die entfernt werden sollen.</translation>
     </message>
     <message>
         <location line="+5"/>
@@ -61468,12 +61468,12 @@ Ihr Webbrowser öffnet LibreTranslate, einen kostenlosen Open-Source-Übersetzun
         <location line="+11"/>
         <location line="+2"/>
         <source>New name</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Neuer Name</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>Keep rows where the value</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Zeilen behalten, wo der Wert</translation>
     </message>
     <message>
         <location line="+4"/>
@@ -61484,22 +61484,22 @@ Ihr Webbrowser öffnet LibreTranslate, einen kostenlosen Open-Source-Übersetzun
     <message>
         <location line="-1"/>
         <source>Keep rows where %1</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Zeilen behalten, wo %1</translation>
     </message>
     <message>
         <location line="+11"/>
         <source>Order of the date</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Reihenfolge des Datums</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Month, day, year</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Monat, Tag, Jahr</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Day, month, year</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Tag, Monat, Jahr</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -61509,7 +61509,7 @@ Ihr Webbrowser öffnet LibreTranslate, einen kostenlosen Open-Source-Übersetzun
     <message>
         <location line="+2"/>
         <source>Dates are written</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Datum wird geschrieben als</translation>
     </message>
     <message>
         <location line="+4"/>
@@ -61549,12 +61549,12 @@ Ihr Webbrowser öffnet LibreTranslate, einen kostenlosen Open-Source-Übersetzun
     <message>
         <location line="-3"/>
         <source>Smallest first</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Aufsteigend</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Largest first</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Absteigend</translation>
     </message>
 </context>
 <context>
@@ -61563,32 +61563,32 @@ Ihr Webbrowser öffnet LibreTranslate, einen kostenlosen Open-Source-Übersetzun
         <location line="+150"/>
         <location line="+161"/>
         <source>Edit Query</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Abfrage bearbeiten</translation>
     </message>
     <message>
         <location line="-150"/>
         <source>Applied Steps</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Angewendete Schritte</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>Applied steps</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Angewendete Schritte</translation>
     </message>
     <message>
         <location line="+11"/>
         <source>Rename Step…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Schritt umbenennen…</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>Edit Step Settings…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Schritteinstellungen bearbeiten…</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>Delete Step</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Schritt löschen</translation>
     </message>
     <message>
         <location line="+7"/>
@@ -61603,12 +61603,12 @@ Ihr Webbrowser öffnet LibreTranslate, einen kostenlosen Open-Source-Übersetzun
     <message>
         <location line="+5"/>
         <source>Add Step</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Schritt hinzufügen</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>Add a step for the chosen column</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Einen Schritt für die gewählte Spalte hinzufügen</translation>
     </message>
     <message>
         <location line="+5"/>
@@ -61619,203 +61619,203 @@ Ihr Webbrowser öffnet LibreTranslate, einen kostenlosen Open-Source-Übersetzun
     <message>
         <location line="+16"/>
         <source>Rows after the chosen step</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Zeilen nach dem gewählten Schritt</translation>
     </message>
     <message>
         <location line="+18"/>
         <source>Close &amp;&amp; Load</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Schließen &amp;&amp; Laden</translation>
     </message>
     <message>
         <location line="+36"/>
         <source>Rename the chosen step</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Den gewählten Schritt umbenennen</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Change the settings of the chosen step</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Die Einstellungen des gewählten Schritts ändern</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Delete the chosen step</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Den gewählten Schritt löschen</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Move the chosen step up</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Den ausgewählten Schritt nach oben verschieben</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Move the chosen step down</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Den ausgewählten Schritt nach unten verschieben</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Close and load the rows</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Schließen und Zeilen laden</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Cancel and keep the query as it was</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Abbrechen und Abfrage unverändert lassen</translation>
     </message>
     <message>
         <location line="+22"/>
         <source>Discard the changes to this query&apos;s steps?</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Änderungen an den Schritten dieser Abfrage verwerfen?</translation>
     </message>
     <message>
         <location line="+53"/>
         <source>The rows of the file can&apos;t be shown</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Die Zeilen der Datei können nicht angezeigt werden</translation>
     </message>
     <message>
         <location line="+16"/>
         <source>The rows of the file, as they are read</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Die Zeilen der Datei, so wie sie eingelesen werden</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>The rows after step %1</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Die Zeilen nach Schritt %1</translation>
     </message>
     <message numerus="yes">
         <location line="+1"/>
         <source>%n row(s) in the preview</source>
         <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+            <numerusform>%n Zeile in der Vorschau</numerusform>
+            <numerusform>%n Zeilen in der Vorschau</numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <location line="+0"/>
         <source>%n column(s)</source>
         <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+            <numerusform>%n Spalte</numerusform>
+            <numerusform>%n Spalten</numerusform>
         </translation>
     </message>
     <message>
         <location line="+1"/>
         <source>The preview uses the first %1 rows of the file. Close &amp; Load reads them all.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Die Vorschau verwendet die ersten %1 Zeilen der Datei. Schließen und Laden liest sie alle.</translation>
     </message>
     <message>
         <location line="+5"/>
         <source>The rows shown are after step %1, the last one that could run.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Die angezeigten Zeilen stammen nach Schritt %1, dem letzten, der ausgeführt werden konnte.</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>The rows shown are the rows of the file.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Die angezeigten Zeilen sind die Zeilen der Datei.</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>The file has no rows.</source>
-        <translation type="unfinished">Die Datei enthält keine Zeilen.</translation>
+        <translation type="unfinished">Die Datei hat keine Zeilen.</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>No rows are left after this step.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Nach diesem Schritt bleiben keine Zeilen übrig.</translation>
     </message>
     <message>
         <location line="+19"/>
         <source>Source: %1</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Quelle: %1</translation>
     </message>
     <message>
         <location line="+7"/>
         <source>Can&apos;t run: %1</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Kann nicht ausgeführt werden: %1</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Not run</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Nicht ausgeführt</translation>
     </message>
     <message>
         <location line="+33"/>
         <source>These steps are too long to be saved with the query. Shorten the names or take out a step.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Diese Schritte sind zu lang, um mit der Abfrage gespeichert zu werden. Kürzen Sie die Namen oder entfernen Sie einen Schritt.</translation>
     </message>
     <message>
         <location line="+23"/>
         <source>This file has %1 columns, and the steps can work on no more than %2, so its steps can&apos;t be edited here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Diese Datei hat %1 Spalten, die Schritte können aber nur auf höchstens %2 arbeiten, daher können ihre Schritte hier nicht bearbeitet werden.</translation>
     </message>
     <message>
         <location line="+11"/>
         <source>A query can have no more than %1 steps.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Eine Abfrage kann höchstens %1 Schritte haben.</translation>
     </message>
     <message>
         <location line="+8"/>
         <source>The step was not added.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Der Schritt wurde nicht hinzugefügt.</translation>
     </message>
     <message>
         <location line="+22"/>
         <source>The step was not moved.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Der Schritt wurde nicht verschoben.</translation>
     </message>
     <message>
         <location line="+43"/>
         <source>The step was not changed.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Der Schritt wurde nicht geändert.</translation>
     </message>
     <message>
         <location line="+16"/>
         <source>Rename Step</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Schritt umbenennen</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Name of the step</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Name des Schritts</translation>
     </message>
     <message>
         <location line="+74"/>
         <source>Remove This Column</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Diese Spalte entfernen</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Choose Columns…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Spalten auswählen…</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Remove Columns…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Spalten entfernen…</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Rename Column…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Spalte umbenennen…</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>Filter Rows…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Zeilen filtern…</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Sort Smallest First</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Kleinste zuerst sortieren</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Sort Largest First</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Größte zuerst sortieren</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>Change Type</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Typ ändern</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -61825,12 +61825,12 @@ Ihr Webbrowser öffnet LibreTranslate, einen kostenlosen Open-Source-Übersetzun
     <message>
         <location line="+1"/>
         <source>Number…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Zahl…</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Date…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Datum…</translation>
     </message>
 </context>
 <context>
@@ -66439,12 +66439,12 @@ Ihr Webbrowser öffnet LibreTranslate, einen kostenlosen Open-Source-Übersetzun
     <message>
         <location line="+1"/>
         <source>Bubble</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Sprechblase</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Bubble with 3-D Effect</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Sprechblase mit 3D-Effekt</translation>
     </message>
     <message>
         <location line="+19"/>
@@ -69478,7 +69478,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
     <message>
         <location line="+0"/>
         <source>The picture on the clipboard is too large to use.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Das Bild in der Zwischenablage ist zu groß, um es zu verwenden.</translation>
     </message>
     <message>
         <location line="+76"/>
@@ -73662,53 +73662,53 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
     <message>
         <location filename="../apps/crunch/core/editdata.cpp" line="-146"/>
         <source>the name &quot;%1&quot;</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">den Namen &quot;%1&quot;</translation>
     </message>
     <message>
         <location line="+11"/>
         <source>a conditional format on the sheet &quot;%1&quot;</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">eine bedingte Formatierung auf dem Blatt &quot;%1&quot;</translation>
     </message>
     <message>
         <location line="+12"/>
         <location line="+6"/>
         <source>the formula in %1!%2</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">die Formel in %1!%2</translation>
     </message>
     <message>
         <location line="+16"/>
         <source>an advanced filter on the sheet &quot;%1&quot;</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">einen erweiterten Filter auf dem Blatt &quot;%1&quot;</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>the consolidation range on the sheet &quot;%1&quot;</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">den Konsolidierungsbereich auf dem Blatt &quot;%1&quot;</translation>
     </message>
     <message>
         <location line="+10"/>
         <source>a validation rule on the sheet &quot;%1&quot;</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">eine Gültigkeitsregel auf dem Blatt &quot;%1&quot;</translation>
     </message>
     <message>
         <location line="+9"/>
         <source>a sparkline on the sheet &quot;%1&quot;</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">eine Sparkline auf dem Blatt &quot;%1&quot;</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>a scenario on the sheet &quot;%1&quot;</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">ein Szenario auf dem Blatt &quot;%1&quot;</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>a link on the sheet &quot;%1&quot;</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">einen Link auf dem Blatt &quot;%1&quot;</translation>
     </message>
     <message>
         <location line="+14"/>
         <source>the pivot table &quot;%1&quot;</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">die Pivot-Tabelle &quot;%1&quot;</translation>
     </message>
     <message>
         <location line="+58"/>
@@ -73721,7 +73721,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <location line="+75"/>
         <location line="+112"/>
         <source>The steps of this query are too long to be saved with the table.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Die Schritte dieser Abfrage sind zu lang, um mit der Tabelle gespeichert zu werden.</translation>
     </message>
     <message>
         <location line="-186"/>
@@ -73843,52 +73843,52 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
     <message>
         <location line="+24"/>
         <source>The table has a row of totals or no row of names. Take the row of totals off first, and try again.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Die Tabelle hat eine Summenzeile oder keine Namenszeile. Entfernen Sie zuerst die Summenzeile und versuchen Sie es erneut.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>This table was made before its columns were kept, so its steps can&apos;t be changed here. Make the table again with Get Data.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Diese Tabelle wurde erstellt, bevor ihre Spalten gespeichert wurden, daher können ihre Schritte hier nicht geändert werden. Erstellen Sie die Tabelle mit Daten abrufen neu.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>The table&apos;s filter is on. Clear the filter first, and try again.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Der Filter der Tabelle ist aktiviert. Heben Sie zuerst den Filter auf und versuchen Sie es erneut.</translation>
     </message>
     <message>
         <location line="+8"/>
         <source>The table has a column that was added beside the file&apos;s, &quot;%1&quot;, and it would be lost. Take that column out of the table first, and try again.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Die Tabelle hat eine Spalte neben der Spalte der Datei, &quot;%1&quot;, die verloren gehen würde. Entfernen Sie zuerst diese Spalte aus der Tabelle und versuchen Sie es erneut.</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>There is no room for the table there: it needs %1 rows and %2 columns from its first cell.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Dafür ist dort kein Platz: Die Tabelle braucht ab ihrer ersten Zelle %1 Zeilen und %2 Spalten.</translation>
     </message>
     <message>
         <location line="+13"/>
         <source>A formula uses this table&apos;s columns by name, and the columns are changing. Change that formula first, and try again.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Eine Formel verwendet die Spalten dieser Tabelle über ihre Namen, und die Spalten werden geändert. Ändern Sie zuerst diese Formel und versuchen Sie es erneut.</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>These read columns of this table by their place, and would read other data after the change: %1. Change them first, and try again.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Diese lesen Spalten dieser Tabelle über ihre Position und würden nach der Änderung andere Daten lesen: %1. Ändern Sie sie zuerst und versuchen Sie es erneut.</translation>
     </message>
     <message>
         <location line="+10"/>
         <source>Merged cells are in the way, so nothing was changed.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Verbundene Zellen stehen im Weg, daher wurde nichts geändert.</translation>
     </message>
     <message>
         <location line="+10"/>
         <source>There is no room for the table&apos;s new cells: something is next to it or under it. Nothing was changed.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Für die neuen Zellen der Tabelle ist kein Platz: Daneben oder darunter befindet sich etwas. Es wurde nichts geändert.</translation>
     </message>
     <message>
         <location line="+29"/>
         <source>Editing a query</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Abfrage bearbeiten</translation>
     </message>
     <message>
         <location line="+26"/>
@@ -74292,7 +74292,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
     <message>
         <location line="+7"/>
         <source>The pivot keeps its last data.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Die Pivot-Tabelle behält ihre letzten Daten.</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -81593,7 +81593,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
     <message>
         <location filename="../libs/base/core/approvedfile.cpp" line="+108"/>
         <source>The file changed while it was being opened, so nothing was read.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Die Datei wurde während des Öffnens geändert, daher wurde nichts gelesen.</translation>
     </message>
     <message>
         <location line="+15"/>
@@ -88427,7 +88427,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <location line="+41"/>
         <location line="+0"/>
         <source>%1 size</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Größe %1</translation>
     </message>
     <message>
         <location line="-13"/>

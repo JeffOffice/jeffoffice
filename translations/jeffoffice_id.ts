@@ -1586,7 +1586,7 @@ Berita halaman belakang	4</translation>
     <message>
         <location line="+400"/>
         <source>A picture here is too complex to draw, so a gray box shows in its place. The picture is kept, and saving keeps it as it is.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Gambar di sini terlalu rumit untuk digambar, jadi kotak abu-abu ditampilkan di tempatnya. Gambar tetap disimpan, dan penyimpanan akan mempertahankannya apa adanya.</translation>
     </message>
     <message>
         <location line="+1246"/>
@@ -14065,7 +14065,7 @@ Unduh dari %2 sekarang? (%3, sekali saja.)</translation>
     <message>
         <location filename="../libs/page/render/renderer.cpp" line="+1116"/>
         <source>This picture is too complex to draw.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Gambar ini terlalu rumit untuk digambar.</translation>
     </message>
 </context>
 <context>
@@ -17648,17 +17648,17 @@ Buka di program email Anda, tambahkan penerima, lalu kirim.</translation>
     <message>
         <location line="+1"/>
         <source>the size scale, negative bubbles, and size as width of bubble charts</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">skala ukuran, gelembung negatif, dan ukuran sebagai lebar gelembung pada bagan gelembung</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>the 3-D effect of bubble charts</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">efek 3-D pada bagan gelembung</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>y values in the labels of bubble charts</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">nilai y dalam label bagan gelembung</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -21877,7 +21877,7 @@ Penerbitan desktop</translation>
         <location filename="../apps/write/app/pageview_input.cpp" line="+517"/>
         <location line="+140"/>
         <source>The picture on the clipboard is too large to use.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Gambar pada papan klip terlalu besar untuk digunakan.</translation>
     </message>
 </context>
 <context>
@@ -24029,12 +24029,12 @@ Sumber: %3</translation>
     <message>
         <location line="+1"/>
         <source>Bubble</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Gelembung</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Bubble with 3-D Effect</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Gelembung dengan Efek 3-D</translation>
     </message>
     <message>
         <location line="+50"/>
@@ -24452,7 +24452,7 @@ Sumber: %3</translation>
     <message>
         <location line="+1"/>
         <source>Bubble Size</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ukuran Gelembung</translation>
     </message>
     <message>
         <location line="+9"/>
@@ -24690,44 +24690,44 @@ Sumber: %3</translation>
         <location line="+3"/>
         <location line="+1"/>
         <source>Bubbles</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Gelembung</translation>
     </message>
     <message>
         <location line="-19"/>
         <source>Bubble Size Scale…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Skala Ukuran Gelembung…</translation>
     </message>
     <message>
         <location line="+4"/>
         <location line="+4"/>
         <location line="+5"/>
         <source>Bubble Size Scale</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Skala Ukuran Gelembung</translation>
     </message>
     <message>
         <location line="-9"/>
         <source>How big the largest bubble is, from 0 to 300 percent (100 is the usual size):</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Seberapa besar gelembung terbesar, dari 0 sampai 300 persen (100 adalah ukuran biasa):</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>The scale is a whole number from 0 to 300.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Skala harus berupa bilangan bulat dari 0 sampai 300.</translation>
     </message>
     <message>
         <location line="+7"/>
         <source>Show Negative Bubbles</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Tampilkan Gelembung Negatif</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>Size Is the Area</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ukuran Adalah Luas</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Size Is the Width</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ukuran Adalah Lebar</translation>
     </message>
     <message>
         <location line="+3"/>
@@ -25141,17 +25141,17 @@ Sumber: %3</translation>
     <message>
         <location line="+1"/>
         <source>Bubble</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Gelembung</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Bubble with 3-D effect</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Gelembung dengan efek 3-D</translation>
     </message>
     <message>
         <location filename="../libs/office/sheet/chartmake.cpp" line="-430"/>
         <source>A bubble chart needs at least two columns or rows of numbers: the x values first, then the y values of each series, each followed by its sizes. Select more cells.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Bagan gelembung memerlukan setidaknya dua kolom atau baris angka: nilai x terlebih dahulu, lalu nilai y dari setiap seri, masing-masing diikuti ukurannya. Pilih lebih banyak sel.</translation>
     </message>
     <message>
         <location line="+614"/>
@@ -26194,7 +26194,7 @@ Sumber: %3</translation>
     <message>
         <location filename="../apps/crunch/app/connectionspane.cpp" line="+28"/>
         <source>Queries &amp; Connections</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Kueri &amp; Koneksi</translation>
     </message>
     <message>
         <location line="+8"/>
@@ -26204,12 +26204,12 @@ Sumber: %3</translation>
     <message>
         <location line="+0"/>
         <source>Source file</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Berkas sumber</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Last run</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Terakhir dijalankan</translation>
     </message>
     <message>
         <location line="+0"/>
@@ -26219,7 +26219,7 @@ Sumber: %3</translation>
     <message>
         <location line="+0"/>
         <source>State</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Status</translation>
     </message>
     <message>
         <location line="+9"/>
@@ -26239,7 +26239,7 @@ Sumber: %3</translation>
     <message>
         <location line="+2"/>
         <source>Edit the steps of the chosen query</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Edit langkah-langkah kueri yang dipilih</translation>
     </message>
     <message>
         <location line="+46"/>
@@ -26249,37 +26249,37 @@ Sumber: %3</translation>
     <message>
         <location line="+1"/>
         <source>Made by a newer version, can&apos;t be run</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Dibuat oleh versi yang lebih baru, tidak dapat dijalankan</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Can&apos;t be read, so it can&apos;t be run</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Tidak dapat dibaca, sehingga tidak dapat dijalankan</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Steps can&apos;t be run: made by a newer version</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Langkah tidak dapat dijalankan: dibuat oleh versi yang lebih baru</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>The steps can&apos;t be read, so it can&apos;t be run</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Langkah tidak dapat dibaca, sehingga tidak dapat dijalankan</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Not recorded</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Tidak direkam</translation>
     </message>
     <message>
         <location line="+10"/>
         <source>This workbook has no queries. Get Data &gt; From File makes one.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Buku kerja ini tidak memiliki kueri. Dapatkan Data &gt; Dari Berkas akan membuatnya.</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>This workbook is read-only, so a query can&apos;t be run.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Buku kerja ini hanya-baca, sehingga kueri tidak dapat dijalankan.</translation>
     </message>
 </context>
 <context>
@@ -27502,7 +27502,7 @@ Sumber: %3</translation>
     <message>
         <location line="+1"/>
         <source>Zoom to Selection</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Zoom ke Pilihan</translation>
     </message>
     <message>
         <location line="+5"/>
@@ -28391,12 +28391,12 @@ Sumber: %3</translation>
         <location line="+1"/>
         <location line="+18"/>
         <source>Bubble</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Gelembung</translation>
     </message>
     <message>
         <location line="-17"/>
         <source>Bubble with 3-D effect</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Gelembung dengan efek 3-D</translation>
     </message>
     <message>
         <location line="+11"/>
@@ -32425,7 +32425,7 @@ Berkas ini dilindungi kata sandi. Kata sandi:</translation>
     <message>
         <location line="+0"/>
         <source>Tables made by Get Data remember the file they were loaded from, with its path on this computer, and the name and steps of their query. Removing the links removes that path, name, and steps. It keeps the tables and their cells, and Refresh no longer reads the files.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Tabel yang dibuat oleh Dapatkan Data mengingat berkas tempat data dimuat, beserta jalurnya di komputer ini, serta nama dan langkah kuerinya. Menghapus tautan akan menghapus jalur, nama, dan langkah tersebut. Tabel dan selnya tetap disimpan, dan Segarkan tidak lagi membaca berkas.</translation>
     </message>
     <message>
         <location line="+6"/>
@@ -33730,12 +33730,12 @@ Berkas ini dilindungi kata sandi. Kata sandi:</translation>
     <message>
         <location line="-341"/>
         <source>Queries &amp; Connections…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Kueri &amp; Koneksi…</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Edit Query…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Edit Kueri…</translation>
     </message>
     <message>
         <location line="+25"/>
@@ -33789,17 +33789,17 @@ Berkas ini dilindungi kata sandi. Kata sandi:</translation>
     <message>
         <location line="-3"/>
         <source>Edit Query</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Edit Kueri</translation>
     </message>
     <message>
         <location line="+9"/>
         <source>%1: this query can&apos;t be read here, so its steps can&apos;t be edited.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">%1: kueri ini tidak dapat dibaca di sini, sehingga langkahnya tidak dapat diedit.</translation>
     </message>
     <message>
         <location line="+12"/>
         <source>%1 has no file to read.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">%1 tidak memiliki berkas untuk dibaca.</translation>
     </message>
     <message>
         <location line="+21"/>
@@ -33812,37 +33812,37 @@ Berkas ini dilindungi kata sandi. Kata sandi:</translation>
     <message>
         <location line="-86"/>
         <source>The workbook changed while the steps were being edited. Nothing was changed.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Buku kerja berubah saat langkah sedang diedit. Tidak ada yang diubah.</translation>
     </message>
     <message>
         <location line="+10"/>
         <source>Nothing was read. Nothing was changed.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Tidak ada yang dibaca. Tidak ada yang diubah.</translation>
     </message>
     <message>
         <location line="+18"/>
         <source>the chart &quot;%1&quot;</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">bagan &quot;%1&quot;</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>the shape &quot;%1&quot;</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">bentuk &quot;%1&quot;</translation>
     </message>
     <message>
         <location line="+9"/>
         <source>the form control &quot;%1&quot;</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">kontrol formulir &quot;%1&quot;</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>These read columns of this table by their place, and would read other data after the change: %1. Change them first, and try again.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ini membaca kolom tabel ini berdasarkan posisinya, dan akan membaca data lain setelah perubahan: %1. Ubah itu terlebih dahulu, lalu coba lagi.</translation>
     </message>
     <message>
         <location line="+14"/>
         <source>The query was changed and its rows were read again.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Kueri telah diubah dan barisnya dibaca ulang.</translation>
     </message>
     <message>
         <location line="+43"/>
@@ -38109,45 +38109,45 @@ Berkas tidak dapat dibaca.</translation>
     <message>
         <location filename="../libs/office/sheet/datasteps.cpp" line="+93"/>
         <source>The list of steps is too long.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Daftar langkah terlalu panjang.</translation>
     </message>
     <message>
         <location line="+3"/>
         <location line="+11"/>
         <location line="+3"/>
         <source>The list of steps can&apos;t be read.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Daftar langkah tidak dapat dibaca.</translation>
     </message>
     <message>
         <location line="-12"/>
         <location line="+378"/>
         <source>There are more steps than JeffCrunch runs.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ada lebih banyak langkah daripada yang dijalankan JeffCrunch.</translation>
     </message>
     <message>
         <location line="-363"/>
         <source>Step %1 is of a kind this version of JeffCrunch does not have. It may have been made in a newer version.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Langkah %1 berjenis yang tidak dimiliki versi JeffCrunch ini. Mungkin dibuat di versi yang lebih baru.</translation>
     </message>
     <message>
         <location line="+20"/>
         <source>Step %1 can&apos;t be read.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Langkah %1 tidak dapat dibaca.</translation>
     </message>
     <message>
         <location line="+11"/>
         <source>Choose columns: %1</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Pilih kolom: %1</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Remove columns: %1</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Hapus kolom: %1</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Rename %1 to %2</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ganti nama %1 menjadi %2</translation>
     </message>
     <message>
         <location line="+2"/>
@@ -38157,72 +38157,72 @@ Berkas tidak dapat dibaca.</translation>
     <message>
         <location line="+0"/>
         <source>does not equal</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">tidak sama dengan</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>contains</source>
-        <translation type="unfinished">mengandung</translation>
+        <translation type="unfinished">berisi</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>does not contain</source>
-        <translation type="unfinished">tidak mengandung</translation>
+        <translation type="unfinished">tidak berisi</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>is greater than</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">lebih besar dari</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>is at least</source>
-        <translation type="unfinished">minimal</translation>
+        <translation type="unfinished">paling sedikit</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>is less than</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">kurang dari</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>is at most</source>
-        <translation type="unfinished">maksimal</translation>
+        <translation type="unfinished">paling banyak</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>is blank</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">kosong</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>is not blank</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">tidak kosong</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>Keep rows where %1 %2</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Simpan baris saat %1 %2</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Keep rows where %1 %2 %3</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Simpan baris saat %1 %2 %3</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>Sort %1, largest first</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Urutkan %1, terbesar lebih dulu</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Sort %1, smallest first</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Urutkan %1, terkecil lebih dulu</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Change %1 to %2</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ubah %1 menjadi %2</translation>
     </message>
     <message>
         <location line="+0"/>
@@ -38242,12 +38242,12 @@ Berkas tidak dapat dibaca.</translation>
     <message>
         <location line="+27"/>
         <source>The column &quot;%1&quot; is not there. The columns are: %2.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Kolom &quot;%1&quot; tidak ada. Kolomnya adalah: %2.</translation>
     </message>
     <message>
         <location line="+7"/>
         <source>The steps would take too long on this many rows.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Langkah-langkah akan memakan waktu terlalu lama untuk jumlah baris sebanyak ini.</translation>
     </message>
     <message>
         <location line="+81"/>
@@ -38260,42 +38260,42 @@ Berkas tidak dapat dibaca.</translation>
     <message>
         <location line="-123"/>
         <source>No column is chosen.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Tidak ada kolom yang dipilih.</translation>
     </message>
     <message>
         <location line="+7"/>
         <source>The column &quot;%1&quot; is named twice.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Kolom &quot;%1&quot; disebut dua kali.</translation>
     </message>
     <message>
         <location line="+18"/>
         <source>That would leave no columns.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Hasilnya tidak akan menyisakan kolom.</translation>
     </message>
     <message>
         <location line="+31"/>
         <source>The new name is empty.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Nama baru kosong.</translation>
     </message>
     <message>
         <location line="+5"/>
         <source>Another column is already called &quot;%1&quot;.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Kolom lain sudah bernama &quot;%1&quot;.</translation>
     </message>
     <message>
         <location line="+70"/>
         <source>The value &quot;%1&quot; in row %2 of &quot;%3&quot; is not a number.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Nilai &quot;%1&quot; di baris %2 dari &quot;%3&quot; bukan angka.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>The value &quot;%1&quot; in row %2 of &quot;%3&quot; is not a date in that order.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Nilai &quot;%1&quot; di baris %2 dari &quot;%3&quot; bukan tanggal dengan urutan tersebut.</translation>
     </message>
     <message>
         <location line="+39"/>
         <source>Step %1 (%2): %3</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Langkah %1 (%2): %3</translation>
     </message>
 </context>
 <context>
@@ -43951,7 +43951,7 @@ Berkas tidak dapat dibaca.</translation>
     <message>
         <location line="+7"/>
         <source>A picture is too complex to draw and will print as a gray box.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Gambar terlalu rumit untuk digambar dan akan dicetak sebagai kotak abu-abu.</translation>
     </message>
     <message>
         <location line="+3"/>
@@ -44632,30 +44632,30 @@ Berkas tidak dapat dibaca.</translation>
     <message>
         <location line="+28"/>
         <source>That building block can&apos;t be read, so nothing was inserted.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Blok bangunan tersebut tidak dapat dibaca, sehingga tidak ada yang disisipkan.</translation>
     </message>
     <message>
         <location line="+139"/>
         <location line="+5"/>
         <source>That is too large to insert, so nothing was inserted.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Itu terlalu besar untuk disisipkan, sehingga tidak ada yang disisipkan.</translation>
     </message>
     <message>
         <location line="+4"/>
         <location line="+6"/>
         <source>That has more objects or pictures than can be inserted, so nothing was inserted.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Itu memiliki lebih banyak objek atau gambar daripada yang dapat disisipkan, sehingga tidak ada yang disisipkan.</translation>
     </message>
     <message>
         <location line="+10"/>
         <location line="+14"/>
         <source>A picture in that is too large to insert, so nothing was inserted.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Sebuah gambar di dalamnya terlalu besar untuk disisipkan, sehingga tidak ada yang disisipkan.</translation>
     </message>
     <message>
         <location line="-8"/>
         <source>The pictures in that add up to more than can be inserted, so nothing was inserted.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Gambar di dalamnya berjumlah lebih dari yang dapat disisipkan, sehingga tidak ada yang disisipkan.</translation>
     </message>
     <message>
         <location line="+97"/>
@@ -48748,14 +48748,14 @@ Resolusi efektif: %3 ppi</translation>
         <location filename="../libs/shell/app/grayboxes.cpp" line="+31"/>
         <source>%n picture is too complex to draw, so it will print as a gray box.</source>
         <translation type="unfinished">
-            <numerusform></numerusform>
+            <numerusform>%n gambar terlalu rumit untuk digambar, sehingga akan dicetak sebagai kotak abu-abu.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <location line="+1"/>
         <source>%n picture is too complex to draw, so it will be exported as a gray box.</source>
         <translation type="unfinished">
-            <numerusform></numerusform>
+            <numerusform>%n gambar terlalu rumit untuk digambar, sehingga akan diekspor sebagai kotak abu-abu.</numerusform>
         </translation>
     </message>
     <message>
@@ -48771,12 +48771,12 @@ Resolusi efektif: %3 ppi</translation>
     <message>
         <location line="+4"/>
         <source>Print Anyway</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Tetap Cetak</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Export Anyway</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Tetap Ekspor</translation>
     </message>
 </context>
 <context>
@@ -59566,7 +59566,7 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
         <location line="+6"/>
         <source>%n table(s) with changes are too large to be shown as tables, so their changes are not listed here and are kept as written.</source>
         <translation type="unfinished">
-            <numerusform></numerusform>
+            <numerusform>%n tabel dengan perubahan terlalu besar untuk ditampilkan sebagai tabel, sehingga perubahannya tidak didaftarkan di sini dan tetap seperti aslinya.</numerusform>
         </translation>
     </message>
     <message>
@@ -60206,12 +60206,12 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
     <message>
         <location line="+3"/>
         <source>Bubble sizes, a reference to cells</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ukuran gelembung, rujukan ke sel</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Bubble sizes</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ukuran gelembung</translation>
     </message>
     <message>
         <location line="+21"/>
@@ -61348,12 +61348,12 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
     <message>
         <location filename="../apps/crunch/app/stepseditor.cpp" line="+77"/>
         <source>Edit Step Settings</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Edit Pengaturan Langkah</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Add Step</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Tambah Langkah</translation>
     </message>
     <message>
         <location line="+8"/>
@@ -61364,12 +61364,12 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
     <message>
         <location line="+3"/>
         <source>Tick the columns to keep.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Centang kolom yang akan disimpan.</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Tick the columns to take out.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Centang kolom yang akan dihapus.</translation>
     </message>
     <message>
         <location line="+5"/>
@@ -61380,12 +61380,12 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
         <location line="+11"/>
         <location line="+2"/>
         <source>New name</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Nama baru</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>Keep rows where the value</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Simpan baris saat nilai</translation>
     </message>
     <message>
         <location line="+4"/>
@@ -61396,22 +61396,22 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
     <message>
         <location line="-1"/>
         <source>Keep rows where %1</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Simpan baris saat %1</translation>
     </message>
     <message>
         <location line="+11"/>
         <source>Order of the date</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Urutan tanggal</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Month, day, year</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Bulan, hari, tahun</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Day, month, year</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Hari, bulan, tahun</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -61421,7 +61421,7 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
     <message>
         <location line="+2"/>
         <source>Dates are written</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Tanggal ditulis</translation>
     </message>
     <message>
         <location line="+4"/>
@@ -61461,12 +61461,12 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
     <message>
         <location line="-3"/>
         <source>Smallest first</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Terkecil lebih dulu</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Largest first</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Terbesar lebih dulu</translation>
     </message>
 </context>
 <context>
@@ -61475,32 +61475,32 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
         <location line="+150"/>
         <location line="+161"/>
         <source>Edit Query</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Edit Kueri</translation>
     </message>
     <message>
         <location line="-150"/>
         <source>Applied Steps</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Langkah Diterapkan</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>Applied steps</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Langkah diterapkan</translation>
     </message>
     <message>
         <location line="+11"/>
         <source>Rename Step…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ganti Nama Langkah…</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>Edit Step Settings…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Edit Pengaturan Langkah…</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>Delete Step</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Hapus Langkah</translation>
     </message>
     <message>
         <location line="+7"/>
@@ -61515,12 +61515,12 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
     <message>
         <location line="+5"/>
         <source>Add Step</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Tambah Langkah</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>Add a step for the chosen column</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Tambahkan langkah untuk kolom yang dipilih</translation>
     </message>
     <message>
         <location line="+5"/>
@@ -61531,201 +61531,201 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
     <message>
         <location line="+16"/>
         <source>Rows after the chosen step</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Baris setelah langkah yang dipilih</translation>
     </message>
     <message>
         <location line="+18"/>
         <source>Close &amp;&amp; Load</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Tutup &amp;&amp; Muat</translation>
     </message>
     <message>
         <location line="+36"/>
         <source>Rename the chosen step</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ganti nama langkah yang dipilih</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Change the settings of the chosen step</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ubah pengaturan langkah yang dipilih</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Delete the chosen step</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Hapus langkah yang dipilih</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Move the chosen step up</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Pindahkan langkah yang dipilih ke atas</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Move the chosen step down</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Pindahkan langkah yang dipilih ke bawah</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Close and load the rows</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Tutup dan Muat Baris</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Cancel and keep the query as it was</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Batal dan Pertahankan Kueri seperti Semula</translation>
     </message>
     <message>
         <location line="+22"/>
         <source>Discard the changes to this query&apos;s steps?</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Buang perubahan pada langkah kueri ini?</translation>
     </message>
     <message>
         <location line="+53"/>
         <source>The rows of the file can&apos;t be shown</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Baris berkas tidak dapat ditampilkan</translation>
     </message>
     <message>
         <location line="+16"/>
         <source>The rows of the file, as they are read</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Baris berkas, sebagaimana dibaca</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>The rows after step %1</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Baris setelah langkah %1</translation>
     </message>
     <message numerus="yes">
         <location line="+1"/>
         <source>%n row(s) in the preview</source>
         <translation type="unfinished">
-            <numerusform></numerusform>
+            <numerusform>%n baris dalam pratinjau</numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <location line="+0"/>
         <source>%n column(s)</source>
         <translation type="unfinished">
-            <numerusform></numerusform>
+            <numerusform>%n kolom</numerusform>
         </translation>
     </message>
     <message>
         <location line="+1"/>
         <source>The preview uses the first %1 rows of the file. Close &amp; Load reads them all.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Pratinjau menggunakan %1 baris pertama berkas. Tutup &amp; Muat membaca semuanya.</translation>
     </message>
     <message>
         <location line="+5"/>
         <source>The rows shown are after step %1, the last one that could run.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Baris yang ditampilkan berada setelah langkah %1, langkah terakhir yang dapat dijalankan.</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>The rows shown are the rows of the file.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Baris yang ditampilkan adalah baris dari berkas.</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>The file has no rows.</source>
-        <translation type="unfinished">File tidak memiliki baris.</translation>
+        <translation type="unfinished">Berkas tidak memiliki baris.</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>No rows are left after this step.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Tidak ada baris yang tersisa setelah langkah ini.</translation>
     </message>
     <message>
         <location line="+19"/>
         <source>Source: %1</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Sumber: %1</translation>
     </message>
     <message>
         <location line="+7"/>
         <source>Can&apos;t run: %1</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Tidak dapat dijalankan: %1</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Not run</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Belum dijalankan</translation>
     </message>
     <message>
         <location line="+33"/>
         <source>These steps are too long to be saved with the query. Shorten the names or take out a step.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Langkah-langkah ini terlalu panjang untuk disimpan bersama kueri. Persingkat nama atau hapus satu langkah.</translation>
     </message>
     <message>
         <location line="+23"/>
         <source>This file has %1 columns, and the steps can work on no more than %2, so its steps can&apos;t be edited here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Berkas ini memiliki %1 kolom, dan langkah-langkah hanya dapat bekerja pada paling banyak %2, sehingga langkahnya tidak dapat diedit di sini.</translation>
     </message>
     <message>
         <location line="+11"/>
         <source>A query can have no more than %1 steps.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Kueri tidak boleh memiliki lebih dari %1 langkah.</translation>
     </message>
     <message>
         <location line="+8"/>
         <source>The step was not added.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Langkah tidak ditambahkan.</translation>
     </message>
     <message>
         <location line="+22"/>
         <source>The step was not moved.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Langkah tidak dipindahkan.</translation>
     </message>
     <message>
         <location line="+43"/>
         <source>The step was not changed.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Langkah tidak diubah.</translation>
     </message>
     <message>
         <location line="+16"/>
         <source>Rename Step</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ganti Nama Langkah</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Name of the step</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Nama langkah</translation>
     </message>
     <message>
         <location line="+74"/>
         <source>Remove This Column</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Hapus Kolom Ini</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Choose Columns…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Pilih Kolom…</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Remove Columns…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Hapus Kolom…</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Rename Column…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ganti Nama Kolom…</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>Filter Rows…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Saring Baris…</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Sort Smallest First</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Urutkan dari Terkecil</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Sort Largest First</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Urutkan dari Terbesar</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>Change Type</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ubah Jenis</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -61735,12 +61735,12 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
     <message>
         <location line="+1"/>
         <source>Number…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Angka…</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Date…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Tanggal…</translation>
     </message>
 </context>
 <context>
@@ -68271,7 +68271,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     <message>
         <location line="+0"/>
         <source>The picture on the clipboard is too large to use.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Gambar pada papan klip terlalu besar untuk digunakan.</translation>
     </message>
     <message>
         <location line="+76"/>
@@ -69843,12 +69843,12 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     <message>
         <location line="+1"/>
         <source>Bubble</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Gelembung</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Bubble with 3-D Effect</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Gelembung dengan Efek 3-D</translation>
     </message>
     <message>
         <location line="+19"/>
@@ -73188,7 +73188,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     <message>
         <location line="+7"/>
         <source>The pivot keeps its last data.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Pivot mempertahankan data terakhirnya.</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -74292,53 +74292,53 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     <message>
         <location filename="../apps/crunch/core/editdata.cpp" line="-146"/>
         <source>the name &quot;%1&quot;</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">nama &quot;%1&quot;</translation>
     </message>
     <message>
         <location line="+11"/>
         <source>a conditional format on the sheet &quot;%1&quot;</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">format bersyarat pada lembar &quot;%1&quot;</translation>
     </message>
     <message>
         <location line="+12"/>
         <location line="+6"/>
         <source>the formula in %1!%2</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">rumus di %1!%2</translation>
     </message>
     <message>
         <location line="+16"/>
         <source>an advanced filter on the sheet &quot;%1&quot;</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">filter lanjutan pada lembar &quot;%1&quot;</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>the consolidation range on the sheet &quot;%1&quot;</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">rentang konsolidasi pada lembar &quot;%1&quot;</translation>
     </message>
     <message>
         <location line="+10"/>
         <source>a validation rule on the sheet &quot;%1&quot;</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">aturan validasi pada lembar &quot;%1&quot;</translation>
     </message>
     <message>
         <location line="+9"/>
         <source>a sparkline on the sheet &quot;%1&quot;</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">sparkline pada lembar &quot;%1&quot;</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>a scenario on the sheet &quot;%1&quot;</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">skenario pada lembar &quot;%1&quot;</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>a link on the sheet &quot;%1&quot;</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">tautan pada lembar &quot;%1&quot;</translation>
     </message>
     <message>
         <location line="+14"/>
         <source>the pivot table &quot;%1&quot;</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">tabel pivot &quot;%1&quot;</translation>
     </message>
     <message>
         <location line="+58"/>
@@ -74351,7 +74351,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <location line="+75"/>
         <location line="+112"/>
         <source>The steps of this query are too long to be saved with the table.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Langkah-langkah kueri ini terlalu panjang untuk disimpan bersama tabel.</translation>
     </message>
     <message>
         <location line="-186"/>
@@ -74473,52 +74473,52 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     <message>
         <location line="+24"/>
         <source>The table has a row of totals or no row of names. Take the row of totals off first, and try again.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Tabel memiliki baris total atau tidak memiliki baris nama. Hapus dulu baris total, lalu coba lagi.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>This table was made before its columns were kept, so its steps can&apos;t be changed here. Make the table again with Get Data.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Tabel ini dibuat sebelum kolomnya disimpan, sehingga langkahnya tidak dapat diubah di sini. Buat ulang tabel dengan Dapatkan Data.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>The table&apos;s filter is on. Clear the filter first, and try again.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Filter tabel aktif. Hapus dulu filternya, lalu coba lagi.</translation>
     </message>
     <message>
         <location line="+8"/>
         <source>The table has a column that was added beside the file&apos;s, &quot;%1&quot;, and it would be lost. Take that column out of the table first, and try again.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Tabel memiliki kolom yang ditambahkan di samping kolom berkas, &quot;%1&quot;, dan kolom itu akan hilang. Hapus dulu kolom tersebut dari tabel, lalu coba lagi.</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>There is no room for the table there: it needs %1 rows and %2 columns from its first cell.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Tidak ada ruang untuk tabel di sana: tabel memerlukan %1 baris dan %2 kolom dari sel pertamanya.</translation>
     </message>
     <message>
         <location line="+13"/>
         <source>A formula uses this table&apos;s columns by name, and the columns are changing. Change that formula first, and try again.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Sebuah rumus menggunakan kolom tabel ini dengan nama, dan kolomnya sedang berubah. Ubah rumus itu dulu, lalu coba lagi.</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>These read columns of this table by their place, and would read other data after the change: %1. Change them first, and try again.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Rumus-rumus ini membaca kolom tabel ini berdasarkan posisinya, dan akan membaca data lain setelah perubahan: %1. Ubah dulu, lalu coba lagi.</translation>
     </message>
     <message>
         <location line="+10"/>
         <source>Merged cells are in the way, so nothing was changed.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Sel gabungan menghalangi, sehingga tidak ada yang diubah.</translation>
     </message>
     <message>
         <location line="+10"/>
         <source>There is no room for the table&apos;s new cells: something is next to it or under it. Nothing was changed.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Tidak ada ruang untuk sel baru tabel: ada sesuatu di samping atau di bawahnya. Tidak ada yang diubah.</translation>
     </message>
     <message>
         <location line="+29"/>
         <source>Editing a query</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Mengedit kueri</translation>
     </message>
     <message>
         <location line="+26"/>
@@ -81472,7 +81472,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     <message>
         <location filename="../libs/base/core/approvedfile.cpp" line="+108"/>
         <source>The file changed while it was being opened, so nothing was read.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Berkas berubah saat sedang dibuka, sehingga tidak ada yang dibaca.</translation>
     </message>
     <message>
         <location line="+15"/>
@@ -88289,7 +88289,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <location line="+41"/>
         <location line="+0"/>
         <source>%1 size</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ukuran %1</translation>
     </message>
     <message>
         <location line="-13"/>

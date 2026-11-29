@@ -1571,7 +1571,7 @@ Back page story	4</source>
     <message>
         <location line="+275"/>
         <source>A picture here is too complex to draw, so a gray box shows in its place. The picture is kept, and saving keeps it as it is.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Малюнок тут надто складний для малювання, тому на його місці показано сірий прямокутник. Малюнок збережено, і під час збереження він залишиться без змін.</translation>
     </message>
     <message>
         <location line="+84"/>
@@ -14121,7 +14121,7 @@ Download it from %2 now? (%3, once.)</source>
     <message>
         <location filename="../libs/page/render/renderer.cpp" line="+1116"/>
         <source>This picture is too complex to draw.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Цей малюнок надто складний для малювання.</translation>
     </message>
 </context>
 <context>
@@ -16667,17 +16667,17 @@ Open it in your email program, add recipients and send.</source>
     <message>
         <location line="+1"/>
         <source>the size scale, negative bubbles, and size as width of bubble charts</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">масштаб розміру, від&apos;ємні бульбашки та розмір як ширина бульбашкових діаграм</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>the 3-D effect of bubble charts</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">ефект 3-D для бульбашкових діаграм</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>y values in the labels of bubble charts</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">значення y у підписах бульбашкових діаграм</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -21957,7 +21957,7 @@ Desktop publishing</source>
         <location filename="../apps/write/app/pageview_input.cpp" line="+517"/>
         <location line="+140"/>
         <source>The picture on the clipboard is too large to use.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Малюнок у буфері обміну завеликий, щоб його використати.</translation>
     </message>
 </context>
 <context>
@@ -24113,12 +24113,12 @@ Source: %3</source>
     <message>
         <location line="+1"/>
         <source>Bubble</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Бульбашкова</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Bubble with 3-D Effect</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Бульбашкова з ефектом 3-D</translation>
     </message>
     <message>
         <location line="+8"/>
@@ -24536,7 +24536,7 @@ Source: %3</source>
     <message>
         <location line="+1"/>
         <source>Bubble Size</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Розмір бульбашок</translation>
     </message>
     <message>
         <location line="+9"/>
@@ -24774,44 +24774,44 @@ Source: %3</source>
         <location line="+3"/>
         <location line="+1"/>
         <source>Bubbles</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Бульбашки</translation>
     </message>
     <message>
         <location line="-19"/>
         <source>Bubble Size Scale…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Масштаб розміру бульбашок…</translation>
     </message>
     <message>
         <location line="+4"/>
         <location line="+4"/>
         <location line="+5"/>
         <source>Bubble Size Scale</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Масштаб розміру бульбашок</translation>
     </message>
     <message>
         <location line="-9"/>
         <source>How big the largest bubble is, from 0 to 300 percent (100 is the usual size):</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Наскільки великою буде найбільша бульбашка, від 0 до 300 відсотків (100 — звичайний розмір):</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>The scale is a whole number from 0 to 300.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Масштаб має бути цілим числом від 0 до 300.</translation>
     </message>
     <message>
         <location line="+7"/>
         <source>Show Negative Bubbles</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Показувати від&apos;ємні бульбашки</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>Size Is the Area</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Розмір — це площа</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Size Is the Width</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Розмір — це ширина</translation>
     </message>
     <message>
         <location line="+3"/>
@@ -25225,17 +25225,17 @@ Source: %3</source>
     <message>
         <location line="+1"/>
         <source>Bubble</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Бульбашкова</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Bubble with 3-D effect</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Бульбашкова з ефектом 3-D</translation>
     </message>
     <message>
         <location filename="../libs/office/sheet/chartmake.cpp" line="-430"/>
         <source>A bubble chart needs at least two columns or rows of numbers: the x values first, then the y values of each series, each followed by its sizes. Select more cells.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Бульбашковій діаграмі потрібно щонайменше два стовпці або рядки чисел: спочатку значення x, потім значення y кожного ряду, після кожного з яких іде його розмір. Виділіть більше комірок.</translation>
     </message>
     <message>
         <location line="+614"/>
@@ -26284,7 +26284,7 @@ Source: %3</source>
     <message>
         <location filename="../apps/crunch/app/connectionspane.cpp" line="+28"/>
         <source>Queries &amp; Connections</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Запити й підключення</translation>
     </message>
     <message>
         <location line="+8"/>
@@ -26294,12 +26294,12 @@ Source: %3</source>
     <message>
         <location line="+0"/>
         <source>Source file</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Вихідний файл</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Last run</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Останній запуск</translation>
     </message>
     <message>
         <location line="+0"/>
@@ -26309,7 +26309,7 @@ Source: %3</source>
     <message>
         <location line="+0"/>
         <source>State</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Стан</translation>
     </message>
     <message>
         <location line="+9"/>
@@ -26329,7 +26329,7 @@ Source: %3</source>
     <message>
         <location line="+2"/>
         <source>Edit the steps of the chosen query</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Редагувати кроки вибраного запиту</translation>
     </message>
     <message>
         <location line="+46"/>
@@ -26339,37 +26339,37 @@ Source: %3</source>
     <message>
         <location line="+1"/>
         <source>Made by a newer version, can&apos;t be run</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Створено новішою версією, запустити не можна</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Can&apos;t be read, so it can&apos;t be run</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Не вдається прочитати, тому запустити не можна</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Steps can&apos;t be run: made by a newer version</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Кроки не можна запустити: створено новішою версією</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>The steps can&apos;t be read, so it can&apos;t be run</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Кроки не вдається прочитати, тому запустити їх не можна</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Not recorded</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Не записано</translation>
     </message>
     <message>
         <location line="+10"/>
         <source>This workbook has no queries. Get Data &gt; From File makes one.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ця книга не містить запитів. Отримати дані &gt; Із файлу створить запит.</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>This workbook is read-only, so a query can&apos;t be run.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ця книга доступна лише для читання, тому запит не можна запустити.</translation>
     </message>
 </context>
 <context>
@@ -27592,7 +27592,7 @@ Source: %3</source>
     <message>
         <location line="+1"/>
         <source>Zoom to Selection</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Масштаб до виділення</translation>
     </message>
     <message>
         <location line="+5"/>
@@ -28631,12 +28631,12 @@ Source: %3</source>
         <location line="+1"/>
         <location line="+18"/>
         <source>Bubble</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Бульбашкова</translation>
     </message>
     <message>
         <location line="-17"/>
         <source>Bubble with 3-D effect</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Бульбашкова з ефектом 3-D</translation>
     </message>
     <message>
         <location line="+11"/>
@@ -32271,7 +32271,7 @@ This file is protected with a password. Password:</source>
     <message>
         <location line="+0"/>
         <source>Tables made by Get Data remember the file they were loaded from, with its path on this computer, and the name and steps of their query. Removing the links removes that path, name, and steps. It keeps the tables and their cells, and Refresh no longer reads the files.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Таблиці, створені командою «Отримати дані», пам&apos;ятають файл, з якого їх завантажено, разом з його шляхом на цьому комп&apos;ютері, а також назву й кроки свого запиту. Видалення зв&apos;язків прибирає цей шлях, назву й кроки. Таблиці та їхні комірки залишаються, але команда «Оновити» більше не читає файли.</translation>
     </message>
     <message>
         <location line="+6"/>
@@ -34231,12 +34231,12 @@ This file is protected with a password. Password:</source>
     <message>
         <location line="-341"/>
         <source>Queries &amp; Connections…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Запити й підключення…</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Edit Query…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Редагувати запит…</translation>
     </message>
     <message>
         <location line="+25"/>
@@ -34290,17 +34290,17 @@ This file is protected with a password. Password:</source>
     <message>
         <location line="-3"/>
         <source>Edit Query</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Редагувати запит</translation>
     </message>
     <message>
         <location line="+9"/>
         <source>%1: this query can&apos;t be read here, so its steps can&apos;t be edited.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">%1: цей запит тут не можна прочитати, тому його кроки не можна редагувати.</translation>
     </message>
     <message>
         <location line="+12"/>
         <source>%1 has no file to read.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">%1 не має файлу для читання.</translation>
     </message>
     <message>
         <location line="+21"/>
@@ -34313,37 +34313,37 @@ This file is protected with a password. Password:</source>
     <message>
         <location line="-86"/>
         <source>The workbook changed while the steps were being edited. Nothing was changed.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Книгу було змінено під час редагування кроків. Нічого не змінено.</translation>
     </message>
     <message>
         <location line="+10"/>
         <source>Nothing was read. Nothing was changed.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Нічого не прочитано. Нічого не змінено.</translation>
     </message>
     <message>
         <location line="+18"/>
         <source>the chart &quot;%1&quot;</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">діаграма «%1»</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>the shape &quot;%1&quot;</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">фігура «%1»</translation>
     </message>
     <message>
         <location line="+9"/>
         <source>the form control &quot;%1&quot;</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">елемент керування форми «%1»</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>These read columns of this table by their place, and would read other data after the change: %1. Change them first, and try again.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Вони читають стовпці цієї таблиці за їхнім місцем і після зміни читатимуть інші дані: %1. Спочатку змініть їх і спробуйте знову.</translation>
     </message>
     <message>
         <location line="+14"/>
         <source>The query was changed and its rows were read again.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Запит було змінено, а його рядки прочитано знову.</translation>
     </message>
     <message>
         <location line="+43"/>
@@ -38241,45 +38241,45 @@ The file can&apos;t be read.</source>
     <message>
         <location filename="../libs/office/sheet/datasteps.cpp" line="+93"/>
         <source>The list of steps is too long.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Список кроків занадто довгий.</translation>
     </message>
     <message>
         <location line="+3"/>
         <location line="+11"/>
         <location line="+3"/>
         <source>The list of steps can&apos;t be read.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Список кроків не вдається прочитати.</translation>
     </message>
     <message>
         <location line="-12"/>
         <location line="+378"/>
         <source>There are more steps than JeffCrunch runs.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Кроків більше, ніж може виконати JeffCrunch.</translation>
     </message>
     <message>
         <location line="-363"/>
         <source>Step %1 is of a kind this version of JeffCrunch does not have. It may have been made in a newer version.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Крок %1 належить до типу, якого немає в цій версії JeffCrunch. Його могли створити в новішій версії.</translation>
     </message>
     <message>
         <location line="+20"/>
         <source>Step %1 can&apos;t be read.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Крок %1 не вдається прочитати.</translation>
     </message>
     <message>
         <location line="+11"/>
         <source>Choose columns: %1</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Вибрати стовпці: %1</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Remove columns: %1</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Видалити стовпці: %1</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Rename %1 to %2</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Перейменувати %1 на %2</translation>
     </message>
     <message>
         <location line="+2"/>
@@ -38289,7 +38289,7 @@ The file can&apos;t be read.</source>
     <message>
         <location line="+0"/>
         <source>does not equal</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">не дорівнює</translation>
     </message>
     <message>
         <location line="+0"/>
@@ -38304,7 +38304,7 @@ The file can&apos;t be read.</source>
     <message>
         <location line="+0"/>
         <source>is greater than</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">більше за</translation>
     </message>
     <message>
         <location line="+0"/>
@@ -38314,7 +38314,7 @@ The file can&apos;t be read.</source>
     <message>
         <location line="+0"/>
         <source>is less than</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">менше за</translation>
     </message>
     <message>
         <location line="+0"/>
@@ -38324,37 +38324,37 @@ The file can&apos;t be read.</source>
     <message>
         <location line="+0"/>
         <source>is blank</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">порожній</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>is not blank</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">не порожній</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>Keep rows where %1 %2</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Залишити рядки, де %1 %2</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Keep rows where %1 %2 %3</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Залишити рядки, де %1 %2 %3</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>Sort %1, largest first</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Сортувати %1 від більшого до меншого</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Sort %1, smallest first</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Сортувати %1 від меншого до більшого</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Change %1 to %2</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Змінити %1 на %2</translation>
     </message>
     <message>
         <location line="+0"/>
@@ -38374,12 +38374,12 @@ The file can&apos;t be read.</source>
     <message>
         <location line="+27"/>
         <source>The column &quot;%1&quot; is not there. The columns are: %2.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Стовпця «%1» немає. Стовпці: %2.</translation>
     </message>
     <message>
         <location line="+7"/>
         <source>The steps would take too long on this many rows.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Кроки зайняли б надто багато часу для такої кількості рядків.</translation>
     </message>
     <message>
         <location line="+81"/>
@@ -38392,42 +38392,42 @@ The file can&apos;t be read.</source>
     <message>
         <location line="-123"/>
         <source>No column is chosen.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Стовпець не вибрано.</translation>
     </message>
     <message>
         <location line="+7"/>
         <source>The column &quot;%1&quot; is named twice.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Стовпець «%1» названо двічі.</translation>
     </message>
     <message>
         <location line="+18"/>
         <source>That would leave no columns.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Тоді не залишиться жодного стовпця.</translation>
     </message>
     <message>
         <location line="+31"/>
         <source>The new name is empty.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Нова назва порожня.</translation>
     </message>
     <message>
         <location line="+5"/>
         <source>Another column is already called &quot;%1&quot;.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Інший стовпець уже називається «%1».</translation>
     </message>
     <message>
         <location line="+70"/>
         <source>The value &quot;%1&quot; in row %2 of &quot;%3&quot; is not a number.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Значення «%1» у рядку %2 таблиці «%3» не є числом.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>The value &quot;%1&quot; in row %2 of &quot;%3&quot; is not a date in that order.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Значення «%1» у рядку %2 таблиці «%3» не є датою у такому порядку.</translation>
     </message>
     <message>
         <location line="+39"/>
         <source>Step %1 (%2): %3</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Крок %1 (%2): %3</translation>
     </message>
 </context>
 <context>
@@ -44098,7 +44098,7 @@ The file can&apos;t be read.</source>
     <message>
         <location line="+7"/>
         <source>A picture is too complex to draw and will print as a gray box.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Малюнок занадто складний для малювання, тому його буде надруковано як сірий блок.</translation>
     </message>
     <message>
         <location line="+3"/>
@@ -44774,30 +44774,30 @@ The file can&apos;t be read.</source>
     <message>
         <location line="+28"/>
         <source>That building block can&apos;t be read, so nothing was inserted.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Той блок конструктора неможливо прочитати, тому нічого не вставлено.</translation>
     </message>
     <message>
         <location line="+139"/>
         <location line="+5"/>
         <source>That is too large to insert, so nothing was inserted.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Це занадто велике для вставлення, тому нічого не вставлено.</translation>
     </message>
     <message>
         <location line="+4"/>
         <location line="+6"/>
         <source>That has more objects or pictures than can be inserted, so nothing was inserted.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Там більше об&apos;єктів або малюнків, ніж можна вставити, тому нічого не вставлено.</translation>
     </message>
     <message>
         <location line="+10"/>
         <location line="+14"/>
         <source>A picture in that is too large to insert, so nothing was inserted.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Малюнок у ньому занадто великий для вставлення, тому нічого не вставлено.</translation>
     </message>
     <message>
         <location line="-8"/>
         <source>The pictures in that add up to more than can be inserted, so nothing was inserted.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Малюнки в ньому разом перевищують допустимий обсяг для вставлення, тому нічого не вставлено.</translation>
     </message>
     <message>
         <location line="+97"/>
@@ -48896,18 +48896,18 @@ Effective resolution: %3 ppi</source>
         <location filename="../libs/shell/app/grayboxes.cpp" line="+31"/>
         <source>%n picture is too complex to draw, so it will print as a gray box.</source>
         <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+            <numerusform>%n малюнок занадто складний для малювання, тому він буде надрукований як сірий блок.</numerusform>
+            <numerusform>%n малюнки занадто складні для малювання, тому вони будуть надруковані як сірі блоки.</numerusform>
+            <numerusform>%n малюнків занадто складні для малювання, тому вони будуть надруковані як сірі блоки.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <location line="+1"/>
         <source>%n picture is too complex to draw, so it will be exported as a gray box.</source>
         <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+            <numerusform>%n малюнок занадто складний для малювання, тому його буде експортовано як сірий блок.</numerusform>
+            <numerusform>%n малюнки занадто складні для малювання, тому їх буде експортовано як сірі блоки.</numerusform>
+            <numerusform>%n малюнків занадто складні для малювання, тому їх буде експортовано як сірі блоки.</numerusform>
         </translation>
     </message>
     <message>
@@ -48923,12 +48923,12 @@ Effective resolution: %3 ppi</source>
     <message>
         <location line="+4"/>
         <source>Print Anyway</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Все одно друкувати</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Export Anyway</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Все одно експортувати</translation>
     </message>
 </context>
 <context>
@@ -59738,9 +59738,9 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
         <location line="+6"/>
         <source>%n table(s) with changes are too large to be shown as tables, so their changes are not listed here and are kept as written.</source>
         <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+            <numerusform>%n таблиця зі змінами занадто велика, щоб показати її як таблицю, тому її зміни тут не перелічено й залишено без змін.</numerusform>
+            <numerusform>%n таблиці зі змінами занадто великі, щоб показати їх як таблиці, тому їхні зміни тут не перелічено й залишено без змін.</numerusform>
+            <numerusform>%n таблиць зі змінами занадто великі, щоб показати їх як таблиці, тому їхні зміни тут не перелічено й залишено без змін.</numerusform>
         </translation>
     </message>
     <message>
@@ -60380,12 +60380,12 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
     <message>
         <location line="+3"/>
         <source>Bubble sizes, a reference to cells</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Розміри бульбашок, посилання на комірки</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Bubble sizes</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Розміри бульбашок</translation>
     </message>
     <message>
         <location line="+21"/>
@@ -61524,12 +61524,12 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
     <message>
         <location filename="../apps/crunch/app/stepseditor.cpp" line="+77"/>
         <source>Edit Step Settings</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Редагувати параметри кроку</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Add Step</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Додати крок</translation>
     </message>
     <message>
         <location line="+8"/>
@@ -61540,12 +61540,12 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
     <message>
         <location line="+3"/>
         <source>Tick the columns to keep.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Позначте стовпці, які потрібно залишити.</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Tick the columns to take out.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Позначте стовпці, які потрібно видалити.</translation>
     </message>
     <message>
         <location line="+5"/>
@@ -61556,12 +61556,12 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
         <location line="+11"/>
         <location line="+2"/>
         <source>New name</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Нова назва</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>Keep rows where the value</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Залишити рядки, де значення</translation>
     </message>
     <message>
         <location line="+4"/>
@@ -61572,22 +61572,22 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
     <message>
         <location line="-1"/>
         <source>Keep rows where %1</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Залишити рядки, де %1</translation>
     </message>
     <message>
         <location line="+11"/>
         <source>Order of the date</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Порядок дати</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Month, day, year</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Місяць, день, рік</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Day, month, year</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">День, місяць, рік</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -61597,7 +61597,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
     <message>
         <location line="+2"/>
         <source>Dates are written</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Дати записано</translation>
     </message>
     <message>
         <location line="+4"/>
@@ -61621,7 +61621,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
         <location line="-1"/>
         <location line="+9"/>
         <source>Thousands mark</source>
-        <translation type="unfinished">Роздільник тисяч</translation>
+        <translation type="unfinished">Роздільник розрядів</translation>
     </message>
     <message>
         <location line="-6"/>
@@ -61637,12 +61637,12 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
     <message>
         <location line="-3"/>
         <source>Smallest first</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Від меншого до більшого</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Largest first</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Від більшого до меншого</translation>
     </message>
 </context>
 <context>
@@ -61651,32 +61651,32 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
         <location line="+150"/>
         <location line="+161"/>
         <source>Edit Query</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Редагувати запит</translation>
     </message>
     <message>
         <location line="-150"/>
         <source>Applied Steps</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Застосовані кроки</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>Applied steps</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Застосовані кроки</translation>
     </message>
     <message>
         <location line="+11"/>
         <source>Rename Step…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Перейменувати крок…</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>Edit Step Settings…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Редагувати параметри кроку…</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>Delete Step</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Видалити крок</translation>
     </message>
     <message>
         <location line="+7"/>
@@ -61691,12 +61691,12 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
     <message>
         <location line="+5"/>
         <source>Add Step</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Додати крок</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>Add a step for the chosen column</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Додати крок для вибраного стовпця</translation>
     </message>
     <message>
         <location line="+5"/>
@@ -61707,205 +61707,205 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
     <message>
         <location line="+16"/>
         <source>Rows after the chosen step</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Рядки після вибраного кроку</translation>
     </message>
     <message>
         <location line="+18"/>
         <source>Close &amp;&amp; Load</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Закрити &amp;&amp; завантажити</translation>
     </message>
     <message>
         <location line="+36"/>
         <source>Rename the chosen step</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Перейменувати вибраний крок</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Change the settings of the chosen step</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Змінити параметри вибраного кроку</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Delete the chosen step</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Видалити вибраний крок</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Move the chosen step up</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Перемістити вибраний крок вгору</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Move the chosen step down</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Перемістити вибраний крок вниз</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Close and load the rows</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Закрити та завантажити рядки</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Cancel and keep the query as it was</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Скасувати й залишити запит без змін</translation>
     </message>
     <message>
         <location line="+22"/>
         <source>Discard the changes to this query&apos;s steps?</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Відхилити зміни кроків цього запиту?</translation>
     </message>
     <message>
         <location line="+53"/>
         <source>The rows of the file can&apos;t be shown</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Рядки файлу неможливо показати</translation>
     </message>
     <message>
         <location line="+16"/>
         <source>The rows of the file, as they are read</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Рядки файлу в тому вигляді, в якому їх прочитано</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>The rows after step %1</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Рядки після кроку %1</translation>
     </message>
     <message numerus="yes">
         <location line="+1"/>
         <source>%n row(s) in the preview</source>
         <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+            <numerusform>%n рядок у попередньому перегляді</numerusform>
+            <numerusform>%n рядки у попередньому перегляді</numerusform>
+            <numerusform>%n рядків у попередньому перегляді</numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <location line="+0"/>
         <source>%n column(s)</source>
         <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+            <numerusform>%n стовпець</numerusform>
+            <numerusform>%n стовпці</numerusform>
+            <numerusform>%n стовпців</numerusform>
         </translation>
     </message>
     <message>
         <location line="+1"/>
         <source>The preview uses the first %1 rows of the file. Close &amp; Load reads them all.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Попередній перегляд використовує перші %1 рядків файлу. Кнопка «Закрити та завантажити» читає їх усі.</translation>
     </message>
     <message>
         <location line="+5"/>
         <source>The rows shown are after step %1, the last one that could run.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Показані рядки після кроку %1, останнього, який можна виконати.</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>The rows shown are the rows of the file.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Показані рядки файлу.</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>The file has no rows.</source>
-        <translation type="unfinished">У файлі немає рядків.</translation>
+        <translation type="unfinished">Файл не містить рядків.</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>No rows are left after this step.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Після цього кроку не залишилося жодного рядка.</translation>
     </message>
     <message>
         <location line="+19"/>
         <source>Source: %1</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Джерело: %1</translation>
     </message>
     <message>
         <location line="+7"/>
         <source>Can&apos;t run: %1</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Не можна виконати: %1</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Not run</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Не виконано</translation>
     </message>
     <message>
         <location line="+33"/>
         <source>These steps are too long to be saved with the query. Shorten the names or take out a step.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ці кроки занадто довгі, щоб їх зберегти разом із запитом. Скоротьте назви або видаліть один крок.</translation>
     </message>
     <message>
         <location line="+23"/>
         <source>This file has %1 columns, and the steps can work on no more than %2, so its steps can&apos;t be edited here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Цей файл має стовпців: %1, а кроки можуть працювати не більше ніж з %2, тому їх не можна змінити тут.</translation>
     </message>
     <message>
         <location line="+11"/>
         <source>A query can have no more than %1 steps.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Кількість кроків у запиті не може перевищувати %1.</translation>
     </message>
     <message>
         <location line="+8"/>
         <source>The step was not added.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Крок не додано.</translation>
     </message>
     <message>
         <location line="+22"/>
         <source>The step was not moved.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Крок не переміщено.</translation>
     </message>
     <message>
         <location line="+43"/>
         <source>The step was not changed.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Крок не змінено.</translation>
     </message>
     <message>
         <location line="+16"/>
         <source>Rename Step</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Перейменування кроку</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Name of the step</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Назва кроку</translation>
     </message>
     <message>
         <location line="+74"/>
         <source>Remove This Column</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Видалити цей стовпець</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Choose Columns…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Вибрати стовпці…</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Remove Columns…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Видалити стовпці…</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Rename Column…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Перейменувати стовпець…</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>Filter Rows…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Фільтрувати рядки…</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Sort Smallest First</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Сортувати від найменшого</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Sort Largest First</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Сортувати від найбільшого</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>Change Type</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Змінити тип</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -61915,12 +61915,12 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
     <message>
         <location line="+1"/>
         <source>Number…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Число…</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Date…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Дата…</translation>
     </message>
 </context>
 <context>
@@ -68659,7 +68659,7 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="+0"/>
         <source>The picture on the clipboard is too large to use.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Малюнок у буфері обміну занадто великий для використання.</translation>
     </message>
     <message>
         <location line="+76"/>
@@ -69815,12 +69815,12 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="+1"/>
         <source>Bubble</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Виноска</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Bubble with 3-D Effect</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Виноска з об&apos;ємним ефектом 3-D</translation>
     </message>
     <message>
         <location line="+19"/>
@@ -73191,7 +73191,7 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="+7"/>
         <source>The pivot keeps its last data.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Зведена таблиця зберігає свої останні дані.</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -74575,53 +74575,53 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location filename="../apps/crunch/core/editdata.cpp" line="-146"/>
         <source>the name &quot;%1&quot;</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">назву «%1»</translation>
     </message>
     <message>
         <location line="+11"/>
         <source>a conditional format on the sheet &quot;%1&quot;</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">умовне форматування на аркуші «%1»</translation>
     </message>
     <message>
         <location line="+12"/>
         <location line="+6"/>
         <source>the formula in %1!%2</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">формулу в %1!%2</translation>
     </message>
     <message>
         <location line="+16"/>
         <source>an advanced filter on the sheet &quot;%1&quot;</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">розширений фільтр на аркуші «%1»</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>the consolidation range on the sheet &quot;%1&quot;</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">діапазон консолідації на аркуші «%1»</translation>
     </message>
     <message>
         <location line="+10"/>
         <source>a validation rule on the sheet &quot;%1&quot;</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">правило перевірки даних на аркуші «%1»</translation>
     </message>
     <message>
         <location line="+9"/>
         <source>a sparkline on the sheet &quot;%1&quot;</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">спарклайн на аркуші «%1»</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>a scenario on the sheet &quot;%1&quot;</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">сценарій на аркуші «%1»</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>a link on the sheet &quot;%1&quot;</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">посилання на аркуші «%1»</translation>
     </message>
     <message>
         <location line="+14"/>
         <source>the pivot table &quot;%1&quot;</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">зведену таблицю «%1»</translation>
     </message>
     <message>
         <location line="+58"/>
@@ -74634,7 +74634,7 @@ The password couldn&apos;t be put on the file.</source>
         <location line="+75"/>
         <location line="+112"/>
         <source>The steps of this query are too long to be saved with the table.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Кроки цього запиту занадто довгі, щоб їх зберегти разом із таблицею.</translation>
     </message>
     <message>
         <location line="-186"/>
@@ -74756,52 +74756,52 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="+24"/>
         <source>The table has a row of totals or no row of names. Take the row of totals off first, and try again.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Таблиця має рядок підсумків або не має рядка назв. Спочатку приберіть рядок підсумків і повторіть спробу.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>This table was made before its columns were kept, so its steps can&apos;t be changed here. Make the table again with Get Data.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Цю таблицю створено до того, як її стовпці почали зберігатися, тому її кроки не можна змінити тут. Створіть таблицю заново за допомогою команди «Отримати дані».</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>The table&apos;s filter is on. Clear the filter first, and try again.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Фільтр таблиці увімкнено. Спочатку вимкніть фільтр і повторіть спробу.</translation>
     </message>
     <message>
         <location line="+8"/>
         <source>The table has a column that was added beside the file&apos;s, &quot;%1&quot;, and it would be lost. Take that column out of the table first, and try again.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">До таблиці додано стовпець, якого немає у файлі, «%1», і його буде втрачено. Спочатку видаліть цей стовпець із таблиці й повторіть спробу.</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>There is no room for the table there: it needs %1 rows and %2 columns from its first cell.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Для таблиці там немає місця: від її першої комірки потрібна ділянка: рядків %1, стовпців %2.</translation>
     </message>
     <message>
         <location line="+13"/>
         <source>A formula uses this table&apos;s columns by name, and the columns are changing. Change that formula first, and try again.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Формула використовує стовпці цієї таблиці за назвами, а стовпці змінюються. Спочатку змініть цю формулу й повторіть спробу.</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>These read columns of this table by their place, and would read other data after the change: %1. Change them first, and try again.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ці формули читають стовпці цієї таблиці за їх місцем і після зміни читатимуть інші дані: %1. Спочатку змініть їх і повторіть спробу.</translation>
     </message>
     <message>
         <location line="+10"/>
         <source>Merged cells are in the way, so nothing was changed.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Заважають об&apos;єднані комірки, тому нічого не змінено.</translation>
     </message>
     <message>
         <location line="+10"/>
         <source>There is no room for the table&apos;s new cells: something is next to it or under it. Nothing was changed.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Для нових комірок таблиці немає місця: поруч або під таблицею щось є. Нічого не змінено.</translation>
     </message>
     <message>
         <location line="+29"/>
         <source>Editing a query</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Редагування запиту</translation>
     </message>
     <message>
         <location line="+26"/>
@@ -81714,7 +81714,7 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location filename="../libs/base/core/approvedfile.cpp" line="+108"/>
         <source>The file changed while it was being opened, so nothing was read.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Файл змінився під час відкриття, тому нічого не було прочитано.</translation>
     </message>
     <message>
         <location line="+15"/>
@@ -88378,7 +88378,7 @@ The password couldn&apos;t be put on the file.</source>
         <location line="+41"/>
         <location line="+0"/>
         <source>%1 size</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Розмір: %1</translation>
     </message>
     <message>
         <location line="-13"/>

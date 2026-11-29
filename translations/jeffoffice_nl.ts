@@ -1586,7 +1586,7 @@ Artikel achterpagina	4</translation>
     <message>
         <location line="+400"/>
         <source>A picture here is too complex to draw, so a gray box shows in its place. The picture is kept, and saving keeps it as it is.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Een afbeelding hier is te complex om te tekenen, dus wordt op die plaats een grijs vak getoond. De afbeelding blijft behouden, en bij opslaan blijft ze zoals ze is.</translation>
     </message>
     <message>
         <location line="+1246"/>
@@ -14093,7 +14093,7 @@ Nu downloaden van %2? (%3, eenmalig.)</translation>
     <message>
         <location filename="../libs/page/render/renderer.cpp" line="+1116"/>
         <source>This picture is too complex to draw.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Deze afbeelding is te complex om te tekenen.</translation>
     </message>
 </context>
 <context>
@@ -17684,17 +17684,17 @@ Open het bestand in uw e-mailprogramma, voeg geadresseerden toe en verzend het.<
     <message>
         <location line="+1"/>
         <source>the size scale, negative bubbles, and size as width of bubble charts</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">de grootteschaal, negatieve bellen en grootte als breedte van bellengrafieken</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>the 3-D effect of bubble charts</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">het 3D-effect van bellengrafieken</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>y values in the labels of bubble charts</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">y-waarden in de labels van bellengrafieken</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -21917,7 +21917,7 @@ Desktop publishing</translation>
         <location filename="../apps/write/app/pageview_input.cpp" line="+517"/>
         <location line="+140"/>
         <source>The picture on the clipboard is too large to use.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">De afbeelding op het klembord is te groot om te gebruiken.</translation>
     </message>
 </context>
 <context>
@@ -24071,12 +24071,12 @@ Bron: %3</translation>
     <message>
         <location line="+1"/>
         <source>Bubble</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Bel</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Bubble with 3-D Effect</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Bel met 3D-effect</translation>
     </message>
     <message>
         <location line="+50"/>
@@ -24494,7 +24494,7 @@ Bron: %3</translation>
     <message>
         <location line="+1"/>
         <source>Bubble Size</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Belgrootte</translation>
     </message>
     <message>
         <location line="+9"/>
@@ -24732,44 +24732,44 @@ Bron: %3</translation>
         <location line="+3"/>
         <location line="+1"/>
         <source>Bubbles</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Bellen</translation>
     </message>
     <message>
         <location line="-19"/>
         <source>Bubble Size Scale…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Schaal belgrootte…</translation>
     </message>
     <message>
         <location line="+4"/>
         <location line="+4"/>
         <location line="+5"/>
         <source>Bubble Size Scale</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Schaal belgrootte</translation>
     </message>
     <message>
         <location line="-9"/>
         <source>How big the largest bubble is, from 0 to 300 percent (100 is the usual size):</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Hoe groot de grootste bel is, van 0 tot 300 procent (100 is de gebruikelijke grootte):</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>The scale is a whole number from 0 to 300.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">De schaal is een geheel getal van 0 tot 300.</translation>
     </message>
     <message>
         <location line="+7"/>
         <source>Show Negative Bubbles</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Negatieve bellen tonen</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>Size Is the Area</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Grootte is het oppervlak</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Size Is the Width</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Grootte is de breedte</translation>
     </message>
     <message>
         <location line="+3"/>
@@ -25183,17 +25183,17 @@ Bron: %3</translation>
     <message>
         <location line="+1"/>
         <source>Bubble</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Bel</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Bubble with 3-D effect</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Bel met 3D-effect</translation>
     </message>
     <message>
         <location filename="../libs/office/sheet/chartmake.cpp" line="-430"/>
         <source>A bubble chart needs at least two columns or rows of numbers: the x values first, then the y values of each series, each followed by its sizes. Select more cells.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Een bellengrafiek heeft ten minste twee kolommen of rijen met getallen: eerst de x-waarden, daarna de y-waarden van elke reeks, elk gevolgd door de grootten. Selecteer meer cellen.</translation>
     </message>
     <message>
         <location line="+614"/>
@@ -26239,7 +26239,7 @@ Bron: %3</translation>
     <message>
         <location filename="../apps/crunch/app/connectionspane.cpp" line="+28"/>
         <source>Queries &amp; Connections</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Query&apos;s en verbindingen</translation>
     </message>
     <message>
         <location line="+8"/>
@@ -26249,12 +26249,12 @@ Bron: %3</translation>
     <message>
         <location line="+0"/>
         <source>Source file</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Bronbestand</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Last run</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Laatst uitgevoerd</translation>
     </message>
     <message>
         <location line="+0"/>
@@ -26264,7 +26264,7 @@ Bron: %3</translation>
     <message>
         <location line="+0"/>
         <source>State</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Status</translation>
     </message>
     <message>
         <location line="+9"/>
@@ -26284,7 +26284,7 @@ Bron: %3</translation>
     <message>
         <location line="+2"/>
         <source>Edit the steps of the chosen query</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">De stappen van de gekozen query bewerken</translation>
     </message>
     <message>
         <location line="+46"/>
@@ -26294,37 +26294,37 @@ Bron: %3</translation>
     <message>
         <location line="+1"/>
         <source>Made by a newer version, can&apos;t be run</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Gemaakt door een nieuwere versie, kan niet worden uitgevoerd</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Can&apos;t be read, so it can&apos;t be run</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Kan niet worden gelezen, dus kan niet worden uitgevoerd</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Steps can&apos;t be run: made by a newer version</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Stappen kunnen niet worden uitgevoerd: gemaakt door een nieuwere versie</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>The steps can&apos;t be read, so it can&apos;t be run</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">De stappen kunnen niet worden gelezen, dus kan niet worden uitgevoerd</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Not recorded</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Niet opgenomen</translation>
     </message>
     <message>
         <location line="+10"/>
         <source>This workbook has no queries. Get Data &gt; From File makes one.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Deze werkmap heeft geen query&apos;s. Gegevens ophalen &gt; Uit bestand maakt er een aan.</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>This workbook is read-only, so a query can&apos;t be run.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Deze werkmap is alleen-lezen, dus een query kan niet worden uitgevoerd.</translation>
     </message>
 </context>
 <context>
@@ -27490,7 +27490,7 @@ Bron: %3</translation>
     <message>
         <location line="+11"/>
         <source>Zoom to Selection</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Zoomen naar selectie</translation>
     </message>
     <message>
         <location line="+11"/>
@@ -27676,12 +27676,12 @@ Bron: %3</translation>
         <location line="+1"/>
         <location line="+18"/>
         <source>Bubble</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Bel</translation>
     </message>
     <message>
         <location line="-17"/>
         <source>Bubble with 3-D effect</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Bel met 3D-effect</translation>
     </message>
     <message>
         <location line="+16"/>
@@ -33444,12 +33444,12 @@ Het bestand kan niet worden gelezen.</translation>
     <message>
         <location line="-341"/>
         <source>Queries &amp; Connections…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Query&apos;s en verbindingen…</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Edit Query…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Query bewerken…</translation>
     </message>
     <message>
         <location line="+25"/>
@@ -33503,17 +33503,17 @@ Het bestand kan niet worden gelezen.</translation>
     <message>
         <location line="-3"/>
         <source>Edit Query</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Query bewerken</translation>
     </message>
     <message>
         <location line="+9"/>
         <source>%1: this query can&apos;t be read here, so its steps can&apos;t be edited.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">%1: deze query kan hier niet worden gelezen, dus de stappen ervan kunnen niet worden bewerkt.</translation>
     </message>
     <message>
         <location line="+12"/>
         <source>%1 has no file to read.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">%1 heeft geen bestand om te lezen.</translation>
     </message>
     <message>
         <location line="+21"/>
@@ -33526,37 +33526,37 @@ Het bestand kan niet worden gelezen.</translation>
     <message>
         <location line="-86"/>
         <source>The workbook changed while the steps were being edited. Nothing was changed.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">De werkmap is gewijzigd terwijl de stappen werden bewerkt. Er is niets gewijzigd.</translation>
     </message>
     <message>
         <location line="+10"/>
         <source>Nothing was read. Nothing was changed.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Er is niets gelezen. Er is niets gewijzigd.</translation>
     </message>
     <message>
         <location line="+18"/>
         <source>the chart &quot;%1&quot;</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">de grafiek &quot;%1&quot;</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>the shape &quot;%1&quot;</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">de vorm &quot;%1&quot;</translation>
     </message>
     <message>
         <location line="+9"/>
         <source>the form control &quot;%1&quot;</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">het besturingselement &quot;%1&quot;</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>These read columns of this table by their place, and would read other data after the change: %1. Change them first, and try again.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Deze lezen kolommen van deze tabel op hun positie en zouden na de wijziging andere gegevens lezen: %1. Wijzig ze eerst en probeer het opnieuw.</translation>
     </message>
     <message>
         <location line="+14"/>
         <source>The query was changed and its rows were read again.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">De query is gewijzigd en de rijen zijn opnieuw gelezen.</translation>
     </message>
     <message>
         <location line="+43"/>
@@ -34835,7 +34835,7 @@ Het bestand kan niet worden gelezen.</translation>
     <message>
         <location line="+0"/>
         <source>Tables made by Get Data remember the file they were loaded from, with its path on this computer, and the name and steps of their query. Removing the links removes that path, name, and steps. It keeps the tables and their cells, and Refresh no longer reads the files.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Tabellen die met Gegevens ophalen zijn gemaakt, onthouden het bestand waaruit ze zijn geladen, met het pad op deze computer, en de naam en stappen van hun query. Het verwijderen van de koppelingen verwijdert dat pad, die naam en die stappen. De tabellen en hun cellen blijven behouden, en Vernieuwen leest de bestanden niet meer.</translation>
     </message>
     <message>
         <location line="+6"/>
@@ -38175,45 +38175,45 @@ Het bestand kan niet worden gelezen.</translation>
     <message>
         <location filename="../libs/office/sheet/datasteps.cpp" line="+93"/>
         <source>The list of steps is too long.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">De lijst met stappen is te lang.</translation>
     </message>
     <message>
         <location line="+3"/>
         <location line="+11"/>
         <location line="+3"/>
         <source>The list of steps can&apos;t be read.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">De lijst met stappen kan niet worden gelezen.</translation>
     </message>
     <message>
         <location line="-12"/>
         <location line="+378"/>
         <source>There are more steps than JeffCrunch runs.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Er zijn meer stappen dan JeffCrunch uitvoert.</translation>
     </message>
     <message>
         <location line="-363"/>
         <source>Step %1 is of a kind this version of JeffCrunch does not have. It may have been made in a newer version.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Stap %1 is van een soort die deze versie van JeffCrunch niet kent. Mogelijk is hij gemaakt in een nieuwere versie.</translation>
     </message>
     <message>
         <location line="+20"/>
         <source>Step %1 can&apos;t be read.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Stap %1 kan niet worden gelezen.</translation>
     </message>
     <message>
         <location line="+11"/>
         <source>Choose columns: %1</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Kolommen kiezen: %1</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Remove columns: %1</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Kolommen verwijderen: %1</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Rename %1 to %2</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">%1 hernoemen naar %2</translation>
     </message>
     <message>
         <location line="+2"/>
@@ -38223,7 +38223,7 @@ Het bestand kan niet worden gelezen.</translation>
     <message>
         <location line="+0"/>
         <source>does not equal</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">is niet gelijk aan</translation>
     </message>
     <message>
         <location line="+0"/>
@@ -38238,57 +38238,57 @@ Het bestand kan niet worden gelezen.</translation>
     <message>
         <location line="+0"/>
         <source>is greater than</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">is groter dan</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>is at least</source>
-        <translation type="unfinished">is groter dan of gelijk aan</translation>
+        <translation type="unfinished">is minstens</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>is less than</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">is kleiner dan</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>is at most</source>
-        <translation type="unfinished">is kleiner dan of gelijk aan</translation>
+        <translation type="unfinished">is hooguit</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>is blank</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">is leeg</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>is not blank</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">is niet leeg</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>Keep rows where %1 %2</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Rijen behouden waarbij %1 %2</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Keep rows where %1 %2 %3</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Rijen behouden waarbij %1 %2 %3</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>Sort %1, largest first</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Sorteer %1, grootste eerst</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Sort %1, smallest first</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Sorteer %1, kleinste eerst</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Change %1 to %2</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">%1 wijzigen in %2</translation>
     </message>
     <message>
         <location line="+0"/>
@@ -38308,12 +38308,12 @@ Het bestand kan niet worden gelezen.</translation>
     <message>
         <location line="+27"/>
         <source>The column &quot;%1&quot; is not there. The columns are: %2.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">De kolom &quot;%1&quot; is er niet. De kolommen zijn: %2.</translation>
     </message>
     <message>
         <location line="+7"/>
         <source>The steps would take too long on this many rows.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">De stappen zouden te lang duren bij zoveel rijen.</translation>
     </message>
     <message>
         <location line="+81"/>
@@ -38321,47 +38321,47 @@ Het bestand kan niet worden gelezen.</translation>
         <location line="+59"/>
         <location line="+86"/>
         <source>The read was stopped.</source>
-        <translation type="unfinished">Het lezen is gestopt.</translation>
+        <translation type="unfinished">Het inlezen is gestopt.</translation>
     </message>
     <message>
         <location line="-123"/>
         <source>No column is chosen.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Er is geen kolom gekozen.</translation>
     </message>
     <message>
         <location line="+7"/>
         <source>The column &quot;%1&quot; is named twice.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">De kolom &quot;%1&quot; is twee keer genoemd.</translation>
     </message>
     <message>
         <location line="+18"/>
         <source>That would leave no columns.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Dan blijven er geen kolommen over.</translation>
     </message>
     <message>
         <location line="+31"/>
         <source>The new name is empty.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">De nieuwe naam is leeg.</translation>
     </message>
     <message>
         <location line="+5"/>
         <source>Another column is already called &quot;%1&quot;.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Er heet al een andere kolom &quot;%1&quot;.</translation>
     </message>
     <message>
         <location line="+70"/>
         <source>The value &quot;%1&quot; in row %2 of &quot;%3&quot; is not a number.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">De waarde &quot;%1&quot; in rij %2 van &quot;%3&quot; is geen getal.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>The value &quot;%1&quot; in row %2 of &quot;%3&quot; is not a date in that order.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">De waarde &quot;%1&quot; in rij %2 van &quot;%3&quot; is geen datum in die volgorde.</translation>
     </message>
     <message>
         <location line="+39"/>
         <source>Step %1 (%2): %3</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Stap %1 (%2): %3</translation>
     </message>
 </context>
 <context>
@@ -44022,7 +44022,7 @@ Het bestand kan niet worden gelezen.</translation>
     <message>
         <location line="+7"/>
         <source>A picture is too complex to draw and will print as a gray box.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Een afbeelding is te complex om te tekenen en wordt afgedrukt als grijs vak.</translation>
     </message>
     <message>
         <location line="+3"/>
@@ -44703,30 +44703,30 @@ Het bestand kan niet worden gelezen.</translation>
     <message>
         <location line="+28"/>
         <source>That building block can&apos;t be read, so nothing was inserted.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Die bouwsteen kan niet worden gelezen, dus er is niets ingevoegd.</translation>
     </message>
     <message>
         <location line="+139"/>
         <location line="+5"/>
         <source>That is too large to insert, so nothing was inserted.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Dat is te groot om in te voegen, dus er is niets ingevoegd.</translation>
     </message>
     <message>
         <location line="+4"/>
         <location line="+6"/>
         <source>That has more objects or pictures than can be inserted, so nothing was inserted.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Dat bevat meer objecten of afbeeldingen dan ingevoegd kunnen worden, dus er is niets ingevoegd.</translation>
     </message>
     <message>
         <location line="+10"/>
         <location line="+14"/>
         <source>A picture in that is too large to insert, so nothing was inserted.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Een afbeelding daarin is te groot om in te voegen, dus er is niets ingevoegd.</translation>
     </message>
     <message>
         <location line="-8"/>
         <source>The pictures in that add up to more than can be inserted, so nothing was inserted.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">De afbeeldingen daarin zijn samen groter dan ingevoegd kan worden, dus er is niets ingevoegd.</translation>
     </message>
     <message>
         <location line="+97"/>
@@ -48822,16 +48822,16 @@ Effectieve resolutie: %3 ppi</translation>
         <location filename="../libs/shell/app/grayboxes.cpp" line="+31"/>
         <source>%n picture is too complex to draw, so it will print as a gray box.</source>
         <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+            <numerusform>%n afbeelding is te complex om te tekenen, dus die wordt afgedrukt als grijs vak.</numerusform>
+            <numerusform>%n afbeeldingen zijn te complex om te tekenen, dus die worden afgedrukt als grijs vak.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <location line="+1"/>
         <source>%n picture is too complex to draw, so it will be exported as a gray box.</source>
         <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+            <numerusform>%n afbeelding is te complex om te tekenen, dus die wordt als grijs vak geëxporteerd.</numerusform>
+            <numerusform>%n afbeeldingen zijn te complex om te tekenen, dus die worden als grijs vak geëxporteerd.</numerusform>
         </translation>
     </message>
     <message>
@@ -48847,12 +48847,12 @@ Effectieve resolutie: %3 ppi</translation>
     <message>
         <location line="+4"/>
         <source>Print Anyway</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Toch afdrukken</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Export Anyway</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Toch exporteren</translation>
     </message>
 </context>
 <context>
@@ -59652,8 +59652,8 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
         <location line="+6"/>
         <source>%n table(s) with changes are too large to be shown as tables, so their changes are not listed here and are kept as written.</source>
         <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+            <numerusform>%n tabel met wijzigingen is te groot om als tabel weer te geven, dus de wijzigingen worden hier niet vermeld en blijven zoals ze zijn.</numerusform>
+            <numerusform>%n tabellen met wijzigingen zijn te groot om als tabel weer te geven, dus de wijzigingen worden hier niet vermeld en blijven zoals ze zijn.</numerusform>
         </translation>
     </message>
     <message>
@@ -60293,12 +60293,12 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
     <message>
         <location line="+3"/>
         <source>Bubble sizes, a reference to cells</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Bubbelgroottes, een verwijzing naar cellen</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Bubble sizes</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Bubbelgroottes</translation>
     </message>
     <message>
         <location line="+21"/>
@@ -61436,12 +61436,12 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
     <message>
         <location filename="../apps/crunch/app/stepseditor.cpp" line="+77"/>
         <source>Edit Step Settings</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Stapinstellingen bewerken</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Add Step</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Stap toevoegen</translation>
     </message>
     <message>
         <location line="+8"/>
@@ -61452,12 +61452,12 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
     <message>
         <location line="+3"/>
         <source>Tick the columns to keep.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Vink de kolommen aan die je wilt behouden.</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Tick the columns to take out.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Vink de kolommen aan die je wilt verwijderen.</translation>
     </message>
     <message>
         <location line="+5"/>
@@ -61468,12 +61468,12 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
         <location line="+11"/>
         <location line="+2"/>
         <source>New name</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Nieuwe naam</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>Keep rows where the value</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Rijen behouden waarbij de waarde</translation>
     </message>
     <message>
         <location line="+4"/>
@@ -61484,22 +61484,22 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
     <message>
         <location line="-1"/>
         <source>Keep rows where %1</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Rijen behouden waarbij %1</translation>
     </message>
     <message>
         <location line="+11"/>
         <source>Order of the date</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Volgorde van de datum</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Month, day, year</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Maand, dag, jaar</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Day, month, year</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Dag, maand, jaar</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -61509,7 +61509,7 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
     <message>
         <location line="+2"/>
         <source>Dates are written</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Datums worden geschreven als</translation>
     </message>
     <message>
         <location line="+4"/>
@@ -61533,7 +61533,7 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
         <location line="-1"/>
         <location line="+9"/>
         <source>Thousands mark</source>
-        <translation type="unfinished">Duizendtalteken</translation>
+        <translation type="unfinished">Duizendtalscheidingsteken</translation>
     </message>
     <message>
         <location line="-6"/>
@@ -61549,12 +61549,12 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
     <message>
         <location line="-3"/>
         <source>Smallest first</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Kleinste eerst</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Largest first</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Grootste eerst</translation>
     </message>
 </context>
 <context>
@@ -61563,32 +61563,32 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
         <location line="+150"/>
         <location line="+161"/>
         <source>Edit Query</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Query bewerken</translation>
     </message>
     <message>
         <location line="-150"/>
         <source>Applied Steps</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Toegepaste stappen</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>Applied steps</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Toegepaste stappen</translation>
     </message>
     <message>
         <location line="+11"/>
         <source>Rename Step…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Stap hernoemen…</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>Edit Step Settings…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Stapinstellingen bewerken…</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>Delete Step</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Stap verwijderen</translation>
     </message>
     <message>
         <location line="+7"/>
@@ -61603,12 +61603,12 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
     <message>
         <location line="+5"/>
         <source>Add Step</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Stap toevoegen</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>Add a step for the chosen column</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Een stap toevoegen voor de gekozen kolom</translation>
     </message>
     <message>
         <location line="+5"/>
@@ -61619,203 +61619,203 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
     <message>
         <location line="+16"/>
         <source>Rows after the chosen step</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Rijen na de gekozen stap</translation>
     </message>
     <message>
         <location line="+18"/>
         <source>Close &amp;&amp; Load</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Sluiten &amp;&amp; laden</translation>
     </message>
     <message>
         <location line="+36"/>
         <source>Rename the chosen step</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">De gekozen stap hernoemen</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Change the settings of the chosen step</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">De instellingen van de gekozen stap wijzigen</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Delete the chosen step</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">De gekozen stap verwijderen</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Move the chosen step up</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">De gekozen stap omhoog verplaatsen</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Move the chosen step down</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">De gekozen stap omlaag verplaatsen</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Close and load the rows</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Sluiten en rijen laden</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Cancel and keep the query as it was</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Annuleren en de query behouden zoals die was</translation>
     </message>
     <message>
         <location line="+22"/>
         <source>Discard the changes to this query&apos;s steps?</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">De wijzigingen in de stappen van deze query negeren?</translation>
     </message>
     <message>
         <location line="+53"/>
         <source>The rows of the file can&apos;t be shown</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">De rijen van het bestand kunnen niet worden weergegeven</translation>
     </message>
     <message>
         <location line="+16"/>
         <source>The rows of the file, as they are read</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">De rijen van het bestand, zoals ze worden ingelezen</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>The rows after step %1</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">De rijen na stap %1</translation>
     </message>
     <message numerus="yes">
         <location line="+1"/>
         <source>%n row(s) in the preview</source>
         <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+            <numerusform>%n rij in het voorbeeld</numerusform>
+            <numerusform>%n rijen in het voorbeeld</numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <location line="+0"/>
         <source>%n column(s)</source>
         <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+            <numerusform>%n kolom</numerusform>
+            <numerusform>%n kolommen</numerusform>
         </translation>
     </message>
     <message>
         <location line="+1"/>
         <source>The preview uses the first %1 rows of the file. Close &amp; Load reads them all.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">In het voorbeeld worden de eerste %1 rijen van het bestand gebruikt. Sluiten en rijen laden leest ze allemaal.</translation>
     </message>
     <message>
         <location line="+5"/>
         <source>The rows shown are after step %1, the last one that could run.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">De getoonde rijen zijn na stap %1, de laatste die kon worden uitgevoerd.</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>The rows shown are the rows of the file.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">De getoonde rijen zijn de rijen van het bestand.</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>The file has no rows.</source>
-        <translation type="unfinished">Het bestand bevat geen rijen.</translation>
+        <translation type="unfinished">Het bestand heeft geen rijen.</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>No rows are left after this step.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Na deze stap blijven geen rijen over.</translation>
     </message>
     <message>
         <location line="+19"/>
         <source>Source: %1</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Bron: %1</translation>
     </message>
     <message>
         <location line="+7"/>
         <source>Can&apos;t run: %1</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Kan niet uitvoeren: %1</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Not run</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Niet uitgevoerd</translation>
     </message>
     <message>
         <location line="+33"/>
         <source>These steps are too long to be saved with the query. Shorten the names or take out a step.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Deze stappen zijn te lang om samen met de query te worden opgeslagen. Verkort de namen of verwijder een stap.</translation>
     </message>
     <message>
         <location line="+23"/>
         <source>This file has %1 columns, and the steps can work on no more than %2, so its steps can&apos;t be edited here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Dit bestand heeft %1 kolommen, en de stappen kunnen op niet meer dan %2 werken, dus de stappen ervan kunnen hier niet worden bewerkt.</translation>
     </message>
     <message>
         <location line="+11"/>
         <source>A query can have no more than %1 steps.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Een query kan niet meer dan %1 stappen hebben.</translation>
     </message>
     <message>
         <location line="+8"/>
         <source>The step was not added.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">De stap is niet toegevoegd.</translation>
     </message>
     <message>
         <location line="+22"/>
         <source>The step was not moved.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">De stap is niet verplaatst.</translation>
     </message>
     <message>
         <location line="+43"/>
         <source>The step was not changed.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">De stap is niet gewijzigd.</translation>
     </message>
     <message>
         <location line="+16"/>
         <source>Rename Step</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Stap hernoemen</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Name of the step</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Naam van de stap</translation>
     </message>
     <message>
         <location line="+74"/>
         <source>Remove This Column</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Deze kolom verwijderen</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Choose Columns…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Kolommen kiezen…</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Remove Columns…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Kolommen verwijderen…</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Rename Column…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Kolom hernoemen…</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>Filter Rows…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Rijen filteren…</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Sort Smallest First</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Van klein naar groot sorteren</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Sort Largest First</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Van groot naar klein sorteren</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>Change Type</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Type wijzigen</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -61825,12 +61825,12 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
     <message>
         <location line="+1"/>
         <source>Number…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Getal…</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Date…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Datum…</translation>
     </message>
 </context>
 <context>
@@ -66439,12 +66439,12 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
     <message>
         <location line="+1"/>
         <source>Bubble</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ballon</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Bubble with 3-D Effect</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ballon met 3D-effect</translation>
     </message>
     <message>
         <location line="+19"/>
@@ -69478,7 +69478,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
     <message>
         <location line="+0"/>
         <source>The picture on the clipboard is too large to use.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">De afbeelding op het klembord is te groot om te gebruiken.</translation>
     </message>
     <message>
         <location line="+76"/>
@@ -73662,53 +73662,53 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
     <message>
         <location filename="../apps/crunch/core/editdata.cpp" line="-146"/>
         <source>the name &quot;%1&quot;</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">de naam &quot;%1&quot;</translation>
     </message>
     <message>
         <location line="+11"/>
         <source>a conditional format on the sheet &quot;%1&quot;</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">een voorwaardelijke opmaak op het blad &quot;%1&quot;</translation>
     </message>
     <message>
         <location line="+12"/>
         <location line="+6"/>
         <source>the formula in %1!%2</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">de formule in %1!%2</translation>
     </message>
     <message>
         <location line="+16"/>
         <source>an advanced filter on the sheet &quot;%1&quot;</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">een geavanceerd filter op het blad &quot;%1&quot;</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>the consolidation range on the sheet &quot;%1&quot;</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">het consolidatiebereik op het blad &quot;%1&quot;</translation>
     </message>
     <message>
         <location line="+10"/>
         <source>a validation rule on the sheet &quot;%1&quot;</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">een validatieregel op het blad &quot;%1&quot;</translation>
     </message>
     <message>
         <location line="+9"/>
         <source>a sparkline on the sheet &quot;%1&quot;</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">een sparkline op het blad &quot;%1&quot;</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>a scenario on the sheet &quot;%1&quot;</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">een scenario op het blad &quot;%1&quot;</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>a link on the sheet &quot;%1&quot;</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">een koppeling op het blad &quot;%1&quot;</translation>
     </message>
     <message>
         <location line="+14"/>
         <source>the pivot table &quot;%1&quot;</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">de draaitabel &quot;%1&quot;</translation>
     </message>
     <message>
         <location line="+58"/>
@@ -73721,7 +73721,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <location line="+75"/>
         <location line="+112"/>
         <source>The steps of this query are too long to be saved with the table.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">De stappen van deze query zijn te lang om samen met de tabel te worden opgeslagen.</translation>
     </message>
     <message>
         <location line="-186"/>
@@ -73843,52 +73843,52 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
     <message>
         <location line="+24"/>
         <source>The table has a row of totals or no row of names. Take the row of totals off first, and try again.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">De tabel heeft een rij met totalen of geen rij met namen. Verwijder eerst de rij met totalen en probeer het opnieuw.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>This table was made before its columns were kept, so its steps can&apos;t be changed here. Make the table again with Get Data.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Deze tabel is gemaakt voordat de kolommen werden bewaard, dus de stappen ervan kunnen hier niet worden gewijzigd. Maak de tabel opnieuw aan met Gegevens ophalen.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>The table&apos;s filter is on. Clear the filter first, and try again.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Het filter van de tabel staat aan. Wis eerst het filter en probeer het opnieuw.</translation>
     </message>
     <message>
         <location line="+8"/>
         <source>The table has a column that was added beside the file&apos;s, &quot;%1&quot;, and it would be lost. Take that column out of the table first, and try again.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">De tabel heeft een kolom die naast die van het bestand is toegevoegd, &quot;%1&quot;, en die zou verloren gaan. Verwijder eerst die kolom uit de tabel en probeer het opnieuw.</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>There is no room for the table there: it needs %1 rows and %2 columns from its first cell.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Daar is geen ruimte voor de tabel: er zijn vanaf de eerste cel %1 rijen en %2 kolommen nodig.</translation>
     </message>
     <message>
         <location line="+13"/>
         <source>A formula uses this table&apos;s columns by name, and the columns are changing. Change that formula first, and try again.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Een formule gebruikt de kolommen van deze tabel op naam, en die kolommen worden gewijzigd. Wijzig eerst die formule en probeer het opnieuw.</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>These read columns of this table by their place, and would read other data after the change: %1. Change them first, and try again.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Deze lezen kolommen van deze tabel op hun positie, en zouden na de wijziging andere gegevens lezen: %1. Wijzig ze eerst en probeer het opnieuw.</translation>
     </message>
     <message>
         <location line="+10"/>
         <source>Merged cells are in the way, so nothing was changed.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Samengevoegde cellen staan in de weg, dus er is niets gewijzigd.</translation>
     </message>
     <message>
         <location line="+10"/>
         <source>There is no room for the table&apos;s new cells: something is next to it or under it. Nothing was changed.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Er is geen ruimte voor de nieuwe cellen van de tabel: er staat iets naast of eronder. Er is niets gewijzigd.</translation>
     </message>
     <message>
         <location line="+29"/>
         <source>Editing a query</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Een query bewerken</translation>
     </message>
     <message>
         <location line="+26"/>
@@ -74292,7 +74292,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
     <message>
         <location line="+7"/>
         <source>The pivot keeps its last data.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">De draaitabel behoudt zijn laatste gegevens.</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -81593,7 +81593,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
     <message>
         <location filename="../libs/base/core/approvedfile.cpp" line="+108"/>
         <source>The file changed while it was being opened, so nothing was read.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Het bestand is gewijzigd terwijl het werd geopend, dus er is niets gelezen.</translation>
     </message>
     <message>
         <location line="+15"/>
@@ -88427,7 +88427,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <location line="+41"/>
         <location line="+0"/>
         <source>%1 size</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Grootte van %1</translation>
     </message>
     <message>
         <location line="-13"/>

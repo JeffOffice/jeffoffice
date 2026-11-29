@@ -1487,6 +1487,17 @@ Download it from %2 now? (%3, once.)</source>
     </message>
 </context>
 <context>
+    <name>jp::ConnectionsPane</name>
+    <message>
+        <source>Source file</source>
+        <translation type="unfinished">Fichero de origen</translation>
+    </message>
+    <message>
+        <source>This workbook has no queries. Get Data &gt; From File makes one.</source>
+        <translation type="unfinished">Este libro no tiene consultas. Obtener datos &gt; Desde fichero crea una.</translation>
+    </message>
+</context>
+<context>
     <name>jp::CrunchFileScreen</name>
     <message>
         <source>Open a Text File</source>
@@ -1672,6 +1683,10 @@ No se puede leer el fichero.</translation>
         <translation type="unfinished">Leyendo el fichero…</translation>
     </message>
     <message>
+        <source>%1 has no file to read.</source>
+        <translation type="unfinished">%1 no tiene ningún fichero que leer.</translation>
+    </message>
+    <message>
         <source>%1: the link to the file can't be read, so nothing was changed.</source>
         <translation type="unfinished">%1: no se puede leer el vínculo al fichero, así que no se cambió nada.</translation>
     </message>
@@ -1734,6 +1749,10 @@ No se puede leer el fichero.</translation>
     <message>
         <source>Links to data files</source>
         <translation type="unfinished">Vínculos a ficheros de datos</translation>
+    </message>
+    <message>
+        <source>Tables made by Get Data remember the file they were loaded from, with its path on this computer, and the name and steps of their query. Removing the links removes that path, name, and steps. It keeps the tables and their cells, and Refresh no longer reads the files.</source>
+        <translation type="unfinished">Las tablas creadas con Obtener datos recuerdan el fichero del que se cargaron, con su ruta en este equipo, y el nombre y los pasos de su consulta. Quitar los vínculos elimina esa ruta, nombre y pasos. Se conservan las tablas y sus celdas, y Actualizar ya no lee los ficheros.</translation>
     </message>
     <message>
         <source>Remove Links to Data Files</source>
@@ -2513,8 +2532,28 @@ No se encontraron los ficheros de la Ayuda junto al programa. Volver a instalar 
 <context>
     <name>jp::StepsEditor</name>
     <message>
+        <source>The rows of the file can't be shown</source>
+        <translation type="unfinished">No se pueden mostrar las filas del fichero</translation>
+    </message>
+    <message>
+        <source>The rows of the file, as they are read</source>
+        <translation type="unfinished">Las filas del fichero, tal como se leen</translation>
+    </message>
+    <message>
+        <source>The preview uses the first %1 rows of the file. Close &amp; Load reads them all.</source>
+        <translation type="unfinished">La vista previa usa las primeras %1 filas del fichero. Cerrar y cargar las lee todas.</translation>
+    </message>
+    <message>
+        <source>The rows shown are the rows of the file.</source>
+        <translation type="unfinished">Las filas mostradas son las filas del fichero.</translation>
+    </message>
+    <message>
         <source>The file has no rows.</source>
         <translation type="unfinished">El fichero no tiene filas.</translation>
+    </message>
+    <message>
+        <source>This file has %1 columns, and the steps can work on no more than %2, so its steps can't be edited here.</source>
+        <translation type="unfinished">Este fichero tiene %1 columnas, y los pasos pueden trabajar con no más de %2, así que sus pasos no se pueden editar aquí.</translation>
     </message>
 </context>
 <context>
@@ -2885,6 +2924,10 @@ No se pudo aplicar la contraseña al fichero.</translation>
     <message>
         <source>The file now has no rows, so nothing was changed.</source>
         <translation type="unfinished">El fichero ahora no tiene filas, así que no se cambió nada.</translation>
+    </message>
+    <message>
+        <source>The table has a column that was added beside the file's, "%1", and it would be lost. Take that column out of the table first, and try again.</source>
+        <translation type="unfinished">La tabla tiene una columna agregada junto a las del fichero, "%1", y se perdería. Quitar primero esa columna de la tabla e intentarlo de nuevo.</translation>
     </message>
     <message>
         <source>Removing links to files</source>
@@ -3304,6 +3347,10 @@ No se pudo aplicar la contraseña al fichero.</translation>
     <message>
         <source>Only a file on this computer can be loaded, not a web address or a file on another computer.</source>
         <translation type="unfinished">Solo se puede cargar un fichero de este equipo, no una dirección web ni un fichero de otro equipo.</translation>
+    </message>
+    <message>
+        <source>The file changed while it was being opened, so nothing was read.</source>
+        <translation type="unfinished">El fichero cambió mientras se abría, así que no se leyó nada.</translation>
     </message>
     <message>
         <source>The file is not there.</source>
