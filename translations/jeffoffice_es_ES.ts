@@ -2511,6 +2511,13 @@ No se encontraron los ficheros de la Ayuda junto al programa. Volver a instalar 
     </message>
 </context>
 <context>
+    <name>jp::StepsEditor</name>
+    <message>
+        <source>The file has no rows.</source>
+        <translation type="unfinished">El fichero no tiene filas.</translation>
+    </message>
+</context>
+<context>
     <name>jp::TextImportDialog</name>
     <message>
         <source>Open a Text File</source>

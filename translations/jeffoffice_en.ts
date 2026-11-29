@@ -787,6 +787,25 @@
     </message>
 </context>
 <context>
+    <name>jp::StepsEditor</name>
+    <message numerus="yes">
+        <location filename="../apps/crunch/app/stepseditor.cpp" line="+546"/>
+        <source>%n row(s) in the preview</source>
+        <translation>
+            <numerusform>%n row in the preview</numerusform>
+            <numerusform>%n rows in the preview</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location line="+0"/>
+        <source>%n column(s)</source>
+        <translation>
+            <numerusform>%n column</numerusform>
+            <numerusform>%n columns</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
     <name>jp::WriteFindPane</name>
     <message numerus="yes">
         <location filename="../apps/write/app/writefindpane.cpp" line="+1505"/>

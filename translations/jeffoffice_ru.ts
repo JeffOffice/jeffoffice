@@ -26300,7 +26300,17 @@ Source: %3</source>
         <translation type="unfinished">Обновить все</translation>
     </message>
     <message>
-        <location line="+42"/>
+        <location line="+2"/>
+        <source>Edit…</source>
+        <translation type="unfinished">Изменить…</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Edit the steps of the chosen query</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+46"/>
         <source>Ready</source>
         <translation type="unfinished">Готово</translation>
     </message>
@@ -33763,7 +33773,7 @@ This file is protected with a password. Password:</source>
         <translation type="unfinished">Сводная таблица с именем «%1» уже существует. Выберите другое имя.</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_getdata.cpp" line="+62"/>
+        <location filename="../apps/crunch/app/crunchwindow_getdata.cpp" line="+64"/>
         <source>%1 in this workbook asks to read this file from this computer:</source>
         <translation type="unfinished">%1 в этой книге запрашивает чтение следующего файла с этого компьютера:</translation>
     </message>
@@ -33804,8 +33814,8 @@ This file is protected with a password. Password:</source>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+90"/>
-        <location line="+38"/>
+        <location line="+91"/>
+        <location line="+167"/>
         <location filename="../apps/crunch/app/crunchwindow_pivot.cpp" line="+23"/>
         <location line="+3"/>
         <location line="+5"/>
@@ -33814,9 +33824,9 @@ This file is protected with a password. Password:</source>
         <translation type="unfinished">Обновить</translation>
     </message>
     <message>
-        <location line="-127"/>
-        <location line="+89"/>
-        <location line="+38"/>
+        <location line="-257"/>
+        <location line="+90"/>
+        <location line="+167"/>
         <location line="+68"/>
         <location line="+17"/>
         <location filename="../apps/crunch/app/crunchwindow_pivot.cpp" line="+2"/>
@@ -33826,8 +33836,13 @@ This file is protected with a password. Password:</source>
         <translation type="unfinished">Обновить все</translation>
     </message>
     <message>
-        <location line="-211"/>
+        <location line="-341"/>
         <source>Queries &amp; Connections…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Edit Query…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -33852,35 +33867,93 @@ This file is protected with a password. Password:</source>
     </message>
     <message>
         <location line="+6"/>
-        <location line="+135"/>
+        <location line="+127"/>
+        <location line="+26"/>
+        <location line="+111"/>
         <source>The read was stopped. Nothing was changed.</source>
         <translation type="unfinished">Чтение остановлено. Ничего не изменено.</translation>
     </message>
     <message>
-        <location line="-131"/>
+        <location line="-260"/>
         <location line="+26"/>
+        <location line="+101"/>
+        <location line="+26"/>
+        <location line="+30"/>
+        <location line="+10"/>
         <source>Nothing was changed.</source>
         <translation type="unfinished">Ничего не изменено.</translation>
     </message>
     <message>
-        <location line="-10"/>
+        <location line="-177"/>
         <source>The table would go over cells that hold something (%1 cells in all). Replace them?</source>
         <translation type="unfinished">Таблица заняла бы ячейки, в которых что-то есть (всего ячеек: %1). Заменить их?</translation>
     </message>
     <message>
         <location line="+32"/>
+        <location line="+36"/>
         <source>Click a cell in a table that was made by Get Data first.</source>
         <translation type="unfinished">Сначала щёлкните ячейку в таблице, созданной командой «Получить данные».</translation>
     </message>
     <message>
-        <location line="+48"/>
+        <location line="-3"/>
+        <source>Edit Query</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>%1: this query can&apos;t be read here, so its steps can&apos;t be edited.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>%1 has no file to read.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+21"/>
+        <location line="+102"/>
         <location filename="../apps/crunch/app/crunchwindow_pivot.cpp" line="-11"/>
         <location line="+9"/>
         <source>Nothing was read.</source>
         <translation type="unfinished">Ничего не прочитано.</translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="-86"/>
+        <source>The workbook changed while the steps were being edited. Nothing was changed.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Nothing was read. Nothing was changed.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+18"/>
+        <source>the chart &quot;%1&quot;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>the shape &quot;%1&quot;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>the form control &quot;%1&quot;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>These read columns of this table by their place, and would read other data after the change: %1. Change them first, and try again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>The query was changed and its rows were read again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+43"/>
         <source>%1: the link to the file can&apos;t be read, so nothing was changed.</source>
         <translation type="unfinished">%1: связь с файлом не может быть прочитана, поэтому ничего не изменено.</translation>
     </message>
@@ -33890,7 +33963,8 @@ This file is protected with a password. Password:</source>
         <translation type="unfinished">%1: файл не был прочитан, так как он не был одобрен.</translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="-135"/>
+        <location line="+143"/>
         <source>Reading %1…</source>
         <translation type="unfinished">Чтение: %1…</translation>
     </message>
@@ -36950,7 +37024,7 @@ The file can&apos;t be read.</source>
     </message>
     <message>
         <location line="+2"/>
-        <location filename="../apps/crunch/app/crunchwindow_getdata.cpp" line="-271"/>
+        <location filename="../apps/crunch/app/crunchwindow_getdata.cpp" line="-401"/>
         <location filename="../apps/crunch/app/crunchwindow_insertobjects.cpp" line="-157"/>
         <source>and %1 more</source>
         <translation type="unfinished">и ещё %1</translation>
@@ -61372,6 +61446,410 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
     </message>
 </context>
 <context>
+    <name>jp::StepArgsDialog</name>
+    <message>
+        <location filename="../apps/crunch/app/stepseditor.cpp" line="+77"/>
+        <source>Edit Step Settings</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Add Step</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <location line="+8"/>
+        <source>Column</source>
+        <translation type="unfinished">Столбец</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Tick the columns to keep.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Tick the columns to take out.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Columns</source>
+        <translation type="unfinished">Столбцы</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <location line="+2"/>
+        <source>New name</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Keep rows where the value</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <location line="+3"/>
+        <source>Value</source>
+        <translation type="unfinished">Значение</translation>
+    </message>
+    <message>
+        <location line="-1"/>
+        <source>Keep rows where %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Order of the date</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Month, day, year</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Day, month, year</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Year, month, day</source>
+        <translation type="unfinished">Год, месяц, день</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Dates are written</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <location line="+13"/>
+        <source>Decimal mark</source>
+        <translation type="unfinished">Десятичный разделитель</translation>
+    </message>
+    <message>
+        <location line="-12"/>
+        <location line="+6"/>
+        <source>Period</source>
+        <translation type="unfinished">Точка</translation>
+    </message>
+    <message>
+        <location line="-5"/>
+        <location line="+4"/>
+        <source>Comma</source>
+        <translation type="unfinished">Запятая</translation>
+    </message>
+    <message>
+        <location line="-1"/>
+        <location line="+9"/>
+        <source>Thousands mark</source>
+        <translation type="unfinished">Разделитель разрядов</translation>
+    </message>
+    <message>
+        <location line="-6"/>
+        <source>Space</source>
+        <translation type="unfinished">Пробел</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <location line="+4"/>
+        <source>Order</source>
+        <translation>Порядок</translation>
+    </message>
+    <message>
+        <location line="-3"/>
+        <source>Smallest first</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Largest first</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>jp::StepsEditor</name>
+    <message>
+        <location line="+150"/>
+        <location line="+161"/>
+        <source>Edit Query</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-150"/>
+        <source>Applied Steps</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Applied steps</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Rename Step…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Edit Step Settings…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Delete Step</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Move Up</source>
+        <translation>Вверх</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Move Down</source>
+        <translation>Вниз</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Add Step</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Add a step for the chosen column</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <location line="+12"/>
+        <source>Message</source>
+        <translation type="unfinished">Сообщение</translation>
+    </message>
+    <message>
+        <location line="+16"/>
+        <source>Rows after the chosen step</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+18"/>
+        <source>Close &amp;&amp; Load</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+36"/>
+        <source>Rename the chosen step</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Change the settings of the chosen step</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Delete the chosen step</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Move the chosen step up</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Move the chosen step down</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Close and load the rows</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Cancel and keep the query as it was</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+22"/>
+        <source>Discard the changes to this query&apos;s steps?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+53"/>
+        <source>The rows of the file can&apos;t be shown</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+16"/>
+        <source>The rows of the file, as they are read</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The rows after step %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <location line="+1"/>
+        <source>%n row(s) in the preview</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location line="+0"/>
+        <source>%n column(s)</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The preview uses the first %1 rows of the file. Close &amp; Load reads them all.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>The rows shown are after step %1, the last one that could run.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The rows shown are the rows of the file.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>The file has no rows.</source>
+        <translation type="unfinished">В файле нет строк.</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>No rows are left after this step.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+19"/>
+        <source>Source: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Can&apos;t run: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Not run</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+33"/>
+        <source>These steps are too long to be saved with the query. Shorten the names or take out a step.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+23"/>
+        <source>This file has %1 columns, and the steps can work on no more than %2, so its steps can&apos;t be edited here.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>A query can have no more than %1 steps.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>The step was not added.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+22"/>
+        <source>The step was not moved.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+43"/>
+        <source>The step was not changed.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+16"/>
+        <source>Rename Step</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Name of the step</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+74"/>
+        <source>Remove This Column</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Choose Columns…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Remove Columns…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Rename Column…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Filter Rows…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Sort Smallest First</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Sort Largest First</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Change Type</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Text</source>
+        <translation type="unfinished">Текст</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Number…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Date…</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>jp::StoryEdit</name>
     <message>
         <location filename="../libs/page/app/storyedit.cpp" line="+615"/>
@@ -71760,6 +72238,7 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="-64"/>
         <location line="+48"/>
+        <location filename="../apps/crunch/core/editdata.cpp" line="+492"/>
         <location filename="../apps/crunch/core/editformat.cpp" line="+81"/>
         <location line="+454"/>
         <location line="+141"/>
@@ -73563,7 +74042,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Вставить лист диаграммы</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/editdata.cpp" line="+85"/>
+        <location filename="../apps/crunch/core/editdata.cpp" line="-206"/>
         <location filename="../apps/crunch/core/editsheets.cpp" line="+49"/>
         <location filename="../apps/crunch/core/edittables.cpp" line="-744"/>
         <source>The workbook has as many tables as JeffCrunch works with.</source>
@@ -73951,18 +74430,71 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Таблице нужна строка данных под её именами.</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/editdata.cpp" line="-3"/>
+        <location filename="../apps/crunch/core/editdata.cpp" line="-146"/>
+        <source>the name &quot;%1&quot;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>a conditional format on the sheet &quot;%1&quot;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <location line="+6"/>
+        <source>the formula in %1!%2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+16"/>
+        <source>an advanced filter on the sheet &quot;%1&quot;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>the consolidation range on the sheet &quot;%1&quot;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>a validation rule on the sheet &quot;%1&quot;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>a sparkline on the sheet &quot;%1&quot;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>a scenario on the sheet &quot;%1&quot;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>a link on the sheet &quot;%1&quot;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>the pivot table &quot;%1&quot;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+58"/>
+        <location line="+192"/>
         <source>There are no rows to load.</source>
         <translation type="unfinished">Нет строк для загрузки.</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="-191"/>
         <location line="+75"/>
+        <location line="+112"/>
         <source>The steps of this query are too long to be saved with the table.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-74"/>
+        <location line="-186"/>
         <source>This sheet is protected, so a table can&apos;t be put on it.</source>
         <translation type="unfinished">Этот лист защищён, поэтому на нём нельзя разместить таблицу.</translation>
     </message>
@@ -73997,21 +74529,24 @@ The password couldn&apos;t be put on the file.</source>
     </message>
     <message>
         <location line="+16"/>
+        <location line="+112"/>
         <source>That table is not there.</source>
         <translation type="unfinished">Эта таблица не найдена.</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="-109"/>
+        <location line="+112"/>
         <source>This sheet is protected, so the table can&apos;t be changed.</source>
         <translation type="unfinished">Этот лист защищён, поэтому таблицу нельзя изменить.</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="-111"/>
+        <location line="+112"/>
         <source>This table was not made by Get Data, so it has no file to read again.</source>
         <translation type="unfinished">Эта таблица создана не с помощью команды «Получить данные», поэтому у неё нет файла для повторного чтения.</translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="-110"/>
         <source>The table has a row of totals or no row of names. Take the row of totals off first, and refresh again.</source>
         <translation type="unfinished">В таблице есть строка итогов или нет строки имён. Сначала уберите строку итогов и обновите данные снова.</translation>
     </message>
@@ -74076,7 +74611,57 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Обновление данных</translation>
     </message>
     <message>
-        <location line="+27"/>
+        <location line="+24"/>
+        <source>The table has a row of totals or no row of names. Take the row of totals off first, and try again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>This table was made before its columns were kept, so its steps can&apos;t be changed here. Make the table again with Get Data.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The table&apos;s filter is on. Clear the filter first, and try again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>The table has a column that was added beside the file&apos;s, &quot;%1&quot;, and it would be lost. Take that column out of the table first, and try again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>There is no room for the table there: it needs %1 rows and %2 columns from its first cell.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>A formula uses this table&apos;s columns by name, and the columns are changing. Change that formula first, and try again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>These read columns of this table by their place, and would read other data after the change: %1. Change them first, and try again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Merged cells are in the way, so nothing was changed.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>There is no room for the table&apos;s new cells: something is next to it or under it. Nothing was changed.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+29"/>
+        <source>Editing a query</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+26"/>
         <source>Removing links to files</source>
         <translation type="unfinished">Удаление связей с файлами</translation>
     </message>
