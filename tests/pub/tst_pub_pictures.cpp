@@ -2098,6 +2098,29 @@ private Q_SLOTS:
         QVERIFY(workOf(svgOf(QByteArray("<path d=\"M0 50 L100 50\" stroke=\"red\" stroke-width=\"2\"/>").repeated(1000))) < 100000000);
     }
 
+    // An outline whose edges cross the same rows again and again (a zigzag) is counted by the rows its edges cross, filled or stroked: 50 of 200 points, stroked, took 14.6 seconds and were counted 0.5.
+    void anOutlineThatCrossesItselfAgainAndAgainIsCountedByTheRowsItsEdgesCross()
+    {
+        auto zigzag = [](int points, const char *paint) {
+            QByteArray pts;
+            for (int i = 0; i < points; ++i) pts += QByteArray::number(i * 37 % 100) + "," + QByteArray::number(i * 91 % 100) + " ";
+            return "<polyline points=\"" + pts + "\" " + paint + "/>";
+        };
+        const char *line = "fill=\"none\" stroke=\"red\" stroke-width=\"2\"";
+        // (each edge crosses most of the rows: the count grows as the square of the points)
+        const qint64 few = workOf(svgOf(zigzag(100, line))), many = workOf(svgOf(zigzag(400, line)));
+        QVERIFY(many > 10 * few);
+        QVERIFY(!jp::svg::drawsWithin(svgOf(zigzag(200, line).repeated(50)), QSize(1200, 1200)));
+        QVERIFY(!jp::svg::drawsWithin(svgOf(zigzag(3000, "")), QSize(1200, 1200)));   // (filled)
+        QVERIFY(workOf(svgOf(zigzag(400, ""))) > 5 * workOf(svgOf(zigzag(100, ""))));
+        // A long outline whose edges are short (a coast) is counted by its box, as before.
+        QByteArray coast = "<polyline points=\"";
+        for (int i = 0; i <= 20000; ++i) coast += QByteArray::number(50 + 40 * std::cos(i * 0.0003141592653589793), 'f', 3) + "," + QByteArray::number(50 + 40 * std::sin(i * 0.0003141592653589793), 'f', 3) + " ";
+        coast += "\" fill=\"none\" stroke=\"red\"/>";
+        QVERIFY(workOf(svgOf(coast)) < 100000000);
+        QVERIFY(jp::svg::drawsWithin(svgOf(coast), QSize(1200, 1200)));
+    }
+
     void aLetterIsCountedByItsSize()
     {
         const QByteArray big = "<text x=\"0\" y=\"50\" font-size=\"30\" opacity=\".5\">WWWWWWWWWW</text>", small = "<text x=\"0\" y=\"50\" font-size=\"3\" opacity=\".5\">WWWWWWWWWW</text>";

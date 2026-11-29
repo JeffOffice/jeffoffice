@@ -1801,6 +1801,31 @@ private:
         }
     }
 
+    // What a long outline takes to fill or stroke beyond its box: the rows of the raster it crosses are each made of the outline's edges that cross them, put in order, so a shape whose
+    // edges cross the drawing again and again takes the square of that. Measured: 120 to 360 nanoseconds for each unit of the (device rows its edges cross in all)^2 / (rows it spans)
+    // (a zigzag of 200 to 400 points, filled or stroked; 50 of them, stroked, 14.6 seconds). Polylines and polygons only: a path counted this way refused two real backgrounds that draw in under half a second.
+    void chargeEdges(int idx, const QTransform &ctm)
+    {
+        const WorkNode &n = m_nodes[idx];
+        auto row = [&](QPointF p) { return std::clamp(ctm.map(p).y(), m_raster.top(), m_raster.bottom()); };
+        double crossed = 0, low = 1e300, high = -1e300, last = 0;
+        bool have = false;
+        auto next = [&](QPointF p, bool joined) {
+            const double y = row(p);
+            if (have && joined) crossed += std::fabs(y - last);
+            last = y;
+            have = true;
+            low = std::min(low, y);
+            high = std::max(high, y);
+        };
+        const QVector<double> v = numbers(n.attrs.value(QStringLiteral("points")));
+        for (int i = 0; i + 1 < v.size() && !over(); i += 2) next(QPointF(std::clamp(v[i], -1e9, 1e9), std::clamp(v[i + 1], -1e9, 1e9)), i > 0);
+        if (!have) return;
+        const double rows = std::max(1.0, high - low);
+        // (only where more than a handful of its edges cross each row: an outline of any other kind takes what its box says)
+        if (crossed > 8 * rows) charge(360 * crossed * crossed / rows);
+    }
+
     void walkChildren(int idx, const QTransform &ctm, int depth)
     {
         for (int c : m_nodes[idx].children) {
@@ -1886,6 +1911,10 @@ private:
             charge(seen * weight + 300);
             if (name == QLatin1String("path")) charge(double(n.attrs.value(QStringLiteral("d")).size()) * 25);
             else if (name == QLatin1String("polyline") || name == QLatin1String("polygon")) charge(double(n.attrs.value(QStringLiteral("points")).size()) * 25);
+            if (name == QLatin1String("polyline") || name == QLatin1String("polygon")) {
+                const QString stroke = property(idx, QStringLiteral("stroke"));
+                if (weight > 0 || (!stroke.isEmpty() && stroke != QLatin1String("none"))) chargeEdges(idx, ctm);
+            }
             if (name != QLatin1String("text") && name != QLatin1String("image")) {
                 const QString stroke = property(idx, QStringLiteral("stroke"));
                 if (!stroke.isEmpty() && stroke != QLatin1String("none")) {
