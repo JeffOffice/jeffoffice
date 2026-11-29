@@ -539,7 +539,7 @@ private Q_SLOTS:
         QVERIFY(!a.isEmpty());
         const QString b = e.folder.write(QStringLiteral("b.json"), "[{\"name\":\"Zed\",\"n\":5,\"d\":\"2020-01-01\",\"amt\":\"9\"}]");
         const QString probe = QDir(QFileInfo(b).absolutePath()).filePath(QStringLiteral("probe.json"));
-        if (!QFile::link(b, probe) || jp::office::sheet::dataReadablePath(probe) != jp::office::sheet::dataReadablePath(b)) QSKIP("this machine makes no links to files");
+        if (!filelinks::makeLink(b, probe, false) || jp::office::sheet::dataReadablePath(probe) != jp::office::sheet::dataReadablePath(b)) QSKIP("this machine makes no links to files");
         QFile::remove(probe);
         std::atomic<int> reads{0};
         e.win.w.setGetDataHold([&](const std::atomic<bool> &) { ++reads; });
@@ -555,7 +555,7 @@ private Q_SLOTS:
         });
         auto swap = [&] {
             QFile::remove(a);
-            return QFile::link(b, a);
+            return filelinks::makeLink(b, a, false);
         };
         const QString source = s->workbook()->tables().first().dataSource;
         const int undoCount = e.win.w.undoStack()->count();

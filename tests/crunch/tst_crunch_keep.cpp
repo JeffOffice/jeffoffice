@@ -1062,7 +1062,7 @@ private Q_SLOTS:
         const QString elsewhere = sent.folder.write(QStringLiteral("elsewhere.xlsx"), bookOfSheets({{"A1=1", "A2=2", "A3=3"}}));
         const QString named = sent.folder.dir.filePath(QStringLiteral("prices.xlsx"));
         QVERIFY(QFile::remove(named));
-        if (!QFile::link(elsewhere, named)) QSKIP("this system can't make a symbolic link here");
+        if (!filelinks::makeLink(elsewhere, named, false)) QSKIP("this system can't make a symbolic link here");
         if (QFileInfo(named).canonicalFilePath() != QFileInfo(elsewhere).canonicalFilePath()) QSKIP("this system does not follow the link");
         LinkRun r(sent.path, false);
         QCOMPARE(r.asked, 1);
