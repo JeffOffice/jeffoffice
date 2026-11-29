@@ -1,5 +1,6 @@
 // Tests of making and changing charts in JeffCrunch's window: New Chart from the cells selected, moving and sizing objects, the chart's elements, Chart Data, Chart Kind, Copy and Paste of a
 // chart, and what each saves (the chart part, the drawing, and what names them), read back by the readers of this program. Every workbook is built here.
+#include "render/pictureguard.h"
 #include "../sheet/drawinghelpers.h"
 #include "../chartmenu.h"
 #include "../withdialog.h"
@@ -4065,6 +4066,34 @@ private Q_SLOTS:
         QVERIFY(light);
         QCOMPARE(light->palette().color(QPalette::Text), QColor(0xEE, 0xDD, 0xCC));
         QTest::keyClick(light, Qt::Key_Escape);
+    }
+
+    // A picture kept as its file's own bytes is judged by what decoding it takes, not only by its pixels: 16 bits for each of four colors, 81 million pixels (under the 100 million) take 1.3 GB.
+    void aPictureThatTakesTooMuchToDecodeIsRefusedAtInsert()
+    {
+        auto be32 = [](quint32 v) { return QByteArray(1, char(v >> 24)) + QByteArray(1, char(v >> 16)) + QByteArray(1, char(v >> 8)) + QByteArray(1, char(v)); };
+        auto crc32 = [](const QByteArray &data) {
+            quint32 crc = 0xFFFFFFFFu;
+            for (const char ch : data) {
+                crc ^= quint8(ch);
+                for (int k = 0; k < 8; ++k) crc = (crc >> 1) ^ (0xEDB88320u & (0u - (crc & 1u)));
+            }
+            return ~crc;
+        };
+        const QByteArray ihdr = QByteArray("IHDR") + be32(9000) + be32(9000) + QByteArray("\x10\x06\x00\x00\x00", 5);
+        QByteArray png = QByteArray("\x89PNG\r\n\x1a\n", 8) + be32(13) + ihdr + be32(crc32(ihdr));
+        png += be32(0) + QByteArray("IDAT") + be32(crc32(QByteArray("IDAT"))) + be32(0) + QByteArray("IEND") + be32(crc32(QByteArray("IEND")));
+        EditWindow e;
+        QVERIFY(e.open(plainBook()));
+        QVERIFY(e.settle());
+        QTRY_VERIFY(e.win.w.objects()->shownSheet() == 0);
+        const int steps = e.win.w.undoStack()->count();
+        const qint64 refusals = jp::pictureRefusalsForTest();
+        QVERIFY(!e.win.w.insertPictureData(png, QStringLiteral("deep.png")));
+        QCOMPARE(jp::pictureRefusalsForTest() - refusals, qint64(1));
+        QVERIFY(e.win.told.join(QLatin1Char(' ')).contains(QStringLiteral("too large")));
+        QCOMPARE(e.win.w.undoStack()->count(), steps);
+        QCOMPARE(e.win.w.objects()->layer()->count(), 0);
     }
 
     // A picture is cropped to a shape of window (the sides or the top and bottom cut from the middle, and the picture is as large as what is left), and shown whole again.

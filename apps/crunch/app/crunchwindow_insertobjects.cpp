@@ -319,6 +319,11 @@ bool CrunchWindow::pictureClip(QByteArray bytes, const QString &name, int raster
         notice(title, tr("\"%1\" is not a picture JeffCrunch can read, or it is too large.").arg(name));
         return false;
     }
+    // (pictures kept as the file's own bytes are judged here, by their bytes as well as their pixels: nothing else decodes them before they are drawn)
+    if (jp::checkPictureBytes(bytes) != jp::PictureRefusal::None) {
+        notice(title, tr("\"%1\" is not a picture JeffCrunch can read, or it is too large.").arg(name));
+        return false;
+    }
     crunch::ClipMedia media;
     media.token = QStringLiteral("rIdInsertPicture");
     if (format == "png" || format == "gif" || format == "bmp") {
