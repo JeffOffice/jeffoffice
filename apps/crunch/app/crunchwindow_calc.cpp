@@ -28,8 +28,13 @@ void CrunchWindow::createCalcActions()
     // the note at the right of the status bar: formulas wait to be worked out, or some read themselves
     m_calcNote = plainLabel(new QLabel(this));
     m_calcNote->setObjectName(QStringLiteral("calcNote"));
-    m_calcNote->installEventFilter(this);   // (a click on "Calculate" works the formulas out)
     statusBar()->insertPermanentWidget(0, m_calcNote);
+    // the reminder of a workbook worked out by hand (nothing is said in an automatic one); a click on it works the formulas out
+    m_calcMode = plainLabel(new QLabel(this));
+    m_calcMode->setObjectName(QStringLiteral("calcMode"));
+    m_calcMode->setAccessibleName(tr("Calculation mode"));
+    m_calcMode->installEventFilter(this);
+    statusBar()->insertPermanentWidget(0, m_calcMode);
     auto *modes = new QActionGroup(this);
     modes->setExclusive(true);
     struct Mode {
@@ -245,16 +250,18 @@ void CrunchWindow::sendCalcSettings()
 void CrunchWindow::updateCalcStatus()
 {
     if (!m_calcNote) return;
+    const bool manual = m_session && m_session->calcSettings().mode == CalcMode::Manual;
+    const bool waiting = manual && m_calcDue;
+    m_calcMode->setText(waiting ? tr("Manual calculation: results waiting") : tr("Manual calculation"));
+    m_calcMode->setCursor(waiting ? Qt::PointingHandCursor : Qt::ArrowCursor);
+    m_calcMode->setToolTip(waiting ? tr("Some formulas are out of date. Click, or press F9, to calculate.") : tr("Formulas are worked out only when you ask. Press F9 to calculate."));
+    m_calcMode->setVisible(manual);
     QString text;
-    if (m_session && m_session->calcSettings().mode == CalcMode::Manual && m_calcDue) text = tr("Calculate");
-    else if (m_circular > 0) {
+    if (m_circular > 0) {
         const int shown = int(std::min<qint64>(m_circular, 1000000));
         text = tr("Circular references: %n cell(s)", nullptr, shown);
     }
     m_calcNote->setText(text);
-    const bool waiting = m_session && m_session->calcSettings().mode == CalcMode::Manual && m_calcDue;
-    m_calcNote->setCursor(waiting ? Qt::PointingHandCursor : Qt::ArrowCursor);
-    m_calcNote->setToolTip(waiting ? tr("Some formulas are out of date. Click, or press F9, to calculate.") : QString());
     m_calcNote->setVisible(!text.isEmpty());
     if (QAction *a = act(QStringLiteral("formulas.circular"))) a->setEnabled(m_circular > 0 && m_loaded);
 }

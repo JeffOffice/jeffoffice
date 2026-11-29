@@ -755,18 +755,18 @@ private Q_SLOTS:
         // opened as the file holds it: nothing was worked out, and nothing is said to be late
         QCOMPARE(e.valueAt(QStringLiteral("B1")), QStringLiteral("n:0"));   // (the result the file stored, which here is 0)
         QVERIFY(!w.calculationDue());
-        QLabel *note = w.findChild<QLabel *>(QStringLiteral("calcNote"));
-        QVERIFY(note->text().isEmpty());
+        QLabel *note = w.findChild<QLabel *>(QStringLiteral("calcMode"));
+        QCOMPARE(note->text(), QStringLiteral("Manual calculation"));
         // a change leaves what depends on it as it was, and the status bar says so
         QVERIFY(w.session()->type(0, 0, 0, QStringLiteral("5")).ok);
         QTRY_VERIFY(w.calculationDue());
         QCOMPARE(e.valueAt(QStringLiteral("B1")), QStringLiteral("n:0"));
-        QCOMPARE(note->text(), QStringLiteral("Calculate"));
+        QCOMPARE(note->text(), QStringLiteral("Manual calculation: results waiting"));
         // F9 works everything out
         w.act(QStringLiteral("formulas.calculate"))->trigger();
         QTRY_COMPARE(e.valueAt(QStringLiteral("B1")), QStringLiteral("n:10"));
         QTRY_VERIFY(!w.calculationDue());
-        QVERIFY(note->text().isEmpty());
+        QCOMPARE(note->text(), QStringLiteral("Manual calculation"));
         // back to automatic: the next change is worked out by itself
         w.act(QStringLiteral("formulas.calcAuto"))->trigger();
         QCOMPARE(w.undoStack()->undoText(), QStringLiteral("How Formulas Are Worked Out"));
@@ -824,25 +824,29 @@ private Q_SLOTS:
         QTRY_VERIFY(!w.calculationDue());
     }
 
-    // The status bar says "Calculate" while formulas wait, and a click on it works them out.
+    // The status bar says the workbook is worked out by hand, and that formulas wait; a click on it works them out.
     void aClickOnCalculateInTheStatusBarWorksTheFormulasOut()
     {
         EditWindow e;
         QVERIFY(e.open(manualBook()));
         CrunchWindow &w = e.win.w;
         w.setLocale(kEnglish);
-        QLabel *note = w.findChild<QLabel *>(QStringLiteral("calcNote"));
-        QVERIFY(!note->isVisibleTo(&w));
+        QLabel *note = w.findChild<QLabel *>(QStringLiteral("calcMode"));
+        QVERIFY(note->isVisibleTo(&w));
+        QCOMPARE(note->text(), QStringLiteral("Manual calculation"));
+        QTest::mouseClick(note, Qt::LeftButton);   // (nothing waits: a click does nothing)
         QVERIFY(w.session()->type(0, 0, 0, QStringLiteral("5")).ok);
         QTRY_VERIFY(w.calculationDue());
-        QCOMPARE(note->text(), QStringLiteral("Calculate"));
+        QCOMPARE(note->text(), QStringLiteral("Manual calculation: results waiting"));
         QVERIFY(note->isVisibleTo(&w));
         QCOMPARE(e.valueAt(QStringLiteral("B1")), QStringLiteral("n:0"));
         QTest::mouseClick(note, Qt::LeftButton);
         QTRY_COMPARE(e.valueAt(QStringLiteral("B1")), QStringLiteral("n:10"));
         QTRY_VERIFY(!w.calculationDue());
+        QCOMPARE(note->text(), QStringLiteral("Manual calculation"));
+        // (automatic: nothing is said, and the label is gone)
+        w.act(QStringLiteral("formulas.calcAuto"))->trigger();
         QVERIFY(!note->isVisibleTo(&w));
-        // (automatic, with nothing waiting: a click on the empty place does nothing and the label is gone)
         QCOMPARE(w.act(QStringLiteral("formulas.options"))->text(), QStringLiteral("Calculation Options"));
         QCOMPARE(w.act(QStringLiteral("formulas.calcNoTables"))->text(), QStringLiteral("Automatic Except Data Tables"));
     }
@@ -901,7 +905,65 @@ private Q_SLOTS:
         w.act(QStringLiteral("formulas.calculateSheet"))->trigger();
         QTRY_COMPARE(e.valueAt(QStringLiteral("B1")), QStringLiteral("n:10"));
         QTRY_VERIFY(!w.calculationDue());
-        QVERIFY(w.findChild<QLabel *>(QStringLiteral("calcNote"))->text().isEmpty());
+        QCOMPARE(w.findChild<QLabel *>(QStringLiteral("calcMode"))->text(), QStringLiteral("Manual calculation"));
+    }
+
+    // Nothing about the mode is said in an automatic workbook; switching to manual puts the reminder up, and back takes it away.
+    void theStatusBarRemindsOfManualCalculationOnlyWhenManual()
+    {
+        EditWindow e;
+        QVERIFY(e.open(bookOfSheets({{"A1=1", "B1==A1*2"}})));
+        CrunchWindow &w = e.win.w;
+        w.setLocale(kEnglish);
+        QLabel *note = w.findChild<QLabel *>(QStringLiteral("calcMode"));
+        QCOMPARE(int(w.session()->calcSettings().mode), int(jp::office::sheet::CalcMode::Auto));
+        QVERIFY(!note->isVisibleTo(&w));
+        w.act(QStringLiteral("formulas.calcManual"))->trigger();
+        QVERIFY(note->isVisibleTo(&w));
+        QCOMPARE(note->text(), QStringLiteral("Manual calculation"));
+        QCOMPARE(note->accessibleName(), QStringLiteral("Calculation mode"));
+        // Undo of the change of mode takes the reminder away, Redo puts it back
+        w.undoStack()->undo();
+        QVERIFY(!note->isVisibleTo(&w));
+        w.undoStack()->redo();
+        QVERIFY(note->isVisibleTo(&w));
+        w.act(QStringLiteral("formulas.calcNoTables"))->trigger();
+        QVERIFY(!note->isVisibleTo(&w));
+    }
+
+    // A workbook saved as worked out by hand shows the reminder when it opens (before anything is edited), and each window says its own.
+    void aWorkbookOpenedAsManualShowsTheReminderAndEachWindowSaysItsOwn()
+    {
+        EditWindow e, other;
+        QVERIFY(e.open(manualBook()));
+        QVERIFY(other.open(bookOfSheets({{"A1=1", "B1==A1*2"}})));
+        e.win.w.setLocale(kEnglish);
+        other.win.w.setLocale(kEnglish);
+        QLabel *manual = e.win.w.findChild<QLabel *>(QStringLiteral("calcMode"));
+        QLabel *automatic = other.win.w.findChild<QLabel *>(QStringLiteral("calcMode"));
+        QVERIFY(manual->isVisibleTo(&e.win.w));
+        QVERIFY(!automatic->isVisibleTo(&other.win.w));
+        QVERIFY(e.win.w.session()->type(0, 0, 0, QStringLiteral("5")).ok);
+        QTRY_VERIFY(e.win.w.calculationDue());
+        QCOMPARE(manual->text(), QStringLiteral("Manual calculation: results waiting"));
+        QVERIFY(!automatic->isVisibleTo(&other.win.w));
+    }
+
+    // The reminder does not hide the note about formulas that read themselves.
+    void theManualReminderAndTheCircleNoteShowTogether()
+    {
+        EditWindow e;
+        QVERIFY(e.open(bookOfSheets({{"A1=1", "B1==C1+1", "C1==B1*2", "D1=7"}})));
+        CrunchWindow &w = e.win.w;
+        w.setLocale(kEnglish);
+        QVERIFY(e.settle());
+        QTRY_COMPARE(w.circularCount(), qint64(2));
+        w.act(QStringLiteral("formulas.calcManual"))->trigger();
+        QLabel *mode = w.findChild<QLabel *>(QStringLiteral("calcMode"));
+        QLabel *circle = w.findChild<QLabel *>(QStringLiteral("calcNote"));
+        QVERIFY(mode->isVisibleTo(&w));
+        QVERIFY(circle->isVisibleTo(&w));
+        QVERIFY(circle->text().startsWith(QStringLiteral("Circular references: 2 cell")));
     }
 
     void theProgramsOwnNamesAreRefusedEverywhere()

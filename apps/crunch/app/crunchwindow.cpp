@@ -1235,7 +1235,7 @@ void CrunchWindow::resizeEvent(QResizeEvent *e)
 bool CrunchWindow::eventFilter(QObject *o, QEvent *e)
 {
     if (m_drawBorder && m_view && drawBorderEvent(o, e)) return true;
-    if (o == m_calcNote && e->type() == QEvent::MouseButtonRelease && static_cast<QMouseEvent *>(e)->button() == Qt::LeftButton && m_calcDue && m_session
+    if (o == m_calcMode && e->type() == QEvent::MouseButtonRelease && static_cast<QMouseEvent *>(e)->button() == Qt::LeftButton && m_calcDue && m_session
         && m_session->calcSettings().mode == jp::office::sheet::CalcMode::Manual) {
         calculateAllWorkbooks();
         return true;

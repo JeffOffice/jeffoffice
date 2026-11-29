@@ -1092,7 +1092,7 @@ private:
     std::vector<std::pair<qint64, qint64>> m_errorCells;   // the cells of the sheet in view that show an error, in order, for Next Error and Previous Error
     bool m_errorListValid = false, m_errorListTruncated = false;
     int m_errorListSheet = -1, m_errorListBuilds = 0;
-    QLabel *m_calcNote = nullptr;
+    QLabel *m_calcNote = nullptr, *m_calcMode = nullptr;
     std::vector<int> m_menuNames;
     qint64 m_menuGeneration = -1;
     int m_menuSheet = -2, m_menuBuilds = 0;
