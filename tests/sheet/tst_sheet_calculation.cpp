@@ -1224,7 +1224,7 @@ private Q_SLOTS:
         QVERIFY(dir.isValid());
         ExternalBooks books;
         const QStringList network = {QStringLiteral("\\\\host\\share\\x.xlsx"), QStringLiteral("//host/share/x.xlsx"), QStringLiteral("file://host/share/x.xlsx"), QStringLiteral("file://///host/share/x.xlsx"),
-                                     QStringLiteral("\\\\?\\UNC\\host\\share\\x.xlsx"), QStringLiteral("\\\\host@SSL\\share\\x.xlsx"),
+                                     QStringLiteral("\\\\?\\UNC\\host\\share\\x.xlsx"),
                                      QStringLiteral("file:///\\\\host\\s\\x.xlsx"), QStringLiteral("file:///%5C%5Chost/s/x.xlsx"), QStringLiteral("/\\host\\s\\x.xlsx"), QStringLiteral("\\/host/s/x.xlsx"),
                                      QStringLiteral("file://///host/s/x.xlsx")};
         for (const QString &t : network) {
@@ -1236,6 +1236,16 @@ private Q_SLOTS:
             Value v;
             QVERIFY(!books.resolve(QStringLiteral("[%1]Other!A1").arg(n), &v));   // (no such sheet in the link's values, and the file is not asked about)
             QVERIFY(!books.probe(n));
+        }
+        QCOMPARE(books.fileTouches(), 0);
+        // a share that Windows serves over the web is a web address: never read, not even when the person allows it
+        for (const QString &t : {QStringLiteral("\\\\host@SSL\\share\\x.xlsx"), QStringLiteral("\\\\host@443\\DavWWWRoot\\x.xlsx")}) {
+            const int n = books.addLink(t, {QStringLiteral("Sheet1")});
+            QVERIFY2(!books.isNetwork(n), qPrintable(t));
+            QVERIFY2(books.localPath(n).isEmpty(), qPrintable(t));
+            books.setLive(n, true);
+            books.setAllowNetwork(n, true);
+            QVERIFY2(!books.probe(n), qPrintable(t));
         }
         QCOMPARE(books.fileTouches(), 0);
         // a relative name beside the workbook stays on this computer
