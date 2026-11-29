@@ -2925,11 +2925,7 @@ bool Workbook::openApproved(const QString &place, QString *error, const Limits &
     }
     QByteArray all;
     while (!file.atEnd()) {
-        if (limits.cancelled && limits.cancelled()) {
-            if (error) *error = QCoreApplication::translate("jp::office::sheet::DataSource", "The read was stopped.");
-            return false;
-        }
-        const QByteArray piece = file.read(1 << 20);
+        const QByteArray piece = file.read(1 << 20);   // (as a file is read by name: the stop is asked of by what is read from it, not before)
         if (piece.isEmpty()) break;
         if (all.size() + piece.size() > limits.fileBytes) {
             if (error) *error = tooLargeMessage();
