@@ -5752,7 +5752,7 @@
       },
       {
        "status": "partly",
-       "text": "6dda3aa7f4e0791fdc06e4b1342311de9c3288b7a16ea41985f0c1c861dc730b"
+       "text": "34f1d93cb38f7d9c307381f7ce8db2aa1f0e9b438cd4963cfa16bad666f64a2a"
       },
       {
        "hide_soon": true,
@@ -12264,6 +12264,18 @@
     "fr": "Show Values As : pourcentage du total parent, pourcentage du cumul et rang dans les tableaux sans ligne parent"
    }
   },
+  "34f1d93cb38f7d9c307381f7ce8db2aa1f0e9b438cd4963cfa16bad666f64a2a": {
+   "drop": false,
+   "en": "Opens damaged `.pub` files as far as it can.",
+   "es": "Abre los archivos `.pub` dañados hasta donde sea posible.",
+   "fr": "Ouvre les fichiers `.pub` endommagés autant que possible.",
+   "soon": {
+    "drop": true,
+    "en": "",
+    "es": "",
+    "fr": ""
+   }
+  },
   "350c51dce4cf51d847df9ed355fd2845ce83a2f4645d840c67e7b5547ee8e17e": {
    "drop": false,
    "en": "Turn on Header Row, Total Row, Banded Rows, First Column, Last Column, and Banded Columns, and pick a table style from a gallery of Light, Medium, and Dark styles drawn in theme colors.",
@@ -16865,18 +16877,6 @@
    "en": "Open an encrypted presentation by entering its password. A wrong password asks again, Cancel opens nothing, and a damaged file is reported as such.",
    "es": "Abra una presentación cifrada introduciendo su contraseña. Si la contraseña es incorrecta, se solicita de nuevo; Cancelar no abre nada, y un archivo dañado se indica como tal.",
    "fr": "Ouvrez une présentation chiffrée en saisissant son mot de passe. Un mot de passe incorrect est redemandé, Annuler n’ouvre rien, et un fichier endommagé est signalé comme tel.",
-   "soon": {
-    "drop": true,
-    "en": "",
-    "es": "",
-    "fr": ""
-   }
-  },
-  "6dda3aa7f4e0791fdc06e4b1342311de9c3288b7a16ea41985f0c1c861dc730b": {
-   "drop": false,
-   "en": "Opens damaged `.pub` files as far as it can.",
-   "es": "Abre los archivos `.pub` dañados hasta donde sea posible.",
-   "fr": "Ouvre les fichiers `.pub` endommagés autant que possible.",
    "soon": {
     "drop": true,
     "en": "",
