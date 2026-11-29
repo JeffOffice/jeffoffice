@@ -4920,7 +4920,7 @@
       },
       {
        "status": "partly",
-       "text": "09d4c7257053c05c441fcc0378cd89d092ef608308877d461a72f7c13bf5bc53"
+       "text": "380be2f43b10100fc56e2b988ca06c65f587a6d24b668eeb031e30761af16606"
       },
       {
        "hide_soon": true,
@@ -8678,18 +8678,6 @@
     "en": "",
     "es": "",
     "fr": ""
-   }
-  },
-  "09d4c7257053c05c441fcc0378cd89d092ef608308877d461a72f7c13bf5bc53": {
-   "drop": false,
-   "en": "Insert a chart of one of 12 kinds, and edit its data in a grid or change its type. The chart is an object that moves, resizes, rotates, and undoes like the others. The Chart Format tab covers the title, legend, axes, gridlines, styles, data labels, trendlines, error bars, layouts, colors, and swapping rows and columns. A `.jpub` file keeps the chart as a chart, a `.pub` file keeps a picture of it, and PDF and print draw it as vectors.",
-   "es": "Inserte un gráfico de uno de 12 tipos y edite sus datos en una cuadrícula o cambie su tipo. El gráfico es un objeto que se mueve, cambia de tamaño, gira y se deshace como los demás. La pestaña Formato de gráfico incluye título, leyenda, ejes, líneas de cuadrícula, estilos, etiquetas de datos, líneas de tendencia, barras de error, diseños, colores e intercambio de filas y columnas. Un archivo `.jpub` conserva el gráfico como gráfico, un archivo `.pub` conserva una imagen, y el PDF y la impresión lo dibujan como vectores.",
-   "fr": "Insérez un graphique parmi 12 types, puis modifiez ses données dans une grille ou changez son type. Le graphique est un objet qui se déplace, se redimensionne, pivote et s’annule comme les autres. L’onglet Format du graphique couvre le titre, la légende, les axes, le quadrillage, les styles, les étiquettes de données, les courbes de tendance, les barres d’erreur, les dispositions, les couleurs et l’inversion des lignes et des colonnes. Un fichier `.jpub` conserve le graphique en tant que graphique, un fichier `.pub` en conserve une image, et le PDF et l’impression le dessinent en vectoriel.",
-   "soon": {
-    "drop": false,
-    "en": "Chart data: edit in a workbook",
-    "es": "Datos del gráfico: edición en un libro",
-    "fr": "Données du graphique : modification dans un classeur"
    }
   },
   "09dc87bf59e1b28145f674f9b5a7452b479650b14f650c7ccf1094816ee96f74": {
@@ -12494,6 +12482,18 @@
     "en": "",
     "es": "",
     "fr": ""
+   }
+  },
+  "380be2f43b10100fc56e2b988ca06c65f587a6d24b668eeb031e30761af16606": {
+   "drop": false,
+   "en": "Insert a chart in one of 12 kinds with sample numbers, placed in the middle of the page. Move, resize, rotate, and undo changes to it like any other object. Edit its data in a grid, change the chart type, and set the title, legend, axes and their titles, gridlines, styles, and data labels. Add trendlines and error bars, switch rows and columns, and format the chart, plot area, a series, or an axis. Charts are drawn as vectors in PDF and print files.",
+   "es": "Inserte un gráfico de uno de 12 tipos con números de muestra, colocado en el centro de la página. Muévalo, cambie su tamaño, gírelo y deshaga los cambios como con cualquier otro objeto. Edite sus datos en una cuadrícula, cambie el tipo de gráfico y defina el título, la leyenda, los ejes y sus títulos, las líneas de cuadrícula, los estilos y las etiquetas de datos. Agregue líneas de tendencia y barras de error, intercambie filas y columnas, y dé formato al gráfico, al área de trazado, a una serie o a un eje. Los gráficos se dibujan como vectores en los archivos PDF y al imprimir.",
+   "fr": "Insérez un graphique parmi 12 types, avec des valeurs d’exemple, placé au centre de la page. Déplacez-le, redimensionnez-le, faites-le pivoter et annulez les modifications comme pour tout autre objet. Modifiez ses données dans une grille, changez le type de graphique et définissez le titre, la légende, les axes et leurs titres, le quadrillage, les styles et les étiquettes de données. Ajoutez des courbes de tendance et des barres d’erreur, inversez les lignes et les colonnes, et mettez en forme le graphique, la zone de traçage, une série ou un axe. Les graphiques sont dessinés en vectoriel dans les fichiers PDF et à l’impression.",
+   "soon": {
+    "drop": false,
+    "en": "Workbook for a chart made here, and charts with a workbook brought in from other programs’ files",
+    "es": "Libro de cálculo para un gráfico creado aquí y gráficos con libro de cálculo importados de archivos de otros programas",
+    "fr": "Classeur pour un graphique créé ici et graphiques avec classeur importés depuis des fichiers d’autres programmes"
    }
   },
   "38193b2d61751d5f6f294a6614a563522e863fb3e63cfffe4c10a846f1af281d": {
