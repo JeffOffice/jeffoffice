@@ -181,7 +181,15 @@ void WriteTests::aPictureTooBigToDecodeIsShownAsMissingAndItsBytesAreKept()
         QVERIFY(page);
         for (auto it = page->doc->images.cbegin(); it != page->doc->images.cend(); ++it) QVERIFY(!page->doc->image(it.key()).isNull() && page->doc->image(it.key()).width() <= 128);
         QVERIFY2(jp::pictureDecodedBytesForTest() - bytes < (1 << 20), qPrintable(QString::number(jp::pictureDecodedBytesForTest() - bytes)));
-        // Saved from the window: the part is the file's bytes.
+        if (const QString shots = qEnvironmentVariable("JW_SHOT_DIR"); !shots.isEmpty()) {   // (a picture of the page, for looking at)
+        QDir().mkpath(shots);
+        PageView view;
+        view.resize(1000, 700);
+        view.setDocument(doc);
+        view.show();
+        view.pageImage(0, 816).save(QDir(shots).filePath(QStringLiteral("too-big-picture-%1.png").arg(hostile.size())));
+    }
+    // Saved from the window: the part is the file's bytes.
         const QString saved = dir.filePath(QStringLiteral("saved.docx"));
         QVERIFY(win.saveTo(saved));
         QFile f(saved);
