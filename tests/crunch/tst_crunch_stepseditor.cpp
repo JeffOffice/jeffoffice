@@ -6,11 +6,13 @@
 #include "app/icons.h"
 #include "app/stepseditor.h"
 #include "app/theme.h"
+#include "core/approvedfile.h"
 #include "core/sheetobjects.h"
 #include "core/fonts.h"
 #include "crunchbooks.h"
 #include "crunchwindowhelpers.h"
 #include "editwindow.h"
+#include "readshown.h"
 #include "savedok.h"
 #include "../sheet/sheethelpers.h"
 #include "../sheet/drawinghelpers.h"
@@ -584,6 +586,79 @@ private Q_SLOTS:
         QCOMPARE(readsAtAsk, QVector<int>{1});
         QCOMPARE(int(reads), 2);
         QCOMPARE(valueAt(e, 1, 0), QStringLiteral("s:Zed"));
+    }
+
+    // The place that was asked about is opened and checked, not just named: a plain file that is a link by the time it is read (put there after the question, before the read of the preview or of Close & Load)
+    // is not read. The person is told, and the table, its source, and Undo stay as they were. A link to a file and a folder that became a link are both tried where the system can make them.
+    void aPlainFileSwappedForALinkAfterTheAskIsNotRead_data()
+    {
+        QTest::addColumn<bool>("folderLink");
+        QTest::addColumn<bool>("atCloseAndLoad");
+        QTest::newRow("file link, preview") << false << false;
+        QTest::newRow("file link, Close & Load") << false << true;
+        QTest::newRow("folder link, preview") << true << false;
+        QTest::newRow("folder link, Close & Load") << true << true;
+    }
+    void aPlainFileSwappedForALinkAfterTheAskIsNotRead()
+    {
+        QFETCH(bool, folderLink);
+        QFETCH(bool, atCloseAndLoad);
+        if (!Place::canLink(folderLink)) QSKIP(folderLink ? "this system can't make a link to a folder here" : "this system can't make a link to a file here");
+        EditWindow e;
+        QVERIFY(e.open(plainBook()));
+        crunch::EditSession *s = e.win.w.session();
+        s->setLocale(kUs);
+        QVERIFY(e.settle());
+        QVERIFY(QDir().mkpath(e.folder.dir.filePath(QStringLiteral("q"))));
+        const QString a = makeQuery(e, {sortStep(QStringLiteral("n"), false)}, peopleJson(), folderLink ? QStringLiteral("q/a.json") : QStringLiteral("a.json"));
+        QVERIFY(!a.isEmpty());
+        const QString holder = folderLink ? e.folder.dir.filePath(QStringLiteral("q")) : a;   // (what is put where the file was)
+        const QByteArray other = "[{\"name\":\"Zed\",\"n\":5,\"d\":\"2020-01-01\",\"amt\":\"9\"}]";
+        QString target;
+        if (folderLink) {
+            QVERIFY(QDir().mkpath(e.folder.dir.filePath(QStringLiteral("o"))));
+            QVERIFY(!e.folder.write(QStringLiteral("o/a.json"), other).isEmpty());
+            target = e.folder.dir.filePath(QStringLiteral("o"));
+        } else {
+            target = e.folder.write(QStringLiteral("b.json"), other);
+            QVERIFY(!target.isEmpty());
+        }
+        struct Undo {
+            QString holder;
+            ~Undo() { filelinks::removeAny(holder); }
+        } undo{holder};
+        std::atomic<int> reads{0};
+        std::atomic<bool> swapped{false};
+        const int swapAt = atCloseAndLoad ? 2 : 1;
+        e.win.w.setGetDataHold([&](const std::atomic<bool> &) {
+            if (++reads == swapAt) {   // (after the question, before this read)
+                filelinks::removeAny(holder);
+                swapped = filelinks::makeLink(target, holder, folderLink);
+            }
+        });
+        int asks = 0;
+        e.win.w.setGetDataTrustAsker([&](const QStringList &, const QString &) {
+            ++asks;
+            return true;
+        });
+        int editors = 0;
+        e.win.w.setStepsEditorAsker([&](jp::StepsEditor *ed) {
+            ++editors;
+            return atCloseAndLoad && ed->doColumnCommand(3, QStringLiteral("Remove This Column"));
+        });
+        const QString source = s->workbook()->tables().first().dataSource;
+        const int undoCount = e.win.w.undoStack()->count();
+        e.select(QStringLiteral("A2"));
+        e.win.w.act(QStringLiteral("data.editQuery"))->trigger();
+        QVERIFY(e.settle());
+        QVERIFY(swapped);
+        QCOMPARE(int(reads), swapAt);   // (the read that was refused is the last one tried)
+        QCOMPARE(editors, atCloseAndLoad ? 1 : 0);
+        QCOMPARE(asks, 0);
+        QVERIFY2(e.win.told.join(QLatin1Char('\n')).contains(jp::approvedFileChangedMessage()), qPrintable(e.win.told.join(QLatin1Char('\n')) + e.win.w.statusText()));
+        QCOMPARE(e.win.w.undoStack()->count(), undoCount);
+        QCOMPARE(s->workbook()->tables().first().dataSource, source);
+        QCOMPARE(valueAt(e, 1, 0), QStringLiteral("s:Cy"));   // (nothing of the other file is in the table)
     }
 
     // Long unbroken text (a step label, a column name, a message) wraps or is cut inside a bounded width: the window's own size never follows the text, at the usual type size and at 150%.

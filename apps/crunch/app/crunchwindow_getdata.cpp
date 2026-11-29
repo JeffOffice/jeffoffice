@@ -278,7 +278,7 @@ void CrunchWindow::editQueryCommand(int t, QWidget *parent)
         const auto hold = m_getDataHold;
         const bool finished = runGetDataWork(over, tr("Reading %1…").arg(QFileInfo(conn.path).fileName()), &cancel, [&] {
             if (hold) hold(cancel);
-            *result = fetchGetData(toRead, rows, [&cancel] { return cancel.load(); });
+            *result = fetchGetData(toRead, rows, [&cancel] { return cancel.load(); }, true);   // (opened once, and read only if it is still the place that was asked about)
         });
         return finished ? Read::Done : Read::Stopped;
     };
