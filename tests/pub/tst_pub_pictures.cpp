@@ -4,6 +4,13 @@
 #include "core/pictureinsert.h"
 #include "core/version.h"
 #include "../isolatesettings.h"
+
+// In the memory-checker build the checker's own bookkeeping inflates a process's peak, so a memory size means nothing there.
+#if defined(__SANITIZE_ADDRESS__) || (defined(__has_feature) && __has_feature(address_sanitizer))
+#define JP_MEMORY_CHECKED 1
+#else
+#define JP_MEMORY_CHECKED 0
+#endif
 #include "io/jpubfile.h"
 #include "app/trust.h"
 #ifdef Q_OS_LINUX
@@ -1740,6 +1747,8 @@ private Q_SLOTS:
         const QByteArray what = qgetenv("JP_BLOCK_CHILD");
         if (what.isEmpty()) {
             struct Run { const char *name; int made; };
+            if (JP_MEMORY_CHECKED)
+                qInfo("The memory bounds are not checked in the memory-checker build.");
             for (const Run &r : {Run{"paste-four", 4}, Run{"paste-sixty", 60}, Run{"open-four", 4}, Run{"open-sixty", 60}, Run{"open-hostile", 0}}) {
                 QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
                 env.insert(QStringLiteral("JP_BLOCK_CHILD"), QString::fromLatin1(r.name));
@@ -1758,10 +1767,12 @@ private Q_SLOTS:
                 const QString line = QStringLiteral("%1: peak %2 KB, growth %3 KB").arg(QLatin1String(r.name)).arg(field("BLOCK_PEAK_KB=")).arg(field("BLOCK_GROWTH_KB="));
                 if (qstrcmp(r.name, "open-hostile") == 0) {
                     QCOMPARE(field("BLOCK_SAID="), qint64(1));
-                    QVERIFY2(field("BLOCK_GROWTH_KB=") < (hostileBytes + (qint64(200) << 20)) / 1024, qPrintable(line));
+                    if (!JP_MEMORY_CHECKED)
+                        QVERIFY2(field("BLOCK_GROWTH_KB=") < (hostileBytes + (qint64(200) << 20)) / 1024, qPrintable(line));
                 } else {
                     QCOMPARE(field("BLOCK_SAID="), qint64(0));
-                    QVERIFY2(field("BLOCK_PEAK_KB=") < qint64(3000) * 1000 * 1000 / 1024, qPrintable(line));
+                    if (!JP_MEMORY_CHECKED)
+                        QVERIFY2(field("BLOCK_PEAK_KB=") < qint64(3000) * 1000 * 1000 / 1024, qPrintable(line));
                 }
             }
             return;
@@ -3838,7 +3849,10 @@ private Q_SLOTS:
             const int at = out.indexOf("PROFILE_GROWTH_KB=");
             QVERIFY2(at >= 0, out.right(2000).constData());
             const qint64 growth = out.mid(at + 18).split('\n').value(0).trimmed().toLongLong();
-            QVERIFY2(growth < 1024 * 1024, qPrintable(QStringLiteral("hostile color profiles took %1 KB").arg(growth)));
+            if (JP_MEMORY_CHECKED)
+                qInfo("The memory bound is not checked in the memory-checker build.");
+            else
+                QVERIFY2(growth < 1024 * 1024, qPrintable(QStringLiteral("hostile color profiles took %1 KB").arg(growth)));
             return;
         }
         const qint64 before = peakMemoryKb();
