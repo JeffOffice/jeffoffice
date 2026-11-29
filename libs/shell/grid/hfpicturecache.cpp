@@ -1,3 +1,4 @@
+#include "render/pictureguard.h"
 #include "grid/hfpicturecache.h"
 
 #include "sheet/pagesetup.h"
@@ -25,7 +26,7 @@ QImage HeaderPictureCache::make(const QByteArray &bytes) const
     buffer.open(QIODevice::ReadOnly);
     QImageReader reader(&buffer);
     const QSize size = reader.size();
-    if (size.isValid() && qint64(size.width()) * size.height() <= jp::office::sheet::kMaxHeaderPicturePixels && reader.read(&image)) {
+    if (size.isValid() && qint64(size.width()) * size.height() <= jp::office::sheet::kMaxHeaderPicturePixels && !(image = jp::readPictureWithinLimits(reader)).isNull()) {
         const int most = 2400;   // (a page's width at 300 to the inch)
         if (image.width() > most || image.height() > most) image = image.scaled(most, most, Qt::KeepAspectRatio, Qt::SmoothTransformation);
     }

@@ -22,6 +22,10 @@
 #include "office/package.h"
 #include "savedok.h"
 
+#include "render/pictureguard.h"
+#include "grid/hfpicturecache.h"
+#include <QImageReader>
+#include <QScopeGuard>
 #include <QApplication>
 #include <QBuffer>
 #include <QClipboard>
@@ -1515,6 +1519,31 @@ private Q_SLOTS:
         QVERIFY(ready(f, bookWith({wide})));
         QTRY_COMPARE(embedsOf(f)->countOf(0), 1);
         QVERIFY(embedsOf(f)->objectOf(0, embedsOf(f)->idsOf(0).front())->previewPng.isEmpty());
+    }
+
+    // The toolkit's limit on picture memory belongs to the whole process (set once, at startup): reading a picture of an object leaves it as it was, and the picture is decoded through the
+    // shared guard (counted).
+    void readingAPreviewPictureLeavesTheProcessWideLimitAlone()
+    {
+        const int was = QImageReader::allocationLimit();
+        const auto restore = qScopeGuard([was] { QImageReader::setAllocationLimit(was); });
+        QImageReader::setAllocationLimit(512);
+        const qint64 decodes = jp::pictureDecodesForTest();
+        QVERIFY(!crunch::SheetEmbeds::previewImage(drawtest::pngBytes(40, 30, Qt::red)).isNull());
+        QCOMPARE(QImageReader::allocationLimit(), 512);
+        QCOMPARE(jp::pictureDecodesForTest() - decodes, qint64(1));
+        QVERIFY(crunch::SheetEmbeds::previewImage(hugePng(8000)).isNull());
+        QCOMPARE(QImageReader::allocationLimit(), 512);
+        QCOMPARE(jp::pictureDecodesForTest() - decodes, qint64(1));   // (the one it refuses for its own cap is not decoded)
+    }
+
+    // A picture of a header or a background is decoded through the shared guard (counted: one decode).
+    void aHeaderPictureIsDecodedThroughTheSharedGuard()
+    {
+        jp::grid::HeaderPictureCache::instance().clear();
+        const qint64 decodes = jp::pictureDecodesForTest();
+        QVERIFY(!jp::grid::HeaderPictureCache::instance().get(drawtest::pngBytes(160, 80, Qt::red), true, nullptr).isNull());
+        QCOMPARE(jp::pictureDecodesForTest() - decodes, qint64(1));
     }
 
     void anAnchorFarOutsideTheSheetIsPlacedWithoutHangingOrCrashing()

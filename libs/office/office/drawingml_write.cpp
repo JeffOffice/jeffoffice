@@ -2,6 +2,7 @@
 // elements. The text (drawingml_write_text.cpp) and what the files share
 // (drawingml_write_util.h) are beside this.
 
+#include "render/pictureguard.h"
 #include "office/drawingml_write.h"
 #include "core/items.h"
 #include "core/blipeffects.h"
@@ -1004,7 +1005,7 @@ void writePicture(QXmlStreamWriter &w, const PictureItem &p, DrawingWriteContext
     if ((p.removal.isValid() || hasFilters) && ctx.imageBytes) {
         QString format;
         const QByteArray bytes = ctx.imageBytes(p.imageId, &format);
-        const QImage whole = QImage::fromData(bytes);
+        const QImage whole = decodePictureWithinLimits(bytes);
         const bool takesRemoval = p.removal.isValid() && !whole.isNull() && whole.size() == p.removal.source;
         if (!whole.isNull() && (takesRemoval || hasFilters)) {
             QImage finished = takesRemoval ? finishedBackgroundRemoval(whole, p.removal, p.imgRect.size(), kRemovalFinishedDpi) : whole;

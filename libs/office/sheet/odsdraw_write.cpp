@@ -1,6 +1,7 @@
 // The drawing of a sheet (a part of the XML form, read by the shared drawing code into its own objects: core/items.h) as the elements of an OpenDocument spreadsheet's `table:shapes` (see
 // odsdraw.h): a picture is a frame with an image, a shape a custom shape, a text box a frame with a text box, Text Art a fontwork custom shape, a line a line, a group a group.
 
+#include "render/pictureguard.h"
 #include "core/textdirection.h"
 #include "sheet/odschart.h"
 #include "sheet/odsdraw.h"
@@ -536,7 +537,7 @@ private:
             QImageReader reader(&buffer);
             const QSize size = reader.size();
             if (!size.isValid() || size.width() > ole::limits().pictureSide || size.height() > ole::limits().pictureSide || qint64(size.width()) * size.height() * 4 > (qint64(64) << 20)) return QByteArray();
-            image = reader.read();
+            image = jp::readPictureWithinLimits(reader);
         }
         return ole::pngOf(image);
     }

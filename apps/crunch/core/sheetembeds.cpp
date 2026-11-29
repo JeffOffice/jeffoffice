@@ -1,3 +1,4 @@
+#include "render/pictureguard.h"
 #include "core/sheetembeds.h"
 
 #include "app/objects.h"
@@ -52,9 +53,8 @@ QImage SheetEmbeds::previewImage(const QByteArray &png)
     // (the size is in the header: a picture that would unpack past the cap is never unpacked)
     const QSize size = reader.size();
     if (!size.isValid() || qint64(size.width()) * size.height() * 4 > kMaxPreviewBytes) return QImage();
-    reader.setAllocationLimit(int(kMaxPreviewBytes >> 20));
     g_previewReads.fetch_add(1, std::memory_order_relaxed);
-    return reader.read();
+    return jp::readPictureWithinLimits(reader);
 }
 
 void SheetEmbeds::open(const std::shared_ptr<Workbook> &book)
