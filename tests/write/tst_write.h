@@ -161,16 +161,18 @@ inline QByteArray makeDocx(const QByteArray &body, const QByteArray &styles = QB
 // The namespaces a VML object in a body uses, and a package of a document whose body is `body` with a picture (20 by 10 pixels, black and white) that is related as rIdPic.
 const char kVml[] = "xmlns:v=\"urn:schemas-microsoft-com:vml\" xmlns:o=\"urn:schemas-microsoft-com:office:office\" xmlns:w10=\"urn:schemas-microsoft-com:office:word\"";
 
-inline QByteArray makeDocxWithPicture(const QByteArray &body, bool withCompressed = false)
+inline QByteArray makeDocxWithPicture(const QByteArray &body, bool withCompressed = false, const QByteArray &pictureBytes = QByteArray())
 {
-    QImage image(20, 10, QImage::Format_RGB32);
-    image.fill(Qt::black);
-    for (int y = 0; y < 10; ++y)
-        for (int x = 10; x < 20; ++x) image.setPixel(x, y, qRgb(255, 255, 255));
-    QByteArray png;
-    QBuffer buffer(&png);
-    buffer.open(QIODevice::WriteOnly);
-    image.save(&buffer, "PNG");
+    QByteArray png = pictureBytes;
+    if (png.isEmpty()) {
+        QImage image(20, 10, QImage::Format_RGB32);
+        image.fill(Qt::black);
+        for (int y = 0; y < 10; ++y)
+            for (int x = 10; x < 20; ++x) image.setPixel(x, y, qRgb(255, 255, 255));
+        QBuffer buffer(&png);
+        buffer.open(QIODevice::WriteOnly);
+        image.save(&buffer, "PNG");
+    }
     office::PackageWriter w;
     const QString rel = QStringLiteral("http://schemas.openxmlformats.org/officeDocument/2006/relationships/");
     w.addPart(QStringLiteral("/word/document.xml"), xml(QByteArray("<w:document ") + kNs + "><w:body>" + body + "</w:body></w:document>"),
@@ -1948,6 +1950,9 @@ private Q_SLOTS:
     void theSaveBoxIsToldWhatABlockLeavesOut();
     void theGalleryDrawsOnlyWhatIsInViewAndAPickGoesInAsOneStep();
     void thePicturesOfTheSavedBlocksWindows();
+    void aPictureTooBigToDecodeIsShownAsMissingAndItsBytesAreKept();
+    void bigPicturesThatFitTheLimitsAreShownWhole();
+    void aHostilePictureOpensWithinTheMemoryBound();
 
 public:
     static std::unique_ptr<WriteDoc> speechDoc();

@@ -1,6 +1,7 @@
 // Filling the story from the body of a file: paragraphs and runs become blocks and formatted text, lists become Qt lists, and what is kept
 // as XML becomes the pieces of writeprops.h.
 
+#include "render/pictureguard.h"
 #include "core/barcodeitem.h"
 #include "core/fonts.h"
 #include "core/items.h"
@@ -1868,6 +1869,11 @@ bool WriteDoc::drawnObjects(const Inline &atom, const QString &part, QTextCharFo
                 bytes = missingPictureMarkPng();
                 missing = true;
             }
+        // A picture whose header says that decoding it would take more than a picture may (render/pictureguard.h) is shown as a picture that cannot be; its bytes stay in the file as they were.
+        if (!missing && !bytes.isEmpty() && jp::checkPictureBytes(bytes) != jp::PictureRefusal::None) {
+            bytes = missingPictureMarkPng();
+            missing = true;
+        }
         shownMissing = missing;
         if (bytes.isEmpty()) return -1;
         // A graphic (a picture with an SVG of its own, its blip's svgBlip) is drawn from the SVG, as vectors, where the SVG is one that may be drawn; else from the PNG beside it.
