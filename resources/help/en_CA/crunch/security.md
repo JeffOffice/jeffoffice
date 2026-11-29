@@ -19,7 +19,7 @@ This is about the other files that a workbook reads, such as the workbooks it ge
 
 ## What is remembered
 
-When you click **Read the File** or **Read the Files**, JeffCrunch remembers that pair: this workbook, and that file, each by its full path. Only the pair is remembered. If the workbook is moved or renamed, edited to read a different file, or the file is replaced by a shortcut to another file, JeffCrunch asks again. A workbook that you have never saved has no path, so nothing about it is remembered after you close it.
+When you click **Read the File** or **Read the Files**, JeffCrunch remembers that pair: this workbook, and that file, each by its full path. Only the pair is remembered. If the workbook is moved or renamed, edited to read a different file, or the file is replaced by a shortcut to another file, JeffCrunch asks again. A workbook that you have never saved has no path, so nothing about it is remembered after you close it. JeffCrunch reads exactly the file the box showed: if that file is swapped for a shortcut or another place while the box is open, it reads nothing and tells you the file changed.
 
 The pairs are kept only in your own settings on this computer, never in a workbook, so a workbook cannot add one, and nobody who gets a workbook from you gets them. The settings keep a scrambled form of each path, not the path itself. Up to 2,000 pairs are kept; when there are more, the pair used longest ago is forgotten first.
 

@@ -12858,7 +12858,7 @@ Baixá-lo de %2 agora? (%3, uma única vez.)</translation>
 <context>
     <name>QObject</name>
     <message>
-        <location filename="../apps/crunch/app/getdata.cpp" line="+155"/>
+        <location filename="../apps/crunch/app/getdata.cpp" line="+159"/>
         <location filename="../apps/crunch/app/linkprogress.cpp" line="+25"/>
         <source>Cancel</source>
         <translation type="unfinished">Cancelar</translation>
@@ -16592,7 +16592,7 @@ Abra-o no seu programa de email, adicione os destinatários e envie.</translatio
 <context>
     <name>Sheet</name>
     <message>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="+69"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="+70"/>
         <source>Part of the file has more settings on one item than any real file has, so it can&apos;t be read.</source>
         <translation type="unfinished">Parte do arquivo tem mais configurações em um item do que qualquer arquivo real, por isso não pode ser lida.</translation>
     </message>
@@ -16924,19 +16924,19 @@ Abra-o no seu programa de email, adicione os destinatários e envie.</translatio
     </message>
     <message>
         <location line="+50"/>
-        <location line="+85"/>
+        <location line="+139"/>
         <source>The file is damaged: %1</source>
         <translation type="unfinished">O arquivo está danificado: %1</translation>
     </message>
     <message>
-        <location line="-75"/>
-        <location line="+75"/>
+        <location line="-129"/>
+        <location line="+129"/>
         <source>The file is damaged: the workbook in it can&apos;t be read.</source>
         <translation type="unfinished">O arquivo está danificado: a pasta de trabalho contida nele não pode ser lida.</translation>
     </message>
     <message>
-        <location line="-74"/>
-        <location line="+70"/>
+        <location line="-128"/>
+        <location line="+124"/>
         <source>This file is a compound file, but it has no workbook in it.</source>
         <translation type="unfinished">Este arquivo é um arquivo composto, mas não contém nenhuma pasta de trabalho.</translation>
     </message>
@@ -16949,7 +16949,7 @@ Abra-o no seu programa de email, adicione os destinatários e envie.</translatio
         <translation type="unfinished">O arquivo não contém nenhuma pasta de trabalho.</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="+1329"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="+1336"/>
         <location filename="../libs/office/sheet/xls.cpp" line="+2253"/>
         <source>There is no such sheet.</source>
         <translation type="unfinished">Essa planilha não existe.</translation>
@@ -32399,7 +32399,7 @@ O arquivo existente permanece como estava.</translation>
         <translation type="unfinished">O filtro foi interrompido.</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_datatools.cpp" line="+23"/>
+        <location filename="../apps/crunch/app/crunchwindow_datatools.cpp" line="+24"/>
         <source>Edit Links…</source>
         <translation type="unfinished">Editar Links…</translation>
     </message>
@@ -32410,7 +32410,7 @@ O arquivo existente permanece como estava.</translation>
     </message>
     <message>
         <location line="+2"/>
-        <location line="+122"/>
+        <location line="+132"/>
         <location line="+23"/>
         <location line="+7"/>
         <location line="+5"/>
@@ -32420,15 +32420,15 @@ O arquivo existente permanece como estava.</translation>
         <translation type="unfinished">Remover Duplicatas</translation>
     </message>
     <message>
-        <location line="-156"/>
-        <location line="+177"/>
+        <location line="-166"/>
+        <location line="+187"/>
         <location line="+19"/>
         <location line="+6"/>
         <source>Text to Columns</source>
         <translation type="unfinished">Texto para Colunas</translation>
     </message>
     <message>
-        <location line="-201"/>
+        <location line="-211"/>
         <source>Form…</source>
         <translation type="unfinished">Formulário…</translation>
     </message>
@@ -32449,23 +32449,23 @@ O arquivo existente permanece como estava.</translation>
         <translation type="unfinished">Links</translation>
     </message>
     <message>
-        <location line="+5"/>
+        <location line="+8"/>
         <source>Reading the workbooks the links point to...</source>
         <translation type="unfinished">Lendo as pastas de trabalho para as quais os links apontam...</translation>
     </message>
     <message>
-        <location line="-4"/>
-        <location line="+7"/>
+        <location line="-7"/>
+        <location line="+17"/>
         <source>Links not updated.</source>
         <translation type="unfinished">Links não atualizados.</translation>
     </message>
     <message>
-        <location line="-12"/>
+        <location line="-22"/>
         <source>Link %1</source>
         <translation type="unfinished">Vincular %1</translation>
     </message>
     <message>
-        <location line="+18"/>
+        <location line="+28"/>
         <source>Links updated: %1 cells.</source>
         <translation type="unfinished">Links atualizados: %1 células.</translation>
     </message>
@@ -44083,7 +44083,7 @@ Não é possível ler o arquivo.</translation>
 <context>
     <name>jp::EditLinksDialog</name>
     <message>
-        <location filename="../apps/crunch/app/editlinksdialog.cpp" line="+25"/>
+        <location filename="../apps/crunch/app/editlinksdialog.cpp" line="+26"/>
         <source>Edit Links</source>
         <translation type="unfinished">Editar Links</translation>
     </message>
@@ -44189,14 +44189,14 @@ Não é possível ler o arquivo.</translation>
         <translation type="unfinished">Esta pasta de trabalho não foi encontrada, então seus valores não são atualizados. Use Alterar Origem para apontar para ela.</translation>
     </message>
     <message>
-        <location line="+7"/>
-        <location line="+30"/>
+        <location line="+10"/>
+        <location line="+37"/>
         <source>Reading &quot;%1&quot;...</source>
         <translation type="unfinished">Lendo &quot;%1&quot;...</translation>
     </message>
     <message>
-        <location line="-29"/>
-        <location line="+30"/>
+        <location line="-33"/>
+        <location line="+34"/>
         <source>Stopped. Nothing was changed.</source>
         <translation type="unfinished">Interrompido. Nada foi alterado.</translation>
     </message>
@@ -44211,7 +44211,7 @@ Não é possível ler o arquivo.</translation>
         <translation type="unfinished">O vínculo agora aponta para a pasta de trabalho &quot;%1&quot;, e seus valores são lidos.</translation>
     </message>
     <message>
-        <location line="-84"/>
+        <location line="-94"/>
         <source>(no place)</source>
         <translation type="unfinished">(sem local)</translation>
     </message>
@@ -44241,7 +44241,7 @@ Não é possível ler o arquivo.</translation>
         <translation type="unfinished">Não encontrado: são mostrados os valores armazenados</translation>
     </message>
     <message>
-        <location line="+39"/>
+        <location line="+49"/>
         <source>Cells given the values the source has now: %1.</source>
         <translation type="unfinished">Células com os valores que a origem tem agora: %1.</translation>
     </message>
@@ -48264,7 +48264,7 @@ Não é possível ler o arquivo.</translation>
 <context>
     <name>jp::GetDataDialog</name>
     <message>
-        <location filename="../apps/crunch/app/getdata.cpp" line="-119"/>
+        <location filename="../apps/crunch/app/getdata.cpp" line="-123"/>
         <source>number</source>
         <translation type="unfinished">número</translation>
     </message>
@@ -48284,7 +48284,7 @@ Não é possível ler o arquivo.</translation>
         <translation type="unfinished">texto</translation>
     </message>
     <message>
-        <location line="+62"/>
+        <location line="+66"/>
         <location line="+215"/>
         <source>The read was stopped.</source>
         <translation type="unfinished">A leitura foi interrompida.</translation>
@@ -74038,14 +74038,14 @@ A senha não pôde ser aplicada ao arquivo.</translation>
         <translation type="unfinished">Não há nada para desfazer.</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/editpivot.cpp" line="+101"/>
-        <location line="+255"/>
+        <location filename="../apps/crunch/core/editpivot.cpp" line="+102"/>
+        <location line="+257"/>
         <location line="+684"/>
         <source>JeffCrunch can&apos;t read this pivot table.</source>
         <translation type="unfinished">O JeffCrunch não consegue ler esta tabela dinâmica.</translation>
     </message>
     <message>
-        <location line="-935"/>
+        <location line="-937"/>
         <source>This pivot table has lost the data it is made from.</source>
         <translation type="unfinished">Esta tabela dinâmica perdeu os dados de origem.</translation>
     </message>
@@ -74066,7 +74066,7 @@ A senha não pôde ser aplicada ao arquivo.</translation>
         <translation type="unfinished">Esta tabela dinâmica mostra um valor como algo que o JeffCrunch ainda não calcula. Ela permanece como está.</translation>
     </message>
     <message>
-        <location line="+91"/>
+        <location line="+93"/>
         <source>Type the cells the data is in, for example Sheet1!A1:D100, or the name of a table.</source>
         <translation type="unfinished">Digite as células onde estão os dados, por exemplo Planilha1!A1:D100, ou o nome de uma tabela.</translation>
     </message>
@@ -74189,7 +74189,7 @@ A senha não pôde ser aplicada ao arquivo.</translation>
         <translation type="unfinished">Não é possível ler os dados: %1.</translation>
     </message>
     <message>
-        <location line="-492"/>
+        <location line="-494"/>
         <location line="+19"/>
         <location line="+6"/>
         <source>The file &quot;%1&quot; can&apos;t be read from here.</source>
@@ -74203,17 +74203,22 @@ A senha não pôde ser aplicada ao arquivo.</translation>
     <message>
         <location line="+15"/>
         <location line="+6"/>
-        <location line="+10"/>
+        <location line="+12"/>
         <source>The file &quot;%1&quot; could not be read; the pivot keeps its last data.</source>
         <translation type="unfinished">Não foi possível ler o arquivo &quot;%1&quot;; a tabela dinâmica mantém seus últimos dados.</translation>
     </message>
     <message>
-        <location line="-6"/>
+        <location line="-8"/>
         <source>The file &quot;%1&quot; was not read, because it was not approved. The pivot keeps its last data.</source>
         <translation type="unfinished">O arquivo &quot;%1&quot; não foi lido, porque não foi aprovado. A tabela dinâmica mantém seus últimos dados.</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+7"/>
+        <source>The pivot keeps its last data.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
         <source>The data in &quot;%1&quot; can&apos;t be read: %2.</source>
         <translation type="unfinished">Os dados em &quot;%1&quot; não podem ser lidos: %2.</translation>
     </message>
@@ -80979,7 +80984,7 @@ A senha não pôde ser aplicada ao arquivo.</translation>
         <location filename="../libs/office/office/package.cpp" line="+4"/>
         <location line="+7"/>
         <location filename="../libs/office/sheet/sheetcrypt.cpp" line="-1"/>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="-1587"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="-1648"/>
         <location filename="../apps/deck/io/presentationfile.cpp" line="-23"/>
         <location line="+28"/>
         <source>The file is larger than this program can open.</source>
@@ -81386,14 +81391,14 @@ A senha não pôde ser aplicada ao arquivo.</translation>
 <context>
     <name>jp::office::sheet::DataSource</name>
     <message>
-        <location filename="../libs/office/sheet/datasource.cpp" line="+26"/>
-        <location filename="../libs/office/sheet/datasourcebook.cpp" line="+32"/>
+        <location filename="../libs/office/sheet/datasource.cpp" line="+28"/>
+        <location filename="../libs/office/sheet/datasourcebook.cpp" line="+34"/>
         <source>The file is larger than %1 MB, which is more than this program reads as data.</source>
         <translation type="unfinished">O arquivo é maior que %1 MB, o que é mais do que este programa lê como dados.</translation>
     </message>
     <message>
         <location line="+81"/>
-        <location filename="../libs/office/sheet/datasourcebook.cpp" line="+194"/>
+        <location filename="../libs/office/sheet/datasourcebook.cpp" line="+206"/>
         <source>Only the first %1 columns are loaded; the rest are left out.</source>
         <translation type="unfinished">Somente as primeiras %1 colunas são carregadas; as demais são deixadas de fora.</translation>
     </message>
@@ -81503,47 +81508,63 @@ A senha não pôde ser aplicada ao arquivo.</translation>
         <translation type="unfinished">Esse item não está no arquivo, ou não contém valores para carregar.</translation>
     </message>
     <message>
-        <location line="+127"/>
-        <location filename="../libs/office/sheet/datasourcebook.cpp" line="-199"/>
+        <location line="+119"/>
+        <location filename="../libs/office/sheet/datasourcebook.cpp" line="-213"/>
         <source>Only a file on this computer can be loaded, not a web address or a file on another computer.</source>
         <translation type="unfinished">Só é possível carregar um arquivo deste computador, não um endereço da web nem um arquivo de outro computador.</translation>
     </message>
     <message>
-        <location line="+2"/>
-        <location filename="../libs/office/sheet/datasourcebook.cpp" line="+2"/>
+        <location filename="../libs/base/core/approvedfile.cpp" line="+108"/>
+        <source>The file changed while it was being opened, so nothing was read.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+15"/>
+        <location line="+9"/>
+        <location line="+39"/>
+        <location filename="../libs/office/sheet/datasource.cpp" line="+3"/>
+        <location filename="../libs/office/sheet/datasourcebook.cpp" line="+4"/>
         <source>The file is not there.</source>
         <translation type="unfinished">O arquivo não está lá.</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="-27"/>
+        <location line="+37"/>
+        <location filename="../libs/office/sheet/datasource.cpp" line="+1"/>
         <location filename="../libs/office/sheet/datasourcebook.cpp" line="+1"/>
         <source>That is not a file.</source>
         <translation type="unfinished">Isso não é um arquivo.</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="-49"/>
+        <location line="+17"/>
+        <location line="+9"/>
+        <location line="+4"/>
+        <location line="+9"/>
+        <location line="+6"/>
+        <location line="+27"/>
         <source>The file can&apos;t be opened.</source>
         <translation type="unfinished">Não é possível abrir o arquivo.</translation>
     </message>
     <message>
-        <location line="+3"/>
-        <location filename="../libs/office/sheet/datasourcebook.cpp" line="+70"/>
-        <location line="+67"/>
+        <location filename="../libs/office/sheet/datasource.cpp" line="+15"/>
+        <location filename="../libs/office/sheet/datasourcebook.cpp" line="+77"/>
+        <location line="+72"/>
         <source>The read was stopped.</source>
         <translation type="unfinished">A leitura foi interrompida.</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/datasourcebook.cpp" line="-134"/>
+        <location filename="../libs/office/sheet/datasourcebook.cpp" line="-146"/>
         <source>The workbook can&apos;t be opened.</source>
         <translation type="unfinished">Não é possível abrir a pasta de trabalho.</translation>
     </message>
     <message>
-        <location line="+83"/>
+        <location line="+90"/>
         <source>The workbook has no sheet, table, or named range with cells to load.</source>
         <translation type="unfinished">A pasta de trabalho não tem planilha, tabela ou intervalo nomeado com células para carregar.</translation>
     </message>
     <message>
-        <location line="+19"/>
+        <location line="+24"/>
         <location line="+26"/>
         <source>That sheet is not in the workbook.</source>
         <translation type="unfinished">Essa planilha não está na pasta de trabalho.</translation>
@@ -82637,7 +82658,7 @@ A senha não pôde ser aplicada ao arquivo.</translation>
 <context>
     <name>jp::office::sheet::Workbook</name>
     <message>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="+728"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="+789"/>
         <source>Give the table style a name.</source>
         <translation type="unfinished">Dê um nome ao estilo de tabela.</translation>
     </message>
