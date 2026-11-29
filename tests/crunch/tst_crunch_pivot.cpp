@@ -383,8 +383,9 @@ std::unique_ptr<ShownReader> pivotReader()
     r->x = otherBook(100);
     r->y = otherBook(200);
     r->open = [s](Place &p) {
-        s->e.win.w.setGetDataTrustAsker([s](const QStringList &, const QString &) {
-            if (s->atAsk) s->atAsk();
+        S *held = s.get();   // (not the shared pointer: the window keeps this function, and the window is in S)
+        s->e.win.w.setGetDataTrustAsker([held](const QStringList &, const QString &) {
+            if (held->atAsk) held->atAsk();
             return true;
         });
         return s->e.open(externalSourceBook(p.path()));

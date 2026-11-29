@@ -427,9 +427,10 @@ static std::unique_ptr<ShownReader> linksReader(bool onOpen)
     r->open = [s, onOpen, openBook](Place &p) {
         s->dir = p.folder.dir.path();
         s->book = p.folder.write(QStringLiteral("links.xlsx"), moreLinkBook(p.relative()));
-        s->win.w.setGetDataTrustAsker([s, onOpen](const QStringList &, const QString &) {
+        S *held = s.get();   // (not the shared pointer: the window keeps this function, and the window is in S)
+        s->win.w.setGetDataTrustAsker([held, onOpen](const QStringList &, const QString &) {
             if (!onOpen) return false;   // (opened without reading: Update is the person's own action)
-            if (s->atAsk) s->atAsk();
+            if (held->atAsk) held->atAsk();
             return true;
         });
         return onOpen ? true : openBook();
@@ -476,8 +477,9 @@ static std::unique_ptr<ShownReader> queryReader(int how)
         if (copy.isEmpty()) return false;
         s->w = std::make_unique<QueryWindow>();
         if (!s->w->open(copy)) return false;
-        s->w->w.win.w.setGetDataTrustAsker([s](const QStringList &, const QString &) {
-            if (s->atAsk) s->atAsk();
+        S *held = s.get();   // (not the shared pointer: the window keeps this function, and the window is in S)
+        s->w->w.win.w.setGetDataTrustAsker([held](const QStringList &, const QString &) {
+            if (held->atAsk) held->atAsk();
             return true;
         });
         s->rows0 = int(s->w->w.win.w.session()->workbook()->tables().first().row2);
