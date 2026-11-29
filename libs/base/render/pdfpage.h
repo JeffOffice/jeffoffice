@@ -39,6 +39,10 @@ struct PdfPageCost {
     double textObjects = 0;
     double textLetters = 0;      // as many as the runs' lengths allow, at the most
     double segments = 0;         // the points of the outlines
+    double patternPx = 0;        // what fills and strokes painted with a tiling pattern cover (its tiles are counted from the file, see viaWork)
+    double textSizes = 0;        // the different sizes the letters are drawn at (to a few percent, 64 at the most)
+    double textEm2 = 0;          // the letters' count times the square of each run's size in points: what the glyph procedures of Type 3 fonts are drawn over
+    double viaWork = 0;          // the weighted pixels of what the page's objects hide: the tiles of its patterns and the glyph procedures of its Type 3 fonts, from their own content
     bool capped = false;         // the walk stopped at kMostPageObjects
 };
 
@@ -63,6 +67,8 @@ public:
     PdfPageCost pageCost(int page, const QSize &px) const;
     // That cost in weighted pixels (about a nanosecond each; saturating): what the page takes to draw. A page past kMostPageWork is not drawn by render().
     static qint64 weigh(const PdfPageCost &cost);
+    // The same, not rounded to whole numbers and not saturated (for counts that are added up and multiplied before they are).
+    static double weighExact(const PdfPageCost &cost);
     qint64 drawingWork(int page, const QSize &px) const;
     // Draws the page's objects into target as vectors: paths, text (each
     // glyph's outline), pictures, form contents; shadings come from a raster.
@@ -122,6 +128,7 @@ private:
         QRegion raster;    // in those pixels: where the raster is used
     };
     Check check(int page) const;
+    double pieceWork(int page, const PdfPageCost &cost, double scale) const;
     struct Impl;
     std::unique_ptr<Impl> d;
 };

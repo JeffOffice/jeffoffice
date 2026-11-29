@@ -1,6 +1,7 @@
 #include "render/pdfpage.h"
 
 #include "io/crypto.h"
+#include "render/pdfpieces.h"
 
 #include <fpdf_annot.h>
 #include <fpdf_catalog.h>
@@ -24,6 +25,8 @@
 #include <cmath>
 #include <functional>
 #include <limits>
+#include <set>
+#include <vector>
 
 namespace jp {
 
@@ -107,12 +110,26 @@ struct WriteToBytes : FPDF_FILEWRITE {
 
 } // namespace
 
+namespace {
+
+// What a page's tiling patterns and Type 3 glyph procedures hold, each counted once (at one pixel to the unit of its own space, cut to its own box): the pieces of PdfPieces, and the cost
+// of the content of each node from 1.
+struct PieceModel {
+    PdfPieces pieces;
+    QVector<PdfPageCost> ref;
+    QVector<char> glyph;
+};
+
+} // namespace
+
 struct PdfDocument::Impl {
     QByteArray bytes;
     FPDF_DOCUMENT doc = nullptr;
     bool passwordWanted = false;
     QHash<int, Check> checks;
     QHash<int, bool> complex;
+    QHash<int, std::shared_ptr<const PieceModel>> models;
+    QHash<qint64, PdfPageCost> costs;   // what pageCost made, by the page and the size (a few)
 };
 
 PdfDocument::PdfDocument(const QByteArray &bytes, const QString &password) : d(std::make_unique<Impl>())
@@ -406,6 +423,7 @@ struct Walk {
     Box clip;
     double scale2 = 1;                       // pixels to the square point
     PdfPageCost *cost = nullptr;
+    std::set<int> *sizes = nullptr;          // the letters' sizes seen, to a few percent
 };
 
 Box mapped(const Walk &w, float l, float b, float r, float t)
@@ -439,12 +457,12 @@ void countObjects(int count, const std::function<FPDF_PAGEOBJECT(int)> &at, cons
         // (what is outside the page costs nothing but the walk; and no length, however large, is more than the page)
         const double px = box.area() * w.scale2;
         unsigned fillAlpha = 255, strokeAlpha = 255, red, green, blue;
-        bool pattern = false;
+        bool pattern = false, strokePattern = false;
         if (type != FPDF_PAGEOBJ_IMAGE) {
             // (paint that has no color of its own, a pattern or a shading, is drawn pixel by pixel as a shading is)
             pattern = FPDFPageObj_GetFillColor(obj, &red, &green, &blue, &fillAlpha) == 0;
             if (pattern) fillAlpha = 255;
-            if (FPDFPageObj_GetStrokeColor(obj, &red, &green, &blue, &strokeAlpha) == 0) strokeAlpha = 255;
+            if (FPDFPageObj_GetStrokeColor(obj, &red, &green, &blue, &strokeAlpha) == 0) strokeAlpha = 255, strokePattern = true;
         }
         // (shows through: a color that is not opaque, a blend that is not the plain one, or a mask over it)
         const bool seen = fillAlpha < 255 || strokeAlpha < 255 || FPDFPageObj_HasTransparency(obj);
@@ -461,7 +479,11 @@ void countObjects(int count, const std::function<FPDF_PAGEOBJECT(int)> &at, cons
                 const double along = std::hypot(w.a * text.a + w.c * text.b, w.b * text.a + w.d * text.b);
                 const double em = double(fontSize) * along;
                 const double run = std::max(whole.r - whole.l, whole.t - whole.b);
-                cost.textLetters += em > 0 && std::isfinite(run) && std::isfinite(em) ? std::min(1e8, std::max(1.0, run / (0.2 * em))) : 1;
+                const double letters = em > 0 && std::isfinite(run) && std::isfinite(em) ? std::min(1e8, std::max(1.0, run / (0.2 * em))) : 1;
+                cost.textLetters += letters;
+                cost.textEm2 += letters * (em > 0 && std::isfinite(em) ? std::min(em, 1e6) * std::min(em, 1e6) : 0);
+                if (pattern) cost.patternPx += px;
+                if (w.sizes && w.sizes->size() < 64 && em > 0 && std::isfinite(em)) w.sizes->insert(int(std::lround(std::log(em) * 50)));
             }
             break;
         case FPDF_PAGEOBJ_PATH: {
@@ -469,6 +491,7 @@ void countObjects(int count, const std::function<FPDF_PAGEOBJECT(int)> &at, cons
             FPDF_BOOL stroke = 0;
             const bool fills = FPDFPath_GetDrawMode(obj, &fillMode, &stroke) && fillMode != FPDF_FILLMODE_NONE;
             (pattern && fills ? cost.shadingPx : seen ? cost.alphaPx : cost.opaquePx) += px;
+            if ((pattern && fills) || (strokePattern && stroke)) cost.patternPx += px;
             cost.segments += std::max(0, FPDFPath_CountSegments(obj));
             break;
         }
@@ -509,32 +532,190 @@ void countObjects(int count, const std::function<FPDF_PAGEOBJECT(int)> &at, cons
 
 } // namespace
 
+namespace {
+
+// The page's objects counted, at `scale` pixels to the point.
+PdfPageCost walkPage(FPDF_PAGE pg, double scale)
+{
+    PdfPageCost cost;
+    const double wide = FPDF_GetPageWidthF(pg), high = FPDF_GetPageHeightF(pg);
+    FS_RECTF box{0, 0, 0, 0};
+    Walk w;
+    w.cost = &cost;
+    w.scale2 = scale * scale;
+    std::set<int> sizes;
+    w.sizes = &sizes;
+    if (FPDF_GetPageBoundingBox(pg, &box)) w.clip = Box{box.left, box.bottom, box.right, box.top};
+    else w.clip = Box{0, 0, wide, high};
+    countObjects(FPDFPage_CountObjects(pg), [&](int i) { return FPDFPage_GetObject(pg, i); }, w, kMostPageObjects, 0);
+    cost.textSizes = double(sizes.size());
+    return cost;
+}
+
+constexpr double kHugeWork = 1e19;
+constexpr double kTileBlit = 40;         // nanoseconds to place one tile of a pattern (a blit of the cell's picture), whatever is in it
+constexpr double kGlyphUse = 1500;       // ... to place one glyph from what was made of its procedure
+constexpr double kGlyphMake = 3000;      // ... to read a glyph procedure the first time
+constexpr int kMostPieceEvaluations = 200000;
+
+// Work in the weights of PdfDocument::weigh, not rounded and not saturated.
+double weighed(const PdfPageCost &c)
+{
+    double work = c.objects * 1000 + c.forms * 2000 + c.opaquePx * 0.5 + c.alphaPx * 9 + c.formAlphaPx * 9 + c.shadingPx * 30 + c.imagePx * 20 + c.imageAreaPx * 1 + c.textObjects * 1000 +
+                  c.textLetters * 1500 + c.segments * 1000 + c.viaWork;
+    if (c.capped) work = std::max(work, double(kMostPageWork) * 2);
+    return work;
+}
+
+// What the content of a piece costs when a unit of its space is `k2` pixels square: its areas grow with the square of the scale, and are never more than `capPx` for each object (a glyph
+// is drawn on the page, whatever its procedure says it covers).
+PdfPageCost scaledTo(const PdfPageCost &c, double k2, double capPx)
+{
+    PdfPageCost o = c;
+    const double cap = capPx * std::max(1.0, c.objects);
+    for (double PdfPageCost::*field : {&PdfPageCost::opaquePx, &PdfPageCost::alphaPx, &PdfPageCost::formAlphaPx, &PdfPageCost::shadingPx, &PdfPageCost::imageAreaPx, &PdfPageCost::patternPx})
+        o.*field = std::min(c.*field * k2, cap);
+    return o;
+}
+
+// The work of what a node's objects hide, for one page counted: the tiles of its patterns (the cells that its pattern fills cover, each at the cost of its own content, to any depth) and the
+// glyph procedures of its Type 3 fonts (each at the cost of its content for each letter, the procedure of a glyph that is one picture counted once). Past what it can count it says so in
+// a work no page has.
+class PieceWork {
+public:
+    PieceWork(const PieceModel &m, double pagePx) : m_m(m), m_pagePx(pagePx), m_busy(size_t(m.ref.size()), 0) {}
+
+    // What node `node`'s content costs with `kx` and `ky` pixels to its unit across and down.
+    double nodeWork(int node, double kx, double ky, int depth)
+    {
+        if (node <= 0 || node >= m_m.ref.size() || depth > 8 || m_busy[size_t(node)]) return kHugeWork;
+        const PdfPageCost c = scaledTo(m_m.ref[node], kx * ky, m_m.glyph[node] ? m_pagePx : std::numeric_limits<double>::infinity());
+        m_busy[size_t(node)] = 1;
+        const double work = weighed(c) + extras(node, c, kx, ky, depth + 1);
+        m_busy[size_t(node)] = 0;
+        return work;
+    }
+
+    // What the pieces node `node` can reach add to its own count `c` (made at `kx` and `ky` pixels to the unit).
+    double extras(int node, const PdfPageCost &c, double kx, double ky, int depth)
+    {
+        if (++m_calls > kMostPieceEvaluations || depth > 9) return kHugeWork;
+        if (m_m.pieces.tooMany) return kHugeWork;
+        const PdfPieces::Node &reach = m_m.pieces.nodes[node];
+        double work = 0;
+        // (PDFium does not say which fills are painted with a pattern, and its color for one is a plain gray: so all that is painted may be)
+        const double paintedPx = std::max(c.patternPx, c.opaquePx + c.alphaPx + c.shadingPx);
+        if (paintedPx > 0) {
+            double most = 0;
+            for (int t : reach.tiles) {
+                const PdfPieces::Tile &tile = m_m.pieces.tiles[t];
+                if (!(tile.box[2] > tile.box[0] && tile.box[3] > tile.box[1])) continue;
+                const double tx = std::hypot(tile.matrix[0], tile.matrix[1]) * kx, ty = std::hypot(tile.matrix[2], tile.matrix[3]) * ky;
+                const double step = std::max(tile.xStep * tx, 1e-9) * std::max(tile.yStep * ty, 1e-9);
+                const double tiles = std::max(1.0, paintedPx / step);
+                most = std::max(most, tiles * (nodeWork(tile.node, tx, ty, depth) + kTileBlit));
+            }
+            work += most;
+        }
+        if (c.textLetters > 0 && !reach.fonts.isEmpty()) {
+            const double em = std::sqrt(c.textEm2 / c.textLetters);
+            double use = 0, once = 0;
+            for (int f : reach.fonts) {
+                const PdfPieces::Font &font = m_m.pieces.fonts[f];
+                const double gx = std::hypot(font.matrix[0], font.matrix[1]) * em * kx, gy = std::hypot(font.matrix[2], font.matrix[3]) * em * ky;
+                for (int g : font.glyphs) {
+                    // (a glyph that is one picture is made once for each size it is drawn at, then placed; any other is drawn each time, as measured: a glyph of 300 fills takes what 300 fills take)
+                    const double drawn = nodeWork(g, gx, gy, depth);
+                    const PdfPageCost &ref = m_m.ref[g];
+                    once += kGlyphMake;
+                    if (ref.objects == 1 && ref.imagePx > 0) {
+                        once += drawn * std::max(1.0, c.textSizes);
+                        use = std::max(use, kGlyphUse);
+                    } else {
+                        use = std::max(use, drawn + kGlyphUse);
+                    }
+                }
+            }
+            work += c.textLetters * use + once;
+        }
+        return work;
+    }
+
+private:
+    const PieceModel &m_m;
+    double m_pagePx;
+    std::vector<char> m_busy;
+    int m_calls = 0;
+};
+
+// The pieces of page `page`, made from its own file once (`doc` is its page's document).
+std::shared_ptr<const PieceModel> makePieceModel(const QByteArray &onePage)
+{
+    auto model = std::make_shared<PieceModel>();
+    model->pieces = readPdfPieces(onePage);
+    const int nodes = int(model->pieces.nodes.size());
+    model->ref.resize(nodes);
+    model->glyph.assign(nodes, 0);
+    for (const PdfPieces::Font &f : std::as_const(model->pieces.fonts))
+        for (int g : f.glyphs) model->glyph[g] = 1;
+    if (!model->pieces.synthetic.isEmpty()) {
+        FPDF_DOCUMENT doc = FPDF_LoadMemDocument64(model->pieces.synthetic.constData(), size_t(model->pieces.synthetic.size()), nullptr);
+        if (!doc) model->pieces.unreadable = true;
+        for (int node = 1; doc && node < nodes; ++node) {
+            if (FPDF_PAGE pg = FPDF_LoadPage(doc, node - 1)) {
+                model->ref[node] = walkPage(pg, 1.0);
+                FPDF_ClosePage(pg);
+            } else {
+                model->ref[node].capped = true;
+            }
+        }
+        if (doc) FPDF_CloseDocument(doc);
+        model->pieces.synthetic.clear();
+    }
+    return model;
+}
+
+} // namespace
+
+double PdfDocument::pieceWork(int page, const PdfPageCost &cost, double scale) const
+{
+    auto it = d->models.find(page);
+    if (it == d->models.end()) it = d->models.insert(page, makePieceModel(extractPage(page)));
+    const PieceModel &model = **it;
+    // (a file that cannot be read as it is written: what it hides cannot be counted, and is not taken to be nothing)
+    if (model.pieces.unreadable) return 0;
+    if (model.pieces.nodes.isEmpty()) return 0;
+    FS_SIZEF size{};
+    FPDF_GetPageSizeByIndexF(d->doc, page, &size);
+    PieceWork work(model, double(size.width) * size.height * scale * scale);
+    return work.extras(0, cost, scale, scale, 0);
+}
+
 PdfPageCost PdfDocument::pageCost(int page, const QSize &px) const
 {
     QMutexLocker lock(&pdfiumLock());
     PdfPageCost cost;
     if (!d->doc || px.isEmpty()) return cost;
+    const qint64 key = (qint64(page) << 40) ^ (qint64(px.width()) << 20) ^ qint64(px.height());
+    if (const auto it = d->costs.constFind(key); it != d->costs.cend()) return it.value();
     FPDF_PAGE pg = FPDF_LoadPage(d->doc, page);
     if (!pg) return cost;
     const double wide = FPDF_GetPageWidthF(pg), high = FPDF_GetPageHeightF(pg);
     const double scale = wide > 0 && high > 0 ? std::max(px.width() / wide, px.height() / high) : 1;
-    FS_RECTF box{0, 0, 0, 0};
-    Walk w;
-    w.cost = &cost;
-    w.scale2 = scale * scale;
-    if (FPDF_GetPageBoundingBox(pg, &box)) w.clip = Box{box.left, box.bottom, box.right, box.top};
-    else w.clip = Box{0, 0, wide, high};
-    countObjects(FPDFPage_CountObjects(pg), [&](int i) { return FPDFPage_GetObject(pg, i); }, w, kMostPageObjects, 0);
+    cost = walkPage(pg, scale);
     FPDF_ClosePage(pg);
+    if (cost.opaquePx + cost.alphaPx + cost.shadingPx > 0 || cost.textLetters > 0) cost.viaWork = pieceWork(page, cost, scale);
+    if (d->costs.size() >= 32) d->costs.clear();
+    d->costs.insert(key, cost);
     return cost;
 }
+
+double PdfDocument::weighExact(const PdfPageCost &c) { return weighed(c); }
 
 qint64 PdfDocument::weigh(const PdfPageCost &c)
 {
     // (Nanoseconds a unit takes on the computer the weights were measured on: see the table in tests/pub/tst_pub_pictures.cpp.)
-    double work = c.objects * 1000 + c.forms * 2000 + c.opaquePx * 0.5 + c.alphaPx * 9 + c.formAlphaPx * 9 + c.shadingPx * 30 + c.imagePx * 20 + c.imageAreaPx * 1 + c.textObjects * 1000 +
-                  c.textLetters * 1500 + c.segments * 1000;
-    if (c.capped) work = std::max(work, double(kMostPageWork) * 2);
+    const double work = weighed(c);
     return work >= 9e18 ? qint64(9000000000000000000LL) : qint64(work);
 }
 

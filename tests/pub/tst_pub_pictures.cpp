@@ -2194,6 +2194,91 @@ private Q_SLOTS:
         QVERIFY(!doc->pictureTooComplex(fine));
     }
 
+    // ---- What a PDF page's objects hide: the cells of a tiling pattern, and the glyph procedures of a Type 3 font, counted from their own content ----
+    // A page 200 by 100 points whose one fill is painted with pattern P1 (object 5); `patterns` are objects 5, 6...
+    static QByteArray tilingPdf(const QList<QByteArray> &patterns)
+    {
+        QList<QByteArray> objects = {"<< /Type /Catalog /Pages 2 0 R >>", "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+                                     "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 100] /Resources << /Pattern << /P1 5 0 R >> >> /Contents 4 0 R >>",
+                                     streamOf("", "/Pattern cs /P1 scn 0 0 200 100 re f\n")};
+        return pdfOf(objects + patterns);
+    }
+    // A cell `cell` units across that is repeated every `step`, painted with `content`, and the patterns it names (`uses`, as "/P2 6 0 R").
+    static QByteArray tile(double cell, double step, const QByteArray &content, const QByteArray &uses = QByteArray())
+    {
+        return streamOf("/PatternType 1 /PaintType 1 /TilingType 1 /BBox [0 0 " + QByteArray::number(cell) + " " + QByteArray::number(cell) + "] /XStep " + QByteArray::number(step) + " /YStep " +
+                            QByteArray::number(step) + " /Resources << " + (uses.isEmpty() ? QByteArray() : "/Pattern << " + uses + " >>") + " >>",
+                        content);
+    }
+    static QSize pagePx() { return QSize(1200, 600); }
+    static double workOfPdf(const QByteArray &pdf) { return double(jp::PdfDocument(pdf).drawingWork(0, pagePx())); }
+
+    void aTilingPatternIsCountedByTheCellsItFillsAndWhatIsInEach()
+    {
+        jp::initCore();
+        const QByteArray cell = "1 0 0 rg 0 0 1 1 re f\n";
+        // A cell of 0.01 point repeated over the page (4.8 billion cells, which took over two minutes) is more than a page may take; one of 10 points is not.
+        const jp::PdfDocument tiny(tilingPdf({tile(1, 0.01, cell)})), plain(tilingPdf({tile(10, 10, cell)}));
+        QVERIFY(tiny.isValid() && plain.isValid());
+        QVERIFY(tiny.drawingWork(0, pagePx()) > jp::kMostPageWork);
+        QVERIFY(tiny.tooComplex(0));
+        QVERIFY(tiny.render(0, pagePx()).isNull());
+        QVERIFY(plain.drawingWork(0, pagePx()) < jp::kMostPageWork / 100);
+        QVERIFY(!plain.render(0, pagePx()).isNull());
+        // The count follows the number of cells: a step half as long is four times the cells.
+        const double coarse = workOfPdf(tilingPdf({tile(2, 0.2, cell)})), fine = workOfPdf(tilingPdf({tile(2, 0.1, cell)}));
+        QVERIFY(fine > 3.5 * coarse && fine < 4.5 * coarse);
+        // What is in each cell counts for each cell: a cell of a hundred fills costs more than a cell of one.
+        QByteArray many;
+        for (int i = 0; i < 100; ++i) many += "/G gs 0 0 1 rg 0 0 1 1 re f\n";
+        QVERIFY(workOfPdf(tilingPdf({tile(2, 0.2, many)})) > 20 * coarse);
+        // A pattern inside a pattern multiplies: cells of 10 points each holding 100 cells of its own are as many small cells as the page holds, as a pattern on the page itself would be.
+        const double flat = workOfPdf(tilingPdf({tile(1, 1, cell)}));
+        const double nested = workOfPdf(tilingPdf({tile(10, 10, "/Pattern cs /P2 scn 0 0 10 10 re f\n", "/P2 6 0 R"), tile(1, 1, cell)}));
+        QVERIFY(nested >= flat);
+        QVERIFY(nested < 3 * flat);
+        QVERIFY(workOfPdf(tilingPdf({tile(10, 0.05, "/Pattern cs /P2 scn 0 0 10 10 re f\n", "/P2 6 0 R"), tile(10, 0.05, cell)})) > jp::kMostPageWork);
+        // A pattern that uses itself is more than a page may take, and is not followed for ever.
+        QVERIFY(workOfPdf(tilingPdf({tile(10, 10, "/Pattern cs /P1 scn 0 0 10 10 re f\n", "/P1 5 0 R")})) > double(jp::kMostPageWork));
+    }
+
+    // A page of text in a Type 3 font whose glyph (`proc`) is drawn for each letter.
+    static QByteArray type3Pdf(const QByteArray &proc, int lines, int letters)
+    {
+        QByteArray text = "BT /F1 2 Tf 4 90 Td 2 TL\n";
+        for (int i = 0; i < lines; ++i) text += "(" + QByteArray(letters, 'a') + ") Tj T*\n";
+        text += "ET";
+        return pdfOf({"<< /Type /Catalog /Pages 2 0 R >>", "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+                      "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 100] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>", streamOf("", text),
+                      "<< /Type /Font /Subtype /Type3 /FontBBox [0 0 600 600] /FontMatrix [0.001 0 0 0.001 0 0] /CharProcs << /a 6 0 R >> /Encoding << /Type /Encoding /Differences [97 /a] >> "
+                      "/FirstChar 97 /LastChar 97 /Widths [600] /Resources << /ExtGState << /G << /ca 0.5 >> >> >> >>",
+                      streamOf("", proc)});
+    }
+
+    void aType3GlyphIsCountedFromItsProcedureForEachLetter()
+    {
+        jp::initCore();
+        // A glyph that paints a see-through square a hundred thousand units across, for the 600 letters (it took 32 seconds), is more than a page may take; a glyph that is a small square is not.
+        const QByteArray heavy = "600 0 d0 /G gs 0 0 1 rg -50000 -50000 100000 100000 re f", light = "600 0 d0 0 0 500 500 re f";
+        const jp::PdfDocument big(type3Pdf(heavy, 4, 150)), small(type3Pdf(light, 4, 150));
+        QVERIFY(big.isValid() && small.isValid());
+        QVERIFY(big.drawingWork(0, pagePx()) > jp::kMostPageWork);
+        QVERIFY(big.tooComplex(0));
+        QVERIFY(big.render(0, pagePx()).isNull());
+        QVERIFY(small.drawingWork(0, pagePx()) < jp::kMostPageWork / 100);
+        QVERIFY(!small.render(0, pagePx()).isNull());
+        // The procedure is counted once and charged for each letter: twice the letters, twice what the glyphs add.
+        const double one = double(jp::PdfDocument(type3Pdf(heavy, 2, 50)).pageCost(0, pagePx()).viaWork), two = double(jp::PdfDocument(type3Pdf(heavy, 4, 50)).pageCost(0, pagePx()).viaWork);
+        QVERIFY(one > 0);
+        QVERIFY(two > 1.8 * one && two < 2.2 * one);
+        // A glyph that is one picture is made once, and placed for each letter after: each letter adds a placing, not a drawing.
+        const QByteArray picture = "600 0 0 0 500 500 d1 q 500 0 0 500 0 0 cm BI /W 40 /H 40 /BPC 8 /CS /G ID " + QByteArray(1600, 'x') + "\nEI Q";
+        const jp::PdfPageCost few = jp::PdfDocument(type3Pdf(picture, 1, 20)).pageCost(0, pagePx()), lots = jp::PdfDocument(type3Pdf(picture, 10, 20)).pageCost(0, pagePx());
+        QVERIFY(few.viaWork > 0);
+        QVERIFY(lots.textLetters > 5 * few.textLetters);
+        QVERIFY((lots.viaWork - few.viaWork) / (lots.textLetters - few.textLetters) < 3000);
+    }
+
     // The pictures of a block are found in its text as it is written, however: indented, with its picture names and base64 written with escapes ("\/" for a slash, b for b), and
     // beside strings of the same key "data" that are not pictures (they stay in the structure).
     void aBlocksPicturesAreFoundWhereTheyAreWritten()
