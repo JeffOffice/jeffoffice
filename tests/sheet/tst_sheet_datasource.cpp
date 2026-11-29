@@ -13,6 +13,10 @@
 
 #include <QtTest>
 
+#ifdef Q_OS_WIN
+#    include <windows.h>
+#endif
+
 using namespace jp::office::sheet;
 
 class SheetDataSourceTests : public QObject {
@@ -553,6 +557,289 @@ private Q_SLOTS:
         QCOMPARE(why, jp::approvedFileChangedMessage());
         QVERIFY(bytes.isEmpty());
         filelinks::removeAny(dir.filePath(QStringLiteral("d")));
+    }
+
+    // A file whose full path is 260 characters or longer, or 2,048 or longer, is read as before: the place is its whole name, and it is opened by the long form of it.
+    void aPathOfAnyLengthIsRead_data()
+    {
+        QTest::addColumn<int>("length");
+        QTest::newRow("300 characters") << 300;
+        QTest::newRow("2200 characters") << 2200;
+    }
+    void aPathOfAnyLengthIsRead()
+    {
+        QFETCH(int, length);
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        QString folder = dir.path();
+        while (folder.size() < length - 16) folder += QLatin1Char('/') + QString(qMin(200, length - 16 - int(folder.size())), QLatin1Char('d'));
+        if (!QDir().mkpath(folder)) QSKIP("this system can't make a path this long");
+        const QString file = folder + QStringLiteral("/data.json");
+        QFile f(file);
+        if (!f.open(QIODevice::WriteOnly)) QSKIP("this system can't make a file at a path this long");
+        f.write("[1]");
+        f.close();
+        const QString place = dataReadablePath(file);
+        QVERIFY(place.size() >= length - 16);
+        QCOMPARE(dataReadablePath(place), place);
+        DataLimits approved;
+        approved.approvedPlace = true;
+        QByteArray bytes;
+        QString why;
+        QVERIFY2(dataReadFile(place, approved, nullptr, &bytes, &why), qPrintable(why));
+        QCOMPARE(bytes, QByteArray("[1]"));
+        QFile held;
+        QVERIFY2(jp::openApprovedFile(place, &held, &why), qPrintable(why));
+        QCOMPARE(held.readAll(), QByteArray("[1]"));
+        held.close();
+        QVERIFY(QDir(dir.path()).removeRecursively());
+    }
+
+    // A path with letters of other alphabets in it is one place, and is read.
+    void aPathWithOtherLettersIsRead()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString folder = dir.filePath(QString::fromUtf8("d\xC3\xA4t\xC3\xA4-\xE6\x97\xA5\xE6\x9C\xAC-\xD0\xBF"));
+        QVERIFY(QDir().mkpath(folder));
+        const QString file = folder + QString::fromUtf8("/\xC3\xA9\xE6\x97\xA5.json");
+        QFile f(file);
+        QVERIFY(f.open(QIODevice::WriteOnly));
+        f.write("[1]");
+        f.close();
+        const QString place = dataReadablePath(file);
+        QVERIFY(!place.isEmpty());
+        DataLimits approved;
+        approved.approvedPlace = true;
+        QByteArray bytes;
+        QString why;
+        QVERIFY2(dataReadFile(place, approved, nullptr, &bytes, &why), qPrintable(why));
+        QCOMPARE(bytes, QByteArray("[1]"));
+    }
+
+    // The same file named with its accented letter in the other Unicode form, or with other letter case than it is stored in, is the same place where the file system treats them alike (the Mac's usually
+    // does): it is read, and not refused as changed.
+    void aNameInAnotherFormOrCaseIsTheSameFile_data()
+    {
+        QTest::addColumn<QString>("stored");
+        QTest::addColumn<QString>("asked");
+        QTest::newRow("accent, composed stored") << QString::fromUtf8("caf\xC3\xA9.json") << QString::fromUtf8("cafe\xCC\x81.json");
+        QTest::newRow("accent, separate stored") << QString::fromUtf8("cafe\xCC\x81.json") << QString::fromUtf8("caf\xC3\xA9.json");
+        QTest::newRow("letter case") << QStringLiteral("Prices.json") << QStringLiteral("prices.JSON");
+        QTest::newRow("case in a folder") << QStringLiteral("Folder/prices.json") << QStringLiteral("folder/prices.json");
+    }
+    void aNameInAnotherFormOrCaseIsTheSameFile()
+    {
+        QFETCH(QString, stored);
+        QFETCH(QString, asked);
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString file = dir.filePath(stored);
+        QVERIFY(QDir().mkpath(QFileInfo(file).path()));
+        QFile f(file);
+        QVERIFY(f.open(QIODevice::WriteOnly));
+        f.write("[1]");
+        f.close();
+        const QString other = dir.filePath(asked);
+        if (!QFileInfo(other).isFile()) QSKIP("this file system keeps names that differ this way apart");
+        const QString place = dataReadablePath(other);
+        QVERIFY(!place.isEmpty());
+        DataLimits approved;
+        approved.approvedPlace = true;
+        QByteArray bytes;
+        QString why;
+        QVERIFY2(dataReadFile(place, approved, nullptr, &bytes, &why), qPrintable(why));
+        QCOMPARE(bytes, QByteArray("[1]"));
+        // and the place the other spelling gave is that of the stored one: an approval for either is for both
+        QCOMPARE(dataReadablePath(file), place);
+    }
+
+#ifdef Q_OS_WIN
+    // The file `name` in a folder, made with three bytes in it; its path.
+    static QString oneJson(QTemporaryDir &dir, const QString &name)
+    {
+        const QString file = dir.filePath(name);
+        QFile f(file);
+        return f.open(QIODevice::WriteOnly) && f.write("[1]") == 3 ? file : QString();
+    }
+    static void readsFrom(const QString &place, const char *what)
+    {
+        DataLimits approved;
+        approved.approvedPlace = true;
+        QByteArray bytes;
+        QString why;
+        QVERIFY2(dataReadFile(place, approved, nullptr, &bytes, &why), qPrintable(QString::fromLatin1(what) + QStringLiteral(": ") + why));
+        QCOMPARE(bytes, QByteArray("[1]"));
+    }
+    // The same for a place on another computer's name (the readers of Get Data refuse those by their name: the links of a workbook go to the open itself).
+    static void opensFrom(const QString &place, const char *what)
+    {
+        QFile held;
+        QString why;
+        QVERIFY2(jp::openApprovedFile(place, &held, &why), qPrintable(QString::fromLatin1(what) + QStringLiteral(": ") + why));
+        QCOMPARE(held.readAll(), QByteArray("[1]"));
+    }
+#endif
+
+    // The drive letter in either case names one place.
+    void aDriveLetterInEitherCaseIsOnePlace()
+    {
+#ifdef Q_OS_WIN
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString file = oneJson(dir, QStringLiteral("a.json"));
+        QVERIFY(!file.isEmpty());
+        const QString low = file.left(1).toLower() + file.mid(1), up = file.left(1).toUpper() + file.mid(1);
+        QCOMPARE(dataReadablePath(low), dataReadablePath(up));
+        QCOMPARE(dataReadablePath(low), dataReadablePath(file));
+        readsFrom(dataReadablePath(low), "lower case drive");
+#else
+        QSKIP("drive letters are a Windows thing");
+#endif
+    }
+
+    // A short (8.3) name of a file is the same place as its long name.
+    void aShortNameIsThePlaceOfTheLongName()
+    {
+#ifdef Q_OS_WIN
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString file = oneJson(dir, QStringLiteral("a long name with spaces.json"));
+        QVERIFY(!file.isEmpty());
+        wchar_t buf[1024];
+        const DWORD n = GetShortPathNameW(reinterpret_cast<const wchar_t *>(QDir::toNativeSeparators(file).utf16()), buf, DWORD(sizeof(buf) / sizeof(buf[0])));
+        if (n == 0 || n >= sizeof(buf) / sizeof(buf[0])) QSKIP("this system gave no short name here");
+        const QString shortName = QDir::fromNativeSeparators(QString::fromWCharArray(buf, int(n)));
+        if (shortName.endsWith(QLatin1String("a long name with spaces.json"), Qt::CaseInsensitive)) QSKIP("short names are switched off on this volume");
+        QCOMPARE(dataReadablePath(shortName), dataReadablePath(file));
+        readsFrom(dataReadablePath(shortName), "short name");
+#else
+        QSKIP("short names are a Windows thing");
+#endif
+    }
+
+    // A file reached by the name of a share on this computer (\\localhost\C$\...), in either form of the name, is one place, and is read, at a short path and at one of 300 characters.
+    void aNetworkStylePathIsOnePlaceAndIsRead()
+    {
+#ifdef Q_OS_WIN
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        QString folder = dir.path();
+        const QString plain = oneJson(dir, QStringLiteral("a.json"));
+        QVERIFY(!plain.isEmpty());
+        const QString shareOf = QStringLiteral("//localhost/") + plain.left(1).toUpper() + QStringLiteral("$") + plain.mid(2);
+        if (!QFileInfo(shareOf).isFile()) QSKIP("the share of this drive on this computer can't be reached here");
+        const QString place = jp::approvedPlaceOf(shareOf);
+        QVERIFY2(place.startsWith(QLatin1String("//")), qPrintable(place));
+        QCOMPARE(jp::approvedPlaceOf(QStringLiteral("//?/UNC/") + shareOf.mid(2)), place);
+        QCOMPARE(jp::approvedPlaceOf(QDir::toNativeSeparators(shareOf)), place);
+        opensFrom(place, "share");
+        // a long one
+        while (folder.size() < 300) folder += QLatin1Char('/') + QString(100, QLatin1Char('n'));
+        QVERIFY(QDir().mkpath(folder));
+        QFile f(folder + QStringLiteral("/b.json"));
+        QVERIFY(f.open(QIODevice::WriteOnly) && f.write("[1]") == 3);
+        f.close();
+        const QString longPlace = jp::approvedPlaceOf(QStringLiteral("//localhost/") + folder.left(1).toUpper() + QStringLiteral("$") + folder.mid(2) + QStringLiteral("/b.json"));
+        QVERIFY2(longPlace.startsWith(QLatin1String("//")) && longPlace.size() >= 300, qPrintable(longPlace));
+        opensFrom(longPlace, "long share");
+        QVERIFY(QDir(dir.path()).removeRecursively());
+#else
+        QSKIP("a share of this computer's own drive is a Windows thing");
+#endif
+    }
+
+    // A place that is not there is told so, never as "changed".
+    void aMissingPlaceIsToldNotThereAndNeverChanged()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        QFile file;
+        QString why;
+        QVERIFY(!jp::openApprovedFile(jp::approvedPlaceOf(dir.filePath(QStringLiteral("none.json"))), &file, &why));
+        QVERIFY2(why != jp::approvedFileChangedMessage() && !why.isEmpty(), qPrintable(why));
+        QVERIFY(!jp::openApprovedFile(QString(), &file, &why));
+        QVERIFY(why != jp::approvedFileChangedMessage());
+    }
+
+    // The place of an ordinary local file is the name earlier versions kept approvals under (the toolkit's canonical name), on every system: an approval kept then is found now with no new question. A pair for
+    // another file never has this file's name, so it can't match it.
+    void thePlaceOfAnOrdinaryFileIsTheNameApprovalsWereKeptUnder()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        QFile f(dir.filePath(QStringLiteral("a.json")));
+        QVERIFY(f.open(QIODevice::WriteOnly));
+        f.write("[1]");
+        f.close();
+        QFile g(dir.filePath(QStringLiteral("b.json")));
+        QVERIFY(g.open(QIODevice::WriteOnly));
+        g.write("[2]");
+        g.close();
+        const QString a = dataReadablePath(f.fileName()), b = dataReadablePath(g.fileName());
+        QCOMPARE(a, QFileInfo(f.fileName()).canonicalFilePath());
+        QCOMPARE(b, QFileInfo(g.fileName()).canonicalFilePath());
+        QVERIFY(a != b);
+    }
+
+    // A path through a folder that is a junction names the file it leads to, so an approval kept for the junction's name earlier is asked for once more (the junction's own name is not what is read).
+    void aPathThroughAJunctionIsThePlaceOfTheFileItLeadsTo()
+    {
+#ifdef Q_OS_WIN
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        QVERIFY(QDir().mkpath(dir.filePath(QStringLiteral("real"))));
+        QFile g(dir.filePath(QStringLiteral("real/a.json")));
+        QVERIFY(g.open(QIODevice::WriteOnly));
+        g.write("[1]");
+        g.close();
+        if (!filelinks::makeLink(dir.filePath(QStringLiteral("real")), dir.filePath(QStringLiteral("junc")), true)) QSKIP("this system can't make a junction here");
+        const QString via = dir.filePath(QStringLiteral("junc/a.json"));
+        const QString place = dataReadablePath(via);
+        QCOMPARE(place, dataReadablePath(g.fileName()));
+        QVERIFY(place != QFileInfo(via).canonicalFilePath());   // (the name earlier versions kept for it: the junction's)
+        readsFrom(place, "through a junction");
+        filelinks::removeAny(dir.filePath(QStringLiteral("junc")));
+#else
+        QSKIP("junctions are a Windows thing");
+#endif
+    }
+
+    // A substituted drive (a folder given a drive letter) names the real file it leads to, as a junction does.
+    void aSubstitutedDriveIsThePlaceOfTheFileItLeadsTo()
+    {
+#ifdef Q_OS_WIN
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        QFile g(dir.filePath(QStringLiteral("a.json")));
+        QVERIFY(g.open(QIODevice::WriteOnly));
+        g.write("[1]");
+        g.close();
+        QString letter;
+        for (char c = 'Z'; c >= 'P' && letter.isEmpty(); --c) {
+            if (QFileInfo::exists(QString(QLatin1Char(c)) + QStringLiteral(":/"))) continue;
+            QProcess p;
+            p.start(QStringLiteral("subst"), {QString(QLatin1Char(c)) + QLatin1Char(':'), QDir::toNativeSeparators(dir.path())});
+            if (p.waitForFinished(60000) && p.exitCode() == 0) letter = QString(QLatin1Char(c));
+        }
+        if (letter.isEmpty()) QSKIP("this system can't make a substituted drive here");
+        struct Undo {
+            QString letter;
+            ~Undo()
+            {
+                QProcess p;
+                p.start(QStringLiteral("subst"), {letter + QLatin1Char(':'), QStringLiteral("/D")});
+                p.waitForFinished(60000);
+            }
+        } undo{letter};
+        const QString via = letter + QStringLiteral(":/a.json");
+        QVERIFY(QFileInfo(via).isFile());
+        const QString place = dataReadablePath(via);
+        QCOMPARE(place, dataReadablePath(g.fileName()));
+        readsFrom(place, "substituted drive");
+#else
+        QSKIP("substituted drives are a Windows thing");
+#endif
     }
 
     // A workbook file is opened once for all it is asked: its lists and its rows come from the same open of the place, not one open for each by name.

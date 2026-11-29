@@ -6,6 +6,8 @@
 
 #include <memory>
 #include <mutex>
+#include <string>
+#include <vector>
 
 #ifdef Q_OS_WIN
 #    include <fcntl.h>
@@ -26,22 +28,39 @@ std::mutex g_hookLock;
 std::shared_ptr<std::function<void(const QString &)>> g_hook;
 
 #ifdef Q_OS_WIN
-HANDLE handleOf(const QString &place)
+// The long form of a name, as the toolkit's own file class gives it (a path of 260 characters or more, on this computer or another one, is not opened by its plain name).
+std::wstring longNameOf(const QString &path)
 {
-    return CreateFileW(reinterpret_cast<const wchar_t *>(QDir::toNativeSeparators(place).utf16()), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING,
-                       FILE_ATTRIBUTE_NORMAL | FILE_FLAG_OPEN_REPARSE_POINT, nullptr);
+    QString s = QDir::toNativeSeparators(path);
+    if (s.startsWith(QLatin1String("\\\\?\\")) || s.startsWith(QLatin1String("\\\\.\\"))) return s.toStdWString();
+    if (s.startsWith(QLatin1String("\\\\"))) s = QLatin1String("\\\\?\\UNC\\") + s.mid(2);
+    else if (s.size() >= 3 && s.at(1) == QLatin1Char(':') && s.at(2) == QLatin1Char('\\')) s = QLatin1String("\\\\?\\") + s;
+    return s.toStdWString();
 }
 
+HANDLE handleOf(const QString &place, DWORD flags)
+{
+    return CreateFileW(longNameOf(place).c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL | flags, nullptr);
+}
+
+// The system's final name of what a handle has open, empty when it can't be had. The buffer grows to what is needed, up to the longest name the system has (32,767 characters).
 QString finalPathOf(HANDLE h)
 {
-    wchar_t buf[2048];
-    const DWORD n = GetFinalPathNameByHandleW(h, buf, DWORD(sizeof(buf) / sizeof(buf[0])), FILE_NAME_NORMALIZED | VOLUME_NAME_DOS);
-    if (n == 0 || n >= sizeof(buf) / sizeof(buf[0])) return QString();
-    QString s = QString::fromWCharArray(buf, int(n));
-    if (s.startsWith(QLatin1String("\\\\?\\UNC\\"))) s = QLatin1String("\\\\") + s.mid(8);
-    else if (s.startsWith(QLatin1String("\\\\?\\"))) s = s.mid(4);
-    s.replace(QLatin1Char('\\'), QLatin1Char('/'));
-    return s;
+    std::vector<wchar_t> buf(1024);
+    for (int round = 0; round < 3; ++round) {
+        const DWORD n = GetFinalPathNameByHandleW(h, buf.data(), DWORD(buf.size()), FILE_NAME_NORMALIZED | VOLUME_NAME_DOS);
+        if (n == 0 || n > 32768) return QString();
+        if (n >= buf.size()) {
+            buf.resize(size_t(n) + 1);
+            continue;
+        }
+        QString s = QString::fromWCharArray(buf.data(), int(n));
+        if (s.startsWith(QLatin1String("\\\\?\\UNC\\"))) s = QLatin1String("\\\\") + s.mid(8);
+        else if (s.startsWith(QLatin1String("\\\\?\\"))) s = s.mid(4);
+        s.replace(QLatin1Char('\\'), QLatin1Char('/'));
+        return s;
+    }
+    return QString();
 }
 
 bool idOf(HANDLE h, DWORD *volume, DWORD *high, DWORD *low, bool *link)
@@ -72,7 +91,7 @@ QString approvedPlaceOf(const QString &path)
 #ifdef Q_OS_WIN
     // (a folder that is a junction is not worked out by the canonical name: the system's own final name of the file is the place)
     if (!canonical.isEmpty() && info.isFile()) {
-        HANDLE h = CreateFileW(reinterpret_cast<const wchar_t *>(QDir::toNativeSeparators(canonical).utf16()), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+        HANDLE h = handleOf(canonical, 0);
         if (h != INVALID_HANDLE_VALUE) {
             const QString resolved = finalPathOf(h);
             CloseHandle(h);
@@ -109,12 +128,12 @@ bool openApprovedFile(const QString &place, QFile *file, QString *why)
     }
     if (hook) (*hook)(place);
 #ifdef Q_OS_WIN
-    HANDLE h = handleOf(place);
+    HANDLE h = handleOf(place, FILE_FLAG_OPEN_REPARSE_POINT);
     if (h == INVALID_HANDLE_VALUE) return fail(GetLastError() == ERROR_FILE_NOT_FOUND || GetLastError() == ERROR_PATH_NOT_FOUND ? QCoreApplication::translate("jp::office::sheet::DataSource", "The file is not there.") : QCoreApplication::translate("jp::office::sheet::DataSource", "The file can't be opened."));
     DWORD volume = 0, high = 0, low = 0;
     bool link = false;
     const bool plain = idOf(h, &volume, &high, &low, &link);
-    HANDLE fresh = handleOf(place);
+    HANDLE fresh = handleOf(place, FILE_FLAG_OPEN_REPARSE_POINT);
     DWORD volume2 = 0, high2 = 0, low2 = 0;
     bool link2 = false;
     const bool same = fresh != INVALID_HANDLE_VALUE && idOf(fresh, &volume2, &high2, &low2, &link2) && volume == volume2 && high == high2 && low == low2;
@@ -125,7 +144,11 @@ bool openApprovedFile(const QString &place, QFile *file, QString *why)
         return fail(QCoreApplication::translate("jp::office::sheet::DataSource", "That is not a file."));
     }
     // (what was opened is not a link, is the file the place names now, by its identity and by its final path, and the place still works out to itself)
-    if (link || !same || there.isEmpty() || there.compare(freshThere, Qt::CaseInsensitive) != 0 || there.compare(place, Qt::CaseInsensitive) != 0 || approvedPlaceOf(place).compare(place, Qt::CaseInsensitive) != 0) {
+    if (there.isEmpty()) {   // (the system gave no name for it: it can't be told what it is, so it is not read)
+        CloseHandle(h);
+        return fail(QCoreApplication::translate("jp::office::sheet::DataSource", "The file can't be opened."));
+    }
+    if (link || !same || there.compare(freshThere, Qt::CaseInsensitive) != 0 || there.compare(place, Qt::CaseInsensitive) != 0 || approvedPlaceOf(place).compare(place, Qt::CaseInsensitive) != 0) {
         CloseHandle(h);
         return fail(changed);
     }
