@@ -1231,6 +1231,23 @@ Download it from %2 now? (%3, once.)</translation>
     </message>
 </context>
 <context>
+    <name>jp::GrayBoxes</name>
+    <message numerus="yes">
+        <source>%n picture is too complex to draw, so it will print as a gray box.</source>
+        <translation>
+            <numerusform>%n picture is too complex to draw, so it will print as a grey box.</numerusform>
+            <numerusform>%n pictures are too complex to draw, so they will print as grey boxes.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n picture is too complex to draw, so it will be exported as a gray box.</source>
+        <translation>
+            <numerusform>%n picture is too complex to draw, so it will be exported as a grey box.</numerusform>
+            <numerusform>%n pictures are too complex to draw, so they will be exported as grey boxes.</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
     <name>jp::KeyboardPage</name>
     <message>
         <source>Customize the keyboard: choose a command, press the keys you want for it, and choose Assign. Only the keys that differ from the usual ones are kept.</source>
