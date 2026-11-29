@@ -231,9 +231,20 @@ void resizeFrame(Editor *ed, Item &it, QSizeF size)
 {
     size = QSizeF(std::clamp(size.width(), 0.0, 4000.0), std::clamp(size.height(), 0.0, 4000.0));
     const double rotation = it.rotation;
+    // The top left corner stays where it is on the page, a turned object's too.
+    auto cornerFromCenter = [rotation](const QSizeF &sz) {
+        QTransform t;
+        t.rotate(rotation);
+        return t.map(QPointF(-sz.width() / 2, -sz.height() / 2));
+    };
+    const QPointF stays = it.rect.center() + cornerFromCenter(it.rect.size());
     it.rotation = 0;
     it.scaleInto(it.rect, QRectF(it.rect.topLeft(), size));
     it.rotation = rotation;
+    if (rotation != 0 && it.type() != ItemType::Line && it.type() != ItemType::Group) it.rect.moveCenter(stays - cornerFromCenter(it.rect.size()));
+    // What the words need follows the size, as when the box is dragged.
+    if (it.type() == ItemType::Text) ed->autoGrowText(static_cast<TextItem *>(&it));
+    if (it.type() == ItemType::Table) ed->fitTableRows(static_cast<TableItem *>(&it));
     refit(ed, it);
 }
 

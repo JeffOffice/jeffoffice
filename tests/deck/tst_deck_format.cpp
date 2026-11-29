@@ -15,6 +15,7 @@
 #include "../runformatchecks.h"
 
 #include <QStandardItemModel>
+#include <numeric>
 
 namespace {
 
@@ -828,6 +829,50 @@ private Q_SLOTS:
         QCOMPARE(r.shape(1)->rect.width(), 200.0);
         r.ed.undo();
         QCOMPARE(r.shape(0)->rect.width(), 200.0);
+    }
+
+    // A size typed in the pane leaves a slide as a drag on the canvas does: a table's rows are refit to its words, a box that grows to fit its words grows,
+    // and a turned object keeps its top left corner where it is on the slide. (Before, the rows and the box kept their old heights and a turned object
+    // moved; the refit is right for slides because the words must stay inside their cells and boxes, and the corner is where the person last saw it.)
+    void aSizeTypedRefitsWordsAndKeepsTheCornerOfATurnedObject()
+    {
+        Rig r(1);
+        auto t = r.ed.newTable(QRectF(40, 200, 400, 120), 3, 3);
+        r.ed.addItem(t, false);
+        auto *tbl = static_cast<TableItem *>(t.get());
+        tbl->growToFit = true;
+        if (Story *st = r.ed.doc()->story(tbl->cell(1, 1).storyId)) QTextCursor(st->doc.get()).insertText(QStringLiteral("a fair amount of words to wrap in this cell when it is narrow"));
+        r.ed.fitTableRows(tbl);
+        auto g = std::static_pointer_cast<TextItem>(r.ed.newTextBox(QRectF(40, 400, 300, 40), QStringLiteral("Some words that will wrap when narrower than the box here and there.")));
+        g->autofit = TextItem::GrowBox;
+        r.ed.addItem(g, false);
+        r.shape(0)->rotation = 30;
+        pane_page(r, FormatPane::Tab::SizeProperties);
+        // the table
+        const QVector<double> before = tbl->rowH;
+        r.ed.select(QStringList{t->id});
+        const int base = r.steps();
+        r.find<NumberField>("sizeWidth")->box()->setValue(150);
+        QCOMPARE(r.steps(), base + 1);
+        const QVector<double> after = tbl->rowH;
+        QVERIFY(after != before);
+        const double rowsHeight = std::accumulate(after.begin(), after.end(), 0.0);
+        QVERIFY(std::abs(tbl->rect.height() - rowsHeight) < 0.5);
+        // the box
+        r.ed.select(QStringList{g->id});
+        r.find<NumberField>("sizeWidth")->box()->setValue(120);
+        QVERIFY(g->rect.height() > 41);
+        // the turned shape: the corner stays
+        auto corner = [](const Item *it) {
+            QTransform m;
+            m.rotate(it->rotation);
+            return it->rect.center() + m.map(QPointF(-it->rect.width() / 2, -it->rect.height() / 2));
+        };
+        const QPointF was = corner(r.shape(0));
+        r.select({0});
+        r.find<NumberField>("sizeWidth")->box()->setValue(240);
+        QCOMPARE(r.shape(0)->rect.width(), 240.0);
+        QVERIFY(std::abs(corner(r.shape(0)).x() - was.x()) < 0.01 && std::abs(corner(r.shape(0)).y() - was.y()) < 0.01);
     }
 
     // Lock aspect ratio: with it on, the width follows the height and the height the width; it is kept in both files; a picture has it on from
