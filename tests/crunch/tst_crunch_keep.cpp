@@ -334,7 +334,13 @@ struct WebWatch {
                 QStringLiteral("gopher://") + host + QStringLiteral("/prices.xlsx"),
                 QStringLiteral("\\\\127.0.0.1@SSL@") + port + QStringLiteral("\\share\\prices.xlsx"),
                 QStringLiteral("\\\\127.0.0.1@") + port + QStringLiteral("\\DavWWWRoot\\prices.xlsx"),
-                QStringLiteral("file://127.0.0.1@SSL@") + port + QStringLiteral("/share/prices.xlsx")};
+                QStringLiteral("file://127.0.0.1@SSL@") + port + QStringLiteral("/share/prices.xlsx"),
+                QStringLiteral("\\\\\\127.0.0.1@SSL@") + port + QStringLiteral("\\s\\prices.xlsx"),
+                QStringLiteral("file:////127.0.0.1@SSL@") + port + QStringLiteral("/s/prices.xlsx"),
+                QStringLiteral("file://///127.0.0.1@SSL@") + port + QStringLiteral("/s/prices.xlsx"),
+                QStringLiteral("file:////////127.0.0.1@SSL@") + port + QStringLiteral("/s/prices.xlsx"),
+                QStringLiteral("FILE://///127.0.0.1@") + port + QStringLiteral("/s/prices.xlsx"),
+                QStringLiteral("file:///%5C%5C127.0.0.1@SSL@") + port + QStringLiteral("/s/prices.xlsx")};
     }
 };
 
@@ -1386,6 +1392,34 @@ private Q_SLOTS:
             // the values the file stored are shown, and an edit elsewhere keeps them
             QCOMPARE(e.shownAt(QStringLiteral("A5")), QStringLiteral("84"));
             QCOMPARE(e.shownAt(QStringLiteral("A6")), QStringLiteral("6"));
+            // the book itself, with the network allowed, live, and every link set to update: no file is touched or read
+            {
+                jp::office::sheet::ExternalBooks books;
+                const int n = books.addLink(address, {QStringLiteral("Sheet1")});
+                books.setLive(n, true);
+                books.setAllowNetwork(n, true);
+                jp::calc::Value v;
+                QVERIFY2(!books.probe(n), qPrintable(address));
+                books.resolve(QStringLiteral("[%1]Sheet1!A1").arg(n), &v);
+                QCOMPARE(books.fileTouches(), 0);
+                QCOMPARE(books.fileReads(), 0);
+            }
+            // formulas that name the link, worked out by hand and automatically, use the values the link stores (42 in A1), never an error
+            e.win.w.act(QStringLiteral("formulas.calcManual"))->trigger();
+            e.select(QStringLiteral("B1"));
+            e.enter(QStringLiteral("10"));
+            QTRY_VERIFY(e.win.w.calculationDue());
+            e.win.w.act(QStringLiteral("formulas.calculate"))->trigger();
+            QVERIFY(e.settle());
+            QCOMPARE(e.shownAt(QStringLiteral("A6")), QStringLiteral("42"));
+            QCOMPARE(e.shownAt(QStringLiteral("B7")), QStringLiteral("52"));
+            e.win.w.act(QStringLiteral("formulas.calcAuto"))->trigger();
+            e.select(QStringLiteral("B1"));
+            e.enter(QStringLiteral("20"));
+            QVERIFY(e.settle());
+            QCOMPARE(e.shownAt(QStringLiteral("A6")), QStringLiteral("42"));
+            QCOMPARE(e.shownAt(QStringLiteral("B7")), QStringLiteral("62"));
+            QCOMPARE(e.win.w.session()->externals()->fileTouches(), 0);
             // Edit Links: the status, Update Values, Update All, and Change Source to another web address
             EditLinksDialog d(session, e.folder.dir.path());
             QVERIFY2(d.table()->item(0, 2)->text().startsWith(QLatin1String("Not updated")), qPrintable(d.table()->item(0, 2)->text()));
@@ -1400,7 +1434,7 @@ private Q_SLOTS:
             QVERIFY(!session->changeExternalSource(1, address).ok);
             QCOMPARE(e.win.w.undoStack()->count(), steps);
             QVERIFY(e.settle());
-            QCOMPARE(e.shownAt(QStringLiteral("A6")), QStringLiteral("6"));
+            QCOMPARE(e.shownAt(QStringLiteral("A6")), QStringLiteral("42"));
             // a save through the window, after an edit elsewhere: the link's two parts are as the file had them
             e.select(QStringLiteral("D1"));
             e.enter(QStringLiteral("5"));
@@ -1425,7 +1459,7 @@ private Q_SLOTS:
             EditWindow again;
             QVERIFY(again.open(savedBytes, QStringLiteral("again.xlsx")));
             QVERIFY(again.settle());
-            QCOMPARE(again.shownAt(QStringLiteral("A6")), QStringLiteral("6"));
+            QCOMPARE(again.shownAt(QStringLiteral("A6")), QStringLiteral("42"));
             QVERIFY(again.win.w.session()->externalLinkSources(false)[0].web);
             QCOMPARE(again.win.w.session()->externals()->fileTouches(), 0);
         }
@@ -1455,9 +1489,10 @@ private Q_SLOTS:
     void onlyAWebAddressIsTakenForOne()
     {
         for (const QString &local : {QStringLiteral("prices.xlsx"), QStringLiteral("C:\\data\\prices.xlsx"), QStringLiteral("C:/data/prices.xlsx"), QStringLiteral("file:///C:/data/prices.xlsx"), QStringLiteral("file:///home/a/prices.xlsx"),
-                                     QStringLiteral("../up/prices.xlsx"), QStringLiteral("\\\\host\\share\\prices.xlsx"), QStringLiteral("//host/share/prices.xlsx"), QStringLiteral("file://host/share/prices.xlsx"), QStringLiteral("report: final.xlsx")})
+                                     QStringLiteral("../up/prices.xlsx"), QStringLiteral("\\\\host\\share\\prices.xlsx"), QStringLiteral("//host/share/prices.xlsx"), QStringLiteral("file://host/share/prices.xlsx"), QStringLiteral("report: final.xlsx"), QStringLiteral("C:\\DavWWWRootX\\x.xlsx"), QStringLiteral("/home/DavWWWRoot/x.xlsx"), QStringLiteral("D:\\DavWWWRoot\\b.xlsx"), QStringLiteral("//h/s/DavWWWRoot/x.xlsx"), QStringLiteral("\\\\h\\s\\DavWWWRoot\\x.xlsx"), QStringLiteral("file://h/s/DavWWWRoot/x.xlsx")})
             QVERIFY2(!jp::office::sheet::externalTargetIsOnTheWeb(local), qPrintable(local));
-        for (const QString &web : {QStringLiteral("http://a/b.xlsx"), QStringLiteral(" https://a/b.xlsx"), QStringLiteral("ftp://a/b.xlsx"), QStringLiteral("\\\\host@SSL\\share\\b.xlsx"), QStringLiteral("\\\\?\\UNC\\host@443\\share\\b.xlsx"), QStringLiteral("//host@8080/share/b.xlsx"), QStringLiteral("D:\\DavWWWRoot\\b.xlsx")})
+        for (const QString &web : {QStringLiteral("http://a/b.xlsx"), QStringLiteral(" https://a/b.xlsx"), QStringLiteral("ftp://a/b.xlsx"), QStringLiteral("\\\\host@SSL\\share\\b.xlsx"), QStringLiteral("\\\\?\\UNC\\host@443\\share\\b.xlsx"), QStringLiteral("//host@8080/share/b.xlsx"), QStringLiteral("\\\\host\\DavWWWRoot\\b.xlsx"), QStringLiteral("file://host/DavWWWRoot/b.xlsx"), QStringLiteral("\\\\\\h@SSL\\s"), QStringLiteral("file:////h@SSL/s"), QStringLiteral("file://///h@SSL/s"),
+                                   QStringLiteral("file:////////h@SSL/s"), QStringLiteral("FILE://///h@8080/s"), QStringLiteral("file:///%5C%5Ch@SSL/s")})
             QVERIFY2(jp::office::sheet::externalTargetIsOnTheWeb(web), qPrintable(web));
     }
 

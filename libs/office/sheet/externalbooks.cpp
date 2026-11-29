@@ -53,15 +53,19 @@ static bool addressIsOnTheWeb(const QString &target)
         if (schemes.contains(word)) return true;
     }
     QString s = t;
-    if (s.startsWith(QLatin1String("file:"), Qt::CaseInsensitive)) s = QUrl::fromPercentEncoding(s.mid(5).toUtf8());
+    const bool isFile = s.startsWith(QLatin1String("file:"), Qt::CaseInsensitive);
+    if (isFile) s = QUrl::fromPercentEncoding(s.mid(5).toUtf8());
     s.replace(QLatin1Char('\\'), QLatin1Char('/'));
-    if (s.contains(QLatin1String("/DavWWWRoot"), Qt::CaseInsensitive)) return true;
     if (!s.startsWith(QLatin1String("//"))) return false;
-    // (the host of a share: "host@SSL", "host@443", "host@SSL@443", or after \\?\UNC\)
-    QString host = s.mid(2);
-    if (host.startsWith(QLatin1String("?/UNC/"), Qt::CaseInsensitive)) host = host.mid(6);
-    host = host.left(host.indexOf(QLatin1Char('/')));
-    return host.contains(QLatin1Char('@'));
+    if (isFile && s.startsWith(QLatin1String("///")) && !s.startsWith(QLatin1String("////"))) return false;   // (file:///C:/x is a file here)
+    // (any number of slashes in front: the host of a share is what follows them, "host@SSL", "host@443", "host@SSL@443", or after \\?\UNC\)
+    int k = 0;
+    while (k < s.size() && s[k] == QLatin1Char('/')) ++k;
+    QStringList parts = s.mid(k).split(QLatin1Char('/'));
+    if (parts.value(0) == QLatin1String("?") && parts.value(1).compare(QLatin1String("UNC"), Qt::CaseInsensitive) == 0) parts = parts.mid(2);
+    if (parts.value(0).contains(QLatin1Char('@'))) return true;
+    // (the folder of a web share is the segment right after the host, never one deeper or on a drive)
+    return parts.value(1).compare(QLatin1String("DavWWWRoot"), Qt::CaseInsensitive) == 0;
 }
 
 // What an address names. Nothing is looked at here: no file is touched. A file on another computer (a share) is never read unless the person says so, since opening it sends their credentials to it.
