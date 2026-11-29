@@ -1,5 +1,6 @@
 #include "app/editlinksdialog.h"
 #include "core/approvedfile.h"
+#include <algorithm>
 
 #include "app/linkprogress.h"
 #include "app/plaintext.h"
@@ -123,6 +124,7 @@ void EditLinksDialog::reload()
     m_sources = m_session->externalLinkSources();
     m_note->setText(m_sources.empty() ? tr("This workbook does not read values from other workbooks.")
                                       : tr("This workbook reads values from these workbooks. Until you update them, it shows the values its file stored."));
+    if (std::any_of(m_sources.begin(), m_sources.end(), [](const crunch::EditSession::ExternalSource &s) { return s.web; })) m_note->setText(m_note->text() + QLatin1Char(' ') + webLinksNote());
     m_table->setRowCount(int(m_sources.size()));
     for (int r = 0; r < int(m_sources.size()); ++r) {
         const crunch::EditSession::ExternalSource &s = m_sources[size_t(r)];
@@ -135,6 +137,7 @@ void EditLinksDialog::reload()
 QString EditLinksDialog::statusOf(const crunch::EditSession::ExternalSource &s)
 {
     if (s.state == 4) return tr("Not read: on another computer");
+    if (s.web) return tr("Not updated: it is on the web");
     if (!s.local) return tr("Not checked: it is on the web");
     switch (s.state) {
     case 0: return s.live ? tr("OK: the values are from the source") : tr("OK: the source is there");
@@ -152,12 +155,18 @@ void EditLinksDialog::checkStatus()
         if (QTableWidgetItem *item = m_table->item(r, 2)) item->setText(statusOf(m_sources[size_t(r)]));
 }
 
+QString EditLinksDialog::webLinksNote() { return tr("Links to web addresses are not updated. The values stored in the file are shown."); }
+
 QString EditLinksDialog::note() const { return m_note->text(); }
 
 bool EditLinksDialog::updateRow(int row)
 {
     if (row < 0 || row >= int(m_sources.size())) return false;
     const crunch::EditSession::ExternalSource s = m_sources[size_t(row)];
+    if (s.web) {
+        m_note->setText(webLinksNote());
+        return false;
+    }
     // (a source on another computer is read only now, because this one was asked for)
     const QString path = s.network ? s.shown : localPath(s, m_baseDir);
     if (path.isEmpty() || !QFileInfo::exists(path)) {

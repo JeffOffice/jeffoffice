@@ -24,6 +24,7 @@ public:
     // Looks for each source: the status column says found, not found, or not checked (an address on the web is not fetched).
     void checkStatus();
     // The place of a source's file on this computer, or empty (a web address, or a name with no folder and no base folder).
+    static QString webLinksNote();
     static QString localPath(const crunch::EditSession::ExternalSource &source, const QString &baseDir);
     // Breaks the links to the source in the row (the person is asked first, unless `ask` is false); true if they were.
     bool breakRow(int row, bool ask = true);

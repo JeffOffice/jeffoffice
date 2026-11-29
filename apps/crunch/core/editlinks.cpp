@@ -165,7 +165,7 @@ std::vector<EditSession::ExternalSource> EditSession::externalLinkSources(bool w
         const auto changed = m_externalTargets.find(s.index);
         if (changed != m_externalTargets.end()) s.target = changed->second;
         QString shown = s.target;
-        const bool web = shown.startsWith(QLatin1String("http://"), Qt::CaseInsensitive) || shown.startsWith(QLatin1String("https://"), Qt::CaseInsensitive) || shown.startsWith(QLatin1String("ftp://"), Qt::CaseInsensitive);
+        const bool web = jp::office::sheet::externalTargetIsOnTheWeb(s.target);
         const bool fileUrl = shown.startsWith(QLatin1String("file:"), Qt::CaseInsensitive);
         if (shown.startsWith(QLatin1String("file:///"), Qt::CaseInsensitive)) {
             shown.remove(0, 8);
@@ -178,6 +178,7 @@ std::vector<EditSession::ExternalSource> EditSession::externalLinkSources(bool w
             if (withState) s.state = int(m_book->externals->state(s.index));
             s.live = m_book->externals->live(s.index);
         }
+        s.web = web;
         s.local = !web && !s.network && !s.shown.isEmpty();
     };
     while (!reader.atEnd() && int(out.size()) < kMostSources) {
@@ -272,6 +273,11 @@ EditSession::Outcome EditSession::changeExternalSource(int index, const QString 
     if (index < 1 || index > int(sources.size()) || path.trimmed().isEmpty()) {
         out.ok = false;
         out.problem = tr("That link is not in this workbook.");
+        return out;
+    }
+    if (jp::office::sheet::externalTargetIsOnTheWeb(path)) {
+        out.ok = false;
+        out.problem = tr("Links to web addresses are not updated. Choose a workbook on this computer.");
         return out;
     }
     const QString address = addressOf(path);

@@ -33,6 +33,8 @@ constexpr qint64 kMaxExternalRefCells = 2000000;
 // The file on this computer an address names (a path, absolute or from `baseDir`, or a file: address); empty for a web address or none. `network` says it is on another computer (such a file is
 // never opened without the person asking). Nothing is looked at.
 QString externalFilePath(const QString &target, const QString &baseDir, bool *network = nullptr);
+// Whether an address is on the web (http, https, and any other address with a scheme, or a share that Windows serves over the web): such a link is never fetched, whatever else is set.
+bool externalTargetIsOnTheWeb(const QString &target);
 
 class ExternalBooks {
 public:

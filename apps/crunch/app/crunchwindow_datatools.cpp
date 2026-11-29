@@ -1,6 +1,7 @@
 // The Data tab's tools that change cells: Remove Duplicates and Text to Columns, and the button that opens a text file (the same as Open Text File on the File tab).
 #include "app/crunchwindow.h"
 #include "core/approvedfile.h"
+#include <algorithm>
 
 #include "app/datatoolsdialogs.h"
 #include "app/dataformdialog.h"
@@ -101,6 +102,9 @@ bool CrunchWindow::pivotFilesOnOpenAllowed(int)
 void CrunchWindow::linksOnOpen()
 {
     if (!m_session || !m_loaded || isReadOnly()) return;
+    // (a link to a web address is never fetched, whatever is chosen: the person is told once, in the status bar)
+    const std::vector<crunch::EditSession::ExternalSource> all = m_session->externalLinkSources(false);
+    if (std::any_of(all.begin(), all.end(), [](const crunch::EditSession::ExternalSource &s) { return s.web; })) setStatus(EditLinksDialog::webLinksNote());
     // (no file is touched before the person says yes: the box is made from the link parts of the workbook alone, since asking whether a file is there would reach a computer on a network)
     if (linksOpeningMode() == crunch::EditSession::UpdateLinks::Never) return;
     const std::vector<crunch::EditSession::ExternalSource> sources = m_session->externalLinkSources(false);

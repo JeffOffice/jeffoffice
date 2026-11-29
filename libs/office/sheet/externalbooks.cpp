@@ -38,13 +38,39 @@ struct Resolved {
     bool web = false;
 };
 
+// Whether a link's address is on the web, and so is never fetched: any address with a scheme and two slashes (http, https, ftp, ftps, sftp, ws, wss, dav, davs, and the rest; only file: is a file), the
+// same words with no slashes, and the forms of a share that Windows serves over the web (\\host@SSL\share, \\host@443\share, a DavWWWRoot folder, and the file: address of one).
+static bool addressIsOnTheWeb(const QString &target)
+{
+    const QString t = target.trimmed();
+    int i = 0;
+    while (i < t.size() && (t[i].isLetter() || t[i].isDigit() || t[i] == QLatin1Char('+') || t[i] == QLatin1Char('-') || t[i] == QLatin1Char('.')) && t[i].unicode() < 128) ++i;
+    if (i >= 2 && i < t.size() && t[i] == QLatin1Char(':') && !t.startsWith(QLatin1String("file:"), Qt::CaseInsensitive)) {
+        const QString rest = t.mid(i + 1);
+        const QString word = t.left(i).toLower();
+        if (rest.startsWith(QLatin1String("//")) || rest.startsWith(QLatin1String("\\\\"))) return true;
+        static const QStringList schemes = {QStringLiteral("http"), QStringLiteral("https"), QStringLiteral("ftp"), QStringLiteral("ftps"), QStringLiteral("sftp"), QStringLiteral("ws"), QStringLiteral("wss"), QStringLiteral("dav"), QStringLiteral("davs"), QStringLiteral("webdav"), QStringLiteral("webdavs")};
+        if (schemes.contains(word)) return true;
+    }
+    QString s = t;
+    if (s.startsWith(QLatin1String("file:"), Qt::CaseInsensitive)) s = QUrl::fromPercentEncoding(s.mid(5).toUtf8());
+    s.replace(QLatin1Char('\\'), QLatin1Char('/'));
+    if (s.contains(QLatin1String("/DavWWWRoot"), Qt::CaseInsensitive)) return true;
+    if (!s.startsWith(QLatin1String("//"))) return false;
+    // (the host of a share: "host@SSL", "host@443", "host@SSL@443", or after \\?\UNC\)
+    QString host = s.mid(2);
+    if (host.startsWith(QLatin1String("?/UNC/"), Qt::CaseInsensitive)) host = host.mid(6);
+    host = host.left(host.indexOf(QLatin1Char('/')));
+    return host.contains(QLatin1Char('@'));
+}
+
 // What an address names. Nothing is looked at here: no file is touched. A file on another computer (a share) is never read unless the person says so, since opening it sends their credentials to it.
 Resolved resolveTargetRaw(const QString &target, const QString &baseDir)
 {
     Resolved r;
     QString t = target.trimmed();
     if (t.isEmpty()) return r;
-    if (t.startsWith(QLatin1String("http://"), Qt::CaseInsensitive) || t.startsWith(QLatin1String("https://"), Qt::CaseInsensitive) || t.startsWith(QLatin1String("ftp://"), Qt::CaseInsensitive)) {
+    if (addressIsOnTheWeb(t)) {
         r.web = true;
         return r;
     }
@@ -1122,6 +1148,8 @@ QStringList ExternalBooks::sheetsRead(int index) const
 }
 
 int ExternalBooks::fileReads() const { return d->reads.load(); }
+
+bool externalTargetIsOnTheWeb(const QString &target) { return addressIsOnTheWeb(target); }
 
 QString externalFilePath(const QString &target, const QString &baseDir, bool *network)
 {

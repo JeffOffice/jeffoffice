@@ -1327,6 +1327,7 @@ public:
         int index = 0;        // from 1, the number in the formulas
         QString target;       // as the file writes it ("file:///C:/data/prices.xlsx", "prices.xlsx", "https://example.org/prices.xlsx")
         QString shown;        // the same as a path or address a person reads (the file: marks and the percent escapes taken off)
+        bool web = false;     // an address on the web: never fetched
         bool local = false;   // a file on this computer, not an address on the web
         int state = 0;        // jp::office::sheet::ExternalBooks::State: 0 Ok, 1 Missing, 2 Newer, 3 Unreadable
         bool live = false;    // the formulas read the source file (its values were updated), not what the link stores

@@ -26,6 +26,8 @@
 #include "testrunner.h"
 
 #include <QBuffer>
+#include <QTcpServer>
+#include <QTcpSocket>
 #include <QDir>
 #include <QPushButton>
 #include <QTableWidget>
@@ -286,6 +288,55 @@ static QByteArray moreLinkBook(const QString &target = QStringLiteral("prices.xl
                                                 "<c r=\"B7\"><f>SUM([1]Sheet1!A1:A3)+B1</f><v>8</v></c></row></sheetData>");
     });
 }
+
+// A server on this computer that counts every connection made to it: a workbook link that names it, and is never fetched, leaves the count at zero.
+struct WebWatch {
+    QTcpServer server;
+    int connections = 0;
+    bool start()
+    {
+        if (!server.listen(QHostAddress::LocalHost)) return false;
+        QObject::connect(&server, &QTcpServer::newConnection, &server, [this] {
+            while (QTcpSocket *s = server.nextPendingConnection()) {
+                ++connections;
+                s->deleteLater();
+            }
+        });
+        // (the server works: one connection of our own is counted, then the count is put back)
+        QTcpSocket probe;
+        probe.connectToHost(QHostAddress::LocalHost, server.serverPort());
+        for (int i = 0; i < 400 && connections == 0; ++i) QCoreApplication::processEvents(QEventLoop::AllEvents, 5);
+        const bool counted = connections == 1;
+        probe.abort();
+        settle();
+        connections = 0;
+        return counted;
+    }
+    static void settle()
+    {
+        for (int i = 0; i < 40; ++i) QCoreApplication::processEvents(QEventLoop::AllEvents, 5);
+    }
+    // Every way a link can name this server on the web (and the forms of a share that Windows serves over the web).
+    QStringList addresses() const
+    {
+        const QString host = QStringLiteral("127.0.0.1:%1").arg(server.serverPort());
+        const QString port = QString::number(server.serverPort());
+        return {QStringLiteral("http://") + host + QStringLiteral("/prices.xlsx"),
+                QStringLiteral("https://") + host + QStringLiteral("/prices.xlsx"),
+                QStringLiteral("HTTP://") + host + QStringLiteral("/prices.xlsx"),
+                QStringLiteral("ftp://") + host + QStringLiteral("/prices.xlsx"),
+                QStringLiteral("ftps://") + host + QStringLiteral("/prices.xlsx"),
+                QStringLiteral("sftp://") + host + QStringLiteral("/prices.xlsx"),
+                QStringLiteral("ws://") + host + QStringLiteral("/prices.xlsx"),
+                QStringLiteral("wss://") + host + QStringLiteral("/prices.xlsx"),
+                QStringLiteral("dav://") + host + QStringLiteral("/prices.xlsx"),
+                QStringLiteral("webdav://") + host + QStringLiteral("/prices.xlsx"),
+                QStringLiteral("gopher://") + host + QStringLiteral("/prices.xlsx"),
+                QStringLiteral("\\\\127.0.0.1@SSL@") + port + QStringLiteral("\\share\\prices.xlsx"),
+                QStringLiteral("\\\\127.0.0.1@") + port + QStringLiteral("\\DavWWWRoot\\prices.xlsx"),
+                QStringLiteral("file://127.0.0.1@SSL@") + port + QStringLiteral("/share/prices.xlsx")};
+    }
+};
 
 // A workbook opened in a window of its own with the question answered as told: what was asked, the files shown, and what was read (the values of A6: 6 stored, 24 once prices.xlsx is read).
 struct LinkRun {
@@ -1307,6 +1358,107 @@ private Q_SLOTS:
         EditLinksDialog d(e.win.w.session(), e.folder.dir.path());
         QVERIFY2(d.table()->item(0, 2)->text().startsWith(QLatin1String("Not read: on another computer")), qPrintable(d.table()->item(0, 2)->text()));
         QCOMPARE(e.win.w.session()->externals()->fileTouches(), 0);
+    }
+
+    // A link to a workbook at a web address is never fetched: whatever way it is written, opening the file, Update Links at open with every choice set to "update", Edit Links (Update Values, check status, Change Source), and
+    // a save make no connection, touch no file, and ask nothing; the stored values are shown; and the link is written back as the file had it.
+    void aLinkToAWebAddressIsNeverFetched()
+    {
+        struct Reset {
+            ~Reset() { trust::setLinkedFiles(trust::Choice::Ask); }
+        } reset;
+        trust::setLinkedFiles(trust::Choice::Yes);
+        WebWatch watch;
+        QVERIFY(watch.start());
+        for (const QString &address : watch.addresses()) {
+            const QByteArray book = moreLinkBook(address);
+            EditWindow e;
+            e.win.linksAnswer = true;
+            QVERIFY(e.open(book, QStringLiteral("links.xlsx")));
+            QVERIFY(e.settle());
+            WebWatch::settle();
+            crunch::EditSession *session = e.win.w.session();
+            const std::vector<crunch::EditSession::ExternalSource> sources = session->externalLinkSources();
+            QCOMPARE(int(sources.size()), 1);
+            QVERIFY2(sources[0].web, qPrintable(address));
+            QVERIFY2(!sources[0].local && !sources[0].network, qPrintable(address));
+            QCOMPARE(e.win.linksAsked, 0);   // (nothing on this computer to read: nothing is asked)
+            // the values the file stored are shown, and an edit elsewhere keeps them
+            QCOMPARE(e.shownAt(QStringLiteral("A5")), QStringLiteral("84"));
+            QCOMPARE(e.shownAt(QStringLiteral("A6")), QStringLiteral("6"));
+            // Edit Links: the status, Update Values, Update All, and Change Source to another web address
+            EditLinksDialog d(session, e.folder.dir.path());
+            QVERIFY2(d.table()->item(0, 2)->text().startsWith(QLatin1String("Not updated")), qPrintable(d.table()->item(0, 2)->text()));
+            QVERIFY(d.note().contains(QLatin1String("Links to web addresses are not updated")));
+            QVERIFY(!d.updateRow(0));
+            QVERIFY(d.note().contains(QLatin1String("Links to web addresses are not updated")));
+            d.checkStatus();
+            int updated = -1;
+            QVERIFY(session->updateAllExternalLinks(&updated).ok);
+            QCOMPARE(updated, 0);
+            const int steps = e.win.w.undoStack()->count();
+            QVERIFY(!session->changeExternalSource(1, address).ok);
+            QCOMPARE(e.win.w.undoStack()->count(), steps);
+            QVERIFY(e.settle());
+            QCOMPARE(e.shownAt(QStringLiteral("A6")), QStringLiteral("6"));
+            // a save through the window, after an edit elsewhere: the link's two parts are as the file had them
+            e.select(QStringLiteral("D1"));
+            e.enter(QStringLiteral("5"));
+            QVERIFY(e.settle());
+            QSignalSpy saved(&e.win.w, &CrunchWindow::saved);
+            QVERIFY(e.win.w.save());
+            QVERIFY2(savedOk(saved), qPrintable(address));
+            Parts before, now;
+            readZip(book, before);
+            QFile f(e.path);
+            QVERIFY(f.open(QIODevice::ReadOnly));
+            const QByteArray savedBytes = f.readAll();
+            f.close();
+            readZip(savedBytes, now);
+            const QString rels = QStringLiteral("xl/externalLinks/_rels/externalLink1.xml.rels"), part = QStringLiteral("xl/externalLinks/externalLink1.xml");
+            QVERIFY2(!before.value(rels).isEmpty() && now.value(rels) == before.value(rels), qPrintable(address));
+            QVERIFY2(now.value(part) == before.value(part), qPrintable(address));
+            QVERIFY(now.value(QStringLiteral("xl/workbook.xml")).contains("<externalReference "));
+            QCOMPARE(session->externals()->fileTouches(), 0);
+            QCOMPARE(session->externals()->fileReads(), 0);
+            // opened again from the saved file: the same link, the same values
+            EditWindow again;
+            QVERIFY(again.open(savedBytes, QStringLiteral("again.xlsx")));
+            QVERIFY(again.settle());
+            QCOMPARE(again.shownAt(QStringLiteral("A6")), QStringLiteral("6"));
+            QVERIFY(again.win.w.session()->externalLinkSources(false)[0].web);
+            QCOMPARE(again.win.w.session()->externals()->fileTouches(), 0);
+        }
+        WebWatch::settle();
+        QCOMPARE(watch.connections, 0);
+    }
+
+    // The person is told when a workbook with a link to a web address opens, in the status bar, and that is so whether the file asks, updates, or leaves its links.
+    void aWorkbookWithALinkToAWebAddressSaysItsLinksAreNotUpdated()
+    {
+        for (const char *mode : {static_cast<const char *>(nullptr), "always", "never"}) {
+            EditWindow e;
+            QByteArray book = moreLinkBook(QStringLiteral("https://example.org/prices.xlsx"));
+            if (mode) book = repack(book, [&](Parts &p) { p[QStringLiteral("xl/workbook.xml")].replace("<sheets>", QByteArray("<workbookPr updateLinks=\"") + mode + "\"/><sheets>"); });
+            QVERIFY(e.open(book, QStringLiteral("links.xlsx")));
+            QVERIFY(e.settle());
+            QTRY_VERIFY2(e.win.w.statusText().contains(QLatin1String("Links to web addresses are not updated")), qPrintable(e.win.w.statusText()));
+        }
+        // a workbook with no link to the web says nothing of the kind
+        EditWindow plain;
+        QVERIFY(plain.open(moreLinkBook(QStringLiteral("prices.xlsx")), QStringLiteral("links.xlsx")));
+        QVERIFY(plain.settle());
+        QVERIFY(!plain.win.w.statusText().contains(QLatin1String("web addresses")));
+    }
+
+    // Only an address on the web is told apart as such: a file here, a file: address of this computer, a share, and a drive path are not.
+    void onlyAWebAddressIsTakenForOne()
+    {
+        for (const QString &local : {QStringLiteral("prices.xlsx"), QStringLiteral("C:\\data\\prices.xlsx"), QStringLiteral("C:/data/prices.xlsx"), QStringLiteral("file:///C:/data/prices.xlsx"), QStringLiteral("file:///home/a/prices.xlsx"),
+                                     QStringLiteral("../up/prices.xlsx"), QStringLiteral("\\\\host\\share\\prices.xlsx"), QStringLiteral("//host/share/prices.xlsx"), QStringLiteral("file://host/share/prices.xlsx"), QStringLiteral("report: final.xlsx")})
+            QVERIFY2(!jp::office::sheet::externalTargetIsOnTheWeb(local), qPrintable(local));
+        for (const QString &web : {QStringLiteral("http://a/b.xlsx"), QStringLiteral(" https://a/b.xlsx"), QStringLiteral("ftp://a/b.xlsx"), QStringLiteral("\\\\host@SSL\\share\\b.xlsx"), QStringLiteral("\\\\?\\UNC\\host@443\\share\\b.xlsx"), QStringLiteral("//host@8080/share/b.xlsx"), QStringLiteral("D:\\DavWWWRoot\\b.xlsx")})
+            QVERIFY2(jp::office::sheet::externalTargetIsOnTheWeb(web), qPrintable(web));
     }
 
     // Update Values in Edit Links reads the file on a thread of its own, not the window's.
