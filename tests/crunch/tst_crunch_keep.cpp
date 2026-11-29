@@ -983,6 +983,29 @@ private Q_SLOTS:
         QCOMPARE(forgotten.a6(), QStringLiteral("6"));
     }
 
+    // A pair that an earlier version kept, under its own names for the workbook and the file (the toolkit's canonical names), still counts for an ordinary local file: no new question. A pair kept for another file
+    // does not count for this one.
+    void anApprovalKeptUnderTheEarlierNamesStillCounts()
+    {
+        const ApprovalsReset reset;
+        trust::setLinkedFiles(trust::Choice::Yes);
+        SentBook sent;
+        const QString earlierBook = QFileInfo(sent.path).canonicalFilePath();
+        const QString earlierFile = QFileInfo(sent.folder.dir.filePath(QStringLiteral("prices.xlsx"))).canonicalFilePath();
+        trust::rememberRead(earlierBook, earlierFile);
+        {
+            LinkRun r(sent.path, false);   // (a no is waiting here: a question would be answered no)
+            QCOMPARE(r.asked, 0);
+            QTRY_COMPARE_WITH_TIMEOUT(r.a6(), QStringLiteral("24"), 10000);
+        }
+        trust::forgetApprovals();
+        sent.folder.write(QStringLiteral("other.xlsx"), bookOfSheets({{"A1=1"}}));
+        trust::rememberRead(earlierBook, QFileInfo(sent.folder.dir.filePath(QStringLiteral("other.xlsx"))).canonicalFilePath());
+        LinkRun other(sent.path, false);
+        QCOMPARE(other.asked, 1);
+        QCOMPARE(other.a6(), QStringLiteral("6"));
+    }
+
     // The approval is for this workbook at this place: moved or renamed it asks again.
     void aMovedOrRenamedWorkbookAsksAgain()
     {
