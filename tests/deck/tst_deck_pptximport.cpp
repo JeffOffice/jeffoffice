@@ -291,6 +291,58 @@ private Q_SLOTS:
         QCOMPARE(pictures, 3);
     }
 
+    // An SVG picture that takes more than a drawing may to draw is saved with its own bytes, as any SVG picture is, and a gray box for the PNG beside it (it was drawn for the PNG, and
+    // saving took as long as drawing it takes: 31 seconds).
+    void anSvgPictureTooComplexToDrawIsSavedWithAGrayBoxForItsPng()
+    {
+        auto d = deck::newPresentation();
+        QByteArray parts;
+        for (int i = 0; i < 1000; ++i) parts += "<rect width=\"100\" height=\"100\" fill=\"#0a0\" fill-opacity=\".5\"/>";
+        const QByteArray heavy = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"100\" viewBox=\"0 0 100 100\">" + parts + "</svg>";
+        const QByteArray light = iconSvg(QStringLiteral("heart"), QColor(0xCC, 0x11, 0x22));
+        QStringList ids;
+        for (const QByteArray &svg : {heavy, light}) {
+            const QString image = d->addImage(svg, QStringLiteral("svg"));
+            QVERIFY(!image.isEmpty());
+            auto pic = std::make_shared<PictureItem>();
+            pic->name = QStringLiteral("P%1").arg(ids.size());
+            pic->rect = QRectF(100 + 200 * ids.size(), 100, 72, 72);
+            pic->imgRect = QRectF(0, 0, 72, 72);
+            pic->imageId = image;
+            d->pages[0]->items.push_back(pic);
+            ids << image;
+        }
+        QVERIFY(d->image(ids[0]).isNull());
+        QVERIFY(d->pictureTooComplex(ids[0]));
+        QVERIFY(!d->image(ids[1]).isNull());
+        QVERIFY(!d->pictureTooComplex(ids[1]));
+        QString err;
+        const QByteArray bytes = deck::exportPresentation(*d, &err, nullptr);
+        QVERIFY2(!bytes.isEmpty(), qPrintable(err));
+        Exported e;
+        QVERIFY2(unpack(bytes, &e, &err), qPrintable(err));
+        // The SVG parts as they were, and the PNGs: the heavy one's is gray all over, the other is drawn.
+        QList<QByteArray> svgs;
+        QList<QImage> pngs;
+        for (const QString &name : e.zip.keys()) {
+            if (!name.startsWith(QLatin1String("ppt/media/"))) continue;
+            if (name.endsWith(QLatin1String(".svg"))) svgs << e.zip.value(name);
+            if (name.endsWith(QLatin1String(".png"))) pngs << QImage::fromData(e.zip.value(name));
+        }
+        QCOMPARE(svgs.size(), 2);
+        QVERIFY(svgs.contains(heavy) && svgs.contains(light));
+        QCOMPARE(pngs.size(), 2);
+        int grayBoxes = 0;
+        for (const QImage &png : pngs) {
+            QVERIFY(!png.isNull());
+            bool gray = true;
+            for (int y = 0; y < png.height() && gray; y += 7)
+                for (int x = 0; x < png.width() && gray; x += 7) gray = png.pixelColor(x, y) == QColor(236, 236, 236);
+            grayBoxes += gray;
+        }
+        QCOMPARE(grayBoxes, 1);
+    }
+
     // The Insert tab has what JeffPub's has, in the groups the presentation program puts them in: Pictures is a split button (This Device,
     // Online Pictures), Icons is beside Shapes, and Text Art is a gallery in the Text group, between Header & Footer and Date & Time.
     void insertTabHasPicturesIconsAndTextArt()

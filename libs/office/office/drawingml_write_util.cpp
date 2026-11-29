@@ -2,6 +2,7 @@
 
 #include "office/drawingml_write_util.h"
 #include "core/items.h"
+#include "core/svg.h"
 #include "office/hyperlink.h"
 #include "office/package.h"
 
@@ -40,7 +41,8 @@ MediaKind mediaKindOf(const QString &format)
     return {nullptr, nullptr};
 }
 
-// A vector picture the presentation program has no use for, drawn as pixels.
+// A vector picture the presentation program has no use for, drawn as pixels. A drawing that takes more than a drawing may to draw (see svg::drawsWithin) is not drawn: its raster is the gray
+// box that stands in its place on screen (the picture's own bytes are kept in the file beside it).
 QByteArray rasterOf(const QByteArray &svg)
 {
     QSvgRenderer renderer(svg);
@@ -48,11 +50,19 @@ QByteArray rasterOf(const QByteArray &svg)
     QSizeF size = renderer.defaultSize();
     if (size.isEmpty()) size = QSizeF(512, 512);
     const double scale = 2048.0 / std::max(size.width(), size.height());
-    QImage image(QSize(std::max(1, int(size.width() * scale)), std::max(1, int(size.height() * scale))), QImage::Format_ARGB32);
-    image.fill(Qt::transparent);
-    QPainter painter(&image);
-    renderer.render(&painter);
-    painter.end();
+    const QSize px(std::max(1, int(size.width() * scale)), std::max(1, int(size.height() * scale)));
+    QImage image;
+    if (svg::drawsWithin(svg, px)) {
+        image = QImage(px, QImage::Format_ARGB32);
+        image.fill(Qt::transparent);
+        QPainter painter(&image);
+        renderer.render(&painter);
+        painter.end();
+    } else {
+        const double small = 256.0 / std::max(px.width(), px.height());
+        image = QImage(QSize(std::max(1, int(px.width() * small)), std::max(1, int(px.height() * small))), QImage::Format_ARGB32);
+        image.fill(QColor(236, 236, 236));
+    }
     QByteArray png;
     QBuffer buffer(&png);
     buffer.open(QIODevice::WriteOnly);
