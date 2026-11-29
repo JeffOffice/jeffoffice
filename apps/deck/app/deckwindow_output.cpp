@@ -603,6 +603,7 @@ int DeckWindow::exportSlidePictures(const deck::SlidePicturesOptions &optionsIn)
         jp::plainInformation(this, title, tr("Every slide is hidden, so there is nothing to save. Choose to include hidden slides to save them."));
         return 0;
     }
+    if (!jp::askGrayBoxes(this, m_ed->doc()->tooComplexPictureCount(), jp::GrayBoxJob::Export)) return 0;
     // One question for the whole set when files of those names are already there.
     int existing = 0;
     for (const QString &name : names)
@@ -658,6 +659,7 @@ bool DeckWindow::exportPicturePresentation(const deck::PicturePresentationOption
     const QString suggested = suggestedPath(this, tr("%1 - Pictures").arg(m_ed->displayName()), QStringLiteral(".pptx"));
     QString path = m_pathChooser ? m_pathChooser(suggested, filter) : askSavePath(this, title, suggested, filter);
     if (path.isEmpty()) return false;
+    if (!jp::askGrayBoxes(this, m_ed->doc()->tooComplexPictureCount(), jp::GrayBoxJob::Export)) return false;
     if (QFileInfo(path).suffix().isEmpty()) path += QStringLiteral(".pptx");
     // Never over the file of the presentation open here: the picture presentation would take its place, and this window would still show the old one.
     if (sameFile(path, m_ed->filePath())) {

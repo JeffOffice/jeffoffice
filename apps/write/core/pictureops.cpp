@@ -6157,6 +6157,20 @@ QByteArray withDrawingId(const QByteArray &raw, int id)
 
 // ---- SVG graphics
 
+int graphicsTooComplexToDraw(const WriteDoc &doc)
+{
+    int count = 0;
+    for (const flow::FlowImage &image : doc.flow().images) {
+        if (!image.graphic || image.format != QLatin1String("svg")) continue;
+        QSvgRenderer renderer(image.bytes);
+        const QSizeF box = renderer.viewBoxF().size();
+        if (!(box.width() > 0 && box.height() > 0) || !std::isfinite(box.width()) || !std::isfinite(box.height())) continue;
+        const double k = 2400.0 / std::max(box.width(), box.height());
+        if (!svg::drawsWithin(image.bytes, QSize(std::max(1, int(std::lround(box.width() * k))), std::max(1, int(std::lround(box.height() * k)))))) ++count;
+    }
+    return count;
+}
+
 QByteArray graphicSvgAt(const WriteDoc &doc, int position)
 {
     const QTextDocument *story = doc.story();

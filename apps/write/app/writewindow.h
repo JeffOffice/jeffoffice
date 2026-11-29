@@ -374,7 +374,7 @@ public:
     void showFileScreenPage(const QString &page) override { showFileScreen(page); }
     QStringList optionsPageTitles() const override;
     void hideFileScreen();
-    bool printOutput(const WriteOutputOptions &options);
+    bool printOutput(const WriteOutputOptions &options, bool asked = false);
     void updateFieldsBeforePrinting();
     bool exportPdf();
     // The margins of the document as the Print page has them: the id of the preset every section has ("normal", "narrow", "moderate", "wide", or "mirrored"; empty for the same other

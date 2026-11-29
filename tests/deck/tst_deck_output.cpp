@@ -26,6 +26,7 @@
 #include <QImageReader>
 #include "render/picturefile.h"
 #include "render/svgexport.h"
+#include "app/grayboxes.h"
 #include <QXmlStreamReader>
 #include "../settingguard.h"
 #include "text/textengine.h"
@@ -2385,6 +2386,43 @@ private Q_SLOTS:
         path = dir.filePath(QStringLiteral("again.pdf"));
         answerOutputDialog();
         QVERIFY(w.exportPdf());
+        QVERIFY(PdfDocument(fileBytes(path)).isValid());
+    }
+
+    // A presentation with a picture too complex to draw asks once, naming how many, before Export to PDF: Cancel leaves no file, and going on makes it.
+    void anExportWithAPictureTooComplexToDrawAsksFirst()
+    {
+        QTemporaryDir dir;
+        DeckWindow w;
+        QByteArray parts;
+        for (int i = 0; i < 1000; ++i) parts += "<rect width=\"100\" height=\"100\" fill=\"#0a0\" fill-opacity=\".5\"/>";
+        const QByteArray heavy = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"100\" viewBox=\"0 0 100 100\">" + parts + "</svg>";
+        const QString image = w.editor()->doc()->addImage(heavy, QStringLiteral("svg"));
+        QVERIFY(!image.isEmpty());
+        auto pic = std::make_shared<PictureItem>();
+        pic->rect = QRectF(100, 100, 72, 72);
+        pic->imgRect = QRectF(0, 0, 72, 72);
+        pic->imageId = image;
+        w.editor()->doc()->pages[0]->items.push_back(pic);
+        const QString path = dir.filePath(QStringLiteral("gray.pdf"));
+        w.setSavePathChooser([&](const QString &, const QString &) { return path; });
+        QList<QPair<int, jp::GrayBoxJob>> asked;
+        bool goOn = false;
+        jp::setGrayBoxStandIn([&](int count, jp::GrayBoxJob job) {
+            asked << qMakePair(count, job);
+            return goOn;
+        });
+        const auto reset = qScopeGuard([] { jp::setGrayBoxStandIn({}); });
+        answerOutputDialog();
+        QVERIFY(!w.exportPdf());
+        QCOMPARE(asked.size(), 1);
+        QCOMPARE(asked[0].first, 1);
+        QVERIFY(asked[0].second == jp::GrayBoxJob::Export);
+        QVERIFY(!QFileInfo::exists(path));
+        goOn = true;
+        answerOutputDialog();
+        QVERIFY(w.exportPdf());
+        QCOMPARE(asked.size(), 2);
         QVERIFY(PdfDocument(fileBytes(path)).isValid());
     }
 

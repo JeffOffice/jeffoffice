@@ -1,6 +1,7 @@
 // Share and export helpers: email files, Pack and Go, photo printer pictures,
 // and templates.
 
+#include "app/grayboxes.h"
 #include "core/comments.h"
 #include "core/fonts.h"
 #include "app/emailops.h"
@@ -43,6 +44,7 @@ static bool saveEml(QWidget *parent, const QString &name, const QByteArray &mess
 
 void emailCurrentPage(QWidget *parent, Editor *ed)
 {
+    if (!jp::askGrayBoxes(parent, ed->doc()->tooComplexPictureCount(), jp::GrayBoxJob::Export)) return;
     PaintContext ctx;
     ctx.doc = ed->doc();
     ctx.cache = &ed->cache();
@@ -62,6 +64,7 @@ bool emailAsAttachment(QWidget *parent, Editor *ed, const QString &format, const
     QByteArray data;
     QString fileName, mime;
     if (format == "pdf") {
+        if (!jp::askGrayBoxes(parent, ed->doc()->tooComplexPictureCount(), jp::GrayBoxJob::Export)) return false;
         // A private folder of its own: a fixed name in the shared temporary
         // folder could be a link another user placed there.
         QTemporaryDir tmpDir;
@@ -162,7 +165,7 @@ void packAndGo(QWidget *parent, MainWindow *win, bool forPrinter)
     Editor *ed = win->editor();
     if (forPrinter) {
         const QString dir = QFileDialog::getExistingDirectory(parent, QCoreApplication::translate("Sharing", "Save for a Commercial Printer"));
-        if (dir.isEmpty()) return;
+        if (dir.isEmpty() || !jp::askGrayBoxes(parent, ed->doc()->tooComplexPictureCount(), jp::GrayBoxJob::Export)) return;
         QString err;
         if (!packForPrinter(win, dir, &err)) {
             jp::plainWarning(parent, QCoreApplication::translate("Sharing", "Pack and Go"), err);
@@ -187,7 +190,7 @@ void saveForPhotoPrinter(QWidget *parent, MainWindow *win)
 {
     Editor *ed = win->editor();
     const QString dir = QFileDialog::getExistingDirectory(parent, QCoreApplication::translate("Sharing", "Save for a Photo Printer"));
-    if (dir.isEmpty()) return;
+    if (dir.isEmpty() || !jp::askGrayBoxes(parent, ed->doc()->tooComplexPictureCount(), jp::GrayBoxJob::Export)) return;
     PaintContext ctx;
     ctx.doc = ed->doc();
     ctx.cache = &ed->cache();

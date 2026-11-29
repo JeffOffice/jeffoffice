@@ -252,6 +252,8 @@ constexpr int kMostGraphicShapes = 10000;
 constexpr int kMostGraphicNesting = 32;
 // Whether an SVG may be drawn as a graphic (as the vetting of graphics and the page's own look at an SVG's cost say); a file's SVG that is not is not drawn (its PNG is). Kept by bytes.
 bool graphicDrawable(const QByteArray &svg);
+// How many of the document's graphics take more to draw than a drawing may, at the size a page is printed (about 2,400 pixels on a graphic's long side): each prints as a gray box.
+int graphicsTooComplexToDraw(const WriteDoc &doc);
 // The SVG of the graphic at `position` (empty for any other object).
 QByteArray graphicSvgAt(const WriteDoc &doc, int position);
 // The graphic at `position` drawn small (240 pixels on its longer side, in the shape of its frame) on a clear ground, for the tiles of the Graphics Styles gallery; null for any other object.

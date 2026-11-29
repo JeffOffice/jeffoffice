@@ -1769,7 +1769,7 @@ void MainWindow::exportEpub()
                                                     : QFileInfo(m_ed->filePath()).absolutePath() + "/" + QFileInfo(m_ed->filePath()).completeBaseName();
     const QString path = askSavePath(this, tr("Save as E-book"), QFileInfo(base).absolutePath() + "/" + QFileInfo(base).completeBaseName() + ".epub",
                                      tr("EPUB e-book (*.epub)"));
-    if (path.isEmpty()) return;
+    if (path.isEmpty() || !jp::askGrayBoxes(this, m_ed->doc()->tooComplexPictureCount(), jp::GrayBoxJob::Export)) return;
     QString error;
     const bool ok = fixed->isChecked() ? exportFixedEpubTo(path, title->text().trimmed(), author->text().trimmed(), &error)
                                        : exportEpubTo(path, title->text().trimmed(), author->text().trimmed(), cover->isChecked(), &error);
@@ -1854,7 +1854,7 @@ void MainWindow::exportHtml()
     const QString path = askSavePath(this, tr("Save as Web Page"),
                                                       QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation) + "/" + m_ed->displayName() + ".html",
                                                       tr("Web Page (*.html)"));
-    if (path.isEmpty()) return;
+    if (path.isEmpty() || !jp::askGrayBoxes(this, m_ed->doc()->tooComplexPictureCount(), jp::GrayBoxJob::Export)) return;
     exportHtmlTo(path);
 }
 

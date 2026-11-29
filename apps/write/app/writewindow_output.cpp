@@ -1,5 +1,6 @@
 // Printing and exporting from JeffWrite's window: Export to PDF, and the printing the File screen's Print page asks for.
 
+#include "app/grayboxes.h"
 #include "app/writewindow.h"
 #include "app/papertray.h"
 #include "app/printsides.h"
@@ -469,7 +470,7 @@ bool WriteWindow::exportPdfPages(const WriteOutputOptions &options)
     const QVector<int> pages = outputPages(options);
     if (pages.isEmpty()) return false;
     const QString path = pdfPathToWrite(tr("Export to PDF"));
-    if (path.isEmpty()) return false;
+    if (path.isEmpty() || !jp::askGrayBoxes(this, write::graphicsTooComplexToDraw(*m_doc), jp::GrayBoxJob::Export)) return false;
     QString err;
     QApplication::setOverrideCursor(Qt::WaitCursor);
     WriteOutputOptions made = options;
@@ -504,6 +505,7 @@ bool WriteWindow::exportEmail(EmailWhat what, const jp::PdfProtection &protect)
     const QString name = displayName();
     const office::PackageProps props = m_doc->packageProps();
     const QString subject = props.title.isEmpty() ? name : props.title;
+    if (what != EmailWhat::Document && !jp::askGrayBoxes(this, write::graphicsTooComplexToDraw(*m_doc), jp::GrayBoxJob::Export)) return false;
     QString err;
     QApplication::setOverrideCursor(Qt::WaitCursor);
     QVector<write::EmailPart> attachments, pictures;
@@ -949,17 +951,18 @@ void WriteWindow::updateFieldsBeforePrinting()
     write::updateFields(*m_doc);
 }
 
-bool WriteWindow::printOutput(const WriteOutputOptions &options)
+bool WriteWindow::printOutput(const WriteOutputOptions &options, bool asked)
 {
     if (!commitShapeText()) return false;
     if (!m_doc) return false;
+    if (!asked && !jp::askGrayBoxes(this, write::graphicsTooComplexToDraw(*m_doc), options.toFile ? jp::GrayBoxJob::Export : jp::GrayBoxJob::Print)) return false;
     updateFieldsBeforePrinting();
     // Both sides by hand (a file has no sides): the odd pages, the stack turned over, then the even pages.
     if (options.byHand && !options.toFile) {
         const QVector<WriteOutputOptions> runs = handDuplexRuns(options);
-        if (!printOutput(runs[0])) return false;
+        if (!printOutput(runs[0], true)) return false;
         if (outputPages(runs[1]).isEmpty()) return true;
-        return askToTurnStack(this, m_stackTurner) && printOutput(runs[1]);
+        return askToTurnStack(this, m_stackTurner) && printOutput(runs[1], true);
     }
     // Book fold: the pages are put in booklet order, two to a side, and printed as the pages of the job (a sheet each of two).
     if (m_doc->bookFold() && !options.pagesGiven && options.range != WriteOutputOptions::Range::Selection) {
@@ -969,7 +972,7 @@ bool WriteWindow::printOutput(const WriteOutputOptions &options)
         folded.pagesGiven = true;
         folded.perSheet = 2;
         folded.reverse = options.reverse;
-        return printOutput(folded);
+        return printOutput(folded, true);
     }
     HiddenTextOff noHidden(m_doc.get(), m_view, &options);
     EditedStoryHeld held(m_doc->pager(), m_view->inHeaderFooter() ? m_view->headerFooterEdit().story : nullptr);

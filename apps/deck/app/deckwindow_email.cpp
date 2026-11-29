@@ -1,5 +1,6 @@
 // Make an Email: the presentation, or the presentation as a PDF, in a message file for an email program. The message is written by libs/shell/app/emailops.cpp.
 
+#include "app/grayboxes.h"
 #include "app/deckwindow.h"
 #include "app/uistyle.h"
 
@@ -38,6 +39,7 @@ bool DeckWindow::exportEmail(EmailWhat what, const PdfProtection &protect)
     m_notes->commit();
     m_ed->endTextEdit();
     const QString name = m_ed->displayName();
+    if (what != EmailWhat::Presentation && !jp::askGrayBoxes(this, m_ed->doc()->tooComplexPictureCount(), jp::GrayBoxJob::Export)) return false;
     QString err;
     QByteArray bytes;
     QStringList namesProblems;

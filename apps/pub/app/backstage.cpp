@@ -1,5 +1,6 @@
 #include "app/backstage.h"
 #include "app/uistyle.h"
+#include "app/grayboxes.h"
 #include "app/pdfprotection.h"
 #include "core/version.h"
 #include "app/theme.h"
@@ -1069,6 +1070,7 @@ QWidget *Backstage::buildPrint()
             if (plateBoxes[i]->isChecked()) want += i < 4 ? QChar("CMYK"[i]) : QChar('0' + (i - 4));
         opts["plates"] = want;
         opts["merged"] = merged->isChecked();
+        if (!jp::askGrayBoxes(this, m_win->editor()->doc()->tooComplexPictureCount(), printerChoice(printer).toFile ? jp::GrayBoxJob::Export : jp::GrayBoxJob::Print)) return;
         QGuiApplication::setOverrideCursor(Qt::WaitCursor);
         PrintReport report;
         const bool byHand = sidesByHand(sides);

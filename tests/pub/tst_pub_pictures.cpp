@@ -2479,7 +2479,6 @@ private Q_SLOTS:
     void theGrayBoxQuestionNamesHowManyAndAsksOnlyWhenThereAreSome()
     {
         QVERIFY(jp::askGrayBoxes(nullptr, 0, jp::GrayBoxJob::Print));
-        QCOMPARE(jp::grayBoxQuestionsAsked(), jp::grayBoxQuestionsAsked());
         QVERIFY(jp::grayBoxQuestion(1, jp::GrayBoxJob::Print).contains(QLatin1String("1 picture is too complex")));
         QVERIFY(jp::grayBoxQuestion(3, jp::GrayBoxJob::Print).contains(QLatin1String("3 ")));
         QVERIFY(jp::grayBoxQuestion(2, jp::GrayBoxJob::Export).contains(QLatin1String("exported")));

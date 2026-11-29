@@ -1,6 +1,7 @@
 // Tests of JeffWrite's drawn objects: the shapes and text boxes a file holds and the ones Insert puts in, and the Picture Format and Shape Format commands. Each document is
 // built here from a few lines of XML.
 
+#include "app/grayboxes.h"
 #include "core/trackpolicy.h"
 #include "core/workthread.h"
 #include "app/picturetools.h"
@@ -9499,6 +9500,47 @@ private Q_SLOTS:
     }
 
     // A clipped drawing is painted in runs, each the whole drawing again: asked for no more than a count of them, the parts after the last are painted whole.
+    // A graphic that takes more than a drawing may to draw is counted, and a print to a file or an export to PDF asks once, naming how many, before it starts; one that is light is not asked about.
+    void aGraphicTooComplexToDrawIsAskedAboutBeforeAnExport()
+    {
+        QByteArray parts;
+        for (int i = 0; i < 40; ++i) parts += "<rect width=\"3000\" height=\"3000\" filter=\"url(#f)\"/>";
+        const QByteArray big = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"3000\" height=\"3000\" viewBox=\"0 0 3000 3000\"><defs><filter id=\"f\"><feColorMatrix type=\"matrix\" values=\"0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1 0\"/></filter></defs>" + parts + "</svg>";
+        QTemporaryDir dir;
+        Win win;
+        QCOMPARE(write::graphicsTooComplexToDraw(*win.w.document()), 0);
+        win.w.setDocument(open(foreignGraphicDocx(graphicSvg(), pngOf(40, 40))), QString());
+        QVERIFY(pictureAt(*win.w.document(), win.w.document()->story(), 7).svg);
+        QCOMPARE(write::graphicsTooComplexToDraw(*win.w.document()), 0);
+        win.w.setDocument(open(foreignGraphicDocx(big, pngOf(40, 40))), QString());
+        QVERIFY(pictureAt(*win.w.document(), win.w.document()->story(), 7).svg);
+        QCOMPARE(write::graphicsTooComplexToDraw(*win.w.document()), 1);
+        win.w.view()->paginateAll();
+        QString path = dir.filePath(QStringLiteral("gray.pdf"));
+        win.w.setSavePathChooser([&](const QString &, const QString &) { return path; });
+        QList<QPair<int, jp::GrayBoxJob>> asked;
+        bool goOn = false;
+        jp::setGrayBoxStandIn([&](int count, jp::GrayBoxJob job) {
+            asked << qMakePair(count, job);
+            return goOn;
+        });
+        const auto reset = qScopeGuard([] { jp::setGrayBoxStandIn({}); });
+        QVERIFY(!win.w.exportPdf());
+        QCOMPARE(asked.size(), 1);
+        QCOMPARE(asked[0].first, 1);
+        QVERIFY(asked[0].second == jp::GrayBoxJob::Export);
+        QVERIFY(!QFileInfo::exists(path));
+        WriteOutputOptions o;
+        o.toFile = true;
+        QVERIFY(!win.w.printOutput(o));
+        QCOMPARE(asked.size(), 2);
+        QVERIFY(!QFileInfo::exists(path));
+        goOn = true;
+        QVERIFY(win.w.exportPdf());
+        QCOMPARE(asked.size(), 3);
+        QVERIFY(QFileInfo::exists(path));
+    }
+
     void theRunsOfAClippedDrawingAreCapped()
     {
         QByteArray inner = "<defs>";
