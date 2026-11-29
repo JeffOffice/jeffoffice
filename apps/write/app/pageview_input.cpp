@@ -1,5 +1,6 @@
 // The keyboard, the mouse, the input method, and the clipboard in the page view.
 
+#include "render/pictureguard.h"
 #include "app/clipboardhistory.h"
 #include "app/pageview.h"
 #include "app/pasteoffer.h"
@@ -511,9 +512,9 @@ void PageView::paste()
     }
     // A picture on the clipboard (a screenshot, say) goes in as a picture.
     if (!src.ours() && mime->hasImage() && !mime->hasText() && !mime->hasHtml() && !hasRtfFormat(mime)) {
-        const QVariant data = mime->imageData();
-        if (!data.canConvert<QImage>()) return;
-        insertPictureImage(data.value<QImage>());
+        const QImage image = jp::pictureFromMimeWithinLimits(mime);
+        if (image.isNull()) return;
+        insertPictureImage(image);
         return;
     }
     pasteSource(src);
@@ -648,9 +649,9 @@ void PageView::pasteAs(PasteKind kind)
         break;
     }
     case PasteKind::Picture: {
-        const QVariant data = mime->imageData();
-        if (!data.canConvert<QImage>()) return;
-        insertPictureImage(data.value<QImage>());
+        const QImage image = jp::pictureFromMimeWithinLimits(mime);
+        if (image.isNull()) return;
+        insertPictureImage(image);
         return;
     }
     case PasteKind::Html: {

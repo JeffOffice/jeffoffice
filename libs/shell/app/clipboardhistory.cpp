@@ -1,3 +1,4 @@
+#include "render/pictureguard.h"
 #include "app/clipboardhistory.h"
 
 #include <QBuffer>
@@ -128,11 +129,11 @@ QImage otherProgramPicture(const ClipboardSource &source, const QStringList &for
         QImageReader reader(&buffer);
         const QSize size = reader.size();
         if (!size.isValid()) return QImage();   // (a picture that does not say how big it is is not decoded)
-        if (qint64(size.width()) * size.height() > ClipboardHistory::kMostImagePixels) {
+        if (qint64(size.width()) * size.height() > ClipboardHistory::kMostImagePixels || jp::pictureRefused(jp::pictureHeaderOf(reader))) {
             *tooBig = true;
             return QImage();
         }
-        const QImage image = reader.read();
+        const QImage image = jp::readPictureWithinLimits(reader);
         if (image.sizeInBytes() > room) {
             *tooBig = true;
             return QImage();

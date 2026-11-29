@@ -3,6 +3,8 @@
 #include "tst_write.h"
 #include "render/pictureguard.h"
 #include "app/picturetools.h"
+#include "app/compresspictures.h"
+#include <QMimeData>
 #include "core/blipeffects.h"
 #include "core/picturefx.h"
 #include "core/wrapfit.h"
@@ -320,6 +322,61 @@ void WriteTests::theOriginalUnderAPictureEffectThatClaimsTooMuchIsJudgedFirst()
     QVERIFY(pictureOriginalAt(*doc, 7, &key).isNull());
     QVERIFY2(jp::pictureRefusalsForTest() - r >= 1, "the original is judged");
     QCOMPARE(jp::pictureDecodedBytesForTest() - b, qint64(0));
+}
+
+namespace {
+
+// What another program's clipboard data looks like to the program: a class of the platform's own that offers a PNG.
+struct OtherProgramsData : QMimeData {
+    QByteArray png;
+    QStringList formats() const override { return {QStringLiteral("image/png"), QStringLiteral("application/x-qt-image")}; }
+    bool hasFormat(const QString &name) const override { return formats().contains(name); }
+    QVariant retrieveData(const QString &name, QMetaType) const override { return name == QLatin1String("image/png") ? QVariant(png) : QVariant(); }
+};
+
+} // namespace
+
+// Compress Pictures: a picture whose header claims too much is left as it is, judged and not decoded.
+void WriteTests::aPictureThatClaimsTooMuchIsNotMadeSmaller()
+{
+    const qint64 r = jp::pictureRefusalsForTest(), b = jp::pictureDecodedBytesForTest();
+    QByteArray out, format;
+    QVERIFY(!compressedPictureFile(theClaim(), 100, 96, QRectF(0, 0, 1, 1), &out, &format));
+    QCOMPARE(jp::pictureRefusalsForTest() - r, qint64(1));
+    QCOMPARE(jp::pictureDecodedBytesForTest() - b, qint64(0));
+}
+
+// A template's picture in the Open box is read through the guard: one that claims too much is not decoded.
+void WriteTests::aTemplatesPictureThatClaimsTooMuchIsNotDecoded()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    QVERIFY(putFile(dir.filePath(QStringLiteral("claim.png")), theClaim()));
+    QVERIFY(putFile(dir.filePath(QStringLiteral("small.png")), smallPng(40)));
+    const qint64 r = jp::pictureRefusalsForTest(), b = jp::pictureDecodedBytesForTest();
+    QVERIFY(templateThumbnail(dir.filePath(QStringLiteral("claim.dotx"))).isNull());
+    QCOMPARE(jp::pictureRefusalsForTest() - r, qint64(1));
+    QCOMPARE(jp::pictureDecodedBytesForTest() - b, qint64(0));
+    QCOMPARE(templateThumbnail(dir.filePath(QStringLiteral("small.dotx"))).size(), QSize(40, 40));
+}
+
+// A picture on the clipboard that another program put there is judged as bytes before it is decoded; a picture of our own, already decoded, is taken as it is.
+void WriteTests::aPictureOnTheClipboardIsJudgedBeforeItIsDecoded()
+{
+    OtherProgramsData theirs;
+    theirs.png = theClaim();
+    const qint64 r = jp::pictureRefusalsForTest(), b = jp::pictureDecodedBytesForTest();
+    QVERIFY(jp::pictureFromMimeWithinLimits(&theirs).isNull());
+    QCOMPARE(jp::pictureRefusalsForTest() - r, qint64(1));
+    QCOMPARE(jp::pictureDecodedBytesForTest() - b, qint64(0));
+    theirs.png = smallPng(24);
+    QCOMPARE(jp::pictureFromMimeWithinLimits(&theirs).size(), QSize(24, 24));
+    QCOMPARE(jp::pictureDecodedBytesForTest() - b, qint64(24 * 24 * 4));
+    QMimeData ours;
+    ours.setImageData(QImage(10, 12, QImage::Format_ARGB32));
+    QCOMPARE(jp::pictureFromMimeWithinLimits(&ours).size(), QSize(10, 12));
+    QCOMPARE(jp::pictureDecodedBytesForTest() - b, qint64(24 * 24 * 4));   // (nothing decoded for it)
+    QVERIFY(jp::pictureFromMimeWithinLimits(nullptr).isNull());
 }
 
 // The memory a document with such a picture takes to open and lay out is measured in a process of its own (this program, run for this one test): a process's high-water mark

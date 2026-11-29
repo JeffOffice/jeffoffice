@@ -1,3 +1,4 @@
+#include "render/pictureguard.h"
 #include "app/compresspictures.h"
 
 #include "app/plaintext.h"
@@ -86,7 +87,7 @@ bool compressedPictureFile(const QByteArray &bytes, double shownWidth, double pp
         if (why) *why = QCoreApplication::translate("jp::PictureCompress", "a picture of %1 by %2 pixels is larger than the most that is made smaller here").arg(declared.width()).arg(declared.height());
         return false;
     }
-    const QImage image = reader.read();
+    const QImage image = jp::readPictureWithinLimits(reader);
     if (image.isNull() || shownWidth <= 0) return false;
     QImage made = scaledForPpi(image, shownWidth, ppi);
     const QRectF whole(0, 0, 1, 1);

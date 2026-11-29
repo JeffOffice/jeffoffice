@@ -1,6 +1,7 @@
 // JeffWrite's pictures, page setup, and ruler: Insert > Pictures, the Picture Format tab and the menu of a right click on a picture, the Page Setup dialog, and the ruler (the work on
 // the document is core/pictureops.h, core/pagesetup.h, and core/rulerops.h).
 
+#include "render/pictureguard.h"
 #include "app/writewindow.h"
 
 #include "app/barcodedialog.h"
@@ -335,12 +336,12 @@ void WriteWindow::insertPictureFromClipboard()
 {
     if (!m_doc) return;
     const QMimeData *mime = QApplication::clipboard()->mimeData();
-    const QVariant data = mime && mime->hasImage() ? mime->imageData() : QVariant();
-    if (!data.canConvert<QImage>()) {
-        statusBar()->showMessage(tr("There is no picture on the clipboard."), 6000);
+    const QImage image = jp::pictureFromMimeWithinLimits(mime);
+    if (image.isNull()) {
+        statusBar()->showMessage(mime && mime->hasImage() ? tr("The picture on the clipboard is too large to use.") : tr("There is no picture on the clipboard."), 6000);
         return;
     }
-    m_view->insertPictureImage(data.value<QImage>());
+    m_view->insertPictureImage(image);
     m_view->setFocus(Qt::OtherFocusReason);
 }
 

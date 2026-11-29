@@ -1,3 +1,4 @@
+#include "render/pictureguard.h"
 #include "app/filetasks.h"
 
 #include "app/filescreenparts.h"
@@ -203,9 +204,9 @@ bool saveTemplateThumbnail(const QString &templatePath, const QImage &picture)
 
 QImage templateThumbnail(const QString &templatePath)
 {
-    QImage img;
-    img.load(thumbnailPath(templatePath));
-    return img;
+    QFile file(thumbnailPath(templatePath));
+    if (!file.open(QIODevice::ReadOnly) || file.size() > jp::kMaxPictureFile) return QImage();
+    return jp::decodePictureWithinLimits(file.readAll());
 }
 
 bool removeMyTemplate(const QString &templatePath)

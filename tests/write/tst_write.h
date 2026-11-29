@@ -1956,6 +1956,9 @@ private Q_SLOTS:
     void aBooksCoverPictureIsJudgedBeforeItIsDecoded();
     void aPictureBulletIsJudgedBeforeItIsDecoded();
     void aPictureReadForItsTransparencyOrInsertedIsDecodedThroughTheGuard();
+    void aPictureThatClaimsTooMuchIsNotMadeSmaller();
+    void aTemplatesPictureThatClaimsTooMuchIsNotDecoded();
+    void aPictureOnTheClipboardIsJudgedBeforeItIsDecoded();
     void theCroppedAreasOfAPictureThatClaimsTooMuchAreJudgedFirst();
     void theOriginalUnderAPictureEffectThatClaimsTooMuchIsJudgedFirst();
 

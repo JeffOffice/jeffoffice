@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <atomic>
 #include <climits>
+#include <typeinfo>
 
 namespace jp {
 
@@ -115,6 +116,22 @@ PictureRefusal checkPictureBytes(const QByteArray &bytes)
     const QByteArray kind = rd.format();
     if (kind == "svg" || kind == "svgz") return PictureRefusal::None;
     return pictureRefused(pictureHeaderOf(rd)) ? PictureRefusal::TooBig : PictureRefusal::None;
+}
+
+QImage pictureFromMimeWithinLimits(const QMimeData *mime)
+{
+    if (!mime || !mime->hasImage()) return QImage();
+    if (typeid(*mime) != typeid(QMimeData)) {
+        for (const char *form : {"image/png", "image/jpeg", "image/gif", "image/bmp"}) {
+            const QString name = QLatin1String(form);
+            if (!mime->hasFormat(name)) continue;
+            const QByteArray bytes = mime->data(name);
+            if (bytes.isEmpty()) continue;
+            if (checkPictureBytes(bytes) != PictureRefusal::None) return QImage();
+            return decodePictureWithinLimits(bytes);
+        }
+    }
+    return qvariant_cast<QImage>(mime->imageData());
 }
 
 // A PNG's physical size chunk, a JPEG's density in its first segment, and a BMP's header say the resolution; every field is read after its bounds are checked.

@@ -4,6 +4,7 @@
 
 #include <QByteArray>
 #include <QImage>
+#include <QMimeData>
 #include <QSize>
 
 class QImageReader;
@@ -55,6 +56,11 @@ PictureRefusal checkPictureBytes(const QByteArray &bytes);
 // A picture's resolution as its header holds it, in dots per meter, without decoding a pixel: PNG, JPEG, and BMP say it in a few bytes. False when the format keeps it elsewhere (the
 // caller reads it from the decoded picture then). `dpm` is 0 when the header says none.
 bool pictureHeaderResolution(const QByteArray &bytes, int *dpm);
+
+// The picture on the clipboard (or in a drag). One that is another program's (the platform's form of the data) is read as the bytes it offers, in the kinds the toolkit reads, and judged
+// as bytes of a file are (checkPictureBytes) before it is decoded; the toolkit alone would decode it before this code ran. A picture of our own (the data holds a decoded picture already), or one
+// the platform offers only as a form the toolkit converts itself (a Windows bitmap, a Mac TIFF), is taken as the toolkit gives it. Null for no picture, and for one that is refused.
+QImage pictureFromMimeWithinLimits(const QMimeData *mime);
 
 // For tests, counted over all threads: decodes the guard let through, pictures it refused, and the bytes it let through (heldBytes of each decode).
 qint64 pictureDecodesForTest();
