@@ -1,5 +1,6 @@
 // Insert > Pictures, Shapes, and Text Box: a picture from a file, a shape from the gallery, or a text box goes on the sheet as the objects a file holds do (core/sheetobjects.h makes them from
 // the element a drawing holds for them), one step of Undo, and is saved with the workbook's drawing.
+#include "core/svg.h"
 #include "render/pictureguard.h"
 #include "app/crunchwindow.h"
 
@@ -337,6 +338,11 @@ bool CrunchWindow::pictureClip(QByteArray bytes, const QString &name, int raster
     } else if (format == "tif" || format == "tiff") {
         media.extension = QStringLiteral("tiff");
         media.contentType = QStringLiteral("image/tiff");
+        media.bytes = bytes;
+    } else if (format == "svg" && !jp::svg::drawsWithin(bytes, size)) {
+        // (a drawing that takes more than a drawing may to draw is kept as it is, and shown as the gray box that stands in for it)
+        media.extension = QStringLiteral("svg");
+        media.contentType = QStringLiteral("image/svg+xml");
         media.bytes = bytes;
     } else {
         const QImage image = format == "svg" ? reader.read() : jp::readPictureWithinLimits(reader);

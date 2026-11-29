@@ -1248,6 +1248,25 @@ std::vector<jp::grid::LayerObject> SheetObjects::printObjects(int sheet)
     return out;
 }
 
+int SheetObjects::tooComplexPrintPictures(int sheet)
+{
+    int count = 0;
+    if (!m_book || sheet < 0 || size_t(sheet) >= m_sheets.size()) return count;
+    Sheet &s = sheetState(sheet);
+    for (const std::shared_ptr<Object> &o : s.objects) {
+        if (o->deleted || !o->meta.prints) continue;
+        ensureBuilt(sheet, *o);
+        if (!o->made || !o->item) continue;
+        const jp::ItemList one{o->item};
+        jp::walkItems(one, [&](const jp::ItemPtr &item) {
+            if (item->type() != jp::ItemType::Picture) return;
+            const auto *pic = static_cast<const jp::PictureItem *>(item.get());
+            if (!pic->imageId.isEmpty() && m_doc->pictureTooComplexToDraw(pic->imageId)) ++count;
+        });
+    }
+    return count;
+}
+
 void SheetObjects::showNow(int sheet)
 {
     Sheet &s = sheetState(sheet);

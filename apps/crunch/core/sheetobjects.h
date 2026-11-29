@@ -132,6 +132,8 @@ public:
     // The objects of a sheet that print (not hidden, not taken away, and not set to stay off the paper), in the order they are drawn, each ready to be drawn when asked (see
     // core/printobjects.h). The sheet's drawing is listed if it has not been.
     std::vector<jp::grid::LayerObject> printObjects(int sheet);
+    // How many pictures of the sheet's printing objects take more to draw than a drawing may: each prints as a gray box, and its bytes stay in the file (a picture inside a group counts too).
+    int tooComplexPrintPictures(int sheet);
     bool isChartSheet(int sheet) const;
     // Whether the object can be taken away: not when the file stores it with another (in one element), which would go with it; if not, why.
     bool canDelete(int sheet, int id, QString *why = nullptr);

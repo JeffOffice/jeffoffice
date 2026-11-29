@@ -1,6 +1,7 @@
 // Tests of making and changing charts in JeffCrunch's window: New Chart from the cells selected, moving and sizing objects, the chart's elements, Chart Data, Chart Kind, Copy and Paste of a
 // chart, and what each saves (the chart part, the drawing, and what names them), read back by the readers of this program. Every workbook is built here.
 #include "render/pictureguard.h"
+#include "app/grayboxes.h"
 #include "../sheet/drawinghelpers.h"
 #include "../chartmenu.h"
 #include "../withdialog.h"
@@ -22,6 +23,7 @@
 #include "app/ribbon.h"
 #include "core/fonts.h"
 #include "core/objectclip.h"
+#include "core/printjob.h"
 #include "grid/chartcells.h"
 #include "core/sheetobjects.h"
 #include "office/chart.h"
@@ -33,6 +35,7 @@
 #include "sheet/xlsxsave.h"
 
 #include <QBuffer>
+#include <QScopeGuard>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -4094,6 +4097,67 @@ private Q_SLOTS:
         QVERIFY(e.win.told.join(QLatin1Char(' ')).contains(QStringLiteral("too large")));
         QCOMPARE(e.win.w.undoStack()->count(), steps);
         QCOMPARE(e.win.w.objects()->layer()->count(), 0);
+    }
+
+    // A drawing that takes more than a drawing may to draw is kept as it is, and shown as the gray box that stands in for it; one that is not too much is drawn as a picture of pixels.
+    void anSvgPastItsDrawingBudgetIsKeptAndShownAsAPlaceholder()
+    {
+        QByteArray parts;
+        for (int i = 0; i < 40; ++i) parts += "<rect width=\"3000\" height=\"3000\" filter=\"url(#f)\"/>";
+        const QByteArray big = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"3000\" height=\"3000\" viewBox=\"0 0 3000 3000\"><defs><filter id=\"f\"><feColorMatrix type=\"matrix\" values=\"0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1 0\"/></filter></defs>" + parts + "</svg>";
+        const QByteArray small = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"60\" height=\"60\" viewBox=\"0 0 60 60\"><rect width=\"60\" height=\"60\" fill=\"#00f\"/></svg>";
+        {
+            // (the control: a light drawing is drawn, and nothing is counted)
+            EditWindow light;
+            QVERIFY(light.open(plainBook()));
+            QVERIFY(light.settle());
+            QTRY_VERIFY(light.win.w.objects()->shownSheet() == 0);
+            QVERIFY(light.win.w.insertPictureData(small, QStringLiteral("small.svg")));
+            QCOMPARE(light.win.w.objects()->layer()->count(), 1);
+            QCOMPARE(light.win.w.objects()->tooComplexPrintPictures(0), 0);
+        }
+        EditWindow e;
+        QVERIFY(e.open(plainBook()));
+        QVERIFY(e.settle());
+        QTRY_VERIFY(e.win.w.objects()->shownSheet() == 0);
+        crunch::SheetObjects *o = e.win.w.objects();
+        QVERIFY(e.win.w.insertPictureData(big, QStringLiteral("big.svg")));
+        QCOMPARE(o->layer()->count(), 1);
+        QCOMPARE(o->tooComplexPrintPictures(0), 1);
+        {
+            QSignalSpy saved(&e.win.w, &CrunchWindow::saved);
+            QVERIFY(e.win.w.save() && savedOk(saved));
+        }
+        int kept = 0, pixels = 0;
+        const QMap<QString, QByteArray> media = mediaOf(e.path);
+        for (auto it = media.begin(); it != media.end(); ++it) {
+            kept += it.value() == big ? 1 : 0;
+            pixels += QImage::fromData(it.value(), "PNG").isNull() ? 0 : 1;
+        }
+        QCOMPARE(kept, 1);
+        QCOMPARE(pixels, 0);
+        // Exporting to PDF asks once, naming how many, before it starts: Cancel makes no file, and going on makes it.
+        QTemporaryDir dir;
+        const QString pdf = dir.filePath(QStringLiteral("gray.pdf"));
+        QList<QPair<int, jp::GrayBoxJob>> asked;
+        bool goOn = false;
+        jp::setGrayBoxStandIn([&](int count, jp::GrayBoxJob job) {
+            asked << qMakePair(count, job);
+            return goOn;
+        });
+        const auto reset = qScopeGuard([] { jp::setGrayBoxStandIn({}); });
+        QString why;
+        bool cancelled = false;
+        QVERIFY(!e.win.w.exportPdfTo(pdf, crunch::PrintJobOptions(), QString(), &why, &cancelled));
+        QVERIFY(cancelled);
+        QCOMPARE(asked.size(), 1);
+        QCOMPARE(asked[0].first, 1);
+        QVERIFY(asked[0].second == jp::GrayBoxJob::Export);
+        QVERIFY(!QFileInfo::exists(pdf));
+        goOn = true;
+        QVERIFY2(e.win.w.exportPdfTo(pdf, crunch::PrintJobOptions(), QString(), &why), qPrintable(why));
+        QCOMPARE(asked.size(), 2);
+        QVERIFY(QFileInfo::exists(pdf));
     }
 
     // A picture is cropped to a shape of window (the sides or the top and bottom cut from the middle, and the picture is as large as what is left), and shown whole again.

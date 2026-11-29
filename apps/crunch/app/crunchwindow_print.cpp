@@ -3,6 +3,7 @@
 
 #include "app/settings.h"
 #include "app/crunchwindow.h"
+#include "app/grayboxes.h"
 #include "app/pdfproperties.h"
 #include "app/printpage.h"
 #include "app/printsides.h"
@@ -49,6 +50,17 @@ std::unique_ptr<crunch::PrintJob> CrunchWindow::makePrintJob(crunch::PrintJobOpt
     return job;
 }
 
+// How many pictures on the sheets of these pages are too complex to draw (each prints as a gray box).
+static int grayBoxesOn(crunch::SheetObjects *objects, const crunch::PrintJob &job, const QVector<int> &pages)
+{
+    QSet<int> sheets;
+    for (const int page : pages) sheets.insert(job.sheetOf(page));
+    int count = 0;
+    if (objects)
+        for (const int sheet : std::as_const(sheets)) count += objects->tooComplexPrintPictures(sheet);
+    return count;
+}
+
 std::function<bool(int, int)> CrunchWindow::progressFunction(const QString &title, const QString &text)
 {
     if (m_progressHook) return m_progressHook;
@@ -81,6 +93,10 @@ bool CrunchWindow::exportPdfTo(const QString &path, crunch::PrintJobOptions opti
             if (why) *why = tr("Those page numbers are not pages of this job. The job has %1 pages.").arg(job->pageCount());
             return false;
         }
+    }
+    if (!jp::askGrayBoxes(this, grayBoxesOn(m_objects.get(), *job, pages), jp::GrayBoxJob::Export)) {
+        if (cancelled) *cancelled = true;
+        return false;
     }
     const bool ok = job->exportPdf(path, pages, why, progressFunction(tr("Export to PDF"), tr("Making the pages...")), 1, protect);
     if (!ok && cancelled) *cancelled = job->wasCancelled();
@@ -154,6 +170,7 @@ bool CrunchWindow::printWith(const crunch::PrintChoices &c)
         notice(tr("Print"), tr("Those page numbers are not pages of this job. The job has %1 pages.").arg(job->pageCount()));
         return false;
     }
+    if (!jp::askGrayBoxes(this, grayBoxesOn(m_objects.get(), *job, pages), c.toFile ? jp::GrayBoxJob::Export : jp::GrayBoxJob::Print)) return false;
     bool ok = false;
     if (c.toFile) {
         const QString dir = m_path.isEmpty() ? QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation) : QFileInfo(m_path).absolutePath();

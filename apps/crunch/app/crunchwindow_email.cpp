@@ -42,6 +42,7 @@ bool CrunchWindow::exportEmail(EmailWhat what, const PdfProtection &protect)
     const QString name = m_path.isEmpty() ? displayName() : QFileInfo(m_path).completeBaseName();
     QString err;
     QByteArray bytes;
+    bool declined = false;
     QStringList namesProblems;
     QApplication::setOverrideCursor(Qt::WaitCursor);
     if (what == EmailWhat::Workbook) {
@@ -65,13 +66,14 @@ bool CrunchWindow::exportEmail(EmailWhat what, const PdfProtection &protect)
         options.what = crunch::PrintWhat::Workbook;
         options.pdfTags = Settings::get().value(QStringLiteral("export/pdfTags"), true).toBool();   // (tagged for screen readers, as an export is)
         const QString path = dir.filePath(QStringLiteral("workbook.pdf"));
-        if (dir.isValid() && exportPdfTo(path, options, QString(), &err, nullptr, &protect)) {
+        if (dir.isValid() && exportPdfTo(path, options, QString(), &err, &declined, &protect)) {
             QFile f(path);
             if (f.open(QIODevice::ReadOnly)) bytes = f.readAll();
         }
     }
     QApplication::restoreOverrideCursor();
     if (!namesProblems.isEmpty()) notice(tr("Email"), privacy::notTakenOutMessage(namesProblems), true);
+    if (bytes.isEmpty() && declined) return false;
     if (bytes.isEmpty()) {
         jp::plainWarning(this, tr("Email"), tr("%1 couldn't make the message.\n%2").arg(appInfo().name, err));
         return false;
