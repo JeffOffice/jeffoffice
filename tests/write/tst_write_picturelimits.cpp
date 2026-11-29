@@ -528,6 +528,7 @@ void WriteTests::aHostilePictureOpensWithinTheMemoryBound()
         const int at = out.indexOf("PICTURE_GROWTH_KB=");
         QVERIFY2(at >= 0, out.right(2000).constData());
         const qint64 growth = out.mid(at + 18).split('\n').value(0).trimmed().toLongLong();
+        // (A regression guard only: the page library already bounds the drawing, so this size holds with the new check off; only the "shown as the missing-picture mark" assertion below fails then.)
         if (kMemoryChecked)
             qInfo("The memory bound is not checked in the memory-checker build.");
         else
