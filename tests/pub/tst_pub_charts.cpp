@@ -3,6 +3,7 @@
 #include "app/chartedit.h"
 #include "core/chartobject.h"
 #include "office/chart_write.h"
+#include "../chartembedhelpers.h"
 #include "../chartmenu.h"
 #include "../withdialog.h"
 #include "app/chartactions.h"
@@ -11,6 +12,10 @@
 #include "app/ribbon.h"
 #include "app/theme.h"
 #include "sheet/chartedit.h"
+#include "sheet/chartembed.h"
+#include <QCryptographicHash>
+#include <QJsonArray>
+#include <QJsonObject>
 #include <QTableWidget>
 #include <QToolButton>
 
@@ -197,7 +202,7 @@ private Q_SLOTS:
     }
 
     // .jpub keeps the chart model: it opens as the same chart, with the same data, that can still be changed.
-    // JeffPub shares the chart editor of libs/page, but a publication keeps no parts of a file's chart (no workbook beside it), so a chart that names one is read-only with the reason.
+    // A chart that names a workbook the publication does not hold is read-only (a copy of one is such a chart).
     void aChartThatNamesAWorkbookIsReadOnlyForWantOfTheWorkbookParts()
     {
         jp::MainWindow w;
@@ -215,6 +220,219 @@ private Q_SLOTS:
         }));
         QVERIFY(jp::chartWorkbookOf(*ed->doc(), *chart).isEmpty());
         QVERIFY(!jp::selectedChartInfo(ed).dataEditable);
+    }
+
+    // ---- a chart that reads the cells of a workbook kept with it (the editor, the grid, and the kept parts are the ones JeffDeck and JeffWrite use)
+    // Three words down A2:A4, the names in B1 and C1, and the numbers under them: the workbook of jp::testing::salesBook, and a chart whose series read those cells.
+    static std::unique_ptr<jp::Document> publicationWithWorkbookChart(const QByteArray &book = jp::testing::salesBook(), qint64 *bookBytes = nullptr)
+    {
+        auto d = jp::Document::blank(QSizeF(612, 792));
+        jp::office::sheet::ChartData data;
+        data.categories = {QStringLiteral("Q1"), QStringLiteral("Q2"), QStringLiteral("Q3")};
+        data.seriesNames = {QStringLiteral("Sales"), QStringLiteral("Costs")};
+        data.values = {{1, 2, 3}, {4, 5, 6}};
+        auto pic = jp::makeChartObject(*d, jp::office::sheet::ChartForm::Column, data, QRectF(72, 72, 360, 216));
+        const bool changed = jp::changeChartOf(*d, *pic, [](jp::office::Chart &c) {
+            const QStringList names = {QStringLiteral("B"), QStringLiteral("C")};
+            for (int i = 0; i < int(c.plots[0].series.size()); ++i) {
+                jp::office::ChartSeries &s = c.plots[0].series[i];
+                s.nameRef = QStringLiteral("Sheet1!$%1$1").arg(names[i]);
+                s.categoryRef = QStringLiteral("Sheet1!$A$2:$A$4");
+                s.valueRef = QStringLiteral("Sheet1!$%1$2:$%1$4").arg(names[i]);
+            }
+            c.externalDataId = QStringLiteral("rId1");
+            return true;
+        });
+        Q_ASSERT(changed);
+        Q_UNUSED(changed);
+        auto part = [](const QByteArray &bytes, const char *type, const QJsonArray &rels) {
+            return QJsonObject{{"type", QString::fromLatin1(type)}, {"data", QString::fromLatin1(bytes.toBase64())}, {"sha", QString::fromLatin1(QCryptographicHash::hash(bytes, QCryptographicHash::Sha1).toHex())}, {"rels", rels}};
+        };
+        const QString main = QStringLiteral("/ppt/charts/chart1.xml"), sheet = QStringLiteral("/ppt/embeddings/Sheet1.xlsx");
+        QJsonObject parts;
+        parts[main] = part(pic->chartXml, "application/vnd.openxmlformats-officedocument.drawingml.chart+xml",
+                           QJsonArray{QJsonObject{{"id", "rId1"}, {"type", "http://schemas.openxmlformats.org/officeDocument/2006/relationships/package"}, {"target", sheet}}});
+        parts[sheet] = part(book, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", QJsonArray());
+        if (bookBytes) *bookBytes = book.size();
+        d->pages[0]->props[QStringLiteral("charts")] = QJsonArray{QJsonObject{{"item", pic->id}, {"main", main}, {"frameXml", QString()}, {"parts", parts}}};
+        d->pages[0]->items.push_back(pic);
+        return d;
+    }
+
+    static QByteArray keptPartOf(const jp::Document &d, const QString &name)
+    {
+        const QJsonObject parts = d.pages[0]->props.value(QStringLiteral("charts")).toArray().first().toObject().value(QStringLiteral("parts")).toObject();
+        return QByteArray::fromBase64(parts.value(name).toObject().value(QStringLiteral("data")).toString().toLatin1());
+    }
+
+    static void typeIntoTheGrid(jp::MainWindow &w, const QString &command, const std::function<void(QTableWidget *)> &edit)
+    {
+        withDialog([&] { w.act(command)->trigger(); }, QStringLiteral("chartDataDialog"), [&](QDialog *d) {
+            auto *table = d->findChild<QTableWidget *>(QStringLiteral("chartDataTable"));
+            QVERIFY(table);
+            edit(table);
+        });
+    }
+
+    // Edit Data on a chart that reads a workbook is the grid of the cells: the numbers and names go into the workbook and the chart as ONE step, and the commands that would add or take away a
+    // row or column say why they are off.
+    void aChartWithItsWorkbookIsEditedInTheGridAsOneStep()
+    {
+        jp::MainWindow w;
+        jp::Editor *ed = w.editor();
+        ed->setDocument(publicationWithWorkbookChart());
+        ed->setCurrentPage(0);
+        jp::PictureItem *pic = chartsOn(*ed->doc()).first();
+        ed->select(pic->id);
+        w.chartActions()->refresh();
+        QVERIFY(jp::selectedChartInfo(ed).dataEditable);
+        QVERIFY(w.act(QStringLiteral("chartdesign.editData"))->isEnabled());
+        for (const char *id : {"chartdesign.selectData", "chartdesign.switch"}) {
+            QVERIFY2(!w.act(QString::fromLatin1(id))->isEnabled(), id);
+            QVERIFY2(w.act(QString::fromLatin1(id))->toolTip().contains(QStringLiteral("workbook")), id);
+        }
+        const QByteArray bookBefore = jp::chartWorkbookOf(*ed->doc(), *pic);
+        QVERIFY(bookBefore.startsWith("PK"));
+        const int stepsBefore = ed->undoStack()->count();
+        typeIntoTheGrid(w, QStringLiteral("chartdesign.editData"), [](QTableWidget *table) {
+            QCOMPARE(table->rowCount(), 4);
+            QCOMPARE(table->columnCount(), 3);
+            QCOMPARE(table->item(0, 1)->text(), QStringLiteral("Sales"));
+            QCOMPARE(table->item(2, 0)->text(), QStringLiteral("Q2"));
+            table->item(2, 1)->setText(QStringLiteral("42"));
+            table->item(0, 2)->setText(QStringLiteral("Expenses"));
+        });
+        QCOMPARE(ed->undoStack()->count(), stepsBefore + 1);
+        pic = chartsOn(*ed->doc()).first();
+        QVERIFY(jp::chartWorkbookOf(*ed->doc(), *pic) != bookBefore);
+        jp::office::Chart now;
+        QVERIFY(jp::readChartOf(*ed->doc(), *pic, &now));
+        QCOMPARE(now.plots[0].series[0].values, (QVector<double>{1, 42, 3}));
+        QCOMPARE(now.plots[0].series[1].name, QStringLiteral("Expenses"));
+        ed->undo();
+        pic = chartsOn(*ed->doc()).first();
+        QCOMPARE(jp::chartWorkbookOf(*ed->doc(), *pic), bookBefore);
+        QVERIFY(jp::readChartOf(*ed->doc(), *pic, &now));
+        QCOMPARE(now.plots[0].series[0].values, (QVector<double>{1, 2, 3}));
+        ed->redo();
+        pic = chartsOn(*ed->doc()).first();
+        QVERIFY(jp::readChartOf(*ed->doc(), *pic, &now));
+        QCOMPARE(now.plots[0].series[0].values, (QVector<double>{1, 42, 3}));
+    }
+
+    // The save and the open of the window itself: a .jpub keeps the chart part and its workbook part, an unedited open and save changes neither (the bytes of both parts stay), and an edit made
+    // after the open is kept through the next save and open.
+    void aWorkbookChartIsKeptByteForByteInAJpubAndItsEditIsKeptToo()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QByteArray book = jp::testing::salesBook();
+        const QString first = dir.filePath(QStringLiteral("first.jpub")), second = dir.filePath(QStringLiteral("second.jpub")), third = dir.filePath(QStringLiteral("third.jpub"));
+        QByteArray chartPart;
+        {
+            jp::MainWindow w;
+            w.editor()->setDocument(publicationWithWorkbookChart(book));
+            chartPart = chartsOn(*w.editor()->doc()).first()->chartXml;
+            QVERIFY(w.saveTo(first));
+        }
+        {
+            jp::MainWindow w;
+            QVERIFY(w.openFile(first));
+            const jp::Document &d = *w.editor()->doc();
+            QCOMPARE(int(chartsOn(d).size()), 1);
+            QCOMPARE(chartsOn(d).first()->chartXml, chartPart);
+            QCOMPARE(keptPartOf(d, QStringLiteral("/ppt/embeddings/Sheet1.xlsx")), book);
+            QCOMPARE(keptPartOf(d, QStringLiteral("/ppt/charts/chart1.xml")), chartPart);
+            QVERIFY(jp::chartInfoOfPicture(d, *chartsOn(d).first()).dataEditable);
+            QVERIFY(w.saveTo(second));
+        }
+        {
+            jp::MainWindow w;
+            QVERIFY(w.openFile(second));
+            const jp::Document &d = *w.editor()->doc();
+            QCOMPARE(chartsOn(d).first()->chartXml, chartPart);
+            QCOMPARE(keptPartOf(d, QStringLiteral("/ppt/embeddings/Sheet1.xlsx")), book);
+            // The edit, in the window that opened the file, is one step; it is kept by the save and the open after it.
+            jp::Editor *ed = w.editor();
+            ed->select(chartsOn(d).first()->id);
+            w.chartActions()->refresh();
+            typeIntoTheGrid(w, QStringLiteral("chartdesign.editData"), [](QTableWidget *table) { table->item(3, 2)->setText(QStringLiteral("60")); });
+            QVERIFY(jp::chartWorkbookOf(d, *chartsOn(d).first()) != book);
+            QVERIFY(w.saveTo(third));
+        }
+        jp::MainWindow w;
+        QVERIFY(w.openFile(third));
+        const jp::Document &d = *w.editor()->doc();
+        jp::PictureItem *pic = chartsOn(d).first();
+        QVERIFY(keptPartOf(d, QStringLiteral("/ppt/embeddings/Sheet1.xlsx")) != book);
+        QCOMPARE(jp::chartWorkbookOf(d, *pic), keptPartOf(d, QStringLiteral("/ppt/embeddings/Sheet1.xlsx")));
+        const jp::office::sheet::ChartInfo info = jp::chartInfoOfPicture(d, *pic);
+        QVERIFY(info.dataEditable);
+        QCOMPARE(info.data.values[1], (QVector<double>{4, 5, 60}));
+        QCOMPARE(info.data.values[0], (QVector<double>{1, 2, 3}));
+    }
+
+    // A workbook that is larger than a chart's is read with is not read: the chart stays a chart, drawn from its numbers, and its data is read-only.
+    void aWorkbookPastTheLimitInAJpubIsNotRead()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        auto d = publicationWithWorkbookChart();
+        QJsonArray charts = d->pages[0]->props.value(QStringLiteral("charts")).toArray();
+        QJsonObject entry = charts.first().toObject();
+        QJsonObject parts = entry.value(QStringLiteral("parts")).toObject();
+        QJsonObject book = parts.value(QStringLiteral("/ppt/embeddings/Sheet1.xlsx")).toObject();
+        book[QStringLiteral("sha")] = QString();
+        book[QStringLiteral("data")] = QString(jp::office::sheet::kMostEmbeddedWorkbookBytes / 3 * 4 + 16, QLatin1Char('A'));
+        parts[QStringLiteral("/ppt/embeddings/Sheet1.xlsx")] = book;
+        entry[QStringLiteral("parts")] = parts;
+        charts[0] = entry;
+        d->pages[0]->props[QStringLiteral("charts")] = charts;
+        const QString path = dir.filePath(QStringLiteral("big.jpub"));
+        QString err;
+        QVERIFY2(jp::savePublication(*d, path, QImage(), &err), qPrintable(err));
+        jp::MainWindow w;
+        QVERIFY(w.openFile(path));
+        const jp::Document &back = *w.editor()->doc();
+        QCOMPARE(int(chartsOn(back).size()), 1);
+        QVERIFY(jp::chartWorkbookOf(back, *chartsOn(back).first()).isEmpty());
+        QVERIFY(!jp::chartInfoOfPicture(back, *chartsOn(back).first()).dataEditable);
+    }
+
+    // A .pub keeps a picture of a chart that has a workbook, and the message after the save says so, as it does for one that has not.
+    void pubSavesAPictureOfAWorkbookChartAndNamesIt()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        auto d = publicationWithWorkbookChart();
+        QString err;
+        const QString path = dir.filePath(QStringLiteral("book.pub"));
+        QVERIFY(jp::exportPublisher(*d, path, &err));
+        QVERIFY2(err.contains(QStringLiteral("chart")) && err.contains(QStringLiteral("saved as pictures")), qPrintable(err));
+        auto back = jp::importPublisherFile(path, &err);
+        QVERIFY(back);
+        QVERIFY(chartsOn(*back).isEmpty());
+        QVERIFY(back->pages[0]->props.value(QStringLiteral("charts")).toArray().isEmpty());
+    }
+
+    // A picture of the grid over a chart that reads a workbook (only with JO_SHOT_DIR set).
+    void shotOfTheGridOfAWorkbookChart()
+    {
+        if (qEnvironmentVariable("JO_SHOT_DIR").isEmpty()) QSKIP("no JO_SHOT_DIR");
+        jp::applyUiTheme(1);
+        jp::MainWindow w;
+        w.resize(1100, 800);
+        w.show();
+        w.editor()->setDocument(publicationWithWorkbookChart());
+        w.editor()->setCurrentPage(0);
+        w.editor()->select(chartsOn(*w.editor()->doc()).first()->id);
+        w.chartActions()->refresh();
+        w.ribbon()->showTab(w.ribbon()->tab(QStringLiteral("Chart Format")));
+        QApplication::processEvents();
+        withDialog([&] { w.act(QStringLiteral("chartdesign.editData"))->trigger(); }, QStringLiteral("chartDataDialog"), [&](QDialog *d) {
+            shotOf(d, QStringLiteral("pub-workbook-grid"));
+            shotOf(&w, QStringLiteral("pub-workbook-grid-window"));
+        }, false);
     }
 
     // The Chart Design commands (shared with JeffDeck): each entry of Chart Parts, Layouts, Colors, and Looks changes the chart as one step, and the buttons beside the chart show.
