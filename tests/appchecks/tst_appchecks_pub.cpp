@@ -204,6 +204,7 @@ private Q_SLOTS:
         // A command needs the thing it acts on selected: a picture, a shape, Text Art, a table, or words (selected inside a text box).
         m_app.prepare = [this](AppWindow *aw, const QString &id, bool fromFile) {
             auto *w = asPub(aw);
+            w->showFormatPane(false);   // (the pane is open or shut as the person left it, in the next window too: a window made after Format Pane ran would open with it, and its page narrower)
             if (id == QLatin1String("edit.paste") || id == QLatin1String("edit.pasteText")) QGuiApplication::clipboard()->setText(QStringLiteral("Pasted words"));
             if (id == QLatin1String("edit.pasteCells")) QGuiApplication::clipboard()->setText(QStringLiteral("a\tb\nc\td\n"));
             if (id == QLatin1String("file.save")) m_app.type(w);   // (Save has something to save once something was changed)
@@ -574,6 +575,9 @@ private Q_SLOTS:
             {QStringLiteral("ins.pageNumberRemove"), QStringLiteral("it works only where a master page has a page number, which no place here has; the page number tests run it on one")},
         };
     }
+
+    // (the every-command runs run Format Pane, which the program remembers as open: put back, so no later test opens its windows with the pane)
+    void cleanup() { jp::Settings::get().setValue(QStringLiteral("view/formatPane"), false); }
 
     // ---- 1. the first five minutes
     // A new window, and one from File > New, take typing without a click first (a blank page has no text box until one is made: until then typing must do nothing).
