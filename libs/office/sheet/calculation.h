@@ -851,6 +851,8 @@ public:
     // Every cell that holds a formula of its own (not a cell of an array or a data table), with the formula as the file writes it: for what must look at every formula (a column of a table
     // renamed). Called with the worker held back.
     void forEachFormulaText(const std::function<void(int sheet, quint32 row, quint32 col, const QString &formula)> &f) const;
+    // The same for the first cell of each array formula (forEachFormulaText leaves them out).
+    void forEachArrayFormulaText(const std::function<void(int sheet, quint32 row, quint32 col, const QString &formula)> &f) const;
 
 private:
     // (applyEdit, or the edit that undoes `undoOf`: the rows and columns it brought are taken out again, and the ones it took out are brought back)

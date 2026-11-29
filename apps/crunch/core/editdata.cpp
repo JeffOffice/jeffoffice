@@ -162,9 +162,77 @@ EditSession::ChangedColumns EditSession::usesOfChangedColumns(int table, const D
                 if (refersToRanges(text, sheet, sheetNames, was.sheet, out.ranges))
                     out.uses << tr("the formula in %1!%2").arg(sheet < sheetNames.size() ? sheetNames[sheet] : QString(), jp::office::sheet::cellName(row, col));
             });
+            hold->calculation()->forEachArrayFormulaText([&](int sheet, quint32 row, quint32 col, const QString &text) {
+                if (out.uses.size() >= most) return;
+                if (sheet == was.sheet && row >= was.row1 && row <= was.row2 && col >= was.col1 && col <= was.col2) return;
+                if (refersToRanges(text, sheet, sheetNames, was.sheet, out.ranges))
+                    out.uses << tr("the formula in %1!%2").arg(sheet < sheetNames.size() ? sheetNames[sheet] : QString(), jp::office::sheet::cellName(row, col));
+            });
+        }
+    }
+    auto sheetName = [&](int i) { return i < sheetNames.size() ? sheetNames[i] : QString(); };
+    auto overlaps = [&](const CellRange &a) {
+        for (const CellRange &r : out.ranges)
+            if (!(a.row2 < r.row1 || a.row1 > r.row2 || a.col2 < r.col1 || a.col1 > r.col2)) return true;
+        return false;
+    };
+    // the names the file keeps for the ranges of an advanced filter and of consolidation (the print area and titles say where to print, and read no data)
+    for (const jp::office::sheet::DefinedName &n : book.info().definedNames) {
+        if (out.uses.size() >= most) break;
+        const bool advanced = n.name.compare(QLatin1String("_xlnm.Criteria"), Qt::CaseInsensitive) == 0 || n.name.compare(QLatin1String("_xlnm.Extract"), Qt::CaseInsensitive) == 0;
+        const bool consolidation = n.name.compare(QLatin1String("_xlnm.Consolidate_Area"), Qt::CaseInsensitive) == 0;
+        if ((advanced || consolidation) && refersToRanges(n.ref, n.localSheet, sheetNames, was.sheet, out.ranges))
+            out.uses << (advanced ? tr("an advanced filter on the sheet \"%1\"") : tr("the consolidation range on the sheet \"%1\"")).arg(sheetName(n.localSheet));
+    }
+    // rules of validation (for the cells of the column, or reading it), sparklines, scenarios, and links to a place
+    for (int i = 0; i < m_book->calc->sheetCount() && out.uses.size() < most; ++i) {
+        for (const jp::office::sheet::Validation &v : validationsOf(i)) {
+            if (v.type == jp::office::sheet::Validation::Type::Any) continue;
+            bool uses = refersToRanges(v.formula1, i, sheetNames, was.sheet, out.ranges) || refersToRanges(v.formula2, i, sheetNames, was.sheet, out.ranges);
+            if (i == was.sheet)
+                for (const CellRange &rr : v.ranges) uses = uses || overlaps(rr);
+            if (uses) {
+                out.uses << tr("a validation rule on the sheet \"%1\"").arg(sheetName(i));
+                break;
+            }
+        }
+        bool sparks = false;
+        for (const jp::office::sheet::SparklineGroup &g : sparklinesOf(i)) {
+            sparks = sparks || refersToRanges(g.dateRange, i, sheetNames, was.sheet, out.ranges);
+            for (const jp::office::sheet::Sparkline &sp : g.sparklines) sparks = sparks || refersToRanges(sp.source, i, sheetNames, was.sheet, out.ranges);
+        }
+        if (sparks) out.uses << tr("a sparkline on the sheet \"%1\"").arg(sheetName(i));
+        bool scenario = false;
+        for (const jp::office::sheet::Scenario &sc : scenariosOf(i).list)
+            for (const jp::office::sheet::ScenarioCell &cell : sc.cells) scenario = scenario || (!cell.deleted && refersToRanges(cell.ref, i, sheetNames, was.sheet, out.ranges));
+        if (scenario) out.uses << tr("a scenario on the sheet \"%1\"").arg(sheetName(i));
+        bool linked = false;
+        for (const jp::office::sheet::LinkSpec &l : m_anchors.links(i)) linked = linked || (!l.location.isEmpty() && refersToRanges(l.location, i, sheetNames, was.sheet, out.ranges));
+        if (linked) out.uses << tr("a link on the sheet \"%1\"").arg(sheetName(i));
+    }
+    // pivot tables made from cells of the column
+    {
+        const jp::office::sheet::PivotBook &pb = book.pivots();
+        for (int c = 0; c < pb.cacheCount() && out.uses.size() < most; ++c) {
+            const jp::office::sheet::PivotCacheEntry &entry = pb.cache(c);
+            if (entry.external || entry.sourceSheet != was.sheet || !entry.source.valid || !overlaps(entry.source)) continue;
+            const std::vector<int> tablesOfIt = pb.tablesOfCache(c);
+            QString name;
+            if (!tablesOfIt.empty()) {
+                const std::shared_ptr<const jp::office::sheet::PivotTable> t = pb.table(tablesOfIt[0]).table;
+                if (t) name = t->name;
+            }
+            out.uses << tr("the pivot table \"%1\"").arg(name);
         }
     }
     return out;
+}
+
+bool EditSession::readsChangedColumns(const QString &text, int ownSheet, const ChangedColumns &changed) const
+{
+    QStringList sheetNames;
+    for (const jp::office::sheet::SheetEntry &se : m_book->book->info().sheets) sheetNames << (se.deleted ? QString() : se.name);
+    return !changed.ranges.isEmpty() && refersToRanges(text, ownSheet, sheetNames, changed.sheet, changed.ranges);
 }
 
 QStringList EditSession::dataTableNames(const QStringList &header) const { return uniqueNames(header); }

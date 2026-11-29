@@ -3817,6 +3817,17 @@ void Calculation::forEachFormulaText(const std::function<void(int, quint32, quin
     }
 }
 
+void Calculation::forEachArrayFormulaText(const std::function<void(int, quint32, quint32, const QString &)> &f) const
+{
+    for (int si = 0; si < int(m_sheets.size()); ++si) {
+        const Sheet &s = m_sheets[size_t(si)];
+        s.cells.forEach([&](quint32 row, quint32 col, const Cell &c) {
+            if (!c.hasFormula() || !(c.flags & ArrayFormula) || (c.flags & (ArrayMember | DataTable))) return;
+            f(si, row, col, s.formulaText(c));
+        });
+    }
+}
+
 void Calculation::forEachFormula(const std::function<void(const FormulaCell &)> &f) const
 {
     for (int si = 0; si < int(m_sheets.size()); ++si) {

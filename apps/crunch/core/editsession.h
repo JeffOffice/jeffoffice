@@ -643,6 +643,8 @@ public:
         QStringList uses;
     };
     ChangedColumns usesOfChangedColumns(int table, const jp::office::sheet::DataRows &data, const QVector<char> &kinds, int most = 6);
+    // Whether a reference in text (a cell, "$A$3", "Sheet1!B2:B5", or a formula), seen from the sheet `ownSheet`, is to cells of `changed`: the window asks it of what it holds (a form control's cell, a shape's link).
+    bool readsChangedColumns(const QString &text, int ownSheet, const ChangedColumns &changed) const;
     Outcome removeDataLinks(int *removed = nullptr);   // the link to the file of every table that has one: the tables stay
     int dataLinkCount() const;
     bool cellsHoldData(int sheet, const jp::office::sheet::CellRange &range) const;

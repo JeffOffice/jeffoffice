@@ -321,21 +321,34 @@ void CrunchWindow::editQueryCommand(int t, QWidget *parent)
         notice(title, result.why + QLatin1Char(' ') + tr("Nothing was changed."));
         return;
     }
-    // (what reads the columns that change by their place: the session looks at names, formats, and formulas; the charts are looked at here)
+    // (what reads the columns that change by their place: the session looks at names, formats, formulas, and the rest of the workbook; the charts, form controls, and linked shapes are looked at here)
     if (m_objects) {
         const auto used = m_session->usesOfChangedColumns(t, result.rows, result.kinds);
-        QStringList charts;
-        for (int sheet = 0; sheet < m_session->workbook()->info().sheets.size() && !used.ranges.isEmpty(); ++sheet)
+        QStringList others;
+        for (int sheet = 0; sheet < m_session->workbook()->info().sheets.size() && !used.ranges.isEmpty(); ++sheet) {
             for (const auto &object : m_objects->describe(sheet)) {
-                if (object.kind != jp::office::sheet::ObjectKind::Chart) continue;
-                bool reads = false;
-                for (const auto &block : m_objects->chartReads(sheet, object.id))
-                    for (const auto &r : used.ranges)
-                        if (block.sheet == used.sheet && !(block.range.row2 < r.row1 || block.range.row1 > r.row2 || block.range.col2 < r.col1 || block.range.col1 > r.col2)) reads = true;
-                if (reads) charts << tr("the chart \"%1\"").arg(getDataVisibleText(object.name));
+                if (object.kind == jp::office::sheet::ObjectKind::Chart) {
+                    bool reads = false;
+                    for (const auto &block : m_objects->chartReads(sheet, object.id))
+                        for (const auto &r : used.ranges)
+                            if (block.sheet == used.sheet && !(block.range.row2 < r.row1 || block.range.row1 > r.row2 || block.range.col2 < r.col1 || block.range.col1 > r.col2)) reads = true;
+                    if (reads) others << tr("the chart \"%1\"").arg(getDataVisibleText(object.name));
+                } else {
+                    const QString link = m_objects->textLinkOf(sheet, object.id);
+                    if (!link.isEmpty() && m_session->readsChangedColumns(link, sheet, used)) others << tr("the shape \"%1\"").arg(getDataVisibleText(object.name));
+                }
             }
-        if (!charts.isEmpty()) {
-            notice(title, tr("These read columns of this table by their place, and would read other data after the change: %1. Change them first, and try again.").arg((charts + used.uses).join(QStringLiteral(", "))) + QLatin1Char(' ') + tr("Nothing was changed."));
+            crunch::SheetControls *controls = m_objects->controls();
+            controls->layerObjects(sheet);   // (the sheet's controls are listed)
+            for (int id = crunch::kControlIdBase; controls->owns(sheet, id); ++id) {
+                bool found = false;
+                const jp::office::sheet::FormControl control = controls->controlOf(sheet, id, &found);
+                if (found && !controls->isGone(sheet, id) && (m_session->readsChangedColumns(control.link, sheet, used) || m_session->readsChangedColumns(control.range, sheet, used)))
+                    others << tr("the form control \"%1\"").arg(getDataVisibleText(control.name));
+            }
+        }
+        if (!others.isEmpty()) {
+            notice(title, tr("These read columns of this table by their place, and would read other data after the change: %1. Change them first, and try again.").arg((others + used.uses).join(QStringLiteral(", "))) + QLatin1Char(' ') + tr("Nothing was changed."));
             return;
         }
     }

@@ -13,6 +13,7 @@
 #include "editwindow.h"
 #include "savedok.h"
 #include "../sheet/sheethelpers.h"
+#include "../sheet/drawinghelpers.h"
 #include "sheet/chartmake.h"
 #include "sheet/datasource.h"
 
@@ -1095,6 +1096,115 @@ private Q_SLOTS:
             QCOMPARE(s->workbook()->tables().first().dataSource, source);
             QCOMPARE(valueAt(e, 0, 1), QStringLiteral("s:n"));
         }
+    }
+
+    // Close & Load that changes columns refuses for every other thing in the workbook that holds a range of cells and would then read other data (a rule of validation on the cells or reading them, a
+    // sparkline, a scenario, a link to a place, an array formula, a pivot table, an advanced filter, a form control, a shape that shows a cell), and lets through the same things when they are on a
+    // column that stays, and a print area (which only says where to print).
+    void closeAndLoadRefusesForEveryHolderOfAPlace_data()
+    {
+        QTest::addColumn<QString>("kind");
+        QTest::addColumn<QString>("mention");
+        const char *refused[][2] = {{"validation", "a validation rule"}, {"validationList", "a validation rule"}, {"sparkline", "a sparkline"}, {"scenario", "a scenario"},
+                                    {"link", "a link"}, {"array", "the formula in Sheet1!G1"}, {"pivot", "the pivot table"}, {"criteria", "an advanced filter"},
+                                    {"control", "the form control"}, {"shape", "the shape"}};
+        for (const auto &r : refused) QTest::newRow(r[0]) << QString::fromLatin1(r[0]) << QString::fromLatin1(r[1]);
+        for (const char *k : {"keptValidation", "keptSparkline", "keptScenario", "keptLink", "keptArray", "keptPivot", "printArea"}) QTest::newRow(k) << QString::fromLatin1(k) << QString();
+    }
+    void closeAndLoadRefusesForEveryHolderOfAPlace()
+    {
+        using namespace jp::office::sheet;
+        QFETCH(QString, kind);
+        QFETCH(QString, mention);
+        auto range = [](quint32 row1, quint32 col1, quint32 row2, quint32 col2) {
+            CellRange r;
+            r.valid = true;
+            r.row1 = row1;
+            r.col1 = col1;
+            r.row2 = row2;
+            r.col2 = col2;
+            return r;
+        };
+        const QByteArray keptSheet = worksheet(rowOf(1, textCell(QStringLiteral("K1"), QStringLiteral("keep"))));
+        QByteArray book = plainBook();
+        if (kind == QLatin1String("criteria")) book = buildXlsx({keptSheet}, QByteArray(), QString(), QString(), QByteArray(), QStringList(), QStringLiteral("<definedName name=\"_xlnm.Criteria\" localSheetId=\"0\">Sheet1!$B$2:$B$3</definedName>"));
+        else if (kind == QLatin1String("printArea"))
+            book = buildXlsx({keptSheet}, QByteArray(), QString(), QString(), QByteArray(), QStringList(),
+                             QStringLiteral("<definedName name=\"_xlnm.Print_Area\" localSheetId=\"0\">Sheet1!$A$1:$D$5</definedName><definedName name=\"_xlnm.Print_Titles\" localSheetId=\"0\">Sheet1!$B:$B</definedName>"));
+        else if (kind == QLatin1String("shape")) {
+            const QString box = drawtest::shapeElement(4, QStringLiteral("Box")).replace(QStringLiteral("textlink=\"\""), QStringLiteral("textlink=\"Sheet1!$B$2\""));
+            book = drawtest::bookWithDrawing({keptSheet}, drawtest::drawingPart(drawtest::twoCell(12, 0, 14, 3, box)), {});
+        }
+        EditWindow e;
+        QVERIFY(e.open(book));
+        crunch::EditSession *s = e.win.w.session();
+        s->setLocale(kUs);
+        QVERIFY(e.settle());
+        QVERIFY(!makeQuery(e, {sortStep(QStringLiteral("n"), false)}).isEmpty());
+        if (kind == QLatin1String("validation") || kind == QLatin1String("validationList") || kind == QLatin1String("keptValidation")) {
+            Validation v;
+            v.type = Validation::Type::List;
+            const bool reads = kind == QLatin1String("validationList");
+            v.formula1 = reads ? QStringLiteral("Sheet1!$B$2:$B$5") : QStringLiteral("\"x,y\"");
+            v.ranges.push_back(kind == QLatin1String("validation") ? range(1, 1, 4, 1) : reads ? range(2, 10, 2, 10) : range(1, 0, 4, 0));
+            QVERIFY(s->setValidations(0, {v}, QStringLiteral("rule")).ok);
+        } else if (kind == QLatin1String("sparkline") || kind == QLatin1String("keptSparkline")) {
+            SparklineGroup g;
+            Sparkline sp;
+            sp.row = 0;
+            sp.col = 8;
+            sp.source = kind == QLatin1String("sparkline") ? QStringLiteral("Sheet1!B2:B5") : QStringLiteral("Sheet1!A2:A5");
+            g.sparklines.push_back(sp);
+            QVERIFY(s->setSparklines(0, {g}, QStringLiteral("spark")).ok);
+        } else if (kind == QLatin1String("scenario") || kind == QLatin1String("keptScenario")) {
+            ScenarioList list;
+            Scenario sc;
+            sc.name = QStringLiteral("Low");
+            ScenarioCell cell;
+            cell.ref = kind == QLatin1String("scenario") ? QStringLiteral("B2") : QStringLiteral("A2");
+            cell.value = QStringLiteral("1");
+            sc.cells.push_back(cell);
+            list.list.push_back(sc);
+            list.sqref = cell.ref;
+            QVERIFY(s->setScenarios(0, list, QStringLiteral("scenario")).ok);
+        } else if (kind == QLatin1String("link") || kind == QLatin1String("keptLink")) {
+            LinkSpec link;
+            link.range = range(0, 10, 0, 10);
+            link.location = kind == QLatin1String("link") ? QStringLiteral("Sheet1!B2:B5") : QStringLiteral("Sheet1!A2:A5");
+            link.display = QStringLiteral("keep");
+            QVERIFY(s->setLink(0, link.range, link, QStringLiteral("link")).ok);
+        } else if (kind == QLatin1String("array") || kind == QLatin1String("keptArray")) {
+            QVERIFY(s->typeArray(0, 0, 6, 1, 6, kind == QLatin1String("array") ? QStringLiteral("=B2:B3*2") : QStringLiteral("=A2:A3&\"x\"")).ok);
+        } else if (kind == QLatin1String("pivot") || kind == QLatin1String("keptPivot")) {
+            int made = -1;
+            QVERIFY(s->createPivot(kind == QLatin1String("pivot") ? QStringLiteral("Sheet1!A1:D5") : QStringLiteral("Sheet1!A1:A5"), 0, 10, 8, &made).ok);
+        } else if (kind == QLatin1String("control")) {
+            crunch::SheetControls *controls = e.win.w.objects()->controls();
+            const int id = controls->make(0, ControlKind::CheckBox, DrawingAnchor(), QRectF(0, 0, 60, 20));
+            QVERIFY(id >= crunch::kControlIdBase);
+            FormControl state = controls->controlOf(0, id);
+            state.link = QStringLiteral("$B$2");
+            controls->apply(0, id, state, false);
+        } else if (kind == QLatin1String("shape")) {
+            QTRY_VERIFY(!e.win.w.objects()->describe(0).empty());
+            QTRY_VERIFY(!e.win.w.objects()->textLinkOf(0, e.win.w.objects()->describe(0).front().id).isEmpty());
+        }
+        QVERIFY(e.settle());
+        const int undoCount = e.win.w.undoStack()->count();
+        e.select(QStringLiteral("B2"));
+        e.win.w.setStepsEditorAsker([&](jp::StepsEditor *ed) { return ed->doColumnCommand(1, QStringLiteral("Remove This Column")); });
+        e.win.w.act(QStringLiteral("data.editQuery"))->trigger();
+        QVERIFY(e.settle());
+        if (mention.isEmpty()) {
+            QVERIFY2(e.win.told.isEmpty(), qPrintable(kind + e.win.told.join(QLatin1Char(0x7c))));
+            QCOMPARE(e.win.w.undoStack()->count(), undoCount + 1);
+            return;
+        }
+        QCOMPARE(e.win.told.size(), 1);
+        QVERIFY2(e.win.told.first().contains(mention), qPrintable(kind + e.win.told.first()));
+        QVERIFY(e.win.told.first().contains(QLatin1String("Nothing was changed")));
+        QCOMPARE(e.win.w.undoStack()->count(), undoCount);
+        QCOMPARE(valueAt(e, 0, 1), QStringLiteral("s:n"));
     }
 
     // A change that would lose a column the person added, or break a formula that names a column, is refused whole.
