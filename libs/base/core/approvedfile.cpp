@@ -41,7 +41,7 @@ QString finalPathOf(HANDLE h)
     if (s.startsWith(QLatin1String("\\\\?\\UNC\\"))) s = QLatin1String("\\\\") + s.mid(8);
     else if (s.startsWith(QLatin1String("\\\\?\\"))) s = s.mid(4);
     s.replace(QLatin1Char('\\'), QLatin1Char('/'));
-    return s.toCaseFolded();
+    return s;
 }
 
 bool idOf(HANDLE h, DWORD *volume, DWORD *high, DWORD *low, bool *link)
@@ -68,7 +68,18 @@ QString approvedPlaceOf(const QString &path)
     if (path.trimmed().isEmpty()) return QString();   // (no name is no place: never the folder the program happens to be in)
     const QFileInfo info(path);
     if (info.isDir()) return QString();
-    const QString canonical = info.canonicalFilePath();
+    QString canonical = info.canonicalFilePath();
+#ifdef Q_OS_WIN
+    // (a folder that is a junction is not worked out by the canonical name: the system's own final name of the file is the place)
+    if (!canonical.isEmpty() && info.isFile()) {
+        HANDLE h = CreateFileW(reinterpret_cast<const wchar_t *>(QDir::toNativeSeparators(canonical).utf16()), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+        if (h != INVALID_HANDLE_VALUE) {
+            const QString resolved = finalPathOf(h);
+            CloseHandle(h);
+            if (!resolved.isEmpty()) canonical = resolved;
+        }
+    }
+#endif
     if (!canonical.isEmpty()) return canonical;
     const QFileInfo full(info.absoluteFilePath());
     const QString folder = full.dir().canonicalPath();
@@ -114,7 +125,7 @@ bool openApprovedFile(const QString &place, QFile *file, QString *why)
         return fail(QCoreApplication::translate("jp::office::sheet::DataSource", "That is not a file."));
     }
     // (what was opened is not a link, is the file the place names now, by its identity and by its final path, and the place still works out to itself)
-    if (link || !same || there.isEmpty() || there != freshThere || approvedPlaceOf(place) != place) {
+    if (link || !same || there.isEmpty() || there.compare(freshThere, Qt::CaseInsensitive) != 0 || there.compare(place, Qt::CaseInsensitive) != 0 || approvedPlaceOf(place).compare(place, Qt::CaseInsensitive) != 0) {
         CloseHandle(h);
         return fail(changed);
     }
