@@ -3,8 +3,9 @@
 // A reader is one of: png jpeg gif bmp svg metafile pdf icc block jpub. Its seed files are made in code, small and valid; each case is the seed damaged deterministically (the
 // same seed gives the same cases): bits flipped, a run set to 0 or 0xFF, the end cut off, a piece repeated, and four-byte length fields given extreme values (both byte orders).
 // `count` is the most cases per reader. Each case runs in a child process with its address space held to `megabytes` and `seconds` of time, and the parent reports, by reader:
-// cases, how many a reader refused or showed, crashes (a signal, or the memory cap reached), hangs, and the largest peak memory of any case. Exit 1 when there is a crash or hang.
-// A case that crashes is saved as crash-<reader>-<n>.bin, and one that hangs as hang-<reader>-<n>.bin, in the folder named by JP_SWEEP_KEEP, when it is set. Linux and macOS only.
+// cases, how many a reader refused or showed, crashes (a signal, or the memory cap reached), hangs, the largest peak memory of any case, and the slowest case by the CPU time of its child (the
+// tool measures it, no test does) with how many took more than 2 CPU seconds. Exit 1 when there is a crash, a hang, or a slow case.
+// A case that crashes is saved as crash-<reader>-<n>.bin, one that hangs as hang-<reader>-<n>.bin, and a slow one as slow-<reader>-<n>.bin, in the folder named by JP_SWEEP_KEEP, when it is set. Linux and macOS only.
 // With `repair` as the last argument, a damaged PNG is made so that the decoder is reached: its header's fields given extreme values and its pixel data damaged inflated, then packed again
 // with the zlib check and every chunk's checksum right (a PNG whose checksum is wrong is refused by the reader at the first chunk, and 94 of 100 damaged PNGs were); the other readers'
 // formats have no checksum to repair (a package's are made by the packer).
@@ -30,7 +31,9 @@
 #include <algorithm>
 #include <array>
 #include <cstdio>
+#include <functional>
 #include <random>
+#include <unordered_map>
 
 #ifdef Q_OS_UNIX
 #include <csignal>
@@ -42,6 +45,8 @@
 using namespace jp;
 
 namespace {
+
+constexpr qint64 kSlowMs = 2000;   // CPU time of one case's child past which it is a finding (a seed under 1 MB)
 
 struct Rng {
     std::mt19937_64 gen;
@@ -342,6 +347,171 @@ QByteArray damagedCase(const QString &reader, const QByteArray &seed, Rng &rng, 
     return d;
 }
 
+// ---------- directed cases for `probe`: small files made to take a reader long (what a blind sweep of damaged copies rarely finds) ----------
+
+QByteArray pngOf(quint32 width, quint32 height, int depth, int colorType, int interlace)
+{
+    const int channels = colorType == 2 ? 3 : colorType == 4 ? 2 : colorType == 6 ? 4 : 1;
+    const qint64 row = (qint64(width) * channels * depth + 7) / 8 + 1;
+    qint64 rawSize = row * height;
+    if (interlace) rawSize += qint64(height) * 7 + 7 * 64;   // (an upper bound: the passes' own filter bytes)
+    QByteArray prefixed(4, '\0');
+    qToBigEndian<quint32>(quint32(std::min<qint64>(rawSize, 0x7FFFFFFF)), prefixed.data());
+    const QByteArray packed = qCompress(QByteArray(prefixed + QByteArray(int(rawSize), '\0')), 1).mid(4);
+    QByteArray out("\x89PNG\r\n\x1a\n", 8);
+    auto put = [&](const char *type, const QByteArray &data) {
+        QByteArray len(4, '\0');
+        qToBigEndian<quint32>(quint32(data.size()), len.data());
+        QByteArray body = QByteArray(type, 4) + data;
+        QByteArray crc(4, '\0');
+        qToBigEndian<quint32>(crc32(body), crc.data());
+        out += len + body + crc;
+    };
+    QByteArray header(13, '\0');
+    qToBigEndian<quint32>(width, header.data());
+    qToBigEndian<quint32>(height, header.data() + 4);
+    header[8] = char(depth);
+    header[9] = char(colorType);
+    header[12] = char(interlace);
+    put("IHDR", header);
+    put("IDAT", packed);
+    put("IEND", QByteArray());
+    return out;
+}
+
+// A GIF of `frames` frames, each width by height of one color (LZW coded, as a real encoder does).
+QByteArray gifOf(int width, int height, int frames)
+{
+    QByteArray out("GIF89a", 6);
+    auto le16 = [&](int v) { out.append(char(v & 255)).append(char(v >> 8)); };
+    le16(width); le16(height);
+    out.append(char(0x80)).append('\0').append('\0');
+    out.append("\x00\x00\x00\xff\xff\xff", 6);
+    for (int f = 0; f < frames; ++f) {
+        if (frames > 1) out.append("\x21\xf9\x04\x00\x0a\x00\x00\x00", 8);
+        out.append('\x2c'); le16(0); le16(0); le16(width); le16(height); out.append('\0');
+        out.append('\x02');
+        // LZW, minimum code size 2 (codes of 3 to 12 bits), of width * height zeros.
+        QByteArray data;
+        quint32 bits = 0;
+        int nbits = 0;
+        auto emit = [&](int code, int size) {
+            bits |= quint32(code) << nbits;
+            nbits += size;
+            while (nbits >= 8) { data.append(char(bits & 255)); bits >>= 8; nbits -= 8; }
+        };
+        const int clear = 4, end = 5;
+        int next = 6, size = 3, current = -1;
+        std::unordered_map<int, int> table;   // (prefix code, the byte 0) -> code
+        emit(clear, size);
+        for (qint64 left = qint64(width) * height; left > 0; --left) {
+            if (current < 0) { current = 0; continue; }
+            const auto found = table.find(current);
+            if (found != table.end()) { current = found->second; continue; }
+            emit(current, size);
+            table[current] = next++;
+            if (next > (1 << size) && size < 12) ++size;
+            if (next >= 4095) { emit(clear, size); table.clear(); next = 6; size = 3; }
+            current = 0;
+        }
+        if (current >= 0) emit(current, size);
+        emit(end, size);
+        if (nbits > 0) data.append(char(bits & 255));
+        for (qsizetype at = 0; at < data.size(); at += 255) {
+            const int n = int(std::min<qsizetype>(255, data.size() - at));
+            out.append(char(n)).append(data.mid(at, n));
+        }
+        out.append('\0');
+    }
+    out.append('\x3b');
+    return out;
+}
+
+QByteArray svgWith(const QByteArray &body, const QByteArray &attrs = "width=\"100\" height=\"60\" viewBox=\"0 0 100 60\"")
+{
+    return "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" " + attrs + ">" + body + "</svg>";
+}
+
+QByteArray repeated(const QByteArray &piece, int times)
+{
+    QByteArray out;
+    out.reserve(qsizetype(piece.size()) * times);
+    for (int i = 0; i < times; ++i) out += piece;
+    return out;
+}
+
+QByteArray pdfWithContent(const QByteArray &content, const QByteArray &mediaBox = "[0 0 200 100]")
+{
+    QByteArray pdf = "%PDF-1.4\n1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n"
+                     "3 0 obj << /Type /Page /Parent 2 0 R /MediaBox " + mediaBox + " /Resources << /ExtGState << /G << /ca 0.5 >> >> >> /Contents 4 0 R >> endobj\n"
+                     "4 0 obj << /Length " + QByteArray::number(content.size()) + " >> stream\n" + content + "\nendstream endobj\n";
+    QList<qsizetype> at;
+    for (int n = 1; n <= 4; ++n) at << pdf.indexOf(QByteArray::number(n) + " 0 obj");
+    const qsizetype xref = pdf.size();
+    pdf += "xref\n0 5\n0000000000 65535 f \n";
+    for (qsizetype a : at) pdf += QByteArray::number(a).rightJustified(10, '0') + " 00000 n \n";
+    pdf += "trailer << /Size 5 /Root 1 0 R >>\nstartxref\n" + QByteArray::number(xref) + "\n%%EOF\n";
+    return pdf;
+}
+
+QByteArray emfWithRecords(const QByteArray &record, int times)
+{
+    QByteArray seed = emfSeed();
+    // (the header, then `times` records, then the end record: the header's counts are left as the seed has them, the reader walks the records)
+    const QByteArray header = seed.left(88), end = seed.mid(88);
+    return header + repeated(record, times) + end;
+}
+
+struct Probe {
+    QString name, reader;
+    std::function<QByteArray()> make;
+};
+
+QList<Probe> probes()
+{
+    QList<Probe> p;
+    auto add = [&](const char *name, const char *reader, std::function<QByteArray()> make) { p.push_back({QString::fromLatin1(name), QString::fromLatin1(reader), std::move(make)}); };
+    auto le = [](QByteArray &b, quint32 v) { for (int i = 0; i < 4; ++i) b.append(char((v >> (8 * i)) & 255)); };
+    add("png gray 16000 x 16000", "png", [] { return pngOf(16000, 16000, 8, 0, 0); });
+    add("png gray 16384 x 16384, 1 bit", "png", [] { return pngOf(16384, 16384, 1, 0, 0); });
+    add("png rgb 10000 x 10000", "png", [] { return pngOf(10000, 10000, 8, 2, 0); });
+    add("png gray 11585 x 11585, interlaced", "png", [] { return pngOf(11585, 11585, 8, 0, 1); });
+    add("png rgb 8000 x 8000", "png", [] { return pngOf(8000, 8000, 8, 2, 0); });
+    add("png rgba16 8000 x 8000", "png", [] { return pngOf(8000, 8000, 16, 6, 0); });
+    add("png rgb 8000 x 8000, interlaced", "png", [] { return pngOf(8000, 8000, 8, 2, 1); });
+    add("gif 16000 x 16000", "gif", [] { return gifOf(16000, 16000, 1); });
+    add("gif 11585 x 11585", "gif", [] { return gifOf(11585, 11585, 1); });
+    add("gif 2000 frames of 100 x 100", "gif", [] { return gifOf(100, 100, 2000); });
+    add("gif 30000 frames of 1 x 1", "gif", [] { return gifOf(1, 1, 30000); });
+    add("jpeg gray 16000 x 16000", "jpeg", [] { QImage img(16000, 16000, QImage::Format_Grayscale8); img.fill(7); QByteArray b; QBuffer buf(&b); buf.open(QIODevice::WriteOnly); img.save(&buf, "JPG", 1); return b; });
+    add("jpeg rgb 10000 x 10000", "jpeg", [] { QImage img(10000, 10000, QImage::Format_RGB888); img.fill(QColor(9, 80, 200)); QByteArray b; QBuffer buf(&b); buf.open(QIODevice::WriteOnly); img.save(&buf, "JPG", 1); return b; });
+    add("bmp 16000 x 16000, 8 bits", "bmp", [] { QImage img(16000, 16000, QImage::Format_Grayscale8); img.fill(3); QByteArray b; QBuffer buf(&b); buf.open(QIODevice::WriteOnly); img.save(&buf, "BMP"); return b; });
+    add("svg 3,000 clipped rectangles", "svg", [] { return svgWith("<defs><clipPath id=\"c\"><rect width=\"100\" height=\"60\"/></clipPath></defs>" + repeated("<rect clip-path=\"url(#c)\" width=\"100\" height=\"60\" fill=\"#00f\" fill-opacity=\".5\"/>", 3000)); });
+    add("svg 12,000 full rectangles with some see-through", "svg", [] { return svgWith(repeated("<rect width=\"100\" height=\"60\" fill=\"#00f\" fill-opacity=\".5\"/>", 12000)); });
+    add("svg 90,000 full rectangles", "svg", [] { return svgWith(repeated("<rect width=\"100\" height=\"60\" fill=\"#00f\" fill-opacity=\".5\"/>", 90000)); });
+    add("svg 3,000 full circles with a gradient", "svg", [] { return svgWith("<defs><radialGradient id=\"g\"><stop offset=\"0\" stop-color=\"#f00\"/><stop offset=\"1\" stop-color=\"#00f\"/></radialGradient></defs>" + repeated("<circle cx=\"50\" cy=\"30\" r=\"5000\" fill=\"url(#g)\" opacity=\".5\"/>", 3000)); });
+    add("svg a dash of 0.00001", "svg", [] { return svgWith("<path d=\"M0 0 L100 60\" stroke=\"#000\" stroke-width=\"3\" stroke-dasharray=\"0.00001\"/>"); });
+    add("svg 100 dashes of 0.0001", "svg", [] { return svgWith(repeated("<path d=\"M0 0 L100 60\" stroke=\"#000\" stroke-dasharray=\"0.0001\"/>", 100)); });
+    add("svg a path of 150,000 pieces, stroked and filled", "svg", [] { return svgWith("<path d=\"M0 0 " + repeated("l1 1 l-1 0 ", 75000) + "\" stroke=\"#000\" fill=\"#f00\" stroke-width=\"0.5\"/>"); });
+    add("svg a gradient of 90,000 stops", "svg", [] { return svgWith("<defs><linearGradient id=\"g\">" + repeated("<stop offset=\"0.5\" stop-color=\"#f00\"/>", 90000) + "</linearGradient></defs><rect width=\"100\" height=\"60\" fill=\"url(#g)\"/>"); });
+    add("svg a pattern of 0.001", "svg", [] { return svgWith("<defs><pattern id=\"p\" width=\"0.001\" height=\"0.001\" patternUnits=\"userSpaceOnUse\"><rect width=\"0.0005\" height=\"0.0005\"/></pattern></defs><rect width=\"100\" height=\"60\" fill=\"url(#p)\"/>"); });
+    add("svg 300 blurs", "svg", [] { return svgWith("<defs><filter id=\"f\"><feGaussianBlur stdDeviation=\"500\"/></filter></defs>" + repeated("<rect width=\"100\" height=\"60\" filter=\"url(#f)\"/>", 300)); });
+    for (const char *std : {"2", "20", "500"})
+        add(qstrdup(qPrintable(QStringLiteral("svg 40 blurs of %1").arg(QLatin1String(std)))), "svg", [std] { return svgWith("<defs><filter id=\"f\"><feGaussianBlur stdDeviation=\"" + QByteArray(std) + "\"/></filter></defs>" + repeated("<rect width=\"100\" height=\"60\" filter=\"url(#f)\"/>", 40)); });
+    add("svg a stroke of 1e9 with a round join", "svg", [] { return svgWith("<path d=\"M0 0 " + repeated("L100 60 L0 60 ", 20000) + "\" stroke=\"#000\" stroke-width=\"1000000\" stroke-linejoin=\"round\" fill=\"none\"/>"); });
+    add("svg 5,000 lines of text", "svg", [] { return svgWith(repeated("<text x=\"0\" y=\"30\" font-size=\"2000\">Seed text that is long enough to take a moment to lay out</text>", 5000)); });
+    add("svg 20,000 uses of a group of 4", "svg", [] { return svgWith("<defs><g id=\"a\"><rect width=\"100\" height=\"60\"/><rect width=\"100\" height=\"60\"/><rect width=\"100\" height=\"60\"/></g></defs>" + repeated("<use xlink:href=\"#a\" opacity=\".5\"/>", 20000)); });
+    add("metafile 40,000 full rectangles", "metafile", [le] { QByteArray r; le(r, 43); le(r, 24); le(r, 0); le(r, 0); le(r, 99); le(r, 99); return emfWithRecords(r, 40000); });
+    add("pdf 20,000 full page fills", "pdf", [] { return pdfWithContent(repeated("0 0 1 rg 0 0 200 100 re f\n", 20000)); });
+    add("pdf 40,000 full page fills, see-through", "pdf", [] { return pdfWithContent("/G gs\n" + repeated("0 0 1 rg 0 0 200 100 re f\n", 40000)); });
+    add("pdf 3,000 full page fills, see-through", "pdf", [] { return pdfWithContent("/G gs\n" + repeated("0 0 1 rg 0 0 200 100 re f\n", 3000)); });
+    add("pdf a path of 100,000 pieces", "pdf", [] { return pdfWithContent("0 0 m\n" + repeated("1 1 l 0 1 l\n", 50000) + "S\n"); });
+    add("pdf a dash of 0.00001", "pdf", [] { return pdfWithContent("[0.00001] 0 d 5 w 0 0 m 200 100 l S\n"); });
+    add("pdf a page 14,400 points square", "pdf", [] { return pdfWithContent(repeated("0 0 1 rg 0 0 14400 14400 re f\n", 2000), "[0 0 14400 14400]"); });
+    add("pdf 20,000 clipped fills", "pdf", [] { return pdfWithContent(repeated("q 0 0 200 100 re W n 0 0 1 rg 0 0 200 100 re f Q\n", 20000)); });
+    return p;
+}
+
 } // namespace
 
 int jpubSweep(const QStringList &args)
@@ -359,17 +529,44 @@ int jpubSweep(const QStringList &args)
     const int seconds = args.size() > 5 ? std::max(1, args[5].toInt()) : 10;
     const qint64 megabytes = args.size() > 6 ? std::max(256, args[6].toInt()) : 6144;
     const bool repair = args.value(7) == QLatin1String("repair");
+    bool bad = false;
+    if (which == QLatin1String("probe")) {
+        // The directed cases, each in its own child as the sweep's are, with the CPU time and peak memory of each.
+        const QString only = args.value(3);
+        const int limit = args.size() > 4 ? std::max(1, args[4].toInt()) : 120;
+        for (const Probe &probe : probes()) {
+            if (!only.isEmpty() && only != QLatin1String("all") && probe.reader != only) continue;
+            const QByteArray bytes = probe.make();
+            out.flush();
+            const pid_t child = fork();
+            if (child == 0) {
+                if (!freopen("/dev/null", "w", stderr)) _exit(4);
+                struct rlimit cap{rlim_t(6144) << 20, rlim_t(6144) << 20};
+                setrlimit(RLIMIT_AS, &cap);
+                alarm(unsigned(limit));
+                _exit(readCase(probe.reader, bytes) ? 0 : 3);
+            }
+            int status = 0;
+            struct rusage usage{};
+            if (child < 0 || wait4(child, &status, 0, &usage) != child) return 2;
+            const qint64 cpuMs = qint64(usage.ru_utime.tv_sec + usage.ru_stime.tv_sec) * 1000 + (usage.ru_utime.tv_usec + usage.ru_stime.tv_usec) / 1000;
+            const QString how = WIFEXITED(status) ? (WEXITSTATUS(status) == 0 ? QStringLiteral("shown") : WEXITSTATUS(status) == 3 ? QStringLiteral("refused") : QStringLiteral("exit %1").arg(WEXITSTATUS(status)))
+                                                  : (WTERMSIG(status) == SIGALRM ? QStringLiteral("HUNG") : QStringLiteral("signal %1").arg(WTERMSIG(status)));
+            out << probe.name << " (" << bytes.size() / 1024 << " KB): " << how << ", " << QString::number(cpuMs / 1000.0, 'f', 2) << " CPU s, peak " << (usage.ru_maxrss >> 10) << " MB\n";
+            bad = bad || cpuMs > kSlowMs || how == QLatin1String("HUNG") || how.startsWith(QLatin1String("signal"));
+        }
+        return bad ? 1 : 0;
+    }
     const QStringList readers = which == QLatin1String("all") ? all : QStringList{which};
     const QString keep = qEnvironmentVariable("JP_SWEEP_KEEP");
-    bool bad = false;
     for (const QString &reader : readers) {
         if (!all.contains(reader)) {
             out << "unknown reader " << reader << "\n";
             return 2;
         }
         Rng rng(seed);
-        int shown = 0, refused = 0, crashed = 0, hung = 0;
-        qint64 peakKb = 0;
+        int shown = 0, refused = 0, crashed = 0, hung = 0, slow = 0, slowestCase = 0;
+        qint64 peakKb = 0, slowestMs = 0;
         for (int n = 0; n < count; ++n) {
             const QByteArray seedBytes = seedFor(reader, n);
             const QByteArray bytes = n == 0 ? seedBytes : damagedCase(reader, seedBytes, rng, repair);
@@ -389,6 +586,15 @@ int jpubSweep(const QStringList &args)
                 return 2;
             }
             peakKb = std::max<qint64>(peakKb, usage.ru_maxrss);   // (kilobytes on Linux)
+            const qint64 cpuMs = qint64(usage.ru_utime.tv_sec + usage.ru_stime.tv_sec) * 1000 + (usage.ru_utime.tv_usec + usage.ru_stime.tv_usec) / 1000;
+            if (cpuMs > slowestMs) { slowestMs = cpuMs; slowestCase = n; }
+            if (cpuMs > kSlowMs) {
+                ++slow;
+                if (!keep.isEmpty()) {
+                    QFile f(keep + QStringLiteral("/slow-%1-%2.bin").arg(reader).arg(n));
+                    if (f.open(QIODevice::WriteOnly)) f.write(bytes);
+                }
+            }
             if (WIFEXITED(status) && WEXITSTATUS(status) == 0) ++shown;
             else if (WIFEXITED(status) && WEXITSTATUS(status) == 3) ++refused;
             else {
@@ -400,8 +606,8 @@ int jpubSweep(const QStringList &args)
                 }
             }
         }
-        out << reader << ": " << count << " cases, " << shown << " shown, " << refused << " refused, " << crashed << " crashed, " << hung << " hung, peak " << (peakKb >> 10) << " MB\n";
-        bad = bad || crashed || hung;
+        out << reader << ": " << count << " cases, " << shown << " shown, " << refused << " refused, " << crashed << " crashed, " << hung << " hung, " << slow << " slow, peak " << (peakKb >> 10) << " MB, slowest " << QString::number(slowestMs / 1000.0, 'f', 2) << " CPU s (case " << slowestCase << ")\n";
+        bad = bad || crashed || hung || slow;
     }
     return bad ? 1 : 0;
 #endif
