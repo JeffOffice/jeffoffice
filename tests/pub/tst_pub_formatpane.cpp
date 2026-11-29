@@ -10,8 +10,10 @@
 #include "canvas/canvas.h"
 #include <QContextMenuEvent>
 #include <QFormLayout>
+#include <QLineEdit>
 #include <QMenu>
 #include <QTemporaryDir>
+#include <QTimer>
 #include <QProxyStyle>
 #include <QStyleFactory>
 #include <QVBoxLayout>
@@ -1088,12 +1090,24 @@ private Q_SLOTS:
         addShapes(ed, &ids, 2);
         ed->select(ids[0]);
         QStringList items;
-        QTimer::singleShot(100, [&] {
-            if (auto *m = qobject_cast<QMenu *>(QApplication::activePopupWidget())) {
+        // The menu's own event loop blocks the send: look for the popup every 20 ms, a counted number of times, and close any menu that is open when the count runs out.
+        QTimer look;
+        look.setInterval(20);
+        int looks = 0;
+        QObject::connect(&look, &QTimer::timeout, [&] {
+            ++looks;
+            QMenu *m = qobject_cast<QMenu *>(QApplication::activePopupWidget());
+            if (m) {
                 for (QAction *a : m->actions()) items << a->objectName();
                 m->close();
+                look.stop();
+            } else if (looks >= 500) {
+                look.stop();
+                for (QWidget *top : QApplication::topLevelWidgets())
+                    if (auto *any = qobject_cast<QMenu *>(top); any && any->isVisible()) any->close();
             }
         });
+        look.start();
         jp::Canvas *cv = w.canvas();
         const QPoint at = cv->pageToView(QPointF(100, 120)).toPoint();
         QContextMenuEvent ce(QContextMenuEvent::Mouse, at, cv->viewport()->mapToGlobal(at));
@@ -1264,15 +1278,210 @@ private Q_SLOTS:
             QVERIFY(w.act(QStringLiteral("obj.formatPane"))->isChecked());
             QVERIFY(w.formatPane()->isEnabled());
             w.setReadOnly(true);
-            QVERIFY(!w.formatPane()->isEnabled());
+            QVERIFY(!w.formatPane()->isVisibleTo(&w));
             w.setReadOnly(false);
-            QVERIFY(w.formatPane()->isEnabled());
+            QVERIFY(w.formatPane()->isVisibleTo(&w));
             w.showFormatPane(false);
             QVERIFY(!jp::Settings::get().value(QStringLiteral("view/formatPane")).toBool());
         }
         jp::MainWindow w;
         w.show();
         QVERIFY(!w.formatPane());
+    }
+
+    // A rotation box of a mixed selection shows nothing at all, not the degree sign alone.
+    void aMixedRotationBoxIsEmpty()
+    {
+        WindowPaneGuard guard;
+        jp::MainWindow w;
+        w.resize(1400, 900);
+        w.show();
+        jp::Editor *ed = w.editor();
+        QStringList ids;
+        addShapes(ed, &ids, 2);
+        ed->doc()->item(ids[1])->rotation = 40;
+        ed->select(ids);
+        w.formatSelection(jp::FormatPane::Tab::SizeProperties);
+        auto *f = w.formatPane()->findChild<jp::NumberField *>(QStringLiteral("sizeRotation"));
+        QVERIFY(f && f->isMixed());
+        QVERIFY2(f->box()->findChild<QLineEdit *>()->text().isEmpty(), qPrintable(f->box()->findChild<QLineEdit *>()->text()));
+        ed->select(ids[1]);
+        QCOMPARE(f->box()->findChild<QLineEdit *>()->text(), QStringLiteral("40.0°"));
+    }
+
+    // What the old Format Object window does to one object for a size change (its base point is the top left corner), written out here to compare with.
+    static void oldWindowSize(jp::Editor *ed, jp::Item *o, QSizeF to)
+    {
+        const QRectF before = o->rect;
+        auto cornerFromCenter = [](const QSizeF &size, double deg) {
+            QTransform t;
+            t.rotate(deg);
+            return t.map(QPointF(-size.width() / 2, -size.height() / 2));
+        };
+        const QPointF stays = before.center() + cornerFromCenter(before.size(), o->rotation);
+        const double turn = o->rotation;
+        o->rotation = 0;
+        o->scaleInto(before, QRectF(before.topLeft(), to));
+        o->rotation = turn;
+        o->rect.moveCenter(stays - cornerFromCenter(o->rect.size(), turn));
+        if (auto *t = dynamic_cast<jp::TextItem *>(o)) ed->autoGrowText(t);
+        if (auto *tbl = dynamic_cast<jp::TableItem *>(o)) ed->fitTableRows(tbl);
+    }
+
+    static void typeSize(jp::MainWindow &w, const QString &field, double v)
+    {
+        w.formatSelection(jp::FormatPane::Tab::SizeProperties);
+        auto *f = w.formatPane()->findChild<jp::NumberField *>(field);
+        QVERIFY(f);
+        f->box()->setValue(v);
+        w.formatPane()->session()->finish();
+    }
+
+    static QString rowsOf(const jp::TableItem *t)
+    {
+        QString r;
+        for (double h : t->rowH) r += QString::number(h, 'f', 1) + QLatin1Char(' ');
+        return r;
+    }
+
+    // A table made narrower in the pane has its rows refit to the words, as in the old window, and it is one step.
+    void aTableNarrowedInThePaneRefitsItsRowsLikeTheOldWindow()
+    {
+        WindowPaneGuard guard;
+        jp::MainWindow w;
+        w.resize(1400, 900);
+        w.show();
+        jp::Editor *ed = w.editor();
+        QStringList ids;
+        for (int i = 0; i < 2; ++i) {
+            auto t = ed->newTable(QRectF(72, 72 + i * 300, 400, 120), 3, 3);
+            ed->addItem(t, false);
+            auto *tbl = static_cast<jp::TableItem *>(t.get());
+            tbl->growToFit = true;
+            if (jp::Story *st = ed->doc()->story(tbl->cell(1, 1).storyId)) QTextCursor(st->doc.get()).insertText(QStringLiteral("a fair amount of words to wrap in this cell when it is narrow"));
+            ed->fitTableRows(tbl);
+            ids << t->id;
+        }
+        auto *paneTable = static_cast<jp::TableItem *>(ed->doc()->item(ids[0]));
+        auto *oldTable = static_cast<jp::TableItem *>(ed->doc()->item(ids[1]));
+        const QString before = rowsOf(paneTable);
+        QCOMPARE(rowsOf(oldTable), before);
+        ed->select(ids[0]);
+        ed->undoStack()->clear();
+        typeSize(w, QStringLiteral("sizeWidth"), 150);
+        QCOMPARE(ed->undoStack()->count(), 1);
+        oldWindowSize(ed, oldTable, QSizeF(150, oldTable->rect.height()));
+        QVERIFY2(rowsOf(paneTable) != before, qPrintable(before));
+        QCOMPARE(rowsOf(paneTable), rowsOf(oldTable));
+        QCOMPARE(paneTable->rect.size(), oldTable->rect.size());
+        ed->undo();
+        QCOMPARE(rowsOf(static_cast<jp::TableItem *>(ed->doc()->item(ids[0]))), before);
+    }
+
+    // A text box that grows to fit its words grows when it is made narrower in the pane, as in the old window.
+    void aGrowingBoxNarrowedInThePaneGrowsLikeTheOldWindow()
+    {
+        WindowPaneGuard guard;
+        jp::MainWindow w;
+        w.resize(1400, 900);
+        w.show();
+        jp::Editor *ed = w.editor();
+        QStringList ids;
+        for (int i = 0; i < 2; ++i) {
+            auto t = std::static_pointer_cast<jp::TextItem>(ed->newTextBox(QRectF(72, 72 + i * 200, 300, 40), QStringLiteral("Some words that will wrap when narrower than the box here and there.")));
+            t->autofit = jp::TextItem::GrowBox;
+            ed->addItem(t, false);
+            ids << t->id;
+        }
+        auto *paneBox = static_cast<jp::TextItem *>(ed->doc()->item(ids[0]));
+        auto *oldBox = static_cast<jp::TextItem *>(ed->doc()->item(ids[1]));
+        ed->select(ids[0]);
+        ed->undoStack()->clear();
+        typeSize(w, QStringLiteral("sizeWidth"), 120);
+        QCOMPARE(ed->undoStack()->count(), 1);
+        oldWindowSize(ed, oldBox, QSizeF(120, oldBox->rect.height()));
+        QVERIFY(oldBox->rect.height() > 41);
+        QCOMPARE(paneBox->rect.height(), oldBox->rect.height());
+    }
+
+    // A turned object made wider in the pane keeps its top left corner where it is on the page, as in the old window.
+    void aTurnedShapeResizedInThePaneKeepsItsCornerLikeTheOldWindow()
+    {
+        WindowPaneGuard guard;
+        jp::MainWindow w;
+        w.resize(1400, 900);
+        w.show();
+        jp::Editor *ed = w.editor();
+        QStringList ids;
+        for (int i = 0; i < 2; ++i) {
+            auto s = std::make_shared<ShapeItem>();
+            s->rect = QRectF(200, 200 + i * 300, 100, 60);
+            s->rotation = 30;
+            ed->addItem(s, false);
+            ids << s->id;
+        }
+        jp::Item *paneShape = ed->doc()->item(ids[0]);
+        jp::Item *oldShape = ed->doc()->item(ids[1]);
+        auto corner = [](const jp::Item *it) {
+            QTransform t;
+            t.rotate(it->rotation);
+            return it->rect.center() + t.map(QPointF(-it->rect.width() / 2, -it->rect.height() / 2));
+        };
+        const QPointF paneCorner0 = corner(paneShape), oldCorner0 = corner(oldShape);
+        ed->select(ids[0]);
+        typeSize(w, QStringLiteral("sizeWidth"), 220);
+        oldWindowSize(ed, oldShape, QSizeF(220, 60));
+        QCOMPARE(paneShape->rect, oldShape->rect.translated(0, -300));
+        QVERIFY(qFuzzyCompare(1 + corner(paneShape).x(), 1 + paneCorner0.x()) && qFuzzyCompare(1 + corner(paneShape).y(), 1 + paneCorner0.y()));
+        QVERIFY(qFuzzyCompare(1 + corner(oldShape).y(), 1 + oldCorner0.y()));
+    }
+
+    // A publication open for reading only does not show the pane by any route, says why in the status bar, and keeps the remembered open state.
+    void aReadOnlyPublicationNeverShowsThePane()
+    {
+        WindowPaneGuard guard;
+        jp::Settings::get().setValue(QStringLiteral("view/formatPane"), true);
+        jp::MainWindow w;
+        w.resize(1400, 900);
+        w.show();
+        QVERIFY(w.formatPane() && w.formatPane()->isVisibleTo(&w));
+        const QString why = QCoreApplication::translate("AppWindow", "This file is open for reading only. Use Save a Copy, or Save As, to make a copy you can change.");
+        // Opened for reading only while the pane was restored: it goes away, the remembered state stays.
+        w.setReadOnly(true);
+        QVERIFY(!w.formatPane()->isVisibleTo(&w));
+        QVERIFY(!w.act(QStringLiteral("obj.formatPane"))->isChecked());
+        QVERIFY(jp::Settings::get().value(QStringLiteral("view/formatPane")).toBool());
+        // The menu entry.
+        w.statusBar()->clearMessage();
+        QVERIFY(w.act(QStringLiteral("obj.formatPane"))->isEnabled());
+        w.act(QStringLiteral("obj.formatPane"))->trigger();
+        QVERIFY(!w.formatPane()->isVisibleTo(&w));
+        QVERIFY(!w.act(QStringLiteral("obj.formatPane"))->isChecked());
+        QCOMPARE(w.statusBar()->currentMessage(), why);
+        // The two launchers.
+        auto *r = w.findChild<jp::Ribbon *>();
+        jp::RibbonTab *tab = r->tab(QStringLiteral("Shape Format"));
+        QVERIFY(tab);
+        for (const QString &group : {QStringLiteral("Shape Styles"), QStringLiteral("Size")}) {
+            w.statusBar()->clearMessage();
+            w.formatSelection(group == QLatin1String("Size") ? jp::FormatPane::Tab::SizeProperties : jp::FormatPane::Tab::FillLine);
+            QVERIFY(!w.formatPane()->isVisibleTo(&w));
+            QCOMPARE(w.statusBar()->currentMessage(), why);
+        }
+        QVERIFY(jp::Settings::get().value(QStringLiteral("view/formatPane")).toBool());
+        // Back to a publication that can be changed: the pane returns.
+        w.setReadOnly(false);
+        QVERIFY(w.formatPane()->isVisibleTo(&w));
+        QVERIFY(w.act(QStringLiteral("obj.formatPane"))->isChecked());
+        // A window that starts read-only without a pane made yet.
+        w.showFormatPane(false);
+        jp::Settings::get().setValue(QStringLiteral("view/formatPane"), true);
+        jp::MainWindow v;
+        v.show();
+        v.setReadOnly(true);
+        v.formatSelection(jp::FormatPane::Tab::FillLine);
+        QVERIFY(!v.formatPane() || !v.formatPane()->isVisibleTo(&v));
+        QVERIFY(jp::Settings::get().value(QStringLiteral("view/formatPane")).toBool());
     }
 
     // Pictures of the pane in the window, made only when JP_SHOT_DIR names a folder: a shape, a picture, a text box, and three mixed objects, in

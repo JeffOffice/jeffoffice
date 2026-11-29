@@ -11,6 +11,13 @@ namespace jp {
 
 void MainWindow::showFormatPane(bool on)
 {
+    if (on && isReadOnly()) {
+        // (its boxes change the page: a publication open for reading only keeps it hidden, and the open state that is remembered stays as it was)
+        refuseReadOnlyChange();
+        const QSignalBlocker block(act("obj.formatPane"));
+        act("obj.formatPane")->setChecked(false);
+        return;
+    }
     if (on && !m_formatPane) {
         m_formatPane = new FormatPane(m_ed, this);
         m_formatPane->setEnabled(!isReadOnly());
@@ -25,7 +32,7 @@ void MainWindow::showFormatPane(bool on)
         const QSignalBlocker block(a);
         a->setChecked(on);
     }
-    Settings::get().setValue(QStringLiteral("view/formatPane"), on);
+    if (!isReadOnly()) Settings::get().setValue(QStringLiteral("view/formatPane"), on);
     if (on) {
         QList<int> sz = m_split->sizes();
         const int at = m_split->indexOf(m_formatPane);
@@ -40,6 +47,7 @@ void MainWindow::showFormatPane(bool on)
 void MainWindow::formatSelection(FormatPane::Tab tab)
 {
     showFormatPane(true);
+    if (!m_formatPane || !m_formatPane->isVisibleTo(this)) return;
     m_formatPane->showTab(tab);
     m_formatPane->frame()->focusTabs();
 }

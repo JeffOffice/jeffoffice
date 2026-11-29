@@ -575,7 +575,17 @@ void MainWindow::setReadOnly(bool on)
     // The commands that change the document are turned off (and refused if something still runs one).
     for (const QString &id : actionIds())
         if (QAction *a = act(id); a && !commandAllowedReadOnly(id)) a->setEnabled(!on);
-    if (m_formatPane) m_formatPane->setEnabled(!on);   // (its boxes change the page: a publication open for reading only is not changed by them)
+    // The Format pane is not shown for a publication open for reading only (its boxes change the page); the remembered open state is kept, and the pane comes back when the publication can be changed.
+    if (on) {
+        if (m_formatPane) m_formatPane->hide();
+        if (QAction *a = act("obj.formatPane")) {
+            const QSignalBlocker block(a);
+            a->setChecked(false);
+            a->setEnabled(true);   // (so the entry can say why it does nothing)
+        }
+    } else if (Settings::get().value(QStringLiteral("view/formatPane"), false).toBool() && !(m_formatPane && m_formatPane->isVisibleTo(this))) {
+        showFormatPane(true);
+    }
     updateCommentActions();
     updateTitle();
 }

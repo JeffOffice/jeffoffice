@@ -597,6 +597,11 @@ void MainWindow::createActions()
         ed->forEachSelected(tr("Lock"), [lock](Item *it) { it->locked = lock; });
     }, true);
     mk("obj.formatPane", tr("Format Pane"), "panel-right", QKeySequence(), [this] { showFormatPane(act("obj.formatPane")->isChecked()); }, true);
+    connect(act("obj.formatPane"), &QAction::triggered, this, [this] {
+        if (!isReadOnly()) return;
+        const QSignalBlocker block(act("obj.formatPane"));
+        act("obj.formatPane")->setChecked(false);   // (the command was refused, and the entry says why)
+    });
     mk("obj.format", tr("Format Object…"), "settings-2", QKeySequence(), [this] { formatObjectDialog(this, m_ed, 0); });
     mk("obj.sizePos", tr("Size and Position…"), "", QKeySequence(), [this] { formatObjectDialog(this, m_ed, 1); });
     mk("obj.altText", tr("Alt Text…"), "", QKeySequence(), [this] { formatObjectDialog(this, m_ed, 5); });
