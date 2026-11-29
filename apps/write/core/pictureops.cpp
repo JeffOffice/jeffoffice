@@ -1,3 +1,4 @@
+#include "render/pictureguard.h"
 #include "core/pictureops.h"
 #include <QMutex>
 #include <QMutexLocker>
@@ -636,7 +637,7 @@ PictureResult prepare(const QByteArray &input, Prepared *out)
     for (const Kept &k : kept) {
         if (format != k.format) continue;
         // (The file is read once, so that bytes that hold a picture's header and no picture are not taken.)
-        const QImage whole = reader.read();
+        const QImage whole = jp::readPictureWithinLimits(reader);   // (the header is judged first: a picture the limits refuse is not read)
         if (whole.isNull()) return PictureResult::Unreadable;
         out->bytes = input;
         out->extension = QString::fromLatin1(k.extension);
@@ -645,7 +646,7 @@ PictureResult prepare(const QByteArray &input, Prepared *out)
         if (whole.hasAlphaChannel() && qint64(whole.width()) * whole.height() <= kMostSeedPixels) out->seed = whole;
         return PictureResult::Ok;
     }
-    const PictureResult drawn = encodeImage(reader.read(), out);
+    const PictureResult drawn = encodeImage(format == "svg" || format == "svgz" ? reader.read() : jp::readPictureWithinLimits(reader), out);
     if (drawn == PictureResult::Ok && (format == "svg") && looksLikeSvg(input)) {
         // (An SVG is kept as itself, with a PNG drawn from it by the shared renderer beside it: sharp at 256 pixels or more, though the picture is as large as the SVG says.)
         out->svg = input;
@@ -4785,7 +4786,7 @@ QImage filterSourceOf(const WriteDoc &doc, const QByteArray &graphic, QString *o
     const QByteArray bytes = doc.relatedPartData(blip.originalRid);
     if (bytes.isEmpty() || svg::startsLikeSvg(bytes) || !blipRefsOf(graphic).svg.isEmpty()) return QImage();
     if (originalRid) *originalRid = blip.originalRid;
-    const QImage image = QImage::fromData(bytes);
+    const QImage image = jp::decodePictureWithinLimits(bytes);
     if (key) *key = office::pictureFxKeyFor(bytes, image.size());
     if (has) *has = blip.present;
     return image;
@@ -5380,7 +5381,7 @@ KeptCuts keptCuts(WriteDoc &doc)
             ++out.left;
             continue;
         }
-        if (!content.contains(k.key)) content.insert(k.key, pictureHasContentOutside(QImage::fromData(doc.partMediaData(k.part, k.shown)), box));
+        if (!content.contains(k.key)) content.insert(k.key, pictureHasContentOutside(jp::decodePictureWithinLimits(doc.partMediaData(k.part, k.shown)), box));
         if (!content.value(k.key)) continue;
         out.keep.insert(k.key, box);
         out.pictures.push_back(k);
@@ -5505,7 +5506,7 @@ int removeKeptPictureParts(WriteDoc &doc, jp::PictureKept kind)
         QHash<QString, QString> made;   // the picture cleared, for each picture shown (pictures that share one share the cleared one)
         for (const KeptPicture &k : cuts.pictures) {
             if (!made.contains(k.key)) {
-                const QImage cleared = pictureClearedOutside(QImage::fromData(doc.partMediaData(k.part, k.shown)), cuts.keep.value(k.key));
+                const QImage cleared = pictureClearedOutside(jp::decodePictureWithinLimits(doc.partMediaData(k.part, k.shown)), cuts.keep.value(k.key));
                 QByteArray png;
                 QBuffer buffer(&png);
                 buffer.open(QIODevice::WriteOnly);

@@ -1953,6 +1953,11 @@ private Q_SLOTS:
     void aPictureTooBigToDecodeIsShownAsMissingAndItsBytesAreKept();
     void bigPicturesThatFitTheLimitsAreShownWhole();
     void aHostilePictureOpensWithinTheMemoryBound();
+    void aBooksCoverPictureIsJudgedBeforeItIsDecoded();
+    void aPictureBulletIsJudgedBeforeItIsDecoded();
+    void aPictureReadForItsTransparencyOrInsertedIsDecodedThroughTheGuard();
+    void theCroppedAreasOfAPictureThatClaimsTooMuchAreJudgedFirst();
+    void theOriginalUnderAPictureEffectThatClaimsTooMuchIsJudgedFirst();
 
 public:
     static std::unique_ptr<WriteDoc> speechDoc();

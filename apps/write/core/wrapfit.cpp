@@ -1,3 +1,4 @@
+#include "render/pictureguard.h"
 #include "core/wrapfit.h"
 
 #include "core/wrapoutline.h"
@@ -53,7 +54,7 @@ QImage wrapSeedImage(const QByteArray &bytes)
     const QSize size = reader.size();
     if (!size.isValid() || size.isEmpty() || qint64(size.width()) * size.height() > kMostSeedPixels) return QImage();
     ++g_decodes;
-    return reader.read();
+    return jp::readPictureWithinLimits(reader);
 }
 
 } // namespace jp::write

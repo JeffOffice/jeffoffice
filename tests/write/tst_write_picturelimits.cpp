@@ -2,6 +2,11 @@
 // file's bytes of it are kept; pictures within the limits are shown whole.
 #include "tst_write.h"
 #include "render/pictureguard.h"
+#include "app/picturetools.h"
+#include "core/blipeffects.h"
+#include "core/picturefx.h"
+#include "core/wrapfit.h"
+#include "io/zip.h"
 
 #include <QProcess>
 #include <QTemporaryDir>
@@ -43,6 +48,65 @@ QByteArray colorPng(int width, int height)
     buffer.open(QIODevice::WriteOnly);
     image.save(&buffer, "PNG");
     return png;
+}
+
+
+// The checksum PNG chunks carry.
+quint32 crc32Of(const QByteArray &bytes)
+{
+    quint32 crc = 0xFFFFFFFFu;
+    for (const char c : bytes) {
+        crc ^= quint8(c);
+        for (int bit = 0; bit < 8; ++bit) crc = (crc >> 1) ^ (0xEDB88320u & (0u - (crc & 1u)));
+    }
+    return ~crc;
+}
+
+// A PNG of a few dozen bytes whose header claims `side` pixels each way at 16 bits a color and four colors, and whose picture is cut short: a header is all the reader needs to say what a
+// decode would take (side 9,000: 81 million pixels, 648 MB held, 1.3 GB at the peak), and nothing real is made of it.
+QByteArray claimingPng(int side)
+{
+    auto chunk = [](const char *type, const QByteArray &data) {
+        QByteArray out;
+        QDataStream s(&out, QIODevice::WriteOnly);
+        s << quint32(data.size());
+        out.append(type, 4);
+        out.append(data);
+        QByteArray tail = QByteArray(type, 4) + data;
+        QDataStream t(&out, QIODevice::Append);
+        t << crc32Of(tail);
+        return out;
+    };
+    QByteArray header;
+    QDataStream h(&header, QIODevice::WriteOnly);
+    h << quint32(side) << quint32(side);
+    header.append(char(16)).append(char(6)).append(char(0)).append(char(0)).append(char(0));
+    QByteArray zlib = qCompress(QByteArray(1, '\0'));
+    zlib.remove(0, 4);   // (the toolkit's own length is not part of the stream)
+    return QByteArray("\x89PNG\r\n\x1a\n", 8) + chunk("IHDR", header) + chunk("IDAT", zlib) + chunk("IEND", QByteArray());
+}
+
+// A small picture with some see-through pixels.
+QByteArray smallPng(int side)
+{
+    QImage image(side, side, QImage::Format_ARGB32);
+    image.fill(Qt::transparent);
+    for (int i = 0; i < side; ++i) image.setPixel(i, i, qRgba(200, 20, 20, 255));
+    QByteArray png;
+    QBuffer buffer(&png);
+    buffer.open(QIODevice::WriteOnly);
+    image.save(&buffer, "PNG");
+    return png;
+}
+
+// A package with every picture part of it (/word/media/) swapped for `with`.
+QByteArray withPicturesSwapped(const QByteArray &zip, const QByteArray &with)
+{
+    QMap<QString, QByteArray> items;
+    if (!readZip(zip, items)) return QByteArray();
+    ZipWriter z;
+    for (auto it = items.cbegin(); it != items.cend(); ++it) z.add(it.key(), it.key().startsWith(QLatin1String("word/media/")) ? with : it.value(), true);
+    return z.finish();
 }
 
 // A document of "Before", a picture of 100 by 50 points (the bytes given), and "After".
@@ -159,6 +223,103 @@ void WriteTests::bigPicturesThatFitTheLimitsAreShownWhole()
         QCOMPARE(jp::pictureRefusalsForTest() - refused, qint64(0));
         QVERIFY2(jp::pictureDecodedBytesForTest() - bytes >= qint64(s.w) * s.h * 3, qPrintable(label));
     }
+}
+
+
+// The readers that decode the pictures of a file, each held to the limits: the header is judged before a pixel is made. The picture here is a header that claims 648 MB held, which the
+// toolkit alone would start to make. Counted: the refusals the shared guard makes, and the bytes it lets be decoded (none).
+namespace {
+
+QByteArray theClaim()
+{
+    static const QByteArray lie = claimingPng(9000);
+    return lie;
+}
+
+// A document with a picture of 64 pixels after "Before " (position 7), changed by `change`, whose pictures are then all swapped for the claim.
+std::unique_ptr<WriteDoc> claimDoc(const std::function<bool(WriteDoc &)> &change)
+{
+    using namespace detail_tst_write;
+    auto doc = textDoc({"Before after"});
+    QTextCursor c(doc->story());
+    c.setPosition(7);
+    if (insertPicture(*doc, c, smallPng(64)) != PictureResult::Ok) return nullptr;
+    setPictureCorrections(*doc, 7, 0.1, 0);
+    setPictureCorrections(*doc, 7, 0, 0);
+    if (!change(*doc)) return nullptr;
+    return open(withPicturesSwapped(doc->toDocx(), theClaim()));
+}
+
+} // namespace
+
+// The picture chosen as the cover of a book is not decoded.
+void WriteTests::aBooksCoverPictureIsJudgedBeforeItIsDecoded()
+{
+    QVERIFY(jp::pictureHeaderOf(theClaim()).tooBig());
+    QVERIFY(qint64(9000) * 9000 < jp::kMaxPicturePixels);   // (past the limit on bytes only, which is what the pictures of a document were held to before)
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString path = dir.filePath(QStringLiteral("claim.docx"));
+    QVERIFY(putFile(path, docxOfPicture(theClaim())));
+    WriteWindow win;
+    QVERIFY(win.openFile(path));
+    const qint64 r = jp::pictureRefusalsForTest(), b = jp::pictureDecodedBytesForTest();
+    QVERIFY(win.exportEpub(dir.filePath(QStringLiteral("book.epub")), QStringLiteral("T"), QString(), true));
+    QVERIFY2(jp::pictureRefusalsForTest() - r >= 1, "the cover's picture is judged");
+    QCOMPARE(jp::pictureDecodedBytesForTest() - b, qint64(0));
+}
+
+// A picture bullet is read through the guard: one that claims too much is refused, one that is small is decoded (counted).
+void WriteTests::aPictureBulletIsJudgedBeforeItIsDecoded()
+{
+    auto doc = detail_tst_write::textDoc({"Bullet"});
+    const qint64 r = jp::pictureRefusalsForTest(), b = jp::pictureDecodedBytesForTest();
+    QCOMPARE(doc->addPictureBullet(theClaim()), -1);
+    QCOMPARE(jp::pictureRefusalsForTest() - r, qint64(1));
+    QCOMPARE(jp::pictureDecodedBytesForTest() - b, qint64(0));
+    QVERIFY(doc->addPictureBullet(smallPng(16)) >= 0);
+    QCOMPARE(jp::pictureDecodedBytesForTest() - b, qint64(16 * 16 * 4));   // (what a decode that is let through adds to the count)
+}
+
+// A picture read for its transparency, and one put in the text, are read through the guard (counted: one decode each).
+void WriteTests::aPictureReadForItsTransparencyOrInsertedIsDecodedThroughTheGuard()
+{
+    const qint64 d = jp::pictureDecodesForTest();
+    QVERIFY(!wrapSeedImage(smallPng(32)).isNull());
+    QCOMPARE(jp::pictureDecodesForTest() - d, qint64(1));
+    auto doc = detail_tst_write::textDoc({"Before after"});
+    QTextCursor c(doc->story());
+    c.setPosition(7);
+    QCOMPARE(insertPicture(*doc, c, smallPng(48)), PictureResult::Ok);
+    QCOMPARE(jp::pictureDecodesForTest() - d, qint64(2));
+}
+
+// Remove Cropped Areas on a file whose picture claims too much: the picture is judged and left as it is.
+void WriteTests::theCroppedAreasOfAPictureThatClaimsTooMuchAreJudgedFirst()
+{
+    auto doc = claimDoc([](WriteDoc &d) { return setPictureCrop(d, 7, 0.25, 0.25, 0.25, 0.25); });
+    QVERIFY(doc);
+    const qint64 r = jp::pictureRefusalsForTest(), b = jp::pictureDecodedBytesForTest();
+    keptPictureParts(*doc, jp::PictureKept::CroppedAreas);
+    QCOMPARE(removeKeptPictureParts(*doc, jp::PictureKept::CroppedAreas), 0);
+    QVERIFY2(jp::pictureRefusalsForTest() - r >= 1, "the cropped picture is judged");
+    QCOMPARE(jp::pictureDecodedBytesForTest() - b, qint64(0));
+}
+
+// The original kept under a picture effect, on a file whose picture claims too much: judged, not decoded.
+void WriteTests::theOriginalUnderAPictureEffectThatClaimsTooMuchIsJudgedFirst()
+{
+    auto doc = claimDoc([](WriteDoc &d) {
+        PictureItem probe;
+        probe.setArtistic(int(ArtisticStyle::Blur), 0.3);
+        return setPictureFilters(d, 7, blipFilters(probe.blipEffects));
+    });
+    QVERIFY(doc);
+    const qint64 r = jp::pictureRefusalsForTest(), b = jp::pictureDecodedBytesForTest();
+    QString key;
+    QVERIFY(pictureOriginalAt(*doc, 7, &key).isNull());
+    QVERIFY2(jp::pictureRefusalsForTest() - r >= 1, "the original is judged");
+    QCOMPARE(jp::pictureDecodedBytesForTest() - b, qint64(0));
 }
 
 // The memory a document with such a picture takes to open and lay out is measured in a process of its own (this program, run for this one test): a process's high-water mark

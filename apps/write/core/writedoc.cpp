@@ -1,3 +1,4 @@
+#include "render/pictureguard.h"
 #include "core/equationops.h"
 #include "core/writedoc.h"
 #include "app/settings.h"
@@ -1803,8 +1804,8 @@ QByteArray WriteDoc::pictureBulletBytes(int id) const
 
 int WriteDoc::addPictureBullet(const QByteArray &image)
 {
-    QImage picture;
-    if (!picture.loadFromData(image) || picture.isNull()) return -1;
+    QImage picture = jp::decodePictureWithinLimits(image);
+    if (picture.isNull()) return -1;
     if (picture.width() > 64 || picture.height() > 64) picture = picture.scaled(64, 64, Qt::KeepAspectRatio, Qt::SmoothTransformation);
     QByteArray png;
     QBuffer buffer(&png);

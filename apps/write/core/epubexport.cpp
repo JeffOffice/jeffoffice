@@ -1,3 +1,4 @@
+#include "render/pictureguard.h"
 #include "core/epubexport.h"
 
 #include "core/wordformat.h"
@@ -81,7 +82,7 @@ bool readableForm(const QByteArray &data, const QString &mime, QByteArray *bytes
         Metafile mf;
         if (mf.load(data) && mf.isValid()) image = mf.toImage(1600);
     } else {
-        image = QImage::fromData(data);
+        image = jp::decodePictureWithinLimits(data);
     }
     if (image.isNull()) return false;
     if (qMax(image.width(), image.height()) > 4000) image = image.scaled(4000, 4000, Qt::KeepAspectRatio, Qt::SmoothTransformation);
@@ -256,7 +257,7 @@ QByteArray epubFromDocument(const wml::Document &doc, const EpubExportOptions &o
     if (options.cover)
         for (const office::epub::Resource &r : std::as_const(book.resources)) {
             if (r.mediaType == QLatin1String("image/svg+xml")) continue;
-            const QImage image = QImage::fromData(r.data);
+            const QImage image = jp::decodePictureWithinLimits(r.data);
             if (image.isNull()) continue;
             book.cover = image;
             break;
