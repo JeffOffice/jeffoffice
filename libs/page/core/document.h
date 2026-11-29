@@ -628,6 +628,10 @@ private:
     // Drops the decodes of the pictures used longest ago, but not `keep`'s, when
     // those held and `room` more would pass the budget.
     void trimImageCache(const QString &keep, qint64 room = 0) const;
+public:
+    // Drops every decode but those of the pictures in `keep` (made again when drawn).
+    void dropDecodesExcept(const QSet<QString> &keep) const;
+private:
     mutable QMultiHash<size_t, QString> m_imageHashes;
     mutable QHash<const char *, QString> m_imageBuffers;
     mutable qsizetype m_imagesIndexed = 0;      // how many images the index above was made for

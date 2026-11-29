@@ -1074,6 +1074,13 @@ void Document::trimImageCache(const QString &keep, qint64 room) const
     m_decodedBytes = total;
 }
 
+void Document::dropDecodesExcept(const QSet<QString> &keep) const
+{
+    for (auto it = images.cbegin(); it != images.cend(); ++it)
+        if (!it->cache.isNull() && !keep.contains(it.key())) it->cache = QImage();
+    trimImageCache(QString());   // (the count again)
+}
+
 QString Document::addImage(const QByteArray &bytes, const QString &format, const QString &sourcePath, const QImage &decoded)
 {
     const QString same = findImage(bytes);

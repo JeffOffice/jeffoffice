@@ -1749,7 +1749,7 @@ private Q_SLOTS:
             struct Run { const char *name; int made; };
             if (JP_MEMORY_CHECKED)
                 qInfo("The memory bounds are not checked in the memory-checker build.");
-            for (const Run &r : {Run{"paste-four", 4}, Run{"paste-sixty", 60}, Run{"open-four", 4}, Run{"open-sixty", 60}, Run{"open-hostile", 0}}) {
+            for (const Run &r : {Run{"paste-four", 4}, Run{"paste-sixty", 60}, Run{"open-four", 4}, Run{"open-sixty", 60}, Run{"open-hostile", 0}, Run{"copy-four", 4}, Run{"copy-sixty", 60}}) {
                 QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
                 env.insert(QStringLiteral("JP_BLOCK_CHILD"), QString::fromLatin1(r.name));
                 QProcess run;
@@ -1775,6 +1775,32 @@ private Q_SLOTS:
                         QVERIFY2(field("BLOCK_PEAK_KB=") < qint64(3000) * 1000 * 1000 / 1024, qPrintable(line));
                 }
             }
+            return;
+        }
+        if (what.startsWith("copy-")) {
+            // Copy: the pictures (0.9 GiB) are in the publication, and the clipboard's text of them is made from them (the peak holds both, and nothing else of that size).
+            const bool four = what.endsWith("-four");
+            auto doc = jp::Document::blank(QSizeF(612, 792));
+            QStringList ids;
+            for (int i = 0; i < (four ? 4 : 60); ++i) {
+                const QString id = doc->addImage(four ? bitmapOfSize(8000, fourEach + i) : bitmapOfSize(2000, sixtyEach + i), QStringLiteral("bmp"));
+                QVERIFY(!id.isEmpty());
+                auto pic = std::make_shared<jp::PictureItem>();
+                pic->rect = QRectF(10 + i, 10, 50, 50);
+                pic->imageId = id;
+                doc->pages[0]->items.push_back(pic);
+                ids << pic->id;
+            }
+            jp::Editor ed;
+            ed.setDocument(std::move(doc));
+            ed.select(ids);
+            const qint64 held = [] { QFile r(QStringLiteral("/proc/self/clear_refs")); if (r.open(QIODevice::WriteOnly)) r.write("5"); return statusKb("VmRSS:"); }();
+            ed.copy();
+            printf("BLOCK_GROWTH_KB=%lld\n", static_cast<long long>(statusKb("VmHWM:") - held));
+            const QMimeData *md = QApplication::clipboard()->mimeData();
+            QVERIFY(md && md->hasFormat(QStringLiteral("application/x-jeffpub-items")));
+            printf("BLOCK_PEAK_KB=%lld\nBLOCK_MADE=%d\nBLOCK_SAID=0\n", static_cast<long long>(statusKb("VmHWM:")), int(ids.size()));
+            fflush(stdout);
             return;
         }
         QTemporaryDir dir;
@@ -1820,6 +1846,74 @@ private Q_SLOTS:
         printf("BLOCK_PEAK_KB=%lld\nBLOCK_MADE=%d\nBLOCK_SAID=%d\n", static_cast<long long>(statusKb("VmHWM:")), int(made.size()), int(said.size()));
         fflush(stdout);
 #endif
+    }
+
+    // Copy writes the structure and then each picture's text into one array: 60 photos and a linked picture, copied and pasted into another publication, come back with the same bytes
+    // (the same pictures, the link of a linked one kept, a fill picture without a link), and the text is the form the paste reads.
+    void aCopiedSelectionPastesBackWithTheSamePictures()
+    {
+        jp::initCore();
+        auto doc = jp::Document::blank(QSizeF(612, 792));
+        QStringList ids;
+        QVector<QByteArray> sent;
+        QTemporaryDir linkDir;
+        QVERIFY(linkDir.isValid());
+        const QString linkFile = linkDir.filePath(QStringLiteral("linked.bmp"));
+        for (int i = 0; i < 60; ++i) {
+            sent << bitmapOfSize(300, (qint64(60) << 10) + i);
+            const QString id = doc->addImage(sent.last(), QStringLiteral("bmp"));
+            QVERIFY(!id.isEmpty());
+            if (i == 59) {
+                // The last of them is linked to a file that is there.
+                QFile f(linkFile);
+                QVERIFY(f.open(QIODevice::WriteOnly));
+                f.write(sent.last());
+                f.close();
+                jp::ImageData &data = doc->images[id];
+                data.linked = true;
+                data.sourcePath = linkFile;
+                data.keepsCopy = true;
+            }
+            auto pic = std::make_shared<jp::PictureItem>();
+            pic->rect = QRectF(10 + i, 10, 50, 50);
+            pic->imageId = id;
+            doc->pages[0]->items.push_back(pic);
+            ids << pic->id;
+        }
+        // A picture used as a fill, and a picture that is linked.
+        const QByteArray fillBytes = bitmapOfSize(100, 40000);
+        const QString fillId = doc->addImage(fillBytes, QStringLiteral("bmp"));
+        auto shape = std::make_shared<jp::ShapeItem>();
+        shape->rect = QRectF(100, 300, 80, 40);
+        shape->fill.imageId = fillId;
+        doc->pages[0]->items.push_back(shape);
+        ids << shape->id;
+        jp::Editor from;
+        from.setDocument(std::move(doc));
+        from.select(ids);
+        from.copy();
+        jp::Editor to;
+        to.setDocument(jp::Document::blank(QSizeF(612, 792)));
+        QSignalSpy said(&to, &jp::Editor::status);
+        to.paste();
+        QVERIFY(said.isEmpty());
+        QCOMPARE(int(to.surfaceItems().size()), 61);
+        QCOMPARE(int(to.doc()->images.size()), 61);
+        int found = 0;
+        for (const auto &item : to.surfaceItems())
+            if (const auto *pic = dynamic_cast<const jp::PictureItem *>(item.get()))
+                for (const QByteArray &bytes : sent) found += to.doc()->images[pic->imageId].bytes == bytes ? 1 : 0;
+        QCOMPARE(found, 60);
+        bool linkKept = false;
+        for (const auto &image : std::as_const(to.doc()->images)) linkKept = linkKept || (image.linked && image.sourcePath == linkFile && image.bytes == sent.last());
+        QVERIFY(linkKept);
+        bool fillFound = false;
+        for (const auto &image : std::as_const(to.doc()->images)) fillFound = fillFound || image.bytes == fillBytes;
+        QVERIFY(fillFound);
+        // The text is one JSON document whose pictures are in "images".
+        const QJsonObject copied = QJsonDocument::fromJson(QApplication::clipboard()->mimeData()->data(QStringLiteral("application/x-jeffpub-items"))).object();
+        QCOMPARE(int(copied.value(QStringLiteral("images")).toObject().size()), 61);
+        QCOMPARE(int(copied.value(QStringLiteral("items")).toArray().size()), 61);
     }
 
     // The pictures of a block are found in its text as it is written, however: indented, with its picture names and base64 written with escapes ("\/" for a slash, b for b), and

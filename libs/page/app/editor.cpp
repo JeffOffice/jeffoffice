@@ -1960,7 +1960,17 @@ void Editor::copy()
     const QStringList ids = topLevelSelection();
     if (ids.isEmpty()) return;
     QJsonArray items;
-    QJsonObject stories, images;
+    QJsonObject stories;
+    // The pictures are written into the clipboard's text one at a time, after the rest, so no copy of their text is held beside the text itself.
+    struct Written { QString id; ImageData *image; bool withLink; };
+    QVector<Written> written;
+    auto writePicture = [&](const QString &iid, bool withLink) {
+        auto im = m_doc->images.find(iid);
+        if (im == m_doc->images.end()) return;
+        for (Written &w : written)
+            if (w.id == iid) { w.image = &*im; w.withLink = withLink; return; }
+        written.push_back({iid, &*im, withLink});
+    };
     QSet<QString> copied;
     std::function<void(const Item &)> collect = [&](const Item &it) {
         copied.insert(it.id);
@@ -1971,23 +1981,11 @@ void Editor::copy()
         case ItemType::Text: addStory(static_cast<const TextItem &>(it).storyId); break;
         case ItemType::Shape: addStory(static_cast<const ShapeItem &>(it).storyId); break;
         case ItemType::Table: for (const auto &c : static_cast<const TableItem &>(it).cells) { addStory(c.storyId); addStory(c.storyId2); } break;
-        case ItemType::Picture: {
-            const QString iid = static_cast<const PictureItem &>(it).imageId;
-            auto im = m_doc->images.find(iid);
-            if (im != m_doc->images.end()) {
-                QJsonObject io{{"format", im->format}, {"data", QString::fromLatin1(im->bytes.toBase64())}};
-                if (im->linked) io["link"] = QJsonObject{{"path", im->sourcePath}, {"copy", im->keepsCopy}, {"page", im->linkPage}, {"hash", QString::fromLatin1(im->fileHash)}};
-                images[iid] = io;
-            }
-            break;
-        }
+        case ItemType::Picture: writePicture(static_cast<const PictureItem &>(it).imageId, true); break;
         case ItemType::Group: for (const auto &c : static_cast<const GroupItem &>(it).children) collect(*c); break;
         default: break;
         }
-        if (!it.fill.imageId.isEmpty()) {
-            auto im = m_doc->images.find(it.fill.imageId);
-            if (im != m_doc->images.end()) images[it.fill.imageId] = QJsonObject{{"format", im->format}, {"data", QString::fromLatin1(im->bytes.toBase64())}};
-        }
+        if (!it.fill.imageId.isEmpty()) writePicture(it.fill.imageId, false);
     };
     for (const auto &id : ids) {
         Item *it = m_doc->item(id);
@@ -1997,18 +1995,59 @@ void Editor::copy()
         items.append(o);
         collect(*it);
     }
+    // Also offer a picture of the selection to other programs. It is made first: drawing decodes the pictures, and the decodes made for it only (pictures of 64 MB or more together:
+    // 1 GiB of them beside the text of a big selection) are dropped before the text is made.
+    QSet<QString> decoded;
+    qint64 pictureBytes = 0;
+    for (auto it = m_doc->images.cbegin(); it != m_doc->images.cend(); ++it) {
+        if (!it->cache.isNull()) decoded.insert(it.key());
+    }
+    for (const Written &w : std::as_const(written)) pictureBytes += w.image->bytes.size();
+    QImage selectionImage;
+    {
+        PaintContext ctx;
+        ctx.doc = m_doc.get();
+        ctx.cache = &m_cache;
+        ctx.opt.output = true;
+        ItemList list;
+        for (const auto &id : ids) list.push_back(m_doc->itemPtr(id));
+        selectionImage = Renderer::renderItemsToImage(ctx, list, 2.0);
+    }
+    if (pictureBytes >= (qint64(64) << 20)) m_doc->dropDecodesExcept(decoded);
     auto *md = new QMimeData;
-    QJsonObject payload{{"items", items}, {"stories", stories}, {"images", images}};
+    QJsonObject payload{{"items", items}, {"stories", stories}};
     if (const QJsonArray objects = objectEntriesOf(*surface(), copied); !objects.isEmpty()) payload["objects"] = objects;
-    md->setData(kItemsMime, QJsonDocument(payload).toJson(QJsonDocument::Compact));
-    // Also offer a picture of the selection to other programs.
-    PaintContext ctx;
-    ctx.doc = m_doc.get();
-    ctx.cache = &m_cache;
-    ctx.opt.output = true;
-    ItemList list;
-    for (const auto &id : ids) list.push_back(m_doc->itemPtr(id));
-    md->setImageData(Renderer::renderItemsToImage(ctx, list, 2.0));
+    {
+        // The structure first (its closing brace left off), then each picture's text appended to the same array: the array is made as large as it will be, so nothing grows by copying.
+        QByteArray text = QJsonDocument(payload).toJson(QJsonDocument::Compact);
+        text.chop(1);
+        const QByteArray head = QByteArrayLiteral(",\"images\":{");
+        QVector<QByteArray> entries;
+        qint64 size = text.size() + head.size() + 2;
+        for (const Written &w : std::as_const(written)) {
+            QJsonObject io{{"format", w.image->format}};
+            if (w.withLink && w.image->linked) io["link"] = QJsonObject{{"path", w.image->sourcePath}, {"copy", w.image->keepsCopy}, {"page", w.image->linkPage}, {"hash", QString::fromLatin1(w.image->fileHash)}};
+            QByteArray meta = QJsonDocument(io).toJson(QJsonDocument::Compact);
+            meta.chop(1);
+            QByteArray key = QJsonDocument(QJsonArray{w.id}).toJson(QJsonDocument::Compact);
+            key = key.mid(1, key.size() - 2);
+            entries << key + ':' + meta + ",\"data\":\"";
+            size += entries.last().size() + (w.image->bytes.size() + 2) / 3 * 4 + 3;
+        }
+        text.reserve(size);
+        text += head;
+        for (qsizetype i = 0; i < written.size(); ++i) {
+            if (i) text += ',';
+            text += entries[i];
+            // (in pieces of 3 MB, so the text of a picture is made a piece at a time)
+            const QByteArray &bytes = written[i].image->bytes;
+            for (qsizetype at = 0; at < bytes.size(); at += 3 << 20) text += bytes.mid(at, 3 << 20).toBase64();
+            text += "\"}";
+        }
+        text += "}}";
+        md->setData(kItemsMime, text);
+    }
+    md->setImageData(selectionImage);
     stampPasteOrigin(md, m_originId);
     QApplication::clipboard()->setMimeData(md);
 }
