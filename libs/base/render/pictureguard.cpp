@@ -134,6 +134,17 @@ QImage pictureFromMimeWithinLimits(const QMimeData *mime)
     return qvariant_cast<QImage>(mime->imageData());
 }
 
+std::unique_ptr<QMimeData> mimeDataWithGuardedPicture(const QMimeData *mime)
+{
+    if (!mime || !mime->hasImage() || typeid(*mime) == typeid(QMimeData)) return nullptr;
+    auto copy = std::make_unique<QMimeData>();
+    for (const QString &format : mime->formats())
+        if (!format.startsWith(QLatin1String("image/")) && format != QLatin1String("application/x-qt-image")) copy->setData(format, mime->data(format));
+    const QImage image = pictureFromMimeWithinLimits(mime);
+    if (!image.isNull()) copy->setImageData(image);
+    return copy;
+}
+
 // A PNG's physical size chunk, a JPEG's density in its first segment, and a BMP's header say the resolution; every field is read after its bounds are checked.
 bool pictureHeaderResolution(const QByteArray &bytes, int *dpm)
 {

@@ -7,6 +7,8 @@
 #include <QMimeData>
 #include <QSize>
 
+#include <memory>
+
 class QImageReader;
 
 namespace jp {
@@ -61,6 +63,9 @@ bool pictureHeaderResolution(const QByteArray &bytes, int *dpm);
 // as bytes of a file are (checkPictureBytes) before it is decoded; the toolkit alone would decode it before this code ran. A picture of our own (the data holds a decoded picture already), or one
 // the platform offers only as a form the toolkit converts itself (a Windows bitmap, a Mac TIFF), is taken as the toolkit gives it. Null for no picture, and for one that is refused.
 QImage pictureFromMimeWithinLimits(const QMimeData *mime);
+// A copy of another program's data for a text box that would decode its picture itself (QTextEdit::insertFromMimeData does): every form but the picture's own, and the picture judged and
+// decoded as pictureFromMimeWithinLimits does it (none when refused). Null for data of our own and for data with no picture: the data itself is then used.
+std::unique_ptr<QMimeData> mimeDataWithGuardedPicture(const QMimeData *mime);
 
 // For tests, counted over all threads: decodes the guard let through, pictures it refused, and the bytes it let through (heldBytes of each decode).
 qint64 pictureDecodesForTest();

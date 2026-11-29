@@ -6,6 +6,7 @@
 #include "core/deck.h"
 #include "core/sections.h"
 #include "text/textprops.h"
+#include "render/pictureguard.h"
 
 #include <QAbstractTextDocumentLayout>
 #include <QApplication>
@@ -630,7 +631,8 @@ void OutlineView::keyPressEvent(QKeyEvent *e)
 void OutlineView::insertFromMimeData(const QMimeData *source)
 {
     const int blocks = document()->blockCount();
-    QTextEdit::insertFromMimeData(source);
+    const std::unique_ptr<QMimeData> pictureGuarded = jp::mimeDataWithGuardedPicture(source);
+    QTextEdit::insertFromMimeData(pictureGuarded ? pictureGuarded.get() : source);
     if (document()->blockCount() != blocks && !m_loading) settle(tr("Paste"));
 }
 

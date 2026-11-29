@@ -15,6 +15,7 @@
 #include <QToolTip>
 #include "app/plaintext.h"
 #include "wml/htmlguard.h"
+#include "render/pictureguard.h"
 
 #include <QVector>
 #include <algorithm>
@@ -476,6 +477,8 @@ void ShapeTextEdit::marksChanged()
 void ShapeTextEdit::insertFromMimeData(const QMimeData *source)
 {
     // (the parser is given the guarded page, never the page as it came; a page that is refused is pasted as its plain text, and the person is told)
+    const std::unique_ptr<QMimeData> pictureGuarded = jp::mimeDataWithGuardedPicture(source);
+    if (pictureGuarded) source = pictureGuarded.get();
     bool refused = false;
     const std::unique_ptr<QMimeData> guarded = office::wml::guardedMimeData(source, &refused);
     if (guarded) source = guarded.get();

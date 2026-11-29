@@ -680,7 +680,10 @@ void PageView::notePaste(int from, int selectionEnd, const PasteSource &made, bo
         if (mime->hasText()) copy->setText(textOf(made));
         if (mime->hasHtml()) copy->setHtml(htmlOf(made));
         if (made.fetched && !made.fetched->rtfBytes.isEmpty()) copy->setData(QStringLiteral("text/rtf"), made.fetched->rtfBytes);
-        if (mime->hasImage()) copy->setImageData(mime->imageData());
+        if (mime->hasImage()) {
+            const QImage image = jp::pictureFromMimeWithinLimits(mime);
+            if (!image.isNull()) copy->setImageData(image);
+        }
         if (mime->hasFormat(fragmentFormat())) copy->setData(fragmentFormat(), mime->data(fragmentFormat()));
         kept.mime = copy;
     }

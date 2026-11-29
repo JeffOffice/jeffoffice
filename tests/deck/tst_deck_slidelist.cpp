@@ -2,8 +2,38 @@
 #include "deckhelpers.h"
 #include "app/slideclipboard.h"
 
+#include "render/pictureguard.h"
+#include <QBuffer>
 #include <QClipboard>
+#include <QDropEvent>
+#include <QMimeData>
 #include <QGuiApplication>
+
+namespace {
+
+// Another program's data the way the platform hands it over: a PNG, and the toolkit's own decode of it when asked for the picture (counted).
+struct ToolkitData : QMimeData {
+    QByteArray png;
+    mutable int toolkitDecodes = 0;
+    bool withText = true;
+    QStringList formats() const override
+    {
+        QStringList out{QStringLiteral("image/png"), QStringLiteral("application/x-qt-image")};
+        if (withText) out << QStringLiteral("text/plain");
+        return out;
+    }
+    bool hasFormat(const QString &name) const override { return formats().contains(name); }
+    QVariant retrieveData(const QString &name, QMetaType) const override
+    {
+        if (name == QLatin1String("image/png")) return png;
+        if (name == QLatin1String("text/plain")) return QStringLiteral("pasted words");
+        if (name != QLatin1String("application/x-qt-image")) return QVariant();
+        ++toolkitDecodes;
+        return QImage::fromData(png);
+    }
+};
+
+}
 
 class DeckSlideListTests : public QObject {
     Q_OBJECT
@@ -1545,6 +1575,28 @@ private Q_SLOTS:
         types.clear();
         for (const auto &it : d->pages[j]->items) types << deck::placeholderType(*it);
         QCOMPARE(types, (QStringList{"title", "obj", "obj", "dt", "ftr", "sldNum"}));
+    }
+
+    // A picture another program drops on the outline, too big to decode: the toolkit's own decode of the picture is not run.
+    void theOutlineDropJudgesThePicture()
+    {
+        setUiDark(false);
+        DeckWindow w;
+        w.resize(1280, 800);
+        w.show();
+        fillSlides(w, {"A"});
+        w.act("view.outline")->trigger();
+        OutlineView *o = w.outlineView();
+        QImage mono(20000, 20000, QImage::Format_Mono);
+        mono.fill(0);
+        ToolkitData data;
+        QBuffer buffer(&data.png);
+        QVERIFY(buffer.open(QIODevice::WriteOnly));
+        QVERIFY(mono.save(&buffer, "PNG"));
+        data.withText = false;
+        QDropEvent drop(QPointF(20, 10), Qt::CopyAction, &data, Qt::LeftButton, Qt::NoModifier);
+        QCoreApplication::sendEvent(o->viewport(), &drop);
+        QCOMPARE(data.toolkitDecodes, 0);
     }
 };
 

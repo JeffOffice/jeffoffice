@@ -4,7 +4,9 @@
 #include "render/pictureguard.h"
 #include "app/picturetools.h"
 #include "app/compresspictures.h"
+#include <QClipboard>
 #include <QMimeData>
+#include "app/shapetextedit.h"
 #include "core/blipeffects.h"
 #include "core/picturefx.h"
 #include "core/wrapfit.h"
@@ -385,6 +387,96 @@ void WriteTests::aPictureOnTheClipboardIsJudgedBeforeItIsDecoded()
     QCOMPARE(jp::pictureFromMimeWithinLimits(&ours).size(), QSize(10, 12));
     QCOMPARE(jp::pictureDecodedBytesForTest() - b, qint64(24 * 24 * 4));   // (nothing decoded for it)
     QVERIFY(jp::pictureFromMimeWithinLimits(nullptr).isNull());
+}
+
+namespace {
+
+// Another program's data the way the platform hands it over: a PNG, and the toolkit's own decode of it when asked for the picture (counted).
+struct ToolkitData : QMimeData {
+    QByteArray png;
+    QString text;
+    mutable int toolkitDecodes = 0;
+    QStringList formats() const override
+    {
+        QStringList out{QStringLiteral("image/png"), QStringLiteral("application/x-qt-image")};
+        if (!text.isEmpty()) out << QStringLiteral("text/plain");
+        return out;
+    }
+    bool hasFormat(const QString &name) const override { return formats().contains(name); }
+    QVariant retrieveData(const QString &name, QMetaType) const override
+    {
+        if (name == QLatin1String("image/png")) return png;
+        if (name == QLatin1String("text/plain")) return text;
+        if (name != QLatin1String("application/x-qt-image")) return QVariant();
+        ++toolkitDecodes;
+        return QImage::fromData(png);
+    }
+};
+
+// Puts a ToolkitData on the clipboard (which owns it) and hands back a pointer to read its count by; the test clears the clipboard at its end.
+ToolkitData *putOnClipboard(const QByteArray &png, const QString &text)
+{
+    auto *data = new ToolkitData;
+    data->png = png;
+    data->text = text;
+    QApplication::clipboard()->setMimeData(data);
+    return data;
+}
+
+} // namespace
+
+// A paste whose clipboard carries text and a picture that is too big: the note kept of the paste (for the Paste Options button) does not decode the picture with the toolkit.
+void WriteTests::aPastesNoteOfAClipboardPictureIsJudgedBeforeItIsDecoded()
+{
+    using namespace detail_tst_write;
+    jp::initCore();
+    WriteWindow w;
+    w.setNotifier([](const QString &, const QString &) {});
+    w.show();
+    w.setDocument(textDoc({""}), QString());
+    ToolkitData *data = putOnClipboard(monoPng(20000), QStringLiteral("words"));
+    const qint64 r = jp::pictureRefusalsForTest();
+    w.view()->paste();
+    QVERIFY(w.document()->story()->toPlainText().startsWith(QStringLiteral("words")));
+    QCOMPARE(data->toolkitDecodes, 0);
+    QCOMPARE(jp::pictureRefusalsForTest() - r, qint64(1));
+    QApplication::clipboard()->clear();
+}
+
+namespace {
+// A text box with the paste exposed, as a drop or a paste of a picture alone reaches it.
+struct OpenTextEdit : jp::ShapeTextEdit {
+    void take(const QMimeData *data) { insertFromMimeData(data); }
+};
+} // namespace
+
+// A text box given another program's data with a picture too big to decode: the toolkit's own decode is not run (a regression guard: the toolkit of this build does not decode it there either).
+void WriteTests::aTextBoxPasteJudgesTheClipboardPicture()
+{
+    jp::initCore();
+    OpenTextEdit edit;
+    edit.show();
+    auto pictures = [&edit] {
+        int n = 0;
+        for (QTextBlock b = edit.document()->begin(); b.isValid(); b = b.next())
+            for (auto it = b.begin(); !it.atEnd(); ++it) n += it.fragment().charFormat().isImageFormat();
+        return n;
+    };
+    ToolkitData big;
+    big.png = monoPng(20000);
+    big.text = QStringLiteral("words");
+    edit.take(&big);
+    QCOMPARE(edit.toPlainText(), QStringLiteral("words"));
+    QCOMPARE(big.toolkitDecodes, 0);
+    ToolkitData bigAlone;
+    bigAlone.png = big.png;
+    edit.take(&bigAlone);
+    QCOMPARE(bigAlone.toolkitDecodes, 0);
+    QCOMPARE(pictures(), 0);   // (a refused picture is not put in)
+    ToolkitData small;
+    small.png = smallPng(24);
+    edit.take(&small);
+    QCOMPARE(small.toolkitDecodes, 0);
 }
 
 // The memory a document with such a picture takes to open and lay out is measured in a process of its own (this program, run for this one test): a process's high-water mark
