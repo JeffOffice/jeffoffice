@@ -26,12 +26,14 @@ bool openBook(const QString &path, const DataLimits &limits, Workbook *book, QSt
         return false;
     };
     if (dataPathIsRemote(path)) return fail(QCoreApplication::translate("jp::office::sheet::DataSource", "Only a file on this computer can be loaded, not a web address or a file on another computer."));
-    const QFileInfo info(path);
+    // (the place is the one approved, or the one the path names now; the workbook is read from one open of it, never by name again)
+    const QString place = limits.approvedPlace ? path : dataReadablePath(path);
+    const QFileInfo info(place.isEmpty() ? path : place);
     if (!info.exists()) return fail(QCoreApplication::translate("jp::office::sheet::DataSource", "The file is not there."));
     if (!info.isFile()) return fail(QCoreApplication::translate("jp::office::sheet::DataSource", "That is not a file."));
     if (info.size() > limits.maxBytes) return fail(QCoreApplication::translate("jp::office::sheet::DataSource", "The file is larger than %1 MB, which is more than this program reads as data.").arg(limits.maxBytes >> 20));
     QString error;
-    if (!book->openFile(path, &error)) return fail(error.isEmpty() ? QCoreApplication::translate("jp::office::sheet::DataSource", "The workbook can't be opened.") : error);
+    if (!book->openApproved(place, &error)) return fail(error.isEmpty() ? QCoreApplication::translate("jp::office::sheet::DataSource", "The workbook can't be opened.") : error);
     return true;
 }
 
@@ -93,10 +95,17 @@ DataCell cellOf(const Workbook &book, const Sheet &sheet, const Cell &c)
 
 }   // namespace
 
+bool dataOpenBook(const QString &path, const DataLimits &limits, Workbook *book, QString *why) { return openBook(path, limits, book, why); }
+
 QStringList dataBookLists(const QString &path, const DataLimits &limits, const std::function<bool()> &cancelled, QString *why)
 {
     Workbook book;
     if (!openBook(path, limits, &book, why)) return {};
+    return dataBookLists(book, limits, cancelled, why);
+}
+
+QStringList dataBookLists(Workbook &book, const DataLimits &limits, const std::function<bool()> &cancelled, QString *why)
+{
     if (cancelled && cancelled()) {
         if (why) *why = QCoreApplication::translate("jp::office::sheet::DataSource", "The read was stopped.");
         return {};
@@ -120,12 +129,17 @@ QStringList dataBookLists(const QString &path, const DataLimits &limits, const s
 
 bool dataReadBook(const QString &path, const QString &list, int maxRows, const DataLimits &limits, const std::function<bool()> &cancelled, DataRows *out, QString *why)
 {
+    Workbook book;
+    if (!openBook(path, limits, &book, why)) return false;
+    return dataReadBook(book, list, maxRows, limits, cancelled, out, why);
+}
+
+bool dataReadBook(Workbook &book, const QString &list, int maxRows, const DataLimits &limits, const std::function<bool()> &cancelled, DataRows *out, QString *why)
+{
     auto fail = [&](const QString &w) {
         if (why) *why = w;
         return false;
     };
-    Workbook book;
-    if (!openBook(path, limits, &book, why)) return false;
     const int colon = int(list.indexOf(QLatin1Char(':')));
     const QString what = colon < 0 ? QString() : list.left(colon), name = colon < 0 ? QString() : list.mid(colon + 1);
     int place = -1;

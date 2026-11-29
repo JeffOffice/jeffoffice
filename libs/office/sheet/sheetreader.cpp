@@ -1,3 +1,4 @@
+#include "core/approvedfile.h"
 #include "office/freeid.h"
 #include "sheet/proofingext.h"
 #include "sheet/htmlbook.h"
@@ -2908,6 +2909,86 @@ bool Workbook::openFile(const QString &path, QString *error, const Limits &limit
     m_passwordNeed = need;
     m_defaultPassword = ok && usedDefault;
     return ok;
+}
+
+bool Workbook::openApproved(const QString &place, QString *error, const Limits &limits)
+{
+    QFile file;
+    QString why;
+    if (!jp::openApprovedFile(place, &file, &why)) {
+        if (error) *error = why;
+        return false;
+    }
+    if (file.size() > limits.fileBytes) {
+        if (error) *error = tooLargeMessage();
+        return false;
+    }
+    QByteArray all;
+    while (!file.atEnd()) {
+        if (limits.cancelled && limits.cancelled()) {
+            if (error) *error = QCoreApplication::translate("jp::office::sheet::DataSource", "The read was stopped.");
+            return false;
+        }
+        const QByteArray piece = file.read(1 << 20);
+        if (piece.isEmpty()) break;
+        if (all.size() + piece.size() > limits.fileBytes) {
+            if (error) *error = tooLargeMessage();
+            return false;
+        }
+        all += piece;
+    }
+    file.close();
+    PasswordNeed need = PasswordNeed::None;
+    bool usedDefault = false;
+    Limits mine = limits;
+    mine.passwordNeed = &need;
+    mine.usedDefaultPassword = &usedDefault;
+    const bool ok = openHeldWith(all, place, error, mine);
+    m_limits.password.clear();
+    m_limits.passwordNeed = nullptr;
+    m_limits.usedDefaultPassword = nullptr;
+    m_passwordNeed = need;
+    m_defaultPassword = ok && usedDefault;
+    return ok;
+}
+
+// What openFileWith does with a file, for the bytes of one that is already read (the name is only for what its ending says).
+bool Workbook::openHeldWith(const QByteArray &all, const QString &path, QString *error, const Limits &limits)
+{
+    const QByteArray head = all.left(16384);
+    const bool raw = head.size() >= 4 && quint8(head[0]) == 0x09 && (quint8(head[1]) == 0x00 || quint8(head[1]) == 0x02 || quint8(head[1]) == 0x04 || quint8(head[1]) == 0x08);
+    if (startsCompoundFile(head) || raw) {
+        const bool ok = openBinaryWith(all, error, limits);
+        if (ok && m_protected) m_fileDigest = QCryptographicHash::hash(all, QCryptographicHash::Sha256);
+        return ok;
+    }
+    const bool zip = head.startsWith(QByteArrayView("PK\x03\x04", 4)) || head.startsWith(QByteArrayView("PK\x05\x06", 4)) || head.startsWith(QByteArrayView("PK\x07\x08", 4));
+    if (!zip) {
+        const bool flat = looksLikeFlatOpenDocument(head);
+        if (flat || isDelimitedName(path) || isHtmlName(path)) {
+            if (!flat && isHtmlName(path)) return openHtml(all, path, error, limits);
+            return flat ? openOpenDocument(all, true, error, limits) : openDelimited(all, path, error, limits);
+        }
+        if (QFileInfo(path).suffix().compare(QLatin1String("xls"), Qt::CaseInsensitive) == 0) {
+            const QByteArray readable = readableHead(head);
+            const bool page = wml::looksLikeHtml(readable) || readable.left(1024).toLower().contains("<html");
+            if (page || (plainKindOfText(head).isEmpty() && looksLikePlainText(head))) return page ? openHtml(readableHead(all), path, error, limits) : openDelimited(all, path, error, limits);
+        }
+        const QString ending = QFileInfo(path).suffix().toLower();
+        const QString kind = plainKindOfText(head, ending.isEmpty() ? QStringLiteral("xls") : ending);
+        if (!kind.isEmpty()) {
+            if (error) *error = kind;
+            return false;
+        }
+        if (error) *error = notAWorkbookMessage(head, all.size());
+        return false;
+    }
+    if (looksLikeOpenDocumentZip(all)) {
+        const bool ok = openOpenDocument(all, false, error, limits);
+        if (ok && m_protected) m_fileDigest = QCryptographicHash::hash(all, QCryptographicHash::Sha256);
+        return ok;
+    }
+    return openPackageBytes(all, error, limits);
 }
 
 // A file that is protected with a password, whole: its bytes are read once, and the digest that tells later whether another program changed the file is of those same bytes.

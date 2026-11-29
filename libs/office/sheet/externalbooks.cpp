@@ -1,3 +1,4 @@
+#include "core/approvedfile.h"
 #include "core/remotepath.h"
 #include "sheet/externalbooks.h"
 
@@ -187,6 +188,8 @@ struct Link {
     bool unreadable = false;
     bool allowNetwork = false;   // the person asked for this source to be read (it is on another computer)
     bool capped = false;         // the cache was left unread (the file's links hold more than is read)
+    QString approved;            // the place a person was shown and said yes to: the only file this link reads, and only while its address still names it (empty: no question was asked)
+    bool refused = false;        // the last read was refused because the file was not the one shown
     QDateTime readTime;
     // what the formulas read of it: by sheet name (lower), the blocks
     std::map<QString, std::pair<QString, std::vector<CellRange>>> reads;
@@ -350,7 +353,7 @@ struct ExternalBooks::Impl {
     }
 
     // Reads a file: null, with the reason, if it can't be (too big, damaged, too slow, stopped).
-    std::shared_ptr<Source> load(const QString &path, QString *error) const
+    std::shared_ptr<Source> load(const QString &place, QString *error) const
     {
         auto source = std::make_shared<Source>();
         source->total = liveCells;
@@ -362,7 +365,7 @@ struct ExternalBooks::Impl {
         limits.sheetBytes = kMaxSourceSheetBytes;
         touches.fetch_add(1);
         loadThread.store(quintptr(QThread::currentThreadId()));
-        const bool ok = source->book.openFile(path, error, limits);
+        const bool ok = source->book.openApproved(place, error, limits);
         reads.fetch_add(1);
         if (!ok) return nullptr;
         const size_t n = size_t(source->book.info().sheets.size());
@@ -385,7 +388,7 @@ struct ExternalBooks::Impl {
             return false;
         }
         QString error;
-        std::shared_ptr<Source> source = load(path, &error);
+        std::shared_ptr<Source> source = load(jp::approvedPlaceOf(path), &error);
         if (!source) {
             if (why) *why = error;
             return false;
@@ -405,7 +408,15 @@ struct ExternalBooks::Impl {
             Link &l = const_cast<Link &>(links[size_t(index)]);
             const Resolved r = resolveTarget(l.target, baseDir);
             if (r.path.isEmpty() || (r.network && !l.allowNetwork)) return nullptr;
-            path = r.path;
+            path = jp::approvedPlaceOf(r.path);
+            l.refused = false;
+            // (what a person said yes to is one place: an address that names another one now is not read, whatever it is, and nothing of it is kept)
+            if (!l.approved.isEmpty() && path != l.approved) {
+                l.source.reset();
+                l.signSize = -1;
+                l.refused = true;
+                return nullptr;
+            }
             const qint64 now = QDateTime::currentMSecsSinceEpoch();
             if (l.source && now - l.checkedAt < checkMillis) return l.source;
             l.checkedAt = now;
@@ -452,7 +463,10 @@ struct ExternalBooks::Impl {
         l.signTime = time;
         forgetAnswers();
         if (!source) {
-            l.unreadable = true;
+            // (a file that was not the one shown is not "unreadable": nothing is remembered of it, and the next ask looks again)
+            l.refused = error == jp::approvedFileChangedMessage();
+            l.unreadable = !l.refused;
+            if (l.refused) l.signSize = -1;
             return nullptr;
         }
         l.source = source;
@@ -888,6 +902,7 @@ void ExternalBooks::setTarget(int index, const QString &target)
     Link &l = d->links[size_t(index - 1)];
     l.target = target;
     l.changed = true;
+    l.approved.clear();
     l.source.reset();
     l.unreadable = false;
     l.signSize = -1;
@@ -958,8 +973,33 @@ bool ExternalBooks::probe(int index, QString *why, bool refresh)
     }
     if (refresh) invalidate(index);
     const bool ok = d->sourceOf(index - 1) != nullptr;
-    if (!ok && why) *why = state(index) == State::Missing ? QStringLiteral("not found") : state(index) == State::Network ? QStringLiteral("on another computer") : QStringLiteral("could not be read");
+    bool refused = false;
+    {
+        const std::lock_guard<std::mutex> guard(d->lock);
+        refused = d->links[size_t(index - 1)].refused;
+    }
+    if (!ok && why && refused) *why = jp::approvedFileChangedMessage();
+    else if (!ok && why) *why = state(index) == State::Missing ? QStringLiteral("not found") : state(index) == State::Network ? QStringLiteral("on another computer") : QStringLiteral("could not be read");
     return ok;
+}
+
+bool ExternalBooks::probeApproved(int index, const QString &place, QString *why, bool refresh)
+{
+    if (index < 1 || index > count()) {
+        if (why) *why = QStringLiteral("no such link");
+        return false;
+    }
+    {
+        const std::lock_guard<std::mutex> guard(d->lock);
+        Link &l = d->links[size_t(index - 1)];
+        if (l.approved != place) {
+            l.source.reset();
+            l.signSize = -1;
+            l.checkedAt = 0;
+            l.approved = place;
+        }
+    }
+    return probe(index, why, refresh);
 }
 
 int ExternalBooks::linkNumber(const QString &text)

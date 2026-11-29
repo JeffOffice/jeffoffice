@@ -22,6 +22,7 @@
 #include "crunchbooks.h"
 #include "crunchwindowhelpers.h"
 #include "editwindow.h"
+#include "readshown.h"
 #include "io/zip.h"
 #include "office/package.h"
 #include "savedok.h"
@@ -368,6 +369,39 @@ QByteArray externalSourceBook(const QString &target, bool throughPart = false, b
         if (c2 != 0) p[kSheetPart].replace(num(QStringLiteral("C2"), 10).toUtf8(), num(QStringLiteral("C2"), c2).toUtf8());
     };
     return pivotWorkbook(o);
+}
+
+// The pivot table made from another file, read again by Refresh (see readshown.h).
+std::unique_ptr<ShownReader> pivotReader()
+{
+    struct S {
+        EditWindow e;
+        std::function<void()> atAsk;
+    };
+    auto s = std::make_shared<S>();
+    auto r = std::make_unique<ShownReader>();
+    r->x = otherBook(100);
+    r->y = otherBook(200);
+    r->open = [s](Place &p) {
+        s->e.win.w.setGetDataTrustAsker([s](const QStringList &, const QString &) {
+            if (s->atAsk) s->atAsk();
+            return true;
+        });
+        return s->e.open(externalSourceBook(p.path()));
+    };
+    r->onAsk = [s](const std::function<void()> &hook) { s->atAsk = hook; };
+    r->run = [s] {
+        s->e.select(QStringLiteral("F5"));
+        s->e.win.w.act(QStringLiteral("pivot.refresh"))->trigger();
+        s->e.settle();
+    };
+    r->seen = [s] {
+        const double total = cachedAmountTotal(s->e.win.w.session(), 0);
+        return total == 139.0 ? QStringLiteral("x") : total == 239.0 ? QStringLiteral("y") : QStringLiteral("none");
+    };
+    r->said = [s] { return s->e.win.w.statusText() + s->e.win.told.join(QLatin1Char('\n')); };
+    r->steps = [s] { return s->e.win.w.undoStack()->count(); };
+    return r;
 }
 
 } // namespace
@@ -875,6 +909,24 @@ private Q_SLOTS:
         QCOMPARE(refused(QStringLiteral("file://server/share/other.xlsx"), nullptr), QString());
         QCOMPARE(refused(QStringLiteral("\\\\server\\share\\other.xlsx"), nullptr), QString());
         QCOMPARE(refused(QStringLiteral("https://example.com/other.xlsx"), nullptr), QString());
+    }
+
+    // The file a pivot table is read from is the file the person was shown: re-pointed while the question is up, or replaced by a link before the read, nothing is read; another file at the same name is the
+    // same place and is read; a file reached through a link, or named with other letters, is read.
+    void theFileAPivotIsReadFromIsTheFileShown_data()
+    {
+        QTest::addColumn<QString>("what");
+        QTest::addColumn<bool>("folderLink");
+        for (const char *what : {"repointed", "linkSwap", "plainSwap", "ordinary", "viaLink", "nonascii"})
+            for (const bool folder : {false, true}) QTest::addRow("%s %s", what, folder ? "folder" : "file") << QString::fromLatin1(what) << folder;
+    }
+    void theFileAPivotIsReadFromIsTheFileShown()
+    {
+        QFETCH(QString, what);
+        QFETCH(bool, folderLink);
+        const QString msg = runShownCases([](Place &) { return pivotReader(); }, QStringLiteral(".xlsx"), folderLink, what);
+        if (msg.startsWith(QLatin1String("SKIP:"))) QSKIP(qPrintable(msg));
+        QVERIFY2(msg.isEmpty(), qPrintable(msg));
     }
 
     // The names of the system: a file named with its own separators (a backslash on Windows), from the workbook's folder or whole, is read.

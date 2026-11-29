@@ -7,6 +7,7 @@
 #include "sheet/datastepmodel.h"
 
 #include <QByteArray>
+#include <QFile>
 #include <QString>
 #include <QStringList>
 #include <QVector>
@@ -24,6 +25,7 @@ struct DataLimits {
     int maxStringChars = 32767;           // what a cell holds
     int maxLists = 64;                    // lists offered to pick from
     int arrayColumns = 16;                // columns a list of plain values is spread over
+    bool approvedPlace = false;           // the path is a place a person was shown and approved (dataReadablePath gave it): it is read only if it is still that very file
 };
 
 enum class ArrayMode { Join, Columns };
@@ -78,6 +80,10 @@ bool dataReadFile(const QString &path, const DataLimits &limits, const std::func
 
 // The place a path names, with links and ".." worked out when the file is there (else the cleaned full path): what a person is shown and says yes to, and what is then opened.
 QString dataReadablePath(const QString &path);
+
+// Opens the file a read is to come from, in `file`: the place of `path` as of now, or (limits.approvedPlace) the very place that was approved, which must still be that file. Everything is then
+// read from that one handle. False, with *why in words, for a web address, a path on another computer, a folder, a file that is not there, and a place that is not the one approved.
+bool dataOpenPlace(const QString &path, const DataLimits &limits, QFile *file, QString *why);
 
 // Whether the text names a place that is not a file on this computer's own disks (a web address, a network path).
 bool dataPathIsRemote(const QString &path);

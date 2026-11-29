@@ -1,4 +1,5 @@
 #include "app/editlinksdialog.h"
+#include "core/approvedfile.h"
 
 #include "app/linkprogress.h"
 #include "app/plaintext.h"
@@ -167,8 +168,18 @@ bool EditLinksDialog::updateRow(int row)
     if (crunch::EditSession *session = m_session; session->externals()) {
         jp::office::sheet::ExternalBooks *links = session->externals();
         if (s.network) links->setAllowNetwork(s.index, true);
-        if (!runLinkReads(this, links, tr("Reading \"%1\"...").arg(QFileInfo(path).fileName()), [&] { links->probe(s.index); })) {
+        // (the place the path names as the person asks: it is the one read, from one open, and a file that is another by then is refused)
+        const QString place = jp::approvedPlaceOf(path);
+        QString refused;
+        if (!runLinkReads(this, links, tr("Reading \"%1\"...").arg(QFileInfo(path).fileName()), [&] {
+                QString why;
+                if (!links->probeApproved(s.index, place, &why) && why == jp::approvedFileChangedMessage()) refused = why;
+            })) {
             m_note->setText(tr("Stopped. Nothing was changed."));
+            return false;
+        }
+        if (!refused.isEmpty()) {
+            m_note->setText(refused);
             return false;
         }
     }

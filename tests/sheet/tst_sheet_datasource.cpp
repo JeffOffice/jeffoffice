@@ -7,7 +7,9 @@
 
 #include <QTemporaryDir>
 
+#include "../filelinks.h"
 #include "../testrunner.h"
+#include "core/approvedfile.h"
 
 #include <QtTest>
 
@@ -487,6 +489,99 @@ private Q_SLOTS:
         int asked = 0;
         QVERIFY(!dataReadFile(f.fileName(), DataLimits(), [&asked] { return ++asked > 0; }, &bytes, &why));
         QVERIFY(why.contains(QLatin1String("stopped")));
+    }
+
+    // A place a person approved is read only while it is still that file: a link put at its end, or a folder on the way that is a link now, is refused with nothing read; another file at the same name is the same
+    // place and is read; a place that was never approved is worked out as of now.
+    void anApprovedPlaceIsReadOnlyWhileItIsThatFile()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        auto write = [](const QString &path, const QByteArray &bytes) {
+            QFile f(path);
+            return f.open(QIODevice::WriteOnly) && f.write(bytes) == bytes.size();
+        };
+        const QString a = dir.filePath(QStringLiteral("a.json")), other = dir.filePath(QStringLiteral("b.json"));
+        QVERIFY(write(a, "[1]") && write(other, "[2]"));
+        const QString place = dataReadablePath(a);
+        DataLimits approved;
+        approved.approvedPlace = true;
+        QByteArray bytes;
+        QString why;
+        QVERIFY(dataReadFile(place, approved, nullptr, &bytes, &why));
+        QCOMPARE(bytes, QByteArray("[1]"));
+        // another plain file at the same name: the same place, read
+        QVERIFY(write(a, "[11]"));
+        QVERIFY(dataReadFile(place, approved, nullptr, &bytes, &why));
+        QCOMPARE(bytes, QByteArray("[11]"));
+        // a link in its place: nothing is read, and the person is told
+        QVERIFY(QFile::remove(a));
+        if (!filelinks::makeLink(other, a, false)) QSKIP("this system can't make a link to a file here");
+        bytes.clear();
+        QVERIFY(!dataReadFile(place, approved, nullptr, &bytes, &why));
+        QCOMPARE(why, jp::approvedFileChangedMessage());
+        QVERIFY(bytes.isEmpty());
+        DataRows none;
+        QVERIFY(!dataReadBook(place, QStringLiteral("sheet:x"), 0, approved, nullptr, &none, &why));
+        QCOMPARE(why, jp::approvedFileChangedMessage());
+        // not approved: the place as it is now (what the link names), so a person's own choice of a linked name still works
+        QVERIFY(dataReadFile(a, DataLimits(), nullptr, &bytes, &why));
+        QCOMPARE(bytes, QByteArray("[2]"));
+        filelinks::removeAny(a);
+    }
+
+    void aFolderThatBecameALinkIsRefused()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        QVERIFY(QDir().mkpath(dir.filePath(QStringLiteral("d"))) && QDir().mkpath(dir.filePath(QStringLiteral("o"))));
+        for (const char *name : {"d/a.json", "o/a.json"}) {
+            QFile f(dir.filePath(QString::fromLatin1(name)));
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            f.write(name[0] == 'd' ? "[1]" : "[2]");
+        }
+        const QString place = dataReadablePath(dir.filePath(QStringLiteral("d/a.json")));
+        DataLimits approved;
+        approved.approvedPlace = true;
+        QByteArray bytes;
+        QString why;
+        QVERIFY(dataReadFile(place, approved, nullptr, &bytes, &why));
+        QVERIFY(QDir(dir.filePath(QStringLiteral("d"))).removeRecursively());
+        if (!filelinks::makeLink(dir.filePath(QStringLiteral("o")), dir.filePath(QStringLiteral("d")), true)) QSKIP("this system can't make a link to a folder here");
+        bytes.clear();
+        QVERIFY(!dataReadFile(place, approved, nullptr, &bytes, &why));
+        QCOMPARE(why, jp::approvedFileChangedMessage());
+        QVERIFY(bytes.isEmpty());
+        filelinks::removeAny(dir.filePath(QStringLiteral("d")));
+    }
+
+    // A workbook file is opened once for all it is asked: its lists and its rows come from the same open of the place, not one open for each by name.
+    void aWorkbookFileIsOpenedOnceForListsAndRows()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString csv = dir.filePath(QStringLiteral("a.csv"));
+        QFile f(csv);
+        QVERIFY(f.open(QIODevice::WriteOnly));
+        f.write("h1,h2\n1,2\n");
+        f.close();
+        std::atomic<int> opens{0};
+        jp::setBeforeApprovedOpen([&opens](const QString &) { ++opens; });
+        struct Reset {
+            ~Reset() { jp::setBeforeApprovedOpen(nullptr); }
+        } reset;
+        DataLimits approved;
+        approved.approvedPlace = true;
+        const QString place = dataReadablePath(csv);
+        Workbook book;
+        QString why;
+        QVERIFY2(dataOpenBook(place, approved, &book, &why), qPrintable(why));
+        const QStringList lists = dataBookLists(book, approved, nullptr, &why);
+        QVERIFY2(!lists.isEmpty(), qPrintable(why));
+        DataRows rows;
+        QVERIFY2(dataReadBook(book, lists.first(), 0, approved, nullptr, &rows, &why), qPrintable(why));
+        QCOMPARE(int(rows.rows.size()), 1);
+        QCOMPARE(int(opens), 1);
     }
 
     // The rows and columns made come from the cells that are there: one cell at the far corner of a sheet does not make a table the size of the limits.

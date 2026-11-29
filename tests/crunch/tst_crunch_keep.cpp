@@ -7,6 +7,7 @@
 #include "app/crunchinfo.h"
 #include "app/crunchwindow.h"
 #include "sheet/externalbooks.h"
+#include "app/connectionspane.h"
 #include "app/editlinksdialog.h"
 #include "app/infopage.h"
 #include "app/otherformats.h"
@@ -14,6 +15,7 @@
 #include "core/appinfo.h"
 #include "core/fonts.h"
 #include "editwindow.h"
+#include "readshown.h"
 #include "io/cfb.h"
 #include "office/macroparts.h"
 #include "office/package.h"
@@ -274,11 +276,11 @@ QByteArray skeleton(const QByteArray &xml)
 } // namespace
 
 // The workbook with a link to prices.xlsx beside it (its sheet "Sheet1"), and formulas that do more than read a cell: A5 doubles one, A6 sums three, A7 reads A6, and B7 adds B1 to the sum.
-static QByteArray moreLinkBook()
+static QByteArray moreLinkBook(const QString &target = QStringLiteral("prices.xlsx"))
 {
-    return repack(externalLinkBook(), [](Parts &p) {
+    return repack(externalLinkBook(), [&target](Parts &p) {
         p[QStringLiteral("xl/externalLinks/externalLink1.xml")].replace("<sheetName val=\"Prices\"/>", "<sheetName val=\"Sheet1\"/>");
-        p[QStringLiteral("xl/externalLinks/_rels/externalLink1.xml.rels")].replace("file:///C:/data/prices.xlsx", "prices.xlsx");
+        p[QStringLiteral("xl/externalLinks/_rels/externalLink1.xml.rels")].replace("file:///C:/data/prices.xlsx", target.toUtf8());
         p[kSheet].replace("[1]Prices!A1*2", "[1]Sheet1!A1*2");
         p[kSheet].replace("</row></sheetData>", "</row><row r=\"6\"><c r=\"A6\"><f>SUM([1]Sheet1!A1:A3)</f><v>6</v></c></row><row r=\"7\"><c r=\"A7\"><f>A6+1</f><v>7</v></c>"
                                                 "<c r=\"B7\"><f>SUM([1]Sheet1!A1:A3)+B1</f><v>8</v></c></row></sheetData>");
@@ -395,6 +397,114 @@ struct QueryWindow {
     }
 };
 
+// ---- the file read is the file shown: the readers of a file a workbook names, one function each for what the person does (see readshown.h)
+static QByteArray jsonRows(int n)
+{
+    QByteArray out = "[";
+    for (int i = 0; i < n; ++i) out += QByteArray(i ? "," : "") + "{\"a\":" + QByteArray::number(i + 1) + ",\"b\":\"v\"}";
+    return out + "]";
+}
+
+// The links of a workbook, read as it opens (the question is answered yes), or by Update in Edit Links.
+static std::unique_ptr<ShownReader> linksReader(bool onOpen)
+{
+    struct S {
+        Window win;
+        std::function<void()> atAsk;
+        QString book, note;
+        QString dir;
+    };
+    auto s = std::make_shared<S>();
+    auto r = std::make_unique<ShownReader>();
+    r->asks = onOpen;
+    r->x = bookOfSheets({{"A1=7", "A2=8", "A3=9"}});
+    r->y = bookOfSheets({{"A1=20", "A2=20", "A3=20"}});
+    auto openBook = [s] {
+        const bool ok = s->win.open(s->book);
+        for (int i = 0; i < 5; ++i) QCoreApplication::processEvents();
+        return ok;
+    };
+    r->open = [s, onOpen, openBook](Place &p) {
+        s->dir = p.folder.dir.path();
+        s->book = p.folder.write(QStringLiteral("links.xlsx"), moreLinkBook(p.relative()));
+        s->win.w.setGetDataTrustAsker([s, onOpen](const QStringList &, const QString &) {
+            if (!onOpen) return false;   // (opened without reading: Update is the person's own action)
+            if (s->atAsk) s->atAsk();
+            return true;
+        });
+        return onOpen ? true : openBook();
+    };
+    r->onAsk = [s](const std::function<void()> &hook) { s->atAsk = hook; };
+    r->run = [s, onOpen, openBook] {
+        if (onOpen) {
+            openBook();
+            QTRY_VERIFY_WITH_TIMEOUT(!s->win.w.isCalculating(), 20000);
+            for (int i = 0; i < 5; ++i) QCoreApplication::processEvents();
+            return;
+        }
+        EditLinksDialog d(s->win.w.session(), s->dir);
+        d.updateRow(0);
+        s->note = d.note();
+        for (int i = 0; i < 5; ++i) QCoreApplication::processEvents();
+    };
+    r->seen = [s] {
+        const std::optional<grid::Cell> cell = s->win.w.view()->sheet().cellAt(5, 0);
+        const QString a6 = cell ? s->win.w.view()->sheet().textOf(5, 0, *cell) : QString();
+        return a6 == QLatin1String("24") ? QStringLiteral("x") : a6 == QLatin1String("60") ? QStringLiteral("y") : QStringLiteral("none");
+    };
+    r->said = [s] { return s->win.w.statusText() + s->note + s->win.told.join(QLatin1Char('\n')); };
+    r->steps = [s] { return s->win.w.undoStack()->count(); };
+    return r;
+}
+
+// A table made from a JSON file by Get Data, read again by Refresh, Refresh All, or the Refresh of the Queries & Connections list.
+static std::unique_ptr<ShownReader> queryReader(int how)
+{
+    struct S {
+        QueryBook q;
+        std::unique_ptr<QueryWindow> w;
+        std::function<void()> atAsk;
+        int rows0 = 0;
+    };
+    auto s = std::make_shared<S>();
+    auto r = std::make_unique<ShownReader>();
+    r->x = jsonRows(3);
+    r->y = jsonRows(4);
+    r->open = [s](Place &p) {
+        if (!s->q.make()) return false;
+        const QString copy = s->q.withPath(QStringLiteral("copy.xlsx"), p.path());
+        if (copy.isEmpty()) return false;
+        s->w = std::make_unique<QueryWindow>();
+        if (!s->w->open(copy)) return false;
+        s->w->w.win.w.setGetDataTrustAsker([s](const QStringList &, const QString &) {
+            if (s->atAsk) s->atAsk();
+            return true;
+        });
+        s->rows0 = int(s->w->w.win.w.session()->workbook()->tables().first().row2);
+        return true;
+    };
+    r->onAsk = [s](const std::function<void()> &hook) { s->atAsk = hook; };
+    r->run = [s, how] {
+        CrunchWindow &w = s->w->w.win.w;
+        s->w->w.select(QStringLiteral("A2"));
+        if (how == 2) {
+            w.setConnectionsAsker([](jp::ConnectionsPane *pane) { Q_EMIT pane->refreshRequested(QVector<int>{0}, false); });
+            w.act(QStringLiteral("data.connections"))->trigger();
+        } else {
+            w.act(how == 1 ? QStringLiteral("data.refreshAll") : QStringLiteral("data.refresh"))->trigger();
+        }
+        s->w->w.settle();
+    };
+    r->seen = [s] {
+        const int rows = int(s->w->w.win.w.session()->workbook()->tables().first().row2) - s->rows0;
+        return rows == 1 ? QStringLiteral("x") : rows == 2 ? QStringLiteral("y") : QStringLiteral("none");
+    };
+    r->said = [s] { return s->w->w.win.w.statusText() + s->w->w.win.told.join(QLatin1Char('\n')); };
+    r->steps = [s] { return s->w->w.win.w.undoStack()->count(); };
+    return r;
+}
+
+
 class CrunchKeepTests : public QObject {
     Q_OBJECT
 
@@ -409,6 +519,31 @@ private Q_SLOTS:
         setAppInfo(crunchAppInfo());
         initCore();
         QLocale::setDefault(QLocale(QLocale::English, QLocale::UnitedStates));
+    }
+
+    // The file read is the file shown (links as a workbook opens, Update in Edit Links, Refresh, Refresh All, and the Refresh of the Queries list): a link re-pointed while the question is up, a plain file
+    // that a link replaced before the read, and a file read through a link or from a name with other letters in it. Another file at the same name is the same place: the person approved a place, not
+    // what was in it, so it is read.
+    void theFileReadIsTheFileShown_data()
+    {
+        QTest::addColumn<int>("reader");
+        QTest::addColumn<QString>("what");
+        QTest::addColumn<bool>("folderLink");
+        const char *readers[] = {"linksOnOpen", "editLinksUpdate", "refresh", "refreshAll", "queriesList"};
+        for (int i = 0; i < 5; ++i)
+            for (const char *what : {"repointed", "linkSwap", "plainSwap", "ordinary", "viaLink", "nonascii"})
+                for (const bool folder : {false, true}) QTest::addRow("%s %s %s", readers[i], what, folder ? "folder" : "file") << i << QString::fromLatin1(what) << folder;
+    }
+    void theFileReadIsTheFileShown()
+    {
+        QFETCH(int, reader);
+        QFETCH(QString, what);
+        QFETCH(bool, folderLink);
+        const ApprovalsReset reset;
+        const bool links = reader < 2;
+        const QString msg = runShownCases([&](Place &) { return links ? linksReader(reader == 0) : queryReader(reader - 2); }, links ? QStringLiteral(".xlsx") : QStringLiteral(".json"), folderLink, what);
+        if (msg.startsWith(QLatin1String("SKIP:"))) QSKIP(qPrintable(msg));
+        QVERIFY2(msg.isEmpty(), qPrintable(msg));
     }
 
     // A pivot table with its cache definition and records is written back as it was, and a cell edited beside it changes nothing of them.

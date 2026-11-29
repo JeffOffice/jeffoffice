@@ -83,16 +83,20 @@ static GetDataFetch finishGetData(const DataConnection &conn, GetDataFetch *fetc
     return out;
 }
 
-GetDataFetch fetchGetData(const DataConnection &conn, int previewRows, const std::function<bool()> &cancelled)
+GetDataFetch fetchGetData(const DataConnection &conn, int previewRows, const std::function<bool()> &cancelled, bool approved)
 {
     GetDataFetch out;
-    const DataLimits limits;
+    DataLimits limits;
+    limits.approvedPlace = approved;
     if (conn.kind == QLatin1String("workbook")) {
-        out.lists = dataBookLists(conn.path, limits, cancelled, &out.why);
+        // (the workbook is opened once: the lists and the rows come from the same open)
+        jp::office::sheet::Workbook book;
+        if (!dataOpenBook(conn.path, limits, &book, &out.why)) return out;
+        out.lists = dataBookLists(book, limits, cancelled, &out.why);
         if (out.lists.isEmpty()) return out;
         const QString list = conn.list.isEmpty() ? out.lists.first() : conn.list;
         out.why.clear();
-        if (!dataReadBook(conn.path, list, previewRows, limits, cancelled, &out.rows, &out.why)) return out;
+        if (!dataReadBook(book, list, previewRows, limits, cancelled, &out.rows, &out.why)) return out;
         return finishGetData(conn, &out, cancelled);
     }
     QByteArray bytes;

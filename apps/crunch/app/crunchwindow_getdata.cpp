@@ -421,7 +421,7 @@ void CrunchWindow::refreshQueries(const QVector<int> &wanted, bool all, QWidget 
         const auto hold = m_getDataHold;   // (the thread uses a copy: it must not reach into a window that may be closed meanwhile)
         const bool finished = runGetDataWork(progressParent ? progressParent : this, tr("Reading %1…").arg(QFileInfo(conn.path).fileName()), &cancel, [&] {
             if (hold) hold(cancel);
-            result = fetchGetData(toRead, 0, [&cancel] { return cancel.load(); });
+            result = fetchGetData(toRead, 0, [&cancel] { return cancel.load(); }, true);
         });
         if (!self) return;
         if (!finished) {

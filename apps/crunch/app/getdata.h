@@ -35,8 +35,9 @@ struct GetDataFetch {
     int failedStep = -1;   // the step (from 0) that could not run, when one did not
 };
 
-// Reads the source of `conn`; the list is the first one the file offers when conn.list is empty. Safe on any thread: it asks `cancelled` as it goes.
-GetDataFetch fetchGetData(const jp::office::sheet::DataConnection &conn, int previewRows, const std::function<bool()> &cancelled);
+// Reads the source of `conn`; the list is the first one the file offers when conn.list is empty. Safe on any thread: it asks `cancelled` as it goes. `approved`: conn.path is a place a person was
+// shown and said yes to (dataReadablePath gave it): the file is opened once, and read only if it is still that very file.
+GetDataFetch fetchGetData(const jp::office::sheet::DataConnection &conn, int previewRows, const std::function<bool()> &cancelled, bool approved = false);
 
 // The text with every character that could fake what is read shown as visible code, never raw: line breaks, other control and formatting characters (a direction override among them), and characters with no
 // meaning of their own. A character is written as <U+202E>. Used for a path and a name in the box that asks before a file is read.

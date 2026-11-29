@@ -36,12 +36,15 @@ public:
     ~PivotExternalReads();
     // As readPivotExternalSource; a file that would pass a limit is refused (`why` says so).
     bool read(const QString &path, const QString &where, PivotSource *source, QString *sheet, QString *ref, QString *name, QString *why);
+    // The paths given to read() are places a person was shown and said yes to: each is read only if it is still that very file (else read() refuses, and says so).
+    void approvedPlaces(bool on) { m_approved = on; }
 
 private:
     struct File;
     QHash<QString, std::shared_ptr<File>> m_files;
     QHash<QString, std::shared_ptr<PivotExternalHeld>> m_sheets;
     qint64 m_used = 0, m_deadline = 0;
+    bool m_approved = false;
 };
 
 // The address a file is stored under in a cache definition for a person's choice of file: absolute, as a file: address.

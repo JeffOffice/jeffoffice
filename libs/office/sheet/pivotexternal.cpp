@@ -1,5 +1,6 @@
 #include "sheet/pivotexternal.h"
 
+#include "core/approvedfile.h"
 #include "calc/numfmt.h"
 #include "calc/value.h"
 #include "sheet/externalbooks.h"
@@ -96,7 +97,8 @@ bool PivotExternalReads::read(const QString &path, const QString &where, PivotSo
         Limits limits;
         limits.cancelled = [deadline] { return QDateTime::currentMSecsSinceEpoch() > deadline; };
         ++g_opened;
-        if (book->openFile(path, &file->error, limits)) file->book = book;
+        // (opened once, from the place: a file that is another by now is not read)
+        if (book->openApproved(m_approved ? path : jp::approvedPlaceOf(path), &file->error, limits)) file->book = book;
         else if (file->error.isEmpty()) file->error = QStringLiteral("the file can't be opened");
     }
     if (!file->book) return fail(file->error);

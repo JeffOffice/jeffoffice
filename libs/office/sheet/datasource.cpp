@@ -1,5 +1,7 @@
 #include "sheet/datasource.h"
 
+#include "core/approvedfile.h"
+
 #include <QCoreApplication>
 #include <QDir>
 #include <QFile>
@@ -893,15 +895,22 @@ QVector<char> dataColumnKinds(const DataRows &table, bool asText)
 QString dataReadablePath(const QString &path)
 {
     if (dataPathIsRemote(path)) return path;
-    if (path.trimmed().isEmpty()) return QString();   // (no name is no place: never the folder the program happens to be in)
-    const QFileInfo info(path);
-    if (info.isDir()) return QString();   // (a folder is not a file to read or to approve)
-    const QString canonical = info.canonicalFilePath();
-    if (!canonical.isEmpty()) return canonical;
-    // (a file that is not there: its folder is still worked out, so the name is the same one a file that was there had)
-    const QFileInfo full(info.absoluteFilePath());
-    const QString folder = full.dir().canonicalPath();
-    return folder.isEmpty() ? QDir::cleanPath(full.absoluteFilePath()) : QDir::cleanPath(folder + QLatin1Char('/') + full.fileName());
+    return jp::approvedPlaceOf(path);   // (no name is no place: never the folder the program happens to be in; a folder is not a file to read or to approve)
+}
+
+bool dataOpenPlace(const QString &path, const DataLimits &limits, QFile *file, QString *why)
+{
+    auto fail = [&](const QString &w) {
+        if (why) *why = w;
+        return false;
+    };
+    if (dataPathIsRemote(path)) return fail(QCoreApplication::translate("jp::office::sheet::DataSource", "Only a file on this computer can be loaded, not a web address or a file on another computer."));
+    const QString place = limits.approvedPlace ? path : dataReadablePath(path);
+    const QFileInfo info(place.isEmpty() ? path : place);
+    if (!info.exists()) return fail(QCoreApplication::translate("jp::office::sheet::DataSource", "The file is not there."));
+    if (!info.isFile()) return fail(QCoreApplication::translate("jp::office::sheet::DataSource", "That is not a file."));
+    if (info.size() > limits.maxBytes) return fail(tooBig(limits));
+    return jp::openApprovedFile(place, file, why);
 }
 
 bool dataReadFile(const QString &path, const DataLimits &limits, const std::function<bool()> &cancelled, QByteArray *bytes, QString *why)
@@ -910,13 +919,8 @@ bool dataReadFile(const QString &path, const DataLimits &limits, const std::func
         if (why) *why = w;
         return false;
     };
-    if (dataPathIsRemote(path)) return fail(QCoreApplication::translate("jp::office::sheet::DataSource", "Only a file on this computer can be loaded, not a web address or a file on another computer."));
-    const QFileInfo info(path);
-    if (!info.exists()) return fail(QCoreApplication::translate("jp::office::sheet::DataSource", "The file is not there."));
-    if (!info.isFile()) return fail(QCoreApplication::translate("jp::office::sheet::DataSource", "That is not a file."));
-    if (info.size() > limits.maxBytes) return fail(tooBig(limits));
-    QFile f(path);
-    if (!f.open(QIODevice::ReadOnly)) return fail(QCoreApplication::translate("jp::office::sheet::DataSource", "The file can't be opened."));
+    QFile f;
+    if (!dataOpenPlace(path, limits, &f, why)) return false;
     QByteArray all;
     while (!f.atEnd()) {
         if (cancelled && cancelled()) return fail(QCoreApplication::translate("jp::office::sheet::DataSource", "The read was stopped."));

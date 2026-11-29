@@ -271,6 +271,9 @@ public:
     // Opens a workbook file of either kind, told by its first bytes: the package of XML parts (.xlsx, .xlsm), or the older binary form (a compound file holding a
     // workbook stream: BIFF5 to BIFF8). A package is read lazily, as readLazyFile does. False, with a message, if the file is neither, is damaged, or is protected with a password that was not given (limits.password) or is not the one.
     bool openFile(const QString &path, QString *error = nullptr, const Limits &limits = Limits());
+    // The same for a place a person was shown and approved (core/approvedfile.h): opened without following a link at its end, and read, once, from that one handle. A place that is not
+    // that file any more is refused with a message, and nothing of it is read.
+    bool openApproved(const QString &place, QString *error = nullptr, const Limits &limits = Limits());
     // The same for the bytes of a whole binary workbook file.
     bool openBinary(const QByteArray &file, QString *error = nullptr, const Limits &limits = Limits());
     // Why the last openFile or openBinary that failed did, if it was for a password (None for any other failure, and after one that worked).
@@ -556,6 +559,7 @@ public:
 private:
     bool openStream(const QByteArray &stream, bool hasMacros, QString *error, const Limits &limits);
     bool openFileWith(const QString &path, QString *error, const Limits &limits);
+    bool openHeldWith(const QByteArray &all, const QString &name, QString *error, const Limits &limits);
     bool openProtectedFile(const QString &path, QString *error, const Limits &limits);
     bool openBinaryWith(const QByteArray &file, QString *error, const Limits &limits);
     bool openProtectedPackage(const QByteArray &info, const QByteArray &package, QString *error, const Limits &limits);

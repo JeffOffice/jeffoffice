@@ -1,6 +1,7 @@
 // Pivot tables in an open workbook (see sheet/pivot.h and sheet/pivotbook.h): reading the data again (Refresh), changing where it is, changing the fields and options of a table, and
 // clearing it. The cells of a table are plain cells of the sheet; a change works the table out again and puts the cells right, with the table's and the cache's new state, as one step of
 // Undo. What a change leaves alone is left alone: the cells that are the same are not touched, and a table nobody changed is saved as the file has it.
+#include "core/approvedfile.h"
 #include "core/editsession.h"
 #include "sheet/entry.h"
 
@@ -198,8 +199,10 @@ bool EditSession::readExternalPivotSource(const QString &target, bool keeps, con
     }
     QString reason;
     ++m_pivotFileReads;
+    reads->approvedPlaces(keeps);   // (a refresh reads only the place that was approved)
     if (!reads->read(opened, where, ps, sheet, ref, name, &reason)) {
-        *why = keeps ? tr("The file \"%1\" could not be read; the pivot keeps its last data.").arg(shown) : tr("The data in \"%1\" can't be read: %2.").arg(shown, reason);
+        if (reason == jp::approvedFileChangedMessage()) *why = reason + (keeps ? QLatin1Char(' ') + tr("The pivot keeps its last data.") : QString());
+        else *why = keeps ? tr("The file \"%1\" could not be read; the pivot keeps its last data.").arg(shown) : tr("The data in \"%1\" can't be read: %2.").arg(shown, reason);
         return false;
     }
     return true;

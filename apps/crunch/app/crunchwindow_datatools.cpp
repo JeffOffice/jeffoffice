@@ -1,5 +1,6 @@
 // The Data tab's tools that change cells: Remove Duplicates and Text to Columns, and the button that opens a text file (the same as Open Text File on the File tab).
 #include "app/crunchwindow.h"
+#include "core/approvedfile.h"
 
 #include "app/datatoolsdialogs.h"
 #include "app/dataformdialog.h"
@@ -105,7 +106,7 @@ void CrunchWindow::linksOnOpen()
     const std::vector<crunch::EditSession::ExternalSource> sources = m_session->externalLinkSources(false);
     jp::office::sheet::ExternalBooks *links = m_session->externals();
     if (sources.empty() || !links) return;
-    std::vector<int> local;
+    std::vector<std::pair<int, QString>> local;   // (each link, and the place the person is shown for it)
     QStringList names, paths;
     for (const crunch::EditSession::ExternalSource &s : sources) {
         if (!s.local || s.network) continue;   // (one on another computer is left until it is asked for in Edit Links)
@@ -113,7 +114,7 @@ void CrunchWindow::linksOnOpen()
         if (path.isEmpty()) continue;
         const QString key = jp::office::sheet::dataReadablePath(path);
         if (key.isEmpty()) continue;
-        local.push_back(s.index);
+        local.emplace_back(s.index, key);
         if (approvedFile(key) || paths.contains(key)) continue;
         names << tr("Link %1").arg(s.index);
         paths << key;
@@ -124,8 +125,18 @@ void CrunchWindow::linksOnOpen()
         return;
     }
     // the files on this computer are read on a thread of its own, behind a window with Cancel
+    // (each is read from the very place that was shown: a file that is another by now is refused, and nothing of it is read)
+    QString refusal;
+    const auto hold = m_getDataHold;
     if (!runLinkReads(this, links, tr("Reading the workbooks the links point to..."), [&] {
-            for (const int index : local) links->probe(index);
+            if (hold) {
+                const std::atomic<bool> notCancelled{false};
+                hold(notCancelled);
+            }
+            for (const auto &[index, key] : local) {
+                QString why;
+                if (!links->probeApproved(index, key, &why) && why == jp::approvedFileChangedMessage()) refusal = why;
+            }
         })) {
         setStatus(tr("Links not updated."));
         return;
@@ -133,7 +144,7 @@ void CrunchWindow::linksOnOpen()
     int updated = 0;
     const crunch::EditSession::Outcome o = m_session->updateAllExternalLinks(&updated);
     updateEditActions();
-    setStatus(o.ok ? tr("Links updated: %1 cells.").arg(updated) : o.problem.section(QLatin1Char('\n'), 0, 0));
+    setStatus(!refusal.isEmpty() ? refusal : o.ok ? tr("Links updated: %1 cells.").arg(updated) : o.problem.section(QLatin1Char('\n'), 0, 0));
 }
 
 void CrunchWindow::removeDuplicatesDialog()

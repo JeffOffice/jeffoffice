@@ -93,6 +93,9 @@ public:
     // Reads the source now (when live or not) to see that it can be: true, or false with the reason.
     // `refresh` reads the source again whatever was read (a person asked for the values); false uses what is read if its file has not changed.
     bool probe(int index, QString *why = nullptr, bool refresh = true);
+    // The same for a source a person was shown and said yes to: `place` is what dataReadablePath gave for it. The link then reads that one place and nothing else, from one open of it, while its
+    // address still names it; if the address names another place now, or the file is not the one shown, nothing is read and `why` says so (a moved or re-pointed link is asked about again).
+    bool probeApproved(int index, const QString &place, QString *why = nullptr, bool refresh = true);
 
     // What a reference as a formula writes it is (`[1]Sheet1!A1:B9`, `'[1]My Sheet'!$A:$A`, `[1]!Name`): a value for a cell, an array for a range (a whole column or row is the used part
     // of the sheet; a reference through several sheets stacks them), false when it can't be told (the link has no such source, no cache for it, no such sheet).
