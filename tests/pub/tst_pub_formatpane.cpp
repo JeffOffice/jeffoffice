@@ -8,6 +8,8 @@
 #include "app/settings.h"
 #include "app/theme.h"
 #include "canvas/canvas.h"
+#include <QAbstractItemView>
+#include <QAccessible>
 #include <QContextMenuEvent>
 #include <QFormLayout>
 #include <QLineEdit>
@@ -1287,6 +1289,47 @@ private Q_SLOTS:
         jp::MainWindow w;
         w.show();
         QVERIFY(!w.formatPane());
+    }
+
+    // With the pane open on each kind of object, everything the keyboard stops in has a name for screen readers.
+    void everyControlOfTheOpenPaneIsNamed()
+    {
+        WindowPaneGuard guard;
+        jp::MainWindow w;
+        w.resize(1400, 900);
+        w.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&w));
+        jp::Editor *ed = w.editor();
+        QStringList ids;
+        addShapes(ed, &ids, 1);
+        auto text = ed->newTextBox(QRectF(72, 300, 200, 60), QStringLiteral("Words"));
+        auto table = ed->newTable(QRectF(72, 400, 300, 100), 2, 3);
+        auto pic = std::make_shared<PictureItem>();
+        pic->rect = QRectF(300, 100, 100, 80);
+        ed->addItem(text, false);
+        ed->addItem(table, false);
+        ed->addItem(pic, false);
+        ids << text->id << table->id << pic->id;
+        w.showFormatPane(true);
+        QVERIFY(w.formatPane());
+        int checked = 0;
+        QStringList unnamed;
+        for (const QString &id : ids) {
+            ed->select(id);
+            for (auto tab : {jp::FormatPane::Tab::FillLine, jp::FormatPane::Tab::SizeProperties}) {
+                w.formatPane()->showTab(tab);
+                for (QWidget *c : w.formatPane()->findChildren<QWidget *>()) {
+                    if (!(c->focusPolicy() & Qt::TabFocus) || c->focusProxy() || !c->isVisibleTo(w.formatPane()) || qobject_cast<QAbstractItemView *>(c)) continue;
+                    ++checked;
+                    QAccessibleInterface *iface = QAccessible::queryAccessibleInterface(c);
+                    QVERIFY(iface);
+                    if (iface->text(QAccessible::Name).trimmed().isEmpty())
+                        unnamed << QStringLiteral("%1 %2 in %3").arg(QString::fromLatin1(c->metaObject()->className()), c->objectName(), c->parentWidget() ? c->parentWidget()->objectName() : QString());
+                }
+            }
+        }
+        QVERIFY2(checked > 20, qPrintable(QString::number(checked)));
+        QVERIFY2(unnamed.isEmpty(), qPrintable(unnamed.mid(0, 30).join(QStringLiteral("; "))));
     }
 
     // A rotation box of a mixed selection shows nothing at all, not the degree sign alone.

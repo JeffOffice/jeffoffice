@@ -1,6 +1,8 @@
 // JeffPub's tests of every command of the window run once (the slowest test of the program, alone in its class so that the other tests run beside it).
 #include "pubhelpers.h"
 
+#include "app/settings.h"
+
 class PubCommandsTests : public QObject {
     Q_OBJECT
 
@@ -36,6 +38,12 @@ private Q_SLOTS:
         // macOS always shows its own print panel, which a test can't close.
         skip << QStringLiteral("file.printNow");
 #endif
+        // (the command that opens the Format pane is run too, and the pane's open state is a setting that the later windows of the program would find open)
+        struct PaneStateGuard {
+            PaneStateGuard() : was(jp::Settings::get().value(QStringLiteral("view/formatPane"), false)) {}
+            ~PaneStateGuard() { jp::Settings::get().setValue(QStringLiteral("view/formatPane"), was); }
+            QVariant was;
+        } paneState;
         jp::MainWindow w;
         w.resize(1400, 900);
         w.show();
