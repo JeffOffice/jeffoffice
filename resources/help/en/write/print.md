@@ -53,6 +53,10 @@ JeffWrite draws a page the same way for the printer and for a PDF file: the same
 
 To make a PDF without the Print page, see [Open, save, print, and export](open-save).
 
+## A graphic that is too complex to draw
+
+A graphic (SVG) that would take JeffWrite more than a few seconds to draw is not drawn: a gray box stands in its place in print and in a PDF, and the graphic stays in the document as it was. Before it prints, saves a PDF, or sends one by email, JeffWrite asks once, naming how many there are, so you can cancel or go on.
+
 ## Related
 
 - [Check your spelling](spelling)

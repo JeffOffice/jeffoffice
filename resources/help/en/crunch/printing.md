@@ -68,6 +68,10 @@ You can also check **Restrict printing, copying, and editing**, give a second pa
 
 A forgotten password can't be recovered, so keep it somewhere safe. The password is used for that one PDF and is never saved. The **Export the whole workbook as PDF/A** command is dimmed while a password is set, because a PDF/A file can't have one.
 
+## A picture that is too complex to draw
+
+A drawing (SVG) that would take JeffCrunch more than a few seconds to draw is not drawn: a gray box stands in its place, on the screen, in print, and in a PDF, and the picture itself stays in the workbook as it was. Before it prints or makes a PDF of sheets that have such a picture, JeffCrunch asks once, naming how many, so you can cancel or go on.
+
 ## Page breaks on the screen
 
 After you open the Print screen, the sheet on your screen shows where the pages begin: a dashed line for a break JeffCrunch worked out, and a solid line for one you set. They stay up to date as you change the sheet. Turn them off with **View > Page Lines**. (The **Page Breaks** view, described in [Set up the pages](page-layout), always shows them.)
