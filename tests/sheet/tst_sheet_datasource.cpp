@@ -749,7 +749,7 @@ private Q_SLOTS:
 #endif
     }
 
-    // A place that is not there is told so, never as "changed".
+    // A place that is not there, or can't be opened, is told so, never as "changed".
     void aMissingPlaceIsToldNotThereAndNeverChanged()
     {
         QTemporaryDir dir;
@@ -760,6 +760,10 @@ private Q_SLOTS:
         QVERIFY2(why != jp::approvedFileChangedMessage() && !why.isEmpty(), qPrintable(why));
         QVERIFY(!jp::openApprovedFile(QString(), &file, &why));
         QVERIFY(why != jp::approvedFileChangedMessage());
+        // a name longer than any system takes: told as not there or can't be opened, never "changed"
+        why.clear();
+        QVERIFY(!jp::openApprovedFile(dir.path() + QLatin1Char('/') + QString(40000, QLatin1Char('a')), &file, &why));
+        QVERIFY2(why != jp::approvedFileChangedMessage() && !why.isEmpty(), qPrintable(why));
     }
 
     // The place of an ordinary local file is the name earlier versions kept approvals under (the toolkit's canonical name), on every system: an approval kept then is found now with no new question. A pair for
