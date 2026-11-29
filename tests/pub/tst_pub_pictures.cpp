@@ -2,6 +2,8 @@
 #include <QPushButton>
 #include "core/svg.h"
 #include "render/pdfpage.h"
+#include "app/grayboxes.h"
+#include "render/renderer.h"
 #include "pubhelpers.h"
 #include "core/pictureinsert.h"
 #include "core/version.h"
@@ -2370,6 +2372,125 @@ private Q_SLOTS:
         QVERIFY(wide.render(0, pagePx()).isNull());
         // Each form drawn once, as deep as forms go, is what a page of nested forms is: drawn.
         QVERIFY(!jp::PdfDocument(formsPdf(30, 1)).render(0, pagePx()).isNull());
+    }
+
+    // ---- Print and export: a picture that is too complex to draw is a gray box there, and the person is told before, once ----
+    static QByteArray heavySvg()
+    {
+        QByteArray parts;
+        for (int i = 0; i < 1000; ++i) parts += "<rect width=\"100\" height=\"100\" fill=\"#0a0\" fill-opacity=\".5\"/>";
+        return "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"100\" viewBox=\"0 0 100 100\">" + parts + "</svg>";
+    }
+    static std::unique_ptr<jp::Document> documentWithPictures(const QList<QByteArray> &svgs)
+    {
+        auto doc = jp::Document::blank(QSizeF(612, 792));
+        for (int i = 0; i < svgs.size(); ++i) {
+            const QString id = doc->addImage(svgs[i], QStringLiteral("svg"));
+            auto pic = std::make_shared<jp::PictureItem>();
+            pic->rect = QRectF(50, 50 + 120 * i, 100, 100);
+            pic->imgRect = QRectF(0, 0, 100, 100);
+            pic->imageId = id;
+            doc->pages[0]->items.push_back(pic);
+        }
+        return doc;
+    }
+    static QByteArray lightSvg() { return "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"100\" viewBox=\"0 0 100 100\"><rect width=\"60\" height=\"60\" fill=\"#00f\"/></svg>"; }
+
+    void theDesignCheckerNamesAPictureThatPrintsAsAGrayBox()
+    {
+        jp::initCore();
+        jp::MainWindow w;
+        w.show();
+        w.editor()->setDocument(documentWithPictures({heavySvg(), lightSvg(), heavySvg()}));
+        QCOMPARE(w.editor()->doc()->tooComplexPictureCount(), 2);
+        w.showTaskPane(QStringLiteral("designchecker"));
+        w.refreshUi();
+        QStringList found;
+        for (auto *l : w.findChildren<QListWidget *>())
+            for (int i = 0; i < l->count(); ++i) found << l->item(i)->text();
+        QCOMPARE(found.count(QStringLiteral("A picture is too complex to draw and will print as a gray box. (Page 1)")), 2);
+    }
+
+    void aPictureTooComplexToDrawIsAskedAboutOnceBeforeAnExport()
+    {
+        jp::initCore();
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        jp::MainWindow w;
+        w.show();
+        w.editor()->setDocument(documentWithPictures({heavySvg(), heavySvg()}));
+        int asked = 0, count = 0;
+        bool goOn = false;
+        jp::setGrayBoxStandIn([&](int n, jp::GrayBoxJob job) {
+            ++asked;
+            count = n;
+            return goOn && job == jp::GrayBoxJob::Export;
+        });
+        const QString pdf = dir.filePath(QStringLiteral("a.pdf"));
+        w.exportPdf(pdf, false, false);
+        QCOMPARE(asked, 1);
+        QCOMPARE(count, 2);   // (one question, naming both)
+        QVERIFY(!QFileInfo::exists(pdf));
+        goOn = true;
+        w.exportPdf(pdf, false, false);
+        QCOMPARE(asked, 2);
+        QVERIFY(QFileInfo(pdf).size() > 0);
+        // A document with none is not asked.
+        w.editor()->setDocument(documentWithPictures({lightSvg()}));
+        w.exportPdf(dir.filePath(QStringLiteral("b.pdf")), false, false);
+        QCOMPARE(asked, 2);
+        jp::setGrayBoxStandIn({});
+    }
+
+    // The words under the mark of a picture too complex to draw are drawn only where they lie whole in the frame (a small frame cut them off at its edge): the box they go in is inside the frame
+    // and as high as the words need, and a frame too small for them has the mark alone.
+    void theWordsUnderThePlaceholderMarkAreLeftOutOfAFrameTooSmallForThem()
+    {
+        jp::initCore();
+        QFont font;
+        font.setPixelSize(12);
+        const QFontMetricsF fm(font);
+        const QString text = QStringLiteral("This picture is too complex to draw.");
+        QRectF where;
+        QVERIFY(jp::tooComplexNoteFits(QRectF(10, 20, 400, 300), fm, 1, text, &where));
+        QVERIFY(QRectF(10, 20, 400, 300).contains(where));
+        QVERIFY(where.height() >= fm.height());
+        // A frame that is too small has none, for each size of a range; and where they are drawn they lie in the frame, however it is shaped.
+        int drawn = 0, left = 0;
+        for (double w : {20.0, 30.0, 40.0, 60.0, 90.0, 140.0, 220.0, 400.0})
+            for (double h : {20.0, 30.0, 40.0, 60.0, 90.0, 140.0, 220.0}) {
+                const QRectF frame(5, 7, w, h);
+                if (jp::tooComplexNoteFits(frame, fm, 1, text, &where)) {
+                    ++drawn;
+                    QVERIFY2(frame.contains(where), qPrintable(QStringLiteral("%1 by %2").arg(w).arg(h)));
+                    QVERIFY(where.height() >= fm.height() - 0.01);
+                    const QRectF need = fm.boundingRect(QRectF(0, 0, where.width(), 1e6), Qt::AlignHCenter | Qt::AlignTop | Qt::TextWordWrap, text);
+                    QVERIFY(frame.bottom() - where.top() >= need.height());   // (the last line is not cut off at the frame's bottom)
+                } else ++left;
+            }
+        QVERIFY(drawn > 0 && left > 0);
+        QVERIFY(!jp::tooComplexNoteFits(QRectF(0, 0, 30, 30), fm, 1, text, &where));
+        // A frame whose unit is only a twentieth of a pixel is a frame the words do not fit in, whatever its size in units says.
+        QVERIFY(jp::tooComplexNoteFits(QRectF(0, 0, 400, 300), fm, 1, text, &where));
+        QVERIFY(!jp::tooComplexNoteFits(QRectF(0, 0, 400, 300), fm, 0.05, text, &where));
+    }
+
+    // The question itself, the same in the four programs: its words count the pictures, and nothing is asked for none.
+    void theGrayBoxQuestionNamesHowManyAndAsksOnlyWhenThereAreSome()
+    {
+        QVERIFY(jp::askGrayBoxes(nullptr, 0, jp::GrayBoxJob::Print));
+        QCOMPARE(jp::grayBoxQuestionsAsked(), jp::grayBoxQuestionsAsked());
+        QVERIFY(jp::grayBoxQuestion(1, jp::GrayBoxJob::Print).contains(QLatin1String("1 picture is too complex")));
+        QVERIFY(jp::grayBoxQuestion(3, jp::GrayBoxJob::Print).contains(QLatin1String("3 ")));
+        QVERIFY(jp::grayBoxQuestion(2, jp::GrayBoxJob::Export).contains(QLatin1String("exported")));
+        QVERIFY(jp::grayBoxQuestion(2, jp::GrayBoxJob::Print).contains(QLatin1String("print")));
+        const int before = jp::grayBoxQuestionsAsked();
+        jp::setGrayBoxStandIn([](int, jp::GrayBoxJob) { return true; });
+        QVERIFY(jp::askGrayBoxes(nullptr, 0, jp::GrayBoxJob::Export));
+        QCOMPARE(jp::grayBoxQuestionsAsked(), before);
+        QVERIFY(jp::askGrayBoxes(nullptr, 2, jp::GrayBoxJob::Export));
+        QCOMPARE(jp::grayBoxQuestionsAsked(), before + 1);
+        jp::setGrayBoxStandIn({});
     }
 
     // The pictures of a block are found in its text as it is written, however: indented, with its picture names and base64 written with escapes ("\/" for a slash, b for b), and

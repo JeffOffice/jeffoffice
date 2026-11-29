@@ -56,6 +56,7 @@
 #include "io/pubimport.h"
 #include "render/metafile.h"
 #include "render/pdfpage.h"
+#include "app/grayboxes.h"
 #include "text/storyio.h"
 #include "text/textprops.h"
 
@@ -1043,6 +1044,7 @@ void MainWindow::exportPdf(const QString &pathIn, bool merged, bool archival)
                                             tr("PDF (*.pdf)"));
         if (path.isEmpty()) return;
     }
+    if (!jp::askGrayBoxes(this, m_ed->doc()->tooComplexPictureCount(), jp::GrayBoxJob::Export)) return;
     PdfSettings s;
     s.merged = merged;
     s.archival = archival;
@@ -1232,7 +1234,8 @@ void MainWindow::exportPdfWithOptions()
                                      (m_ed->filePath().isEmpty() ? QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation) + "/" + m_ed->displayName()
                                                                  : QFileInfo(m_ed->filePath()).absolutePath() + "/" + QFileInfo(m_ed->filePath()).completeBaseName()) + ".pdf",
                                      tr("PDF (*.pdf)"));
-    if (!path.isEmpty()) exportPdfTo(path, s);
+    if (path.isEmpty() || !jp::askGrayBoxes(this, m_ed->doc()->tooComplexPictureCount(), jp::GrayBoxJob::Export)) return;
+    exportPdfTo(path, s);
 }
 
 // A PDF/X-4 printing condition's color profile: the printer's own, or
@@ -1681,7 +1684,7 @@ void MainWindow::exportImages()
     const QString path = askSavePath(this, tr("Save as Picture"), base + ".png",
                                                       tr("PNG (*.png)") + QStringLiteral(";;") + tr("JPEG (*.jpg)") + QStringLiteral(";;") + tr("GIF (*.gif)") + QStringLiteral(";;") +
                                                       tr("TIFF (*.tif)") + QStringLiteral(";;") + tr("Bitmap (*.bmp)") + QStringLiteral(";;") + tr("SVG vector drawing (*.svg)"), &selected);
-    if (path.isEmpty()) return;
+    if (path.isEmpty() || !jp::askGrayBoxes(this, m_ed->doc()->tooComplexPictureCount(), jp::GrayBoxJob::Export)) return;
     // A vector drawing has no resolution to ask for.
     if (QFileInfo(path).suffix().compare(QLatin1String("svg"), Qt::CaseInsensitive) == 0) {
         QString error;
@@ -1926,6 +1929,7 @@ void MainWindow::printPublication()
     dlg.setOption(QAbstractPrintDialog::PrintPageRange);
     dlg.setOption(QAbstractPrintDialog::PrintCurrentPage);
     if (execPrintDialog(dlg) != QDialog::Accepted) return;
+    if (!jp::askGrayBoxes(this, m_ed->doc()->tooComplexPictureCount(), jp::GrayBoxJob::Print)) return;
     printDocument(m_ed, &printer, QJsonObject());
 }
 

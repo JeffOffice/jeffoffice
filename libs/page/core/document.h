@@ -491,6 +491,10 @@ public:
     QImage image(const QString &id) const;
     // Whether picture `id` takes more to draw than a drawing may (a vector picture or a PDF page past its budget): it is kept as it is, `image` gives none, and it is shown as a placeholder.
     bool pictureTooComplex(const QString &id) const;
+    // The same, found out by trying (a vector picture or a PDF page is drawn, or counted, if that was not done yet; a picture of pixels never is too complex).
+    bool pictureTooComplexToDraw(const QString &id) const;
+    // How many pictures placed on the pages and the master pages are too complex to draw: each prints and is saved as a picture in its place as a gray box (a picture used twice counts twice).
+    int tooComplexPictureCount() const;
     // True once after a picture was first found too complex to draw (for the window to say so); false after that until another is found.
     bool takeTooComplexNotice() const;
     // Keeps a movie or sound and returns its id; the same bytes kept again

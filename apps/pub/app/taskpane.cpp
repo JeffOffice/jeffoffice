@@ -145,6 +145,11 @@ public:
             walkItems(pg->items, [&](const ItemPtr &it) {
                 if (it->type() == ItemType::Group) return;
                 const QRectF b = it->bounds();
+                // (what prints and is saved as a gray box is a problem under either heading)
+                if (it->type() == ItemType::Picture && (m_all->isChecked() || m_print->isChecked())) {
+                    const auto *pic = static_cast<const PictureItem *>(it.get());
+                    if (!pic->imageId.isEmpty() && d->pictureTooComplexToDraw(pic->imageId)) add(tr("A picture is too complex to draw and will print as a gray box."), pic->id, p, "image-off");
+                }
                 if (m_all->isChecked()) {
                     if (!pageRect.contains(b) && b.intersects(pageRect)) add(tr("Object is partially off the page"), it->id, p, "triangle-alert");
                     if (it->type() == ItemType::Text) {

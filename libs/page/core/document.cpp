@@ -1412,6 +1412,29 @@ bool Document::pictureTooComplex(const QString &id) const
     return it != images.cend() && it->tooComplexToDraw();
 }
 
+bool Document::pictureTooComplexToDraw(const QString &id) const
+{
+    const auto it = images.constFind(id);
+    if (it == images.cend()) return false;
+    if (it->format == QLatin1String("svg") || it->format == QLatin1String("pdf")) it->image();
+    return it->tooComplexToDraw();
+}
+
+int Document::tooComplexPictureCount() const
+{
+    int count = 0;
+    auto look = [&](const ItemList &list) {
+        walkItems(list, [&](const ItemPtr &item) {
+            if (item->type() != ItemType::Picture) return;
+            const auto *pic = static_cast<const PictureItem *>(item.get());
+            if (!pic->imageId.isEmpty() && pictureTooComplexToDraw(pic->imageId)) ++count;
+        });
+    };
+    for (const auto &page : pages) look(page->items);
+    for (const auto &master : masters) look(master->items);
+    return count;
+}
+
 bool Document::takeTooComplexNotice() const
 {
     const bool said = m_tooComplexNotice;

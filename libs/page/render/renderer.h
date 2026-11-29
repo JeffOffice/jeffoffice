@@ -10,6 +10,7 @@
 #include "text/textspecial.h"
 
 #include <QDateTime>
+#include <QFontMetricsF>
 #include <QHash>
 #include <QPainterPath>
 #include <functional>
@@ -224,5 +225,9 @@ public:
 };
 
 void boxBlur(QImage &img, int radius);
+
+// Whether the words under the mark of a picture that is too complex to draw fit in `frame` (the picture's frame, in the units it is drawn in), and the box they go in (the frame's own where
+// they do not): `fm` are the metrics of the font they are drawn in, and `perUnit` the pixels of that font's device to a unit of the frame. When they do not, only the mark is drawn.
+bool tooComplexNoteFits(const QRectF &frame, const QFontMetricsF &fm, double perUnit, const QString &text, QRectF *where);
 
 } // namespace jp

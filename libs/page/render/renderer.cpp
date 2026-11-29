@@ -1095,17 +1095,34 @@ static void drawPlaceholderIcon(QPainter *p, const QRectF &r)
 }
 
 // The words under the placeholder of a drawing that takes more than a drawing may to draw (the picture is kept in the publication as it is).
+bool tooComplexNoteFits(const QRectF &frame, const QFontMetricsF &fm, double perUnit, const QString &text, QRectF *where)
+{
+    const double s = std::min(frame.width(), frame.height()) * 0.28;
+    QRectF box(frame.left() + 3, frame.center().y() + s * 0.5, std::max(1.0, frame.width() - 6), std::max(1.0, frame.height() * 0.4));
+    box.setBottom(std::max(box.top() + 1, std::min(box.bottom(), frame.bottom())));   // (never below the frame)
+    if (where) *where = box;
+    if (s < 6 || perUnit <= 0) return false;
+    // (the words wrap at the spaces, and a word wider than the box is not broken: they fit when they all lie in the box, which is cut to the frame)
+    const QRectF need = fm.boundingRect(QRectF(0, 0, box.width() * perUnit, 1e6), Qt::AlignHCenter | Qt::AlignTop | Qt::TextWordWrap, text);
+    return need.width() <= box.width() * perUnit + 0.5 && need.height() <= box.height() * perUnit;
+}
+
 static void drawTooComplexNote(QPainter *p, const QRectF &r)
 {
     const double s = std::min(r.width(), r.height()) * 0.28;
     if (s < 6) return;
     QFont f = p->font();
     f.setPointSizeF(std::clamp(s * 0.3, 3.0, 14.0));
+    const QString text = QCoreApplication::translate("Renderer", "This picture is too complex to draw.");
+    // (in the units the picture is drawn in: the metrics are the device's)
+    const double perUnit = std::sqrt(std::fabs(p->transform().determinant()));
+    QRectF box;
+    // Words that do not fit are left out whole: a small frame shows its mark alone, not letters cut off at its edge.
+    if (!tooComplexNoteFits(r, QFontMetricsF(f, p->device()), perUnit, text, &box)) return;
     p->save();
     p->setFont(f);
     p->setPen(QColor(110, 110, 110));
-    p->drawText(QRectF(r.left() + 3, r.center().y() + s * 0.5, std::max(1.0, r.width() - 6), std::max(1.0, r.height() * 0.4)), Qt::AlignHCenter | Qt::AlignTop | Qt::TextWordWrap,
-                QCoreApplication::translate("Renderer", "This picture is too complex to draw."));
+    p->drawText(box, Qt::AlignHCenter | Qt::AlignTop | Qt::TextWordWrap, text);
     p->restore();
 }
 

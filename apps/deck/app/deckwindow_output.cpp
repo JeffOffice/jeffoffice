@@ -2,6 +2,7 @@
 // first what to print, Export Slide as Picture, and the printing the File
 // screen's Print page asks for (it chooses what to print, and previews it).
 
+#include "app/grayboxes.h"
 #include "app/deckwindow.h"
 #include "app/uistyle.h"
 #include "app/pdfproperties.h"
@@ -288,6 +289,7 @@ bool exportPdfCommand(DeckWindow *w, const PathChooser &chooser)
     const QString suggested = suggestedPath(w, w->editor()->displayName(), QStringLiteral(".pdf"));
     QString path = chooser ? chooser(suggested, filter) : askSavePath(w, DeckWindow::tr("Export to PDF"), suggested, filter);
     if (path.isEmpty()) return false;
+    if (!jp::askGrayBoxes(w, w->editor()->doc()->tooComplexPictureCount(), jp::GrayBoxJob::Export)) return false;
     if (QFileInfo(path).suffix().compare(QLatin1String("pdf"), Qt::CaseInsensitive) != 0) path += QStringLiteral(".pdf");
     QString err;
     QApplication::setOverrideCursor(Qt::WaitCursor);
@@ -329,6 +331,7 @@ bool exportPictureCommand(DeckWindow *w, const PathChooser &chooser)
     const QString suggested = suggestedPath(w, DeckWindow::tr("%1 - Slide %2").arg(ed->displayName()).arg(slide + 1), QStringLiteral(".png"));
     QString path = chooser ? chooser(suggested, selected) : askSavePath(w, DeckWindow::tr("Export Slide as Picture"), suggested, filters.join(QStringLiteral(";;")), &selected);
     if (path.isEmpty()) return false;
+    if (!jp::askGrayBoxes(w, ed->doc()->tooComplexPictureCount(), jp::GrayBoxJob::Export)) return false;
     // The ending of the name chooses the format; with none that is known, the filter chosen does.
     deck::SlidePictureFormat format = deck::SlidePictureFormat::Png;
     const QString suffix = QFileInfo(path).suffix().toLower();
@@ -494,6 +497,7 @@ bool DeckWindow::printOutput(const deck::OutputOptions &optionsIn, QPrinter::Dup
         printNotice(this, tr("Print"), tr("The printer \"%1\" is not there any more. Choose another printer.").arg(options.printer));
         return false;
     }
+    if (!jp::askGrayBoxes(this, doc.tooComplexPictureCount(), options.toFile ? jp::GrayBoxJob::Export : jp::GrayBoxJob::Print)) return false;
     QPrinter &printer = this->printer();
     // (a PDF file is named as its properties name it: with personal information out, not for the file)
     const PdfInfo pdfInfo = pdfDocumentInfo(doc.props.toPackageProps(), m_ed->displayName(), options.namesOut);
