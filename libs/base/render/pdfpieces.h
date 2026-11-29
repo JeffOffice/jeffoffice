@@ -25,6 +25,8 @@ struct PdfPieces {
     struct Node {
         QVector<int> tiles;
         QVector<int> fonts;
+        // The objects a reader makes of its content, with those of the forms it draws (as many times as it draws them, to the depth a reader follows forms to), saturating at kMostFormObjects.
+        double objects = 0;
     };
     QVector<Tile> tiles;
     QVector<Font> fonts;
@@ -35,6 +37,9 @@ struct PdfPieces {
 };
 
 constexpr int kMostPieces = 20000;
+constexpr double kMostFormObjects = 1e15;
+// How deep a reader follows forms inside forms (PDFium: 40); what is deeper is not drawn.
+constexpr int kFormLevels = 40;
 
 PdfPieces readPdfPieces(const QByteArray &onePagePdf);
 

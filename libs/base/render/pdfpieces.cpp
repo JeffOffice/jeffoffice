@@ -7,6 +7,9 @@
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
+#include <vector>
+
+#include <zlib.h>
 
 
 namespace jp {
@@ -33,6 +36,7 @@ struct Val {
 struct Obj {
     Val value;
     qsizetype from = 0, to = 0;
+    qsizetype dataFrom = 0, dataTo = 0;   // a stream's data
     bool stream = false;
 };
 
@@ -163,6 +167,211 @@ public:
     }
 };
 
+// Filters a content stream may have, decoded (to at most `cap` bytes; false for one not known, which a reader that does not know it draws nothing from either).
+bool inflateTo(const QByteArray &in, QByteArray &out, qsizetype cap)
+{
+    z_stream z{};
+    if (inflateInit(&z) != Z_OK) return false;
+    z.next_in = reinterpret_cast<Bytef *>(const_cast<char *>(in.constData()));
+    z.avail_in = uInt(std::min<qsizetype>(in.size(), 0x7fffffff));
+    char buffer[65536];
+    int rc = Z_OK;
+    while (rc == Z_OK && out.size() < cap) {
+        z.next_out = reinterpret_cast<Bytef *>(buffer);
+        z.avail_out = sizeof buffer;
+        rc = inflate(&z, Z_NO_FLUSH);
+        out.append(buffer, qsizetype(sizeof buffer - z.avail_out));
+        if (z.avail_in == 0 && z.avail_out != 0) break;
+    }
+    inflateEnd(&z);
+    return true;
+}
+
+bool lzwTo(const QByteArray &in, QByteArray &out, qsizetype cap)
+{
+    static const int kTable = 4096;
+    std::vector<int> prefix(kTable, -1), length(kTable, 1);
+    std::vector<uchar> suffix(kTable, 0);
+    for (int i = 0; i < 256; ++i) suffix[size_t(i)] = uchar(i);
+    int next = 258, bits = 9, prev = -1;
+    quint32 buffer = 0;
+    int have = 0;
+    auto first = [&](int code) {
+        while (prefix[size_t(code)] >= 0) code = prefix[size_t(code)];
+        return suffix[size_t(code)];
+    };
+    auto emit = [&](int code) {
+        const int l = length[size_t(code)];
+        const qsizetype at = out.size();
+        out.resize(at + l);
+        for (int k = l - 1, c = code; k >= 0 && c >= 0; --k, c = prefix[size_t(c)]) out[at + k] = char(suffix[size_t(c)]);
+    };
+    for (qsizetype i = 0; i < in.size() && out.size() < cap;) {
+        while (have < bits && i < in.size()) {
+            buffer = (buffer << 8) | uchar(in[i++]);
+            have += 8;
+        }
+        if (have < bits) break;
+        const int code = int((buffer >> (have - bits)) & ((1u << bits) - 1));
+        have -= bits;
+        if (code == 256) {
+            next = 258, bits = 9, prev = -1;
+            continue;
+        }
+        if (code == 257) break;
+        if (code < next && (code < 256 || code >= 258)) {
+            emit(code);
+            if (prev >= 0 && next < kTable) {
+                prefix[size_t(next)] = prev, suffix[size_t(next)] = first(code), length[size_t(next)] = length[size_t(prev)] + 1;
+                ++next;
+            }
+        } else if (code == next && prev >= 0 && next < kTable) {
+            prefix[size_t(next)] = prev, suffix[size_t(next)] = first(prev), length[size_t(next)] = length[size_t(prev)] + 1;
+            ++next;
+            emit(code);
+        } else break;
+        prev = code;
+        if (next + 1 >= (1 << bits) && bits < 12) ++bits;
+    }
+    return true;
+}
+
+bool hexTo(const QByteArray &in, QByteArray &out, qsizetype cap)
+{
+    int half = -1;
+    for (qsizetype i = 0; i < in.size() && out.size() < cap; ++i) {
+        const char c = in[i];
+        if (c == '>') break;
+        int v = c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'f' ? c - 'a' + 10 : c >= 'A' && c <= 'F' ? c - 'A' + 10 : -1;
+        if (v < 0) continue;
+        if (half < 0) half = v;
+        else out.append(char(half * 16 + v)), half = -1;
+    }
+    return true;
+}
+
+bool ascii85To(const QByteArray &in, QByteArray &out, qsizetype cap)
+{
+    quint32 group = 0;
+    int count = 0;
+    for (qsizetype i = 0; i < in.size() && out.size() < cap; ++i) {
+        const uchar c = uchar(in[i]);
+        if (c == '~') break;
+        if (c == 'z' && count == 0) {
+            out.append(4, '\0');
+            continue;
+        }
+        if (c < '!' || c > 'u') continue;
+        group = group * 85 + (c - '!');
+        if (++count == 5) {
+            for (int k = 3; k >= 0; --k) out.append(char((group >> (8 * k)) & 255));
+            group = 0, count = 0;
+        }
+    }
+    if (count > 1) {
+        for (int k = count; k < 5; ++k) group = group * 85 + 84;
+        for (int k = 3; k > 4 - count; --k) out.append(char((group >> (8 * k)) & 255));
+    }
+    return true;
+}
+
+bool runLengthTo(const QByteArray &in, QByteArray &out, qsizetype cap)
+{
+    for (qsizetype i = 0; i < in.size() && out.size() < cap;) {
+        const int n = uchar(in[i++]);
+        if (n == 128) break;
+        if (n < 128) {
+            out.append(in.mid(i, n + 1));
+            i += n + 1;
+        } else if (i < in.size()) out.append(257 - n, in[i++]);
+    }
+    return true;
+}
+
+// What a content stream holds that makes objects: its operators, and the forms it draws (`Do`) by name.
+struct Content {
+    double operators = 0;
+    QHash<QByteArray, int> uses;
+    bool tooBig = false;
+};
+
+Content scanContent(const QByteArray &data)
+{
+    Content c;
+    const qsizetype n = data.size();
+    QByteArray last;
+    bool lastName = false;
+    for (qsizetype i = 0; i < n;) {
+        const char ch = data[i];
+        if (Reader::space(ch)) {
+            ++i;
+        } else if (ch == '%') {
+            while (i < n && data[i] != '\n' && data[i] != '\r') ++i;
+        } else if (ch == '(') {
+            int level = 0;
+            do {
+                if (data[i] == '\\') ++i;
+                else if (data[i] == '(') ++level;
+                else if (data[i] == ')') --level;
+                ++i;
+            } while (i < n && level > 0);
+            lastName = false;
+        } else if (ch == '<') {
+            if (i + 1 < n && data[i + 1] == '<') i += 2;
+            else {
+                while (i < n && data[i] != '>') ++i;
+                ++i;
+            }
+            lastName = false;
+        } else if (ch == '>' || ch == ')' || ch == '[' || ch == ']' || ch == '{' || ch == '}') {
+            ++i;
+            lastName = false;
+        } else if (ch == '/') {
+            const qsizetype at = ++i;
+            while (i < n && !Reader::space(data[i]) && !Reader::delim(data[i])) ++i;
+            last = data.mid(at, i - at);
+            lastName = true;
+        } else {
+            const qsizetype at = i;
+            while (i < n && !Reader::space(data[i]) && !Reader::delim(data[i])) ++i;
+            if (i == at) {
+                ++i;
+                continue;
+            }
+            const QByteArray token = data.mid(at, i - at);
+            const char first = token[0];
+            if ((first >= '0' && first <= '9') || first == '+' || first == '-' || first == '.') {
+                lastName = false;
+                continue;
+            }
+            c.operators += 1;
+            if (token == "Do" && lastName) c.uses[last] += 1;
+            lastName = false;
+            if (token == "BI") {
+                // (an inline picture: its data is not operators; it ends at an EI between spaces)
+                qsizetype id = i;
+                for (;;) {
+                    id = data.indexOf("ID", id);
+                    if (id < 0 || (Reader::space(data[id - 1 < 0 ? 0 : id - 1]) && (id + 2 >= n || Reader::space(data[id + 2])))) break;
+                    id += 2;
+                }
+                if (id < 0) break;
+                qsizetype ei = id + 3;
+                for (;;) {
+                    ei = data.indexOf("EI", ei);
+                    if (ei < 0 || (Reader::space(data[ei - 1]) && (ei + 2 >= n || Reader::space(data[ei + 2])))) break;
+                    ei += 2;
+                }
+                if (ei < 0) break;
+                i = ei + 2;
+            }
+        }
+    }
+    return c;
+}
+
+constexpr qsizetype kMostContentBytes = qsizetype(64) << 20;
+
 struct Page {
     qsizetype resFrom = 0, resTo = 0;   // the resources as written ("" when there are none)
     int contents = 0;                   // the stream object that is the content
@@ -196,6 +405,15 @@ public:
         m_out = &out;
         out.nodes << PdfPieces::Node();
         m_pageResources = page->value.get("Resources");
+        {
+            QVector<int> streams;
+            const Val *contents = page->value.get("Contents");
+            if (const Val *c = resolve(contents); c && c->kind == 'a') {
+                for (const Val &v : c->vals)
+                    if (v.kind == 'r') streams << v.ref;
+            } else if (contents && contents->kind == 'r') streams << contents->ref;
+            out.nodes[0].objects = objectsOf(streams, m_pageResources, 0);
+        }
         if (m_pageResources) {
             QSet<int> forms;
             collect(*m_pageResources, 0, forms);
@@ -240,6 +458,8 @@ private:
                     if (at < 0) return false;
                     end = at;
                 }
+                o.dataFrom = start;
+                o.dataTo = end;
                 r.i = end + 9;
                 o.stream = true;
                 r.skip();
@@ -279,13 +499,95 @@ private:
     }
     static bool isName(const Val *v, const char *name) { return v && v->kind == '/' && v->name == name; }
 
+    // The stream object `num`, decoded.
+    const Content &contentOf(int num)
+    {
+        const auto it = m_content.constFind(num);
+        if (it != m_content.cend()) return it.value();
+        Content c;
+        const Obj *o = object(num);
+        if (o && o->stream && o->value.kind == 'd') {
+            QByteArray data = m_bytes.mid(o->dataFrom, o->dataTo - o->dataFrom);
+            QVector<QByteArray> filters;
+            const Val *f = resolve(o->value.get("Filter"));
+            if (f && f->kind == '/') filters << f->name;
+            else if (f && f->kind == 'a')
+                for (const Val &v : f->vals) filters << (v.kind == '/' ? v.name : QByteArray("?"));
+            bool known = true;
+            for (const QByteArray &name : std::as_const(filters)) {
+                QByteArray out;
+                if (name == "FlateDecode" || name == "Fl") inflateTo(data, out, kMostContentBytes);
+                else if (name == "LZWDecode" || name == "LZW") lzwTo(data, out, kMostContentBytes);
+                else if (name == "ASCIIHexDecode" || name == "AHx") hexTo(data, out, kMostContentBytes);
+                else if (name == "ASCII85Decode" || name == "A85") ascii85To(data, out, kMostContentBytes);
+                else if (name == "RunLengthDecode" || name == "RL") runLengthTo(data, out, kMostContentBytes);
+                else {
+                    known = false;
+                    break;
+                }
+                data = out;
+            }
+            if (known) {
+                c = scanContent(data);
+                c.tooBig = data.size() >= kMostContentBytes;
+            }
+        }
+        return m_content.insert(num, c).value();
+    }
+
+    // The object each name of the resources' XObject dictionary stands for.
+    QHash<QByteArray, int> xobjects(const Val *resources) const
+    {
+        QHash<QByteArray, int> map;
+        const Val *res = resolve(resources);
+        const Val *x = res && res->kind == 'd' ? resolve(res->get("XObject")) : nullptr;
+        if (x && x->kind == 'd')
+            for (int k = 0; k < x->keys.size(); ++k)
+                if (x->vals[k].kind == 'r') map.insert(x->keys[k], x->vals[k].ref);
+        return map;
+    }
+
+    // The objects a reader makes of what the stream objects `streams` draw (with `resources` for the names they use), counting each form as often as it is drawn, `level` forms deep.
+    double objectsOf(const QVector<int> &streams, const Val *resources, int level)
+    {
+        if (level >= kFormLevels) return 0;
+        const QHash<QByteArray, int> names = xobjects(resources);
+        double total = 0;
+        for (int stream : streams) {
+            const Content &c = contentOf(stream);
+            total += c.tooBig ? kMostFormObjects : c.operators;
+            for (auto it = c.uses.cbegin(); it != c.uses.cend(); ++it) {
+                const int form = names.value(it.key(), 0);
+                const Obj *o = form ? object(form) : nullptr;
+                if (!o || !o->stream || o->value.kind != 'd' || !isName(o->value.get("Subtype"), "Form")) continue;
+                total += double(it.value()) * (1 + formObjects(form, level + 1));
+            }
+            if (total >= kMostFormObjects) return kMostFormObjects;
+        }
+        return std::min(total, kMostFormObjects);
+    }
+
+    double formObjects(int form, int level)
+    {
+        if (level >= kFormLevels) return 0;
+        const qint64 key = (qint64(form) << 8) | level;
+        if (const auto it = m_forms.constFind(key); it != m_forms.cend()) return it.value();
+        const Obj *o = object(form);
+        const Val *resources = o->value.get("Resources");
+        const double objects = objectsOf({form}, resources ? resources : m_pageResources, level);
+        m_forms.insert(key, objects);
+        return objects;
+    }
+
     int newNode(int contents, const Val *resources, const double box[4])
     {
         if (m_out->nodes.size() > kMostPieces) {
             m_tooMany = true;
             return -1;
         }
-        m_out->nodes << PdfPieces::Node();
+        PdfPieces::Node node;
+        node.objects = objectsOf({contents}, resources ? resources : m_pageResources, 0);
+        m_out->nodes << node;
         Page p;
         p.contents = contents;
         if (resources) p.resFrom = resources->from, p.resTo = resources->to;
@@ -426,6 +728,8 @@ private:
     const Val *m_pageResources = nullptr;
     QVector<Page> m_pages;    // the pages of the nodes from 1
     QHash<int, int> m_tiles, m_fonts;
+    QHash<int, Content> m_content;
+    QHash<qint64, double> m_forms;
     bool m_tooMany = false;
 };
 

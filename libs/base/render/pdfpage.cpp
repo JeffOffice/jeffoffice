@@ -130,11 +130,19 @@ struct PdfDocument::Impl {
     QHash<int, bool> complex;
     QHash<int, std::shared_ptr<const PieceModel>> models;
     QHash<qint64, PdfPageCost> costs;   // what pageCost made, by the page and the size (a few)
+    const PdfDocument *owner = nullptr;
+    // The pieces of page `page`, made from its own file once.
+    const PieceModel &model(int page);
+    // Whether a reader would make more objects of the page (with its forms, as often as they are drawn) than it can hold (see kMostPageObjects): such a page is not loaded at all.
+    bool tooManyObjects(int page);
+    // The page, or null for one that does not load or has too many objects to.
+    FPDF_PAGE load(int page);
 };
 
 PdfDocument::PdfDocument(const QByteArray &bytes, const QString &password) : d(std::make_unique<Impl>())
 {
     QMutexLocker lock(&pdfiumLock());
+    d->owner = this;
     initPdfium();
     d->bytes = bytes;
     QByteArray word = password.toUtf8();
@@ -214,7 +222,7 @@ QString PdfDocument::text(int page) const
 {
     QMutexLocker lock(&pdfiumLock());
     if (!d->doc || page < 0 || page >= FPDF_GetPageCount(d->doc)) return {};
-    FPDF_PAGE pg = FPDF_LoadPage(d->doc, page);
+    FPDF_PAGE pg = d->load(page);
     if (!pg) return {};
     QString out;
     if (FPDF_TEXTPAGE tp = FPDFText_LoadPage(pg)) {
@@ -302,7 +310,7 @@ QVector<PdfDocument::LinkInfo> PdfDocument::links(int page) const
     QMutexLocker lock(&pdfiumLock());
     QVector<LinkInfo> out;
     if (!d->doc || page < 0 || page >= FPDF_GetPageCount(d->doc)) return out;
-    FPDF_PAGE pg = FPDF_LoadPage(d->doc, page);
+    FPDF_PAGE pg = d->load(page);
     if (!pg) return out;
     for (int i = 0, n = FPDFPage_GetAnnotCount(pg); i < n && i < 100000; ++i) {
         FPDF_ANNOTATION annot = FPDFPage_GetAnnot(pg, i);
@@ -351,7 +359,7 @@ QVector<PdfDocument::StructElement> PdfDocument::structure(int page) const
     QMutexLocker lock(&pdfiumLock());
     QVector<StructElement> out;
     if (!d->doc || page < 0 || page >= FPDF_GetPageCount(d->doc)) return out;
-    FPDF_PAGE pg = FPDF_LoadPage(d->doc, page);
+    FPDF_PAGE pg = d->load(page);
     if (!pg) return out;
     // The words each marked content draws.
     QHash<int, QString> words;
@@ -378,7 +386,7 @@ QStringList PdfDocument::lines(int page) const
     QMutexLocker lock(&pdfiumLock());
     QStringList out;
     if (!d->doc || page < 0 || page >= FPDF_GetPageCount(d->doc)) return out;
-    FPDF_PAGE pg = FPDF_LoadPage(d->doc, page);
+    FPDF_PAGE pg = d->load(page);
     if (!pg) return out;
     if (FPDF_TEXTPAGE tp = FPDFText_LoadPage(pg)) {
         QString line;
@@ -662,7 +670,9 @@ std::shared_ptr<const PieceModel> makePieceModel(const QByteArray &onePage)
         FPDF_DOCUMENT doc = FPDF_LoadMemDocument64(model->pieces.synthetic.constData(), size_t(model->pieces.synthetic.size()), nullptr);
         if (!doc) model->pieces.unreadable = true;
         for (int node = 1; doc && node < nodes; ++node) {
-            if (FPDF_PAGE pg = FPDF_LoadPage(doc, node - 1)) {
+            if (model->pieces.nodes[node].objects > double(kMostPageObjects)) {
+                model->ref[node].capped = true;
+            } else if (FPDF_PAGE pg = FPDF_LoadPage(doc, node - 1)) {
                 model->ref[node] = walkPage(pg, 1.0);
                 FPDF_ClosePage(pg);
             } else {
@@ -677,11 +687,28 @@ std::shared_ptr<const PieceModel> makePieceModel(const QByteArray &onePage)
 
 } // namespace
 
+const PieceModel &PdfDocument::Impl::model(int page)
+{
+    auto it = models.find(page);
+    if (it == models.end()) it = models.insert(page, makePieceModel(owner->extractPage(page)));
+    return **it;
+}
+
+bool PdfDocument::Impl::tooManyObjects(int page)
+{
+    const PieceModel &m = model(page);
+    return !m.pieces.unreadable && !m.pieces.nodes.isEmpty() && m.pieces.nodes[0].objects > double(kMostPageObjects);
+}
+
+FPDF_PAGE PdfDocument::Impl::load(int page)
+{
+    if (!doc || page < 0 || tooManyObjects(page)) return nullptr;
+    return FPDF_LoadPage(doc, page);
+}
+
 double PdfDocument::pieceWork(int page, const PdfPageCost &cost, double scale) const
 {
-    auto it = d->models.find(page);
-    if (it == d->models.end()) it = d->models.insert(page, makePieceModel(extractPage(page)));
-    const PieceModel &model = **it;
+    const PieceModel &model = d->model(page);
     // (a file that cannot be read as it is written: what it hides cannot be counted, and is not taken to be nothing)
     if (model.pieces.unreadable) return 0;
     if (model.pieces.nodes.isEmpty()) return 0;
@@ -698,8 +725,12 @@ PdfPageCost PdfDocument::pageCost(int page, const QSize &px) const
     if (!d->doc || px.isEmpty()) return cost;
     const qint64 key = (qint64(page) << 40) ^ (qint64(px.width()) << 20) ^ qint64(px.height());
     if (const auto it = d->costs.constFind(key); it != d->costs.cend()) return it.value();
-    FPDF_PAGE pg = FPDF_LoadPage(d->doc, page);
-    if (!pg) return cost;
+    FPDF_PAGE pg = d->load(page);
+    if (!pg) {
+        // (a page with more objects than can be held is not read: it is over its budget)
+        cost.capped = d->doc && d->tooManyObjects(page);
+        return cost;
+    }
     const double wide = FPDF_GetPageWidthF(pg), high = FPDF_GetPageHeightF(pg);
     const double scale = wide > 0 && high > 0 ? std::max(px.width() / wide, px.height() / high) : 1;
     cost = walkPage(pg, scale);
@@ -732,7 +763,7 @@ QImage PdfDocument::render(int page, const QSize &px) const
     if (!d->doc || px.isEmpty() || px.width() > 20000 || px.height() > 20000) return {};
     if (drawingWork(page, px) > kMostPageWork) return {};
     QMutexLocker lock(&pdfiumLock());
-    FPDF_PAGE pg = FPDF_LoadPage(d->doc, page);
+    FPDF_PAGE pg = d->load(page);
     if (!pg) return {};
     FPDF_BITMAP bmp = FPDFBitmap_Create(px.width(), px.height(), 1);
     QImage img;

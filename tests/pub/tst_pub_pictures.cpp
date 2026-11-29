@@ -2279,6 +2279,50 @@ private Q_SLOTS:
         QVERIFY((lots.viaWork - few.viaWork) / (lots.textLetters - few.textLetters) < 3000);
     }
 
+    // A page that draws form 1, which draws form 2 `calls` times, and so on for `levels` forms (the last draws a fill); the contents of the forms may be compressed.
+    static QByteArray formsPdf(int levels, int calls, bool deflate = false)
+    {
+        QList<QByteArray> objects = {"<< /Type /Catalog /Pages 2 0 R >>", "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+                                     "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 100] /Resources << /XObject << /F 5 0 R >> >> /Contents 4 0 R >>", streamOf("", "/F Do")};
+        for (int i = 0; i < levels; ++i) {
+            const bool last = i == levels - 1;
+            const QByteArray content = last ? QByteArray("0 0 100 100 re f") : QByteArray("0 0 5 5 re f ") + QByteArray("/F Do ").repeated(calls);
+            const QByteArray dict = "/Type /XObject /Subtype /Form /BBox [0 0 200 100] /Resources << " + (last ? QByteArray() : "/XObject << /F " + QByteArray::number(6 + i) + " 0 R >>") + " >>";
+            objects << (deflate ? streamOf(dict + " /Filter /FlateDecode", qCompress(content).mid(4)) : streamOf(dict, content));
+        }
+        return pdfOf(objects);
+    }
+
+    // Forms that draw forms: a reader makes an object of each time one is drawn, so the count multiplies the uses (it was the page's objects only, and a page where each form drew the next
+    // twice was read by the reader first: 16 GB in 40 seconds).
+    void formsThatDrawFormsAreCountedByTheirUsesBeforeThePageIsRead()
+    {
+        jp::initCore();
+        // Eight forms, each drawing the next twice, make 255 forms: drawn.
+        const jp::PdfDocument few(formsPdf(8, 2));
+        QVERIFY(few.isValid());
+        QCOMPARE(few.pageCost(0, pagePx()).forms, 255.0);
+        QVERIFY(!few.render(0, pagePx()).isNull());
+        // Forty, as a form may be inside forty others: 2^40 uses. Not read at all (no object is walked), and over its budget, in the plain and in the compressed form.
+        for (bool deflate : {false, true}) {
+            const jp::PdfDocument many(formsPdf(40, 2, deflate));
+            QVERIFY(many.isValid());
+            const jp::PdfPageCost cost = many.pageCost(0, pagePx());
+            QVERIFY(cost.capped);
+            QCOMPARE(cost.objects, 0.0);
+            QVERIFY(many.drawingWork(0, pagePx()) > jp::kMostPageWork);
+            QVERIFY(many.tooComplex(0));
+            QVERIFY(many.render(0, pagePx()).isNull());
+        }
+        // A thousand uses in each of forty forms is more than a number can say: counted as over its budget, not past it.
+        const jp::PdfDocument wide(formsPdf(40, 1000));
+        QVERIFY(wide.isValid());
+        QVERIFY(wide.drawingWork(0, pagePx()) > jp::kMostPageWork);
+        QVERIFY(wide.render(0, pagePx()).isNull());
+        // Each form drawn once, as deep as forms go, is what a page of nested forms is: drawn.
+        QVERIFY(!jp::PdfDocument(formsPdf(30, 1)).render(0, pagePx()).isNull());
+    }
+
     // The pictures of a block are found in its text as it is written, however: indented, with its picture names and base64 written with escapes ("\/" for a slash, b for b), and
     // beside strings of the same key "data" that are not pictures (they stay in the structure).
     void aBlocksPicturesAreFoundWhereTheyAreWritten()
