@@ -513,7 +513,10 @@ void PageView::paste()
     // A picture on the clipboard (a screenshot, say) goes in as a picture.
     if (!src.ours() && mime->hasImage() && !mime->hasText() && !mime->hasHtml() && !hasRtfFormat(mime)) {
         const QImage image = jp::pictureFromMimeWithinLimits(mime);
-        if (image.isNull()) return;
+        if (image.isNull()) {
+            Q_EMIT notice(QCoreApplication::translate("WriteWindow", "The picture on the clipboard is too large to use."));
+            return;
+        }
         insertPictureImage(image);
         return;
     }
@@ -650,7 +653,10 @@ void PageView::pasteAs(PasteKind kind)
     }
     case PasteKind::Picture: {
         const QImage image = jp::pictureFromMimeWithinLimits(mime);
-        if (image.isNull()) return;
+        if (image.isNull()) {
+            Q_EMIT notice(QCoreApplication::translate("WriteWindow", "The picture on the clipboard is too large to use."));
+            return;
+        }
         insertPictureImage(image);
         return;
     }

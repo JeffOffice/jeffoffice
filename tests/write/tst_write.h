@@ -1960,6 +1960,7 @@ private Q_SLOTS:
     void aTemplatesPictureThatClaimsTooMuchIsNotDecoded();
     void aPictureOnTheClipboardIsJudgedBeforeItIsDecoded();
     void aPastesNoteOfAClipboardPictureIsJudgedBeforeItIsDecoded();
+    void aClipboardPictureThatIsRefusedIsToldWhenPasted();
     void aTextBoxPasteJudgesTheClipboardPicture();
     void theCroppedAreasOfAPictureThatClaimsTooMuchAreJudgedFirst();
     void theOriginalUnderAPictureEffectThatClaimsTooMuchIsJudgedFirst();

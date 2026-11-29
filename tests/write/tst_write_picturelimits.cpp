@@ -6,6 +6,7 @@
 #include "app/compresspictures.h"
 #include <QClipboard>
 #include <QMimeData>
+#include <QSignalSpy>
 #include "app/shapetextedit.h"
 #include "core/blipeffects.h"
 #include "core/picturefx.h"
@@ -440,6 +441,29 @@ void WriteTests::aPastesNoteOfAClipboardPictureIsJudgedBeforeItIsDecoded()
     QVERIFY(w.document()->story()->toPlainText().startsWith(QStringLiteral("words")));
     QCOMPARE(data->toolkitDecodes, 0);
     QCOMPARE(jp::pictureRefusalsForTest() - r, qint64(1));
+    QApplication::clipboard()->clear();
+}
+
+// A clipboard picture that is refused is told to the person, whichever way it is pasted.
+void WriteTests::aClipboardPictureThatIsRefusedIsToldWhenPasted()
+{
+    using namespace detail_tst_write;
+    jp::initCore();
+    WriteWindow w;
+    w.setNotifier([](const QString &, const QString &) {});
+    w.show();
+    w.setDocument(textDoc({""}), QString());
+    const QString told = QStringLiteral("The picture on the clipboard is too large to use.");
+    QSignalSpy notices(w.view(), &write::PageView::notice);
+    ToolkitData *data = putOnClipboard(monoPng(20000), QString());
+    w.view()->paste();
+    QCOMPARE(notices.size(), 1);
+    QCOMPARE(notices.at(0).at(0).toString(), told);
+    w.view()->pasteAs(write::PageView::PasteKind::Picture);
+    QCOMPARE(notices.size(), 2);
+    QCOMPARE(notices.at(1).at(0).toString(), told);
+    QCOMPARE(data->toolkitDecodes, 0);
+    QCOMPARE(w.document()->flow().images.size(), size_t(0));
     QApplication::clipboard()->clear();
 }
 
