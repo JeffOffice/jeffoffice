@@ -18,6 +18,8 @@ If you choose several pictures at once, they line up as thumbnails on the scratc
 
 If a PDF has more than one page, the **Insert PDF Page** window shows each page. Pick one and click **OK**.
 
+A drawing (SVG) or a PDF page that would take JeffPub more than a few seconds to draw, such as one with a very large number of soft shadows or see-through layers, is not drawn. A gray box with the words "This picture is too complex to draw." shows in its place, in print and in exported files too, and JeffPub says so once in the status bar. The picture itself is not lost: it stays in the publication, and saving keeps it exactly as it was. Drawings that take a while but are drawn are kept once drawn, so showing them again is quick.
+
 ## Link a picture to its file
 
 **Insert** puts a copy of the picture inside the publication. That copy goes wherever the publication goes, but a publication with many large photos gets large too. A link keeps the photos in their own files instead.

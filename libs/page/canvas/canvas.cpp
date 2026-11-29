@@ -19,6 +19,9 @@
 #include <QGuiApplication>
 #include <QJsonDocument>
 #include <QMimeData>
+#include <QCoreApplication>
+#include <QPointer>
+#include <QTimer>
 #include <QPainter>
 #include <QPainterPathStroker>
 #include <QScrollBar>
@@ -451,6 +454,11 @@ void Canvas::paintEvent(QPaintEvent *)
     }
     paintOverlay(p);
     paintComments(p);
+    // A picture found too complex to draw is said so once (after the paint: the status line is not changed in the middle of it).
+    if (m_ed->doc()->takeTooComplexNotice())
+        QTimer::singleShot(0, m_ed, [ed = QPointer<Editor>(m_ed)] {
+            if (ed) Q_EMIT ed->status(QCoreApplication::translate("Canvas", "A picture here is too complex to draw, so a gray box shows in its place. The picture is kept, and saving keeps it as it is."));
+        });
 }
 
 void Canvas::paintPageSlot(QPainter &p, const Slot &s, bool current)

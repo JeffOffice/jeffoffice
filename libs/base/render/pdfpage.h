@@ -19,6 +19,29 @@ class QPainter;
 
 namespace jp {
 
+// The most a page may take to draw, in the weighted pixels of PdfDocument::drawingWork (about a nanosecond each, so about 4 seconds): real pages take under 1 second on a
+// computer of today, and the fewest it takes to hold a page up that long is a page of a thousand see-through fills the page's size.
+constexpr qint64 kMostPageWork = 4000000000LL;
+// The most objects a page's count walks (those inside forms too): a page of real work has under 300,000, and the walk takes about a microsecond for each.
+constexpr qint64 kMostPageObjects = 3000000;
+
+// What a page holds that takes time to draw, counted from its objects and without drawing: each in pixels at the size asked for, cut to the page, so a shape much larger than
+// the page counts as the page.
+struct PdfPageCost {
+    double objects = 0;          // objects walked, those in forms too
+    double forms = 0;
+    double opaquePx = 0;         // plain fills and strokes, and (as text) the area its letters' lines cover
+    double alphaPx = 0;          // fills and strokes that show through
+    double formAlphaPx = 0;      // forms that show through as a whole (each is drawn into a picture of its own first)
+    double shadingPx = 0;
+    double imagePx = 0;          // the pictures' own pixels
+    double imageAreaPx = 0;      // the area pictures cover
+    double textObjects = 0;
+    double textLetters = 0;      // as many as the runs' lengths allow, at the most
+    double segments = 0;         // the points of the outlines
+    bool capped = false;         // the walk stopped at kMostPageObjects
+};
+
 class PdfDocument {
 public:
     // keeps its own copy; `password` opens a PDF that has one (the open password or the owner's)
@@ -35,13 +58,21 @@ public:
     int pageCount() const;
     QSizeF pageSize(int page) const;             // points, as the page shows (turned pages turned)
     QByteArray extractPage(int page) const;      // the page alone, as a one-page PDF
-    QImage render(int page, const QSize &px) const;   // PDFium's raster, white behind it
+    QImage render(int page, const QSize &px) const;   // PDFium's raster, white behind it; a null image when the page would take more than kMostPageWork to draw at `px`
+    // What the page holds that takes time to draw at `px`, counted from its objects (those in forms too, to any depth) without drawing it.
+    PdfPageCost pageCost(int page, const QSize &px) const;
+    // That cost in weighted pixels (about a nanosecond each; saturating): what the page takes to draw. A page past kMostPageWork is not drawn by render().
+    static qint64 weigh(const PdfPageCost &cost);
+    qint64 drawingWork(int page, const QSize &px) const;
     // Draws the page's objects into target as vectors: paths, text (each
     // glyph's outline), pictures, form contents; shadings come from a raster.
     // The drawing is checked against PDFium's own (once per page), and
     // wherever they differ (hidden layers, blending, glyphs it can't name)
     // PDFium's raster is drawn there instead.
-    void play(QPainter *p, int page, const QRectF &target) const;
+    // False, and nothing drawn, for a page that takes more than kMostPageWork to draw (tooComplex).
+    bool play(QPainter *p, int page, const QRectF &target) const;
+    // Whether the page takes more than kMostPageWork to draw at the size pictures of pages are made (up to 300 dpi, 2,400 pixels on a side). Counted once for each page.
+    bool tooComplex(int page) const;
     double rasterShare(int page) const;   // how much of the page play() draws from the raster, 0-1
     // The page's text as a reader that copies it gets it (the letters each glyph says it stands for, in the order the page draws them); empty
     // for a page with none, or past the last.

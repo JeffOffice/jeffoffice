@@ -53,9 +53,15 @@ struct ImageData {
                                 // one. Empty in files from before it was kept: size and date decide then.
     QByteArray preview;         // a small picture of it (at most 512 pixels across), for when the file is gone
     QString previewFormat;      // "jpg" or "png"
-    QImage image() const;       // decoded, cached
+    QImage image() const;       // decoded, cached; null for a vector picture that takes too long to draw (tooComplexToDraw), whose bytes are kept
     void makePreview();         // fills preview from the picture
     mutable QImage cache;
+    // Not saved: this picture is a vector drawing or a PDF page that takes more than its drawing budget to draw (svg::kMostDrawingWork, kMostPageWork), so it was not drawn: it shows as a
+    // placeholder, and its bytes are kept as they are. Which bytes it was found for is told by their place, as with Document's refused SVG.
+    mutable bool tooComplexSaid = false;        // (the person was told)
+    mutable const char *tooComplexAt = nullptr;
+    mutable qsizetype tooComplexSize = 0;
+    bool tooComplexToDraw() const { return tooComplexAt && tooComplexAt == bytes.constData() && tooComplexSize == bytes.size(); }
     // When Document::image last gave the decode out, in its own count: the
     // decode of the picture used longest ago is the first to go (see
     // Document::imageCacheBudget).
@@ -483,6 +489,10 @@ public:
     // an SVG that svgIsSafe won't have, or an SVG that isn't called one.
     QString addImage(const QByteArray &bytes, const QString &format, const QString &sourcePath = QString(), const QImage &decoded = QImage());
     QImage image(const QString &id) const;
+    // Whether picture `id` takes more to draw than a drawing may (a vector picture or a PDF page past its budget): it is kept as it is, `image` gives none, and it is shown as a placeholder.
+    bool pictureTooComplex(const QString &id) const;
+    // True once after a picture was first found too complex to draw (for the window to say so); false after that until another is found.
+    bool takeTooComplexNotice() const;
     // Keeps a movie or sound and returns its id; the same bytes kept again
     // get the same id.
     QString addMedia(const QByteArray &bytes, const QString &contentType, const QString &extension);
@@ -638,6 +648,7 @@ private:
     mutable qint64 m_decodedBytes = 0;          // the decodes held, as last counted
     mutable quint64 m_imageClock = 0;
     QByteArray m_refusedSvg;                    // the last SVG left out, so that the same one again costs nothing
+    mutable bool m_tooComplexNotice = false;
     // Where an item was when last seen: the item itself (an item that is gone is not found by it), the list it was in (a page's, a master's,
     // the scratch area's, or a group's children), and its place in that list, and the page or master that holds it (so that it can be found
     // again if the pages have moved about). Checked against the document as it is before it is believed.

@@ -68,9 +68,10 @@ ItemPtr pictureShapes(const QByteArray &svg, const PictureItem &pic, bool *parti
 // run cut to its clip as the painter's own clip (kept as a vector in PDFs
 // and prints), in the order the parts were drawn.
 // `maxRuns` (when given) is the most runs a clipped drawing is cut in (each is a drawing of the whole of it again).
-void paint(QSvgRenderer &renderer, const QByteArray &svg, QPainter *p, const QRectF &bounds, int maxRuns = 0);
+// False, and nothing drawn, for a drawing that takes more than kMostDrawingWork to draw at the size it is painted (see drawsWithin): the caller shows what stands in its place.
+bool paint(QSvgRenderer &renderer, const QByteArray &svg, QPainter *p, const QRectF &bounds, int maxRuns = 0);
 // As `paint`, but the drawing keeps its shape in `bounds` as its preserveAspectRatio says (centered, whole, by default; cut to the bounds for "slice"; stretched for "none").
-void paintFitted(QSvgRenderer &renderer, const QByteArray &svg, QPainter *p, const QRectF &bounds, int maxRuns = 0);
+bool paintFitted(QSvgRenderer &renderer, const QByteArray &svg, QPainter *p, const QRectF &bounds, int maxRuns = 0);
 // Where `paintFitted` puts the drawing's box (`box`, its viewBox) in `bounds`; `*cut` says whether the drawing is cut to the bounds.
 QRectF fittedBox(const QByteArray &svg, const QRectF &box, const QRectF &bounds, bool *cut = nullptr);
 // Says the words of the drawing's text with no ink (drawUnseenText), over `bounds` as `paint` stretches the drawing onto them, for a PDF made of the
@@ -94,6 +95,24 @@ enum class Vet { Ok, TooLarge, Unreadable, Outside, TooComplex };
 // Whether `svg` may be drawn as a graphic: within kMostGraphicBytes, an SVG that parses, not reaching outside itself, and no more to draw than the limits above (<use> that repeats
 // a group that repeats another is counted as the repeats it makes, and stops at the limit: nothing is drawn).
 Vet vetGraphic(const QByteArray &svg);
+// What drawing `svg` takes over a raster of `size`, counted from its parts and without drawing it: in weighted pixels, about a nanosecond each on the computer they were measured on
+// (a part's pixels in view; a filter or a mask over the pixels of the part's box and a tenth of it round, at 80 to 170 nanoseconds a pixel for a filter and 21 for a mask; text by
+// its letters; a picture by its pixels). The count is not made by drawing: the renderer cannot be stopped, and a filter or a mask is made inside it, where no painter can see it.
+// Counting ends as soon as it passes `stopAt`, and the count is then past it. 0 for what does not parse.
+qint64 drawingWork(const QByteArray &svg, const QSize &size, qint64 stopAt);
+// The most a drawing may take to draw, in the weighted pixels of drawingWork (about 5 seconds): real drawings take under 4 seconds on a computer of today, and the one in a thousand that takes
+// 1 second counts 3 (the count is high, never low); one past it is not drawn (a placeholder stands in its place, and its bytes are kept).
+constexpr qint64 kMostDrawingWork = 5000000000LL;
+// A drawing that takes more than this to draw (about a fifth of a second) is kept drawn, at its size, for the next time it is asked for.
+constexpr qint64 kKeepDrawnWork = 200000000LL;
+// Whether `svg` may be drawn over `size` pixels: drawingWork is within kMostDrawingWork. The answer is kept by the bytes' hash and the size.
+bool drawsWithin(const QByteArray &svg, const QSize &size);
+// `svg` drawn on a new transparent image of `size` (null for what does not parse). A drawing past kMostDrawingWork is not drawn: the image is null and `*refused` is true. One that
+// took more than kKeepDrawnWork is kept, 96 MB of them at the most, and made again only when it is not there.
+QImage drawnImage(const QByteArray &svg, const QSize &size, bool *refused = nullptr);
+// How many drawings drawnImage has made in this process (not the ones it gave from what it kept): a count for tests of the cache.
+qint64 drawnImagesMadeForTest();
+void clearDrawnImagesForTest();
 // An SVG elliptical arc from p0 to p1, as cubic Béziers.
 void arcTo(QPainterPath &path, QPointF p0, double rx, double ry, double phiDeg, bool large, bool sweep, QPointF p1);
 

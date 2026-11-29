@@ -203,20 +203,31 @@ QImage ImageData::image() const
         return cache;
     }
     case PictureKind::Pdf: {
-        // A PDF page: PDFium's drawing of it, about 2,400 pixels on its long side.
+        // A PDF page: PDFium's drawing of it, about 2,400 pixels on its long side (not made for one that takes more than a page may: its bytes stay, and it shows as a placeholder).
+        if (tooComplexToDraw()) return QImage();
         const auto pdf = PdfDocument::shared(bytes);
         const QSizeF pt = pdf->pageSize(0);
-        if (!pt.isEmpty()) cache = pdf->render(0, pdfImageSize(pt));
+        if (!pt.isEmpty()) {
+            const QSize px = pdfImageSize(pt);
+            if (pdf->drawingWork(0, px) > kMostPageWork) {
+                tooComplexAt = bytes.constData();
+                tooComplexSize = bytes.size();
+                return QImage();
+            }
+            cache = pdf->render(0, px);
+        }
         return cache;
     }
     case PictureKind::Svg: {
+        if (tooComplexToDraw()) return QImage();
         QSvgRenderer r(bytes);
         const QSize s = svgImageSize(r);
-        QImage img(s, QImage::Format_ARGB32_Premultiplied);
-        img.fill(Qt::transparent);
-        QPainter p(&img);
-        svg::paint(r, bytes, &p, QRectF(QPointF(), QSizeF(s)));
-        cache = img;
+        bool refused = false;
+        cache = svg::drawnImage(bytes, s, &refused);
+        if (refused) {
+            tooComplexAt = bytes.constData();
+            tooComplexSize = bytes.size();
+        }
         return cache;
     }
     case PictureKind::Raster: break;
@@ -1388,7 +1399,24 @@ QImage Document::image(const QString &id) const
     const QImage img = it->image();
     if (decoded) it->used = ++m_imageClock;
     else noteDecoded(id);
+    if (img.isNull() && it->tooComplexToDraw() && !it->tooComplexSaid) {
+        it->tooComplexSaid = true;
+        m_tooComplexNotice = true;
+    }
     return img;
+}
+
+bool Document::pictureTooComplex(const QString &id) const
+{
+    const auto it = images.constFind(id);
+    return it != images.cend() && it->tooComplexToDraw();
+}
+
+bool Document::takeTooComplexNotice() const
+{
+    const bool said = m_tooComplexNotice;
+    m_tooComplexNotice = false;
+    return said;
 }
 
 QSize Document::imageSize(const QString &id) const

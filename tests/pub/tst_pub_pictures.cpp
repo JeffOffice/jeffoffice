@@ -1,5 +1,7 @@
 // JeffPub's tests of pictures: linked, online, dropped, and the building blocks.
 #include <QPushButton>
+#include "core/svg.h"
+#include "render/pdfpage.h"
 #include "pubhelpers.h"
 #include "core/pictureinsert.h"
 #include "core/version.h"
@@ -25,6 +27,7 @@
 #include <QColorSpace>
 #include <QPainter>
 #include <QScopeGuard>
+#include <QSvgRenderer>
 #include <QTemporaryDir>
 #include "app/lossywarning.h"
 #include "core/removebg.h"
@@ -1914,6 +1917,281 @@ private Q_SLOTS:
         const QJsonObject copied = QJsonDocument::fromJson(QApplication::clipboard()->mimeData()->data(QStringLiteral("application/x-jeffpub-items"))).object();
         QCOMPARE(int(copied.value(QStringLiteral("images")).toObject().size()), 61);
         QCOMPARE(int(copied.value(QStringLiteral("items")).toArray().size()), 61);
+    }
+
+    // ---- What drawing takes (the drawing budget) ----
+    // A drawing's work is counted from its parts, not by drawing it, and a filter is counted by the pixels of the part's box wherever the filter is named: on the part, in a style
+    // sheet's class, in the part's style, or on a group a <use> repeats.
+    static QByteArray svgOf(const QByteArray &parts, const QByteArray &defs = QByteArray())
+    {
+        return QByteArray("<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"100\" height=\"100\" viewBox=\"0 0 100 100\"><defs>") + defs + "</defs>" + parts + "</svg>";
+    }
+    static QByteArray blurFilter() { return "<filter id=\"f\"><feColorMatrix type=\"matrix\" values=\"0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1 0\"/></filter>"; }
+    static qint64 workOf(const QByteArray &svg, const QSize &raster = QSize(1200, 1200)) { return jp::svg::drawingWork(svg, raster, qint64(1) << 60); }
+
+    void anSvgsDrawingWorkIsCountedWithoutDrawingIt()
+    {
+        jp::svg::clearDrawnImagesForTest();
+        const qint64 made = jp::svg::drawnImagesMadeForTest();
+        const qint64 plain = workOf(svgOf("<rect width=\"100\" height=\"100\" fill=\"#00f\"/>"));
+        QVERIFY(plain >= qint64(1200) * 1200 && plain < qint64(1200) * 1200 * 11 / 10);   // (the pixels it covers)
+        const qint64 seen = workOf(svgOf("<rect width=\"100\" height=\"100\" fill=\"#00f\" fill-opacity=\".5\"/>"));
+        QVERIFY(seen >= qint64(1200) * 1200 * 4 && seen < qint64(1200) * 1200 * 41 / 10);   // (shows through: four times)
+        // Parts outside the picture cost what they take to be passed over.
+        QVERIFY(workOf(svgOf("<rect x=\"500\" width=\"100\" height=\"100\"/>")) < 10000);
+        // Text counts by its letters.
+        const qint64 text = workOf(svgOf("<text x=\"0\" y=\"30\" font-size=\"8\">abcdefghij</text>"));
+        QVERIFY(text >= qint64(10) * 9000 && text < qint64(10) * 9000 + 200000);
+        // A count ends as soon as the limit is passed.
+        QByteArray many;
+        for (int i = 0; i < 3000; ++i) many += "<rect width=\"100\" height=\"100\"/>";
+        const qint64 stopped = jp::svg::drawingWork(svgOf(many), QSize(1200, 1200), 5 * plain);
+        QVERIFY(stopped > 5 * plain && stopped < 8 * plain);
+        QCOMPARE(jp::svg::drawnImagesMadeForTest(), made);   // (nothing was drawn for any of this)
+    }
+
+    void aFilterIsCountedWhereverItIsNamed()
+    {
+        const qint64 one = workOf(svgOf("<rect width=\"100\" height=\"100\" filter=\"url(#f)\"/>", blurFilter()));
+        QVERIFY(one > qint64(1200) * 1200 * 80);   // (the part's box and a tenth of it round, at 80 nanoseconds a pixel)
+        auto near = [&](qint64 w, int times) { return w > one * times * 9 / 10 && w < one * times * 12 / 10; };
+        QByteArray uses, classed, styled, grouped;
+        for (int i = 0; i < 40; ++i) {
+            uses += "<use xlink:href=\"#g\"/>";
+            classed += "<rect class=\"f\" width=\"100\" height=\"100\"/>";
+            styled += "<rect style=\"fill:red;filter:url(#f)\" width=\"100\" height=\"100\"/>";
+            grouped += "<rect width=\"100\" height=\"100\" filter=\"url(#f)\"/>";
+        }
+        const QByteArray sheet = "<style>.f { filter: url(#f); }</style>";
+        QVERIFY(near(workOf(svgOf("<rect class=\"f\" width=\"100\" height=\"100\"/>", blurFilter() + sheet)), 1));
+        QVERIFY(near(workOf(svgOf("<rect style=\"filter:url(#f)\" width=\"100\" height=\"100\"/>", blurFilter())), 1));
+        QVERIFY(near(workOf(svgOf("<use xlink:href=\"#g\"/>", blurFilter() + "<g id=\"g\" filter=\"url(#f)\"><rect width=\"100\" height=\"100\"/></g>")), 1));
+        // Forty of each are more than a drawing may take, however they are named.
+        const QByteArray group = blurFilter() + "<g id=\"g\" filter=\"url(#f)\"><rect width=\"100\" height=\"100\"/></g>";
+        QVERIFY(workOf(svgOf(grouped, blurFilter())) > jp::svg::kMostDrawingWork);
+        QVERIFY(workOf(svgOf(classed, blurFilter() + sheet)) > jp::svg::kMostDrawingWork);
+        QVERIFY(workOf(svgOf(styled, blurFilter())) > jp::svg::kMostDrawingWork);
+        QVERIFY(workOf(svgOf(uses, group)) > jp::svg::kMostDrawingWork);
+        QVERIFY(!jp::svg::drawsWithin(svgOf(uses, group), QSize(1200, 1200)));
+        // A filter over a small part costs for that part: an icon with 14 small ones is drawn (nothing is counted for how many).
+        QByteArray small;
+        for (int i = 0; i < 14; ++i) small += "<rect x=\"" + QByteArray::number(i * 6) + "\" y=\"2\" width=\"5\" height=\"5\" filter=\"url(#f)\"/>";
+        QVERIFY(workOf(svgOf(small, blurFilter())) < qint64(1200) * 1200 * 80 / 4);
+        QVERIFY(jp::svg::drawsWithin(svgOf(small, blurFilter()), QSize(1200, 1200)));
+        bool refused = true;
+        QVERIFY(!jp::svg::drawnImage(svgOf(small, blurFilter()), QSize(1200, 1200), &refused).isNull());
+        QVERIFY(!refused);
+        // A filter or a mask over more pixels than the renderer makes is left out by it, and costs nothing.
+        QVERIFY(workOf(svgOf("<rect x=\"-950\" y=\"-950\" width=\"2000\" height=\"2000\" filter=\"url(#f)\"/>", blurFilter())) < 10000000);   // (the part is in view: only its own pixels)
+    }
+
+    // A drawing past the budget is not drawn, and is not lost: its bytes are the publication's as they were, through save and open, and a placeholder with words stands in its place.
+    void aDrawingPastItsBudgetKeepsItsBytesAndShowsAPlaceholder()
+    {
+        jp::initCore();
+        QByteArray grouped;
+        for (int i = 0; i < 40; ++i) grouped += "<rect width=\"100\" height=\"100\" filter=\"url(#f)\"/>";
+        const QByteArray svg = svgOf(grouped, blurFilter());
+        QVERIFY(jp::svgIsSafe(svg));   // (it is safe: only too much to draw)
+        {
+            // Drawn straight to a painter (print, PDF, a graphic in a text document): nothing is drawn, and the caller is told so.
+            QSvgRenderer renderer(svg);
+            QImage image(1200, 1200, QImage::Format_ARGB32_Premultiplied);
+            image.fill(Qt::transparent);
+            QPainter painter(&image);
+            QVERIFY(!jp::svg::paint(renderer, svg, &painter, QRectF(0, 0, 1200, 1200)));
+            painter.end();
+            QCOMPARE(image.pixelColor(600, 600).alpha(), 0);
+        }
+        auto doc = jp::Document::blank(QSizeF(612, 792));
+        const QString id = doc->addImage(svg, QStringLiteral("svg"));
+        QVERIFY(!id.isEmpty());
+        QCOMPARE(doc->images.value(id).bytes, svg);
+        auto pic = std::make_shared<jp::PictureItem>();
+        pic->rect = QRectF(50, 50, 200, 200);
+        pic->imgRect = QRectF(QPointF(0, 0), pic->rect.size());
+        pic->imageId = id;
+        doc->pages[0]->items.push_back(pic);
+        QVERIFY(!doc->pictureTooComplex(id));   // (not found so until it is drawn)
+        QVERIFY(doc->image(id).isNull());
+        QVERIFY(doc->pictureTooComplex(id));
+        QVERIFY(doc->takeTooComplexNotice());
+        QVERIFY(!doc->takeTooComplexNotice());   // (said once)
+        QVERIFY(doc->image(id).isNull());
+        QVERIFY(!doc->takeTooComplexNotice());
+        for (const bool output : {false, true}) {
+            jp::LayoutCache cache;
+            jp::PaintContext ctx;
+            ctx.doc = doc.get();
+            ctx.cache = &cache;
+            ctx.opt.output = output;
+            QImage page(612, 792, QImage::Format_RGB32);
+            page.fill(Qt::white);
+            QPainter p(&page);
+            jp::Renderer::paintPage(&p, ctx, 0);
+            p.end();
+            QCOMPARE(page.pixelColor(54, 54), QColor(236, 236, 236));   // (the placeholder's gray, in its frame)
+            QCOMPARE(page.pixelColor(300, 300), QColor(Qt::white));
+            int dark = 0;
+            for (int y = 150; y < 250; ++y)
+                for (int x = 50; x < 250; ++x) dark += qGray(page.pixel(x, y)) < 200 ? 1 : 0;
+            QVERIFY(dark > 30);   // (its mark and its words)
+        }
+        // Save and open (through the program's own path): the bytes come back as they were, and the picture is still not drawn.
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString file = dir.filePath(QStringLiteral("big.jpub"));
+        QString error;
+        QVERIFY2(jp::savePublication(*doc, file, QImage(), &error), qPrintable(error));
+        const auto again = jp::loadPublication(file, &error);
+        QVERIFY2(again, qPrintable(error));
+        QCOMPARE(again->images.size(), qsizetype(1));
+        QCOMPARE(again->images.cbegin()->bytes, svg);
+        QVERIFY(again->image(again->images.cbegin().key()).isNull());
+        QVERIFY(again->pictureTooComplex(again->images.cbegin().key()));
+    }
+
+    // A drawing that takes a while but is within the budget is drawn once: the next ask (a repaint, another publication opened in the same session) gets what was drawn.
+    void aSlowDrawingIsDrawnOnce()
+    {
+        QByteArray parts;
+        for (int i = 0; i < 12; ++i) parts += "<rect width=\"50\" height=\"50\" filter=\"url(#f)\"/>";
+        const QByteArray svg = svgOf(parts, blurFilter());
+        QVERIFY(workOf(svg) > jp::svg::kKeepDrawnWork && workOf(svg) < jp::svg::kMostDrawingWork);
+        jp::svg::clearDrawnImagesForTest();
+        const qint64 made = jp::svg::drawnImagesMadeForTest();
+        auto doc = jp::Document::blank(QSizeF(612, 792));
+        const QString id = doc->addImage(svg, QStringLiteral("svg"));
+        QVERIFY(!id.isEmpty());
+        const QImage first = doc->image(id);
+        QVERIFY(!first.isNull());
+        QCOMPARE(jp::svg::drawnImagesMadeForTest(), made + 1);
+        doc->dropDecodesExcept({});   // (the picture cache lets it go, as it does when the publication holds many)
+        QCOMPARE(doc->image(id), first);
+        QCOMPARE(jp::svg::drawnImagesMadeForTest(), made + 1);
+        auto other = jp::Document::blank(QSizeF(612, 792));   // (another publication, the same picture)
+        const QString otherId = other->addImage(svg, QStringLiteral("svg"));
+        QCOMPARE(other->image(otherId), first);
+        QCOMPARE(jp::svg::drawnImagesMadeForTest(), made + 1);
+        // A quick one is not kept: drawing it again is as cheap as looking it up.
+        const QByteArray quick = svgOf("<rect width=\"10\" height=\"10\"/>");
+        QCOMPARE(jp::svg::drawnImage(quick, QSize(100, 100)).size(), QSize(100, 100));
+        QCOMPARE(jp::svg::drawnImage(quick, QSize(100, 100)).size(), QSize(100, 100));
+        QCOMPARE(jp::svg::drawnImagesMadeForTest(), made + 3);
+    }
+
+    // ---- The same for a page of a PDF: counted from its objects (those inside forms to any depth), cut to the page, and held ----
+    static QByteArray pdfOf(const QList<QByteArray> &objects)
+    {
+        QByteArray pdf = "%PDF-1.4\n";
+        QList<qsizetype> at;
+        for (int i = 0; i < objects.size(); ++i) {
+            at << pdf.size();
+            pdf += QByteArray::number(i + 1) + " 0 obj\n" + objects[i] + "\nendobj\n";
+        }
+        const qsizetype xref = pdf.size();
+        pdf += "xref\n0 " + QByteArray::number(objects.size() + 1) + "\n0000000000 65535 f \n";
+        for (qsizetype a : at) pdf += QByteArray::number(a).rightJustified(10, '0') + " 00000 n \n";
+        return pdf + "trailer << /Size " + QByteArray::number(objects.size() + 1) + " /Root 1 0 R >>\nstartxref\n" + QByteArray::number(xref) + "\n%%EOF\n";
+    }
+    static QByteArray streamOf(const QByteArray &dict, const QByteArray &data) { return "<< " + dict + " /Length " + QByteArray::number(data.size()) + " >>\nstream\n" + data + "\nendstream"; }
+    // A page 200 by 100 points with `content`, and what it needs in /Resources.
+    static QByteArray pagePdf(const QByteArray &content, const QByteArray &resources = "/ExtGState << /G << /ca 0.5 >> >> /Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >>")
+    {
+        return pdfOf({"<< /Type /Catalog /Pages 2 0 R >>", "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+                      "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 100] /Resources << " + resources + " >> /Contents 4 0 R >>", streamOf("", content)});
+    }
+    // The same page with its fills in `depth` forms inside one another.
+    static QByteArray nestedPdf(int depth, int fills)
+    {
+        QList<QByteArray> objects = {"<< /Type /Catalog /Pages 2 0 R >>", "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+                                     "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 100] /Resources << /XObject << /F0 5 0 R >> >> /Contents 4 0 R >>", streamOf("", "/F0 Do")};
+        for (int i = 0; i < depth; ++i) {
+            const bool inner = i == depth - 1;
+            const QByteArray resources = inner ? "/Resources << /ExtGState << /G << /ca 0.5 >> >> >>" : "/Resources << /XObject << /F0 " + QByteArray::number(6 + i) + " 0 R >> >>";
+            objects << streamOf("/Type /XObject /Subtype /Form /BBox [0 0 200 100] " + resources, inner ? QByteArray("/G gs 0 0 1 rg 0 0 200 100 re f\n").repeated(fills) : QByteArray("/F0 Do"));
+        }
+        return pdfOf(objects);
+    }
+
+    void aPdfPagesDrawingWorkIsCountedFromItsObjectsToAnyDepth()
+    {
+        jp::initCore();
+        const QSize px(1200, 600);
+        // The page's own fills: a full-page see-through fill is 9 nanoseconds a pixel, and a plain one a fraction of that.
+        const jp::PdfDocument one(pagePdf("/G gs 0 0 1 rg 0 0 200 100 re f\n")), plain(pagePdf("0 0 1 rg 0 0 200 100 re f\n"));
+        QVERIFY(one.isValid() && plain.isValid());
+        const jp::PdfPageCost cost = one.pageCost(0, px);
+        QCOMPARE(cost.objects, 1.0);
+        QCOMPARE(cost.alphaPx, 1200.0 * 600);
+        QCOMPARE(plain.pageCost(0, px).opaquePx, 1200.0 * 600);
+        QVERIFY(jp::PdfDocument::weigh(cost) > 10 * jp::PdfDocument::weigh(plain.pageCost(0, px)));
+        // Forms to any depth (they were counted to 8, and the rest drawn): 12 forms inside one another, with the fills in the innermost.
+        const jp::PdfDocument deep(nestedPdf(12, 1500)), shallow(nestedPdf(3, 1500));
+        QVERIFY(deep.isValid() && shallow.isValid());
+        QCOMPARE(deep.pageCost(0, px).forms, 12.0);
+        QCOMPARE(deep.pageCost(0, px).alphaPx, 1500.0 * 1200 * 600);
+        QCOMPARE(deep.pageCost(0, px).alphaPx, shallow.pageCost(0, px).alphaPx);
+        QVERIFY(deep.drawingWork(0, px) > jp::kMostPageWork);
+        QVERIFY(deep.tooComplex(0));
+        QVERIFY(deep.render(0, px).isNull());
+        QVERIFY(!deep.play(nullptr, 0, QRectF(0, 0, 200, 100)));
+        // A form's work is its parts', and an empty form is a form: counted as one object, and as its own cost (the form's own box is a clip, not a fill).
+        const jp::PdfDocument empty(nestedPdf(2, 0));
+        QVERIFY(empty.drawingWork(0, px) < 100000000);
+        QVERIFY(!empty.render(0, px).isNull());
+    }
+
+    void aPdfPageIsCountedCutToThePageAndInWholeNumbers()
+    {
+        jp::initCore();
+        const QSize px(1200, 600);
+        // A hairline with a length of a billion points counts what is on the page, and is drawn.
+        const jp::PdfDocument line(pagePdf("0 0 1 RG 1 w -1000000000 40 m 700 40 l S\n", "/ExtGState << >>"));
+        QVERIFY(line.isValid());
+        QVERIFY(line.pageCost(0, px).opaquePx <= 1200.0 * 600);
+        QVERIFY(line.drawingWork(0, px) < 100000000);
+        QVERIFY(!line.render(0, px).isNull());
+        // Shapes billions of points wide, many of them: the counts are the page's, never past it (they went past 9e18 and came out below nothing).
+        QByteArray huge = QByteArray("0 0 1 rg -2000000000 -2000000000 m 2000000000 -2000000000 l 2000000000 2000000000 l f\n").repeated(2000);
+        const jp::PdfDocument wide(pagePdf(huge, "/ExtGState << >>"));
+        QVERIFY(wide.isValid());
+        QCOMPARE(wide.pageCost(0, px).opaquePx, 2000.0 * 1200 * 600);
+        const qint64 work = wide.drawingWork(0, px);
+        QVERIFY(work > 0 && work < (qint64(1) << 60));
+        QCOMPARE(jp::PdfDocument::weigh(jp::PdfPageCost()) , qint64(0));
+        jp::PdfPageCost enormous;
+        enormous.alphaPx = 1e300;
+        QCOMPARE(jp::PdfDocument::weigh(enormous), qint64(9000000000000000000LL));   // (saturates, never wraps)
+        // A page of 13,000 one-letter text objects (a table, as they come) is drawn.
+        QByteArray table;
+        for (int i = 0; i < 13000; ++i) table += "BT /F1 6 Tf 1 0 0 1 " + QByteArray::number(2 + (i % 100) * 1.9) + " " + QByteArray::number(2 + (i / 100) * 0.7) + " Tm (a) Tj ET\n";
+        const jp::PdfDocument letters(pagePdf(table));
+        QVERIFY(letters.isValid());
+        QCOMPARE(letters.pageCost(0, px).textObjects, 13000.0);
+        QVERIFY(letters.pageCost(0, px).textLetters < 13000.0 * 6);
+        QVERIFY(letters.drawingWork(0, px) < jp::kMostPageWork / 10);
+        QVERIFY(!letters.render(0, px).isNull());
+    }
+
+    // A PDF that is too much to draw is the publication's all the same: bytes kept as they were, the page shown as a placeholder, and the person told.
+    void aPdfPastItsBudgetKeepsItsBytes()
+    {
+        jp::initCore();
+        const QByteArray pdf = nestedPdf(10, 6000);   // (a page 200 by 100 points is drawn at 2,400 pixels: 6,000 see-through fills of it)
+        auto doc = jp::Document::blank(QSizeF(612, 792));
+        const QString id = doc->addImage(pdf, QStringLiteral("pdf"));
+        QVERIFY(!id.isEmpty());
+        QCOMPARE(doc->images.value(id).bytes, pdf);
+        QVERIFY(doc->image(id).isNull());
+        QVERIFY(doc->pictureTooComplex(id));
+        QVERIFY(doc->takeTooComplexNotice());
+        QVERIFY(!doc->takeTooComplexNotice());
+        // One that is fine is drawn.
+        const QString fine = doc->addImage(pagePdf("0 0 1 rg 0 0 200 100 re f\n"), QStringLiteral("pdf"));
+        QVERIFY(!fine.isEmpty());
+        QVERIFY(!doc->image(fine).isNull());
+        QVERIFY(!doc->pictureTooComplex(fine));
     }
 
     // The pictures of a block are found in its text as it is written, however: indented, with its picture names and base64 written with escapes ("\/" for a slash, b for b), and

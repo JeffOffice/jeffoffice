@@ -596,11 +596,13 @@ GraphicDrawn graphicPng(const QByteArray &svg, QByteArray *png, QSizeF frame = Q
     const QSize px(std::max(1, int(std::lround(shape.width() * target / side))), std::max(1, int(std::lround(shape.height() * target / side))));
     QImage image(px, QImage::Format_ARGB32_Premultiplied);
     image.fill(Qt::transparent);
+    bool drawn = false;
     {
         QPainter painter(&image);
         painter.setRenderHint(QPainter::Antialiasing);
-        svg::paintFitted(renderer, svg, &painter, QRectF(QPointF(), QSizeF(px)), svg::kMostClipRuns);
+        drawn = svg::paintFitted(renderer, svg, &painter, QRectF(QPointF(), QSizeF(px)), svg::kMostClipRuns);
     }
+    if (!drawn) return GraphicDrawn::TooMuch;
     png->clear();
     QBuffer buffer(png);
     buffer.open(QIODevice::WriteOnly);
@@ -6247,12 +6249,13 @@ QImage graphicSample(const WriteDoc &doc, int position)
     const double k = 240.0 / std::max(frame.width(), frame.height());
     QImage image(std::max(1, int(std::lround(frame.width() * k))), std::max(1, int(std::lround(frame.height() * k))), QImage::Format_ARGB32_Premultiplied);
     image.fill(Qt::transparent);
+    bool drawn = false;
     {
         QPainter painter(&image);
         painter.setRenderHint(QPainter::Antialiasing);
-        svg::paintFitted(renderer, bytes, &painter, QRectF(QPointF(), QSizeF(image.size())), svg::kMostClipRuns);
+        drawn = svg::paintFitted(renderer, bytes, &painter, QRectF(QPointF(), QSizeF(image.size())), svg::kMostClipRuns);
     }
-    return image;
+    return drawn ? image : QImage();
 }
 
 PictureResult changeGraphic(WriteDoc &doc, int position, const QByteArray &svg)

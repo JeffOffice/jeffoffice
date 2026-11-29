@@ -3,6 +3,10 @@
 #include "core/drawnwords.h"
 
 #include <QHash>
+#include <QBuffer>
+#include <QCryptographicHash>
+#include <QMutex>
+#include <QImageReader>
 #include <QPaintDevice>
 #include <QPaintEngine>
 #include <QPainter>
@@ -16,7 +20,9 @@
 #include <QtMath>
 #include <algorithm>
 #include <cmath>
+#include <atomic>
 #include <functional>
+#include <list>
 #include <utility>
 #include <vector>
 
@@ -1021,15 +1027,32 @@ private:
 
 static void paintOn(QSvgRenderer &renderer, const QByteArray &svg, QPainter *p, const QRectF &bounds, int most);
 
-void paint(QSvgRenderer &renderer, const QByteArray &svg, QPainter *p, const QRectF &bounds, int maxRuns)
+// The pixels a drawing over `bounds` is made in, on the painter's device (a drawing is counted over at most kMaxDrawnSide on its long side, as it is drawn to a picture).
+static QSize deviceSizeOf(const QPainter *p, const QRectF &bounds)
 {
+    constexpr double kMaxDrawnSide = 4096;
+    const QRectF device = p->combinedTransform().mapRect(bounds);
+    double w = device.width(), h = device.height();
+    if (!std::isfinite(w) || !std::isfinite(h) || w <= 0 || h <= 0) return QSize(int(kMaxDrawnSide), int(kMaxDrawnSide));
+    const double most = std::max(w, h);
+    if (most > kMaxDrawnSide) {
+        w *= kMaxDrawnSide / most;
+        h *= kMaxDrawnSide / most;
+    }
+    return QSize(std::max(1, int(std::ceil(w))), std::max(1, int(std::ceil(h))));
+}
+
+bool paint(QSvgRenderer &renderer, const QByteArray &svg, QPainter *p, const QRectF &bounds, int maxRuns)
+{
+    if (!drawsWithin(svg, deviceSizeOf(p, bounds))) return false;
     if (!p->paintEngine() || p->paintEngine()->type() != QPaintEngine::Pdf) {
         paintOn(renderer, svg, p, bounds, maxRuns);
-        return;
+        return true;
     }
     OutlineTextDevice device(p);
     QPainter outline(&device);
     paintOn(renderer, svg, &outline, bounds, maxRuns);
+    return true;
 }
 
 static void paintOn(QSvgRenderer &renderer, const QByteArray &svg, QPainter *p, const QRectF &bounds, int most)
@@ -1461,7 +1484,484 @@ QRectF fittedBox(const QByteArray &svg, const QRectF &box, const QRectF &bounds,
     return QRectF(QPointF(bounds.x() + (bounds.width() - size.width()) * a.x / 2, bounds.y() + (bounds.height() - size.height()) * a.y / 2), size);
 }
 
-void paintFitted(QSvgRenderer &renderer, const QByteArray &svg, QPainter *p, const QRectF &bounds, int maxRuns)
+// ---------- what drawing takes ----------
+namespace {
+
+// An element of the drawing as the count reads it.
+struct WorkNode {
+    QString name;
+    QHash<QString, QString> attrs;
+    QVector<int> children;
+    qint64 letters = 0;             // the characters of a text element
+    int stops = 0;
+};
+
+// What drawing an SVG takes, counted without drawing it. QSvgRenderer cannot be stopped once it has begun, and it spends its time where the work is large and cannot be seen from
+// its calls: a filter or a mask is made over a picture of the size of the part it is for (its own box and a tenth of it round, however little of that is in view: 80 to 170
+// nanoseconds a pixel for a filter, 21 for a mask), and a shape costs for the pixels it covers in view. So each part is counted from its box in the raster (read from its
+// geometry, its transforms, and the <use> that place it, with the style sheet's and the style attribute's say over what a filter or a mask is), not from its calls.
+class WorkCount {
+public:
+    WorkCount(const QByteArray &svg, const QSize &size, qint64 stopAt) : m_size(size), m_stopAt(stopAt), m_raster(QPointF(), QSizeF(size)) { read(svg); }
+
+    qint64 run()
+    {
+        if (m_nodes.empty() || m_nodes[0].name != QLatin1String("svg")) return 0;
+        if (m_tooManyStops) return m_stopAt + 1;
+        QRectF vb = viewBoxOf(m_nodes[0]);
+        if (!(vb.width() > 0 && vb.height() > 0)) return 0;
+        // (QSvgRenderer stretches the drawing's box over the bounds.)
+        QTransform ctm;
+        ctm.scale(m_size.width() / vb.width(), m_size.height() / vb.height());
+        ctm.translate(-vb.x(), -vb.y());
+        m_viewport = vb.size();
+        walk(0, ctm, 0);
+        if (m_steps > kSteps) m_work = double(m_stopAt) + 1;
+        return m_work >= 9e18 ? qint64(9000000000000000000LL) : qint64(m_work);
+    }
+
+private:
+    static constexpr qint64 kSteps = 2000000;
+    // A filter or a mask over more pixels than this is not made at all (the renderer leaves it out and says so; it still makes one of 750 million, and takes 15 nanoseconds a pixel
+    // for it: measured with parts of every size from 400 million up, 820 million was the smallest left out).
+    static constexpr double kRegionLeftOut = 8.2e8;
+    static constexpr int kProperties = 11;
+
+    bool over() const { return m_work > double(m_stopAt) || m_steps > kSteps; }
+
+    void read(const QByteArray &svg)
+    {
+        QVector<int> stack;
+        QVector<Rule> rules;
+        QString css;
+        QXmlStreamReader r(svg);
+        while (!r.atEnd()) {
+            r.readNext();
+            if (r.isStartElement()) {
+                const QString ns = r.namespaceUri().toString();
+                if (!ns.isEmpty() && ns != svgNs) {
+                    r.skipCurrentElement();
+                    continue;
+                }
+                if (m_nodes.size() >= 600000) break;
+                WorkNode n;
+                n.name = r.name().toString();
+                for (const QXmlStreamAttribute &a : r.attributes()) {
+                    const QString ans = a.namespaceUri().toString();
+                    if (ans.isEmpty() || ans == xlinkNs) n.attrs.insert(a.name().toString(), a.value().toString());
+                }
+                m_nodes.push_back(n);
+                const int idx = int(m_nodes.size()) - 1;
+                if (!stack.isEmpty()) {
+                    m_nodes[stack.last()].children << idx;
+                    if (n.name == QLatin1String("stop") && ++m_nodes[stack.last()].stops > kMaxStops) m_tooManyStops = true;
+                }
+                stack << idx;
+            } else if (r.isEndElement()) {
+                if (!stack.isEmpty()) stack.removeLast();
+            } else if (r.isCharacters() && !stack.isEmpty()) {
+                if (m_nodes[stack.last()].name == QLatin1String("style")) css += r.text();
+                else
+                    for (int i = stack.size() - 1; i >= 0; --i)
+                        if (m_nodes[stack[i]].name == QLatin1String("text")) {
+                            m_nodes[stack[i]].letters += r.text().size();
+                            break;
+                        }
+            }
+        }
+        if (m_nodes.empty()) return;
+        m_rules = styleSheet(css);
+        for (int i = 0; i < int(m_nodes.size()); ++i)
+            if (const QString id = m_nodes[i].attrs.value(QStringLiteral("id")); !id.isEmpty() && !m_byId.contains(id)) m_byId.insert(id, i);
+        m_props.resize(int(m_nodes.size()));
+        m_propsDone.assign(m_nodes.size(), 0);
+        m_boxes.resize(int(m_nodes.size()));
+        m_boxState.assign(m_nodes.size(), 0);
+        m_decoded.assign(m_nodes.size(), -1);
+    }
+
+    // A property of a node as it is set: by a rule of the style sheet (the stronger later), the style attribute, or the attribute.
+    QString property(int idx, const QString &name)
+    {
+        if (!m_propsDone[idx]) {
+            m_propsDone[idx] = 1;
+            const WorkNode &n = m_nodes[idx];
+            QHash<QString, QString> &p = m_props[idx];
+            for (const char *k : {"filter", "mask", "opacity", "display", "fill", "stroke", "stroke-width", "fill-opacity", "stroke-opacity", "font-size", "visibility"})
+                if (n.attrs.contains(QLatin1String(k))) p.insert(QLatin1String(k), n.attrs.value(QLatin1String(k)));
+            if (!m_rules.isEmpty()) {
+                const QStringList classes = n.attrs.value(QStringLiteral("class")).split(QRegularExpression(QStringLiteral("\\s+")), Qt::SkipEmptyParts);
+                for (const Rule &rule : std::as_const(m_rules)) {
+                    if (!rule.element.isEmpty() && rule.element != n.name) continue;
+                    if (!rule.id.isEmpty() && rule.id != n.attrs.value(QStringLiteral("id"))) continue;
+                    bool all = true;
+                    for (const QString &c : rule.classes) all = all && classes.contains(c);
+                    if (all)
+                        for (const auto &[k, v] : rule.decls) p.insert(k, v);
+                }
+            }
+            if (n.attrs.contains(QStringLiteral("style")))
+                for (const auto &[k, v] : declarations(n.attrs.value(QStringLiteral("style")))) p.insert(k, v);
+        }
+        return m_props[idx].value(name);
+    }
+
+    // The node a "url(#id)" or "#id" points to, or -1.
+    int target(const QString &ref) const
+    {
+        const qsizetype at = ref.indexOf('#');
+        if (at < 0) return -1;
+        QString id = ref.mid(at + 1);
+        const qsizetype end = id.indexOf(')');
+        if (end >= 0) id = id.left(end);
+        return m_byId.value(id.trimmed().remove('\'').remove('"'), -1);
+    }
+
+    double len(const WorkNode &n, const char *name, bool horizontal, double def = 0) const
+    {
+        const QString v = n.attrs.value(QLatin1String(name));
+        if (v.isEmpty()) return def;
+        const double r = length(v, horizontal ? m_viewport.width() : m_viewport.height(), def);
+        return std::isfinite(r) ? std::clamp(r, -1e9, 1e9) : def;
+    }
+
+    QRectF viewBoxOf(const WorkNode &n) const
+    {
+        const QVector<double> v = numbers(n.attrs.value(QStringLiteral("viewBox")));
+        if (v.size() == 4 && v[2] > 0 && v[3] > 0) return QRectF(v[0], v[1], v[2], v[3]);
+        const double w = n.attrs.value(QStringLiteral("width")).endsWith('%') ? 0 : length(n.attrs.value(QStringLiteral("width")), 0, 0);
+        const double h = n.attrs.value(QStringLiteral("height")).endsWith('%') ? 0 : length(n.attrs.value(QStringLiteral("height")), 0, 0);
+        return QRectF(0, 0, w > 0 ? w : 300, h > 0 ? h : 150);
+    }
+
+    double strokeHalf(int idx)
+    {
+        const QString stroke = property(idx, QStringLiteral("stroke"));
+        if (stroke.isEmpty() || stroke == QLatin1String("none")) return 0;
+        const QString w = property(idx, QStringLiteral("stroke-width"));
+        const double width = w.isEmpty() ? 1 : length(w, m_viewport.width(), 1);
+        return std::isfinite(width) ? std::clamp(width, 0.0, 1e9) / 2 : 0;
+    }
+
+    // The box of a shape in its own coordinates (null for what has none), the line round it included.
+    QRectF shapeBox(int idx)
+    {
+        const WorkNode &n = m_nodes[idx];
+        const QString &name = n.name;
+        QRectF box;
+        if (name == QLatin1String("rect") || name == QLatin1String("image") || name == QLatin1String("foreignObject")) {
+            box = QRectF(len(n, "x", true), len(n, "y", false), len(n, "width", true), len(n, "height", false));
+        } else if (name == QLatin1String("circle")) {
+            const double r = len(n, "r", true);
+            box = QRectF(len(n, "cx", true) - r, len(n, "cy", false) - r, 2 * r, 2 * r);
+        } else if (name == QLatin1String("ellipse")) {
+            const double rx = len(n, "rx", true), ry = len(n, "ry", false);
+            box = QRectF(len(n, "cx", true) - rx, len(n, "cy", false) - ry, 2 * rx, 2 * ry);
+        } else if (name == QLatin1String("line")) {
+            box = QRectF(QPointF(len(n, "x1", true), len(n, "y1", false)), QPointF(len(n, "x2", true), len(n, "y2", false))).normalized();
+        } else if (name == QLatin1String("polyline") || name == QLatin1String("polygon")) {
+            const QVector<double> v = numbers(n.attrs.value(QStringLiteral("points")));
+            for (int i = 0; i + 1 < v.size(); i += 2) {
+                const QPointF p(std::clamp(v[i], -1e9, 1e9), std::clamp(v[i + 1], -1e9, 1e9));
+                box = box.isNull() && i == 0 ? QRectF(p, QSizeF(0, 0)) : box.united(QRectF(p, QSizeF(0, 0)));
+            }
+        } else if (name == QLatin1String("path")) {
+            const QString d = n.attrs.value(QStringLiteral("d"));
+            if (!d.isEmpty()) box = pathData(d).controlPointRect();
+        } else if (name == QLatin1String("text")) {
+            const double size = std::clamp(length(property(idx, QStringLiteral("font-size")), 16, 16), 0.0, 1e6);
+            box = QRectF(len(n, "x", true), len(n, "y", false) - size, double(n.letters) * size * 0.6, size * 1.3);
+        } else return QRectF();
+        if (!std::isfinite(box.x()) || !std::isfinite(box.y()) || !std::isfinite(box.width()) || !std::isfinite(box.height())) return QRectF();
+        if (const double half = strokeHalf(idx); half > 0 && name != QLatin1String("text")) box.adjust(-half, -half, half, half);
+        return box;
+    }
+
+    // The box of a node in its parent's coordinates: its own transform applied to its shape, or to its children's boxes.
+    QRectF box(int idx, int depth = 0)
+    {
+        if (m_boxState[idx] == 2) return m_boxes[idx];
+        if (m_boxState[idx] == 1 || depth > 64) return QRectF();
+        m_boxState[idx] = 1;
+        const WorkNode &n = m_nodes[idx];
+        QRectF own = shapeBox(idx);
+        if (own.isNull()) {
+            if (n.name == QLatin1String("use")) {
+                if (const int t = target(n.attrs.value(QStringLiteral("href"))); t >= 0 && t != idx) {
+                    const QRectF inner = box(t, depth + 1);
+                    if (!inner.isNull()) own = inner.translated(len(n, "x", true), len(n, "y", false));
+                }
+            } else if (n.name != QLatin1String("defs") && n.name != QLatin1String("clipPath") && n.name != QLatin1String("mask") && n.name != QLatin1String("pattern") &&
+                       n.name != QLatin1String("symbol") && n.name != QLatin1String("marker") && n.name != QLatin1String("filter") && !n.name.endsWith(QLatin1String("Gradient"))) {
+                for (int c : n.children) {
+                    const QRectF b = box(c, depth + 1);
+                    if (!b.isNull()) own = own.isNull() ? b : own.united(b);
+                }
+            }
+        }
+        if (!own.isNull())
+            if (const QString t = n.attrs.value(QStringLiteral("transform")); !t.isEmpty()) own = transformOf(t).mapRect(own);
+        m_boxes[idx] = own;
+        m_boxState[idx] = 2;
+        return own;
+    }
+
+    static double areaOf(const QRectF &r) { return r.width() > 0 && r.height() > 0 ? r.width() * r.height() : 0; }
+
+    // Pixels of the region a filter or a mask is made over for a part: the part's box (in the raster, `ctm` the part's parent's) with the filter's or the mask's own margins.
+    double regionPx(int what, const QRectF &part, const QTransform &ctm)
+    {
+        const WorkNode &w = m_nodes[what];
+        const bool mask = w.name == QLatin1String("mask");
+        const QString units = w.attrs.value(mask ? QStringLiteral("maskUnits") : QStringLiteral("filterUnits"));
+        QRectF region;
+        if (units == QLatin1String("userSpaceOnUse")) {
+            region = QRectF(len(w, "x", true, -0.1 * m_viewport.width()), len(w, "y", false, -0.1 * m_viewport.height()), len(w, "width", true, 1.2 * m_viewport.width()),
+                            len(w, "height", false, 1.2 * m_viewport.height()));
+        } else {
+            auto fraction = [&](const char *k, double def) {
+                const QString v = w.attrs.value(QLatin1String(k));
+                if (v.isEmpty()) return def;
+                const double x = v.endsWith('%') ? v.chopped(1).toDouble() / 100 : v.toDouble();
+                return std::isfinite(x) ? std::clamp(x, -1e6, 1e6) : def;
+            };
+            region = QRectF(part.x() + fraction("x", -0.1) * part.width(), part.y() + fraction("y", -0.1) * part.height(), fraction("width", 1.2) * part.width(), fraction("height", 1.2) * part.height());
+        }
+        const double px = areaOf(ctm.mapRect(region));
+        return std::isfinite(px) && px <= kRegionLeftOut ? px : 0;
+    }
+
+    void charge(double units) { if (std::isfinite(units)) m_work += units; else m_work = 1e19; }
+
+    // What the images in the drawing's own data hold: pixels, from the header, once for each.
+    double imagePixels(int idx)
+    {
+        if (m_decoded[idx] >= 0) return 0;   // (made once: the renderer keeps what it decoded)
+        const QString href = m_nodes[idx].attrs.value(QStringLiteral("href"));
+        qint64 px = 0;
+        const qsizetype comma = href.startsWith(QLatin1String("data:")) ? href.indexOf(',') : -1;
+        if (comma > 0 && href.left(comma).contains(QLatin1String("base64"))) {
+            QByteArray raw = QByteArray::fromBase64(href.mid(comma + 1).toLatin1());
+            QBuffer buffer(&raw);
+            QImageReader reader(&buffer);
+            const QSize s = reader.size();
+            if (s.isValid()) px = qint64(s.width()) * s.height();
+        }
+        m_decoded[idx] = px;
+        return double(px);
+    }
+
+    void walkChildren(int idx, const QTransform &ctm, int depth)
+    {
+        for (int c : m_nodes[idx].children) {
+            walk(c, ctm, depth + 1);
+            if (over()) return;
+        }
+    }
+
+    void walk(int idx, QTransform ctm, int depth)
+    {
+        if (over()) return;
+        ++m_steps;
+        if (depth > 40) return;
+        const WorkNode &n = m_nodes[idx];
+        const QString &name = n.name;
+        if (name == QLatin1String("defs") || name == QLatin1String("clipPath") || name == QLatin1String("mask") || name == QLatin1String("pattern") || name == QLatin1String("symbol") ||
+            name == QLatin1String("marker") || name == QLatin1String("filter") || name == QLatin1String("style") || name == QLatin1String("title") || name == QLatin1String("desc") ||
+            name == QLatin1String("metadata") || name.endsWith(QLatin1String("Gradient")))
+            return;
+        if (property(idx, QStringLiteral("display")).trimmed() == QLatin1String("none")) return;
+        const QTransform parent = ctm;
+        if (const QString t = n.attrs.value(QStringLiteral("transform")); !t.isEmpty()) ctm = transformOf(t) * ctm;
+        // A filter and a mask are made over the part's box, in its parent's coordinates (the box has its own transform in it).
+        const QRectF mine = box(idx);
+        if (const QString f = property(idx, QStringLiteral("filter")); !f.isEmpty() && f != QLatin1String("none")) {
+            if (const int t = target(f); t >= 0 && m_nodes[t].name == QLatin1String("filter")) {
+                const double px = regionPx(t, mine, parent);
+                double rate = 0;
+                for (int c : m_nodes[t].children) rate += m_nodes[c].name == QLatin1String("feGaussianBlur") ? 170 : 80;
+                charge(px * std::max(rate, 80.0) + 2000);
+            }
+        }
+        if (const QString m = property(idx, QStringLiteral("mask")); !m.isEmpty() && m != QLatin1String("none")) {
+            if (const int t = target(m); t >= 0 && m_nodes[t].name == QLatin1String("mask")) {
+                charge(regionPx(t, mine, parent) * 21 + 2000);
+                if (depth < 16) walkChildren(t, ctm, depth + 4);
+            }
+        }
+        if (over()) return;
+        if (name == QLatin1String("use")) {
+            if (const int t = target(n.attrs.value(QStringLiteral("href"))); t >= 0 && t != idx) {
+                const QTransform at = QTransform::fromTranslate(len(n, "x", true), len(n, "y", false)) * ctm;
+                charge(300);
+                if (m_nodes[t].name == QLatin1String("symbol") || m_nodes[t].name == QLatin1String("svg")) walkChildren(t, at, depth + 1);
+                else walk(t, at, depth + 1);
+            }
+            return;
+        }
+        if (name == QLatin1String("svg") && idx != 0) {
+            // A nested picture: its own box is placed at x, y over width and height.
+            const QRectF vb = viewBoxOf(n);
+            const double w = len(n, "width", true, vb.width()), h = len(n, "height", false, vb.height());
+            QTransform at = QTransform::fromTranslate(len(n, "x", true), len(n, "y", false));
+            if (vb.width() > 0 && vb.height() > 0 && n.attrs.contains(QStringLiteral("viewBox"))) at.scale(std::clamp(w, -1e9, 1e9) / vb.width(), std::clamp(h, -1e9, 1e9) / vb.height()), at.translate(-vb.x(), -vb.y());
+            walkChildren(idx, at * ctm, depth);
+            return;
+        }
+        const QRectF shape = shapeBox(idx);
+        if (!shape.isNull()) {
+            const QRectF device = ctm.mapRect(shape);
+            double seen = std::isfinite(device.x()) && std::isfinite(device.width()) && std::isfinite(device.y()) && std::isfinite(device.height()) ? areaOf(device.intersected(m_raster)) : areaOf(m_raster);
+            double weight = 1;
+            const QString fill = property(idx, QStringLiteral("fill"));
+            const QString opacity = property(idx, QStringLiteral("opacity")), fillOpacity = property(idx, QStringLiteral("fill-opacity"));
+            if (fill.startsWith(QLatin1String("url(")) || (!opacity.isEmpty() && opacity.toDouble() < 1) || (!fillOpacity.isEmpty() && fillOpacity.toDouble() < 1)) weight = 4;
+            if (name == QLatin1String("text")) {
+                charge(double(n.letters) * 9000 + 200);
+            } else if (name == QLatin1String("image")) {
+                charge(imagePixels(idx) * 0.7);
+                weight = 6;
+            }
+            charge(seen * weight + 300);
+            if (name == QLatin1String("path")) charge(double(n.attrs.value(QStringLiteral("d")).size()) * 25);
+            else if (name == QLatin1String("polyline") || name == QLatin1String("polygon")) charge(double(n.attrs.value(QStringLiteral("points")).size()) * 25);
+            return;
+        }
+        walkChildren(idx, ctm, depth);
+    }
+
+    QSize m_size;
+    qint64 m_stopAt;
+    QRectF m_raster;
+    QSizeF m_viewport = QSizeF(100, 100);
+    std::vector<WorkNode> m_nodes;
+    QVector<Rule> m_rules;
+    QHash<QString, int> m_byId;
+    QVector<QHash<QString, QString>> m_props;
+    std::vector<char> m_propsDone;
+    QVector<QRectF> m_boxes;
+    std::vector<char> m_boxState;
+    std::vector<qint64> m_decoded;
+    double m_work = 0;
+    qint64 m_steps = 0;
+    bool m_tooManyStops = false;
+    static constexpr int kMaxStops = 1000;
+};
+
+} // namespace
+
+qint64 drawingWork(const QByteArray &svg, const QSize &size, qint64 stopAt)
+{
+    if (size.isEmpty()) return 0;
+    return WorkCount(svg, size, stopAt).run();
+}
+
+namespace {
+
+QMutex &drawnLock()
+{
+    static QMutex m;
+    return m;
+}
+
+// What the counts came to, by the drawing's hash and size (the size to 64 pixels): a drawing asked about at every paint is counted once.
+QHash<QByteArray, bool> &verdicts()
+{
+    static QHash<QByteArray, bool> v;
+    return v;
+}
+
+struct Drawn {
+    QByteArray key;
+    QImage image;
+};
+std::list<Drawn> &drawnList()
+{
+    static std::list<Drawn> l;   // most recently asked for first
+    return l;
+}
+std::atomic<qint64> g_drawnMade{0};
+
+QByteArray keyOf(const QByteArray &svg, const QSize &size, int round)
+{
+    QByteArray key = QCryptographicHash::hash(svg, QCryptographicHash::Sha1);
+    key += QByteArray::number((size.width() + round - 1) / round) + 'x' + QByteArray::number((size.height() + round - 1) / round);
+    return key;
+}
+
+} // namespace
+
+bool drawsWithin(const QByteArray &svg, const QSize &size)
+{
+    const QByteArray key = keyOf(svg, size, 64);
+    {
+        QMutexLocker lock(&drawnLock());
+        const auto it = verdicts().constFind(key);
+        if (it != verdicts().cend()) return it.value();
+    }
+    // (The size is rounded up to the 64 the verdict is kept for, so that a size and the next one a pixel larger agree.)
+    const QSize counted((size.width() + 63) / 64 * 64, (size.height() + 63) / 64 * 64);
+    const bool within = drawingWork(svg, counted, kMostDrawingWork) <= kMostDrawingWork;
+    QMutexLocker lock(&drawnLock());
+    if (verdicts().size() >= 1024) verdicts().clear();
+    verdicts().insert(key, within);
+    return within;
+}
+
+QImage drawnImage(const QByteArray &svg, const QSize &size, bool *refused)
+{
+    if (refused) *refused = false;
+    if (size.isEmpty()) return QImage();
+    const QByteArray key = keyOf(svg, size, 1);
+    {
+        QMutexLocker lock(&drawnLock());
+        auto &list = drawnList();
+        for (auto it = list.begin(); it != list.end(); ++it)
+            if (it->key == key) {
+                list.splice(list.begin(), list, it);
+                return it->image;
+            }
+    }
+    QSvgRenderer renderer(svg);
+    if (!renderer.isValid()) return QImage();
+    // (counted at the size itself, not rounded: a picture's own raster is the size it is drawn at)
+    const qint64 work = drawingWork(svg, size, kMostDrawingWork);
+    if (work > kMostDrawingWork) {
+        if (refused) *refused = true;
+        return QImage();
+    }
+    QImage img(size, QImage::Format_ARGB32_Premultiplied);
+    if (img.isNull()) return QImage();
+    img.fill(Qt::transparent);
+    {
+        QPainter p(&img);
+        paintOn(renderer, svg, &p, QRectF(QPointF(), QSizeF(size)), 0);
+    }
+    ++g_drawnMade;
+    if (work > kKeepDrawnWork) {
+        QMutexLocker lock(&drawnLock());
+        auto &list = drawnList();
+        list.push_front({key, img});
+        qint64 held = 0;
+        for (const Drawn &d : list) held += d.image.sizeInBytes();
+        while (list.size() > 1 && held > (qint64(96) << 20)) {
+            held -= list.back().image.sizeInBytes();
+            list.pop_back();
+        }
+    }
+    return img;
+}
+
+qint64 drawnImagesMadeForTest() { return g_drawnMade.load(); }
+
+void clearDrawnImagesForTest()
+{
+    QMutexLocker lock(&drawnLock());
+    drawnList().clear();
+    verdicts().clear();
+}
+
+bool paintFitted(QSvgRenderer &renderer, const QByteArray &svg, QPainter *p, const QRectF &bounds, int maxRuns)
 {
     bool cut = false;
     const QRectF at = fittedBox(svg, renderer.viewBoxF(), bounds, &cut);
@@ -1469,8 +1969,9 @@ void paintFitted(QSvgRenderer &renderer, const QByteArray &svg, QPainter *p, con
         p->save();
         p->setClipRect(bounds, Qt::IntersectClip);
     }
-    paint(renderer, svg, p, at, maxRuns);
+    const bool drawn = paint(renderer, svg, p, at, maxRuns);
     if (cut) p->restore();
+    return drawn;
 }
 
 bool startsLikeSvg(const QByteArray &bytes)

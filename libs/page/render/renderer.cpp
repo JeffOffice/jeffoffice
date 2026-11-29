@@ -27,6 +27,7 @@
 #include <QElapsedTimer>
 #include <QFileInfo>
 #include <QMutex>
+#include <QCoreApplication>
 #include <QFontMetricsF>
 #include <QJsonDocument>
 #include <QPaintEngine>
@@ -1093,6 +1094,29 @@ static void drawPlaceholderIcon(QPainter *p, const QRectF &r)
     p->drawEllipse(QPointF(ic.right() - s * 0.25, ic.top() + s * 0.22), s * 0.07, s * 0.07);
 }
 
+// The words under the placeholder of a drawing that takes more than a drawing may to draw (the picture is kept in the publication as it is).
+static void drawTooComplexNote(QPainter *p, const QRectF &r)
+{
+    const double s = std::min(r.width(), r.height()) * 0.28;
+    if (s < 6) return;
+    QFont f = p->font();
+    f.setPointSizeF(std::clamp(s * 0.3, 3.0, 14.0));
+    p->save();
+    p->setFont(f);
+    p->setPen(QColor(110, 110, 110));
+    p->drawText(QRectF(r.left() + 3, r.center().y() + s * 0.5, std::max(1.0, r.width() - 6), std::max(1.0, r.height() * 0.4)), Qt::AlignHCenter | Qt::AlignTop | Qt::TextWordWrap,
+                QCoreApplication::translate("Renderer", "This picture is too complex to draw."));
+    p->restore();
+}
+
+// The placeholder in a picture's place: its frame in gray, the picture mark, and (for one too complex to draw) the words.
+static void drawTooComplexPlaceholder(QPainter *p, const QRectF &r, const QPainterPath &mask)
+{
+    p->fillPath(mask, QColor(236, 236, 236));
+    drawPlaceholderIcon(p, r);
+    drawTooComplexNote(p, r);
+}
+
 // ---------- arrows ----------
 static QPainterPath arrowHead(Arrow type, const QPointF &tip, const QPointF &from, double lineW, int size, double *inset)
 {
@@ -1371,7 +1395,11 @@ static void paintPicture(QPainter *p, const PaintContext &ctx, const PictureItem
     }
     const QImage src = pic.imageId.isEmpty() ? QImage() : ctx.doc->image(pic.imageId);
     if (src.isNull()) {
-        if (!ctx.opt.output) {
+        // (A picture too complex to draw has its placeholder in what is printed and saved too: it is in the publication, and left out of the page it is on.)
+        const bool tooComplex = !pic.imageId.isEmpty() && ctx.doc->pictureTooComplex(pic.imageId);
+        if (tooComplex) {
+            drawTooComplexPlaceholder(p, r, mask);
+        } else if (!ctx.opt.output) {
             // A slide's empty picture placeholder shows its fill (a layout's sample picture) under the icon.
             if (!ctx.doc->slideText || pic.fill.isNone()) p->fillPath(mask, QColor(236, 236, 236));
             drawPlaceholderIcon(p, r);
@@ -1417,11 +1445,11 @@ static void paintPicture(QPainter *p, const PaintContext &ctx, const PictureItem
             mf.play(p, pic.imgRect);
         } else if ((ctx.opt.output || data.graphic) && plain && data.format == QLatin1String("svg") && (parsed = cachedSvg(data.bytes))) {
             QSvgRenderer &svg = *parsed;
-            if (data.graphic) svg::paintFitted(svg, data.bytes, p, pic.imgRect, svg::kMostClipRuns);
-            else svg::paint(svg, data.bytes, p, pic.imgRect);
-            if (ctx.opt.textOutput == TextOutput::Pdf && !ctx.opt.flattenTransparency) svg::paintText(data.bytes, p, pic.imgRect, r);
+            const bool drawn = data.graphic ? svg::paintFitted(svg, data.bytes, p, pic.imgRect, svg::kMostClipRuns) : svg::paint(svg, data.bytes, p, pic.imgRect);
+            if (!drawn) drawTooComplexPlaceholder(p, r, mask);
+            else if (ctx.opt.textOutput == TextOutput::Pdf && !ctx.opt.flattenTransparency) svg::paintText(data.bytes, p, pic.imgRect, r);
         } else if (ctx.opt.output && plain && data.format == QLatin1String("pdf") && PdfDocument::shared(data.bytes)->isValid()) {
-            PdfDocument::shared(data.bytes)->play(p, 0, pic.imgRect);
+            if (!PdfDocument::shared(data.bytes)->play(p, 0, pic.imgRect)) drawTooComplexPlaceholder(p, r, mask);
         } else {
             // Into pixels (a screen or an image, not a PDF, which keeps the picture whole): the size it covers.
             const bool pixels = p->paintEngine() && p->paintEngine()->type() == QPaintEngine::Raster;

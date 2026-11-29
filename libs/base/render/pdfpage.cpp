@@ -23,6 +23,7 @@
 #include <algorithm>
 #include <cmath>
 #include <functional>
+#include <limits>
 
 namespace jp {
 
@@ -111,6 +112,7 @@ struct PdfDocument::Impl {
     FPDF_DOCUMENT doc = nullptr;
     bool passwordWanted = false;
     QHash<int, Check> checks;
+    QHash<int, bool> complex;
 };
 
 PdfDocument::PdfDocument(const QByteArray &bytes, const QString &password) : d(std::make_unique<Impl>())
@@ -390,10 +392,165 @@ QStringList PdfDocument::lines(int page) const
     return out;
 }
 
-QImage PdfDocument::render(int page, const QSize &px) const
+namespace {
+
+struct Box {
+    double l, b, r, t;
+    Box intersected(const Box &o) const { return {std::max(l, o.l), std::max(b, o.b), std::min(r, o.r), std::min(t, o.t)}; }
+    double area() const { return r > l && t > b ? (r - l) * (t - b) : 0; }
+};
+
+// Where the walk is: the matrix from the objects' coordinates to the page's, and the box that clips them (the page's, cut to each form's).
+struct Walk {
+    double a = 1, b = 0, c = 0, d = 1, e = 0, f = 0;
+    Box clip;
+    double scale2 = 1;                       // pixels to the square point
+    PdfPageCost *cost = nullptr;
+};
+
+Box mapped(const Walk &w, float l, float b, float r, float t)
+{
+    const double xs[4] = {l, r, l, r}, ys[4] = {b, b, t, t};
+    Box out{1e300, 1e300, -1e300, -1e300};
+    for (int i = 0; i < 4; ++i) {
+        const double x = w.a * xs[i] + w.c * ys[i] + w.e, y = w.b * xs[i] + w.d * ys[i] + w.f;
+        out.l = std::min(out.l, x); out.r = std::max(out.r, x);
+        out.b = std::min(out.b, y); out.t = std::max(out.t, y);
+    }
+    return out;
+}
+
+// The page's objects (and, inside each form, its own, to any depth) added up by what they are. Counting ends at `most` objects.
+void countObjects(int count, const std::function<FPDF_PAGEOBJECT(int)> &at, const Walk &w, qint64 most, int depth)
+{
+    PdfPageCost &cost = *w.cost;
+    for (int i = 0; i < count; ++i) {
+        if (cost.objects >= double(most)) {
+            cost.capped = true;
+            return;
+        }
+        FPDF_PAGEOBJECT obj = at(i);
+        cost.objects += 1;
+        float l = 0, b = 0, r = 0, t = 0;
+        if (!obj || !FPDFPageObj_GetBounds(obj, &l, &b, &r, &t)) continue;
+        const int type = FPDFPageObj_GetType(obj);
+        const Box whole = mapped(w, l, b, r, t);
+        const Box box = whole.intersected(w.clip);
+        // (what is outside the page costs nothing but the walk; and no length, however large, is more than the page)
+        const double px = box.area() * w.scale2;
+        unsigned fillAlpha = 255, strokeAlpha = 255, red, green, blue;
+        bool pattern = false;
+        if (type != FPDF_PAGEOBJ_IMAGE) {
+            // (paint that has no color of its own, a pattern or a shading, is drawn pixel by pixel as a shading is)
+            pattern = FPDFPageObj_GetFillColor(obj, &red, &green, &blue, &fillAlpha) == 0;
+            if (pattern) fillAlpha = 255;
+            if (FPDFPageObj_GetStrokeColor(obj, &red, &green, &blue, &strokeAlpha) == 0) strokeAlpha = 255;
+        }
+        // (shows through: a color that is not opaque, a blend that is not the plain one, or a mask over it)
+        const bool seen = fillAlpha < 255 || strokeAlpha < 255 || FPDFPageObj_HasTransparency(obj);
+        switch (type) {
+        case FPDF_PAGEOBJ_TEXT:
+            cost.textObjects += 1;
+            {
+                // (The letters, from the run's length over what a letter is wide, a fifth of the font's size as it is on the page at the least: a run of letters stacked on one another
+                // is drawn from the same few shapes, and the shape of each is drawn once. A run that is a space or two counts as one letter.)
+                float fontSize = 0;
+                FS_MATRIX text{1, 0, 0, 1, 0, 0};
+                FPDFTextObj_GetFontSize(obj, &fontSize);
+                FPDFPageObj_GetMatrix(obj, &text);
+                const double along = std::hypot(w.a * text.a + w.c * text.b, w.b * text.a + w.d * text.b);
+                const double em = double(fontSize) * along;
+                const double run = std::max(whole.r - whole.l, whole.t - whole.b);
+                cost.textLetters += em > 0 && std::isfinite(run) && std::isfinite(em) ? std::min(1e8, std::max(1.0, run / (0.2 * em))) : 1;
+            }
+            break;
+        case FPDF_PAGEOBJ_PATH: {
+            int fillMode = 0;
+            FPDF_BOOL stroke = 0;
+            const bool fills = FPDFPath_GetDrawMode(obj, &fillMode, &stroke) && fillMode != FPDF_FILLMODE_NONE;
+            (pattern && fills ? cost.shadingPx : seen ? cost.alphaPx : cost.opaquePx) += px;
+            cost.segments += std::max(0, FPDFPath_CountSegments(obj));
+            break;
+        }
+        case FPDF_PAGEOBJ_IMAGE: {
+            unsigned pw = 0, ph = 0;
+            if (FPDFImageObj_GetImagePixelSize(obj, &pw, &ph)) cost.imagePx += double(pw) * double(ph);
+            cost.imageAreaPx += px;
+            break;
+        }
+        case FPDF_PAGEOBJ_SHADING:
+            cost.shadingPx += px;
+            break;
+        case FPDF_PAGEOBJ_FORM: {
+            cost.forms += 1;
+            if (seen) cost.formAlphaPx += px;
+            FS_MATRIX m{1, 0, 0, 1, 0, 0};
+            Walk inner = w;
+            if (FPDFPageObj_GetMatrix(obj, &m)) {
+                // (this form's matrix, then the ones outside it)
+                inner.a = m.a * w.a + m.b * w.c;
+                inner.b = m.a * w.b + m.b * w.d;
+                inner.c = m.c * w.a + m.d * w.c;
+                inner.d = m.c * w.b + m.d * w.d;
+                inner.e = m.e * w.a + m.f * w.c + w.e;
+                inner.f = m.e * w.b + m.f * w.d + w.f;
+            }
+            inner.clip = box;
+            const int n = FPDFFormObj_CountObjects(obj);
+            if (depth < 64 && n > 0) countObjects(n, [&](int k) { return FPDFFormObj_GetObject(obj, (unsigned long)k); }, inner, most, depth + 1);
+            break;
+        }
+        default:
+            break;
+        }
+        if (cost.capped) return;
+    }
+}
+
+} // namespace
+
+PdfPageCost PdfDocument::pageCost(int page, const QSize &px) const
 {
     QMutexLocker lock(&pdfiumLock());
+    PdfPageCost cost;
+    if (!d->doc || px.isEmpty()) return cost;
+    FPDF_PAGE pg = FPDF_LoadPage(d->doc, page);
+    if (!pg) return cost;
+    const double wide = FPDF_GetPageWidthF(pg), high = FPDF_GetPageHeightF(pg);
+    const double scale = wide > 0 && high > 0 ? std::max(px.width() / wide, px.height() / high) : 1;
+    FS_RECTF box{0, 0, 0, 0};
+    Walk w;
+    w.cost = &cost;
+    w.scale2 = scale * scale;
+    if (FPDF_GetPageBoundingBox(pg, &box)) w.clip = Box{box.left, box.bottom, box.right, box.top};
+    else w.clip = Box{0, 0, wide, high};
+    countObjects(FPDFPage_CountObjects(pg), [&](int i) { return FPDFPage_GetObject(pg, i); }, w, kMostPageObjects, 0);
+    FPDF_ClosePage(pg);
+    return cost;
+}
+
+qint64 PdfDocument::weigh(const PdfPageCost &c)
+{
+    // (Nanoseconds a unit takes on the computer the weights were measured on: see the table in tests/pub/tst_pub_pictures.cpp.)
+    double work = c.objects * 1000 + c.forms * 2000 + c.opaquePx * 0.5 + c.alphaPx * 9 + c.formAlphaPx * 9 + c.shadingPx * 30 + c.imagePx * 20 + c.imageAreaPx * 1 + c.textObjects * 1000 +
+                  c.textLetters * 1500 + c.segments * 1000;
+    if (c.capped) work = std::max(work, double(kMostPageWork) * 2);
+    return work >= 9e18 ? qint64(9000000000000000000LL) : qint64(work);
+}
+
+qint64 PdfDocument::drawingWork(int page, const QSize &px) const
+{
+    // (and the picture itself: made, cleared, and read out, about three nanoseconds a pixel)
+    const qint64 raster = qint64(px.width()) * px.height() * 3;
+    const qint64 work = weigh(pageCost(page, px));
+    return work > std::numeric_limits<qint64>::max() - raster ? std::numeric_limits<qint64>::max() : work + raster;
+}
+
+QImage PdfDocument::render(int page, const QSize &px) const
+{
     if (!d->doc || px.isEmpty() || px.width() > 20000 || px.height() > 20000) return {};
+    if (drawingWork(page, px) > kMostPageWork) return {};
+    QMutexLocker lock(&pdfiumLock());
     FPDF_PAGE pg = FPDF_LoadPage(d->doc, page);
     if (!pg) return {};
     FPDF_BITMAP bmp = FPDFBitmap_Create(px.width(), px.height(), 1);
@@ -698,11 +855,31 @@ QRegion differingTiles(const QImage &a, const QImage &b, int tile)
 
 } // namespace
 
+bool PdfDocument::tooComplex(int page) const
+{
+    QMutexLocker lock(&pdfiumLock());
+    const auto it = d->complex.constFind(page);
+    if (it != d->complex.cend()) return it.value();
+    bool complex = false;
+    const QSizeF pt = pageSize(page);
+    if (d->doc && !pt.isEmpty()) {
+        const double scale = std::min(300.0 / 72.0, 2400.0 / std::max(pt.width(), pt.height()));
+        complex = drawingWork(page, QSize(std::max(1, qRound(pt.width() * scale)), std::max(1, qRound(pt.height() * scale)))) > kMostPageWork;
+    }
+    d->complex.insert(page, complex);
+    return complex;
+}
+
 PdfDocument::Check PdfDocument::check(int page) const
 {
     QMutexLocker lock(&pdfiumLock());
     auto it = d->checks.find(page);
     if (it != d->checks.end()) return *it;
+    if (tooComplex(page)) {
+        // (neither PDFium's drawing nor the vectors are made for it)
+        d->checks.insert(page, Check());
+        return Check();
+    }
     // The vectors drawn at about 100 dpi beside PDFium's own raster.
     Check c;
     const QSizeF pt = pageSize(page);
@@ -731,14 +908,15 @@ double PdfDocument::rasterShare(int page) const
     return double(area) / (qint64(c.size.width()) * c.size.height());
 }
 
-void PdfDocument::play(QPainter *p, int page, const QRectF &target) const
+bool PdfDocument::play(QPainter *p, int page, const QRectF &target) const
 {
     QMutexLocker lock(&pdfiumLock());
-    if (!d->doc || target.isEmpty()) return;
+    if (!d->doc || target.isEmpty()) return true;
+    if (tooComplex(page)) return false;
     const Check c = check(page);
     if (c.raster.isEmpty() || c.size.isEmpty()) {
         playVectors(d->doc, p, page, target);
-        return;
+        return true;
     }
     // Where the vectors don't match PDFium's drawing, its raster is used
     // (at 300 dpi) and the vectors are left out.
@@ -756,12 +934,13 @@ void PdfDocument::play(QPainter *p, int page, const QRectF &target) const
     const QSizeF pt = pageSize(page);
     const double scale = std::min(300.0 / 72.0, 6000.0 / std::max(pt.width(), pt.height()));
     const QImage img = render(page, QSize(std::max(1, qRound(pt.width() * scale)), std::max(1, qRound(pt.height() * scale))));
-    if (img.isNull()) return;
+    if (img.isNull()) return true;
     p->save();
     p->setClipPath(rasterPart, Qt::IntersectClip);
     p->setRenderHint(QPainter::SmoothPixmapTransform);
     p->drawImage(target, img);
     p->restore();
+    return true;
 }
 
 } // namespace jp
