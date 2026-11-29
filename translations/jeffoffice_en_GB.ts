@@ -51,6 +51,10 @@
         <source>Catalog area: %1 per page</source>
         <translation>Catalogue area: %1 per page</translation>
     </message>
+    <message>
+        <source>A picture here is too complex to draw, so a gray box shows in its place. The picture is kept, and saving keeps it as it is.</source>
+        <translation>A picture here is too complex to draw, so a grey box shows in its place. The picture is kept, and saving keeps it as it is.</translation>
+    </message>
 </context>
 <context>
     <name>Chart</name>
@@ -1028,6 +1032,13 @@ Download it from %2 now? (%3, once.)</translation>
     <message>
         <source>No Background Color</source>
         <translation>No Background Colour</translation>
+    </message>
+</context>
+<context>
+    <name>jp::DesignChecker</name>
+    <message>
+        <source>A picture is too complex to draw and will print as a gray box.</source>
+        <translation>A picture is too complex to draw and will print as a grey box.</translation>
     </message>
 </context>
 <context>

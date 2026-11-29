@@ -1544,7 +1544,7 @@ Article de dernière page	4</translation>
 <context>
     <name>Canvas</name>
     <message>
-        <location filename="../libs/page/canvas/canvas.cpp" line="+181"/>
+        <location filename="../libs/page/canvas/canvas.cpp" line="+184"/>
         <source>Page</source>
         <translation>Page</translation>
     </message>
@@ -1554,7 +1554,7 @@ Article de dernière page	4</translation>
         <translation type="unfinished">Tab sélectionne l&apos;objet suivant, les touches de direction le déplacent, Entrée modifie son texte et Suppr le supprime. F6 permet d&apos;accéder au ruban.</translation>
     </message>
     <message>
-        <location line="+354"/>
+        <location line="+359"/>
         <source>Catalog area: %1 per page</source>
         <translation type="unfinished">Zone de catalogue : %1 par page</translation>
     </message>
@@ -1569,7 +1569,7 @@ Article de dernière page	4</translation>
         <translation type="unfinished">Créer une liaison de zone de texte</translation>
     </message>
     <message>
-        <location line="-1625"/>
+        <location line="-1630"/>
         <source>Move Ruler Zero Point</source>
         <translation type="unfinished">Déplacer le point zéro de la règle</translation>
     </message>
@@ -1584,7 +1584,12 @@ Article de dernière page	4</translation>
         <translation type="unfinished">Faites glisser pour déplacer le point zéro des deux règles. Double-cliquez pour le replacer dans le coin de la page.</translation>
     </message>
     <message>
-        <location line="+1641"/>
+        <location line="+400"/>
+        <source>A picture here is too complex to draw, so a gray box shows in its place. The picture is kept, and saving keeps it as it is.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1246"/>
         <source>Delete Wrap Point</source>
         <translation type="unfinished">Supprimer le point d&apos;habillage</translation>
     </message>
@@ -2257,7 +2262,7 @@ Article de dernière page	4</translation>
         <translation type="unfinished">%1 (ombre %2 %)</translation>
     </message>
     <message>
-        <location filename="../libs/page/core/document.cpp" line="+536"/>
+        <location filename="../libs/page/core/document.cpp" line="+547"/>
         <source>Organization Name</source>
         <translation type="unfinished">Nom de l&apos;organisation</translation>
     </message>
@@ -6057,7 +6062,7 @@ Article de dernière page	4</translation>
     </message>
     <message>
         <location filename="../libs/page/app/saveoptions.cpp" line="-15"/>
-        <location filename="../apps/pub/app/mainwindow.cpp" line="+461"/>
+        <location filename="../apps/pub/app/mainwindow.cpp" line="+462"/>
         <location filename="../apps/write/app/writewindow.cpp" line="+920"/>
         <source>Save</source>
         <translation type="unfinished">Enregistrement</translation>
@@ -9532,7 +9537,7 @@ Ouvrez-les avec votre programme de messagerie pour les envoyer.</translation>
 <context>
     <name>MainWindow</name>
     <message>
-        <location filename="../apps/pub/app/mainwindow.cpp" line="+608"/>
+        <location filename="../apps/pub/app/mainwindow.cpp" line="+609"/>
         <source>A picture on page %1 has low resolution (%2 ppi; printers ask for 300).</source>
         <translation type="unfinished">Une image de la page %1 a une faible résolution (%2 ppp ; les imprimeurs demandent 300).</translation>
     </message>
@@ -9542,7 +9547,7 @@ Ouvrez-les avec votre programme de messagerie pour les envoyer.</translation>
         <translation type="unfinished">La police « %1 » n&apos;est pas installée sur cet ordinateur ; une autre police la remplace.</translation>
     </message>
     <message>
-        <location line="+168"/>
+        <location line="+169"/>
         <source>choose your printer&apos;s color profile (an .icc file) first</source>
         <translation type="unfinished">choisissez d&apos;abord le profil colorimétrique de votre imprimante (un fichier .icc)</translation>
     </message>
@@ -9586,7 +9591,7 @@ Le télécharger depuis %2 maintenant ? (%3, une seule fois.)</translation>
         <translation type="unfinished">le téléchargement ne s&apos;est pas terminé (%1)</translation>
     </message>
     <message>
-        <location line="+644"/>
+        <location line="+645"/>
         <source>All Pictures (*.png *.jpg *.jpeg *.gif *.bmp *.tif *.tiff *.webp *.svg *.wmf *.emf *.ico *.pdf)</source>
         <translation type="unfinished">Toutes les images (*.png *.jpg *.jpeg *.gif *.bmp *.tif *.tiff *.webp *.svg *.wmf *.emf *.ico *.pdf)</translation>
     </message>
@@ -14084,6 +14089,14 @@ Le télécharger depuis %2 maintenant ? (%3, une seule fois.)</translation>
     </message>
 </context>
 <context>
+    <name>Renderer</name>
+    <message>
+        <location filename="../libs/page/render/renderer.cpp" line="+1116"/>
+        <source>This picture is too complex to draw.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>Repeat</name>
     <message>
         <location filename="../libs/shell/app/repeat.cpp" line="+54"/>
@@ -16465,7 +16478,7 @@ Le télécharger depuis %2 maintenant ? (%3, une seule fois.)</translation>
 <context>
     <name>Sharing</name>
     <message>
-        <location filename="../apps/pub/app/sharing.cpp" line="+36"/>
+        <location filename="../apps/pub/app/sharing.cpp" line="+37"/>
         <source>Save Email</source>
         <translation type="unfinished">Enregistrer le courrier électronique</translation>
     </message>
@@ -16476,19 +16489,19 @@ Le télécharger depuis %2 maintenant ? (%3, une seule fois.)</translation>
     </message>
     <message>
         <location line="+4"/>
-        <location line="+44"/>
+        <location line="+46"/>
         <source>Email</source>
         <translation type="unfinished">Courrier électronique</translation>
     </message>
     <message>
-        <location line="-44"/>
+        <location line="-46"/>
         <source>Saved %1.
 Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">%1 a été enregistré.
 Ouvrez-le dans votre logiciel de messagerie, ajoutez les destinataires et envoyez-le.</translation>
     </message>
     <message>
-        <location line="+44"/>
+        <location line="+46"/>
         <source>The publication couldn&apos;t be protected with its password, so nothing was attached.</source>
         <translation type="unfinished">La composition n&apos;a pas pu être protégée par son mot de passe, donc rien n&apos;a été joint.</translation>
     </message>
@@ -22506,7 +22519,7 @@ Publication assistée par ordinateur</translation>
 <context>
     <name>jp::Backstage</name>
     <message>
-        <location filename="../apps/pub/app/backstage.cpp" line="+117"/>
+        <location filename="../apps/pub/app/backstage.cpp" line="+118"/>
         <source>Back to publication</source>
         <translation type="unfinished">Retour à la composition</translation>
     </message>
@@ -22546,29 +22559,29 @@ Publication assistée par ordinateur</translation>
         <location line="+546"/>
         <location line="+2"/>
         <location line="+368"/>
-        <location line="+37"/>
+        <location line="+38"/>
         <source>Print</source>
         <translation>Imprimer</translation>
     </message>
     <message>
-        <location line="-952"/>
-        <location line="+997"/>
+        <location line="-953"/>
+        <location line="+998"/>
         <source>Export</source>
         <translation type="unfinished">Exporter</translation>
     </message>
     <message>
-        <location line="-1001"/>
+        <location line="-1002"/>
         <source>Save As</source>
         <translation type="unfinished">Enregistrer sous</translation>
     </message>
     <message>
         <location line="+5"/>
-        <location line="+965"/>
+        <location line="+966"/>
         <source>Share</source>
         <translation type="unfinished">Partager</translation>
     </message>
     <message>
-        <location line="-963"/>
+        <location line="-964"/>
         <source>Close</source>
         <translation type="unfinished">Fermer</translation>
     </message>
@@ -22964,7 +22977,7 @@ Publication assistée par ordinateur</translation>
         <translation type="unfinished">L&apos;imprimante &quot;%1&quot; n&apos;est plus disponible. Choisissez une autre imprimante.</translation>
     </message>
     <message>
-        <location line="+36"/>
+        <location line="+37"/>
         <source>the PDF file</source>
         <translation type="unfinished">le fichier PDF</translation>
     </message>
@@ -23119,13 +23132,13 @@ Publication assistée par ordinateur</translation>
         <translation type="unfinished">Enregistrer comme l&apos;auteur d&apos;une composition qui n&apos;en a pas, et comme la dernière personne à l&apos;avoir modifiée.</translation>
     </message>
     <message>
-        <location line="-1044"/>
-        <location line="+1033"/>
+        <location line="-1045"/>
+        <location line="+1034"/>
         <source>Save as Template</source>
         <translation type="unfinished">Enregistrer en tant que modèle</translation>
     </message>
     <message>
-        <location line="-1029"/>
+        <location line="-1030"/>
         <source>Info</source>
         <translation type="unfinished">Infos</translation>
     </message>
@@ -23175,7 +23188,7 @@ Publication assistée par ordinateur</translation>
         <translation>Zoom</translation>
     </message>
     <message>
-        <location line="+362"/>
+        <location line="+363"/>
         <source>Adds this publication to My Templates in File &gt; New.</source>
         <translation type="unfinished">Ajoute cette composition à Mes modèles dans Fichier &gt; Nouveau.</translation>
     </message>
@@ -23802,7 +23815,7 @@ Publication assistée par ordinateur</translation>
 <context>
     <name>jp::CatalogPane</name>
     <message>
-        <location filename="../apps/pub/app/taskpane.cpp" line="+618"/>
+        <location filename="../apps/pub/app/taskpane.cpp" line="+623"/>
         <source>Choose the list of products or items (a spreadsheet, a CSV file or a list you type).</source>
         <translation type="unfinished">Choisissez la liste des produits ou articles (une feuille de calcul, un fichier CSV ou une liste que vous saisissez).</translation>
     </message>
@@ -31195,7 +31208,7 @@ Source : %3</translation>
     </message>
     <message>
         <location line="+46"/>
-        <location filename="../apps/crunch/app/crunchwindow_print.cpp" line="+41"/>
+        <location filename="../apps/crunch/app/crunchwindow_print.cpp" line="+42"/>
         <source>That can&apos;t be done on several ranges at once. Select one range, and try again.</source>
         <translation type="unfinished">Cette opération est impossible sur plusieurs plages à la fois. Sélectionnez une seule plage, puis réessayez.</translation>
     </message>
@@ -31298,7 +31311,7 @@ Le fichier est introuvable.</translation>
     </message>
     <message>
         <location line="+51"/>
-        <location filename="../apps/crunch/app/crunchwindow_insertobjects.cpp" line="+824"/>
+        <location filename="../apps/crunch/app/crunchwindow_insertobjects.cpp" line="+830"/>
         <source>A text box can&apos;t go on a chart sheet, which holds only its chart.</source>
         <translation type="unfinished">Une zone de texte ne peut pas être placée sur une feuille de graphique, qui ne contient que son graphique.</translation>
     </message>
@@ -31524,7 +31537,7 @@ Le fichier est introuvable.</translation>
         <location filename="../apps/crunch/app/crunchwindow_calc.cpp" line="-170"/>
         <location filename="../apps/crunch/app/crunchwindow_csv.cpp" line="-59"/>
         <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-430"/>
-        <location filename="../apps/crunch/app/crunchwindow_print.cpp" line="+28"/>
+        <location filename="../apps/crunch/app/crunchwindow_print.cpp" line="+39"/>
         <location filename="../apps/crunch/app/crunchwindow_protect.cpp" line="+68"/>
         <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="-63"/>
         <source>Cancel</source>
@@ -31532,7 +31545,7 @@ Le fichier est introuvable.</translation>
     </message>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_print.cpp" line="+25"/>
-        <location line="+73"/>
+        <location line="+77"/>
         <source>Those page numbers are not pages of this job. The job has %1 pages.</source>
         <translation type="unfinished">Ces numéros de page ne correspondent à aucune page de cette impression. L&apos;impression comporte %1 pages.</translation>
     </message>
@@ -31546,23 +31559,23 @@ Le fichier est introuvable.</translation>
     </message>
     <message>
         <location line="-34"/>
-        <location line="+80"/>
+        <location line="+81"/>
         <source>Making the pages...</source>
         <translation type="unfinished">Création des pages...</translation>
     </message>
     <message>
-        <location line="-66"/>
+        <location line="-67"/>
         <source>The workbook is still being opened. It can be exported when it is open.</source>
         <translation type="unfinished">Le classeur est en cours d&apos;ouverture. Il pourra être exporté une fois ouvert.</translation>
     </message>
     <message>
         <location line="+10"/>
-        <location line="+51"/>
+        <location line="+52"/>
         <source>PDF (*.pdf)</source>
         <translation type="unfinished">PDF (*.pdf)</translation>
     </message>
     <message>
-        <location line="-44"/>
+        <location line="-45"/>
         <source>Export was cancelled</source>
         <translation type="unfinished">L&apos;exportation a été annulée</translation>
     </message>
@@ -31584,7 +31597,7 @@ Le fichier est introuvable.</translation>
         <translation type="unfinished">%1 est enregistré, mais votre ordinateur ne pourrait pas l&apos;ouvrir.</translation>
     </message>
     <message>
-        <location line="+28"/>
+        <location line="+29"/>
         <location line="+5"/>
         <location line="+5"/>
         <source>Save as PDF</source>
@@ -31917,9 +31930,9 @@ Le fichier existant n&apos;a pas été modifié.</translation>
     </message>
     <message>
         <location line="+7"/>
-        <location filename="../apps/crunch/app/crunchwindow_print.cpp" line="-29"/>
+        <location filename="../apps/crunch/app/crunchwindow_print.cpp" line="-30"/>
         <location line="+11"/>
-        <location line="+34"/>
+        <location line="+35"/>
         <location line="+22"/>
         <location line="+7"/>
         <source>Print</source>
@@ -35004,7 +35017,7 @@ Le fichier est illisible.</translation>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="-1063"/>
         <location line="+30"/>
-        <location filename="../apps/crunch/app/crunchwindow_insertobjects.cpp" line="-758"/>
+        <location filename="../apps/crunch/app/crunchwindow_insertobjects.cpp" line="-763"/>
         <location filename="../apps/crunch/app/crunchwindow_quick.cpp" line="+3"/>
         <location filename="../apps/crunch/app/crunchwindow_sparklines.cpp" line="+13"/>
         <source>Line</source>
@@ -36251,19 +36264,19 @@ Le fichier est illisible.</translation>
     </message>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_email.cpp" line="+39"/>
-        <location line="+35"/>
-        <location line="+2"/>
+        <location line="+36"/>
+        <location line="+3"/>
         <location line="+24"/>
         <source>Email</source>
         <translation type="unfinished">Courriel</translation>
     </message>
     <message>
-        <location line="-61"/>
+        <location line="-63"/>
         <source>The workbook is still being read. Make the message when the status bar says Ready.</source>
         <translation type="unfinished">Le classeur est encore en cours de lecture. Créez le message lorsque la barre d&apos;état indique Prêt.</translation>
     </message>
     <message>
-        <location line="+37"/>
+        <location line="+39"/>
         <source>%1 couldn&apos;t make the message.
 %2</source>
         <translation type="unfinished">%1 n&apos;a pas pu créer le message.
@@ -36548,28 +36561,28 @@ Le fichier est illisible.</translation>
         <location line="+8"/>
         <location line="+21"/>
         <location line="+8"/>
-        <location line="+107"/>
+        <location line="+112"/>
         <source>Insert Picture</source>
         <translation type="unfinished">Insérer une image</translation>
     </message>
     <message>
-        <location line="-133"/>
-        <location line="+136"/>
+        <location line="-138"/>
+        <location line="+141"/>
         <source>The picture &quot;%1&quot; can&apos;t be opened.</source>
         <translation type="unfinished">L&apos;image « %1 » ne peut pas être ouverte.</translation>
     </message>
     <message>
-        <location line="-132"/>
-        <location line="+136"/>
+        <location line="-137"/>
+        <location line="+141"/>
         <source>That picture is larger than %1 MB, which is as much as JeffCrunch keeps in a workbook.</source>
         <translation type="unfinished">Cette image dépasse %1 Mo, soit la taille maximale que JeffCrunch conserve dans un classeur.</translation>
     </message>
     <message>
-        <location line="-110"/>
+        <location line="-115"/>
         <location line="+8"/>
         <location line="+15"/>
         <location line="+5"/>
-        <location line="+20"/>
+        <location line="+25"/>
         <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-650"/>
         <source>&quot;%1&quot; is not a picture JeffCrunch can read, or it is too large.</source>
         <translation type="unfinished">« %1 » n&apos;est pas une image que JeffCrunch peut lire, ou elle est trop volumineuse.</translation>
@@ -36669,8 +36682,8 @@ Le fichier est illisible.</translation>
         <translation type="unfinished">Modifier l&apos;équation</translation>
     </message>
     <message>
-        <location line="-677"/>
-        <location line="+183"/>
+        <location line="-682"/>
+        <location line="+188"/>
         <source>Picture inserted</source>
         <translation type="unfinished">Image insérée</translation>
     </message>
@@ -38947,7 +38960,7 @@ Le fichier est illisible.</translation>
     <name>jp::DeckWindow</name>
     <message>
         <location filename="../apps/deck/app/deckfilescreen.cpp" line="-357"/>
-        <location filename="../apps/deck/app/deckwindow_output.cpp" line="+71"/>
+        <location filename="../apps/deck/app/deckwindow_output.cpp" line="+72"/>
         <source>Print what</source>
         <translation>Imprimer</translation>
     </message>
@@ -40333,12 +40346,12 @@ Le fichier est illisible.</translation>
     <message>
         <location filename="../apps/deck/app/deckwindow_output.cpp" line="-156"/>
         <location line="+222"/>
-        <location line="+9"/>
+        <location line="+10"/>
         <source>Export to PDF</source>
         <translation type="unfinished">Exporter au format PDF</translation>
     </message>
     <message>
-        <location line="-217"/>
+        <location line="-218"/>
         <source>Print &amp;what</source>
         <translation>Éléments à &amp;imprimer</translation>
     </message>
@@ -40432,13 +40445,13 @@ Le fichier est illisible.</translation>
     </message>
     <message>
         <location line="+11"/>
-        <location line="+219"/>
+        <location line="+222"/>
         <location line="+0"/>
         <source>PDF (*.pdf)</source>
         <translation type="unfinished">PDF (*.pdf)</translation>
     </message>
     <message>
-        <location line="-207"/>
+        <location line="-209"/>
         <source>%1 couldn&apos;t export &quot;%2&quot;.
 %3%4</source>
         <translation type="unfinished">%1 n&apos;a pas pu exporter « %2 ».
@@ -40446,12 +40459,12 @@ Le fichier est illisible.</translation>
     </message>
     <message>
         <location line="+3"/>
-        <location line="+63"/>
+        <location line="+64"/>
         <source>Exported %1</source>
         <translation type="unfinished">%1 exporté</translation>
     </message>
     <message>
-        <location line="-62"/>
+        <location line="-63"/>
         <source>(not tagged for screen readers: %1)</source>
         <translation type="unfinished">(non balisé pour les lecteurs d&apos;écran : %1)</translation>
     </message>
@@ -40494,7 +40507,7 @@ Le fichier est illisible.</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+31"/>
+        <location line="+32"/>
         <source>Export Slide as Picture</source>
         <translation type="unfinished">Exporter la diapositive en tant qu&apos;image</translation>
     </message>
@@ -40511,12 +40524,12 @@ Le fichier est illisible.</translation>
     <message>
         <location line="+14"/>
         <location line="+22"/>
-        <location line="+200"/>
+        <location line="+201"/>
         <source>Save Slides as Pictures</source>
         <translation type="unfinished">Enregistrer les diapositives en tant qu&apos;images</translation>
     </message>
     <message>
-        <location line="-218"/>
+        <location line="-219"/>
         <source>PNG</source>
         <translation type="unfinished">PNG</translation>
     </message>
@@ -40567,23 +40580,23 @@ Le fichier est illisible.</translation>
     </message>
     <message>
         <location line="+12"/>
-        <location line="+310"/>
+        <location line="+313"/>
         <source> pixels</source>
         <translation type="unfinished"> pixels</translation>
     </message>
     <message>
-        <location line="-305"/>
-        <location line="+308"/>
+        <location line="-308"/>
+        <location line="+311"/>
         <source>Include hidden slides</source>
         <translation type="unfinished">Inclure les diapositives masquées</translation>
     </message>
     <message>
-        <location line="-260"/>
+        <location line="-263"/>
         <source>That is more pages than one job can send. Print fewer slides or fewer copies.</source>
         <translation type="unfinished">Ce travail contient plus de pages qu&apos;il ne peut en envoyer. Imprimez moins de diapositives ou moins de copies.</translation>
     </message>
     <message>
-        <location filename="../apps/deck/app/deckwindow_email.cpp" line="+66"/>
+        <location filename="../apps/deck/app/deckwindow_email.cpp" line="+68"/>
         <location line="+3"/>
         <location line="+25"/>
         <source>Email</source>
@@ -40619,7 +40632,7 @@ Le fichier est illisible.</translation>
     <message>
         <location line="+7"/>
         <location filename="../apps/deck/app/deckwindow_output.cpp" line="-93"/>
-        <location line="+215"/>
+        <location line="+216"/>
         <location filename="../apps/deck/app/deckwindow_save.cpp" line="-239"/>
         <location line="+113"/>
         <source>%1 couldn&apos;t save &quot;%2&quot;.
@@ -40658,18 +40671,18 @@ Le fichier est illisible.</translation>
         <translation type="unfinished">La présentation, sous forme de PDF</translation>
     </message>
     <message>
-        <location filename="../apps/deck/app/deckwindow_output.cpp" line="-83"/>
-        <location line="+39"/>
+        <location filename="../apps/deck/app/deckwindow_output.cpp" line="-84"/>
+        <location line="+40"/>
         <source>Print</source>
         <translation>Imprimer</translation>
     </message>
     <message>
-        <location line="-39"/>
+        <location line="-40"/>
         <source>The printer &quot;%1&quot; is not there any more. Choose another printer.</source>
         <translation type="unfinished">L&apos;imprimante « %1 » n&apos;est plus disponible. Choisissez une autre imprimante.</translation>
     </message>
     <message>
-        <location line="+12"/>
+        <location line="+13"/>
         <location line="+5"/>
         <location line="+66"/>
         <source>Save as PDF</source>
@@ -40700,7 +40713,7 @@ Le fichier est illisible.</translation>
     </message>
     <message>
         <location line="+15"/>
-        <location line="+51"/>
+        <location line="+52"/>
         <source>Every slide is hidden, so there is nothing to save. Choose to include hidden slides to save them.</source>
         <translation type="unfinished">Toutes les diapositives sont masquées, il n&apos;y a donc rien à enregistrer. Cochez Inclure les diapositives masquées pour les enregistrer.</translation>
     </message>
@@ -40716,12 +40729,12 @@ Le fichier est illisible.</translation>
     </message>
     <message>
         <location line="+0"/>
-        <location line="+57"/>
+        <location line="+58"/>
         <source>Cancel</source>
         <translation type="unfinished">Annuler</translation>
     </message>
     <message>
-        <location line="-41"/>
+        <location line="-42"/>
         <source>%1 couldn&apos;t save all the pictures. %2 were saved before it stopped.
 %3%4</source>
         <translation type="unfinished">%1 n&apos;a pas pu enregistrer toutes les images. %2 ont été enregistrées avant l&apos;arrêt.
@@ -40744,17 +40757,17 @@ Le fichier est illisible.</translation>
     </message>
     <message>
         <location line="+8"/>
-        <location line="+62"/>
+        <location line="+63"/>
         <source>Save as Presentation of Pictures</source>
         <translation type="unfinished">Enregistrer en tant que présentation d&apos;images</translation>
     </message>
     <message>
-        <location line="-53"/>
+        <location line="-54"/>
         <source>%1 - Pictures</source>
         <translation type="unfinished">%1 - Images</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+7"/>
         <source>The pictures can&apos;t be saved over &quot;%1&quot;, the presentation that is open. Choose another name.</source>
         <translation type="unfinished">Les images ne peuvent pas être enregistrées par-dessus « %1 », la présentation ouverte. Choisissez un autre nom.</translation>
     </message>
@@ -41617,7 +41630,7 @@ Le fichier est illisible.</translation>
     </message>
     <message>
         <location filename="../apps/deck/app/deckwindow_dialogs.cpp" line="-4"/>
-        <location filename="../apps/deck/app/deckwindow_output.cpp" line="-89"/>
+        <location filename="../apps/deck/app/deckwindow_output.cpp" line="-90"/>
         <location filename="../apps/deck/app/deckwindow_save.cpp" line="-30"/>
         <location line="+31"/>
         <source>Presentation (*.pptx)</source>
@@ -41757,7 +41770,7 @@ Le fichier est illisible.</translation>
         <translation type="unfinished">Copie enregistrée sous %1</translation>
     </message>
     <message>
-        <location filename="../apps/deck/app/deckwindow_output.cpp" line="-73"/>
+        <location filename="../apps/deck/app/deckwindow_output.cpp" line="-74"/>
         <location filename="../apps/deck/app/deckwindow_save.cpp" line="+16"/>
         <source>Saved %1</source>
         <translation type="unfinished">%1 enregistré</translation>
@@ -43063,7 +43076,7 @@ Le fichier est illisible.</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location filename="../apps/deck/app/deckwindow_output.cpp" line="+29"/>
+        <location filename="../apps/deck/app/deckwindow_output.cpp" line="+30"/>
         <source>Replace</source>
         <translation>Remplacer</translation>
     </message>
@@ -43977,7 +43990,7 @@ Le fichier est illisible.</translation>
 <context>
     <name>jp::DesignChecker</name>
     <message>
-        <location filename="../apps/pub/app/taskpane.cpp" line="-677"/>
+        <location filename="../apps/pub/app/taskpane.cpp" line="-682"/>
         <source>Run general design checks</source>
         <translation type="unfinished">Exécuter les vérifications générales de conception</translation>
     </message>
@@ -44007,7 +44020,12 @@ Le fichier est illisible.</translation>
         <translation type="unfinished">La page n&apos;a pas de contenu</translation>
     </message>
     <message>
-        <location line="+5"/>
+        <location line="+7"/>
+        <source>A picture is too complex to draw and will print as a gray box.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
         <source>Object is partially off the page</source>
         <translation type="unfinished">L&apos;objet dépasse partiellement de la page</translation>
     </message>
@@ -44062,12 +44080,12 @@ Le fichier est illisible.</translation>
         <translation type="unfinished">L&apos;image est liée, non incorporée</translation>
     </message>
     <message>
-        <location line="-58"/>
+        <location line="-63"/>
         <source>Select an item to fix</source>
         <translation>Sélectionnez un élément à corriger</translation>
     </message>
     <message>
-        <location line="+77"/>
+        <location line="+82"/>
         <source>Object has transparency or effects (may print differently)</source>
         <translation type="unfinished">L&apos;objet comporte de la transparence ou des effets (impression possiblement différente)</translation>
     </message>
@@ -44678,7 +44696,7 @@ Le fichier est illisible.</translation>
         <translation type="unfinished">Taille du tableau</translation>
     </message>
     <message>
-        <location line="+207"/>
+        <location line="+246"/>
         <source>Cut</source>
         <translation type="unfinished">Couper</translation>
     </message>
@@ -48799,6 +48817,45 @@ Résolution effective : %3 ppp</translation>
     </message>
 </context>
 <context>
+    <name>jp::GrayBoxes</name>
+    <message numerus="yes">
+        <location filename="../libs/shell/app/grayboxes.cpp" line="+31"/>
+        <source>%n picture is too complex to draw, so it will print as a gray box.</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location line="+1"/>
+        <source>%n picture is too complex to draw, so it will be exported as a gray box.</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Print</source>
+        <translation type="unfinished">Imprimer</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Export</source>
+        <translation type="unfinished">Exporter</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Print Anyway</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Export Anyway</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>jp::GroupDialog</name>
     <message>
         <location filename="../apps/crunch/app/pivotpane.cpp" line="-408"/>
@@ -50854,7 +50911,7 @@ Source : %3</translation>
 <context>
     <name>jp::MainWindow</name>
     <message>
-        <location filename="../apps/pub/app/mainwindow.cpp" line="-1674"/>
+        <location filename="../apps/pub/app/mainwindow.cpp" line="-1677"/>
         <location filename="../apps/pub/app/mainwindow_actions.cpp" line="+505"/>
         <source>%1 (%2)</source>
         <translation type="unfinished">%1 (%2)</translation>
@@ -50929,12 +50986,12 @@ Source : %3</translation>
     </message>
     <message>
         <location line="+29"/>
-        <location line="+1090"/>
+        <location line="+1092"/>
         <source>Saved %1</source>
         <translation type="unfinished">%1 enregistré</translation>
     </message>
     <message>
-        <location line="-1079"/>
+        <location line="-1081"/>
         <location line="+18"/>
         <source>JeffPub Publication (*.jpub)</source>
         <translation type="unfinished">Composition JeffPub (*.jpub)</translation>
@@ -51054,12 +51111,12 @@ Source : %3</translation>
     <message>
         <location line="+17"/>
         <location line="+191"/>
-        <location line="+191"/>
+        <location line="+192"/>
         <source>PDF (*.pdf)</source>
         <translation type="unfinished">PDF (*.pdf)</translation>
     </message>
     <message>
-        <location line="-382"/>
+        <location line="-383"/>
         <source>JeffPub Template (*.jpub)</source>
         <translation type="unfinished">Modèle JeffPub (*.jpub)</translation>
     </message>
@@ -51154,11 +51211,11 @@ Source : %3</translation>
         <translation type="unfinished">Exporter en PDF</translation>
     </message>
     <message>
-        <location line="+51"/>
+        <location line="+52"/>
         <location line="+60"/>
         <location line="+67"/>
         <location line="+13"/>
-        <location line="+166"/>
+        <location line="+167"/>
         <location line="+53"/>
         <location line="+104"/>
         <location line="+4"/>
@@ -51171,7 +51228,7 @@ Source : %3</translation>
         <translation type="unfinished">Créer un PDF</translation>
     </message>
     <message>
-        <location line="-559"/>
+        <location line="-560"/>
         <source>Minimum size (online viewing, pictures at 96 dpi)</source>
         <translation type="unfinished">Taille minimale (affichage en ligne, images à 96 ppp)</translation>
     </message>
@@ -51191,7 +51248,7 @@ Source : %3</translation>
         <translation type="unfinished">Impression commerciale (images en pleine résolution, repères et fonds perdus)</translation>
     </message>
     <message>
-        <location line="+472"/>
+        <location line="+473"/>
         <source>page %1</source>
         <translation type="unfinished">page %1</translation>
     </message>
@@ -51211,7 +51268,7 @@ Source : %3</translation>
         <translation>Auteur</translation>
     </message>
     <message>
-        <location line="-652"/>
+        <location line="-653"/>
         <source>All pages</source>
         <translation type="unfinished">Toutes les pages</translation>
     </message>
@@ -51281,14 +51338,14 @@ Source : %3</translation>
         <translation type="unfinished">Profils de couleur (*.icc *.icm)</translation>
     </message>
     <message>
-        <location line="-584"/>
-        <location line="+584"/>
+        <location line="-585"/>
+        <location line="+585"/>
         <location filename="../apps/pub/app/mainwindow_actions.cpp" line="+616"/>
         <source>All Files (*)</source>
         <translation type="unfinished">Tous les fichiers (*)</translation>
     </message>
     <message>
-        <location line="-396"/>
+        <location line="-397"/>
         <location filename="../apps/pub/app/mainwindow_info.cpp" line="+356"/>
         <source>publication</source>
         <translation type="unfinished">composition</translation>
@@ -51304,7 +51361,7 @@ Source : %3</translation>
         <translation type="unfinished">%1 enregistré. Omis, car ce type de fichier ne peut pas le contenir : %2</translation>
     </message>
     <message>
-        <location line="+278"/>
+        <location line="+279"/>
         <source>Optimize for</source>
         <translation>Optimiser pour</translation>
     </message>
@@ -51354,7 +51411,7 @@ Source : %3</translation>
         <translation type="unfinished">Ouvrir le vérificateur de conception</translation>
     </message>
     <message>
-        <location line="+170"/>
+        <location line="+171"/>
         <source>the color profile isn&apos;t one for printing in CMYK</source>
         <translation type="unfinished">le profil de couleur n&apos;est pas destiné à l&apos;impression en CMJN</translation>
     </message>
@@ -51481,12 +51538,12 @@ Source : %3</translation>
         <translation type="unfinished">Impossible d&apos;enregistrer le dessin : %1</translation>
     </message>
     <message>
-        <location line="-504"/>
+        <location line="-505"/>
         <source>Printing condition</source>
         <translation>Condition d&apos;impression</translation>
     </message>
     <message>
-        <location line="+508"/>
+        <location line="+509"/>
         <source>Resolution (dots per inch):</source>
         <translation type="unfinished">Résolution (points par pouce) :</translation>
     </message>
@@ -51549,7 +51606,7 @@ Source : %3</translation>
         <translation type="unfinished">Certaines images liées n&apos;ont pas été mises à jour, donc leurs aperçus sont imprimés. Utilisez d&apos;abord Mettre à jour le lien pour l&apos;ensemble des images.</translation>
     </message>
     <message>
-        <location line="+100"/>
+        <location line="+101"/>
         <location line="+47"/>
         <source>Insert Picture</source>
         <translation type="unfinished">Insérer une image</translation>
@@ -51629,7 +51686,7 @@ Source : %3</translation>
         <translation type="unfinished">Nouvelle composition vierge</translation>
     </message>
     <message>
-        <location filename="../apps/pub/app/mainwindow.cpp" line="-1690"/>
+        <location filename="../apps/pub/app/mainwindow.cpp" line="-1693"/>
         <location filename="../apps/pub/app/mainwindow_actions.cpp" line="+204"/>
         <source>Publications (*.jpub *.pub)</source>
         <translation type="unfinished">Compositions (*.jpub *.pub)</translation>
@@ -52131,7 +52188,7 @@ Source : %3</translation>
         <translation type="unfinished">Modifier les informations professionnelles…</translation>
     </message>
     <message>
-        <location filename="../apps/pub/app/mainwindow.cpp" line="+1564"/>
+        <location filename="../apps/pub/app/mainwindow.cpp" line="+1567"/>
         <location line="+1"/>
         <location line="+7"/>
         <location line="+1"/>
@@ -54549,7 +54606,7 @@ Votre navigateur web ouvrira LibreTranslate, un service de traduction gratuit et
         <translation type="unfinished">Automatique</translation>
     </message>
     <message>
-        <location filename="../apps/pub/app/mainwindow.cpp" line="-1946"/>
+        <location filename="../apps/pub/app/mainwindow.cpp" line="-1949"/>
         <location filename="../apps/pub/app/mainwindow_ribbon.cpp" line="+2"/>
         <source>Tints…</source>
         <translation type="unfinished">Nuances…</translation>
@@ -54959,7 +55016,7 @@ Votre navigateur web ouvrira LibreTranslate, un service de traduction gratuit et
         <translation type="unfinished">%1 × %2</translation>
     </message>
     <message>
-        <location filename="../apps/pub/app/mainwindow.cpp" line="+925"/>
+        <location filename="../apps/pub/app/mainwindow.cpp" line="+926"/>
         <location filename="../apps/pub/app/mainwindow_info.cpp" line="-31"/>
         <source>Pages</source>
         <translation>Pages</translation>
@@ -55170,7 +55227,7 @@ Votre navigateur web ouvrira LibreTranslate, un service de traduction gratuit et
         <translation type="unfinished">Vérifier la compatibilité</translation>
     </message>
     <message>
-        <location filename="../apps/pub/app/mainwindow.cpp" line="-304"/>
+        <location filename="../apps/pub/app/mainwindow.cpp" line="-305"/>
         <location filename="../apps/pub/app/mainwindow_info.cpp" line="+9"/>
         <location line="+12"/>
         <location line="+17"/>
@@ -62007,7 +62064,7 @@ Votre navigateur web ouvrira LibreTranslate, un service de traduction gratuit et
 <context>
     <name>jp::TaskPane</name>
     <message>
-        <location filename="../apps/pub/app/taskpane.cpp" line="-799"/>
+        <location filename="../apps/pub/app/taskpane.cpp" line="-804"/>
         <source>Close</source>
         <translation type="unfinished">Fermer</translation>
     </message>
@@ -63131,7 +63188,7 @@ Votre navigateur web ouvrira LibreTranslate, un service de traduction gratuit et
 <context>
     <name>jp::TranslateTaskPane</name>
     <message>
-        <location filename="../apps/pub/app/taskpane.cpp" line="+1000"/>
+        <location filename="../apps/pub/app/taskpane.cpp" line="+1005"/>
         <source>Translate</source>
         <translation type="unfinished">Traduire</translation>
     </message>
@@ -67204,7 +67261,7 @@ Votre navigateur web ouvrira LibreTranslate, un service de traduction gratuit et
     </message>
     <message>
         <location line="+1"/>
-        <location filename="../apps/write/app/writewindow_output.cpp" line="+867"/>
+        <location filename="../apps/write/app/writewindow_output.cpp" line="+869"/>
         <source>Shrink by One Page</source>
         <translation type="unfinished">Réduire d&apos;une page</translation>
     </message>
@@ -67382,7 +67439,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <location line="-197"/>
         <location line="+122"/>
         <location filename="../apps/write/app/writewindow_output.cpp" line="-300"/>
-        <location line="+516"/>
+        <location line="+517"/>
         <source>%1 couldn&apos;t save &quot;%2&quot;.
 %3%4</source>
         <translation type="unfinished">%1 n&apos;a pas pu enregistrer « %2 ».
@@ -67557,7 +67614,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation type="unfinished">Envoyer des commentaires</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writewindow_output.cpp" line="-814"/>
+        <location filename="../apps/write/app/writewindow_output.cpp" line="-816"/>
         <source>PDF (*.pdf)</source>
         <translation type="unfinished">PDF (*.pdf)</translation>
     </message>
@@ -67572,12 +67629,12 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
     <message>
         <location line="-202"/>
         <location line="+32"/>
-        <location line="+228"/>
+        <location line="+229"/>
         <source>The pages can&apos;t be made.</source>
         <translation type="unfinished">Impossible de générer les pages.</translation>
     </message>
     <message>
-        <location line="-153"/>
+        <location line="-154"/>
         <source>All pages</source>
         <translation type="unfinished">Toutes les pages</translation>
     </message>
@@ -67613,7 +67670,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
     </message>
     <message>
         <location line="+35"/>
-        <location line="+93"/>
+        <location line="+94"/>
         <location line="+19"/>
         <location line="+54"/>
         <source>%1 couldn&apos;t export &quot;%2&quot;.
@@ -67622,8 +67679,8 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
 %3%4</translation>
     </message>
     <message>
-        <location line="-163"/>
-        <location line="+94"/>
+        <location line="-164"/>
+        <location line="+95"/>
         <location line="+18"/>
         <location line="+54"/>
         <source>Exported %1</source>
@@ -67680,7 +67737,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation type="unfinished">Texte (*.txt)</translation>
     </message>
     <message>
-        <location line="+159"/>
+        <location line="+160"/>
         <source>The printer &quot;%1&quot; is not there any more. Choose another printer.</source>
         <translation type="unfinished">L&apos;imprimante « %1 » n&apos;est plus disponible. Choisissez une autre imprimante.</translation>
     </message>
@@ -67706,7 +67763,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation>Imprimer</translation>
     </message>
     <message>
-        <location line="-678"/>
+        <location line="-680"/>
         <source>Pages to include</source>
         <translation>Pages à inclure</translation>
     </message>
@@ -67726,7 +67783,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation type="unfinished">PDF/A est désactivé, car un PDF protégé par un mot de passe ne peut pas être un fichier PDF/A.</translation>
     </message>
     <message>
-        <location line="+72"/>
+        <location line="+73"/>
         <source>The document &quot;%1&quot; is attached.</source>
         <translation type="unfinished">Le document « %1 » est joint.</translation>
     </message>
@@ -67754,7 +67811,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation type="unfinished">E-mail</translation>
     </message>
     <message>
-        <location line="-234"/>
+        <location line="-235"/>
         <source>page %1</source>
         <translation type="unfinished">page %1</translation>
     </message>
@@ -67809,7 +67866,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation type="unfinished">(non balisé pour les lecteurs d&apos;écran : %1)</translation>
     </message>
     <message>
-        <location line="+59"/>
+        <location line="+60"/>
         <source>%1 couldn&apos;t make the message.
 %2</source>
         <translation type="unfinished">%1 : impossible de créer le message.
@@ -67996,7 +68053,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation type="unfinished">Texte légèrement réduit, le document fait maintenant une page de moins.</translation>
     </message>
     <message>
-        <location line="+94"/>
+        <location line="+95"/>
         <source>That is more pages than one job can send. Print fewer pages or fewer copies.</source>
         <translation type="unfinished">Ce nombre de pages dépasse ce qu&apos;une tâche peut envoyer. Imprimez moins de pages ou moins d&apos;exemplaires.</translation>
     </message>
@@ -69126,7 +69183,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
     </message>
     <message>
         <location line="+30"/>
-        <location filename="../apps/write/app/writewindow_output.cpp" line="-404"/>
+        <location filename="../apps/write/app/writewindow_output.cpp" line="-405"/>
         <source>Author</source>
         <translation>Auteur</translation>
     </message>
@@ -79748,7 +79805,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation type="unfinished">une forme ou une image illisible</translation>
     </message>
     <message numerus="yes">
-        <location line="+539"/>
+        <location line="+558"/>
         <source>The file stores this object together with %n other(s), so they can&apos;t be deleted one at a time.</source>
         <translation type="unfinished">
             <numerusform>Le fichier stocke cet objet avec %n autre objet ; ils ne peuvent donc pas être supprimés séparément.</numerusform>
@@ -79815,12 +79872,12 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation type="unfinished">%1 nouveaux objets, c&apos;est le maximum que JeffCrunch enregistre en une fois. Enregistrez le classeur, puis ajoutez-en d&apos;autres.</translation>
     </message>
     <message>
-        <location line="-2340"/>
+        <location line="-2359"/>
         <source>a diagram that could not be shown</source>
         <translation type="unfinished">un diagramme qui n&apos;a pas pu être affiché</translation>
     </message>
     <message>
-        <location line="+1049"/>
+        <location line="+1068"/>
         <source>The pictures that stand for equations come to more than %1, so the equations past that are saved as math alone.</source>
         <translation type="unfinished">Les images qui représentent les équations dépassent %1 ; les équations au-delà sont enregistrées uniquement comme mathématiques.</translation>
     </message>
@@ -88198,7 +88255,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
     <message>
         <location filename="../apps/write/app/pageview_input.cpp" line="-692"/>
         <location filename="../apps/write/app/pageview_pictures.cpp" line="+18"/>
-        <location filename="../apps/write/core/pictureops.cpp" line="+2262"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="+2264"/>
         <source>That shape can&apos;t be put here.</source>
         <translation type="unfinished">Cette forme ne peut pas être placée ici.</translation>
     </message>
@@ -88246,12 +88303,12 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <location line="+2066"/>
         <location line="+1716"/>
         <location line="+162"/>
-        <location line="+1211"/>
+        <location line="+1225"/>
         <source>The pictures in this document are as large together as JeffWrite puts in one, so this one is not added.</source>
         <translation type="unfinished">Les images de ce document atteignent déjà la taille totale maximale que JeffWrite accepte dans un document ; celle-ci n&apos;est donc pas ajoutée.</translation>
     </message>
     <message>
-        <location filename="../apps/write/core/pictureops.cpp" line="-5529"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="-5543"/>
         <location line="+388"/>
         <location line="+825"/>
         <location line="+3879"/>
@@ -88297,7 +88354,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation type="unfinished">Cette zone de texte contient autre chose que du texte (un tableau, une image, un champ ou une liste), son texte ne peut donc pas être modifié ici.</translation>
     </message>
     <message>
-        <location line="+3467"/>
+        <location line="+3481"/>
         <source>That graphic has too much to draw, so it is left as it was.</source>
         <translation type="unfinished">Ce graphique contient trop d&apos;éléments à dessiner ; il est donc laissé tel quel.</translation>
     </message>
@@ -88307,7 +88364,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation type="unfinished">Ce graphique ne peut pas être dessiné.</translation>
     </message>
     <message>
-        <location line="+66"/>
+        <location line="+67"/>
         <source>That graphic is too large to put in a document.</source>
         <translation type="unfinished">Ce graphique est trop volumineux pour être inséré dans un document.</translation>
     </message>
@@ -88355,7 +88412,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation type="unfinished">Série %1</translation>
     </message>
     <message>
-        <location filename="../apps/write/core/pictureops.cpp" line="-907"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="-922"/>
         <location line="+59"/>
         <source>This chart has parts that JeffWrite does not change, so it is kept as it is.</source>
         <translation type="unfinished">Ce graphique contient des éléments que JeffWrite ne modifie pas ; il est donc conservé tel quel.</translation>

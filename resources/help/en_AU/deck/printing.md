@@ -66,6 +66,10 @@ To save the whole presentation as a new presentation of pictures, click **Save a
 
 To save every slide, click **Save Slides as Pictures** next to it. Choose the picture type (PNG, JPEG, GIF, TIFF, BMP, or SVG) and a folder. JeffDeck makes one file for each slide, named **Slide 1**, **Slide 2**, and so on. The **Width** box sets the pixels across and is not used for SVG.
 
+## A picture that is too complex to draw
+
+A drawing (SVG) or PDF page that would take JeffDeck more than a few seconds to draw is not drawn: a grey box stands in its place, in print and in exported files too, and the picture stays in the presentation as it was. Before it prints, makes a PDF, saves slide pictures, or sends a PDF by email, JeffDeck asks once, naming how many there are, so you can cancel or go on.
+
 ## Related
 
 - [The File screen](file-screen)

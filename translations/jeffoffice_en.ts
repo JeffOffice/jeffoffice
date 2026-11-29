@@ -257,7 +257,7 @@
 <context>
     <name>Sharing</name>
     <message numerus="yes">
-        <location filename="../apps/pub/app/sharing.cpp" line="+183"/>
+        <location filename="../apps/pub/app/sharing.cpp" line="+186"/>
         <source>Saved %1 with the publication and %n font file(s).</source>
         <translation>
             <numerusform>Saved %1 with the publication and %n font file.</numerusform>
@@ -474,7 +474,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../apps/crunch/app/crunchwindow_insertobjects.cpp" line="+484"/>
+        <location filename="../apps/crunch/app/crunchwindow_insertobjects.cpp" line="+490"/>
         <source>%n icon(s) inserted</source>
         <translation>
             <numerusform>%n icon inserted</numerusform>
@@ -592,7 +592,7 @@
 <context>
     <name>jp::DeckWindow</name>
     <message numerus="yes">
-        <location filename="../apps/deck/app/deckwindow_output.cpp" line="+223"/>
+        <location filename="../apps/deck/app/deckwindow_output.cpp" line="+224"/>
         <source>%n page(s)</source>
         <translation>
             <numerusform>%n page</numerusform>
@@ -600,7 +600,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location line="+476"/>
+        <location line="+481"/>
         <source>Saved %1, with %n slide(s) as pictures.</source>
         <translation>
             <numerusform>Saved %1, with %n slide as a picture.</numerusform>
@@ -657,11 +657,30 @@
 <context>
     <name>jp::FindPane</name>
     <message numerus="yes">
-        <location filename="../apps/pub/app/taskpane.cpp" line="+334"/>
+        <location filename="../apps/pub/app/taskpane.cpp" line="+339"/>
         <source>JeffPub made %n replacement(s).</source>
         <translation>
             <numerusform>JeffPub made %n replacement.</numerusform>
             <numerusform>JeffPub made %n replacements.</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>jp::GrayBoxes</name>
+    <message numerus="yes">
+        <location filename="../libs/shell/app/grayboxes.cpp" line="+31"/>
+        <source>%n picture is too complex to draw, so it will print as a gray box.</source>
+        <translation>
+            <numerusform>%n picture is too complex to draw, so it will print as a gray box.</numerusform>
+            <numerusform>%n pictures are too complex to draw, so they will print as gray boxes.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location line="+1"/>
+        <source>%n picture is too complex to draw, so it will be exported as a gray box.</source>
+        <translation>
+            <numerusform>%n picture is too complex to draw, so it will be exported as a gray box.</numerusform>
+            <numerusform>%n pictures are too complex to draw, so they will be exported as gray boxes.</numerusform>
         </translation>
     </message>
 </context>
@@ -679,7 +698,7 @@
 <context>
     <name>jp::MainWindow</name>
     <message numerus="yes">
-        <location filename="../apps/pub/app/mainwindow.cpp" line="+1688"/>
+        <location filename="../apps/pub/app/mainwindow.cpp" line="+1691"/>
         <source>Saved %n drawing(s).</source>
         <translation>
             <numerusform>Saved %n drawing.</numerusform>
@@ -1020,7 +1039,7 @@
 <context>
     <name>jp::crunch::SheetObjects</name>
     <message numerus="yes">
-        <location filename="../apps/crunch/core/sheetobjects.cpp" line="+1315"/>
+        <location filename="../apps/crunch/core/sheetobjects.cpp" line="+1334"/>
         <source>The file stores this object together with %n other(s), so they can&apos;t be deleted one at a time.</source>
         <translation>
             <numerusform>The file stores this object together with %n other object, so they can&apos;t be deleted one at a time.</numerusform>
