@@ -2924,6 +2924,7 @@ bool Workbook::openApproved(const QString &place, QString *error, const Limits &
         return false;
     }
     QByteArray all;
+    all.reserve(qsizetype(file.size()));   // (the size is checked above: the copy made at each doubling is not held beside the bytes)
     while (!file.atEnd()) {
         const QByteArray piece = file.read(1 << 20);   // (as a file is read by name: the stop is asked of by what is read from it, not before)
         if (piece.isEmpty()) break;
