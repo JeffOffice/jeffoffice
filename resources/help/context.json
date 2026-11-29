@@ -21,6 +21,7 @@
   "pane:mailmerge": "mail-merge",
   "pane:catalog": "mail-merge",
   "pane:find": "find-replace",
+  "pane:format": "shapes",
   "pane:graphics": "graphics-manager",
   "pane:online": "pictures",
   "pane:translate": "translate",

@@ -123,8 +123,8 @@ void MainWindow::buildRibbon()
     parts.launchers[QStringLiteral("font")] = [this] { fontDialog(this, m_ed, false); };
     parts.launchers[QStringLiteral("paragraph")] = [this] { paragraphDialog(this, m_ed, 0); };
     parts.launchers[QStringLiteral("pageSetup")] = [this] { pageSetupDialog(this, m_ed); };
-    parts.launchers[QStringLiteral("formatShape")] = [this] { formatObjectDialog(this, m_ed, 0); };
-    parts.launchers[QStringLiteral("sizePosition")] = [this] { formatObjectDialog(this, m_ed, 1); };
+    parts.launchers[QStringLiteral("formatShape")] = [this] { formatSelection(FormatPane::Tab::FillLine); };
+    parts.launchers[QStringLiteral("sizePosition")] = [this] { formatSelection(FormatPane::Tab::SizeProperties); };
     parts.launchers[QStringLiteral("clipboard")] = [this] { act("edit.clipboardPane")->trigger(); };
     parts.launchers[QStringLiteral("formatTable")] = [this] { formatObjectDialog(this, m_ed, 6); };   // opens on Cell Properties
     parts.triggers[QStringLiteral("ribbon.catalogPages")] = [this] { showTaskPane("catalog"); };

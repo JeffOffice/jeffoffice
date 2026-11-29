@@ -596,6 +596,7 @@ void MainWindow::createActions()
         const bool lock = ed->single() ? !ed->single()->locked : true;
         ed->forEachSelected(tr("Lock"), [lock](Item *it) { it->locked = lock; });
     }, true);
+    mk("obj.formatPane", tr("Format Pane"), "panel-right", QKeySequence(), [this] { showFormatPane(act("obj.formatPane")->isChecked()); }, true);
     mk("obj.format", tr("Format Object…"), "settings-2", QKeySequence(), [this] { formatObjectDialog(this, m_ed, 0); });
     mk("obj.sizePos", tr("Size and Position…"), "", QKeySequence(), [this] { formatObjectDialog(this, m_ed, 1); });
     mk("obj.altText", tr("Alt Text…"), "", QKeySequence(), [this] { formatObjectDialog(this, m_ed, 5); });

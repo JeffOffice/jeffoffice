@@ -10,6 +10,7 @@
 #include "core/pictureinsert.h"
 #include "app/filetasks.h"
 #include "app/editor.h"
+#include "app/formatpane.h"
 #include "app/infopage.h"
 #include "app/pageaccesspane.h"
 #include "app/pageselectionpane.h"
@@ -202,6 +203,10 @@ public:
     void showAccessibilityPane();
     PageAccessibilityPane *accessibilityPane() const { return m_accessPane; }
     void hideTaskPane();
+    // The Format pane (mainwindow_formatpane.cpp), the one JeffDeck has: made when it is first opened, so a program that never opens it has none.
+    FormatPane *formatPane() const { return m_formatPane; }
+    void showFormatPane(bool on = true);
+    void formatSelection(FormatPane::Tab tab);
     // Comments (mainwindow_comments.cpp): the pane beside the page and the markers on it, shown and hidden together.
     CommentsPane *commentsPane() const { return m_comments; }
     void showComments(bool on);
@@ -270,6 +275,7 @@ private:
     PagesPane *m_pages;
     TaskPane *m_task;
     CommentsPane *m_comments = nullptr;
+    FormatPane *m_formatPane = nullptr;
     Backstage *m_backstage;
     QSplitter *m_split;
     QHash<QString, QAction *> m_actions;

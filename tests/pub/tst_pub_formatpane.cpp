@@ -1,7 +1,17 @@
 // The tests of the format pane's frame and property editors (libs/shell): the parts every app's Format pane is made of.
 #include "pubhelpers.h"
 
+#include "app/mainwindow.h"
+#include "app/paneframe.h"
+#include "app/propertyeditors.h"
+#include "app/ribbon.h"
+#include "app/settings.h"
+#include "app/theme.h"
+#include "canvas/canvas.h"
+#include <QContextMenuEvent>
 #include <QFormLayout>
+#include <QMenu>
+#include <QTemporaryDir>
 #include <QProxyStyle>
 #include <QStyleFactory>
 #include <QVBoxLayout>
@@ -1003,6 +1013,313 @@ private Q_SLOTS:
         s->apply(QStringLiteral("Size"), [](Item &it) { it.rect.setWidth(10); }, FormatSession::Scope::Leaves, true, false);
         QCOMPARE(a->rect.width(), 10.0);
         QCOMPARE(b->rect.width(), 100.0);
+    }
+
+private:
+    // ---- The pane in the JeffPub window (the one JeffDeck has) ----
+
+    // The pane is open or shut as the last window left it, in the settings; the tests leave it as they found it.
+    struct WindowPaneGuard {
+        WindowPaneGuard() : was(jp::Settings::get().value(QStringLiteral("view/formatPane"), false)) { jp::Settings::get().setValue(QStringLiteral("view/formatPane"), false); }
+        ~WindowPaneGuard() { jp::Settings::get().setValue(QStringLiteral("view/formatPane"), was); }
+        QVariant was;
+    };
+
+    static void addShapes(jp::Editor *ed, QStringList *ids, int n)
+    {
+        for (int i = 0; i < n; ++i) {
+            auto s = std::make_shared<ShapeItem>();
+            s->rect = QRectF(72 + i * 120, 100, 100 + i * 10, 60);
+            s->fill = Fill::solid(ColorRef::rgb(i == 0 ? Qt::red : i == 1 ? Qt::green : Qt::blue));
+            ed->addItem(s, false);
+            *ids << s->id;
+        }
+    }
+
+private Q_SLOTS:
+    // No pane exists until it is opened, and a pane that was opened and closed does no work as the selection changes (counted: the
+    // refreshes its sections made); opening it brings it up to date once.
+    void paneIsMadeWhenOpenedAndIdleWhenClosed()
+    {
+        WindowPaneGuard guard;
+        int refreshes = 0;
+        jp::MainWindow w;
+        w.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&w));
+        jp::Editor *ed = w.editor();
+        QStringList ids;
+        addShapes(ed, &ids, 3);
+        QVERIFY(!w.formatPane());
+        QVERIFY(w.findChildren<jp::FormatPane *>().isEmpty());
+        ed->select(ids[0]);
+        ed->select(QStringList{ids[0], ids[1]});
+        QVERIFY(!w.formatPane());
+        QVERIFY(!w.act(QStringLiteral("obj.formatPane"))->isChecked());
+        w.act(QStringLiteral("obj.formatPane"))->trigger();
+        QVERIFY(w.formatPane() && w.formatPane()->isVisibleTo(&w));
+        w.formatPane()->session()->enroll([&refreshes] { ++refreshes; });
+        ed->select(ids[2]);
+        QVERIFY(refreshes > 0);
+        w.act(QStringLiteral("obj.formatPane"))->trigger();
+        QVERIFY(!w.formatPane()->isVisibleTo(&w));
+        refreshes = 0;
+        for (int i = 0; i < 5; ++i) {
+            ed->select(ids[i % 3]);
+            ed->select(QStringList{ids[0], ids[1], ids[2]});
+            ed->clearSelection();
+        }
+        QCOMPARE(refreshes, 0);
+        ed->select(ids[1]);
+        w.act(QStringLiteral("obj.formatPane"))->trigger();
+        QVERIFY(refreshes > 0);
+    }
+
+    // The right-click menu of an object offers the pane, and so do the launchers of the Shape Format tab (Fill & Line from Shape Styles,
+    // Size & Properties from Size); the pane's close button and its toggle shut it.
+    void rightClickAndLaunchersOpenThePane()
+    {
+        WindowPaneGuard guard;
+        jp::MainWindow w;
+        w.resize(1400, 900);
+        w.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&w));
+        jp::Editor *ed = w.editor();
+        QStringList ids;
+        addShapes(ed, &ids, 2);
+        ed->select(ids[0]);
+        QStringList items;
+        QTimer::singleShot(100, [&] {
+            if (auto *m = qobject_cast<QMenu *>(QApplication::activePopupWidget())) {
+                for (QAction *a : m->actions()) items << a->objectName();
+                m->close();
+            }
+        });
+        jp::Canvas *cv = w.canvas();
+        const QPoint at = cv->pageToView(QPointF(100, 120)).toPoint();
+        QContextMenuEvent ce(QContextMenuEvent::Mouse, at, cv->viewport()->mapToGlobal(at));
+        QApplication::sendEvent(cv->viewport(), &ce);
+        QVERIFY2(items.contains(QStringLiteral("obj.formatPane")) && items.contains(QStringLiteral("obj.format")), qPrintable(items.join(QLatin1Char(' '))));
+        auto *r = w.findChild<jp::Ribbon *>();
+        jp::RibbonTab *tab = r->tab(QStringLiteral("Shape Format"));
+        QVERIFY(tab);
+        r->showTab(tab);
+        w.refreshUi();
+        QVERIFY(!w.formatPane());
+        for (jp::RibbonGroup *g : tab->groups()) {
+            if (g->title() == QStringLiteral("Shape Styles")) {
+                QVERIFY(g->launcher());
+                g->launcher()->click();
+                QVERIFY(w.formatPane() && w.formatPane()->isVisibleTo(&w));
+                QCOMPARE(w.formatPane()->currentTab(), jp::FormatPane::Tab::FillLine);
+            }
+        }
+        for (jp::RibbonGroup *g : tab->groups()) {
+            if (g->title() == QStringLiteral("Size")) {
+                QVERIFY(g->launcher());
+                g->launcher()->click();
+                QCOMPARE(w.formatPane()->currentTab(), jp::FormatPane::Tab::SizeProperties);
+            }
+        }
+        QVERIFY(w.act(QStringLiteral("obj.formatPane"))->isChecked());
+        w.formatPane()->frame()->closeButton()->click();
+        QVERIFY(!w.formatPane()->isVisibleTo(&w));
+        QVERIFY(!w.act(QStringLiteral("obj.formatPane"))->isChecked());
+        // The old dialog is still there for what the pane doesn't hold.
+        QVERIFY(w.act(QStringLiteral("obj.format"))->isEnabled());
+    }
+
+    // Three objects that disagree show blank, a value typed into the box goes to all three as one step, each keeps what else it had, and
+    // Undo takes the one step back.
+    void mixedValuesShowBlankAndApplyToAllAsOneStep()
+    {
+        WindowPaneGuard guard;
+        jp::MainWindow w;
+        w.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&w));
+        jp::Editor *ed = w.editor();
+        QStringList ids;
+        addShapes(ed, &ids, 3);
+        ed->select(ids);
+        w.formatSelection(jp::FormatPane::Tab::SizeProperties);
+        jp::FormatPane *pane = w.formatPane();
+        auto *height = pane->findChild<jp::NumberField *>(QStringLiteral("sizeHeight"));
+        auto *width = pane->findChild<jp::NumberField *>(QStringLiteral("sizeWidth"));
+        QVERIFY(height && width);
+        QVERIFY(!height->isMixed());   // all three are 60 high
+        QVERIFY(width->isMixed());     // 100, 110, 120 wide
+        const int steps = ed->undoStack()->index();
+        height->box()->setValue(80);
+        QCOMPARE(ed->undoStack()->index(), steps + 1);
+        for (const QString &id : ids) {
+            QCOMPARE(ed->doc()->item(id)->rect.height(), 80.0);
+        }
+        QCOMPARE(ed->doc()->item(ids[0])->rect.width(), 100.0);
+        QCOMPARE(ed->doc()->item(ids[1])->rect.width(), 110.0);
+        QCOMPARE(ed->doc()->item(ids[2])->rect.width(), 120.0);
+        QCOMPARE(ed->doc()->item(ids[1])->fill, Fill::solid(ColorRef::rgb(Qt::green)));
+        ed->undo();
+        for (const QString &id : ids) QCOMPARE(ed->doc()->item(id)->rect.height(), 60.0);
+        // The pane follows the selection: one object's width is no longer mixed.
+        ed->select(ids[1]);
+        QVERIFY(!width->isMixed());
+        QCOMPARE(width->value(), 110.0);
+    }
+
+    // The pane shows what it can for each kind of object, and follows a click from one to the next.
+    void paneShowsEachKindOfObject()
+    {
+        WindowPaneGuard guard;
+        jp::MainWindow w;
+        w.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&w));
+        jp::Editor *ed = w.editor();
+        auto shape = std::make_shared<ShapeItem>();
+        shape->rect = QRectF(72, 72, 100, 60);
+        auto pic = std::make_shared<PictureItem>();
+        pic->rect = QRectF(200, 72, 100, 60);
+        auto line = std::make_shared<LineItem>();
+        line->rect = QRectF(72, 300, 100, 0);
+        ed->addItem(shape, false);
+        ed->addItem(pic, false);
+        ed->addItem(line, false);
+        auto text = ed->newTextBox(QRectF(72, 400, 200, 60), QStringLiteral("Words"));
+        ed->addItem(text, false);
+        ed->addItem(ed->newTable(QRectF(72, 500, 200, 100), 2, 2), false);
+        const QString tableId = ed->surfaceItems().back()->id;
+        w.showFormatPane(true);
+        jp::FormatPane *pane = w.formatPane();
+        QVERIFY(!pane->frame()->message().isEmpty());
+        ed->select(shape->id);
+        QVERIFY(pane->isTabShown(jp::FormatPane::Tab::FillLine) && !pane->isTabShown(jp::FormatPane::Tab::Picture));
+        QCOMPARE(pane->title(), QStringLiteral("Format Shape"));
+        ed->select(pic->id);
+        QCOMPARE(pane->title(), QStringLiteral("Format Picture"));
+        QVERIFY(pane->isTabShown(jp::FormatPane::Tab::Picture));
+        ed->select(line->id);
+        QVERIFY(pane->isTabShown(jp::FormatPane::Tab::FillLine));
+        ed->select(text->id);
+        QVERIFY(pane->isTabShown(jp::FormatPane::Tab::FillLine) && pane->isTabShown(jp::FormatPane::Tab::SizeProperties));
+        ed->select(tableId);
+        QVERIFY(!pane->isTabShown(jp::FormatPane::Tab::FillLine) && pane->isTabShown(jp::FormatPane::Tab::SizeProperties));
+        ed->select(QStringList{shape->id, pic->id, line->id});
+        QVERIFY(pane->frame()->message().isEmpty());
+        QVERIFY(!pane->isTabShown(jp::FormatPane::Tab::Picture));
+    }
+
+    // Opening the pane, clicking through the objects, and shutting it writes nothing: the publication is not marked changed, no step
+    // is made, and what the app saves is the same bytes before and after (saved by the window, as a person saves).
+    void openingAndClickingThroughWritesNothing()
+    {
+        WindowPaneGuard guard;
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        jp::MainWindow w;
+        w.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&w));
+        jp::Editor *ed = w.editor();
+        QStringList ids;
+        addShapes(ed, &ids, 3);
+        ed->addItem(ed->newTable(QRectF(72, 400, 200, 100), 2, 2), false);
+        ids << ed->surfaceItems().back()->id;
+        const QString before = dir.filePath(QStringLiteral("before.jpub")), after = dir.filePath(QStringLiteral("after.jpub"));
+        QVERIFY(w.saveTo(before, true));
+        const int steps = ed->undoStack()->count();
+        const bool modified = ed->isModified();
+        w.showFormatPane(true);
+        for (const jp::FormatPane::Tab tab : {jp::FormatPane::Tab::FillLine, jp::FormatPane::Tab::Effects, jp::FormatPane::Tab::SizeProperties}) {
+            w.formatPane()->showTab(tab);
+            for (const QString &id : ids) ed->select(id);
+            ed->select(QStringList{ids[0], ids[1]});
+        }
+        ed->clearSelection();
+        w.showFormatPane(false);
+        QCOMPARE(ed->undoStack()->count(), steps);
+        QCOMPARE(ed->isModified(), modified);
+        QVERIFY(w.saveTo(after, true));
+        QFile a(before), b(after);
+        QVERIFY(a.open(QIODevice::ReadOnly) && b.open(QIODevice::ReadOnly));
+        const QByteArray bytesBefore = a.readAll(), bytesAfter = b.readAll();
+        a.close();
+        b.close();
+        QVERIFY(!bytesBefore.isEmpty());
+        QCOMPARE(bytesAfter, bytesBefore);
+    }
+
+    // The pane is open the next time if it was open when the person shut the program, and shut if it was shut; a publication open for
+    // reading only leaves its boxes off.
+    void paneOpenStateIsRemembered()
+    {
+        WindowPaneGuard guard;
+        {
+            jp::MainWindow w;
+            w.show();
+            QVERIFY(!w.formatPane());
+            w.showFormatPane(true);
+            QVERIFY(jp::Settings::get().value(QStringLiteral("view/formatPane")).toBool());
+        }
+        {
+            jp::MainWindow w;
+            w.show();
+            QVERIFY(w.formatPane() && w.formatPane()->isVisibleTo(&w));
+            QVERIFY(w.act(QStringLiteral("obj.formatPane"))->isChecked());
+            QVERIFY(w.formatPane()->isEnabled());
+            w.setReadOnly(true);
+            QVERIFY(!w.formatPane()->isEnabled());
+            w.setReadOnly(false);
+            QVERIFY(w.formatPane()->isEnabled());
+            w.showFormatPane(false);
+            QVERIFY(!jp::Settings::get().value(QStringLiteral("view/formatPane")).toBool());
+        }
+        jp::MainWindow w;
+        w.show();
+        QVERIFY(!w.formatPane());
+    }
+
+    // Pictures of the pane in the window, made only when JP_SHOT_DIR names a folder: a shape, a picture, a text box, and three mixed objects, in
+    // the light and the dark look.
+    void screenshotsOfThePaneInTheWindow()
+    {
+        const QString dir = qEnvironmentVariable("JP_SHOT_DIR");
+        if (dir.isEmpty()) QSKIP("JP_SHOT_DIR is not set");
+        WindowPaneGuard guard;
+        for (const int look : {1, 2}) {
+            jp::applyUiTheme(look);
+            jp::MainWindow w;
+            w.resize(1400, 900);
+            w.show();
+            QVERIFY(QTest::qWaitForWindowExposed(&w));
+            jp::Editor *ed = w.editor();
+            auto shape = std::make_shared<ShapeItem>();
+            shape->rect = QRectF(72, 72, 160, 90);
+            shape->fill = Fill::solid(ColorRef::rgb(QColor(0x2C, 0x6E, 0x91)));
+            auto pic = std::make_shared<PictureItem>();
+            pic->rect = QRectF(260, 72, 120, 90);
+            auto text = ed->newTextBox(QRectF(72, 200, 220, 70), QStringLiteral("Words in a box"));
+            auto other = std::make_shared<ShapeItem>();
+            other->rect = QRectF(320, 200, 100, 70);
+            other->fill = Fill::solid(ColorRef::rgb(QColor(0xB5, 0x6A, 0x1E)));
+            other->rotation = 20;
+            ed->addItem(shape, false);
+            ed->addItem(pic, false);
+            ed->addItem(text, false);
+            ed->addItem(other, false);
+            w.showFormatPane(true);
+            const QString name = look == 1 ? QStringLiteral("light") : QStringLiteral("dark");
+            const QList<QStringList> picks = {{shape->id}, {pic->id}, {text->id}, {shape->id, text->id, other->id}};
+            const QStringList kinds = {QStringLiteral("shape"), QStringLiteral("picture"), QStringLiteral("textbox"), QStringLiteral("mixed")};
+            for (int i = 0; i < picks.size(); ++i) {
+                ed->select(picks[i]);
+                w.formatPane()->showTab(i == 1 ? jp::FormatPane::Tab::Picture : jp::FormatPane::Tab::FillLine);
+                QCoreApplication::processEvents();
+                QVERIFY(w.grab().save(dir + QStringLiteral("/pub-pane-%1-%2.png").arg(kinds[i], name)));
+                if (i != 1) {
+                    w.formatPane()->showTab(jp::FormatPane::Tab::SizeProperties);
+                    QCoreApplication::processEvents();
+                    QVERIFY(w.grab().save(dir + QStringLiteral("/pub-pane-%1-%2-size.png").arg(kinds[i], name)));
+                }
+            }
+        }
+        jp::applyUiTheme(0);
     }
 
     // A button squeezed to nothing (a window made very small) asks its icon for a picture of no size: it gets none, and no painter is started on it to warn.

@@ -292,6 +292,7 @@ MainWindow::MainWindow(QWidget *parent) : AppWindow(parent)
     m_pages->refresh();
     refreshUi();
     updateContextTabs();
+    if (Settings::get().value(QStringLiteral("view/formatPane"), false).toBool()) showFormatPane(true);
     m_canvas->setFocus();
     qApp->installEventFilter(this);
 }
@@ -437,6 +438,7 @@ QString MainWindow::helpContext() const
         for (int i = 0; i < m_ribbon->tabCount(); ++i)
             if (m_ribbon->tabPage(i) == m_ribbon->current()) key = QStringLiteral("tab:") + m_ribbon->tabName(i);
     } else if (inside(m_task) && m_task->isVisible()) key = QStringLiteral("pane:") + m_task->current();
+    else if (inside(m_formatPane)) key = QStringLiteral("pane:format");
     else if (const Item *it = m_ed->single()) {
         // (a switch, not a list by number: a kind of object added later is a compiler warning here)
         const char *kind = "";
@@ -573,6 +575,7 @@ void MainWindow::setReadOnly(bool on)
     // The commands that change the document are turned off (and refused if something still runs one).
     for (const QString &id : actionIds())
         if (QAction *a = act(id); a && !commandAllowedReadOnly(id)) a->setEnabled(!on);
+    if (m_formatPane) m_formatPane->setEnabled(!on);   // (its boxes change the page: a publication open for reading only is not changed by them)
     updateCommentActions();
     updateTitle();
 }
@@ -2239,6 +2242,7 @@ void MainWindow::contextMenu(const QPoint &global)
         menu.addSeparator();
         menu.addAction(act("obj.lock"));
         menu.addAction(act("obj.saveBlock"));
+        menu.addAction(act("obj.formatPane"));
         menu.addAction(act(kind == "table" ? "tbl.format" : "obj.format"));
         menu.addAction(act("ins.link"));
         menu.addAction(act("comment.new"));
