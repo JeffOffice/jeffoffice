@@ -2154,6 +2154,45 @@ private Q_SLOTS:
         QVERIFY(!jp::svg::drawsWithin(svgOf(QByteArray("<polygon points=\"0,0 100,0 100,100 0,100\" fill=\"blue\" opacity=\".5\"/>").repeated(2000)), QSize(1200, 1200)));
     }
 
+    // A drawing with too many parts, or a gradient with too many stops, is refused from a scan of its bytes, before the renderer reads it (it spent 32 seconds on 90,000 stops).
+    static QByteArray stopsOf(int n) { return svgOf("<rect width=\"100\" height=\"60\" fill=\"url(#g)\"/>", "<linearGradient id=\"g\">" + QByteArray("<stop offset=\".5\" stop-color=\"#f00\"/>").repeated(n) + "</linearGradient>"); }
+    void aDrawingOfTooManyPartsOrStopsIsRefusedBeforeItIsRead()
+    {
+        const QByteArray tooManyStops = stopsOf(jp::svg::kMostGradientStops + 1);
+        const QByteArray tooManyParts = svgOf(QByteArray("<rect width=\"1\" height=\"1\" fill=\"#00f\" fill-opacity=\".5\"/>").repeated(jp::svg::kMostParsedElements));   // (and the svg itself)
+        qint64 steps = 0;
+        QVERIFY(!jp::svg::withinParseLimits(tooManyStops, &steps));
+        QVERIFY(steps <= jp::svg::kMostParsedElements);
+        steps = 0;
+        QVERIFY(!jp::svg::withinParseLimits(tooManyParts, &steps));
+        QCOMPARE(steps, qint64(jp::svg::kMostParsedElements) + 1);   // (counting stopped at the first part past the limit, and read no further)
+        QVERIFY(!jp::svg::drawsWithin(tooManyStops, QSize(1200, 1200)));
+        QVERIFY(!jp::svg::drawsWithin(tooManyParts, QSize(1200, 1200)));
+        // Real-shaped files just under each limit are drawn.
+        const QByteArray stopsAtLimit = stopsOf(jp::svg::kMostGradientStops);
+        const QByteArray partsAtLimit = svgOf(QByteArray("<rect width=\"1\" height=\"1\" fill=\"#00f\"/>").repeated(jp::svg::kMostParsedElements - 2));   // (the svg and its defs are two more)
+        steps = 0;
+        QVERIFY(jp::svg::withinParseLimits(stopsAtLimit));
+        QVERIFY(jp::svg::withinParseLimits(partsAtLimit, &steps));
+        QCOMPARE(steps, qint64(jp::svg::kMostParsedElements));
+        QVERIFY(jp::svg::drawsWithin(stopsAtLimit, QSize(1200, 1200)));
+        QVERIFY(jp::svg::drawsWithin(partsAtLimit, QSize(1200, 1200)));
+        // In a document the picture keeps its bytes and shows the gray box: its file was not read by the renderer, and nothing was drawn.
+        auto doc = jp::Document::blank(QSizeF(612, 792));
+        const qint64 loads = doc->svgLoadsForTest(), made = jp::svg::drawnImagesMadeForTest();
+        const QString refused = doc->addImage(tooManyStops, "svg");
+        QVERIFY(!refused.isEmpty());
+        QVERIFY(doc->image(refused).isNull());
+        QVERIFY(doc->pictureTooComplex(refused));
+        QCOMPARE(doc->images.value(refused).bytes, tooManyStops);
+        QCOMPARE(doc->svgLoadsForTest(), loads);
+        QCOMPARE(jp::svg::drawnImagesMadeForTest(), made);
+        QCOMPARE(doc->images.value(refused).pixelSize, QSize(1200, 1200));   // (the file's own shape, as the renderer would have said)
+        const QString shown = doc->addImage(stopsAtLimit, "svg");
+        QVERIFY(!doc->image(shown).isNull());
+        QVERIFY(!doc->pictureTooComplex(shown));
+    }
+
     // ---- The same for a page of a PDF: counted from its objects (those inside forms to any depth), cut to the page, and held ----
     static QByteArray pdfOf(const QList<QByteArray> &objects)
     {

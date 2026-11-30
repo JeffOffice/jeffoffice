@@ -19,7 +19,9 @@
 #include <QXmlStreamWriter>
 #include <QtMath>
 #include <algorithm>
+#include <cctype>
 #include <cmath>
+#include <cstring>
 #include <atomic>
 #include <functional>
 #include <list>
@@ -1989,8 +1991,46 @@ QByteArray keyOf(const QByteArray &svg, const QSize &size, int round)
 
 } // namespace
 
+bool withinParseLimits(const QByteArray &svg, qint64 *steps)
+{
+    qint64 tags = 0;
+    int stops = 0;
+    const char *const data = svg.constData();
+    const qsizetype n = svg.size();
+    auto is = [&](qsizetype at, const char *name) {
+        const qsizetype len = qsizetype(strlen(name));
+        return at + len < n && memcmp(data + at, name, size_t(len)) == 0 && !isalnum(uchar(data[at + len])) && data[at + len] != '-';
+    };
+    for (qsizetype at = 0; at < n;) {
+        const void *found = memchr(data + at, '<', size_t(n - at));
+        if (!found) break;
+        at = static_cast<const char *>(found) - data + 1;
+        if (at >= n || !isalpha(uchar(data[at]))) continue;
+        if (++tags > kMostParsedElements) break;
+        if (is(at, "linearGradient") || is(at, "radialGradient")) stops = 0;
+        else if (is(at, "stop") && ++stops > kMostGradientStops) break;
+    }
+    if (steps) *steps = tags;
+    return tags <= kMostParsedElements && stops <= kMostGradientStops;
+}
+
+QSize declaredSize(const QByteArray &svg)
+{
+    QXmlStreamReader r(svg);
+    while (!r.atEnd())
+        if (r.readNext() == QXmlStreamReader::StartElement) break;
+    if (r.hasError() || !r.isStartElement()) return QSize();
+    const QXmlStreamAttributes a = r.attributes();
+    const double w = length(a.value(QLatin1String("width")).toString(), 0), h = length(a.value(QLatin1String("height")).toString(), 0);
+    if (w > 0 && h > 0 && a.value(QLatin1String("width")).indexOf(QLatin1Char('%')) < 0 && a.value(QLatin1String("height")).indexOf(QLatin1Char('%')) < 0) return QSizeF(w, h).toSize();
+    const QVector<double> vb = numbers(a.value(QLatin1String("viewBox")).toString());
+    if (vb.size() == 4 && vb[2] > 0 && vb[3] > 0) return QSizeF(vb[2], vb[3]).toSize();
+    return QSize();
+}
+
 bool drawsWithin(const QByteArray &svg, const QSize &size)
 {
+    if (!withinParseLimits(svg)) return false;
     const QByteArray key = keyOf(svg, size, 64);
     {
         QMutexLocker lock(&drawnLock());
@@ -2020,14 +2060,14 @@ QImage drawnImage(const QByteArray &svg, const QSize &size, bool *refused)
                 return it->image;
             }
     }
-    QSvgRenderer renderer(svg);
-    if (!renderer.isValid()) return QImage();
-    // (counted at the size itself, not rounded: a picture's own raster is the size it is drawn at)
-    const qint64 work = drawingWork(svg, size, kMostDrawingWork);
+    // (counted at the size itself, not rounded: a picture's own raster is the size it is drawn at; and before the renderer reads it)
+    const qint64 work = withinParseLimits(svg) ? drawingWork(svg, size, kMostDrawingWork) : kMostDrawingWork + 1;
     if (work > kMostDrawingWork) {
         if (refused) *refused = true;
         return QImage();
     }
+    QSvgRenderer renderer(svg);
+    if (!renderer.isValid()) return QImage();
     QImage img(size, QImage::Format_ARGB32_Premultiplied);
     if (img.isNull()) return QImage();
     img.fill(Qt::transparent);

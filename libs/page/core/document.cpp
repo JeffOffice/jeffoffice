@@ -170,9 +170,9 @@ QSize pdfImageSize(const QSizeF &pt)
 // An SVG is drawn 1,200 pixels on its long side at the least, as large as it
 // asks to be, but no more than kMaxSvgRasterSide (a chart's frame can be a
 // million points wide), with its shape kept.
-QSize svgImageSize(const QSvgRenderer &r)
+QSize svgImageSize(QSize s)
 {
-    QSize s = r.defaultSize().isValid() ? r.defaultSize() : QSize(512, 512);
+    if (!s.isValid()) s = QSize(512, 512);
     s.scale(std::max(s.width(), 1200), std::max(s.height(), 1200), Qt::KeepAspectRatio);
     const int longSide = std::max(s.width(), s.height());
     if (longSide > kMaxSvgRasterSide) {
@@ -220,8 +220,13 @@ QImage ImageData::image() const
     }
     case PictureKind::Svg: {
         if (tooComplexToDraw()) return QImage();
+        if (!svg::withinParseLimits(bytes)) {
+            tooComplexAt = bytes.constData();
+            tooComplexSize = bytes.size();
+            return QImage();
+        }
         QSvgRenderer r(bytes);
-        const QSize s = svgImageSize(r);
+        const QSize s = svgImageSize(r.defaultSize());
         bool refused = false;
         cache = svg::drawnImage(bytes, s, &refused);
         if (refused) {
@@ -1128,8 +1133,13 @@ QString Document::addImage(const QByteArray &bytes, const QString &format, const
                 ++imagesLeftOut;
                 return QString();
             }
+            if (!svg::withinParseLimits(bytes)) {
+                // (too much for the renderer to read: the picture is kept, with the shape its file declares, and a gray box stands in)
+                size = svgImageSize(svg::declaredSize(bytes));
+                break;
+            }
             ++g_svgLoads;
-            size = svgImageSize(QSvgRenderer(bytes));
+            size = svgImageSize(QSvgRenderer(bytes).defaultSize());
             break;
         }
         case PictureKind::Raster: {
