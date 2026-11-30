@@ -7,11 +7,13 @@
 // patterns are ignored.
 
 #include "core/items.h"
+#include "render/svgscan.h"
 
 #include <QColor>
 #include <QPainterPath>
 #include <QRectF>
 #include <QVector>
+#include <memory>
 
 class QPainter;
 class QSvgRenderer;
@@ -105,13 +107,10 @@ qint64 drawingWork(const QByteArray &svg, const QSize &size, qint64 stopAt);
 constexpr qint64 kMostDrawingWork = 5000000000LL;
 // A drawing that takes more than this to draw (about a fifth of a second) is kept drawn, at its size, for the next time it is asked for.
 constexpr qint64 kKeepDrawnWork = 200000000LL;
-// The most parts an SVG may have, and the most stops a gradient may have, to be read by the renderer at all: the largest real drawings seen (11,786 of them) have under 7,000 parts and
-// 32 stops. The renderer's own reading takes time that grows faster than the file (32 seconds for a gradient of 90,000 stops, 2 for 90,000 rectangles) and cannot be stopped.
-constexpr int kMostParsedElements = 30000;
-constexpr int kMostGradientStops = 1000;
-// Whether the bytes of `svg` are within those two limits, from one scan of them for start tags that stops at the first one past a limit: none of it is read as XML.
-// `*steps` (when given) gets the start tags looked at.
-bool withinParseLimits(const QByteArray &svg, qint64 *steps = nullptr);
+// THE one place the toolkit's SVG renderer is made on bytes a person can supply: null when the bytes are over the limits (nothing read), else a renderer (which may not be valid).
+// tools/check_svg_door.py refuses a renderer made anywhere else.
+std::unique_ptr<QSvgRenderer> openRenderer(const QByteArray &svg);
+qint64 renderersOpenedForTest();
 // The size the file itself asks to be (its width and height, or else its viewBox), read from its first tag alone: null when it says none.
 QSize declaredSize(const QByteArray &svg);
 // Whether `svg` may be drawn over `size` pixels: drawingWork is within kMostDrawingWork. The answer is kept by the bytes' hash and the size.

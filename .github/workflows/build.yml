@@ -630,6 +630,11 @@ jobs:
         if: runner.os == 'Linux' && matrix.part == 'checks'
         run: python3 tools/check_disconnect.py
 
+      # The toolkit's SVG renderer is made in one place only (jp::svg::openRenderer), which scans the bytes against the limits first (Nov 30: 32 seconds on 90,000 stops).
+      - name: SVG door check
+        if: runner.os == 'Linux' && matrix.part == 'checks'
+        run: python3 tools/check_svg_door.py
+
       # Every class with Q_OBJECT or Q_GADGET in libs/ is exported from the shared library (JO_COMMON_EXPORT): on Windows a connect through
       # a signal's address from a program only matches the library's own when the class is exported and imported.
       - name: Export macro check

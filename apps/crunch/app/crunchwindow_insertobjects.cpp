@@ -306,14 +306,17 @@ bool CrunchWindow::pictureClip(QByteArray bytes, const QString &name, int raster
             return false;
         }
     }
+    // (an SVG with too much in it is not given to the reader, which reads it by the renderer: it is kept as it is, with the shape its file declares)
+    const bool tooMuch = !jp::svg::pictureReadable(bytes);
     QBuffer in(&bytes);
     in.open(QIODevice::ReadOnly);
     QImageReader reader(&in);
-    const QByteArray format = reader.format().toLower();
-    QSize size = reader.size();
+    const QByteArray format = tooMuch ? QByteArray("svg") : reader.format().toLower();
+    QSize size = tooMuch ? jp::svg::declaredSize(bytes) : reader.size();
+    if (tooMuch && !size.isValid()) size = QSize(512, 512);
     if (rasterSide > 0 && format == "svg" && size.isValid() && !size.isEmpty()) {
         size.scale(rasterSide, rasterSide, Qt::KeepAspectRatio);
-        reader.setScaledSize(size);
+        if (!tooMuch) reader.setScaledSize(size);
     }
     constexpr qint64 kMaxPixels = qint64(100) * 1000 * 1000;
     if (format.isEmpty() || !size.isValid() || size.isEmpty() || size.width() > 30000 || size.height() > 30000 || qint64(size.width()) * size.height() > kMaxPixels) {
@@ -339,7 +342,7 @@ bool CrunchWindow::pictureClip(QByteArray bytes, const QString &name, int raster
         media.extension = QStringLiteral("tiff");
         media.contentType = QStringLiteral("image/tiff");
         media.bytes = bytes;
-    } else if (format == "svg" && !jp::svg::drawsWithin(bytes, size)) {
+    } else if (format == "svg" && (tooMuch || !jp::svg::drawsWithin(bytes, size))) {
         // (a drawing that takes more than a drawing may to draw is kept as it is, and shown as the gray box that stands in for it)
         media.extension = QStringLiteral("svg");
         media.contentType = QStringLiteral("image/svg+xml");

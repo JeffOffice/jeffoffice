@@ -19,12 +19,12 @@
 #include <QXmlStreamWriter>
 #include <QtMath>
 #include <algorithm>
-#include <cctype>
 #include <cmath>
-#include <cstring>
 #include <atomic>
 #include <functional>
 #include <list>
+#include <memory>
+#include <optional>
 #include <utility>
 #include <vector>
 
@@ -1749,7 +1749,7 @@ private:
             QByteArray raw = QByteArray::fromBase64(href.mid(comma + 1).toLatin1());
             QBuffer buffer(&raw);
             QImageReader reader(&buffer);
-            const QSize s = reader.size();
+            const QSize s = imageSizeOf(reader);
             if (s.isValid()) px = qint64(s.width()) * s.height();
         }
         m_decoded[idx] = px;
@@ -1991,28 +1991,18 @@ QByteArray keyOf(const QByteArray &svg, const QSize &size, int round)
 
 } // namespace
 
-bool withinParseLimits(const QByteArray &svg, qint64 *steps)
-{
-    qint64 tags = 0;
-    int stops = 0;
-    const char *const data = svg.constData();
-    const qsizetype n = svg.size();
-    auto is = [&](qsizetype at, const char *name) {
-        const qsizetype len = qsizetype(strlen(name));
-        return at + len < n && memcmp(data + at, name, size_t(len)) == 0 && !isalnum(uchar(data[at + len])) && data[at + len] != '-';
-    };
-    for (qsizetype at = 0; at < n;) {
-        const void *found = memchr(data + at, '<', size_t(n - at));
-        if (!found) break;
-        at = static_cast<const char *>(found) - data + 1;
-        if (at >= n || !isalpha(uchar(data[at]))) continue;
-        if (++tags > kMostParsedElements) break;
-        if (is(at, "linearGradient") || is(at, "radialGradient")) stops = 0;
-        else if (is(at, "stop") && ++stops > kMostGradientStops) break;
-    }
-    if (steps) *steps = tags;
-    return tags <= kMostParsedElements && stops <= kMostGradientStops;
+namespace {
+std::atomic<qint64> g_renderersOpened{0};
 }
+
+std::unique_ptr<QSvgRenderer> openRenderer(const QByteArray &svg)
+{
+    if (!withinParseLimits(svg)) return nullptr;
+    ++g_renderersOpened;
+    return std::make_unique<QSvgRenderer>(svg);
+}
+
+qint64 renderersOpenedForTest() { return g_renderersOpened.load(); }
 
 QSize declaredSize(const QByteArray &svg)
 {
@@ -2020,12 +2010,19 @@ QSize declaredSize(const QByteArray &svg)
     while (!r.atEnd())
         if (r.readNext() == QXmlStreamReader::StartElement) break;
     if (r.hasError() || !r.isStartElement()) return QSize();
+    // (each side is a number of at least a pixel and at most a million: no more is asked for, and nothing that is not a number or is zero is taken as a size)
+    const auto size = [](double w, double h) {
+        if (!(std::isfinite(w) && std::isfinite(h) && w > 0 && h > 0)) return QSize();
+        return QSize(int(std::clamp(w, 1.0, 1e6)), int(std::clamp(h, 1.0, 1e6)));
+    };
     const QXmlStreamAttributes a = r.attributes();
-    const double w = length(a.value(QLatin1String("width")).toString(), 0), h = length(a.value(QLatin1String("height")).toString(), 0);
-    if (w > 0 && h > 0 && a.value(QLatin1String("width")).indexOf(QLatin1Char('%')) < 0 && a.value(QLatin1String("height")).indexOf(QLatin1Char('%')) < 0) return QSizeF(w, h).toSize();
+    const QString width = a.value(QLatin1String("width")).toString(), height = a.value(QLatin1String("height")).toString();
+    if (!width.contains(QLatin1Char('%')) && !height.contains(QLatin1Char('%'))) {
+        const QSize declared = size(length(width, 0), length(height, 0));
+        if (declared.isValid()) return declared;
+    }
     const QVector<double> vb = numbers(a.value(QLatin1String("viewBox")).toString());
-    if (vb.size() == 4 && vb[2] > 0 && vb[3] > 0) return QSizeF(vb[2], vb[3]).toSize();
-    return QSize();
+    return vb.size() == 4 ? size(vb[2], vb[3]) : QSize();   // (none declared: the callers' own 512 by 512, as for a file the renderer finds no size in)
 }
 
 bool drawsWithin(const QByteArray &svg, const QSize &size)
@@ -2066,14 +2063,14 @@ QImage drawnImage(const QByteArray &svg, const QSize &size, bool *refused)
         if (refused) *refused = true;
         return QImage();
     }
-    QSvgRenderer renderer(svg);
-    if (!renderer.isValid()) return QImage();
+    const auto renderer = openRenderer(svg);
+    if (!renderer || !renderer->isValid()) return QImage();
     QImage img(size, QImage::Format_ARGB32_Premultiplied);
     if (img.isNull()) return QImage();
     img.fill(Qt::transparent);
     {
         QPainter p(&img);
-        paintOn(renderer, svg, &p, QRectF(QPointF(), QSizeF(size)), 0);
+        paintOn(*renderer, svg, &p, QRectF(QPointF(), QSizeF(size)), 0);
     }
     ++g_drawnMade;
     if (work > kKeepDrawnWork) {

@@ -1,4 +1,5 @@
 #include "render/diagramdrawing.h"
+#include "render/svgscan.h"
 #include "core/items.h"
 
 #include "office/chart.h"
@@ -38,7 +39,7 @@ QString addDrawingPicture(Document &scratch, const QByteArray &bytes, const QStr
     in.setData(bytes);
     in.open(QIODevice::ReadOnly);
     QImageReader reader(&in);
-    const QSize size = reader.size();
+    const QSize size = svg::imageSizeOf(reader);
     if (!size.isValid()) return scratch.addImage(bytes, format);
     if (std::max(size.width(), size.height()) <= kMaxPictureSide) return scratch.addImage(bytes, format);
     reader.setScaledSize(size.scaled(kMaxPictureSide, kMaxPictureSide, Qt::KeepAspectRatio));

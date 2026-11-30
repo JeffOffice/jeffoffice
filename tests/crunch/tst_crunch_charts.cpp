@@ -62,6 +62,7 @@
 #include <QPushButton>
 #include "app/formatpresets.h"
 #include "core/picturestyles.h"
+#include "core/svg.h"
 
 using namespace crunchtest;
 using namespace drawtest;
@@ -4097,6 +4098,31 @@ private Q_SLOTS:
         QVERIFY(e.win.told.join(QLatin1Char(' ')).contains(QStringLiteral("too large")));
         QCOMPARE(e.win.w.undoStack()->count(), steps);
         QCOMPARE(e.win.w.objects()->layer()->count(), 0);
+    }
+
+    // A drawing with too many stops for the renderer to read is not given to the image reader at insert (its size alone took 11.7 seconds for 90,000 stops): it is kept as it is, with the shape
+    // its file declares, and shown as the gray box. Counted by the renderers opened, not by time.
+    void anSvgOverTheReadLimitsIsKeptAtInsertWithoutBeingRead()
+    {
+        const QByteArray bomb = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"200\" height=\"100\" viewBox=\"0 0 200 100\"><defs><linearGradient id=\"g\">" + QByteArray("<stop offset=\".5\" stop-color=\"#f00\"/>").repeated(5000) + "</linearGradient></defs><rect width=\"200\" height=\"100\" fill=\"url(#g)\"/></svg>";
+        EditWindow e;
+        QVERIFY(e.open(plainBook()));
+        QVERIFY(e.settle());
+        QTRY_VERIFY(e.win.w.objects()->shownSheet() == 0);
+        crunch::SheetObjects *o = e.win.w.objects();
+        const qint64 opened = jp::svg::renderersOpenedForTest(), refusedReads = jp::svg::readsRefusedForTest();
+        QVERIFY(e.win.w.insertPictureData(bomb, QStringLiteral("bomb.svg")));
+        QCOMPARE(o->layer()->count(), 1);
+        QCOMPARE(jp::svg::readsRefusedForTest() - refusedReads, qint64(1));   // (the image reader was not given it: this is the guard at insert, alone)
+        QCOMPARE(jp::svg::renderersOpenedForTest(), opened);
+        QCOMPARE(o->tooComplexPrintPictures(0), 1);
+        QCOMPARE(jp::svg::renderersOpenedForTest(), opened);
+        QSignalSpy saved(&e.win.w, &CrunchWindow::saved);
+        QVERIFY(e.win.w.save() && savedOk(saved));
+        int kept = 0;
+        const QMap<QString, QByteArray> media = mediaOf(e.path);
+        for (auto it = media.begin(); it != media.end(); ++it) kept += it.value() == bomb ? 1 : 0;
+        QCOMPARE(kept, 1);   // (the picture's own bytes, as they were)
     }
 
     // A drawing that takes more than a drawing may to draw is kept as it is, and shown as the gray box that stands in for it; one that is not too much is drawn as a picture of pixels.

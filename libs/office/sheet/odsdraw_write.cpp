@@ -2,6 +2,7 @@
 // odsdraw.h): a picture is a frame with an image, a shape a custom shape, a text box a frame with a text box, Text Art a fontwork custom shape, a line a line, a group a group.
 
 #include "render/pictureguard.h"
+#include "render/svgscan.h"
 #include "core/textdirection.h"
 #include "sheet/odschart.h"
 #include "sheet/odsdraw.h"
@@ -535,7 +536,7 @@ private:
             buffer.setData(bytes);
             buffer.open(QIODevice::ReadOnly);
             QImageReader reader(&buffer);
-            const QSize size = reader.size();
+            const QSize size = jp::svg::imageSizeOf(reader);
             if (!size.isValid() || size.width() > ole::limits().pictureSide || size.height() > ole::limits().pictureSide || qint64(size.width()) * size.height() * 4 > (qint64(64) << 20)) return QByteArray();
             image = jp::readPictureWithinLimits(reader);
         }

@@ -1,4 +1,5 @@
 #include "render/pictureguard.h"
+#include "render/svgscan.h"
 
 #include <QBuffer>
 #include <QImageReader>
@@ -40,7 +41,7 @@ static qint64 heldBytesOf(const QSize &size, QImage::Format format)
 PictureHeader pictureHeaderOf(QImageReader &reader)
 {
     PictureHeader h;
-    h.size = reader.size();
+    h.size = svg::imageSizeOf(reader);
     if (!h.size.isValid()) return h;
     h.format = reader.imageFormat();
     const qint64 pixels = qint64(h.size.width()) * h.size.height();
@@ -69,13 +70,14 @@ QSize pictureHeaderSize(const QByteArray &bytes)
     buf.setData(bytes);
     QImageReader rd(&buf);
     rd.setAutoTransform(true);
-    return rd.size();
+    return svg::imageSizeOf(rd);
 }
 
 bool pictureHeaderTooBig(const QByteArray &bytes, const char *format) { return pictureRefused(pictureHeaderOf(bytes, format)); }
 
 QImage readPictureWithinLimits(QImageReader &reader, const QSize &scaledTo)
 {
+    if (!svg::imageReaderMayRead(reader)) return QImage();
     const PictureHeader h = pictureHeaderOf(reader);
     if (pictureRefused(h)) return QImage();
     qint64 held = h.heldBytes;

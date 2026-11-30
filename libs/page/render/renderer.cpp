@@ -1369,9 +1369,8 @@ std::shared_ptr<QSvgRenderer> cachedSvg(const QByteArray &bytes)
             ++c.stats.hits;
             return it->renderer;
         }
-    if (!svg::withinParseLimits(bytes)) return nullptr;
-    auto made = std::make_shared<QSvgRenderer>();
-    if (!made->load(bytes)) return nullptr;
+    std::shared_ptr<QSvgRenderer> made = svg::openRenderer(bytes);
+    if (!made || !made->isValid()) return nullptr;
     ++c.stats.parses;
     c.list.push_front({key, made, bytes.size()});
     c.cost += bytes.size();

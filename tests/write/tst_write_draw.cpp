@@ -9499,6 +9499,17 @@ private Q_SLOTS:
         for (const auto &img : foreign->flow().images) QVERIFY(img.format != QLatin1String("svg"));
     }
 
+    // A graphic with too many stops for the renderer to read is counted as too much to draw without being read (graphicsTooComplexToDraw built a renderer for each graphic first).
+    void aGraphicOverTheReadLimitsIsCountedWithoutBeingRead()
+    {
+        const QByteArray bomb = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"100\" viewBox=\"0 0 100 100\"><defs><linearGradient id=\"g\">" + QByteArray("<stop offset=\".5\" stop-color=\"#f00\"/>").repeated(5000) + "</linearGradient></defs><rect width=\"100\" height=\"100\" fill=\"url(#g)\"/></svg>";
+        Win win;
+        win.w.setDocument(open(foreignGraphicDocx(bomb, pngOf(40, 40))), QString());
+        const qint64 opened = jp::svg::renderersOpenedForTest();
+        QCOMPARE(write::graphicsTooComplexToDraw(*win.w.document()), 1);
+        QCOMPARE(jp::svg::renderersOpenedForTest(), opened);
+    }
+
     // A clipped drawing is painted in runs, each the whole drawing again: asked for no more than a count of them, the parts after the last are painted whole.
     // A graphic that takes more than a drawing may to draw is counted, and a print to a file or an export to PDF asks once, naming how many, before it starts; one that is light is not asked about.
     void aGraphicTooComplexToDrawIsAskedAboutBeforeAnExport()

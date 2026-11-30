@@ -1,4 +1,5 @@
 #include "sheet/odsdraw.h"
+#include "render/svgscan.h"
 #include "office/mathobject.h"
 
 #include "odt/odtcommon.h"
@@ -359,7 +360,7 @@ QSizeF naturalSizePoints(const QByteArray &bytes)
         buffer.setData(bytes);
         buffer.open(QIODevice::ReadOnly);
         QImageReader reader(&buffer);
-        px = reader.size();
+        px = jp::svg::imageSizeOf(reader);
     }
     if (px.isEmpty() || px.width() > 200000 || px.height() > 200000) return QSizeF();
     double dpiX = 96, dpiY = 96;

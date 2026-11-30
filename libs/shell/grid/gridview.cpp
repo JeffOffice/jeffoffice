@@ -1,4 +1,5 @@
 #include "grid/gridview.h"
+#include "render/svgscan.h"
 
 #include "app/icons.h"
 #include "core/threadtime.h"
@@ -961,7 +962,7 @@ void GridView::setBackgroundPicture(const QByteArray &image)
     if (!m_background.isNull()) {
         QBuffer buffer(&m_backgroundBytes);
         buffer.open(QIODevice::ReadOnly);
-        const QSize real = QImageReader(&buffer).size();
+        const QSize real = jp::svg::imageSizeOf(m_backgroundBytes);
         if (real.isValid() && m_background.width() > 0) m_backgroundScale = double(real.width()) / m_background.width();
     }
     viewport()->update();

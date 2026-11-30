@@ -467,6 +467,48 @@ struct Probe {
     std::function<QByteArray()> make;
 };
 
+// A file as UTF-16 (little endian, with a byte order mark unless `mark` is false), and as a gzip made of stored blocks (what a reader inflates, checked by its CRC).
+QByteArray utf16Of(const QByteArray &text, bool mark)
+{
+    QByteArray out = mark ? QByteArray("\xff\xfe", 2) : QByteArray();
+    out.reserve(text.size() * 2 + 2);
+    for (char c : text) {
+        out.append(c);
+        out.append('\0');
+    }
+    return out;
+}
+
+QByteArray gzipOf(const QByteArray &text)
+{
+    QByteArray out("\x1f\x8b\x08\x00\x00\x00\x00\x00\x00\xff", 10);
+    quint32 crc = 0xffffffffu;
+    for (uchar c : text) {
+        crc ^= c;
+        for (int k = 0; k < 8; ++k) crc = (crc >> 1) ^ (0xedb88320u & (0u - (crc & 1u)));
+    }
+    crc = ~crc;
+    for (qsizetype at = 0; at < text.size() || at == 0; at += 65535) {
+        const quint16 len = quint16(std::min<qsizetype>(65535, text.size() - at));
+        out.append(at + len >= text.size() ? '\1' : '\0');
+        out.append(char(len & 255)).append(char(len >> 8)).append(char(~len & 255)).append(char((~len >> 8) & 255));
+        out.append(text.constData() + at, len);
+        if (text.isEmpty()) break;
+    }
+    for (int i = 0; i < 4; ++i) out.append(char((crc >> (8 * i)) & 255));
+    for (int i = 0; i < 4; ++i) out.append(char((quint32(text.size()) >> (8 * i)) & 255));
+    return out;
+}
+
+// A gradient of `stops` stops that has an id and, past the first, takes the one before it by a link.
+QByteArray chainedGradients(int gradients, int stopsIn)
+{
+    QByteArray out;
+    for (int i = 0; i < gradients; ++i)
+        out += "<linearGradient id=\"g" + QByteArray::number(i) + "\"" + (i ? " xlink:href=\"#g" + QByteArray::number(i - 1) + "\"" : QByteArray()) + ">" + repeated("<stop offset=\".5\" stop-color=\"#f00\"/>", stopsIn) + "</linearGradient>";
+    return out;
+}
+
 QList<Probe> probes()
 {
     QList<Probe> p;
@@ -494,6 +536,24 @@ QList<Probe> probes()
     add("svg 100 dashes of 0.0001", "svg", [] { return svgWith(repeated("<path d=\"M0 0 L100 60\" stroke=\"#000\" stroke-dasharray=\"0.0001\"/>", 100)); });
     add("svg a path of 150,000 pieces, stroked and filled", "svg", [] { return svgWith("<path d=\"M0 0 " + repeated("l1 1 l-1 0 ", 75000) + "\" stroke=\"#000\" fill=\"#f00\" stroke-width=\"0.5\"/>"); });
     add("svg a gradient of 90,000 stops", "svg", [] { return svgWith("<defs><linearGradient id=\"g\">" + repeated("<stop offset=\"0.5\" stop-color=\"#f00\"/>", 90000) + "</linearGradient></defs><rect width=\"100\" height=\"60\" fill=\"url(#g)\"/>"); });
+    // Shapes made to walk round the scan that refuses the cases above (the review of Nov 30): another encoding, odd names, prefixes, links between gradients, a style sheet.
+    add("svg a gradient of 90,000 stops, UTF-16 with a mark", "svg", [] { return utf16Of(svgWith("<defs><linearGradient id=\"g\">" + repeated("<stop offset=\"0.5\" stop-color=\"#f00\"/>", 90000) + "</linearGradient></defs><rect width=\"100\" height=\"60\" fill=\"url(#g)\"/>"), true); });
+    add("svg a gradient of 90,000 stops, UTF-16 with no mark", "svg", [] { return utf16Of("<?xml version=\"1.0\" encoding=\"UTF-16LE\"?>" + svgWith("<defs><linearGradient id=\"g\">" + repeated("<stop offset=\"0.5\" stop-color=\"#f00\"/>", 90000) + "</linearGradient></defs>"), false); });
+    add("svg a gradient of 90,000 stops, gzipped", "svg", [] { return gzipOf(svgWith("<defs><linearGradient id=\"g\">" + repeated("<stop offset=\"0.5\" stop-color=\"#f00\"/>", 90000) + "</linearGradient></defs>")); });
+    add("svg 90,000 stops named with an underscore", "svg", [] { return svgWith("<defs><linearGradient id=\"g\">" + repeated("<_stop offset=\"0.5\" stop-color=\"#f00\"/>", 90000) + "</linearGradient></defs>"); });
+    add("svg a gradient of 29,000 prefixed stops", "svg", [] { return "<s:svg xmlns:s=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"60\"><s:defs><s:linearGradient id=\"g\">" + repeated("<s:stop offset=\".5\" stop-color=\"#f00\"/>", 29000) + "</s:linearGradient></s:defs></s:svg>"; });
+    add("svg 5 gradients of 1,000 stops, linked in a chain", "svg", [] { return svgWith("<defs>" + chainedGradients(5, 1000) + "</defs><rect width=\"100\" height=\"60\" fill=\"url(#g4)\"/>"); });
+    add("svg 400 linked gradients over 1,000 stops", "svg", [] { QByteArray out = chainedGradients(1, 1000); for (int i = 0; i < 400; ++i) out += "<linearGradient id=\"h" + QByteArray::number(i) + "\" xlink:href=\"#" + (i ? "h" + QByteArray::number(i - 1) : QByteArray("g0")) + "\"/>"; return svgWith("<defs>" + out + "</defs><rect width=\"100\" height=\"60\" fill=\"url(#h399)\"/>"); });
+    add("svg 20 gradients of 50 stops, linked in a chain", "svg", [] { return svgWith("<defs>" + chainedGradients(20, 50) + "</defs><rect width=\"100\" height=\"60\" fill=\"url(#g19)\"/>"); });
+    add("svg 25,000 gradients of 1 stop, linked in a chain", "svg", [] { return svgWith("<defs>" + chainedGradients(25000, 1) + "</defs><rect width=\"100\" height=\"60\" fill=\"url(#g24999)\"/>"); });
+    add("svg a style sheet of 150,000 rules", "svg", [] { QByteArray css; for (int i = 0; i < 150000; ++i) css += ".c" + QByteArray::number(i) + "{fill:red}\n"; return svgWith("<style>" + css + "</style><rect class=\"c1\" width=\"100\" height=\"60\"/>"); });
+    add("svg a style sheet just under the limit", "svg", [] { QByteArray css; for (int i = 0; css.size() < 125000; ++i) css += ".c" + QByteArray::number(i) + "{fill:red}\n"; return svgWith("<style>" + css + "</style><rect class=\"c1\" width=\"100\" height=\"60\"/>"); });
+    add("svg 29,000 parts with a style of their own", "svg", [] { return svgWith(repeated("<rect width=\"1\" height=\"1\" style=\"fill:red;stroke:blue;stroke-width:2;opacity:.9\"/>", 29000)); });
+    add("svg 14,500 parts with a style of their own", "svg", [] { return svgWith(repeated("<rect width=\"1\" height=\"1\" style=\"fill:red;stroke:blue;stroke-width:2;opacity:.9\"/>", 14500)); });
+    add("svg 29,000 parts of 1 pixel", "svg", [] { return svgWith(repeated("<rect width=\"1\" height=\"1\" fill=\"#00f\"/>", 29000)); });
+    add("svg 2,000 style sheets of 20 rules", "svg", [] { QByteArray css; for (int i = 0; i < 20; ++i) css += ".c" + QByteArray::number(i) + "{fill:red}\n"; return svgWith(repeated("<style>" + css + "</style>", 2000) + "<rect class=\"c1\" width=\"100\" height=\"60\"/>"); });
+    add("svg 29,000 stops, in 29 gradients", "svg", [] { QByteArray out; for (int i = 0; i < 29; ++i) out += "<linearGradient id=\"g" + QByteArray::number(i) + "\">" + repeated("<stop offset=\".5\" stop-color=\"#f00\"/>", 999) + "</linearGradient>"; return svgWith("<defs>" + out + "</defs>"); });
+    add("svg 90,000 parts hidden in a comment and a CDATA section", "svg", [] { return svgWith("<!--" + repeated("<rect width=\"100\" height=\"60\"/>", 90000) + "--><style><![CDATA[" + repeated("<rect/>", 90000) + "]]></style>"); });
     add("svg a pattern of 0.001", "svg", [] { return svgWith("<defs><pattern id=\"p\" width=\"0.001\" height=\"0.001\" patternUnits=\"userSpaceOnUse\"><rect width=\"0.0005\" height=\"0.0005\"/></pattern></defs><rect width=\"100\" height=\"60\" fill=\"url(#p)\"/>"); });
     add("svg 300 blurs", "svg", [] { return svgWith("<defs><filter id=\"f\"><feGaussianBlur stdDeviation=\"500\"/></filter></defs>" + repeated("<rect width=\"100\" height=\"60\" filter=\"url(#f)\"/>", 300)); });
     for (const char *std : {"2", "20", "500"})

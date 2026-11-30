@@ -1,4 +1,5 @@
 #include "core/document.h"
+#include "render/svgscan.h"
 #include "fields/fieldcode.h"
 #include "office/connectionsites.h"
 #include "office/embeddedfonts.h"
@@ -220,13 +221,13 @@ QImage ImageData::image() const
     }
     case PictureKind::Svg: {
         if (tooComplexToDraw()) return QImage();
-        if (!svg::withinParseLimits(bytes)) {
+        const auto r = svg::openRenderer(bytes);
+        if (!r) {
             tooComplexAt = bytes.constData();
             tooComplexSize = bytes.size();
             return QImage();
         }
-        QSvgRenderer r(bytes);
-        const QSize s = svgImageSize(r.defaultSize());
+        const QSize s = svgImageSize(r->defaultSize());
         bool refused = false;
         cache = svg::drawnImage(bytes, s, &refused);
         if (refused) {
@@ -366,8 +367,9 @@ bool inlinePictureIsSafe(QStringView address, qint64 *pixels, qint64 *weight)
     QBuffer buffer(&data);
     QImageReader reader(&buffer);
     const QByteArray kind = reader.format();
+    if (kind.isEmpty() || kind == "svg" || kind == "svgz") return false;
     const QSize size = reader.size();
-    if (kind.isEmpty() || kind == "svg" || kind == "svgz" || !size.isValid()) return false;
+    if (!size.isValid()) return false;
     const qint64 n = qint64(size.width()) * size.height();
     *pixels += n;
     if (n > kMaxPicturePixels || *pixels > kMaxPicturePixels || pictureRefused(pictureHeaderOf(reader))) return false;
@@ -1133,13 +1135,10 @@ QString Document::addImage(const QByteArray &bytes, const QString &format, const
                 ++imagesLeftOut;
                 return QString();
             }
-            if (!svg::withinParseLimits(bytes)) {
-                // (too much for the renderer to read: the picture is kept, with the shape its file declares, and a gray box stands in)
-                size = svgImageSize(svg::declaredSize(bytes));
-                break;
-            }
-            ++g_svgLoads;
-            size = svgImageSize(QSvgRenderer(bytes).defaultSize());
+            // (too much for the renderer to read: the picture is kept, with the shape its file declares, and a gray box stands in)
+            const auto r = svg::openRenderer(bytes);
+            if (r) ++g_svgLoads;
+            size = svgImageSize(r ? r->defaultSize() : svg::declaredSize(bytes));
             break;
         }
         case PictureKind::Raster: {

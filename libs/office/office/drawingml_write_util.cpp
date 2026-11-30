@@ -45,18 +45,18 @@ MediaKind mediaKindOf(const QString &format)
 // box that stands in its place on screen (the picture's own bytes are kept in the file beside it).
 QByteArray rasterOf(const QByteArray &svg)
 {
-    QSvgRenderer renderer(svg);
-    if (!renderer.isValid()) return QByteArray();
-    QSizeF size = renderer.defaultSize();
+    const auto renderer = svg::openRenderer(svg);
+    if (renderer && !renderer->isValid()) return QByteArray();
+    QSizeF size = renderer ? QSizeF(renderer->defaultSize()) : QSizeF(svg::declaredSize(svg));
     if (size.isEmpty()) size = QSizeF(512, 512);
     const double scale = 2048.0 / std::max(size.width(), size.height());
     const QSize px(std::max(1, int(size.width() * scale)), std::max(1, int(size.height() * scale)));
     QImage image;
-    if (svg::drawsWithin(svg, px)) {
+    if (renderer && svg::drawsWithin(svg, px)) {
         image = QImage(px, QImage::Format_ARGB32);
         image.fill(Qt::transparent);
         QPainter painter(&image);
-        renderer.render(&painter);
+        renderer->render(&painter);
         painter.end();
     } else {
         const double small = 256.0 / std::max(px.width(), px.height());

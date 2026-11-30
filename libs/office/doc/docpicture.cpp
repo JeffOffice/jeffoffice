@@ -2,6 +2,7 @@
 // that says how it is cropped, then the picture itself in a record of the binary drawing format.
 
 #include "doc/docconvert.h"
+#include "render/svgscan.h"
 
 #include "office/odraw.h"
 #include "office/odraw_read.h"
@@ -91,7 +92,7 @@ bool Converter::readPicture(qint32 position, Picture *out)
     if (out->extension != QLatin1String("emf") && out->extension != QLatin1String("wmf")) {
         QBuffer probe(&out->bytes);
         if (probe.open(QIODevice::ReadOnly)) {
-            const QSize px = QImageReader(&probe).size();
+            const QSize px = jp::svg::imageSizeOf(out->bytes);
             if (px.isValid() && (px.width() > kMaxPictureSide || px.height() > kMaxPictureSide || qint64(px.width()) * px.height() > kMaxPicturePixels)) return false;
         }
     }
@@ -101,7 +102,7 @@ bool Converter::readPicture(qint32 position, Picture *out)
         QSize size;
         if (out->extension != QLatin1String("emf") && out->extension != QLatin1String("wmf")) {
             QBuffer buffer(&out->bytes);
-            if (buffer.open(QIODevice::ReadOnly)) size = QImageReader(&buffer).size();
+            if (buffer.open(QIODevice::ReadOnly)) size = jp::svg::imageSizeOf(out->bytes);
         }
         if (size.isValid() && size.width() > 0 && size.height() > 0) {
             out->width = size.width() * 0.75;

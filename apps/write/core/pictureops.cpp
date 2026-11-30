@@ -1,4 +1,5 @@
 #include "render/pictureguard.h"
+#include "render/svgscan.h"
 #include "core/pictureops.h"
 #include <QMutex>
 #include <QMutexLocker>
@@ -587,7 +588,9 @@ GraphicDrawn graphicPng(const QByteArray &svg, QByteArray *png, QSizeF frame = Q
 {
     if (const svg::Vet vet = svg::vetGraphic(svg); vet == svg::Vet::TooComplex || vet == svg::Vet::TooLarge) return GraphicDrawn::TooMuch;
     else if (vet != svg::Vet::Ok) return GraphicDrawn::Cannot;
-    QSvgRenderer renderer(svg);
+    const auto opened = svg::openRenderer(svg);
+    if (!opened) return GraphicDrawn::TooMuch;
+    QSvgRenderer &renderer = *opened;
     if (!renderer.isValid()) return GraphicDrawn::Cannot;
     const QSizeF box = renderer.viewBoxF().size();
     if (!(box.width() > 0 && box.height() > 0) || !std::isfinite(box.width()) || !std::isfinite(box.height())) return GraphicDrawn::Cannot;
@@ -630,7 +633,7 @@ PictureResult prepare(const QByteArray &input, Prepared *out)
     const QByteArray format = reader.format().toLower();
     // (A file the reader takes for an SVG is looked through whatever it begins with.)
     if ((format == "svg" || format == "svgz") && !looksLikeSvg(input)) return PictureResult::External;
-    const QSize size = reader.size();
+    const QSize size = svg::imageSizeOf(reader);
     if (format.isEmpty() || !size.isValid() || size.isEmpty()) return PictureResult::Unreadable;
     if (qint64(size.width()) * size.height() > kMostPicturePixels || size.width() > kMostPictureSide || size.height() > kMostPictureSide) return PictureResult::TooLarge;
     struct Kept { const char *format, *extension, *type; };
@@ -4868,7 +4871,7 @@ QSize blipPixelSize(WriteDoc &doc, const QByteArray &graphic)
     QBuffer buffer(&bytes);
     buffer.open(QIODevice::ReadOnly);
     QImageReader reader(&buffer);
-    return reader.size();
+    return svg::imageSizeOf(reader);
 }
 
 bool resetPictureOf(WriteDoc &doc, int position, bool andSize)
@@ -5269,7 +5272,7 @@ QVector<KeptPicture> keptPictures(WriteDoc &doc)
                         buffer.setData(bytes);
                         buffer.open(QIODevice::ReadOnly);
                         reader.setDevice(&buffer);
-                        const QSize px = bytes.isEmpty() || svg::startsLikeSvg(bytes) ? QSize() : reader.size();
+                        const QSize px = bytes.isEmpty() || svg::startsLikeSvg(bytes) ? QSize() : svg::imageSizeOf(reader);
                         if (!px.isValid() || qint64(px.width()) * px.height() > kMostCompressPixels || (k.filtered && doc.partMediaData(part, k.original).isEmpty())) return;
                         k.changeable = true;
                         k.size = px;
@@ -6162,8 +6165,12 @@ int graphicsTooComplexToDraw(const WriteDoc &doc)
     int count = 0;
     for (const flow::FlowImage &image : doc.flow().images) {
         if (!image.graphic || image.format != QLatin1String("svg")) continue;
-        QSvgRenderer renderer(image.bytes);
-        const QSizeF box = renderer.viewBoxF().size();
+        const auto opened = svg::openRenderer(image.bytes);
+        if (!opened) {
+            ++count;   // (too much for the renderer to read)
+            continue;
+        }
+        const QSizeF box = opened->viewBoxF().size();
         if (!(box.width() > 0 && box.height() > 0) || !std::isfinite(box.width()) || !std::isfinite(box.height())) continue;
         const double k = 2400.0 / std::max(box.width(), box.height());
         if (!svg::drawsWithin(image.bytes, QSize(std::max(1, int(std::lround(box.width() * k))), std::max(1, int(std::lround(box.height() * k)))))) ++count;
@@ -6257,7 +6264,9 @@ QImage graphicSample(const WriteDoc &doc, int position)
 {
     const QByteArray bytes = graphicSvgAt(doc, position);
     if (bytes.isEmpty() || !graphicDrawable(bytes)) return QImage();
-    QSvgRenderer renderer(bytes);
+    const auto opened = svg::openRenderer(bytes);
+    if (!opened) return QImage();
+    QSvgRenderer &renderer = *opened;
     const QSizeF frame = graphicFrameAt(doc, position);
     if (!renderer.isValid() || !(frame.width() > 0 && frame.height() > 0)) return QImage();
     const double k = 240.0 / std::max(frame.width(), frame.height());

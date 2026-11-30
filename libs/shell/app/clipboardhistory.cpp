@@ -1,4 +1,5 @@
 #include "render/pictureguard.h"
+#include "render/svgscan.h"
 #include "app/clipboardhistory.h"
 
 #include <QBuffer>
@@ -127,7 +128,7 @@ QImage otherProgramPicture(const ClipboardSource &source, const QStringList &for
         buffer.setData(bytes);
         buffer.open(QIODevice::ReadOnly);
         QImageReader reader(&buffer);
-        const QSize size = reader.size();
+        const QSize size = jp::svg::imageSizeOf(reader);
         if (!size.isValid()) return QImage();   // (a picture that does not say how big it is is not decoded)
         if (qint64(size.width()) * size.height() > ClipboardHistory::kMostImagePixels || jp::pictureRefused(jp::pictureHeaderOf(reader))) {
             *tooBig = true;

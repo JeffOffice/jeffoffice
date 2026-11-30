@@ -2154,8 +2154,98 @@ private Q_SLOTS:
         QVERIFY(!jp::svg::drawsWithin(svgOf(QByteArray("<polygon points=\"0,0 100,0 100,100 0,100\" fill=\"blue\" opacity=\".5\"/>").repeated(2000)), QSize(1200, 1200)));
     }
 
-    // A drawing with too many parts, or a gradient with too many stops, is refused from a scan of its bytes, before the renderer reads it (it spent 32 seconds on 90,000 stops).
+    // A drawing over the limits of jp::svg::withinParseLimits is refused from a scan of its bytes, before the renderer reads it (it spent 32 seconds on 90,000 stops, and 22 on the shapes
+    // below that walked round the first scan). Each shape is made here, and none opens a renderer.
     static QByteArray stopsOf(int n) { return svgOf("<rect width=\"100\" height=\"60\" fill=\"url(#g)\"/>", "<linearGradient id=\"g\">" + QByteArray("<stop offset=\".5\" stop-color=\"#f00\"/>").repeated(n) + "</linearGradient>"); }
+    static QByteArray utf16Of(const QByteArray &text, bool little, bool mark)
+    {
+        QByteArray out = mark ? (little ? QByteArray("\xff\xfe", 2) : QByteArray("\xfe\xff", 2)) : QByteArray();
+        for (char c : text) out += little ? QByteArray(1, c) + '\0' : '\0' + QByteArray(1, c);
+        return out;
+    }
+    static QByteArray utf32LittleOf(const QByteArray &text)
+    {
+        QByteArray out("\xff\xfe\0\0", 4);
+        for (char c : text) out += QByteArray(1, c) + QByteArray(3, '\0');
+        return out;
+    }
+    static QByteArray gzipOf(const QByteArray &text)
+    {
+        QByteArray out("\x1f\x8b\x08\x00\x00\x00\x00\x00\x00\xff", 10);
+        quint32 crc = 0xffffffffu;
+        for (uchar c : text) {
+            crc ^= c;
+            for (int k = 0; k < 8; ++k) crc = (crc >> 1) ^ (0xedb88320u & (0u - (crc & 1u)));
+        }
+        crc = ~crc;
+        for (qsizetype at = 0; at < text.size(); at += 65535) {
+            const quint16 len = quint16(std::min<qsizetype>(65535, text.size() - at));
+            out += at + len >= text.size() ? '\1' : '\0';
+            out += char(len & 255);
+            out += char(len >> 8);
+            out += char(~len & 255);
+            out += char((~len >> 8) & 255);
+            out += text.mid(at, len);
+        }
+        for (int i = 0; i < 4; ++i) out += char((crc >> (8 * i)) & 255);
+        for (int i = 0; i < 4; ++i) out += char((quint32(text.size()) >> (8 * i)) & 255);
+        return out;
+    }
+    static QByteArray linkedGradients(int n) { QByteArray out; for (int i = 0; i < n; ++i) out += "<linearGradient id=\"g" + QByteArray::number(i) + "\" xlink:href=\"#g0\"/>"; return out; }
+    static QByteArray styleOf(qsizetype bytes) { return svgOf("<rect class=\"a\" width=\"1\" height=\"1\"/>", "<style>" + QByteArray(".a{fill:red}\n").repeated(int(bytes / 13)) + "</style>"); }
+
+    void everyShapeThatWalksRoundTheScanIsRefusedAndNothingIsRead()
+    {
+        const QByteArray bomb = stopsOf(5000);
+        const QByteArray small = svgOf("<rect width=\"100\" height=\"60\" fill=\"#00f\"/>");
+        const QList<QPair<QString, QByteArray>> refused = {
+            {"UTF-16 little with a mark", utf16Of(bomb, true, true)},
+            {"UTF-16 big with a mark", utf16Of(bomb, false, true)},
+            {"UTF-16 little, none", utf16Of(bomb, true, false)},
+            {"UTF-16 big, none", utf16Of(bomb, false, false)},
+            {"UTF-32 little with a mark", utf32LittleOf(bomb)},
+            {"gzip", gzipOf(bomb)},
+            {"a declared encoding that is not read", "<?xml version=\"1.0\" encoding=\"shift_jis\"?>" + small},
+            {"names that start with an underscore", svgOf(QByteArray("<_a/>").repeated(jp::svg::kMostParsedElements + 1))},
+            {"names that start with a space or a digit", svgOf(QByteArray("< a/><1/>").repeated(jp::svg::kMostParsedElements))},
+            {"prefixed stops", "<s:svg xmlns:s=\"http://www.w3.org/2000/svg\"><s:linearGradient id=\"g\">" + QByteArray("<s:stop offset=\".5\"/>").repeated(jp::svg::kMostGradientStops + 1) + "</s:linearGradient></s:svg>"},
+            {"stops in capitals", svgOf("", "<linearGradient id=\"g\">" + QByteArray("<STOP offset=\".5\"/>").repeated(jp::svg::kMostGradientStops + 1) + "</linearGradient>")},
+            {"stops in many gradients (the file's total)", svgOf("", "<linearGradient id=\"a\">" + QByteArray("<stop/>").repeated(600) + "</linearGradient><linearGradient id=\"b\">" + QByteArray("<stop/>").repeated(600) + "</linearGradient>")},
+            {"gradients that take another's stops by a link", svgOf("", linkedGradients(jp::svg::kMostLinkedGradients + 1))},
+            {"a style sheet of too many bytes", styleOf(jp::svg::kMostStyleBytes + 1000)},
+            {"a style sheet in a section of character data", svgOf("", "<style><![CDATA[" + QByteArray(".a{fill:red}\n").repeated(int(jp::svg::kMostStyleBytes / 13) + 100) + "]]></style>")},
+            {"a prefixed style sheet", "<s:svg xmlns:s=\"http://www.w3.org/2000/svg\"><s:style>" + QByteArray(".a{fill:red}\n").repeated(int(jp::svg::kMostStyleBytes / 13) + 100) + "</s:style></s:svg>"},
+            {"a comment that is never closed", "<svg xmlns=\"http://www.w3.org/2000/svg\"><!-- " + QByteArray("<rect/>").repeated(10)},
+            {"a section of character data that is never closed", "<svg xmlns=\"http://www.w3.org/2000/svg\"><![CDATA[ " + QByteArray("<rect/>").repeated(10)},
+            {"an instruction that is never closed", "<svg xmlns=\"http://www.w3.org/2000/svg\"><?x " + QByteArray("<rect/>").repeated(10)},
+        };
+        for (const auto &shape : refused) {
+            const qint64 opened = jp::svg::renderersOpenedForTest();
+            qint64 steps = 0;
+            QVERIFY2(!jp::svg::withinParseLimits(shape.second, &steps), qPrintable(shape.first));
+            QVERIFY2(!jp::svg::openRenderer(shape.second), qPrintable(shape.first));
+            QVERIFY2(!jp::svg::drawsWithin(shape.second, QSize(1200, 1200)), qPrintable(shape.first));
+            QVERIFY2(!jp::svg::pictureReadable(shape.second) || jp::svg::imageSizeOf(shape.second).isValid() == false, qPrintable(shape.first));
+            QCOMPARE(jp::svg::renderersOpenedForTest(), opened);
+            QVERIFY2(steps <= jp::svg::kMostParsedElements + 1, qPrintable(shape.first));   // (counting stopped at the limit, the file's length notwithstanding)
+        }
+        // The same drawings that are small, and the encodings that are read, are read: nothing here is refused for its form.
+        const QList<QPair<QString, QByteArray>> shown = {
+            {"UTF-16 with a mark", utf16Of(small, true, true)},
+            {"UTF-16 big, none", utf16Of(small, false, false)},
+            {"gzip", gzipOf(small)},
+            {"UTF-8 with a mark", "\xef\xbb\xbf" + small},
+            {"declared UTF-8", "<?xml version=\"1.0\" encoding=\"UTF-8\"?>" + small},
+            {"declared Latin-1", "<?xml version='1.0' encoding='ISO-8859-1'?>" + small},
+            {"parts and stops hidden in a comment and character data", svgOf("<!--" + QByteArray("<rect/>").repeated(40000) + "--><![CDATA[" + QByteArray("<stop/>").repeated(5000) + "]]><?x " + QByteArray("<a/>").repeated(40000) + "?>")},
+            {"a gradient of the most stops", stopsOf(jp::svg::kMostGradientStops - 2)},
+            {"the most gradients linked", svgOf("", linkedGradients(jp::svg::kMostLinkedGradients))},
+            {"the most bytes of style", styleOf(jp::svg::kMostStyleBytes - 1000)},
+            {"prefixed stops at the limit", "<s:svg xmlns:s=\"http://www.w3.org/2000/svg\"><s:linearGradient id=\"g\">" + QByteArray("<s:stop offset=\".5\"/>").repeated(jp::svg::kMostGradientStops) + "</s:linearGradient></s:svg>"},
+        };
+        for (const auto &shape : shown) QVERIFY2(jp::svg::withinParseLimits(shape.second), qPrintable(shape.first));
+    }
+
     void aDrawingOfTooManyPartsOrStopsIsRefusedBeforeItIsRead()
     {
         const QByteArray tooManyStops = stopsOf(jp::svg::kMostGradientStops + 1);
@@ -2169,7 +2259,7 @@ private Q_SLOTS:
         QVERIFY(!jp::svg::drawsWithin(tooManyStops, QSize(1200, 1200)));
         QVERIFY(!jp::svg::drawsWithin(tooManyParts, QSize(1200, 1200)));
         // Real-shaped files just under each limit are drawn.
-        const QByteArray stopsAtLimit = stopsOf(jp::svg::kMostGradientStops);
+        const QByteArray stopsAtLimit = stopsOf(jp::svg::kMostGradientStops - 2);
         const QByteArray partsAtLimit = svgOf(QByteArray("<rect width=\"1\" height=\"1\" fill=\"#00f\"/>").repeated(jp::svg::kMostParsedElements - 2));   // (the svg and its defs are two more)
         steps = 0;
         QVERIFY(jp::svg::withinParseLimits(stopsAtLimit));
@@ -2179,18 +2269,63 @@ private Q_SLOTS:
         QVERIFY(jp::svg::drawsWithin(partsAtLimit, QSize(1200, 1200)));
         // In a document the picture keeps its bytes and shows the gray box: its file was not read by the renderer, and nothing was drawn.
         auto doc = jp::Document::blank(QSizeF(612, 792));
-        const qint64 loads = doc->svgLoadsForTest(), made = jp::svg::drawnImagesMadeForTest();
+        const qint64 loads = doc->svgLoadsForTest(), made = jp::svg::drawnImagesMadeForTest(), opened = jp::svg::renderersOpenedForTest();
         const QString refused = doc->addImage(tooManyStops, "svg");
         QVERIFY(!refused.isEmpty());
+        QCOMPARE(jp::svg::renderersOpenedForTest(), opened);   // (the guard in addImage, alone)
         QVERIFY(doc->image(refused).isNull());
         QVERIFY(doc->pictureTooComplex(refused));
         QCOMPARE(doc->images.value(refused).bytes, tooManyStops);
         QCOMPARE(doc->svgLoadsForTest(), loads);
         QCOMPARE(jp::svg::drawnImagesMadeForTest(), made);
+        QCOMPARE(jp::svg::renderersOpenedForTest(), opened);
         QCOMPARE(doc->images.value(refused).pixelSize, QSize(1200, 1200));   // (the file's own shape, as the renderer would have said)
         const QString shown = doc->addImage(stopsAtLimit, "svg");
         QVERIFY(!doc->image(shown).isNull());
         QVERIFY(!doc->pictureTooComplex(shown));
+    }
+
+    // Each place the picture path would have read a drawing, on its own: a picture that is not in the document through addImage (ImageData::image), the picture drawn into a window or an
+    // export (the renderer's cache), and the drawing made into pixels.
+    void eachPlaceThatReadsADrawingRefusesOnItsOwn()
+    {
+        const QByteArray bomb = stopsOf(5000);
+        {
+            const qint64 opened = jp::svg::renderersOpenedForTest();
+            jp::ImageData data;
+            data.format = QStringLiteral("svg");
+            data.bytes = bomb;
+            QVERIFY(data.image().isNull());   // (ImageData::image, with no addImage before it)
+            QVERIFY(data.tooComplexToDraw());
+            QCOMPARE(jp::svg::renderersOpenedForTest(), opened);
+        }
+        {
+            const qint64 opened = jp::svg::renderersOpenedForTest(), made = jp::svg::drawnImagesMadeForTest();
+            bool refused = false;
+            QVERIFY(jp::svg::drawnImage(bomb, QSize(1200, 1200), &refused).isNull());
+            QVERIFY(refused);
+            QCOMPARE(jp::svg::drawnImagesMadeForTest(), made);
+            QCOMPARE(jp::svg::renderersOpenedForTest(), opened);
+        }
+        {
+            auto doc = jp::Document::blank(QSizeF(200, 200));
+            auto pic = std::make_shared<jp::PictureItem>();
+            pic->imageId = doc->addImage(bomb, QStringLiteral("svg"));
+            QVERIFY(!pic->imageId.isEmpty());
+            doc->images[pic->imageId].graphic = true;
+            pic->rect = QRectF(20, 20, 100, 100);
+            pic->imgRect = QRectF(0, 0, 100, 100);
+            doc->pages[0]->items.push_back(pic);
+            jp::clearSvgCache();
+            const qint64 opened = jp::svg::renderersOpenedForTest();
+            jp::LayoutCache cache;
+            jp::PaintContext ctx;
+            ctx.doc = doc.get();
+            ctx.cache = &cache;
+            QVERIFY(!jp::Renderer::renderToImage(ctx, 0, 1.0).isNull());
+            QCOMPARE(jp::svgCacheStats().parses, 0);   // (the renderer's cache: the guard in cachedSvg, alone, is what keeps this at nothing opened)
+            QCOMPARE(jp::svg::renderersOpenedForTest(), opened);
+        }
     }
 
     // ---- The same for a page of a PDF: counted from its objects (those inside forms to any depth), cut to the page, and held ----

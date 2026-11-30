@@ -1,4 +1,5 @@
 #include "app/onlinepictures.h"
+#include "render/svgscan.h"
 #include "wml/htmlguard.h"
 #include "core/version.h"
 
@@ -327,7 +328,7 @@ void OnlinePicturesPane::search(const QString &query)
             online::fetch(p.thumb, self->m_requests, [list, it, mine, self](const QByteArray &img, const QString &) {
                 if (!list || !self || mine != self->m_search) return;
                 QPixmap pm;
-                if (pm.loadFromData(img)) it->setIcon(QIcon(pm));
+                if (jp::svg::pictureReadable(img) && pm.loadFromData(img)) it->setIcon(QIcon(pm));
             }, online::kMaxSmallBytes);
         }
         if (!self->m_found.isEmpty()) self->m_results->setCurrentRow(0);

@@ -9,6 +9,7 @@
 #include <QTimer>
 #include <QApplication>
 #include "office/drawingml_write.h"
+#include "render/svgscan.h"
 #include "office/drawingml.h"
 #include "office/drawingml_color.h"
 #include "app/shapetextedit.h"
@@ -712,7 +713,7 @@ bool CrunchWindow::resetPicture(bool andSize)
         if (clip.media.size() != 1) return;
         QBuffer in(&clip.media[0].bytes);
         in.open(QIODevice::ReadOnly);
-        pixels = QImageReader(&in).size();
+        pixels = jp::svg::imageSizeOf(clip.media[0].bytes);
     });
 }
 
@@ -793,7 +794,7 @@ bool CrunchWindow::fillOrFitObject(bool fill)
         QByteArray bytes = clip.media[0].bytes;
         QBuffer buffer(&bytes);
         buffer.open(QIODevice::ReadOnly);
-        whole = QImageReader(&buffer).size();
+        whole = jp::svg::imageSizeOf(bytes);
     });
 }
 
