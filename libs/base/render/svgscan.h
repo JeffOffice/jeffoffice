@@ -16,6 +16,7 @@ constexpr int kMostGradientStops = 1000;
 constexpr int kMostStopsInAFile = 1000;
 constexpr int kMostLinkedGradients = 1000;
 constexpr qint64 kMostStyleBytes = 131072;
+constexpr int kMostEntityDeclarations = 200;
 
 // Whether the bytes of `svg` are within those limits, from one scan of them (UTF-16, UTF-32, and gzip are decoded first; an encoding the scan cannot walk is refused) that stops at the
 // first limit passed and parses none of it as XML. `*steps` (when given) gets the parts looked at.
