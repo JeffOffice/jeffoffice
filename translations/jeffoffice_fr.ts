@@ -8650,88 +8650,88 @@ Enregistrer sans sauvegarde ?</translation>
         <location filename="../libs/text/grammar/grammar_english2.inc" line="-170"/>
         <location line="+9"/>
         <source>This word needs an apostrophe.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ce mot nécessite une apostrophe.</translation>
     </message>
     <message>
         <location line="+9"/>
         <source>Use &quot;a part of&quot; (one piece of) here, not &quot;apart of&quot;.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Utilisez « a part of » (un morceau de) ici, et non « apart of ».</translation>
     </message>
     <message>
         <location line="+8"/>
         <source>Write &quot;supposed to&quot; with a &quot;d&quot; here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Écrivez « supposed to » avec un « d » ici.</translation>
     </message>
     <message>
         <location line="+7"/>
         <source>&quot;Anyway&quot; is the usual form in writing.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">« Anyway » est la forme habituelle à l&apos;écrit.</translation>
     </message>
     <message>
         <location line="+68"/>
         <source>Use &quot;they&apos;re&quot; (they are) here, not &quot;their&quot;.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Utilisez « they&apos;re » (they are) ici, et non « their ».</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>Use &quot;their&quot; (belonging to them) here, not &quot;they&apos;re&quot;.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Utilisez « their » (qui leur appartient) ici, et non « they&apos;re ».</translation>
     </message>
     <message>
         <location line="+23"/>
         <source>Use &quot;too&quot; (also) here, not &quot;to&quot;.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Utilisez « too » (aussi) ici, et non « to ».</translation>
     </message>
     <message>
         <location line="+12"/>
         <source>Use &quot;everyday&quot; (ordinary) before a noun.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Utilisez « everyday » (ordinaire) devant un nom.</translation>
     </message>
     <message>
         <location line="+10"/>
         <location line="+6"/>
         <source>Use &quot;%1&quot; here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Utilisez « %1 » ici.</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>This is spelled &quot;etc.&quot;</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Cela s&apos;écrit « etc. ».</translation>
     </message>
     <message>
         <location line="+50"/>
         <source>Use the plural after a number above one.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Utilisez le pluriel après un nombre supérieur à un.</translation>
     </message>
     <message>
         <location line="+29"/>
         <source>Use &quot;am&quot; after &quot;I&quot;.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Utilisez « am » après « I ».</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Use &quot;is&quot; after &quot;he&quot; and &quot;she&quot;.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Utilisez « is » après « he » et « she ».</translation>
     </message>
     <message>
         <location line="+11"/>
         <source>Use &quot;does&quot; after &quot;he&quot;, &quot;she&quot;, and &quot;it&quot;.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Utilisez « does » après « he », « she » et « it ».</translation>
     </message>
     <message>
         <location line="+90"/>
         <source>This sentence asks a question: end it with a question mark.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Cette phrase pose une question : terminez-la par un point d&apos;interrogation.</translation>
     </message>
     <message>
         <location line="+9"/>
         <source>Use &quot;regarding&quot; here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Utilisez « regarding » ici.</translation>
     </message>
     <message>
         <location line="+18"/>
         <source>Use &quot;saw&quot; or &quot;did&quot; here; &quot;seen&quot; and &quot;done&quot; need &quot;have&quot; before them.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Utilisez « saw » ou « did » ici ; « seen » et « done » nécessitent « have » devant eux.</translation>
     </message>
 </context>
 <context>
@@ -29204,22 +29204,22 @@ Source : %3</translation>
     <message>
         <location line="-222"/>
         <source>Calculation mode</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Mode de calcul</translation>
     </message>
     <message>
         <location line="+220"/>
         <source>Manual calculation: results waiting</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Calcul manuel : résultats en attente</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Manual calculation</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Calcul manuel</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>Formulas are worked out only when you ask. Press F9 to calculate.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Les formules ne sont calculées que sur demande. Appuyez sur F9 pour calculer.</translation>
     </message>
     <message>
         <location line="+36"/>
@@ -44307,7 +44307,7 @@ Le fichier est illisible.</translation>
     <message>
         <location line="-6"/>
         <source>Not updated: it is on the web</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Non actualisé : il se trouve sur le Web</translation>
     </message>
     <message>
         <location line="+3"/>
@@ -44332,7 +44332,7 @@ Le fichier est illisible.</translation>
     <message>
         <location line="+13"/>
         <source>Links to web addresses are not updated. The values stored in the file are shown.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Les liens vers des adresses Web ne sont pas actualisés. Les valeurs enregistrées dans le fichier sont affichées.</translation>
     </message>
     <message>
         <location line="+15"/>
@@ -48036,7 +48036,7 @@ Le fichier est illisible.</translation>
         <location line="+5"/>
         <location line="+9"/>
         <source>Tint color</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Couleur de la nuance</translation>
     </message>
     <message>
         <location line="-1"/>
@@ -48118,12 +48118,12 @@ Le fichier est illisible.</translation>
     <message>
         <location line="+0"/>
         <source>Middle left</source>
-        <translation type="unfinished">Milieu gauche</translation>
+        <translation type="unfinished">Au milieu à gauche</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Middle right</source>
-        <translation type="unfinished">Milieu droit</translation>
+        <translation type="unfinished">Au milieu à droite</translation>
     </message>
     <message>
         <location line="+0"/>
@@ -48143,7 +48143,7 @@ Le fichier est illisible.</translation>
     <message>
         <location line="+1"/>
         <source>Resize from</source>
-        <translation type="unfinished">Redimensionner depuis</translation>
+        <translation type="unfinished">Redimensionner à partir de</translation>
     </message>
     <message>
         <location line="+7"/>
@@ -48158,12 +48158,12 @@ Le fichier est illisible.</translation>
     <message>
         <location line="+1"/>
         <source>Corner radius</source>
-        <translation type="unfinished">Rayon d&apos;angle</translation>
+        <translation type="unfinished">Rayon d&apos;arrondi</translation>
     </message>
     <message>
         <location line="+54"/>
         <source>Corner Radius</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Rayon d&apos;arrondi</translation>
     </message>
     <message>
         <location line="+13"/>
@@ -48335,7 +48335,7 @@ Le fichier est illisible.</translation>
         <location line="+114"/>
         <location line="+17"/>
         <source>Table Cells</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Cellules du tableau</translation>
     </message>
     <message>
         <location line="-9"/>
@@ -48352,7 +48352,7 @@ Le fichier est illisible.</translation>
         <location line="-5"/>
         <location line="+1"/>
         <source>Link address</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Adresse du lien</translation>
     </message>
     <message>
         <location line="+19"/>
@@ -55550,7 +55550,7 @@ Votre navigateur web ouvrira LibreTranslate, un service de traduction gratuit et
         <location filename="../apps/pub/app/mainwindow_formatpane.cpp" line="-44"/>
         <location line="+14"/>
         <source>Text Wrapping</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Habillage du texte</translation>
     </message>
     <message>
         <location line="-7"/>
@@ -55560,22 +55560,22 @@ Votre navigateur web ouvrira LibreTranslate, un service de traduction gratuit et
     <message>
         <location line="+3"/>
         <source>Both sides</source>
-        <translation type="unfinished">Des deux côtés</translation>
+        <translation type="unfinished">Les deux côtés</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Left only</source>
-        <translation type="unfinished">À gauche uniquement</translation>
+        <translation type="unfinished">Gauche uniquement</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Right only</source>
-        <translation type="unfinished">À droite uniquement</translation>
+        <translation type="unfinished">Droite uniquement</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Largest side</source>
-        <translation type="unfinished">Côté le plus large</translation>
+        <translation type="unfinished">Côté le plus grand</translation>
     </message>
     <message>
         <location line="+2"/>
@@ -55590,28 +55590,28 @@ Votre navigateur web ouvrira LibreTranslate, un service de traduction gratuit et
     <message>
         <location line="+12"/>
         <source>Distance from text, top</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Distance du texte, en haut</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Distance from text, bottom</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Distance du texte, en bas</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Distance from text, left</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Distance du texte, à gauche</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Distance from text, right</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Distance du texte, à droite</translation>
     </message>
     <message>
         <location line="+11"/>
         <location line="+9"/>
         <source>Continued Notices</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Avis de suite</translation>
     </message>
 </context>
 <context>
@@ -75190,7 +75190,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
     <message>
         <location line="-27"/>
         <source>Links to web addresses are not updated. Choose a workbook on this computer.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Les liens vers des adresses Web ne sont pas actualisés. Choisissez un classeur sur cet ordinateur.</translation>
     </message>
     <message>
         <location line="+5"/>

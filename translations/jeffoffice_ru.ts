@@ -8656,88 +8656,88 @@ Save without a backup?</source>
         <location filename="../libs/text/grammar/grammar_english2.inc" line="-170"/>
         <location line="+9"/>
         <source>This word needs an apostrophe.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Этому слову нужен апостроф.</translation>
     </message>
     <message>
         <location line="+9"/>
         <source>Use &quot;a part of&quot; (one piece of) here, not &quot;apart of&quot;.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Здесь используйте «a part of» (одна часть чего-либо), а не «apart of».</translation>
     </message>
     <message>
         <location line="+8"/>
         <source>Write &quot;supposed to&quot; with a &quot;d&quot; here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Здесь пишите «supposed to» с буквой «d».</translation>
     </message>
     <message>
         <location line="+7"/>
         <source>&quot;Anyway&quot; is the usual form in writing.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">В письменной речи обычно пишется «anyway».</translation>
     </message>
     <message>
         <location line="+68"/>
         <source>Use &quot;they&apos;re&quot; (they are) here, not &quot;their&quot;.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Здесь используйте «they&apos;re» (they are), а не «their».</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>Use &quot;their&quot; (belonging to them) here, not &quot;they&apos;re&quot;.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Здесь используйте «their» (принадлежащее им), а не «they&apos;re».</translation>
     </message>
     <message>
         <location line="+23"/>
         <source>Use &quot;too&quot; (also) here, not &quot;to&quot;.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Здесь используйте «too» (также), а не «to».</translation>
     </message>
     <message>
         <location line="+12"/>
         <source>Use &quot;everyday&quot; (ordinary) before a noun.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Перед существительным используйте «everyday» (обычный).</translation>
     </message>
     <message>
         <location line="+10"/>
         <location line="+6"/>
         <source>Use &quot;%1&quot; here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Здесь используйте «%1».</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>This is spelled &quot;etc.&quot;</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Пишется как «etc.»</translation>
     </message>
     <message>
         <location line="+50"/>
         <source>Use the plural after a number above one.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">После числа больше единицы используйте множественное число.</translation>
     </message>
     <message>
         <location line="+29"/>
         <source>Use &quot;am&quot; after &quot;I&quot;.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">После «I» используйте «am».</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Use &quot;is&quot; after &quot;he&quot; and &quot;she&quot;.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">После «he» и «she» используйте «is».</translation>
     </message>
     <message>
         <location line="+11"/>
         <source>Use &quot;does&quot; after &quot;he&quot;, &quot;she&quot;, and &quot;it&quot;.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">После «he», «she» и «it» используйте «does».</translation>
     </message>
     <message>
         <location line="+90"/>
         <source>This sentence asks a question: end it with a question mark.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Это предложение задаёт вопрос: завершите его вопросительным знаком.</translation>
     </message>
     <message>
         <location line="+9"/>
         <source>Use &quot;regarding&quot; here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Здесь используйте «regarding».</translation>
     </message>
     <message>
         <location line="+18"/>
         <source>Use &quot;saw&quot; or &quot;did&quot; here; &quot;seen&quot; and &quot;done&quot; need &quot;have&quot; before them.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Здесь используйте «saw» или «did»; перед «seen» и «done» нужен «have».</translation>
     </message>
 </context>
 <context>
@@ -28081,22 +28081,22 @@ Source: %3</source>
     <message>
         <location line="-222"/>
         <source>Calculation mode</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Режим вычислений</translation>
     </message>
     <message>
         <location line="+220"/>
         <source>Manual calculation: results waiting</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ручной пересчёт: результаты ожидают обновления</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Manual calculation</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ручной пересчёт</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>Formulas are worked out only when you ask. Press F9 to calculate.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Формулы вычисляются только по вашему запросу. Нажмите F9, чтобы выполнить пересчёт.</translation>
     </message>
     <message>
         <location line="+36"/>
@@ -44378,7 +44378,7 @@ The file can&apos;t be read.</source>
     <message>
         <location line="-6"/>
         <source>Not updated: it is on the web</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Не обновлено: находится в Интернете</translation>
     </message>
     <message>
         <location line="+3"/>
@@ -44403,7 +44403,7 @@ The file can&apos;t be read.</source>
     <message>
         <location line="+13"/>
         <source>Links to web addresses are not updated. The values stored in the file are shown.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ссылки на веб-адреса не обновляются. Показаны значения, сохранённые в файле.</translation>
     </message>
     <message>
         <location line="+15"/>
@@ -48110,7 +48110,7 @@ The file can&apos;t be read.</source>
         <location line="+5"/>
         <location line="+9"/>
         <source>Tint color</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Цвет оттенка</translation>
     </message>
     <message>
         <location line="-1"/>
@@ -48192,7 +48192,7 @@ The file can&apos;t be read.</source>
     <message>
         <location line="+54"/>
         <source>Corner Radius</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Радиус скругления</translation>
     </message>
     <message>
         <location line="+13"/>
@@ -48229,17 +48229,17 @@ The file can&apos;t be read.</source>
     <message>
         <location line="-97"/>
         <source>Top left</source>
-        <translation type="unfinished">Слева вверху</translation>
+        <translation type="unfinished">Вверху слева</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Top center</source>
-        <translation type="unfinished">По центру вверху</translation>
+        <translation type="unfinished">Вверху по центру</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Top right</source>
-        <translation type="unfinished">Справа вверху</translation>
+        <translation type="unfinished">Вверху справа</translation>
     </message>
     <message>
         <location line="+0"/>
@@ -48254,22 +48254,22 @@ The file can&apos;t be read.</source>
     <message>
         <location line="+0"/>
         <source>Bottom left</source>
-        <translation type="unfinished">Слева внизу</translation>
+        <translation type="unfinished">Внизу слева</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Bottom center</source>
-        <translation type="unfinished">По центру внизу</translation>
+        <translation type="unfinished">Внизу по центру</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Bottom right</source>
-        <translation type="unfinished">Справа внизу</translation>
+        <translation type="unfinished">Внизу справа</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Resize from</source>
-        <translation type="unfinished">Изменить размер от</translation>
+        <translation type="unfinished">Изменять размер от</translation>
     </message>
     <message>
         <location line="+95"/>
@@ -48409,7 +48409,7 @@ The file can&apos;t be read.</source>
         <location line="+114"/>
         <location line="+17"/>
         <source>Table Cells</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ячейки таблицы</translation>
     </message>
     <message>
         <location line="-9"/>
@@ -48420,13 +48420,13 @@ The file can&apos;t be read.</source>
         <location line="+77"/>
         <location line="+11"/>
         <source>Link</source>
-        <translation type="unfinished">Ссылка</translation>
+        <translation type="unfinished">Связь</translation>
     </message>
     <message>
         <location line="-5"/>
         <location line="+1"/>
         <source>Link address</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Адрес связи</translation>
     </message>
     <message>
         <location line="+19"/>
@@ -53419,7 +53419,7 @@ Source: %3</source>
     <message>
         <location line="+42"/>
         <source>Format Pane</source>
-        <translation type="unfinished">Область формата</translation>
+        <translation type="unfinished">Область форматирования</translation>
     </message>
     <message>
         <location line="+175"/>
@@ -55630,7 +55630,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
         <location filename="../apps/pub/app/mainwindow_formatpane.cpp" line="-44"/>
         <location line="+14"/>
         <source>Text Wrapping</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Обтекание текстом</translation>
     </message>
     <message>
         <location line="-7"/>
@@ -55640,7 +55640,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
     <message>
         <location line="+3"/>
         <source>Both sides</source>
-        <translation type="unfinished">Обе стороны</translation>
+        <translation type="unfinished">С обеих сторон</translation>
     </message>
     <message>
         <location line="+0"/>
@@ -55655,7 +55655,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
     <message>
         <location line="+0"/>
         <source>Largest side</source>
-        <translation type="unfinished">Наибольшая сторона</translation>
+        <translation type="unfinished">С большей стороны</translation>
     </message>
     <message>
         <location line="+2"/>
@@ -55670,28 +55670,28 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
     <message>
         <location line="+12"/>
         <source>Distance from text, top</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Расстояние от текста, сверху</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Distance from text, bottom</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Расстояние от текста, снизу</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Distance from text, left</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Расстояние от текста, слева</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Distance from text, right</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Расстояние от текста, справа</translation>
     </message>
     <message>
         <location line="+11"/>
         <location line="+9"/>
         <source>Continued Notices</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Уведомления о продолжении</translation>
     </message>
 </context>
 <context>
@@ -75302,7 +75302,7 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="-27"/>
         <source>Links to web addresses are not updated. Choose a workbook on this computer.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ссылки на веб-адреса не обновляются. Выберите книгу на этом компьютере.</translation>
     </message>
     <message>
         <location line="+5"/>

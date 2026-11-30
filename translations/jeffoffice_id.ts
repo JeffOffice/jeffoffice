@@ -8644,88 +8644,88 @@ Simpan tanpa cadangan?</translation>
         <location filename="../libs/text/grammar/grammar_english2.inc" line="-170"/>
         <location line="+9"/>
         <source>This word needs an apostrophe.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Kata ini memerlukan tanda apostrof.</translation>
     </message>
     <message>
         <location line="+9"/>
         <source>Use &quot;a part of&quot; (one piece of) here, not &quot;apart of&quot;.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Gunakan &quot;a part of&quot; (satu bagian dari) di sini, bukan &quot;apart of&quot;.</translation>
     </message>
     <message>
         <location line="+8"/>
         <source>Write &quot;supposed to&quot; with a &quot;d&quot; here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Tulis &quot;supposed to&quot; dengan huruf &quot;d&quot; di sini.</translation>
     </message>
     <message>
         <location line="+7"/>
         <source>&quot;Anyway&quot; is the usual form in writing.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">&quot;Anyway&quot; adalah bentuk yang lazim dalam tulisan.</translation>
     </message>
     <message>
         <location line="+68"/>
         <source>Use &quot;they&apos;re&quot; (they are) here, not &quot;their&quot;.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Gunakan &quot;they&apos;re&quot; (they are) di sini, bukan &quot;their&quot;.</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>Use &quot;their&quot; (belonging to them) here, not &quot;they&apos;re&quot;.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Gunakan &quot;their&quot; (milik mereka) di sini, bukan &quot;they&apos;re&quot;.</translation>
     </message>
     <message>
         <location line="+23"/>
         <source>Use &quot;too&quot; (also) here, not &quot;to&quot;.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Gunakan &quot;too&quot; (juga) di sini, bukan &quot;to&quot;.</translation>
     </message>
     <message>
         <location line="+12"/>
         <source>Use &quot;everyday&quot; (ordinary) before a noun.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Gunakan &quot;everyday&quot; (biasa) sebelum kata benda.</translation>
     </message>
     <message>
         <location line="+10"/>
         <location line="+6"/>
         <source>Use &quot;%1&quot; here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Gunakan &quot;%1&quot; di sini.</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>This is spelled &quot;etc.&quot;</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ini dieja &quot;etc.&quot;</translation>
     </message>
     <message>
         <location line="+50"/>
         <source>Use the plural after a number above one.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Gunakan bentuk jamak setelah angka di atas satu.</translation>
     </message>
     <message>
         <location line="+29"/>
         <source>Use &quot;am&quot; after &quot;I&quot;.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Gunakan &quot;am&quot; setelah &quot;I&quot;.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Use &quot;is&quot; after &quot;he&quot; and &quot;she&quot;.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Gunakan &quot;is&quot; setelah &quot;he&quot; dan &quot;she&quot;.</translation>
     </message>
     <message>
         <location line="+11"/>
         <source>Use &quot;does&quot; after &quot;he&quot;, &quot;she&quot;, and &quot;it&quot;.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Gunakan &quot;does&quot; setelah &quot;he&quot;, &quot;she&quot;, dan &quot;it&quot;.</translation>
     </message>
     <message>
         <location line="+90"/>
         <source>This sentence asks a question: end it with a question mark.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Kalimat ini menanyakan sesuatu: akhiri dengan tanda tanya.</translation>
     </message>
     <message>
         <location line="+9"/>
         <source>Use &quot;regarding&quot; here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Gunakan &quot;regarding&quot; di sini.</translation>
     </message>
     <message>
         <location line="+18"/>
         <source>Use &quot;saw&quot; or &quot;did&quot; here; &quot;seen&quot; and &quot;done&quot; need &quot;have&quot; before them.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Gunakan &quot;saw&quot; atau &quot;did&quot; di sini; &quot;seen&quot; dan &quot;done&quot; memerlukan &quot;have&quot; di depannya.</translation>
     </message>
 </context>
 <context>
@@ -27983,22 +27983,22 @@ Sumber: %3</translation>
     <message>
         <location line="-222"/>
         <source>Calculation mode</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Mode Perhitungan</translation>
     </message>
     <message>
         <location line="+220"/>
         <source>Manual calculation: results waiting</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Perhitungan manual: hasil menunggu</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Manual calculation</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Perhitungan manual</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>Formulas are worked out only when you ask. Press F9 to calculate.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Rumus dihitung hanya saat Anda memintanya. Tekan F9 untuk menghitung.</translation>
     </message>
     <message>
         <location line="+36"/>
@@ -44236,7 +44236,7 @@ Berkas tidak dapat dibaca.</translation>
     <message>
         <location line="-6"/>
         <source>Not updated: it is on the web</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Tidak diperbarui: ada di web</translation>
     </message>
     <message>
         <location line="+3"/>
@@ -44261,7 +44261,7 @@ Berkas tidak dapat dibaca.</translation>
     <message>
         <location line="+13"/>
         <source>Links to web addresses are not updated. The values stored in the file are shown.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Tautan ke alamat web tidak diperbarui. Nilai yang tersimpan dalam berkas ditampilkan.</translation>
     </message>
     <message>
         <location line="+15"/>
@@ -47962,7 +47962,7 @@ Berkas tidak dapat dibaca.</translation>
         <location line="+5"/>
         <location line="+9"/>
         <source>Tint color</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Warna Tint</translation>
     </message>
     <message>
         <location line="-1"/>
@@ -48044,7 +48044,7 @@ Berkas tidak dapat dibaca.</translation>
     <message>
         <location line="+54"/>
         <source>Corner Radius</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Radius Sudut</translation>
     </message>
     <message>
         <location line="+13"/>
@@ -48096,12 +48096,12 @@ Berkas tidak dapat dibaca.</translation>
     <message>
         <location line="+0"/>
         <source>Middle left</source>
-        <translation type="unfinished">Kiri tengah</translation>
+        <translation type="unfinished">Tengah kiri</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Middle right</source>
-        <translation type="unfinished">Kanan tengah</translation>
+        <translation type="unfinished">Tengah kanan</translation>
     </message>
     <message>
         <location line="+0"/>
@@ -48261,7 +48261,7 @@ Berkas tidak dapat dibaca.</translation>
         <location line="+114"/>
         <location line="+17"/>
         <source>Table Cells</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Sel Tabel</translation>
     </message>
     <message>
         <location line="-9"/>
@@ -48278,7 +48278,7 @@ Berkas tidak dapat dibaca.</translation>
         <location line="-5"/>
         <location line="+1"/>
         <source>Link address</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Alamat tautan</translation>
     </message>
     <message>
         <location line="+19"/>
@@ -55470,7 +55470,7 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
         <location filename="../apps/pub/app/mainwindow_formatpane.cpp" line="-44"/>
         <location line="+14"/>
         <source>Text Wrapping</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Tata Letak Teks</translation>
     </message>
     <message>
         <location line="-7"/>
@@ -55500,7 +55500,7 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
     <message>
         <location line="+2"/>
         <source>Wrapping style</source>
-        <translation type="unfinished">Gaya tata letak teks</translation>
+        <translation type="unfinished">Gaya tata letak</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -55510,28 +55510,28 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
     <message>
         <location line="+12"/>
         <source>Distance from text, top</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Jarak dari teks, atas</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Distance from text, bottom</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Jarak dari teks, bawah</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Distance from text, left</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Jarak dari teks, kiri</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Distance from text, right</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Jarak dari teks, kanan</translation>
     </message>
     <message>
         <location line="+11"/>
         <location line="+9"/>
         <source>Continued Notices</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Pemberitahuan Lanjutan</translation>
     </message>
 </context>
 <context>
@@ -75078,7 +75078,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     <message>
         <location line="-27"/>
         <source>Links to web addresses are not updated. Choose a workbook on this computer.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Tautan ke alamat web tidak diperbarui. Pilih buku kerja di komputer ini.</translation>
     </message>
     <message>
         <location line="+5"/>

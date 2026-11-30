@@ -1994,6 +1994,10 @@ No se puede leer el fichero.</translation>
         <translation type="unfinished">Este libro lee valores de estos libros. Hasta que los actualice, muestra los valores que guardó su fichero.</translation>
     </message>
     <message>
+        <source>Links to web addresses are not updated. The values stored in the file are shown.</source>
+        <translation type="unfinished">Los vínculos a direcciones web no se actualizan. Se muestran los valores guardados en el fichero.</translation>
+    </message>
+    <message>
         <source>Cells given the values the source has now: %1. Cells the source could not give a value to keep the values their file stored: %2.</source>
         <translation type="unfinished">Celdas con los valores que tiene ahora el origen: %1. Celdas a las que el origen no pudo dar un valor, que mantienen los valores guardados en su fichero: %2.</translation>
     </message>

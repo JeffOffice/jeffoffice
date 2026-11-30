@@ -8650,88 +8650,88 @@ Opslaan zonder reservekopie?</translation>
         <location filename="../libs/text/grammar/grammar_english2.inc" line="-170"/>
         <location line="+9"/>
         <source>This word needs an apostrophe.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Dit woord heeft een apostrof nodig.</translation>
     </message>
     <message>
         <location line="+9"/>
         <source>Use &quot;a part of&quot; (one piece of) here, not &quot;apart of&quot;.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Gebruik hier &quot;a part of&quot; (één deel van), niet &quot;apart of&quot;.</translation>
     </message>
     <message>
         <location line="+8"/>
         <source>Write &quot;supposed to&quot; with a &quot;d&quot; here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Schrijf hier &quot;supposed to&quot; met een &quot;d&quot;.</translation>
     </message>
     <message>
         <location line="+7"/>
         <source>&quot;Anyway&quot; is the usual form in writing.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">&quot;Anyway&quot; is de gebruikelijke vorm in geschreven tekst.</translation>
     </message>
     <message>
         <location line="+68"/>
         <source>Use &quot;they&apos;re&quot; (they are) here, not &quot;their&quot;.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Gebruik hier &quot;they&apos;re&quot; (they are), niet &quot;their&quot;.</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>Use &quot;their&quot; (belonging to them) here, not &quot;they&apos;re&quot;.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Gebruik hier &quot;their&quot; (van hen), niet &quot;they&apos;re&quot;.</translation>
     </message>
     <message>
         <location line="+23"/>
         <source>Use &quot;too&quot; (also) here, not &quot;to&quot;.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Gebruik hier &quot;too&quot; (ook), niet &quot;to&quot;.</translation>
     </message>
     <message>
         <location line="+12"/>
         <source>Use &quot;everyday&quot; (ordinary) before a noun.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Gebruik &quot;everyday&quot; (gewoon) vóór een zelfstandig naamwoord.</translation>
     </message>
     <message>
         <location line="+10"/>
         <location line="+6"/>
         <source>Use &quot;%1&quot; here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Gebruik hier &quot;%1&quot;.</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>This is spelled &quot;etc.&quot;</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Dit wordt gespeld als &quot;etc.&quot;</translation>
     </message>
     <message>
         <location line="+50"/>
         <source>Use the plural after a number above one.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Gebruik het meervoud na een getal groter dan één.</translation>
     </message>
     <message>
         <location line="+29"/>
         <source>Use &quot;am&quot; after &quot;I&quot;.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Gebruik &quot;am&quot; na &quot;I&quot;.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Use &quot;is&quot; after &quot;he&quot; and &quot;she&quot;.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Gebruik &quot;is&quot; na &quot;he&quot; en &quot;she&quot;.</translation>
     </message>
     <message>
         <location line="+11"/>
         <source>Use &quot;does&quot; after &quot;he&quot;, &quot;she&quot;, and &quot;it&quot;.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Gebruik &quot;does&quot; na &quot;he&quot;, &quot;she&quot; en &quot;it&quot;.</translation>
     </message>
     <message>
         <location line="+90"/>
         <source>This sentence asks a question: end it with a question mark.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Deze zin stelt een vraag: sluit hem af met een vraagteken.</translation>
     </message>
     <message>
         <location line="+9"/>
         <source>Use &quot;regarding&quot; here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Gebruik hier &quot;regarding&quot;.</translation>
     </message>
     <message>
         <location line="+18"/>
         <source>Use &quot;saw&quot; or &quot;did&quot; here; &quot;seen&quot; and &quot;done&quot; need &quot;have&quot; before them.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Gebruik hier &quot;saw&quot; of &quot;did&quot;; &quot;seen&quot; en &quot;done&quot; hebben &quot;have&quot; nodig ervoor.</translation>
     </message>
 </context>
 <context>
@@ -29204,22 +29204,22 @@ Bron: %3</translation>
     <message>
         <location line="-222"/>
         <source>Calculation mode</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Berekeningsmodus</translation>
     </message>
     <message>
         <location line="+220"/>
         <source>Manual calculation: results waiting</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Handmatige berekening: resultaten wachten</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Manual calculation</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Handmatige berekening</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>Formulas are worked out only when you ask. Press F9 to calculate.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Formules worden alleen berekend als u daarom vraagt. Druk op F9 om te berekenen.</translation>
     </message>
     <message>
         <location line="+36"/>
@@ -44307,7 +44307,7 @@ Het bestand kan niet worden gelezen.</translation>
     <message>
         <location line="-6"/>
         <source>Not updated: it is on the web</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Niet bijgewerkt: staat op het web</translation>
     </message>
     <message>
         <location line="+3"/>
@@ -44332,7 +44332,7 @@ Het bestand kan niet worden gelezen.</translation>
     <message>
         <location line="+13"/>
         <source>Links to web addresses are not updated. The values stored in the file are shown.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Koppelingen naar webadressen worden niet bijgewerkt. De in het bestand opgeslagen waarden worden weergegeven.</translation>
     </message>
     <message>
         <location line="+15"/>
@@ -48036,7 +48036,7 @@ Het bestand kan niet worden gelezen.</translation>
         <location line="+5"/>
         <location line="+9"/>
         <source>Tint color</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Tintkleur</translation>
     </message>
     <message>
         <location line="-1"/>
@@ -48143,7 +48143,7 @@ Het bestand kan niet worden gelezen.</translation>
     <message>
         <location line="+1"/>
         <source>Resize from</source>
-        <translation type="unfinished">Formaat wijzigen vanuit</translation>
+        <translation type="unfinished">Formaat wijzigen vanaf</translation>
     </message>
     <message>
         <location line="+7"/>
@@ -48163,7 +48163,7 @@ Het bestand kan niet worden gelezen.</translation>
     <message>
         <location line="+54"/>
         <source>Corner Radius</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Hoekradius</translation>
     </message>
     <message>
         <location line="+13"/>
@@ -48335,7 +48335,7 @@ Het bestand kan niet worden gelezen.</translation>
         <location line="+114"/>
         <location line="+17"/>
         <source>Table Cells</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Tabelcellen</translation>
     </message>
     <message>
         <location line="-9"/>
@@ -48352,7 +48352,7 @@ Het bestand kan niet worden gelezen.</translation>
         <location line="-5"/>
         <location line="+1"/>
         <source>Link address</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Koppelingsadres</translation>
     </message>
     <message>
         <location line="+19"/>
@@ -55550,7 +55550,7 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
         <location filename="../apps/pub/app/mainwindow_formatpane.cpp" line="-44"/>
         <location line="+14"/>
         <source>Text Wrapping</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Tekstterugloop</translation>
     </message>
     <message>
         <location line="-7"/>
@@ -55590,28 +55590,28 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
     <message>
         <location line="+12"/>
         <source>Distance from text, top</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Afstand tot tekst, boven</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Distance from text, bottom</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Afstand tot tekst, onder</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Distance from text, left</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Afstand tot tekst, links</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Distance from text, right</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Afstand tot tekst, rechts</translation>
     </message>
     <message>
         <location line="+11"/>
         <location line="+9"/>
         <source>Continued Notices</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Vervolgmeldingen</translation>
     </message>
 </context>
 <context>
@@ -75190,7 +75190,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
     <message>
         <location line="-27"/>
         <source>Links to web addresses are not updated. Choose a workbook on this computer.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Koppelingen naar webadressen worden niet bijgewerkt. Kies een werkmap op deze computer.</translation>
     </message>
     <message>
         <location line="+5"/>
