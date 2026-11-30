@@ -30,6 +30,37 @@ bool takeFromPanes(QSplitter *split, int at, int least)
 
 } // namespace
 
+namespace {
+
+int leastWidthOf(const QWidget *w) { return std::max(w->minimumSizeHint().width(), w->minimumWidth()); }
+
+// What the splitter lacks for its visible widgets at their least widths, the page at `least`, leaving out the widgets in `shut`.
+int lackingWithout(const QSplitter *split, const QWidget *page, int least, const QList<QWidget *> &shut)
+{
+    int need = 0, shown = 0;
+    for (int i = 0; i < split->count(); ++i) {
+        const QWidget *w = split->widget(i);
+        if (!w->isVisibleTo(split) || shut.contains(const_cast<QWidget *>(w))) continue;
+        need += w == page ? least : leastWidthOf(w);
+        ++shown;
+    }
+    return need + split->handleWidth() * std::max(shown - 1, 0) - split->width();
+}
+
+} // namespace
+
+int widthLacking(const QSplitter *split, const QWidget *page, int least) { return lackingWithout(split, page, least, {}); }
+
+QList<QWidget *> panesToShut(const QSplitter *split, const QWidget *page, const QWidget *opened, const QList<QWidget *> &earlier, int least)
+{
+    QList<QWidget *> shut;
+    for (QWidget *w : earlier) {
+        if (lackingWithout(split, page, least, shut) <= 0) break;
+        if (w != opened && w != page && w->isVisibleTo(split)) shut << w;
+    }
+    return shut;
+}
+
 void keepRoomForPage(QSplitter *split, QWidget *page, int least)
 {
     // (the splitter fits what it is given to the panes' own least widths, so what it holds after is looked at again, a few times)

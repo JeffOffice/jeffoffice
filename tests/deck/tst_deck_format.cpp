@@ -2792,6 +2792,95 @@ private Q_SLOTS:
         QCOMPARE(ed->surfaceItems().size(), size_t(0));
         QVERIFY(!ed->isModified());
     }
+
+    // The corner radius row is there only for a selection that holds an object with rounded corners: not for a rectangle, a table, a picture, or a text box.
+    void theCornerRadiusRowIsHiddenWhenNothingSelectedHasRoundedCorners()
+    {
+        Rig r(2);
+        r.shape(0)->shape = QStringLiteral("roundRect");
+        auto table = r.ed.newTable(QRectF(40, 200, 200, 80), 2, 2);
+        auto picture = std::make_shared<PictureItem>();
+        picture->rect = QRectF(300, 200, 80, 60);
+        auto text = r.ed.newTextBox(QRectF(300, 300, 100, 40), QStringLiteral("Words"));
+        for (const auto &it : {table, std::shared_ptr<Item>(picture), text}) {
+            r.ed.addItem(it, false);
+            r.ids << it->id;
+        }
+        // ids: 0 rounded, 1 plain rectangle, 2 table, 3 picture, 4 text box
+        pane_page(r, FormatPane::Tab::SizeProperties);
+        auto *radius = r.find<NumberField>("cornerRadius");
+        QVERIFY(radius);
+        auto labelOf = [&] {
+            for (QLabel *l : r.pane->findChildren<QLabel *>())
+                if (l->buddy() == radius) return l;
+            return static_cast<QLabel *>(nullptr);
+        };
+        QVERIFY(labelOf());
+        for (int none : {1, 2, 3, 4}) {
+            r.select({none});
+            QVERIFY2(radius->isHidden() && labelOf()->isHidden(), qPrintable(QString::number(none)));
+        }
+        r.select({0});
+        QVERIFY(!radius->isHidden() && !labelOf()->isHidden());
+        r.select({1, 0});
+        QVERIFY(!radius->isHidden() && !labelOf()->isHidden());
+        r.select({2, 4});
+        QVERIFY(radius->isHidden());
+    }
+
+    // Cells that are selected and differ show a blank in the Table Cells boxes (not the first cell's); leaving it blank changes nothing, and setting one writes
+    // every selected cell as one step.
+    void tableCellsThatDifferShowBlankAndASettingIsWrittenToAllAsOneStep()
+    {
+        Rig r(0);
+        auto table = r.ed.newTable(QRectF(40, 60, 300, 120), 2, 2);
+        r.ed.addItem(table, false);
+        r.ids << table->id;
+        auto tbl = [&] { return static_cast<TableItem *>(r.ed.doc()->item(table->id)); };
+        TableItem *t = tbl();
+        t->cell(0, 0).valign = VAlign::Top;
+        t->cell(1, 1).valign = VAlign::Bottom;
+        t->cell(0, 0).margins.setLeft(3);
+        t->cell(1, 1).margins.setLeft(9);
+        t->cell(0, 1).margins.setLeft(3);
+        t->cell(1, 0).margins.setLeft(3);
+        t->cell(0, 0).vertical = true;
+        r.ed.select(table->id);
+        r.ed.selectCells(table->id, 0, 0, 1, 1);
+        pane_page(r, FormatPane::Tab::SizeProperties);
+        auto *align = r.find<QComboBox>("cellValign");
+        auto *left = r.find<NumberField>("cellMarginLeft");
+        auto *top = r.find<NumberField>("cellMarginTop");
+        auto *rotate = r.find<QCheckBox>("cellRotate");
+        QVERIFY(align && left && top && rotate);
+        const int base = r.steps();
+        QCOMPARE(align->currentIndex(), -1);
+        QVERIFY(left->isMixed());
+        QCOMPARE(rotate->checkState(), Qt::PartiallyChecked);
+        QVERIFY(!top->isMixed());   // (those that agree show their value)
+        QCOMPARE(r.steps(), base);   // (showing them changed nothing)
+        // One cell alone shows its own.
+        r.ed.selectCells(table->id, 0, 0, 0, 0);
+        QCOMPARE(align->currentIndex(), int(VAlign::Top));
+        QVERIFY(!left->isMixed());
+        QCOMPARE(left->box()->value(), 3.0);
+        QCOMPARE(rotate->checkState(), Qt::Checked);
+        r.ed.selectCells(table->id, 0, 0, 1, 1);
+        align->setCurrentIndex(int(VAlign::Middle));
+        QCOMPARE(r.steps(), base + 1);
+        for (int i = 0; i < 2; ++i)
+            for (int j = 0; j < 2; ++j) QCOMPARE(int(tbl()->cell(i, j).valign), int(VAlign::Middle));
+        QCOMPARE(align->currentIndex(), int(VAlign::Middle));
+        left->box()->setValue(5);
+        QCOMPARE(r.steps(), base + 2);
+        for (int i = 0; i < 2; ++i)
+            for (int j = 0; j < 2; ++j) QCOMPARE(tbl()->cell(i, j).margins.left(), 5.0);
+        QVERIFY(!left->isMixed());
+        rotate->click();
+        QCOMPARE(r.steps(), base + 3);
+        for (int i = 0; i < 2; ++i)
+            for (int j = 0; j < 2; ++j) QVERIFY(tbl()->cell(i, j).vertical);
+    }
 };
 
 JP_TEST_CLASS(DeckFormatTests)

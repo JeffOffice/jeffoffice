@@ -111,17 +111,28 @@ void FormatPane::ensureBuilt() const
     auto *self = const_cast<FormatPane *>(this);
     self->m_built = true;
     format::buildPages(self, m_frame->page(int(Tab::FillLine)), m_frame->page(int(Tab::Effects)), m_frame->page(int(Tab::SizeProperties)), m_frame->page(int(Tab::Picture)));
-    for (const auto &host : std::as_const(self->m_hostSections)) host.second(self, m_frame->page(int(host.first)));
+    for (const auto &host : std::as_const(self->m_hostSections)) self->buildHostSections(host);
     self->reload();
 }
 
-void FormatPane::addSections(Tab tab, const SectionBuilder &build)
+void FormatPane::buildHostSections(const HostSections &host)
+{
+    PanePage *page = m_frame->page(int(host.tab));
+    const QList<PaneSection *> had = page->sections();
+    host.build(this, page);
+    QList<PaneSection *> made;
+    for (PaneSection *s : page->sections())
+        if (!had.contains(s)) made << s;
+    page->placeAfter(made, host.after);
+}
+
+void FormatPane::addSections(Tab tab, const SectionBuilder &build, const QString &after)
 {
     if (!m_built) {
-        m_hostSections.append({tab, build});
+        m_hostSections.append({tab, build, after});
         return;
     }
-    build(this, m_frame->page(int(tab)));
+    buildHostSections({tab, build, after});
     reload();
 }
 

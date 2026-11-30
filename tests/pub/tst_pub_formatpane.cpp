@@ -7,6 +7,7 @@
 #include "app/ribbon.h"
 #include "app/settings.h"
 #include "app/sidepanes.h"
+#include "app/taskpane.h"
 #include "app/theme.h"
 #include "canvas/canvas.h"
 #include <QAbstractItemView>
@@ -1661,8 +1662,12 @@ private Q_SLOTS:
         auto *radius = paneChild<jp::NumberField>(w, "cornerRadius");
         QVERIFY(radius);
         QVERIFY(!radius->isEnabled());
+        QVERIFY(radius->isHidden());   // (no row at all for a selection with no rounded corners)
         ed->select(round->id);
-        QVERIFY(radius->isEnabled());
+        QVERIFY(radius->isEnabled() && !radius->isHidden());
+        ed->select(QStringList{plain->id, round->id});
+        QVERIFY(!radius->isHidden());
+        ed->select(round->id);
         const QVector<double> adj0 = round->adj;
         const QJsonObject json0 = round->toJson();
         const double radius0 = jp::cornerRadius(round->shape, adj0, round->rect.size());
@@ -1800,26 +1805,117 @@ private Q_SLOTS:
         QVERIFY(!tbl->cell(1, 1).vertical);
     }
 
-    // The page view keeps room for the page when the Find pane and the Format pane are both open in a small window.
+private:
+    // The page and the panes beside it, each at the least width it can be, against what the window gives (all from the widgets' own least widths: the fonts
+    // here are not the fonts of another machine).
+    struct SidePaneRoom {
+        QSplitter *split;
+        QWidget *task;
+        bool fits = false;
+        explicit SidePaneRoom(jp::MainWindow &w) : split(w.findChild<QSplitter *>()), task(w.findChild<jp::TaskPane *>())
+        {
+            int need = jp::kLeastPageViewWidth + least(task) + least(w.formatPane()), widgets = 3;
+            for (int i = 0; i < split->count(); ++i) {
+                const QWidget *x = split->widget(i);
+                if (x == w.canvas() || x == task || x == w.formatPane() || !x->isVisibleTo(split)) continue;
+                need += least(x);
+                ++widgets;
+            }
+            fits = need + split->handleWidth() * (widgets - 1) <= split->width();
+        }
+        static int least(const QWidget *x) { return std::max(x->minimumSizeHint().width(), x->minimumWidth()); }
+    };
+
+    // A window that holds the page and both panes at their least widths keeps both; one that cannot keeps the pane opened last alone, with the page at
+    // its floor and the pane at least as wide as it needs. The one shut opens again by its usual command.
+    static void checkPanesOpenedInOrder(jp::MainWindow &w, bool findFirst, bool *held)
+    {
+        QWidget *task = w.findChild<jp::TaskPane *>();
+        auto open = [&](bool find) {
+            if (find) w.showTaskPane(QStringLiteral("find"));
+            else w.showFormatPane(true);
+        };
+        open(findFirst);
+        open(!findFirst);
+        QCoreApplication::processEvents();
+        QVERIFY(w.formatPane());
+        const SidePaneRoom room(w);
+        const bool formatOpen = w.formatPane()->isVisibleTo(&w), findOpen = task->isVisibleTo(&w);
+        *held = room.fits;
+        if (room.fits) {
+            QVERIFY2(formatOpen && findOpen, "the window holds both");
+        } else {
+            QVERIFY2(formatOpen != findOpen, qPrintable(QStringLiteral("find %1, format %2").arg(findOpen).arg(formatOpen)));
+            QVERIFY2((findFirst ? formatOpen : findOpen), "the pane opened last stays");
+        }
+        QTRY_VERIFY2(w.canvas()->width() >= jp::kLeastPageViewWidth, qPrintable(QStringLiteral("page %1 of %2").arg(w.canvas()->width()).arg(w.width())));
+        for (QWidget *pane : {static_cast<QWidget *>(w.formatPane()), task})
+            if (pane->isVisibleTo(&w)) QVERIFY2(pane->width() >= SidePaneRoom::least(pane) - 1, qPrintable(QStringLiteral("%1 is %2 wide, needs %3").arg(pane->metaObject()->className()).arg(pane->width()).arg(SidePaneRoom::least(pane))));
+    }
+
+private Q_SLOTS:
+    // The page view keeps room for the page when the Find pane and the Format pane are both opened: where the window holds both at their least widths they
+    // stay, and where it cannot the one opened last stands alone (at 1024 by 700 and at 800 by 600, in both orders).
+    void thePageViewKeepsAFloorWithTwoSidePanes_data()
+    {
+        QTest::addColumn<int>("width");
+        QTest::addColumn<int>("height");
+        QTest::addColumn<bool>("findFirst");
+        QTest::newRow("1024, find first") << 1024 << 700 << true;
+        QTest::newRow("1024, format first") << 1024 << 700 << false;
+        QTest::newRow("800, find first") << 800 << 600 << true;
+        QTest::newRow("800, format first") << 800 << 600 << false;
+    }
+
     void thePageViewKeepsAFloorWithTwoSidePanes()
+    {
+        QFETCH(int, width);
+        QFETCH(int, height);
+        QFETCH(bool, findFirst);
+        WindowPaneGuard guard;
+        jp::MainWindow w;
+        w.resize(width, height);
+        w.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&w));
+        bool held = false;
+        checkPanesOpenedInOrder(w, findFirst, &held);
+        if (QTest::currentTestFailed()) return;
+        if (width == 800) QVERIFY2(!held, "a window this narrow cannot hold both");
+        // The pane that was shut opens again by its usual command (and then the other one gives way, in a window that cannot hold both).
+        QWidget *task = w.findChild<jp::TaskPane *>();
+        if (!task->isVisibleTo(&w)) {
+            w.showTaskPane(QStringLiteral("find"));
+            QVERIFY(task->isVisibleTo(&w));
+        } else if (!w.formatPane()->isVisibleTo(&w)) {
+            w.showFormatPane(true);
+            QVERIFY(w.formatPane()->isVisibleTo(&w));
+        }
+        QCoreApplication::processEvents();
+        QVERIFY(w.canvas()->width() >= jp::kLeastPageViewWidth);
+        w.showFormatPane(false);
+    }
+
+    // A host's sections go where it says: wrapping under Position, and the notices of a text box under Text Box.
+    void hostSectionsSitUnderTheSectionsTheyBelongTo()
     {
         WindowPaneGuard guard;
         jp::MainWindow w;
-        w.resize(1024, 700);
+        w.resize(1400, 900);
         w.show();
-        QVERIFY(QTest::qWaitForWindowExposed(&w));
-        w.showTaskPane(QStringLiteral("find"));
         w.showFormatPane(true);
-        QCoreApplication::processEvents();
-        QTRY_VERIFY2(w.canvas()->width() >= jp::kLeastPageViewWidth, qPrintable(QStringLiteral("%1 of %2").arg(w.canvas()->width()).arg(w.width()) + [&] { QString r; for (int n : w.findChild<QSplitter *>()->sizes()) r += QStringLiteral(" %1").arg(n); return r; }()));
-        // The other way round.
+        QStringList ids;
+        for (jp::PaneSection *s : w.formatPane()->frame()->page(int(jp::FormatPane::Tab::SizeProperties))->sections()) ids << s->objectName().mid(8);
+        QVERIFY2(ids.indexOf(QStringLiteral("textWrapping")) == ids.indexOf(QStringLiteral("position")) + 1 && ids.indexOf(QStringLiteral("position")) >= 0, qPrintable(ids.join(' ')));
+        QVERIFY2(ids.indexOf(QStringLiteral("continuedNotices")) == ids.indexOf(QStringLiteral("textBox")) + 1 && ids.indexOf(QStringLiteral("textBox")) >= 0, qPrintable(ids.join(' ')));
+        // (and the layout has them in the same order, which is what a person sees)
+        QList<int> ys;
+        for (const char *id : {"position", "textWrapping", "textBox", "continuedNotices", "tableCells", "altText"}) {
+            jp::PaneSection *sec = w.formatPane()->frame()->page(int(jp::FormatPane::Tab::SizeProperties))->sectionById(QLatin1String(id));
+            QVERIFY2(sec, id);
+            ys << sec->mapTo(w.formatPane()->frame()->page(int(jp::FormatPane::Tab::SizeProperties)), QPoint(0, 0)).y();
+        }
+        QVERIFY2(std::is_sorted(ys.begin(), ys.end()), "sections are in the order of the page");
         w.showFormatPane(false);
-        w.hideTaskPane();
-        w.showFormatPane(true);
-        w.showTaskPane(QStringLiteral("find"));
-        QCoreApplication::processEvents();
-        QTRY_VERIFY2(w.canvas()->width() >= jp::kLeastPageViewWidth, qPrintable(QString::number(w.canvas()->width())));
-        QVERIFY(w.formatPane()->isVisibleTo(&w));
     }
 
     // Ctrl+F with the keyboard in the Format pane opens Find and puts the cursor in its box.

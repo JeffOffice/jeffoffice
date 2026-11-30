@@ -51,6 +51,8 @@ public:
     QList<PaneSection *> sections() const { return m_sections; }
     PaneSection *section(const QString &title) const;
     PaneSection *sectionById(const QString &id) const;
+    // Moves sections (in the order given) to just under the section with this id; nothing moves when there is none such.
+    void placeAfter(const QList<PaneSection *> &moved, const QString &id);
 
 private:
     QVBoxLayout *m_layout;

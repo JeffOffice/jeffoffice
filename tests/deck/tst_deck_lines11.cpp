@@ -57,6 +57,7 @@
 #include <QComboBox>
 #include <QPointer>
 #include <QTemporaryDir>
+#include "render/shapes.h"
 
 namespace {
 // A shape named `name` on the window's first slide, selected.
@@ -2299,6 +2300,151 @@ private Q_SLOTS:
         w.editor()->undo();
         s = static_cast<ShapeItem *>(w.editor()->doc()->pages[0]->items[0].get());   // (an undo may put back another object)
         QCOMPARE(s->transform().map(s->customPath).boundingRect(), before);
+    }
+
+    // The Format pane offers JeffDeck only what JeffDeck saves: of the recolors, No Recolor, Grayscale, and Black and White, with no tint color; and every one it
+    // lists comes back from JeffDeck's own save of both kinds of file. (Sepia, Washout, and Tint are JeffPub's.)
+    void theFormatPaneListsOnlyTheRecolorsDeckKeepsAndTheyAreKept()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        QList<std::tuple<QString, QString, int>> saved;   // path, picture's name, the recolor chosen
+        jp::setLossyStandIn([](const jp::LossyAsk &, bool *) { return jp::LossyChoice::SaveAnyway; });
+        const auto standIn = qScopeGuard([] { jp::setLossyStandIn(nullptr); });
+        {
+            DeckWindow w;
+            FormatPaneGuard guard(&w);
+            w.resize(1200, 800);
+            w.show();
+            addPicture(w, QStringLiteral("Flag"));
+            w.formatSelection(FormatPane::Tab::Picture);
+            auto *recolor = w.formatPane()->findChild<QComboBox *>(QStringLiteral("imageRecolor"));
+            QVERIFY(recolor);
+            QStringList names;
+            for (int i = 0; i < recolor->count(); ++i) names << recolor->itemText(i);
+            QCOMPARE(names, (QStringList{QStringLiteral("No Recolor"), QStringLiteral("Grayscale"), QStringLiteral("Black and White")}));
+            QVERIFY(!w.formatPane()->findChild<ColorButton *>(QStringLiteral("imageTint")));
+            for (int i = 1; i < recolor->count(); ++i) {
+                recolor->setCurrentIndex(i);
+                for (const char *kind : {"pptx", "odp"}) {
+                    const QString path = dir.filePath(QStringLiteral("recolor%1.%2").arg(i).arg(QLatin1String(kind)));
+                    QVERIFY(w.saveTo(path, QLatin1String(kind) == QLatin1String("odp")));
+                    saved << std::make_tuple(path, QStringLiteral("Flag"), i);
+                }
+            }
+        }
+        QCOMPARE(int(saved.size()), 4);
+        for (const auto &[path, name, index] : saved) {
+            DeckWindow b;
+            QVERIFY2(b.openFile(path), qPrintable(path));
+            const PictureItem *back = pictureNamed(b, name);
+            QVERIFY2(back, qPrintable(path));
+            QCOMPARE_NE(int(back->recolor), int(PictureItem::NoRecolor));
+            QCOMPARE(int(back->recolor), int(index == 1 ? PictureItem::Grayscale : PictureItem::BlackWhite));
+        }
+    }
+
+    // The Link section is JeffPub's: JeffDeck's own link window is its one way to a link, so the pane has no Link for a shape, a picture, a text box, or a table.
+    void theFormatPaneHasNoLinkSectionForAnyObject()
+    {
+        DeckWindow w;
+        FormatPaneGuard guard(&w);
+        w.resize(1200, 800);
+        w.show();
+        Editor *ed = w.editor();
+        ed->setCurrentPage(0);
+        std::shared_ptr<Item> shape = std::make_shared<ShapeItem>();
+        shape->rect = QRectF(100, 100, 200, 100);
+        std::shared_ptr<Item> picture = std::make_shared<PictureItem>();
+        picture->rect = QRectF(400, 100, 100, 80);
+        std::shared_ptr<Item> text = ed->newTextBox(QRectF(100, 300, 200, 60), QStringLiteral("Words"));
+        std::shared_ptr<Item> table = ed->newTable(QRectF(400, 300, 300, 100), 2, 2);
+        for (const auto &it : {shape, picture, text, table}) ed->addItem(it, false);
+        for (const auto &it : {shape, picture, text, table}) {
+            ed->select(it->id);
+            w.formatSelection(FormatPane::Tab::SizeProperties);
+            QVERIFY(!w.formatPane()->frame()->page(int(FormatPane::Tab::SizeProperties))->sectionById(QStringLiteral("link")));
+            QVERIFY(!w.formatPane()->findChild<TextField *>(QStringLiteral("objectLink")));
+            QVERIFY(w.formatPane()->frame()->page(int(FormatPane::Tab::SizeProperties))->sectionById(QStringLiteral("altText")));
+        }
+    }
+
+    // The corner radius of a shape and the cell settings of a table (alignment, margins, and turned text), each set in the pane, are one step of Undo, and
+    // come back from JeffDeck's own save of both kinds of file.
+    void cornerRadiusAndTableCellsSetInThePaneAreOneStepAndKeptInBothFiles()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        jp::setLossyStandIn([](const jp::LossyAsk &, bool *) { return jp::LossyChoice::SaveAnyway; });
+        const auto standIn = qScopeGuard([] { jp::setLossyStandIn(nullptr); });
+        const QString pptx = dir.filePath(QStringLiteral("cells.pptx")), odp = dir.filePath(QStringLiteral("cells.odp"));
+        {
+            DeckWindow w;
+            FormatPaneGuard guard(&w);
+            w.resize(1200, 800);
+            w.show();
+            Editor *ed = w.editor();
+            ed->setCurrentPage(0);
+            auto round = std::make_shared<ShapeItem>();
+            round->name = QStringLiteral("Round");
+            round->shape = QStringLiteral("roundRect");
+            round->rect = QRectF(100, 100, 200, 100);
+            auto table = ed->newTable(QRectF(100, 300, 300, 100), 2, 2);
+            table->name = QStringLiteral("Cells");
+            ed->addItem(round, false);
+            ed->addItem(table, false);
+            auto field = [&](const char *name) { return w.formatPane()->findChild<NumberField *>(QLatin1String(name)); };
+            ed->select(round->id);
+            w.formatSelection(FormatPane::Tab::SizeProperties);
+            QVERIFY(field("cornerRadius") && field("cornerRadius")->isEnabled());
+            auto roundNow = [&] { return static_cast<ShapeItem *>(ed->doc()->item(round->id)); };
+            const QVector<double> adj0 = roundNow()->adj;
+            int base = ed->undoStack()->count();
+            field("cornerRadius")->box()->setValue(12);
+            QCOMPARE(ed->undoStack()->count(), base + 1);
+            QVERIFY(std::abs(jp::cornerRadius(roundNow()->shape, roundNow()->adj, roundNow()->rect.size()) - 12) < 0.01);
+            ed->undo();
+            QCOMPARE(roundNow()->adj, adj0);
+            ed->redo();
+            QVERIFY(std::abs(jp::cornerRadius(roundNow()->shape, roundNow()->adj, roundNow()->rect.size()) - 12) < 0.01);
+
+            ed->select(table->id);
+            auto *tbl = static_cast<TableItem *>(ed->doc()->item(table->id));
+            auto *align = w.formatPane()->findChild<QComboBox *>(QStringLiteral("cellValign"));
+            auto *rotate = w.formatPane()->findChild<QCheckBox *>(QStringLiteral("cellRotate"));
+            QVERIFY(align && rotate && field("cellMarginLeft") && field("cellMarginTop"));
+            base = ed->undoStack()->count();
+            align->setCurrentIndex(int(VAlign::Bottom));
+            field("cellMarginLeft")->box()->setValue(11);
+            field("cellMarginTop")->box()->setValue(4);
+            rotate->click();
+            QCOMPARE(ed->undoStack()->count(), base + 4);
+            ed->undo();
+            QVERIFY(!static_cast<TableItem *>(ed->doc()->item(table->id))->cell(1, 1).vertical);
+            ed->redo();
+            tbl = static_cast<TableItem *>(ed->doc()->item(table->id));
+            QVERIFY(tbl->cell(1, 1).vertical);
+            QVERIFY(w.saveTo(pptx));
+            QVERIFY(w.saveTo(odp, true));
+        }
+        for (const QString &path : {pptx, odp}) {
+            DeckWindow b;
+            QVERIFY2(b.openFile(path), qPrintable(path));
+            const ShapeItem *shape = shapeNamed(b, QStringLiteral("Round"));
+            QVERIFY2(shape, qPrintable(path));
+            QVERIFY2(std::abs(jp::cornerRadius(shape->shape, shape->adj, shape->rect.size()) - 12) < 0.6, qPrintable(path));
+            const TableItem *tbl = nullptr;
+            for (const auto &it : b.editor()->doc()->pages[0]->items)
+                if (it->type() == ItemType::Table) tbl = static_cast<const TableItem *>(it.get());
+            QVERIFY2(tbl, qPrintable(path));
+            for (int r = 0; r < 2; ++r)
+                for (int c = 0; c < 2; ++c) {
+                    const TableCell &cell = tbl->cell(r, c);
+                    QVERIFY2(cell.valign == VAlign::Bottom, qPrintable(path));
+                    QVERIFY2(std::abs(cell.margins.left() - 11) < 0.1 && std::abs(cell.margins.top() - 4) < 0.1, qPrintable(path));
+                    QVERIFY2(cell.vertical, qPrintable(path));
+                }
+        }
     }
 };
 

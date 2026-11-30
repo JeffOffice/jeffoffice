@@ -69,10 +69,19 @@ public:
     bool isTabShown(Tab tab) const;
     // The controls again from the objects (they follow the selection and every change while the pane is open on the screen).
     void reload();
+    // What the host's own files can keep, which is all the pane offers: a setting the file would lose is not shown. What is left off is what
+    // a host that never says gets (JeffDeck says nothing). Set before the pane is first shown, when its pages are made.
+    struct Capabilities {
+        bool moreRecolors = false;   // Sepia, Washout, and Tint (with its color) among the recolors of a picture
+        bool objectLink = false;     // the Link section: an address on any object
+    };
+    void setCapabilities(const Capabilities &c) { m_capabilities = c; }
+    const Capabilities &capabilities() const { return m_capabilities; }
     // A host adds sections of its own to a page, for the settings only its app has (the pane's own are made once, for every app): `build` is
     // called with the page when the pane makes its pages (or now, if it has), and puts controls on it with the binders of formatpane_p.h.
+    // The sections it makes go after the shared section named `after` (by its id; at the end if there is none such).
     using SectionBuilder = std::function<void(FormatPane *, PanePage *)>;
-    void addSections(Tab tab, const SectionBuilder &build);
+    void addSections(Tab tab, const SectionBuilder &build, const QString &after = QString());
     // Picks the file for a picture or texture fill and for Change Picture: asks with the file dialog unless this stands in for it (tests).
     void setPictureChooser(const std::function<QString()> &choose) { m_pictureChooser = choose; }
     QString choosePicture();
@@ -96,7 +105,14 @@ private:
     PaneFrame *m_frame;
     FormatSession *m_session;
     std::function<QString()> m_pictureChooser;
-    QVector<std::pair<Tab, SectionBuilder>> m_hostSections;
+    struct HostSections {
+        Tab tab;
+        SectionBuilder build;
+        QString after;
+    };
+    void buildHostSections(const HostSections &host);
+    QVector<HostSections> m_hostSections;
+    Capabilities m_capabilities;
     bool m_built = false;
 };
 

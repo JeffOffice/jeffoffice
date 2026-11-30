@@ -504,6 +504,8 @@ void MainWindow::showTaskPane(const QString &name)
 {
     m_task->open(name);
     m_task->show();
+    // (a window too narrow for the page and both panes keeps the one just opened)
+    if (m_formatPane && m_formatPane->isVisibleTo(this) && !panesToShut(m_split, m_canvas, m_task, {m_formatPane}).isEmpty()) showFormatPane(false);
     QList<int> sz = m_split->sizes();
     const int at = m_split->indexOf(m_task);
     if (sz.value(at) < 200) {

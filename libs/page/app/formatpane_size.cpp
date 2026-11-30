@@ -148,9 +148,10 @@ void buildSizePage(FormatPane *pane, PanePage *page)
             auto &sh = static_cast<ShapeItem &>(it);
             sh.adj = adjWithCornerRadius(sh.shape, sh.adj, sh.rect.size(), v);
         }, Scope::Selected, false);
-        // (a box with no radius to show is blank, not the last one it showed)
+        // (a box with no radius to show is blank, not the last one it showed; and with no object that has one the whole row goes)
         s->enroll([=] {
             if (!radius->isEnabled()) radius->setMixed(true);
+            form->setRowVisible(radius, radius->isEnabled());
         });
         bindCheck(pane, lock, FormatPane::tr("Lock Aspect Ratio"), [](const Item &it) -> std::optional<bool> { return formatops::keepsProportions(it); },
                   [](Item &it, bool v) {
@@ -338,7 +339,7 @@ void buildSizePage(FormatPane *pane, PanePage *page)
         cells->body()->addLayout(form);
         cells->body()->addWidget(rotate);
         const QString label = FormatPane::tr("Table Cells");
-        // What the boxes show is the first of the cells; a change is made to each of them, and the rows are fitted to what the cells now hold.
+        // What the boxes show is the first of the cells (or blank, when the cells differ, as below); a change is made to each of them, and the rows are fitted to what the cells now hold.
         auto firstCell = [ed](const Item &it) -> const TableCell * {
             if (it.type() != ItemType::Table) return nullptr;
             const auto &t = static_cast<const TableItem &>(it);
@@ -364,32 +365,70 @@ void buildSizePage(FormatPane *pane, PanePage *page)
         margin(bottom, &QMarginsF::bottom, &QMarginsF::setBottom);
         bindCheck(pane, rotate, label, [=](const Item &it) -> std::optional<bool> { const TableCell *c = firstCell(it); return c ? std::optional<bool>(c->vertical) : nullopt; },
                   [=](Item &it, bool on) { change(it, [on](TableCell &c) { c.vertical = on; }); });
+        // The boxes show what the cells that are selected agree on, and are blank when they differ (then nothing changes until one is set, and it
+        // is set on every one of them).
+        auto cellsDiffer = [=](const std::function<double(const TableCell &)> &read) {
+            bool any = false, differ = false;
+            double first = 0;
+            for (const Item *it : s->items()) {
+                if (it->type() != ItemType::Table) continue;
+                const auto &t = static_cast<const TableItem &>(*it);
+                const CellRange r = ed->cellsToFormat(&t);
+                for (int i = r.r0; r.valid() && i <= r.r1; ++i)
+                    for (int j = r.c0; j <= r.c1; ++j) {
+                        const double v = read(t.cell(i, j));
+                        if (!any) first = v;
+                        else if (std::abs(v - first) >= 1e-6) differ = true;
+                        any = true;
+                    }
+            }
+            return differ;
+        };
+        s->enroll([=] {
+            if (cellsDiffer([](const TableCell &c) { return double(int(c.valign)); })) {
+                align->setProperty("loading", true);
+                align->setCurrentIndex(-1);
+                align->setProperty("loading", false);
+            }
+            using Margin = double (QMarginsF::*)() const;
+            const std::pair<NumberField *, Margin> sides[] = {{left, &QMarginsF::left}, {right, &QMarginsF::right}, {top, &QMarginsF::top}, {bottom, &QMarginsF::bottom}};
+            for (const auto &[field, get] : sides)
+                if (cellsDiffer([get](const TableCell &c) { return (c.margins.*get)(); })) field->setMixed(true);
+            if (cellsDiffer([](const TableCell &c) { return c.vertical ? 1.0 : 0.0; })) {
+                rotate->setProperty("loading", true);
+                rotate->setCheckState(Qt::PartiallyChecked);
+                rotate->setProperty("shown", int(Qt::PartiallyChecked));
+                rotate->setProperty("loading", false);
+            }
+        });
         s->enroll([=] { cells->setVisible(anyTakes(s->items(), [](const Item &it) { return it.type() == ItemType::Table; })); });
     }
 
-    // ---- link
-    PaneSection *link = page->addSection(FormatPane::tr("Link"), false, QStringLiteral("link"));
-    {
-        QWidget *w = link->bodyWidget();
-        auto *address = new TextField(w);
-        address->setObjectName(QStringLiteral("objectLink"));
-        address->setSingleLine(true);
-        address->setAccessibleName(FormatPane::tr("Link address"));
-        auto *addressLabel = new QLabel(FormatPane::tr("Link address"), w);
-        addressLabel->setBuddy(address);
-        link->body()->addWidget(addressLabel);
-        link->body()->addWidget(address);
-        const QString label = FormatPane::tr("Link");
-        QObject::connect(address, &TextField::edited, pane, [=](const QString &t) { s->apply(label, [=](Item &it) { it.hyperlink = t; }, Scope::Selected); });
-        s->enroll([=] {
-            const QVector<Item *> items = s->items();
-            bool same = true;
-            for (const Item *it : items) same = same && it->hyperlink == items.first()->hyperlink;
-            address->setEnabled(!items.isEmpty());
-            address->setPlaceholderText(same ? QString() : FormatPane::tr("Different on each object"));
-            if (!items.isEmpty() && same) address->setText(items.first()->hyperlink);
-            else address->setMixed(!items.isEmpty());
-        });
+    // ---- link (for a host whose files keep one on any object)
+    if (pane->capabilities().objectLink) {
+        PaneSection *link = page->addSection(FormatPane::tr("Link"), false, QStringLiteral("link"));
+        {
+            QWidget *w = link->bodyWidget();
+            auto *address = new TextField(w);
+            address->setObjectName(QStringLiteral("objectLink"));
+            address->setSingleLine(true);
+            address->setAccessibleName(FormatPane::tr("Link address"));
+            auto *addressLabel = new QLabel(FormatPane::tr("Link address"), w);
+            addressLabel->setBuddy(address);
+            link->body()->addWidget(addressLabel);
+            link->body()->addWidget(address);
+            const QString label = FormatPane::tr("Link");
+            QObject::connect(address, &TextField::edited, pane, [=](const QString &t) { s->apply(label, [=](Item &it) { it.hyperlink = t; }, Scope::Selected); });
+            s->enroll([=] {
+                const QVector<Item *> items = s->items();
+                bool same = true;
+                for (const Item *it : items) same = same && it->hyperlink == items.first()->hyperlink;
+                address->setEnabled(!items.isEmpty());
+                address->setPlaceholderText(same ? QString() : FormatPane::tr("Different on each object"));
+                if (!items.isEmpty() && same) address->setText(items.first()->hyperlink);
+                else address->setMixed(!items.isEmpty());
+            });
+        }
     }
 
     // ---- alt text

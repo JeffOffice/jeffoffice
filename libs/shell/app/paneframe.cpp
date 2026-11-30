@@ -174,6 +174,22 @@ PaneSection *PanePage::sectionById(const QString &id) const
     return nullptr;
 }
 
+void PanePage::placeAfter(const QList<PaneSection *> &moved, const QString &id)
+{
+    PaneSection *anchor = sectionById(id);
+    if (!anchor || moved.contains(anchor)) return;
+    for (PaneSection *s : moved) {
+        m_layout->removeWidget(s);
+        m_sections.removeAll(s);
+    }
+    int at = m_layout->indexOf(anchor) + 1;
+    int inList = int(m_sections.indexOf(anchor)) + 1;
+    for (PaneSection *s : moved) {
+        m_layout->insertWidget(at++, s);
+        m_sections.insert(inList++, s);
+    }
+}
+
 PaneSection *PanePage::section(const QString &title) const
 {
     for (PaneSection *s : m_sections)

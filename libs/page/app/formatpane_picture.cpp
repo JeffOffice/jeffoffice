@@ -69,39 +69,46 @@ void buildPicturePage(FormatPane *pane, PanePage *page)
         form->setContentsMargins(0, 0, 0, 0);
         auto *recolor = new QComboBox(w);
         recolor->setObjectName(QStringLiteral("imageRecolor"));
-        recolor->addItems({FormatPane::tr("No Recolor"), FormatPane::tr("Grayscale"), FormatPane::tr("Black and White"), FormatPane::tr("Sepia"), FormatPane::tr("Washout"), FormatPane::tr("Tint")});
+        // (the recolors the host's files can keep: the first three are the places the choices always had)
+        const bool more = pane->capabilities().moreRecolors;
+        recolor->addItems({FormatPane::tr("No Recolor"), FormatPane::tr("Grayscale"), FormatPane::tr("Black and White")});
+        if (more) recolor->addItems({FormatPane::tr("Sepia"), FormatPane::tr("Washout"), FormatPane::tr("Tint")});
+        const int choiceCount = recolor->count();
         ignoreWheelUnlessFocused(recolor);
-        auto *tint = new ColorButton(QString(), FormatPane::tr("Tint color"), false, QString(), w);
-        tint->setObjectName(QStringLiteral("imageTint"));
-        tint->setPopupMode(QToolButton::InstantPopup);
-        tint->setWell(true);
+        ColorButton *tint = nullptr;
+        if (more) {
+            tint = new ColorButton(QString(), FormatPane::tr("Tint color"), false, QString(), w);
+            tint->setObjectName(QStringLiteral("imageTint"));
+            tint->setPopupMode(QToolButton::InstantPopup);
+            tint->setWell(true);
+        }
         auto *threshold = percent(w, "imageThreshold", 0, 100);
         auto *transparency = percent(w, "imageTransparency", 0, 100);
         auto *saturation = percent(w, "imageSaturation", -100, 100);
         form->addRow(FormatPane::tr("Recolor"), recolor);
-        form->addRow(FormatPane::tr("Tint color"), tint);
+        if (tint) form->addRow(FormatPane::tr("Tint color"), tint);
         form->addRow(FormatPane::tr("Saturation"), saturation);
         form->addRow(FormatPane::tr("Black and white level"), threshold);
         form->addRow(FormatPane::tr("Transparency"), transparency);
         color->body()->addLayout(form);
         const QString label = FormatPane::tr("Picture Color");
-        // (the first three are the places the choices always had)
         static const PictureItem::Recolor kinds[] = {PictureItem::NoRecolor, PictureItem::Grayscale, PictureItem::BlackWhite, PictureItem::Sepia, PictureItem::Washout, PictureItem::ColorTint};
-        bindChoice(pane, recolor, label, [](const Item &it) -> std::optional<int> {
+        bindChoice(pane, recolor, label, [choiceCount](const Item &it) -> std::optional<int> {
             const auto *p = correctable(it);
             if (!p) return nullopt;
-            for (int i = 0; i < 6; ++i)
+            for (int i = 0; i < choiceCount; ++i)
                 if (kinds[i] == p->recolor) return i;
             return 0;
-        }, [](Item &it, int i) {
+        }, [choiceCount](Item &it, int i) {
             auto &p = static_cast<PictureItem &>(it);
-            p.recolor = kinds[std::clamp(i, 0, 5)];
+            p.recolor = kinds[std::clamp(i, 0, choiceCount - 1)];
             if (p.recolor == PictureItem::ColorTint && p.recolorColor.isNone()) p.recolorColor = ColorRef::scheme(Accent1);
         });
-        bindColor(pane, tint, label, [](const Item &it) -> std::optional<ColorRef> {
-            const auto *p = correctable(it);
-            return p && p->recolor == PictureItem::ColorTint ? std::optional<ColorRef>(p->recolorColor) : nullopt;
-        }, [](Item &it, const ColorRef &c) { static_cast<PictureItem &>(it).recolorColor = c; });
+        if (tint)
+            bindColor(pane, tint, label, [](const Item &it) -> std::optional<ColorRef> {
+                const auto *p = correctable(it);
+                return p && p->recolor == PictureItem::ColorTint ? std::optional<ColorRef>(p->recolorColor) : nullopt;
+            }, [](Item &it, const ColorRef &c) { static_cast<PictureItem &>(it).recolorColor = c; });
         bindNumber(pane, saturation, label, [](const Item &it) -> std::optional<double> { const auto *p = correctable(it); return p ? std::optional<double>(p->saturationMove()) : nullopt; },
                    [](Item &it, double v) { static_cast<PictureItem &>(it).setSaturationMove(v); });
         bindNumber(pane, threshold, label, [](const Item &it) -> std::optional<double> {

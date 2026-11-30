@@ -6,6 +6,7 @@
 #include "canvas/canvas.h"
 #include "app/settings.h"
 #include "app/sidepanes.h"
+#include "app/taskpane.h"
 
 #include <QFormLayout>
 #include <QSplitter>
@@ -14,14 +15,11 @@ namespace jp {
 
 namespace {
 
-// What only a page-layout program has, on the Size & Properties page: how text goes round an object, and the notices of a text box that goes on in another.
-void buildPubSections(FormatPane *pane, PanePage *page)
+// What only a page-layout program has, on the Size & Properties page: how text goes round an object (under Position), and the notices of a text
+// box that goes on in another (under Text Box).
+void buildWrapping(FormatPane *pane, PanePage *page)
 {
     using namespace format;
-    using std::nullopt;
-    FormatSession *s = pane->session();
-    Editor *ed = pane->editor();
-
     PaneSection *wrap = page->addSection(MainWindow::tr("Text Wrapping"), true, QStringLiteral("textWrapping"));
     {
         QWidget *w = wrap->bodyWidget();
@@ -53,7 +51,14 @@ void buildPubSections(FormatPane *pane, PanePage *page)
         distance("wrapRight", MainWindow::tr("Distance from text, right"), &Wrap::right);
         wrap->body()->addLayout(form);
     }
+}
 
+void buildNotices(FormatPane *pane, PanePage *page)
+{
+    using namespace format;
+    using std::nullopt;
+    FormatSession *s = pane->session();
+    Editor *ed = pane->editor();
     PaneSection *notices = page->addSection(MainWindow::tr("Continued Notices"), true, QStringLiteral("continuedNotices"));
     {
         QWidget *w = notices->bodyWidget();
@@ -88,12 +93,17 @@ void MainWindow::showFormatPane(bool on)
         m_formatPane = new FormatPane(m_ed, this);
         m_formatPane->setEnabled(!isReadOnly());
         m_formatPane->hide();
-        m_formatPane->addSections(FormatPane::Tab::SizeProperties, buildPubSections);
+        // (the files JeffPub saves keep all the recolors and an address on any object)
+        m_formatPane->setCapabilities({true, true});
+        m_formatPane->addSections(FormatPane::Tab::SizeProperties, buildWrapping, QStringLiteral("position"));
+        m_formatPane->addSections(FormatPane::Tab::SizeProperties, buildNotices, QStringLiteral("textBox"));
         m_split->addWidget(m_formatPane);
         connect(m_formatPane, &FormatPane::closeRequested, this, [this] { showFormatPane(false); });
         connect(m_formatPane, &FormatPane::escaped, this, [this] { m_canvas->setFocus(Qt::OtherFocusReason); });
     }
     if (m_formatPane) m_formatPane->setVisible(on);
+    // (a window too narrow for the page and both panes keeps the one just opened)
+    if (on && m_task->isVisibleTo(this) && !panesToShut(m_split, m_canvas, m_formatPane, {m_task}).isEmpty()) hideTaskPane();
     {
         QAction *a = act("obj.formatPane");
         const QSignalBlocker block(a);
