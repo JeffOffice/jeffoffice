@@ -8025,8 +8025,9 @@ Simpan tanpa cadangan?</translation>
 <context>
     <name>Grammar</name>
     <message>
-        <location filename="../libs/text/grammar/grammarrules.cpp" line="+291"/>
+        <location filename="../libs/text/grammar/grammarrules.cpp" line="+292"/>
         <location filename="../libs/text/grammar/grammar_common.inc" line="+62"/>
+        <location filename="../libs/text/grammar/grammar_english2.inc" line="+359"/>
         <source>Repeated word.</source>
         <translation type="unfinished">Kata berulang.</translation>
     </message>
@@ -8042,16 +8043,19 @@ Simpan tanpa cadangan?</translation>
     </message>
     <message>
         <location line="+57"/>
+        <location filename="../libs/text/grammar/grammar_english2.inc" line="+31"/>
         <source>Start a sentence with a capital letter.</source>
         <translation type="unfinished">Awali kalimat dengan huruf kapital.</translation>
     </message>
     <message>
         <location line="+25"/>
+        <location filename="../libs/text/grammar/grammar_english2.inc" line="-236"/>
         <source>Use &quot;it&apos;s&quot; (it is) here, not &quot;its&quot;.</source>
         <translation type="unfinished">Gunakan &quot;it&apos;s&quot; (it is) di sini, bukan &quot;its&quot;.</translation>
     </message>
     <message>
         <location line="+3"/>
+        <location filename="../libs/text/grammar/grammar_english2.inc" line="+2"/>
         <source>Use &quot;its&quot; (belonging to it) here, not &quot;it&apos;s&quot;.</source>
         <translation type="unfinished">Gunakan &quot;its&quot; (milik itu) di sini, bukan &quot;it&apos;s&quot;.</translation>
     </message>
@@ -8067,12 +8071,14 @@ Simpan tanpa cadangan?</translation>
     </message>
     <message>
         <location line="+20"/>
-        <location line="+971"/>
+        <location line="+981"/>
+        <location filename="../libs/text/grammar/grammar_english2.inc" line="+23"/>
         <source>Use &quot;you&apos;re&quot; (you are) here, not &quot;your&quot;.</source>
         <translation type="unfinished">Gunakan &quot;you&apos;re&quot; (you are) di sini, bukan &quot;your&quot;.</translation>
     </message>
     <message>
-        <location line="-968"/>
+        <location line="-978"/>
+        <location filename="../libs/text/grammar/grammar_english2.inc" line="+2"/>
         <source>Use &quot;your&quot; (belonging to you) here, not &quot;you&apos;re&quot;.</source>
         <translation type="unfinished">Gunakan &quot;your&quot; (milik Anda) di sini, bukan &quot;you&apos;re&quot;.</translation>
     </message>
@@ -8098,6 +8104,7 @@ Simpan tanpa cadangan?</translation>
     </message>
     <message>
         <location line="+16"/>
+        <location filename="../libs/text/grammar/grammar_english2.inc" line="+299"/>
         <source>Use &quot;have&quot;, not &quot;of&quot;, after this word.</source>
         <translation type="unfinished">Gunakan &quot;have&quot;, bukan &quot;of&quot;, setelah kata ini.</translation>
     </message>
@@ -8127,7 +8134,7 @@ Simpan tanpa cadangan?</translation>
         <translation type="unfinished">Gunakan &quot;every day&quot; (setiap hari) di sini.</translation>
     </message>
     <message>
-        <location line="+127"/>
+        <location line="+137"/>
         <source>Use &quot;doesn&apos;t&quot; after &quot;he&quot;, &quot;she&quot;, and &quot;it&quot;.</source>
         <translation type="unfinished">Gunakan &quot;doesn&apos;t&quot; setelah &quot;he&quot;, &quot;she&quot;, dan &quot;it&quot;.</translation>
     </message>
@@ -8163,6 +8170,8 @@ Simpan tanpa cadangan?</translation>
     </message>
     <message>
         <location line="+19"/>
+        <location filename="../libs/text/grammar/grammar_english2.inc" line="-164"/>
+        <location line="+5"/>
         <source>Use &quot;are&quot; or &quot;were&quot; before a plural.</source>
         <translation type="unfinished">Gunakan &quot;are&quot; atau &quot;were&quot; sebelum bentuk jamak.</translation>
     </message>
@@ -8244,6 +8253,7 @@ Simpan tanpa cadangan?</translation>
     </message>
     <message>
         <location line="+16"/>
+        <location filename="../libs/text/grammar/grammar_english2.inc" line="-107"/>
         <source>Use &quot;too&quot; (more than enough) here, not &quot;to&quot;.</source>
         <translation type="unfinished">Gunakan &quot;too&quot; (berlebihan) di sini, bukan &quot;to&quot;.</translation>
     </message>
@@ -8259,6 +8269,7 @@ Simpan tanpa cadangan?</translation>
     </message>
     <message>
         <location line="+17"/>
+        <location filename="../libs/text/grammar/grammar_english2.inc" line="+54"/>
         <location filename="../libs/text/grammar/grammar_de.inc" line="+159"/>
         <source>These are two words.</source>
         <translation type="unfinished">Ini adalah dua kata.</translation>
@@ -8628,6 +8639,93 @@ Simpan tanpa cadangan?</translation>
         <location line="+13"/>
         <source>After &quot;haber&quot;, &quot;hecho&quot; (from hacer) or &quot;echado&quot; (from echar) is written.</source>
         <translation type="unfinished">Setelah &quot;haber&quot;, ditulis &quot;hecho&quot; (dari hacer) atau &quot;echado&quot; (dari echar).</translation>
+    </message>
+    <message>
+        <location filename="../libs/text/grammar/grammar_english2.inc" line="-170"/>
+        <location line="+9"/>
+        <source>This word needs an apostrophe.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Use &quot;a part of&quot; (one piece of) here, not &quot;apart of&quot;.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Write &quot;supposed to&quot; with a &quot;d&quot; here.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>&quot;Anyway&quot; is the usual form in writing.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+68"/>
+        <source>Use &quot;they&apos;re&quot; (they are) here, not &quot;their&quot;.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Use &quot;their&quot; (belonging to them) here, not &quot;they&apos;re&quot;.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+23"/>
+        <source>Use &quot;too&quot; (also) here, not &quot;to&quot;.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>Use &quot;everyday&quot; (ordinary) before a noun.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <location line="+6"/>
+        <source>Use &quot;%1&quot; here.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>This is spelled &quot;etc.&quot;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+50"/>
+        <source>Use the plural after a number above one.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+29"/>
+        <source>Use &quot;am&quot; after &quot;I&quot;.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Use &quot;is&quot; after &quot;he&quot; and &quot;she&quot;.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Use &quot;does&quot; after &quot;he&quot;, &quot;she&quot;, and &quot;it&quot;.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+90"/>
+        <source>This sentence asks a question: end it with a question mark.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Use &quot;regarding&quot; here.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+18"/>
+        <source>Use &quot;saw&quot; or &quot;did&quot; here; &quot;seen&quot; and &quot;done&quot; need &quot;have&quot; before them.</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>

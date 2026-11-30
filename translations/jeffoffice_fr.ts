@@ -8031,8 +8031,9 @@ Enregistrer sans sauvegarde ?</translation>
 <context>
     <name>Grammar</name>
     <message>
-        <location filename="../libs/text/grammar/grammarrules.cpp" line="+291"/>
+        <location filename="../libs/text/grammar/grammarrules.cpp" line="+292"/>
         <location filename="../libs/text/grammar/grammar_common.inc" line="+62"/>
+        <location filename="../libs/text/grammar/grammar_english2.inc" line="+359"/>
         <source>Repeated word.</source>
         <translation type="unfinished">Mot répété.</translation>
     </message>
@@ -8048,16 +8049,19 @@ Enregistrer sans sauvegarde ?</translation>
     </message>
     <message>
         <location line="+57"/>
+        <location filename="../libs/text/grammar/grammar_english2.inc" line="+31"/>
         <source>Start a sentence with a capital letter.</source>
         <translation type="unfinished">Commencez une phrase par une majuscule.</translation>
     </message>
     <message>
         <location line="+25"/>
+        <location filename="../libs/text/grammar/grammar_english2.inc" line="-236"/>
         <source>Use &quot;it&apos;s&quot; (it is) here, not &quot;its&quot;.</source>
         <translation type="unfinished">Utilisez « it&apos;s » (it is) ici, et non « its ».</translation>
     </message>
     <message>
         <location line="+3"/>
+        <location filename="../libs/text/grammar/grammar_english2.inc" line="+2"/>
         <source>Use &quot;its&quot; (belonging to it) here, not &quot;it&apos;s&quot;.</source>
         <translation type="unfinished">Utilisez « its » (qui appartient à cela) ici, et non « it&apos;s ».</translation>
     </message>
@@ -8073,12 +8077,14 @@ Enregistrer sans sauvegarde ?</translation>
     </message>
     <message>
         <location line="+20"/>
-        <location line="+971"/>
+        <location line="+981"/>
+        <location filename="../libs/text/grammar/grammar_english2.inc" line="+23"/>
         <source>Use &quot;you&apos;re&quot; (you are) here, not &quot;your&quot;.</source>
         <translation type="unfinished">Utilisez « you&apos;re » (you are) ici, et non « your ».</translation>
     </message>
     <message>
-        <location line="-968"/>
+        <location line="-978"/>
+        <location filename="../libs/text/grammar/grammar_english2.inc" line="+2"/>
         <source>Use &quot;your&quot; (belonging to you) here, not &quot;you&apos;re&quot;.</source>
         <translation type="unfinished">Utilisez « your » (qui appartient à vous) ici, et non « you&apos;re ».</translation>
     </message>
@@ -8104,6 +8110,7 @@ Enregistrer sans sauvegarde ?</translation>
     </message>
     <message>
         <location line="+16"/>
+        <location filename="../libs/text/grammar/grammar_english2.inc" line="+299"/>
         <source>Use &quot;have&quot;, not &quot;of&quot;, after this word.</source>
         <translation type="unfinished">Utilisez « have », et non « of », après ce mot.</translation>
     </message>
@@ -8133,7 +8140,7 @@ Enregistrer sans sauvegarde ?</translation>
         <translation type="unfinished">Utilisez « every day » (chaque jour) ici.</translation>
     </message>
     <message>
-        <location line="+127"/>
+        <location line="+137"/>
         <source>Use &quot;doesn&apos;t&quot; after &quot;he&quot;, &quot;she&quot;, and &quot;it&quot;.</source>
         <translation type="unfinished">Utilisez « doesn&apos;t » après « he », « she » et « it ».</translation>
     </message>
@@ -8169,6 +8176,8 @@ Enregistrer sans sauvegarde ?</translation>
     </message>
     <message>
         <location line="+19"/>
+        <location filename="../libs/text/grammar/grammar_english2.inc" line="-164"/>
+        <location line="+5"/>
         <source>Use &quot;are&quot; or &quot;were&quot; before a plural.</source>
         <translation type="unfinished">Utilisez « are » ou « were » devant un pluriel.</translation>
     </message>
@@ -8250,6 +8259,7 @@ Enregistrer sans sauvegarde ?</translation>
     </message>
     <message>
         <location line="+16"/>
+        <location filename="../libs/text/grammar/grammar_english2.inc" line="-107"/>
         <source>Use &quot;too&quot; (more than enough) here, not &quot;to&quot;.</source>
         <translation type="unfinished">Utilisez « too » (plus que suffisant) ici, et non « to ».</translation>
     </message>
@@ -8265,6 +8275,7 @@ Enregistrer sans sauvegarde ?</translation>
     </message>
     <message>
         <location line="+17"/>
+        <location filename="../libs/text/grammar/grammar_english2.inc" line="+54"/>
         <location filename="../libs/text/grammar/grammar_de.inc" line="+159"/>
         <source>These are two words.</source>
         <translation type="unfinished">Ce sont deux mots.</translation>
@@ -8634,6 +8645,93 @@ Enregistrer sans sauvegarde ?</translation>
         <location line="+13"/>
         <source>After &quot;haber&quot;, &quot;hecho&quot; (from hacer) or &quot;echado&quot; (from echar) is written.</source>
         <translation type="unfinished">Après « haber », on écrit « hecho » (de hacer) ou « echado » (de echar).</translation>
+    </message>
+    <message>
+        <location filename="../libs/text/grammar/grammar_english2.inc" line="-170"/>
+        <location line="+9"/>
+        <source>This word needs an apostrophe.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Use &quot;a part of&quot; (one piece of) here, not &quot;apart of&quot;.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Write &quot;supposed to&quot; with a &quot;d&quot; here.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>&quot;Anyway&quot; is the usual form in writing.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+68"/>
+        <source>Use &quot;they&apos;re&quot; (they are) here, not &quot;their&quot;.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Use &quot;their&quot; (belonging to them) here, not &quot;they&apos;re&quot;.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+23"/>
+        <source>Use &quot;too&quot; (also) here, not &quot;to&quot;.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>Use &quot;everyday&quot; (ordinary) before a noun.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <location line="+6"/>
+        <source>Use &quot;%1&quot; here.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>This is spelled &quot;etc.&quot;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+50"/>
+        <source>Use the plural after a number above one.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+29"/>
+        <source>Use &quot;am&quot; after &quot;I&quot;.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Use &quot;is&quot; after &quot;he&quot; and &quot;she&quot;.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Use &quot;does&quot; after &quot;he&quot;, &quot;she&quot;, and &quot;it&quot;.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+90"/>
+        <source>This sentence asks a question: end it with a question mark.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Use &quot;regarding&quot; here.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+18"/>
+        <source>Use &quot;saw&quot; or &quot;did&quot; here; &quot;seen&quot; and &quot;done&quot; need &quot;have&quot; before them.</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
