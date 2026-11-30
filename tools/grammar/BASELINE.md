@@ -278,3 +278,46 @@ The one wrong repeated-word flag is "P&As as providing" (the word before the "&"
 | sentence-start, doubled-mark, missing-space | 5, 10, 5 | all | all |
 
 The two spacing rules flag only in running prose (runningProse in libs/text/grammar/grammarrules.cpp; the test is written out in the design notes).
+
+## Nov 30 2026: the final version 1 slice (25 English rules, libs/text/grammar/grammar_english2.inc)
+
+Measured with `tools/grammar/measure.py`'s text (docs: the paragraphs of the 445 development documents, 1,322,734 words; govdocs: 1,219 Govdocs1 text files, 24,837,693 words; the held-out half is not
+read) through `grammartool`. Every flag was read when a rule had 100 or fewer (all rules did, because most of these mistakes are rare in finished documents); a flag is false when a careful proofreader would
+not want it or its first suggestion is wrong. Govdocs repeats whole e-mails and forms, so a flag counts once for each copy. FA/10k is false alarms per 10,000 words (docs, govdocs). A rule with no flags in
+26 million words is proved only by its tests.
+
+| rule | flags docs, govdocs | read | true | false | FA/10k | kept |
+|---|---|---|---|---|---|---|
+| missing-apostrophe | 31, 42 | 73 | 73 | 0 | 0, 0 | yes |
+| cant-wont | 0, 12 | 12 | 12 | 0 | 0, 0 | yes |
+| who-whom | 2, 0 (first version) | 2 | 0 | 2 ("careful about who you tell it to", a garbled heading) | 0.015, 0 | narrowed: the clause must end within five words, not on a preposition, with no form of "be"; now 0 flags |
+| apart-of, use-to, to-before-adjective, me-to, run-together-more, singular-do, repeated-word-line-break, modal-not-of | 0, 0 | 0 | | | 0, 0 | yes (tests only; the documents have no line breaks inside a paragraph) |
+| suppose-to | 0, 3 | 3 | 3 | 0 | 0, 0 | yes |
+| its-more | 1, 8 | 9 | 9 | 0 | 0, 0 | yes |
+| your-more | 0, 1 | 1 | 0 | 1 ("to your right.") | 0, 0.0004 | narrowed: "your right" only where a clause begins; now 0 flags |
+| their-more | 0, 1 | 1 | 0 | 1 ("their not having to commute") | 0, 0.0004 | narrowed: "their not" only before a, an, the, going, and a few more; now 0 flags |
+| every-day-adjective | 1, 0 | 1 | 1 | 0 | 0, 0 | yes |
+| idioms-more | 1, 8 (first version) | 9 | 2 | 7 (geology "for granite", OCR "ect", a list of misspellings with "expresso") | 0, 0.003 | narrowed: "for granite" only after it, this, that, or them; "ect" only as ", ect."; "expresso" left out (spelling); now 1 and 1 flags, both true |
+| number-singular-noun | 0, 4 | 4 | 3 | 1 ("tower two problem", a name) | 0, 0.0004 | yes |
+| there-was-plural | 0, 2 | 2 | 2 | 0 | 0, 0 | yes |
+| singular-are | 3, 7 (first version) | 10 | 1 | 9 ("Ann and I are", "and I are" 7 times, 2 garbled "I are there") | 0.023, 0.003 | narrowed: "and" no longer opens a clause; now 0 and 3 (1 true, 2 garbled OCR; 0.0008) |
+| small-letter-after-mark | 9, 18 (first version) | 27 | 0 | 27 (a list of short questions in brackets; code: "? if (x)"; "? a. height") | 0.068, 0.007 | narrowed: not inside brackets, not after a fragment of fewer than three words, not before "(" or "."; now 0 and 0 in docs, a few lines of code in govdocs |
+| missing-question-mark | 8, 13 (first version) | 21 | 16 | 5 ("Ms. Herman?", "MR. LaCAMERA", "St. Louis", OCR) | 0, 0.002 | narrowed: not after an initial, a short form, or a word in capitals of four letters or fewer; now 8 and 5 flags, 12 true, 1 OCR junk |
+| seen-done | 0, 1 | 1 | 1 | 0 | 0, 0 | yes |
+| anyways (Style) | 0, 1 | 1 | 1 | 0 | not scored | yes |
+| in-regards-to (Style) | 13, 15 (first version, with "with regards to") | 28 | 28 | 0 | not scored | "with regards to" is already a phrase of wordy-phrases, so only "in regards to" is here |
+| off-of | 6, 19 | | | | | dropped: wordy-phrases already has "off of" |
+
+All 25 rules are under 1 false alarm per 10,000 words in docs and in govdocs (the highest is 0.003 in govdocs). The flags that were false became near-miss tests (`theFinalRulesFlagWhatTheyShouldAndLeaveTheLookAlikesAlone`).
+The reading is by one person (the helper). Two things the brief listed are not rules of their own: a comma splice was not written (the narrow pronoun-led form looks the same as a series, "I came, I saw, I conquered", and as an introduction,
+"Yes, I know", and I judged that it could not meet the bar; it is under later), and "a" before a plural after a number word became number-singular-noun ("two book").
+
+### Speed (a check of the first 100,000 words of the development paragraphs; `tools/grammar/` bench built the same way for both)
+
+| | rule evaluations (steps) | best of 5 runs |
+|---|---|---|
+| before (60 English rules) | 15,444,058 | 186 to 196 ms (three runs, the machine busy) |
+| after (85 English rules) | 15,658,690 (+1.4 percent) | 189 to 201 ms (+1 to +3 percent each run, +8 at worst) |
+
+The new rules do not make a pass of their own: each is called only for the words it lists (`Rule::triggers`), by one pass over the tokens (`runTokenRules`). A first version with a loop for each rule cost
++36 percent in steps and +31 percent in time, which is why they are called that way.
