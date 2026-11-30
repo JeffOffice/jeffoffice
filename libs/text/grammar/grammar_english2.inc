@@ -19,9 +19,9 @@ const QSet<QString> &e2Subjects()
     return WORDS("i", "you", "we", "they", "he", "she", "it", "who", "that", "there");
 }
 
-const QSet<QString> &e2HaveForms()
+const QSet<QString> &e2GoingVerbs()
 {
-    return WORDS("have", "has", "had", "haven't", "hasn't", "hadn't", "having", "should", "would", "could", "must", "might", "may", "will", "did", "does", "do", "didn't", "doesn't", "don't", "can", "cannot");
+    return WORDS("be", "have", "get", "do", "make", "take", "see", "need", "love", "find", "say", "try", "win", "want", "help");
 }
 
 // Whether the word at token k ends its clause: the end of the text, a mark, or a word that joins another clause. With `joins` false only the end and the marks count.
@@ -107,33 +107,6 @@ void cantWontAt(Ctx &c, int i)
                  QCoreApplication::translate("Grammar", "This word needs an apostrophe."));
 }
 
-// "to who I spoke" for "to whom I spoke": "who" right after a preposition and before a subject. ("for who you are" is right: "who" is what you are.)
-void whoWhomAt(Ctx &c, int i)
-{
-    const QSet<QString> &preps = WORDS("to", "for", "with", "by", "from", "about", "of", "at", "on");
-    const QSet<QString> &subjects = WORDS("i", "we", "you", "they", "he", "she");
-    if (c.original(i) != QLatin1String("who")) return;
-    const int p = c.prevWord(i), n = c.nextWord(i);
-    if (p < 0 || n < 0 || !preps.contains(c.tokens[p].lower) || !subjects.contains(c.tokens[n].lower)) return;
-    // ("careful about who you tell it to": "who" is for the word that ends the clause; "for who you are": "who" is what you are) the clause must end within five words, not on a preposition, with no form of "be".
-    bool be = false, ended = false;
-    int last = n;
-    for (int k = n, seen = 0; seen < 5 && !be && !ended; ++seen) {
-        c.step();
-        const int m = c.nextWord(k);
-        if (m < 0) {
-            ended = e2ClauseEnd(c, k);
-            break;
-        }
-        k = m;
-        last = k;
-        be = e2BeForms().contains(c.tokens[k].lower);
-        ended = e2ClauseEnd(c, k, false);
-    }
-    if (be || !ended || preps.contains(c.tokens[last].lower)) return;
-    replaceToken(c, i, QStringLiteral("whom"), GK::Grammar, QCoreApplication::translate("Grammar", "Use \"whom\" after a word like \"to\" or \"for\" when it is not the subject."));
-}
-
 // "is apart of" for "is a part of".
 void apartOfAt(Ctx &c, int i)
 {
@@ -148,19 +121,7 @@ void supposeToAt(Ctx &c, int i)
 {
     const int p = c.prevWord(i);
     if (e2NextIs(c, i, QLatin1String("to")) < 0 || p < 0 || !e2BeForms().contains(c.tokens[p].lower)) return;
-    replaceToken(c, i, QStringLiteral("supposed"), GK::Grammar, QCoreApplication::translate("Grammar", "Use \"supposed to\" here."));
-}
-
-// "we use to live" for "we used to live".
-void useToAt(Ctx &c, int i)
-{
-    const QSet<QString> &verbs = WORDS("be", "live", "work", "have", "love", "like", "think", "play", "go", "come", "say", "hate", "see", "make", "get", "eat", "drink", "walk", "visit", "call", "ask", "run",
-                                       "teach", "spend", "own", "take", "give", "know");
-    const int j = e2NextIs(c, i, QLatin1String("to")), p = c.prevWord(i);
-    if (j < 0 || p < 0 || !WORDS("i", "we", "you", "they", "he", "she", "it").contains(c.tokens[p].lower)) return;
-    const int n = c.nextWord(j);
-    if (n < 0 || !verbs.contains(e2Lower(c, n))) return;
-    replaceToken(c, i, QStringLiteral("used"), GK::Grammar, QCoreApplication::translate("Grammar", "Use \"used to\" for something that was true in the past."));
+    replaceToken(c, i, QStringLiteral("supposed"), GK::Grammar, QCoreApplication::translate("Grammar", "Write \"supposed to\" with a \"d\" here."));
 }
 
 // "anyways" for "anyway".
@@ -173,8 +134,7 @@ void anywaysAt(Ctx &c, int i)
 // "its important" for "it's important", "it's name is" for "its name is".
 void itsMoreAt(Ctx &c, int i)
 {
-    const QSet<QString> &adjectives = WORDS("important", "true", "possible", "necessary", "too", "ok", "okay", "easy", "hard", "difficult", "impossible", "great", "nice", "good", "bad", "clear", "obvious",
-                                            "worth", "likely", "unlikely", "late", "early", "cold", "hot");
+    const QSet<QString> &adjectives = WORDS("important", "true", "possible", "necessary", "too", "ok", "okay", "easy", "hard", "difficult", "impossible", "nice", "obvious", "likely", "unlikely");
     const QSet<QString> &after = WORDS("to", "that", "for", "when", "if", "because", "enough", "it");
     const QSet<QString> &gettings = WORDS("better", "worse", "late", "harder", "easier", "cold", "colder", "dark", "darker", "close", "closer", "hot", "hotter", "old", "older");
     const QSet<QString> &nouns = WORDS("name", "purpose", "size", "color", "colour", "shape", "price", "owner", "location", "weight", "length", "width", "height", "speed", "population", "creator", "author");
@@ -189,7 +149,7 @@ void itsMoreAt(Ctx &c, int i)
         bool ok = false;
         if (w == QLatin1String("going")) ok = k >= 0 && e2Lower(c, k) == QLatin1String("to");
         else if (w == QLatin1String("getting")) ok = k >= 0 && gettings.contains(e2Lower(c, k));
-        else if (w == QLatin1String("raining") || w == QLatin1String("snowing") || w == QLatin1String("like") || w == QLatin1String("because")) ok = true;
+        else if (w == QLatin1String("raining") || w == QLatin1String("snowing") || w == QLatin1String("because")) ok = true;
         else if (adjectives.contains(w)) ok = e2ClauseEnd(c, j, false) || (k >= 0 && after.contains(e2Lower(c, k)));
         if (ok) replaceToken(c, i, QStringLiteral("it's"), GK::WordChoice, QCoreApplication::translate("Grammar", "Use \"it's\" (it is) here, not \"its\"."));
     } else if (nouns.contains(w) && k >= 0 && verbsAfter.contains(e2Lower(c, k))) {
@@ -200,7 +160,6 @@ void itsMoreAt(Ctx &c, int i)
 // "your going to" for "you're going to", "you're car" for "your car".
 void yourMoreAt(Ctx &c, int i)
 {
-    const QSet<QString> &doings = WORDS("great", "good", "well", "fine", "amazing", "awesome", "so", "such", "really", "very", "too");
     const QSet<QString> &possessed = WORDS("car", "house", "phone", "email", "order", "account", "password", "mom", "mother", "dad", "father", "wife", "husband", "boss", "team", "company", "website", "business",
                                            "job", "address");
     const bool your = c.tokens[i].lower == QLatin1String("your");
@@ -211,22 +170,21 @@ void yourMoreAt(Ctx &c, int i)
     const int k = c.nextWord(j);
     if (your) {
         bool ok = false;
-        if (w == QLatin1String("going")) ok = k >= 0 && e2Lower(c, k) == QLatin1String("to");
+        if (w == QLatin1String("going")) ok = k >= 0 && e2Lower(c, k) == QLatin1String("to") && e2GoingVerbs().contains(e2Lower(c, c.nextWord(k)));   // ("Your going to Paris" is a gerund)
         else if (w == QLatin1String("ready")) ok = k >= 0 && (e2Lower(c, k) == QLatin1String("to") || e2Lower(c, k) == QLatin1String("for"));
         else if (w == QLatin1String("right") || w == QLatin1String("wrong") || w == QLatin1String("correct")) {   // ("to your right." is right: the phrase must begin a clause)
             const int p = c.prevWord(i);
             ok = e2ClauseEnd(c, j, false) && (startsSentence(c, i) || (p >= 0 && WORDS("but", "because", "if", "so", "that", "then", "while").contains(c.tokens[p].lower)));
-        } else if (w == QLatin1String("doing")) ok = k >= 0 && doings.contains(e2Lower(c, k));
+        }
         if (ok) replaceToken(c, i, QStringLiteral("you're"), GK::WordChoice, QCoreApplication::translate("Grammar", "Use \"you're\" (you are) here, not \"your\"."));
-    } else if (possessed.contains(w) && e2NounEnds(c, j)) {
+    } else if (possessed.contains(w) && e2NounEnds(c, j) && !startsSentence(c, i)) {   // (a sentence that begins "You're car is" may be talking about the words)
         replaceToken(c, i, QStringLiteral("your"), GK::WordChoice, QCoreApplication::translate("Grammar", "Use \"your\" (belonging to you) here, not \"you're\"."));
     }
 }
 
-// "their not" for "they're not", "they're car" for "their car".
+// "their going to be" for "they're going to be", "their not a" for "they're not a", "they're car" for "their car": only these word sequences (a possessive may go before a gerund: "their never giving up").
 void theirMoreAt(Ctx &c, int i)
 {
-    const QSet<QString> &theirNext = WORDS("also", "always", "never", "here", "supposed", "gonna");
     const QSet<QString> &possessed = WORDS("car", "dog", "cat", "phone", "office", "computer", "mother", "father", "mom", "dad", "wife", "husband", "brother", "sister");
     const bool their = c.tokens[i].lower == QLatin1String("their");
     if (c.original(i).at(0).isUpper() && !startsSentence(c, i)) return;
@@ -234,10 +192,10 @@ void theirMoreAt(Ctx &c, int i)
     if (j < 0 || c.tokens[j].kind != Tok::Word || c.original(j) != c.tokens[j].lower) return;
     const QString &w = c.tokens[j].lower;
     if (their) {
-        const int k = c.nextWord(j);
-        const bool going = w == QLatin1String("going") && k >= 0 && e2Lower(c, k) == QLatin1String("to");
-        const bool notA = w == QLatin1String("not") && k >= 0 && WORDS("a", "an", "the", "going", "sure", "ready", "here", "there", "very", "so", "too").contains(e2Lower(c, k));   // ("their not having to": a gerund)
-        if (theirNext.contains(w) || going || notA)
+        const int k = c.nextWord(j), m = k >= 0 ? c.nextWord(k) : -1;
+        const bool going = w == QLatin1String("going") && k >= 0 && e2Lower(c, k) == QLatin1String("to") && m >= 0 && e2GoingVerbs().contains(e2Lower(c, m));
+        const bool notA = w == QLatin1String("not") && k >= 0 && WORDS("a", "an", "the", "sure", "ready", "here", "there", "very", "so", "too").contains(e2Lower(c, k));
+        if (going || notA)
             replaceToken(c, i, QStringLiteral("they're"), GK::WordChoice, QCoreApplication::translate("Grammar", "Use \"they're\" (they are) here, not \"their\"."));
     } else if (possessed.contains(w) && e2NounEnds(c, j)) {
         replaceToken(c, i, QStringLiteral("their"), GK::WordChoice, QCoreApplication::translate("Grammar", "Use \"their\" (belonging to them) here, not \"they're\"."));
@@ -278,24 +236,20 @@ void everyDayAdjectiveAt(Ctx &c, int i)
     replacePhrase(c, i, j, QStringLiteral("everyday"), GK::WordChoice, QCoreApplication::translate("Grammar", "Use \"everyday\" (ordinary) before a noun."));
 }
 
-// More sayings with a word wrong: "bare with me", "wreck havoc", "on accident". (Called for the rarest word of each, so that the common words round it cost nothing.)
+// More sayings with a word wrong: "bare with me", "wreck havoc", "baited breath". (Called for the rarest word of each, so that the common words round it cost nothing.)
 void idiomsMoreAt(Ctx &c, int i)
 {
     static const PhraseTable table({{"supposably", "supposedly"}, {"per say", "per se"}, {"bare with me", "bear with me"}, {"bare with us", "bear with us"}, {"wreck havoc", "wreak havoc"},
-                                    {"wrecked havoc", "wreaked havoc"}, {"wrecking havoc", "wreaking havoc"}, {"tongue and cheek", "tongue in cheek"}, {"baited breath", "bated breath"},
-                                    {"escape goat", "scapegoat"}});
-    const QString msg = QCoreApplication::translate("Grammar", "This saying has a different word.");
+                                    {"wrecked havoc", "wreaked havoc"}, {"wrecking havoc", "wreaking havoc"}, {"baited breath", "bated breath"}, {"escape goat", "scapegoat"}});
     if (c.chunkAddress[i] || c.chunkDots[i] > 1) return;
-    table.at(c, i, [&](int first, int last, const QString &with) { replacePhrase(c, first, last, with, GK::WordChoice, msg); });
+    table.at(c, i, [&](int first, int last, const QString &with) {
+        replacePhrase(c, first, last, with, GK::WordChoice, QCoreApplication::translate("Grammar", "Use \"%1\" here.").arg(with));
+    });
     const QString &w = c.tokens[i].lower;
     const int p = c.prevWord(i), pp = p >= 0 ? c.prevWord(p) : -1;
     const QString &before = e2Lower(c, p);
-    if (w == QLatin1String("accident") && before == QLatin1String("on")) replacePhrase(c, p, i, QStringLiteral("by accident"), GK::WordChoice, msg);
-    else if (w == QLatin1String("tact") && before == QLatin1String("in")) replacePhrase(c, p, i, QStringLiteral("intact"), GK::WordChoice, msg);
-    else if (w == QLatin1String("due") && before == QLatin1String("make")) replacePhrase(c, p, i, QStringLiteral("make do"), GK::WordChoice, msg);
-    else if (w == QLatin1String("everyone") && before == QLatin1String("and") && e2Lower(c, pp) == QLatin1String("each")) replacePhrase(c, pp, i, QStringLiteral("each and every one"), GK::WordChoice, msg);
-    else if (w == QLatin1String("granite") && before == QLatin1String("for") && WORDS("it", "this", "that", "them").contains(e2Lower(c, pp)))
-        replacePhrase(c, pp, i, e2Lower(c, pp) + QStringLiteral(" for granted"), GK::WordChoice, msg);
+    if (w == QLatin1String("everyone") && before == QLatin1String("and") && e2Lower(c, pp) == QLatin1String("each"))
+        replacePhrase(c, pp, i, QStringLiteral("each and every one"), GK::WordChoice, QCoreApplication::translate("Grammar", "Use \"%1\" here.").arg(QStringLiteral("each and every one")));
     // ", ect." for ", etc.": only after a comma and before a period (a scrambled scan has "ect" in the middle of other letters).
     else if (i >= 2 && i + 1 < c.size() && w == QLatin1String("ect") && c.original(i) == QLatin1String("ect") && c.isPunct(i + 1, QLatin1Char('.')) && c.isSpace(i - 1) && c.isPunct(i - 2, QLatin1Char(',')))
         replacePhrase(c, i, i, QStringLiteral("etc"), GK::WordChoice, QCoreApplication::translate("Grammar", "This is spelled \"etc.\""));
@@ -332,8 +286,11 @@ void numberSingularNounAt(Ctx &c, int i)
         {QStringLiteral("choice"), QStringLiteral("choices")},   {QStringLiteral("person"), QStringLiteral("people")},    {QStringLiteral("child"), QStringLiteral("children")},
         {QStringLiteral("woman"), QStringLiteral("women")}};
     const QSet<QString> &endings = WORDS("of", "in", "on", "at", "for", "with", "that", "who", "is", "are", "was", "were", "to", "from", "by", "and", "or", "but");
+    const QSet<QString> &labels = WORDS("grade", "year", "group", "team", "section", "chapter", "page", "room", "level", "phase", "stage", "step", "type", "class", "unit", "part", "figure", "table", "item",
+                                        "line", "version", "number", "no", "form", "set", "plan", "tier", "round", "model", "option", "list", "article", "rule", "exhibit", "lane", "gate", "track", "grades", "volume", "book", "day");
     const int j = c.nextWord(i);
     if (j < 0 || c.tokens[j].kind != Tok::Word || c.original(j) != c.tokens[j].lower) return;
+    if (const int b = c.prevWord(i); b >= 0 && labels.contains(c.tokens[b].lower)) return;   // ("a grade three student", "year two student": the number names the one that follows)
     const auto it = plural.constFind(c.tokens[j].lower);
     if (it == plural.constEnd()) return;
     const int e = j + 1;
@@ -353,7 +310,10 @@ void thereWasPluralAt(Ctx &c, int i)
 {
     const QSet<QString> &plurals = WORDS("two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "twelve", "twenty", "dozens", "hundreds", "thousands", "millions", "few");
     if (c.tokens[i].lower == QLatin1String("there's")) {
-        if (e2Next(c, i, plurals) >= 0) replaceToken(c, i, QStringLiteral("there are"), GK::Grammar, QCoreApplication::translate("Grammar", "Use \"are\" or \"were\" before a plural."));
+        const int n = e2Next(c, i, plurals), m = n >= 0 ? c.nextWord(n) : -1;
+        const QSet<QString> &measures = WORDS("second", "seconds", "minute", "minutes", "hour", "hours", "day", "days", "week", "weeks", "month", "months", "year", "years", "mile", "miles", "foot", "feet", "inch", "inches",
+                                              "yard", "yards", "meter", "meters", "dollar", "dollars", "cent", "cents", "pound", "pounds", "ounce", "ounces", "percent", "hundred", "thousand", "million", "left", "more", "of", "or");
+        if (n >= 0 && !measures.contains(e2Lower(c, m))) replaceToken(c, i, QStringLiteral("there are"), GK::Grammar, QCoreApplication::translate("Grammar", "Use \"are\" or \"were\" before a plural."));
         return;
     }
     const int j = e2Next(c, i, WORDS("is", "was"));
@@ -409,10 +369,23 @@ void smallLetterAfterMarkAt(Ctx &c, int i)
     const int w = i + 2;
     if (c.original(w) != c.tokens[w].lower || !starters.contains(c.tokens[w].lower) || c.chunkAddress[w]) return;
     if (c.tokens[i - 1].lower.size() < 2 || c.firstUpper(i - 1)) return;   // (Yahoo! it: a name with its mark; "Wow" as a name)
+    if (c.isWord(w + 2) && WORDS("said", "asked", "replied", "answered", "whispered", "shouted", "wondered", "added", "nodded", "thought", "wrote", "cried", "muttered", "demanded", "called").contains(c.tokens[w + 2].lower)) return;   // ("Did you see it? he asked.": the words of the one who spoke)
     const int after = w + 1 < c.size() && c.tokens[w + 1].kind == Tok::Space ? w + 2 : w + 1;
     if (after < c.size() && c.tokens[after].kind == Tok::Punct && QLatin1String("(.)").contains(c.text.at(c.tokens[after].start))) return;   // (code: "? if (x)", or a list: "? a. height")
     const int b1 = c.prevWord(i - 1);
     if (b1 < 0 || c.prevWord(b1) < 0) return;   // (a short fragment before the mark: "Where? how many?" is a list of questions)
+    // (an echo question: "Is it done? you think it is done?")
+    for (int t = w + 1, words = 0; t < c.size() && words <= 25; ++t) {
+        c.step();
+        if (c.tokens[t].kind == Tok::Word || c.tokens[t].kind == Tok::Number) {
+            ++words;
+        } else if (c.tokens[t].kind == Tok::Punct) {
+            const QChar m = c.text.at(c.tokens[t].start);
+            if (m == QLatin1Char('\'') || m == QChar(0x2019) || m == QLatin1Char('-') || m == QLatin1Char('/') || m == QLatin1Char(',')) continue;
+            if (m == QLatin1Char('?')) return;
+            break;
+        }
+    }
     const int s0 = c.tokens[w].start;
     c.add(s0, s0 + 1, GK::Capitalization, QCoreApplication::translate("Grammar", "Start a sentence with a capital letter."), QString(c.text.at(s0).toUpper()));
 }
@@ -452,6 +425,12 @@ void missingQuestionMarkAt(Ctx &c, int i)
         break;   // (any other mark: a comma, a quote, a colon, a question mark: left alone)
     }
     if (end < 0 || !c.isWord(end - 1) || (end + 1 < c.size() && c.tokens[end + 1].kind != Tok::Space)) return;
+    // (a sentence of three words or fewer, and the fixed forms said as a remark: "What do you know.", "Do you mind.", "How do you like that.")
+    int sentenceWords = 0;
+    for (int t = i; t < end; ++t)
+        if (c.tokens[t].kind == Tok::Word || c.tokens[t].kind == Tok::Number) ++sentenceWords;
+    if (sentenceWords <= 3 || WORDS("what do you know", "what do i know", "do you mind", "how do you like that", "how do you like it", "how do you do", "what can i say", "what did i tell you", "why do i even bother",
+                                                                                                                                                  "why do i bother", "will you look at that", "can you believe it", "can you believe that").contains(c.text.mid(c.tokens[i].start, c.tokens[end].start - c.tokens[i].start).simplified().toLower())) return;
     const QString &lastWord = c.tokens[end - 1].lower;   // ("Can you see that Ms. Herman?", "MR. Smith", "St. Louis": the period is part of a short form)
     if (lastWord.size() == 1 || abbreviations().contains(lastWord) || WORDS("mr", "ms", "dr", "st", "mt", "jr", "sr", "no", "co", "lt", "ft").contains(lastWord) || (lastWord.size() <= 4 && allCaps(c, end - 1))) return;
     c.add(c.tokens[end].start, c.tokens[end].end, GK::Punctuation, QCoreApplication::translate("Grammar", "This sentence asks a question: end it with a question mark."), QStringLiteral("?"));
@@ -469,12 +448,13 @@ void inRegardsToAt(Ctx &c, int i)
 // "I seen it" for "I saw it", "he done it" for "he did it": the past form used as the participle, without "have" (called for "seen" and "done").
 void seenDoneAt(Ctx &c, int i)
 {
-    const QSet<QString> &objects = WORDS("it", "that", "this", "the", "my", "what", "a", "all", "nothing", "everything", "so");
+    const QSet<QString> &objects = WORDS("it", "that", "this", "the", "what", "a", "all", "nothing", "everything");
     const int s = c.prevWord(i);
     if (s < 0 || !WORDS("i", "he", "she", "we", "they").contains(c.tokens[s].lower) || (c.tokens[s].lower == QLatin1String("i") && c.original(s) != QLatin1String("I"))) return;
     const bool seen = c.tokens[i].lower == QLatin1String("seen");
     const int p = c.prevWord(s);
-    if (p >= 0 && e2HaveForms().contains(c.tokens[p].lower)) return;   // ("Have I seen", "What did he done")
+    const QSet<QString> &conj = WORDS("and", "but", "because", "when", "while", "if", "that", "so", "then", "though", "although", "since", "as", "after", "before", "until", "or");
+    if (p >= 0 && !conj.contains(c.tokens[p].lower)) return;   // (the pronoun must begin its clause: not "Have I seen", "What did he done", "Are we done so soon")
     if (!seen) {
         const int n = c.nextWord(i);
         if (n < 0 || !objects.contains(e2Lower(c, n))) return;
@@ -487,7 +467,7 @@ void seenDoneAt(Ctx &c, int i)
 void modalNotOfAt(Ctx &c, int i)
 {
     const QSet<QString> &notHave = WORDS("course", "the", "a", "an", "which", "whom", "whose", "these", "those", "them", "us", "you", "him", "her", "it", "all", "one", "any", "each", "both", "my", "your", "his",
-                                         "our", "their", "this", "that", "what", "many", "some", "no");
+                                         "our", "their", "this", "that", "what", "many", "some", "no", "itself", "its", "necessity", "right", "themselves", "himself", "herself");
     int of = -1;
     if (c.tokens[i].lower.endsWith(QLatin1String("n't"))) {
         of = e2NextIs(c, i, QLatin1String("of"));
