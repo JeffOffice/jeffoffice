@@ -1214,7 +1214,7 @@
         },
         {
          "status": "todo",
-         "text": "28da2673b29550d10376f5387a763399db32c89865fc4d05140b2c95f6b968bf"
+         "text": "e7ee88552bf303c9c851955c2abc52fc1f002abad4ab92efb994e8d94a38333a"
         },
         {
          "hide_soon": true,
@@ -3492,6 +3492,10 @@
        "text": "db8020a5429978cac7b6caa57c8f9622f0c0d5abb438e506756b3b262257f9aa"
       },
       {
+       "status": "partly",
+       "text": "7c916f58e37b618f09f9d81489ed9503e2fda426f236ac7fea6c715270042b0b"
+      },
+      {
        "hide_soon": true,
        "status": "done",
        "text": "1fc313795adcf02fabaa0f7571fdb9f27c1ebe232d13f7432bf6b46f0099d20b"
@@ -5105,12 +5109,16 @@
       },
       {
        "status": "partly",
-       "text": "577f8f729bd5ae519e2d37ef992a24d1264614200ad7ccb3969d3089c604914e"
+       "text": "16a61c5212aa0f61698b04a3e605285f3d3b45e6bdc00a1c840d257e5f17205b"
       },
       {
        "hide_soon": true,
        "status": "done",
        "text": "dc14a2d0c50010bb79cc328e2c246f3ddfef7e5b20332fcade1024d79b0ea460"
+      },
+      {
+       "status": "partly",
+       "text": "bc1c857f6ef65d0b22fcd724537372ce9b4e7d667a9f3b3b7dd5abd3be4baf8a"
       },
       {
        "hide_soon": true,
@@ -5954,12 +5962,16 @@
       },
       {
        "status": "partly",
-       "text": "184c73ccaeb8f417b8ddb1c683a808135a7b8234e6e03058c77bbc028187f399"
+       "text": "abbe89edb271a03139ffa86b72367da11191f4bdf8cda7dd71ce515ead3ab570"
       },
       {
        "hide_soon": true,
        "status": "done",
        "text": "b6d08a7deff56b4ad594b82e59f26ac71870907c7727f1db0d6d77c1d62cedad"
+      },
+      {
+       "status": "partly",
+       "text": "6358c9ad77db4e52edd08bf7540b8e6f607b581ce03d204fc6a131e8e0357ec9"
       },
       {
        "hide_soon": true,
@@ -9580,6 +9592,18 @@
     "fr": ""
    }
   },
+  "16a61c5212aa0f61698b04a3e605285f3d3b45e6bdc00a1c840d257e5f17205b": {
+   "drop": false,
+   "en": "Check grammar and style in text boxes, shapes, and table cells, in English, on your own computer. Grammar and style issues get a blue dotted line, and right-clicking shows the message and suggestions. A suggestion changes the text as one step that can be undone, and you can use Ignore This Issue and Ignore All. The Spelling check (`F7`) continues on to grammar issues.",
+   "es": "Revise la gramática y el estilo en cuadros de texto, formas y celdas de tabla, en inglés, en su propio equipo. Los problemas de gramática y estilo se marcan con una línea azul punteada, y al hacer clic con el botón derecho se muestran el mensaje y las sugerencias. Una sugerencia cambia el texto en un solo paso que se puede deshacer, y puede usar Ignorar este problema e Ignorar todo. La revisión ortográfica (`F7`) continúa con los problemas de gramática.",
+   "fr": "Vérifiez la grammaire et le style dans les zones de texte, les formes et les cellules de tableau, en anglais, sur votre propre ordinateur. Les problèmes de grammaire et de style sont soulignés par une ligne pointillée bleue, et un clic droit affiche le message et les suggestions. Une suggestion modifie le texte en une seule étape qui peut être annulée, et vous pouvez utiliser Ignorer ce problème et Tout ignorer. La vérification orthographique (`F7`) se poursuit avec les problèmes de grammaire.",
+   "soon": {
+    "drop": false,
+    "en": "Grammar checking in languages other than English",
+    "es": "Revisión gramatical en idiomas distintos del inglés",
+    "fr": "Vérification grammaticale dans d’autres langues que l’anglais"
+   }
+  },
   "170abbe3fda5186dc803a541603034e8e85e1daeff0c7ba0e064e9b210f263fb": {
    "drop": false,
    "en": "Check accessibility in a pane, also reached from Info. It lists pictures without alt text, tables without a header row, blank cells, merged cells, skipped heading levels, low-contrast text, floating pictures, and unhelpful link text, with a click to go to each.",
@@ -9698,18 +9722,6 @@
     "en": "",
     "es": "",
     "fr": ""
-   }
-  },
-  "184c73ccaeb8f417b8ddb1c683a808135a7b8234e6e03058c77bbc028187f399": {
-   "drop": false,
-   "en": "Check grammar and style on your own computer, in English, as you type. Issues get a blue dotted line, right-click shows the message and suggestions, and a suggestion changes the text in one step that can be undone. Ignore This Issue and Ignore All are available.",
-   "es": "Revise la gramática y el estilo en su propio equipo, en inglés, mientras escribe. Los problemas se marcan con una línea azul punteada, el clic derecho muestra el mensaje y las sugerencias, y una sugerencia cambia el texto en un solo paso que se puede deshacer. Están disponibles Omitir este problema y Omitir todo.",
-   "fr": "Vérifiez la grammaire et le style sur votre propre ordinateur, en anglais, pendant la saisie. Les problèmes sont soulignés d’une ligne pointillée bleue, le clic droit affiche le message et les suggestions, et une suggestion modifie le texte en une seule étape annulable. Ignorer ce problème et Tout ignorer sont disponibles.",
-   "soon": {
-    "drop": false,
-    "en": "Grammar checking in headers, footers, footnotes, and text boxes as you type; agreement between nouns and verbs",
-    "es": "Revisión gramatical en encabezados, pies de página, notas al pie y cuadros de texto mientras se escribe; concordancia entre sustantivos y verbos",
-    "fr": "Vérification grammaticale dans les en-têtes, pieds de page, notes de bas de page et zones de texte pendant la saisie ; accord entre noms et verbes"
    }
   },
   "185a611b012b0ac345d8a62ffcc2021363027bcaf628dd186e5c38a38472c51a": {
@@ -11222,18 +11234,6 @@
     "en": "",
     "es": "",
     "fr": ""
-   }
-  },
-  "28da2673b29550d10376f5387a763399db32c89865fc4d05140b2c95f6b968bf": {
-   "drop": true,
-   "en": "",
-   "es": "",
-   "fr": "",
-   "soon": {
-    "drop": false,
-    "en": "Grammar and style checking that runs on your own computer",
-    "es": "Revisión gramatical y de estilo que se ejecuta en su propio equipo",
-    "fr": "Vérification de la grammaire et du style exécutée sur votre propre ordinateur"
    }
   },
   "290132427cd62812233f5e3933e69fab65a46ebeb41acf69b7b0f788a5c14076": {
@@ -14848,18 +14848,6 @@
     "fr": ""
    }
   },
-  "577f8f729bd5ae519e2d37ef992a24d1264614200ad7ccb3969d3089c604914e": {
-   "drop": false,
-   "en": "Grammar and style checking runs on your own computer, in English, for text boxes, shapes, and table cells. Issues get a blue dotted line, and right-clicking shows the message and suggestions. A suggestion changes the text as one undo step. Ignore This Issue and Ignore All are available, and the spelling check (`F7`) continues on to grammar issues. Only the changed paragraph is checked again.",
-   "es": "La revisión de gramática y estilo se ejecuta en su propio equipo, en inglés, para cuadros de texto, formas y celdas de tabla. Los problemas se marcan con una línea azul punteada, y al hacer clic derecho se muestran el mensaje y las sugerencias. Una sugerencia cambia el texto en un solo paso de deshacer. Están disponibles Omitir este problema y Omitir todo, y la revisión ortográfica (`F7`) continúa con los problemas de gramática. Solo se vuelve a revisar el párrafo modificado.",
-   "fr": "La vérification de la grammaire et du style s’exécute sur votre propre ordinateur, en anglais, pour les zones de texte, les formes et les cellules de tableau. Les problèmes sont soulignés d’une ligne pointillée bleue, et un clic droit affiche le message et les suggestions. Une suggestion modifie le texte en une seule étape d’annulation. Ignorer ce problème et Tout ignorer sont disponibles, et la vérification orthographique (`F7`) se poursuit avec les problèmes de grammaire. Seul le paragraphe modifié est revérifié.",
-   "soon": {
-    "drop": false,
-    "en": "Grammar checking for French, German, and Spanish text",
-    "es": "Revisión gramatical para texto en francés, alemán y español",
-    "fr": "Vérification grammaticale pour le texte en français, en allemand et en espagnol"
-   }
-  },
   "57a97100cd61826e7a17a18d6c3b64d697e478e2840d91322683fc40ca4cab51": {
    "drop": false,
    "en": "Other formats and parts",
@@ -15885,6 +15873,18 @@
    "en": "Recommended Charts lists up to six chart kinds that suit the selected cells, each drawn from the cells. Pick one to insert it.",
    "es": "Gráficos recomendados muestra hasta seis tipos de gráfico adecuados para las celdas seleccionadas, cada uno dibujado con las celdas. Elija uno para insertarlo.",
    "fr": "Les graphiques recommandés présentent jusqu’à six types de graphiques adaptés aux cellules sélectionnées, chacun dessiné à partir des cellules. Choisissez-en un pour l’insérer.",
+   "soon": {
+    "drop": true,
+    "en": "",
+    "es": "",
+    "fr": ""
+   }
+  },
+  "6358c9ad77db4e52edd08bf7540b8e6f607b581ce03d204fc6a131e8e0357ec9": {
+   "drop": false,
+   "en": "Catch everyday English mistakes such as missing apostrophes, \"its\" and \"it's\", \"your\" and \"you're\", repeated words, and words run together. Style rules such as \"anyways\" and \"in regards to\" are off until turned on.",
+   "es": "Detecte errores comunes del inglés, como apóstrofos omitidos, \"its\" e \"it's\", \"your\" y \"you're\", palabras repetidas y palabras unidas. Las reglas de estilo, como \"anyways\" e \"in regards to\", están desactivadas hasta que usted las active.",
+   "fr": "Repérez les erreurs courantes en anglais, comme les apostrophes manquantes, \"its\" et \"it's\", \"your\" et \"you're\", les mots répétés et les mots collés. Les règles de style, comme \"anyways\" et \"in regards to\", sont désactivées tant que vous ne les activez pas.",
    "soon": {
     "drop": true,
     "en": "",
@@ -17733,6 +17733,18 @@
    "en": "Open a Clipboard pane that lists the last 24 items copied or cut, newest first, with a preview of each, and click any item to paste it. Paste All, Delete, and Clear All are available.",
    "es": "Abra un panel del Portapapeles que enumera los últimos 24 elementos copiados o cortados, del más reciente al más antiguo, con una vista previa de cada uno, y haga clic en cualquiera para pegarlo. Están disponibles Paste All, Delete y Clear All.",
    "fr": "Ouvrez un volet Presse-papiers qui liste les 24 derniers éléments copiés ou coupés, du plus récent au plus ancien, avec un aperçu de chacun, et cliquez sur l’un d’eux pour le coller. Les commandes Paste All, Delete et Clear All sont disponibles.",
+   "soon": {
+    "drop": true,
+    "en": "",
+    "es": "",
+    "fr": ""
+   }
+  },
+  "7c916f58e37b618f09f9d81489ed9503e2fda426f236ac7fea6c715270042b0b": {
+   "drop": false,
+   "en": "Catch everyday English mistakes such as missing apostrophes, \"its\" and \"it's\", \"your\" and \"you're\", repeated words, and words run together. Style rules such as \"anyways\" and \"in regards to\" are off until turned on.",
+   "es": "Detecte errores comunes del inglés, como apóstrofos omitidos, \"its\" e \"it's\", \"your\" y \"you're\", palabras repetidas y palabras unidas. Las reglas de estilo, como \"anyways\" e \"in regards to\", están desactivadas hasta que usted las active.",
+   "fr": "Repérez les erreurs courantes en anglais, comme les apostrophes manquantes, \"its\" et \"it's\", \"your\" et \"you're\", les mots répétés et les mots collés. Les règles de style, comme \"anyways\" et \"in regards to\", sont désactivées tant que vous ne les activez pas.",
    "soon": {
     "drop": true,
     "en": "",
@@ -20788,6 +20800,18 @@
     "fr": ""
    }
   },
+  "abbe89edb271a03139ffa86b72367da11191f4bdf8cda7dd71ce515ead3ab570": {
+   "drop": false,
+   "en": "Check grammar and style in document text, in English, on your own computer. Grammar and style issues get a blue dotted line, and right-clicking shows the message and suggestions. A suggestion changes the text as one step that can be undone. Turn it on or off with Check grammar as you type, and use Ignore This Issue and Ignore All. The Spelling pane continues on to grammar issues.",
+   "es": "Revise la gramática y el estilo del texto del documento, en inglés, en su propio equipo. Los problemas de gramática y estilo se marcan con una línea azul punteada, y al hacer clic con el botón derecho se muestran el mensaje y las sugerencias. Una sugerencia cambia el texto en un solo paso que se puede deshacer. Actívelo o desactívelo con Revisar la gramática mientras escribe, y use Ignorar este problema e Ignorar todo. El panel de ortografía continúa con los problemas de gramática.",
+   "fr": "Vérifiez la grammaire et le style du texte du document, en anglais, sur votre propre ordinateur. Les problèmes de grammaire et de style sont soulignés par une ligne pointillée bleue, et un clic droit affiche le message et les suggestions. Une suggestion modifie le texte en une seule étape qui peut être annulée. Activez ou désactivez la fonction avec Vérifier la grammaire en cours de frappe, et utilisez Ignorer ce problème et Tout ignorer. Le volet d’orthographe se poursuit avec les problèmes de grammaire.",
+   "soon": {
+    "drop": false,
+    "en": "Grammar checking as you type in headers, footers, footnotes, and text boxes",
+    "es": "Revisión gramatical al escribir en encabezados, pies de página, notas al pie y cuadros de texto",
+    "fr": "Vérification grammaticale en cours de frappe dans les en-têtes, pieds de page, notes de bas de page et zones de texte"
+   }
+  },
   "abc87c2aed43e353b4f662224e06f166e810cdf7e2eacd4bbbd9d9110c13c591": {
    "drop": false,
    "en": "Help tab",
@@ -21837,6 +21861,18 @@
    "en": "Use 21 more math and trigonometry functions, including AGGREGATE, BASE, CEILING.MATH, FLOOR.MATH, MUNIT, SEQUENCE, and RANDARRAY, which give their block in an array formula.",
    "es": "Utilice 21 funciones matemáticas y trigonométricas adicionales, entre ellas AGGREGATE, BASE, CEILING.MATH, FLOOR.MATH, MUNIT, SEQUENCE y RANDARRAY, que devuelven su bloque en una fórmula matricial.",
    "fr": "Utilisez 21 autres fonctions mathématiques et trigonométriques, dont AGGREGATE, BASE, CEILING.MATH, FLOOR.MATH, MUNIT, SEQUENCE et RANDARRAY, qui renvoient leur bloc dans une formule matricielle.",
+   "soon": {
+    "drop": true,
+    "en": "",
+    "es": "",
+    "fr": ""
+   }
+  },
+  "bc1c857f6ef65d0b22fcd724537372ce9b4e7d667a9f3b3b7dd5abd3be4baf8a": {
+   "drop": false,
+   "en": "Catch everyday English mistakes such as missing apostrophes, \"its\" and \"it's\", \"your\" and \"you're\", repeated words, and words run together. Style rules such as \"anyways\" and \"in regards to\" are off until turned on.",
+   "es": "Detecte errores comunes del inglés, como apóstrofos omitidos, \"its\" e \"it's\", \"your\" y \"you're\", palabras repetidas y palabras unidas. Las reglas de estilo, como \"anyways\" e \"in regards to\", están desactivadas hasta que usted las active.",
+   "fr": "Repérez les erreurs courantes en anglais, comme les apostrophes manquantes, \"its\" et \"it's\", \"your\" et \"you're\", les mots répétés et les mots collés. Les règles de style, comme \"anyways\" et \"in regards to\", sont désactivées tant que vous ne les activez pas.",
    "soon": {
     "drop": true,
     "en": "",
@@ -25250,6 +25286,18 @@
     "en": "",
     "es": "",
     "fr": ""
+   }
+  },
+  "e7ee88552bf303c9c851955c2abc52fc1f002abad4ab92efb994e8d94a38333a": {
+   "drop": true,
+   "en": "",
+   "es": "",
+   "fr": "",
+   "soon": {
+    "drop": false,
+    "en": "Grammar and style checking on your own computer",
+    "es": "Revisión de gramática y estilo en su propio equipo",
+    "fr": "Vérification de la grammaire et du style sur votre propre ordinateur"
    }
   },
   "e7f25d89adbc871bbaa528520cb7cd214da4af332f0f1af0daff609c507a4e01": {
