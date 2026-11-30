@@ -215,12 +215,16 @@ CompatAnswer DeckWindow::odpFound(bool tmpl)
             m_lossCache.bump();   // (a failure is not kept: the next ask works it out again)
             return QStringList();
         }
-        // (the file holds the animations, but this program does not read them back from an .odp file: a presentation opened again has none)
-        for (const auto &page : m_ed->doc()->pages)
-            if (!deck::readAnimations(*page).effects.empty()) {
-                skipped << tr("animations (the file has them, but they are lost when it is opened here again)");
+        // (the file holds the effects with a match here, which come back when it is opened again; motion paths, effects that wait for a click on an object, and effects on single paragraphs do not)
+        for (const auto &page : m_ed->doc()->pages) {
+            const deck::AnimSequence seq = deck::readAnimations(*page, m_ed->doc());
+            bool lost = !seq.triggers.isEmpty();
+            for (const deck::Anim &a : seq.effects) lost |= a.custom() || a.cls == deck::EffectClass::MotionPath || a.paragraphs();
+            if (lost) {
+                skipped << tr("some animations (motion paths, effects that wait for a click on an object, and effects on single paragraphs: the file has them, but they are lost when it is opened here again)");
                 break;
             }
+        }
         return skipped;
     });
     if (!failure.isEmpty()) return CompatAnswer::failed(failure);

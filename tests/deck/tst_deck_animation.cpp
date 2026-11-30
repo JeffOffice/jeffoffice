@@ -1,5 +1,7 @@
 // JeffDeck's tests of animations: reading, painting, editing, and writing them.
 #include "deckhelpers.h"
+#include "app/lossywarning.h"
+#include <QScopeGuard>
 #include "app/effectsounds.h"
 #include "app/mediaplayer.h"
 #include "app/slideclipboard.h"
@@ -4655,6 +4657,9 @@ private Q_SLOTS:
     {
         QTemporaryDir dir;
         QVERIFY(dir.isValid());
+        // (the save in .odp lists what does not come back; this test answers it, so it also passes alone)
+        jp::setLossyStandIn([](const jp::LossyAsk &, bool *) { return jp::LossyChoice::SaveAnyway; });
+        const auto reset = qScopeGuard([] { jp::setLossyStandIn({}); });
         for (const char *ext : {"pptx", "odp"}) {
             DeckWindow w;
             w.resize(1200, 800);
@@ -4678,7 +4683,7 @@ private Q_SLOTS:
             second.setNotifier([&told](const QString &title, const QString &text) { told << title + QStringLiteral(": ") + text; });
             QVERIFY2(second.openFile(path), ext);
             if (QLatin1String(ext) == QLatin1String("odp")) {
-                // The format holds the trigger (written, as a sequence of its own); opening it does not read animations yet, and says so, as it does for any animation.
+                // The format holds the trigger (written, as a sequence of its own); opening it does not read effects that wait for a click yet, and says so.
                 QFile file(path);
                 QVERIFY(file.open(QIODevice::ReadOnly));
                 QMap<QString, QByteArray> zip;
@@ -4686,7 +4691,7 @@ private Q_SLOTS:
                 QVERIFY2(readZip(file.readAll(), zip, &err), qPrintable(err));
                 const QString content = QString::fromUtf8(zip.value(QStringLiteral("content.xml")));
                 QCOMPARE(int(content.count(QStringLiteral("presentation:node-type=\"interactive-sequence\""))), 1);
-                QVERIFY2(told.join(QString()).contains(QStringLiteral("animations of 1 slide")), qPrintable(told.join(QLatin1Char('|'))));
+                QVERIFY2(told.join(QString()).contains(QStringLiteral("1 animation")), qPrintable(told.join(QLatin1Char('|'))));
                 continue;
             }
             QVERIFY2(told.isEmpty(), qPrintable(told.join(QLatin1Char('|'))));   // nothing was left out
