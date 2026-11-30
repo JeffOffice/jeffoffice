@@ -634,8 +634,9 @@ void Exporter::writeComments(X &x, const Page &page)
 {
     const QVector<comments::Comment> list = comments::commentsOf(page);
     for (const comments::Comment &c : list) {
-        auto note = [&](const QString &author, const QString &initials, const QDateTime &date, const QString &text) {
+        auto note = [&](const QString &author, const QString &initials, const QDateTime &date, const QString &text, bool reply) {
             x.open("officeooo:annotation").len("svg:x", c.at.x()).len("svg:y", c.at.y()).len("svg:width", 14).len("svg:height", 14);
+            if (reply) x.attr("jo:reply", "true");
             if (!author.isEmpty()) x.open("dc:creator").text(author).close();
             if (!initials.isEmpty()) x.open("meta:creator-initials").text(initials).close();
             if (date.isValid()) x.open("dc:date").text(jp::fixedText(date.toUTC(), QStringLiteral("yyyy-MM-dd'T'HH:mm:ss"))).close();
@@ -643,8 +644,8 @@ void Exporter::writeComments(X &x, const Page &page)
             for (const QString &line : lines) x.open("text:p").text(line).close();
             x.close();
         };
-        note(c.author, c.initials, c.date, c.text);
-        for (const comments::CommentReply &r : c.replies) note(r.author, r.initials, r.date, r.text);
+        note(c.author, c.initials, c.date, c.text, false);
+        for (const comments::CommentReply &r : c.replies) note(r.author, r.initials, r.date, r.text, true);
         if (c.done) sayOnce(QStringLiteral("resolved"), QCoreApplication::translate("OdpExport", "Comments marked as done are saved as plain comments."));
     }
 }
@@ -683,3 +684,9 @@ void Exporter::writeShowSettings(X &x)
 }
 
 } // namespace jp::deck::odpw
+
+namespace jp::deck {
+
+QString odpPresetName(EffectClass cls, int id, int sub, QString *subType) { return odpw::presetName(cls, id, sub, subType); }
+
+} // namespace jp::deck

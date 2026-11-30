@@ -837,7 +837,6 @@ void Exporter::writeSlides(X &x)
 void Exporter::writeSlide(X &x, int index)
 {
     const Page &page = *m_doc.pages[index];
-    if (comments::commentCount(page) > 0) say(QCoreApplication::translate("OdpExport", "comments on the slides (they are left out of the file)"));
     const MasterOut &master = pageOf(page);
     const Footer &f = m_footers[index];
     const QString name = uniquePageName(page.title.isEmpty() ? QCoreApplication::translate("OdpExport", "Slide %1").arg(index + 1) : page.title);

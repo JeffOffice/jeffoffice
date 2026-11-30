@@ -7,6 +7,8 @@
 #include "core/notesmaster.h"
 #include "io/presentationfile.h"
 
+#include "core/appinfo.h"
+#include "core/comments.h"
 #include "core/deck.h"
 #include "core/embeddedfonts.h"
 #include "core/transition.h"
@@ -698,6 +700,7 @@ void Reader::readSlides(const QDomElement &presentation)
         }
         readSlide(p, number);
     }
+    readShow(presentation);
 }
 
 bool Reader::readSlide(const QDomElement &pageElement, int number)
@@ -723,7 +726,8 @@ bool Reader::readSlide(const QDomElement &pageElement, int number)
     sc.background = page->background.isNone() ? m->backgroundColor : colorBehind(page->background);
     m_pageFill = page->background.isNone() ? m->page->background : page->background;
     readShapes(pageElement, sc, page->items, QTransform());
-    if (!kid(pageElement, "anim:par").isNull()) ++m_animations;
+    readAnimations(pageElement, *page, sc.byId);
+    readComments(pageElement, *page);
     for (const Scope::Pending &p : std::as_const(sc.pending)) {
         auto glue = [&](const QString &id, double site, LineItem::Glue *end) {
             const auto it = sc.byId.constFind(id);
@@ -761,6 +765,7 @@ bool Reader::readSlide(const QDomElement &pageElement, int number)
     if (page->title.isEmpty()) page->title = a.get("draw:name");
     readNotes(pageElement, *page);
     readFooters(pageElement, style, *page);
+    if (!m_pageByName.contains(a.get("draw:name"))) m_pageByName.insert(a.get("draw:name"), int(m_doc.pages.size()));
     m_doc.pages << page;
     return true;
 }
@@ -900,7 +905,9 @@ bool Reader::run(QString *error)
     for (const auto &pf : std::as_const(m_pendingFooters)) applyFooters(m_doc, pf.second, pf.first);
     if (m_footers) m_doc.appData[QStringLiteral("footers")] = true;
 
-    if (m_animations) note(QCoreApplication::translate("OdpImport", "The animations of %n slide(s) were left out.", nullptr, m_animations));
+    if (m_effectsLost) note(QCoreApplication::translate("OdpImport", "%n animation effect(s) were left out: JeffDeck has no match for them.", nullptr, m_effectsLost));
+    comments::limitComments(m_doc);
+    if (m_doc.commentsLeftOut > 0) note(QCoreApplication::translate("OdpImport", "This file has more comments than %1 keeps (%2 threads in all, and %3 replies to each), so %4 past that were left out.").arg(appInfo().name).arg(comments::kMaxComments).arg(comments::kMaxReplies).arg(m_doc.commentsLeftOut));
     if (m_transitionsLost) note(QCoreApplication::translate("OdpImport", "The transitions of %1 slides have no match in JeffDeck, and were left out.").arg(m_transitionsLost));
     return true;
 }

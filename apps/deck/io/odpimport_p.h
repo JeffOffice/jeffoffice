@@ -290,6 +290,10 @@ private:
     void readSlides(const QDomElement &presentation);
     bool readSlide(const QDomElement &pageElement, int number);
     void readNotes(const QDomElement &pageElement, Page &page);
+    // odpimport_motion.cpp
+    void readComments(const QDomElement &pageElement, Page &page);
+    void readAnimations(const QDomElement &pageElement, Page &page, const QHash<QString, ItemPtr> &byId);
+    void readShow(const QDomElement &presentation);
     void readTransition(const Bag &pageStyle, Page &page);
     void readFooters(const QDomElement &pageElement, const Bag &pageStyle, Page &page);
     ItemPtr samplePlaceholder(MasterInfo &m, const QString &cls, const QRectF &rect, const QString &text);
@@ -323,7 +327,8 @@ private:
     bool m_footers = false;
     QHash<QString, QString> m_footerDecls, m_dateDecls, m_dateCodes;   // (m_dateCodes: the field code of a current date, from the style it names)
     QSet<QString> m_fixedDates;   // the names of the date declarations that are a fixed date (their text is the date)
-    int m_transitionsLost = 0, m_animations = 0;
+    int m_transitionsLost = 0, m_effectsLost = 0, m_commentsRead = 0;
+    QHash<QString, int> m_pageByName;   // the name of each slide read -> its place in the presentation
     QSizeF m_slideSize;
     Fill m_pageFill;                        // the background of the page being read, for objects filled with it
 };

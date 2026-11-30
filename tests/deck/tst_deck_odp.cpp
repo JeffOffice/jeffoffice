@@ -165,6 +165,98 @@ QString attrOf(const QDomElement &e, const char *qualified)
 
 } // namespace odptest
 
+namespace {
+
+// What a save and a reopen keep, through the app's own path (saveAnyPresentationFile, importAnyPresentationFile), in both formats: the comments with
+// their replies, the effects with their timings, the custom shows, and how the show plays. Then an edit of each, a second save, and a second reopen.
+std::unique_ptr<Document> readBackDeck()
+{
+    auto d = deck::newPresentation();
+    deck::addSlide(*d, *deck::layoutOfType(*d, QStringLiteral("obj")));
+    deck::addSlide(*d, *deck::layoutOfType(*d, QStringLiteral("obj")));
+    Page &slide = *d->pages[1];
+    QVector<int> nums;
+    for (int i = 0; i < 4; ++i) {
+        auto s = std::make_shared<ShapeItem>();
+        s->rect = QRectF(20 + 80 * i, 300, 60, 40);
+        s->fill = Fill::solid(ColorRef::rgb(Qt::red));
+        slide.items.push_back(s);
+        nums << deck::shapeNumber(slide, s->id);
+    }
+    deck::AnimSequence seq;
+    int n = 0;
+    for (const char *id : {"entr.appear", "entr.fade", "entr.fly", "entr.wipe", "emph.spin", "emph.transparency", "emph.growshrink", "exit.fade", "exit.disappear"}) {
+        deck::Anim a = deck::makeAnim(QString::fromLatin1(id), nums[n % 4]);
+        if (a.kind.isEmpty()) continue;
+        a.start = n == 0 ? deck::EffectStart::OnClick : n % 3 == 0 ? deck::EffectStart::OnClick : n % 3 == 1 ? deck::EffectStart::WithPrevious : deck::EffectStart::AfterPrevious;
+        if (a.duration > 0) a.duration = 900 + 100 * n;
+        a.delay = n * 100;
+        if (n == 3) a.rewind = true;
+        if (id == QByteArray("emph.spin")) a.amount = 180, a.variant = QStringLiteral("ccw");
+        if (id == QByteArray("emph.transparency")) a.amount = 70;
+        if (id == QByteArray("emph.growshrink")) a.amount = 200;
+        seq.add(a);
+        ++n;
+    }
+    deck::setAnimations(*d, slide, seq);
+    comments::CommentAuthor pat{QStringLiteral("Pat Doe"), QStringLiteral("PD")}, lee{QStringLiteral("Sam Lee"), QStringLiteral("SL")};
+    const QDateTime noon(QDate(2026, 10, 1), QTime(12, 0), QTimeZone::utc());
+    const QString first = comments::addComment(slide, pat, QStringLiteral("Check\nthe numbers & <more>"), QPointF(100, 40), noon);
+    comments::addReply(slide, first, lee, QStringLiteral("Done"), noon.addSecs(3600));
+    comments::addReply(slide, first, pat, QStringLiteral("Thanks"), noon.addSecs(7200));
+    comments::addComment(slide, lee, QStringLiteral("Second at the same place"), QPointF(100, 40), noon.addDays(1));
+    comments::addComment(*d->pages[0], lee, QStringLiteral("On the first"), QPointF(300, 200), noon.addDays(2));
+    QVector<deck::CustomShow> shows;
+    shows.append({0, QStringLiteral("Short, with a comma"), {d->pages[2]->id, d->pages[0]->id, d->pages[2]->id}});
+    shows.append({1, QStringLiteral("Second"), {d->pages[1]->id}});
+    deck::setCustomShows(*d, shows);
+    deck::ShowSettings st;
+    st.type = deck::ShowSettings::Type::Individual;
+    st.loop = true;
+    st.animation = false;
+    st.useTimings = false;
+    st.slides = deck::ShowSettings::Slides::Custom;
+    st.customShow = 1;
+    deck::setShowSettings(*d, st);
+    return d;
+}
+
+// The things a reopened presentation is checked by, as text: slide by slide the comments and the effects (by the place of the shape each aims at),
+// then the custom shows by the places of their slides, and what the show settings come to.
+QStringList readBackModel(const Document &d)
+{
+    QStringList m;
+    for (int i = 0; i < d.pages.size(); ++i) {
+        for (const comments::Comment &c : comments::commentsOf(*d.pages[i])) {
+            m << QStringLiteral("comment %1|%2|%3|%4|%5|%6,%7").arg(i).arg(c.author, c.initials, c.date.toString(Qt::ISODate), c.text).arg(c.at.x(), 0, 'f', 1).arg(c.at.y(), 0, 'f', 1);
+            for (const comments::CommentReply &r : c.replies) m << QStringLiteral("  reply|%1|%2|%3|%4").arg(r.author, r.initials, r.date.toString(Qt::ISODate), r.text);
+        }
+        const deck::AnimSequence seq = deck::readAnimations(*d.pages[i], &d);
+        for (const deck::Anim &a : seq.effects) {
+            int at = -1;
+            for (int k = 0; k < d.pages[i]->items.size(); ++k)
+                if (d.pages[i]->items[k]->sourceId == a.shape) at = k;
+            m << QStringLiteral("effect %1|%2|%3|%4|start %5|%6 ms|delay %7|rewind %8|amount %9|repeat %10|shape %11")
+                     .arg(i).arg(a.kind, a.variant).arg(int(a.cls)).arg(int(a.start)).arg(a.duration).arg(a.delay).arg(a.rewind).arg(a.amount).arg(a.repeat).arg(at);
+        }
+    }
+    const QHash<QString, int> places = deck::pageIndexById(d);
+    for (const deck::CustomShow &s : deck::customShowsOf(d)) {
+        QStringList at;
+        for (const QString &id : s.slides) at << QString::number(places.value(id, -1));
+        m << QStringLiteral("show %1|%2").arg(s.name, at.join(QLatin1Char(',')));
+    }
+    const deck::ShowSettings s = deck::showSettingsOf(d);
+    const QVector<deck::CustomShow> allShows = deck::customShowsOf(d);
+    const deck::CustomShow *custom = deck::customShowById(allShows, s.customShow);
+    m << QStringLiteral("settings %1|loop %2|timings %3|animation %4|slides %5|%6-%7|%8").arg(int(s.type)).arg(s.looping()).arg(s.usesTimings()).arg(s.animation).arg(int(s.slides)).arg(s.from).arg(s.to)
+             .arg(s.slides == deck::ShowSettings::Slides::Custom && custom ? custom->name : QString());
+    return m;
+}
+
+
+} // namespace
+
 class DeckOdpTests : public QObject {
     Q_OBJECT
 
@@ -1717,6 +1809,120 @@ private Q_SLOTS:
         QMap<QString, QByteArray> zip;
         QVERIFY(readZip(bytes, zip, &err));
         QVERIFY(!zip.value(QStringLiteral("content.xml")).contains("anim:par"));
+    }
+
+    void whatTheFileHoldsComesBackInBothFormats()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        for (const char *ext : {"pptx", "odp"}) {
+            auto d = readBackDeck();
+            QVERIFY(d);
+            const QStringList before = readBackModel(*d);
+            QVERIFY2(before.size() >= 17, qPrintable(before.join(QLatin1Char('\n'))));
+            QString err;
+            QStringList skipped;
+            const QString path = dir.filePath(QStringLiteral("a.") + QLatin1String(ext));
+            QVERIFY2(deck::saveAnyPresentationFile(*d, path, &err, &skipped), qPrintable(err));
+            // Nothing that is kept is said to be left out.
+            QVERIFY2(!skipped.join(QLatin1Char('\n')).contains(QStringLiteral("comments")), qPrintable(skipped.join(QLatin1Char('\n'))));
+            auto back = deck::importAnyPresentationFile(path, &err);
+            QVERIFY2(back, qPrintable(err));
+            QCOMPARE(readBackModel(*back), before);
+            // Edit an effect that was read back and a comment, save again, reopen: the same as the edited presentation.
+            deck::AnimSequence seq = deck::readAnimations(*back->pages[1], back.get());
+            QVERIFY(seq.effects.size() > 3);
+            seq.effects[1].delay += 250;
+            seq.effects[2].duration += 100;
+            deck::setAnimations(*back, *back->pages[1], seq);
+            const QString id = comments::commentsOf(*back->pages[1]).value(0).id;
+            QVERIFY(!comments::addReply(*back->pages[1], id, comments::CommentAuthor{QStringLiteral("Kim"), QStringLiteral("K")}, QStringLiteral("Later"), QDateTime(QDate(2026, 11, 1), QTime(8, 0), QTimeZone::utc())).isEmpty());
+            const QStringList edited = readBackModel(*back);
+            QVERIFY(edited != before);
+            const QString again = dir.filePath(QStringLiteral("b.") + QLatin1String(ext));
+            QVERIFY2(deck::saveAnyPresentationFile(*back, again, &err), qPrintable(err));
+            auto twice = deck::importAnyPresentationFile(again, &err);
+            QVERIFY2(twice, qPrintable(err));
+            QCOMPARE(readBackModel(*twice), edited);
+        }
+    }
+
+    // What an open document file may multiply is held where it is read: counted work, and the rest is said to be left out.
+    void odpReadBackIsBounded()
+    {
+        QString err;
+        QStringList skipped;
+        // Comments: a thousand of them on a slide, each with a reply, and more replies than a thread may have.
+        QString page = QStringLiteral("<draw:page draw:name=\"p\" draw:style-name=\"dp1\" draw:master-page-name=\"Default\">");
+        for (int i = 0; i < 2600; ++i) {
+            page += QStringLiteral("<office:annotation svg:x=\"1cm\" svg:y=\"1cm\"><dc:creator>A%1</dc:creator><text:p>c%1</text:p></office:annotation>").arg(i);
+            if (i == 0)
+                for (int r = 0; r < 300; ++r) page += QStringLiteral("<office:annotation xmlns:jo=\"urn:jeffoffice:names:extension:1.0\" jo:reply=\"true\" svg:x=\"1cm\" svg:y=\"1cm\"><text:p>r%1</text:p></office:annotation>").arg(r);
+        }
+        page += QStringLiteral("</draw:page>");
+        auto d = deck::importOdp(odptest::odpZip(odptest::odpContent(odptest::sampleAutomaticStyles(), page)), &err, &skipped);
+        QVERIFY2(d, qPrintable(err));
+        const QVector<comments::Comment> list = comments::commentsOf(*d->pages[0]);
+        QCOMPARE(int(list.size()), comments::kMaxComments);
+        QCOMPARE(int(list[0].replies.size()), comments::kMaxReplies);
+        QVERIFY(skipped.join(QLatin1Char('\n')).contains(QStringLiteral("comments")));
+        // Custom shows: more than a file may list, each naming a slide, and a name with many commas.
+        QString shows = QStringLiteral("<presentation:settings presentation:start-page=\"nothing\">");
+        for (int i = 0; i < deck::kMaxCustomShows + 50; ++i) shows += QStringLiteral("<presentation:show presentation:name=\"s%1\" presentation:pages=\"p,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,p\"/>").arg(i);
+        shows += QStringLiteral("</presentation:settings>");
+        skipped.clear();
+        d = deck::importOdp(odptest::odpZip(odptest::odpContent(odptest::sampleAutomaticStyles(), QStringLiteral("<draw:page draw:name=\"p\" draw:style-name=\"dp1\" draw:master-page-name=\"Default\"/>") + shows)), &err, &skipped);
+        QVERIFY2(d, qPrintable(err));
+        QCOMPARE(int(deck::customShowsOf(*d).size()), deck::kMaxCustomShows);
+        QCOMPARE(int(deck::customShowsOf(*d)[0].slides.size()), 2);
+        QVERIFY(skipped.join(QLatin1Char('\n')).contains(QStringLiteral("custom shows")));
+        QCOMPARE(int(deck::showSettingsOf(*d).slides), int(deck::ShowSettings::Slides::All));
+        // Animation: effects past the limit, and nodes nested far past the depth limit.
+        auto withEffects = deck::newPresentation();
+        Page &slide = *withEffects->pages[0];
+        auto shape = std::make_shared<ShapeItem>();
+        shape->rect = QRectF(20, 20, 60, 40);
+        slide.items.push_back(shape);
+        deck::AnimSequence seq;
+        const int number = deck::shapeNumber(slide, shape->id);
+        for (int i = 0; i < 40; ++i) seq.add(deck::makeAnim(QStringLiteral("entr.fade"), number));
+        deck::setAnimations(*withEffects, slide, seq);
+        QCOMPARE(int(deck::readAnimations(slide, withEffects.get()).effects.size()), 40);
+        QString deep = QStringLiteral("<anim:par presentation:node-type=\"timing-root\">");
+        for (int i = 0; i < 40; ++i) deep += QStringLiteral("<anim:par>");
+        deep += QStringLiteral("<anim:par presentation:node-type=\"on-click\" presentation:preset-class=\"entrance\" presentation:preset-id=\"ooo-entrance-appear\"><anim:set smil:targetElement=\"a\" smil:attributeName=\"visibility\" smil:to=\"visible\"/></anim:par>");
+        for (int i = 0; i < 40; ++i) deep += QStringLiteral("</anim:par>");
+        deep += QStringLiteral("</anim:par>");
+        const QString shapeXml = QStringLiteral("<draw:custom-shape draw:id=\"a\" svg:x=\"1cm\" svg:y=\"1cm\" svg:width=\"2cm\" svg:height=\"2cm\"><draw:enhanced-geometry draw:type=\"rectangle\"/></draw:custom-shape>");
+        d = deck::importOdp(odptest::odpZip(odptest::odpContent(odptest::sampleAutomaticStyles(), QStringLiteral("<draw:page draw:name=\"p\" draw:style-name=\"dp1\" draw:master-page-name=\"Default\">") + shapeXml + deep + QStringLiteral("</draw:page>"))), &err);
+        QVERIFY2(d, qPrintable(err));
+        QCOMPARE(int(deck::readAnimations(*d->pages[0], d.get()).effects.size()), 0);
+        // The same effect, not buried, is read.
+        const QString flat = QStringLiteral("<anim:par presentation:node-type=\"timing-root\"><anim:seq presentation:node-type=\"main-sequence\"><anim:par smil:begin=\"next\"><anim:par smil:begin=\"0s\"><anim:par presentation:node-type=\"on-click\" presentation:preset-class=\"entrance\" presentation:preset-id=\"ooo-entrance-appear\"><anim:set smil:targetElement=\"a\" smil:attributeName=\"visibility\" smil:to=\"visible\"/></anim:par></anim:par></anim:par></anim:seq></anim:par>");
+        d = deck::importOdp(odptest::odpZip(odptest::odpContent(odptest::sampleAutomaticStyles(), QStringLiteral("<draw:page draw:name=\"p\" draw:style-name=\"dp1\" draw:master-page-name=\"Default\">") + shapeXml + flat + QStringLiteral("</draw:page>"))), &err);
+        QVERIFY2(d, qPrintable(err));
+        QCOMPARE(int(deck::readAnimations(*d->pages[0], d.get()).effects.size()), 1);
+    }
+
+    // The effects the file holds that have no match here are counted and said to be left out; the others are kept.
+    void odpSaysOnlyWhatItLeavesOutOfAnimation()
+    {
+        QString err;
+        QStringList skipped;
+        const QString shapeXml = QStringLiteral("<draw:custom-shape draw:id=\"a\" svg:x=\"1cm\" svg:y=\"1cm\" svg:width=\"2cm\" svg:height=\"2cm\"><draw:enhanced-geometry draw:type=\"rectangle\"/></draw:custom-shape>");
+        const QString known = QStringLiteral("<anim:par presentation:node-type=\"on-click\" presentation:preset-class=\"entrance\" presentation:preset-id=\"ooo-entrance-fade-in\"><anim:transitionFilter smil:dur=\"0.5s\" smil:targetElement=\"a\" smil:type=\"fade\" smil:subtype=\"crossfade\"/></anim:par>");
+        const QString unknown = QStringLiteral("<anim:par presentation:node-type=\"with-previous\" presentation:preset-class=\"custom\"><anim:set smil:targetElement=\"a\" smil:attributeName=\"visibility\" smil:to=\"visible\"/></anim:par>");
+        const QString clicked = QStringLiteral("<anim:seq presentation:node-type=\"interactive-sequence\"><anim:par smil:begin=\"a.click+0s\">") + known + QStringLiteral("</anim:par></anim:seq>");
+        const QString body = QStringLiteral("<anim:par presentation:node-type=\"timing-root\"><anim:seq presentation:node-type=\"main-sequence\"><anim:par smil:begin=\"next\"><anim:par smil:begin=\"0s\">") + known + unknown + unknown
+                           + QStringLiteral("</anim:par></anim:par></anim:seq>") + clicked + QStringLiteral("</anim:par>");
+        auto d = deck::importOdp(odptest::odpZip(odptest::odpContent(odptest::sampleAutomaticStyles(), QStringLiteral("<draw:page draw:name=\"p\" draw:style-name=\"dp1\" draw:master-page-name=\"Default\">") + shapeXml + body + QStringLiteral("</draw:page>"))), &err, &skipped);
+        QVERIFY2(d, qPrintable(err));
+        const deck::AnimSequence seq = deck::readAnimations(*d->pages[0], d.get());
+        QCOMPARE(int(seq.effects.size()), 1);
+        QCOMPARE(seq.effects[0].kind, QStringLiteral("entr.fade"));
+        QCOMPARE(seq.effects[0].duration, 500);
+        QCOMPARE(int(skipped.size()), 1);
+        QVERIFY2(skipped[0].startsWith(QStringLiteral("3 animation")), qPrintable(skipped[0]));
     }
 
     // Effects that start when an object is clicked are written as the other suite writes them, a sequence of its own aimed at the object, with the same effects as the main sequence's.
