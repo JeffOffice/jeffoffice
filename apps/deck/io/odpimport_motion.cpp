@@ -53,7 +53,7 @@ const QHash<QString, KindWay> &effectsByName()
             if (k.cls != EffectClass::Entrance && k.cls != EffectClass::Exit && k.cls != EffectClass::Emphasis) continue;
             for (const EffectVariant &v : k.variants) {
                 QString sub;
-                const QString name = odpPresetName(k.cls, v.presetId, v.subtype, &sub);
+                const QString name = odpPresetName(k.cls, v.presetId, v.subtype, v.key, &sub);
                 if (name.isEmpty()) continue;
                 const QString key = name + QLatin1Char('|') + sub;
                 if (!t.contains(key)) t.insert(key, KindWay{&k, v.key});
@@ -116,7 +116,11 @@ struct EffectReader {
         double longest = 0;
         for (const QDomElement &p : std::as_const(parts)) {
             const QString tag = tagOf(p);
-            if (tag != QLatin1String("anim:set") && millisecondsOf(at(p, "smil:dur"), &ms)) longest = std::max(longest, ms);
+            if (tag != QLatin1String("anim:set") && millisecondsOf(at(p, "smil:dur"), &ms)) {
+                double from = 0;   // (a part that begins after the effect has: it ends that much later)
+                if (millisecondsOf(at(p, "smil:begin"), &from)) ms += std::max(0.0, from);
+                longest = std::max(longest, ms);
+            }
             double v = 0;
             // The amounts: how far it turns, how large it grows, how clear it gets.
             if (way->kind->amount == EffectKind::Amount::Spin && tag == QLatin1String("anim:animateTransform") && at(p, "svg:type") == QLatin1String("rotate") && parseNumber(at(p, "smil:by"), &v) && v != 0) {
@@ -173,11 +177,16 @@ void Reader::readComments(const QDomElement &pageElement, Page &page)
 {
     QVector<comments::Comment> list;
     int seen = 0;
-    bool saidSlide = false, saidReplies = false;
     for (QDomElement e = pageElement.firstChildElement(); !e.isNull(); e = e.nextSiblingElement()) {
         const QString tag = tagOf(e);
         if (tag != QLatin1String("officeooo:annotation") && tag != QLatin1String("office:annotation")) continue;
-        if (++seen > kMaxAnnotations || m_commentsRead >= comments::kMaxComments + comments::kMaxTotalReplies) {
+        // (the threads and the replies of a thread are held to their limits once, by comments::limitComments, which counts what it cuts; here only the work is bounded)
+        if (++seen > kMaxAnnotations) {
+            if (!m_said.contains(QStringLiteral("comments-slide"))) note(QCoreApplication::translate("OdpImport", "Only the first %1 comments and replies of a slide are read.").arg(kMaxAnnotations));
+            m_said.insert(QStringLiteral("comments-slide"));
+            break;
+        }
+        if (m_commentsRead >= comments::kMaxComments + comments::kMaxTotalReplies) {
             if (!m_said.contains(QStringLiteral("comments-all"))) note(QCoreApplication::translate("OdpImport", "Only the first %1 comments and replies of the file are read.").arg(comments::kMaxComments + comments::kMaxTotalReplies));
             m_said.insert(QStringLiteral("comments-all"));
             break;
@@ -193,18 +202,8 @@ void Reader::readComments(const QDomElement &pageElement, Page &page)
         const QDateTime date = dateOf(kid(e, "dc:date").text());
         const bool reply = a.get("jo:reply") == QLatin1String("true") && !list.isEmpty();
         if (reply) {
-            if (list.last().replies.size() >= comments::kMaxReplies) {
-                if (!saidReplies) note(QCoreApplication::translate("OdpImport", "Only the first %1 replies to a comment on slide %2 are read.").arg(comments::kMaxReplies).arg(m_doc.pages.size() + 1));
-                saidReplies = true;
-                continue;
-            }
             list.last().replies.append(comments::CommentReply{QString(), author, initials, date, comments::commentText(text)});
             ++m_commentsRead;
-            continue;
-        }
-        if (list.size() >= comments::kMaxComments) {
-            if (!saidSlide) note(QCoreApplication::translate("OdpImport", "Only the first %1 comments of slide %2 are read.").arg(comments::kMaxComments).arg(m_doc.pages.size() + 1));
-            saidSlide = true;
             continue;
         }
         comments::Comment c;

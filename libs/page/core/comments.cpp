@@ -372,6 +372,7 @@ int limitComments(Document &d)
             QString body;
             if (!entry.isObject() || comments >= kMaxComments || !fit(entry.toObject(), &body)) {
                 ++cut;
+                if (entry.isObject()) cut += int(entry.toObject().value(QStringLiteral("replies")).toArray().size());   // (its replies go with it)
                 continue;
             }
             ++comments;

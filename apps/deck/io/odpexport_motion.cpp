@@ -159,7 +159,7 @@ QString Exporter::transitionAttrs(const Page &page)
 namespace {
 
 // The ids the presentation program names its effects by, for the standard ones.
-QString presetName(EffectClass cls, int id, int sub, QString *subType)
+QString presetName(EffectClass cls, int id, int sub, const QString &variant, QString *subType)
 {
     const bool entrance = cls == EffectClass::Entrance;
     const QString base = entrance ? QStringLiteral("ooo-entrance-") : QStringLiteral("ooo-exit-");
@@ -207,8 +207,8 @@ QString presetName(EffectClass cls, int id, int sub, QString *subType)
             return base + (entrance ? QStringLiteral("peek-in") : QStringLiteral("peek-out"));
         case 11: return base + QStringLiteral("flash-once");
         case 17:
-            if (entrance) *subType = sub == 10 ? QStringLiteral("across") : sub == 5 ? QStringLiteral("downward") : direction(sub);
-            return base + (entrance ? QStringLiteral("stretchy") : QStringLiteral("contract"));   // the exit has no direction
+            *subType = sub == 10 ? QStringLiteral("across") : sub == 5 ? QStringLiteral("downward") : direction(sub);
+            return base + (entrance ? QStringLiteral("stretchy") : QStringLiteral("contract"));
         case 19: *subType = sub == 5 ? QStringLiteral("vertical") : QStringLiteral("horizontal"); return base + QStringLiteral("swivel");
         case 55:
             if (!entrance) *subType = QStringLiteral("across");
@@ -216,7 +216,7 @@ QString presetName(EffectClass cls, int id, int sub, QString *subType)
         case 15: return base + (entrance ? QStringLiteral("spiral-in") : QStringLiteral("spiral-out"));
         case 26: return base + QStringLiteral("bounce");
         case 53:
-            *subType = entrance ? QStringLiteral("in") : QStringLiteral("out");
+            *subType = entrance ? (sub == 528 ? QStringLiteral("in-slide") : QStringLiteral("in")) : QStringLiteral("out");   // (the slide's middle, or the object's)
             return base + (entrance ? QStringLiteral("fade-in-and-zoom") : QStringLiteral("fade-out-and-zoom"));
         }
     } else if (cls == EffectClass::Emphasis) {
@@ -225,7 +225,7 @@ QString presetName(EffectClass cls, int id, int sub, QString *subType)
         case 26: return QStringLiteral("ooo-emphasis-flash-bulb");
         case 32: return QStringLiteral("ooo-emphasis-teeter");
         case 8: return QStringLiteral("ooo-emphasis-spin");
-        case 6: return QStringLiteral("ooo-emphasis-grow-and-shrink");
+        case 6: *subType = variant; return QStringLiteral("ooo-emphasis-grow-and-shrink");   // (both, horizontal, or vertical)
         }
     }
     return QString();
@@ -415,7 +415,15 @@ void Exporter::writeAnimations(X &x, const Page &page)
             bool aimed = false, usable = true;
             QString firstTarget;
             QString subType;
-            const QString preset = presetName(e.cls, e.presetId, e.presetSubtype, &subType);
+            // (the ways of grow and shrink differ only in which sides the scale changes)
+            QString way = QStringLiteral("both");
+            for (const Behavior &b : e.behaviors)
+                if (b.kind == Behavior::Kind::Scale) {
+                    const bool x = std::fabs(b.scaleTo.x() - b.scaleFrom.x()) > 1e-6, y = std::fabs(b.scaleTo.y() - b.scaleFrom.y()) > 1e-6;
+                    way = x && !y ? QStringLiteral("horizontal") : y && !x ? QStringLiteral("vertical") : QStringLiteral("both");
+                    break;
+                }
+            const QString preset = presetName(e.cls, e.presetId, e.presetSubtype, way, &subType);
             ex.open("anim:par").attr("smil:begin", "@@begin@@").attr("smil:fill", e.remove ? "remove" : "hold");
             if (e.repeat > 1.001) ex.attr("smil:repeatCount", number(e.repeat, 2));
             ex.attr("presentation:node-type", e.start == EffectStart::OnClick ? "on-click" : e.start == EffectStart::WithPrevious ? "with-previous" : "after-previous");
@@ -659,6 +667,11 @@ void Exporter::writeShowSettings(X &x)
     const ShowSettings defaults;
     if (!sectionsOf(m_doc).isEmpty()) say(QCoreApplication::translate("OdpExport", "Sections can't be saved in this kind of file."));
     if (s == defaults && shows.isEmpty()) return;
+    // What this kind of file has no place for in how the show plays: told when the deck's choice is not the usual one.
+    if (s.penColor != defaults.penColor) say(QCoreApplication::translate("OdpExport", "The color of the pen for a show can't be saved in this kind of file, so it is red when the file is opened here again."));
+    if (s.laserColor != defaults.laserColor) say(QCoreApplication::translate("OdpExport", "The color of the laser pointer for a show can't be saved in this kind of file, so it is red when the file is opened here again."));
+    if (s.narration != defaults.narration) say(QCoreApplication::translate("OdpExport", "The choice to play narration in a show can't be saved in this kind of file, so it is off when the file is opened here again."));
+    if (s.scrollbar != defaults.scrollbar) say(QCoreApplication::translate("OdpExport", "The choice to show a scroll bar in a show in a window can't be saved in this kind of file, so it is on when the file is opened here again."));
     x.open("presentation:settings");
     const bool kiosk = s.type == ShowSettings::Type::Kiosk;
     x.attr("presentation:full-screen", s.type == ShowSettings::Type::Individual ? "false" : "true");
@@ -687,6 +700,6 @@ void Exporter::writeShowSettings(X &x)
 
 namespace jp::deck {
 
-QString odpPresetName(EffectClass cls, int id, int sub, QString *subType) { return odpw::presetName(cls, id, sub, subType); }
+QString odpPresetName(EffectClass cls, int id, int sub, const QString &variant, QString *subType) { return odpw::presetName(cls, id, sub, variant, subType); }
 
 } // namespace jp::deck

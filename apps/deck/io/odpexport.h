@@ -47,9 +47,9 @@ namespace jp::deck {
 // one line for each kind of thing that was left out.
 QByteArray exportOdp(const Document &doc, bool asTemplate = false, QString *error = nullptr, QStringList *skipped = nullptr, bool namesOut = false);
 
-// The names the file gives an effect of the standard kind, for its class, preset number, and subtype (empty for one with no name); the reader
-// of animations (odpimport_motion.cpp) turns them back into the effect.
-QString odpPresetName(EffectClass cls, int id, int sub, QString *subType);
+// The names the file gives an effect of the standard kind, for its class, preset number, subtype, and way (the variant's key; empty for one with no
+// name); the reader of animations (odpimport_motion.cpp) turns them back into the effect.
+QString odpPresetName(EffectClass cls, int id, int sub, const QString &variant, QString *subType);
 
 // Writes the file at `path`, an .otp when its ending is that. The old file
 // stays whole until the new one is complete.
