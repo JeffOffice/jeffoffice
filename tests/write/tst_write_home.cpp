@@ -4114,6 +4114,8 @@ private Q_SLOTS:
         QVERIFY(!w.act(QStringLiteral("edit.clearHighlighting"))->isEnabled());
         pane->findBox()->setText(QStringLiteral("needle"));
         QTRY_COMPARE(pane->matchCount(), 1);
+        // (A story is kept only when a page drew it while the pane was open: the draw the queue has not yet made is made now, before the pane closes.)
+        w.view()->viewport()->repaint();
         pane->hide();
         QVERIFY(pane->keepsHighlights());
         // (The header and footer still ask the pane for their bands.)
