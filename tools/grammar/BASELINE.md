@@ -279,7 +279,7 @@ The one wrong repeated-word flag is "P&As as providing" (the word before the "&"
 
 The two spacing rules flag only in running prose (runningProse in libs/text/grammar/grammarrules.cpp; the test is written out in the design notes).
 
-## Nov 30 2026: the final version 1 slice (25 English rules, libs/text/grammar/grammar_english2.inc)
+## Nov 30 2026: the final version 1 slice (25 English rules at first, 23 after the review below; libs/text/grammar/grammar_english2.inc)
 
 Measured with `tools/grammar/measure.py`'s text (docs: the paragraphs of the 445 development documents, 1,322,734 words; govdocs: 1,219 Govdocs1 text files, 24,837,693 words; the held-out half is not
 read) through `grammartool`. Every flag was read when a rule had 100 or fewer (all rules did, because most of these mistakes are rare in finished documents); a flag is false when a careful proofreader would
@@ -290,8 +290,8 @@ not want it or its first suggestion is wrong. Govdocs repeats whole e-mails and 
 |---|---|---|---|---|---|---|
 | missing-apostrophe | 31, 42 | 73 | 73 | 0 | 0, 0 | yes |
 | cant-wont | 0, 12 | 12 | 12 | 0 | 0, 0 | yes |
-| who-whom | 2, 0 (first version) | 2 | 0 | 2 ("careful about who you tell it to", a garbled heading) | 0.015, 0 | narrowed: the clause must end within five words, not on a preposition, with no form of "be"; now 0 flags |
-| apart-of, use-to, to-before-adjective, me-to, run-together-more, singular-do, repeated-word-line-break, modal-not-of | 0, 0 | 0 | | | 0, 0 | yes (tests only; the documents have no line breaks inside a paragraph) |
+| who-whom (DROPPED Nov 30) | 2, 0 (first version) | 2 | 0 | 2 ("careful about who you tell it to", a garbled heading) | 0.015, 0 | narrowed: the clause must end within five words, not on a preposition, with no form of "be"; now 0 flags |
+| apart-of, use-to (DROPPED Nov 30), to-before-adjective, me-to, run-together-more, singular-do, repeated-word-line-break, modal-not-of | 0, 0 | 0 | | | 0, 0 | yes (tests only; the documents have no line breaks inside a paragraph) |
 | suppose-to | 0, 3 | 3 | 3 | 0 | 0, 0 | yes |
 | its-more | 1, 8 | 9 | 9 | 0 | 0, 0 | yes |
 | your-more | 0, 1 | 1 | 0 | 1 ("to your right.") | 0, 0.0004 | narrowed: "your right" only where a clause begins; now 0 flags |
@@ -321,3 +321,32 @@ The reading is by one person (the helper). Two things the brief listed are not r
 
 The new rules do not make a pass of their own: each is called only for the words it lists (`Rule::triggers`), by one pass over the tokens (`runTokenRules`). A first version with a loop for each rule cost
 +36 percent in steps and +31 percent in time, which is why they are called that way.
+
+### Nov 30 2026: the independent review, and what it changed
+
+An independent reader wrote 522 correct everyday sentences and 166 sentences with mistakes and ran the slice over them: 37 flags on correct writing, which none of the real documents had shown. The lead's rule: a rule that flags
+ordinary correct writing is worse than no rule; when in doubt, drop. What was done, rule by rule:
+
+| rule | review found | now |
+|---|---|---|
+| who-whom | 16 false alarms ("about who you tell", "Be careful about who"); an indirect question after a preposition looks the same as the mistake, and one suggestion was wrong grammar | dropped |
+| use-to | 9 false alarms ("the knife you use to make cuts", "Did you use to live in Chicago?") | dropped |
+| their-more | "their never giving up", "their supposed benefits", "their always open door" | only "their going to" before a verb, "their not" before a, an, the, sure, ready, here, there, very, so, or too, and "they're" before a family or pet noun that ends its phrase |
+| its-more | "lost its worth", "Its worth to the community" | "worth" removed; also removed every trigger word that can follow a possessive "its" (great, good, bad, clear, late, early, cold, hot, like) |
+| idioms-more | "the report on accident prevention", "make due payments", "for granite countertops" | removed "on accident", "make due", "for granite", and also "in tact" and "tongue and cheek" (both can be correct); the message now names the saying |
+| number-singular-noun | "a grade three student", "year two student" | no flag after a label noun (grade, year, group, team, section, chapter, page, room, level, phase, stage, step, type, class, unit, part, figure, table, item, line, version, and more) |
+| modal-not-of | "would not of itself", "of necessity", "of its own accord" | also left alone before itself, its, necessity, right, themselves, himself, herself |
+| seen-done | "Are we done so soon?", "I done my homework" | the pronoun must begin its clause (not after a form of "be" or an auxiliary); "so" and "my" left out of the objects |
+| your-more | "Your doing so well makes us proud", "Your going to Paris" | the "doing" branch dropped; "your going to" only before a verb; "you're" before a noun not at the start of a sentence |
+| there-was-plural | "There's two minutes left" | no flag when a measure word, "of", "or", or "left" follows the number |
+| missing-question-mark | "What do you know.", "Do you mind.", "How do you like that.", "What can I say." | no flag for a sentence of three words or fewer or for those fixed remarks |
+| small-letter-after-mark | echo questions ("Is it ready? you think it is ready?"), "Did you see it? he asked." | no flag when the fragment after ends with "?" or a speech verb follows the first word |
+
+Of the 525 sentences the reviewer filed as correct, 8 turned out to be mistakes the rules rightly catch ("Im a bit confused", "Ive heard that before", "How do I get to the airport.", "Do I know you from somewhere.", "What do I owe you. I forgot my wallet.", and three with a small letter after "?"); they were moved to the file of sentences with mistakes.
+
+The permanent guard (tests/shell/data/grammar_correct_everyday.txt, 578 sentences; `correctEverydaySentencesRaiseNoFlagFromTheFinalRules`) runs the whole checker over every line and fails on any flag from the rules of this slice; tests/shell/data/grammar_wrong_everyday.txt
+(`everyFinalRuleStillFiresOnFourOfItsOwnWrongSentences`) fails when a narrowing kills a rule. Switching "worth" back on in its-more makes the guard fail with 5 flags (checked).
+
+Measured again with the same text (docs 1,322,734 words; govdocs 24,837,693 words): missing-apostrophe 31, 42; cant-wont 0, 12; suppose-to 0, 3; its-more 1, 5 (all 6 true); your-more 0, 0; their-more 0, 0; every-day-adjective 1, 0; idioms-more 1, 1 (both true);
+number-singular-noun 0, 4; there-was-plural 0, 2; singular-are 0, 3; small-letter-after-mark 0, 6 (all lines of code, "? if ..."; 0.0002 per 10,000 words); missing-question-mark 8, 5 (the same as before); seen-done 0, 1; anyways 0, 1; in-regards-to 7, 11.
+Every rule is under 1 false alarm per 10,000 words. Speed (first 100,000 words of the development paragraphs, steps counted by the check): 15,658,690 before this review and 15,658,690 after (unchanged); 15,444,058 before the slice.
