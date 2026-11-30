@@ -2310,7 +2310,10 @@ private Q_SLOTS:
         {
             auto doc = jp::Document::blank(QSizeF(200, 200));
             auto pic = std::make_shared<jp::PictureItem>();
-            pic->imageId = doc->addImage(bomb, QStringLiteral("svg"));
+            // (a picture that came with its picture of pixels: it is not asked for by image(), and goes to the renderer's own cache when it is drawn)
+            QImage given(40, 40, QImage::Format_ARGB32);
+            given.fill(Qt::white);
+            pic->imageId = doc->addImage(bomb, QStringLiteral("svg"), QString(), given);
             QVERIFY(!pic->imageId.isEmpty());
             doc->images[pic->imageId].graphic = true;
             pic->rect = QRectF(20, 20, 100, 100);
