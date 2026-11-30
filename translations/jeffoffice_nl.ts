@@ -2262,7 +2262,7 @@ Artikel achterpagina	4</translation>
         <translation type="unfinished">%1 (donkerder %2%)</translation>
     </message>
     <message>
-        <location filename="../libs/page/core/document.cpp" line="+547"/>
+        <location filename="../libs/page/core/document.cpp" line="+554"/>
         <source>Organization Name</source>
         <translation type="unfinished">Naam organisatie</translation>
     </message>
@@ -10555,7 +10555,7 @@ Nu downloaden van %2? (%3, eenmalig.)</translation>
 <context>
     <name>Online</name>
     <message>
-        <location filename="../libs/page/app/onlinepictures.cpp" line="+94"/>
+        <location filename="../libs/page/app/onlinepictures.cpp" line="+95"/>
         <source>It is too large.</source>
         <translation type="unfinished">Het bestand is te groot.</translation>
     </message>
@@ -17861,7 +17861,7 @@ Open het bestand in uw e-mailprogramma, voeg geadresseerden toe en verzend het.<
         <translation type="unfinished">Foutbalken van grafieken die op de variantie zijn gebaseerd</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/odsdraw_write.cpp" line="+80"/>
+        <location filename="../libs/office/sheet/odsdraw_write.cpp" line="+81"/>
         <source>drawing objects the file does not let be read</source>
         <translation type="unfinished">tekenobjecten die het bestand niet kan lezen</translation>
     </message>
@@ -27328,7 +27328,7 @@ Bron: %3</translation>
     <message>
         <location line="-852"/>
         <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-287"/>
-        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="+1302"/>
+        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="+1303"/>
         <location filename="../apps/crunch/app/crunchwindow_themes.cpp" line="+39"/>
         <source>All Files (*)</source>
         <translation type="unfinished">Alle bestanden (*)</translation>
@@ -31424,7 +31424,7 @@ Het bestand bestaat niet.</translation>
     </message>
     <message>
         <location line="+51"/>
-        <location filename="../apps/crunch/app/crunchwindow_insertobjects.cpp" line="+830"/>
+        <location filename="../apps/crunch/app/crunchwindow_insertobjects.cpp" line="+833"/>
         <source>A text box can&apos;t go on a chart sheet, which holds only its chart.</source>
         <translation type="unfinished">Een tekstvak kan niet op een grafiekblad, dat alleen de grafiek bevat.</translation>
     </message>
@@ -35130,7 +35130,7 @@ Het bestand kan niet worden gelezen.</translation>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="-1063"/>
         <location line="+30"/>
-        <location filename="../apps/crunch/app/crunchwindow_insertobjects.cpp" line="-763"/>
+        <location filename="../apps/crunch/app/crunchwindow_insertobjects.cpp" line="-766"/>
         <location filename="../apps/crunch/app/crunchwindow_quick.cpp" line="+3"/>
         <location filename="../apps/crunch/app/crunchwindow_sparklines.cpp" line="+13"/>
         <source>Line</source>
@@ -36674,26 +36674,26 @@ Het bestand kan niet worden gelezen.</translation>
         <location line="+8"/>
         <location line="+21"/>
         <location line="+8"/>
-        <location line="+112"/>
+        <location line="+115"/>
         <source>Insert Picture</source>
         <translation type="unfinished">Afbeelding invoegen</translation>
     </message>
     <message>
-        <location line="-138"/>
-        <location line="+141"/>
+        <location line="-141"/>
+        <location line="+144"/>
         <source>The picture &quot;%1&quot; can&apos;t be opened.</source>
         <translation type="unfinished">De afbeelding &quot;%1&quot; kan niet worden geopend.</translation>
     </message>
     <message>
-        <location line="-137"/>
-        <location line="+141"/>
+        <location line="-140"/>
+        <location line="+144"/>
         <source>That picture is larger than %1 MB, which is as much as JeffCrunch keeps in a workbook.</source>
         <translation type="unfinished">Die afbeelding is groter dan %1 MB, het maximum dat JeffCrunch in een werkmap bewaart.</translation>
     </message>
     <message>
-        <location line="-115"/>
+        <location line="-118"/>
         <location line="+8"/>
-        <location line="+15"/>
+        <location line="+18"/>
         <location line="+5"/>
         <location line="+25"/>
         <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-650"/>
@@ -36795,8 +36795,8 @@ Het bestand kan niet worden gelezen.</translation>
         <translation type="unfinished">Vergelijking bewerken</translation>
     </message>
     <message>
-        <location line="-682"/>
-        <location line="+188"/>
+        <location line="-685"/>
+        <location line="+191"/>
         <source>Picture inserted</source>
         <translation type="unfinished">Afbeelding ingevoegd</translation>
     </message>
@@ -44216,7 +44216,7 @@ Het bestand kan niet worden gelezen.</translation>
 <context>
     <name>jp::DiagramDrawing</name>
     <message>
-        <location filename="../libs/page/render/diagramdrawing.cpp" line="+215"/>
+        <location filename="../libs/page/render/diagramdrawing.cpp" line="+216"/>
         <source>Diagram (the file keeps no picture of it)</source>
         <translation type="unfinished">Diagram (het bestand bewaart geen afbeelding ervan)</translation>
     </message>
@@ -81383,7 +81383,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">De header van het document is beschadigd.</translation>
     </message>
     <message>
-        <location filename="../libs/office/doc/docpicture.cpp" line="+140"/>
+        <location filename="../libs/office/doc/docpicture.cpp" line="+141"/>
         <location line="+34"/>
         <location line="+16"/>
         <source>Some pictures could not be shown, and were left out.</source>
@@ -88524,7 +88524,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
     <message>
         <location filename="../apps/write/app/pageview_input.cpp" line="-692"/>
         <location filename="../apps/write/app/pageview_pictures.cpp" line="+18"/>
-        <location filename="../apps/write/core/pictureops.cpp" line="+2264"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="+2267"/>
         <source>That shape can&apos;t be put here.</source>
         <translation type="unfinished">Die vorm kan hier niet worden geplaatst.</translation>
     </message>
@@ -88572,12 +88572,12 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <location line="+2066"/>
         <location line="+1716"/>
         <location line="+162"/>
-        <location line="+1225"/>
+        <location line="+1229"/>
         <source>The pictures in this document are as large together as JeffWrite puts in one, so this one is not added.</source>
         <translation type="unfinished">De afbeeldingen in dit document hebben samen de maximale grootte die JeffWrite in één document toestaat. Deze afbeelding wordt daarom niet toegevoegd.</translation>
     </message>
     <message>
-        <location filename="../apps/write/core/pictureops.cpp" line="-5543"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="-5547"/>
         <location line="+388"/>
         <location line="+825"/>
         <location line="+3879"/>
@@ -88623,7 +88623,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">Dit tekstvak bevat meer dan tekst (een tabel, een afbeelding, een veld of een lijst), dus de woorden ervan kunnen hier niet worden bewerkt.</translation>
     </message>
     <message>
-        <location line="+3481"/>
+        <location line="+3485"/>
         <source>That graphic has too much to draw, so it is left as it was.</source>
         <translation type="unfinished">Deze afbeelding bevat te veel om te tekenen, dus blijft ze zoals ze was.</translation>
     </message>
@@ -88633,7 +88633,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">Deze afbeelding kan niet worden getekend.</translation>
     </message>
     <message>
-        <location line="+67"/>
+        <location line="+69"/>
         <source>That graphic is too large to put in a document.</source>
         <translation type="unfinished">Deze afbeelding is te groot om in een document te plaatsen.</translation>
     </message>
@@ -88681,7 +88681,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">Reeks %1</translation>
     </message>
     <message>
-        <location filename="../apps/write/core/pictureops.cpp" line="-922"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="-928"/>
         <location line="+59"/>
         <source>This chart has parts that JeffWrite does not change, so it is kept as it is.</source>
         <translation type="unfinished">Deze grafiek heeft onderdelen die JeffWrite niet wijzigt, dus deze blijft ongewijzigd.</translation>

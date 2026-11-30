@@ -474,7 +474,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../apps/crunch/app/crunchwindow_insertobjects.cpp" line="+490"/>
+        <location filename="../apps/crunch/app/crunchwindow_insertobjects.cpp" line="+493"/>
         <source>%n icon(s) inserted</source>
         <translation>
             <numerusform>%n icon inserted</numerusform>
@@ -736,7 +736,7 @@
 <context>
     <name>jp::OnlinePicturesPane</name>
     <message numerus="yes">
-        <location filename="../libs/page/app/onlinepictures.cpp" line="+318"/>
+        <location filename="../libs/page/app/onlinepictures.cpp" line="+319"/>
         <source>%n picture(s) found. Choose one to see its license.</source>
         <translation>
             <numerusform>%n picture found. Choose it to see its license.</numerusform>

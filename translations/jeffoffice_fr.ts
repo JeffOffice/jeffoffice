@@ -2262,7 +2262,7 @@ Article de dernière page	4</translation>
         <translation type="unfinished">%1 (ombre %2 %)</translation>
     </message>
     <message>
-        <location filename="../libs/page/core/document.cpp" line="+547"/>
+        <location filename="../libs/page/core/document.cpp" line="+554"/>
         <source>Organization Name</source>
         <translation type="unfinished">Nom de l&apos;organisation</translation>
     </message>
@@ -10555,7 +10555,7 @@ Le télécharger depuis %2 maintenant ? (%3, une seule fois.)</translation>
 <context>
     <name>Online</name>
     <message>
-        <location filename="../libs/page/app/onlinepictures.cpp" line="+94"/>
+        <location filename="../libs/page/app/onlinepictures.cpp" line="+95"/>
         <source>It is too large.</source>
         <translation type="unfinished">Elle est trop volumineuse.</translation>
     </message>
@@ -17861,7 +17861,7 @@ Ouvrez-le dans votre logiciel de messagerie, ajoutez les destinataires et envoye
         <translation type="unfinished">Barres d&apos;erreur de graphiques basées sur la variance.</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/odsdraw_write.cpp" line="+80"/>
+        <location filename="../libs/office/sheet/odsdraw_write.cpp" line="+81"/>
         <source>drawing objects the file does not let be read</source>
         <translation type="unfinished">objets de dessin que le fichier ne permet pas de lire</translation>
     </message>
@@ -27328,7 +27328,7 @@ Source : %3</translation>
     <message>
         <location line="-852"/>
         <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-287"/>
-        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="+1302"/>
+        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="+1303"/>
         <location filename="../apps/crunch/app/crunchwindow_themes.cpp" line="+39"/>
         <source>All Files (*)</source>
         <translation type="unfinished">Tous les fichiers (*)</translation>
@@ -31424,7 +31424,7 @@ Le fichier est introuvable.</translation>
     </message>
     <message>
         <location line="+51"/>
-        <location filename="../apps/crunch/app/crunchwindow_insertobjects.cpp" line="+830"/>
+        <location filename="../apps/crunch/app/crunchwindow_insertobjects.cpp" line="+833"/>
         <source>A text box can&apos;t go on a chart sheet, which holds only its chart.</source>
         <translation type="unfinished">Une zone de texte ne peut pas être placée sur une feuille de graphique, qui ne contient que son graphique.</translation>
     </message>
@@ -35130,7 +35130,7 @@ Le fichier est illisible.</translation>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="-1063"/>
         <location line="+30"/>
-        <location filename="../apps/crunch/app/crunchwindow_insertobjects.cpp" line="-763"/>
+        <location filename="../apps/crunch/app/crunchwindow_insertobjects.cpp" line="-766"/>
         <location filename="../apps/crunch/app/crunchwindow_quick.cpp" line="+3"/>
         <location filename="../apps/crunch/app/crunchwindow_sparklines.cpp" line="+13"/>
         <source>Line</source>
@@ -36674,26 +36674,26 @@ Le fichier est illisible.</translation>
         <location line="+8"/>
         <location line="+21"/>
         <location line="+8"/>
-        <location line="+112"/>
+        <location line="+115"/>
         <source>Insert Picture</source>
         <translation type="unfinished">Insérer une image</translation>
     </message>
     <message>
-        <location line="-138"/>
-        <location line="+141"/>
+        <location line="-141"/>
+        <location line="+144"/>
         <source>The picture &quot;%1&quot; can&apos;t be opened.</source>
         <translation type="unfinished">L&apos;image « %1 » ne peut pas être ouverte.</translation>
     </message>
     <message>
-        <location line="-137"/>
-        <location line="+141"/>
+        <location line="-140"/>
+        <location line="+144"/>
         <source>That picture is larger than %1 MB, which is as much as JeffCrunch keeps in a workbook.</source>
         <translation type="unfinished">Cette image dépasse %1 Mo, soit la taille maximale que JeffCrunch conserve dans un classeur.</translation>
     </message>
     <message>
-        <location line="-115"/>
+        <location line="-118"/>
         <location line="+8"/>
-        <location line="+15"/>
+        <location line="+18"/>
         <location line="+5"/>
         <location line="+25"/>
         <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-650"/>
@@ -36795,8 +36795,8 @@ Le fichier est illisible.</translation>
         <translation type="unfinished">Modifier l&apos;équation</translation>
     </message>
     <message>
-        <location line="-682"/>
-        <location line="+188"/>
+        <location line="-685"/>
+        <location line="+191"/>
         <source>Picture inserted</source>
         <translation type="unfinished">Image insérée</translation>
     </message>
@@ -44216,7 +44216,7 @@ Le fichier est illisible.</translation>
 <context>
     <name>jp::DiagramDrawing</name>
     <message>
-        <location filename="../libs/page/render/diagramdrawing.cpp" line="+215"/>
+        <location filename="../libs/page/render/diagramdrawing.cpp" line="+216"/>
         <source>Diagram (the file keeps no picture of it)</source>
         <translation type="unfinished">Diagramme (le fichier n&apos;en conserve pas d&apos;image)</translation>
     </message>
@@ -81383,7 +81383,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation type="unfinished">L&apos;en-tête du document est endommagé.</translation>
     </message>
     <message>
-        <location filename="../libs/office/doc/docpicture.cpp" line="+140"/>
+        <location filename="../libs/office/doc/docpicture.cpp" line="+141"/>
         <location line="+34"/>
         <location line="+16"/>
         <source>Some pictures could not be shown, and were left out.</source>
@@ -88524,7 +88524,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
     <message>
         <location filename="../apps/write/app/pageview_input.cpp" line="-692"/>
         <location filename="../apps/write/app/pageview_pictures.cpp" line="+18"/>
-        <location filename="../apps/write/core/pictureops.cpp" line="+2264"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="+2267"/>
         <source>That shape can&apos;t be put here.</source>
         <translation type="unfinished">Cette forme ne peut pas être placée ici.</translation>
     </message>
@@ -88572,12 +88572,12 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <location line="+2066"/>
         <location line="+1716"/>
         <location line="+162"/>
-        <location line="+1225"/>
+        <location line="+1229"/>
         <source>The pictures in this document are as large together as JeffWrite puts in one, so this one is not added.</source>
         <translation type="unfinished">Les images de ce document atteignent déjà la taille totale maximale que JeffWrite accepte dans un document ; celle-ci n&apos;est donc pas ajoutée.</translation>
     </message>
     <message>
-        <location filename="../apps/write/core/pictureops.cpp" line="-5543"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="-5547"/>
         <location line="+388"/>
         <location line="+825"/>
         <location line="+3879"/>
@@ -88623,7 +88623,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation type="unfinished">Cette zone de texte contient autre chose que du texte (un tableau, une image, un champ ou une liste), son texte ne peut donc pas être modifié ici.</translation>
     </message>
     <message>
-        <location line="+3481"/>
+        <location line="+3485"/>
         <source>That graphic has too much to draw, so it is left as it was.</source>
         <translation type="unfinished">Ce graphique contient trop d&apos;éléments à dessiner ; il est donc laissé tel quel.</translation>
     </message>
@@ -88633,7 +88633,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation type="unfinished">Ce graphique ne peut pas être dessiné.</translation>
     </message>
     <message>
-        <location line="+67"/>
+        <location line="+69"/>
         <source>That graphic is too large to put in a document.</source>
         <translation type="unfinished">Ce graphique est trop volumineux pour être inséré dans un document.</translation>
     </message>
@@ -88681,7 +88681,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation type="unfinished">Série %1</translation>
     </message>
     <message>
-        <location filename="../apps/write/core/pictureops.cpp" line="-922"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="-928"/>
         <location line="+59"/>
         <source>This chart has parts that JeffWrite does not change, so it is kept as it is.</source>
         <translation type="unfinished">Ce graphique contient des éléments que JeffWrite ne modifie pas ; il est donc conservé tel quel.</translation>

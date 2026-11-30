@@ -2348,7 +2348,7 @@ Back page story	4</source>
         <translation type="unfinished">Довга штрихпунктирна з двома крапками</translation>
     </message>
     <message>
-        <location filename="../libs/page/core/document.cpp" line="+547"/>
+        <location filename="../libs/page/core/document.cpp" line="+554"/>
         <source>Organization Name</source>
         <translation type="unfinished">Назва організації</translation>
     </message>
@@ -10575,7 +10575,7 @@ Download it from %2 now? (%3, once.)</source>
 <context>
     <name>Online</name>
     <message>
-        <location filename="../libs/page/app/onlinepictures.cpp" line="+94"/>
+        <location filename="../libs/page/app/onlinepictures.cpp" line="+95"/>
         <source>It is too large.</source>
         <translation type="unfinished">Він занадто великий.</translation>
     </message>
@@ -16844,7 +16844,7 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">планки похибок діаграм, які обчислюються за дисперсією</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/odsdraw_write.cpp" line="+80"/>
+        <location filename="../libs/office/sheet/odsdraw_write.cpp" line="+81"/>
         <source>drawing objects the file does not let be read</source>
         <translation type="unfinished">об&apos;єкти малювання, які файл не дозволяє прочитати</translation>
     </message>
@@ -27271,7 +27271,7 @@ Source: %3</source>
     <message>
         <location line="+0"/>
         <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-287"/>
-        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="+1302"/>
+        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="+1303"/>
         <location filename="../apps/crunch/app/crunchwindow_themes.cpp" line="+39"/>
         <source>All Files (*)</source>
         <translation type="unfinished">Усі файли (*)</translation>
@@ -29600,7 +29600,7 @@ Source: %3</source>
     <message>
         <location line="+2"/>
         <location filename="../apps/crunch/app/crunchwindow_getdata.cpp" line="+62"/>
-        <location filename="../apps/crunch/app/crunchwindow_insertobjects.cpp" line="+634"/>
+        <location filename="../apps/crunch/app/crunchwindow_insertobjects.cpp" line="+637"/>
         <source>and %1 more</source>
         <translation type="unfinished">і ще %1</translation>
     </message>
@@ -32407,7 +32407,7 @@ This file is protected with a password. Password:</source>
         <translation type="unfinished">Перевірити книгу</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_insertobjects.cpp" line="-778"/>
+        <location filename="../apps/crunch/app/crunchwindow_insertobjects.cpp" line="-781"/>
         <source>Rectangle</source>
         <translation type="unfinished">Прямокутник</translation>
     </message>
@@ -32556,32 +32556,32 @@ This file is protected with a password. Password:</source>
         <location line="+8"/>
         <location line="+21"/>
         <location line="+8"/>
-        <location line="+112"/>
+        <location line="+115"/>
         <source>Insert Picture</source>
         <translation type="unfinished">Вставити малюнок</translation>
     </message>
     <message>
-        <location line="-138"/>
-        <location line="+141"/>
+        <location line="-141"/>
+        <location line="+144"/>
         <source>The picture &quot;%1&quot; can&apos;t be opened.</source>
         <translation type="unfinished">Не вдалося відкрити малюнок «%1».</translation>
     </message>
     <message>
-        <location line="-137"/>
-        <location line="+141"/>
+        <location line="-140"/>
+        <location line="+144"/>
         <source>That picture is larger than %1 MB, which is as much as JeffCrunch keeps in a workbook.</source>
         <translation type="unfinished">Цей малюнок більший за %1 МБ, що є максимальним розміром, який JeffCrunch зберігає в робочій книзі.</translation>
     </message>
     <message>
-        <location line="-126"/>
-        <location line="+188"/>
+        <location line="-129"/>
+        <location line="+191"/>
         <source>Picture inserted</source>
         <translation type="unfinished">Малюнок вставлено</translation>
     </message>
     <message>
-        <location line="-177"/>
+        <location line="-180"/>
         <location line="+8"/>
-        <location line="+15"/>
+        <location line="+18"/>
         <location line="+5"/>
         <location line="+25"/>
         <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-650"/>
@@ -44287,7 +44287,7 @@ The file can&apos;t be read.</source>
 <context>
     <name>jp::DiagramDrawing</name>
     <message>
-        <location filename="../libs/page/render/diagramdrawing.cpp" line="+215"/>
+        <location filename="../libs/page/render/diagramdrawing.cpp" line="+216"/>
         <source>Diagram (the file keeps no picture of it)</source>
         <translation type="unfinished">Діаграма (файл не зберігає її зображення)</translation>
     </message>
@@ -81503,7 +81503,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Верхній колонтитул документа пошкоджено.</translation>
     </message>
     <message>
-        <location filename="../libs/office/doc/docpicture.cpp" line="+140"/>
+        <location filename="../libs/office/doc/docpicture.cpp" line="+141"/>
         <location line="+34"/>
         <location line="+16"/>
         <source>Some pictures could not be shown, and were left out.</source>
@@ -88751,7 +88751,7 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location filename="../apps/write/app/pageview_input.cpp" line="-692"/>
         <location filename="../apps/write/app/pageview_pictures.cpp" line="+18"/>
-        <location filename="../apps/write/core/pictureops.cpp" line="+2264"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="+2267"/>
         <source>That shape can&apos;t be put here.</source>
         <translation type="unfinished">Цю фігуру не можна вставити сюди.</translation>
     </message>
@@ -88799,12 +88799,12 @@ The password couldn&apos;t be put on the file.</source>
         <location line="+2066"/>
         <location line="+1716"/>
         <location line="+162"/>
-        <location line="+1225"/>
+        <location line="+1229"/>
         <source>The pictures in this document are as large together as JeffWrite puts in one, so this one is not added.</source>
         <translation type="unfinished">Малюнки в цьому документі разом мають такий самий розмір, як той, що JeffWrite вставляє за раз, тому цей малюнок не додано.</translation>
     </message>
     <message>
-        <location filename="../apps/write/core/pictureops.cpp" line="-5543"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="-5547"/>
         <location line="+388"/>
         <location line="+825"/>
         <location line="+3879"/>
@@ -88856,7 +88856,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Ця діаграма містить частини, які JeffWrite не змінює, тому її залишено без змін.</translation>
     </message>
     <message>
-        <location line="+489"/>
+        <location line="+493"/>
         <source>That graphic has too much to draw, so it is left as it was.</source>
         <translation type="unfinished">Цей малюнок містить забагато елементів для малювання, тому його залишено без змін.</translation>
     </message>
@@ -88866,7 +88866,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Цей малюнок неможливо намалювати.</translation>
     </message>
     <message>
-        <location line="+67"/>
+        <location line="+69"/>
         <source>That graphic is too large to put in a document.</source>
         <translation type="unfinished">Цей малюнок занадто великий, щоб вставити його в документ.</translation>
     </message>
