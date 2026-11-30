@@ -1020,7 +1020,7 @@
         {
          "hide_soon": true,
          "status": "done",
-         "text": "3769d586c47302aea357a6c5d4f36f7396f47848784c56a5e5eb4860e55037df"
+         "text": "0034e8c0850763efed062f59ac6fa4132b1dfd5f056f38e16e72ba1d83babb02"
         },
         {
          "hide_soon": true,
@@ -1065,7 +1065,7 @@
         },
         {
          "status": "partly",
-         "text": "69503a80b641e32b516caa2ee203da83470a97694c81f2bd39b832d4138bf574"
+         "text": "5dcc41fc88cecb2f4da46c26a9210ed1c175788f2b5542ce98d1c93d5abc3b6d"
         }
        ]
       },
@@ -1317,7 +1317,7 @@
         },
         {
          "status": "partly",
-         "text": "f54263f5b980fcc3a16713c94dd81c63f16d2bd3e1f38ef9effb66397b65809c"
+         "text": "9be49c6c14ae20fa8fa4ceec13f03f2ee2962d4c52c613fbf99b841f32c85d94"
         }
        ]
       }
@@ -1913,7 +1913,7 @@
         {
          "hide_soon": true,
          "status": "done",
-         "text": "186c2b1deb8ad1e2ead27f6c451b794e9ccb662be94a3a523a0b494f3c9a4afb"
+         "text": "eaa35d48afd67e16465c4a2bf78b576ae50c046b331c81410aec3f9dc04fa5fe"
         },
         {
          "status": "partly",
@@ -2000,7 +2000,7 @@
         },
         {
          "status": "partly",
-         "text": "43d5170b8e3e322cd93d53b63ceddcfa73666196b6348076f244987c1696e4c0"
+         "text": "3d632696d55f53f92d6e1b2e68e9ac4cd28e6d5f4ba8f98625aa94a16f9a1ff3"
         },
         {
          "hide_soon": true,
@@ -7852,6 +7852,18 @@
     "fr": ""
    }
   },
+  "0034e8c0850763efed062f59ac6fa4132b1dfd5f056f38e16e72ba1d83babb02": {
+   "drop": false,
+   "en": "Choose how formulas are calculated: Automatic, Automatic Except Data Tables, or Manual, with an option to calculate before saving. The chosen mode is saved in the file, and in Manual mode the status bar shows \"Manual calculation\".",
+   "es": "Elija cómo se calculan las fórmulas: Automático, Automático excepto tablas de datos o Manual, con una opción para calcular antes de guardar. El modo elegido se guarda en el documento, y en modo Manual la barra de estado muestra \"Manual calculation\".",
+   "fr": "Choisissez comment les formules sont calculées : Automatique, Automatique sauf les tables de données ou Manuel, avec une option pour calculer avant l’enregistrement. Le mode choisi est enregistré dans le fichier, et en mode Manuel la barre d’état affiche « Manual calculation ».",
+   "soon": {
+    "drop": true,
+    "en": "",
+    "es": "",
+    "fr": ""
+   }
+  },
   "00433b7562445ad91d053a05c41fe464761a4b4a2a4c1a47f67f7027c2a48e40": {
    "drop": false,
    "en": "Text and languages",
@@ -9705,18 +9717,6 @@
    "en": "A workbook names fonts without embedding them; a missing font is drawn with a stand-in of the same letter widths so columns and wraps hold.",
    "es": "Un libro nombra las fuentes sin incrustarlas; una fuente que falta se dibuja con un sustituto de igual ancho de letra para que las columnas y los saltos de línea se mantengan.",
    "fr": "Un classeur nomme les polices sans les incorporer ; une police manquante est remplacée par une police de substitution aux mêmes largeurs de lettres afin que les colonnes et les retours à la ligne tiennent.",
-   "soon": {
-    "drop": true,
-    "en": "",
-    "es": "",
-    "fr": ""
-   }
-  },
-  "186c2b1deb8ad1e2ead27f6c451b794e9ccb662be94a3a523a0b494f3c9a4afb": {
-   "drop": false,
-   "en": "Choose automatic, automatic except data tables, or manual calculation, and turn `Calculate Before Save` on or off; the mode is kept as saved. In manual mode the status bar shows \"Calculate\" when results are out of date, and a click on it calculates the formulas.",
-   "es": "Elija entre cálculo automático, automático excepto tablas de datos o manual, y active o desactive `Calculate Before Save`; el modo se conserva tal como se guardó. En modo manual, la barra de estado muestra \"Calculate\" cuando los resultados están desactualizados, y al hacer clic en ella se calculan las fórmulas.",
-   "fr": "Choisissez le calcul automatique, automatique sauf les tables de données, ou manuel, et activez ou désactivez `Calculate Before Save` ; le mode est conservé tel qu’il a été enregistré. En mode manuel, la barre d’état affiche « Calculate » lorsque les résultats ne sont plus à jour, et un clic dessus calcule les formules.",
    "soon": {
     "drop": true,
     "en": "",
@@ -12436,18 +12436,6 @@
     "fr": ""
    }
   },
-  "3769d586c47302aea357a6c5d4f36f7396f47848784c56a5e5eb4860e55037df": {
-   "drop": false,
-   "en": "Choose how formulas are worked out: Automatic, Automatic Except Data Tables, or Manual, with Calculate Before Save. The choice is saved in the file. In a manual workbook the status bar shows when a recalculation is due, and a click on it calculates.",
-   "es": "Elija cómo se calculan las fórmulas: automático, automático excepto tablas de datos o manual, con Calcular antes de guardar. La opción se guarda en el archivo. En un libro manual, la barra de estado indica cuándo hay un recálculo pendiente, y un clic en ella calcula.",
-   "fr": "Choisissez comment les formules sont calculées : automatique, automatique sauf tables de données, ou manuel, avec Calculer avant d’enregistrer. Le choix est enregistré dans le fichier. Dans un classeur en mode manuel, la barre d’état indique quand un recalcul est nécessaire, et un clic dessus lance le calcul.",
-   "soon": {
-    "drop": true,
-    "en": "",
-    "es": "",
-    "fr": ""
-   }
-  },
   "377ecfc38cbd32f39526c65bf9b8b8ac264b140049e820c144ab45388ce60541": {
    "drop": false,
    "en": "Edit masters and layouts in the Slide Master view.",
@@ -12866,6 +12854,18 @@
     "en": "Chart data editing in place on the slide",
     "es": "Edición de los datos del gráfico directamente en la diapositiva",
     "fr": "Modification des données du graphique directement sur la diapositive"
+   }
+  },
+  "3d632696d55f53f92d6e1b2e68e9ac4cd28e6d5f4ba8f98625aa94a16f9a1ff3": {
+   "drop": false,
+   "en": "External references to cells or defined names in another workbook (`[Prices.xlsx]Sheet1!$A$1`) show the values the file stored, without opening the other workbook. The app reads the source from an `.xlsx`, `.xls`, `.ods`, or `.csv` file in the background, and formulas that do more with it, such as sums, lookups, and arithmetic, are worked out when the values are updated. If the source is missing, too big, or too slow, the stored values stay.",
+   "es": "Las referencias externas a celdas o nombres definidos de otro libro (`[Prices.xlsx]Sheet1!$A$1`) muestran los valores que guardó el documento, sin abrir el otro libro. La aplicación lee el origen desde un documento `.xlsx`, `.xls`, `.ods` o `.csv` en segundo plano, y las fórmulas que hacen más con él, como sumas, búsquedas y operaciones aritméticas, se calculan al actualizar los valores. Si el origen falta, es demasiado grande o tarda demasiado, se conservan los valores guardados.",
+   "fr": "Les références externes à des cellules ou à des noms définis d’un autre classeur (`[Prices.xlsx]Sheet1!$A$1`) affichent les valeurs enregistrées dans le fichier, sans ouvrir l’autre classeur. L’application lit la source depuis un fichier `.xlsx`, `.xls`, `.ods` ou `.csv` en arrière-plan, et les formules qui en font davantage, comme les sommes, les recherches et les opérations arithmétiques, sont calculées lors de la mise à jour des valeurs. Si la source est absente, trop volumineuse ou trop lente, les valeurs enregistrées sont conservées.",
+   "soon": {
+    "drop": false,
+    "en": "External references to web addresses: fetch and update",
+    "es": "Referencias externas a direcciones web: obtener y actualizar",
+    "fr": "Références externes à des adresses web : récupération et mise à jour"
    }
   },
   "3d763902131a3134c33561915137f9329d98f52f0fe7b8bd81e921dbb25d1fd2": {
@@ -13430,18 +13430,6 @@
     "en": "",
     "es": "",
     "fr": ""
-   }
-  },
-  "43d5170b8e3e322cd93d53b63ceddcfa73666196b6348076f244987c1696e4c0": {
-   "drop": false,
-   "en": "External references such as `[Prices.xlsx]Sheet1!$A$1`, or a defined name in another workbook, show the values the file stored without opening the other workbook. Edit Links updates them on request. The app reads the other workbook in the background, read only, from an `.xlsx`, `.xls`, `.ods`, or `.csv` file, so formulas that use it, such as sums, lookups, and arithmetic, are worked out. If the source is missing, over 512 MB, or takes over 30 seconds to read, the stored values are kept.",
-   "es": "Las referencias externas, como `[Prices.xlsx]Sheet1!$A$1` o un nombre definido en otro libro, muestran los valores almacenados en el archivo sin abrir el otro libro. Editar vínculos los actualiza a petición. La aplicación lee el otro libro en segundo plano y en solo lectura, desde un archivo `.xlsx`, `.xls`, `.ods` o `.csv`, de modo que se calculan las fórmulas que lo usan, como sumas, búsquedas y operaciones aritméticas. Si el origen no existe, supera los 512 MB o tarda más de 30 segundos en leerse, se conservan los valores almacenados.",
-   "fr": "Les références externes, comme `[Prices.xlsx]Sheet1!$A$1` ou un nom défini dans un autre classeur, affichent les valeurs enregistrées dans le fichier sans ouvrir l’autre classeur. Modifier les liens les met à jour à la demande. L’application lit l’autre classeur en arrière-plan, en lecture seule, à partir d’un fichier `.xlsx`, `.xls`, `.ods` ou `.csv`, de sorte que les formules qui l’utilisent, comme les sommes, les recherches et les calculs, sont évaluées. Si la source est absente, dépasse 512 Mo ou met plus de 30 secondes à être lue, les valeurs enregistrées sont conservées.",
-   "soon": {
-    "drop": false,
-    "en": "External references to a web address",
-    "es": "Referencias externas a una dirección web",
-    "fr": "Références externes vers une adresse web"
    }
   },
   "442df84388d30626643fff636d6a2992da75e8a086f1f75575c634f7f74501ce": {
@@ -15400,6 +15388,18 @@
     "fr": "Symboles : touche de raccourci et entrée de correction automatique"
    }
   },
+  "5dcc41fc88cecb2f4da46c26a9210ed1c175788f2b5542ce98d1c93d5abc3b6d": {
+   "drop": false,
+   "en": "Edit Links lists the external workbooks a workbook points to, with Update Values, Change Source, Open Source, Break Link, and Check Status. A link shows the values the file stored until you update it.",
+   "es": "Edit Links muestra los libros externos a los que apunta un libro, con Update Values, Change Source, Open Source, Break Link y Check Status. Un vínculo muestra los valores que guardó el documento hasta que usted los actualiza.",
+   "fr": "Edit Links liste les classeurs externes vers lesquels pointe un classeur, avec Update Values, Change Source, Open Source, Break Link et Check Status. Un lien affiche les valeurs enregistrées dans le fichier jusqu’à ce que vous les mettiez à jour.",
+   "soon": {
+    "drop": false,
+    "en": "Links to workbooks at web addresses: fetch and update",
+    "es": "Vínculos a libros en direcciones web: obtener y actualizar",
+    "fr": "Liens vers des classeurs à des adresses web : récupération et mise à jour"
+   }
+  },
   "5dd17a55979bc3494c8b8c2d0c5f92fd0a1d7e2f17b43f1ca3abd2f20e5a7f29": {
    "drop": false,
    "en": "Timelines saved in a file are read, and the Slicers pane lists them with their chosen items and span.",
@@ -16430,18 +16430,6 @@
     "en": "Show Markup by person in the ribbon, Highlight Updates, a horizontal Reviewing pane, and balloons for formatting changes",
     "es": "Mostrar marcas por persona en la cinta de opciones, resaltar actualizaciones, panel de revisión horizontal y globos para cambios de formato",
     "fr": "Affichage des marques par personne dans le ruban, mise en évidence des mises à jour, volet de révision horizontal et bulles pour les changements de mise en forme"
-   }
-  },
-  "69503a80b641e32b516caa2ee203da83470a97694c81f2bd39b832d4138bf574": {
-   "drop": false,
-   "en": "Edit Links lists the external workbooks a workbook points to. Check each source’s status, open it, update values from it, change its source file, or break the link. Each source shows as OK, Not found, Newer, or Could not be read, and a link shows the values stored in the file until you update it.",
-   "es": "Editar vínculos muestra los libros externos a los que apunta un libro. Puede comprobar el estado de cada origen, abrirlo, actualizar valores desde él, cambiar su archivo de origen o romper el vínculo. Cada origen aparece como Correcto, No encontrado, Más reciente o No se pudo leer, y un vínculo muestra los valores almacenados en el archivo hasta que usted lo actualice.",
-   "fr": "Modifier les liens affiche les classeurs externes vers lesquels pointe un classeur. Vous pouvez vérifier l’état de chaque source, l’ouvrir, en actualiser les valeurs, changer son fichier source ou rompre le lien. Chaque source apparaît comme OK, Introuvable, Plus récente ou Illisible, et un lien affiche les valeurs stockées dans le fichier tant que vous ne l’actualisez pas.",
-   "soon": {
-    "drop": false,
-    "en": "Links to sources that are web addresses",
-    "es": "Vínculos a orígenes que son direcciones web",
-    "fr": "Liens vers des sources qui sont des adresses web"
    }
   },
   "695987b8035a7133a2813486780ce34bdee85ef4572f0b15351fec21aba20939": {
@@ -19838,6 +19826,18 @@
     "en": "",
     "es": "",
     "fr": ""
+   }
+  },
+  "9be49c6c14ae20fa8fa4ceec13f03f2ee2962d4c52c613fbf99b841f32c85d94": {
+   "drop": false,
+   "en": "Collapse the ribbon with `Ctrl+F1` and switch to full screen with `Ctrl+Shift+F1`. Right-click the status bar numbers to choose Average, Count, Numerical Count, Minimum, Maximum, and Sum of the selection. The zoom slider is available, and the status bar shows the calculation mode when it is Manual.",
+   "es": "Contraiga la cinta de opciones con `Ctrl+F1` y active la pantalla completa con `Ctrl+Mayús+F1`. Haga clic con el botón derecho en los números de la barra de estado para elegir Promedio, Contar, Contar números, Mínimo, Máximo y Suma de la selección. El control deslizante de zoom está disponible, y la barra de estado muestra el modo de cálculo cuando es Manual.",
+   "fr": "Réduisez le ruban avec `Ctrl+F1` et passez en plein écran avec `Ctrl+Maj+F1`. Faites un clic droit sur les nombres de la barre d’état pour choisir Moyenne, Nombre, Nb numérique, Minimum, Maximum et Somme de la sélection. Le curseur de zoom est disponible, et la barre d’état affiche le mode de calcul lorsqu’il est Manuel.",
+   "soon": {
+    "drop": false,
+    "en": "Zoom slider: up to 400%",
+    "es": "Control deslizante de zoom: hasta 400 %",
+    "fr": "Curseur de zoom : jusqu’à 400 %"
    }
   },
   "9c2455feaddd8b09fbecc74ddd1d153dec9520e6fd70c839facaa7b45d6dffe6": {
@@ -25528,6 +25528,18 @@
     "fr": "Onglet Format pour les graphiques croisés dynamiques"
    }
   },
+  "eaa35d48afd67e16465c4a2bf78b576ae50c046b331c81410aec3f9dc04fa5fe": {
+   "drop": false,
+   "en": "Calculation modes (automatic, automatic except data tables, and manual) and calculating before save are kept as saved. In manual mode the status bar shows \"Manual calculation\", says when results are out of date, and a click on it calculates.",
+   "es": "Los modos de cálculo (automático, automático excepto tablas de datos y manual) y el cálculo antes de guardar se conservan tal como se guardaron. En modo manual, la barra de estado muestra \"Manual calculation\", indica cuándo los resultados están desactualizados, y un clic sobre ella calcula.",
+   "fr": "Les modes de calcul (automatique, automatique sauf les tables de données et manuel) et le calcul avant l’enregistrement sont conservés tels qu’enregistrés. En mode manuel, la barre d’état affiche « Manual calculation », indique quand les résultats sont périmés, et un clic dessus lance le calcul.",
+   "soon": {
+    "drop": true,
+    "en": "",
+    "es": "",
+    "fr": ""
+   }
+  },
   "eb49ec326a5e52225e357f8c1b688fc2fa2a1482b12a4008c26847854f4b0e22": {
    "drop": false,
    "en": "Comments",
@@ -26318,18 +26330,6 @@
     "en": "",
     "es": "",
     "fr": ""
-   }
-  },
-  "f54263f5b980fcc3a16713c94dd81c63f16d2bd3e1f38ef9effb66397b65809c": {
-   "drop": false,
-   "en": "Collapse the ribbon with `Ctrl+F1` and switch to full screen with `Ctrl+Shift+F1`. Right-click the status bar numbers to choose Average, Count, Numerical Count, Minimum, Maximum, and Sum of the selection. The zoom slider works in both directions, and the status bar shows Calculate while formulas wait for manual calculation and how many cells are in circular references.",
-   "es": "Contraiga la cinta de opciones con `Ctrl+F1` y cambie a pantalla completa con `Ctrl+Shift+F1`. Haga clic derecho en los números de la barra de estado para elegir Promedio, Recuento, Recuento numérico, Mínimo, Máximo y Suma de la selección. El control deslizante de zoom funciona en ambos sentidos, y la barra de estado muestra Calcular mientras las fórmulas esperan el cálculo manual e indica cuántas celdas están en referencias circulares.",
-   "fr": "Réduisez le ruban avec `Ctrl+F1` et passez en plein écran avec `Ctrl+Shift+F1`. Faites un clic droit sur les nombres de la barre d’état pour choisir Moyenne, Nombre, Nombre numérique, Minimum, Maximum et Somme de la sélection. Le curseur de zoom fonctionne dans les deux sens, et la barre d’état affiche Calculer lorsque les formules attendent un calcul manuel et indique combien de cellules sont dans des références circulaires.",
-   "soon": {
-    "drop": false,
-    "en": "Calculation mode as a status bar choice",
-    "es": "Modo de cálculo como opción de la barra de estado",
-    "fr": "Mode de calcul comme choix de la barre d’état"
    }
   },
   "f583069d68a2eb19df52865d61a8719ed3e3d2b308fe0152001085d5cb3e04e5": {
