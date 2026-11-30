@@ -270,7 +270,9 @@ void buildSizePage(FormatPane *pane, PanePage *page)
         bindChoice(pane, autofit, label, [bestFit](const Item &it) -> std::optional<int> {
             const int how = Editor::textFitOf(it, bestFit);
             return how < 0 ? nullopt : std::optional<int>(how);
-        }, [ed](Item &it, int i) { ed->setTextFit(it, i); });
+        }, [ed, bestFit](Item &it, int i) {
+            if (i != Editor::textFitOf(it, bestFit)) ed->setTextFit(it, i);   // (the choice it has already: nothing changes, not even a stored fit)
+        });
         // (a shape has no best fit: the choice is off while one is selected)
         if (bestFit) s->enroll([=] {
             bool shape = false;
