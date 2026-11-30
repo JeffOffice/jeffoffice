@@ -305,12 +305,23 @@ struct WebWatch {
         // (the server works: one connection of our own is counted, then the count is put back)
         QTcpSocket probe;
         probe.connectToHost(QHostAddress::LocalHost, server.serverPort());
-        for (int i = 0; i < 400 && connections == 0; ++i) QCoreApplication::processEvents(QEventLoop::AllEvents, 5);
-        const bool counted = connections == 1;
+        // (each wait is for the event itself, not for a count of turns; 30 s is the ceiling for a broken machine, not a speed requirement)
+        const bool connected = probe.waitForConnected(30000);
+        const bool arrived = connected && (connections > 0 || server.waitForNewConnection(30000));
+        const bool counted = arrived && connections == 1;
         probe.abort();
         settle();
         connections = 0;
         return counted;
+    }
+    // The last look before "no connection was made": what is already pending is delivered, then the listener is asked for one more for a short bounded time (a connection the product made is
+    // already in the listener's queue, and that call counts it; a quiet listener costs the whole 200 ms, once per test).
+    void drain()
+    {
+        settle();
+        while (server.waitForNewConnection(200)) {
+        }
+        settle();
     }
     static void settle()
     {
@@ -1463,7 +1474,7 @@ private Q_SLOTS:
             QVERIFY(again.win.w.session()->externalLinkSources(false)[0].web);
             QCOMPARE(again.win.w.session()->externals()->fileTouches(), 0);
         }
-        WebWatch::settle();
+        watch.drain();
         QCOMPARE(watch.connections, 0);
     }
 
