@@ -94,6 +94,24 @@ class ShellGrammarRulesTests : public QObject {
         QVERIFY2(rc.ok.size() >= 3, rc.rule);
         for (const QString &t : rc.ok) QVERIFY2(byRule(t, rule, rc.language).isEmpty(), qPrintable(rule + QStringLiteral(" flags: ") + t));
     }
+    // The rules of the final version 1 slice: at least four texts each that must be flagged ("text|text as fixed") and four that must be left alone.
+    struct FinalCase {
+        const char *rule;
+        QStringList bad, ok;
+    };
+    void check(const FinalCase &fc)
+    {
+        const QString rule = QString::fromLatin1(fc.rule);
+        QVERIFY2(fc.bad.size() >= 4 && fc.ok.size() >= 4, fc.rule);
+        for (const QString &pair : fc.bad) {
+            const QStringList parts = pair.split(QLatin1Char('|'));
+            QCOMPARE(parts.size(), 2);
+            QVERIFY2(!byRule(parts[0], rule).isEmpty(), qPrintable(rule + QStringLiteral(" does not flag: ") + parts[0]));
+            QCOMPARE(fixedBy(parts[0], rule), parts[1]);
+        }
+        for (const QString &t : fc.ok) QVERIFY2(byRule(t, rule).isEmpty(), qPrintable(rule + QStringLiteral(" flags: ") + t));
+    }
+    static QVector<FinalCase> finalRuleCases();
     static QVector<RuleCase> newRuleCases();
     static QVector<RuleCase> frenchRuleCases();
     static QVector<RuleCase> germanRuleCases();
@@ -339,9 +357,42 @@ private Q_SLOTS:
                                    QStringLiteral("space-before-mark"), QStringLiteral("missing-space"), QStringLiteral("alot"), QStringLiteral("everyday")};
         QSet<QString> covered;
         for (const RuleCase &rc : newRuleCases()) covered.insert(QString::fromLatin1(rc.rule));
+        for (const FinalCase &fc : finalRuleCases()) covered.insert(QString::fromLatin1(fc.rule));
         for (const auto &r : grammar::rules())
             QVERIFY2(old.contains(r.name) || covered.contains(r.name), qPrintable(r.name));
         QVERIFY(grammar::rules().size() >= 58);
+    }
+    void theFinalRulesFlagWhatTheyShouldAndLeaveTheLookAlikesAlone()
+    {
+        const auto cases = finalRuleCases();
+        QVERIFY(cases.size() >= 25);
+        for (const FinalCase &fc : cases) check(fc);
+    }
+    void theFinalRulesAreInKindsTheSettingsCover()
+    {
+        QSet<QString> have;
+        for (const FinalCase &fc : finalRuleCases()) have.insert(QString::fromLatin1(fc.rule));
+        int found = 0;
+        for (const auto &r : grammar::rules())
+            if (have.contains(r.name)) {
+                ++found;
+                QVERIFY2(r.kind >= GrammarIssue::Grammar && r.kind <= GrammarIssue::Other, qPrintable(r.name));
+            }
+        QCOMPARE(found, int(have.size()));
+        // The style ones are off until asked for: the default kinds do not run them, and all the kinds do.
+        for (const char *t : {"Anyways, we left.", "In regards to your note, yes."}) {
+            QVERIFY2(grammar::check(QString::fromUtf8(t)).isEmpty(), t);
+            QVERIFY2(!grammar::check(QString::fromUtf8(t), nullptr, grammar::kAllKinds).isEmpty(), t);
+        }
+    }
+    // A million characters of one kind, with no space in them, only marks, or only apostrophes: counted in work for each character, not in time.
+    void aMillionCharactersOfOneKindAreCheckedInLinearWork()
+    {
+        for (const QString &t : {QString(1000000, QLatin1Char('a')), QString(1000000, QLatin1Char('.')), QString(1000000, QLatin1Char('\'')), QString(QStringLiteral("?! ")).repeated(333333)}) {
+            quint64 work = 0;
+            grammar::check(t, &work);
+            QVERIFY2(work <= quint64(t.size()) * 150 + 1000, qPrintable(QString::number(work) + QLatin1Char(' ') + t.left(8)));
+        }
     }
     void theNewRulesFlagWhatTheyShouldAndLeaveTheLookAlikesAlone()
     {
@@ -542,6 +593,9 @@ private Q_SLOTS:
         for (const char *unit : {"abcd. efgh. ", "abcd,abcd,", "Mr. a. b. ", "a  b  ", "x. ", "\"\"\"\"", "an a an ", "he don't ", "It's a, ", "Texas, Texas, ", "monday ", "i think ", ". . . ",
                                  "well known ", "in order to ", "The cat. The cat. ", "(1) (2) ", "A. B. C. ", "1, 2, 3, ", "June 5, 2020 we ", "( ( ( ", "in Austin, Texas the ", "the the ", "Dougl. ex Torr. ", "a.B c.D ",
                                  "it have and ", "Me and him went ", "can't hardly ", "e.g. i.e. ",
+                                 // the final slice
+                                 "dont ", "I cant ", "to who I ", "apart of ", "is suppose to ", "we use to ", "Its going to ", "Your doing great ", "Their not a ", "is to hot ", "Me to. ", "every day life ", "on accident ",
+                                 "two book ", "there was two ", "he are ", "he do ", "the\nthe ", "Is it? the ", "What do you want ", "Do you ", "off of ", "I seen ", "couldn't of ", "in regards to ", "Im ",
                                  // French
                                  "le ami de la école ", "de le ", "il ce ", "mot ; ", "mot: x ", "« a ", "a » ", "qu'est ce que ", "si il ", "il à ", "à les ", "ca va ", "quand à lui ", "c'est à dire, ",
                                  "x ? ", "x !! ", "l'a l'a ", "Ou est ", "d'ou ", "nous nous ",
@@ -710,6 +764,70 @@ QVector<ShellGrammarRulesTests::RuleCase> ShellGrammarRulesTests::spanishRuleCas
         ESC("es-wordy-phrases", "Salió en base a la ley.", "Salió con base en la ley.", "Salió con base en la ley.", "La base de la ley.", "Salió a la calle."),
     };
 #undef ESC
+}
+
+
+QVector<ShellGrammarRulesTests::FinalCase> ShellGrammarRulesTests::finalRuleCases()
+{
+    return {
+        {"missing-apostrophe", L({"I dont know.|I don't know.", "She didnt go and they havent.|She didn't go and they haven't.", "Youre late.|You're late.", "Im sure it works.|I'm sure it works.", "Ive been there.|I've been there."}),
+         L({"Ive Sutherland wrote it.", "Visit dont.example.com now.", "He typed \"dont\" twice.", "DONT PANIC.", "Wir wohnen im Haus.", "It isn't here and doesn't matter."})},
+        {"cant-wont", L({"I cant see it.|I can't see it.", "He wont go.|He won't go.", "They cant and we wont.|They can't and we won't.", "It wont work.|It won't work."}),
+         L({"The cant of the politicians was loud.", "As is his wont, he left.", "He was wont to leave.", "The roof has a steep cant.", "I can't see it."})},
+        {"who-whom", L({"The man to who I spoke left.|The man to whom I spoke left.", "She wrote to who she trusted.|She wrote to whom she trusted.", "The friend with who I travel left.|The friend with whom I travel left.",
+                        "He asked for who we called.|He asked for whom we called."}),
+         L({"This is for who you are.", "Be careful about who you tell it to.", "To whom it may concern.", "She asked who I was.", "Who knows? I do."})},
+        {"apart-of", L({"It is apart of the plan.|It is a part of the plan.", "She was apart of the team.|She was a part of the team.", "They are apart of it.|They are a part of it.", "I want to be apart of this.|I want to be a part of this."}),
+         L({"The towns are far apart of course.", "They stood apart of the crowd.", "It is a part of the plan.", "The two are apart."})},
+        {"suppose-to", L({"You are suppose to wait.|You are supposed to wait.", "It was suppose to rain.|It was supposed to rain.", "They were suppose to call.|They were supposed to call.", "I am suppose to go.|I am supposed to go."}),
+         L({"I suppose to be fair, he is right.", "You are supposed to wait.", "Let us suppose to begin that.", "We suppose to ourselves a rule."})},
+        {"use-to", L({"We use to live there.|We used to live there.", "He use to work here.|He used to work here.", "They use to go.|They used to go.", "I use to love it.|I used to love it."}),
+         L({"We use to keep the lid on.", "We used to live there.", "You use it to go.", "I didn't use to like it."})},
+        {"anyways", L({"Anyways, we left.|Anyway, we left.", "I went anyways.|I went anyway.", "It rained anyways, so we left.|It rained anyway, so we left.", "We tried anyways.|We tried anyway."}),
+         L({"Anyway, we left.", "Anyhow, we left.", "Visit anyways.example.com today.", "He said \"anyways\" a lot.", "ANYWAYS, he left."})},
+        {"its-more", L({"Its going to rain.|It's going to rain.", "I think its important to go.|I think it's important to go.", "Its raining outside.|It's raining outside.", "It is true that its getting colder.|It is true that it's getting colder.",
+                        "I like it, but it's name is odd.|I like it, but its name is odd."}),
+         L({"Its going rate is high.", "Its important parts are inside.", "The cat licked its hot paws.", "It's important to go.", "It's name tag was lost.", "Its worth is clear."})},
+        {"your-more", L({"Your going to love it.|You're going to love it.", "Your doing great.|You're doing great.", "I think your ready to go.|I think you're ready to go.", "Your right.|You're right.", "Is that you're car?|Is that your car?"}),
+         L({"It is your right to remain silent.", "Turn to your right.", "I appreciate your doing it.", "Your running shoes are here.", "You're going to love it.", "Is that your car?"})},
+        {"their-more", L({"Their going to love it.|They're going to love it.", "Their not a problem.|They're not a problem.", "Their always late.|They're always late.", "Their never here.|They're never here.",
+                          "They said they're car is old.|They said their car is old."}),
+         L({"Their not having to commute helped.", "Their always-open door is here.", "They're going to love it.", "Their cars are here.", "They're cars, not trucks.", "They're dog people."})},
+        {"to-before-adjective", L({"It is to hot.|It is too hot.", "She was to late to go.|She was too late to go.", "They are to young.|They are too young.", "That seems to expensive.|That seems too expensive.", "It's to cold, so we left.|It's too cold, so we left."}),
+         L({"The plan is to hard code it.", "He wants to be late.", "It is too hot.", "She went to bed early.", "It is to be done soon."})},
+        {"me-to", L({"Me to.|Me too.", "Me to!|Me too!", "I like it. Me to.|I like it. Me too.", "Thanks. Me to, honestly.|Thanks. Me too, honestly."}),
+         L({"Tell me to go.", "Me to the rescue.", "Give it to me to hold.", "Me too."})},
+        {"every-day-adjective", L({"In every day life we meet.|In everyday life we meet.", "For every day use only.|For everyday use only.", "An every day occurrence.|An everyday occurrence.", "The every day routine is long.|The everyday routine is long."}),
+         L({"I walk every day to work.", "Every day life goes on.", "She read every day English news.", "Not every day language is clear.", "It is an everyday occurrence."})},
+        {"idioms-more", L({"It was on accident.|It was by accident.", "Bare with me.|Bear with me.", "He will wreck havoc.|He will wreak havoc.", "They take it for granite.|They take it for granted.", "The list is long, ect.|The list is long, etc.",
+                           "We said it tongue and cheek.|We said it tongue in cheek."}),
+         L({"He said we had on accidents.", "The bear with me is big.", "Wreak havoc.", "A bare wall with me in front.", "See the ect. column.", "Take it for granted.", "Gold for granite and gneiss."})},
+        {"run-together-more", L({"Eventhough it rained, we went.|Even though it rained, we went.", "Ofcourse we can.|Of course we can.", "Afterall, it works.|After all, it works.", "He stood infront of me.|He stood in front of me.",
+                                 "Take a coat incase it rains.|Take a coat in case it rains."}),
+         L({"An incase for the phone.", "Visit ofcourse.com now.", "Even though it rained, we went.", "He stood in front of me.", "Mr. Incase said hello."})},
+        {"number-singular-noun", L({"We read two book.|We read two books.", "There are three dog in the yard.|There are three dogs in the yard.", "She waited five minute.|She waited five minutes.", "I have two question for you.|I have two questions for you.",
+                                    "Four person are here.|Four people are here."}),
+         L({"We read two books.", "A two day trip.", "The two page report.", "Take two minute-long breaks.", "I need two cat food cans."})},
+        {"there-was-plural", L({"There was two cars.|There were two cars.", "There is three ways to do it.|There are three ways to do it.", "There's five people here.|There are five people here.", "There was dozens of them.|There were dozens of them."}),
+         L({"There were two cars.", "There is a car.", "There is two-thirds of it.", "There is one or two.", "Is there two?", "There's a few."})},
+        {"singular-are", L({"He are late.|He is late.", "She are here.|She is here.", "I is ready.|I am ready.", "We said that I are late.|We said that I am late."}),
+         L({"Ann and I are here.", "Type I is rare.", "He and she are here.", "Chapter I is short.", "Are he and I here?"})},
+        {"singular-do", L({"He do not know.|He does not know.", "She do the work.|She does the work.", "It do not work.|It does not work.", "I said it and she do it too.|I said it and she does it too."}),
+         L({"Did he do it?", "What does she do?", "I suggest that he do it.", "Whatever he do, fine.", "They do it."})},
+        {"repeated-word-line-break", L({"We went to the\nthe store.|We went to the\nstore.", "It is a\na test.|It is a\ntest.", "Look at the the sign.|Look at the sign.", "This is for\nfor you.|This is for\nyou."}),
+         L({"the\nThe next day.", "We went to the store.\nThe store was shut.", "the cat\nthe dog", "Yes\nyes", "We went to the store."})},
+        {"small-letter-after-mark", L({"Is it ready? the team said so.|Is it ready? The team said so.", "What a day! we went home.|What a day! We went home.", "Can you hear me? we are here.|Can you hear me? We are here.",
+                                       "Did it rain! they asked.|Did it rain! They asked."}),
+         L({"(a house? a condominium? where? how many?)", "Yahoo! it works.", "Why? how? when?", "Is it ready? Yes, it is.", "Is it ready?!  the team said.", "Is it set? if (x) run();", "Which one is it? a. height b. angle"})},
+        {"missing-question-mark", L({"What do you want.|What do you want?", "Where did he go.|Where did he go?", "Do you know the way.|Do you know the way?", "How can I help.|How can I help?", "Are you coming to the party tonight.|Are you coming to the party tonight?"}),
+         L({"What do you want?", "What I want is a plan.", "Do it now.", "Do you know, he asked.", "Where is Dr. Smith?", "Why did they sign the St. Louis treaty."})},
+        {"seen-done", L({"I seen it yesterday.|I saw it yesterday.", "He done it again.|He did it again.", "They seen the problem.|They saw the problem.", "We done that already.|We did that already.", "She done the work.|She did the work."}),
+         L({"I have seen it.", "Have I seen it?", "He had done it.", "Has she done the work?", "She done."})},
+        {"modal-not-of", L({"He couldn't of known.|He couldn't have known.", "She wouldn't of gone.|She wouldn't have gone.", "They would not of cared.|They would not have cared.", "I must not of seen it.|I must not have seen it."}),
+         L({"He couldn't of course say.", "It would not of the kind.", "He could have known.", "One of them couldn't of those.", "It could not be."})},
+        {"in-regards-to", L({"In regards to your note, yes.|Regarding your note, yes.", "I write in regards to the bill.|I write regarding the bill.", "Please act in regards to this.|Please act regarding this.", "We spoke in regards to it.|We spoke regarding it."}),
+         L({"Give my regards to Ann.", "In regard to cost, no.", "With best regards, Sam.", "Regarding the bill, yes.", "Out of regards to him."})},
+    };
 }
 
 JP_TEST_CLASS(ShellGrammarRulesTests)

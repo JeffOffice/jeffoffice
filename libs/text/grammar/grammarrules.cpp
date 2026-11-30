@@ -43,6 +43,7 @@ struct Ctx {
 
     bool canadian = false;   // French as written in Canada
     bool english = false;    // the rules of English (the spacing rules look only at running prose there; see runningProse)
+    int parenDepth = 0;      // how many brackets are open at the token the token rules (see below) are looking at
     int prose = -1;          // whether the paragraph is running prose (found once, when a rule first asks)
     int curly = -1;   // whether the paragraph writes its apostrophes curly (found once, when a rule first asks)
     QString apostrophe()
@@ -855,6 +856,16 @@ public:
             m_by[e.words.first()].append(e);
         }
     }
+    // Calls f(first, last, with) for each phrase that begins at token i.
+    template <class F>
+    void at(Ctx &c, int i, F f) const
+    {
+        if (c.tokens[i].kind != Tok::Word) return;
+        const auto it = m_by.constFind(c.tokens[i].lower);
+        if (it == m_by.constEnd()) return;
+        for (const Entry &e : *it)
+            if (const int last = phraseAt(c, i, e.words); last >= 0) f(i, last, e.with);
+    }
     // Calls f(first, last, with) for each phrase in the text.
     template <class F>
     void each(Ctx &c, F f) const
@@ -1665,14 +1676,19 @@ void repeatedSentenceStart(Ctx &c)
 }
 
 // The rules: to add one, write its function above and put it here.
+// A rule with `at` is called for a token, once the token is one of its `triggers` (the words, in lowercase and separated by spaces, that it looks at; "?" and "!" are the marks): all of these
+// go through the tokens together in one pass (see runTokenRules), so that a rule more costs no pass over the text. The others have `run`, which goes through the tokens itself.
 struct Rule {
     const char *name;
     void (*run)(Ctx &);
     GK kind;
+    void (*at)(Ctx &, int) = nullptr;
+    const char *triggers = nullptr;
 };
 
 // The rules of the other languages (each file has its functions and the table of its rules).
 #include "grammar/grammar_common.inc"
+#include "grammar/grammar_english2.inc"
 #include "grammar/grammar_fr.inc"
 #include "grammar/grammar_de.inc"
 #include "grammar/grammar_es.inc"
@@ -1729,6 +1745,31 @@ const Rule kRules[] = {
     {"your-welcome", yourWelcome, GK::WordChoice},
     {"lowercase-i", lowercaseI, GK::Capitalization},
     {"day-month-names", dayAndMonthNames, GK::Capitalization},
+    {"missing-apostrophe", nullptr, GK::Punctuation, missingApostropheAt, "isnt arent wasnt werent hasnt havent hadnt doesnt didnt dont wouldnt couldnt shouldnt mustnt youre theyre thats im ive"},
+    {"cant-wont", nullptr, GK::Punctuation, cantWontAt, "cant wont"},
+    {"who-whom", nullptr, GK::Grammar, whoWhomAt, "who"},
+    {"apart-of", nullptr, GK::WordChoice, apartOfAt, "apart"},
+    {"suppose-to", nullptr, GK::Grammar, supposeToAt, "suppose"},
+    {"use-to", nullptr, GK::Grammar, useToAt, "use"},
+    {"its-more", nullptr, GK::WordChoice, itsMoreAt, "its it's"},
+    {"your-more", nullptr, GK::WordChoice, yourMoreAt, "your you're"},
+    {"their-more", nullptr, GK::WordChoice, theirMoreAt, "their they're"},
+    {"to-before-adjective", nullptr, GK::WordChoice, toBeforeAdjectiveAt, "hot cold late early big small short high low far young old bad hard easy difficult expensive tired busy loud heavy tight wide soon many few cheap"},
+    {"me-to", nullptr, GK::WordChoice, meToAt, "me"},
+    {"every-day-adjective", nullptr, GK::WordChoice, everyDayAdjectiveAt, "every"},
+    {"idioms-more", nullptr, GK::WordChoice, idiomsMoreAt, "supposably per bare wreck wrecked wrecking tongue baited escape ect accident tact due everyone granite"},
+    {"run-together-more", nullptr, GK::WordChoice, runTogetherMoreAt, "eventhough ofcourse afterall infront incase"},
+    {"number-singular-noun", nullptr, GK::Grammar, numberSingularNounAt, "two three four five six seven eight nine ten twelve twenty thirty forty fifty"},
+    {"there-was-plural", nullptr, GK::Grammar, thereWasPluralAt, "there there's"},
+    {"singular-are", nullptr, GK::Grammar, singularAreAt, "he she i"},
+    {"singular-do", nullptr, GK::Grammar, singularDoAt, "do"},
+    {"repeated-word-line-break", nullptr, GK::Repetition, repeatedWordLineBreakAt, "the a an of to in and for it on with as at by be or from"},
+    {"small-letter-after-mark", nullptr, GK::Capitalization, smallLetterAfterMarkAt, "? !"},
+    {"missing-question-mark", nullptr, GK::Punctuation, missingQuestionMarkAt, "who what when where why how which do does did can could will would should is are was were am have has had may might must"},
+    {"seen-done", nullptr, GK::Grammar, seenDoneAt, "seen done"},
+    {"modal-not-of", nullptr, GK::Grammar, modalNotOfAt, "couldn't wouldn't shouldn't mustn't mightn't could would should must might"},
+    {"anyways", nullptr, GK::Style, anywaysAt, "anyways"},
+    {"in-regards-to", nullptr, GK::Style, inRegardsToAt, "regards"},
     {"amount-number", amountAndNumber, GK::Style},
     {"could-care-less", couldCareLess, GK::Style},
     {"try-and", tryAnd, GK::Style},
@@ -1757,6 +1798,39 @@ RuleList rulesOf(Language language)
     return {kRules, sizeof(kRules) / sizeof(kRules[0])};
 }
 
+// The rules with `at`: one pass over the tokens, calling each rule of the table that is wanted for the words it lists (a table of the words made once).
+void runTokenRules(Ctx &c, const RuleList &list, quint32 kinds)
+{
+    static const QHash<QString, QVector<int>> byTrigger = [] {
+        QHash<QString, QVector<int>> m;
+        for (size_t i = 0; i < sizeof(kRules) / sizeof(kRules[0]); ++i)
+            if (kRules[i].at)
+                for (const QString &w : QString::fromLatin1(kRules[i].triggers).split(QLatin1Char(' '), Qt::SkipEmptyParts)) m[w].append(int(i));
+        return m;
+    }();
+    if (list.first != kRules) return;
+    c.parenDepth = 0;
+    for (int i = 0; i < c.size(); ++i) {
+        c.step();
+        const Token &t = c.tokens[i];
+        const QHash<QString, QVector<int>>::const_iterator it = [&] {
+            if (t.kind == Tok::Word) return byTrigger.constFind(t.lower);
+            if (t.kind != Tok::Punct) return byTrigger.constEnd();
+            const QChar ch = c.text.at(t.start);
+            if (ch == QLatin1Char('(')) ++c.parenDepth;
+            else if (ch == QLatin1Char(')') && c.parenDepth > 0) --c.parenDepth;
+            return (ch == QLatin1Char('?') || ch == QLatin1Char('!')) ? byTrigger.constFind(QString(ch)) : byTrigger.constEnd();
+        }();
+        if (it == byTrigger.constEnd()) continue;
+        for (const int r : *it) {
+            const Rule &rule = kRules[r];
+            if (!(kinds & kindBit(rule.kind))) continue;
+            c.rule = rule.name;
+            rule.at(c, i);
+        }
+    }
+}
+
 } // namespace
 
 QVector<RuleInfo> rules(Language language)
@@ -1776,10 +1850,11 @@ QVector<GrammarIssue> check(const QString &text, quint64 *work, quint32 kinds, L
     const RuleList list = rulesOf(language);
     for (size_t i = 0; i < list.n; ++i) {
         const Rule &r = list.first[i];
-        if (!(kinds & kindBit(r.kind))) continue;
+        if (r.at || !(kinds & kindBit(r.kind))) continue;
         c.rule = r.name;
         r.run(c);
     }
+    runTokenRules(c, list, kinds);
     // In order of position; of two that overlap, the one that starts first stays.
     std::stable_sort(c.issues.begin(), c.issues.end(), [](const GrammarIssue &a, const GrammarIssue &b) { return a.start < b.start; });
     QVector<GrammarIssue> out;
