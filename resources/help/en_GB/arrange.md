@@ -45,7 +45,7 @@ Every other object takes the width and height of that one (a turned object its o
 
 ## Corner radius and the point to resize from
 
-**Format Object… > Size** has **Resize from**. It names the point of the object that stays where it is when you change the height or the width: a corner, the middle of a side, or the centre. The usual choice is **Top left**. On a turned object the point stays where you see it on the page. If you also type a new position, the position you typed wins. For a rounded rectangle (and the shapes with one or two rounded corners), **Corner radius** sets how round the corners are, in the unit you use. The most it can be is half of the shorter side, where the corners meet.
+The **Size** section of the Format pane, and **Format Object… > Size**, have **Resize from**. It names the point of the object that stays where it is when you change the height or the width: a corner, the middle of a side, or the centre. The usual choice is **Top left**. On a turned object the point stays where you see it on the page. If you also type a new position, the position you typed wins. For a rounded rectangle (and the shapes with one or two rounded corners), **Corner radius** sets how round the corners are, in the unit you use. The most it can be is half of the shorter side, where the corners meet.
 
 ## Duplicate several times
 

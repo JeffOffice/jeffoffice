@@ -47802,13 +47802,13 @@ Não é possível ler o ficheiro.</translation>
 <context>
     <name>jp::FormatPane</name>
     <message>
-        <location filename="../libs/page/app/formatpane.cpp" line="+77"/>
-        <location line="+164"/>
+        <location filename="../libs/page/app/formatpane.cpp" line="+79"/>
+        <location line="+178"/>
         <source>Format Shape</source>
         <translation type="unfinished">Formatar Forma</translation>
     </message>
     <message>
-        <location line="-163"/>
+        <location line="-177"/>
         <source>Format pane</source>
         <translation type="unfinished">Painel Formatar</translation>
     </message>
@@ -47834,7 +47834,7 @@ Não é possível ler o ficheiro.</translation>
         <translation type="unfinished">Imagem</translation>
     </message>
     <message>
-        <location line="+82"/>
+        <location line="+96"/>
         <source>All Pictures (*.png *.jpg *.jpeg *.gif *.bmp *.tif *.tiff *.webp *.svg *.wmf *.emf)</source>
         <translation type="unfinished">Todas as Imagens (*.png *.jpg *.jpeg *.gif *.bmp *.tif *.tiff *.webp *.svg *.wmf *.emf)</translation>
     </message>
@@ -47920,7 +47920,7 @@ Não é possível ler o ficheiro.</translation>
         <location line="+32"/>
         <location line="+22"/>
         <location filename="../libs/page/app/formatpane_size.cpp" line="+72"/>
-        <location line="+21"/>
+        <location line="+32"/>
         <source>Size</source>
         <translation>Tamanho</translation>
     </message>
@@ -48080,7 +48080,7 @@ Não é possível ler o ficheiro.</translation>
         <translation type="unfinished">Deslocamento Y</translation>
     </message>
     <message>
-        <location filename="../libs/page/app/formatpane_size.cpp" line="-10"/>
+        <location filename="../libs/page/app/formatpane_size.cpp" line="-21"/>
         <source>Lock aspect ratio</source>
         <translation type="unfinished">Bloquear proporção</translation>
     </message>
@@ -48096,12 +48096,57 @@ Não é possível ler o ficheiro.</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+21"/>
+        <location line="+33"/>
         <source>Rotation</source>
         <translation>Rotação</translation>
     </message>
     <message>
-        <location line="-20"/>
+        <location line="-31"/>
+        <source>Top left</source>
+        <translation type="unfinished">Em cima à esquerda</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Top center</source>
+        <translation type="unfinished">Em cima ao centro</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Top right</source>
+        <translation type="unfinished">Em cima à direita</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Middle left</source>
+        <translation type="unfinished">Meio à esquerda</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Middle right</source>
+        <translation type="unfinished">Meio à direita</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Bottom left</source>
+        <translation type="unfinished">Em baixo à esquerda</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Bottom center</source>
+        <translation type="unfinished">Em baixo ao centro</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Bottom right</source>
+        <translation type="unfinished">Em baixo à direita</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Resize from</source>
+        <translation type="unfinished">Redimensionar a partir de</translation>
+    </message>
+    <message>
+        <location line="+7"/>
         <source>Scale height</source>
         <translation type="unfinished">Escala da altura</translation>
     </message>
@@ -48116,7 +48161,7 @@ Não é possível ler o ficheiro.</translation>
         <translation type="unfinished">Raio do canto</translation>
     </message>
     <message>
-        <location line="+53"/>
+        <location line="+54"/>
         <source>Corner Radius</source>
         <translation type="unfinished"></translation>
     </message>
@@ -48143,40 +48188,40 @@ Não é possível ler o ficheiro.</translation>
     </message>
     <message>
         <location line="+19"/>
-        <location line="+30"/>
+        <location line="+33"/>
         <source>Text Box</source>
         <translation type="unfinished">Caixa de texto</translation>
     </message>
     <message>
-        <location line="-25"/>
-        <location line="+133"/>
+        <location line="-28"/>
+        <location line="+144"/>
         <source>Top</source>
         <translation>Superior</translation>
     </message>
     <message>
-        <location line="-133"/>
+        <location line="-144"/>
         <source>Top Centered</source>
         <translation type="unfinished">Em cima ao centro</translation>
     </message>
     <message>
         <location line="+0"/>
-        <location line="+133"/>
+        <location line="+144"/>
         <source>Middle</source>
         <translation type="unfinished">Meio</translation>
     </message>
     <message>
-        <location line="-133"/>
+        <location line="-144"/>
         <source>Middle Centered</source>
         <translation type="unfinished">Meio ao centro</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+132"/>
+        <location line="+143"/>
         <source>Bottom</source>
         <translation>Inferior</translation>
     </message>
     <message>
-        <location line="-132"/>
+        <location line="-143"/>
         <source>Bottom Centered</source>
         <translation type="unfinished">Em baixo ao centro</translation>
     </message>
@@ -48196,22 +48241,28 @@ Não é possível ler o ficheiro.</translation>
         <translation type="unfinished">Rodar todo o texto 270°</translation>
     </message>
     <message>
+        <location line="+3"/>
+        <source>Best Fit</source>
+        <translation type="unfinished">Melhor ajuste</translation>
+    </message>
+    <message>
         <location line="+4"/>
         <source>Fit</source>
         <translation type="unfinished">Ajustar</translation>
     </message>
     <message>
-        <location line="-3"/>
+        <location line="-5"/>
         <source>Shrink text on overflow</source>
         <translation type="unfinished">Reduzir texto em excesso</translation>
     </message>
     <message>
-        <location line="-25"/>
+        <location line="-26"/>
         <source>Top left corner</source>
         <translation type="unfinished">Canto superior esquerdo</translation>
     </message>
     <message>
-        <location line="+0"/>
+        <location line="-96"/>
+        <location line="+96"/>
         <source>Center</source>
         <translation>Centrar</translation>
     </message>
@@ -48221,7 +48272,7 @@ Não é possível ler o ficheiro.</translation>
         <translation type="unfinished">Posição a partir de</translation>
     </message>
     <message>
-        <location line="+24"/>
+        <location line="+25"/>
         <source>Resize shape to fit text</source>
         <translation type="unfinished">Redimensionar forma para se ajustar ao texto</translation>
     </message>
@@ -48231,42 +48282,42 @@ Não é possível ler o ficheiro.</translation>
         <translation type="unfinished">Não ajustar</translation>
     </message>
     <message>
-        <location line="+1"/>
-        <location line="+134"/>
+        <location line="+3"/>
+        <location line="+142"/>
         <source>Vertical alignment</source>
         <translation>Alinhamento vertical</translation>
     </message>
     <message>
-        <location line="-133"/>
+        <location line="-141"/>
         <source>Text direction</source>
         <translation type="unfinished">Direção do texto</translation>
     </message>
     <message>
         <location line="+4"/>
-        <location line="+130"/>
+        <location line="+138"/>
         <source>Left margin</source>
         <translation>Margem esquerda</translation>
     </message>
     <message>
-        <location line="-129"/>
-        <location line="+130"/>
+        <location line="-137"/>
+        <location line="+138"/>
         <source>Right margin</source>
         <translation>Margem direita</translation>
     </message>
     <message>
-        <location line="-129"/>
-        <location line="+130"/>
+        <location line="-137"/>
+        <location line="+138"/>
         <source>Top margin</source>
         <translation>Margem superior</translation>
     </message>
     <message>
-        <location line="-129"/>
-        <location line="+130"/>
+        <location line="-137"/>
+        <location line="+138"/>
         <source>Bottom margin</source>
         <translation>Margem inferior</translation>
     </message>
     <message>
-        <location line="-129"/>
+        <location line="-137"/>
         <source>Wrap text in shape</source>
         <translation type="unfinished">Moldar texto na forma</translation>
     </message>
@@ -48281,7 +48332,7 @@ Não é possível ler o ficheiro.</translation>
         <translation>Espaçamento</translation>
     </message>
     <message>
-        <location line="+106"/>
+        <location line="+114"/>
         <location line="+17"/>
         <source>Table Cells</source>
         <translation type="unfinished"></translation>

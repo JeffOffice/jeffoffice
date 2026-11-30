@@ -49,7 +49,7 @@ The **Format pane** is a panel on the right of the window that shows how the sel
 
 On the **Size & Properties** page you will also find how text wraps around the object, the corner radius of a rounded shape, the "Continued on page" notes of a text box, the cell settings of a table, and a link for the object. On the **Picture** page, **Recolor** has all the choices, and **Tint** has its own colour.
 
-Two settings are still only in **Format Object…** on the right-click menu: the nine points an object can be resized from, and **Best Fit** for the text in a text box.
+The **Size** section also has **Resize from**, and the **Text Box** section has **Best Fit** among the choices for **Fit**. **Format Object…** on the right-click menu is still there too.
 
 ## Add text to a shape
 

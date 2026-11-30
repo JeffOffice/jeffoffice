@@ -47802,13 +47802,13 @@ Die Datei kann nicht gelesen werden.</translation>
 <context>
     <name>jp::FormatPane</name>
     <message>
-        <location filename="../libs/page/app/formatpane.cpp" line="+77"/>
-        <location line="+164"/>
+        <location filename="../libs/page/app/formatpane.cpp" line="+79"/>
+        <location line="+178"/>
         <source>Format Shape</source>
         <translation type="unfinished">Form formatieren</translation>
     </message>
     <message>
-        <location line="-163"/>
+        <location line="-177"/>
         <source>Format pane</source>
         <translation type="unfinished">Formatierungsbereich</translation>
     </message>
@@ -47834,7 +47834,7 @@ Die Datei kann nicht gelesen werden.</translation>
         <translation type="unfinished">Bild</translation>
     </message>
     <message>
-        <location line="+82"/>
+        <location line="+96"/>
         <source>All Pictures (*.png *.jpg *.jpeg *.gif *.bmp *.tif *.tiff *.webp *.svg *.wmf *.emf)</source>
         <translation type="unfinished">Alle Bilder (*.png *.jpg *.jpeg *.gif *.bmp *.tif *.tiff *.webp *.svg *.wmf *.emf)</translation>
     </message>
@@ -47920,7 +47920,7 @@ Die Datei kann nicht gelesen werden.</translation>
         <location line="+32"/>
         <location line="+22"/>
         <location filename="../libs/page/app/formatpane_size.cpp" line="+72"/>
-        <location line="+21"/>
+        <location line="+32"/>
         <source>Size</source>
         <translation>Größe</translation>
     </message>
@@ -48080,7 +48080,7 @@ Die Datei kann nicht gelesen werden.</translation>
         <translation type="unfinished">Offset Y</translation>
     </message>
     <message>
-        <location filename="../libs/page/app/formatpane_size.cpp" line="-10"/>
+        <location filename="../libs/page/app/formatpane_size.cpp" line="-21"/>
         <source>Lock aspect ratio</source>
         <translation type="unfinished">Seitenverhältnis sperren</translation>
     </message>
@@ -48096,12 +48096,57 @@ Die Datei kann nicht gelesen werden.</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+21"/>
+        <location line="+33"/>
         <source>Rotation</source>
         <translation>Drehung</translation>
     </message>
     <message>
-        <location line="-20"/>
+        <location line="-31"/>
+        <source>Top left</source>
+        <translation type="unfinished">Oben links</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Top center</source>
+        <translation type="unfinished">Oben zentriert</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Top right</source>
+        <translation type="unfinished">Oben rechts</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Middle left</source>
+        <translation type="unfinished">Mitte links</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Middle right</source>
+        <translation type="unfinished">Mitte rechts</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Bottom left</source>
+        <translation type="unfinished">Unten links</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Bottom center</source>
+        <translation type="unfinished">Unten zentriert</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Bottom right</source>
+        <translation type="unfinished">Unten rechts</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Resize from</source>
+        <translation type="unfinished">Größenänderung ab</translation>
+    </message>
+    <message>
+        <location line="+7"/>
         <source>Scale height</source>
         <translation type="unfinished">Höhe skalieren</translation>
     </message>
@@ -48116,7 +48161,7 @@ Die Datei kann nicht gelesen werden.</translation>
         <translation type="unfinished">Eckenradius</translation>
     </message>
     <message>
-        <location line="+53"/>
+        <location line="+54"/>
         <source>Corner Radius</source>
         <translation type="unfinished"></translation>
     </message>
@@ -48143,40 +48188,40 @@ Die Datei kann nicht gelesen werden.</translation>
     </message>
     <message>
         <location line="+19"/>
-        <location line="+30"/>
+        <location line="+33"/>
         <source>Text Box</source>
         <translation type="unfinished">Textfeld</translation>
     </message>
     <message>
-        <location line="-25"/>
-        <location line="+133"/>
+        <location line="-28"/>
+        <location line="+144"/>
         <source>Top</source>
         <translation>Oben</translation>
     </message>
     <message>
-        <location line="-133"/>
+        <location line="-144"/>
         <source>Top Centered</source>
         <translation type="unfinished">Oben zentriert</translation>
     </message>
     <message>
         <location line="+0"/>
-        <location line="+133"/>
+        <location line="+144"/>
         <source>Middle</source>
         <translation type="unfinished">Mitte</translation>
     </message>
     <message>
-        <location line="-133"/>
+        <location line="-144"/>
         <source>Middle Centered</source>
         <translation type="unfinished">Mitte zentriert</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+132"/>
+        <location line="+143"/>
         <source>Bottom</source>
         <translation>Unten</translation>
     </message>
     <message>
-        <location line="-132"/>
+        <location line="-143"/>
         <source>Bottom Centered</source>
         <translation type="unfinished">Unten zentriert</translation>
     </message>
@@ -48196,22 +48241,28 @@ Die Datei kann nicht gelesen werden.</translation>
         <translation type="unfinished">Gesamten Text um 270° drehen</translation>
     </message>
     <message>
+        <location line="+3"/>
+        <source>Best Fit</source>
+        <translation type="unfinished">Optimale Anpassung</translation>
+    </message>
+    <message>
         <location line="+4"/>
         <source>Fit</source>
         <translation type="unfinished">Anpassen</translation>
     </message>
     <message>
-        <location line="-3"/>
+        <location line="-5"/>
         <source>Shrink text on overflow</source>
         <translation type="unfinished">Text bei Überlauf verkleinern</translation>
     </message>
     <message>
-        <location line="-25"/>
+        <location line="-26"/>
         <source>Top left corner</source>
         <translation type="unfinished">Obere linke Ecke</translation>
     </message>
     <message>
-        <location line="+0"/>
+        <location line="-96"/>
+        <location line="+96"/>
         <source>Center</source>
         <translation type="unfinished">Mitte</translation>
     </message>
@@ -48221,7 +48272,7 @@ Die Datei kann nicht gelesen werden.</translation>
         <translation type="unfinished">Position ab</translation>
     </message>
     <message>
-        <location line="+24"/>
+        <location line="+25"/>
         <source>Resize shape to fit text</source>
         <translation type="unfinished">Größe der Form dem Text anpassen</translation>
     </message>
@@ -48231,42 +48282,42 @@ Die Datei kann nicht gelesen werden.</translation>
         <translation type="unfinished">Nicht anpassen</translation>
     </message>
     <message>
-        <location line="+1"/>
-        <location line="+134"/>
+        <location line="+3"/>
+        <location line="+142"/>
         <source>Vertical alignment</source>
         <translation>Vertikale Ausrichtung</translation>
     </message>
     <message>
-        <location line="-133"/>
+        <location line="-141"/>
         <source>Text direction</source>
         <translation type="unfinished">Textrichtung</translation>
     </message>
     <message>
         <location line="+4"/>
-        <location line="+130"/>
+        <location line="+138"/>
         <source>Left margin</source>
         <translation>Linker Rand</translation>
     </message>
     <message>
-        <location line="-129"/>
-        <location line="+130"/>
+        <location line="-137"/>
+        <location line="+138"/>
         <source>Right margin</source>
         <translation>Rechter Rand</translation>
     </message>
     <message>
-        <location line="-129"/>
-        <location line="+130"/>
+        <location line="-137"/>
+        <location line="+138"/>
         <source>Top margin</source>
         <translation>Oberer Rand</translation>
     </message>
     <message>
-        <location line="-129"/>
-        <location line="+130"/>
+        <location line="-137"/>
+        <location line="+138"/>
         <source>Bottom margin</source>
         <translation>Unterer Rand</translation>
     </message>
     <message>
-        <location line="-129"/>
+        <location line="-137"/>
         <source>Wrap text in shape</source>
         <translation type="unfinished">Text in Form umbrechen</translation>
     </message>
@@ -48281,7 +48332,7 @@ Die Datei kann nicht gelesen werden.</translation>
         <translation>Abstand</translation>
     </message>
     <message>
-        <location line="+106"/>
+        <location line="+114"/>
         <location line="+17"/>
         <source>Table Cells</source>
         <translation type="unfinished"></translation>

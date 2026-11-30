@@ -47802,13 +47802,13 @@ Het bestand kan niet worden gelezen.</translation>
 <context>
     <name>jp::FormatPane</name>
     <message>
-        <location filename="../libs/page/app/formatpane.cpp" line="+77"/>
-        <location line="+164"/>
+        <location filename="../libs/page/app/formatpane.cpp" line="+79"/>
+        <location line="+178"/>
         <source>Format Shape</source>
         <translation type="unfinished">Vorm opmaken</translation>
     </message>
     <message>
-        <location line="-163"/>
+        <location line="-177"/>
         <source>Format pane</source>
         <translation type="unfinished">Opmaaktaakvenster</translation>
     </message>
@@ -47834,7 +47834,7 @@ Het bestand kan niet worden gelezen.</translation>
         <translation type="unfinished">Afbeelding</translation>
     </message>
     <message>
-        <location line="+82"/>
+        <location line="+96"/>
         <source>All Pictures (*.png *.jpg *.jpeg *.gif *.bmp *.tif *.tiff *.webp *.svg *.wmf *.emf)</source>
         <translation type="unfinished">Alle afbeeldingen (*.png *.jpg *.jpeg *.gif *.bmp *.tif *.tiff *.webp *.svg *.wmf *.emf)</translation>
     </message>
@@ -47920,7 +47920,7 @@ Het bestand kan niet worden gelezen.</translation>
         <location line="+32"/>
         <location line="+22"/>
         <location filename="../libs/page/app/formatpane_size.cpp" line="+72"/>
-        <location line="+21"/>
+        <location line="+32"/>
         <source>Size</source>
         <translation>Grootte</translation>
     </message>
@@ -48080,7 +48080,7 @@ Het bestand kan niet worden gelezen.</translation>
         <translation type="unfinished">Verschuiving Y</translation>
     </message>
     <message>
-        <location filename="../libs/page/app/formatpane_size.cpp" line="-10"/>
+        <location filename="../libs/page/app/formatpane_size.cpp" line="-21"/>
         <source>Lock aspect ratio</source>
         <translation type="unfinished">Hoogte-breedteverhouding vergrendelen</translation>
     </message>
@@ -48096,12 +48096,57 @@ Het bestand kan niet worden gelezen.</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+21"/>
+        <location line="+33"/>
         <source>Rotation</source>
         <translation>Draaiing</translation>
     </message>
     <message>
-        <location line="-20"/>
+        <location line="-31"/>
+        <source>Top left</source>
+        <translation type="unfinished">Linksboven</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Top center</source>
+        <translation type="unfinished">Midden boven</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Top right</source>
+        <translation type="unfinished">Rechtsboven</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Middle left</source>
+        <translation type="unfinished">Midden links</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Middle right</source>
+        <translation type="unfinished">Midden rechts</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Bottom left</source>
+        <translation type="unfinished">Linksonder</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Bottom center</source>
+        <translation type="unfinished">Midden onder</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Bottom right</source>
+        <translation type="unfinished">Rechtsonder</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Resize from</source>
+        <translation type="unfinished">Formaat wijzigen vanuit</translation>
+    </message>
+    <message>
+        <location line="+7"/>
         <source>Scale height</source>
         <translation type="unfinished">Hoogte schalen</translation>
     </message>
@@ -48116,7 +48161,7 @@ Het bestand kan niet worden gelezen.</translation>
         <translation type="unfinished">Hoekradius</translation>
     </message>
     <message>
-        <location line="+53"/>
+        <location line="+54"/>
         <source>Corner Radius</source>
         <translation type="unfinished"></translation>
     </message>
@@ -48143,40 +48188,40 @@ Het bestand kan niet worden gelezen.</translation>
     </message>
     <message>
         <location line="+19"/>
-        <location line="+30"/>
+        <location line="+33"/>
         <source>Text Box</source>
         <translation type="unfinished">Tekstvak</translation>
     </message>
     <message>
-        <location line="-25"/>
-        <location line="+133"/>
+        <location line="-28"/>
+        <location line="+144"/>
         <source>Top</source>
         <translation>Boven</translation>
     </message>
     <message>
-        <location line="-133"/>
+        <location line="-144"/>
         <source>Top Centered</source>
         <translation type="unfinished">Boven gecentreerd</translation>
     </message>
     <message>
         <location line="+0"/>
-        <location line="+133"/>
+        <location line="+144"/>
         <source>Middle</source>
         <translation type="unfinished">Midden</translation>
     </message>
     <message>
-        <location line="-133"/>
+        <location line="-144"/>
         <source>Middle Centered</source>
         <translation type="unfinished">Midden gecentreerd</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+132"/>
+        <location line="+143"/>
         <source>Bottom</source>
         <translation>Onder</translation>
     </message>
     <message>
-        <location line="-132"/>
+        <location line="-143"/>
         <source>Bottom Centered</source>
         <translation type="unfinished">Onder gecentreerd</translation>
     </message>
@@ -48196,22 +48241,28 @@ Het bestand kan niet worden gelezen.</translation>
         <translation type="unfinished">Alle tekst 270° draaien</translation>
     </message>
     <message>
+        <location line="+3"/>
+        <source>Best Fit</source>
+        <translation type="unfinished">Beste passing</translation>
+    </message>
+    <message>
         <location line="+4"/>
         <source>Fit</source>
         <translation type="unfinished">Passend maken</translation>
     </message>
     <message>
-        <location line="-3"/>
+        <location line="-5"/>
         <source>Shrink text on overflow</source>
         <translation type="unfinished">Tekst verkleinen bij overloop</translation>
     </message>
     <message>
-        <location line="-25"/>
+        <location line="-26"/>
         <source>Top left corner</source>
         <translation type="unfinished">Linkerbovenhoek</translation>
     </message>
     <message>
-        <location line="+0"/>
+        <location line="-96"/>
+        <location line="+96"/>
         <source>Center</source>
         <translation>Centreren</translation>
     </message>
@@ -48221,7 +48272,7 @@ Het bestand kan niet worden gelezen.</translation>
         <translation type="unfinished">Positie vanaf</translation>
     </message>
     <message>
-        <location line="+24"/>
+        <location line="+25"/>
         <source>Resize shape to fit text</source>
         <translation type="unfinished">Vorm aanpassen aan tekst</translation>
     </message>
@@ -48231,42 +48282,42 @@ Het bestand kan niet worden gelezen.</translation>
         <translation type="unfinished">Niet passend maken</translation>
     </message>
     <message>
-        <location line="+1"/>
-        <location line="+134"/>
+        <location line="+3"/>
+        <location line="+142"/>
         <source>Vertical alignment</source>
         <translation>Verticale uitlijning</translation>
     </message>
     <message>
-        <location line="-133"/>
+        <location line="-141"/>
         <source>Text direction</source>
         <translation type="unfinished">Tekstrichting</translation>
     </message>
     <message>
         <location line="+4"/>
-        <location line="+130"/>
+        <location line="+138"/>
         <source>Left margin</source>
         <translation>Linkermarge</translation>
     </message>
     <message>
-        <location line="-129"/>
-        <location line="+130"/>
+        <location line="-137"/>
+        <location line="+138"/>
         <source>Right margin</source>
         <translation>Rechtermarge</translation>
     </message>
     <message>
-        <location line="-129"/>
-        <location line="+130"/>
+        <location line="-137"/>
+        <location line="+138"/>
         <source>Top margin</source>
         <translation>Bovenmarge</translation>
     </message>
     <message>
-        <location line="-129"/>
-        <location line="+130"/>
+        <location line="-137"/>
+        <location line="+138"/>
         <source>Bottom margin</source>
         <translation>Ondermarge</translation>
     </message>
     <message>
-        <location line="-129"/>
+        <location line="-137"/>
         <source>Wrap text in shape</source>
         <translation type="unfinished">Tekst laten teruglopen in vorm</translation>
     </message>
@@ -48281,7 +48332,7 @@ Het bestand kan niet worden gelezen.</translation>
         <translation>Afstand</translation>
     </message>
     <message>
-        <location line="+106"/>
+        <location line="+114"/>
         <location line="+17"/>
         <source>Table Cells</source>
         <translation type="unfinished"></translation>

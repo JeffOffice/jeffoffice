@@ -1215,6 +1215,14 @@ Download it from %2 now? (%3, once.)</translation>
         <translation>Centre</translation>
     </message>
     <message>
+        <source>Top center</source>
+        <translation>Top centre</translation>
+    </message>
+    <message>
+        <source>Bottom center</source>
+        <translation>Bottom centre</translation>
+    </message>
+    <message>
         <source>Top Centered</source>
         <translation>Top Centred</translation>
     </message>

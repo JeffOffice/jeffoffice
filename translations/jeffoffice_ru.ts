@@ -47876,13 +47876,13 @@ The file can&apos;t be read.</source>
 <context>
     <name>jp::FormatPane</name>
     <message>
-        <location filename="../libs/page/app/formatpane.cpp" line="+77"/>
-        <location line="+164"/>
+        <location filename="../libs/page/app/formatpane.cpp" line="+79"/>
+        <location line="+178"/>
         <source>Format Shape</source>
         <translation type="unfinished">Формат фигуры</translation>
     </message>
     <message>
-        <location line="-163"/>
+        <location line="-177"/>
         <source>Format pane</source>
         <translation type="unfinished">Панель формата</translation>
     </message>
@@ -47908,7 +47908,7 @@ The file can&apos;t be read.</source>
         <translation type="unfinished">Рисунок</translation>
     </message>
     <message>
-        <location line="+82"/>
+        <location line="+96"/>
         <source>All Pictures (*.png *.jpg *.jpeg *.gif *.bmp *.tif *.tiff *.webp *.svg *.wmf *.emf)</source>
         <translation type="unfinished">Все рисунки (*.png *.jpg *.jpeg *.gif *.bmp *.tif *.tiff *.webp *.svg *.wmf *.emf)</translation>
     </message>
@@ -47994,7 +47994,7 @@ The file can&apos;t be read.</source>
         <location line="+32"/>
         <location line="+22"/>
         <location filename="../libs/page/app/formatpane_size.cpp" line="+72"/>
-        <location line="+21"/>
+        <location line="+32"/>
         <source>Size</source>
         <translation>Размер</translation>
     </message>
@@ -48154,7 +48154,7 @@ The file can&apos;t be read.</source>
         <translation type="unfinished">Смещение по Y</translation>
     </message>
     <message>
-        <location filename="../libs/page/app/formatpane_size.cpp" line="-10"/>
+        <location filename="../libs/page/app/formatpane_size.cpp" line="-21"/>
         <source>Lock aspect ratio</source>
         <translation type="unfinished">Сохранять пропорции</translation>
     </message>
@@ -48170,12 +48170,12 @@ The file can&apos;t be read.</source>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+21"/>
+        <location line="+33"/>
         <source>Rotation</source>
         <translation>Поворот</translation>
     </message>
     <message>
-        <location line="-20"/>
+        <location line="-21"/>
         <source>Scale height</source>
         <translation type="unfinished">Масштаб по высоте</translation>
     </message>
@@ -48190,7 +48190,7 @@ The file can&apos;t be read.</source>
         <translation type="unfinished">Радиус скругления</translation>
     </message>
     <message>
-        <location line="+53"/>
+        <location line="+54"/>
         <source>Corner Radius</source>
         <translation type="unfinished"></translation>
     </message>
@@ -48221,51 +48221,97 @@ The file can&apos;t be read.</source>
         <translation type="unfinished">Верхний левый угол</translation>
     </message>
     <message>
-        <location line="+0"/>
+        <location line="-96"/>
+        <location line="+96"/>
         <source>Center</source>
         <translation type="unfinished">По центру</translation>
     </message>
     <message>
+        <location line="-97"/>
+        <source>Top left</source>
+        <translation type="unfinished">Слева вверху</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Top center</source>
+        <translation type="unfinished">По центру вверху</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Top right</source>
+        <translation type="unfinished">Справа вверху</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Middle left</source>
+        <translation type="unfinished">Посередине слева</translation>
+    </message>
+    <message>
         <location line="+1"/>
+        <source>Middle right</source>
+        <translation type="unfinished">Посередине справа</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Bottom left</source>
+        <translation type="unfinished">Слева внизу</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Bottom center</source>
+        <translation type="unfinished">По центру внизу</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Bottom right</source>
+        <translation type="unfinished">Справа внизу</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Resize from</source>
+        <translation type="unfinished">Изменить размер от</translation>
+    </message>
+    <message>
+        <location line="+95"/>
         <source>Position from</source>
         <translation type="unfinished">Положение от</translation>
     </message>
     <message>
         <location line="+16"/>
-        <location line="+30"/>
+        <location line="+33"/>
         <source>Text Box</source>
         <translation type="unfinished">Текстовое поле</translation>
     </message>
     <message>
-        <location line="-25"/>
-        <location line="+133"/>
+        <location line="-28"/>
+        <location line="+144"/>
         <source>Top</source>
         <translation>Сверху</translation>
     </message>
     <message>
-        <location line="-133"/>
+        <location line="-144"/>
         <source>Top Centered</source>
         <translation type="unfinished">Сверху по центру</translation>
     </message>
     <message>
         <location line="+0"/>
-        <location line="+133"/>
+        <location line="+144"/>
         <source>Middle</source>
         <translation type="unfinished">По середине</translation>
     </message>
     <message>
-        <location line="-133"/>
+        <location line="-144"/>
         <source>Middle Centered</source>
         <translation type="unfinished">По середине по центру</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+132"/>
+        <location line="+143"/>
         <source>Bottom</source>
         <translation>Снизу</translation>
     </message>
     <message>
-        <location line="-132"/>
+        <location line="-143"/>
         <source>Bottom Centered</source>
         <translation type="unfinished">Снизу по центру</translation>
     </message>
@@ -48285,7 +48331,7 @@ The file can&apos;t be read.</source>
         <translation type="unfinished">Повернуть весь текст на 270°</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+2"/>
         <source>Do Not Fit</source>
         <translation type="unfinished">Не подгонять</translation>
     </message>
@@ -48301,12 +48347,17 @@ The file can&apos;t be read.</source>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+134"/>
+        <source>Best Fit</source>
+        <translation type="unfinished">Подобрать размер</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <location line="+142"/>
         <source>Vertical alignment</source>
         <translation>Вертикальное выравнивание</translation>
     </message>
     <message>
-        <location line="-133"/>
+        <location line="-141"/>
         <source>Text direction</source>
         <translation type="unfinished">Направление текста</translation>
     </message>
@@ -48317,30 +48368,30 @@ The file can&apos;t be read.</source>
     </message>
     <message>
         <location line="+3"/>
-        <location line="+130"/>
+        <location line="+138"/>
         <source>Left margin</source>
         <translation>Левое поле</translation>
     </message>
     <message>
-        <location line="-129"/>
-        <location line="+130"/>
+        <location line="-137"/>
+        <location line="+138"/>
         <source>Right margin</source>
         <translation>Правое поле</translation>
     </message>
     <message>
-        <location line="-129"/>
-        <location line="+130"/>
+        <location line="-137"/>
+        <location line="+138"/>
         <source>Top margin</source>
         <translation>Верхнее поле</translation>
     </message>
     <message>
-        <location line="-129"/>
-        <location line="+130"/>
+        <location line="-137"/>
+        <location line="+138"/>
         <source>Bottom margin</source>
         <translation>Нижнее поле</translation>
     </message>
     <message>
-        <location line="-129"/>
+        <location line="-137"/>
         <source>Wrap text in shape</source>
         <translation type="unfinished">Обтекание текстом фигуры</translation>
     </message>
@@ -48355,7 +48406,7 @@ The file can&apos;t be read.</source>
         <translation>Интервал</translation>
     </message>
     <message>
-        <location line="+106"/>
+        <location line="+114"/>
         <location line="+17"/>
         <source>Table Cells</source>
         <translation type="unfinished"></translation>
