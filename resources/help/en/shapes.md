@@ -47,7 +47,9 @@ The **Format pane** is a panel on the right of the window that shows how the sel
 - Each change is one step, so **Ctrl+Z** takes back one change. A slider you drag is one step, counted when you let go.
 - Opening it, clicking through objects, and closing it change nothing in your publication.
 
-Some settings are only in **Format Object…** on the right-click menu: how text wraps around the object, the corner radius of a rounded shape, the sepia, washout, and tint recolors, the cell settings of a table, and the "Continued on page" notes of a text box.
+On the **Size & Properties** page you will also find how text wraps around the object, the corner radius of a rounded shape, the "Continued on page" notes of a text box, the cell settings of a table, and a link for the object. On the **Picture** page, **Recolor** has all the choices, and **Tint** has its own color.
+
+Two settings are still only in **Format Object…** on the right-click menu: the nine points an object can be resized from, and **Best Fit** for the text in a text box.
 
 ## Add text to a shape
 

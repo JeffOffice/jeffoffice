@@ -2,6 +2,7 @@
 #include "app/commandsearch.h"
 #include "app/uistyle.h"
 #include "app/keymap.h"
+#include "app/sidepanes.h"
 #include "app/ribboncustom.h"
 #include "app/mainwindow.h"
 #include "canvas/editorminitoolbar.h"
@@ -509,6 +510,7 @@ void MainWindow::showTaskPane(const QString &name)
         sz[at] = 300;
         m_split->setSizes(sz);
     }
+    keepRoomForPage(m_split, m_canvas);
 }
 
 void MainWindow::showAccessibilityPane()

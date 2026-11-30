@@ -90,7 +90,12 @@ void TaskPane::open(const QString &nameIn)
     else if (name == "catalog") title = tr("Catalog Merge");
     else if (name == "help") title = tr("Help");
     m_title->setText(title);
-    if (nameIn == "replace") if (auto *e = m_panes[name]->findChild<QLineEdit *>("replace")) e->setFocus();
+    if (nameIn == "replace") {
+        if (auto *e = m_panes[name]->findChild<QLineEdit *>("replace")) e->setFocus();
+    } else if (nameIn == "find") {
+        // (the first box of the pane is the one to type the words in)
+        if (auto *e = m_panes[name]->findChild<QLineEdit *>()) e->setFocus();
+    }
     refresh();
 }
 

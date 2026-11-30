@@ -6,6 +6,7 @@
 #include "app/propertyeditors.h"
 #include "app/ribbon.h"
 #include "app/settings.h"
+#include "app/sidepanes.h"
 #include "app/theme.h"
 #include "canvas/canvas.h"
 #include <QAbstractItemView>
@@ -17,6 +18,7 @@
 #include <QTemporaryDir>
 #include <QTimer>
 #include <QProxyStyle>
+#include <QSplitter>
 #include <QStyleFactory>
 #include <QVBoxLayout>
 
@@ -32,6 +34,14 @@ template <class Editor, class Change> struct Recorder {
     Change last() const { return list.last(); }
     QVector<Change> list;
 };
+
+// A control of the open Format pane by its name.
+template <class T> T *paneChild(jp::MainWindow &w, const char *name)
+{
+    T *c = w.formatPane() ? w.formatPane()->findChild<T *>(QString::fromLatin1(name)) : nullptr;
+    if (!c) qWarning("no control named %s in the pane", name);
+    return c;
+}
 
 } // namespace
 
@@ -1237,12 +1247,26 @@ private Q_SLOTS:
         addShapes(ed, &ids, 3);
         ed->addItem(ed->newTable(QRectF(72, 400, 200, 100), 2, 2), false);
         ids << ed->surfaceItems().back()->id;
+        // (and one of each kind that has settings of its own: rounded corners, a tinted picture, a box that is continued)
+        auto round = std::make_shared<ShapeItem>();
+        round->shape = QStringLiteral("roundRect");
+        round->rect = QRectF(72, 520, 100, 60);
+        auto tinted = std::make_shared<PictureItem>();
+        tinted->rect = QRectF(300, 520, 100, 60);
+        tinted->recolor = PictureItem::ColorTint;
+        tinted->recolorColor = ColorRef::scheme(Accent1);
+        auto box = std::static_pointer_cast<jp::TextItem>(ed->newTextBox(QRectF(72, 620, 200, 50), QStringLiteral("Words")));
+        box->continuedOn = true;
+        for (const std::shared_ptr<jp::Item> &it : {std::shared_ptr<jp::Item>(round), std::shared_ptr<jp::Item>(tinted), std::shared_ptr<jp::Item>(box)}) {
+            ed->addItem(it, false);
+            ids << it->id;
+        }
         const QString before = dir.filePath(QStringLiteral("before.jpub")), after = dir.filePath(QStringLiteral("after.jpub"));
         QVERIFY(w.saveTo(before, true));
         const int steps = ed->undoStack()->count();
         const bool modified = ed->isModified();
         w.showFormatPane(true);
-        for (const jp::FormatPane::Tab tab : {jp::FormatPane::Tab::FillLine, jp::FormatPane::Tab::Effects, jp::FormatPane::Tab::SizeProperties}) {
+        for (const jp::FormatPane::Tab tab : {jp::FormatPane::Tab::FillLine, jp::FormatPane::Tab::Effects, jp::FormatPane::Tab::SizeProperties, jp::FormatPane::Tab::Picture}) {
             w.formatPane()->showTab(tab);
             for (const QString &id : ids) ed->select(id);
             ed->select(QStringList{ids[0], ids[1]});
@@ -1479,6 +1503,412 @@ private Q_SLOTS:
         QVERIFY(qFuzzyCompare(1 + corner(oldShape).y(), 1 + oldCorner0.y()));
     }
 
+    // ---- Slice 2: the settings that were only in the old Format Object window, and the fixes the first slice's review found ----
+
+    static void choose(jp::MainWindow &w, const char *name, int index)
+    {
+        auto *box = paneChild<QComboBox>(w, name);
+        QVERIFY(box);
+        box->setCurrentIndex(index);
+    }
+
+    static void typeNumber(jp::MainWindow &w, const char *name, double v)
+    {
+        auto *f = paneChild<jp::NumberField>(w, name);
+        QVERIFY(f);
+        f->box()->setValue(v);
+        w.formatPane()->session()->finish();
+    }
+
+    // A box that is blank because the objects differ keeps a unit given to it then, and shows it when a value arrives.
+    void aSuffixSetWhileTheBoxIsBlankIsShownWhenAValueArrives()
+    {
+        NumberField f;
+        f.setRange(0, 100);
+        f.setDecimals(0);
+        f.setValue(5);
+        f.setMixed(true);
+        f.setSuffix(QStringLiteral("%"));
+        QVERIFY(f.box()->cleanText().isEmpty());
+        QVERIFY(f.box()->suffix().isEmpty());
+        f.setValue(40);
+        QCOMPARE(f.box()->suffix(), QStringLiteral("%"));
+        QCOMPARE(f.box()->text(), QStringLiteral("40%"));
+        // And a number box in the measure of Options has no suffix at all, however it was set while blank.
+        NumberField m;
+        m.setSuffix(QStringLiteral("pt"));
+        m.setMixed(true);
+        m.setMeasure(true);
+        m.setValue(12);
+        QVERIFY(m.box()->suffix().isEmpty());
+    }
+
+    // The wrapping style, the side the words run on, and the four distances do what the old window's boxes do, each as one step that undoes.
+    void textWrappingIsSetInThePaneLikeTheOldWindow()
+    {
+        WindowPaneGuard guard;
+        jp::MainWindow w;
+        w.resize(1400, 900);
+        w.show();
+        jp::Editor *ed = w.editor();
+        QStringList ids;
+        addShapes(ed, &ids, 2);
+        ed->select(ids);
+        w.formatSelection(jp::FormatPane::Tab::SizeProperties);
+        QVERIFY(paneChild<QComboBox>(w, "wrapMode") && paneChild<QComboBox>(w, "wrapSide"));
+        QCOMPARE(paneChild<QComboBox>(w, "wrapMode")->count(), 5);
+        QCOMPARE(paneChild<QComboBox>(w, "wrapSide")->count(), 4);
+        QCOMPARE(paneChild<QComboBox>(w, "wrapMode")->currentIndex(), int(jp::Wrap::Square));   // what the objects have
+        const int base = ed->undoStack()->count();
+        choose(w, "wrapMode", int(jp::Wrap::TopBottom));
+        QCOMPARE(ed->undoStack()->count(), base + 1);
+        choose(w, "wrapSide", int(jp::Wrap::LeftOnly));
+        typeNumber(w, "wrapTop", 7);
+        typeNumber(w, "wrapBottom", 8);
+        typeNumber(w, "wrapLeft", 9);
+        typeNumber(w, "wrapRight", 10);
+        QCOMPARE(ed->undoStack()->count(), base + 6);
+        for (const QString &id : ids) {
+            const jp::Wrap &wr = ed->doc()->item(id)->wrap;
+            QCOMPARE(int(wr.mode), int(jp::Wrap::TopBottom));
+            QCOMPARE(int(wr.side), int(jp::Wrap::LeftOnly));
+            QCOMPARE(wr.top, 7.0);
+            QCOMPARE(wr.bottom, 8.0);
+            QCOMPARE(wr.left, 9.0);
+            QCOMPARE(wr.right, 10.0);
+        }
+        // Objects that differ show the box blank, and a change reaches them all.
+        ed->doc()->item(ids[1])->wrap.top = 3;
+        ed->select(ids);
+        w.formatPane()->reload();
+        QVERIFY(paneChild<jp::NumberField>(w, "wrapTop")->isMixed());
+        ed->select(ids[0]);
+        QCOMPARE(paneChild<jp::NumberField>(w, "wrapTop")->box()->value(), 7.0);
+        for (int i = 0; i < 6; ++i) ed->undo();
+        for (const QString &id : ids) {
+            QCOMPARE(int(ed->doc()->item(id)->wrap.mode), int(jp::Wrap::Square));
+            QCOMPARE(ed->doc()->item(id)->wrap.top, 2.88);
+        }
+        // The same values from the old window's own function give the same fields.
+        jp::Wrap old;
+        old.mode = jp::Wrap::TopBottom;
+        old.side = jp::Wrap::LeftOnly;
+        old.top = 7;
+        old.bottom = 8;
+        old.left = 9;
+        old.right = 10;
+        ed->select(ids[0]);
+        choose(w, "wrapMode", int(jp::Wrap::TopBottom));
+        choose(w, "wrapSide", int(jp::Wrap::LeftOnly));
+        typeNumber(w, "wrapTop", 7);
+        typeNumber(w, "wrapBottom", 8);
+        typeNumber(w, "wrapLeft", 9);
+        typeNumber(w, "wrapRight", 10);
+        QCOMPARE(ed->doc()->item(ids[0])->wrap.toJson(), old.toJson());
+    }
+
+    // A link on the object is set in the pane (and cleared), as one step.
+    void anObjectsLinkIsSetInThePane()
+    {
+        WindowPaneGuard guard;
+        jp::MainWindow w;
+        w.resize(1400, 900);
+        w.show();
+        jp::Editor *ed = w.editor();
+        QStringList ids;
+        addShapes(ed, &ids, 2);
+        ed->select(ids);
+        w.formatSelection(jp::FormatPane::Tab::SizeProperties);
+        auto *link = paneChild<jp::TextField>(w, "objectLink");
+        QVERIFY(link);
+        const int base = ed->undoStack()->count();
+        link->setFocus(Qt::TabFocusReason);
+        QTest::keyClicks(link, QStringLiteral("https://example.com/a"));
+        link->commit();
+        QCOMPARE(ed->undoStack()->count(), base + 1);
+        for (const QString &id : ids) QCOMPARE(ed->doc()->item(id)->hyperlink, QStringLiteral("https://example.com/a"));
+        link->selectAll();
+        QTest::keyClick(link, Qt::Key_Delete);
+        link->commit();
+        for (const QString &id : ids) QVERIFY(ed->doc()->item(id)->hyperlink.isEmpty());
+        QCOMPARE(ed->undoStack()->count(), base + 2);
+        ed->undo();
+        QCOMPARE(ed->doc()->item(ids[1])->hyperlink, QStringLiteral("https://example.com/a"));
+        // Two objects with different links show the box blank.
+        ed->doc()->item(ids[0])->hyperlink = QStringLiteral("https://example.com/b");
+        ed->select(ids);
+        w.formatPane()->reload();
+        QVERIFY(paneChild<jp::TextField>(w, "objectLink")->isMixed());
+    }
+
+    // A rounded shape has its corner radius in the pane, set as the old window sets it; a shape without rounded corners has none.
+    void aCornerRadiusIsSetInThePaneLikeTheOldWindow()
+    {
+        WindowPaneGuard guard;
+        jp::MainWindow w;
+        w.resize(1400, 900);
+        w.show();
+        jp::Editor *ed = w.editor();
+        auto round = std::make_shared<ShapeItem>();
+        round->shape = QStringLiteral("roundRect");
+        round->rect = QRectF(72, 72, 200, 100);
+        auto plain = std::make_shared<ShapeItem>();
+        plain->rect = QRectF(72, 300, 200, 100);
+        ed->addItem(round, false);
+        ed->addItem(plain, false);
+        ed->select(plain->id);
+        w.formatSelection(jp::FormatPane::Tab::SizeProperties);
+        auto *radius = paneChild<jp::NumberField>(w, "cornerRadius");
+        QVERIFY(radius);
+        QVERIFY(!radius->isEnabled());
+        ed->select(round->id);
+        QVERIFY(radius->isEnabled());
+        const QVector<double> adj0 = round->adj;
+        const QJsonObject json0 = round->toJson();
+        const double radius0 = jp::cornerRadius(round->shape, adj0, round->rect.size());
+        QCOMPARE(radius->box()->value(), radius0);
+        const int base = ed->undoStack()->count();
+        typeNumber(w, "cornerRadius", 12);
+        QCOMPARE(ed->undoStack()->count(), base + 1);
+        QCOMPARE(round->adj, jp::adjWithCornerRadius(round->shape, adj0, round->rect.size(), 12));
+        QVERIFY(qAbs(jp::cornerRadius(round->shape, round->adj, round->rect.size()) - 12) < 1e-6);
+        ed->undo();
+        QCOMPARE(ed->doc()->item(round->id)->toJson(), json0);
+        QCOMPARE(static_cast<ShapeItem *>(ed->doc()->item(round->id))->adj, adj0);
+        // Moving on to a shape without corners blanks the box (it does not keep the last radius).
+        ed->select(plain->id);
+        QVERIFY(!radius->isEnabled() && radius->isMixed());
+    }
+
+    // Every recolor of the old window is in the pane, and a tint has its color.
+    void everyRecolorIsInThePane()
+    {
+        WindowPaneGuard guard;
+        jp::MainWindow w;
+        w.resize(1400, 900);
+        w.show();
+        jp::Editor *ed = w.editor();
+        auto pic = std::make_shared<PictureItem>();
+        pic->rect = QRectF(72, 72, 120, 90);
+        ed->addItem(pic, false);
+        ed->select(pic->id);
+        w.formatSelection(jp::FormatPane::Tab::Picture);
+        auto *box = paneChild<QComboBox>(w, "imageRecolor");
+        QVERIFY(box);
+        QCOMPARE(box->count(), 6);
+        // The first three keep their places (what was there is still there).
+        QCOMPARE(box->itemText(0), QStringLiteral("No Recolor"));
+        QCOMPARE(box->itemText(1), QStringLiteral("Grayscale"));
+        QCOMPARE(box->itemText(2), QStringLiteral("Black and White"));
+        const QList<std::pair<int, int>> want = {{3, int(PictureItem::Sepia)}, {4, int(PictureItem::Washout)}, {5, int(PictureItem::ColorTint)}, {1, int(PictureItem::Grayscale)}, {2, int(PictureItem::BlackWhite)}, {0, int(PictureItem::NoRecolor)}};
+        for (const auto &pick : want) {
+            const int base = ed->undoStack()->count();
+            box->setCurrentIndex(pick.first);
+            QCOMPARE(int(pic->recolor), pick.second);
+            QCOMPARE(ed->undoStack()->count(), base + 1);
+            ed->clearSelection();
+            ed->select(pic->id);
+            QCOMPARE(box->currentIndex(), pick.first);
+        }
+        // The tint: a color is there from the first (as the old window gives one), and a pick changes it.
+        auto *tint = paneChild<jp::ColorButton>(w, "imageTint");
+        QVERIFY(tint);
+        QVERIFY(!tint->isEnabled());   // (no tint, no color)
+        pic->recolorColor = ColorRef::none();
+        box->setCurrentIndex(5);
+        QVERIFY(tint->isEnabled());
+        QVERIFY(!pic->recolorColor.isNone());
+        const ColorRef red = ColorRef::rgb(Qt::red);
+        Q_EMIT tint->colorPicked(red);
+        QCOMPARE(pic->recolorColor, red);
+        box->setCurrentIndex(3);
+        QVERIFY(!tint->isEnabled());
+    }
+
+    // The two notices of a text box that goes on in another box are set in the pane.
+    void continuedNoticesAreSetInThePane()
+    {
+        WindowPaneGuard guard;
+        jp::MainWindow w;
+        w.resize(1400, 900);
+        w.show();
+        jp::Editor *ed = w.editor();
+        auto t = std::static_pointer_cast<jp::TextItem>(ed->newTextBox(QRectF(72, 72, 300, 100), QStringLiteral("Words")));
+        auto s = std::make_shared<ShapeItem>();
+        s->rect = QRectF(72, 300, 100, 60);
+        ed->addItem(t, false);
+        ed->addItem(s, false);
+        ed->select(s->id);
+        w.formatSelection(jp::FormatPane::Tab::SizeProperties);
+        auto *on = paneChild<QCheckBox>(w, "continuedOn");
+        auto *from = paneChild<QCheckBox>(w, "continuedFrom");
+        QVERIFY(on && from);
+        QVERIFY(!on->isEnabled() && !from->isEnabled());   // a shape has none
+        ed->select(t->id);
+        QVERIFY(on->isEnabled() && from->isEnabled());
+        const int base = ed->undoStack()->count();
+        on->click();
+        QCOMPARE(ed->undoStack()->count(), base + 1);
+        QVERIFY(t->continuedOn && !t->continuedFrom);
+        from->click();
+        QVERIFY(t->continuedOn && t->continuedFrom);
+        ed->undo();
+        auto *again = static_cast<jp::TextItem *>(ed->doc()->item(t->id));
+        QVERIFY(again->continuedOn && !again->continuedFrom);
+        on->click();
+        QVERIFY(!static_cast<jp::TextItem *>(ed->doc()->item(t->id))->continuedOn);
+    }
+
+    // The cells of a table: the vertical alignment, the margins, and the turned text of the cells that are selected (or all), as the old window sets them.
+    void tableCellsAreSetInThePaneLikeTheOldWindow()
+    {
+        WindowPaneGuard guard;
+        jp::MainWindow w;
+        w.resize(1400, 900);
+        w.show();
+        jp::Editor *ed = w.editor();
+        auto t = ed->newTable(QRectF(72, 72, 300, 120), 2, 2);
+        auto s = std::make_shared<ShapeItem>();
+        s->rect = QRectF(72, 300, 100, 60);
+        ed->addItem(t, false);
+        ed->addItem(s, false);
+        auto *tbl = static_cast<jp::TableItem *>(ed->doc()->item(t->id));
+        ed->select(s->id);
+        w.formatSelection(jp::FormatPane::Tab::SizeProperties);
+        QVERIFY(paneChild<QComboBox>(w, "cellValign") && !paneChild<QComboBox>(w, "cellValign")->isEnabled());
+        ed->select(t->id);
+        QVERIFY(paneChild<QComboBox>(w, "cellValign")->isEnabled());
+        const int base = ed->undoStack()->count();
+        choose(w, "cellValign", int(jp::VAlign::Middle));
+        typeNumber(w, "cellMarginLeft", 11);
+        typeNumber(w, "cellMarginTop", 4);
+        paneChild<QCheckBox>(w, "cellRotate")->click();
+        QCOMPARE(ed->undoStack()->count(), base + 4);
+        for (int r = 0; r < 2; ++r)
+            for (int c = 0; c < 2; ++c) {
+                const jp::TableCell &cell = tbl->cell(r, c);
+                QCOMPARE(int(cell.valign), int(jp::VAlign::Middle));
+                QCOMPARE(cell.margins.left(), 11.0);
+                QCOMPARE(cell.margins.top(), 4.0);
+                QVERIFY(cell.vertical);
+            }
+        // What the old window leaves alone it leaves alone here: the right margin was not typed.
+        QCOMPARE(tbl->cell(0, 0).margins.right(), jp::TableCell().margins.right());
+        for (int i = 0; i < 4; ++i) ed->undo();
+        tbl = static_cast<jp::TableItem *>(ed->doc()->item(t->id));
+        QCOMPARE(int(tbl->cell(1, 1).valign), int(jp::VAlign::Top));
+        QVERIFY(!tbl->cell(1, 1).vertical);
+    }
+
+    // The page view keeps room for the page when the Find pane and the Format pane are both open in a small window.
+    void thePageViewKeepsAFloorWithTwoSidePanes()
+    {
+        WindowPaneGuard guard;
+        jp::MainWindow w;
+        w.resize(1024, 700);
+        w.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&w));
+        w.showTaskPane(QStringLiteral("find"));
+        w.showFormatPane(true);
+        QCoreApplication::processEvents();
+        QTRY_VERIFY2(w.canvas()->width() >= jp::kLeastPageViewWidth, qPrintable(QStringLiteral("%1 of %2").arg(w.canvas()->width()).arg(w.width()) + [&] { QString r; for (int n : w.findChild<QSplitter *>()->sizes()) r += QStringLiteral(" %1").arg(n); return r; }()));
+        // The other way round.
+        w.showFormatPane(false);
+        w.hideTaskPane();
+        w.showFormatPane(true);
+        w.showTaskPane(QStringLiteral("find"));
+        QCoreApplication::processEvents();
+        QTRY_VERIFY2(w.canvas()->width() >= jp::kLeastPageViewWidth, qPrintable(QString::number(w.canvas()->width())));
+        QVERIFY(w.formatPane()->isVisibleTo(&w));
+    }
+
+    // Ctrl+F with the keyboard in the Format pane opens Find and puts the cursor in its box.
+    void controlFFromTheFormatPaneFocusesTheFindBox()
+    {
+        WindowPaneGuard guard;
+        jp::MainWindow w;
+        w.resize(1400, 900);
+        w.show();
+        QVERIFY(QTest::qWaitForWindowActive(&w));
+        jp::Editor *ed = w.editor();
+        QStringList ids;
+        addShapes(ed, &ids, 1);
+        ed->select(ids);
+        w.formatSelection(jp::FormatPane::Tab::SizeProperties);
+        auto *height = paneChild<jp::NumberField>(w, "sizeHeight");
+        QVERIFY(height);
+        height->box()->setFocus(Qt::TabFocusReason);
+        QTRY_VERIFY(height->box()->hasFocus());
+        QTest::keySequence(QApplication::focusWidget(), QKeySequence::Find);
+        QTRY_VERIFY(qobject_cast<QLineEdit *>(QApplication::focusWidget()));
+        QWidget *box = QApplication::focusWidget();
+        QVERIFY(w.findChild<jp::TaskPane *>() && w.findChild<jp::TaskPane *>()->isAncestorOf(box));
+        QVERIFY(!w.formatPane()->isAncestorOf(box));
+    }
+
+    // X and Y of a turned object are the old window's: the corner of the frame before it is turned (not of what is seen), for a quarter turn and for another angle.
+    void positionOfATurnedObjectIsTheOldWindowsBasePoint()
+    {
+        WindowPaneGuard guard;
+        jp::MainWindow w;
+        w.resize(1400, 900);
+        w.show();
+        jp::Editor *ed = w.editor();
+        for (const double angle : {90.0, 37.0}) {
+            ed->clearSelection();
+            auto s = std::make_shared<ShapeItem>();
+            s->rect = QRectF(200, 300, 100, 60);
+            s->rotation = angle;
+            ed->addItem(s, false);
+            ed->select(s->id);
+            w.formatSelection(jp::FormatPane::Tab::SizeProperties);
+            // The old window shows the frame's own x and y, and moves the frame's top left corner to what is typed.
+            QCOMPARE(paneChild<jp::NumberField>(w, "positionX")->box()->value(), 200.0);
+            QCOMPARE(paneChild<jp::NumberField>(w, "positionY")->box()->value(), 300.0);
+            const QSizeF size = s->rect.size();
+            QRectF old = s->rect;
+            old.moveTopLeft(QPointF(250, 340));
+            typeNumber(w, "positionX", 250);
+            typeNumber(w, "positionY", 340);
+            QCOMPARE(s->rect, old);
+            QCOMPARE(s->rect.size(), size);
+            QCOMPARE(s->rotation, angle);
+            // From the center, the center is what is typed.
+            choose(w, "positionFrom", 1);
+            QCOMPARE(paneChild<jp::NumberField>(w, "positionX")->box()->value(), old.center().x());
+            typeNumber(w, "positionX", 400);
+            QCOMPARE(s->rect.center().x(), 400.0);
+            QCOMPARE(s->rect.size(), size);
+            choose(w, "positionFrom", 0);
+        }
+    }
+
+    // A publication opened for reading only, with the pane open when the program was shut, does not show the pane and does not forget it was open.
+    void aPublicationOpenedReadOnlyKeepsThePaneShutAndTheSettingAlone()
+    {
+        WindowPaneGuard guard;
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString path = dir.filePath(QStringLiteral("readonly.jpub"));
+        {
+            jp::MainWindow maker;
+            QVERIFY(maker.saveTo(path, true));
+        }
+        jp::Settings::get().setValue(QStringLiteral("view/formatPane"), true);
+        jp::MainWindow w;
+        w.show();
+        QVERIFY(w.formatPane() && w.formatPane()->isVisibleTo(&w));   // (a window starts as the last one was left)
+        QVERIFY(w.openFile(path, jp::OpenHow::ReadOnly));
+        QVERIFY(w.isReadOnly());
+        QVERIFY(!w.formatPane()->isVisibleTo(&w));
+        QVERIFY(!w.act(QStringLiteral("obj.formatPane"))->isChecked());
+        QVERIFY(jp::Settings::get().value(QStringLiteral("view/formatPane")).toBool());
+        // Selecting things and asking for the pane through each route change nothing.
+        w.formatSelection(jp::FormatPane::Tab::SizeProperties);
+        QVERIFY(!w.formatPane()->isVisibleTo(&w));
+        QVERIFY(jp::Settings::get().value(QStringLiteral("view/formatPane")).toBool());
+    }
+
     // A publication open for reading only does not show the pane by any route, says why in the status bar, and keeps the remembered open state.
     void aReadOnlyPublicationNeverShowsThePane()
     {
@@ -1570,6 +2000,53 @@ private Q_SLOTS:
                     QVERIFY(w.grab().save(dir + QStringLiteral("/pub-pane-%1-%2-size.png").arg(kinds[i], name)));
                 }
             }
+        }
+        jp::applyUiTheme(0);
+    }
+
+    // Pictures of the settings added in slice 2, made only when JP_SHOT_DIR names a folder: a rounded shape, a text box, a table, and a tinted picture, in the
+    // light and the dark look, in a tall window (the whole page of the pane) and the small window with the Find pane beside it.
+    void screenshotsOfTheNewSettings()
+    {
+        const QString dir = qEnvironmentVariable("JP_SHOT_DIR");
+        if (dir.isEmpty()) QSKIP("JP_SHOT_DIR is not set");
+        WindowPaneGuard guard;
+        for (const int look : {1, 2}) {
+            jp::applyUiTheme(look);
+            const QString name = look == 1 ? QStringLiteral("light") : QStringLiteral("dark");
+            jp::MainWindow w;
+            w.resize(1400, 1500);
+            w.show();
+            QVERIFY(QTest::qWaitForWindowExposed(&w));
+            jp::Editor *ed = w.editor();
+            auto round = std::make_shared<ShapeItem>();
+            round->shape = QStringLiteral("roundRect");
+            round->rect = QRectF(72, 72, 160, 90);
+            auto text = ed->newTextBox(QRectF(72, 200, 220, 70), QStringLiteral("Words in a box"));
+            static_cast<jp::TextItem *>(text.get())->continuedOn = true;
+            auto table = ed->newTable(QRectF(72, 300, 300, 100), 2, 2);
+            auto pic = std::make_shared<PictureItem>();
+            pic->rect = QRectF(300, 72, 120, 90);
+            pic->recolor = PictureItem::ColorTint;
+            pic->recolorColor = ColorRef::scheme(Accent1);
+            for (const auto &it : {std::shared_ptr<jp::Item>(round), text, table, std::shared_ptr<jp::Item>(pic)}) ed->addItem(it, false);
+            w.showFormatPane(true);
+            const QList<std::pair<QString, QString>> picks = {{QStringLiteral("round"), round->id}, {QStringLiteral("textbox"), text->id}, {QStringLiteral("table"), table->id}, {QStringLiteral("picture"), pic->id}};
+            for (const auto &pick : picks) {
+                ed->select(pick.second);
+                w.formatPane()->showTab(pick.first == QLatin1String("picture") ? jp::FormatPane::Tab::Picture : jp::FormatPane::Tab::SizeProperties);
+                QCoreApplication::processEvents();
+                QVERIFY(w.formatPane()->grab().save(dir + QStringLiteral("/pub-pane2-%1-%2.png").arg(pick.first, name)));
+            }
+            jp::MainWindow small;
+            small.resize(1024, 700);
+            small.show();
+            QVERIFY(QTest::qWaitForWindowExposed(&small));
+            small.editor()->addItem(std::make_shared<ShapeItem>(), false);
+            small.showTaskPane(QStringLiteral("find"));
+            small.showFormatPane(true);
+            QCoreApplication::processEvents();
+            QVERIFY(small.grab().save(dir + QStringLiteral("/pub-pane2-small-%1.png").arg(name)));
         }
         jp::applyUiTheme(0);
     }
