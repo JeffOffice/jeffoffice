@@ -15,6 +15,7 @@ namespace jp {
 
 class Editor;
 class PaneFrame;
+class PanePage;
 
 // The change in progress. A control that is let go of at once (a check box, a color picked) changes the objects and ends the step; one
 // that is dragged changes them again and again with `last` false, and ends the step with finish().
@@ -68,6 +69,10 @@ public:
     bool isTabShown(Tab tab) const;
     // The controls again from the objects (they follow the selection and every change while the pane is open on the screen).
     void reload();
+    // A host adds sections of its own to a page, for the settings only its app has (the pane's own are made once, for every app): `build` is
+    // called with the page when the pane makes its pages (or now, if it has), and puts controls on it with the binders of formatpane_p.h.
+    using SectionBuilder = std::function<void(FormatPane *, PanePage *)>;
+    void addSections(Tab tab, const SectionBuilder &build);
     // Picks the file for a picture or texture fill and for Change Picture: asks with the file dialog unless this stands in for it (tests).
     void setPictureChooser(const std::function<QString()> &choose) { m_pictureChooser = choose; }
     QString choosePicture();
@@ -91,6 +96,7 @@ private:
     PaneFrame *m_frame;
     FormatSession *m_session;
     std::function<QString()> m_pictureChooser;
+    QVector<std::pair<Tab, SectionBuilder>> m_hostSections;
     bool m_built = false;
 };
 

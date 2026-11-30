@@ -1,6 +1,7 @@
 // The Size & Properties page of the Format pane: size, place, turn, and what a text box or shape does with its text; and the alt text of
 // every object.
 #include "core/textdirection.h"
+#include "render/shapes.h"
 #include "app/formatpane_p.h"
 #include "app/paneframe.h"
 
@@ -78,6 +79,7 @@ void buildSizePage(FormatPane *pane, PanePage *page)
         auto *rotation = plain(w, "sizeRotation", 0, 359.9, 1, QStringLiteral("°"));
         auto *scaleHeight = plain(w, "scaleHeight", 1, 10000, 0, QStringLiteral("%"));
         auto *scaleWidth = plain(w, "scaleWidth", 1, 10000, 0, QStringLiteral("%"));
+        auto *radius = measure(w, "cornerRadius", 0, 4000);
         auto *lock = new QCheckBox(FormatPane::tr("Lock aspect ratio"), w);
         lock->setObjectName(QStringLiteral("lockAspect"));
         form->addRow(FormatPane::tr("Height"), height);
@@ -85,6 +87,7 @@ void buildSizePage(FormatPane *pane, PanePage *page)
         form->addRow(FormatPane::tr("Rotation"), rotation);
         form->addRow(FormatPane::tr("Scale height"), scaleHeight);
         form->addRow(FormatPane::tr("Scale width"), scaleWidth);
+        form->addRow(FormatPane::tr("Corner radius"), radius);
         size->body()->addLayout(form);
         size->body()->addWidget(lock);
         const QString label = FormatPane::tr("Size");
@@ -136,6 +139,19 @@ void buildSizePage(FormatPane *pane, PanePage *page)
         bindNumber(pane, scaleHeight, label, [scaleOf](const Item &it) { return scaleOf(it, true); }, [scaleTo](Item &it, double v) { scaleTo(it, v, true); }, Scope::Selected, false);
         bindNumber(pane, scaleWidth, label, [scaleOf](const Item &it) { return scaleOf(it, false); }, [scaleTo](Item &it, double v) { scaleTo(it, v, false); }, Scope::Selected, false);
         for (NumberField *f : {scaleHeight, scaleWidth}) QObject::connect(f, &NumberField::finished, pane, [began] { began->clear(); });
+        // A shape with rounded corners has the radius of its corners (held to half of its shorter side).
+        bindNumber(pane, radius, FormatPane::tr("Corner Radius"), [](const Item &it) -> std::optional<double> {
+            if (it.type() != ItemType::Shape) return nullopt;
+            const auto &sh = static_cast<const ShapeItem &>(it);
+            return hasCornerRadius(sh.shape) ? std::optional<double>(cornerRadius(sh.shape, sh.adj, sh.rect.size())) : nullopt;
+        }, [](Item &it, double v) {
+            auto &sh = static_cast<ShapeItem &>(it);
+            sh.adj = adjWithCornerRadius(sh.shape, sh.adj, sh.rect.size(), v);
+        }, Scope::Selected, false);
+        // (a box with no radius to show is blank, not the last one it showed)
+        s->enroll([=] {
+            if (!radius->isEnabled()) radius->setMixed(true);
+        });
         bindCheck(pane, lock, FormatPane::tr("Lock Aspect Ratio"), [](const Item &it) -> std::optional<bool> { return formatops::keepsProportions(it); },
                   [](Item &it, bool v) {
                       if (it.type() == ItemType::Table) static_cast<TableItem &>(it).lockSize = v;
@@ -300,6 +316,79 @@ void buildSizePage(FormatPane *pane, PanePage *page)
                 direction->setCurrentIndex(0);
                 direction->setProperty("loading", false);
             }
+        });
+    }
+
+    // ---- cells of a table: the cells that are selected, or every cell when only the table is
+    PaneSection *cells = page->addSection(FormatPane::tr("Table Cells"), true, QStringLiteral("tableCells"));
+    {
+        QWidget *w = cells->bodyWidget();
+        auto *form = new QFormLayout();
+        form->setContentsMargins(0, 0, 0, 0);
+        auto *align = choices(w, "cellValign", {FormatPane::tr("Top"), FormatPane::tr("Middle"), FormatPane::tr("Bottom")});
+        auto *left = measure(w, "cellMarginLeft", 0, 500), *right = measure(w, "cellMarginRight", 0, 500);
+        auto *top = measure(w, "cellMarginTop", 0, 500), *bottom = measure(w, "cellMarginBottom", 0, 500);
+        auto *rotate = new QCheckBox(FormatPane::tr("Rotate text by 90°"), w);
+        rotate->setObjectName(QStringLiteral("cellRotate"));
+        form->addRow(FormatPane::tr("Vertical alignment"), align);
+        form->addRow(FormatPane::tr("Left margin"), left);
+        form->addRow(FormatPane::tr("Right margin"), right);
+        form->addRow(FormatPane::tr("Top margin"), top);
+        form->addRow(FormatPane::tr("Bottom margin"), bottom);
+        cells->body()->addLayout(form);
+        cells->body()->addWidget(rotate);
+        const QString label = FormatPane::tr("Table Cells");
+        // What the boxes show is the first of the cells; a change is made to each of them, and the rows are fitted to what the cells now hold.
+        auto firstCell = [ed](const Item &it) -> const TableCell * {
+            if (it.type() != ItemType::Table) return nullptr;
+            const auto &t = static_cast<const TableItem &>(it);
+            const CellRange r = ed->cellsToFormat(&t);
+            return r.valid() ? &t.cell(r.r0, r.c0) : nullptr;
+        };
+        auto change = [ed](Item &it, const std::function<void(TableCell &)> &set) {
+            auto &t = static_cast<TableItem &>(it);
+            const CellRange r = ed->cellsToFormat(&t);
+            for (int i = r.r0; r.valid() && i <= r.r1; ++i)
+                for (int j = r.c0; j <= r.c1; ++j) set(t.cell(i, j));
+            ed->fitTableRows(&t);
+        };
+        bindChoice(pane, align, label, [=](const Item &it) -> std::optional<int> { const TableCell *c = firstCell(it); return c ? std::optional<int>(int(c->valign)) : nullopt; },
+                   [=](Item &it, int i) { change(it, [i](TableCell &c) { c.valign = VAlign(i); }); });
+        auto margin = [&](NumberField *field, double (QMarginsF::*get)() const, void (QMarginsF::*set)(double)) {
+            bindNumber(pane, field, label, [=](const Item &it) -> std::optional<double> { const TableCell *c = firstCell(it); return c ? std::optional<double>((c->margins.*get)()) : nullopt; },
+                       [=](Item &it, double v) { change(it, [=](TableCell &c) { (c.margins.*set)(v); }); });
+        };
+        margin(left, &QMarginsF::left, &QMarginsF::setLeft);
+        margin(right, &QMarginsF::right, &QMarginsF::setRight);
+        margin(top, &QMarginsF::top, &QMarginsF::setTop);
+        margin(bottom, &QMarginsF::bottom, &QMarginsF::setBottom);
+        bindCheck(pane, rotate, label, [=](const Item &it) -> std::optional<bool> { const TableCell *c = firstCell(it); return c ? std::optional<bool>(c->vertical) : nullopt; },
+                  [=](Item &it, bool on) { change(it, [on](TableCell &c) { c.vertical = on; }); });
+        s->enroll([=] { cells->setVisible(anyTakes(s->items(), [](const Item &it) { return it.type() == ItemType::Table; })); });
+    }
+
+    // ---- link
+    PaneSection *link = page->addSection(FormatPane::tr("Link"), false, QStringLiteral("link"));
+    {
+        QWidget *w = link->bodyWidget();
+        auto *address = new TextField(w);
+        address->setObjectName(QStringLiteral("objectLink"));
+        address->setSingleLine(true);
+        address->setAccessibleName(FormatPane::tr("Link address"));
+        auto *addressLabel = new QLabel(FormatPane::tr("Link address"), w);
+        addressLabel->setBuddy(address);
+        link->body()->addWidget(addressLabel);
+        link->body()->addWidget(address);
+        const QString label = FormatPane::tr("Link");
+        QObject::connect(address, &TextField::edited, pane, [=](const QString &t) { s->apply(label, [=](Item &it) { it.hyperlink = t; }, Scope::Selected); });
+        s->enroll([=] {
+            const QVector<Item *> items = s->items();
+            bool same = true;
+            for (const Item *it : items) same = same && it->hyperlink == items.first()->hyperlink;
+            address->setEnabled(!items.isEmpty());
+            address->setPlaceholderText(same ? QString() : FormatPane::tr("Different on each object"));
+            if (!items.isEmpty() && same) address->setText(items.first()->hyperlink);
+            else address->setMixed(!items.isEmpty());
         });
     }
 

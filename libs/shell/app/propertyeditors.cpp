@@ -229,6 +229,12 @@ public:
         operator bool() const { return on; }
     } mixed{this};
     QString unit;
+    // A unit given while the box is blank waits (the box shows nothing) and shows when a value arrives.
+    void setUnit(const QString &u)
+    {
+        if (mixed) unit = u;
+        else setSuffix(u);
+    }
     QString textFromValue(double v) const override
     {
         if (mixed) return QString();
@@ -309,14 +315,14 @@ void NumberField::setDecimals(int n)
 
 void NumberField::setStep(double step) { m_spin->setSingleStep(step); }
 
-void NumberField::setSuffix(const QString &suffix) { m_spin->setSuffix(suffix); }
+void NumberField::setSuffix(const QString &suffix) { m_spin->setUnit(suffix); }
 
 void NumberField::setMeasure(bool on)
 {
     m_spin->measure = on;
     m_spin->setDecimals(6);
     m_spin->setSingleStep(on ? 9 : m_spin->singleStep());
-    m_spin->setSuffix(QString());
+    m_spin->setUnit(QString());
     m_spin->setValue(m_spin->value());
 }
 
