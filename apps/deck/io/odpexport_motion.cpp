@@ -208,6 +208,7 @@ QString presetName(EffectClass cls, int id, int sub, const QString &variant, QSt
         case 11: return base + QStringLiteral("flash-once");
         case 17:
             *subType = sub == 10 ? QStringLiteral("across") : sub == 5 ? QStringLiteral("downward") : direction(sub);
+            if (!entrance && sub == 10) subType->clear();   // (the usual exit has no sub-type; the sides it is made to go to have theirs)
             return base + (entrance ? QStringLiteral("stretchy") : QStringLiteral("contract"));
         case 19: *subType = sub == 5 ? QStringLiteral("vertical") : QStringLiteral("horizontal"); return base + QStringLiteral("swivel");
         case 55:
