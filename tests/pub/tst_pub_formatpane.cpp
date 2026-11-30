@@ -18,6 +18,7 @@
 #include <QFileInfo>
 #include <QFormLayout>
 #include <QLineEdit>
+#include <QMap>
 #include <QMenu>
 #include <QTemporaryDir>
 #include <QTimer>
@@ -1054,6 +1055,49 @@ private:
         }
     }
 
+    // The entries of a saved file (they are stored, not packed), by name; the document's text has the time of the save blanked, which is the one thing
+    // that differs between two saves of the same publication. `why` says where two files differ first.
+    static QMap<QByteArray, QByteArray> savedEntries(const QByteArray &zip)
+    {
+        QMap<QByteArray, QByteArray> entries;
+        int at = 0;
+        while ((at = int(zip.indexOf("PK\x03\x04", at))) >= 0 && at + 30 <= zip.size()) {
+            auto u16 = [&](int o) { return int(quint8(zip[at + o])) | int(quint8(zip[at + o + 1])) << 8; };
+            auto u32 = [&](int o) { return u16(o) | u16(o + 2) << 16; };
+            const int size = u32(18), nameLen = u16(26), start = at + 30 + nameLen + u16(28);
+            if (start + size > zip.size()) break;
+            QByteArray data = zip.mid(start, size);
+            const QByteArray name = zip.mid(at + 30, nameLen);
+            if (name == "document.json") {
+                const int m = int(data.indexOf("\"modified\":\""));
+                if (m >= 0) {
+                    const int from = m + 12, to = int(data.indexOf('"', from));
+                    if (to > from) data.replace(from, to - from, QByteArray(to - from, '0'));
+                }
+            }
+            entries.insert(name, data);
+            at = start;
+        }
+        return entries;
+    }
+    static bool sameSavedFile(const QByteArray &x, const QByteArray &y, QByteArray *why)
+    {
+        const QMap<QByteArray, QByteArray> a = savedEntries(x), b = savedEntries(y);
+        if (a.isEmpty() || a.keys() != b.keys()) {
+            *why = "the two files hold different entries (" + QByteArray::number(a.size()) + " and " + QByteArray::number(b.size()) + ")";
+            return false;
+        }
+        for (auto it = a.begin(); it != a.end(); ++it) {
+            const QByteArray &o = b[it.key()];
+            if (o == it.value()) continue;
+            int i = 0;
+            while (i < o.size() && i < it.value().size() && o[i] == it.value()[i]) ++i;
+            *why = it.key() + " differs at " + QByteArray::number(i) + ": before ..." + it.value().mid(qMax(0, i - 60), 120) + "... after ..." + o.mid(qMax(0, i - 60), 120) + "...";
+            return false;
+        }
+        return true;
+    }
+
 private Q_SLOTS:
     // No pane exists until it is opened, and a pane that was opened and closed does no work as the selection changes (counted: the
     // refreshes its sections made); opening it brings it up to date once.
@@ -1286,35 +1330,43 @@ private Q_SLOTS:
         a.close();
         b.close();
         QVERIFY(!bytesBefore.isEmpty());
+        // (a save writes the time it was made, to the second: two saves that fall either side of a clock tick differ in that one value and in nothing else)
         QByteArray what;
-        if (bytesAfter != bytesBefore) {
-            // (the archives differ by a checksum only; the document texts, stored as is, say which field changed: they go to a folder
-            // when it exists, and the first differing place goes into the failure text)
-            QByteArray texts[2];
-            const QByteArray *both[] = {&bytesBefore, &bytesAfter};
-            for (int k = 0; k < 2; ++k) {
-                const QByteArray &zip = *both[k];
-                int at = 0;
-                while ((at = int(zip.indexOf("PK\x03\x04", at))) >= 0 && at + 30 <= zip.size()) {
-                    auto u16 = [&](int o) { return int(quint8(zip[at + o])) | int(quint8(zip[at + o + 1])) << 8; };
-                    auto u32 = [&](int o) { return u16(o) | u16(o + 2) << 16; };
-                    const int size = u32(18), nameLen = u16(26), start = at + 30 + nameLen + u16(28);
-                    if (zip.mid(at + 30, nameLen) == "document.json" && u16(8) == 0 && start + size <= zip.size()) {
-                        texts[k] = zip.mid(start, size);
-                        break;
-                    }
-                    at = start;
-                }
-                QFile f(QStringLiteral("/home/user/jo-scratch/pane2-norewrite/%1.json").arg(k ? QStringLiteral("after") : QStringLiteral("before")));
-                if (QFileInfo(f).dir().exists() && f.open(QIODevice::WriteOnly)) f.write(texts[k]);
-            }
-            int i = 0;
-            while (i < texts[0].size() && i < texts[1].size() && texts[0][i] == texts[1][i]) ++i;
-            what = "document.json differs at " + QByteArray::number(i) + " of " + QByteArray::number(texts[0].size()) + "/" +
-                   QByteArray::number(texts[1].size()) + ": before ..." + texts[0].mid(qMax(0, i - 60), 120) + "... after ..." +
-                   texts[1].mid(qMax(0, i - 60), 120) + "...";
+        const bool same = sameSavedFile(bytesBefore, bytesAfter, &what);
+        if (!same) {
+            QFile f(QStringLiteral("/home/user/jo-scratch/pane2-norewrite/note.txt"));
+            if (QFileInfo(f).dir().exists() && f.open(QIODevice::WriteOnly)) f.write(what);
         }
-        QVERIFY2(bytesAfter == bytesBefore, what.constData());
+        QVERIFY2(same, what.constData());
+    }
+
+    // Two saves of the same publication that fall either side of a clock tick differ in the time written and nothing else; any other change is told.
+    void twoSavesDifferOnlyByTheirTime()
+    {
+        WindowPaneGuard guard;
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        jp::MainWindow w;
+        QStringList ids;
+        addShapes(w.editor(), &ids, 2);
+        const QString path = dir.filePath(QStringLiteral("a.jpub"));
+        QVERIFY(w.saveTo(path, true));
+        QFile f(path);
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        const QByteArray saved = f.readAll();
+        f.close();
+        const int m = int(saved.indexOf("\"modified\":\""));
+        QVERIFY(m > 0);
+        QByteArray later = saved, moved = saved;
+        const int digit = m + 12 + 18;   // (the seconds: "2026-11-29T12:00:01")
+        later[digit] = later[digit] == '1' ? '2' : '1';
+        QByteArray why;
+        QVERIFY2(sameSavedFile(saved, later, &why), why.constData());
+        const int x = int(saved.indexOf("\"rect\":["));
+        QVERIFY(x > 0);
+        moved[x + 8] = moved[x + 8] == '1' ? '2' : '1';
+        QVERIFY(!sameSavedFile(saved, moved, &why));
+        QVERIFY(why.startsWith("document.json differs"));
     }
 
     // The pane is open the next time if it was open when the person shut the program, and shut if it was shut; a publication open for
