@@ -166,7 +166,7 @@ QString samplePages()
     pages += QStringLiteral("<draw:page draw:name=\"page1\" draw:style-name=\"dp1\" draw:master-page-name=\"Default\" presentation:presentation-page-layout-name=\"AL1T0\">")
         + frame("title", "pr1", "svg:width=\"25.199cm\" svg:height=\"2.629cm\" svg:x=\"1.4cm\" svg:y=\"0.628cm\"", QStringLiteral("<text:p>Quarterly <text:span text:style-name=\"T1\">results</text:span></text:p>"))
         + frame("subtitle", "pr2", "svg:width=\"25.199cm\" svg:height=\"9.134cm\" svg:x=\"1.4cm\" svg:y=\"3.685cm\"", QStringLiteral("<text:p>Prepared by the team</text:p>"))
-        + notes + QStringLiteral("<anim:par smil:begin=\"next\"/></draw:page>");
+        + notes + QStringLiteral("<anim:par presentation:node-type=\"timing-root\"><anim:par presentation:node-type=\"on-click\" presentation:preset-class=\"custom\"/></anim:par></draw:page>");
     // 2: a title, an outline with two levels, a numbered text box, one with a link, and a picture.
     pages += QStringLiteral("<draw:page draw:name=\"page2\" draw:style-name=\"dp1\" draw:master-page-name=\"Default\" presentation:presentation-page-layout-name=\"AL2T1\">")
         + frame("title", "pr1", "svg:width=\"25.199cm\" svg:height=\"2.629cm\" svg:x=\"1.4cm\" svg:y=\"0.628cm\"", QStringLiteral("<text:p>Agenda</text:p>"))
