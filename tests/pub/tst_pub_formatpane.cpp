@@ -13,6 +13,9 @@
 #include <QAbstractItemView>
 #include <QAccessible>
 #include <QContextMenuEvent>
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
 #include <QFormLayout>
 #include <QLineEdit>
 #include <QMenu>
@@ -1283,7 +1286,35 @@ private Q_SLOTS:
         a.close();
         b.close();
         QVERIFY(!bytesBefore.isEmpty());
-        QCOMPARE(bytesAfter, bytesBefore);
+        QByteArray what;
+        if (bytesAfter != bytesBefore) {
+            // (the archives differ by a checksum only; the document texts, stored as is, say which field changed: they go to a folder
+            // when it exists, and the first differing place goes into the failure text)
+            QByteArray texts[2];
+            const QByteArray *both[] = {&bytesBefore, &bytesAfter};
+            for (int k = 0; k < 2; ++k) {
+                const QByteArray &zip = *both[k];
+                int at = 0;
+                while ((at = int(zip.indexOf("PK\x03\x04", at))) >= 0 && at + 30 <= zip.size()) {
+                    auto u16 = [&](int o) { return int(quint8(zip[at + o])) | int(quint8(zip[at + o + 1])) << 8; };
+                    auto u32 = [&](int o) { return u16(o) | u16(o + 2) << 16; };
+                    const int size = u32(18), nameLen = u16(26), start = at + 30 + nameLen + u16(28);
+                    if (zip.mid(at + 30, nameLen) == "document.json" && u16(8) == 0 && start + size <= zip.size()) {
+                        texts[k] = zip.mid(start, size);
+                        break;
+                    }
+                    at = start;
+                }
+                QFile f(QStringLiteral("/home/user/jo-scratch/pane2-norewrite/%1.json").arg(k ? QStringLiteral("after") : QStringLiteral("before")));
+                if (QFileInfo(f).dir().exists() && f.open(QIODevice::WriteOnly)) f.write(texts[k]);
+            }
+            int i = 0;
+            while (i < texts[0].size() && i < texts[1].size() && texts[0][i] == texts[1][i]) ++i;
+            what = "document.json differs at " + QByteArray::number(i) + " of " + QByteArray::number(texts[0].size()) + "/" +
+                   QByteArray::number(texts[1].size()) + ": before ..." + texts[0].mid(qMax(0, i - 60), 120) + "... after ..." +
+                   texts[1].mid(qMax(0, i - 60), 120) + "...";
+        }
+        QVERIFY2(bytesAfter == bytesBefore, what.constData());
     }
 
     // The pane is open the next time if it was open when the person shut the program, and shut if it was shut; a publication open for
