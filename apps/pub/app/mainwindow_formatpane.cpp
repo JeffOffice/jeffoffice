@@ -93,8 +93,8 @@ void MainWindow::showFormatPane(bool on)
         m_formatPane = new FormatPane(m_ed, this);
         m_formatPane->setEnabled(!isReadOnly());
         m_formatPane->hide();
-        // (the files JeffPub saves keep all the recolors and an address on any object)
-        m_formatPane->setCapabilities({true, true});
+        // (the files JeffPub saves keep all the recolors, an address on any object, and a text box's best fit)
+        m_formatPane->setCapabilities({true, true, true});
         m_formatPane->addSections(FormatPane::Tab::SizeProperties, buildWrapping, QStringLiteral("position"));
         m_formatPane->addSections(FormatPane::Tab::SizeProperties, buildNotices, QStringLiteral("textBox"));
         m_split->addWidget(m_formatPane);

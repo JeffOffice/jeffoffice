@@ -227,21 +227,21 @@ bool setGeometry(Item &it, const QString &shapeId)
 
 bool keepsProportions(const Item &it) { return it.type() == ItemType::Table ? static_cast<const TableItem &>(it).lockSize : it.lockAspect; }
 
-void resizeFrame(Editor *ed, Item &it, QSizeF size)
+void resizeFrame(Editor *ed, Item &it, QSizeF size, QPointF from)
 {
     size = QSizeF(std::clamp(size.width(), 0.0, 4000.0), std::clamp(size.height(), 0.0, 4000.0));
     const double rotation = it.rotation;
-    // The top left corner stays where it is on the page, a turned object's too.
-    auto cornerFromCenter = [rotation](const QSizeF &sz) {
+    // The top left corner (or the point asked for) stays where it is on the page, a turned object's too.
+    auto cornerFromCenter = [rotation, from](const QSizeF &sz) {
         QTransform t;
         t.rotate(rotation);
-        return t.map(QPointF(-sz.width() / 2, -sz.height() / 2));
+        return t.map(QPointF((from.x() - 0.5) * sz.width(), (from.y() - 0.5) * sz.height()));
     };
     const QPointF stays = it.rect.center() + cornerFromCenter(it.rect.size());
     it.rotation = 0;
     it.scaleInto(it.rect, QRectF(it.rect.topLeft(), size));
     it.rotation = rotation;
-    if (rotation != 0 && it.type() != ItemType::Line && it.type() != ItemType::Group) it.rect.moveCenter(stays - cornerFromCenter(it.rect.size()));
+    if ((rotation != 0 || !from.isNull()) && it.type() != ItemType::Line && it.type() != ItemType::Group) it.rect.moveCenter(stays - cornerFromCenter(it.rect.size()));
     // What the words need follows the size, as when the box is dragged.
     if (it.type() == ItemType::Text) ed->autoGrowText(static_cast<TextItem *>(&it));
     if (it.type() == ItemType::Table) ed->fitTableRows(static_cast<TableItem *>(&it));

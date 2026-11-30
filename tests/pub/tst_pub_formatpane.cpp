@@ -1,5 +1,6 @@
 // The tests of the format pane's frame and property editors (libs/shell): the parts every app's Format pane is made of.
 #include "pubhelpers.h"
+#include "../withdialog.h"
 
 #include "app/mainwindow.h"
 #include "app/paneframe.h"
@@ -10,6 +11,8 @@
 #include "app/taskpane.h"
 #include "app/theme.h"
 #include "canvas/canvas.h"
+#include "render/renderer.h"
+#include "app/lossywarning.h"
 #include <QAbstractItemView>
 #include <QAccessible>
 #include <QContextMenuEvent>
@@ -23,6 +26,7 @@
 #include <QTemporaryDir>
 #include <QTimer>
 #include <QProxyStyle>
+#include <QStandardItemModel>
 #include <QSplitter>
 #include <QStyleFactory>
 #include <QVBoxLayout>
@@ -2062,6 +2066,248 @@ private Q_SLOTS:
         }
     }
 
+    // ---- Slice 3: Best Fit and Resize from ----
+
+    static std::shared_ptr<jp::TextItem> longTextBox(jp::Editor *ed, const QRectF &r)
+    {
+        auto t = std::static_pointer_cast<jp::TextItem>(ed->newTextBox(r, QStringLiteral("A few words")));
+        ed->addItem(t, false);
+        return t;
+    }
+
+    static QByteArray savedCopy(jp::MainWindow &w, const QString &path)
+    {
+        if (!w.saveTo(path, true)) return QByteArray();
+        QFile f(path);
+        return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
+    }
+
+    // The old window's own Fit box (the one with a Best Fit choice), set through the real window.
+    static void oldWindowFit(jp::MainWindow &w, int index)
+    {
+        withDialog([&] { w.act(QStringLiteral("obj.format"))->trigger(); }, QStringLiteral("formatObjectDialog"), [&](QDialog *d) {
+            QComboBox *fit = nullptr;
+            for (QComboBox *c : d->findChildren<QComboBox *>())
+                if (c->count() == 4 && c->itemText(1) == QCoreApplication::translate("Dialogs", "Best Fit")) fit = c;
+            QVERIFY(fit);
+            fit->setCurrentIndex(index);
+        });
+    }
+
+    // Best Fit is the fourth choice of the Fit box: one step, the text sized to fill the box at once, and the saved bytes are the old window's.
+    void bestFitInThePaneIsOneStepAndSavesLikeTheOldWindow()
+    {
+        WindowPaneGuard guard;
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        jp::MainWindow w;
+        w.resize(1400, 900);
+        w.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&w));
+        jp::Editor *ed = w.editor();
+        const QString id = longTextBox(ed, QRectF(72, 72, 300, 120))->id;
+        auto box = [=] { return static_cast<jp::TextItem *>(ed->doc()->item(id)); };
+        ed->select(id);
+        ed->undoStack()->clear();
+        w.formatSelection(jp::FormatPane::Tab::SizeProperties);
+        auto *fit = paneChild<QComboBox>(w, "textAutofit");
+        QVERIFY(fit);
+        QCOMPARE(fit->count(), 4);
+        QVERIFY(fit->itemText(3).contains(QLatin1String("Best Fit")));
+        QCOMPARE(fit->currentIndex(), 0);
+        const QByteArray before = savedCopy(w, dir.filePath(QStringLiteral("a.jpub")));
+        QVERIFY(!before.isEmpty());
+        jp::LayoutCache cache;
+        QCOMPARE(cache.textFrame(*ed->doc(), *box(), 1, jp::RenderOptions()).fitScale, 1.0);
+        fit->setCurrentIndex(3);
+        QCOMPARE(ed->undoStack()->count(), 1);
+        QCOMPARE(box()->autofit, jp::TextItem::BestFit);
+        QCOMPARE(fit->currentIndex(), 3);
+        // (the text is sized up to fill the box in the same step: its layout now has a size of its own)
+        QVERIFY(cache.textFrame(*ed->doc(), *box(), 1, jp::RenderOptions()).fitScale > 1.0);
+        const QByteArray fromPane = savedCopy(w, dir.filePath(QStringLiteral("b.jpub")));
+        ed->undo();
+        QCOMPARE(box()->autofit, jp::TextItem::NoAutofit);
+        QCOMPARE(fit->currentIndex(), 0);
+        QCOMPARE(cache.textFrame(*ed->doc(), *box(), 1, jp::RenderOptions()).fitScale, 1.0);
+        QByteArray why;
+        QVERIFY2(sameSavedFile(before, savedCopy(w, dir.filePath(QStringLiteral("c.jpub"))), &why), why.constData());
+        // The old window makes the same file.
+        QTRY_VERIFY(w.act(QStringLiteral("obj.format"))->isEnabled());
+        oldWindowFit(w, 1);
+        QCOMPARE(box()->autofit, jp::TextItem::BestFit);
+        QVERIFY2(sameSavedFile(fromPane, savedCopy(w, dir.filePath(QStringLiteral("d.jpub"))), &why), why.constData());
+        QVERIFY(!sameSavedFile(before, fromPane, &why));
+    }
+
+    // Text boxes that differ show a blank Fit box and leaving it blank changes nothing; a shape has no Best Fit, and the choice is off while one is selected.
+    void bestFitIsBlankForMixedBoxesAndOffForAShape()
+    {
+        WindowPaneGuard guard;
+        jp::MainWindow w;
+        w.resize(1400, 900);
+        w.show();
+        jp::Editor *ed = w.editor();
+        auto a = longTextBox(ed, QRectF(72, 72, 300, 120));
+        auto b = longTextBox(ed, QRectF(72, 300, 300, 120));
+        b->autofit = jp::TextItem::BestFit;
+        auto s = std::make_shared<ShapeItem>();
+        s->rect = QRectF(72, 500, 100, 60);
+        ed->addItem(s, false);
+        ed->select(QStringList{a->id, b->id});
+        ed->undoStack()->clear();
+        w.formatSelection(jp::FormatPane::Tab::SizeProperties);
+        auto *fit = paneChild<QComboBox>(w, "textAutofit");
+        QVERIFY(fit);
+        QCOMPARE(fit->currentIndex(), -1);
+        QCOMPARE(ed->undoStack()->count(), 0);
+        QCOMPARE(a->autofit, jp::TextItem::NoAutofit);
+        QCOMPARE(b->autofit, jp::TextItem::BestFit);
+        // A choice goes to both, as one step.
+        fit->setCurrentIndex(3);
+        QCOMPARE(ed->undoStack()->count(), 1);
+        QCOMPARE(a->autofit, jp::TextItem::BestFit);
+        QCOMPARE(b->autofit, jp::TextItem::BestFit);
+        // A shape: no Best Fit, and the box shows the shape's own fit.
+        ed->select(s->id);
+        auto *model = qobject_cast<QStandardItemModel *>(fit->model());
+        QVERIFY(model);
+        QVERIFY(!model->item(3)->isEnabled());
+        QVERIFY(model->item(2)->isEnabled());
+        const QJsonObject shape0 = s->toJson();
+        ed->undoStack()->clear();
+        fit->setCurrentIndex(3);   // (a program setting it still changes nothing in the shape)
+        QCOMPARE(s->toJson(), shape0);
+        ed->select(a->id);
+        QVERIFY(model->item(3)->isEnabled());
+    }
+
+    // The files JeffPub writes bring Best Fit back, through the app's own save and open, in both formats.
+    void bestFitSetInThePaneComesBackFromBothFormats()
+    {
+        WindowPaneGuard guard;
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        jp::setLossyStandIn([](const jp::LossyAsk &, bool *) { return jp::LossyChoice::SaveAnyway; });
+        const auto reset = qScopeGuard([] { jp::setLossyStandIn(nullptr); });
+        jp::MainWindow w;
+        w.resize(1400, 900);
+        w.show();
+        auto t = longTextBox(w.editor(), QRectF(72, 72, 300, 120));
+        w.editor()->select(t->id);
+        w.formatSelection(jp::FormatPane::Tab::SizeProperties);
+        paneChild<QComboBox>(w, "textAutofit")->setCurrentIndex(3);
+        for (const QString &name : {QStringLiteral("fit.jpub"), QStringLiteral("fit.pub")}) {
+            const QString path = dir.filePath(name);
+            QVERIFY2(w.saveTo(path, true), qPrintable(name));
+            jp::MainWindow back;
+            QVERIFY2(back.openFile(path), qPrintable(name));
+            int found = 0;
+            for (const auto &it : back.editor()->doc()->pages[0]->items)
+                if (auto *box = dynamic_cast<jp::TextItem *>(it.get())) {
+                    QVERIFY2(box->autofit == jp::TextItem::BestFit, qPrintable(name));
+                    ++found;
+                }
+            QVERIFY2(found == 1, qPrintable(name));
+        }
+    }
+
+    // Resize from: the point chosen stays where it is on the page, for a plain and a turned object, and a typed width or height gives the old window's frame.
+    void resizeFromKeepsTheChosenPointLikeTheOldWindow()
+    {
+        WindowPaneGuard guard;
+        jp::MainWindow w;
+        w.resize(1400, 900);
+        w.show();
+        jp::Editor *ed = w.editor();
+        auto pointOf = [](const jp::Item *it, int base) {
+            QTransform t;
+            t.rotate(it->rotation);
+            return it->rect.center() + t.map(QPointF(((base % 3) / 2.0 - 0.5) * it->rect.width(), ((base / 3) / 2.0 - 0.5) * it->rect.height()));
+        };
+        for (const double angle : {0.0, 30.0}) {
+            for (int base = 0; base < 9; ++base) {
+                ed->clearSelection();
+                auto s = std::make_shared<ShapeItem>();
+                s->rect = QRectF(250, 300, 100, 60);
+                s->rotation = angle;
+                ed->addItem(s, false);
+                ed->select(s->id);
+                w.formatSelection(jp::FormatPane::Tab::SizeProperties);
+                auto *from = paneChild<QComboBox>(w, "sizeFrom");
+                QVERIFY(from);
+                QCOMPARE(from->count(), 9);
+                if (angle == 0 && base == 0) QCOMPARE(from->currentIndex(), 0);   // (the top left corner, as the old window starts)
+                from->setCurrentIndex(base);
+                const QPointF stays = pointOf(s.get(), base);
+                const int steps = ed->undoStack()->count();
+                typeNumber(w, "sizeWidth", 160);
+                QCOMPARE(ed->undoStack()->count(), steps + 1);
+                QCOMPARE(s->rect.width(), 160.0);
+                QVERIFY(QLineF(pointOf(s.get(), base), stays).length() < 1e-6);
+                typeNumber(w, "sizeHeight", 90);
+                QVERIFY(QLineF(pointOf(s.get(), base), stays).length() < 1e-6);
+                QCOMPARE(s->rotation, angle);
+                if (base % 4 == 0) {
+                    // The old window, on a second object that starts the same, ends with the same frame.
+                    auto o = std::make_shared<ShapeItem>();
+                    o->rect = QRectF(250, 300, 100, 60);
+                    o->rotation = angle;
+                    ed->addItem(o, false);
+                    ed->select(o->id);
+                    QTRY_VERIFY(w.act(QStringLiteral("obj.format"))->isEnabled());
+                    withDialog([&] { w.act(QStringLiteral("obj.format"))->trigger(); }, QStringLiteral("formatObjectDialog"), [&](QDialog *d) {
+                        auto *point = d->findChild<QComboBox *>(QStringLiteral("basePoint"));
+                        QVERIFY(point);
+                        point->setCurrentIndex(base);
+                        int set = 0;
+                        for (jp::MeasureSpin *m : d->findChildren<jp::MeasureSpin *>()) {
+                            if (m->parentWidget() != point->parentWidget()) continue;
+                            if (qAbs(m->value() - 100) < 0.01) { m->setValue(160); ++set; }
+                            else if (qAbs(m->value() - 60) < 0.01) { m->setValue(90); ++set; }
+                        }
+                        QCOMPARE(set, 2);
+                    });
+                    QVERIFY(QLineF(o->rect.center(), s->rect.center()).length() < 1e-6);
+                    QCOMPARE(o->rect.size(), s->rect.size());
+                    QCOMPARE(o->rotation, s->rotation);
+                }
+            }
+        }
+    }
+
+    // Resize from is the pane's own choice, not the object's: the saved file does not hold it, and it is off while the publication is read-only.
+    void resizeFromIsNotSavedAndIsOffWhenReadOnly()
+    {
+        WindowPaneGuard guard;
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        jp::MainWindow w;
+        w.resize(1400, 900);
+        w.show();
+        auto s = std::make_shared<ShapeItem>();
+        s->rect = QRectF(250, 300, 100, 60);
+        w.editor()->addItem(s, false);
+        w.editor()->select(s->id);
+        w.formatSelection(jp::FormatPane::Tab::SizeProperties);
+        auto *from = paneChild<QComboBox>(w, "sizeFrom");
+        QVERIFY(from);
+        const QByteArray before = savedCopy(w, dir.filePath(QStringLiteral("a.jpub")));
+        from->setCurrentIndex(4);
+        QByteArray why;
+        QVERIFY2(sameSavedFile(before, savedCopy(w, dir.filePath(QStringLiteral("b.jpub"))), &why), why.constData());
+        // Read-only: the pane is not shown, and what it holds changes nothing if a program drives it.
+        w.setReadOnly(true);
+        QVERIFY(!w.formatPane()->isVisibleTo(&w));
+        const QJsonObject json0 = s->toJson();
+        const int steps = w.editor()->undoStack()->count();
+        from->setCurrentIndex(8);
+        typeNumber(w, "sizeWidth", 300);
+        paneChild<QComboBox>(w, "textAutofit")->setCurrentIndex(1);
+        QCOMPARE(w.editor()->doc()->item(s->id)->toJson(), json0);
+        QCOMPARE(w.editor()->undoStack()->count(), steps);
+    }
+
     // A publication opened for reading only, with the pane open when the program was shut, does not show the pane and does not forget it was open.
     void aPublicationOpenedReadOnlyKeepsThePaneShutAndTheSettingAlone()
     {
@@ -2226,6 +2472,37 @@ private Q_SLOTS:
             small.showFormatPane(true);
             QCoreApplication::processEvents();
             QVERIFY(small.grab().save(dir + QStringLiteral("/pub-pane2-small-%1.png").arg(name)));
+        }
+        jp::applyUiTheme(0);
+    }
+
+    // Pictures of Best Fit and Resize from, made only when JP_SHOT_DIR names a folder: a text box set to Best Fit and a turned shape, in the light and the dark look.
+    void screenshotsOfBestFitAndResizeFrom()
+    {
+        const QString dir = qEnvironmentVariable("JP_SHOT_DIR");
+        if (dir.isEmpty()) QSKIP("JP_SHOT_DIR is not set");
+        WindowPaneGuard guard;
+        for (const int look : {1, 2}) {
+            jp::applyUiTheme(look);
+            const QString name = look == 1 ? QStringLiteral("light") : QStringLiteral("dark");
+            jp::MainWindow w;
+            w.resize(1400, 1500);
+            w.show();
+            QVERIFY(QTest::qWaitForWindowExposed(&w));
+            jp::Editor *ed = w.editor();
+            auto text = longTextBox(ed, QRectF(72, 72, 300, 120));
+            text->autofit = jp::TextItem::BestFit;
+            w.showFormatPane(true);
+            ed->select(text->id);
+            w.formatPane()->showTab(jp::FormatPane::Tab::SizeProperties);
+            paneChild<QComboBox>(w, "sizeFrom")->setCurrentIndex(4);
+            QCoreApplication::processEvents();
+            QVERIFY(w.formatPane()->grab().save(dir + QStringLiteral("/pub-pane3-%1.png").arg(name)));
+            QComboBox *fit = paneChild<QComboBox>(w, "textAutofit");
+            fit->showPopup();
+            QCoreApplication::processEvents();
+            QVERIFY(w.grab().save(dir + QStringLiteral("/pub-pane3-window-%1.png").arg(name)));
+            fit->hidePopup();
         }
         jp::applyUiTheme(0);
     }

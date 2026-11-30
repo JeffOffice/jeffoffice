@@ -74,6 +74,7 @@ public:
     struct Capabilities {
         bool moreRecolors = false;   // Sepia, Washout, and Tint (with its color) among the recolors of a picture
         bool objectLink = false;     // the Link section: an address on any object
+        bool bestFit = false;        // Best Fit among the ways a text box is fitted (text sized up to fill the box; a shape has none)
     };
     void setCapabilities(const Capabilities &c) { m_capabilities = c; }
     const Capabilities &capabilities() const { return m_capabilities; }

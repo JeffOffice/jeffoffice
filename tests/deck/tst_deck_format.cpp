@@ -1025,6 +1025,60 @@ private Q_SLOTS:
         }
     }
 
+    // JeffDeck's pane has no Best Fit: neither of its files keeps one (both bring it back as shrink on overflow), so the choice is not offered, and a box
+    // that has one shows as shrinking.
+    void bestFitIsNotOfferedBecauseNeitherFileKeepsIt()
+    {
+        Rig r(0);
+        auto t = std::make_shared<TextItem>();
+        t->name = QStringLiteral("Text 1");
+        t->rect = QRectF(40, 60, 240, 120);
+        t->storyId = r.ed.doc()->createStory(QStringLiteral("One two three four five six seven eight nine ten"));
+        t->autofit = TextItem::BestFit;
+        r.ed.addItem(t, false);
+        r.ids << t->id;
+        r.select({0});
+        pane_page(r, FormatPane::Tab::SizeProperties);
+        QCOMPARE(r.find<QComboBox>("textAutofit")->count(), 3);
+        QCOMPARE(r.find<QComboBox>("textAutofit")->currentIndex(), 1);
+        for (int how = 0; how < 2; ++how) {
+            std::unique_ptr<Document> d = how ? r.viaOdp() : r.viaPptx();
+            QVERIFY(d);
+            Item *it = Rig::named(*d, QStringLiteral("Text 1"));
+            QVERIFY(it);
+            QVERIFY2(static_cast<TextItem *>(it)->autofit != TextItem::BestFit, how ? "odp" : "pptx");
+            QCOMPARE(static_cast<TextItem *>(it)->autofit, TextItem::ShrinkOnOverflow);
+        }
+    }
+
+    // Resize from is in JeffDeck's pane too (it is a choice of the pane, and what it changes is the frame): a typed width grows from the point, and both files keep the frame.
+    void resizeFromKeepsTheChosenPointAndBothFilesKeepTheFrame()
+    {
+        Rig r(1);
+        r.shape(0)->rect = QRectF(100, 100, 100, 60);
+        r.shape(0)->rotation = 30;
+        r.select({0});
+        pane_page(r, FormatPane::Tab::SizeProperties);
+        auto *from = r.find<QComboBox>("sizeFrom");
+        QVERIFY(from);
+        QCOMPARE(from->count(), 9);
+        const QPointF center0 = r.shape(0)->rect.center();
+        from->setCurrentIndex(4);
+        const int base = r.steps();
+        r.find<NumberField>("sizeWidth")->box()->setValue(160);
+        QCOMPARE(r.steps(), base + 1);
+        QCOMPARE(r.shape(0)->rect.width(), 160.0);
+        QVERIFY(QLineF(r.shape(0)->rect.center(), center0).length() < 1e-6);
+        const QRectF now = r.shape(0)->rect;
+        for (int how = 0; how < 2; ++how) {
+            std::unique_ptr<Document> d = how ? r.viaOdp() : r.viaPptx();
+            QVERIFY(d);
+            Item *it = Rig::named(*d, QStringLiteral("Shape 1"));
+            QVERIFY(it);
+            QVERIFY2(near(it->rect.width(), now.width(), 0.1) && near(it->rect.center().x(), now.center().x(), 0.1) && near(it->rect.center().y(), now.center().y(), 0.1), how ? "odp" : "pptx");
+        }
+    }
+
     // The text of a box can run across it, turned 90 degrees (down), or turned 270 degrees (up); the choice is one step, and both files keep it.
     void textDirectionHasBothQuarterTurns()
     {

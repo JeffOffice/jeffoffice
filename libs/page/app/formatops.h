@@ -64,9 +64,10 @@ bool setGeometry(Item &it, const QString &shapeId);
 // ---- size
 // Whether a corner dragged, and a size typed, keep the object's proportions.
 bool keepsProportions(const Item &it);
-// Gives the frame a size (within what a slide can hold), its top left corner staying where it is; what is in it (a picture's crop, a table's
-// columns, a group's objects) goes with it, and the group it is in is fitted to it.
-void resizeFrame(Editor *ed, Item &it, QSizeF size);
+// Gives the frame a size (within what a slide can hold), its top left corner staying where it is (or the point `from`, as shares of the width and
+// the height from the top left: (0.5, 0.5) is the center); what is in it (a picture's crop, a table's columns, a group's objects) goes with it,
+// and the group it is in is fitted to it.
+void resizeFrame(Editor *ed, Item &it, QSizeF size, QPointF from = QPointF(0, 0));
 // Moves the frame by a distance, and fits the group it is in.
 void moveFrame(Editor *ed, Item &it, double dx, double dy);
 

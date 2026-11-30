@@ -1765,11 +1765,11 @@ void Editor::autoGrowText(TextItem *t)
     } else if (std::abs(need - t->rect.height()) > 0.5) t->rect.setHeight(need);
 }
 
-int Editor::textFitOf(const Item &it)
+int Editor::textFitOf(const Item &it, bool bestFit)
 {
     if (it.type() == ItemType::Text) {
         const auto a = static_cast<const TextItem &>(it).autofit;
-        return a == TextItem::GrowBox ? 2 : a == TextItem::NoAutofit ? 0 : 1;
+        return a == TextItem::GrowBox ? 2 : a == TextItem::NoAutofit ? 0 : a == TextItem::BestFit && bestFit ? 3 : 1;
     }
     if (it.type() == ItemType::Shape) {
         const auto &s = static_cast<const ShapeItem &>(it);
@@ -1782,12 +1782,12 @@ void Editor::setTextFit(Item &it, int how)
 {
     if (it.type() == ItemType::Text) {
         auto &t = static_cast<TextItem &>(it);
-        t.autofit = how == 2 ? TextItem::GrowBox : how == 1 ? TextItem::ShrinkOnOverflow : TextItem::NoAutofit;
+        t.autofit = how == 3 ? TextItem::BestFit : how == 2 ? TextItem::GrowBox : how == 1 ? TextItem::ShrinkOnOverflow : TextItem::NoAutofit;
         t.fitAsStored = false;
         t.fitScale = 1.0;
         t.fitLineCut = 0;
         if (how == 2) autoGrowText(&t);
-    } else if (it.type() == ItemType::Shape) {
+    } else if (it.type() == ItemType::Shape && how <= 2) {
         auto &s = static_cast<ShapeItem &>(it);
         s.shrinks = how == 1;
         s.growsBox = how == 2;

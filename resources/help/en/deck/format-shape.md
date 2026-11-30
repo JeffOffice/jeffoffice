@@ -59,6 +59,7 @@ An **effect** is a look added around an object. Each section has a box to turn i
 
 - **Height** and **Width** are in the unit you chose in the options (inches, for example). You can type another unit, such as **2 cm**.
 - **Rotation** turns the object, in degrees. **More Rotation Options**, in the **Arrange** menu, opens this page.
+- **Resize from** chooses the point of the object that stays where it is when you type a new **Height** or **Width**: a corner, the middle of a side, or the **Center**. It starts at **Top left**. It is a choice of this page and is not saved with the file.
 - **Scale height** and **Scale width** are percents. For a picture, 100% is the size the picture has in its file. For anything else they say 100% and make the object bigger or smaller by the percent you type.
 - **Lock aspect ratio** keeps the proportions: a new width changes the height to match, and the other way round. A picture starts with it on. It also decides whether dragging a corner keeps the proportions. Hold **Shift** while you drag to do the opposite.
 

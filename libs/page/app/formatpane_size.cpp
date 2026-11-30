@@ -85,25 +85,31 @@ void buildSizePage(FormatPane *pane, PanePage *page)
         form->addRow(FormatPane::tr("Height"), height);
         form->addRow(FormatPane::tr("Width"), width);
         form->addRow(FormatPane::tr("Rotation"), rotation);
+        // The point of the object that stays where it is when a typed height or width changes it (the top left corner, unless another is chosen).
+        auto *resizeFrom = choices(w, "sizeFrom", {FormatPane::tr("Top left"), FormatPane::tr("Top center"), FormatPane::tr("Top right"), FormatPane::tr("Middle left"),
+                                                   FormatPane::tr("Center"), FormatPane::tr("Middle right"), FormatPane::tr("Bottom left"), FormatPane::tr("Bottom center"),
+                                                   FormatPane::tr("Bottom right")});
+        form->addRow(FormatPane::tr("Resize from"), resizeFrom);
         form->addRow(FormatPane::tr("Scale height"), scaleHeight);
         form->addRow(FormatPane::tr("Scale width"), scaleWidth);
         form->addRow(FormatPane::tr("Corner radius"), radius);
         size->body()->addLayout(form);
         size->body()->addWidget(lock);
         const QString label = FormatPane::tr("Size");
+        auto base = [resizeFrom] { return QPointF((resizeFrom->currentIndex() % 3) / 2.0, (resizeFrom->currentIndex() / 3) / 2.0); };
         bindNumber(pane, height, label, [](const Item &it) -> std::optional<double> { return it.rect.height(); },
-                   [pane](Item &it, double v) {
+                   [pane, base](Item &it, double v) {
                        QSizeF sz = it.rect.size();
                        if (formatops::keepsProportions(it) && sz.height() > 0) sz.setWidth(sz.width() * v / sz.height());
                        sz.setHeight(v);
-                       formatops::resizeFrame(pane->editor(), it, sz);
+                       formatops::resizeFrame(pane->editor(), it, sz, base());
                    }, Scope::Selected, false);
         bindNumber(pane, width, label, [](const Item &it) -> std::optional<double> { return it.rect.width(); },
-                   [pane](Item &it, double v) {
+                   [pane, base](Item &it, double v) {
                        QSizeF sz = it.rect.size();
                        if (formatops::keepsProportions(it) && sz.width() > 0) sz.setHeight(sz.height() * v / sz.width());
                        sz.setWidth(v);
-                       formatops::resizeFrame(pane->editor(), it, sz);
+                       formatops::resizeFrame(pane->editor(), it, sz, base());
                    }, Scope::Selected, false);
         bindNumber(pane, rotation, FormatPane::tr("Rotation"), [](const Item &it) -> std::optional<double> {
             return takesRotation(it) ? std::optional<double>(std::fmod(std::fmod(it.rotation, 360.0) + 360.0, 360.0)) : nullopt;
@@ -196,7 +202,10 @@ void buildSizePage(FormatPane *pane, PanePage *page)
         auto *align = choices(w, "textAlign", {FormatPane::tr("Top"), FormatPane::tr("Top Centered"), FormatPane::tr("Middle"), FormatPane::tr("Middle Centered"),
                                                FormatPane::tr("Bottom"), FormatPane::tr("Bottom Centered")});
         auto *direction = choices(w, "textDirection", {FormatPane::tr("Horizontal"), FormatPane::tr("Rotate all text 90°"), FormatPane::tr("Rotate all text 270°")});
-        auto *autofit = choices(w, "textAutofit", {FormatPane::tr("Do Not Fit"), FormatPane::tr("Shrink text on overflow"), FormatPane::tr("Resize shape to fit text")});
+        const bool bestFit = pane->capabilities().bestFit;
+        QStringList fits{FormatPane::tr("Do Not Fit"), FormatPane::tr("Shrink text on overflow"), FormatPane::tr("Resize shape to fit text")};
+        if (bestFit) fits << FormatPane::tr("Best Fit");
+        auto *autofit = choices(w, "textAutofit", fits);
         form->addRow(FormatPane::tr("Vertical alignment"), align);
         form->addRow(FormatPane::tr("Text direction"), direction);
         form->addRow(FormatPane::tr("Fit"), autofit);
@@ -252,10 +261,16 @@ void buildSizePage(FormatPane *pane, PanePage *page)
             t.setDirection(textDirectionFromQuarterTurns(i == 0 ? 0 : i == 1 ? 1 : 3));
         });
         // Shrinking text to fit and growing the box to fit, for a text box and for a shape.
-        bindChoice(pane, autofit, label, [](const Item &it) -> std::optional<int> {
-            const int how = Editor::textFitOf(it);
+        bindChoice(pane, autofit, label, [bestFit](const Item &it) -> std::optional<int> {
+            const int how = Editor::textFitOf(it, bestFit);
             return how < 0 ? nullopt : std::optional<int>(how);
         }, [ed](Item &it, int i) { ed->setTextFit(it, i); });
+        // (a shape has no best fit: the choice is off while one is selected)
+        if (bestFit) s->enroll([=] {
+            bool shape = false;
+            for (const Item *it : s->targets(Scope::Selected)) shape = shape || it->type() == ItemType::Shape;
+            if (auto *model = qobject_cast<QStandardItemModel *>(autofit->model())) model->item(3)->setEnabled(!shape);
+        });
         auto insetsOf = [](const Item &it) -> std::optional<QMarginsF> {
             if (it.type() == ItemType::Text) return static_cast<const TextItem &>(it).insets;
             if (it.type() == ItemType::Shape) return static_cast<const ShapeItem &>(it).insets;
