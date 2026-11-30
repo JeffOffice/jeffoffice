@@ -2246,6 +2246,87 @@ private Q_SLOTS:
         for (const auto &shape : shown) QVERIFY2(jp::svg::withinParseLimits(shape.second), qPrintable(shape.first));
     }
 
+    // Shapes that made the scan see less than the reader (Nov 30, second check: a gzip of two members, entity text that opened a comment for the scan, a ">" in a quoted value that ended a tag
+    // early, a style sheet that went on under another). Each is made here from 5,000 stops or more bytes of style than are allowed; a failure names every shape that got through.
+    void shapesThatHidePartsFromTheScanAreRefusedAndTheOthersShown()
+    {
+        const QByteArray small = svgOf("<rect width=\"100\" height=\"60\" fill=\"#00f\"/>");
+        const QByteArray bomb = stopsOf(5000);
+        const QByteArray stop = "<stop offset=\".5\"/>";
+        const auto afterDoctype = [&](const QByteArray &doctype, const QByteArray &closer = "<!-- -->") { return doctype + bomb + closer; };   // (the closer ends what the entity text opened)
+        const auto css = [](qsizetype bytes) { return QByteArray(".a{fill:red}\n").repeated(int(bytes / 13)); };
+        const auto within = [](const QByteArray &svgText) { return QByteArray("<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\">") + svgText + "</svg>"; };
+        QByteArray manyEntities;
+        for (int i = 0; i <= jp::svg::kMostEntityDeclarations; ++i) manyEntities += "<!ENTITY e" + QByteArray::number(i) + " \"a\">";
+        QByteArray quotedLinks;
+        for (int i = 0; i <= jp::svg::kMostLinkedGradients; ++i) quotedLinks += "<linearGradient id=\"g" + QByteArray::number(i) + "\" title=\">\" xlink:href=\"#g0\"/>";
+        const QByteArray fortyStops = "<!ENTITY a \"<stop/>\"><!ENTITY b \"" + QByteArray("&a;").repeated(40) + "\"><!ENTITY c \"" + QByteArray("&b;").repeated(40) + "\">";
+        const QList<QPair<QString, QByteArray>> refused = {
+            {"gzip of two members", gzipOf(small) + gzipOf(bomb)},
+            {"gzip with bytes after the member", gzipOf(small) + QByteArray(8, '\0')},
+            {"entity text that opens a comment", afterDoctype("<!DOCTYPE svg [<!ENTITY x \"<!--\">]>")},
+            {"entity text, single quotes, that opens a comment", afterDoctype("<!DOCTYPE svg [<!ENTITY x '<!--'>]>")},
+            {"entity text that opens character data", afterDoctype("<!DOCTYPE svg [<!ENTITY x \"<![CDATA[\">]>", "]]>")},
+            {"entity text that opens an instruction", afterDoctype("<!DOCTYPE svg [<!ENTITY x \"<?x\">]>", "?>")},
+            {"a doctype in small letters", afterDoctype("<!doctype svg [<!ENTITY x \"<!--\">]>")},
+            {"a doctype that is never closed", "<!DOCTYPE svg [<!ENTITY x \"a\">" + small},
+            {"a literal in a doctype that is never closed", "<!DOCTYPE svg [<!ENTITY x \"a>]>" + small},
+            {"a subset that is never closed", "<!DOCTYPE svg [" + small},
+            {"too many entities", "<!DOCTYPE svg [" + manyEntities + "]>" + small},
+            {"entity text with stops, used over the limit", "<!DOCTYPE svg [<!ENTITY s \"<stop offset='.5'/>\">]>" + svgOf("", "<linearGradient id=\"g\">" + QByteArray("&s;").repeated(jp::svg::kMostGradientStops + 1) + "</linearGradient>")},
+            {"entity text made by a character reference", "<!DOCTYPE svg [<!ENTITY s \"&#60;stop offset='.5'/>\">]>" + svgOf("", "<linearGradient id=\"g\">" + QByteArray("&s;").repeated(jp::svg::kMostGradientStops + 1) + "</linearGradient>")},
+            {"entity text made by a character reference in hexadecimal", "<!DOCTYPE svg [<!ENTITY s \"&#x3C;stop offset='.5'/>\">]>" + svgOf("", "<linearGradient id=\"g\">" + QByteArray("&s;").repeated(jp::svg::kMostGradientStops + 1) + "</linearGradient>")},
+            {"entities that hold entities", "<!DOCTYPE svg [" + fortyStops + "]>" + svgOf("", "<linearGradient id=\"g\">" + QByteArray("&c;").repeated(jp::svg::kMostGradientStops / 1600 + 1) + "</linearGradient>")},
+            {"a style sheet after a slash and a bracket in a quoted value", svgOf("", "<style a=\"/>\">" + css(jp::svg::kMostStyleBytes + 1000) + "</style>")},
+            {"the same in single quotes", svgOf("", "<style a='/>'>" + css(jp::svg::kMostStyleBytes + 1000) + "</style>")},
+            {"links after a bracket in a quoted value", svgOf("", quotedLinks)},
+            {"a quote that is never closed", within("<rect title=\"x/>" + stop.repeated(10))},
+            {"a quote that is never closed, single", within("<rect title='x/>" + stop.repeated(10))},
+            {"style sheets inside a style sheet", svgOf("", "<style>" + css(80000) + "<style>" + css(80000) + "</style>" + css(80000) + "</style>")},
+            {"an encoding in single quotes with spaces", "<?xml version=\"1.0\" encoding = 'UTF-16' ?>" + small},
+            {"an encoding far into the declaration", "<?xml version=\"1.0\"" + QByteArray(300, ' ') + " encoding=\"shift_jis\"?>" + small},
+            {"an encoding that is not a quoted name", "<?xml version=\"1.0\" encoding=utf-16?>" + small},
+            {"a declaration with leading space", " \n<?xml version=\"1.0\" encoding=\"shift_jis\"?>" + small},
+            {"a style sheet to read from a file", "<?xml-stylesheet type=\"text/css\" href=\"x.css\"?>" + small},
+            {"a style sheet to read from a file, in a doctype", "<!DOCTYPE svg [<?XML-STYLESHEET href=\"x.css\"?>]>" + small},
+            {"a picture to read from a file", svgOf("<image width=\"1\" height=\"1\" href=\"/some/file.png\"/>")},
+            {"a picture to read from a file, linked", svgOf("<image width=\"1\" height=\"1\" xlink:href='x.png'/>")},
+            {"a filter picture to read from a file", svgOf("", "<filter id=\"f\"><feImage href = \"x.png\"/></filter>")},
+            {"stops with another prefix", "<a:svg xmlns:a=\"http://www.w3.org/2000/svg\"><a:linearGradient id=\"g\">" + QByteArray("<a:stop/>").repeated(jp::svg::kMostGradientStops + 1) + "</a:linearGradient></a:svg>"},
+            {"stops in a long prefix", "<s:svg xmlns:s=\"http://www.w3.org/2000/svg\"><s:linearGradient id=\"g\">" + (QByteArray("<") + QByteArray(100, 'a') + ":stop/>").repeated(jp::svg::kMostGradientStops + 1) + "</s:linearGradient></s:svg>"},
+            {"a gradient with a bracket in a quoted value", within("<linearGradient id=\"g\" title=\"a>b\">" + stop.repeated(jp::svg::kMostGradientStops + 1) + "</linearGradient>")},
+        };
+        QStringList failures;
+        for (const auto &shape : refused) {
+            const qint64 opened = jp::svg::renderersOpenedForTest();
+            if (jp::svg::withinParseLimits(shape.second)) failures << shape.first + " (scan)";
+            if (jp::svg::openRenderer(shape.second)) failures << shape.first + " (renderer)";
+            if (jp::svg::renderersOpenedForTest() != opened) failures << shape.first + " (opened one)";
+        }
+        // Drawings that are real in shape are shown: a doctype that declares addresses (with a comment that has a quote in it), a bracket in a quoted value, one gzip member, and the rest.
+        const QByteArray namespaces =
+            "<!DOCTYPE svg PUBLIC \"-//W3C//DTD SVG 1.1//EN\" \"http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd\" [\n"
+            "\t<!ENTITY ns_extend \"http://example.com/ns/extend/1.0/\">\n"
+            "\t<!-- it's a comment with a \" and a ] in it -->\n"
+            "\t<!ENTITY ns_graphs \"http://example.com/ns/graphs/1.0/\">\n"
+            "]>\n";
+        const QList<QPair<QString, QByteArray>> shown = {
+            {"a doctype that declares addresses", "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n" + namespaces + "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:x=\"&ns_extend;\" width=\"100\" height=\"60\">" +
+                                                      QByteArray("<rect width=\"1\" height=\"1\" x=\"1\" fill=\"#00f\"/>").repeated(100) + "</svg>"},
+            {"addresses used many times", "<!DOCTYPE svg [<!ENTITY ns \"http://example.com/\">]>" + svgOf(QByteArray("<rect xmlns:a=\"&ns;a\" width=\"1\" height=\"1\"/>").repeated(1000))},
+            {"a doctype with entities at the limit", "<!DOCTYPE svg [" + manyEntities.left(manyEntities.lastIndexOf("<!ENTITY")) + "]>" + small},
+            {"a bracket in a quoted value", svgOf(QByteArray("<rect width=\"1\" height=\"1\" data-note=\"a > b /> c\" data-more='d > e' fill=\"#00f\"/>").repeated(200))},
+            {"a bracket in a quoted value of a gradient and a style", svgOf("<rect class=\"a\" width=\"1\" height=\"1\"/>", "<linearGradient id=\"g\" title=\">\"><stop offset=\"0\"/></linearGradient><style title=\"/>\">.a{fill:red}</style>")},
+            {"a picture carried in the drawing", svgOf("<image width=\"1\" height=\"1\" xlink:href=\"data:image/png;base64,AAAA\"/>")},
+            {"one gzip member", gzipOf(small)},
+            {"a style sheet in a style sheet under the limit", svgOf("", "<style>" + css(30000) + "<style>" + css(30000) + "</style>" + css(30000) + "</style>")},
+            {"a declaration with a quoted encoding and spaces", "<?xml version=\"1.0\"  encoding = \"UTF-8\"  standalone=\"no\" ?>" + small},
+        };
+        for (const auto &shape : shown)
+            if (!jp::svg::withinParseLimits(shape.second)) failures << shape.first + " (refused)";
+        QVERIFY2(failures.isEmpty(), qPrintable(failures.join(", ")));
+    }
+
     void aDrawingOfTooManyPartsOrStopsIsRefusedBeforeItIsRead()
     {
         const QByteArray tooManyStops = stopsOf(jp::svg::kMostGradientStops + 1);
