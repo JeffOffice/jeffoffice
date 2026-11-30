@@ -6061,7 +6061,7 @@ Berita halaman belakang	4</translation>
     </message>
     <message>
         <location filename="../libs/page/app/saveoptions.cpp" line="-15"/>
-        <location filename="../apps/pub/app/mainwindow.cpp" line="+464"/>
+        <location filename="../apps/pub/app/mainwindow.cpp" line="+465"/>
         <location filename="../apps/write/app/writewindow.cpp" line="+920"/>
         <source>Save</source>
         <translation type="unfinished">Simpan</translation>
@@ -7586,7 +7586,7 @@ Simpan tanpa cadangan?</translation>
 <context>
     <name>FillEditor</name>
     <message>
-        <location filename="../libs/shell/app/propertyeditors.cpp" line="+994"/>
+        <location filename="../libs/shell/app/propertyeditors.cpp" line="+1000"/>
         <source>Horizontal</source>
         <translation type="unfinished">Horizontal</translation>
     </message>
@@ -9529,7 +9529,7 @@ Buka dengan program email Anda untuk mengirimnya.</translation>
 <context>
     <name>MainWindow</name>
     <message>
-        <location filename="../apps/pub/app/mainwindow.cpp" line="+620"/>
+        <location filename="../apps/pub/app/mainwindow.cpp" line="+623"/>
         <source>A picture on page %1 has low resolution (%2 ppi; printers ask for 300).</source>
         <translation type="unfinished">Gambar pada halaman %1 beresolusi rendah (%2 ppi; percetakan membutuhkan 300).</translation>
     </message>
@@ -23773,7 +23773,7 @@ Penerbitan desktop</translation>
 <context>
     <name>jp::CatalogPane</name>
     <message>
-        <location filename="../apps/pub/app/taskpane.cpp" line="+623"/>
+        <location filename="../apps/pub/app/taskpane.cpp" line="+628"/>
         <source>Choose the list of products or items (a spreadsheet, a CSV file or a list you type).</source>
         <translation type="unfinished">Pilih daftar produk atau item (lembar kerja, berkas CSV, atau daftar yang Anda ketik).</translation>
     </message>
@@ -47631,12 +47631,12 @@ Berkas tidak dapat dibaca.</translation>
     <name>jp::FormatPane</name>
     <message>
         <location filename="../libs/page/app/formatpane.cpp" line="+77"/>
-        <location line="+142"/>
+        <location line="+164"/>
         <source>Format Shape</source>
         <translation type="unfinished">Format Bentuk</translation>
     </message>
     <message>
-        <location line="-141"/>
+        <location line="-163"/>
         <source>Format pane</source>
         <translation type="unfinished">Panel Format</translation>
     </message>
@@ -47662,7 +47662,7 @@ Berkas tidak dapat dibaca.</translation>
         <translation type="unfinished">Gambar</translation>
     </message>
     <message>
-        <location line="+60"/>
+        <location line="+82"/>
         <source>All Pictures (*.png *.jpg *.jpeg *.gif *.bmp *.tif *.tiff *.webp *.svg *.wmf *.emf)</source>
         <translation type="unfinished">Semua Gambar (*.png *.jpg *.jpeg *.gif *.bmp *.tif *.tiff *.webp *.svg *.wmf *.emf)</translation>
     </message>
@@ -47738,7 +47738,7 @@ Berkas tidak dapat dibaca.</translation>
         <location line="-64"/>
         <location line="+34"/>
         <location line="+34"/>
-        <location filename="../libs/page/app/formatpane_picture.cpp" line="+80"/>
+        <location filename="../libs/page/app/formatpane_picture.cpp" line="+92"/>
         <source>Transparency</source>
         <translation>Transparansi</translation>
     </message>
@@ -47747,8 +47747,8 @@ Berkas tidak dapat dibaca.</translation>
         <location line="+34"/>
         <location line="+32"/>
         <location line="+22"/>
-        <location filename="../libs/page/app/formatpane_size.cpp" line="+71"/>
-        <location line="+19"/>
+        <location filename="../libs/page/app/formatpane_size.cpp" line="+72"/>
+        <location line="+21"/>
         <source>Size</source>
         <translation>Ukuran</translation>
     </message>
@@ -47809,7 +47809,7 @@ Berkas tidak dapat dibaca.</translation>
         <translation type="unfinished">Garis</translation>
     </message>
     <message>
-        <location filename="../libs/page/app/formatpane_picture.cpp" line="-33"/>
+        <location filename="../libs/page/app/formatpane_picture.cpp" line="-45"/>
         <location line="+10"/>
         <source>Picture Corrections</source>
         <translation type="unfinished">Koreksi Gambar</translation>
@@ -47826,12 +47826,12 @@ Berkas tidak dapat dibaca.</translation>
     </message>
     <message>
         <location line="+10"/>
-        <location line="+17"/>
+        <location line="+29"/>
         <source>Picture Color</source>
         <translation type="unfinished">Warna Gambar</translation>
     </message>
     <message>
-        <location line="-10"/>
+        <location line="-20"/>
         <source>No Recolor</source>
         <translation type="unfinished">Tanpa Ubah Warna</translation>
     </message>
@@ -47846,12 +47846,33 @@ Berkas tidak dapat dibaca.</translation>
         <translation type="unfinished">Hitam Putih</translation>
     </message>
     <message>
+        <location line="+1"/>
+        <source>Sepia</source>
+        <translation type="unfinished">Sepia</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Washout</source>
+        <translation type="unfinished">Pudar</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Tint</source>
+        <translation type="unfinished">Tint</translation>
+    </message>
+    <message>
         <location line="+5"/>
+        <location line="+9"/>
+        <source>Tint color</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-1"/>
         <source>Recolor</source>
         <translation type="unfinished">Ubah Warna</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+2"/>
         <source>Saturation</source>
         <translation>Saturasi</translation>
     </message>
@@ -47861,7 +47882,7 @@ Berkas tidak dapat dibaca.</translation>
         <translation type="unfinished">Level Hitam dan Putih</translation>
     </message>
     <message>
-        <location line="+22"/>
+        <location line="+32"/>
         <location line="+14"/>
         <source>Crop</source>
         <translation type="unfinished">Potong</translation>
@@ -47887,7 +47908,7 @@ Berkas tidak dapat dibaca.</translation>
         <translation type="unfinished">Offset Y</translation>
     </message>
     <message>
-        <location filename="../libs/page/app/formatpane_size.cpp" line="-9"/>
+        <location filename="../libs/page/app/formatpane_size.cpp" line="-10"/>
         <source>Lock aspect ratio</source>
         <translation type="unfinished">Kunci rasio aspek</translation>
     </message>
@@ -47903,12 +47924,12 @@ Berkas tidak dapat dibaca.</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+20"/>
+        <location line="+21"/>
         <source>Rotation</source>
         <translation>Rotasi</translation>
     </message>
     <message>
-        <location line="-19"/>
+        <location line="-20"/>
         <source>Scale height</source>
         <translation type="unfinished">Skala tinggi</translation>
     </message>
@@ -47918,7 +47939,17 @@ Berkas tidak dapat dibaca.</translation>
         <translation type="unfinished">Skala lebar</translation>
     </message>
     <message>
-        <location line="+52"/>
+        <location line="+1"/>
+        <source>Corner radius</source>
+        <translation type="unfinished">Radius sudut</translation>
+    </message>
+    <message>
+        <location line="+53"/>
+        <source>Corner Radius</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+13"/>
         <source>Lock Aspect Ratio</source>
         <translation type="unfinished">Kunci Rasio Aspek</translation>
     </message>
@@ -47961,31 +47992,34 @@ Berkas tidak dapat dibaca.</translation>
     </message>
     <message>
         <location line="-25"/>
+        <location line="+133"/>
         <source>Top</source>
         <translation>Atas</translation>
     </message>
     <message>
-        <location line="+0"/>
+        <location line="-133"/>
         <source>Top Centered</source>
         <translation type="unfinished">Atas di Tengah</translation>
     </message>
     <message>
         <location line="+0"/>
+        <location line="+133"/>
         <source>Middle</source>
         <translation type="unfinished">Tengah</translation>
     </message>
     <message>
-        <location line="+0"/>
+        <location line="-133"/>
         <source>Middle Centered</source>
         <translation type="unfinished">Tengah di Tengah</translation>
     </message>
     <message>
         <location line="+1"/>
+        <location line="+132"/>
         <source>Bottom</source>
         <translation>Bawah</translation>
     </message>
     <message>
-        <location line="+0"/>
+        <location line="-132"/>
         <source>Bottom Centered</source>
         <translation type="unfinished">Bawah di Tengah</translation>
     </message>
@@ -48021,11 +48055,12 @@ Berkas tidak dapat dibaca.</translation>
     </message>
     <message>
         <location line="+1"/>
+        <location line="+134"/>
         <source>Vertical alignment</source>
         <translation>Perataan vertikal</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="-133"/>
         <source>Text direction</source>
         <translation type="unfinished">Arah teks</translation>
     </message>
@@ -48036,26 +48071,30 @@ Berkas tidak dapat dibaca.</translation>
     </message>
     <message>
         <location line="+3"/>
+        <location line="+130"/>
         <source>Left margin</source>
         <translation>Margin kiri</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="-129"/>
+        <location line="+130"/>
         <source>Right margin</source>
         <translation>Margin kanan</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="-129"/>
+        <location line="+130"/>
         <source>Top margin</source>
         <translation>Margin atas</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="-129"/>
+        <location line="+130"/>
         <source>Bottom margin</source>
         <translation>Margin bawah</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="-129"/>
         <source>Wrap text in shape</source>
         <translation type="unfinished">Tata Letak Teks dalam bentuk</translation>
     </message>
@@ -48071,6 +48110,29 @@ Berkas tidak dapat dibaca.</translation>
     </message>
     <message>
         <location line="+106"/>
+        <location line="+17"/>
+        <source>Table Cells</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-9"/>
+        <source>Rotate text by 90°</source>
+        <translation type="unfinished">Putar teks 90°</translation>
+    </message>
+    <message>
+        <location line="+77"/>
+        <location line="+11"/>
+        <source>Link</source>
+        <translation type="unfinished">Tautan</translation>
+    </message>
+    <message>
+        <location line="-5"/>
+        <location line="+1"/>
+        <source>Link address</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+19"/>
         <location line="+21"/>
         <source>Alt Text</source>
         <translation type="unfinished">Teks Alternatif</translation>
@@ -48093,7 +48155,8 @@ Berkas tidak dapat dibaca.</translation>
         <translation type="unfinished">Tandai sebagai dekoratif</translation>
     </message>
     <message>
-        <location line="+26"/>
+        <location line="-18"/>
+        <location line="+44"/>
         <source>Different on each object</source>
         <translation type="unfinished">Berbeda pada setiap objek</translation>
     </message>
@@ -50859,7 +50922,7 @@ Sumber: %3</translation>
 <context>
     <name>jp::MainWindow</name>
     <message>
-        <location filename="../apps/pub/app/mainwindow.cpp" line="-1689"/>
+        <location filename="../apps/pub/app/mainwindow.cpp" line="-1692"/>
         <location filename="../apps/pub/app/mainwindow_actions.cpp" line="+511"/>
         <source>%1 (%2)</source>
         <translation type="unfinished">%1 (%2)</translation>
@@ -50875,7 +50938,7 @@ Sumber: %3</translation>
         <translation type="unfinished">%1%2 - JeffPub</translation>
     </message>
     <message>
-        <location line="+204"/>
+        <location line="+207"/>
         <source>Moved your text and pictures into the new design. What had no place is in Extra Content.</source>
         <translation type="unfinished">Teks dan gambar Anda telah dipindahkan ke desain baru. Yang tidak memiliki tempat ada di Konten Tambahan.</translation>
     </message>
@@ -50952,12 +51015,12 @@ Sumber: %3</translation>
         <translation type="unfinished">Berkas Publikasi .pub (*.pub)</translation>
     </message>
     <message>
-        <location line="-515"/>
+        <location line="-518"/>
         <source> (Read-Only)</source>
         <translation type="unfinished"> (Hanya Baca)</translation>
     </message>
     <message>
-        <location line="+292"/>
+        <location line="+295"/>
         <location line="+6"/>
         <location line="+63"/>
         <location line="+1"/>
@@ -51910,6 +51973,7 @@ Sumber: %3</translation>
         <location line="-1261"/>
         <location line="+297"/>
         <location line="+964"/>
+        <location filename="../apps/pub/app/mainwindow_formatpane.cpp" line="+30"/>
         <source>Tight</source>
         <translation type="unfinished">Rapat</translation>
     </message>
@@ -51962,6 +52026,7 @@ Sumber: %3</translation>
         <location line="+94"/>
         <location line="+80"/>
         <location line="+476"/>
+        <location filename="../apps/pub/app/mainwindow_formatpane.cpp" line="+0"/>
         <location filename="../apps/pub/app/mainwindow_ribbon.cpp" line="+118"/>
         <source>None</source>
         <translation type="unfinished">Tidak Ada</translation>
@@ -52435,11 +52500,13 @@ Sumber: %3</translation>
     </message>
     <message>
         <location line="+7"/>
+        <location filename="../apps/pub/app/mainwindow_formatpane.cpp" line="+0"/>
         <source>Square</source>
         <translation type="unfinished">Persegi</translation>
     </message>
     <message>
         <location line="+2"/>
+        <location filename="../apps/pub/app/mainwindow_formatpane.cpp" line="+0"/>
         <source>Through</source>
         <translation type="unfinished">Tembus</translation>
     </message>
@@ -53870,6 +53937,7 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
     </message>
     <message>
         <location line="+7"/>
+        <location filename="../apps/pub/app/mainwindow_formatpane.cpp" line="+35"/>
         <source>Include &quot;Continued on page…&quot;</source>
         <translation type="unfinished">Sertakan &quot;Dilanjutkan di halaman…&quot;</translation>
     </message>
@@ -53881,6 +53949,7 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
     </message>
     <message>
         <location line="-1"/>
+        <location filename="../apps/pub/app/mainwindow_formatpane.cpp" line="+2"/>
         <source>Include &quot;Continued from page…&quot;</source>
         <translation type="unfinished">Sertakan &quot;Lanjutan dari halaman…&quot;</translation>
     </message>
@@ -54561,7 +54630,7 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
         <translation type="unfinished">Otomatis</translation>
     </message>
     <message>
-        <location filename="../apps/pub/app/mainwindow.cpp" line="-1962"/>
+        <location filename="../apps/pub/app/mainwindow.cpp" line="-1965"/>
         <location filename="../apps/pub/app/mainwindow_ribbon.cpp" line="+2"/>
         <source>Tints…</source>
         <translation type="unfinished">Tint…</translation>
@@ -54971,7 +55040,7 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
         <translation type="unfinished">%1 × %2</translation>
     </message>
     <message>
-        <location filename="../apps/pub/app/mainwindow.cpp" line="+939"/>
+        <location filename="../apps/pub/app/mainwindow.cpp" line="+942"/>
         <location filename="../apps/pub/app/mainwindow_info.cpp" line="-31"/>
         <source>Pages</source>
         <translation>Halaman</translation>
@@ -55247,6 +55316,73 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
         <location line="+9"/>
         <source>Show Comments</source>
         <translation type="unfinished">Tampilkan Komentar</translation>
+    </message>
+    <message>
+        <location filename="../apps/pub/app/mainwindow_formatpane.cpp" line="-44"/>
+        <location line="+14"/>
+        <source>Text Wrapping</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-7"/>
+        <source>Top and bottom</source>
+        <translation type="unfinished">Atas dan bawah</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Both sides</source>
+        <translation type="unfinished">Kedua sisi</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Left only</source>
+        <translation type="unfinished">Hanya kiri</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Right only</source>
+        <translation type="unfinished">Hanya kanan</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Largest side</source>
+        <translation type="unfinished">Sisi terbesar</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Wrapping style</source>
+        <translation type="unfinished">Gaya tata letak teks</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Wrap text</source>
+        <translation type="unfinished">Tata letak teks</translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>Distance from text, top</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Distance from text, bottom</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Distance from text, left</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Distance from text, right</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <location line="+9"/>
+        <source>Continued Notices</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -57507,7 +57643,7 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
 <context>
     <name>jp::PaneFrame</name>
     <message>
-        <location filename="../libs/shell/app/paneframe.cpp" line="+208"/>
+        <location filename="../libs/shell/app/paneframe.cpp" line="+224"/>
         <location line="+1"/>
         <source>Close</source>
         <translation type="unfinished">Tutup</translation>
@@ -57526,7 +57662,7 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
 <context>
     <name>jp::PaneSection</name>
     <message>
-        <location line="-117"/>
+        <location line="-133"/>
         <source>Expanded. Press Space to fold it up.</source>
         <translation type="unfinished">Diperluas. Tekan Spasi untuk melipatnya.</translation>
     </message>
@@ -62004,7 +62140,7 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
 <context>
     <name>jp::TaskPane</name>
     <message>
-        <location filename="../apps/pub/app/taskpane.cpp" line="-804"/>
+        <location filename="../apps/pub/app/taskpane.cpp" line="-809"/>
         <source>Close</source>
         <translation type="unfinished">Tutup</translation>
     </message>
@@ -63128,7 +63264,7 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
 <context>
     <name>jp::TranslateTaskPane</name>
     <message>
-        <location filename="../apps/pub/app/taskpane.cpp" line="+1005"/>
+        <location filename="../apps/pub/app/taskpane.cpp" line="+1010"/>
         <source>Translate</source>
         <translation type="unfinished">Terjemahkan</translation>
     </message>

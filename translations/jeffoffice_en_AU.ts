@@ -1207,6 +1207,10 @@ Download it from %2 now? (%3, once.)</translation>
         <translation>Greyscale</translation>
     </message>
     <message>
+        <source>Tint color</source>
+        <translation>Tint colour</translation>
+    </message>
+    <message>
         <source>Center</source>
         <translation>Centre</translation>
     </message>

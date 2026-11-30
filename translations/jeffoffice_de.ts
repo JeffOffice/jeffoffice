@@ -6062,7 +6062,7 @@ Artikel auf der Rückseite	4</translation>
     </message>
     <message>
         <location filename="../libs/page/app/saveoptions.cpp" line="-15"/>
-        <location filename="../apps/pub/app/mainwindow.cpp" line="+464"/>
+        <location filename="../apps/pub/app/mainwindow.cpp" line="+465"/>
         <location filename="../apps/write/app/writewindow.cpp" line="+920"/>
         <source>Save</source>
         <translation type="unfinished">Speichern</translation>
@@ -7592,7 +7592,7 @@ Ohne Sicherung speichern?</translation>
 <context>
     <name>FillEditor</name>
     <message>
-        <location filename="../libs/shell/app/propertyeditors.cpp" line="+994"/>
+        <location filename="../libs/shell/app/propertyeditors.cpp" line="+1000"/>
         <source>Horizontal</source>
         <translation type="unfinished">Horizontal</translation>
     </message>
@@ -9537,7 +9537,7 @@ Open them with your email program to send.</source>
 <context>
     <name>MainWindow</name>
     <message>
-        <location filename="../apps/pub/app/mainwindow.cpp" line="+620"/>
+        <location filename="../apps/pub/app/mainwindow.cpp" line="+623"/>
         <source>A picture on page %1 has low resolution (%2 ppi; printers ask for 300).</source>
         <translation type="unfinished">Ein Bild auf Seite %1 hat eine niedrige Auflösung (%2 ppi; Druckereien verlangen 300).</translation>
     </message>
@@ -23815,7 +23815,7 @@ Desktop-Publishing</translation>
 <context>
     <name>jp::CatalogPane</name>
     <message>
-        <location filename="../apps/pub/app/taskpane.cpp" line="+623"/>
+        <location filename="../apps/pub/app/taskpane.cpp" line="+628"/>
         <source>Choose the list of products or items (a spreadsheet, a CSV file or a list you type).</source>
         <translation type="unfinished">Wählen Sie die Liste der Produkte oder Artikel aus (eine Tabellenkalkulationsdatei, eine CSV-Datei oder eine selbst eingegebene Liste).</translation>
     </message>
@@ -47705,12 +47705,12 @@ Die Datei kann nicht gelesen werden.</translation>
     <name>jp::FormatPane</name>
     <message>
         <location filename="../libs/page/app/formatpane.cpp" line="+77"/>
-        <location line="+142"/>
+        <location line="+164"/>
         <source>Format Shape</source>
         <translation type="unfinished">Form formatieren</translation>
     </message>
     <message>
-        <location line="-141"/>
+        <location line="-163"/>
         <source>Format pane</source>
         <translation type="unfinished">Formatierungsbereich</translation>
     </message>
@@ -47736,7 +47736,7 @@ Die Datei kann nicht gelesen werden.</translation>
         <translation type="unfinished">Bild</translation>
     </message>
     <message>
-        <location line="+60"/>
+        <location line="+82"/>
         <source>All Pictures (*.png *.jpg *.jpeg *.gif *.bmp *.tif *.tiff *.webp *.svg *.wmf *.emf)</source>
         <translation type="unfinished">Alle Bilder (*.png *.jpg *.jpeg *.gif *.bmp *.tif *.tiff *.webp *.svg *.wmf *.emf)</translation>
     </message>
@@ -47812,7 +47812,7 @@ Die Datei kann nicht gelesen werden.</translation>
         <location line="-64"/>
         <location line="+34"/>
         <location line="+34"/>
-        <location filename="../libs/page/app/formatpane_picture.cpp" line="+80"/>
+        <location filename="../libs/page/app/formatpane_picture.cpp" line="+92"/>
         <source>Transparency</source>
         <translation>Transparenz</translation>
     </message>
@@ -47821,8 +47821,8 @@ Die Datei kann nicht gelesen werden.</translation>
         <location line="+34"/>
         <location line="+32"/>
         <location line="+22"/>
-        <location filename="../libs/page/app/formatpane_size.cpp" line="+71"/>
-        <location line="+19"/>
+        <location filename="../libs/page/app/formatpane_size.cpp" line="+72"/>
+        <location line="+21"/>
         <source>Size</source>
         <translation>Größe</translation>
     </message>
@@ -47883,7 +47883,7 @@ Die Datei kann nicht gelesen werden.</translation>
         <translation type="unfinished">Linie</translation>
     </message>
     <message>
-        <location filename="../libs/page/app/formatpane_picture.cpp" line="-33"/>
+        <location filename="../libs/page/app/formatpane_picture.cpp" line="-45"/>
         <location line="+10"/>
         <source>Picture Corrections</source>
         <translation type="unfinished">Bildkorrekturen</translation>
@@ -47900,12 +47900,12 @@ Die Datei kann nicht gelesen werden.</translation>
     </message>
     <message>
         <location line="+10"/>
-        <location line="+17"/>
+        <location line="+29"/>
         <source>Picture Color</source>
         <translation type="unfinished">Bildfarbe</translation>
     </message>
     <message>
-        <location line="-10"/>
+        <location line="-20"/>
         <source>No Recolor</source>
         <translation type="unfinished">Nicht neu einfärben</translation>
     </message>
@@ -47920,12 +47920,33 @@ Die Datei kann nicht gelesen werden.</translation>
         <translation type="unfinished">Schwarzweiß</translation>
     </message>
     <message>
+        <location line="+1"/>
+        <source>Sepia</source>
+        <translation type="unfinished">Sepia</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Washout</source>
+        <translation>Ausgeblichen</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Tint</source>
+        <translation type="unfinished">Farbton</translation>
+    </message>
+    <message>
         <location line="+5"/>
+        <location line="+9"/>
+        <source>Tint color</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-1"/>
         <source>Recolor</source>
         <translation type="unfinished">Neu einfärben</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+2"/>
         <source>Saturation</source>
         <translation>Sättigung</translation>
     </message>
@@ -47935,7 +47956,7 @@ Die Datei kann nicht gelesen werden.</translation>
         <translation type="unfinished">Schwarzweißstufe</translation>
     </message>
     <message>
-        <location line="+22"/>
+        <location line="+32"/>
         <location line="+14"/>
         <source>Crop</source>
         <translation type="unfinished">Zuschneiden</translation>
@@ -47961,7 +47982,7 @@ Die Datei kann nicht gelesen werden.</translation>
         <translation type="unfinished">Offset Y</translation>
     </message>
     <message>
-        <location filename="../libs/page/app/formatpane_size.cpp" line="-9"/>
+        <location filename="../libs/page/app/formatpane_size.cpp" line="-10"/>
         <source>Lock aspect ratio</source>
         <translation type="unfinished">Seitenverhältnis sperren</translation>
     </message>
@@ -47977,12 +47998,12 @@ Die Datei kann nicht gelesen werden.</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+20"/>
+        <location line="+21"/>
         <source>Rotation</source>
         <translation>Drehung</translation>
     </message>
     <message>
-        <location line="-19"/>
+        <location line="-20"/>
         <source>Scale height</source>
         <translation type="unfinished">Höhe skalieren</translation>
     </message>
@@ -47992,7 +48013,17 @@ Die Datei kann nicht gelesen werden.</translation>
         <translation type="unfinished">Breite skalieren</translation>
     </message>
     <message>
-        <location line="+52"/>
+        <location line="+1"/>
+        <source>Corner radius</source>
+        <translation type="unfinished">Eckenradius</translation>
+    </message>
+    <message>
+        <location line="+53"/>
+        <source>Corner Radius</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+13"/>
         <source>Lock Aspect Ratio</source>
         <translation type="unfinished">Seitenverhältnis sperren</translation>
     </message>
@@ -48020,31 +48051,34 @@ Die Datei kann nicht gelesen werden.</translation>
     </message>
     <message>
         <location line="-25"/>
+        <location line="+133"/>
         <source>Top</source>
         <translation>Oben</translation>
     </message>
     <message>
-        <location line="+0"/>
+        <location line="-133"/>
         <source>Top Centered</source>
         <translation type="unfinished">Oben zentriert</translation>
     </message>
     <message>
         <location line="+0"/>
+        <location line="+133"/>
         <source>Middle</source>
         <translation type="unfinished">Mitte</translation>
     </message>
     <message>
-        <location line="+0"/>
+        <location line="-133"/>
         <source>Middle Centered</source>
         <translation type="unfinished">Mitte zentriert</translation>
     </message>
     <message>
         <location line="+1"/>
+        <location line="+132"/>
         <source>Bottom</source>
         <translation>Unten</translation>
     </message>
     <message>
-        <location line="+0"/>
+        <location line="-132"/>
         <source>Bottom Centered</source>
         <translation type="unfinished">Unten zentriert</translation>
     </message>
@@ -48100,36 +48134,41 @@ Die Datei kann nicht gelesen werden.</translation>
     </message>
     <message>
         <location line="+1"/>
+        <location line="+134"/>
         <source>Vertical alignment</source>
         <translation>Vertikale Ausrichtung</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="-133"/>
         <source>Text direction</source>
         <translation type="unfinished">Textrichtung</translation>
     </message>
     <message>
         <location line="+4"/>
+        <location line="+130"/>
         <source>Left margin</source>
         <translation>Linker Rand</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="-129"/>
+        <location line="+130"/>
         <source>Right margin</source>
         <translation>Rechter Rand</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="-129"/>
+        <location line="+130"/>
         <source>Top margin</source>
         <translation>Oberer Rand</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="-129"/>
+        <location line="+130"/>
         <source>Bottom margin</source>
         <translation>Unterer Rand</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="-129"/>
         <source>Wrap text in shape</source>
         <translation type="unfinished">Text in Form umbrechen</translation>
     </message>
@@ -48145,6 +48184,29 @@ Die Datei kann nicht gelesen werden.</translation>
     </message>
     <message>
         <location line="+106"/>
+        <location line="+17"/>
+        <source>Table Cells</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-9"/>
+        <source>Rotate text by 90°</source>
+        <translation type="unfinished">Text um 90° drehen</translation>
+    </message>
+    <message>
+        <location line="+77"/>
+        <location line="+11"/>
+        <source>Link</source>
+        <translation type="unfinished">Link</translation>
+    </message>
+    <message>
+        <location line="-5"/>
+        <location line="+1"/>
+        <source>Link address</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+19"/>
         <location line="+21"/>
         <source>Alt Text</source>
         <translation type="unfinished">Alternativtext</translation>
@@ -48167,7 +48229,8 @@ Die Datei kann nicht gelesen werden.</translation>
         <translation type="unfinished">Als dekorativ markieren</translation>
     </message>
     <message>
-        <location line="+26"/>
+        <location line="-18"/>
+        <location line="+44"/>
         <source>Different on each object</source>
         <translation type="unfinished">Bei jedem Objekt unterschiedlich</translation>
     </message>
@@ -50936,7 +50999,7 @@ Quelle: %3</translation>
 <context>
     <name>jp::MainWindow</name>
     <message>
-        <location filename="../apps/pub/app/mainwindow.cpp" line="-1689"/>
+        <location filename="../apps/pub/app/mainwindow.cpp" line="-1692"/>
         <location filename="../apps/pub/app/mainwindow_actions.cpp" line="+511"/>
         <source>%1 (%2)</source>
         <translation type="unfinished">%1 (%2)</translation>
@@ -50952,7 +51015,7 @@ Quelle: %3</translation>
         <translation type="unfinished">%1%2 - JeffPub</translation>
     </message>
     <message>
-        <location line="+204"/>
+        <location line="+207"/>
         <source>Moved your text and pictures into the new design. What had no place is in Extra Content.</source>
         <translation type="unfinished">Ihr Text und Ihre Bilder wurden in den neuen Entwurf übernommen. Was keinen Platz fand, befindet sich unter „Zusätzlicher Inhalt“.</translation>
     </message>
@@ -51029,12 +51092,12 @@ Quelle: %3</translation>
         <translation type="unfinished">.pub-Publikationsdateien (*.pub)</translation>
     </message>
     <message>
-        <location line="-515"/>
+        <location line="-518"/>
         <source> (Read-Only)</source>
         <translation type="unfinished"> (Schreibgeschützt)</translation>
     </message>
     <message>
-        <location line="+292"/>
+        <location line="+295"/>
         <location line="+6"/>
         <location line="+63"/>
         <location line="+1"/>
@@ -51989,6 +52052,7 @@ Quelle: %3</translation>
         <location line="-1261"/>
         <location line="+297"/>
         <location line="+964"/>
+        <location filename="../apps/pub/app/mainwindow_formatpane.cpp" line="+30"/>
         <source>Tight</source>
         <translation type="unfinished">Eng</translation>
     </message>
@@ -52041,6 +52105,7 @@ Quelle: %3</translation>
         <location line="+94"/>
         <location line="+80"/>
         <location line="+476"/>
+        <location filename="../apps/pub/app/mainwindow_formatpane.cpp" line="+0"/>
         <location filename="../apps/pub/app/mainwindow_ribbon.cpp" line="+118"/>
         <source>None</source>
         <translation type="unfinished">Ohne</translation>
@@ -52514,11 +52579,13 @@ Quelle: %3</translation>
     </message>
     <message>
         <location line="+7"/>
+        <location filename="../apps/pub/app/mainwindow_formatpane.cpp" line="+0"/>
         <source>Square</source>
         <translation type="unfinished">Quadrat</translation>
     </message>
     <message>
         <location line="+2"/>
+        <location filename="../apps/pub/app/mainwindow_formatpane.cpp" line="+0"/>
         <source>Through</source>
         <translation type="unfinished">Transparent</translation>
     </message>
@@ -53856,6 +53923,7 @@ Ihr Webbrowser öffnet LibreTranslate, einen kostenlosen Open-Source-Übersetzun
     </message>
     <message>
         <location line="+7"/>
+        <location filename="../apps/pub/app/mainwindow_formatpane.cpp" line="+35"/>
         <source>Include &quot;Continued on page…&quot;</source>
         <translation type="unfinished">„Fortsetzung auf Seite…“ einschließen</translation>
     </message>
@@ -53867,6 +53935,7 @@ Ihr Webbrowser öffnet LibreTranslate, einen kostenlosen Open-Source-Übersetzun
     </message>
     <message>
         <location line="-1"/>
+        <location filename="../apps/pub/app/mainwindow_formatpane.cpp" line="+2"/>
         <source>Include &quot;Continued from page…&quot;</source>
         <translation type="unfinished">„Fortsetzung von Seite…“ einschließen</translation>
     </message>
@@ -54636,7 +54705,7 @@ Ihr Webbrowser öffnet LibreTranslate, einen kostenlosen Open-Source-Übersetzun
         <translation type="unfinished">Automatisch</translation>
     </message>
     <message>
-        <location filename="../apps/pub/app/mainwindow.cpp" line="-1962"/>
+        <location filename="../apps/pub/app/mainwindow.cpp" line="-1965"/>
         <location filename="../apps/pub/app/mainwindow_ribbon.cpp" line="+2"/>
         <source>Tints…</source>
         <translation type="unfinished">Farbtöne…</translation>
@@ -55046,7 +55115,7 @@ Ihr Webbrowser öffnet LibreTranslate, einen kostenlosen Open-Source-Übersetzun
         <translation type="unfinished">%1 × %2</translation>
     </message>
     <message>
-        <location filename="../apps/pub/app/mainwindow.cpp" line="+939"/>
+        <location filename="../apps/pub/app/mainwindow.cpp" line="+942"/>
         <location filename="../apps/pub/app/mainwindow_info.cpp" line="-31"/>
         <source>Pages</source>
         <translation>Seiten</translation>
@@ -55327,6 +55396,73 @@ Ihr Webbrowser öffnet LibreTranslate, einen kostenlosen Open-Source-Übersetzun
         <location line="+9"/>
         <source>Show Comments</source>
         <translation type="unfinished">Kommentare anzeigen</translation>
+    </message>
+    <message>
+        <location filename="../apps/pub/app/mainwindow_formatpane.cpp" line="-44"/>
+        <location line="+14"/>
+        <source>Text Wrapping</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-7"/>
+        <source>Top and bottom</source>
+        <translation type="unfinished">Oben und unten</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Both sides</source>
+        <translation type="unfinished">Beide Seiten</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Left only</source>
+        <translation type="unfinished">Nur links</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Right only</source>
+        <translation type="unfinished">Nur rechts</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Largest side</source>
+        <translation type="unfinished">Größte Seite</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Wrapping style</source>
+        <translation type="unfinished">Umbruchart</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Wrap text</source>
+        <translation type="unfinished">Textumbruch</translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>Distance from text, top</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Distance from text, bottom</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Distance from text, left</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Distance from text, right</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <location line="+9"/>
+        <source>Continued Notices</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -57590,7 +57726,7 @@ Ihr Webbrowser öffnet LibreTranslate, einen kostenlosen Open-Source-Übersetzun
 <context>
     <name>jp::PaneFrame</name>
     <message>
-        <location filename="../libs/shell/app/paneframe.cpp" line="+208"/>
+        <location filename="../libs/shell/app/paneframe.cpp" line="+224"/>
         <location line="+1"/>
         <source>Close</source>
         <translation type="unfinished">Schließen</translation>
@@ -57609,7 +57745,7 @@ Ihr Webbrowser öffnet LibreTranslate, einen kostenlosen Open-Source-Übersetzun
 <context>
     <name>jp::PaneSection</name>
     <message>
-        <location line="-117"/>
+        <location line="-133"/>
         <source>Expanded. Press Space to fold it up.</source>
         <translation type="unfinished">Erweitert. Drücken Sie die Leertaste, um den Abschnitt zu reduzieren.</translation>
     </message>
@@ -62094,7 +62230,7 @@ Ihr Webbrowser öffnet LibreTranslate, einen kostenlosen Open-Source-Übersetzun
 <context>
     <name>jp::TaskPane</name>
     <message>
-        <location filename="../apps/pub/app/taskpane.cpp" line="-804"/>
+        <location filename="../apps/pub/app/taskpane.cpp" line="-809"/>
         <source>Close</source>
         <translation type="unfinished">Schließen</translation>
     </message>
@@ -63218,7 +63354,7 @@ Ihr Webbrowser öffnet LibreTranslate, einen kostenlosen Open-Source-Übersetzun
 <context>
     <name>jp::TranslateTaskPane</name>
     <message>
-        <location filename="../apps/pub/app/taskpane.cpp" line="+1005"/>
+        <location filename="../apps/pub/app/taskpane.cpp" line="+1010"/>
         <source>Translate</source>
         <translation type="unfinished">Übersetzen</translation>
     </message>

@@ -657,7 +657,7 @@
 <context>
     <name>jp::FindPane</name>
     <message numerus="yes">
-        <location filename="../apps/pub/app/taskpane.cpp" line="+339"/>
+        <location filename="../apps/pub/app/taskpane.cpp" line="+344"/>
         <source>JeffPub made %n replacement(s).</source>
         <translation>
             <numerusform>JeffPub made %n replacement.</numerusform>
@@ -698,7 +698,7 @@
 <context>
     <name>jp::MainWindow</name>
     <message numerus="yes">
-        <location filename="../apps/pub/app/mainwindow.cpp" line="+1704"/>
+        <location filename="../apps/pub/app/mainwindow.cpp" line="+1708"/>
         <source>Saved %n drawing(s).</source>
         <translation>
             <numerusform>Saved %n drawing.</numerusform>

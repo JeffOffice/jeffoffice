@@ -6212,7 +6212,7 @@ Back page story	4</source>
     </message>
     <message>
         <location filename="../libs/page/app/saveoptions.cpp" line="+29"/>
-        <location filename="../apps/pub/app/mainwindow.cpp" line="+464"/>
+        <location filename="../apps/pub/app/mainwindow.cpp" line="+465"/>
         <location filename="../apps/write/app/writewindow.cpp" line="+920"/>
         <source>Save</source>
         <translation type="unfinished">Зберегти</translation>
@@ -7598,7 +7598,7 @@ Save without a backup?</source>
 <context>
     <name>FillEditor</name>
     <message>
-        <location filename="../libs/shell/app/propertyeditors.cpp" line="+994"/>
+        <location filename="../libs/shell/app/propertyeditors.cpp" line="+1000"/>
         <source>Horizontal</source>
         <translation type="unfinished">По горизонталі</translation>
     </message>
@@ -9545,7 +9545,7 @@ Open them with your email program to send.</source>
 <context>
     <name>MainWindow</name>
     <message>
-        <location filename="../apps/pub/app/mainwindow.cpp" line="+620"/>
+        <location filename="../apps/pub/app/mainwindow.cpp" line="+623"/>
         <source>A picture on page %1 has low resolution (%2 ppi; printers ask for 300).</source>
         <translation type="unfinished">Малюнок на сторінці %1 має низьку роздільну здатність (%2 ppi; друкарні вимагають 300).</translation>
     </message>
@@ -23857,7 +23857,7 @@ Desktop publishing</source>
 <context>
     <name>jp::CatalogPane</name>
     <message>
-        <location filename="../apps/pub/app/taskpane.cpp" line="+623"/>
+        <location filename="../apps/pub/app/taskpane.cpp" line="+628"/>
         <source>Choose the list of products or items (a spreadsheet, a CSV file or a list you type).</source>
         <translation type="unfinished">Виберіть список товарів або елементів (електронну таблицю, файл CSV або список, який ви введете).</translation>
     </message>
@@ -47779,12 +47779,12 @@ The file can&apos;t be read.</source>
     <name>jp::FormatPane</name>
     <message>
         <location filename="../libs/page/app/formatpane.cpp" line="+77"/>
-        <location line="+142"/>
+        <location line="+164"/>
         <source>Format Shape</source>
         <translation type="unfinished">Формат фігури</translation>
     </message>
     <message>
-        <location line="-141"/>
+        <location line="-163"/>
         <source>Format pane</source>
         <translation type="unfinished">Область форматування</translation>
     </message>
@@ -47810,7 +47810,7 @@ The file can&apos;t be read.</source>
         <translation type="unfinished">Малюнок</translation>
     </message>
     <message>
-        <location line="+60"/>
+        <location line="+82"/>
         <source>All Pictures (*.png *.jpg *.jpeg *.gif *.bmp *.tif *.tiff *.webp *.svg *.wmf *.emf)</source>
         <translation type="unfinished">Усі малюнки (*.png *.jpg *.jpeg *.gif *.bmp *.tif *.tiff *.webp *.svg *.wmf *.emf)</translation>
     </message>
@@ -47886,7 +47886,7 @@ The file can&apos;t be read.</source>
         <location line="-64"/>
         <location line="+34"/>
         <location line="+34"/>
-        <location filename="../libs/page/app/formatpane_picture.cpp" line="+80"/>
+        <location filename="../libs/page/app/formatpane_picture.cpp" line="+92"/>
         <source>Transparency</source>
         <translation>Прозорість</translation>
     </message>
@@ -47895,8 +47895,8 @@ The file can&apos;t be read.</source>
         <location line="+34"/>
         <location line="+32"/>
         <location line="+22"/>
-        <location filename="../libs/page/app/formatpane_size.cpp" line="+71"/>
-        <location line="+19"/>
+        <location filename="../libs/page/app/formatpane_size.cpp" line="+72"/>
+        <location line="+21"/>
         <source>Size</source>
         <translation>Розмір</translation>
     </message>
@@ -47957,7 +47957,7 @@ The file can&apos;t be read.</source>
         <translation type="unfinished">Лінія</translation>
     </message>
     <message>
-        <location filename="../libs/page/app/formatpane_picture.cpp" line="-33"/>
+        <location filename="../libs/page/app/formatpane_picture.cpp" line="-45"/>
         <location line="+10"/>
         <source>Picture Corrections</source>
         <translation type="unfinished">Корекція малюнка</translation>
@@ -47974,12 +47974,12 @@ The file can&apos;t be read.</source>
     </message>
     <message>
         <location line="+10"/>
-        <location line="+17"/>
+        <location line="+29"/>
         <source>Picture Color</source>
         <translation type="unfinished">Колір малюнка</translation>
     </message>
     <message>
-        <location line="-10"/>
+        <location line="-20"/>
         <source>No Recolor</source>
         <translation type="unfinished">Без перефарбування</translation>
     </message>
@@ -47994,12 +47994,33 @@ The file can&apos;t be read.</source>
         <translation type="unfinished">Чорно-білий</translation>
     </message>
     <message>
+        <location line="+1"/>
+        <source>Sepia</source>
+        <translation type="unfinished">Сепія</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Washout</source>
+        <translation>Вицвітання</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Tint</source>
+        <translation type="unfinished">Відтінок</translation>
+    </message>
+    <message>
         <location line="+5"/>
+        <location line="+9"/>
+        <source>Tint color</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-1"/>
         <source>Recolor</source>
         <translation type="unfinished">Перефарбувати</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+2"/>
         <source>Saturation</source>
         <translation>Насиченість</translation>
     </message>
@@ -48009,7 +48030,7 @@ The file can&apos;t be read.</source>
         <translation type="unfinished">Рівень чорно-білого</translation>
     </message>
     <message>
-        <location line="+22"/>
+        <location line="+32"/>
         <location line="+14"/>
         <source>Crop</source>
         <translation type="unfinished">Обрізати</translation>
@@ -48035,7 +48056,7 @@ The file can&apos;t be read.</source>
         <translation type="unfinished">Зсув Y</translation>
     </message>
     <message>
-        <location filename="../libs/page/app/formatpane_size.cpp" line="-9"/>
+        <location filename="../libs/page/app/formatpane_size.cpp" line="-10"/>
         <source>Lock aspect ratio</source>
         <translation type="unfinished">Зберігати пропорції</translation>
     </message>
@@ -48051,12 +48072,12 @@ The file can&apos;t be read.</source>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+20"/>
+        <location line="+21"/>
         <source>Rotation</source>
         <translation>Поворот</translation>
     </message>
     <message>
-        <location line="-19"/>
+        <location line="-20"/>
         <source>Scale height</source>
         <translation type="unfinished">Масштаб за висотою</translation>
     </message>
@@ -48066,7 +48087,17 @@ The file can&apos;t be read.</source>
         <translation type="unfinished">Масштаб за шириною</translation>
     </message>
     <message>
-        <location line="+52"/>
+        <location line="+1"/>
+        <source>Corner radius</source>
+        <translation type="unfinished">Радіус заокруглення</translation>
+    </message>
+    <message>
+        <location line="+53"/>
+        <source>Corner Radius</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+13"/>
         <source>Lock Aspect Ratio</source>
         <translation type="unfinished">Зберігати пропорції</translation>
     </message>
@@ -48109,31 +48140,34 @@ The file can&apos;t be read.</source>
     </message>
     <message>
         <location line="-25"/>
+        <location line="+133"/>
         <source>Top</source>
         <translation>Угорі</translation>
     </message>
     <message>
-        <location line="+0"/>
+        <location line="-133"/>
         <source>Top Centered</source>
         <translation type="unfinished">Вгорі по центру</translation>
     </message>
     <message>
         <location line="+0"/>
+        <location line="+133"/>
         <source>Middle</source>
         <translation type="unfinished">По центру</translation>
     </message>
     <message>
-        <location line="+0"/>
+        <location line="-133"/>
         <source>Middle Centered</source>
         <translation type="unfinished">По центру за висотою</translation>
     </message>
     <message>
         <location line="+1"/>
+        <location line="+132"/>
         <source>Bottom</source>
         <translation>Знизу</translation>
     </message>
     <message>
-        <location line="+0"/>
+        <location line="-132"/>
         <source>Bottom Centered</source>
         <translation type="unfinished">Внизу по центру</translation>
     </message>
@@ -48169,11 +48203,12 @@ The file can&apos;t be read.</source>
     </message>
     <message>
         <location line="+1"/>
+        <location line="+134"/>
         <source>Vertical alignment</source>
         <translation>Вертикальне вирівнювання</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="-133"/>
         <source>Text direction</source>
         <translation type="unfinished">Напрямок тексту</translation>
     </message>
@@ -48184,26 +48219,30 @@ The file can&apos;t be read.</source>
     </message>
     <message>
         <location line="+3"/>
+        <location line="+130"/>
         <source>Left margin</source>
         <translation>Ліве поле</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="-129"/>
+        <location line="+130"/>
         <source>Right margin</source>
         <translation>Праве поле</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="-129"/>
+        <location line="+130"/>
         <source>Top margin</source>
         <translation>Верхнє поле</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="-129"/>
+        <location line="+130"/>
         <source>Bottom margin</source>
         <translation>Нижнє поле</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="-129"/>
         <source>Wrap text in shape</source>
         <translation type="unfinished">Обтікання тексту навколо фігури</translation>
     </message>
@@ -48219,6 +48258,29 @@ The file can&apos;t be read.</source>
     </message>
     <message>
         <location line="+106"/>
+        <location line="+17"/>
+        <source>Table Cells</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-9"/>
+        <source>Rotate text by 90°</source>
+        <translation type="unfinished">Повернути текст на 90°</translation>
+    </message>
+    <message>
+        <location line="+77"/>
+        <location line="+11"/>
+        <source>Link</source>
+        <translation type="unfinished">Посилання</translation>
+    </message>
+    <message>
+        <location line="-5"/>
+        <location line="+1"/>
+        <source>Link address</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+19"/>
         <location line="+21"/>
         <source>Alt Text</source>
         <translation type="unfinished">Альтернативний текст</translation>
@@ -48241,7 +48303,8 @@ The file can&apos;t be read.</source>
         <translation type="unfinished">Позначити як декоративний</translation>
     </message>
     <message>
-        <location line="+26"/>
+        <location line="-18"/>
+        <location line="+44"/>
         <source>Different on each object</source>
         <translation type="unfinished">Різні для кожного об&apos;єкта</translation>
     </message>
@@ -51013,7 +51076,7 @@ Source: %3</source>
 <context>
     <name>jp::MainWindow</name>
     <message>
-        <location filename="../apps/pub/app/mainwindow.cpp" line="-1689"/>
+        <location filename="../apps/pub/app/mainwindow.cpp" line="-1692"/>
         <location filename="../apps/pub/app/mainwindow_actions.cpp" line="+511"/>
         <source>%1 (%2)</source>
         <translation type="unfinished">%1 (%2)</translation>
@@ -51034,7 +51097,7 @@ Source: %3</source>
         <translation type="unfinished"> (лише для читання)</translation>
     </message>
     <message>
-        <location line="+204"/>
+        <location line="+207"/>
         <source>Moved your text and pictures into the new design. What had no place is in Extra Content.</source>
         <translation type="unfinished">Текст і малюнки перенесено в новий дизайн. Те, що не мало місця, розміщено в розділі «Додатковий вміст».</translation>
     </message>
@@ -52076,6 +52139,7 @@ Source: %3</source>
         <location line="-1261"/>
         <location line="+297"/>
         <location line="+964"/>
+        <location filename="../apps/pub/app/mainwindow_formatpane.cpp" line="+30"/>
         <source>Tight</source>
         <translation type="unfinished">Щільний</translation>
     </message>
@@ -52128,6 +52192,7 @@ Source: %3</source>
         <location line="+94"/>
         <location line="+80"/>
         <location line="+476"/>
+        <location filename="../apps/pub/app/mainwindow_formatpane.cpp" line="+0"/>
         <location filename="../apps/pub/app/mainwindow_ribbon.cpp" line="+118"/>
         <source>None</source>
         <translation type="unfinished">Немає</translation>
@@ -52769,11 +52834,13 @@ Source: %3</source>
     </message>
     <message>
         <location line="+7"/>
+        <location filename="../apps/pub/app/mainwindow_formatpane.cpp" line="+0"/>
         <source>Square</source>
         <translation type="unfinished">По прямокутнику</translation>
     </message>
     <message>
         <location line="+2"/>
+        <location filename="../apps/pub/app/mainwindow_formatpane.cpp" line="+0"/>
         <source>Through</source>
         <translation type="unfinished">Наскрізне</translation>
     </message>
@@ -54033,6 +54100,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
     </message>
     <message>
         <location line="+7"/>
+        <location filename="../apps/pub/app/mainwindow_formatpane.cpp" line="+35"/>
         <source>Include &quot;Continued on page…&quot;</source>
         <translation type="unfinished">Включити «Продовження на сторінці…»</translation>
     </message>
@@ -54044,6 +54112,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
     </message>
     <message>
         <location line="-1"/>
+        <location filename="../apps/pub/app/mainwindow_formatpane.cpp" line="+2"/>
         <source>Include &quot;Continued from page…&quot;</source>
         <translation type="unfinished">Включити «Продовження зі сторінки…»</translation>
     </message>
@@ -54999,7 +55068,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
         <translation type="unfinished">Автоматично</translation>
     </message>
     <message>
-        <location filename="../apps/pub/app/mainwindow.cpp" line="-939"/>
+        <location filename="../apps/pub/app/mainwindow.cpp" line="-942"/>
         <location filename="../apps/pub/app/mainwindow_ribbon.cpp" line="+2"/>
         <source>Tints…</source>
         <translation type="unfinished">Відтінок…</translation>
@@ -55407,6 +55476,73 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
         <location line="+3"/>
         <source>%1 × %2</source>
         <translation type="unfinished">%1 × %2</translation>
+    </message>
+    <message>
+        <location filename="../apps/pub/app/mainwindow_formatpane.cpp" line="-44"/>
+        <location line="+14"/>
+        <source>Text Wrapping</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-7"/>
+        <source>Top and bottom</source>
+        <translation type="unfinished">Зверху і знизу</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Both sides</source>
+        <translation type="unfinished">З обох боків</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Left only</source>
+        <translation type="unfinished">Тільки зліва</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Right only</source>
+        <translation type="unfinished">Тільки справа</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Largest side</source>
+        <translation type="unfinished">Найбільша сторона</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Wrapping style</source>
+        <translation type="unfinished">Стиль обтікання</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Wrap text</source>
+        <translation type="unfinished">Обтікання текстом</translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>Distance from text, top</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Distance from text, bottom</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Distance from text, left</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Distance from text, right</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <location line="+9"/>
+        <source>Continued Notices</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -57673,7 +57809,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
 <context>
     <name>jp::PaneFrame</name>
     <message>
-        <location filename="../libs/shell/app/paneframe.cpp" line="+208"/>
+        <location filename="../libs/shell/app/paneframe.cpp" line="+224"/>
         <location line="+1"/>
         <source>Close</source>
         <translation type="unfinished">Закрити</translation>
@@ -57692,7 +57828,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
 <context>
     <name>jp::PaneSection</name>
     <message>
-        <location line="-117"/>
+        <location line="-133"/>
         <source>Expanded. Press Space to fold it up.</source>
         <translation type="unfinished">Розгорнуто. Натисніть Пробіл, щоб згорнути.</translation>
     </message>
@@ -62184,7 +62320,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
 <context>
     <name>jp::TaskPane</name>
     <message>
-        <location filename="../apps/pub/app/taskpane.cpp" line="-804"/>
+        <location filename="../apps/pub/app/taskpane.cpp" line="-809"/>
         <source>Close</source>
         <translation type="unfinished">Закрити</translation>
     </message>
@@ -63308,7 +63444,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
 <context>
     <name>jp::TranslateTaskPane</name>
     <message>
-        <location filename="../apps/pub/app/taskpane.cpp" line="+1005"/>
+        <location filename="../apps/pub/app/taskpane.cpp" line="+1010"/>
         <source>Translate</source>
         <translation type="unfinished">Переклад</translation>
     </message>
