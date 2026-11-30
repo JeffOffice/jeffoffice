@@ -35,6 +35,8 @@ For exact numbers, right-click the box, choose **Format Object…**, and open th
 
 Choose **Text Box > Text > Text Fit**, or right-click the box and choose **Text Fit**.
 
+The **Fit** choice in the **Text Box** section of the Format pane has the same four choices as **Format Object…**.
+
 - **Do Not Fit:** changes nothing. New boxes start here.
 - **Best Fit:** draws the text larger or smaller to fill the box.
 - **Shrink Text On Overflow:** draws the text smaller only when it does not fit.

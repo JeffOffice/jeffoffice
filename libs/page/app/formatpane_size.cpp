@@ -90,6 +90,12 @@ void buildSizePage(FormatPane *pane, PanePage *page)
                                                    FormatPane::tr("Center"), FormatPane::tr("Middle right"), FormatPane::tr("Bottom left"), FormatPane::tr("Bottom center"),
                                                    FormatPane::tr("Bottom right")});
         form->addRow(FormatPane::tr("Resize from"), resizeFrom);
+        // (a line has no frame to hold a point of: the choice is off while only lines are selected)
+        s->enroll([=] {
+            bool other = false;
+            for (const Item *it : s->targets(Scope::Selected)) other = other || it->type() != ItemType::Line;
+            resizeFrom->setEnabled(other);
+        });
         form->addRow(FormatPane::tr("Scale height"), scaleHeight);
         form->addRow(FormatPane::tr("Scale width"), scaleWidth);
         form->addRow(FormatPane::tr("Corner radius"), radius);

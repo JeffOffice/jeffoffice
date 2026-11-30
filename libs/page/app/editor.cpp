@@ -1780,6 +1780,7 @@ int Editor::textFitOf(const Item &it, bool bestFit)
 
 void Editor::setTextFit(Item &it, int how)
 {
+    if (how == textFitOf(it, true)) return;   // (the choice it has already: nothing changes, not even the stored fit)
     if (it.type() == ItemType::Text) {
         auto &t = static_cast<TextItem &>(it);
         t.autofit = how == 3 ? TextItem::BestFit : how == 2 ? TextItem::GrowBox : how == 1 ? TextItem::ShrinkOnOverflow : TextItem::NoAutofit;

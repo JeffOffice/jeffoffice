@@ -242,6 +242,11 @@ void resizeFrame(Editor *ed, Item &it, QSizeF size, QPointF from)
     it.scaleInto(it.rect, QRectF(it.rect.topLeft(), size));
     it.rotation = rotation;
     if ((rotation != 0 || !from.isNull()) && it.type() != ItemType::Line && it.type() != ItemType::Group) it.rect.moveCenter(stays - cornerFromCenter(it.rect.size()));
+    // A group's objects go with its frame.
+    else if (!from.isNull() && it.type() == ItemType::Group) {
+        const QPointF now = it.rect.center() + cornerFromCenter(it.rect.size());
+        it.moveBy(stays.x() - now.x(), stays.y() - now.y());
+    }
     // What the words need follows the size, as when the box is dragged.
     if (it.type() == ItemType::Text) ed->autoGrowText(static_cast<TextItem *>(&it));
     if (it.type() == ItemType::Table) ed->fitTableRows(static_cast<TableItem *>(&it));

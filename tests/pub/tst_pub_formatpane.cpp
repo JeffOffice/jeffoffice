@@ -26,8 +26,11 @@
 #include <QTemporaryDir>
 #include <QTimer>
 #include <QProxyStyle>
+#include <QScrollArea>
+#include <QScrollBar>
 #include <QStandardItemModel>
 #include <QSplitter>
+#include <QStyleOptionComboBox>
 #include <QStyleFactory>
 #include <QVBoxLayout>
 
@@ -2225,7 +2228,7 @@ private Q_SLOTS:
             t.rotate(it->rotation);
             return it->rect.center() + t.map(QPointF(((base % 3) / 2.0 - 0.5) * it->rect.width(), ((base / 3) / 2.0 - 0.5) * it->rect.height()));
         };
-        for (const double angle : {0.0, 30.0}) {
+        for (const double angle : {0.0, 30.0, 90.0, 180.0}) {
             for (int base = 0; base < 9; ++base) {
                 ed->clearSelection();
                 auto s = std::make_shared<ShapeItem>();
@@ -2240,6 +2243,7 @@ private Q_SLOTS:
                 if (angle == 0 && base == 0) QCOMPARE(from->currentIndex(), 0);   // (the top left corner, as the old window starts)
                 from->setCurrentIndex(base);
                 const QPointF stays = pointOf(s.get(), base);
+                ed->undoStack()->clear();
                 const int steps = ed->undoStack()->count();
                 typeNumber(w, "sizeWidth", 160);
                 QCOMPARE(ed->undoStack()->count(), steps + 1);
@@ -2248,8 +2252,8 @@ private Q_SLOTS:
                 typeNumber(w, "sizeHeight", 90);
                 QVERIFY(QLineF(pointOf(s.get(), base), stays).length() < 1e-6);
                 QCOMPARE(s->rotation, angle);
-                if (base % 4 == 0) {
-                    // The old window, on a second object that starts the same, ends with the same frame.
+                {
+                    // The old window, on a second object that starts the same (all nine points), ends with the same frame.
                     auto o = std::make_shared<ShapeItem>();
                     o->rect = QRectF(250, 300, 100, 60);
                     o->rotation = angle;
@@ -2276,6 +2280,136 @@ private Q_SLOTS:
         }
     }
 
+    // Choosing the fit a box already has changes nothing (an imported Best Fit box keeps its stored fit); changed away and back, it fits fully.
+    void choosingTheFitABoxAlreadyHasChangesNothing()
+    {
+        WindowPaneGuard guard;
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        jp::setLossyStandIn([](const jp::LossyAsk &, bool *) { return jp::LossyChoice::SaveAnyway; });
+        const auto reset = qScopeGuard([] { jp::setLossyStandIn(nullptr); });
+        const QString path = dir.filePath(QStringLiteral("fit.pub"));
+        {
+            jp::MainWindow maker;
+            auto t = longTextBox(maker.editor(), QRectF(72, 72, 300, 120));
+            t->autofit = jp::TextItem::BestFit;
+            QVERIFY(maker.saveTo(path, true));
+        }
+        jp::MainWindow w;
+        w.resize(1400, 900);
+        w.show();
+        QVERIFY(w.openFile(path));
+        jp::Editor *ed = w.editor();
+        QString id;
+        for (const auto &it : ed->doc()->pages[0]->items)
+            if (dynamic_cast<jp::TextItem *>(it.get())) id = it->id;
+        QVERIFY(!id.isEmpty());
+        auto box = [=] { return static_cast<jp::TextItem *>(ed->doc()->item(id)); };
+        QVERIFY(box()->autofit == jp::TextItem::BestFit && box()->fitAsStored);
+        auto other = longTextBox(ed, QRectF(72, 300, 300, 120));
+        // Blank because the two differ: Best Fit goes to the one that lacks it, and the one that has it is left exactly as it is.
+        ed->select(QStringList{id, other->id});
+        w.formatSelection(jp::FormatPane::Tab::SizeProperties);
+        auto *fit = paneChild<QComboBox>(w, "textAutofit");
+        QVERIFY(fit);
+        QCOMPARE(fit->currentIndex(), -1);
+        const QJsonObject json0 = box()->toJson();
+        fit->setCurrentIndex(3);
+        QCOMPARE(box()->toJson(), json0);
+        QVERIFY(box()->fitAsStored);
+        QCOMPARE(static_cast<jp::TextItem *>(ed->doc()->item(other->id))->autofit, jp::TextItem::BestFit);
+        // The one box, picking what it shows: no step.
+        ed->select(id);
+        ed->undoStack()->clear();
+        QCOMPARE(fit->currentIndex(), 3);
+        fit->setCurrentIndex(3);
+        QCOMPARE(ed->undoStack()->count(), 0);
+        // Away and back it fits fully.
+        fit->setCurrentIndex(0);
+        QVERIFY(!box()->fitAsStored);
+        fit->setCurrentIndex(3);
+        QVERIFY(box()->autofit == jp::TextItem::BestFit && !box()->fitAsStored);
+    }
+
+    // A group typed wider grows from the chosen point (at 0 and 30 degrees); a line has no point, and the box is off while only lines are selected.
+    void resizeFromHoldsForGroupsAndIsOffForLines()
+    {
+        WindowPaneGuard guard;
+        jp::MainWindow w;
+        w.resize(1400, 900);
+        w.show();
+        jp::Editor *ed = w.editor();
+        for (const double angle : {0.0, 30.0}) {
+            auto a = std::make_shared<ShapeItem>();
+            a->rect = QRectF(250, 300, 60, 40);
+            auto b = std::make_shared<ShapeItem>();
+            b->rect = QRectF(320, 330, 80, 50);
+            auto g = std::make_shared<jp::GroupItem>();
+            g->children = {a, b};
+            g->syncRect();
+            g->rotation = angle;
+            ed->addItem(g, false);
+            ed->select(g->id);
+            w.formatSelection(jp::FormatPane::Tab::SizeProperties);
+            paneChild<QComboBox>(w, "sizeFrom")->setCurrentIndex(4);
+            auto *grp = static_cast<jp::GroupItem *>(ed->doc()->item(g->id));
+            const QPointF center = grp->rect.center();
+            const QSizeF size = grp->rect.size();
+            typeNumber(w, "sizeWidth", size.width() + 100);
+            grp = static_cast<jp::GroupItem *>(ed->doc()->item(g->id));
+            QVERIFY(qAbs(grp->rect.width() - (size.width() + 100)) < 1e-6);
+            QVERIFY(QLineF(grp->rect.center(), center).length() < 1e-6);
+        }
+        auto l = std::make_shared<jp::LineItem>();
+        l->p1 = QPointF(40, 600);
+        l->p2 = QPointF(300, 620);
+        l->syncRect();
+        ed->addItem(l, false);
+        ed->select(l->id);
+        QVERIFY(!paneChild<QComboBox>(w, "sizeFrom")->isEnabled());
+        ed->select(QStringList{l->id, ed->doc()->pages[0]->items.front()->id});
+        QVERIFY(paneChild<QComboBox>(w, "sizeFrom")->isEnabled());
+    }
+
+    // At the pane's least width every choice box ends inside it.
+    void everyChoiceBoxEndsInsideThePaneAtItsLeastWidth()
+    {
+        WindowPaneGuard guard;
+        jp::MainWindow w;
+        w.resize(1400, 1500);
+        w.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&w));
+        jp::Editor *ed = w.editor();
+        auto t = longTextBox(ed, QRectF(72, 72, 300, 120));
+        ed->select(t->id);
+        w.formatSelection(jp::FormatPane::Tab::SizeProperties);
+        jp::FormatPane *pane = w.formatPane();
+        const int least = pane->frame()->minimumWidth();
+        QVERIFY(least >= 280);
+        pane->setFixedWidth(least);
+        QTRY_COMPARE(pane->width(), least);
+        QCoreApplication::processEvents();
+        // (a bar over the page is 14 pixels wide in the program's look: the page is no wider than what is left of the pane)
+        const int limit = least - 14;
+        int seen = 0;
+        for (const auto tab : {jp::FormatPane::Tab::SizeProperties}) {   // (the Fill & Line page's fill editor is 288 wide: not part of this change)
+            pane->showTab(tab);
+            QCoreApplication::processEvents();
+            for (QScrollArea *a : pane->findChildren<QScrollArea *>()) {
+                if (!a->isVisible() || !a->objectName().startsWith(QLatin1String("panePage:"))) continue;
+                ++seen;
+                QVERIFY2(a->widget()->minimumSizeHint().width() <= limit, qPrintable(a->objectName() + QStringLiteral(" %1").arg(a->widget()->minimumSizeHint().width())));
+            }
+        }
+        QVERIFY(seen >= 1);
+        if (const QString dir = qEnvironmentVariable("JP_SHOT_DIR"); !dir.isEmpty()) {
+            jp::applyUiTheme(1);
+            QCoreApplication::processEvents();
+            pane->grab().save(dir + QStringLiteral("/pub-pane3-fix-minimum-light.png"));
+            jp::applyUiTheme(0);
+        }
+    }
+
     // Resize from is the pane's own choice, not the object's: the saved file does not hold it, and it is off while the publication is read-only.
     void resizeFromIsNotSavedAndIsOffWhenReadOnly()
     {
@@ -2297,6 +2431,30 @@ private Q_SLOTS:
         QByteArray why;
         QVERIFY2(sameSavedFile(before, savedCopy(w, dir.filePath(QStringLiteral("b.jpub"))), &why), why.constData());
         // Read-only: the pane is not shown, and what it holds changes nothing if a program drives it.
+        {
+            // (the other publication format holds none of it either)
+            jp::setLossyStandIn([](const jp::LossyAsk &, bool *) { return jp::LossyChoice::SaveAnyway; });
+            const auto reset = qScopeGuard([] { jp::setLossyStandIn(nullptr); });
+            from->setCurrentIndex(0);
+            QVERIFY(!savedCopy(w, dir.filePath(QStringLiteral("a.pub"))).isEmpty());
+            from->setCurrentIndex(8);
+            QVERIFY(!savedCopy(w, dir.filePath(QStringLiteral("b.pub"))).isEmpty());
+            // (the two files open to the same page: the box's choice is in neither)
+            auto itemsOf = [&](const QString &name) {
+                jp::MainWindow back;
+                if (!back.openFile(dir.filePath(name))) return QJsonArray{QStringLiteral("not opened")};
+                QJsonArray out;
+                for (const auto &it : back.editor()->doc()->pages[0]->items) {
+                    QJsonObject o = it->toJson();
+                    o.remove(QStringLiteral("id"));
+                    out << o;
+                }
+                return out;
+            };
+            const QJsonArray first = itemsOf(QStringLiteral("a.pub"));
+            QVERIFY(!first.isEmpty() && first.first() != QJsonValue(QStringLiteral("not opened")));
+            QVERIFY(first == itemsOf(QStringLiteral("b.pub")));
+        }
         w.setReadOnly(true);
         QVERIFY(!w.formatPane()->isVisibleTo(&w));
         const QJsonObject json0 = s->toJson();

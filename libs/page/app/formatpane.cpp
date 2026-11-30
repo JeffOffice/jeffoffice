@@ -10,7 +10,9 @@
 #include "app/settings.h"
 
 #include <QApplication>
+#include <QComboBox>
 #include <QFileInfo>
+#include <QFormLayout>
 #include <QHideEvent>
 #include <QShowEvent>
 #include <QStandardPaths>
@@ -112,7 +114,20 @@ void FormatPane::ensureBuilt() const
     self->m_built = true;
     format::buildPages(self, m_frame->page(int(Tab::FillLine)), m_frame->page(int(Tab::Effects)), m_frame->page(int(Tab::SizeProperties)), m_frame->page(int(Tab::Picture)));
     for (const auto &host : std::as_const(self->m_hostSections)) self->buildHostSections(host);
+    self->shrinkChoiceBoxes();
     self->reload();
+}
+
+// A choice box is as wide as its longest choice unless told otherwise, and at the pane's least width that cut its right end off: each shrinks with the pane
+// instead, and shows its text elided.
+void FormatPane::shrinkChoiceBoxes()
+{
+    for (QComboBox *c : findChildren<QComboBox *>()) {
+        c->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+        c->setMinimumContentsLength(6);
+    }
+    // and a row whose label and box do not fit side by side puts the box under the label, so the page is never wider than the pane
+    for (QFormLayout *f : findChildren<QFormLayout *>()) f->setRowWrapPolicy(QFormLayout::WrapLongRows);
 }
 
 void FormatPane::buildHostSections(const HostSections &host)
@@ -133,6 +148,7 @@ void FormatPane::addSections(Tab tab, const SectionBuilder &build, const QString
         return;
     }
     buildHostSections({tab, build, after});
+    shrinkChoiceBoxes();
     reload();
 }
 

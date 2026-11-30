@@ -102,6 +102,7 @@ protected:
 private:
     void follow();
     void ensureBuilt() const;
+    void shrinkChoiceBoxes();
     Editor *m_ed;
     PaneFrame *m_frame;
     FormatSession *m_session;

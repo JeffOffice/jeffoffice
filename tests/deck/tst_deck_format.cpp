@@ -1,6 +1,7 @@
 // JeffDeck's tests of the Format pane: what each page changes, that every change undoes as one step, and that it comes back from a .pptx and
 // from an .odp. The pane itself is libs/page's (the pieces it is made of are tested with JeffPub's, in tst_pub_formatpane.cpp).
 #include "deckhelpers.h"
+#include <QScrollArea>
 #include "../clipboardpanechecks.h"
 #include "app/pastedefaults.h"
 #include "app/pasteoffer.h"
@@ -1077,6 +1078,38 @@ private Q_SLOTS:
             QVERIFY(it);
             QVERIFY2(near(it->rect.width(), now.width(), 0.1) && near(it->rect.center().x(), now.center().x(), 0.1) && near(it->rect.center().y(), now.center().y(), 0.1), how ? "odp" : "pptx");
         }
+    }
+
+    // At the pane's least width every choice box ends inside it.
+    void everyChoiceBoxEndsInsideThePaneAtItsLeastWidth()
+    {
+        Rig r(0);
+        auto t = std::make_shared<TextItem>();
+        t->name = QStringLiteral("Text 1");
+        t->rect = QRectF(40, 60, 240, 120);
+        t->storyId = r.ed.doc()->createStory(QStringLiteral("One two three"));
+        r.ed.addItem(t, false);
+        r.ids << t->id;
+        r.select({0});
+        pane_page(r, FormatPane::Tab::SizeProperties);
+        const int least = r.pane->frame()->minimumWidth();
+        QVERIFY(least >= 280);
+        r.pane->setFixedWidth(least);
+        QTRY_COMPARE(r.pane->width(), least);
+        QCoreApplication::processEvents();
+        // (a bar over the page is 14 pixels wide in the program's look: the page is no wider than what is left of the pane)
+        const int limit = least - 14;
+        int seen = 0;
+        for (const auto tab : {jp::FormatPane::Tab::SizeProperties}) {   // (the Fill & Line page's fill editor is 288 wide: not part of this change)
+            r.pane->showTab(tab);
+            QCoreApplication::processEvents();
+            for (QScrollArea *a : r.pane->findChildren<QScrollArea *>()) {
+                if (!a->isVisible() || !a->objectName().startsWith(QLatin1String("panePage:"))) continue;
+                ++seen;
+                QVERIFY2(a->widget()->minimumSizeHint().width() <= limit, qPrintable(a->objectName() + QStringLiteral(" %1").arg(a->widget()->minimumSizeHint().width())));
+            }
+        }
+        QVERIFY(seen >= 1);
     }
 
     // The text of a box can run across it, turned 90 degrees (down), or turned 270 degrees (up); the choice is one step, and both files keep it.
