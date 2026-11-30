@@ -27089,7 +27089,7 @@ Source: %3</source>
     <message>
         <location line="-272"/>
         <location line="+291"/>
-        <location filename="../apps/crunch/app/crunchwindow_calc.cpp" line="+190"/>
+        <location filename="../apps/crunch/app/crunchwindow_calc.cpp" line="+195"/>
         <location filename="../apps/crunch/app/crunchwindow_cells.cpp" line="+117"/>
         <location filename="../apps/crunch/app/crunchwindow_clip.cpp" line="+138"/>
         <location line="+125"/>
@@ -27966,13 +27966,8 @@ Source: %3</source>
         <source>Circular formulas are not worked out</source>
         <translation type="unfinished">Циклические формулы не вычисляются</translation>
     </message>
-    <message>
-        <location line="+8"/>
-        <source>Calculate</source>
-        <translation type="unfinished">Вычисления</translation>
-    </message>
     <message numerus="yes">
-        <location line="+3"/>
+        <location line="+16"/>
         <source>Circular references: %n cell(s)</source>
         <translation type="unfinished">
             <numerusform>Циклические ссылки: %n ячейка</numerusform>
@@ -27981,12 +27976,32 @@ Source: %3</source>
         </translation>
     </message>
     <message>
-        <location line="+5"/>
+        <location line="-5"/>
         <source>Some formulas are out of date. Click, or press F9, to calculate.</source>
         <translation type="unfinished">Некоторые формулы устарели. Щелкните или нажмите F9, чтобы вычислить.</translation>
     </message>
     <message>
-        <location line="+29"/>
+        <location line="-222"/>
+        <source>Calculation mode</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+220"/>
+        <source>Manual calculation: results waiting</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Manual calculation</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Formulas are worked out only when you ask. Press F9 to calculate.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+36"/>
         <source>A formula reads its own result, directly or through other cells, so it can&apos;t be worked out. The cells keep the values they had.</source>
         <translation type="unfinished">Формула ссылается на собственный результат напрямую или через другие ячейки, поэтому её невозможно вычислить. Ячейки сохраняют прежние значения.</translation>
     </message>
@@ -29997,7 +30012,7 @@ The file that was there is as it was.</source>
         <translation type="unfinished">Сохранить только значения</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_calc.cpp" line="-170"/>
+        <location filename="../apps/crunch/app/crunchwindow_calc.cpp" line="-172"/>
         <location filename="../apps/crunch/app/crunchwindow_csv.cpp" line="+3"/>
         <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-373"/>
         <location filename="../apps/crunch/app/crunchwindow_print.cpp" line="+68"/>
@@ -30022,7 +30037,7 @@ The file that was there is as it was.</source>
         <translation type="unfinished">Не сохранено как .csv.</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_datatools.cpp" line="+24"/>
+        <location filename="../apps/crunch/app/crunchwindow_datatools.cpp" line="+25"/>
         <source>Edit Links…</source>
         <translation type="unfinished">Изменить связи…</translation>
     </message>
@@ -30033,7 +30048,7 @@ The file that was there is as it was.</source>
     </message>
     <message>
         <location line="+2"/>
-        <location line="+132"/>
+        <location line="+135"/>
         <location line="+23"/>
         <location line="+7"/>
         <location line="+5"/>
@@ -30043,15 +30058,15 @@ The file that was there is as it was.</source>
         <translation type="unfinished">Удалить дубликаты</translation>
     </message>
     <message>
-        <location line="-166"/>
-        <location line="+187"/>
+        <location line="-169"/>
+        <location line="+190"/>
         <location line="+19"/>
         <location line="+6"/>
         <source>Text to Columns</source>
         <translation type="unfinished">Текст по столбцам</translation>
     </message>
     <message>
-        <location line="-211"/>
+        <location line="-214"/>
         <source>Form…</source>
         <translation type="unfinished">Форма…</translation>
     </message>
@@ -30067,7 +30082,7 @@ The file that was there is as it was.</source>
         <translation type="unfinished">Сводные таблицы</translation>
     </message>
     <message>
-        <location line="+27"/>
+        <location line="+30"/>
         <source>Links</source>
         <translation type="unfinished">Связи</translation>
     </message>
@@ -44182,7 +44197,7 @@ The file can&apos;t be read.</source>
 <context>
     <name>jp::EditLinksDialog</name>
     <message>
-        <location filename="../apps/crunch/app/editlinksdialog.cpp" line="+26"/>
+        <location filename="../apps/crunch/app/editlinksdialog.cpp" line="+27"/>
         <source>Edit Links</source>
         <translation type="unfinished">Изменение связей</translation>
     </message>
@@ -44257,13 +44272,18 @@ The file can&apos;t be read.</source>
         <translation type="unfinished">Эта книга получает значения из следующих книг. Пока вы их не обновите, она показывает значения, сохранённые в её файле.</translation>
     </message>
     <message>
-        <location line="+12"/>
-        <location line="+6"/>
+        <location line="+13"/>
+        <location line="+7"/>
         <source>Not read: on another computer</source>
         <translation type="unfinished">Не прочитано: на другом компьютере</translation>
     </message>
     <message>
-        <location line="-3"/>
+        <location line="-6"/>
+        <source>Not updated: it is on the web</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
         <source>OK: the values are from the source</source>
         <translation type="unfinished">ОК: значения получены из источника</translation>
     </message>
@@ -44283,7 +44303,12 @@ The file can&apos;t be read.</source>
         <translation type="unfinished">Не удалось прочитать: показаны сохранённые значения</translation>
     </message>
     <message>
-        <location line="+22"/>
+        <location line="+13"/>
+        <source>Links to web addresses are not updated. The values stored in the file are shown.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+15"/>
         <source>That workbook can&apos;t be found, so its values are not updated. Use Change Source to point to it.</source>
         <translation type="unfinished">Эта книга не найдена, поэтому её значения не обновляются. Используйте «Изменить источник», чтобы указать путь к ней.</translation>
     </message>
@@ -44310,17 +44335,17 @@ The file can&apos;t be read.</source>
         <translation type="unfinished">Теперь связь указывает на книгу «%1», и её значения прочитаны.</translation>
     </message>
     <message>
-        <location line="-94"/>
+        <location line="-101"/>
         <source>(no place)</source>
         <translation type="unfinished">(нет места)</translation>
     </message>
     <message>
-        <location line="-68"/>
+        <location line="-69"/>
         <source>When this workbook opens</source>
         <translation>При открытии этой книги</translation>
     </message>
     <message>
-        <location line="+69"/>
+        <location line="+70"/>
         <source>Workbook</source>
         <translation type="unfinished">Книга</translation>
     </message>
@@ -44330,7 +44355,7 @@ The file can&apos;t be read.</source>
         <translation type="unfinished">Книга в Интернете</translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+9"/>
         <source>Not checked: it is on the web</source>
         <translation type="unfinished">Не проверялась: она находится в Интернете</translation>
     </message>
@@ -44340,7 +44365,7 @@ The file can&apos;t be read.</source>
         <translation type="unfinished">Не найдена: отображаются сохранённые значения</translation>
     </message>
     <message>
-        <location line="+49"/>
+        <location line="+55"/>
         <source>Cells given the values the source has now: %1.</source>
         <translation type="unfinished">Ячейкам присвоены текущие значения источника: %1.</translation>
     </message>
@@ -73198,7 +73223,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">%1 Оставшиеся ветки не были вставлены.</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/editlinks.cpp" line="+326"/>
+        <location filename="../apps/crunch/core/editlinks.cpp" line="+332"/>
         <location filename="../apps/crunch/core/editpaste.cpp" line="-444"/>
         <location line="+185"/>
         <location filename="../apps/crunch/core/editrecommend.cpp" line="+18"/>
@@ -74984,13 +75009,18 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Этот макет больше не соответствует данным.</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/editlinks.cpp" line="-52"/>
-        <location line="+27"/>
+        <location filename="../apps/crunch/core/editlinks.cpp" line="-57"/>
+        <location line="+32"/>
         <source>That link is not in this workbook.</source>
         <translation type="unfinished">Этой связи нет в этой книге.</translation>
     </message>
     <message>
-        <location line="-22"/>
+        <location line="-27"/>
+        <source>Links to web addresses are not updated. Choose a workbook on this computer.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
         <location line="+1"/>
         <source>Change Source</source>
         <translation type="unfinished">Изменить источник</translation>

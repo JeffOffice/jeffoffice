@@ -69,7 +69,7 @@ Click **Calculation Mode** on the **Formulas** tab to choose how the workbook wo
 
 - **Automatic** works them out as you change cells.
 - **Automatic, Tables by Hand** does the same, but leaves the cells of data tables as they are until you press **F9**.
-- **Manual** works nothing out, data tables included, until you ask. The status bar says **Out of date** after a change. Press **F9** (**Recalculate All**) to work everything out, or **Shift+F9** (**Recalculate This Sheet**) to work out the formulas of the sheet you are on, and whatever else was waiting. A workbook that is set to Manual opens with the results its file holds. **Calculate Before Save**, also in the **Calculation Mode** menu, is ticked at first: when you save a Manual workbook that is out of date, the formulas are worked out first, so the file holds up-to-date numbers. Turn it off to save the numbers as they are.
+- **Manual** works nothing out, data tables included, until you ask. The status bar reminds you with **Manual calculation** (an automatic workbook shows nothing), and says **Manual calculation: results waiting** after a change; click it to work everything out. Press **F9** (**Recalculate All**) to work everything out, or **Shift+F9** (**Recalculate This Sheet**) to work out the formulas of the sheet you are on, and whatever else was waiting. A workbook that is set to Manual opens with the results its file holds. **Calculate Before Save**, also in the **Calculation Mode** menu, is ticked at first: when you save a Manual workbook that is out of date, the formulas are worked out first, so the file holds up-to-date numbers. Turn it off to save the numbers as they are.
 
 The choice is saved with the workbook, and it is one step you can undo.
 

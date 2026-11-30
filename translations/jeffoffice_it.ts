@@ -27019,7 +27019,7 @@ Origine: %3</translation>
     <message>
         <location line="-272"/>
         <location line="+291"/>
-        <location filename="../apps/crunch/app/crunchwindow_calc.cpp" line="+190"/>
+        <location filename="../apps/crunch/app/crunchwindow_calc.cpp" line="+195"/>
         <location filename="../apps/crunch/app/crunchwindow_cells.cpp" line="+117"/>
         <location filename="../apps/crunch/app/crunchwindow_clip.cpp" line="+138"/>
         <location line="+125"/>
@@ -29090,13 +29090,8 @@ Origine: %3</translation>
         <source>Circular formulas are not worked out</source>
         <translation type="unfinished">Le formule circolari non vengono calcolate</translation>
     </message>
-    <message>
-        <location line="+8"/>
-        <source>Calculate</source>
-        <translation type="unfinished">Calcolo</translation>
-    </message>
     <message numerus="yes">
-        <location line="+3"/>
+        <location line="+16"/>
         <source>Circular references: %n cell(s)</source>
         <translation type="unfinished">
             <numerusform>Riferimenti circolari: %n cella</numerusform>
@@ -29104,12 +29099,32 @@ Origine: %3</translation>
         </translation>
     </message>
     <message>
-        <location line="+5"/>
+        <location line="-5"/>
         <source>Some formulas are out of date. Click, or press F9, to calculate.</source>
         <translation type="unfinished">Alcune formule non sono aggiornate. Fai clic o premi F9 per calcolare.</translation>
     </message>
     <message>
-        <location line="+29"/>
+        <location line="-222"/>
+        <source>Calculation mode</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+220"/>
+        <source>Manual calculation: results waiting</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Manual calculation</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Formulas are worked out only when you ask. Press F9 to calculate.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+36"/>
         <source>A formula reads its own result, directly or through other cells, so it can&apos;t be worked out. The cells keep the values they had.</source>
         <translation type="unfinished">Una formula fa riferimento al proprio risultato, direttamente o tramite altre celle, quindi non può essere calcolata. Le celle mantengono i valori precedenti.</translation>
     </message>
@@ -31534,7 +31549,7 @@ Il file non esiste.</translation>
         <translation type="unfinished">Apertura della cartella di lavoro in corso. Sarà possibile stamparla quando sarà aperta.</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_calc.cpp" line="-170"/>
+        <location filename="../apps/crunch/app/crunchwindow_calc.cpp" line="-172"/>
         <location filename="../apps/crunch/app/crunchwindow_csv.cpp" line="-59"/>
         <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-430"/>
         <location filename="../apps/crunch/app/crunchwindow_print.cpp" line="+39"/>
@@ -32421,7 +32436,7 @@ Il file esistente non è stato modificato.</translation>
         <translation type="unfinished">Il filtro è stato interrotto.</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_datatools.cpp" line="+24"/>
+        <location filename="../apps/crunch/app/crunchwindow_datatools.cpp" line="+25"/>
         <source>Edit Links…</source>
         <translation type="unfinished">Modifica collegamenti…</translation>
     </message>
@@ -32432,7 +32447,7 @@ Il file esistente non è stato modificato.</translation>
     </message>
     <message>
         <location line="+2"/>
-        <location line="+132"/>
+        <location line="+135"/>
         <location line="+23"/>
         <location line="+7"/>
         <location line="+5"/>
@@ -32442,15 +32457,15 @@ Il file esistente non è stato modificato.</translation>
         <translation type="unfinished">Rimuovi duplicati</translation>
     </message>
     <message>
-        <location line="-166"/>
-        <location line="+187"/>
+        <location line="-169"/>
+        <location line="+190"/>
         <location line="+19"/>
         <location line="+6"/>
         <source>Text to Columns</source>
         <translation type="unfinished">Testo in colonne</translation>
     </message>
     <message>
-        <location line="-211"/>
+        <location line="-214"/>
         <source>Form…</source>
         <translation type="unfinished">Maschera…</translation>
     </message>
@@ -32466,7 +32481,7 @@ Il file esistente non è stato modificato.</translation>
         <translation type="unfinished">Tabelle pivot</translation>
     </message>
     <message>
-        <location line="+27"/>
+        <location line="+30"/>
         <source>Links</source>
         <translation type="unfinished">Collegamenti</translation>
     </message>
@@ -44111,7 +44126,7 @@ Impossibile leggere il file.</translation>
 <context>
     <name>jp::EditLinksDialog</name>
     <message>
-        <location filename="../apps/crunch/app/editlinksdialog.cpp" line="+26"/>
+        <location filename="../apps/crunch/app/editlinksdialog.cpp" line="+27"/>
         <source>Edit Links</source>
         <translation type="unfinished">Modifica collegamenti</translation>
     </message>
@@ -44186,13 +44201,18 @@ Impossibile leggere il file.</translation>
         <translation type="unfinished">Questa cartella di lavoro legge valori da queste cartelle di lavoro. Finché non le aggiorni, mostra i valori memorizzati nel proprio file.</translation>
     </message>
     <message>
-        <location line="+12"/>
-        <location line="+6"/>
+        <location line="+13"/>
+        <location line="+7"/>
         <source>Not read: on another computer</source>
         <translation type="unfinished">Non letto: su un altro computer</translation>
     </message>
     <message>
-        <location line="-3"/>
+        <location line="-6"/>
+        <source>Not updated: it is on the web</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
         <source>OK: the values are from the source</source>
         <translation type="unfinished">OK: i valori provengono dall&apos;origine</translation>
     </message>
@@ -44212,7 +44232,12 @@ Impossibile leggere il file.</translation>
         <translation type="unfinished">Impossibile leggerlo: vengono mostrati i valori memorizzati</translation>
     </message>
     <message>
-        <location line="+22"/>
+        <location line="+13"/>
+        <source>Links to web addresses are not updated. The values stored in the file are shown.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+15"/>
         <source>That workbook can&apos;t be found, so its values are not updated. Use Change Source to point to it.</source>
         <translation type="unfinished">Questa cartella di lavoro non è stata trovata, quindi i suoi valori non vengono aggiornati. Usa Cambia origine per indicarla.</translation>
     </message>
@@ -44239,17 +44264,17 @@ Impossibile leggere il file.</translation>
         <translation type="unfinished">Il collegamento ora punta alla cartella di lavoro &quot;%1&quot; e i suoi valori vengono letti.</translation>
     </message>
     <message>
-        <location line="-94"/>
+        <location line="-101"/>
         <source>(no place)</source>
         <translation type="unfinished">(nessuna posizione)</translation>
     </message>
     <message>
-        <location line="-68"/>
+        <location line="-69"/>
         <source>When this workbook opens</source>
         <translation>All&apos;apertura di questa cartella di lavoro</translation>
     </message>
     <message>
-        <location line="+69"/>
+        <location line="+70"/>
         <source>Workbook</source>
         <translation type="unfinished">Cartella di lavoro</translation>
     </message>
@@ -44259,7 +44284,7 @@ Impossibile leggere il file.</translation>
         <translation type="unfinished">Cartella di lavoro sul Web</translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+9"/>
         <source>Not checked: it is on the web</source>
         <translation type="unfinished">Non verificato: si trova sul Web</translation>
     </message>
@@ -44269,7 +44294,7 @@ Impossibile leggere il file.</translation>
         <translation type="unfinished">Non trovato: vengono mostrati i valori memorizzati</translation>
     </message>
     <message>
-        <location line="+49"/>
+        <location line="+55"/>
         <source>Cells given the values the source has now: %1.</source>
         <translation type="unfinished">Celle a cui sono stati assegnati i valori attuali dell&apos;origine: %1.</translation>
     </message>
@@ -72493,7 +72518,7 @@ Impossibile applicare la password al file.</translation>
         <translation type="unfinished">%1 I thread rimanenti non sono stati incollati.</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/editlinks.cpp" line="+326"/>
+        <location filename="../apps/crunch/core/editlinks.cpp" line="+332"/>
         <location filename="../apps/crunch/core/editpaste.cpp" line="-444"/>
         <location line="+185"/>
         <location filename="../apps/crunch/core/editrecommend.cpp" line="+18"/>
@@ -74872,13 +74897,18 @@ Impossibile applicare la password al file.</translation>
         <translation type="unfinished">Quel layout non è più adatto ai dati.</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/editlinks.cpp" line="-52"/>
-        <location line="+27"/>
+        <location filename="../apps/crunch/core/editlinks.cpp" line="-57"/>
+        <location line="+32"/>
         <source>That link is not in this workbook.</source>
         <translation type="unfinished">Questo collegamento non è presente in questa cartella di lavoro.</translation>
     </message>
     <message>
-        <location line="-22"/>
+        <location line="-27"/>
+        <source>Links to web addresses are not updated. Choose a workbook on this computer.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
         <location line="+1"/>
         <source>Change Source</source>
         <translation type="unfinished">Cambia origine</translation>

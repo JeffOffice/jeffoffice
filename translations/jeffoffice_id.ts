@@ -26999,7 +26999,7 @@ Sumber: %3</translation>
     <message>
         <location line="-272"/>
         <location line="+291"/>
-        <location filename="../apps/crunch/app/crunchwindow_calc.cpp" line="+190"/>
+        <location filename="../apps/crunch/app/crunchwindow_calc.cpp" line="+195"/>
         <location filename="../apps/crunch/app/crunchwindow_cells.cpp" line="+117"/>
         <location filename="../apps/crunch/app/crunchwindow_clip.cpp" line="+138"/>
         <location line="+125"/>
@@ -27870,25 +27870,40 @@ Sumber: %3</translation>
         <source>Circular formulas are not worked out</source>
         <translation type="unfinished">Rumus sirkular tidak dihitung</translation>
     </message>
-    <message>
-        <location line="+8"/>
-        <source>Calculate</source>
-        <translation type="unfinished">Hitung</translation>
-    </message>
     <message numerus="yes">
-        <location line="+3"/>
+        <location line="+16"/>
         <source>Circular references: %n cell(s)</source>
         <translation type="unfinished">
             <numerusform>Referensi sirkular: %n sel</numerusform>
         </translation>
     </message>
     <message>
-        <location line="+5"/>
+        <location line="-5"/>
         <source>Some formulas are out of date. Click, or press F9, to calculate.</source>
         <translation type="unfinished">Beberapa rumus sudah usang. Klik, atau tekan F9, untuk menghitung.</translation>
     </message>
     <message>
-        <location line="+29"/>
+        <location line="-222"/>
+        <source>Calculation mode</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+220"/>
+        <source>Manual calculation: results waiting</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Manual calculation</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Formulas are worked out only when you ask. Press F9 to calculate.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+36"/>
         <source>A formula reads its own result, directly or through other cells, so it can&apos;t be worked out. The cells keep the values they had.</source>
         <translation type="unfinished">Sebuah rumus membaca hasilnya sendiri, baik langsung maupun melalui sel lain, sehingga tidak dapat dihitung. Sel-sel tetap menyimpan nilai yang dimilikinya.</translation>
     </message>
@@ -29895,7 +29910,7 @@ File yang ada sebelumnya tidak berubah.</translation>
         <translation type="unfinished">Simpan Hanya Nilai</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_calc.cpp" line="-170"/>
+        <location filename="../apps/crunch/app/crunchwindow_calc.cpp" line="-172"/>
         <location filename="../apps/crunch/app/crunchwindow_csv.cpp" line="+3"/>
         <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-373"/>
         <location filename="../apps/crunch/app/crunchwindow_print.cpp" line="+68"/>
@@ -29920,7 +29935,7 @@ File yang ada sebelumnya tidak berubah.</translation>
         <translation type="unfinished">Tidak disimpan sebagai .csv.</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_datatools.cpp" line="+24"/>
+        <location filename="../apps/crunch/app/crunchwindow_datatools.cpp" line="+25"/>
         <source>Edit Links…</source>
         <translation type="unfinished">Edit Tautan…</translation>
     </message>
@@ -29931,7 +29946,7 @@ File yang ada sebelumnya tidak berubah.</translation>
     </message>
     <message>
         <location line="+2"/>
-        <location line="+132"/>
+        <location line="+135"/>
         <location line="+23"/>
         <location line="+7"/>
         <location line="+5"/>
@@ -29941,15 +29956,15 @@ File yang ada sebelumnya tidak berubah.</translation>
         <translation type="unfinished">Hapus Duplikat</translation>
     </message>
     <message>
-        <location line="-166"/>
-        <location line="+187"/>
+        <location line="-169"/>
+        <location line="+190"/>
         <location line="+19"/>
         <location line="+6"/>
         <source>Text to Columns</source>
         <translation type="unfinished">Teks ke Kolom</translation>
     </message>
     <message>
-        <location line="-211"/>
+        <location line="-214"/>
         <source>Form…</source>
         <translation type="unfinished">Formulir…</translation>
     </message>
@@ -29965,7 +29980,7 @@ File yang ada sebelumnya tidak berubah.</translation>
         <translation type="unfinished">Tabel Pivot</translation>
     </message>
     <message>
-        <location line="+27"/>
+        <location line="+30"/>
         <source>Links</source>
         <translation type="unfinished">Tautan</translation>
     </message>
@@ -44040,7 +44055,7 @@ Berkas tidak dapat dibaca.</translation>
 <context>
     <name>jp::EditLinksDialog</name>
     <message>
-        <location filename="../apps/crunch/app/editlinksdialog.cpp" line="+26"/>
+        <location filename="../apps/crunch/app/editlinksdialog.cpp" line="+27"/>
         <source>Edit Links</source>
         <translation type="unfinished">Edit Tautan</translation>
     </message>
@@ -44115,13 +44130,18 @@ Berkas tidak dapat dibaca.</translation>
         <translation type="unfinished">Buku kerja ini membaca nilai dari buku kerja berikut. Sebelum Anda memperbaruinya, buku kerja ini menampilkan nilai yang disimpan di berkasnya.</translation>
     </message>
     <message>
-        <location line="+12"/>
-        <location line="+6"/>
+        <location line="+13"/>
+        <location line="+7"/>
         <source>Not read: on another computer</source>
         <translation type="unfinished">Tidak dibaca: ada di komputer lain</translation>
     </message>
     <message>
-        <location line="-3"/>
+        <location line="-6"/>
+        <source>Not updated: it is on the web</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
         <source>OK: the values are from the source</source>
         <translation type="unfinished">OK: nilai berasal dari sumbernya</translation>
     </message>
@@ -44141,7 +44161,12 @@ Berkas tidak dapat dibaca.</translation>
         <translation type="unfinished">Tidak dapat dibaca: nilai yang tersimpan ditampilkan</translation>
     </message>
     <message>
-        <location line="+22"/>
+        <location line="+13"/>
+        <source>Links to web addresses are not updated. The values stored in the file are shown.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+15"/>
         <source>That workbook can&apos;t be found, so its values are not updated. Use Change Source to point to it.</source>
         <translation type="unfinished">Buku kerja tersebut tidak ditemukan, jadi nilainya tidak diperbarui. Gunakan Ubah Sumber untuk menunjuknya.</translation>
     </message>
@@ -44168,17 +44193,17 @@ Berkas tidak dapat dibaca.</translation>
         <translation type="unfinished">Tautan kini menunjuk ke buku kerja &quot;%1&quot;, dan nilainya dibaca.</translation>
     </message>
     <message>
-        <location line="-94"/>
+        <location line="-101"/>
         <source>(no place)</source>
         <translation type="unfinished">(tidak ada lokasi)</translation>
     </message>
     <message>
-        <location line="-68"/>
+        <location line="-69"/>
         <source>When this workbook opens</source>
         <translation>Saat buku kerja ini dibuka</translation>
     </message>
     <message>
-        <location line="+69"/>
+        <location line="+70"/>
         <source>Workbook</source>
         <translation type="unfinished">Buku Kerja</translation>
     </message>
@@ -44188,7 +44213,7 @@ Berkas tidak dapat dibaca.</translation>
         <translation type="unfinished">Buku kerja di web</translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+9"/>
         <source>Not checked: it is on the web</source>
         <translation type="unfinished">Belum diperiksa: berada di web</translation>
     </message>
@@ -44198,7 +44223,7 @@ Berkas tidak dapat dibaca.</translation>
         <translation type="unfinished">Tidak ditemukan: nilai yang tersimpan ditampilkan</translation>
     </message>
     <message>
-        <location line="+49"/>
+        <location line="+55"/>
         <source>Cells given the values the source has now: %1.</source>
         <translation type="unfinished">Sel yang diberi nilai dari sumber saat ini: %1.</translation>
     </message>
@@ -72976,7 +73001,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">%1 Utas yang tersisa tidak ditempel.</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/editlinks.cpp" line="+326"/>
+        <location filename="../apps/crunch/core/editlinks.cpp" line="+332"/>
         <location filename="../apps/crunch/core/editpaste.cpp" line="-444"/>
         <location line="+185"/>
         <location filename="../apps/crunch/core/editrecommend.cpp" line="+18"/>
@@ -74760,13 +74785,18 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Tata letak itu tidak lagi sesuai dengan data.</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/editlinks.cpp" line="-52"/>
-        <location line="+27"/>
+        <location filename="../apps/crunch/core/editlinks.cpp" line="-57"/>
+        <location line="+32"/>
         <source>That link is not in this workbook.</source>
         <translation type="unfinished">Tautan itu tidak ada di buku kerja ini.</translation>
     </message>
     <message>
-        <location line="-22"/>
+        <location line="-27"/>
+        <source>Links to web addresses are not updated. Choose a workbook on this computer.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
         <location line="+1"/>
         <source>Change Source</source>
         <translation type="unfinished">Ubah Sumber</translation>

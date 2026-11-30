@@ -482,7 +482,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../apps/crunch/app/crunchwindow_calc.cpp" line="+252"/>
+        <location filename="../apps/crunch/app/crunchwindow_calc.cpp" line="+262"/>
         <source>Circular references: %n cell(s)</source>
         <translation>
             <numerusform>Circular references: %n cell</numerusform>
@@ -490,7 +490,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location line="+38"/>
+        <location line="+35"/>
         <source> and %n more</source>
         <translation>
             <numerusform> and %n more</numerusform>
