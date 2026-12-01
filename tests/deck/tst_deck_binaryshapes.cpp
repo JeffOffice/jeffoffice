@@ -1637,7 +1637,13 @@ private Q_SLOTS:
             QVERIFY(again2);
             QCOMPARE(again2->toPlainText(), QString(QChar::ObjectReplacementCharacter));
             QCOMPARE(count(*again->pages[1], QStringLiteral("dt")), 0);
-            QCOMPARE(count(*again->pages[0], QStringLiteral("sldNum")), 1);
+            // The first slide's own number is words typed with no field: an open document file keeps them as words (a text box that says 7), not as the live number.
+            int sevens = 0;
+            for (const auto &it : again->pages[0]->items)
+                if (it->type() == ItemType::Text)
+                    if (const QTextDocument *story = again->storyDoc(static_cast<const TextItem &>(*it).storyId); story && story->toPlainText().trimmed() == QLatin1String("7")) ++sevens;
+            QCOMPARE(sevens, 1);
+            if (!odp) QCOMPARE(count(*again->pages[0], QStringLiteral("sldNum")), 1);
         }
         // With no record of them, no slide shows them.
         auto plain = deck::importBinaryPresentation(buildPpt(false, false, false, false, QByteArray(), QByteArray(), QByteArray(), QByteArray(), masterPlaces), &err);
