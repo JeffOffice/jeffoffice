@@ -431,7 +431,9 @@ private Q_SLOTS:
         QString why;
         QFile packed(manyPath);
         QVERIFY(packed.open(QIODevice::ReadOnly));
-        QVERIFY2(pkg.read(packed.readAll(), &why), qPrintable(why));
+        const QByteArray packedBytes = packed.readAll();
+        packed.close();
+        QVERIFY2(pkg.read(packedBytes, &why), qPrintable(why));
         QVERIFY2(pkg.partNames().size() <= 60, qPrintable(QString::number(pkg.partNames().size())));
         const auto back = deck::importPresentationFile(manyPath, &err);
         QVERIFY(back);
