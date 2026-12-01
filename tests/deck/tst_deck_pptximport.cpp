@@ -1832,7 +1832,8 @@ private Q_SLOTS:
     {
         Parts p = samplePptx();
         QString plain, texts, few;
-        const int pageObjects = int(deck::pptxLimits().pageObjects);
+        // (the limit is the number itself, so that a limit put back to 5,000 or raised past 20,000 fails on the objects read, and then on the limit)
+        const int pageObjects = 20000;
         for (int i = 0; i < pageObjects + 1000; ++i) plain += QStringLiteral("<p:sp/>");
         for (int i = 0; i < 1200; ++i)
             texts += QStringLiteral("<p:sp><p:nvSpPr><p:cNvPr id=\"%1\" name=\"t\"/><p:cNvSpPr txBox=\"1\"/><p:nvPr/></p:nvSpPr><p:spPr/>"
@@ -1858,6 +1859,52 @@ private Q_SLOTS:
         QCOMPARE(int(d->pages[1]->items.size()), 1000);
         QCOMPARE(int(d->pages[2]->items.size()), 10);
         QVERIFY2(err.contains(QStringLiteral("A slide is read to")), qPrintable(err));
+        QCOMPARE(int(deck::pptxLimits().pageObjects), pageObjects);
+    }
+
+    // The cells a slide may keep are a table of 100 by 100 and what it costs (10,002), and the whole file 50,000: a slide with that table keeps it and loses a second, small one; five
+    // slides with that table keep four, as four cost 40,008 of the file's cells and a fifth would take it past 50,000.
+    void importHoldsTableCellsToWhatASlideAndTheFileCanShow()
+    {
+        auto table = [](int id, int rows, int cols) {
+            QString grid, body;
+            for (int c = 0; c < cols; ++c) grid += QStringLiteral("<a:gridCol w=\"91440\"/>");
+            QString row = QStringLiteral("<a:tr h=\"91440\">");
+            for (int c = 0; c < cols; ++c) row += QStringLiteral("<a:tc><a:txBody><a:bodyPr/><a:lstStyle/><a:p/></a:txBody><a:tcPr/></a:tc>");
+            row += QStringLiteral("</a:tr>");
+            for (int r = 0; r < rows; ++r) body += row;
+            return QStringLiteral("<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id=\"%1\" name=\"T%1\"/><p:cNvGraphicFramePr/><p:nvPr/></p:nvGraphicFramePr>"
+                                  "<p:xfrm><a:off x=\"914400\" y=\"914400\"/><a:ext cx=\"914400\" cy=\"914400\"/></p:xfrm>"
+                                  "<a:graphic><a:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/table\"><a:tbl><a:tblPr/><a:tblGrid>%2</a:tblGrid>%3</a:tbl></a:graphicData></a:graphic></p:graphicFrame>")
+                .arg(id).arg(grid, body);
+        };
+        Parts p = samplePptx();
+        QString ids;
+        for (int s = 0; s < 5; ++s) {
+            // (slide 1 holds the table that fills a slide, and a second one of a single cell that is past what the slide may keep)
+            const QString tree = s == 0 ? table(10, 100, 100) + table(11, 1, 1) : table(10, 100, 100);
+            const QString name = QStringLiteral("/ppt/slides/cells%1.xml").arg(s);
+            p.data[name] = {QStringLiteral("application/vnd.openxmlformats-officedocument.presentationml.slide+xml"), slideXml(QString(), QString(), tree).toUtf8()};
+            p.rels << Rel{"/ppt/presentation.xml", "slide", name} << Rel{name, "slideLayout", "/ppt/slideLayouts/slideLayout2.xml"};
+            ids += QStringLiteral("<p:sldId id=\"%1\" r:id=\"rId%2\"/>").arg(300 + s).arg(5 + s);
+        }
+        QString xml = QString::fromUtf8(p.data["/ppt/presentation.xml"].xml);
+        xml.replace(QRegularExpression(QStringLiteral("<p:sldIdLst>.*</p:sldIdLst>")), QStringLiteral("<p:sldIdLst>") + ids + QStringLiteral("</p:sldIdLst>"));
+        p.data["/ppt/presentation.xml"].xml = xml.toUtf8();
+        QString err;
+        auto d = deck::importPresentation(pack(p), &err);
+        QVERIFY2(d, qPrintable(err));
+        QCOMPARE(int(d->pages.size()), 5);
+        auto tablesOf = [](const Page &page) {
+            int n = 0;
+            for (const ItemPtr &it : page.items) n += it->type() == ItemType::Table;
+            return n;
+        };
+        // (slides 1 to 4 keep one table each, and the small one on the first is left out; 4 x 10,002 is 40,008, and a fifth big table would take the file past 50,000)
+        for (int s = 0; s < 4; ++s) QCOMPARE(tablesOf(*d->pages[s]), 1);
+        QCOMPARE(tablesOf(*d->pages[4]), 0);
+        QCOMPARE(int(deck::pptxLimits().pageCells), 10002);
+        QCOMPARE(int(deck::pptxLimits().cells), 50000);
     }
 
     // A comment's time zone is held to a day either side of UTC, and a huge one doesn't overflow the seconds it is added as.

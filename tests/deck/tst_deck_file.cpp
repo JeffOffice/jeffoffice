@@ -2170,6 +2170,55 @@ private Q_SLOTS:
         recovery::setRoot(QString());
     }
 
+    // A recovery copy is held to what the reader of its format takes, as a save is (limits lowered here): a deck with more slides than a package may have parts is cut to the slides that
+    // fit and still has a copy, a slide with more objects than the reader takes is cut to them, and no copy is ever "made" as nothing with no reason given.
+    void aRecoveryCopyIsHeldToWhatItsReaderTakes()
+    {
+        struct Reset { ~Reset() { deck::resetPptxLimits(); } } reset;
+        QTemporaryDir root;
+        QVERIFY(root.isValid());
+        recovery::setRoot(root.path());
+        recovery::setCopySuffix(QStringLiteral(".pptx"));
+        deck::PptxLimits lim;
+        lim.parts = 60;
+        lim.pageObjects = 20;
+        deck::setPptxLimits(lim);
+        {
+            DeckWindow w;
+            w.newSlide();
+            Document *d = w.editor()->doc();
+            w.editor()->change(QStringLiteral("many"), [&] {
+                while (int(d->pages.size()) < 40) deck::addSlide(*d, *deck::layoutOfType(*d, QStringLiteral("blank")));
+                for (int i = 0; i < 40; ++i) d->storyDoc(d->pages[i]->notesStoryId)->setPlainText(QStringLiteral("Note %1").arg(i));
+                for (int i = 0; i < 50; ++i) {
+                    auto s = std::make_shared<ShapeItem>();
+                    s->rect = QRectF(10 + i, 10 + i, 30, 20);
+                    d->pages[1]->items.push_back(s);
+                }
+            });
+            w.autoRecover();
+            QTRY_VERIFY_WITH_TIMEOUT(!w.recoveryCopy().isEmpty(), 60000);
+            QString err;
+            const auto kept = deck::importPresentationFile(w.recoveryCopy(), &err);
+            QVERIFY2(kept, qPrintable(err));
+            QVERIFY2(int(kept->pages.size()) > 1 && int(kept->pages.size()) < 40, qPrintable(QString::number(kept->pages.size())));
+            QCOMPARE(int(kept->pages[1]->items.size()), 20);
+            QVERIFY2(!err.contains(QLatin1String("read to")), qPrintable(err));   // (it was cut when it was made, so the reader had nothing to cut)
+            w.editor()->markSaved();
+        }
+        // Past what any package may hold: the reason is given, not an empty copy.
+        {
+            lim.parts = 5;
+            deck::setPptxLimits(lim);
+            auto d = deck::newPresentation();
+            const deck::ExportSnapshot snap = deck::snapshotForExport(*d);
+            QString err;
+            QVERIFY(deck::exportSnapshot(snap, &err).isEmpty());
+            QVERIFY(!err.isEmpty());
+        }
+        recovery::setRoot(QString());
+    }
+
     // The copy is made on a worker thread: the window's thread only takes the snapshot, a second tick while one is being made is skipped, and what is written opens and matches the presentation.
     void aRecoveryCopyIsMadeOffTheWindowsThread()
     {

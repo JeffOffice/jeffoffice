@@ -12,6 +12,7 @@
 #include "core/fonts.h"
 #include "core/media.h"
 #include "core/sections.h"
+#include "core/showsettings.h"
 #include "core/themes.h"
 #include "office/diagram.h"
 #include "office/officecrypt.h"
@@ -2446,17 +2447,30 @@ static void settleFits(Document &doc)
             }
 }
 
+// What the reader of this format draws from its budgets for one item (a group's children are items of their own): its objects, and the cells of a table with what it costs.
+static qint64 readerObjects(const Item &it) { return it.type() == ItemType::Equation ? 2 : 1; }
+static qint64 readerCells(const Item &it)
+{
+    return it.type() == ItemType::Table ? qint64(static_cast<const TableItem &>(it).rows) * static_cast<const TableItem &>(it).cols + office::kTableCellsCost : 0;
+}
+
+// A table with more rows or columns than the reader takes (the most a presentation holds) is read as nothing.
+static bool tooBigForReader(const Item &it)
+{
+    return it.type() == ItemType::Table && (static_cast<const TableItem &>(it).rows > kMaxTableRowsOrColumns || static_cast<const TableItem &>(it).cols > kMaxTableRowsOrColumns);
+}
+
 // What the reader of this format takes of a slide is held to: its objects and its table cells, and those of the whole file (pptxLimits). A slide's objects past what is
 // left are not written, and the save says so; a table that would take it past the cells is not written either. Returns the entries for the save's list.
-static QStringList holdToReader(Document &doc, const PptxLimits &lim)
+static QStringList holdToReader(Document &doc, const PptxLimits &lim, const QSet<QString> &tooBig)
 {
     QStringList told;
     qint64 objectsLeft = lim.objects, cellsLeft = lim.cells;
     // (the reader draws the layouts and masters from the same file budget; they are written whole)
     for (const auto &master : doc.masters)
         walkItems(master->items, [&](const ItemPtr &it) {
-            --objectsLeft;
-            if (it->type() == ItemType::Table) cellsLeft -= qint64(static_cast<const TableItem &>(*it).rows) * static_cast<const TableItem &>(*it).cols + office::kTableCellsCost;
+            objectsLeft -= readerObjects(*it);
+            cellsLeft -= readerCells(*it);
         });
     objectsLeft = std::max<qint64>(0, objectsLeft);
     cellsLeft = std::max<qint64>(0, cellsLeft);
@@ -2464,34 +2478,43 @@ static QStringList holdToReader(Document &doc, const PptxLimits &lim)
         Page &page = *doc.pages[i];
         const qint64 pageObjects = std::min(lim.pageObjects, objectsLeft), pageCells = std::min(lim.pageCells, cellsLeft);
         qint64 objects = 0, cells = 0;
-        qint64 leftOutObjects = 0, leftOutTables = 0;
-        // (the weight of an item: itself, what a group holds, and the cells of its tables)
-        std::function<void(const ItemPtr &, qint64 &, qint64 &)> weigh = [&](const ItemPtr &it, qint64 &o, qint64 &c) {
-            ++o;
-            if (it->type() == ItemType::Table) c += qint64(static_cast<const TableItem &>(*it).rows) * static_cast<const TableItem &>(*it).cols + office::kTableCellsCost;
+        qint64 leftOutObjects = 0, leftOutTables = 0, leftOutBig = 0;
+        // (the weight of an item: what the reader draws for it, what a group holds, and the cells of its tables; and how many objects it is to the person)
+        bool big = false;
+        std::function<void(const ItemPtr &, qint64 &, qint64 &, qint64 &)> weigh = [&](const ItemPtr &it, qint64 &o, qint64 &c, qint64 &own) {
+            big = big || tooBig.contains(it->id);
+            o += readerObjects(*it);
+            c += readerCells(*it);
+            ++own;
             if (it->type() == ItemType::Group)
-                for (const ItemPtr &child : static_cast<const GroupItem &>(*it).children) weigh(child, o, c);
+                for (const ItemPtr &child : static_cast<const GroupItem &>(*it).children) weigh(child, o, c, own);
         };
         ItemList kept;
         for (const ItemPtr &it : page.items) {
-            qint64 o = 0, c = 0;
-            weigh(it, o, c);
-            if (objects + o <= pageObjects && cells + c <= pageCells) {
+            qint64 o = 0, c = 0, own = 0;
+            big = false;
+            weigh(it, o, c, own);
+            if (big) {
+                ++leftOutBig;
+            } else if (objects + o <= pageObjects && cells + c <= pageCells) {
                 objects += o;
                 cells += c;
                 kept.push_back(it);
             } else {
                 if (c > 0 && objects + o <= pageObjects) ++leftOutTables;
-                else leftOutObjects += o;
+                else leftOutObjects += own;
             }
         }
-        if (leftOutObjects > 0 || leftOutTables > 0) {
+        if (leftOutObjects > 0 || leftOutTables > 0 || leftOutBig > 0) {
             page.items = kept;
             if (leftOutObjects > 0)
-                told << QCoreApplication::translate("PptxExport", "Slide %1 holds more objects than this kind of file keeps (%2 on a slide, %3 in all), so %4 of its objects are left out.")
+                told << QCoreApplication::translate("PptxExport", "Slide %1 holds more objects than this kind of file keeps (%2 on a slide, %3 in all). Objects left out of it: %4.")
                             .arg(i + 1).arg(lim.pageObjects).arg(lim.objects).arg(leftOutObjects);
+            if (leftOutBig > 0)
+                told << QCoreApplication::translate("PptxExport", "Slide %1 holds a table with more rows or columns than this kind of file keeps (%2 of each). Tables left out of it: %3.")
+                            .arg(i + 1).arg(kMaxTableRowsOrColumns).arg(leftOutBig);
             if (leftOutTables > 0)
-                told << QCoreApplication::translate("PptxExport", "Slide %1 holds more table cells than this kind of file keeps (%2 on a slide, %3 in all), so %4 of its tables are left out.")
+                told << QCoreApplication::translate("PptxExport", "Slide %1 holds more table cells than this kind of file keeps (%2 on a slide, %3 in all). Tables left out of it: %4.")
                             .arg(i + 1).arg(lim.pageCells).arg(lim.cells).arg(leftOutTables);
         }
         objectsLeft -= objects;
@@ -2500,7 +2523,39 @@ static QStringList holdToReader(Document &doc, const PptxLimits &lim)
     return told;
 }
 
-QByteArray exportPresentation(const Document &doc, QString *error, QStringList *skipped, PresentationKind kind, bool embedFonts, bool macros, bool namesOut)
+// The custom shows and the show's slide range, as a cut that left slides off the end changed them: shows that lost every slide are not saved at all, and a show that lost some
+// is saved shorter (a show set to play one that is gone plays every slide, and a range goes past the last saved slide).
+static QStringList showsTold(const Document &whole, const Document &cut)
+{
+    QStringList told;
+    const QVector<CustomShow> before = customShowsOf(whole), after = customShowsOf(cut);
+    QHash<qint64, int> left;
+    for (const CustomShow &s : after) left.insert(s.id, int(s.slides.size()));
+    int gone = 0, shorter = 0;
+    for (const CustomShow &s : before) {
+        const auto it = left.constFind(s.id);
+        if (it == left.constEnd()) ++gone;
+        else if (it.value() < s.slides.size()) ++shorter;
+    }
+    if (gone > 0)
+        told << QCoreApplication::translate("PptxExport", "Custom shows left out, as all of their slides were left out: %1.").arg(gone);
+    if (shorter > 0)
+        told << QCoreApplication::translate("PptxExport", "Custom shows saved with fewer slides, as some of their slides were left out: %1.").arg(shorter);
+    const ShowSettings s = showSettingsOf(whole);
+    if (s.slides == ShowSettings::Slides::Custom && customShowById(before, s.customShow) && !customShowById(after, s.customShow))
+        told << QCoreApplication::translate("PptxExport", "The presentation was set to play a custom show that is left out, so it plays every slide.");
+    const int saved = int(cut.pages.size());
+    if (s.slides == ShowSettings::Slides::Range && std::max(s.from, s.to) > saved)
+        told << QCoreApplication::translate("PptxExport", "The show was set to play slides %1 to %2, and the slides after slide %3 are left out.").arg(s.from).arg(std::max(s.from, s.to)).arg(saved);
+    return told;
+}
+
+// What a save and a recovery copy have in common: the presentation held to what the reader of the format takes (the text that shrinks settled, the objects and cells of a slide and of the
+// file, the parts of the package), the writer run by `run` on the copy this makes, and the save's list of what was left out. Never empty without an error.
+// `run` makes the bytes of the presentation it is given, adds its own notes to `own`, and says in `partsOver` how many parts a package it would not give was to have.
+using HeldRun = std::function<QByteArray(const Document &source, QStringList *own, int *partsOver, QString *error)>;
+
+static QByteArray exportHeld(const Document &doc, QString *error, QStringList *skipped, const HeldRun &run)
 {
     bool live = false;
     for (const auto &page : doc.pages)
@@ -2521,48 +2576,70 @@ QByteArray exportPresentation(const Document &doc, QString *error, QStringList *
     {
         qint64 objects = 0, cells = 0;
         bool over = false;
+        // (a table with more rows or columns than a presentation holds is made smaller in the copy, so what is too big is known here, by its number)
+        QSet<QString> tooBig;
         for (const auto &master : doc.masters)
             walkItems(master->items, [&](const ItemPtr &it) {
-                ++objects;
-                if (it->type() == ItemType::Table) cells += qint64(static_cast<const TableItem &>(*it).rows) * static_cast<const TableItem &>(*it).cols + office::kTableCellsCost;
+                objects += readerObjects(*it);
+                cells += readerCells(*it);
             });
         for (const auto &page : doc.pages) {
             qint64 pageObjects = 0, pageCells = 0;
             walkItems(page->items, [&](const ItemPtr &it) {
-                ++pageObjects;
-                if (it->type() == ItemType::Table) pageCells += qint64(static_cast<const TableItem &>(*it).rows) * static_cast<const TableItem &>(*it).cols + office::kTableCellsCost;
+                pageObjects += readerObjects(*it);
+                pageCells += readerCells(*it);
+                if (tooBigForReader(*it)) tooBig.insert(it->id);
             });
             objects += pageObjects;
             cells += pageCells;
             over = over || pageObjects > lim.pageObjects || pageCells > lim.pageCells;
         }
-        if (over || objects > lim.objects || cells > lim.cells) {
+        if (over || !tooBig.isEmpty() || objects > lim.objects || cells > lim.cells) {
             makeCopy();
-            told += holdToReader(*copy, lim);
+            told += holdToReader(*copy, lim, tooBig);
         }
     }
+    int savedSlides = -1;
+    QByteArray bytes;
     for (int attempt = 0;; ++attempt) {
         const Document &source = copy ? *copy : doc;
         QStringList own;
-        Exporter withList(source, kind, &own, embedFonts, macros);
-        withList.setNamesOut(namesOut);
-        const QByteArray bytes = withList.run(error);
-        if (withList.partsOver() == 0 || attempt >= 6) {
-            if (withList.partsOver() > 0 && error) *error = QCoreApplication::translate("PptxExport", "The presentation file could not be put together.");
-            if (skipped) *skipped += told + own;
-            return bytes;
+        int partsOver = 0;
+        bytes = run(source, &own, &partsOver, error);
+        if (partsOver == 0 || attempt >= 6) {
+            if (partsOver > 0 && error) *error = QCoreApplication::translate("PptxExport", "The presentation file could not be put together.");
+            told += own;
+            break;
         }
         // More parts than a package is read with: slides are left off the end, in proportion, and the save says so.
         const int slides = int(source.pages.size());
-        const int keep = std::max(1, int(qint64(slides) * std::max(1, lim.parts - 16) / withList.partsOver()) - attempt);
+        const int keep = std::max(1, int(qint64(slides) * std::max(1, lim.parts - 16) / partsOver) - attempt);
         if (keep >= slides) {
             if (error) *error = QCoreApplication::translate("PptxExport", "The presentation file could not be put together.");
             return QByteArray();
         }
         makeCopy();
         copy->pages.resize(keep);
-        told << QCoreApplication::translate("PptxExport", "This kind of file keeps up to %1 parts (slides, notes, pictures, and the like), so only %n slide is saved.", nullptr, keep).arg(lim.parts);
+        savedSlides = keep;
     }
+    if (savedSlides >= 0 && !bytes.isEmpty()) {
+        told << QCoreApplication::translate("PptxExport", "This kind of file keeps up to %1 parts (slides, notes, pictures, and the like), so the slides after slide %2 are left out.").arg(lim.parts).arg(savedSlides);
+        told += showsTold(doc, *copy);
+    }
+    if (bytes.isEmpty() && error && error->isEmpty()) *error = QCoreApplication::translate("PptxExport", "The presentation file could not be put together.");
+    if (skipped) *skipped += told;
+    return bytes;
+}
+
+QByteArray exportPresentation(const Document &doc, QString *error, QStringList *skipped, PresentationKind kind, bool embedFonts, bool macros, bool namesOut)
+{
+    return exportHeld(doc, error, skipped, [&](const Document &source, QStringList *own, int *partsOver, QString *err) {
+        Exporter withList(source, kind, own, embedFonts, macros);
+        withList.setNamesOut(namesOut);
+        const QByteArray bytes = withList.run(err);
+        *partsOver = withList.partsOver();
+        return bytes;
+    });
 }
 
 ExportSnapshot snapshotForExport(const Document &doc)
@@ -2579,8 +2656,13 @@ QByteArray exportSnapshot(const ExportSnapshot &snapshot, QString *error, Presen
 {
     const std::unique_ptr<Document> doc = Document::fromSnapshot(snapshot.doc);
     doc->fieldFilePath = snapshot.filePath;
-    if (doc->slideText) settleFits(*doc);
-    return Exporter(*doc, kind, embedFonts, snapshot.keptFonts, snapshot.thumbnail, macros).run(error);
+    // (a recovery copy is held to what the reader takes as a save is, so that what it reopens with is what a save would have kept; there is no list to say it in)
+    return exportHeld(*doc, error, nullptr, [&](const Document &source, QStringList *, int *partsOver, QString *err) {
+        Exporter exporter(source, kind, embedFonts, snapshot.keptFonts, snapshot.thumbnail, macros);
+        const QByteArray bytes = exporter.run(err);
+        *partsOver = exporter.partsOver();
+        return bytes;
+    });
 }
 
 bool savePresentationFile(const Document &doc, const QString &path, QString *error, QStringList *skipped, bool embedFonts, const QString &password, bool removePersonal, QStringList *personalProblems)
