@@ -2263,7 +2263,7 @@ Back page story	4</source>
         <translation type="unfinished">%1 (затемнение %2%)</translation>
     </message>
     <message>
-        <location filename="../libs/page/core/document.cpp" line="+554"/>
+        <location filename="../libs/page/core/document.cpp" line="+568"/>
         <source>Organization Name</source>
         <translation type="unfinished">Название организации</translation>
     </message>
@@ -7285,7 +7285,7 @@ Back page story	4</source>
 <context>
     <name>Export</name>
     <message>
-        <location filename="../apps/pub/io/pdfx.cpp" line="+19"/>
+        <location filename="../apps/pub/io/pdfx.cpp" line="+20"/>
         <source>U.S. web offset, coated paper (SWOP)</source>
         <translation type="unfinished">Американская офсетная печать, мелованная бумага (SWOP)</translation>
     </message>
@@ -7320,7 +7320,7 @@ Back page story	4</source>
         <translation type="unfinished">профиль в загрузке не является ожидаемым</translation>
     </message>
     <message>
-        <location line="+110"/>
+        <location line="+111"/>
         <source>a color JeffPub couldn&apos;t turn into ink amounts</source>
         <translation type="unfinished">цвет, который JeffPub не смог преобразовать в количество красок</translation>
     </message>
@@ -10615,7 +10615,7 @@ Download it from %2 now? (%3, once.)</source>
 <context>
     <name>Online</name>
     <message>
-        <location filename="../libs/page/app/onlinepictures.cpp" line="+95"/>
+        <location filename="../libs/page/app/onlinepictures.cpp" line="+96"/>
         <source>It is too large.</source>
         <translation type="unfinished">Слишком большой размер.</translation>
     </message>
@@ -21596,7 +21596,7 @@ Desktop publishing</source>
         <translation type="unfinished">Украинский</translation>
     </message>
     <message>
-        <location filename="../libs/text/text/textengine.cpp" line="+302"/>
+        <location filename="../libs/text/text/textengine.cpp" line="+303"/>
         <source>«Greeting Line»</source>
         <translation type="unfinished">«Строка приветствия»</translation>
     </message>
@@ -45067,7 +45067,12 @@ The file can&apos;t be read.</source>
         <translation type="unfinished">Вставить</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+7"/>
+        <source>The picture on the clipboard can&apos;t be used, because it is too large or too complex.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
         <source>Paste Picture</source>
         <translation type="unfinished">Вставить рисунок</translation>
     </message>
@@ -56971,7 +56976,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
         </translation>
     </message>
     <message>
-        <location line="+29"/>
+        <location line="+31"/>
         <source>By %1</source>
         <translation type="unfinished">Автор: %1</translation>
     </message>

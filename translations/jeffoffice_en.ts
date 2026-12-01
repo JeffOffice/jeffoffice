@@ -736,7 +736,7 @@
 <context>
     <name>jp::OnlinePicturesPane</name>
     <message numerus="yes">
-        <location filename="../libs/page/app/onlinepictures.cpp" line="+319"/>
+        <location filename="../libs/page/app/onlinepictures.cpp" line="+320"/>
         <source>%n picture(s) found. Choose one to see its license.</source>
         <translation>
             <numerusform>%n picture found. Choose it to see its license.</numerusform>

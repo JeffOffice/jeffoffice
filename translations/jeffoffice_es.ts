@@ -2262,7 +2262,7 @@ Artículo de contraportada	4</translation>
         <translation type="unfinished">%1 (sombreado %2%)</translation>
     </message>
     <message>
-        <location filename="../libs/page/core/document.cpp" line="+554"/>
+        <location filename="../libs/page/core/document.cpp" line="+568"/>
         <source>Organization Name</source>
         <translation type="unfinished">Nombre de la organización</translation>
     </message>
@@ -7283,7 +7283,7 @@ Artículo de contraportada	4</translation>
 <context>
     <name>Export</name>
     <message>
-        <location filename="../apps/pub/io/pdfx.cpp" line="+19"/>
+        <location filename="../apps/pub/io/pdfx.cpp" line="+20"/>
         <source>U.S. web offset, coated paper (SWOP)</source>
         <translation type="unfinished">Offset rotativo de EE. UU., papel estucado (SWOP)</translation>
     </message>
@@ -7318,7 +7318,7 @@ Artículo de contraportada	4</translation>
         <translation type="unfinished">el perfil de la descarga no es el esperado</translation>
     </message>
     <message>
-        <location line="+110"/>
+        <location line="+111"/>
         <source>a color JeffPub couldn&apos;t turn into ink amounts</source>
         <translation type="unfinished">un color que JeffPub no pudo convertir en cantidades de tinta</translation>
     </message>
@@ -10595,7 +10595,7 @@ Download it from %2 now? (%3, once.)</source>
 <context>
     <name>Online</name>
     <message>
-        <location filename="../libs/page/app/onlinepictures.cpp" line="+95"/>
+        <location filename="../libs/page/app/onlinepictures.cpp" line="+96"/>
         <source>It is too large.</source>
         <translation type="unfinished">Es demasiado grande.</translation>
     </message>
@@ -21560,7 +21560,7 @@ Autoedición</translation>
         <translation type="unfinished">Ucraniano</translation>
     </message>
     <message>
-        <location filename="../libs/text/text/textengine.cpp" line="+302"/>
+        <location filename="../libs/text/text/textengine.cpp" line="+303"/>
         <source>«Greeting Line»</source>
         <translation type="unfinished">«Línea de saludo»</translation>
     </message>
@@ -44996,7 +44996,12 @@ No se puede leer el archivo.</translation>
         <translation type="unfinished">Pegar</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+7"/>
+        <source>The picture on the clipboard can&apos;t be used, because it is too large or too complex.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
         <source>Paste Picture</source>
         <translation type="unfinished">Pegar imagen</translation>
     </message>
@@ -56889,7 +56894,7 @@ Su explorador web abrirá LibreTranslate, un servicio de traducción gratuito y 
         </translation>
     </message>
     <message>
-        <location line="+29"/>
+        <location line="+31"/>
         <source>By %1</source>
         <translation type="unfinished">Por %1</translation>
     </message>

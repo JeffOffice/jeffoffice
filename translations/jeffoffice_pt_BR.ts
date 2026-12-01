@@ -2262,7 +2262,7 @@ Matéria da última página	4</translation>
         <translation type="unfinished">%1 (Sombreamento %2%)</translation>
     </message>
     <message>
-        <location filename="../libs/page/core/document.cpp" line="+554"/>
+        <location filename="../libs/page/core/document.cpp" line="+568"/>
         <source>Organization Name</source>
         <translation type="unfinished">Nome da organização</translation>
     </message>
@@ -7283,7 +7283,7 @@ Matéria da última página	4</translation>
 <context>
     <name>Export</name>
     <message>
-        <location filename="../apps/pub/io/pdfx.cpp" line="+19"/>
+        <location filename="../apps/pub/io/pdfx.cpp" line="+20"/>
         <source>U.S. web offset, coated paper (SWOP)</source>
         <translation type="unfinished">Offset rotativa dos EUA, papel revestido (SWOP)</translation>
     </message>
@@ -7318,7 +7318,7 @@ Matéria da última página	4</translation>
         <translation type="unfinished">o perfil no download não é o esperado</translation>
     </message>
     <message>
-        <location line="+110"/>
+        <location line="+111"/>
         <source>a color JeffPub couldn&apos;t turn into ink amounts</source>
         <translation type="unfinished">uma cor que o JeffPub não conseguiu converter em quantidades de tinta</translation>
     </message>
@@ -10595,7 +10595,7 @@ Baixá-lo de %2 agora? (%3, uma única vez.)</translation>
 <context>
     <name>Online</name>
     <message>
-        <location filename="../libs/page/app/onlinepictures.cpp" line="+95"/>
+        <location filename="../libs/page/app/onlinepictures.cpp" line="+96"/>
         <source>It is too large.</source>
         <translation type="unfinished">Ela é muito grande.</translation>
     </message>
@@ -21560,7 +21560,7 @@ Editoração eletrônica</translation>
         <translation type="unfinished">Ucraniano</translation>
     </message>
     <message>
-        <location filename="../libs/text/text/textengine.cpp" line="+302"/>
+        <location filename="../libs/text/text/textengine.cpp" line="+303"/>
         <source>«Greeting Line»</source>
         <translation type="unfinished">«Linha de saudação»</translation>
     </message>
@@ -44996,7 +44996,12 @@ Não é possível ler o arquivo.</translation>
         <translation type="unfinished">Colar</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+7"/>
+        <source>The picture on the clipboard can&apos;t be used, because it is too large or too complex.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
         <source>Paste Picture</source>
         <translation type="unfinished">Colar Imagem</translation>
     </message>
@@ -56889,7 +56894,7 @@ Seu navegador da Web abrirá o LibreTranslate, um serviço de tradução gratuit
         </translation>
     </message>
     <message>
-        <location line="+29"/>
+        <location line="+31"/>
         <source>By %1</source>
         <translation type="unfinished">Por %1</translation>
     </message>
