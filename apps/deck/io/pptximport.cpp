@@ -92,9 +92,9 @@ constexpr qint64 kMaxThemeBytes = 256 << 10;
 constexpr qint64 kMaxStories = 30000, kMaxParagraphs = 300000, kMaxRuns = 500000, kMaxLetters = 20000000;
 // What one page (a slide, a layout, or a master) may keep of it, so that each can be drawn in a moment (the objects and the cells of a page are in
 // pptxLimits(): 20,000 and 10,002 (a table of 10,000 cells and what it costs), as many as the old format's reader and the other open format's reader give one slide, so that a save of what they
-// read is read again whole): the sample decks' fullest slides hold 49 objects, 49 shapes with text, and 2,056 letters, so these are 408, 20, and 49 times as many (the cells, paragraphs, and runs as many
+// read is read again whole; the paragraphs and runs of a page leave room for the cells of the largest table): the sample decks' fullest slides hold 49 objects, 49 shapes with text, and 2,056 letters, so these are 408, 20, and 49 times as many (the cells, paragraphs, and runs as many
 // again as the file's, in proportion).
-constexpr qint64 kMaxPageStories = 1000, kMaxPageParagraphs = 10000, kMaxPageRuns = 20000, kMaxPageLetters = 100000;
+constexpr qint64 kMaxPageStories = 1000, kMaxPageParagraphs = 20000, kMaxPageRuns = 30000, kMaxPageLetters = 100000;
 
 // The notes said of a file: more than this are counted, not listed.
 constexpr int kMaxNotes = 20;

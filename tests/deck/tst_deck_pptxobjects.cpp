@@ -304,7 +304,10 @@ private Q_SLOTS:
             auto t = std::make_shared<TableItem>();
             t->rows = rows;
             t->cols = cols;
-            t->rect = QRectF(20, 200, 200, 40);
+            t->colW = QVector<double>(cols, 2.0);
+            t->rowH = QVector<double>(rows, 2.0);
+            t->cells.resize(rows * cols);
+            t->rect = QRectF(20, 200, 2.0 * cols, 2.0 * rows);
             page.items.push_back(t);
         };
         // (the shapes a slide of the saved file holds, counted in its part: what the save wrote, whatever the reader makes of a shape with nothing in it)
@@ -391,6 +394,18 @@ private Q_SLOTS:
             QVERIFY2(!err.contains(QLatin1String("left out")) && !err.contains(QLatin1String("read to")) && !err.contains(QLatin1String("table cells")), qPrintable(err));
         }
 
+        // The largest table the other open format's reader gives a slide (100 by 100) is written and read whole, with no note at the reopen.
+        {
+            deck::resetPptxLimits();
+            told.clear();
+            auto d = deck::newPresentation();
+            slides(*d, 1);
+            tableOn(*d->pages[0], 100, 100);
+            QVERIFY(savedAndTold(*d, QStringLiteral("big.pptx"), &told, &again, &err));
+            for (const QString &t : told) QVERIFY2(!t.contains(QLatin1String("more table cells")), qPrintable(t));
+            QCOMPARE(tablesOf(*again->pages[0]), 1);
+            QVERIFY2(err.isEmpty(), qPrintable(err));
+        }
         // The parts of the package: 40 slides with a note each, written to a package of at most 60 parts.
         deck::resetPptxLimits();
         lim = deck::PptxLimits();
