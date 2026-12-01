@@ -469,6 +469,49 @@ void WriteTests::aClipboardPictureThatIsRefusedIsToldWhenPasted()
 }
 
 namespace {
+// What a screenshot is on Windows and macOS: only the toolkit's own picture form, no image/* bytes.
+struct PlatformBitmapOnly : QMimeData {
+    QImage picture;
+    mutable int toolkitDecodes = 0;
+    QStringList formats() const override { return {QStringLiteral("application/x-qt-image")}; }
+    bool hasFormat(const QString &name) const override { return name == QLatin1String("application/x-qt-image"); }
+    QVariant retrieveData(const QString &, QMetaType) const override
+    {
+        ++toolkitDecodes;
+        return picture;
+    }
+};
+} // namespace
+
+// A screenshot as the platform gives it (only the toolkit's picture form) is pasted as a picture; one over the pixel limit is refused and told.
+void WriteTests::aPictureThatIsOnlyThePlatformsBitmapIsPasted()
+{
+    jp::initCore();
+    WriteWindow w;
+    w.setNotifier([](const QString &, const QString &) {});
+    w.show();
+    w.setDocument(textDoc({""}), QString());
+    QSignalSpy notices(w.view(), &write::PageView::notice);
+    auto *shot = new PlatformBitmapOnly;
+    shot->picture = QImage(40, 30, QImage::Format_RGB32);
+    shot->picture.fill(Qt::red);
+    QApplication::clipboard()->setMimeData(shot);
+    w.view()->paste();
+    QCOMPARE(notices.size(), 0);
+    QCOMPARE(w.document()->flow().images.size(), size_t(1));
+    const qint64 r = jp::pictureRefusalsForTest();
+    auto *over = new PlatformBitmapOnly;
+    over->picture = QImage(17000, 17000, QImage::Format_Mono);   // 289 million pixels in 36 MB
+    QApplication::clipboard()->setMimeData(over);
+    w.view()->paste();
+    QCOMPARE(notices.size(), 1);
+    QCOMPARE(notices.at(0).at(0).toString(), QStringLiteral("The picture on the clipboard is too large to use."));
+    QCOMPARE(jp::pictureRefusalsForTest() - r, qint64(1));
+    QCOMPARE(w.document()->flow().images.size(), size_t(1));
+    QApplication::clipboard()->clear();
+}
+
+namespace {
 // A text box with the paste exposed, as a drop or a paste of a picture alone reaches it.
 struct OpenTextEdit : jp::ShapeTextEdit {
     void take(const QMimeData *data) { insertFromMimeData(data); }

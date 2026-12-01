@@ -1,4 +1,5 @@
 // JeffPub's tests of pictures: linked, online, dropped, and the building blocks.
+#include <QtEndian>
 #include <QPushButton>
 #include "core/svg.h"
 #include "render/pdfpage.h"
@@ -127,6 +128,28 @@ struct OtherProgramsForms : QMimeData {
         ++toolkitDecodes;
         QImage big(3000, 3000, QImage::Format_RGB32);
         return big;
+    }
+};
+
+// What a screenshot is on Windows and macOS: only the toolkit's own picture form (no image/* bytes), and, when `dib` is set, the platform bitmap's raw form as the toolkit names it.
+struct PlatformBitmapOnly : QMimeData {
+    QImage picture;
+    QByteArray dib;
+    mutable int toolkitDecodes = 0;
+    QStringList formats() const override
+    {
+        QStringList out{QStringLiteral("application/x-qt-image")};
+        if (!dib.isEmpty()) out << QStringLiteral("application/x-qt-windows-mime;value=\"CF_DIB\"");
+        return out;
+    }
+    bool hasFormat(const QString &name) const override { return formats().contains(name); }
+    QVariant retrieveData(const QString &name, QMetaType) const override
+    {
+        if (name == QLatin1String("application/x-qt-image")) {
+            ++toolkitDecodes;
+            return picture;
+        }
+        return name.contains(QLatin1String("CF_DIB")) ? QVariant(dib) : QVariant();
     }
 };
 
@@ -2544,10 +2567,40 @@ private Q_SLOTS:
             QCOMPARE(jp::pictureRefusalsForTest(), refused + ++row);
         }
         QCOMPARE(jp::pictureDecodedBytesForTest(), decodedBytes);
-        // The toolkit's own form alone: not taken, and not asked for.
-        OtherProgramsForms alone;
-        QVERIFY(jp::pictureFromMimeWithinLimits(&alone).isNull());
-        QCOMPARE(alone.toolkitDecodes, 0);
+        // The toolkit's own form alone (a platform's bitmap, no bytes of any kind): taken, and the picture held to the limits afterward.
+        {
+            PlatformBitmapOnly shot;
+            shot.picture = QImage(40, 30, QImage::Format_RGB32);
+            QCOMPARE(jp::pictureFromMimeWithinLimits(&shot).size(), QSize(40, 30));
+            QCOMPARE(shot.toolkitDecodes, 1);
+            const qint64 refusedBefore = jp::pictureRefusalsForTest();
+            PlatformBitmapOnly over;
+            over.picture = QImage(17000, 17000, QImage::Format_Mono);   // 289 million pixels in 36 MB
+            QVERIFY(jp::pictureFromMimeWithinLimits(&over).isNull());
+            QCOMPARE(jp::pictureRefusalsForTest(), refusedBefore + 1);
+            // Its raw header, when named, is judged before the toolkit decodes: 20,000 by 20,000 at 32 bits is refused with no decode; a compressed one too; a small one is taken.
+            auto dibOf = [](qint32 w, qint32 h, quint16 bits, quint32 compression) {
+                QByteArray b(40, '\0');
+                qToLittleEndian<quint32>(40, b.data());
+                qToLittleEndian<qint32>(w, b.data() + 4);
+                qToLittleEndian<qint32>(h, b.data() + 8);
+                qToLittleEndian<quint16>(1, b.data() + 12);
+                qToLittleEndian<quint16>(bits, b.data() + 14);
+                qToLittleEndian<quint32>(compression, b.data() + 16);
+                return b;
+            };
+            for (const QByteArray &claim : {dibOf(20000, 20000, 32, 0), dibOf(100, -100, 32, 5), dibOf(70000, -70000, 1, 0)}) {
+                PlatformBitmapOnly raw;
+                raw.picture = QImage(40, 30, QImage::Format_RGB32);
+                raw.dib = claim;
+                QVERIFY(jp::pictureFromMimeWithinLimits(&raw).isNull());
+                QCOMPARE(raw.toolkitDecodes, 0);
+            }
+            PlatformBitmapOnly fineRaw;
+            fineRaw.picture = QImage(40, 30, QImage::Format_RGB32);
+            fineRaw.dib = dibOf(40, -30, 32, 0);
+            QCOMPARE(jp::pictureFromMimeWithinLimits(&fineRaw).size(), QSize(40, 30));
+        }
         // Small ones of the same kinds are taken.
         for (const auto &fine : {std::make_pair(QStringLiteral("image/tiff"), smallTiff), std::make_pair(QStringLiteral("image/webp"), smallWebp)}) {
             OtherProgramsForms data;
@@ -2572,6 +2625,21 @@ private Q_SLOTS:
         QApplication::clipboard()->setMimeData(fine);
         ed->paste(false);
         QCOMPARE(ed->surfaceItems().size(), before + 1);
+        // A screenshot as the platform gives it (only the toolkit's picture form) is pasted; one over the pixel limit is refused with the words.
+        auto *shot = new PlatformBitmapOnly;
+        shot->picture = QImage(40, 30, QImage::Format_RGB32);
+        QApplication::clipboard()->setMimeData(shot);
+        ed->paste(false);
+        QCOMPARE(ed->surfaceItems().size(), before + 2);
+        auto *over = new PlatformBitmapOnly;
+        over->picture = QImage(17000, 17000, QImage::Format_Mono);
+        QApplication::clipboard()->setMimeData(over);
+        QString said;
+        const QMetaObject::Connection c = connect(ed, &jp::Editor::status, this, [&said](const QString &t) { said = t; });
+        ed->paste(false);
+        disconnect(c);
+        QCOMPARE(ed->surfaceItems().size(), before + 2);
+        QVERIFY2(said.contains(QLatin1String("too large")), qPrintable(said));
     }
 
     // ---- the doors that came without a test of their own (Dec 1, 2026) ----

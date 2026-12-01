@@ -84,8 +84,10 @@ PictureRefusal checkPictureBytes(const QByteArray &bytes);
 bool pictureHeaderResolution(const QByteArray &bytes, int *dpm);
 
 // The picture on the clipboard (or in a drag). One that is another program's (the platform's form of the data) is read as the bytes it offers, in every picture kind it names (png, jpeg, gif, and bmp
-// first, then the others), and judged as bytes of a file are (checkPictureBytes) before it is decoded; the toolkit alone would decode it before this code ran. A form with no bytes to judge (the toolkit's
-// own picture form, which it converts from a platform's bitmap) is not taken. A picture of our own (the data holds a decoded picture already) is taken as it is. Null for no picture, and for one that is refused.
+// first, then the others), and judged as bytes of a file are (checkPictureBytes) before it is decoded; the toolkit alone would decode it before this code ran, so its own picture form is not asked
+// for when any such kind is named. When none is (the platform's bitmap form, which Windows and macOS give for a screenshot), the bitmap's own header is judged when the toolkit shows it, the toolkit's
+// picture is taken, and it is refused when it is past the pixel and memory limits. A picture of our own (the data holds a decoded picture already) is taken as it is. Null for no picture, and for
+// one that is refused.
 QImage pictureFromMimeWithinLimits(const QMimeData *mime);
 // A copy of another program's data for a text box that would decode its picture itself (QTextEdit::insertFromMimeData does): every form but the picture's own, and the picture judged and
 // decoded as pictureFromMimeWithinLimits does it (none when refused). Null for data of our own and for data with no picture: the data itself is then used.

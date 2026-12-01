@@ -1959,6 +1959,7 @@ private Q_SLOTS:
     void aPictureThatClaimsTooMuchIsNotMadeSmaller();
     void aTemplatesPictureThatClaimsTooMuchIsNotDecoded();
     void aPictureOnTheClipboardIsJudgedBeforeItIsDecoded();
+    void aPictureThatIsOnlyThePlatformsBitmapIsPasted();
     void aPastesNoteOfAClipboardPictureIsJudgedBeforeItIsDecoded();
     void aClipboardPictureThatIsRefusedIsToldWhenPasted();
     void aTextBoxPasteJudgesTheClipboardPicture();

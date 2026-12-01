@@ -278,24 +278,63 @@ PictureRefusal checkPictureBytes(const QByteArray &bytes)
     return pictureRefused(pictureHeaderOf(rd)) ? PictureRefusal::TooBig : PictureRefusal::None;
 }
 
+// The platform's bitmap as its header says it, when the toolkit offers the raw form (a name with the platform's bitmap format in it): its width, height, and bits a pixel are judged as a picture's
+// header is, and one that holds a compressed picture inside is not taken. True when it is to be refused.
+static bool platformBitmapRefused(const QByteArray &bytes)
+{
+    if (bytes.size() < 20) return false;
+    const uchar *d = reinterpret_cast<const uchar *>(bytes.constData());
+    const quint32 size = qFromLittleEndian<quint32>(d);
+    if (size == 12 || size < 40) return false;   // (the old core header has 16-bit fields; its largest picture is 65,535 pixels a side)
+    const qint64 w = qFromLittleEndian<qint32>(d + 4), h = qFromLittleEndian<qint32>(d + 8);
+    const int bits = qFromLittleEndian<quint16>(d + 14);
+    const quint32 compression = qFromLittleEndian<quint32>(d + 16);
+    const qint64 pixels = qAbs(w) * qAbs(h);
+    const qint64 held = (pixels * qMax(bits, 1) + 7) / 8 + (pixels > 0 ? pixels * 4 : 0);
+    return compression == 4 || compression == 5 || pixels > kMaxPicturePixels || held > kMaxPicturePeakBytes;
+}
+
 QImage pictureFromMimeWithinLimits(const QMimeData *mime)
 {
     if (!mime || !mime->hasImage()) return QImage();
     if (typeid(*mime) == typeid(QMimeData)) return qvariant_cast<QImage>(mime->imageData());
-    // Another program's data: every picture form it names is bytes, judged as a file's are before anything decodes them. The toolkit's own form (what it converts a platform's bitmap into) has no bytes
-    // to judge, so it is not taken.
+    // Another program's data: every picture form it names as bytes is judged as a file's are before anything decodes it, and when it names any, the toolkit's own form (which it makes by decoding
+    // one of them) is never asked for.
     QStringList forms = {QStringLiteral("image/png"), QStringLiteral("image/jpeg"), QStringLiteral("image/gif"), QStringLiteral("image/bmp")};
-    for (const QString &name : mime->formats())
-        if (name.startsWith(QLatin1String("image/")) && !forms.contains(name)) forms << name;
-    for (const QString &name : std::as_const(forms)) {
-        if (!mime->hasFormat(name)) continue;
-        const QByteArray bytes = mime->data(name);
-        if (bytes.isEmpty()) continue;
-        if (checkPictureBytes(bytes) != PictureRefusal::None) return QImage();
-        const QImage image = decodePictureWithinLimits(bytes);
-        if (!image.isNull()) return image;
+    bool offered = false;
+    const QStringList names = mime->formats();
+    for (const QString &name : names)
+        if (name.startsWith(QLatin1String("image/"))) {
+            offered = true;
+            if (!forms.contains(name)) forms << name;
+        }
+    if (offered) {
+        for (const QString &name : std::as_const(forms)) {
+            if (!mime->hasFormat(name)) continue;
+            const QByteArray bytes = mime->data(name);
+            if (bytes.isEmpty()) continue;
+            if (checkPictureBytes(bytes) != PictureRefusal::None) return QImage();
+            const QImage image = decodePictureWithinLimits(bytes);
+            if (!image.isNull()) return image;
+        }
+        return QImage();
     }
-    return QImage();
+    // Only the toolkit's own form (what Windows and macOS give for a screenshot or a picture copied from most programs: the platform's bitmap). Its raw form is judged first when the toolkit
+    // names it; then the toolkit decodes, and what comes out is held to the same limits.
+    for (const QString &name : names) {
+        if (!name.contains(QLatin1String("windows-mime"), Qt::CaseInsensitive) || !name.contains(QLatin1String("DIB"))) continue;
+        if (platformBitmapRefused(mime->data(name))) {
+            ++g_refusals;
+            return QImage();
+        }
+    }
+    const QImage image = qvariant_cast<QImage>(mime->imageData());
+    if (image.isNull()) return QImage();
+    if (qint64(image.width()) * image.height() > kMaxPicturePixels || heldBytesOf(image.size(), image.format()) * 2 > kMaxPicturePeakBytes) {
+        ++g_refusals;
+        return QImage();
+    }
+    return image;
 }
 
 std::unique_ptr<QMimeData> mimeDataWithGuardedPicture(const QMimeData *mime)
