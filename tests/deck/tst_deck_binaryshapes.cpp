@@ -120,15 +120,15 @@ private:
             extra->imageId = QStringLiteral("img2");
             slide.items.push_back(extra);
         }
-        for (const auto &m : d->masters)
-            if (deck::isSlideMaster(*m) && loss != QLatin1String("master"))
-                for (const auto &it : m->items)
-                    if (it->type() == ItemType::Text && !it->role.isEmpty()) {
-                        QTextCursor c(d->storyDoc(static_cast<TextItem &>(*it).storyId));
-                        c.select(QTextCursor::Document);
-                        c.insertText(QStringLiteral("Master words"));
-                        break;
-                    }
+        if (loss != QLatin1String("master"))
+            for (const auto &m : d->masters)
+                if (deck::isSlideMaster(*m)) {
+                    auto words = std::make_shared<TextItem>();
+                    words->rect = QRectF(20, 20, 200, 30);
+                    words->storyId = d->createStory(QStringLiteral("Master words"));
+                    m->items.push_back(words);
+                    break;
+                }
         if (loss != QLatin1String("sections")) deck::setSections(*d, {{QStringLiteral("{1}"), QStringLiteral("Opening"), 1}});
         return d;
     }

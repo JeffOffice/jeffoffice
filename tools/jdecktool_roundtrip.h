@@ -22,7 +22,7 @@ struct SlideDigest {
 struct DeckDigest {
     QSizeF size;
     QVector<SlideDigest> slides;
-    QStringList masterTexts, layoutTexts;      // the words of the slide masters' objects, and of the layouts'
+    QStringList masterTexts;   // the words of the objects of the slide masters and the layouts (the sample words of placeholders left out)
     QVector<QPair<QString, int>> sections;   // name and slide count
 };
 

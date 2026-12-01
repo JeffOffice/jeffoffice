@@ -11,7 +11,7 @@
 // the save had told of, the kinds it had not, what grew, the outcome, CPU milliseconds, peak megabytes. The outcome, worst first: crashed, over a limit, refused, different (not told, then
 // told), a note at the reopen, ok. The digest and the reopen note are columns of their own, so neither hides the other.
 // The digest is of what a slide holds that every format can say: the number of slides and their size, which are hidden, the words of every object (a table by its cells) with each field's kind
-// beside the words, in no particular order, the notes, the comments with their replies, the words of the slide masters and the layouts, the sections, and the count of pictures, tables, charts
+// beside the words, in no particular order, the notes, the comments with their replies, the words of the slide masters and layouts, the sections, and the count of pictures, tables, charts
 // (as charts), and other drawn objects of each slide (a fall in a count is a difference, a rise is shown apart). NOT measured: places and sizes, colors, fonts and styles, animations,
 // transitions, the bytes of a picture, a chart's data, media, names, which layout a slide uses, and picture frames with no picture and other placeholders with no text. The notes master
 // holds no words in JeffDeck (its places only), so there is nothing of it to measure.
@@ -69,7 +69,9 @@ const QChar kOpen(0xE000), kClose(0xE001);   // around a field's kind in a text 
 // The kind of a field: its code without the format ("date:M/d/yyyy" is a date).
 QString fieldKind(const QString &code)
 {
-    return code.startsWith(QLatin1String("fld:")) ? code : code.section(QLatin1Char(':'), 0, 0);
+    const QString kind = code.startsWith(QLatin1String("fld:")) ? code : code.section(QLatin1Char(':'), 0, 0);
+    // (a date, a time, and a date with its time are the clock's fields, which the formats name each their own way)
+    return kind == QLatin1String("date") || kind == QLatin1String("time") || kind == QLatin1String("datetime") ? QStringLiteral("date") : kind;
 }
 
 QString plain(const QString &s)
@@ -106,7 +108,7 @@ QString storyText(const Document &doc, const QString &story)
     return story.isEmpty() ? QString() : shown(doc.storyDoc(story));
 }
 
-// `prompts`: whether the sample words of placeholders count (a layout's are made again by a save, from its kind; the footers' of a layout are kept).
+// `prompts`: whether the sample words of placeholders count (the master pages' are made again by a save, from their kinds; their footers' are kept).
 void digestItems(const Document &doc, const ItemList &items, QStringList &texts, int &pictures, int &tables, int &shapes, int &charts, QStringList *pictureKeys, int depth, bool prompts = true)
 {
     for (const ItemPtr &it : items) {
@@ -205,7 +207,7 @@ DeckDigest digestOf(const Document &doc)
     }
     for (const auto &m : doc.masters) {
         int pictures = 0, tables = 0, shapes = 0, charts = 0;
-        digestItems(doc, m->items, deck::isSlideMaster(*m) ? g.masterTexts : g.layoutTexts, pictures, tables, shapes, charts, nullptr, 0, deck::isSlideMaster(*m));
+        digestItems(doc, m->items, g.masterTexts, pictures, tables, shapes, charts, nullptr, 0, false);
     }
     for (const deck::Section &s : deck::sectionsOf(doc)) g.sections.push_back({s.name, s.count});
     return g;
@@ -257,11 +259,10 @@ Comparison compare(const DeckDigest &a, const DeckDigest &b)
         if (y.shapes < x.shapes) add(QStringLiteral("drawn objects"), at + QStringLiteral("shapes %1 -> %2").arg(x.shapes).arg(y.shapes));
         else if (y.shapes > x.shapes) c.rises << at + QStringLiteral("shapes %1 -> %2").arg(x.shapes).arg(y.shapes);
     }
-    // The masters' words: what is gone is a difference; what was added (a field a save wrote where the file had an empty prompt) is a rise. A layout's words are compared as a set (a save may write
-    // fewer layouts than the file had).
-    if (const QStringList lost = missingFrom(a.masterTexts, b.masterTexts); !lost.isEmpty()) add(QStringLiteral("masters"), QStringLiteral("slide master text lost \"%1\"").arg(clip(lost.first())));
-    if (const QStringList added = missingFrom(b.masterTexts, a.masterTexts); !added.isEmpty()) c.rises << QStringLiteral("slide master text added \"%1\"").arg(clip(added.first()));
-    if (const QStringList lost = missingFrom(distinct(a.layoutTexts), distinct(b.layoutTexts)); !lost.isEmpty()) add(QStringLiteral("masters"), QStringLiteral("layout text lost \"%1\"").arg(clip(lost.first())));
+    // The words of the slide masters and the layouts, as one set (a file may keep a layout's words on its master page, and write fewer layouts than the file had; the sample words of the
+    // placeholders are left out): what is gone is a difference; what was added (a field a save wrote where the file had an empty prompt) is a rise.
+    if (const QStringList lost = missingFrom(distinct(a.masterTexts), distinct(b.masterTexts)); !lost.isEmpty()) add(QStringLiteral("masters"), QStringLiteral("master text lost \"%1\"").arg(clip(lost.first())));
+    if (const QStringList added = missingFrom(distinct(b.masterTexts), distinct(a.masterTexts)); !added.isEmpty()) c.rises << QStringLiteral("master text added \"%1\"").arg(clip(added.first()));
     if (a.sections != b.sections) add(QStringLiteral("sections"), QStringLiteral("sections %1 -> %2").arg(a.sections.size()).arg(b.sections.size()));
     return c;
 }
@@ -832,8 +833,7 @@ int deckRoundTripMain(const QStringList &args)
                 << " comments, notes \"" << clip(d.notes) << "\"\n";
             for (const QString &t : d.texts) out << "  \"" << clip(t, 100) << "\"\n";
         }
-        for (const QString &t : g.masterTexts) out << "master \"" << clip(t, 100) << "\"\n";
-        for (const QString &t : distinct(g.layoutTexts)) out << "layout \"" << clip(t, 100) << "\"\n";
+        for (const QString &t : distinct(g.masterTexts)) out << "master \"" << clip(t, 100) << "\"\n";
         for (const auto &s : g.sections) out << "section \"" << clip(s.first) << "\" " << s.second << " slides\n";
         return 0;
     }
