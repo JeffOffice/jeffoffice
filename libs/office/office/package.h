@@ -30,6 +30,8 @@ namespace jp::office {
 // .ppt a compound file), so a larger one is refused before anything is read.
 // 1 GB, as the .doc reader allows.
 constexpr qint64 kMaxOpenFileBytes = qint64(1) << 30;
+// The most parts (not counting the relationship parts) a package is read with; a program that writes a package keeps to it, or its own file is refused when it is opened again.
+constexpr int kMostPartsRead = 10000;
 
 // The whole of the file at `path` in `out`; false, with a message in `error`,
 // when it can't be opened or is larger than `most` (nothing is read then).
@@ -182,6 +184,8 @@ public:
     // The ZIP: [Content_Types].xml first, then the package's relationships,
     // the parts in the order added, and the other relationships; deflated.
     QByteArray finish();
+    // How many parts were added (the relationship parts and [Content_Types].xml are not parts here).
+    int partCount() const { return int(m_parts.size()); }
 
 private:
     struct Part { QString name; QByteArray data; QString contentType; };

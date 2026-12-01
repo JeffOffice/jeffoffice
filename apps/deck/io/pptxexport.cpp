@@ -1,4 +1,5 @@
 #include "io/pptxexport.h"
+#include "io/pptximport.h"
 #include "core/items.h"
 #include "core/notesmaster.h"
 #include "core/printheaderfooter.h"
@@ -539,6 +540,8 @@ public:
     Exporter(const Document &doc, PresentationKind kind, bool embedFonts, const QVector<EmbeddedFace> &keptFonts, const QByteArray &thumbnail, bool macros = false)
         : m_doc(doc), m_kind(kind), m_macros(macros), m_callerSkipped(nullptr), m_embedFonts(embedFonts), m_keptFonts(keptFonts), m_thumbnail(thumbnail), m_thumbnailGiven(true) {}
     QByteArray run(QString *error);
+    // Not nothing when the last run found more parts than a package is read with (it gave no bytes): how many it made.
+    int partsOver() const { return m_partsOver; }
     // With the names out (Remove personal information) an Author field is written with no text.
     void setNamesOut(bool out) { m_namesOut = out; }
 
@@ -612,6 +615,7 @@ private:
     QHash<QString, QPair<QString, QString>> m_partFonts;   // part -> the heading and body font of the theme it follows (others follow the presentation's)
     FontsWritten m_fonts;
     QStringList m_skipped;
+    int m_partsOver = 0;
     office::PackageWriter m_pkg;
     QHash<QString, QString> m_media;
     QHash<QString, QByteArray> m_equationPictures;   // the pictures equations are written with, by "equation:" and a fingerprint of the math, color, and pixel size (what imageBytes gives for them)
@@ -2381,6 +2385,11 @@ QByteArray Exporter::run(QString *error)
     if (m_droppedLinks > 0)
         note(QCoreApplication::translate("PptxExport", "Links to a slide that is no longer in the presentation were left out (%1).").arg(m_droppedLinks));
 
+    // (the reader refuses a package with more parts than it takes, a few over for the ones it counts and this does not)
+    if (m_pkg.partCount() + 8 > pptxLimits().parts) {
+        m_partsOver = m_pkg.partCount();
+        return QByteArray();
+    }
     const QByteArray bytes = m_pkg.finish();
     if (bytes.isEmpty()) {
         if (error) *error = QCoreApplication::translate("PptxExport", "The presentation file could not be put together.");
@@ -2437,22 +2446,123 @@ static void settleFits(Document &doc)
             }
 }
 
+// What the reader of this format takes of a slide is held to: its objects and its table cells, and those of the whole file (pptxLimits). A slide's objects past what is
+// left are not written, and the save says so; a table that would take it past the cells is not written either. Returns the entries for the save's list.
+static QStringList holdToReader(Document &doc, const PptxLimits &lim)
+{
+    QStringList told;
+    qint64 objectsLeft = lim.objects, cellsLeft = lim.cells;
+    // (the reader draws the layouts and masters from the same file budget; they are written whole)
+    for (const auto &master : doc.masters)
+        walkItems(master->items, [&](const ItemPtr &it) {
+            --objectsLeft;
+            if (it->type() == ItemType::Table) cellsLeft -= qint64(static_cast<const TableItem &>(*it).rows) * static_cast<const TableItem &>(*it).cols + office::kTableCellsCost;
+        });
+    objectsLeft = std::max<qint64>(0, objectsLeft);
+    cellsLeft = std::max<qint64>(0, cellsLeft);
+    for (int i = 0; i < int(doc.pages.size()); ++i) {
+        Page &page = *doc.pages[i];
+        const qint64 pageObjects = std::min(lim.pageObjects, objectsLeft), pageCells = std::min(lim.pageCells, cellsLeft);
+        qint64 objects = 0, cells = 0;
+        qint64 leftOutObjects = 0, leftOutTables = 0;
+        // (the weight of an item: itself, what a group holds, and the cells of its tables)
+        std::function<void(const ItemPtr &, qint64 &, qint64 &)> weigh = [&](const ItemPtr &it, qint64 &o, qint64 &c) {
+            ++o;
+            if (it->type() == ItemType::Table) c += qint64(static_cast<const TableItem &>(*it).rows) * static_cast<const TableItem &>(*it).cols + office::kTableCellsCost;
+            if (it->type() == ItemType::Group)
+                for (const ItemPtr &child : static_cast<const GroupItem &>(*it).children) weigh(child, o, c);
+        };
+        ItemList kept;
+        for (const ItemPtr &it : page.items) {
+            qint64 o = 0, c = 0;
+            weigh(it, o, c);
+            if (objects + o <= pageObjects && cells + c <= pageCells) {
+                objects += o;
+                cells += c;
+                kept.push_back(it);
+            } else {
+                if (c > 0 && objects + o <= pageObjects) ++leftOutTables;
+                else leftOutObjects += o;
+            }
+        }
+        if (leftOutObjects > 0 || leftOutTables > 0) {
+            page.items = kept;
+            if (leftOutObjects > 0)
+                told << QCoreApplication::translate("PptxExport", "Slide %1 holds more objects than this kind of file keeps (%2 on a slide, %3 in all), so %4 of its objects are left out.")
+                            .arg(i + 1).arg(lim.pageObjects).arg(lim.objects).arg(leftOutObjects);
+            if (leftOutTables > 0)
+                told << QCoreApplication::translate("PptxExport", "Slide %1 holds more table cells than this kind of file keeps (%2 on a slide, %3 in all), so %4 of its tables are left out.")
+                            .arg(i + 1).arg(lim.pageCells).arg(lim.cells).arg(leftOutTables);
+        }
+        objectsLeft -= objects;
+        cellsLeft -= cells;
+    }
+    return told;
+}
+
 QByteArray exportPresentation(const Document &doc, QString *error, QStringList *skipped, PresentationKind kind, bool embedFonts, bool macros, bool namesOut)
 {
     bool live = false;
     for (const auto &page : doc.pages)
         for (const auto &it : page->items) live = live || shrinksLive(*it);
+    const PptxLimits lim = pptxLimits();
+    // (a copy of the presentation, made when the save changes something of it: the text that shrinks is settled, or what the reader would not take is left out)
+    std::unique_ptr<Document> copy;
+    QStringList told;
+    auto makeCopy = [&] {
+        if (copy) return;
+        copy = Document::fromSnapshot(doc.snapshot());
+        copy->fieldFilePath = doc.fieldFilePath;
+    };
     if (live && doc.slideText) {
-        const std::unique_ptr<Document> fitted = Document::fromSnapshot(doc.snapshot());
-        settleFits(*fitted);
-        fitted->fieldFilePath = doc.fieldFilePath;
-        Exporter exporter(*fitted, kind, skipped, embedFonts, macros);
-        exporter.setNamesOut(namesOut);
-        return exporter.run(error);
+        makeCopy();
+        settleFits(*copy);
     }
-    Exporter exporter(doc, kind, skipped, embedFonts, macros);
-    exporter.setNamesOut(namesOut);
-    return exporter.run(error);
+    {
+        qint64 objects = 0, cells = 0;
+        bool over = false;
+        for (const auto &master : doc.masters)
+            walkItems(master->items, [&](const ItemPtr &it) {
+                ++objects;
+                if (it->type() == ItemType::Table) cells += qint64(static_cast<const TableItem &>(*it).rows) * static_cast<const TableItem &>(*it).cols + office::kTableCellsCost;
+            });
+        for (const auto &page : doc.pages) {
+            qint64 pageObjects = 0, pageCells = 0;
+            walkItems(page->items, [&](const ItemPtr &it) {
+                ++pageObjects;
+                if (it->type() == ItemType::Table) pageCells += qint64(static_cast<const TableItem &>(*it).rows) * static_cast<const TableItem &>(*it).cols + office::kTableCellsCost;
+            });
+            objects += pageObjects;
+            cells += pageCells;
+            over = over || pageObjects > lim.pageObjects || pageCells > lim.pageCells;
+        }
+        if (over || objects > lim.objects || cells > lim.cells) {
+            makeCopy();
+            told += holdToReader(*copy, lim);
+        }
+    }
+    for (int attempt = 0;; ++attempt) {
+        const Document &source = copy ? *copy : doc;
+        QStringList own;
+        Exporter withList(source, kind, &own, embedFonts, macros);
+        withList.setNamesOut(namesOut);
+        const QByteArray bytes = withList.run(error);
+        if (withList.partsOver() == 0 || attempt >= 6) {
+            if (withList.partsOver() > 0 && error) *error = QCoreApplication::translate("PptxExport", "The presentation file could not be put together.");
+            if (skipped) *skipped += told + own;
+            return bytes;
+        }
+        // More parts than a package is read with: slides are left off the end, in proportion, and the save says so.
+        const int slides = int(source.pages.size());
+        const int keep = std::max(1, int(qint64(slides) * std::max(1, lim.parts - 16) / withList.partsOver()) - attempt);
+        if (keep >= slides) {
+            if (error) *error = QCoreApplication::translate("PptxExport", "The presentation file could not be put together.");
+            return QByteArray();
+        }
+        makeCopy();
+        copy->pages.resize(keep);
+        told << QCoreApplication::translate("PptxExport", "This kind of file keeps up to %1 parts (slides, notes, pictures, and the like), so only %n slide is saved.", nullptr, keep).arg(lim.parts);
+    }
 }
 
 ExportSnapshot snapshotForExport(const Document &doc)

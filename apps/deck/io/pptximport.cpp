@@ -53,6 +53,15 @@
 
 namespace jp::deck {
 
+namespace {
+PptxLimits g_pptxLimits;
+}
+
+PptxLimits pptxLimits() { return g_pptxLimits; }
+void setPptxLimits(const PptxLimits &limits) { g_pptxLimits = limits; }
+void resetPptxLimits() { g_pptxLimits = PptxLimits(); }
+
+
 using office::DiagramLinks;
 using office::diagramDrawingLinkId;
 using office::diagramFrameLinks;
@@ -80,11 +89,12 @@ constexpr qint64 kMaxThemeBytes = 256 << 10;
 // DrawingBudget. The sample decks' largest hold 507 objects, 397 text boxes and shapes with text, 156 table cells, 790 paragraphs, 666 runs, and 18,542
 // letters, so these are 394, 76, 320, 380, 750, and 1,080 times as many. A file that uses up any one of them (measured with files that do, the time of
 // reading their XML included) takes at most 10 seconds and 0.6 GB, and one that uses up several at once 14 seconds and 1.3 GB.
-constexpr qint64 kMaxObjects = 200000, kMaxStories = 30000, kMaxCells = 50000, kMaxParagraphs = 300000, kMaxRuns = 500000, kMaxLetters = 20000000;
-// What one page (a slide, a layout, or a master) may keep of it, so that each can be drawn in a moment: the sample decks' fullest slides hold
-// 49 objects, 49 shapes with text, and 2,056 letters, so these are 102, 20, and 49 times as many (the cells, paragraphs, and runs as many
+constexpr qint64 kMaxStories = 30000, kMaxParagraphs = 300000, kMaxRuns = 500000, kMaxLetters = 20000000;
+// What one page (a slide, a layout, or a master) may keep of it, so that each can be drawn in a moment (the objects and the cells of a page are in
+// pptxLimits(): 20,000 and 10,002 (a table of 10,000 cells and what it costs), as many as the old format's reader and the other open format's reader give one slide, so that a save of what they
+// read is read again whole): the sample decks' fullest slides hold 49 objects, 49 shapes with text, and 2,056 letters, so these are 408, 20, and 49 times as many (the cells, paragraphs, and runs as many
 // again as the file's, in proportion).
-constexpr qint64 kMaxPageObjects = 5000, kMaxPageStories = 1000, kMaxPageCells = 2000, kMaxPageParagraphs = 10000, kMaxPageRuns = 20000, kMaxPageLetters = 100000;
+constexpr qint64 kMaxPageStories = 1000, kMaxPageParagraphs = 10000, kMaxPageRuns = 20000, kMaxPageLetters = 100000;
 
 // The notes said of a file: more than this are counted, not listed.
 constexpr int kMaxNotes = 20;
@@ -603,9 +613,9 @@ public:
     Importer(const office::Package &pkg, Document &doc) : m_pkg(pkg), m_doc(doc)
     {
         using B = office::DrawingBudget;
-        m_budget.left[B::Objects] = kMaxObjects;
+        m_budget.left[B::Objects] = pptxLimits().objects;
         m_budget.left[B::Stories] = kMaxStories;
-        m_budget.left[B::Cells] = kMaxCells;
+        m_budget.left[B::Cells] = pptxLimits().cells;
         m_budget.left[B::Paragraphs] = kMaxParagraphs;
         m_budget.left[B::Runs] = kMaxRuns;
         m_budget.left[B::Letters] = kMaxLetters;
@@ -679,7 +689,7 @@ private:
 
     PhList placeholdersIn(const QDomElement &tree);
     void readTree(const QDomElement &tree, Scope &sc);
-    // readTree for a whole page: within what the file has left, held to what one page may keep (kMaxPageObjects...).
+    // readTree for a whole page: within what the file has left, held to what one page may keep (pptxLimits().pageObjects...).
     void readPageTree(const QDomElement &tree, Scope &sc);
     void readChild(const QDomElement &c, Scope &sc);
     void readAlternate(const QDomElement &alternate, Scope &sc);
@@ -706,7 +716,7 @@ private:
     int m_extraNotes = 0;
     bool m_layoutLimitSaid = false;
     QDomElement m_defaultStyle;
-    office::DrawingBudget m_budget;               // what the whole file may keep (kMaxObjects...), drawn from by every read of it
+    office::DrawingBudget m_budget;               // what the whole file may keep (pptxLimits().objects...), drawn from by every read of it
     bool m_pageFull = false;                      // a page held more than one may keep
     // The charts drawn so far, by part, size, and look (readFrameChart), and the parts kept behind each chart part.
     struct ChartDrawing {
@@ -838,9 +848,9 @@ void Importer::note(const QString &text)
 void Importer::sayWhatRanOut()
 {
     using B = office::DrawingBudget;
-    if (m_budget.ranOut[B::Objects]) note(QCoreApplication::translate("PptxImport", "The file holds more than %1 objects in all; the rest are left out.").arg(kMaxObjects));
+    if (m_budget.ranOut[B::Objects]) note(QCoreApplication::translate("PptxImport", "The file holds more than %1 objects in all; the rest are left out.").arg(pptxLimits().objects));
     if (m_budget.ranOut[B::Stories]) note(QCoreApplication::translate("PptxImport", "The file holds more than %1 shapes with text in all; the text of the rest is left out.").arg(kMaxStories));
-    if (m_budget.ranOut[B::Cells]) note(QCoreApplication::translate("PptxImport", "The file holds more than %1 table cells in all; the tables past them are kept as written, not shown.").arg(kMaxCells));
+    if (m_budget.ranOut[B::Cells]) note(QCoreApplication::translate("PptxImport", "The file holds more than %1 table cells in all; the tables past them are kept as written, not shown.").arg(pptxLimits().cells));
     if (m_budget.ranOut[B::Paragraphs]) note(QCoreApplication::translate("PptxImport", "The file holds more than %1 paragraphs of text in all; the rest are left out.").arg(kMaxParagraphs));
     if (m_budget.ranOut[B::Runs]) note(QCoreApplication::translate("PptxImport", "The file holds more than %1 runs of text in all; the rest are left out.").arg(kMaxRuns));
     if (m_budget.ranOut[B::Letters]) note(QCoreApplication::translate("PptxImport", "The file holds more than %1 letters of text in all; the rest are left out.").arg(kMaxLetters));
@@ -859,7 +869,7 @@ void Importer::sayWhatRanOut()
         note(QCoreApplication::translate("PptxImport", "The file holds more than %1 diagrams, or diagrams that are drawn from more than %2 MB in all; the rest are kept as written, not shown.").arg(kMaxDiagrams).arg(kMaxDiagramSvgBytes >> 20));
     if (m_pageFull)
         note(QCoreApplication::translate("PptxImport", "A slide is read to %1 objects, %2 shapes with text, and %3 letters; some slides here hold more, and the rest of them is left out.")
-                 .arg(kMaxPageObjects)
+                 .arg(pptxLimits().pageObjects)
                  .arg(kMaxPageStories)
                  .arg(kMaxPageLetters));
 }
@@ -1350,7 +1360,7 @@ Importer::LayoutCtx *Importer::readLayout(const QString &part, MasterCtx &master
 void Importer::readPageTree(const QDomElement &tree, Scope &sc)
 {
     using B = office::DrawingBudget;
-    static constexpr qint64 caps[B::KindCount] = {kMaxPageObjects, kMaxPageStories, kMaxPageCells, kMaxPageParagraphs, kMaxPageRuns, kMaxPageLetters};
+    const qint64 caps[B::KindCount] = {pptxLimits().pageObjects, kMaxPageStories, pptxLimits().pageCells, kMaxPageParagraphs, kMaxPageRuns, kMaxPageLetters};
     // The page reads from the smaller of what the file has left and what a page may keep; the file pays for what the page took.
     qint64 fileLeft[B::KindCount], given[B::KindCount];
     bool fileRanOut[B::KindCount];

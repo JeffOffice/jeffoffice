@@ -16,6 +16,8 @@
 // table becomes a table (TableItem).
 
 #include "core/document.h"
+#include "office/drawingml_table.h"
+#include "office/package.h"
 
 #include <QByteArray>
 #include <QString>
@@ -39,6 +41,16 @@ std::unique_ptr<Document> importPresentationPackage(const office::Package &pkg, 
 
 // Counted since the program began on this thread, for tests of cost: the placeholders of layouts and masters looked at to match the placeholders of slides to them (each once
 // to be indexed, and a few lookups for each placeholder asked about; a list gone through for each would count its length each time).
+// What a file of the open presentation format is read to, and what a save of one is held to (so that a file the program writes is read again whole): the objects and
+// table cells of the whole file and of one slide, and the parts of a package. A test lowers them (setPptxLimits) and puts them back (resetPptxLimits).
+struct PptxLimits {
+    qint64 objects = 200000, cells = 50000, pageObjects = 20000, pageCells = office::kMostTableCells + office::kTableCellsCost;
+    int parts = office::kMostPartsRead;
+};
+PptxLimits pptxLimits();
+void setPptxLimits(const PptxLimits &limits);
+void resetPptxLimits();
+
 // The most shapes of a notes master or handout master that are looked at for its places.
 constexpr int kMaxMasterShapes = 64;
 struct PptxImportWork {

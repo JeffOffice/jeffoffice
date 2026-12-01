@@ -28,7 +28,7 @@ std::atomic<qint64> g_relationshipsExamined{0}, g_writerSteps{0};
 // says less, one of more than Package::kDefaultMaxInflated bytes inflated):
 // no real file is near either. The most parts of 47 decks is 247, and the
 // most inflated is 524 MB, which is pictures.
-const int kMaxParts = 10000;
+const int kMaxParts = kMostPartsRead;
 
 const QString kContentTypesItem = QStringLiteral("[Content_Types].xml");
 const QString kTypesNs = ns::ContentTypes;

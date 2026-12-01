@@ -285,6 +285,146 @@ private Q_SLOTS:
         QCOMPARE(svgs, 1);
     }
 
+    // A save is held to what the reader of its format takes, and says what it left out: the objects of a slide and of the whole file, the cells of its tables, and the parts of
+    // the package (limits lowered here; the real ones are asserted to be the reader's own). What the save wrote is read again whole, with no note at the reopen.
+    void aSaveKeepsToWhatItsReaderTakesAndSaysWhatItLeftOut()
+    {
+        struct Reset { ~Reset() { deck::resetPptxLimits(); } } reset;
+        QCOMPARE(deck::PptxLimits().parts, office::kMostPartsRead);
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        auto shapesOn = [](Page &page, int n) {
+            for (int i = 0; i < n; ++i) {
+                auto sh = std::make_shared<ShapeItem>();
+                sh->rect = QRectF(10 + i, 10 + i, 30, 20);
+                page.items.push_back(sh);
+            }
+        };
+        auto tableOn = [](Page &page, int rows, int cols) {
+            auto t = std::make_shared<TableItem>();
+            t->rows = rows;
+            t->cols = cols;
+            t->rect = QRectF(20, 200, 200, 40);
+            page.items.push_back(t);
+        };
+        // (the shapes a slide of the saved file holds, counted in its part: what the save wrote, whatever the reader makes of a shape with nothing in it)
+        auto shapesWritten = [&](const QString &name, int slide) {
+            QFile f(dir.filePath(name));
+            if (!f.open(QIODevice::ReadOnly)) return -1;
+            office::Package pkg;
+            if (!pkg.read(f.readAll())) return -1;
+            return int(pkg.part(QStringLiteral("/ppt/slides/slide%1.xml").arg(slide)).count("<p:sp>"));
+        };
+        // (a new presentation has a slide of its own: `n` slides in all, each empty)
+        auto slides = [](Document &d, int n) {
+            while (int(d.pages.size()) < n) deck::addSlide(d, *deck::layoutOfType(d, QStringLiteral("blank")));
+            for (auto &page : d.pages) page->items.clear();
+        };
+        auto tablesOf = [](const Page &page) {
+            int n = 0;
+            for (const ItemPtr &it : page.items) n += it->type() == ItemType::Table ? 1 : 0;
+            return n;
+        };
+        auto savedAndTold = [&](Document &d, const QString &name, QStringList *told, std::unique_ptr<Document> *again, QString *notes) {
+            QString err;
+            const QString path = dir.filePath(name);
+            if (!deck::savePresentationFile(d, path, &err, told)) return false;
+            *again = deck::importPresentationFile(path, notes);
+            return bool(*again);
+        };
+        auto joined = [](const QStringList &l, const char *word) {
+            QString out;
+            for (const QString &t : l)
+                if (t.contains(QLatin1String(word))) out += t + QLatin1Char('|');
+            return out;
+        };
+        // Objects: 80 on a slide of 50, then a slide of 10 and a table, then a slide of 25 that has 10 of the file's 70 left.
+        deck::PptxLimits lim;
+        lim.pageObjects = 50;
+        lim.pageCells = 20;
+        lim.cells = 40;
+        // (the file's objects are the layouts' and masters' too: 70 are left for the slides)
+        auto withMastersAnd = [](Document &d, qint64 slides) {
+            qint64 n = slides;
+            for (const auto &m : d.masters) n += qint64(m->items.size());
+            return n;
+        };
+        QStringList told;
+        QString err;
+        std::unique_ptr<Document> again;
+        {
+            auto d = deck::newPresentation();
+            slides(*d, 3);
+            lim.objects = withMastersAnd(*d, 70);
+            deck::setPptxLimits(lim);
+            shapesOn(*d->pages[0], 80);
+            tableOn(*d->pages[1], 5, 5);   // (25 cells: past the 20 of a slide)
+            shapesOn(*d->pages[1], 10);
+            shapesOn(*d->pages[2], 25);
+            QVERIFY(savedAndTold(*d, QStringLiteral("objects.pptx"), &told, &again, &err));
+            const QString objects = joined(told, "more objects"), tables = joined(told, "more table cells");
+            QVERIFY2(objects.contains(QLatin1String("Slide 1 ")) && objects.contains(QLatin1String("30 of its objects")), qPrintable(told.join(QLatin1Char('|'))));
+            QVERIFY2(objects.contains(QLatin1String("Slide 3 ")) && objects.contains(QLatin1String("15 of its objects")) && !objects.contains(QLatin1String("Slide 2 ")), qPrintable(objects));
+            QVERIFY2(tables.contains(QLatin1String("Slide 2 ")) && tables.contains(QLatin1String("1 of its tables")), qPrintable(tables));
+            QCOMPARE(int(again->pages.size()), 3);
+            QCOMPARE(shapesWritten(QStringLiteral("objects.pptx"), 1), 50);
+            QCOMPARE(shapesWritten(QStringLiteral("objects.pptx"), 2), 10);
+            QCOMPARE(shapesWritten(QStringLiteral("objects.pptx"), 3), 10);
+            QCOMPARE(tablesOf(*again->pages[1]), 0);
+            QVERIFY2(!err.contains(QLatin1String("left out")) && !err.contains(QLatin1String("read to")), qPrintable(err));   // (the reader had nothing to cut)
+        }
+        // Cells (each table costs its cells and 2): a slide of 20 and the file's 40.
+        {
+            told.clear();
+            auto d = deck::newPresentation();
+            slides(*d, 3);
+            tableOn(*d->pages[0], 5, 5);
+            tableOn(*d->pages[0], 4, 4);
+            tableOn(*d->pages[1], 3, 3);
+            tableOn(*d->pages[2], 4, 4);   // (18 with its cost, and 11 are left)
+            QVERIFY(savedAndTold(*d, QStringLiteral("cells.pptx"), &told, &again, &err));
+            const QString tables = joined(told, "more table cells");
+            QVERIFY2(tables.contains(QLatin1String("Slide 1 ")) && tables.contains(QLatin1String("Slide 3 ")) && !tables.contains(QLatin1String("Slide 2 ")), qPrintable(tables));
+            QCOMPARE(tablesOf(*again->pages[0]), 1);
+            QVERIFY2(tablesOf(*again->pages[1]) == 1, qPrintable(QStringLiteral("items %1; told %2; notes %3").arg(again->pages[1]->items.size()).arg(told.join(QLatin1Char('|')), err)));
+            QCOMPARE(tablesOf(*again->pages[2]), 0);
+            QVERIFY2(!err.contains(QLatin1String("left out")) && !err.contains(QLatin1String("read to")) && !err.contains(QLatin1String("table cells")), qPrintable(err));
+        }
+
+        // The parts of the package: 40 slides with a note each, written to a package of at most 60 parts.
+        deck::resetPptxLimits();
+        lim = deck::PptxLimits();
+        lim.parts = 60;
+        deck::setPptxLimits(lim);
+        auto many = deck::newPresentation();
+        slides(*many, 40);
+        for (int i = 0; i < 40; ++i) {
+            many->storyDoc(many->pages[i]->notesStoryId)->setPlainText(QStringLiteral("Note %1").arg(i));
+        }
+        told.clear();
+        const QString manyPath = dir.filePath(QStringLiteral("many.pptx"));
+        QVERIFY2(deck::savePresentationFile(*many, manyPath, &err, &told), qPrintable(err));
+        QString partsTold;
+        for (const QString &t : told)
+            if (t.contains(QLatin1String("keeps up to 60 parts"))) partsTold = t;
+        QVERIFY2(!partsTold.isEmpty(), qPrintable(told.join(QLatin1Char('|'))));
+        office::Package pkg;
+        QString why;
+        QFile packed(manyPath);
+        QVERIFY(packed.open(QIODevice::ReadOnly));
+        QVERIFY2(pkg.read(packed.readAll(), &why), qPrintable(why));
+        QVERIFY2(pkg.partNames().size() <= 60, qPrintable(QString::number(pkg.partNames().size())));
+        const auto back = deck::importPresentationFile(manyPath, &err);
+        QVERIFY(back);
+        QVERIFY2(int(back->pages.size()) > 1 && int(back->pages.size()) < 40, qPrintable(QString::number(back->pages.size())));
+        QVERIFY2(partsTold.contains(QString::number(back->pages.size()) + QLatin1String(" slide")), qPrintable(partsTold));
+        // A deck that fits is not cut and says nothing.
+        deck::resetPptxLimits();
+        told.clear();
+        QVERIFY2(deck::savePresentationFile(*many, manyPath, &err, &told), qPrintable(err));
+        for (const QString &t : told) QVERIFY2(!t.contains(QLatin1String("more objects")) && !t.contains(QLatin1String("keeps up to")), qPrintable(t));
+    }
+
     // A file may have a thousand diagrams drawn: past that the frames are kept as they are, and the notes say so (each drawing is read, set, and
     // kept as an SVG, and a package may name thousands of parts that each hold one).
     void importLimitsTheDiagramsItDraws()

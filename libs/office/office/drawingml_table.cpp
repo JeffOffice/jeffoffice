@@ -27,8 +27,8 @@ namespace {
 
 // A table is kept to what TableItem::fromJson reads back, and to a size whose cells are not too many stories.
 constexpr int kMaxRowsOrColumns = 256;
-constexpr int kMaxCells = 10000;
-constexpr int kTableCells = 2;       // what a table costs a budget of cells besides its own: measured, a table of one cell is as heavy as three
+constexpr int kMaxCells = kMostTableCells;
+constexpr int kTableCells = kTableCellsCost;
 constexpr double kMaxPoint = 1e6;   // points: the farthest a position or a size is taken to be
 
 const QLatin1String kTableUri("http://schemas.openxmlformats.org/drawingml/2006/table");

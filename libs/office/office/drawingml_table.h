@@ -21,6 +21,10 @@
 
 namespace jp::office {
 
+// The most cells one table is read with, and what a table costs a budget of cells besides its own (measured: a table of one cell is as heavy as three); a program that writes tables keeps to them.
+constexpr int kMostTableCells = 10000;
+constexpr int kTableCellsCost = 2;
+
 // What a table style gives each cell of a table: the fill and the text's bold, italic, and color (an invalid color or no value:
 // the style says nothing), and the line on each edge. Rows and columns count from 0; `above(row, col)` is the line along the top of
 // a cell (`above(rows, col)` along the bottom of the last row) and `leftOf(row, col)` along its left side.
