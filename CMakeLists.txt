@@ -1107,7 +1107,7 @@ set_target_properties(grammartool PROPERTIES WIN32_EXECUTABLE OFF)
 
 # Developer tool for reading and rendering presentation files from the command line.
 if(JP_BUILD_DECK)
-qt_add_executable(jdecktool tools/jdecktool.cpp)
+qt_add_executable(jdecktool tools/jdecktool.cpp tools/jdecktool_roundtrip.cpp)
 target_link_libraries(jdecktool PRIVATE jdcore)
 set_target_properties(jdecktool PROPERTIES WIN32_EXECUTABLE OFF)
 # (jdtests runs it from beside itself (DeckBinaryShapesTests): built with it, so a test never runs an old one. Nov 17 a stale jdecktool

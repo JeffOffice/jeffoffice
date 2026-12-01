@@ -2946,6 +2946,87 @@ private Q_SLOTS:
         QVERIFY(a != c);
     }
 
+    // The open, save, and reopen check (jdecktool roundtrip-list) over three decks made here: a clean one that comes back as it went, one whose Text Art is a picture in an open
+    // document file (the save says so, and the digest says the text is gone), and a file that is not a presentation. Each is a row of the table, with the way it went; the
+    // check runs every file in a process of its own, so the third being refused does not touch the other two.
+    void theRoundTripCheckSaysWhatBecameOfEachFile()
+    {
+        QString tool = QCoreApplication::applicationDirPath() + QStringLiteral("/jdecktool");
+#ifdef Q_OS_WIN
+        tool += QStringLiteral(".exe");
+#endif
+        if (!QFileInfo::exists(tool)) QSKIP("jdecktool is not built beside the tests");
+#ifdef Q_OS_WIN
+        QSKIP("the check holds each file to limits with the process calls of Linux and macOS");
+#endif
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString clean = dir.filePath(QStringLiteral("clean.pptx")), lossy = dir.filePath(QStringLiteral("lossy.pptx")), hostile = dir.filePath(QStringLiteral("hostile.pptx"));
+        {
+            QFile f(clean);
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            f.write(pack(samplePptx()));
+        }
+        {
+            auto doc = deck::newPresentation();
+            auto art = std::make_shared<TextArtItem>();
+            art->text = QStringLiteral("Lost Words");
+            art->rect = QRectF(100, 100, 300, 80);
+            doc->pages[0]->items.push_back(art);
+            QString err;
+            QVERIFY2(deck::saveAnyPresentationFile(*doc, lossy, &err), qPrintable(err));
+        }
+        {
+            QFile f(hostile);
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            f.write(QByteArray("PK\3\4") + QByteArray(300, '\x7f'));
+        }
+        const QString list = dir.filePath(QStringLiteral("list.txt")), table = dir.filePath(QStringLiteral("table.tsv"));
+        {
+            QFile f(list);
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            f.write((clean + QLatin1Char('\n') + lossy + QLatin1Char('\n') + hostile + QLatin1Char('\n')).toUtf8());
+        }
+        QProcess p;
+        QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
+        env.insert(QStringLiteral("QT_QPA_PLATFORM"), QStringLiteral("offscreen"));
+        env.insert(QStringLiteral("JP_NO_TELEMETRY"), QStringLiteral("1"));
+        p.setProcessEnvironment(env);
+        p.start(tool, {QStringLiteral("roundtrip-list"), list, table, QStringLiteral("60"), QStringLiteral("4096"), QStringLiteral("2"), QStringLiteral("pptx,odp")});
+        QVERIFY(p.waitForFinished(300000));
+        const QString summary = QString::fromUtf8(p.readAllStandardOutput());
+        QVERIFY2(summary.contains(QLatin1String("roundtrip: 3 files, 3 with rows")), qPrintable(summary));
+        QFile t(table);
+        QVERIFY(t.open(QIODevice::ReadOnly));
+        const QStringList lines = QString::fromUtf8(t.readAll()).split(QLatin1Char('\n'), Qt::SkipEmptyParts);
+        QVERIFY(!lines.isEmpty());
+        const QStringList header = lines.first().split(QLatin1Char('\t'));
+        QMap<QString, QMap<QString, QString>> rows;   // "file format" -> column -> value
+        for (int i = 1; i < lines.size(); ++i) {
+            const QStringList f = lines[i].split(QLatin1Char('\t'));
+            QMap<QString, QString> row;
+            for (int c = 0; c < header.size() && c < f.size(); ++c) row[header[c]] = f[c];
+            rows[f[0] + QLatin1Char(' ') + f[2]] = row;
+        }
+        QCOMPARE(rows.size(), 5);   // (two formats of each of two decks, and the one row of the refused file)
+        for (const QString &key : {QStringLiteral("clean.pptx pptx"), QStringLiteral("clean.pptx odp"), QStringLiteral("lossy.pptx pptx")}) {
+            QVERIFY2(rows.contains(key), qPrintable(key));
+            QCOMPARE(rows[key]["open"], QStringLiteral("opened"));
+            QCOMPARE(rows[key]["reopen"], QStringLiteral("opened"));
+            QVERIFY2(rows[key]["digest"] == QLatin1String("same"), qPrintable(key + ": " + rows[key]["first difference"]));
+            QCOMPARE(rows[key]["outcome"], QStringLiteral("ok"));
+        }
+        const auto odp = rows.value(QStringLiteral("lossy.pptx odp"));
+        QCOMPARE(odp["digest"], QStringLiteral("different"));
+        QVERIFY2(odp["first difference"].startsWith(QLatin1String("slide 1 text lost")), qPrintable(odp["first difference"]));
+        QVERIFY2(!odp["left out"].startsWith(QLatin1Char('0')), qPrintable(odp["left out"]));   // (the save told the person)
+        QVERIFY2(odp["outcome"].startsWith(QLatin1String("different, told at save")), qPrintable(odp["outcome"]));
+        const auto bad = rows.value(QStringLiteral("hostile.pptx -"));
+        QCOMPARE(bad["open"], QStringLiteral("refused"));
+        QVERIFY2(!bad["open note"].isEmpty(), "a refused file says why");
+        QVERIFY(bad["outcome"].startsWith(QLatin1String("refused")));
+    }
+
     // A slide's line doesn't break after a slash when the text goes on in another format: a slash that ends a run in regular type, followed by a
     // word in bold, is no more a place to break than one inside a run (every slash of this text ends a run, so without the rule every line would end
     // at one).
