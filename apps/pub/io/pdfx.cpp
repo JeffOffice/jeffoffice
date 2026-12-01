@@ -3,6 +3,7 @@
 #include "io/overprint.h"
 #include "io/qtpdf.h"
 #include "io/zip.h"
+#include "render/pictureguard.h"
 
 #include <QCoreApplication>
 #include <QCryptographicHash>
@@ -106,7 +107,7 @@ bool cmykImage(QtPdf &pdf, QtPdf::Obj &o, bool keepMask, QString *why)
     const QByteArray data = dict.contains("/DCTDecode") ? o.body.mid(o.body.indexOf(">>\nstream\n") + 10) : pdf.streamData(o, &ok);
     QImage img;
     if (dict.contains("/DCTDecode")) {
-        img = QImage::fromData(data.left(data.lastIndexOf("\nendstream")), "JPG");
+        img = jp::decodePictureWithinLimits(data.left(data.lastIndexOf("\nendstream")), "JPG");
     } else if (ok && data.size() >= qsizetype(w) * h * 3) {
         img = QImage(reinterpret_cast<const uchar *>(data.constData()), w, h, w * 3, QImage::Format_RGB888).copy();
     }

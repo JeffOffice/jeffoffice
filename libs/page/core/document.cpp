@@ -193,6 +193,18 @@ qint64 Document::imageBytesComparedForTest() { return g_imageBytesCompared; }
 qint64 Document::svgLoadsForTest() { return g_svgLoads; }
 qint64 Document::itemsWalkedForTest() { return g_itemsWalked; }
 
+bool ImageData::tooSlowToDecode() const
+{
+    if (tooComplexToDraw()) return true;
+    if (slowCheckedAt == bytes.constData() && slowCheckedSize == bytes.size()) return false;
+    slowCheckedAt = bytes.constData();
+    slowCheckedSize = bytes.size();
+    if (kindOf(format, bytes) != PictureKind::Raster || !pictureHeaderOf(bytes).tooSlow()) return false;
+    tooComplexAt = bytes.constData();
+    tooComplexSize = bytes.size();
+    return true;
+}
+
 QImage ImageData::image() const
 {
     if (!cache.isNull()) return cache;
@@ -245,6 +257,8 @@ QImage ImageData::image() const
     // An SVG that isn't called one is not drawn by the reader: it would draw it, whatever it asks for.
     const QByteArray detected = rd.format();
     if (detected == "svg" || detected == "svgz") return QImage();
+    // (A picture that would take more work to decode than a picture may keeps its bytes and shows as a placeholder.)
+    if (tooSlowToDecode()) return QImage();
     // (The header says what the decode would take, and a picture past the limits is not decoded.)
     cache = readPictureWithinLimits(rd);
     return cache;
@@ -1426,6 +1440,7 @@ bool Document::pictureTooComplexToDraw(const QString &id) const
     const auto it = images.constFind(id);
     if (it == images.cend()) return false;
     if (it->format == QLatin1String("svg") || it->format == QLatin1String("pdf")) it->image();
+    else if (it->tooSlowToDecode()) return true;
     return it->tooComplexToDraw();
 }
 

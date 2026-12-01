@@ -62,6 +62,11 @@ struct ImageData {
     mutable const char *tooComplexAt = nullptr;
     mutable qsizetype tooComplexSize = 0;
     bool tooComplexToDraw() const { return tooComplexAt && tooComplexAt == bytes.constData() && tooComplexSize == bytes.size(); }
+    // A raster picture whose decode would take more work than a picture may (jp::kMaxPictureWork, read from its header and counted from its file): it is kept as it is and shows as the same
+    // placeholder, and is not decoded. Judged once for these bytes. Also true of any picture already found too complex.
+    bool tooSlowToDecode() const;
+    mutable const char *slowCheckedAt = nullptr;
+    mutable qsizetype slowCheckedSize = 0;
     // When Document::image last gave the decode out, in its own count: the
     // decode of the picture used longest ago is the first to go (see
     // Document::imageCacheBudget).

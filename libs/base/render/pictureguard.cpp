@@ -2,21 +2,24 @@
 #include "render/svgscan.h"
 
 #include <QBuffer>
+#include <QFile>
 #include <QImageReader>
 #include <QtEndian>
 
 #include <algorithm>
 #include <atomic>
 #include <climits>
+#include <cstring>
 #include <typeinfo>
 
 namespace jp {
 
-static std::atomic<qint64> g_decodes{0}, g_refusals{0}, g_decodedBytes{0};
+static std::atomic<qint64> g_decodes{0}, g_refusals{0}, g_decodedBytes{0}, g_slowRefusals{0};
 
 qint64 pictureDecodesForTest() { return g_decodes.load(); }
 qint64 pictureRefusalsForTest() { return g_refusals.load(); }
 qint64 pictureDecodedBytesForTest() { return g_decodedBytes.load(); }
+qint64 pictureSlowRefusalsForTest() { return g_slowRefusals.load(); }
 
 bool PictureHeader::tooBig() const
 {
@@ -38,6 +41,64 @@ static qint64 heldBytesOf(const QSize &size, QImage::Format format)
     return (qint64(size.width()) * size.height() * bits + 7) / 8;
 }
 
+
+int pictureScanCount(QIODevice *device)
+{
+    if (!device || device->isSequential() || !device->isOpen()) return 0;
+    const qint64 home = device->pos();
+    int scans = 0;
+    // Segment by segment: a segment's own bytes (an embedded thumbnail holds a scan of its own) are skipped by their length, and the data of a scan is read in blocks up to the next marker.
+    auto byteAt = [&](qint64 at, int *out) {
+        uchar b = 0;
+        if (!device->seek(at) || device->read(reinterpret_cast<char *>(&b), 1) != 1) return false;
+        *out = b;
+        return true;
+    };
+    int a = 0, b = 0;
+    qint64 at = 0;
+    if (byteAt(0, &a) && byteAt(1, &b) && a == 0xFF && b == 0xD8) {
+        at = 2;
+        QByteArray block(1 << 16, Qt::Uninitialized);
+        for (int segments = 0; segments < (1 << 22);) {
+            if (!byteAt(at, &a) || a != 0xFF || !byteAt(at + 1, &b)) break;
+            if (b == 0xFF) { ++at; continue; }                    // fill
+            if (b == 0x00 || b == 0x01 || (b >= 0xD0 && b <= 0xD8)) { at += 2; ++segments; continue; }
+            if (b == 0xD9) break;
+            int hi = 0, lo = 0;
+            if (!byteAt(at + 2, &hi) || !byteAt(at + 3, &lo)) break;
+            const int length = hi << 8 | lo;
+            if (length < 2) break;
+            ++segments;
+            at += 2 + length;
+            if (b != 0xDA) continue;
+            ++scans;
+            // The scan's own data: to the next marker that is not a stuffed byte or a restart.
+            bool found = false;
+            while (!found) {
+                if (!device->seek(at)) break;
+                const qint64 got = device->read(block.data(), block.size());
+                if (got <= 0) break;
+                qint64 i = 0;
+                while (i < got) {
+                    const char *ff = static_cast<const char *>(memchr(block.constData() + i, 0xFF, size_t(got - i)));
+                    if (!ff) { i = got; break; }
+                    i = ff - block.constData();
+                    if (i + 1 >= got) break;                      // the next block decides
+                    const uchar next = uchar(block[i + 1]);
+                    if (next == 0x00 || (next >= 0xD0 && next <= 0xD7) || next == 0xFF) { i += next == 0xFF ? 1 : 2; continue; }
+                    found = true;
+                    break;
+                }
+                at += i;
+                if (!found && got < block.size()) break;
+            }
+            if (!found) break;
+        }
+    }
+    device->seek(home);
+    return scans;
+}
+
 PictureHeader pictureHeaderOf(QImageReader &reader)
 {
     PictureHeader h;
@@ -52,6 +113,15 @@ PictureHeader pictureHeaderOf(QImageReader &reader)
     h.heldBytes = heldBytesOf(h.size, h.format);
     h.peakBytes = h.heldBytes + std::max(h.heldBytes, pixels * 4);
     if (reader.autoTransform() && reader.transformation() != QImageIOHandler::TransformationNone) h.peakBytes += h.heldBytes;
+    h.work = pixels;
+    const QByteArray kind = reader.format();
+    if (kind == "jpeg" || kind == "jpg") {
+        if (QIODevice *dev = reader.device()) {
+            h.work = pixels * std::max(1, pictureScanCount(dev));
+        } else if (QFile file(reader.fileName()); file.open(QIODevice::ReadOnly)) {
+            h.work = pixels * std::max(1, pictureScanCount(&file));
+        }
+    }
     return h;
 }
 
@@ -80,6 +150,10 @@ QImage readPictureWithinLimits(QImageReader &reader, const QSize &scaledTo)
     if (!svg::imageReaderMayRead(reader)) return QImage();
     const PictureHeader h = pictureHeaderOf(reader);
     if (pictureRefused(h)) return QImage();
+    if (h.tooSlow()) {
+        ++g_slowRefusals;
+        return QImage();
+    }
     qint64 held = h.heldBytes;
     if (scaledTo.isValid() && h.size.isValid() && (h.size.width() > scaledTo.width() || h.size.height() > scaledTo.height())) {
         const QSize to = h.size.scaled(scaledTo, Qt::KeepAspectRatio).expandedTo(QSize(1, 1));
