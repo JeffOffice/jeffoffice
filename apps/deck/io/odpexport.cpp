@@ -536,6 +536,9 @@ bool hasOwnText(const QTextDocument *doc)
     return false;
 }
 
+// A field with words of its own beside it: the open document form holds the number or the date alone, so the object is kept, with its words.
+bool fieldWithWords(const QTextDocument *doc) { return !fieldCode(doc).isEmpty() && hasOwnText(doc); }
+
 } // namespace
 
 Exporter::Footer Exporter::footerOf(const Page &slide)
@@ -546,12 +549,12 @@ Exporter::Footer Exporter::footerOf(const Page &slide)
         const QString type = placeholderType(*it);
         const QTextDocument *story = m_doc.storyDoc(static_cast<const TextItem &>(*it).storyId);
         if (type == QLatin1String("sldNum")) {
-            f.number = f.number || !hasOwnText(story);
+            f.number = f.number || !fieldWithWords(story);
         } else if (type == QLatin1String("ftr")) {
             f.footer = true;
             f.footerText = plainText(story);
         } else if (type == QLatin1String("dt")) {
-            if (!fieldCode(story).isEmpty() && hasOwnText(story)) continue;   // (a date field with words beside it stays an object)
+            if (fieldWithWords(story)) continue;   // (a date field with words beside it stays an object)
             f.date = true;
             const QString code = fieldCode(story), kind = code.section(QLatin1Char(':'), 0, 0);
             if (kind == QLatin1String("date") || kind == QLatin1String("time") || kind == QLatin1String("datetime")) f.dateCode = code;
@@ -566,7 +569,7 @@ bool Exporter::isFooterHolder(const Item &it, const Footer &) const
     if (it.type() != ItemType::Text) return false;
     const QString type = placeholderType(it);
     // (a number or a date field with words of its own beside it is kept as an object, with its words)
-    if (const QTextDocument *story = m_doc.storyDoc(static_cast<const TextItem &>(it).storyId); (type == QLatin1String("sldNum") && hasOwnText(story)) || (type == QLatin1String("dt") && !fieldCode(story).isEmpty() && hasOwnText(story))) return false;
+    if (const QTextDocument *story = m_doc.storyDoc(static_cast<const TextItem &>(it).storyId); (type == QLatin1String("sldNum") || type == QLatin1String("dt")) && fieldWithWords(story)) return false;
     return type == QLatin1String("dt") || type == QLatin1String("ftr") || type == QLatin1String("sldNum");
 }
 
