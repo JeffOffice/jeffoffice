@@ -2448,7 +2448,7 @@
       {
        "hide_soon": true,
        "status": "done",
-       "text": "6b5b0f99020b2d039e4c08b3b8dbe35a7a3daca62715afcd1c7f312df0d2aa30"
+       "text": "16736a214c35c12152b91fecabc31ba10518d857d2e4333aed7d716c6a4264d9"
       },
       {
        "hide_soon": true,
@@ -4298,7 +4298,7 @@
         },
         {
          "status": "partly",
-         "text": "32b1e8aa424d7e7645bed568956b42ad6e3183022ea1c2f8f7be7e9a584c8e5f"
+         "text": "5b4c468d06437dfd00aa6acbf5e64ffebfc267c71066b1270af621cc6f804e17"
         }
        ]
       },
@@ -9601,6 +9601,18 @@
     "fr": ""
    }
   },
+  "16736a214c35c12152b91fecabc31ba10518d857d2e4333aed7d716c6a4264d9": {
+   "drop": true,
+   "en": "",
+   "es": "",
+   "fr": "",
+   "soon": {
+    "drop": true,
+    "en": "",
+    "es": "",
+    "fr": ""
+   }
+  },
   "16a61c5212aa0f61698b04a3e605285f3d3b45e6bdc00a1c840d257e5f17205b": {
    "drop": false,
    "en": "Check grammar and style in text boxes, shapes, and table cells, in English, on your own computer. Grammar and style issues get a blue dotted line, and right-clicking shows the message and suggestions. A suggestion changes the text as one step that can be undone, and you can use Ignore This Issue and Ignore All. The Spelling check (`F7`) continues on to grammar issues.",
@@ -12042,18 +12054,6 @@
    "en": "Open a new window, arrange all windows, cascade them, and switch between windows.",
    "es": "Abra una nueva ventana, organice todas las ventanas, colóquelas en cascada y cambie entre ventanas.",
    "fr": "Ouvrez une nouvelle fenêtre, organisez toutes les fenêtres, disposez-les en cascade et passez d’une fenêtre à l’autre.",
-   "soon": {
-    "drop": true,
-    "en": "",
-    "es": "",
-    "fr": ""
-   }
-  },
-  "32b1e8aa424d7e7645bed568956b42ad6e3183022ea1c2f8f7be7e9a584c8e5f": {
-   "drop": true,
-   "en": "",
-   "es": "",
-   "fr": "",
    "soon": {
     "drop": true,
     "en": "",
@@ -15169,6 +15169,18 @@
     "fr": ""
    }
   },
+  "5b4c468d06437dfd00aa6acbf5e64ffebfc267c71066b1270af621cc6f804e17": {
+   "drop": true,
+   "en": "",
+   "es": "",
+   "fr": "",
+   "soon": {
+    "drop": true,
+    "en": "",
+    "es": "",
+    "fr": ""
+   }
+  },
   "5b586f0b40eb033aa609fc977caa59ce5ccdd70db4bbcc43793a4ad81cef91c4": {
    "drop": false,
    "en": "Set the chart kind for the whole chart or for each series separately, for a combo chart, and use a second axis for a series. A chart sheet in a file is kept as a chart sheet.",
@@ -16578,18 +16590,6 @@
    "en": "Paste or drop delimited text onto the grid and review it in the import window, with the separator guessed. Open a `.csv` file with `--separator`, `--encoding`, and `--decimal` options on the command line.",
    "es": "Pegue o suelte texto delimitado en la cuadrícula y revíselo en la ventana de importación, con el separador detectado. Abra un archivo `.csv` con las opciones `--separator`, `--encoding` y `--decimal` en la línea de comandos.",
    "fr": "Collez ou déposez du texte délimité sur la grille et vérifiez-le dans la fenêtre d’importation, avec le séparateur deviné. Ouvrez un fichier `.csv` avec les options `--separator`, `--encoding` et `--decimal` en ligne de commande.",
-   "soon": {
-    "drop": true,
-    "en": "",
-    "es": "",
-    "fr": ""
-   }
-  },
-  "6b5b0f99020b2d039e4c08b3b8dbe35a7a3daca62715afcd1c7f312df0d2aa30": {
-   "drop": true,
-   "en": "",
-   "es": "",
-   "fr": "",
    "soon": {
     "drop": true,
     "en": "",
