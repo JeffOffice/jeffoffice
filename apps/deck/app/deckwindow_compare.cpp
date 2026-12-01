@@ -347,12 +347,14 @@ bool DeckWindow::acceptChange(int index)
     if (m_outline) m_outline->commit();
     m_ed->endTextEdit();
     bool ok = false;
+    m_cmp->state.workbooksLeft = 0;
     m_syncingReview = true;
     m_ed->change(tr("Accept Change"), [&] {
         ok = deck::applyChange(*m_ed->doc(), *m_cmp, index);
         if (ok) recordComparison();
     });
     m_syncingReview = false;
+    m_ed->saidWorkbooksLeft(m_cmp->state.workbooksLeft);
     if (!ok) {
         statusBar()->showMessage(tr("This change can't be taken into the presentation."), 6000);
         return false;
@@ -373,12 +375,14 @@ bool DeckWindow::rejectChange(int index)
     if (m_outline) m_outline->commit();
     m_ed->endTextEdit();
     bool ok = false;
+    m_cmp->state.workbooksLeft = 0;
     m_syncingReview = true;
     m_ed->change(tr("Reject Change"), [&] {
         ok = deck::rejectChange(*m_ed->doc(), *m_cmp, index);
         if (ok) recordComparison();
     });
     m_syncingReview = false;
+    m_ed->saidWorkbooksLeft(m_cmp->state.workbooksLeft);
     if (!ok) {
         statusBar()->showMessage(tr("This change can't be taken back."), 6000);
         return false;
@@ -398,12 +402,14 @@ void DeckWindow::acceptAllChanges()
     m_notes->commit();
     if (m_outline) m_outline->commit();
     m_ed->endTextEdit();
+    m_cmp->state.workbooksLeft = 0;
     m_syncingReview = true;
     m_ed->change(tr("Accept All Changes"), [&] {
         deck::acceptAll(*m_ed->doc(), *m_cmp);
         recordComparison();
     });
     m_syncingReview = false;
+    m_ed->saidWorkbooksLeft(m_cmp->state.workbooksLeft);
     if (m_reviewPane) m_reviewPane->refresh();
     updateReviewActions();
     m_marksTimer.start();
@@ -415,12 +421,14 @@ void DeckWindow::rejectAllChanges()
     m_notes->commit();
     if (m_outline) m_outline->commit();
     m_ed->endTextEdit();
+    m_cmp->state.workbooksLeft = 0;
     m_syncingReview = true;
     m_ed->change(tr("Reject All Changes"), [&] {
         deck::rejectAll(*m_ed->doc(), *m_cmp);
         recordComparison();
     });
     m_syncingReview = false;
+    m_ed->saidWorkbooksLeft(m_cmp->state.workbooksLeft);
     if (m_reviewPane) m_reviewPane->refresh();
     updateReviewActions();
     m_marksTimer.start();

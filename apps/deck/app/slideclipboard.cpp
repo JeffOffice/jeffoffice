@@ -14,20 +14,22 @@ namespace jp::deck {
 
 static const char *const kSlidesType = "application/x-jeffdeck-slides";
 
-void copySlidesToClipboard(const Document &d, const QList<int> &slides)
+int copySlidesToClipboard(const Document &d, const QList<int> &slides)
 {
-    if (slides.isEmpty()) return;
+    int workbooksLeft = 0;
+    if (slides.isEmpty()) return 0;
     // A presentation of just these slides, each with its layout and slide master.
     auto pack = newPresentation();
     pack->setup.size = d.pageSize();
-    for (int i : slides) insertSlideFrom(*pack, int(pack->pages.size()), d, i, true);
+    for (int i : slides) insertSlideFrom(*pack, int(pack->pages.size()), d, i, true, nullptr, &workbooksLeft);
     pack->pages.removeAt(0);
     slideRemoved(*pack, 0);
     const QByteArray bytes = exportPresentation(*pack);
-    if (bytes.isEmpty()) return;
+    if (bytes.isEmpty()) return 0;
     auto *mime = new QMimeData;
     mime->setData(QLatin1String(kSlidesType), bytes);
     QGuiApplication::clipboard()->setMimeData(mime);
+    return workbooksLeft;
 }
 
 bool slidesOnClipboard()

@@ -827,7 +827,10 @@ void MainWindow::createActions()
     mkm("mm.mergeNew", tr("Merge to New Publication"), "files", QKeySequence(), [this] {
         if (m_ed->doc()->merge.isEmpty()) { jp::plainInformation(this, tr("Merge"), tr("Select a recipient list first.")); return; }
         if (!maybeSave()) return;
-        newPublication(mergeToNewPublication(*m_ed->doc()));
+        auto merged = mergeToNewPublication(*m_ed->doc());
+        const int workbooksLeft = merged->chartWorkbooksNotKept;
+        newPublication(std::move(merged));
+        m_ed->saidWorkbooksLeft(workbooksLeft);
     });
     mkm("mm.mergePrint", tr("Merge to Printer…"), "printer", QKeySequence(), [this] {
         if (m_ed->doc()->merge.isEmpty()) { jp::plainInformation(this, tr("Merge"), tr("Select a recipient list first.")); return; }

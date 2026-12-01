@@ -1054,7 +1054,7 @@ bool take(Document &w, DeckComparison &cmp, Change &ch, bool accept)
         if (wanted) {
             if (at >= 0) return true;
             const Document &from = inTheirs ? *cmp.theirs : *cmp.mine;
-            const int index = insertSlideFrom(w, placeAfter(w, cmp, own, n), from, n, true);
+            const int index = insertSlideFrom(w, placeAfter(w, cmp, own, n), from, n, true, nullptr, &st.workbooksLeft);
             if (index < 0) return false;
             st.slideFresh = false;
             // The slide comes back under the id it had, so that what refers to it by id (and an undo) still finds it.

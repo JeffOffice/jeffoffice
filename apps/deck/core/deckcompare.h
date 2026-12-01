@@ -60,6 +60,7 @@ struct CompareWork {
     QHash<QString, QString> theirsWork;         // "slide/path" of an object of theirs: the id of the working object that is it (matched, or taken in)
     QHash<QString, int> slideAt;                // a slide's id: its last known place in the working presentation
     bool slideFresh = false;                    // slideAt was made since the slides last changed
+    int workbooksLeft = 0;                      // charts of the slides taken in that could not keep their workbook (the window says so, and sets it to 0 before it takes a change)
 };
 
 struct DeckComparison {

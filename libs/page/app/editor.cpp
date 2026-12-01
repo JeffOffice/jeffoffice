@@ -875,6 +875,8 @@ void Editor::finishChange(int page, const QStringList &selection)
     if (after != m_before) {
         m_undo.push(new SnapshotCommand(this, m_label, m_before, after, m_selBefore, selection, m_pageBefore, page, m_masterBefore, m_master));
     }
+    // What a chart kept beside it stays in the history's steps (they hold the whole document), not in the document once the chart is gone.
+    dropOrphanChartEntries(*m_doc);
     m_before.clear();
     Q_EMIT changed();
 }
@@ -1226,8 +1228,10 @@ bool Editor::duplicateSteps(const DuplicateSteps &steps, QString *why)
 // Told once for a copy, a paste, or a duplicate: the charts that could not keep the workbook they were made from (past what a document keeps) keep their numbers only.
 void Editor::saidWorkbooksLeft(int charts)
 {
-    if (charts > 0) Q_EMIT status(tr("%n chart(s) could not keep their workbook, so only the numbers the chart shows are kept.", nullptr, charts));
+    if (charts > 0) Q_EMIT status(workbooksLeftText(charts));
 }
+
+QString Editor::workbooksLeftText(int charts) { return tr("%n chart(s) could not keep their workbook, so only the numbers the chart shows are kept.", nullptr, charts); }
 
 void Editor::keepChartsOfCopies(const ItemList &originals, const ItemList &clones) { saidWorkbooksLeft(copyKeptCharts(*m_doc, *surface(), *surface(), originals, clones)); }
 
@@ -2720,6 +2724,7 @@ int Editor::insertPages(int after, int count, bool duplicate, bool oneTextBox, c
     beginChange(count > 1 ? tr("Insert Pages") : tr("Insert Page"));
     int at = std::clamp(after + 1, 0, int(m_doc->pages.size()));
     const auto src = m_doc->pages.value(std::clamp(after, 0, int(m_doc->pages.size()) - 1));
+    int workbooksLeft = 0;
     for (int i = 0; i < count; ++i) {
         auto p = m_doc->addPage(at + i, masterId.isEmpty() ? (src ? src->masterId : QStringLiteral("A")) : masterId);
         if (duplicate && src) {
@@ -2727,7 +2732,7 @@ int Editor::insertPages(int after, int count, bool duplicate, bool oneTextBox, c
             p->guides = src->guides;
             const ItemList clones = m_doc->cloneItems(src->items);
             for (const auto &it : clones) p->items.push_back(it);
-            copyKeptCharts(*m_doc, *src, *p, src->items, clones);
+            workbooksLeft += copyKeptCharts(*m_doc, *src, *p, src->items, clones);
             // The page's comments are copied with it, each on the copy of its object.
             QHash<QString, QString> copies;
             std::vector<const Item *> originals;
@@ -2749,6 +2754,7 @@ int Editor::insertPages(int after, int count, bool duplicate, bool oneTextBox, c
     endChange();
     Q_EMIT pageChanged();
     Q_EMIT selectionChanged();
+    saidWorkbooksLeft(workbooksLeft);
     return at;
 }
 
@@ -2842,6 +2848,7 @@ QString Editor::addMaster(bool duplicateCurrent)
     m->id = abbr;
     m->abbr = abbr;
     m->name = QStringLiteral("Master Page %1").arg(abbr);
+    int workbooksLeft = 0;
     if (duplicateCurrent) {
         if (MasterPage *src = m_doc->master(m_master.isEmpty() ? QStringLiteral("A") : m_master)) {
             m->background = src->background;
@@ -2850,13 +2857,14 @@ QString Editor::addMaster(bool duplicateCurrent)
             m->guides = src->guides;
             const ItemList clones = m_doc->cloneItems(src->items);
             for (const auto &it : clones) m->items.push_back(it);
-            copyKeptCharts(*m_doc, *src, *m, src->items, clones);
+            workbooksLeft = copyKeptCharts(*m_doc, *src, *m, src->items, clones);
         }
     }
     m_doc->masters << m;
     m_master = m->id;
     endChange();
     Q_EMIT pageChanged();
+    saidWorkbooksLeft(workbooksLeft);
     return m->id;
 }
 

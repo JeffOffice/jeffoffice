@@ -2,6 +2,7 @@
 #include "core/items.h"
 
 #include "office/chart_write.h"
+#include "office/package.h"
 #include "sheet/chartembed.h"
 
 #include <QCoreApplication>
@@ -10,6 +11,7 @@
 #include <QJsonObject>
 #include <QRegularExpression>
 #include <QSet>
+#include <atomic>
 #include <algorithm>
 #include <cmath>
 
@@ -311,6 +313,7 @@ bool changeChartDataOf(Document &doc, PictureItem &pic, const office::sheet::Cha
     QJsonObject parts = entry.value(QStringLiteral("parts")).toObject();
     QJsonObject workbook = parts.value(part).toObject();
     workbook[QStringLiteral("data")] = QString::fromLatin1(made.toBase64());
+    workbook[QStringLiteral("bytes")] = double(made.size());
     workbook[QStringLiteral("sha")] = QString::fromLatin1(QCryptographicHash::hash(made, QCryptographicHash::Sha1).toHex());
     parts[part] = workbook;
     entry[QStringLiteral("parts")] = parts;
@@ -373,29 +376,83 @@ int limitChartsRead(Document &doc)
 }
 
 namespace {
+// The limits in force: the constants of chartobject.h, or what a test lowered (so that no test builds megabytes).
+std::atomic<int> g_limitWorkbooks{0}, g_limitParts{0};
+std::atomic<qint64> g_limitBytes{0}, g_limitWorkbook{0};
+// How many characters of base64 were turned to a string to say how large a part is (a part that carries its size is not).
+std::atomic<qint64> g_converted{0};
+
 // The kept parts of a chart (an entry of the page's "charts" with no kind: the others are objects, diagrams, and equations).
 bool isChartEntry(const QJsonObject &e) { return e.value(QStringLiteral("kind")).toString().isEmpty(); }
 
-qint64 partBytesOf(const QJsonObject &part) { return part.value(QStringLiteral("data")).toString().size() / 4 * 3; }
+// A part's size: the number its entry carries (set where the entry is taken in, from the bytes themselves), else counted from the text.
+qint64 partBytesOf(const QJsonObject &part)
+{
+    if (const QJsonValue v = part.value(QStringLiteral("bytes")); v.isDouble()) return std::max<qint64>(0, qint64(v.toDouble()));
+    const qsizetype n = part.value(QStringLiteral("data")).toString().size();
+    g_converted += n;
+    return n / 4 * 3;
+}
 
 qint64 entryBytesOf(const QJsonObject &e)
 {
     qint64 n = 0;
     const QJsonObject parts = e.value(QStringLiteral("parts")).toObject();
-    for (auto it = parts.begin(); it != parts.end(); ++it) n += partBytesOf(it.value().toObject());
+    for (const QString &name : parts.keys()) n += partBytesOf(parts.value(name).toObject());
     return n;
 }
 
-// The name of the part the chart's own part relates to as its workbook (a package or an object), else empty.
+// Every part's own size, from its bytes (what a file or a clipboard says of it is not taken: the number is set here).
+void stampBytes(QJsonObject *e)
+{
+    QJsonObject parts = e->value(QStringLiteral("parts")).toObject();
+    for (const QString &name : parts.keys()) {
+        QJsonObject part = parts.value(name).toObject();
+        const qsizetype n = part.value(QStringLiteral("data")).toString().size();
+        g_converted += n;
+        part[QStringLiteral("bytes")] = double(n / 4 * 3);
+        parts[name] = part;
+    }
+    (*e)[QStringLiteral("parts")] = parts;
+}
+
+// A name a part can have in a package: not empty, no control character, no empty segment (but the first), no "." or ".." segment.
+bool usablePartName(const QString &name)
+{
+    if (name.isEmpty() || name.size() > 256 || name.endsWith(QLatin1Char('/'))) return false;
+    for (const QChar c : name)
+        if (c.unicode() < 0x20 || c.unicode() == 0x7f || c == QLatin1Char('\\')) return false;
+    const QStringList segments = name.split(QLatin1Char('/'));
+    for (int i = name.startsWith(QLatin1Char('/')) ? 1 : 0; i < segments.size(); ++i)
+        if (segments[i].isEmpty() || segments[i] == QLatin1String(".") || segments[i] == QLatin1String("..")) return false;
+    return true;
+}
+
+bool isWorkbookRel(const QJsonObject &rel)
+{
+    const QString type = rel.value(QStringLiteral("type")).toString();
+    return !rel.value(QStringLiteral("external")).toBool() && (type.endsWith(QLatin1String("/package")) || type.endsWith(QLatin1String("/oleObject")));
+}
+
+// Whether the chart's own part links to a workbook of the package (whether or not the part is there under a usable name).
+bool hasWorkbookRel(const QJsonObject &e)
+{
+    const QJsonObject parts = e.value(QStringLiteral("parts")).toObject();
+    const QJsonObject main = parts.value(e.value(QStringLiteral("main")).toString()).toObject();
+    for (const QJsonValue &r : main.value(QStringLiteral("rels")).toArray())
+        if (isWorkbookRel(r.toObject())) return true;
+    return false;
+}
+
+// The name of the part the chart's own part relates to as its workbook (a package or an object), else empty; a name no part can have is no workbook.
 QString workbookNameOf(const QJsonObject &e)
 {
     const QJsonObject parts = e.value(QStringLiteral("parts")).toObject();
     const QJsonObject main = parts.value(e.value(QStringLiteral("main")).toString()).toObject();
     for (const QJsonValue &r : main.value(QStringLiteral("rels")).toArray()) {
         const QJsonObject rel = r.toObject();
-        const QString type = rel.value(QStringLiteral("type")).toString();
-        if (!rel.value(QStringLiteral("external")).toBool() && (type.endsWith(QLatin1String("/package")) || type.endsWith(QLatin1String("/oleObject"))) && parts.contains(rel.value(QStringLiteral("target")).toString()))
-            return rel.value(QStringLiteral("target")).toString();
+        const QString target = rel.value(QStringLiteral("target")).toString();
+        if (isWorkbookRel(rel) && usablePartName(target) && parts.contains(target)) return target;
     }
     return QString();
 }
@@ -418,6 +475,49 @@ QJsonObject withoutWorkbook(QJsonObject e)
     return e;
 }
 
+// The parts whose names no part can have are taken out, and the links to them (and links to no name): a part is never written under no name.
+void cleanParts(QJsonObject *e)
+{
+    const QJsonObject parts = e->value(QStringLiteral("parts")).toObject();
+    const QStringList names = parts.keys();
+    QSet<QString> bad;
+    for (const QString &name : names)
+        if (!usablePartName(name)) bad.insert(name);
+    auto badLink = [&](const QJsonObject &rel) {
+        if (rel.value(QStringLiteral("external")).toBool()) return false;
+        const QString target = rel.value(QStringLiteral("target")).toString();
+        return target.isEmpty() || bad.contains(target);
+    };
+    bool dirty = !bad.isEmpty();
+    for (const QString &name : names)
+        for (const QJsonValue &r : parts.value(name).toObject().value(QStringLiteral("rels")).toArray())
+            if (badLink(r.toObject())) dirty = true;
+    if (!dirty) return;
+    QJsonObject clean;
+    for (const QString &name : names) {
+        if (bad.contains(name)) continue;
+        QJsonObject part = parts.value(name).toObject();
+        QJsonArray rels;
+        for (const QJsonValue &r : part.value(QStringLiteral("rels")).toArray())
+            if (!badLink(r.toObject())) rels.append(r);
+        if (part.contains(QStringLiteral("rels"))) part[QStringLiteral("rels")] = rels;
+        clean[name] = part;
+    }
+    (*e)[QStringLiteral("parts")] = clean;
+}
+
+// Whether the workbook is a package the reader takes: its own bounded read of the directory (the sizes, the names, the content types), nothing unpacked.
+bool workbookIsReadable(const QJsonObject &part, qint64 most)
+{
+    const QString data = part.value(QStringLiteral("data")).toString();
+    g_converted += data.size();
+    if (data.size() > most / 3 * 4 + 8) return false;
+    const QByteArray bytes = QByteArray::fromBase64(data.toLatin1());
+    if (bytes.isEmpty() || bytes.size() > most) return false;
+    office::Package package;
+    return package.readLazy(bytes, nullptr, office::sheet::kMostEmbeddedInflatedBytes);
+}
+
 // A chart that names no workbook: the name (c:externalData) is taken out of its part, as a save does for a chart with no parts kept.
 void dropExternalData(PictureItem &pic)
 {
@@ -430,10 +530,10 @@ void dropExternalData(PictureItem &pic)
 bool namesWorkbook(const PictureItem &pic) { return pic.chartXml.contains("externalData"); }
 
 // Whether an entry is within what one chart keeps: its parts (so many, its own part among them).
-bool entryIsWithinLimits(const QJsonObject &e)
+bool entryIsWithinLimits(const QJsonObject &e, const KeptChartLimits &lim)
 {
     const QJsonObject parts = e.value(QStringLiteral("parts")).toObject();
-    return parts.size() <= kMostKeptChartParts && parts.contains(e.value(QStringLiteral("main")).toString());
+    return parts.size() <= lim.parts && parts.contains(e.value(QStringLiteral("main")).toString());
 }
 
 // Every picture with a chart at any depth of the list, by id.
@@ -445,17 +545,166 @@ void picturesWithCharts(const ItemList &items, QHash<QString, PictureItem *> *ou
         if (!pic->chartXml.isEmpty()) out->insert(pic->id, pic);
     });
 }
+
+// What one entry becomes against the document's totals (added to when it is kept): kept as it is or with the workbook taken out, or not kept; `lost` when the chart gave up its workbook or its parts.
+// `verified` is an entry this program made and the document already holds (a copy inside it): its names, its sizes, and its workbook were looked at when it was taken in.
+struct Took {
+    QJsonObject entry;
+    bool keep = false;
+    bool lost = false;
+};
+
+Took takeEntry(QJsonObject e, KeptWorkbookTotals *total, bool verified)
+{
+    Took t;
+    const KeptChartLimits lim = keptChartLimits();
+    const bool hadWorkbook = hasWorkbookRel(e);
+    if (!verified) cleanParts(&e);
+    if (!entryIsWithinLimits(e, lim)) {
+        t.lost = true;
+        return t;
+    }
+    if (!verified) stampBytes(&e);
+    QString book = workbookNameOf(e);
+    if (!book.isEmpty()) {
+        const QJsonObject part = e.value(QStringLiteral("parts")).toObject().value(book).toObject();
+        if (partBytesOf(part) > lim.workbook || total->workbooks + 1 > lim.workbooks || (!verified && !workbookIsReadable(part, lim.workbook))) {
+            e = withoutWorkbook(e);
+            book.clear();
+        }
+    }
+    qint64 size = entryBytesOf(e);
+    if (total->bytes + size > lim.bytes && !book.isEmpty()) {
+        e = withoutWorkbook(e);
+        book.clear();
+        size = entryBytesOf(e);
+    }
+    if (total->bytes + size > lim.bytes) {
+        t.lost = true;
+        return t;
+    }
+    if (!book.isEmpty()) ++total->workbooks;
+    total->bytes += size;
+    t.keep = true;
+    t.lost = hadWorkbook && book.isEmpty();
+    t.entry = e;
+    return t;
+}
+
+// Whether the chart's part names the workbook the entry keeps (the relationship its c:externalData names is the entry's workbook).
+bool namesItsWorkbook(const PictureItem &pic, const QJsonObject &entry)
+{
+    const QString book = workbookNameOf(entry);
+    return !book.isEmpty() && workbookPartOf(entry, externalIdOf(pic.chartXml)) == book;
+}
+
+// The kept parts of copied charts put on `page` for their copies, as putKeptChartEntries says; `verified` for entries of this document.
+int putEntries(Document &doc, PageBase &page, const QJsonArray &entries, const QHash<QString, QString> &copies, bool verified)
+{
+    QHash<QString, PictureItem *> pictures;
+    picturesWithCharts(page.items, &pictures);
+    KeptWorkbookTotals total = keptWorkbooksIn(doc);
+    QJsonArray charts = page.props.value(QStringLiteral("charts")).toArray();
+    QSet<QString> held;
+    for (const QJsonValue &v : charts) held.insert(v.toObject().value(QStringLiteral("item")).toString());
+    QSet<QString> withBook, told;
+    for (const QJsonValue &v : entries) {
+        const QJsonObject e = v.toObject();
+        const QString id = copies.value(e.value(QStringLiteral("item")).toString());
+        if (id.isEmpty() || held.contains(id) || !isChartEntry(e) || !pictures.contains(id)) continue;
+        Took t = takeEntry(e, &total, verified);
+        if (t.lost) told.insert(id);
+        if (!t.keep) continue;
+        if (namesItsWorkbook(*pictures.value(id), t.entry)) withBook.insert(id);
+        t.entry[QStringLiteral("item")] = id;
+        charts.append(t.entry);
+        held.insert(id);
+    }
+    if (!charts.isEmpty()) page.props[QStringLiteral("charts")] = charts;
+    int left = 0;
+    for (auto it = copies.begin(); it != copies.end(); ++it) {
+        PictureItem *pic = pictures.value(it.value());
+        if (!pic) continue;
+        if (namesWorkbook(*pic) && !withBook.contains(it.value())) {
+            dropExternalData(*pic);
+            ++left;
+        } else if (told.contains(it.value())) {
+            ++left;
+        }
+    }
+    return left;
+}
+
+// One page's chart entries, against what the document has already (`total`, added to). An entry of no chart in the document is not kept; a chart that gives up its workbook has the name taken out.
+int limitPage(PageBase &p, KeptWorkbookTotals *total, const QHash<QString, PictureItem *> &pictures, bool verified)
+{
+    const QJsonArray charts = p.props.value(QStringLiteral("charts")).toArray();
+    if (charts.isEmpty()) return 0;
+    int dropped = 0;
+    QJsonArray kept;
+    for (const QJsonValue &v : charts) {
+        const QJsonObject e = v.toObject();
+        if (!isChartEntry(e)) {
+            kept.append(v);
+            continue;
+        }
+        PictureItem *pic = pictures.value(e.value(QStringLiteral("item")).toString());
+        if (!pic) continue;
+        const Took t = takeEntry(e, total, verified);
+        if (t.keep) kept.append(t.entry);
+        if (!t.lost) continue;
+        ++dropped;
+        if (namesWorkbook(*pic)) dropExternalData(*pic);
+    }
+    p.props[QStringLiteral("charts")] = kept;
+    return dropped;
+}
 } // namespace
+
+KeptChartLimits keptChartLimits()
+{
+    KeptChartLimits l;
+    l.workbooks = g_limitWorkbooks ? g_limitWorkbooks.load() : kMostKeptWorkbooksInDocument;
+    l.bytes = g_limitBytes ? g_limitBytes.load() : kMostKeptWorkbookBytesInDocument;
+    l.parts = g_limitParts ? g_limitParts.load() : kMostKeptChartParts;
+    l.workbook = g_limitWorkbook ? g_limitWorkbook.load() : office::sheet::kMostEmbeddedWorkbookBytes;
+    l.copied = l.bytes / 2;
+    return l;
+}
+
+void setKeptChartLimitsForTest(int workbooks, qint64 bytes, int parts, qint64 workbook)
+{
+    g_limitWorkbooks = workbooks;
+    g_limitBytes = bytes;
+    g_limitParts = parts;
+    g_limitWorkbook = workbook;
+}
+
+qint64 keptBytesConvertedForTest() { return g_converted; }
+
+QSet<QString> chartIdsIn(const Document &doc)
+{
+    QSet<QString> ids;
+    eachChart(const_cast<Document &>(doc), [&](PictureItem &pic) { ids.insert(pic.id); });
+    return ids;
+}
 
 KeptWorkbookTotals keptWorkbooksIn(const Document &doc)
 {
     KeptWorkbookTotals t;
+    QSet<QString> live;
+    bool computed = false;
     auto count = [&](const PageBase &p) {
         for (const QJsonValue &v : p.props.value(QStringLiteral("charts")).toArray()) {
             const QJsonObject e = v.toObject();
-            if (!isChartEntry(e) || workbookNameOf(e).isEmpty()) continue;
-            ++t.workbooks;
+            if (!isChartEntry(e)) continue;
+            if (!computed) {
+                live = chartIdsIn(doc);
+                computed = true;
+            }
+            if (!live.contains(e.value(QStringLiteral("item")).toString())) continue;
             t.bytes += entryBytesOf(e);
+            if (!workbookNameOf(e).isEmpty()) ++t.workbooks;
         }
     };
     for (const auto &p : doc.pages) count(*p);
@@ -463,15 +712,51 @@ KeptWorkbookTotals keptWorkbooksIn(const Document &doc)
     return t;
 }
 
+QJsonObject propsKeptForSave(const QJsonObject &props, const QSet<QString> &live)
+{
+    const QJsonArray charts = props.value(QStringLiteral("charts")).toArray();
+    bool orphans = false;
+    for (const QJsonValue &v : charts)
+        if (isChartEntry(v.toObject()) && !live.contains(v.toObject().value(QStringLiteral("item")).toString())) orphans = true;
+    if (!orphans) return props;
+    QJsonArray kept;
+    for (const QJsonValue &v : charts)
+        if (!isChartEntry(v.toObject()) || live.contains(v.toObject().value(QStringLiteral("item")).toString())) kept.append(v);
+    QJsonObject out = props;
+    if (kept.isEmpty()) out.remove(QStringLiteral("charts"));
+    else out[QStringLiteral("charts")] = kept;
+    return out;
+}
+
+int dropOrphanChartEntries(Document &doc)
+{
+    bool any = false;
+    for (const auto &p : doc.pages) any = any || p->props.contains(QStringLiteral("charts"));
+    for (const auto &m : doc.masters) any = any || m->props.contains(QStringLiteral("charts"));
+    if (!any) return 0;
+    const QSet<QString> live = chartIdsIn(doc);
+    int n = 0;
+    auto prune = [&](PageBase &p) {
+        const QJsonObject kept = propsKeptForSave(p.props, live);
+        if (kept.value(QStringLiteral("charts")).toArray().size() == p.props.value(QStringLiteral("charts")).toArray().size()) return;
+        n += p.props.value(QStringLiteral("charts")).toArray().size() - kept.value(QStringLiteral("charts")).toArray().size();
+        p.props = kept;
+    };
+    for (const auto &p : doc.pages) prune(*p);
+    for (const auto &m : doc.masters) prune(*m);
+    return n;
+}
+
 QJsonArray keptChartEntriesOf(const PageBase &page, const QSet<QString> &ids)
 {
     QJsonArray found;
     qint64 bytes = 0;
+    const qint64 most = keptChartLimits().copied;
     for (const QJsonValue &v : page.props.value(QStringLiteral("charts")).toArray()) {
         if (!isChartEntry(v.toObject()) || !ids.contains(v.toObject().value(QStringLiteral("item")).toString())) continue;
         // (what a copy carries is held under what a paste takes: past it, the chart is pasted without its workbook, and the person is told)
         const qint64 size = entryBytesOf(v.toObject());
-        if (bytes + size > kMostCopiedKeptBytes) continue;
+        if (bytes + size > most) continue;
         bytes += size;
         found.append(v);
     }
@@ -480,40 +765,7 @@ QJsonArray keptChartEntriesOf(const PageBase &page, const QSet<QString> &ids)
 
 int putKeptChartEntries(Document &doc, PageBase &page, const QJsonArray &entries, const QHash<QString, QString> &copies)
 {
-    KeptWorkbookTotals total = keptWorkbooksIn(doc);
-    QJsonArray charts = page.props.value(QStringLiteral("charts")).toArray();
-    QSet<QString> held;
-    for (const QJsonValue &v : charts) held.insert(v.toObject().value(QStringLiteral("item")).toString());
-    QSet<QString> withBook;
-    for (const QJsonValue &v : entries) {
-        QJsonObject e = v.toObject();
-        const QString id = copies.value(e.value(QStringLiteral("item")).toString());
-        if (id.isEmpty() || held.contains(id) || !isChartEntry(e) || !entryIsWithinLimits(e)) continue;
-        if (const QString book = workbookNameOf(e); !book.isEmpty()) {
-            const qint64 size = entryBytesOf(e);
-            if (partBytesOf(e.value(QStringLiteral("parts")).toObject().value(book).toObject()) > office::sheet::kMostEmbeddedWorkbookBytes || total.workbooks + 1 > kMostKeptWorkbooksInDocument || total.bytes + size > kMostKeptWorkbookBytesInDocument) {
-                e = withoutWorkbook(e);
-            } else {
-                ++total.workbooks;
-                total.bytes += size;
-                withBook.insert(id);
-            }
-        }
-        e[QStringLiteral("item")] = id;
-        charts.append(e);
-        held.insert(id);
-    }
-    if (!charts.isEmpty()) page.props[QStringLiteral("charts")] = charts;
-    QHash<QString, PictureItem *> pictures;
-    picturesWithCharts(page.items, &pictures);
-    int left = 0;
-    for (auto it = copies.begin(); it != copies.end(); ++it) {
-        PictureItem *pic = pictures.value(it.value());
-        if (!pic || !namesWorkbook(*pic) || withBook.contains(it.value())) continue;
-        dropExternalData(*pic);
-        ++left;
-    }
-    return left;
+    return putEntries(doc, page, entries, copies, false);
 }
 
 int copyKeptCharts(Document &doc, const PageBase &from, PageBase &to, const ItemList &originals, const ItemList &clones)
@@ -531,45 +783,26 @@ int copyKeptCharts(Document &doc, const PageBase &from, PageBase &to, const Item
         ++k;
     });
     if (was.size() != k) return 0;
-    return putKeptChartEntries(doc, to, keptChartEntriesOf(from, ids), copies);
+    return putEntries(doc, to, keptChartEntriesOf(from, ids), copies, true);
 }
 
 namespace {
-// One page's workbooks, against what the document has already (`total`, added to); the pictures of the page lose the name of the workbook taken off.
-int limitPage(PageBase &p, KeptWorkbookTotals *total, const QHash<QString, PictureItem *> &pictures)
+// Every picture with a chart anywhere in the document, by id.
+QHash<QString, PictureItem *> chartPicturesOf(Document &doc)
 {
-    int dropped = 0;
-    QJsonArray charts = p.props.value(QStringLiteral("charts")).toArray();
-    bool changed = false;
-    for (int i = 0; i < charts.size(); ++i) {
-        const QJsonObject e = charts[i].toObject();
-        const QString book = isChartEntry(e) ? workbookNameOf(e) : QString();
-        if (book.isEmpty()) continue;
-        const qint64 size = entryBytesOf(e);
-        if (partBytesOf(e.value(QStringLiteral("parts")).toObject().value(book).toObject()) > office::sheet::kMostEmbeddedWorkbookBytes || total->workbooks + 1 > kMostKeptWorkbooksInDocument || total->bytes + size > kMostKeptWorkbookBytesInDocument) {
-            charts[i] = withoutWorkbook(e);
-            changed = true;
-            ++dropped;
-            if (PictureItem *pic = pictures.value(e.value(QStringLiteral("item")).toString())) dropExternalData(*pic);
-            continue;
-        }
-        ++total->workbooks;
-        total->bytes += size;
-    }
-    if (changed) p.props[QStringLiteral("charts")] = charts;
-    return dropped;
+    QHash<QString, PictureItem *> pictures;
+    eachChart(doc, [&](PictureItem &pic) { pictures.insert(pic.id, &pic); });
+    return pictures;
 }
 } // namespace
 
 int limitKeptWorkbooks(Document &doc)
 {
     KeptWorkbookTotals total;
-    QHash<QString, PictureItem *> pictures;
-    for (const auto &p : doc.pages) picturesWithCharts(p->items, &pictures);
-    for (const auto &m : doc.masters) picturesWithCharts(m->items, &pictures);
+    const QHash<QString, PictureItem *> pictures = chartPicturesOf(doc);
     int dropped = 0;
-    for (const auto &p : doc.pages) dropped += limitPage(*p, &total, pictures);
-    for (const auto &m : doc.masters) dropped += limitPage(*m, &total, pictures);
+    for (const auto &p : doc.pages) dropped += limitPage(*p, &total, pictures, false);
+    for (const auto &m : doc.masters) dropped += limitPage(*m, &total, pictures, false);
     return dropped;
 }
 
@@ -578,7 +811,7 @@ int limitKeptWorkbooksOn(const Document &doc, PageBase &page)
     KeptWorkbookTotals total = keptWorkbooksIn(doc);
     QHash<QString, PictureItem *> pictures;
     picturesWithCharts(page.items, &pictures);
-    return limitPage(page, &total, pictures);
+    return limitPage(page, &total, pictures, true);
 }
 
 int dropChartWorkbookNames(const ItemList &items)

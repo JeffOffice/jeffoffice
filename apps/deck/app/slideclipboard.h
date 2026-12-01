@@ -13,7 +13,7 @@
 namespace jp::deck {
 
 // Puts copies of slides `slides` (indexes in `d`, in the order they have) on the clipboard.
-void copySlidesToClipboard(const Document &d, const QList<int> &slides);
+int copySlidesToClipboard(const Document &d, const QList<int> &slides);
 bool slidesOnClipboard();
 // Puts the slides on the clipboard in `d` as slides `at` on (past the last
 // slide: the end), in their order, and returns how many. Without

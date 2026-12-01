@@ -1052,14 +1052,14 @@ void SlideSorter::moveSlides(const QList<int> &slides, int before, int into)
 void SlideSorter::copySelected()
 {
     const QList<int> slides = validSelection();
-    if (!slides.isEmpty()) deck::copySlidesToClipboard(*m_ed->doc(), slides);
+    if (!slides.isEmpty()) m_ed->saidWorkbooksLeft(deck::copySlidesToClipboard(*m_ed->doc(), slides));
 }
 
 void SlideSorter::cutSelected()
 {
     const QList<int> slides = validSelection();
     if (slides.isEmpty()) return;
-    deck::copySlidesToClipboard(*m_ed->doc(), slides);
+    m_ed->saidWorkbooksLeft(deck::copySlidesToClipboard(*m_ed->doc(), slides));
     deleteSlides(slides, tr("Cut Slide"), tr("Cut Slides"));
 }
 
@@ -1122,7 +1122,8 @@ void SlideSorter::duplicateSelected()
     m_ed->clearSelection();
     m_ed->beginChange(from.size() == 1 ? tr("Duplicate Slide") : tr("Duplicate Slides"));
     // From the last, so the earlier slides' places stay as they were.
-    for (int k = int(from.size()) - 1; k >= 0; --k) deck::duplicateSlide(*d, from[k]);
+    int workbooksLeft = 0;
+    for (int k = int(from.size()) - 1; k >= 0; --k) deck::duplicateSlide(*d, from[k], &workbooksLeft);
     QList<int> made;
     for (int k = 0; k < from.size(); ++k) made << from[k] + k + 1;
     m_sel = made;
@@ -1130,6 +1131,7 @@ void SlideSorter::duplicateSelected()
     m_anchor = made.last();
     setCurrent(made.last());
     m_ed->endChange();
+    m_ed->saidWorkbooksLeft(workbooksLeft);
     updateAccessibleText();
     ensureVisible(made.last());
 }

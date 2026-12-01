@@ -6,6 +6,10 @@
 #include "../chartembedhelpers.h"
 #include "../chartmenu.h"
 #include "../withdialog.h"
+#include "../isolatesettings.h"
+#include "../keptlimits.h"
+#include "core/items.h"
+#include "office/package.h"
 #include "app/chartactions.h"
 #include "app/chartdesign.h"
 #include "app/chartdialogs.h"
@@ -16,6 +20,9 @@
 #include <QCryptographicHash>
 #include <QJsonArray>
 #include <QJsonObject>
+#include <QLineEdit>
+#include <QRadioButton>
+#include <QScopeGuard>
 #include <QTableWidget>
 #include <QToolButton>
 
@@ -645,16 +652,12 @@ private Q_SLOTS:
             b[QStringLiteral("charts")] = charts;
             return b;
         };
-        // A workbook of 16 MB and a byte.
+        // A workbook of a byte more than a chart's may be (the limit lowered to just under this one's: theLimitsAreTheStatedNumbers has the real size).
         {
+            KeptLimitsLowered lowered(0, 0, 0, jp::testing::salesBook().size() - 1);
             const int before = int(chartsOn(*ed->doc()).size());
             QStringList said;
-            pasteBlock(withPart([&](QJsonObject *parts) {
-                QJsonObject book = parts->value(sheet).toObject();
-                book[QStringLiteral("data")] = QString(jp::office::sheet::kMostEmbeddedWorkbookBytes / 3 * 4 + 8, QLatin1Char('A'));
-                book[QStringLiteral("sha")] = QString();
-                (*parts)[sheet] = book;
-            }), &said);
+            pasteBlock(withPart([&](QJsonObject *) {}), &said);
             QCOMPARE(int(chartsOn(*ed->doc()).size()), before + 1);
             jp::PictureItem *pasted = jp::selectedChart(ed);
             QVERIFY(pasted);
@@ -697,7 +700,8 @@ private Q_SLOTS:
         ClipboardRestored restore;
         QTemporaryDir dir;
         QVERIFY(dir.isValid());
-        const int most = jp::kMostKeptWorkbooksInDocument;
+        KeptLimitsLowered lowered(4);   // (the real 100 is in theLimitsAreTheStatedNumbers)
+        const int most = jp::keptChartLimits().workbooks;
         const QString path = dir.filePath(QStringLiteral("many.jpub"));
         {
             auto d = publicationWithWorkbookCharts(most + 3);
@@ -748,30 +752,33 @@ private Q_SLOTS:
         }
     }
 
-    // The bytes: five workbooks of 14 MB are more than 64 MB; at open the fifth is not kept, and a paste of one more is not kept either.
+    // The bytes: five charts' kept parts are more than the document keeps when its limit is four and a half of them; at open the fifth is not kept, and a paste of one more is not kept either.
     void aDocumentKeepsOnlySoManyBytesOfChartWorkbooks()
     {
         ClipboardRestored restore;
         QTemporaryDir dir;
         QVERIFY(dir.isValid());
-        const QByteArray big(14 << 20, 'x');
         const QString path = dir.filePath(QStringLiteral("big.jpub"));
+        qint64 one = 0;
         {
-            auto d = publicationWithWorkbookCharts(5, big);
+            auto d = publicationWithWorkbookCharts(5);
+            one = jp::keptWorkbooksIn(*d).bytes / 5;
             QString err;
             QVERIFY2(jp::savePublication(*d, path, QImage(), &err), qPrintable(err));
         }
+        QVERIFY(one > 0);
+        KeptLimitsLowered lowered(0, one * 4 + one / 2);
         jp::MainWindow w;
         QStringList told;
         w.setNotifier([&](const QString &, const QString &text) { told << text; });
         QVERIFY(w.openFile(path));
         jp::Editor *ed = w.editor();
         QCOMPARE(jp::keptWorkbooksIn(*ed->doc()).workbooks, 4);
-        QVERIFY(jp::keptWorkbooksIn(*ed->doc()).bytes <= jp::kMostKeptWorkbookBytesInDocument);
+        QVERIFY(jp::keptWorkbooksIn(*ed->doc()).bytes <= jp::keptChartLimits().bytes);
         QCOMPARE(ed->doc()->chartWorkbooksNotKept, 1);
         QCOMPARE(told.size(), 1);
         ed->setCurrentPage(0);
-        // Room for 8 MB (64 - 56): a copy of a 14 MB one is not kept, a copy of the numbers only is made.
+        // Room for half of one: a copy of one is not kept, a copy of the numbers only is made.
         ed->select(chartsOn(*ed->doc()).first()->id);
         ed->copy();
         QSignalSpy spy(ed, &jp::Editor::status);
@@ -779,6 +786,770 @@ private Q_SLOTS:
         QCOMPARE(jp::keptWorkbooksIn(*ed->doc()).workbooks, 4);
         QVERIFY(!jp::selectedChart(ed)->chartXml.contains("externalData"));
         QCOMPARE(spy.size(), 1);
+    }
+
+    // ---- what a chart keeps beside it goes with the chart, and with it only (Dec 1)
+    static QString workbookNameOfEntry(const QJsonObject &e)
+    {
+        const QJsonObject parts = e.value(QStringLiteral("parts")).toObject();
+        const QJsonObject main = parts.value(e.value(QStringLiteral("main")).toString()).toObject();
+        for (const QJsonValue &r : main.value(QStringLiteral("rels")).toArray()) {
+            const QJsonObject rel = r.toObject();
+            if (rel.value(QStringLiteral("type")).toString().endsWith(QLatin1String("/package")) && parts.contains(rel.value(QStringLiteral("target")).toString())) return rel.value(QStringLiteral("target")).toString();
+        }
+        return QString();
+    }
+
+    static int editableChartsAll(const jp::Document &d)
+    {
+        int n = 0;
+        for (int p = 0; p < d.pages.size(); ++p)
+            for (jp::PictureItem *c : chartsOn(d, p))
+                if (jp::chartInfoOfPicture(d, *c).dataEditable) ++n;
+        return n;
+    }
+
+    // What is wrong with the kept parts of a document, in a sentence; empty when every chart that names a workbook has its own entry with it, no entry is of a chart the document does not hold, and no
+    // entry has a part with no usable name.
+    static QString keptProblem(const jp::Document &d)
+    {
+        const QSet<QString> live = jp::chartIdsIn(d);
+        QSet<QString> items;
+        QString problem;
+        auto entriesOf = [&](const jp::PageBase &p) {
+            for (const QJsonValue &v : p.props.value(QStringLiteral("charts")).toArray()) {
+                const QJsonObject e = v.toObject();
+                const QString item = e.value(QStringLiteral("item")).toString();
+                if (items.contains(item)) problem = QStringLiteral("two entries for %1").arg(item);
+                items.insert(item);
+                if (e.value(QStringLiteral("kind")).toString().isEmpty() && !live.contains(item)) problem = QStringLiteral("an entry for %1, which is no chart").arg(item);
+                for (const QString &name : e.value(QStringLiteral("parts")).toObject().keys())
+                    if (name.isEmpty()) problem = QStringLiteral("a part with no name");
+            }
+        };
+        for (const auto &p : d.pages) entriesOf(*p);
+        for (const auto &m : d.masters) entriesOf(*m);
+        auto picturesOf = [&](const jp::ItemList &list) {
+            jp::walkItems(list, [&](const jp::ItemPtr &it) {
+                if (it->type() != jp::ItemType::Picture) return;
+                const auto *pic = static_cast<const jp::PictureItem *>(it.get());
+                if (pic->chartXml.contains("externalData") && !items.contains(pic->id)) problem = QStringLiteral("a chart that names a workbook has no entry");
+            });
+        };
+        for (const auto &p : d.pages) picturesOf(p->items);
+        for (const auto &m : d.masters) picturesOf(m->items);
+        return problem;
+    }
+
+    // What the window said that has the word workbook in it.
+    static QStringList toldIn(const QSignalSpy &spy)
+    {
+        QStringList told;
+        for (const QList<QVariant> &args : spy)
+            if (args.first().toString().contains(QStringLiteral("workbook"))) told << args.first().toString();
+        return told;
+    }
+
+    // The same chart on a master page (its entry with it).
+    static std::unique_ptr<jp::Document> publicationWithChartOnMaster()
+    {
+        auto d = publicationWithWorkbookChart();
+        auto master = d->masters.first();
+        master->items.push_back(d->pages[0]->items.front());
+        d->pages[0]->items.erase(d->pages[0]->items.begin());
+        master->props[QStringLiteral("charts")] = d->pages[0]->props.take(QStringLiteral("charts"));
+        return d;
+    }
+
+    // The grid of the selected chart, one cell changed.
+    static void editTheSelectedChart(jp::MainWindow &w, const QString &text)
+    {
+        w.chartActions()->refresh();
+        typeIntoTheGrid(w, QStringLiteral("chartdesign.editData"), [&](QTableWidget *table) { table->item(2, 1)->setText(text); });
+    }
+
+    // A chart that names no workbook but keeps a part of `bytes` bytes beside it (a drawing laid over it), in a publication: the entry has two parts.
+    static std::unique_ptr<jp::Document> publicationWithAChartKeepingAPart(int bytes)
+    {
+        auto d = jp::Document::blank(QSizeF(612, 792));
+        auto pic = jp::makeChartObject(*d, jp::office::sheet::ChartForm::Column, jp::office::sheet::sampleChartData(), QRectF(72, 72, 360, 216));
+        const QString main = QStringLiteral("/ppt/charts/chart1.xml"), extra = QStringLiteral("/ppt/drawings/drawing1.xml");
+        QJsonObject parts;
+        parts[main] = QJsonObject{{"type", "chart"}, {"data", QString::fromLatin1(pic->chartXml.toBase64())}, {"rels", QJsonArray{QJsonObject{{"id", "rId7"}, {"type", "http://schemas.openxmlformats.org/officeDocument/2006/relationships/chartUserShapes"}, {"target", extra}}}}};
+        parts[extra] = QJsonObject{{"type", "drawing"}, {"data", QString::fromLatin1(QByteArray(bytes, 'x').toBase64())}, {"rels", QJsonArray()}};
+        d->pages[0]->props[QStringLiteral("charts")] = QJsonArray{QJsonObject{{"item", pic->id}, {"main", main}, {"frameXml", QString()}, {"parts", parts}}};
+        d->pages[0]->items.push_back(pic);
+        return d;
+    }
+
+    // Every duplicate of a chart that is then deleted, and every cut and paste, leaves the document as many kept entries as it has charts: the entry of a chart that is gone is not counted against the
+    // limits and not written to the file (130 is more than the 100 workbooks a document keeps).
+    void aDeletedChartsKeptPartsAreNeitherCountedNorSaved()
+    {
+        ClipboardRestored restore;
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        jp::MainWindow w;
+        jp::Editor *ed = w.editor();
+        ed->setDocument(publicationWithWorkbookChart());
+        ed->setCurrentPage(0);
+        const QString first = chartsOn(*ed->doc()).first()->id;
+        const qint64 one = jp::keptWorkbooksIn(*ed->doc()).bytes;
+        QVERIFY(one > 0);
+        for (int i = 0; i < 130; ++i) {
+            ed->select(first);
+            ed->duplicateSelection();
+            QVERIFY2(jp::selectedChart(ed) && jp::chartInfoOfPicture(*ed->doc(), *jp::selectedChart(ed)).dataEditable, qPrintable(QStringLiteral("copy %1").arg(i)));
+            ed->deleteSelection();
+        }
+        QCOMPARE(int(chartsOn(*ed->doc()).size()), 1);
+        QCOMPARE(int(keptEntries(*ed->doc()).size()), 1);
+        QCOMPARE(jp::keptWorkbooksIn(*ed->doc()).workbooks, 1);
+        QCOMPARE(jp::keptWorkbooksIn(*ed->doc()).bytes, one);
+        QString id = first;
+        for (int i = 0; i < 130; ++i) {
+            ed->select(id);
+            ed->cut();
+            ed->paste();
+            jp::PictureItem *pasted = jp::selectedChart(ed);
+            QVERIFY2(pasted && jp::chartInfoOfPicture(*ed->doc(), *pasted).dataEditable, qPrintable(QStringLiteral("paste %1").arg(i)));
+            id = pasted->id;
+        }
+        QCOMPARE(int(keptEntries(*ed->doc()).size()), 1);
+        QCOMPARE(jp::keptWorkbooksIn(*ed->doc()).workbooks, 1);
+        QCOMPARE(jp::keptWorkbooksIn(*ed->doc()).bytes, one);
+        const QString path = dir.filePath(QStringLiteral("one.jpub"));
+        QVERIFY(w.saveTo(path));
+        {
+            jp::MainWindow back;
+            QVERIFY(back.openFile(path));
+            QCOMPARE(int(keptEntries(*back.editor()->doc(), back.editor()->currentPage()).size()), 1);
+            QCOMPARE(back.editor()->doc()->chartWorkbooksNotKept, 0);
+            QVERIFY2(keptProblem(*back.editor()->doc()).isEmpty(), qPrintable(keptProblem(*back.editor()->doc())));
+        }
+        // An entry that no chart of the document names (left there by a file, or an importer) is neither counted nor written.
+        QJsonArray charts = keptEntries(*ed->doc());
+        QJsonObject orphan = charts.first().toObject();
+        orphan[QStringLiteral("item")] = QStringLiteral("gone");
+        charts.append(orphan);
+        ed->doc()->pages[0]->props[QStringLiteral("charts")] = charts;
+        QCOMPARE(jp::keptWorkbooksIn(*ed->doc()).workbooks, 1);
+        QCOMPARE(jp::keptWorkbooksIn(*ed->doc()).bytes, one);
+        const QString again = dir.filePath(QStringLiteral("again.jpub"));
+        QVERIFY(w.saveTo(again));
+        jp::MainWindow back;
+        QVERIFY(back.openFile(again));
+        QCOMPARE(int(keptEntries(*back.editor()->doc(), back.editor()->currentPage()).size()), 1);
+    }
+
+    // The history still has the workbook of a chart that was deleted: Undo brings back a chart edited in the grid as it was.
+    void aDeletedChartComesBackWithItsWorkbookByUndo()
+    {
+        ClipboardRestored restore;
+        const QByteArray book = jp::testing::salesBook();
+        jp::MainWindow w;
+        jp::Editor *ed = w.editor();
+        ed->setDocument(publicationWithWorkbookChart(book));
+        ed->setCurrentPage(0);
+        ed->select(chartsOn(*ed->doc()).first()->id);
+        ed->deleteSelection();
+        QCOMPARE(int(chartsOn(*ed->doc()).size()), 0);
+        QCOMPARE(int(keptEntries(*ed->doc()).size()), 0);
+        QCOMPARE(jp::keptWorkbooksIn(*ed->doc()).workbooks, 0);
+        ed->undo();
+        QCOMPARE(int(chartsOn(*ed->doc()).size()), 1);
+        QCOMPARE(int(keptEntries(*ed->doc()).size()), 1);
+        QCOMPARE(editableChartsOn(*ed->doc()), 1);
+        QCOMPARE(jp::chartWorkbookOf(*ed->doc(), *chartsOn(*ed->doc()).first()), book);
+        ed->select(chartsOn(*ed->doc()).first()->id);
+        editTheSelectedChart(w, QStringLiteral("42"));
+        QVERIFY(jp::chartWorkbookOf(*ed->doc(), *chartsOn(*ed->doc()).first()) != book);
+        ed->undo();
+        QCOMPARE(jp::chartWorkbookOf(*ed->doc(), *chartsOn(*ed->doc()).first()), book);
+        QCOMPARE(int(keptEntries(*ed->doc()).size()), 1);
+    }
+
+    // Insert Page (duplicating a page) and Duplicate Master Page keep the workbook of a chart for the copy, and say so when the document can't hold one more.
+    void aDuplicatedPageOrMasterTellsWhenAChartCantKeepItsWorkbook()
+    {
+        KeptLimitsLowered lowered(1);
+        {
+            jp::MainWindow w;
+            jp::Editor *ed = w.editor();
+            ed->setDocument(publicationWithWorkbookChart());
+            ed->setCurrentPage(0);
+            QSignalSpy spy(ed, &jp::Editor::status);
+            ed->insertPages(0, 1, true, false, QString());
+            QCOMPARE(toldIn(spy).size(), 1);
+            QVERIFY2(toldIn(spy).first().contains(QStringLiteral("1 chart")), qPrintable(toldIn(spy).first()));
+            QVERIFY(!chartsOn(*ed->doc(), 1).first()->chartXml.contains("externalData"));
+            QCOMPARE(jp::keptWorkbooksIn(*ed->doc()).workbooks, 1);
+            QVERIFY2(keptProblem(*ed->doc()).isEmpty(), qPrintable(keptProblem(*ed->doc())));
+        }
+        {
+            jp::MainWindow w;
+            jp::Editor *ed = w.editor();
+            ed->setDocument(publicationWithChartOnMaster());
+            ed->setMasterView(ed->doc()->masters.first()->id);
+            QSignalSpy spy(ed, &jp::Editor::status);
+            const QString added = ed->addMaster(true);
+            QCOMPARE(toldIn(spy).size(), 1);
+            const auto *pic = dynamic_cast<const jp::PictureItem *>(ed->doc()->master(added)->items.front().get());
+            QVERIFY(pic && !pic->chartXml.contains("externalData"));
+            QVERIFY2(keptProblem(*ed->doc()).isEmpty(), qPrintable(keptProblem(*ed->doc())));
+        }
+    }
+
+    // The Insert Page dialog's "Duplicate all objects on page" keeps the workbook of a chart (the copy is edited in the grid, saved, and opened again), and says so when it can't.
+    void theInsertPageDialogKeepsTheWorkbookOfAChartOrSaysItCant()
+    {
+        ClipboardRestored restore;
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QByteArray book = jp::testing::salesBook();
+        auto duplicateAll = [](jp::MainWindow &w) {
+            withDialog([&] { w.act(QStringLiteral("page.insertDialog"))->trigger(); }, QString(), [](QDialog *dlg) {
+                for (QRadioButton *r : dlg->findChildren<QRadioButton *>())
+                    if (r->text().startsWith(QStringLiteral("Duplicate all objects"))) r->setChecked(true);
+            });
+        };
+        {
+            jp::MainWindow w;
+            jp::Editor *ed = w.editor();
+            ed->setDocument(publicationWithWorkbookChart(book));
+            ed->setCurrentPage(0);
+            QSignalSpy spy(ed, &jp::Editor::status);
+            duplicateAll(w);
+            QCOMPARE(int(ed->doc()->pages.size()), 2);
+            QCOMPARE(toldIn(spy).size(), 0);
+            QCOMPARE(editableChartsAll(*ed->doc()), 2);
+            ed->setCurrentPage(1);
+            ed->select(chartsOn(*ed->doc(), 1).first()->id);
+            editTheSelectedChart(w, QStringLiteral("42"));
+            QVERIFY(jp::chartWorkbookOf(*ed->doc(), *chartsOn(*ed->doc(), 1).first()) != book);
+            QCOMPARE(jp::chartWorkbookOf(*ed->doc(), *chartsOn(*ed->doc(), 0).first()), book);
+            const QString path = dir.filePath(QStringLiteral("pages.jpub"));
+            QVERIFY(w.saveTo(path));
+            jp::MainWindow back;
+            QVERIFY(back.openFile(path));
+            QCOMPARE(editableChartsAll(*back.editor()->doc()), 2);
+            QVERIFY2(keptProblem(*back.editor()->doc()).isEmpty(), qPrintable(keptProblem(*back.editor()->doc())));
+            QCOMPARE(jp::chartWorkbookOf(*back.editor()->doc(), *chartsOn(*back.editor()->doc(), 0).first()), book);
+        }
+        {
+            KeptLimitsLowered lowered(1);
+            jp::MainWindow w;
+            jp::Editor *ed = w.editor();
+            ed->setDocument(publicationWithWorkbookChart(book));
+            ed->setCurrentPage(0);
+            QSignalSpy spy(ed, &jp::Editor::status);
+            duplicateAll(w);
+            QCOMPARE(int(ed->doc()->pages.size()), 2);
+            QCOMPARE(toldIn(spy).size(), 1);
+            QVERIFY(!chartsOn(*ed->doc(), 1).first()->chartXml.contains("externalData"));
+        }
+    }
+
+    // Merge to New Publication copies the pages (or the catalog's cells, or what stands outside them) with their charts' workbooks, as far as the new publication keeps them, and says how many it could not.
+    void aMergeToANewPublicationKeepsTheWorkbooksItCanAndTellsTheRest()
+    {
+        ClipboardRestored restore;
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QByteArray book = jp::testing::salesBook();
+        auto withRecipients = [&] {
+            auto d = publicationWithWorkbookChart(book);
+            d->merge.fields = {QStringLiteral("Name")};
+            for (const QString &n : {QStringLiteral("Ann"), QStringLiteral("Bo"), QStringLiteral("Cy")}) {
+                d->merge.rows << QStringList{n};
+                d->merge.include << true;
+            }
+            return d;
+        };
+        auto catalog = [&](const QRectF &area) {
+            auto d = withRecipients();
+            d->catalog.pageId = d->pages[0]->id;
+            d->catalog.rect = area;
+            d->catalog.rows = 1;
+            d->catalog.cols = 1;
+            return d;
+        };
+        // The pages of a publication, each with its chart: all three keep their workbooks.
+        {
+            auto merged = jp::mergeToNewPublication(*withRecipients());
+            QCOMPARE(int(merged->pages.size()), 3);
+            QCOMPARE(merged->chartWorkbooksNotKept, 0);
+            QCOMPARE(editableChartsAll(*merged), 3);
+            QVERIFY2(keptProblem(*merged).isEmpty(), qPrintable(keptProblem(*merged)));
+        }
+        // The new publication keeps two: the third is told.
+        KeptLimitsLowered lowered(2);
+        {
+            auto merged = jp::mergeToNewPublication(*withRecipients());
+            QCOMPARE(merged->chartWorkbooksNotKept, 1);
+            QCOMPARE(editableChartsAll(*merged), 2);
+            QVERIFY2(keptProblem(*merged).isEmpty(), qPrintable(keptProblem(*merged)));
+        }
+        {
+            auto merged = jp::mergeToNewPublication(*catalog(QRectF(36, 72, 540, 684)));   // (the chart is in the cell the catalog repeats)
+            QCOMPARE(int(merged->pages.size()), 3);
+            QCOMPARE(merged->chartWorkbooksNotKept, 1);
+            QCOMPARE(editableChartsAll(*merged), 2);
+            QVERIFY2(keptProblem(*merged).isEmpty(), qPrintable(keptProblem(*merged)));
+        }
+        {
+            auto merged = jp::mergeToNewPublication(*catalog(QRectF(36, 400, 540, 300)));   // (the chart stands outside the cell: it is on every page)
+            QCOMPARE(int(merged->pages.size()), 3);
+            QCOMPARE(merged->chartWorkbooksNotKept, 1);
+            QCOMPARE(editableChartsAll(*merged), 2);
+            QVERIFY2(keptProblem(*merged).isEmpty(), qPrintable(keptProblem(*merged)));
+        }
+        // The command: the window shows the new publication and says it.
+        {
+            jp::MainWindow w;
+            jp::Editor *ed = w.editor();
+            ed->setDocument(withRecipients());
+            QVERIFY(!ed->isModified());
+            QSignalSpy spy(ed, &jp::Editor::status);
+            w.act(QStringLiteral("mm.mergeNew"))->trigger();
+            QCOMPARE(int(ed->doc()->pages.size()), 3);
+            QCOMPARE(toldIn(spy).size(), 1);
+            QVERIFY2(toldIn(spy).first().contains(QStringLiteral("1 chart")), qPrintable(toldIn(spy).first()));
+            // One that kept its workbook is edited in the grid, saved, and opened again.
+            ed->setCurrentPage(0);
+            ed->select(chartsOn(*ed->doc(), 0).first()->id);
+            editTheSelectedChart(w, QStringLiteral("42"));
+            const QString path = dir.filePath(QStringLiteral("merged.jpub"));
+            QVERIFY(w.saveTo(path));
+            jp::MainWindow back;
+            QVERIFY(back.openFile(path));
+            QCOMPARE(editableChartsAll(*back.editor()->doc()), 2);
+            QVERIFY2(keptProblem(*back.editor()->doc()).isEmpty(), qPrintable(keptProblem(*back.editor()->doc())));
+            QCOMPARE(jp::chartWorkbookOf(*back.editor()->doc(), *chartsOn(*back.editor()->doc(), 1).first()), book);
+        }
+    }
+
+    // A chart dragged away with the mouse, with Ctrl held (a copy), has its workbook for the copy as one step of Undo; it is edited in the grid, and the original is as it was.
+    void aChartDraggedAsACopyKeepsItsWorkbookAndSaysWhenItCant()
+    {
+        const QByteArray book = jp::testing::salesBook();
+        jp::MainWindow w;
+        w.resize(1400, 900);
+        w.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&w));
+        jp::Editor *ed = w.editor();
+        ed->setDocument(publicationWithWorkbookChart(book));
+        ed->setCurrentPage(0);
+        jp::Canvas *cv = w.canvas();
+        auto dragCopy = [&](const QString &id, const QPointF &by) {
+            ed->select(id);
+            jp::PictureItem *pic = chartsOn(*ed->doc()).first();
+            for (jp::PictureItem *c : chartsOn(*ed->doc()))
+                if (c->id == id) pic = c;
+            const QPoint a = cv->pageToView(pic->rect.center()).toPoint(), b = cv->pageToView(pic->rect.center() + by).toPoint();
+            QTest::mousePress(cv->viewport(), Qt::LeftButton, Qt::ControlModifier, a);
+            for (int k = 1; k <= 4; ++k) {
+                const QPoint at = a + (b - a) * k / 4;
+                QMouseEvent mv(QEvent::MouseMove, QPointF(at), cv->viewport()->mapToGlobal(QPointF(at)), Qt::NoButton, Qt::LeftButton, Qt::ControlModifier);
+                QApplication::sendEvent(cv->viewport(), &mv);
+            }
+            QTest::mouseRelease(cv->viewport(), Qt::LeftButton, Qt::ControlModifier, b);
+        };
+        const QString firstId = chartsOn(*ed->doc()).first()->id;
+        const int steps = ed->undoStack()->count();
+        QSignalSpy spy(ed, &jp::Editor::status);
+        dragCopy(firstId, QPointF(40, 300));
+        QCOMPARE(int(chartsOn(*ed->doc()).size()), 2);
+        QCOMPARE(ed->undoStack()->count(), steps + 1);
+        QCOMPARE(toldIn(spy).size(), 0);
+        QCOMPARE(editableChartsOn(*ed->doc()), 2);
+        QVERIFY2(keptProblem(*ed->doc()).isEmpty(), qPrintable(keptProblem(*ed->doc())));
+        jp::PictureItem *copy = jp::selectedChart(ed);
+        QVERIFY(copy && copy->id != firstId);
+        editTheSelectedChart(w, QStringLiteral("42"));
+        QVERIFY(jp::chartWorkbookOf(*ed->doc(), *jp::selectedChart(ed)) != book);
+        QCOMPARE(jp::chartWorkbookOf(*ed->doc(), *chartsOn(*ed->doc()).first()), book);
+        // Past what the document keeps: the copy keeps its numbers, and the window says so.
+        KeptLimitsLowered lowered(2);
+        dragCopy(firstId, QPointF(150, 0));
+        QCOMPARE(int(chartsOn(*ed->doc()).size()), 3);
+        QCOMPARE(toldIn(spy).size(), 1);
+        QVERIFY(!jp::selectedChart(ed)->chartXml.contains("externalData"));
+        QCOMPARE(jp::keptWorkbooksIn(*ed->doc()).workbooks, 2);
+    }
+
+    // A block saved with Save as Building Block holds the chart's workbook; inserting it brings a chart that is edited in the grid, saved, and opened again.
+    void aBuildingBlockOfAWorkbookChartKeepsItsWorkbook()
+    {
+        ClipboardRestored restore;
+        jptest::TestModeGuard testMode;
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QByteArray book = jp::testing::salesBook();
+        const QString blockPath = QDir(jp::userBlocksDir()).filePath(QStringLiteral("chart-workbook-block.json"));
+        const auto removeBlock = qScopeGuard([&] { QFile::remove(blockPath); });
+        jp::MainWindow w;
+        jp::Editor *ed = w.editor();
+        ed->setDocument(publicationWithWorkbookChart(book));
+        ed->setCurrentPage(0);
+        ed->select(chartsOn(*ed->doc()).first()->id);
+        withDialog([&] { w.act(QStringLiteral("obj.saveBlock"))->trigger(); }, QString(), [](QDialog *dlg) {
+            auto *line = dlg->findChild<QLineEdit *>();
+            QVERIFY(line);
+            line->setText(QStringLiteral("chart-workbook-block"));
+        });
+        QVERIFY(QFileInfo::exists(blockPath));
+        QVERIFY(QJsonDocument::fromJson(jp::Editor::readBlockFile(blockPath)).object().contains(QStringLiteral("charts")));
+        jp::MainWindow into;
+        into.editor()->setCurrentPage(0);
+        const int steps = into.editor()->undoStack()->count();
+        QCOMPARE(into.editor()->insertBlockFile(blockPath, QStringLiteral("Insert Building Block")).size(), 1);
+        QCOMPARE(into.editor()->undoStack()->count(), steps + 1);
+        const jp::Document &d = *into.editor()->doc();
+        QCOMPARE(editableChartsOn(d), 1);
+        QCOMPARE(jp::chartWorkbookOf(d, *chartsOn(d).first()), book);
+        editTheSelectedChart(into, QStringLiteral("42"));
+        QVERIFY(jp::chartWorkbookOf(d, *chartsOn(d).first()) != book);
+        const QString path = dir.filePath(QStringLiteral("block.jpub"));
+        QVERIFY(into.saveTo(path));
+        jp::MainWindow back;
+        QVERIFY(back.openFile(path));
+        QCOMPARE(editableChartsOn(*back.editor()->doc()), 1);
+        QVERIFY2(keptProblem(*back.editor()->doc()).isEmpty(), qPrintable(keptProblem(*back.editor()->doc())));
+        // The block saved from a chart is the first one's: its workbook is as it was.
+        QCOMPARE(jp::chartWorkbookOf(*ed->doc(), *chartsOn(*ed->doc()).first()), book);
+    }
+
+    // Change Template: a chart that has no place in the new design goes to Extra Content, which keeps no workbook: it keeps its numbers, and the person is told.
+    void changeTemplateTellsWhenAChartLeavesItsWorkbookBehind()
+    {
+        jp::MainWindow w;
+        jp::Editor *ed = w.editor();
+        ed->setDocument(publicationWithWorkbookChart());
+        jp::ChangeReport report;
+        auto made = jp::applyDesign(*ed->doc(), jp::Document::blank(QSizeF(612, 792)), &report);
+        QCOMPARE(report.chartsLeftWorkbook, 1);
+        QCOMPARE(int(made->extra.size()), 1);
+        QVERIFY(!static_cast<jp::PictureItem *>(made->extra.front().get())->chartXml.contains("externalData"));
+        QVERIFY(jp::chartInfoOfPicture(*made, *static_cast<jp::PictureItem *>(made->extra.front().get())).valid);
+        w.changeTemplate(jp::Document::blank(QSizeF(612, 792)), false);
+        QVERIFY2(w.statusBar()->currentMessage().contains(QStringLiteral("workbook")), qPrintable(w.statusBar()->currentMessage()));
+        QVERIFY2(keptProblem(*ed->doc()).isEmpty(), qPrintable(keptProblem(*ed->doc())));
+    }
+
+    // Copied in a window that is then closed, a chart is pasted with its workbook into another (the clipboard holds what it needs).
+    void aWorkbookChartCopiedFromAWindowThatIsClosedIsPasted()
+    {
+        ClipboardRestored restore;
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QByteArray book = jp::testing::salesBook();
+        {
+            auto from = std::make_unique<jp::MainWindow>();
+            from->editor()->setDocument(publicationWithWorkbookChart(book));
+            from->editor()->setCurrentPage(0);
+            from->editor()->select(chartsOn(*from->editor()->doc()).first()->id);
+            from->editor()->copy();
+        }
+        jp::MainWindow into;
+        into.editor()->paste();
+        const jp::Document &d = *into.editor()->doc();
+        QCOMPARE(editableChartsOn(d), 1);
+        QCOMPARE(jp::chartWorkbookOf(d, *chartsOn(d).first()), book);
+        editTheSelectedChart(into, QStringLiteral("42"));
+        const QString path = dir.filePath(QStringLiteral("closed.jpub"));
+        QVERIFY(into.saveTo(path));
+        jp::MainWindow back;
+        QVERIFY(back.openFile(path));
+        QCOMPARE(editableChartsOn(*back.editor()->doc()), 1);
+        QVERIFY(jp::chartWorkbookOf(*back.editor()->doc(), *chartsOn(*back.editor()->doc()).first()) != book);
+        QVERIFY2(keptProblem(*back.editor()->doc()).isEmpty(), qPrintable(keptProblem(*back.editor()->doc())));
+    }
+
+    // Every part a chart keeps counts toward the document's total, whether it has a workbook or not: a chart that keeps only a drawing, duplicated, is held to the total, and a hostile clipboard
+    // pasted again and again keeps no more than the total.
+    void everyKeptPartOfEveryChartCountsTowardTheTotal()
+    {
+        ClipboardRestored restore;
+        const int part = 20000;
+        qint64 one = 0;
+        {
+            auto d = publicationWithAChartKeepingAPart(part);
+            one = jp::keptWorkbooksIn(*d).bytes;
+            QVERIFY(one >= part && jp::keptWorkbooksIn(*d).workbooks == 0);
+        }
+        KeptLimitsLowered lowered(0, one * 3 + one / 2);
+        jp::MainWindow w;
+        jp::Editor *ed = w.editor();
+        ed->setDocument(publicationWithAChartKeepingAPart(part));
+        ed->setCurrentPage(0);
+        const QString first = chartsOn(*ed->doc()).first()->id;
+        QSignalSpy spy(ed, &jp::Editor::status);
+        for (int i = 0; i < 6; ++i) {
+            ed->select(first);
+            ed->duplicateSelection();
+        }
+        QCOMPARE(int(chartsOn(*ed->doc()).size()), 7);
+        QCOMPARE(int(keptEntries(*ed->doc()).size()), 3);
+        QCOMPARE(jp::keptWorkbooksIn(*ed->doc()).bytes, one * 3);
+        QVERIFY(!spy.isEmpty());
+        // A clipboard of such a chart, pasted six times.
+        ed->select(first);
+        ed->copy();
+        for (int i = 0; i < 6; ++i) ed->paste();
+        QVERIFY(jp::keptWorkbooksIn(*ed->doc()).bytes <= one * 3 + one / 2);
+        QCOMPARE(int(keptEntries(*ed->doc()).size()), 3);
+        QCOMPARE(int(chartsOn(*ed->doc()).size()), 13);
+    }
+
+    // The most parts one chart keeps (kMostKeptChartParts) holds at paste and at open: a chart with that many keeps them, one with one more keeps none of them and is told.
+    void theMostPartsAChartKeepsHoldsAtPasteAndAtOpen()
+    {
+        ClipboardRestored restore;
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        KeptLimitsLowered lowered(0, 0, 4);   // (the chart, its workbook, and two more)
+        auto withExtraParts = [](int extras) {
+            auto d = publicationWithWorkbookChart();
+            QJsonArray charts = keptEntries(*d);
+            QJsonObject e = charts.first().toObject();
+            QJsonObject parts = e.value(QStringLiteral("parts")).toObject();
+            for (int i = 0; i < extras; ++i) parts[QStringLiteral("/ppt/charts/extra%1.xml").arg(i)] = QJsonObject{{"type", "x"}, {"data", ""}, {"rels", QJsonArray()}};
+            e[QStringLiteral("parts")] = parts;
+            charts[0] = e;
+            d->pages[0]->props[QStringLiteral("charts")] = charts;
+            return d;
+        };
+        for (int extras : {2, 3}) {
+            const bool fits = extras == 2;
+            // At open.
+            const QString path = dir.filePath(QStringLiteral("parts%1.jpub").arg(extras));
+            QString err;
+            QVERIFY2(jp::savePublication(*withExtraParts(extras), path, QImage(), &err), qPrintable(err));
+            {
+                jp::MainWindow w;
+                QStringList told;
+                w.setNotifier([&](const QString &, const QString &text) { told << text; });
+                QVERIFY(w.openFile(path));
+                QCOMPARE(w.editor()->doc()->chartWorkbooksNotKept, fits ? 0 : 1);
+                QCOMPARE(editableChartsAll(*w.editor()->doc()), fits ? 1 : 0);
+                QCOMPARE(told.size(), fits ? 0 : 1);
+                QCOMPARE(int(keptEntries(*w.editor()->doc(), w.editor()->currentPage()).size()), fits ? 1 : 0);
+            }
+            // At paste.
+            jp::MainWindow src;
+            src.editor()->setDocument(withExtraParts(extras));
+            src.editor()->setCurrentPage(0);
+            src.editor()->select(chartsOn(*src.editor()->doc()).first()->id);
+            src.editor()->copy();
+            jp::MainWindow into;
+            QSignalSpy spy(into.editor(), &jp::Editor::status);
+            into.editor()->paste();
+            QCOMPARE(editableChartsAll(*into.editor()->doc()), fits ? 1 : 0);
+            QCOMPARE(toldIn(spy).size(), fits ? 0 : 1);
+            QCOMPARE(int(chartsOn(*into.editor()->doc()).size()), 1);
+            QVERIFY(fits || !jp::selectedChart(into.editor())->chartXml.contains("externalData"));
+        }
+    }
+
+    // What a copy carries is at most half of what a document keeps: a chart whose kept parts come to exactly that is copied with them, and one byte more is copied without (and pasted told).
+    void aCopyCarriesNoMoreThanHalfWhatADocumentKeeps()
+    {
+        ClipboardRestored restore;
+        const qint64 one = jp::keptWorkbooksIn(*publicationWithWorkbookChart()).bytes;
+        QVERIFY(one > 0);
+        for (const bool exactly : {true, false}) {
+            KeptLimitsLowered lowered(0, exactly ? one * 2 : one * 2 - 2);
+            jp::MainWindow w;
+            jp::Editor *ed = w.editor();
+            ed->setDocument(publicationWithWorkbookChart());
+            ed->setCurrentPage(0);
+            ed->select(chartsOn(*ed->doc()).first()->id);
+            ed->copy();
+            const QJsonObject block = QJsonDocument::fromJson(QGuiApplication::clipboard()->mimeData()->data(QStringLiteral("application/x-jeffpub-items"))).object();
+            QCOMPARE(block.contains(QStringLiteral("charts")), exactly);
+            QSignalSpy spy(ed, &jp::Editor::status);
+            ed->paste();
+            QCOMPARE(editableChartsOn(*ed->doc()), exactly ? 2 : 1);
+            QCOMPARE(toldIn(spy).size(), exactly ? 0 : 1);
+        }
+    }
+
+    // A chart whose workbook has no usable name or is no package keeps its numbers and names no workbook, at paste and at open, and the person is told; Edit Data is the grid of numbers, not of the workbook.
+    void aWorkbookWithNoNameOrNoPackageIsNoWorkbookAtPasteAndAtOpen()
+    {
+        ClipboardRestored restore;
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString sheet = QStringLiteral("/ppt/embeddings/Sheet1.xlsx");
+        // A package whose directory says its parts inflate to far more than a chart's workbook may (a bomb); the reader refuses it from the directory.
+        QByteArray bomb = jp::testing::salesBook();
+        for (qsizetype at = bomb.indexOf("PK\x01\x02"); at >= 0 && at + 28 <= bomb.size(); at = bomb.indexOf("PK\x01\x02", at + 4)) {
+            bomb[at + 24] = 0;
+            bomb[at + 25] = 0;
+            bomb[at + 26] = 0;
+            bomb[at + 27] = 0x40;
+        }
+        {
+            jp::office::Package fine, refused;
+            QVERIFY(fine.readLazy(jp::testing::salesBook(), nullptr, jp::office::sheet::kMostEmbeddedInflatedBytes));
+            QVERIFY(!refused.readLazy(bomb, nullptr, jp::office::sheet::kMostEmbeddedInflatedBytes));
+        }
+        struct Case {
+            const char *what;
+            std::function<void(QJsonObject *parts, QJsonObject *main)> edit;
+        };
+        auto setBook = [&](QJsonObject *parts, const QByteArray &bytes) {
+            QJsonObject b = parts->value(sheet).toObject();
+            b[QStringLiteral("data")] = QString::fromLatin1(bytes.toBase64());
+            b[QStringLiteral("sha")] = QString();
+            (*parts)[sheet] = b;
+        };
+        const QVector<Case> cases = {
+            {"an empty name", [&](QJsonObject *parts, QJsonObject *main) {
+                 const QJsonObject b = parts->value(sheet).toObject();
+                 parts->remove(sheet);
+                 (*parts)[QString()] = b;
+                 QJsonArray rels = main->value(QStringLiteral("rels")).toArray();
+                 QJsonObject r = rels[0].toObject();
+                 r[QStringLiteral("target")] = QString();
+                 rels[0] = r;
+                 (*main)[QStringLiteral("rels")] = rels;
+             }},
+            {"not a package", [&](QJsonObject *parts, QJsonObject *) { setBook(parts, QByteArray("this is not a package")); }},
+            {"a package that inflates too far", [&](QJsonObject *parts, QJsonObject *) { setBook(parts, bomb); }},
+        };
+        auto fixture = [&](const Case &c) {
+            auto d = publicationWithWorkbookChart();
+            QJsonArray charts = keptEntries(*d);
+            QJsonObject e = charts.first().toObject();
+            QJsonObject parts = e.value(QStringLiteral("parts")).toObject();
+            QJsonObject main = parts.value(e.value(QStringLiteral("main")).toString()).toObject();
+            c.edit(&parts, &main);
+            parts[e.value(QStringLiteral("main")).toString()] = main;
+            e[QStringLiteral("parts")] = parts;
+            charts[0] = e;
+            d->pages[0]->props[QStringLiteral("charts")] = charts;
+            return d;
+        };
+        for (const Case &c : cases) {
+            // At paste.
+            {
+                jp::MainWindow src;
+                src.editor()->setDocument(fixture(c));
+                src.editor()->setCurrentPage(0);
+                src.editor()->select(chartsOn(*src.editor()->doc()).first()->id);
+                src.editor()->copy();
+                jp::MainWindow into;
+                QSignalSpy spy(into.editor(), &jp::Editor::status);
+                into.editor()->paste();
+                const jp::Document &d = *into.editor()->doc();
+                QCOMPARE(int(chartsOn(d).size()), 1);
+                jp::PictureItem *pasted = chartsOn(d).first();
+                QVERIFY2(!pasted->chartXml.contains("externalData"), c.what);
+                QVERIFY2(jp::chartInfoOfPicture(d, *pasted).valid && !jp::chartInfoOfPicture(d, *pasted).dataEditable, c.what);
+                QCOMPARE(toldIn(spy).size(), 1);
+                for (const QJsonValue &v : keptEntries(d)) QVERIFY2(workbookNameOfEntry(v.toObject()).isEmpty(), c.what);
+                QVERIFY2(keptProblem(d).isEmpty(), qPrintable(keptProblem(d)));
+            }
+            // At open.
+            const QString path = dir.filePath(QStringLiteral("odd.jpub"));
+            QString err;
+            QVERIFY2(jp::savePublication(*fixture(c), path, QImage(), &err), qPrintable(err));
+            jp::MainWindow w;
+            QStringList told;
+            w.setNotifier([&](const QString &, const QString &text) { told << text; });
+            QVERIFY(w.openFile(path));
+            const jp::Document &d = *w.editor()->doc();
+            QCOMPARE(d.chartWorkbooksNotKept, 1);
+            QCOMPARE(told.size(), 1);
+            QVERIFY2(!chartsOn(d).first()->chartXml.contains("externalData"), c.what);
+            QVERIFY2(!jp::chartInfoOfPicture(d, *chartsOn(d).first()).dataEditable, c.what);
+            QVERIFY2(keptProblem(d).isEmpty(), qPrintable(keptProblem(d)));
+        }
+    }
+
+    // A copy does work in proportion to what it copies, not to the document: the sizes of the parts are known (each part carries its own), so duplicating one chart of a document that keeps many
+    // workbooks turns no part to text, and pasting one does the same work whatever else the document holds.
+    void aCopyDoesWorkInProportionToWhatItCopies()
+    {
+        ClipboardRestored restore;
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        // A package of about 200 KB that does not compress (a workbook the size of a real one, but made of noise).
+        QByteArray noise(200000, 0);
+        quint32 seed = 12345;
+        for (char &c : noise) {
+            seed = seed * 1664525u + 1013904223u;
+            c = char(seed >> 24);
+        }
+        jp::office::PackageWriter pw;
+        pw.addPart(QStringLiteral("/xl/noise.bin"), noise, QStringLiteral("application/octet-stream"));
+        pw.addRelationship(QStringLiteral("/"), QStringLiteral("http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument"), QStringLiteral("/xl/noise.bin"));
+        const QByteArray big = pw.finish();
+        QVERIFY(big.size() > 150000);
+        auto converted = [&](int charts) {
+            const QString path = dir.filePath(QStringLiteral("many%1.jpub").arg(charts));
+            QString err;
+            if (!jp::savePublication(*publicationWithWorkbookCharts(charts, big), path, QImage(), &err)) return qint64(-1);
+            jp::MainWindow w;
+            if (!w.openFile(path)) return qint64(-1);
+            jp::Editor *ed = w.editor();
+            if (jp::keptWorkbooksIn(*ed->doc()).workbooks != charts) return qint64(-2);
+            ed->select(chartsOn(*ed->doc()).first()->id);
+            const qint64 before = jp::keptBytesConvertedForTest();
+            ed->duplicateSelection();
+            const qint64 duplicate = jp::keptBytesConvertedForTest() - before;
+            if (duplicate != 0) return qint64(-4);
+            ed->select(chartsOn(*ed->doc()).first()->id);
+            ed->copy();
+            const qint64 beforePaste = jp::keptBytesConvertedForTest();
+            ed->paste();
+            if (jp::keptWorkbooksIn(*ed->doc()).workbooks != charts + 2) return qint64(-3);
+            return jp::keptBytesConvertedForTest() - beforePaste;
+        };
+        const qint64 one = converted(1), four = converted(4);
+        QVERIFY2(one > 0, qPrintable(QString::number(one)));
+        QCOMPARE(four, one);
+        // (the paste turned its own parts to text, a few times over: not those of the other three)
+        QVERIFY2(one < 8 * big.size() * 4 / 3, qPrintable(QString::number(one)));
+    }
+
+    // The limits are the stated numbers: 100 workbooks, 64 MB of kept parts in all, 32 parts a chart, 16 MB a workbook, and half of the total a copy carries; and a workbook of 16 MB and a byte
+    // is refused (this is the one test of the real values: the others lower them).
+    void theLimitsAreTheStatedNumbers()
+    {
+        ClipboardRestored restore;
+        const jp::KeptChartLimits l = jp::keptChartLimits();
+        QCOMPARE(l.workbooks, 100);
+        QCOMPARE(l.bytes, qint64(64) << 20);
+        QCOMPARE(l.parts, 32);
+        QCOMPARE(l.workbook, qint64(16) << 20);
+        QCOMPARE(l.copied, qint64(32) << 20);
+        jp::MainWindow w;
+        jp::Editor *ed = w.editor();
+        ed->setDocument(publicationWithWorkbookChart());
+        ed->setCurrentPage(0);
+        ed->select(chartsOn(*ed->doc()).first()->id);
+        ed->copy();
+        QJsonObject block = QJsonDocument::fromJson(QGuiApplication::clipboard()->mimeData()->data(QStringLiteral("application/x-jeffpub-items"))).object();
+        QJsonArray charts = block.value(QStringLiteral("charts")).toArray();
+        QJsonObject e = charts.first().toObject();
+        QJsonObject parts = e.value(QStringLiteral("parts")).toObject();
+        const QString sheet = QStringLiteral("/ppt/embeddings/Sheet1.xlsx");
+        QJsonObject book = parts.value(sheet).toObject();
+        book[QStringLiteral("data")] = QString(jp::office::sheet::kMostEmbeddedWorkbookBytes / 3 * 4 + 8, QLatin1Char('A'));
+        parts[sheet] = book;
+        e[QStringLiteral("parts")] = parts;
+        charts[0] = e;
+        block[QStringLiteral("charts")] = charts;
+        auto *md = new QMimeData;
+        md->setData(QStringLiteral("application/x-jeffpub-items"), QJsonDocument(block).toJson(QJsonDocument::Compact));
+        QGuiApplication::clipboard()->setMimeData(md);
+        QSignalSpy spy(ed, &jp::Editor::status);
+        ed->paste();
+        QCOMPARE(toldIn(spy).size(), 1);
+        QVERIFY(!jp::selectedChart(ed)->chartXml.contains("externalData"));
     }
 
     // A .pub keeps a picture of a chart that has a workbook, and the message after the save says so, as it does for one that has not.

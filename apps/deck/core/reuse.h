@@ -29,7 +29,8 @@ namespace jp::deck {
 // slide: the last place), in the section of the slide before it. Returns its
 // index in `to`, or -1 when `from` has no such slide. The sounds its effects play come with it (one `to` has already is used); a sound that can't (too large
 // for a sound of an effect, or for the room this presentation has) is left out of its effect alone, and `notes` (when given) says so.
-int insertSlideFrom(Document &to, int at, const Document &from, int slide, bool keepFormatting, QStringList *notes = nullptr);
+// Charts that could not keep their workbook (past what the presentation keeps: core/chartobject.h) keep their numbers; `notes` says how many, and `workbooksLeft` (when given) has them added.
+int insertSlideFrom(Document &to, int at, const Document &from, int slide, bool keepFormatting, QStringList *notes = nullptr, int *workbooksLeft = nullptr);
 
 // The most distinct sounds one slide brought in may carry (the rest are left out, with the same note).
 constexpr int kMostBroughtSounds = 64;

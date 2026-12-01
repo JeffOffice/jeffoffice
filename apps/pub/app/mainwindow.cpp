@@ -556,9 +556,11 @@ MainWindow *MainWindow::changeTemplate(std::unique_ptr<Document> design, bool to
     hideBackstage();
     target->hideBackstage();
     const int extra = report.extraStories + report.extraPictures + report.extraObjects;
-    target->statusBar()->showMessage(extra ? tr("Moved your text and pictures into the new design. What had no place is in Extra Content.")
-                                           : tr("Moved your text and pictures into the new design."),
-                                     8000);
+    QString said = extra ? tr("Moved your text and pictures into the new design. What had no place is in Extra Content.")
+                         : tr("Moved your text and pictures into the new design.");
+    // (Extra Content and the scratch area keep no workbooks)
+    if (report.chartsLeftWorkbook > 0) said += QLatin1Char(' ') + Editor::workbooksLeftText(report.chartsLeftWorkbook);
+    target->statusBar()->showMessage(said, 8000);
     if (extra) target->showTaskPane(QStringLiteral("extra"));
     return target;
 }
@@ -724,7 +726,7 @@ bool MainWindow::openFile(const QString &path, OpenHow how)
     }
     if (workbooksNotKept > 0) {
         const QString text = tr("\"%1\" has more chart workbooks than JeffPub keeps (%2 in all, or %3 MB of them), so %n chart(s) past that keep only the numbers they show.", nullptr, workbooksNotKept)
-                                 .arg(QFileInfo(path).fileName()).arg(kMostKeptWorkbooksInDocument).arg(kMostKeptWorkbookBytesInDocument >> 20);
+                                 .arg(QFileInfo(path).fileName()).arg(keptChartLimits().workbooks).arg(keptChartLimits().bytes >> 20);
         if (m_notifier) m_notifier(tr("Open"), text);
         else jp::plainInformation(this, tr("Open"), text);
     }

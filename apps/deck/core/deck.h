@@ -95,7 +95,7 @@ bool ensureASlide(Document &d);
 int addSlide(Document &d, const MasterPage &layout, int at = -1);
 // A copy of slide `index` right after it, notes included: its objects keep
 // their shape numbers, so its animations and charts stay theirs. Returns its index.
-int duplicateSlide(Document &d, int index);
+int duplicateSlide(Document &d, int index, int *workbooksLeft = nullptr);
 // What the embedded objects of the presentation's slides and masters (kept in each page's "charts") come to, taken in as a budget: their packages and their pictures. `leave` is the picture
 // whose object a new one takes the place of, which is not counted. False if they are over the caps already.
 bool objectBudgetOf(const Document &d, const QString &leave, office::ole::ObjectBudget *budget);

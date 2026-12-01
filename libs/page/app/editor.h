@@ -441,6 +441,8 @@ public:
     // list Document::cloneItems made), and the person is told when a chart can't keep its workbook.
     void keepChartsOfCopies(const ItemList &originals, const ItemList &clones);
     void saidWorkbooksLeft(int charts);
+    // The sentence that says it (for a window that joins it to what it says of its own).
+    static QString workbooksLeftText(int charts);
     // What a saved building block (or the objects on the clipboard) may hold, all of it counted: real ones hold a few objects and a few pictures, so these are far above that. A
     // block past any of them is refused whole, with a status saying so, and nothing is inserted (nothing is made, and the undo steps are as they were). Its STRUCTURE (everything
     // but the pictures' bytes: objects, groups, stories, their text) is bounded tightly: real blocks are kilobytes, and a whole publication's text is a few megabytes. Each picture

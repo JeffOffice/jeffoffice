@@ -761,7 +761,7 @@ void keepObjectsThatFit(const Document &d, const ItemList &items, QJsonArray *ch
     *charts = kept;
 }
 
-int duplicateSlide(Document &d, int index)
+int duplicateSlide(Document &d, int index, int *workbooksLeft)
 {
     if (index < 0 || index >= d.pages.size()) return -1;
     const Page &from = *d.pages[index];
@@ -798,7 +798,8 @@ int duplicateSlide(Document &d, int index)
     }
     slide->notesStoryId = from.notesStoryId.isEmpty() ? d.createStory() : d.copyStory(from.notesStoryId);
     // (a copy keeps its chart's workbook while the presentation stays within what it keeps: core/chartobject.h)
-    limitKeptWorkbooksOn(d, *slide);
+    const int lost = limitKeptWorkbooksOn(d, *slide);
+    if (workbooksLeft) *workbooksLeft += lost;
     d.pages.insert(index + 1, slide);
     slideInserted(d, index + 1);
     return index + 1;

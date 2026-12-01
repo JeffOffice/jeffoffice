@@ -1,5 +1,6 @@
 // The helpers declared in deckhelpers.h.
 #include "deckhelpers.h"
+#include "../chartembedhelpers.h"
 
 #include "io/crypto.h"
 #include "render/renderer.h"
@@ -1406,7 +1407,7 @@ Parts chartPptx()
     p.rels << Rel{"/ppt/charts/chart1.xml", "package", "/ppt/embeddings/Sheet1.xlsx"}
            << Rel{"/ppt/charts/chart1.xml", "chartUserShapes", "/ppt/drawings/drawing1.xml"}
            << Rel{"/ppt/charts/chart1.xml", "themeOverride", "/ppt/theme/themeOverride1.xml"};
-    p.data["/ppt/embeddings/Sheet1.xlsx"] = {QStringLiteral("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"), QByteArray("PK\x03\x04 a workbook, as far as this test goes")};
+    p.data["/ppt/embeddings/Sheet1.xlsx"] = {QStringLiteral("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"), jp::testing::salesBook()};
     p.data["/ppt/drawings/drawing1.xml"] = {QStringLiteral("application/vnd.openxmlformats-officedocument.drawingml.chartshapes+xml"),
         QByteArray("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><c:userShapes xmlns:c=\"http://schemas.openxmlformats.org/drawingml/2006/chart\"/>")};
     p.rels << Rel{"/ppt/drawings/drawing1.xml", "image", "/ppt/media/image1.png"};

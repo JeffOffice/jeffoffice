@@ -2401,14 +2401,14 @@ void Document::deleteStyle(const QString &name)
     repairStyleLinks();
 }
 
-static QJsonObject pageBaseJ(const PageBase &p)
+static QJsonObject pageBaseJ(const PageBase &p, const QSet<QString> *chartIds = nullptr)
 {
     QJsonObject o{{"id", p.id}, {"items", itemsJ(p.items)}};
     if (p.background.type != Fill::NoFill) o["background"] = p.background.toJson();
     if (!p.guides.h.isEmpty()) o["guidesH"] = dblJ(p.guides.h);
     if (!p.guides.v.isEmpty()) o["guidesV"] = dblJ(p.guides.v);
     if (!p.showMasterItems) o["masterItems"] = false;
-    if (!p.props.isEmpty()) o["props"] = p.props;
+    if (!p.props.isEmpty()) o["props"] = chartIds ? propsKeptForSave(p.props, *chartIds) : p.props;
     return o;
 }
 static void pageBaseF(PageBase &p, const QJsonObject &o)
@@ -2458,8 +2458,14 @@ QJsonObject Document::toJson() const
     o["styleModel"] = 2;   // (2: styles hold what they set over their bases, and text tells what was set by hand)
     o["setup"] = setup.toJson();
     QJsonArray ms, ps, ss, st, bz, imgs;
+    // (what a chart keeps beside it is saved while the chart is in the document: the entry of a deleted chart waits in the undo history, which is made of these)
+    QSet<QString> chartIds;
+    bool keptCharts = false;
+    for (const auto &m : masters) keptCharts = keptCharts || m->props.contains(QStringLiteral("charts"));
+    for (const auto &p : pages) keptCharts = keptCharts || p->props.contains(QStringLiteral("charts"));
+    if (keptCharts) chartIds = chartIdsIn(*this);
     for (const auto &m : masters) {
-        QJsonObject mo = pageBaseJ(*m);
+        QJsonObject mo = pageBaseJ(*m, keptCharts ? &chartIds : nullptr);
         mo["name"] = m->name;
         mo["abbr"] = m->abbr;
         mo["twoPage"] = m->twoPage;
@@ -2468,7 +2474,7 @@ QJsonObject Document::toJson() const
         ms.append(mo);
     }
     for (const auto &p : pages) {
-        QJsonObject po = pageBaseJ(*p);
+        QJsonObject po = pageBaseJ(*p, keptCharts ? &chartIds : nullptr);
         po["master"] = p->masterId;
         if (!p->title.isEmpty()) po["title"] = p->title;
         if (!p->notesStoryId.isEmpty()) po["notes"] = p->notesStoryId;

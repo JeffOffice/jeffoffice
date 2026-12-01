@@ -348,7 +348,8 @@ public:
     // those past a limit, and SVG it won't draw. An importer reads it for its notes.
     // Not saved: how many charts the last JSON read kept only as the pictures they are drawn as (a file holds so many charts, of so many bytes: core/chartobject.h).
     int chartsKeptAsPictures = 0;
-    // Not saved: how many charts the last JSON read kept without the workbook they name (a document keeps so many workbooks, of so many bytes: core/chartobject.h).
+    // Not saved: how many charts the last JSON read kept without the workbook they name (a document keeps so many workbooks, of so many bytes: core/chartobject.h); a publication made from
+    // another (a merge) says here how many copies could not keep theirs.
     int chartWorkbooksNotKept = 0;
     int imagesLeftOut = 0;
     // A publication holds at most kMaxEquations equations (objects of ItemType::Equation, groups' too) and kMaxEquationMarkupBytes of their markup in all; fromJson leaves the ones past

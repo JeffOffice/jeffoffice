@@ -658,9 +658,11 @@ void DeckWindow::duplicateSlide()
     if (m_outline) m_outline->commit();
     m_ed->endTextEdit();
     m_ed->beginChange(tr("Duplicate Slide"));
-    const int index = deck::duplicateSlide(*m_ed->doc(), m_ed->currentPage());
+    int workbooksLeft = 0;
+    const int index = deck::duplicateSlide(*m_ed->doc(), m_ed->currentPage(), &workbooksLeft);
     m_ed->endChange();
     if (index >= 0) m_ed->setCurrentPage(index);
+    m_ed->saidWorkbooksLeft(workbooksLeft);
 }
 
 // The slides pane or the Slide Sorter has the keyboard: Cut, Copy, and Paste are for whole slides there.
@@ -676,7 +678,7 @@ void DeckWindow::copySlides()
     m_notes->commit();
     if (m_outline) m_outline->commit();
     m_ed->endTextEdit();
-    deck::copySlidesToClipboard(*m_ed->doc(), {m_ed->currentPage()});
+    m_ed->saidWorkbooksLeft(deck::copySlidesToClipboard(*m_ed->doc(), {m_ed->currentPage()}));
 }
 
 void DeckWindow::cutSlides()

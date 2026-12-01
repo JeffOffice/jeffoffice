@@ -266,6 +266,7 @@ std::unique_ptr<Document> mergeToNewPublication(const Document &src, const QVect
         np->title = pg.title;
         return np;
     };
+    int workbooksLeft = 0;   // (copies that could not keep the workbook of their chart: the window says so when it shows the new publication)
     if (src.catalog.isActive()) {
         const CatalogArea &cat = src.catalog;
         const int n = cat.perPage();
@@ -276,7 +277,7 @@ std::unique_ptr<Document> mergeToNewPublication(const Document &src, const QVect
                 {
                     const ItemList clones = out->cloneItems(pg->items);
                     for (const auto &it : clones) np->items.push_back(it);
-                    copyKeptCharts(*out, *pg, *np, pg->items, clones);
+                    workbooksLeft += copyKeptCharts(*out, *pg, *np, pg->items, clones);
                 }
                 continue;
             }
@@ -288,7 +289,7 @@ std::unique_ptr<Document> mergeToNewPublication(const Document &src, const QVect
                 {
                     const ItemList clones = out->cloneItems(fixed);
                     for (const auto &it : clones) np->items.push_back(it);
-                    copyKeptCharts(*out, *pg, *np, fixed, clones);
+                    workbooksLeft += copyKeptCharts(*out, *pg, *np, fixed, clones);
                 }
                 for (int k = 0; k < n && first + k < records.size(); ++k) {
                     const QPointF d = cat.cell(k).topLeft() - cat.cell(0).topLeft();
@@ -299,7 +300,7 @@ std::unique_ptr<Document> mergeToNewPublication(const Document &src, const QVect
                     for (const auto &c : cell) c->moveBy(d.x(), d.y());
                     freezeMergeFields(*out, src.merge, cell, records[first + k]);
                     for (const auto &c : cell) np->items.push_back(c);
-                    copyKeptCharts(*out, *pg, *np, inCell, cell);
+                    workbooksLeft += copyKeptCharts(*out, *pg, *np, inCell, cell);
                 }
             }
         }
@@ -311,13 +312,14 @@ std::unique_ptr<Document> mergeToNewPublication(const Document &src, const QVect
                 {
                     const ItemList clones = out->cloneItems(pg->items);
                     for (const auto &it : clones) np->items.push_back(it);
-                    copyKeptCharts(*out, *pg, *np, pg->items, clones);
+                    workbooksLeft += copyKeptCharts(*out, *pg, *np, pg->items, clones);
                 }
             }
             for (int p = before; p < out->pages.size(); ++p) freezeMergeFields(*out, src.merge, out->pages[p]->items, rec);
         }
     }
     out->merge = MergeSource();
+    out->chartWorkbooksNotKept = workbooksLeft;
     if (out->pages.isEmpty()) out->addPage();
     out->props.title = QCoreApplication::translate("Import", "%1 (merged)").arg(src.props.title);
     return out;

@@ -944,15 +944,17 @@ void insertPageDialog(QWidget *p, Editor *ed)
     if (dup->isChecked()) {
         const int src = srcPage->value() - 1;
         ed->beginChange(QCoreApplication::translate("Dialogs", "Insert Page"));
+        int workbooksLeft = 0;
         for (int i = 0; i < count->value(); ++i) {
             auto pg = ed->doc()->addPage(at + 1 + i, master->currentData().toString());
             const Page &from = *ed->doc()->pages[src < at + 1 + i ? src : src + 1];
             const ItemList clones = ed->doc()->cloneItems(from.items);
             for (const auto &it : clones) pg->items.push_back(it);
-            copyKeptCharts(*ed->doc(), from, *pg, from.items, clones);
+            workbooksLeft += copyKeptCharts(*ed->doc(), from, *pg, from.items, clones);
         }
         ed->endChange();
         ed->setCurrentPage(at + 1);
+        ed->saidWorkbooksLeft(workbooksLeft);
         return;
     }
     ed->insertPages(at, count->value(), false, textbox->isChecked(), master->currentData().toString());

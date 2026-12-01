@@ -241,7 +241,7 @@ void remapCharts(QJsonObject *props, const QHash<QString, QString> &ids, const D
 }
 
 // A copy of a layout or slide master of `from` in `to` (its theme too, for a slide master), the pages it stands on not yet looked at.
-std::shared_ptr<MasterPage> copyMasterPage(Document &to, const Document &from, const MasterPage &src, const QString &id, const QString &key)
+std::shared_ptr<MasterPage> copyMasterPage(Document &to, const Document &from, const MasterPage &src, const QString &id, const QString &key, int *workbooksLeft)
 {
     Carry carry(to, from, true);
     auto page = std::make_shared<MasterPage>();
@@ -259,14 +259,14 @@ std::shared_ptr<MasterPage> copyMasterPage(Document &to, const Document &from, c
     page->items = carry.items(src.items, &ids);
     fitPageToSize(to, *page, from.pageSize(), to.pageSize(), false);
     remapCharts(&page->props, ids, to, page->items);
-    limitKeptWorkbooksOn(to, *page);
+    if (workbooksLeft) *workbooksLeft += limitKeptWorkbooksOn(to, *page);
     page->props[QStringLiteral("reuseKey")] = key;
     if (isSlideMaster(src)) page->props[QStringLiteral("themeXml")] = QString::fromLatin1(themeXmlOf(from, src).toBase64());
     return page;
 }
 
 // The layout of `to` that stands for slide layout `layout` of `from` (and its slide master), brought in when there is none.
-const MasterPage *layoutFor(Document &to, const Document &from, const MasterPage &layout)
+const MasterPage *layoutFor(Document &to, const Document &from, const MasterPage &layout, int *workbooksLeft)
 {
     const MasterPage *master = isLayout(layout) ? from.master(layout.baseId) : &layout;
     if (master && !isSlideMaster(*master)) master = nullptr;
@@ -279,7 +279,7 @@ const MasterPage *layoutFor(Document &to, const Document &from, const MasterPage
                 break;
             }
         if (!base) {
-            auto made = copyMasterPage(to, from, *master, uniqueMasterId(to, QStringLiteral("SM")), mKey);
+            auto made = copyMasterPage(to, from, *master, uniqueMasterId(to, QStringLiteral("SM")), mKey, workbooksLeft);
             to.masters << made;
             base = made.get();
         }
@@ -293,7 +293,7 @@ const MasterPage *layoutFor(Document &to, const Document &from, const MasterPage
         last = i;
         if (isLayout(m) && isKnownAs(m, lKey, layoutKey(to, m, base))) return &m;
     }
-    auto made = copyMasterPage(to, from, layout, uniqueMasterId(to, QStringLiteral("L")), lKey);
+    auto made = copyMasterPage(to, from, layout, uniqueMasterId(to, QStringLiteral("L")), lKey, workbooksLeft);
     made->baseId = base ? base->id : QString();
     int count = 0;
     for (const auto &m : to.masters) count += isLayout(*m);
@@ -416,8 +416,9 @@ void takeLayoutLook(Document &to, Page &slide, const MasterPage &layout)
 
 void setSoundCompareCounter(int *counter) { g_soundCompares = counter; }
 
-int insertSlideFrom(Document &to, int at, const Document &from, int slide, bool keepFormatting, QStringList *notes)
+int insertSlideFrom(Document &to, int at, const Document &from, int slide, bool keepFormatting, QStringList *notes, int *workbooksLeft)
 {
+    int lost = 0;   // (charts of the layouts and of the slide that could not keep their workbook)
     if (slide < 0 || slide >= from.pages.size()) return -1;
     const Page &src = *from.pages[slide];
     const int index = std::clamp(at, 0, int(to.pages.size()));
@@ -425,7 +426,7 @@ int insertSlideFrom(Document &to, int at, const Document &from, int slide, bool 
     const MasterPage *sourceLayout = from.masterFor(src);
     const MasterPage *layout = nullptr;
     if (keepFormatting) {
-        if (sourceLayout) layout = layoutFor(to, from, *sourceLayout);
+        if (sourceLayout) layout = layoutFor(to, from, *sourceLayout, &lost);
     } else {
         const QString master = to.pages.isEmpty() ? QString() : slideMasterOf(to, std::clamp(index - 1, 0, int(to.pages.size()) - 1));
         layout = layoutLike(to, sourceLayout && isLayout(*sourceLayout) ? layoutType(*sourceLayout) : QStringLiteral("obj"), master);
@@ -450,8 +451,10 @@ int insertSlideFrom(Document &to, int at, const Document &from, int slide, bool 
     fitPageToSize(to, *page, from.pageSize(), to.pageSize(), true);
     remapCharts(&page->props, ids, to, page->items);
     // (the workbooks of its charts are kept as far as the presentation keeps them: core/chartobject.h)
-    if (const int left = limitKeptWorkbooksOn(to, *page); left > 0 && notes)
-        *notes << QCoreApplication::translate("Reuse", "%n chart(s) could not keep their workbook, so only the numbers the chart shows are kept.", nullptr, left);
+    lost += limitKeptWorkbooksOn(to, *page);
+    if (lost > 0 && notes)
+        *notes << QCoreApplication::translate("Reuse", "%n chart(s) could not keep their workbook, so only the numbers the chart shows are kept.", nullptr, lost);
+    if (workbooksLeft) *workbooksLeft += lost;
     page->notesStoryId = src.notesStoryId.isEmpty() ? to.createStory() : carry.story(src.notesStoryId);
     to.pages.insert(index, page);
     slideInserted(to, index);

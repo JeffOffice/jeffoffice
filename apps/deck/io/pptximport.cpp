@@ -2223,7 +2223,7 @@ std::unique_ptr<Document> importPackage(const office::Package &pkg, QString *err
     if (doc->chartWorkbooksNotKept > 0 && error)
         *error += (error->isEmpty() ? QString() : QStringLiteral("\n"))
                   + QCoreApplication::translate("PptxImport", "This file has more chart workbooks than %1 keeps (%2 in all, or %3 MB of them), so %n chart(s) past that keep only the numbers they show.", nullptr, doc->chartWorkbooksNotKept)
-                        .arg(appInfo().name).arg(kMostKeptWorkbooksInDocument).arg(kMostKeptWorkbookBytesInDocument >> 20);
+                        .arg(appInfo().name).arg(keptChartLimits().workbooks).arg(keptChartLimits().bytes >> 20);
     if (doc->commentsLeftOut > 0 && error)
         *error += (error->isEmpty() ? QString() : QStringLiteral("\n"))
                   + QCoreApplication::translate("PptxImport", "This file has more comments than %1 keeps (%2 threads in all, and %3 replies to each), so %4 past that were left out.").arg(appInfo().name).arg(comments::kMaxComments).arg(comments::kMaxReplies).arg(doc->commentsLeftOut);

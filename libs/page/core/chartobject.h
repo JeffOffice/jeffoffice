@@ -10,7 +10,9 @@
 #include "sheet/chartops.h"
 
 #include <QByteArray>
+#include <QJsonObject>
 #include <QRectF>
+#include <QSet>
 #include <QSizeF>
 #include <functional>
 
@@ -55,35 +57,57 @@ int limitChartsRead(Document &doc);
 // How many pictures of the document hold a chart.
 int chartObjectsIn(const Document &doc);
 
-// The workbooks kept with charts (the page's "charts" entries of a chart, not of an object): one workbook is at most sheet::kMostEmbeddedWorkbookBytes (16 MB), and a document keeps at most
-// this many, of this many bytes in all (with the parts of the charts that have one). A real document holds a chart or two on a page: a presentation of 100 slides with a chart each has about
-// 100 workbooks of 10 to 30 KB, so 3 MB; these are far above that and far below what a file may hold otherwise. A chart past them keeps its numbers (the values it stores) and is not given a workbook.
+// The kept parts of charts (the page's "charts" entries of a chart, not of an object): one workbook is at most sheet::kMostEmbeddedWorkbookBytes (16 MB), and a document keeps at most
+// this many workbooks, and this many bytes of ALL the parts of ALL its charts (workbooks, and the drawing, style, and color parts beside them). A real document holds a chart or two on a page:
+// a presentation of 100 slides with a chart each has about 100 workbooks of 10 to 30 KB, so 3 MB; these are far above that and far below what a file may hold otherwise. A chart past them keeps
+// its numbers (the values it stores) and is not given its kept parts; only entries of charts the document holds count (an entry of a deleted chart is not counted and not saved).
 constexpr int kMostKeptWorkbooksInDocument = 100;
 constexpr qint64 kMostKeptWorkbookBytesInDocument = qint64(64) << 20;
-// The parts one chart keeps (its workbook, a drawing laid over it...), at most.
+// The parts one chart keeps (its workbook, a drawing laid over it...), at most (at open as well as at paste).
 constexpr int kMostKeptChartParts = 32;
 // What a copy carries of them at most (half of what a document keeps, so a copy of whatever a document has stays under what a paste or a saved building block takes: 64 MB for the structure).
 constexpr qint64 kMostCopiedKeptBytes = kMostKeptWorkbookBytesInDocument / 2;
+// The limits in force: the constants above, unless a test lowered them (`copied` is half of `bytes`; `workbook` is the most one workbook may be).
+struct KeptChartLimits {
+    int workbooks = 0;
+    qint64 bytes = 0;
+    int parts = 0;
+    qint64 workbook = 0;
+    qint64 copied = 0;
+};
+KeptChartLimits keptChartLimits();
+// For tests: lowers the limits so that no test builds megabytes (0 for a limit leaves it at its constant; all 0 puts them all back).
+void setKeptChartLimitsForTest(int workbooks = 0, qint64 bytes = 0, int parts = 0, qint64 workbook = 0);
+// How many characters of kept parts were turned to text to find out their sizes since the program began: a count for tests of cost (a part carries its size once it is taken in).
+qint64 keptBytesConvertedForTest();
 // The kept parts of the charts among the pictures with `ids` on the page (for a copy to carry: a pasted chart is edited as the one it was copied from).
 QJsonArray keptChartEntriesOf(const PageBase &page, const QSet<QString> &ids);
-// Puts the kept parts of copied charts on `page` for their copies (`copies`: the old picture's id to the new one's), as long as the document stays within the limits above; each entry is looked at
-// (sizes from the text, nothing decoded) before it is kept. A copy that names a workbook it is not given has the name taken out of its chart, so no chart names a part that is not there.
-// Returns how many copies were left without the workbook they named.
+// Puts the kept parts of copied charts (from a clipboard or a saved block: nothing in them is trusted) on `page` for their copies (`copies`: the old picture's id to the new one's), as long as the
+// document stays within the limits above. Each entry is cleaned (a part with no usable name is taken out, and the links to it), sized from its bytes, and its workbook checked to be a package the reader
+// takes (its directory is read, nothing unpacked). A copy that names a workbook it is not given has the name taken out of its chart, so no chart names a part that is not there.
+// Returns how many copies were left without the workbook (or the parts) they had.
 int putKeptChartEntries(Document &doc, PageBase &page, const QJsonArray &entries, const QHash<QString, QString> &copies);
 // The same for objects copied inside the document: `originals` and `clones` are the lists made by Document::cloneItems (the clone of each is at its place, groups inside groups too); the entries
 // are taken from `from` and put on `to`. Returns how many copies were left without the workbook.
 int copyKeptCharts(Document &doc, const PageBase &from, PageBase &to, const ItemList &originals, const ItemList &clones);
-// For a document just read: keeps the workbooks only as far as the limits above allow; a chart past them has its workbook taken off its kept parts and its name out of its chart. Returns how many.
+// For a document just read: keeps the kept parts only as far as the limits above allow, and only those of charts the document holds; a chart past them has its workbook taken off its kept parts and its
+// name out of its chart, and so has one whose workbook has no usable name or is no package. Returns how many charts lost their workbook or their parts.
 int limitKeptWorkbooks(Document &doc);
-// The same for one page not yet in the document (a copied slide): its workbooks against what the document holds. Returns how many it lost.
+// The same for one page not yet in the document (a copied slide): its entries against what the document holds. Returns how many it lost.
 int limitKeptWorkbooksOn(const Document &doc, PageBase &page);
 // Takes the name of a workbook out of the charts among the objects (for objects put where no workbook is kept). Returns how many charts had one.
 int dropChartWorkbookNames(const ItemList &items);
-// How many workbooks the document keeps, and their bytes with the parts of their charts.
+// How many workbooks the document keeps, and the bytes of all the kept parts of its charts. Only charts the document holds count.
 struct KeptWorkbookTotals {
     int workbooks = 0;
     qint64 bytes = 0;
 };
 KeptWorkbookTotals keptWorkbooksIn(const Document &doc);
+// The ids of the pictures of the document that hold a chart (on pages, masters, the scratch area, and Extra Content).
+QSet<QString> chartIdsIn(const Document &doc);
+// The page's props as a save writes them: without the chart entries of no chart in `live` (a chart deleted, its entry waits for Undo in the history, not in the file).
+QJsonObject propsKeptForSave(const QJsonObject &props, const QSet<QString> &live);
+// Takes the entries of charts the document no longer holds out of its pages' props (after a change is over: Undo goes back to a saved step, which has them). Returns how many.
+int dropOrphanChartEntries(Document &doc);
 
 } // namespace jp
