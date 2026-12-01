@@ -107,6 +107,7 @@ bool cmykImage(QtPdf &pdf, QtPdf::Obj &o, bool keepMask, QString *why)
     const QByteArray data = dict.contains("/DCTDecode") ? o.body.mid(o.body.indexOf(">>\nstream\n") + 10) : pdf.streamData(o, &ok);
     QImage img;
     if (dict.contains("/DCTDecode")) {
+        // (a JPEG in a PDF this program wrote: its own output, whose picture was judged when it was put in, so this door has no test of its own)
         img = jp::decodePictureWithinLimits(data.left(data.lastIndexOf("\nendstream")), "JPG");
     } else if (ok && data.size() >= qsizetype(w) * h * 3) {
         img = QImage(reinterpret_cast<const uchar *>(data.constData()), w, h, w * 3, QImage::Format_RGB888).copy();

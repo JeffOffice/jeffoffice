@@ -5,6 +5,7 @@
 #include <QFile>
 #include <QImageReader>
 #include <QtEndian>
+#include <QStringList>
 
 #include <algorithm>
 #include <atomic>
@@ -42,57 +43,107 @@ static qint64 heldBytesOf(const QSize &size, QImage::Format format)
 }
 
 
+namespace {
+// The bytes of a file read in blocks, one seek for each block: a segment skipped by its length costs nothing until the next byte is wanted. -1 past the end.
+struct BlockReader {
+    QIODevice *device;
+    QByteArray block = QByteArray(1 << 16, Qt::Uninitialized);
+    qint64 start = 0, length = 0;
+    bool fill(qint64 at)
+    {
+        length = 0;
+        if (at < 0 || !device->seek(at)) return false;
+        const qint64 got = device->read(block.data(), block.size());
+        if (got <= 0) return false;
+        start = at;
+        length = got;
+        return true;
+    }
+    int at(qint64 pos)
+    {
+        if ((pos < start || pos >= start + length) && !fill(pos)) return -1;
+        return uchar(block[pos - start]);
+    }
+    // The position of the next 0xFF at or after `pos`, or -1.
+    qint64 nextFF(qint64 pos)
+    {
+        for (;;) {
+            if ((pos < start || pos >= start + length) && !fill(pos)) return -1;
+            const char *ff = static_cast<const char *>(memchr(block.constData() + (pos - start), 0xFF, size_t(start + length - pos)));
+            if (ff) return start + (ff - block.constData());
+            pos = start + length;
+        }
+    }
+};
+} // namespace
+
+// Follows the decoder's own marker reader (libjpeg's read_markers and next_marker) and never counts fewer scans than it will decode: where the decoder skips, so does this; where the decoder gives up (a second
+// start, a second frame header, a marker it does not know), the count stops, as its work does; and where this cannot follow, the answer is "too many" (kPictureScansTooMany), never 0.
 int pictureScanCount(QIODevice *device)
 {
     if (!device || device->isSequential() || !device->isOpen()) return 0;
     const qint64 home = device->pos();
+    BlockReader in{device};
     int scans = 0;
-    // Segment by segment: a segment's own bytes (an embedded thumbnail holds a scan of its own) are skipped by their length, and the data of a scan is read in blocks up to the next marker.
-    auto byteAt = [&](qint64 at, int *out) {
-        uchar b = 0;
-        if (!device->seek(at) || device->read(reinterpret_cast<char *>(&b), 1) != 1) return false;
-        *out = b;
-        return true;
-    };
-    int a = 0, b = 0;
-    qint64 at = 0;
-    if (byteAt(0, &a) && byteAt(1, &b) && a == 0xFF && b == 0xD8) {
-        at = 2;
-        QByteArray block(1 << 16, Qt::Uninitialized);
-        for (int segments = 0; segments < (1 << 22);) {
-            if (!byteAt(at, &a) || a != 0xFF || !byteAt(at + 1, &b)) break;
-            if (b == 0xFF) { ++at; continue; }                    // fill
-            if (b == 0x00 || b == 0x01 || (b >= 0xD0 && b <= 0xD8)) { at += 2; ++segments; continue; }
-            if (b == 0xD9) break;
-            int hi = 0, lo = 0;
-            if (!byteAt(at + 2, &hi) || !byteAt(at + 3, &lo)) break;
-            const int length = hi << 8 | lo;
-            if (length < 2) break;
-            ++segments;
-            at += 2 + length;
-            if (b != 0xDA) continue;
-            ++scans;
-            // The scan's own data: to the next marker that is not a stuffed byte or a restart.
-            bool found = false;
-            while (!found) {
-                if (!device->seek(at)) break;
-                const qint64 got = device->read(block.data(), block.size());
-                if (got <= 0) break;
-                qint64 i = 0;
-                while (i < got) {
-                    const char *ff = static_cast<const char *>(memchr(block.constData() + i, 0xFF, size_t(got - i)));
-                    if (!ff) { i = got; break; }
-                    i = ff - block.constData();
-                    if (i + 1 >= got) break;                      // the next block decides
-                    const uchar next = uchar(block[i + 1]);
-                    if (next == 0x00 || (next >= 0xD0 && next <= 0xD7) || next == 0xFF) { i += next == 0xFF ? 1 : 2; continue; }
-                    found = true;
+    if (in.at(0) == 0xFF && in.at(1) == 0xD8) {
+        qint64 at = 2, skipped = 0;
+        int segments = 0, marker = -1;
+        bool frame = false;
+        for (;;) {
+            if (marker < 0) {
+                // The next marker: bytes that are not 0xFF are passed over, then the fill bytes (each 0xFF but the last), and an 0xFF 0x00 is data, not a marker.
+                for (;;) {
+                    const qint64 ff = in.nextFF(at);
+                    if (ff < 0) break;
+                    skipped += ff - at;
+                    qint64 q = ff + 1;
+                    while (in.at(q) == 0xFF) ++q;
+                    skipped += q - ff - 1;
+                    const int c = in.at(q);
+                    at = q + 1;
+                    if (c < 0) break;
+                    if (c == 0) { skipped += 2; if (skipped > kMaxPictureSkippedBytes) { scans = kPictureScansTooMany; break; } continue; }
+                    marker = c;
                     break;
                 }
-                at += i;
-                if (!found && got < block.size()) break;
+                if (marker < 0 || scans == kPictureScansTooMany) break;
+                if (skipped > kMaxPictureSkippedBytes) { scans = kPictureScansTooMany; break; }
             }
-            if (!found) break;
+            const int m = marker;
+            marker = -1;
+            if (m == 0xD9) break;
+            if (m == 0x01 || (m >= 0xD0 && m <= 0xD7)) {          // no parameters
+                if (++segments >= (1 << 22)) { scans = kPictureScansTooMany; break; }
+                continue;
+            }
+            const bool start = m == 0xDA;
+            const bool header = m == 0xC0 || m == 0xC1 || m == 0xC2 || m == 0xC3 || m == 0xC9 || m == 0xCA || m == 0xCB;
+            const bool plain = m == 0xC4 || m == 0xCC || m == 0xDB || m == 0xDC || m == 0xDD || (m >= 0xE0 && m <= 0xEF) || m == 0xFE;
+            if (!start && !header && !plain) break;               // a second start (0xD8), a frame kind it does not decode, a marker it does not know: it gives up
+            if (header) {
+                if (frame) break;                                 // a second frame header: it gives up
+                frame = true;
+            }
+            if (start && !frame) break;                           // a scan before any frame header: it gives up
+            if (++segments >= (1 << 22)) { scans = kPictureScansTooMany; break; }
+            const int hi = in.at(at), lo = in.at(at + 1);
+            if (hi < 0 || lo < 0) break;
+            const int length = hi << 8 | lo;
+            at += length < 2 ? 2 : length;                        // a length of 0 or 1 holds no body: the decoder goes on right after the length
+            if (!start) continue;
+            if (++scans >= kPictureScansTooMany) { scans = kPictureScansTooMany; break; }
+            // The scan's own data, up to the next marker the decoder takes as one: not a stuffed byte, a restart, or one below 0xC0 (which it passes over when it resyncs at a restart).
+            for (;;) {
+                const qint64 ff = in.nextFF(at);
+                if (ff < 0) { at = -1; break; }
+                qint64 q = ff + 1;
+                while (in.at(q) == 0xFF) ++q;
+                const int c = in.at(q);
+                if (c < 0) { at = -1; break; }
+                at = q + 1;
+                if (c >= 0xC0 && !(c >= 0xD0 && c <= 0xD7)) { marker = c; break; }
+            }
+            if (at < 0) break;
         }
     }
     device->seek(home);
@@ -148,9 +199,9 @@ PictureHeader pictureHeaderOf(QImageReader &reader)
     h.work = pixels;
     if (kind == "jpeg" || kind == "jpg") {
         if (QIODevice *dev = reader.device()) {
-            h.work = pixels * std::max(1, pictureScanCount(dev));
+            h.work = std::max(pixels, kMinScanWork) * std::max(1, pictureScanCount(dev));
         } else if (QFile file(reader.fileName()); file.open(QIODevice::ReadOnly)) {
-            h.work = pixels * std::max(1, pictureScanCount(&file));
+            h.work = std::max(pixels, kMinScanWork) * std::max(1, pictureScanCount(&file));
         }
     }
     return h;
@@ -181,7 +232,9 @@ QImage readPictureWithinLimits(QImageReader &reader, const QSize &scaledTo)
     if (!svg::imageReaderMayRead(reader)) return QImage();
     const PictureHeader h = pictureHeaderOf(reader);
     if (pictureRefused(h)) return QImage();
-    if (h.tooSlow()) {
+    // A small copy (a thumbnail) is read on the window's thread, so it takes far less work than a picture shown whole: 64 million pixel-passes, a 2-megapixel picture of 32 scans, about 30 ms.
+    const bool small = scaledTo.isValid() && scaledTo.width() <= kSmallCopySide && scaledTo.height() <= kSmallCopySide;
+    if (h.tooSlow() || (small && h.work > kMaxSmallCopyWork)) {
         ++g_slowRefusals;
         return QImage();
     }
@@ -228,17 +281,21 @@ PictureRefusal checkPictureBytes(const QByteArray &bytes)
 QImage pictureFromMimeWithinLimits(const QMimeData *mime)
 {
     if (!mime || !mime->hasImage()) return QImage();
-    if (typeid(*mime) != typeid(QMimeData)) {
-        for (const char *form : {"image/png", "image/jpeg", "image/gif", "image/bmp"}) {
-            const QString name = QLatin1String(form);
-            if (!mime->hasFormat(name)) continue;
-            const QByteArray bytes = mime->data(name);
-            if (bytes.isEmpty()) continue;
-            if (checkPictureBytes(bytes) != PictureRefusal::None) return QImage();
-            return decodePictureWithinLimits(bytes);
-        }
+    if (typeid(*mime) == typeid(QMimeData)) return qvariant_cast<QImage>(mime->imageData());
+    // Another program's data: every picture form it names is bytes, judged as a file's are before anything decodes them. The toolkit's own form (what it converts a platform's bitmap into) has no bytes
+    // to judge, so it is not taken.
+    QStringList forms = {QStringLiteral("image/png"), QStringLiteral("image/jpeg"), QStringLiteral("image/gif"), QStringLiteral("image/bmp")};
+    for (const QString &name : mime->formats())
+        if (name.startsWith(QLatin1String("image/")) && !forms.contains(name)) forms << name;
+    for (const QString &name : std::as_const(forms)) {
+        if (!mime->hasFormat(name)) continue;
+        const QByteArray bytes = mime->data(name);
+        if (bytes.isEmpty()) continue;
+        if (checkPictureBytes(bytes) != PictureRefusal::None) return QImage();
+        const QImage image = decodePictureWithinLimits(bytes);
+        if (!image.isNull()) return image;
     }
-    return qvariant_cast<QImage>(mime->imageData());
+    return QImage();
 }
 
 std::unique_ptr<QMimeData> mimeDataWithGuardedPicture(const QMimeData *mime)

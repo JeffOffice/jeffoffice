@@ -28,6 +28,19 @@ constexpr qint64 kMaxPicturePeakBytes = 1024LL * 1024 * 1024;
 // kind the readers decode is one pass whatever it holds (a PNG's interlaced passes together cover the pixels once; its text and profile chunks are held by the PNG reader's own limits).
 constexpr qint64 kMaxPictureWork = 2500LL * 1000 * 1000;
 
+// A copy no larger than kSmallCopySide pixels on a side (a thumbnail in a list, read on the window's thread) is decoded only when the work is at most kMaxSmallCopyWork: 64 million pixel-passes,
+// what a 2-megapixel picture of 32 scans takes (about 30 milliseconds), so a hostile answer cannot stall the window for seconds.
+constexpr int kSmallCopySide = 256;
+constexpr qint64 kMaxSmallCopyWork = 64LL * 1000 * 1000;
+
+// The scan count that stands for "more scans than the counter can follow or bound": a picture that gets it is too slow, whatever its size. And the most bytes of garbage and fill the counter passes over between a
+// JPEG's segments (a real file has none to speak of); more, and it answers the same.
+constexpr int kPictureScansTooMany = 1 << 20;
+constexpr qint64 kMaxPictureSkippedBytes = 1LL << 22;
+// What one scan costs however small the picture: its tables are built and its markers read, about the work of this many pixels. A picture of fewer pixels counts as this many for each scan, so a file of
+// millions of scans of a tiny picture is not cheap.
+constexpr qint64 kMinScanWork = 1 << 16;
+
 // What a picture's header says it will take when decoded.
 struct PictureHeader {
     QSize size;                                          // as the reader will give it, with its turn applied; invalid when the header says none
@@ -42,7 +55,8 @@ struct PictureHeader {
 
 // Whether the header is refused: tooBig(), and a refusal counted (for tests) when it is.
 bool pictureRefused(const PictureHeader &header);
-// The scans a JPEG holds (0 for anything else), counted from its segment headers: nothing is decoded, and the file is read once, in blocks. The device is left where it was.
+// The scans a JPEG will decode (0 for anything else), counted by following the decoder's own marker reading: nothing is decoded, and the file is read once, in blocks. Never fewer than the decoder does;
+// kPictureScansTooMany where it can't be followed or bounded. The device is left where it was.
 int pictureScanCount(QIODevice *device);
 // The header's account of the picture the reader holds (nothing is decoded).
 PictureHeader pictureHeaderOf(QImageReader &reader);
@@ -69,9 +83,9 @@ PictureRefusal checkPictureBytes(const QByteArray &bytes);
 // caller reads it from the decoded picture then). `dpm` is 0 when the header says none.
 bool pictureHeaderResolution(const QByteArray &bytes, int *dpm);
 
-// The picture on the clipboard (or in a drag). One that is another program's (the platform's form of the data) is read as the bytes it offers, in the kinds the toolkit reads, and judged
-// as bytes of a file are (checkPictureBytes) before it is decoded; the toolkit alone would decode it before this code ran. A picture of our own (the data holds a decoded picture already), or one
-// the platform offers only as a form the toolkit converts itself (a Windows bitmap, a Mac TIFF), is taken as the toolkit gives it. Null for no picture, and for one that is refused.
+// The picture on the clipboard (or in a drag). One that is another program's (the platform's form of the data) is read as the bytes it offers, in every picture kind it names (png, jpeg, gif, and bmp
+// first, then the others), and judged as bytes of a file are (checkPictureBytes) before it is decoded; the toolkit alone would decode it before this code ran. A form with no bytes to judge (the toolkit's
+// own picture form, which it converts from a platform's bitmap) is not taken. A picture of our own (the data holds a decoded picture already) is taken as it is. Null for no picture, and for one that is refused.
 QImage pictureFromMimeWithinLimits(const QMimeData *mime);
 // A copy of another program's data for a text box that would decode its picture itself (QTextEdit::insertFromMimeData does): every form but the picture's own, and the picture judged and
 // decoded as pictureFromMimeWithinLimits does it (none when refused). Null for data of our own and for data with no picture: the data itself is then used.

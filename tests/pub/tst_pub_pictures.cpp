@@ -3,6 +3,12 @@
 #include "core/svg.h"
 #include "render/pdfpage.h"
 #include "render/pictureguard.h"
+#include "render/diagramdrawing.h"
+#include "app/picturecompress.h"
+#include "io/importers.h"
+#include "office/package.h"
+#include "office/theme.h"
+#include "../office/diagramsample.h"
 #include "app/grayboxes.h"
 #include "render/renderer.h"
 #include "pubhelpers.h"
@@ -100,6 +106,27 @@ struct Outside {
         settle();
         requests = 0;
         fromControl = int(seen.size());
+    }
+};
+
+// The pieces of a small flat picture: everything up to its scan, the scan, and its frame header.
+struct JpegParts {
+    QByteArray head, scan, frame;
+    int scans = 0;       // in `scan`
+};
+
+// The toolkit's one form for a picture that is another program's: it names the kinds it holds and converts to its own form (counted) when asked for that.
+struct OtherProgramsForms : QMimeData {
+    QMap<QString, QByteArray> forms;
+    mutable int toolkitDecodes = 0;
+    QStringList formats() const override { return forms.keys() + QStringList{QStringLiteral("application/x-qt-image")}; }
+    bool hasFormat(const QString &name) const override { return formats().contains(name); }
+    QVariant retrieveData(const QString &name, QMetaType) const override
+    {
+        if (name != QLatin1String("application/x-qt-image")) return forms.value(name);
+        ++toolkitDecodes;
+        QImage big(3000, 3000, QImage::Format_RGB32);
+        return big;
     }
 };
 
@@ -2333,6 +2360,473 @@ private Q_SLOTS:
         QVERIFY(!fineId.isEmpty());
         QVERIFY(!doc->image(fineId).isNull());
         QVERIFY(!doc->pictureTooComplex(fineId));
+    }
+
+    // ---- Dec 1, 2026 (fix round): the scan counter follows the decoder's own marker reading ----
+    static int scansIn(QIODevice *device)
+    {
+        device->open(QIODevice::ReadOnly);
+        return jp::pictureScanCount(device);
+    }
+    static int scansIn(const QByteArray &bytes)
+    {
+        QBuffer in;
+        in.setData(bytes);
+        return scansIn(&in);
+    }
+
+    static JpegParts jpegParts(int side)
+    {
+        // (a progressive picture: it may hold several scans, and repeating them still decodes)
+        QImage grain(side, side, QImage::Format_RGB32);
+        for (int y = 0; y < side; ++y)
+            for (int x = 0; x < side; ++x) grain.setPixel(x, y, qRgb(x * 4 & 255, y * 4 & 255, (x * y) & 255));
+        QByteArray one;
+        QBuffer out(&one);
+        out.open(QIODevice::WriteOnly);
+        QImageWriter writer(&out, "JPEG");
+        writer.setQuality(60);
+        writer.setProgressiveScanWrite(true);
+        JpegParts p;
+        if (!writer.write(grain)) return p;
+        const qsizetype sos = one.indexOf(QByteArray("\xFF\xDA", 2));
+        const qsizetype eoi = one.lastIndexOf(QByteArray("\xFF\xD9", 2));
+        p.head = one.left(sos);
+        p.scan = one.mid(sos, eoi - sos);
+        p.scans = int(p.scan.count(QByteArray("\xFF\xDA", 2)));
+        p.frame = p.head.mid(p.head.indexOf(QByteArray("\xFF\xC2", 2)), 19);
+        return p;
+    }
+
+    // The counter's answer beside what the decoder does with the same bytes (read from its source and measured with the decoder library on made files, Dec 1, 2026): where the decoder skips, the count
+    // goes on; where it gives up, the count stops; where it cannot be followed, the answer is "too many". Each row is one made file; the rows that fail are listed together.
+    void theScanCountFollowsTheDecodersOwnMarkerReading()
+    {
+        jp::initCore();
+        const JpegParts p = jpegParts(64);
+        QCOMPARE(p.frame.size(), 19);
+        QCOMPARE(int(uchar(p.frame.at(3))), 17);
+        QVERIFY(p.scans >= 3);
+        const int k = p.scans, n = 3;
+        auto made = [&](const QByteArray &afterStart, const QByteArray &beforeScans, const QByteArray &between, int copies) {
+            QByteArray b = p.head.left(2) + afterStart + p.head.mid(2) + beforeScans;
+            for (int i = 0; i < copies; ++i) b += p.scan + between;
+            return b + QByteArray("\xFF\xD9", 2);
+        };
+        const QByteArray end("\xFF\xD9", 2);
+        QStringList wrong;
+        auto row = [&](const char *name, const QByteArray &file, int want) {
+            const int got = scansIn(file);
+            if (got != want) wrong << QStringLiteral("%1: %2 (wanted %3)").arg(QLatin1String(name)).arg(got).arg(want);
+        };
+        row("plain", made({}, {}, {}, n), n * k);
+        // A segment length of 0 or 1 holds no body: the decoder goes on right after the length (and the file still decodes).
+        const QByteArray zero = made(QByteArray("\xFF\xE0\x00\x00", 4), {}, {}, n), one = made(QByteArray("\xFF\xFE\x00\x01", 4), {}, {}, n);
+        QVERIFY(!QImage::fromData(zero).isNull());
+        QVERIFY(!QImage::fromData(one).isNull());
+        row("length 0 after the start", zero, n * k);
+        row("length 1 after the start", one, n * k);
+        row("length 1 between scans", made({}, {}, QByteArray("\xFF\xFE\x00\x01", 4), n), n * k);
+        // Parameterless markers and fill bytes are passed over; so is data that is not a marker.
+        row("restart and 0x01 markers between scans", made({}, {}, QByteArray("\xFF\x01\xFF\xD3", 4), n), n * k);
+        row("fill bytes before the scans", made({}, QByteArray(300, char(0xFF)), {}, n), n * k);
+        row("stuffed zeros before the scans", made({}, QByteArray("\xFF\x00\xFF\x00", 4), {}, n), n * k);
+        row("garbage between segments", made({}, QByteArray("\x12\x34\x56", 3), {}, n), n * k);
+        // More markers than the counter will follow: too many, never 0.
+        QByteArray padded(2 * ((1 << 22) + 10), char(0xFF));
+        for (qsizetype i = 1; i < padded.size(); i += 2) padded[i] = char(0xD0);
+        row("4.2 million padding markers", made(padded, {}, {}, n), jp::kPictureScansTooMany);
+        // The decoder gives up here, and so does the count.
+        QByteArray second = p.frame;
+        second[5] = char(0x23);                                   // a frame header of another size
+        row("a second frame header after 3 scans", p.head + p.scan + second + p.scan.repeated(2) + end, k);
+        row("a second start after 3 scans", p.head + p.scan + QByteArray("\xFF\xD8", 2) + p.scan.repeated(2) + end, k);
+        row("an unknown marker after 3 scans", p.head + p.scan + QByteArray("\xFF\xF0\x00\x04xx", 6) + p.scan.repeated(2) + end, k);
+        row("an end marker after 3 scans", p.head + p.scan + end + p.scan.repeated(2) + end, k);
+        row("a scan before any frame header", QByteArray("\xFF\xD8", 2) + p.scan.repeated(2) + p.head.mid(2) + end, 0);
+        // A stray marker inside the data of a scan, with a restart interval: the decoder passes over it, and the scans after it are decoded.
+        QByteArray stray = p.scan;
+        stray.insert(14, QByteArray("\xFF\x05", 2));
+        row("a stray marker in scan data with a restart interval", p.head + QByteArray("\xFF\xDD\x00\x04\x00\x01", 6) + stray + p.scan.repeated(n - 1) + end, n * k);
+        if (!wrong.isEmpty()) QFAIL(qPrintable(wrong.join(QStringLiteral("; "))));
+    }
+
+    // A file of fill bytes is read in blocks, not a byte at a time with a seek for each (12.9 seconds for 8 MB before): counted by the reads the device is asked for, never by a clock.
+    void aFileOfFillBytesIsReadInBlocks()
+    {
+        struct Counting : QBuffer {
+            qint64 reads = 0;
+            qint64 readData(char *data, qint64 max) override
+            {
+                ++reads;
+                return QBuffer::readData(data, max);
+            }
+        };
+        const JpegParts p = jpegParts(64);
+        auto filled = [&](qsizetype fill) { return p.head + QByteArray(fill, char(0xFF)) + p.scan.repeated(3) + QByteArray("\xFF\xD9", 2); };
+        for (const qsizetype fill : {qsizetype(3) << 20, qsizetype(8) << 20}) {
+            Counting in;
+            in.setData(filled(fill));
+            const int scans = scansIn(&in);
+            QCOMPARE(scans, fill > jp::kMaxPictureSkippedBytes ? jp::kPictureScansTooMany : 3 * p.scans);   // (fill past what a file may have is answered "too many")
+            QVERIFY2(in.reads <= in.size() / 32768 + 100, qPrintable(QString::number(in.reads)));
+        }
+    }
+
+    // A picture of a few pixels that repeats its scan costs the decoder about the work of 65,536 pixels for each scan (its tables and markers), so millions of scans of a tiny picture are not cheap.
+    void aTinyPictureWithThousandsOfScansIsTooSlow()
+    {
+        jp::initCore();
+        const int scans = int(jp::kMaxPictureWork / jp::kMinScanWork) + 2;   // 38,148
+        const QByteArray tiny = scanBombJpeg(16, scans);
+        QVERIFY(!tiny.isEmpty());
+        QVERIFY(tiny.size() < (4 << 20));
+        const jp::PictureHeader h = jp::pictureHeaderOf(tiny);
+        QCOMPARE(h.work, jp::kMinScanWork * scans);
+        QVERIFY(h.tooSlow());
+        QVERIFY(!jp::pictureHeaderOf(scanBombJpeg(16, 50)).tooSlow());
+    }
+
+    // ---- other forms of a picture from another program ----
+    // A TIFF that declares a 30,000-pixel square (a few bytes of the header of a small one, changed).
+    static QByteArray hugeHeaderTiff()
+    {
+        QImage small(4, 4, QImage::Format_RGB32);
+        small.fill(Qt::red);
+        QByteArray tiff;
+        QBuffer buf(&tiff);
+        buf.open(QIODevice::WriteOnly);
+        if (!small.save(&buf, "TIFF") || tiff.size() < 16 || tiff.left(2) != "II") return QByteArray();
+        const quint32 ifd = qFromLittleEndian<quint32>(tiff.constData() + 4);
+        const quint16 entries = qFromLittleEndian<quint16>(tiff.constData() + ifd);
+        for (int i = 0; i < entries; ++i) {
+            char *e = tiff.data() + ifd + 2 + 12 * i;
+            const quint16 tag = qFromLittleEndian<quint16>(e);
+            if (tag != 256 && tag != 257) continue;
+            qToLittleEndian<quint16>(4, e + 2);              // a LONG
+            qToLittleEndian<quint32>(1, e + 4);
+            qToLittleEndian<quint32>(30000, e + 8);
+        }
+        return tiff;
+    }
+
+    // A picture another program offers in a kind other than png, jpeg, gif, or bmp (tiff, an icon, and the rest the toolkit reads) is judged by its bytes before anything decodes it, and the toolkit's own form,
+    // which has no bytes to judge, is not taken (Dec 1, 2026).
+    void aPictureOfAnyOtherKindFromAnotherProgramIsJudgedBeforeItIsDecoded()
+    {
+        jp::initCore();
+        const QByteArray hugeTiff = hugeHeaderTiff(), hugeIcon = [&] {
+            const QByteArray inner = hugeHeaderPng();
+            QByteArray ico;
+            QDataStream i(&ico, QIODevice::WriteOnly);
+            i.setByteOrder(QDataStream::LittleEndian);
+            i << quint16(0) << quint16(1) << quint16(1) << quint8(0) << quint8(0) << quint8(0) << quint8(0) << quint16(1) << quint16(32) << quint32(inner.size()) << quint32(22);
+            return ico + inner;
+        }();
+        QVERIFY(!hugeTiff.isEmpty());
+        QVERIFY(jp::pictureHeaderOf(hugeTiff).tooBig());
+        QVERIFY(jp::pictureHeaderOf(hugeIcon).tooBig());
+        QImage small(24, 24, QImage::Format_RGB32);
+        small.fill(Qt::blue);
+        QByteArray smallTiff, smallWebp;
+        QBuffer a(&smallTiff), b(&smallWebp);
+        a.open(QIODevice::WriteOnly);
+        b.open(QIODevice::WriteOnly);
+        QVERIFY(small.save(&a, "TIFF"));
+        QVERIFY(small.save(&b, "WEBP"));
+        const qint64 decodedBytes = jp::pictureDecodedBytesForTest(), refused = jp::pictureRefusalsForTest();
+        int row = 0;
+        for (const auto &hostile : {std::make_pair(QStringLiteral("image/tiff"), hugeTiff), std::make_pair(QStringLiteral("image/x-icon"), hugeIcon)}) {
+            OtherProgramsForms data;
+            data.forms.insert(hostile.first, hostile.second);
+            QVERIFY(jp::pictureFromMimeWithinLimits(&data).isNull());
+            QCOMPARE(data.toolkitDecodes, 0);
+            QCOMPARE(jp::pictureRefusalsForTest(), refused + ++row);
+        }
+        QCOMPARE(jp::pictureDecodedBytesForTest(), decodedBytes);
+        // The toolkit's own form alone: not taken, and not asked for.
+        OtherProgramsForms alone;
+        QVERIFY(jp::pictureFromMimeWithinLimits(&alone).isNull());
+        QCOMPARE(alone.toolkitDecodes, 0);
+        // Small ones of the same kinds are taken.
+        for (const auto &fine : {std::make_pair(QStringLiteral("image/tiff"), smallTiff), std::make_pair(QStringLiteral("image/webp"), smallWebp)}) {
+            OtherProgramsForms data;
+            data.forms.insert(fine.first, fine.second);
+            QCOMPARE(jp::pictureFromMimeWithinLimits(&data).size(), QSize(24, 24));
+            QCOMPARE(data.toolkitDecodes, 0);
+        }
+        // And through JeffPub's paste: nothing is put on the page for the hostile ones, and the toolkit decodes nothing.
+        jp::MainWindow w;
+        w.show();
+        jp::Editor *ed = w.editor();
+        const auto clear = qScopeGuard([] { QApplication::clipboard()->clear(); });
+        auto *data = new OtherProgramsForms;
+        data->forms.insert(QStringLiteral("image/tiff"), hugeTiff);
+        QApplication::clipboard()->setMimeData(data);
+        const size_t before = ed->surfaceItems().size();
+        ed->paste(false);
+        QCOMPARE(ed->surfaceItems().size(), before);
+        QCOMPARE(data->toolkitDecodes, 0);
+        auto *fine = new OtherProgramsForms;
+        fine->forms.insert(QStringLiteral("image/webp"), smallWebp);
+        QApplication::clipboard()->setMimeData(fine);
+        ed->paste(false);
+        QCOMPARE(ed->surfaceItems().size(), before + 1);
+    }
+
+    // ---- the doors that came without a test of their own (Dec 1, 2026) ----
+    static int limitCopies(int side) { return int(jp::kMaxPictureWork / (qint64(side) * side)) + 2; }
+
+    // A file dropped on the page goes through the app's own insertion: a picture that would take too long to decode is kept as a gray box and not decoded, one that declares too much is refused, and a fine one
+    // is shown. A pasted list of files is not a door: the paste takes pictures and text, and a list of files puts neither on the page.
+    void aPictureFileDroppedOnThePageIsHeldToTheLimits()
+    {
+        jp::initCore();
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        auto put = [&](const QString &name, const QByteArray &bytes) {
+            QFile f(dir.filePath(name));
+            if (!f.open(QIODevice::WriteOnly) || f.write(bytes) != bytes.size()) return QString();
+            return f.fileName();
+        };
+        QImage small(24, 24, QImage::Format_RGB32);
+        small.fill(Qt::green);
+        QByteArray png;
+        QBuffer buf(&png);
+        buf.open(QIODevice::WriteOnly);
+        QVERIFY(small.save(&buf, "PNG"));
+        const QString slow = put(QStringLiteral("slow.jpg"), scanBombJpeg(1000, limitCopies(1000))), huge = put(QStringLiteral("huge.png"), hugeHeaderPng()), fine = put(QStringLiteral("fine.png"), png);
+        QVERIFY(!slow.isEmpty() && !huge.isEmpty() && !fine.isEmpty());
+        jp::MainWindow w;
+        w.resize(1400, 900);
+        w.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&w));
+        jp::Editor *ed = w.editor();
+        jp::Canvas *cv = w.canvas();
+        const QPoint at = cv->pageToView(QPointF(300, 250)).toPoint();
+        auto drop = [&](const QString &path) {
+            QMimeData md;
+            md.setUrls({QUrl::fromLocalFile(path)});
+            QDragEnterEvent enter(at, Qt::CopyAction, &md, Qt::LeftButton, Qt::NoModifier);
+            QApplication::sendEvent(cv->viewport(), &enter);
+            QDropEvent dropped(QPointF(at), Qt::CopyAction, &md, Qt::LeftButton, Qt::NoModifier);
+            QApplication::sendEvent(cv->viewport(), &dropped);
+        };
+        const qint64 decodedBytes = jp::pictureDecodedBytesForTest(), decodes = jp::pictureDecodesForTest(), refused = jp::pictureRefusalsForTest();
+        size_t items = ed->surfaceItems().size();
+        // The huge header: refused whole, nothing put on the page, nothing decoded.
+        drop(huge);
+        QCOMPARE(ed->surfaceItems().size(), items);
+        QCOMPARE(jp::pictureRefusalsForTest(), refused + 1);
+        // The slow decode: on the page, kept, a gray box (the status bar says so once), and still nothing decoded.
+        QSignalSpy said(ed, &jp::Editor::status);
+        drop(slow);
+        QCOMPARE(ed->surfaceItems().size(), items + 1);
+        cv->viewport()->repaint();
+        QTRY_VERIFY(!said.isEmpty());
+        QVERIFY(said.last().at(0).toString().contains(QLatin1String("too complex")));
+        const qsizetype toldOnce = said.size();
+        cv->viewport()->repaint();
+        for (int turn = 0; turn < 5; ++turn) QCoreApplication::processEvents();
+        QCOMPARE(said.size(), toldOnce);
+        auto *pic = dynamic_cast<jp::PictureItem *>(ed->surfaceItems().back().get());
+        QVERIFY(pic);
+        QVERIFY(ed->doc()->pictureTooComplexToDraw(pic->imageId));
+        QVERIFY(ed->doc()->image(pic->imageId).isNull());
+        QCOMPARE(jp::pictureDecodedBytesForTest(), decodedBytes);
+        QCOMPARE(jp::pictureDecodesForTest(), decodes);
+        // A fine one is shown.
+        ++items;
+        drop(fine);
+        QCOMPARE(ed->surfaceItems().size(), items + 1);
+        auto *shown = dynamic_cast<jp::PictureItem *>(ed->surfaceItems().back().get());
+        QVERIFY(shown);
+        QVERIFY(!ed->doc()->image(shown->imageId).isNull());
+        // A pasted list of files puts nothing on the page.
+        const auto clear = qScopeGuard([] { QApplication::clipboard()->clear(); });
+        auto *list = new QMimeData;
+        list->setUrls({QUrl::fromLocalFile(slow), QUrl::fromLocalFile(huge)});
+        QApplication::clipboard()->setMimeData(list);
+        auto pictures = [&] {
+            int n = 0;
+            for (const auto &it : ed->surfaceItems()) n += dynamic_cast<jp::PictureItem *>(it.get()) != nullptr;
+            return n;
+        };
+        const int before = pictures();
+        ed->paste(false);
+        QCOMPARE(pictures(), before);
+    }
+
+    // A picture in a diagram's drawing is read for the drawing through the same guard: one that would take too long to decode, and one that declares too much, are left out (counted), nothing is decoded for them, and a
+    // fine picture larger than the drawing keeps is read, scaled down.
+    void aPictureInADiagramDrawingIsHeldToTheLimits()
+    {
+        jp::initCore();
+        const QString part = QStringLiteral("/xl/drawings/drawing1.xml");
+        auto drawn = [&](const QByteArray &media, const char *type, const char *name, int *left) {
+            const QByteArray xml = diagramtest::diagramDrawingXml(diagramtest::diagramShapeXml(0, 0, 3657600, 1371600, QStringLiteral("rect"),
+                                                                                              QStringLiteral("<a:blipFill><a:blip r:embed=\"rId1\"/><a:stretch><a:fillRect/></a:stretch></a:blipFill>"), QString()));
+            office::PackageWriter writer;
+            writer.addPart(part, xml, QStringLiteral("application/vnd.ms-office.drawingml.diagramDrawing+xml"));
+            const QString mediaPart = QStringLiteral("/xl/media/%1").arg(QLatin1String(name));
+            writer.addPart(mediaPart, media, QLatin1String(type));
+            writer.addRelationship(part, diagramtest::relBase() + QStringLiteral("image"), mediaPart);
+            office::Package package;
+            if (!package.read(writer.finish())) return QByteArray();
+            return jp::diagramDrawingSvg(xml, part, &package, office::Theme(), QSizeF(288, 216), QSizeF(288, 216), left, nullptr);
+        };
+        const qint64 decodedBytes = jp::pictureDecodedBytesForTest(), refused = jp::pictureRefusalsForTest(), slowRefused = jp::pictureSlowRefusalsForTest();
+        int left = 0;
+        QVERIFY(!drawn(hugeHeaderPng(), "image/png", "huge.png", &left).isEmpty());
+        QCOMPARE(left, 1);
+        QCOMPARE(jp::pictureRefusalsForTest(), refused + 1);
+        left = 0;
+        QVERIFY(!drawn(scanBombJpeg(1290, limitCopies(1290)), "image/jpeg", "slow.jpg", &left).isEmpty());
+        QCOMPARE(left, 1);
+        QCOMPARE(jp::pictureSlowRefusalsForTest(), slowRefused + 1);
+        QCOMPARE(jp::pictureDecodedBytesForTest(), decodedBytes);
+        left = 0;
+        QVERIFY(!drawn(scanBombJpeg(1290, 1), "image/jpeg", "fine.jpg", &left).isEmpty());
+        QCOMPARE(left, 0);
+        QVERIFY(jp::pictureDecodedBytesForTest() > decodedBytes);
+    }
+
+    // A picture bullet's picture goes through the same guard: one that would take too long to decode is not decoded, by the drawing of a bullet and by the file chosen for one; one that declares too much is refused
+    // by the bullet's own size limit first.
+    void aBulletPictureIsHeldToTheLimits()
+    {
+        jp::initCore();
+        const QByteArray slow = scanBombJpeg(16, int(jp::kMaxPictureWork / jp::kMinScanWork) + 2);
+        QVERIFY(!slow.isEmpty() && slow.size() < 2000000);
+        QVERIFY(jp::bulletPictureFits(slow));                       // (small: the bullet's own limits let it through to the guard)
+        const qint64 decodedBytes = jp::pictureDecodedBytesForTest(), slowRefused = jp::pictureSlowRefusalsForTest();
+        QVERIFY(jp::bulletPictureImage(slow).isNull());
+        QCOMPARE(jp::pictureSlowRefusalsForTest(), slowRefused + 1);
+        QCOMPARE(jp::pictureDecodedBytesForTest(), decodedBytes);
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        QFile f(dir.filePath(QStringLiteral("slow.jpg")));
+        QVERIFY(f.open(QIODevice::WriteOnly) && f.write(slow) == slow.size());
+        f.close();
+        QVERIFY(jp::readBulletPictureFile(f.fileName()).isEmpty());
+        QCOMPARE(jp::pictureSlowRefusalsForTest(), slowRefused + 2);
+        QCOMPARE(jp::pictureDecodedBytesForTest(), decodedBytes);
+        const QByteArray huge = hugeHeaderPng();
+        const qint64 pixels2 = jp::bulletPicturePixelsDecoded();
+        QVERIFY(!jp::bulletPictureFits(huge));
+        QVERIFY(jp::bulletPictureImage(huge).isNull());
+        QCOMPARE(jp::bulletPicturePixelsDecoded(), pixels2);                                          // (the huge one's pixels were not even counted)
+        QCOMPARE(jp::pictureDecodedBytesForTest(), decodedBytes);
+    }
+
+    // The small copies of online results are decoded on the window's thread, so they are held to the far smaller work of a thumbnail (64 million pixel-passes): one far under the limit for a whole picture is not decoded for the list.
+    void aSlowOnlineThumbnailIsNotDecodedForTheList()
+    {
+        QJsonArray found;
+        for (int i = 0; i < 2; ++i)
+            found.append(QJsonObject{{"title", QStringLiteral("Pic %1").arg(i)}, {"license", "by"}, {"license_version", "2.0"},
+                                     {"url", QStringLiteral("https://example.org/%1.png").arg(i)}, {"thumbnail", QStringLiteral("https://example.org/%1.thumb").arg(i)}});
+        const QByteArray openverse = QJsonDocument(QJsonObject{{"results", found}}).toJson();
+        const QByteArray slowForAList = scanBombJpeg(1000, int(jp::kMaxSmallCopyWork / (1000 * 1000)) + 2);    // 66 scans of a megapixel: 66 million
+        const QByteArray fine = scanBombJpeg(1000, 1);
+        QVERIFY(!jp::pictureHeaderOf(slowForAList).tooSlow());                                             // (a whole picture may be this slow)
+        std::vector<jp::online::Done> waiting;
+        const auto keep = jp::online::fetch;
+        const auto restore = qScopeGuard([&] { jp::online::fetch = keep; });
+        jp::online::fetch = [&](const QUrl &u, QObject *, const jp::online::Done &done, qint64) {
+            if (u.host() == QLatin1String("api.openverse.org")) {
+                done(openverse, QString());
+                return;
+            }
+            waiting.push_back(done);
+        };
+        jp::MainWindow w;
+        w.showTaskPane(QStringLiteral("online"));
+        auto *pane = w.findChild<jp::OnlinePicturesPane *>();
+        QVERIFY(pane);
+        pane->search(QStringLiteral("barn"));
+        QCOMPARE(int(waiting.size()), 2);
+        const qint64 slowRefused = jp::pictureSlowRefusalsForTest(), decodedBytes = jp::pictureDecodedBytesForTest();
+        waiting[0](slowForAList, QString());
+        QCOMPARE(jp::pictureSlowRefusalsForTest(), slowRefused + 1);
+        QCOMPARE(jp::pictureDecodedBytesForTest(), decodedBytes);
+        QVERIFY(pane->results()->item(0)->icon().isNull());
+        waiting[1](fine, QString());
+        QVERIFY(!pane->results()->item(1)->icon().isNull());
+    }
+
+    // A picture kept as a gray box is kept byte for byte through save and open in both of JeffPub's formats, and Compress Pictures, Crop, a recolor, Remove Background, and copy neither decode it another way nor change
+    // its bytes. (Every command a picture has that reads its pixels is listed here; a command that does not exist in JeffPub is not.)
+    void aGrayedPictureIsKeptByteForByteThroughSaveOpenAndPictureCommands()
+    {
+        jp::initCore();
+        const QByteArray slow = scanBombJpeg(1000, limitCopies(1000));
+        jp::MainWindow w;
+        w.show();
+        jp::Editor *ed = w.editor();
+        const QString id = ed->doc()->addImage(slow, QStringLiteral("jpg"));
+        QVERIFY(!id.isEmpty());
+        auto pic = std::make_shared<jp::PictureItem>();
+        pic->rect = QRectF(50, 50, 200, 200);
+        pic->imgRect = QRectF(QPointF(0, 0), pic->rect.size());
+        pic->imageId = id;
+        ed->surfaceItems().push_back(pic);
+        qint64 decodedBytes = jp::pictureDecodedBytesForTest(), decodes = jp::pictureDecodesForTest();
+        auto untouched = [&](const char *what) {
+            jp::ImageData &data = ed->doc()->images[pic->imageId];
+            const bool same = pic->imageId == id && data.bytes == slow && data.cache.isNull() && jp::pictureDecodedBytesForTest() == decodedBytes && jp::pictureDecodesForTest() == decodes;
+            data.cache = QImage();                                          // (what one command did is not counted against the next)
+            decodedBytes = jp::pictureDecodedBytesForTest();
+            decodes = jp::pictureDecodesForTest();
+            QVERIFY2(same, what);
+        };
+        QCOMPARE(jp::compressPictures(ed, 96, true, true), qint64(0));
+        untouched("Compress Pictures");
+        ed->setCropItem(pic->id);
+        ed->setCropItem(QString());
+        untouched("Crop");
+        pic->recolor = jp::PictureItem::Sepia;
+        for (const bool output : {false, true}) {
+            jp::LayoutCache cache;
+            jp::PaintContext ctx;
+            ctx.doc = ed->doc();
+            ctx.cache = &cache;
+            ctx.opt.output = output;
+            QImage page(612, 792, QImage::Format_RGB32);
+            QPainter p(&page);
+            jp::Renderer::paintPage(&p, ctx, 0);
+        }
+        pic->recolor = jp::PictureItem::NoRecolor;
+        untouched("Recolor");
+        QString why;
+        QVERIFY(!ed->beginRemoveBackground(pic->id, &why));
+        QVERIFY(!why.isEmpty());
+        untouched("Remove Background");
+        ed->select({pic->id});
+        const auto clear = qScopeGuard([] { QApplication::clipboard()->clear(); });
+        ed->copy();
+        untouched("copy");
+        // Save and open: both formats.
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        QString error;
+        const QString jpub = dir.filePath(QStringLiteral("slow.jpub"));
+        QVERIFY2(jp::savePublication(*ed->doc(), jpub, QImage(), &error), qPrintable(error));
+        auto kept = [&](const jp::Document &doc) {
+            for (const jp::ImageData &data : doc.images)
+                if (data.bytes == slow) return true;
+            return false;
+        };
+        const auto again = jp::loadPublication(jpub, &error);
+        QVERIFY2(again, qPrintable(error));
+        QVERIFY2(kept(*again), ".jpub");
+        const QString pub = dir.filePath(QStringLiteral("slow.pub"));
+        QVERIFY2(jp::exportPublisher(*ed->doc(), pub, &error), qPrintable(error));
+        const auto opened = jp::importPublisherFile(pub, &error);
+        QVERIFY2(opened, qPrintable(error));
+        QVERIFY2(kept(*opened), ".pub");
+        QCOMPARE(opened->tooComplexPictureCount(), 1);
+        QCOMPARE(jp::pictureDecodedBytesForTest(), decodedBytes);
     }
 
     // A drawing that takes a while but is within the budget is drawn once: the next ask (a repaint, another publication opened in the same session) gets what was drawn.

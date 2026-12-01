@@ -5,6 +5,7 @@
 #include "app/picturetools.h"
 #include "app/compresspictures.h"
 #include <QClipboard>
+#include <QImageWriter>
 #include <QMimeData>
 #include <QSignalSpy>
 #include "app/shapetextedit.h"
@@ -504,7 +505,8 @@ void WriteTests::aTextBoxPasteJudgesTheClipboardPicture()
 }
 
 namespace {
-// A JPEG that repeats its one scan until decoding it would take more work than a picture may (the limit is read from the header and counted from the file, never timed).
+// A JPEG that repeats its scans until decoding it would take more work than a picture may (the limit is read from the header and counted from the file, never timed). It is a progressive picture, which
+// the toolkit decodes however often its scans repeat, so a door that lets it through would decode it (and the test sees that).
 QByteArray scanBombJpeg()
 {
     QImage flat(1000, 1000, QImage::Format_RGB32);
@@ -512,10 +514,15 @@ QByteArray scanBombJpeg()
     QByteArray one;
     QBuffer out(&one);
     out.open(QIODevice::WriteOnly);
-    flat.save(&out, "JPEG", 50);
+    QImageWriter writer(&out, "JPEG");
+    writer.setQuality(50);
+    writer.setProgressiveScanWrite(true);
+    if (!writer.write(flat)) return QByteArray();
     const qsizetype sos = one.indexOf(QByteArray("\xFF\xDA", 2)), eoi = one.lastIndexOf(QByteArray("\xFF\xD9", 2));
+    const QByteArray scans = one.mid(sos, eoi - sos);
+    const int each = int(scans.count(QByteArray("\xFF\xDA", 2)));
     QByteArray bytes = one.left(sos);
-    for (qint64 i = 0; i < jp::kMaxPictureWork / (1000 * 1000) + 2; ++i) bytes += one.mid(sos, eoi - sos);
+    for (qint64 i = 0; i < jp::kMaxPictureWork / (1000 * 1000) / each + 2; ++i) bytes += scans;
     return bytes + QByteArray("\xFF\xD9", 2);
 }
 } // namespace
@@ -528,9 +535,10 @@ void WriteTests::aPictureWithTooManyScansIsRefusedAtEveryWriteDoor()
     const QByteArray slow = scanBombJpeg();
     QVERIFY(!slow.isEmpty());
     const qint64 b = jp::pictureDecodedBytesForTest();
-    OtherProgramsData theirs;
+    ToolkitData theirs;
     theirs.png = slow;
     QVERIFY(jp::pictureFromMimeWithinLimits(&theirs).isNull());
+    QCOMPARE(theirs.toolkitDecodes, 0);
     WriteWindow w;
     w.setNotifier([](const QString &, const QString &) {});
     w.show();
@@ -547,9 +555,11 @@ void WriteTests::aPictureWithTooManyScansIsRefusedAtEveryWriteDoor()
     edit.show();
     ToolkitData box;
     box.png = slow;
-    box.text = QStringLiteral("words");
     edit.take(&box);
-    QCOMPARE(edit.toPlainText(), QStringLiteral("words"));
+    int pictures = 0;
+    for (QTextBlock block = edit.document()->begin(); block.isValid(); block = block.next())
+        for (auto it = block.begin(); !it.atEnd(); ++it) pictures += it.fragment().charFormat().isImageFormat();
+    QCOMPARE(pictures, 0);
     QCOMPARE(box.toolkitDecodes, 0);
     auto doc = textDoc({"Before after"});
     QTextCursor c(doc->story());
