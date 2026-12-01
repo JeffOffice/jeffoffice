@@ -389,7 +389,7 @@ int main(int argc, char **argv)
     const QStringList args = app.arguments();
     QTextStream out(stdout);
     if (args.size() >= 4 && args[1] == "animate-demo") return animateDemo(args[2], args[3]);
-    if (args.size() >= 3 && (args[1] == "roundtrip" || args[1] == "roundtrip-list" || args[1] == "roundtrip-digest")) return deckRoundTripMain(args);
+    if (args.size() >= 3 && (args[1] == "roundtrip" || args[1] == "roundtrip-list" || args[1] == "roundtrip-digest" || args[1] == "roundtrip-child")) return deckRoundTripMain(args);
     if (args.size() >= 3 && args[1] == "morph-demo") return morphDemo(args[2]);
     if (args.size() < 3 || ((args[1] == "render" || args[1] == "save" || args[1] == "pdf") && args.size() < 4) || (args[1] == "steps" && args.size() < 5) || (args[1] == "lines" && args.size() < 4) ||
         (args[1] != "render" && args[1] != "info" && args[1] != "save" && args[1] != "pdf" && args[1] != "steps" && args[1] != "lines" && args[1] != "animations" && args[1] != "animate-edit" && args[1] != "morph" && args[1] != "fingerprint") ||

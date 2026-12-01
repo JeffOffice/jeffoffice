@@ -386,16 +386,24 @@ int runList(const QStringList &args)
             folder.setAutoRemove(false);
             const QString folderPath = folder.path();
             out.flush();
+            // (the child is a new run of this program for the one file, not a copy of this process: a copy of a program with windowing threads is not safe to run on every system)
+            const QByteArray self = QCoreApplication::applicationFilePath().toUtf8(), fileArg = file.toUtf8(), fdArg = QByteArray::number(fds[1]), secArg = QByteArray::number(seconds),
+                             foldArg = folderPath.toUtf8(), fmtArg = formats.join(QLatin1Char(',')).toUtf8(), verb = QByteArrayLiteral("roundtrip-child");
+            char *argv[] = {const_cast<char *>(self.constData()), const_cast<char *>(verb.constData()), const_cast<char *>(fileArg.constData()), const_cast<char *>(fdArg.constData()),
+                            const_cast<char *>(secArg.constData()), const_cast<char *>(foldArg.constData()), const_cast<char *>(fmtArg.constData()), nullptr};
             const pid_t pid = fork();
             if (pid == 0) {
                 ::close(fds[0]);
-                if (!freopen("/dev/null", "w", stderr)) _exit(4);
-                if (!freopen("/dev/null", "w", stdout)) _exit(4);
+                const int null = ::open("/dev/null", O_WRONLY);
+                if (null < 0) _exit(4);
+                ::dup2(null, STDOUT_FILENO);
+                ::dup2(null, STDERR_FILENO);
                 struct rlimit cap{rlim_t(megabytes) << 20, rlim_t(megabytes) << 20};
                 setrlimit(RLIMIT_AS, &cap);
-                                qputenv("TMPDIR", folderPath.toUtf8());
-                checkFile(file, formats, fds[1], seconds);
-                _exit(0);
+                struct rlimit cpu{rlim_t(seconds) + 30, rlim_t(seconds) + 40};   // (the child moves its own limit for each step; this one is the most it can reach)
+                setrlimit(RLIMIT_CPU, &cpu);
+                execv(argv[0], argv);
+                _exit(4);
             }
             ::close(fds[1]);
             Child c;
@@ -449,6 +457,13 @@ int runList(const QStringList &args)
 int deckRoundTripMain(const QStringList &args)
 {
     QTextStream out(stdout);
+    if (args.value(1) == QLatin1String("roundtrip-child")) {   // one file for roundtrip-list: <file> <fd> <seconds> <folder for the saved files> <formats>
+        qputenv("TMPDIR", args.value(5).toUtf8());
+#ifdef Q_OS_UNIX
+        checkFile(args.value(2), args.value(6).split(QLatin1Char(','), Qt::SkipEmptyParts), args.value(3).toInt(), args.value(4).toInt());
+#endif
+        return 0;
+    }
     if (args.value(1) == QLatin1String("roundtrip-digest")) {   // what the digest holds of a file, one line a thing (to see what a difference was)
         QString notes;
         const auto doc = deck::importAnyPresentationFile(args.value(2), &notes);
