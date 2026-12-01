@@ -8,7 +8,7 @@
 //   jdecktool animate-edit <file> <out.pptx>                  adds a Fade on the first shape of each slide that has animations, as the animation pane does, and saves it (to see that what the file had survives an edit)
 //   jdecktool steps <file> <slide> <outdir> [width=1280]       a slide's click steps listed, and the slide as the show has it at the start (step-00-start.png), halfway through each step (step-01-mid.png), and after it (step-01-end.png)
 //   jdecktool morph <file> <from> <to> <outdir> [width=1280] [objects|words|characters]   the Morph transition from slide <from> to slide <to> at 0, 25, 50, 75, and 100% (morph-000.png ... morph-100.png), and its pairs listed
-//   jdecktool roundtrip <file> | roundtrip-list <list> <out.tsv> [seconds=60 of CPU time in all for a file] [megabytes=6144 (not enforced on macOS)] [parallel=4] [formats|-] [wallclock=10*seconds]   open, save in each format, and reopen (tools/jdecktool_roundtrip.cpp)
+//   jdecktool roundtrip <file> | roundtrip-list <list> <out.tsv> [seconds=60 of CPU time in all for a file] [megabytes=6144 (not enforced on macOS or in a memory-checker build)] [parallel=4] [formats|-] [wallclock=10*seconds]   open, save in each format, and reopen (tools/jdecktool_roundtrip.cpp)
 //   jdecktool morph-demo <out.pptx>                           a presentation of slides that morph into one another, by object, by word, and by character
 
 #include "app/shutdown.h"

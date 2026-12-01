@@ -44,6 +44,14 @@ private:
         p.start(roundTripTool(), args);
     }
 #endif
+    // (the tool keeps a backstop of its own, 10 times the CPU seconds of a file; this is twice that for the default 60: a tool that is still running is stopped, and its children end with it)
+    static bool finishedInTime(QProcess &p)
+    {
+        if (p.waitForFinished(1200000)) return true;
+        p.kill();
+        p.waitForFinished(10000);
+        return false;
+    }
     static QString roundTripTool()
     {
         QString tool = QCoreApplication::applicationDirPath() + QStringLiteral("/jdecktool");
@@ -3117,7 +3125,7 @@ private Q_SLOTS:
         env.insert(QStringLiteral("JP_NO_TELEMETRY"), QStringLiteral("1"));
         p.setProcessEnvironment(env);
         p.start(tool, {QStringLiteral("roundtrip-list"), list, table, QStringLiteral("60"), QStringLiteral("4096"), QStringLiteral("2"), QStringLiteral("pptx,odp")});
-        QVERIFY(p.waitForFinished(-1));
+        QVERIFY2(finishedInTime(p), "the round-trip tool did not finish and was stopped");
         const QString summary = QString::fromUtf8(p.readAllStandardOutput());
         QVERIFY2(summary.contains(QLatin1String("roundtrip: 3 files, 3 with rows")), qPrintable(summary));
         QVERIFY2(summary.contains(QLatin1String("not measured: places")), qPrintable(summary));
@@ -3187,6 +3195,44 @@ private Q_SLOTS:
         QCOMPARE(r[roundtrip::Outcome], QStringLiteral("ok"));
     }
 
+    // Text Art on a slide master that a format saves as a picture loses its words from the master: the save's "Text Art is saved as a picture" tells of it; other master words gone are not told by it.
+    // Every entry of the save's list is in the table's column, not the first alone.
+    void textArtOnAMasterThatBecameAPictureIsToldByTheSave()
+    {
+        auto withArt = [](bool art, bool plainWords) {
+            auto d = deck::newPresentation();
+            if (art) {
+                auto it = std::make_shared<TextArtItem>();
+                it->rect = QRectF(10, 10, 200, 40);
+                it->text = QStringLiteral("MASTERART");
+                d->masters[0]->items.push_back(it);
+            }
+            if (plainWords) {
+                auto t = std::make_shared<TextItem>();
+                t->rect = QRectF(10, 100, 200, 40);
+                t->storyId = d->createStory(QString());
+                QTextCursor(d->storyDoc(t->storyId)).insertText(QStringLiteral("MASTERWORDS"));
+                d->masters[0]->items.push_back(t);
+            }
+            return d;
+        };
+        const roundtrip::DeckDigest before = roundtrip::digestOf(*withArt(true, false));
+        const auto after = withArt(false, false);
+        const QStringList told{QStringLiteral("Text Art is saved as a picture.")};
+        QStringList r = roundtrip::rowOfReopen(QStringLiteral("/x/deck.ppt"), 10, QStringLiteral("odp"), before, *after, told, {}, {});
+        QVERIFY2(r[roundtrip::Outcome].startsWith(QLatin1String("different, told: ")), qPrintable(r[roundtrip::Outcome]));
+        r = roundtrip::rowOfReopen(QStringLiteral("/x/deck.ppt"), 10, QStringLiteral("odp"), before, *after, {}, {}, {});
+        QVERIFY2(r[roundtrip::Outcome].startsWith(QLatin1String("different, not told: ")), qPrintable(r[roundtrip::Outcome]));
+        // Plain master words that are gone are still not told by a note about Text Art.
+        const roundtrip::DeckDigest wordsBefore = roundtrip::digestOf(*withArt(false, true));
+        r = roundtrip::rowOfReopen(QStringLiteral("/x/deck.ppt"), 10, QStringLiteral("odp"), wordsBefore, *after, told, {}, {});
+        QVERIFY2(r[roundtrip::Outcome].startsWith(QLatin1String("different, not told: masters")), qPrintable(r[roundtrip::Outcome]));
+        // The column lists every entry of the save's list.
+        r = roundtrip::rowOfReopen(QStringLiteral("/x/deck.ppt"), 10, QStringLiteral("odp"), before, *after, {QStringLiteral("First thing."), QStringLiteral("Second thing."), QStringLiteral("Third thing.")}, {}, {});
+        QVERIFY2(r[roundtrip::LeftOut].contains(QLatin1String("First thing.")) && r[roundtrip::LeftOut].contains(QLatin1String("Second thing.")) && r[roundtrip::LeftOut].contains(QLatin1String("Third thing.")), qPrintable(r[roundtrip::LeftOut]));
+        QVERIFY(r[roundtrip::LeftOut].startsWith(QLatin1String("3: ")));
+    }
+
 #ifdef Q_OS_UNIX
     // A list that names a pipe (a read of it would never end) is answered at once with a row that says so, before any process is started.
     void theRoundTripCheckRefusesAPipe()
@@ -3202,7 +3248,7 @@ private Q_SLOTS:
         f.close();
         QProcess p;
         startTool(p, scratch.path(), {QStringLiteral("roundtrip-list"), list, table});
-        QVERIFY(p.waitForFinished(-1));
+        QVERIFY2(finishedInTime(p), "the round-trip tool did not finish and was stopped");
         const auto rows = tableRows(table);
         QCOMPARE(rows.size(), 2);
         for (const auto &row : rows) {
@@ -3230,7 +3276,7 @@ private Q_SLOTS:
         }
         QProcess p;
         startTool(p, scratch.path(), {QStringLiteral("roundtrip-list"), list, table, QStringLiteral("60"), QStringLiteral("4096"), QStringLiteral("2"), QStringLiteral("pptx"), QStringLiteral("0")});
-        QVERIFY(p.waitForFinished(-1));
+        QVERIFY2(finishedInTime(p), "the round-trip tool did not finish and was stopped");
         const auto rows = tableRows(table);
         QCOMPARE(rows.size(), 2);
         for (const auto &row : rows) {
@@ -3262,7 +3308,7 @@ private Q_SLOTS:
         // (a child has a folder of its own as soon as it is started; there are sixty files and one at a time, so the tool is still at work)
         QTRY_VERIFY_WITH_TIMEOUT(!QDir(scratch.path()).entryList(QDir::AllEntries | QDir::NoDotAndDotDot).isEmpty(), 60000);
         QVERIFY(::kill(pid_t(p.processId()), SIGTERM) == 0);
-        QVERIFY(p.waitForFinished(-1));
+        QVERIFY2(finishedInTime(p), "the round-trip tool did not finish and was stopped");
         QCOMPARE(p.exitStatus(), QProcess::NormalExit);
         QCOMPARE(p.exitCode(), 128 + SIGTERM);
         QVERIFY(QDir(scratch.path()).entryList(QDir::AllEntries | QDir::NoDotAndDotDot).isEmpty());

@@ -3,7 +3,7 @@
 //       one file, in this process: opened, saved in each format, and each saved file opened again; one tab-separated row per format
 //   jdecktool roundtrip-list <list.txt> <out.tsv> [seconds=60] [megabytes=6144] [parallel=4] [formats=...] [wallclock=10 times seconds]
 //       each file of the list (a path to a regular file on each line; a pipe, a device, or a folder is refused) in a child process of its own. The limits of a child: `seconds` of CPU time
-//       in all (open, saves, and reopens together, counted by the kernel), `megabytes` of address space (not enforced on macOS, where the peak is only reported), and `wallclock` seconds of
+//       in all (open, saves, and reopens together, counted by the kernel), `megabytes` of address space (not enforced on macOS, where the peak is only reported, nor in a build with the memory checker, which needs far more address space than any limit: it keeps the CPU limit and the wall-clock backstop), and `wallclock` seconds of
 //       real time (0 stops a child at once), kept by this process, which stops a child that is over it. A child ends with this process (when it is stopped or killed, on a system that says so).
 //       The rows of every file are written to <out.tsv>, then the summary: files by outcome, and the most common causes.
 // A row: file, path, size in bytes, format saved, open (opened | refused | limit | crashed), the reason or last step, notes on the first open, save (saved | refused | -), things left out
@@ -17,6 +17,18 @@
 // holds no words in JeffDeck (its places only), so there is nothing of it to measure.
 
 #include "jdecktool_roundtrip.h"
+
+// (a build with the memory checker maps terabytes of shadow memory: an address-space limit would end every child at its start)
+#if defined(__SANITIZE_ADDRESS__)
+#define JO_ROUNDTRIP_CHECKED_BUILD 1
+#elif defined(__has_feature)
+#if __has_feature(address_sanitizer)
+#define JO_ROUNDTRIP_CHECKED_BUILD 1
+#endif
+#endif
+#ifndef JO_ROUNDTRIP_CHECKED_BUILD
+#define JO_ROUNDTRIP_CHECKED_BUILD 0
+#endif
 
 #include "core/deck.h"
 #include "core/comments.h"
@@ -108,6 +120,18 @@ QString storyText(const Document &doc, const QString &story)
     return story.isEmpty() ? QString() : shown(doc.storyDoc(story));
 }
 
+// The words of the Text Art of a page, in groups too.
+void digestTextArt(const Document &doc, const ItemList &items, QStringList &words, int depth)
+{
+    for (const ItemPtr &it : items) {
+        if (it->type() == ItemType::TextArt) {
+            if (const QString s = plain(static_cast<const TextArtItem &>(*it).text); !s.isEmpty() && words.size() < kMaxLines) words << s;
+        } else if (it->type() == ItemType::Group && depth < kMaxDepth) {
+            digestTextArt(doc, static_cast<const GroupItem &>(*it).children, words, depth + 1);
+        }
+    }
+}
+
 // `prompts`: whether the sample words of placeholders count (the master pages' are made again by a save, from their kinds; their footers' are kept).
 void digestItems(const Document &doc, const ItemList &items, QStringList &texts, int &pictures, int &tables, int &shapes, int &charts, QStringList *pictureKeys, int depth, bool prompts = true)
 {
@@ -182,6 +206,15 @@ QString firstLine(const QString &s)
     return clip(s.section(QLatin1Char('\n'), 0, 0).trimmed(), 90);
 }
 
+// Every entry of a save's list, one line of each, apart by " | " (at most 50 are written).
+QString allLines(const QStringList &list)
+{
+    QStringList lines;
+    for (int i = 0; i < list.size() && i < 50; ++i) lines << firstLine(list[i]);
+    if (list.size() > 50) lines << QStringLiteral("and %1 more").arg(list.size() - 50);
+    return lines.join(QStringLiteral(" | "));
+}
+
 int lineCount(const QString &s)
 {
     return s.trimmed().isEmpty() ? 0 : s.trimmed().count(QLatin1Char('\n')) + 1;
@@ -208,6 +241,7 @@ DeckDigest digestOf(const Document &doc)
     for (const auto &m : doc.masters) {
         int pictures = 0, tables = 0, shapes = 0, charts = 0;
         digestItems(doc, m->items, g.masterTexts, pictures, tables, shapes, charts, nullptr, 0, false);
+        digestTextArt(doc, m->items, g.masterTextArt, 0);
     }
     for (const deck::Section &s : deck::sectionsOf(doc)) g.sections.push_back({s.name, s.count});
     return g;
@@ -261,7 +295,13 @@ Comparison compare(const DeckDigest &a, const DeckDigest &b)
     }
     // The words of the slide masters and the layouts, as one set (a file may keep a layout's words on its master page, and write fewer layouts than the file had; the sample words of the
     // placeholders are left out): what is gone is a difference; what was added (a field a save wrote where the file had an empty prompt) is a rise.
-    if (const QStringList lost = missingFrom(distinct(a.masterTexts), distinct(b.masterTexts)); !lost.isEmpty()) add(QStringLiteral("masters"), QStringLiteral("master text lost \"%1\"").arg(clip(lost.first())));
+    // (the words of Text Art on a master that a format saves as a picture are a kind of their own: the save tells of Text Art, not of master text)
+    if (const QStringList lost = missingFrom(distinct(a.masterTexts), distinct(b.masterTexts)); !lost.isEmpty()) {
+        QStringList art, other;
+        for (const QString &w : lost) (a.masterTextArt.contains(w) ? art : other) << w;
+        if (!other.isEmpty()) add(QStringLiteral("masters"), QStringLiteral("master text lost \"%1\"").arg(clip(other.first())));
+        if (!art.isEmpty()) add(QStringLiteral("master text art"), QStringLiteral("master Text Art became a picture \"%1\"").arg(clip(art.first())));
+    }
     if (const QStringList added = missingFrom(distinct(b.masterTexts), distinct(a.masterTexts)); !added.isEmpty()) c.rises << QStringLiteral("master text added \"%1\"").arg(clip(added.first()));
     if (a.sections != b.sections) add(QStringLiteral("sections"), QStringLiteral("sections %1 -> %2").arg(a.sections.size()).arg(b.sections.size()));
     return c;
@@ -274,9 +314,11 @@ QStringList kindsToldBy(const QStringList &skipped)
         const QString n = note.toLower();
         auto has = [&](const char *w) { return n.contains(QLatin1String(w)); };
         // (the first rule that fits: "Text Art is saved as a picture" tells of text, not of pictures)
-        if (has("comment")) kinds << QStringLiteral("comments");
+        if (has("keeps up to") && has("parts")) kinds << QStringLiteral("slides");   // (a package of more parts than a file is read with: slides are left off the end)
+        else if (has("table cells")) kinds << QStringLiteral("tables") << QStringLiteral("text");   // (a table that is left out takes its words with it)
+        else if (has("comment")) kinds << QStringLiteral("comments");
         else if (has("section")) kinds << QStringLiteral("sections");
-        else if (has("text art")) kinds << QStringLiteral("text") << QStringLiteral("drawn objects");   // (words, and an object that is drawn)
+        else if (has("text art")) kinds << QStringLiteral("text") << QStringLiteral("drawn objects") << QStringLiteral("master text art");   // (words, and an object that is drawn)
         else if (has("middle of text")) kinds << QStringLiteral("text");
         else if (has("chart")) kinds << QStringLiteral("chart");
         else if (has("diagram") || has("equation") || has("embedded object")) kinds << QStringLiteral("drawn objects");
@@ -313,7 +355,7 @@ QStringList rowOfReopen(const QString &path, qint64 bytes, const QString &fmt, c
     r[OpenNote] = firstLine(openNotes.value(0));
     r[OpenNotes] = QString::number(openNotes.size());
     r[Save] = QStringLiteral("saved");
-    r[LeftOut] = QString::number(skipped.size()) + (skipped.isEmpty() ? QString() : QStringLiteral(": ") + firstLine(skipped.first()));
+    r[LeftOut] = QString::number(skipped.size()) + (skipped.isEmpty() ? QString() : QStringLiteral(": ") + allLines(skipped));
     r[Reopen] = QStringLiteral("opened");
     // (the reopen's notes are the ones the first open did not give: a note the file had when it came in is not the save's)
     QStringList fresh;
@@ -444,7 +486,7 @@ void checkFile(const QString &path, const QStringList &formats, int fd, qint64 p
         std::unique_ptr<Document> reopened = deck::importAnyPresentationFile(out, &again);
         if (!reopened) {
             r[Save] = QStringLiteral("saved");
-            r[LeftOut] = QString::number(skipped.size()) + (skipped.isEmpty() ? QString() : QStringLiteral(": ") + firstLine(skipped.first()));
+            r[LeftOut] = QString::number(skipped.size()) + (skipped.isEmpty() ? QString() : QStringLiteral(": ") + allLines(skipped));
             r[Reopen] = QStringLiteral("refused: ") + firstLine(again);
             r[Outcome] = QStringLiteral("reopen ") + r[Reopen].left(70);
             row(r);
@@ -693,8 +735,10 @@ int runList(const QStringList &args)
             if (null < 0) _exit(4);
             ::dup2(null, STDOUT_FILENO);
             ::dup2(null, STDERR_FILENO);
+#if !JO_ROUNDTRIP_CHECKED_BUILD
             struct rlimit cap{rlim_t(megabytes) << 20, rlim_t(megabytes) << 20};
             setrlimit(RLIMIT_AS, &cap);
+#endif
             // (one limit of CPU time for the whole file: the open, every save, and every reopen; the kernel counts it)
             struct rlimit cpu{rlim_t(seconds), rlim_t(seconds) + 5};
             setrlimit(RLIMIT_CPU, &cpu);
