@@ -1826,13 +1826,14 @@ private Q_SLOTS:
     }
 
     // One slide is read to what a slide can show in a moment, whatever the
-    // file has left: 5,000 objects, 1,000 shapes with text, and 100,000
+    // file has left: 20,000 objects, 1,000 shapes with text, and 100,000
     // letters (real slides hold under 50 objects and a few thousand letters).
     void importHoldsEachSlideToWhatOneCanShow()
     {
         Parts p = samplePptx();
         QString plain, texts, few;
-        for (int i = 0; i < 6000; ++i) plain += QStringLiteral("<p:sp/>");
+        const int pageObjects = int(deck::pptxLimits().pageObjects);
+        for (int i = 0; i < pageObjects + 1000; ++i) plain += QStringLiteral("<p:sp/>");
         for (int i = 0; i < 1200; ++i)
             texts += QStringLiteral("<p:sp><p:nvSpPr><p:cNvPr id=\"%1\" name=\"t\"/><p:cNvSpPr txBox=\"1\"/><p:nvPr/></p:nvSpPr><p:spPr/>"
                                     "<p:txBody><a:bodyPr/><a:p><a:r><a:t>x</a:t></a:r></a:p></p:txBody></p:sp>").arg(i + 10);
@@ -1853,7 +1854,7 @@ private Q_SLOTS:
         auto d = deck::importPresentation(pack(p), &err);
         QVERIFY(d);
         QCOMPARE(int(d->pages.size()), 3);
-        QCOMPARE(int(d->pages[0]->items.size()), 5000);
+        QCOMPARE(int(d->pages[0]->items.size()), pageObjects);
         QCOMPARE(int(d->pages[1]->items.size()), 1000);
         QCOMPARE(int(d->pages[2]->items.size()), 10);
         QVERIFY2(err.contains(QStringLiteral("A slide is read to")), qPrintable(err));
