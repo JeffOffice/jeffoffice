@@ -332,6 +332,14 @@ Download it from %2 now? (%3, once.)</translation>
         <translation>%1: the colour an object is dimmed to after its effect has no match in this kind of file, so the object keeps its own colour.</translation>
     </message>
     <message>
+        <source>The color of the pen for a show can't be saved in this kind of file, so it is red when the file is opened here again.</source>
+        <translation>The colour of the pen for a show can't be saved in this kind of file, so it is red when the file is opened here again.</translation>
+    </message>
+    <message>
+        <source>The color of the laser pointer for a show can't be saved in this kind of file, so it is red when the file is opened here again.</source>
+        <translation>The colour of the laser pointer for a show can't be saved in this kind of file, so it is red when the file is opened here again.</translation>
+    </message>
+    <message>
         <source>A picture with sharpen, soften, color temperature, or an artistic effect is kept as the finished picture, and the effect can't be changed or taken off again.</source>
         <translation>A picture with sharpen, soften, colour temperature, or an artistic effect is kept as the finished picture, and the effect can't be changed or taken off again.</translation>
     </message>

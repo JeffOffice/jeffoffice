@@ -10184,12 +10184,7 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">Головна сторінка «%1»</translation>
     </message>
     <message>
-        <location line="+193"/>
-        <source>comments on the slides (they are left out of the file)</source>
-        <translation type="unfinished">коментарі до слайдів (їх буде пропущено у файлі)</translation>
-    </message>
-    <message>
-        <location line="+3"/>
+        <location line="+195"/>
         <location line="+5"/>
         <source>Slide %1</source>
         <translation type="unfinished">Слайд %1</translation>
@@ -10241,7 +10236,7 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">Не вдалося встановити пароль для файлу.</translation>
     </message>
     <message>
-        <location filename="../apps/deck/io/odpexport_motion.cpp" line="+608"/>
+        <location filename="../apps/deck/io/odpexport_motion.cpp" line="+617"/>
         <source>Effects that start when an object is clicked were left out where the object is not on the slide.</source>
         <translation type="unfinished">Ефекти, які запускаються клацанням об&apos;єкта, не було збережено там, де об&apos;єкт не знаходиться на слайді.</translation>
     </message>
@@ -10266,7 +10261,7 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">%1: ефекти анімації, яким немає відповідника в цьому типі файлу, пропущено.</translation>
     </message>
     <message>
-        <location line="+27"/>
+        <location line="+28"/>
         <source>Comments marked as done are saved as plain comments.</source>
         <translation type="unfinished">Коментарі, позначені як виконані, зберігаються як звичайні коментарі.</translation>
     </message>
@@ -10276,7 +10271,27 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">Розділи неможливо зберегти в цьому типі файлу.</translation>
     </message>
     <message>
-        <location line="+12"/>
+        <location line="+3"/>
+        <source>The color of the pen for a show can&apos;t be saved in this kind of file, so it is red when the file is opened here again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The color of the laser pointer for a show can&apos;t be saved in this kind of file, so it is red when the file is opened here again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The choice to play narration in a show can&apos;t be saved in this kind of file, so it is off when the file is opened here again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The choice to show a scroll bar in a show in a window can&apos;t be saved in this kind of file, so it is on when the file is opened here again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+11"/>
         <source>The last slide of the range to show can&apos;t be saved; the show runs to the end.</source>
         <translation type="unfinished">Останній слайд діапазону показу неможливо зберегти; показ триває до кінця.</translation>
     </message>
@@ -10339,7 +10354,7 @@ Download it from %2 now? (%3, once.)</source>
 <context>
     <name>OdpImport</name>
     <message>
-        <location filename="../apps/deck/io/odpimport.cpp" line="+99"/>
+        <location filename="../apps/deck/io/odpimport.cpp" line="+101"/>
         <source>The part is missing from the file.</source>
         <translation type="unfinished">Частина відсутня у файлі.</translation>
     </message>
@@ -10403,12 +10418,12 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">Читаються лише перші 10 000 слайдів.</translation>
     </message>
     <message>
-        <location line="+12"/>
+        <location line="+13"/>
         <source>Slide %1 was left out: the file has no master page for it.</source>
         <translation type="unfinished">Слайд %1 пропущено: у файлі немає для нього головної сторінки.</translation>
     </message>
     <message>
-        <location line="+94"/>
+        <location line="+96"/>
         <source>a text document</source>
         <translation type="unfinished">текстовий документ</translation>
     </message>
@@ -10469,12 +10484,17 @@ Download it from %2 now? (%3, once.)</source>
     </message>
     <message numerus="yes">
         <location line="+60"/>
-        <source>The animations of %n slide(s) were left out.</source>
+        <source>%n animation effect(s) were left out: JeffDeck has no match for them.</source>
         <translation type="unfinished">
-            <numerusform>Анімації %n слайд було пропущено.</numerusform>
-            <numerusform>Анімації %n слайди було пропущено.</numerusform>
-            <numerusform>Анімації %n слайдів було пропущено.</numerusform>
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+            <numerusform></numerusform>
         </translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>This file has more comments than %1 keeps (%2 threads in all, and %3 replies to each), so %4 past that were left out.</source>
+        <translation type="unfinished">Цей файл містить більше коментарів, ніж може зберегти %1 (усього гілок: %2, по %3 відповідей до кожної), тому %4 наступних пропущено.</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -10570,6 +10590,26 @@ Download it from %2 now? (%3, once.)</source>
         <location line="+51"/>
         <source>The rows of a table with a great deal of text keep the heights the file gives them.</source>
         <translation type="unfinished">Рядки таблиці з великою кількістю тексту зберігають висоту, зазначену у файлі.</translation>
+    </message>
+    <message>
+        <location filename="../apps/deck/io/odpimport_motion.cpp" line="+185"/>
+        <source>Only the first %1 comments and replies of a slide are read.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Only the first %1 comments and replies of the file are read.</source>
+        <translation type="unfinished">Прочитано лише перші %1 коментарів і відповідей із файлу.</translation>
+    </message>
+    <message>
+        <location line="+42"/>
+        <source>A slide has more animation than %1 keeps, so what is past that was left out.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+43"/>
+        <source>The file has more custom shows, or slides in them, than %1 keeps, so the rest were left out.</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -39293,7 +39333,7 @@ The file can&apos;t be read.</source>
         <location line="+1"/>
         <location line="+25"/>
         <location line="+1"/>
-        <location filename="../apps/deck/app/deckwindow_save.cpp" line="+420"/>
+        <location filename="../apps/deck/app/deckwindow_save.cpp" line="+424"/>
         <source>Open</source>
         <translation type="unfinished">Відкрити</translation>
     </message>
@@ -40806,9 +40846,9 @@ The file can&apos;t be read.</source>
     <message>
         <location filename="../apps/deck/app/deckwindow.cpp" line="+0"/>
         <location filename="../apps/deck/app/deckwindow_outline.cpp" line="+77"/>
-        <location filename="../apps/deck/app/deckwindow_save.cpp" line="-369"/>
+        <location filename="../apps/deck/app/deckwindow_save.cpp" line="-373"/>
         <location line="+113"/>
-        <location line="+76"/>
+        <location line="+80"/>
         <location line="+1"/>
         <location line="+53"/>
         <location line="+3"/>
@@ -40863,8 +40903,8 @@ The file can&apos;t be read.</source>
         <location line="+7"/>
         <location filename="../apps/deck/app/deckwindow_output.cpp" line="+141"/>
         <location line="+216"/>
-        <location filename="../apps/deck/app/deckwindow_save.cpp" line="-116"/>
-        <location line="+113"/>
+        <location filename="../apps/deck/app/deckwindow_save.cpp" line="-120"/>
+        <location line="+117"/>
         <source>%1 couldn&apos;t save &quot;%2&quot;.
 %3%4</source>
         <translation type="unfinished">%1 не вдалося зберегти «%2».
@@ -42906,7 +42946,7 @@ The file can&apos;t be read.</source>
         <translation type="unfinished">Стрілки ліворуч і праворуч зменшують і збільшують масштаб.</translation>
     </message>
     <message>
-        <location filename="../apps/deck/app/deckwindow_save.cpp" line="-265"/>
+        <location filename="../apps/deck/app/deckwindow_save.cpp" line="-269"/>
         <location line="+73"/>
         <source>Save As</source>
         <translation type="unfinished">Зберегти як</translation>
@@ -43049,23 +43089,23 @@ The file can&apos;t be read.</source>
         <translation type="unfinished">Збережено «%1» у Моїх шаблонах.</translation>
     </message>
     <message>
-        <location line="+27"/>
-        <source>animations (the file has them, but they are lost when it is opened here again)</source>
-        <translation type="unfinished">анімації (файл їх містить, але вони будуть втрачені під час повторного відкриття тут)</translation>
-    </message>
-    <message>
         <location filename="../apps/deck/app/deckwindow_outline.cpp" line="-13"/>
-        <location filename="../apps/deck/app/deckwindow_save.cpp" line="+26"/>
+        <location filename="../apps/deck/app/deckwindow_save.cpp" line="+57"/>
         <source>A copy can&apos;t be saved over &quot;%1&quot;. Choose another name.</source>
         <translation type="unfinished">Копію не можна зберегти поверх «%1». Виберіть іншу назву.</translation>
     </message>
     <message>
-        <location filename="../apps/deck/app/deckwindow_save.cpp" line="-100"/>
+        <location filename="../apps/deck/app/deckwindow_save.cpp" line="-104"/>
         <source>Markdown Outline (*.md)</source>
         <translation type="unfinished">Структура Markdown (*.md)</translation>
     </message>
     <message>
-        <location line="+100"/>
+        <location line="+77"/>
+        <source>some animations (motion paths, effects that wait for a click on an object, and effects on single paragraphs: the file has them, but they are lost when it is opened here again)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+27"/>
         <source>This presentation is open for reading only. Choose another name for it.</source>
         <translation type="unfinished">Цю презентацію відкрито лише для читання. Виберіть для неї іншу назву.</translation>
     </message>

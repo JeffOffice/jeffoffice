@@ -10125,12 +10125,7 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+193"/>
-        <source>comments on the slides (they are left out of the file)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+3"/>
+        <location line="+195"/>
         <location line="+5"/>
         <source>Slide %1</source>
         <translation type="unfinished"></translation>
@@ -10182,7 +10177,7 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../apps/deck/io/odpexport_motion.cpp" line="+608"/>
+        <location filename="../apps/deck/io/odpexport_motion.cpp" line="+617"/>
         <source>Effects that start when an object is clicked were left out where the object is not on the slide.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -10207,7 +10202,7 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+27"/>
+        <location line="+28"/>
         <source>Comments marked as done are saved as plain comments.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -10217,7 +10212,27 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+12"/>
+        <location line="+3"/>
+        <source>The color of the pen for a show can&apos;t be saved in this kind of file, so it is red when the file is opened here again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The color of the laser pointer for a show can&apos;t be saved in this kind of file, so it is red when the file is opened here again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The choice to play narration in a show can&apos;t be saved in this kind of file, so it is off when the file is opened here again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The choice to show a scroll bar in a show in a window can&apos;t be saved in this kind of file, so it is on when the file is opened here again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+11"/>
         <source>The last slide of the range to show can&apos;t be saved; the show runs to the end.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -10280,7 +10295,7 @@ Download it from %2 now? (%3, once.)</source>
 <context>
     <name>OdpImport</name>
     <message>
-        <location filename="../apps/deck/io/odpimport.cpp" line="+99"/>
+        <location filename="../apps/deck/io/odpimport.cpp" line="+101"/>
         <source>The part is missing from the file.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -10344,12 +10359,12 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+12"/>
+        <location line="+13"/>
         <source>Slide %1 was left out: the file has no master page for it.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+94"/>
+        <location line="+96"/>
         <source>a text document</source>
         <translation type="unfinished"></translation>
     </message>
@@ -10410,10 +10425,15 @@ Download it from %2 now? (%3, once.)</source>
     </message>
     <message numerus="yes">
         <location line="+60"/>
-        <source>The animations of %n slide(s) were left out.</source>
+        <source>%n animation effect(s) were left out: JeffDeck has no match for them.</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>This file has more comments than %1 keeps (%2 threads in all, and %3 replies to each), so %4 past that were left out.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+1"/>
@@ -10508,6 +10528,26 @@ Download it from %2 now? (%3, once.)</source>
     <message>
         <location line="+262"/>
         <source>A chart has more points than a picture of it can show, so its picture is drawn from some of them.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../apps/deck/io/odpimport_motion.cpp" line="+185"/>
+        <source>Only the first %1 comments and replies of a slide are read.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Only the first %1 comments and replies of the file are read.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+42"/>
+        <source>A slide has more animation than %1 keeps, so what is past that was left out.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+43"/>
+        <source>The file has more custom shows, or slides in them, than %1 keeps, so the rest were left out.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -39083,7 +39123,7 @@ The file can&apos;t be read.</source>
         <location line="+1"/>
         <location line="+25"/>
         <location line="+1"/>
-        <location filename="../apps/deck/app/deckwindow_save.cpp" line="+420"/>
+        <location filename="../apps/deck/app/deckwindow_save.cpp" line="+424"/>
         <source>Open</source>
         <translation type="unfinished"></translation>
     </message>
@@ -40594,8 +40634,8 @@ The file can&apos;t be read.</source>
         <location line="+7"/>
         <location filename="../apps/deck/app/deckwindow_output.cpp" line="-93"/>
         <location line="+216"/>
-        <location filename="../apps/deck/app/deckwindow_save.cpp" line="-239"/>
-        <location line="+113"/>
+        <location filename="../apps/deck/app/deckwindow_save.cpp" line="-243"/>
+        <location line="+117"/>
         <source>%1 couldn&apos;t save &quot;%2&quot;.
 %3%4</source>
         <translation type="unfinished"></translation>
@@ -41566,9 +41606,9 @@ The file can&apos;t be read.</source>
     <message>
         <location filename="../apps/deck/app/deckwindow.cpp" line="+0"/>
         <location filename="../apps/deck/app/deckwindow_outline.cpp" line="+9"/>
-        <location filename="../apps/deck/app/deckwindow_save.cpp" line="-243"/>
+        <location filename="../apps/deck/app/deckwindow_save.cpp" line="-247"/>
         <location line="+113"/>
-        <location line="+76"/>
+        <location line="+80"/>
         <location line="+1"/>
         <location line="+53"/>
         <location line="+3"/>
@@ -41576,7 +41616,7 @@ The file can&apos;t be read.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../apps/deck/app/deckwindow_save.cpp" line="-245"/>
+        <location filename="../apps/deck/app/deckwindow_save.cpp" line="-249"/>
         <location line="+73"/>
         <source>Save As</source>
         <translation type="unfinished"></translation>
@@ -41713,7 +41753,7 @@ The file can&apos;t be read.</source>
     </message>
     <message>
         <location filename="../apps/deck/app/deckwindow_outline.cpp" line="-13"/>
-        <location filename="../apps/deck/app/deckwindow_save.cpp" line="+53"/>
+        <location filename="../apps/deck/app/deckwindow_save.cpp" line="+57"/>
         <source>A copy can&apos;t be saved over &quot;%1&quot;. Choose another name.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -41734,17 +41774,17 @@ The file can&apos;t be read.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../apps/deck/app/deckwindow_save.cpp" line="-178"/>
+        <location filename="../apps/deck/app/deckwindow_save.cpp" line="-182"/>
         <source>Markdown Outline (*.md)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+74"/>
-        <source>animations (the file has them, but they are lost when it is opened here again)</source>
+        <location line="+77"/>
+        <source>some animations (motion paths, effects that wait for a click on an object, and effects on single paragraphs: the file has them, but they are lost when it is opened here again)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+105"/>
+        <location line="+106"/>
         <source>Saved %1. Left out, as this kind of file can&apos;t hold it: %2</source>
         <translation type="unfinished"></translation>
     </message>

@@ -398,10 +398,6 @@ Download it from %2 now? (%3, once.)</source>
 <context>
     <name>OdpExport</name>
     <message>
-        <source>comments on the slides (they are left out of the file)</source>
-        <translation type="unfinished">comentarios de las diapositivas (se omiten del fichero)</translation>
-    </message>
-    <message>
         <source>diagrams are saved as pictures: their parts can't be edited in this kind of file.</source>
         <translation type="unfinished">los diagramas se guardan como imágenes: sus partes no se pueden editar en este tipo de fichero.</translation>
     </message>
@@ -489,6 +485,10 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">El fichero es un documento abierto, pero no una presentación.</translation>
     </message>
     <message>
+        <source>This file has more comments than %1 keeps (%2 threads in all, and %3 replies to each), so %4 past that were left out.</source>
+        <translation type="unfinished">Este fichero tiene más comentarios de los que %1 conserva (%2 hilos en total y %3 respuestas a cada uno), así que se omitieron los %4 restantes.</translation>
+    </message>
+    <message>
         <source>Embedded objects that have no picture in the file were left out.</source>
         <translation type="unfinished">Se omitieron los objetos incrustados que no tienen imagen en el fichero.</translation>
     </message>
@@ -511,6 +511,10 @@ Download it from %2 now? (%3, once.)</source>
     <message>
         <source>The rows of a table with a great deal of text keep the heights the file gives them.</source>
         <translation type="unfinished">Las filas de una tabla con mucho texto conservan el alto que les asigna el fichero.</translation>
+    </message>
+    <message>
+        <source>Only the first %1 comments and replies of the file are read.</source>
+        <translation type="unfinished">Solo se leen los primeros %1 comentarios y respuestas del fichero.</translation>
     </message>
 </context>
 <context>
@@ -1871,10 +1875,6 @@ No se puede leer el fichero.</translation>
     <message>
         <source>The macros in this presentation aren't saved, because a .%1 file can't hold them.</source>
         <translation type="unfinished">No se guardan las macros de esta presentación, porque un fichero .%1 no puede contenerlas.</translation>
-    </message>
-    <message>
-        <source>animations (the file has them, but they are lost when it is opened here again)</source>
-        <translation type="unfinished">animaciones (el fichero las tiene, pero se pierden al volver a abrirlo aquí)</translation>
     </message>
     <message>
         <source>Saved %1. Left out, as this kind of file can't hold it: %2</source>

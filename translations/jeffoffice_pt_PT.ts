@@ -10165,12 +10165,7 @@ Pretende transferi-lo de %2 agora? (%3, uma única vez.)</translation>
         <translation type="unfinished">Página modelo &quot;%1&quot;</translation>
     </message>
     <message>
-        <location line="+193"/>
-        <source>comments on the slides (they are left out of the file)</source>
-        <translation type="unfinished">comentários nos diapositivos (ficam excluídos do ficheiro)</translation>
-    </message>
-    <message>
-        <location line="+3"/>
+        <location line="+195"/>
         <location line="+5"/>
         <source>Slide %1</source>
         <translation type="unfinished">Diapositivo %1</translation>
@@ -10227,7 +10222,7 @@ Pretende transferi-lo de %2 agora? (%3, uma única vez.)</translation>
         <translation type="unfinished">Os objetos colocados no meio do texto são omitidos.</translation>
     </message>
     <message>
-        <location filename="../apps/deck/io/odpexport_motion.cpp" line="+608"/>
+        <location filename="../apps/deck/io/odpexport_motion.cpp" line="+617"/>
         <source>Effects that start when an object is clicked were left out where the object is not on the slide.</source>
         <translation type="unfinished">Os efeitos que se iniciam ao clicar num objeto foram omitidos quando o objeto não está no diapositivo.</translation>
     </message>
@@ -10252,7 +10247,7 @@ Pretende transferi-lo de %2 agora? (%3, uma única vez.)</translation>
         <translation type="unfinished">%1: foram omitidos efeitos de animação sem correspondência neste tipo de ficheiro.</translation>
     </message>
     <message>
-        <location line="+27"/>
+        <location line="+28"/>
         <source>Comments marked as done are saved as plain comments.</source>
         <translation type="unfinished">Os comentários marcados como concluídos são guardados como comentários simples.</translation>
     </message>
@@ -10262,7 +10257,27 @@ Pretende transferi-lo de %2 agora? (%3, uma única vez.)</translation>
         <translation type="unfinished">As secções não podem ser guardadas neste tipo de ficheiro.</translation>
     </message>
     <message>
-        <location line="+12"/>
+        <location line="+3"/>
+        <source>The color of the pen for a show can&apos;t be saved in this kind of file, so it is red when the file is opened here again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The color of the laser pointer for a show can&apos;t be saved in this kind of file, so it is red when the file is opened here again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The choice to play narration in a show can&apos;t be saved in this kind of file, so it is off when the file is opened here again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The choice to show a scroll bar in a show in a window can&apos;t be saved in this kind of file, so it is on when the file is opened here again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+11"/>
         <source>The last slide of the range to show can&apos;t be saved; the show runs to the end.</source>
         <translation type="unfinished">Não é possível guardar o último diapositivo do intervalo a mostrar; a apresentação decorre até ao fim.</translation>
     </message>
@@ -10320,7 +10335,7 @@ Pretende transferi-lo de %2 agora? (%3, uma única vez.)</translation>
 <context>
     <name>OdpImport</name>
     <message>
-        <location filename="../apps/deck/io/odpimport.cpp" line="+99"/>
+        <location filename="../apps/deck/io/odpimport.cpp" line="+101"/>
         <source>The part is missing from the file.</source>
         <translation type="unfinished">A parte não existe no ficheiro.</translation>
     </message>
@@ -10384,12 +10399,12 @@ Pretende transferi-lo de %2 agora? (%3, uma única vez.)</translation>
         <translation type="unfinished">Só são lidos os primeiros 10 000 diapositivos.</translation>
     </message>
     <message>
-        <location line="+12"/>
+        <location line="+13"/>
         <source>Slide %1 was left out: the file has no master page for it.</source>
         <translation type="unfinished">O diapositivo %1 foi omitido: o ficheiro não tem uma página modelo para ele.</translation>
     </message>
     <message>
-        <location line="+94"/>
+        <location line="+96"/>
         <source>a text document</source>
         <translation type="unfinished">um documento de texto</translation>
     </message>
@@ -10450,11 +10465,16 @@ Pretende transferi-lo de %2 agora? (%3, uma única vez.)</translation>
     </message>
     <message numerus="yes">
         <location line="+60"/>
-        <source>The animations of %n slide(s) were left out.</source>
+        <source>%n animation effect(s) were left out: JeffDeck has no match for them.</source>
         <translation type="unfinished">
-            <numerusform>As animações de %n diapositivo foram omitidas.</numerusform>
-            <numerusform>As animações de %n diapositivos foram omitidas.</numerusform>
+            <numerusform></numerusform>
+            <numerusform></numerusform>
         </translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>This file has more comments than %1 keeps (%2 threads in all, and %3 replies to each), so %4 past that were left out.</source>
+        <translation type="unfinished">Este ficheiro tem mais comentários do que %1 mantém (%2 conversas no total, e %3 respostas a cada uma), por isso %4 para além desse limite foram omitidos.</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -10550,6 +10570,26 @@ Pretende transferi-lo de %2 agora? (%3, uma única vez.)</translation>
         <location line="+262"/>
         <source>A chart has more points than a picture of it can show, so its picture is drawn from some of them.</source>
         <translation type="unfinished">Um gráfico tem mais pontos do que uma imagem do mesmo consegue mostrar, pelo que a imagem é desenhada a partir de alguns deles.</translation>
+    </message>
+    <message>
+        <location filename="../apps/deck/io/odpimport_motion.cpp" line="+185"/>
+        <source>Only the first %1 comments and replies of a slide are read.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Only the first %1 comments and replies of the file are read.</source>
+        <translation type="unfinished">Só são lidos os primeiros %1 comentários e respostas do ficheiro.</translation>
+    </message>
+    <message>
+        <location line="+42"/>
+        <source>A slide has more animation than %1 keeps, so what is past that was left out.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+43"/>
+        <source>The file has more custom shows, or slides in them, than %1 keeps, so the rest were left out.</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -39227,7 +39267,7 @@ Não é possível ler o ficheiro.</translation>
         <location line="+1"/>
         <location line="+25"/>
         <location line="+1"/>
-        <location filename="../apps/deck/app/deckwindow_save.cpp" line="+420"/>
+        <location filename="../apps/deck/app/deckwindow_save.cpp" line="+424"/>
         <source>Open</source>
         <translation type="unfinished">Abrir</translation>
     </message>
@@ -40746,8 +40786,8 @@ Não é possível ler o ficheiro.</translation>
         <location line="+7"/>
         <location filename="../apps/deck/app/deckwindow_output.cpp" line="-93"/>
         <location line="+216"/>
-        <location filename="../apps/deck/app/deckwindow_save.cpp" line="-239"/>
-        <location line="+113"/>
+        <location filename="../apps/deck/app/deckwindow_save.cpp" line="-243"/>
+        <location line="+117"/>
         <source>%1 couldn&apos;t save &quot;%2&quot;.
 %3%4</source>
         <translation type="unfinished">O %1 não conseguiu guardar &quot;%2&quot;.
@@ -41715,9 +41755,9 @@ Não é possível ler o ficheiro.</translation>
     <message>
         <location filename="../apps/deck/app/deckwindow.cpp" line="+0"/>
         <location filename="../apps/deck/app/deckwindow_outline.cpp" line="+9"/>
-        <location filename="../apps/deck/app/deckwindow_save.cpp" line="-243"/>
+        <location filename="../apps/deck/app/deckwindow_save.cpp" line="-247"/>
         <location line="+113"/>
-        <location line="+76"/>
+        <location line="+80"/>
         <location line="+1"/>
         <location line="+53"/>
         <location line="+3"/>
@@ -41725,7 +41765,7 @@ Não é possível ler o ficheiro.</translation>
         <translation type="unfinished">Guardar</translation>
     </message>
     <message>
-        <location filename="../apps/deck/app/deckwindow_save.cpp" line="-245"/>
+        <location filename="../apps/deck/app/deckwindow_save.cpp" line="-249"/>
         <location line="+73"/>
         <source>Save As</source>
         <translation type="unfinished">Guardar como</translation>
@@ -41868,7 +41908,7 @@ Não é possível ler o ficheiro.</translation>
     </message>
     <message>
         <location filename="../apps/deck/app/deckwindow_outline.cpp" line="-13"/>
-        <location filename="../apps/deck/app/deckwindow_save.cpp" line="+53"/>
+        <location filename="../apps/deck/app/deckwindow_save.cpp" line="+57"/>
         <source>A copy can&apos;t be saved over &quot;%1&quot;. Choose another name.</source>
         <translation type="unfinished">Não é possível guardar uma cópia sobre &quot;%1&quot;. Escolha outro nome.</translation>
     </message>
@@ -41889,17 +41929,17 @@ Não é possível ler o ficheiro.</translation>
         <translation type="unfinished">%1 guardado</translation>
     </message>
     <message>
-        <location filename="../apps/deck/app/deckwindow_save.cpp" line="-178"/>
+        <location filename="../apps/deck/app/deckwindow_save.cpp" line="-182"/>
         <source>Markdown Outline (*.md)</source>
         <translation type="unfinished">Estrutura de Tópicos Markdown (*.md)</translation>
     </message>
     <message>
-        <location line="+74"/>
-        <source>animations (the file has them, but they are lost when it is opened here again)</source>
-        <translation type="unfinished">animações (o ficheiro tem-nas, mas são perdidas quando for aberto novamente aqui)</translation>
+        <location line="+77"/>
+        <source>some animations (motion paths, effects that wait for a click on an object, and effects on single paragraphs: the file has them, but they are lost when it is opened here again)</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+105"/>
+        <location line="+106"/>
         <source>Saved %1. Left out, as this kind of file can&apos;t hold it: %2</source>
         <translation type="unfinished">%1 guardado. Omitido, porque este tipo de ficheiro não o suporta: %2</translation>
     </message>

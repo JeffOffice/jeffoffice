@@ -10146,12 +10146,7 @@ Unduh dari %2 sekarang? (%3, sekali saja.)</translation>
         <translation type="unfinished">Halaman master &quot;%1&quot;</translation>
     </message>
     <message>
-        <location line="+193"/>
-        <source>comments on the slides (they are left out of the file)</source>
-        <translation type="unfinished">komentar pada slaid (tidak disertakan dalam berkas)</translation>
-    </message>
-    <message>
-        <location line="+3"/>
+        <location line="+195"/>
         <location line="+5"/>
         <source>Slide %1</source>
         <translation type="unfinished">Slaid %1</translation>
@@ -10203,7 +10198,7 @@ Unduh dari %2 sekarang? (%3, sekali saja.)</translation>
         <translation type="unfinished">Kata sandi tidak dapat diterapkan pada berkas.</translation>
     </message>
     <message>
-        <location filename="../apps/deck/io/odpexport_motion.cpp" line="+608"/>
+        <location filename="../apps/deck/io/odpexport_motion.cpp" line="+617"/>
         <source>Effects that start when an object is clicked were left out where the object is not on the slide.</source>
         <translation type="unfinished">Efek yang dimulai saat objek diklik dihapus pada tempat objek tersebut tidak berada di slaid.</translation>
     </message>
@@ -10228,7 +10223,7 @@ Unduh dari %2 sekarang? (%3, sekali saja.)</translation>
         <translation type="unfinished">%1: efek animasi yang tidak memiliki padanan dalam jenis berkas ini tidak disertakan.</translation>
     </message>
     <message>
-        <location line="+27"/>
+        <location line="+28"/>
         <source>Comments marked as done are saved as plain comments.</source>
         <translation type="unfinished">Komentar yang ditandai selesai disimpan sebagai komentar biasa.</translation>
     </message>
@@ -10238,7 +10233,27 @@ Unduh dari %2 sekarang? (%3, sekali saja.)</translation>
         <translation type="unfinished">Bagian tidak dapat disimpan dalam jenis berkas ini.</translation>
     </message>
     <message>
-        <location line="+12"/>
+        <location line="+3"/>
+        <source>The color of the pen for a show can&apos;t be saved in this kind of file, so it is red when the file is opened here again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The color of the laser pointer for a show can&apos;t be saved in this kind of file, so it is red when the file is opened here again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The choice to play narration in a show can&apos;t be saved in this kind of file, so it is off when the file is opened here again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The choice to show a scroll bar in a show in a window can&apos;t be saved in this kind of file, so it is on when the file is opened here again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+11"/>
         <source>The last slide of the range to show can&apos;t be saved; the show runs to the end.</source>
         <translation type="unfinished">Slaid terakhir dari rentang yang akan ditampilkan tidak dapat disimpan; tayangan berjalan sampai akhir.</translation>
     </message>
@@ -10301,7 +10316,7 @@ Unduh dari %2 sekarang? (%3, sekali saja.)</translation>
 <context>
     <name>OdpImport</name>
     <message>
-        <location filename="../apps/deck/io/odpimport.cpp" line="+99"/>
+        <location filename="../apps/deck/io/odpimport.cpp" line="+101"/>
         <source>The part is missing from the file.</source>
         <translation type="unfinished">Bagian tersebut tidak ada dalam berkas.</translation>
     </message>
@@ -10365,12 +10380,12 @@ Unduh dari %2 sekarang? (%3, sekali saja.)</translation>
         <translation type="unfinished">Hanya 10.000 slaid pertama yang dibaca.</translation>
     </message>
     <message>
-        <location line="+12"/>
+        <location line="+13"/>
         <source>Slide %1 was left out: the file has no master page for it.</source>
         <translation type="unfinished">Slaid %1 tidak disertakan: berkas tidak memiliki halaman master untuknya.</translation>
     </message>
     <message>
-        <location line="+94"/>
+        <location line="+96"/>
         <source>a text document</source>
         <translation type="unfinished">dokumen teks</translation>
     </message>
@@ -10431,10 +10446,15 @@ Unduh dari %2 sekarang? (%3, sekali saja.)</translation>
     </message>
     <message numerus="yes">
         <location line="+60"/>
-        <source>The animations of %n slide(s) were left out.</source>
+        <source>%n animation effect(s) were left out: JeffDeck has no match for them.</source>
         <translation type="unfinished">
-            <numerusform>Animasi dari %n slaid dihapus.</numerusform>
+            <numerusform></numerusform>
         </translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>This file has more comments than %1 keeps (%2 threads in all, and %3 replies to each), so %4 past that were left out.</source>
+        <translation type="unfinished">File ini memiliki lebih banyak komentar daripada yang disimpan %1 (%2 utas seluruhnya, dan %3 balasan untuk setiap utas), sehingga %4 setelah itu dilewati.</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -10530,6 +10550,26 @@ Unduh dari %2 sekarang? (%3, sekali saja.)</translation>
         <location line="+262"/>
         <source>A chart has more points than a picture of it can show, so its picture is drawn from some of them.</source>
         <translation type="unfinished">Bagan memiliki lebih banyak titik daripada yang dapat ditampilkan oleh gambarnya, sehingga gambarnya dibuat dari sebagian titik tersebut.</translation>
+    </message>
+    <message>
+        <location filename="../apps/deck/io/odpimport_motion.cpp" line="+185"/>
+        <source>Only the first %1 comments and replies of a slide are read.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Only the first %1 comments and replies of the file are read.</source>
+        <translation type="unfinished">Hanya %1 komentar dan balasan pertama dalam berkas yang dibaca.</translation>
+    </message>
+    <message>
+        <location line="+42"/>
+        <source>A slide has more animation than %1 keeps, so what is past that was left out.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+43"/>
+        <source>The file has more custom shows, or slides in them, than %1 keeps, so the rest were left out.</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -39161,7 +39201,7 @@ Berkas tidak dapat dibaca.</translation>
         <location line="+1"/>
         <location line="+25"/>
         <location line="+1"/>
-        <location filename="../apps/deck/app/deckwindow_save.cpp" line="+420"/>
+        <location filename="../apps/deck/app/deckwindow_save.cpp" line="+424"/>
         <source>Open</source>
         <translation type="unfinished">Buka</translation>
     </message>
@@ -40679,8 +40719,8 @@ Berkas tidak dapat dibaca.</translation>
         <location line="+7"/>
         <location filename="../apps/deck/app/deckwindow_output.cpp" line="-93"/>
         <location line="+216"/>
-        <location filename="../apps/deck/app/deckwindow_save.cpp" line="-239"/>
-        <location line="+113"/>
+        <location filename="../apps/deck/app/deckwindow_save.cpp" line="-243"/>
+        <location line="+117"/>
         <source>%1 couldn&apos;t save &quot;%2&quot;.
 %3%4</source>
         <translation type="unfinished">%1 tidak dapat menyimpan &quot;%2&quot;.
@@ -41654,9 +41694,9 @@ Berkas tidak dapat dibaca.</translation>
     <message>
         <location filename="../apps/deck/app/deckwindow.cpp" line="+0"/>
         <location filename="../apps/deck/app/deckwindow_outline.cpp" line="+9"/>
-        <location filename="../apps/deck/app/deckwindow_save.cpp" line="-243"/>
+        <location filename="../apps/deck/app/deckwindow_save.cpp" line="-247"/>
         <location line="+113"/>
-        <location line="+76"/>
+        <location line="+80"/>
         <location line="+1"/>
         <location line="+53"/>
         <location line="+3"/>
@@ -41664,7 +41704,7 @@ Berkas tidak dapat dibaca.</translation>
         <translation type="unfinished">Simpan</translation>
     </message>
     <message>
-        <location filename="../apps/deck/app/deckwindow_save.cpp" line="-245"/>
+        <location filename="../apps/deck/app/deckwindow_save.cpp" line="-249"/>
         <location line="+73"/>
         <source>Save As</source>
         <translation type="unfinished">Simpan Sebagai</translation>
@@ -41806,7 +41846,7 @@ Berkas tidak dapat dibaca.</translation>
     </message>
     <message>
         <location filename="../apps/deck/app/deckwindow_outline.cpp" line="-13"/>
-        <location filename="../apps/deck/app/deckwindow_save.cpp" line="+53"/>
+        <location filename="../apps/deck/app/deckwindow_save.cpp" line="+57"/>
         <source>A copy can&apos;t be saved over &quot;%1&quot;. Choose another name.</source>
         <translation type="unfinished">Salinan tidak dapat disimpan menimpa &quot;%1&quot;. Pilih nama lain.</translation>
     </message>
@@ -41827,17 +41867,17 @@ Berkas tidak dapat dibaca.</translation>
         <translation type="unfinished">Disimpan %1</translation>
     </message>
     <message>
-        <location filename="../apps/deck/app/deckwindow_save.cpp" line="-178"/>
+        <location filename="../apps/deck/app/deckwindow_save.cpp" line="-182"/>
         <source>Markdown Outline (*.md)</source>
         <translation type="unfinished">Garis Besar Markdown (*.md)</translation>
     </message>
     <message>
-        <location line="+74"/>
-        <source>animations (the file has them, but they are lost when it is opened here again)</source>
-        <translation type="unfinished">animasi (berkas memilikinya, tetapi hilang saat dibuka lagi di sini)</translation>
+        <location line="+77"/>
+        <source>some animations (motion paths, effects that wait for a click on an object, and effects on single paragraphs: the file has them, but they are lost when it is opened here again)</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+105"/>
+        <location line="+106"/>
         <source>Saved %1. Left out, as this kind of file can&apos;t hold it: %2</source>
         <translation type="unfinished">Disimpan %1. Dihilangkan, karena jenis berkas ini tidak dapat menyimpannya: %2</translation>
     </message>

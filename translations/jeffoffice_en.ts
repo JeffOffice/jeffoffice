@@ -173,11 +173,11 @@
 <context>
     <name>OdpImport</name>
     <message numerus="yes">
-        <location filename="../apps/deck/io/odpimport.cpp" line="+903"/>
-        <source>The animations of %n slide(s) were left out.</source>
+        <location filename="../apps/deck/io/odpimport.cpp" line="+908"/>
+        <source>%n animation effect(s) were left out: JeffDeck has no match for them.</source>
         <translation>
-            <numerusform>The animations of %n slide were left out.</numerusform>
-            <numerusform>The animations of %n slides were left out.</numerusform>
+            <numerusform>%n animation effect was left out: JeffDeck has no match for it.</numerusform>
+            <numerusform>%n animation effects were left out: JeffDeck has no match for them.</numerusform>
         </translation>
     </message>
 </context>
@@ -608,7 +608,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../apps/deck/app/deckwindow_save.cpp" line="+327"/>
+        <location filename="../apps/deck/app/deckwindow_save.cpp" line="+331"/>
         <source>Saved %1, but %n object(s) can&apos;t be saved in this kind of file yet.</source>
         <translation>
             <numerusform>Saved %1, but %n object can&apos;t be saved in this kind of file yet.</numerusform>
