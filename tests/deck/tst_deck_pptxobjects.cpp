@@ -401,6 +401,10 @@ private Q_SLOTS:
             auto d = deck::newPresentation();
             slides(*d, 1);
             tableOn(*d->pages[0], 100, 100);
+            // (11 letters in each cell: 110,000 on the slide, past the 100,000 a slide was once read to)
+            for (const ItemPtr &it : d->pages[0]->items)
+                if (it->type() == ItemType::Table)
+                    for (TableCell &cell : static_cast<TableItem &>(*it).cells) cell.storyId = d->createStory(QStringLiteral("abcdefghijk"));
             QVERIFY(savedAndTold(*d, QStringLiteral("big.pptx"), &told, &again, &err));
             for (const QString &t : told) QVERIFY2(!t.contains(QLatin1String("more table cells")), qPrintable(t));
             QCOMPARE(tablesOf(*again->pages[0]), 1);
