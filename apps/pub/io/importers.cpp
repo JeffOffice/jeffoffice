@@ -1,3 +1,4 @@
+#include "core/chartobject.h"
 #include "io/importers.h"
 #include "wml/htmlguard.h"
 #include "app/uistyle.h"
@@ -272,7 +273,11 @@ std::unique_ptr<Document> mergeToNewPublication(const Document &src, const QVect
             const bool catalogPage = pg->id == cat.pageId;
             if (!catalogPage) {
                 auto np = copyPage(*pg);
-                for (const auto &it : out->cloneItems(pg->items)) np->items.push_back(it);
+                {
+                    const ItemList clones = out->cloneItems(pg->items);
+                    for (const auto &it : clones) np->items.push_back(it);
+                    copyKeptCharts(*out, *pg, *np, pg->items, clones);
+                }
                 continue;
             }
             for (int first = 0; first < std::max<qsizetype>(1, records.size()); first += n) {
@@ -280,7 +285,11 @@ std::unique_ptr<Document> mergeToNewPublication(const Document &src, const QVect
                 ItemList fixed;
                 for (const auto &it : pg->items)
                     if (!cat.inTemplate(it->bounds())) fixed.push_back(it);
-                for (const auto &it : out->cloneItems(fixed)) np->items.push_back(it);
+                {
+                    const ItemList clones = out->cloneItems(fixed);
+                    for (const auto &it : clones) np->items.push_back(it);
+                    copyKeptCharts(*out, *pg, *np, fixed, clones);
+                }
                 for (int k = 0; k < n && first + k < records.size(); ++k) {
                     const QPointF d = cat.cell(k).topLeft() - cat.cell(0).topLeft();
                     ItemList inCell;
@@ -290,6 +299,7 @@ std::unique_ptr<Document> mergeToNewPublication(const Document &src, const QVect
                     for (const auto &c : cell) c->moveBy(d.x(), d.y());
                     freezeMergeFields(*out, src.merge, cell, records[first + k]);
                     for (const auto &c : cell) np->items.push_back(c);
+                    copyKeptCharts(*out, *pg, *np, inCell, cell);
                 }
             }
         }
@@ -298,7 +308,11 @@ std::unique_ptr<Document> mergeToNewPublication(const Document &src, const QVect
             const int before = out->pages.size();
             for (const auto &pg : tmpl->pages) {
                 auto np = copyPage(*pg);
-                for (const auto &it : out->cloneItems(pg->items)) np->items.push_back(it);
+                {
+                    const ItemList clones = out->cloneItems(pg->items);
+                    for (const auto &it : clones) np->items.push_back(it);
+                    copyKeptCharts(*out, *pg, *np, pg->items, clones);
+                }
             }
             for (int p = before; p < out->pages.size(); ++p) freezeMergeFields(*out, src.merge, out->pages[p]->items, rec);
         }

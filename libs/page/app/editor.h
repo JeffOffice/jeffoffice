@@ -437,6 +437,10 @@ public:
     // the page being edited and selected: what pasting and building blocks
     // saved by Save as Building Block do. Returns their ids.
     QStringList insertItemsJson(const QByteArray &json, const QString &label);
+    // For objects copied inside the open change (a copy dragged out, say): the kept parts of the charts among `originals` (as the surface keeps them) are kept for their copies in `clones` (the
+    // list Document::cloneItems made), and the person is told when a chart can't keep its workbook.
+    void keepChartsOfCopies(const ItemList &originals, const ItemList &clones);
+    void saidWorkbooksLeft(int charts);
     // What a saved building block (or the objects on the clipboard) may hold, all of it counted: real ones hold a few objects and a few pictures, so these are far above that. A
     // block past any of them is refused whole, with a status saying so, and nothing is inserted (nothing is made, and the undo steps are as they were). Its STRUCTURE (everything
     // but the pictures' bytes: objects, groups, stories, their text) is bounded tightly: real blocks are kilobytes, and a whole publication's text is a few megabytes. Each picture

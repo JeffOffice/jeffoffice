@@ -1178,6 +1178,7 @@ bool Editor::duplicateSteps(const DuplicateSteps &steps, QString *why)
     for (const auto &id : ids)
         if (ItemPtr it = m_doc->itemPtr(id)) originals.push_back(it);
     QStringList made;
+    int workbooksLeft = 0;
     for (int k = 1; k <= steps.copies; ++k) {
         const double factor = std::pow(grow, k);
         bool inside = std::abs(steps.offset.x() * k) <= most && std::abs(steps.offset.y() * k) <= most;
@@ -1209,6 +1210,7 @@ bool Editor::duplicateSteps(const DuplicateSteps &steps, QString *why)
             copied.insert(originals[i]->id);
         }
         if (m_master.isEmpty()) putObjectEntries(*m_doc, *surface(), objectEntriesOf(*surface(), copied), copies);
+        workbooksLeft += copyKeptCharts(*m_doc, *surface(), *surface(), originals, clones);
     }
     if (made.isEmpty()) {
         cancelChange();
@@ -1217,8 +1219,17 @@ bool Editor::duplicateSteps(const DuplicateSteps &steps, QString *why)
     m_sel = made;
     endChange();
     Q_EMIT selectionChanged();
+    saidWorkbooksLeft(workbooksLeft);
     return true;
 }
+
+// Told once for a copy, a paste, or a duplicate: the charts that could not keep the workbook they were made from (past what a document keeps) keep their numbers only.
+void Editor::saidWorkbooksLeft(int charts)
+{
+    if (charts > 0) Q_EMIT status(tr("%n chart(s) could not keep their workbook, so only the numbers the chart shows are kept.", nullptr, charts));
+}
+
+void Editor::keepChartsOfCopies(const ItemList &originals, const ItemList &clones) { saidWorkbooksLeft(copyKeptCharts(*m_doc, *surface(), *surface(), originals, clones)); }
 
 void Editor::moveSelectionBy(double dx, double dy, const QString &label)
 {
@@ -2017,6 +2028,7 @@ void Editor::copy()
     auto *md = new QMimeData;
     QJsonObject payload{{"items", items}, {"stories", stories}};
     if (const QJsonArray objects = objectEntriesOf(*surface(), copied); !objects.isEmpty()) payload["objects"] = objects;
+    if (const QJsonArray kept = keptChartEntriesOf(*surface(), copied); !kept.isEmpty()) payload["charts"] = kept;
     {
         // The structure first (its closing brace left off), then each picture's text appended to the same array: the array is made as large as it will be, so nothing grows by copying.
         QByteArray text = QJsonDocument(payload).toJson(QJsonDocument::Compact);
@@ -2373,6 +2385,8 @@ QStringList Editor::insertItemsJson(const QByteArray &json, const QString &label
             made << it->id;
         }
         if (const QJsonArray objects = o["objects"].toArray(); !objects.isEmpty() && m_master.isEmpty()) putObjectEntries(*m_doc, *surface(), objects, idMap);
+        // The charts come with their workbooks and the parts they keep (as far as the document keeps them); a chart that names a workbook it does not get has the name taken out.
+        const int workbooksLeft = putKeptChartEntries(*m_doc, *surface(), o["charts"].toArray(), idMap);
         // Pasted connectors stay attached to the pasted copies of their
         // objects, and come loose from objects that weren't copied with them.
         for (const QString &id : made)
@@ -2380,6 +2394,7 @@ QStringList Editor::insertItemsJson(const QByteArray &json, const QString &label
         m_sel = made;
         endChange();
         Q_EMIT selectionChanged();
+        saidWorkbooksLeft(workbooksLeft);
         return made;
     }
 }
@@ -2710,7 +2725,9 @@ int Editor::insertPages(int after, int count, bool duplicate, bool oneTextBox, c
         if (duplicate && src) {
             p->background = src->background;
             p->guides = src->guides;
-            for (const auto &it : m_doc->cloneItems(src->items)) p->items.push_back(it);
+            const ItemList clones = m_doc->cloneItems(src->items);
+            for (const auto &it : clones) p->items.push_back(it);
+            copyKeptCharts(*m_doc, *src, *p, src->items, clones);
             // The page's comments are copied with it, each on the copy of its object.
             QHash<QString, QString> copies;
             std::vector<const Item *> originals;
@@ -2831,7 +2848,9 @@ QString Editor::addMaster(bool duplicateCurrent)
             m->grid = src->grid;
             m->twoPage = src->twoPage;
             m->guides = src->guides;
-            for (const auto &it : m_doc->cloneItems(src->items)) m->items.push_back(it);
+            const ItemList clones = m_doc->cloneItems(src->items);
+            for (const auto &it : clones) m->items.push_back(it);
+            copyKeptCharts(*m_doc, *src, *m, src->items, clones);
         }
     }
     m_doc->masters << m;

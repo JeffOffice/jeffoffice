@@ -1951,10 +1951,12 @@ void Canvas::mouseMoveEvent(QMouseEvent *e)
             ItemList originals;
             for (const auto &id : moveSet())
                 if (ItemPtr it = d->itemPtr(id)) originals.push_back(it);
-            for (const ItemPtr &c : d->cloneItems(originals)) {
+            const ItemList clones = d->cloneItems(originals);
+            for (const ItemPtr &c : clones) {
                 m_ed->surfaceItems().push_back(c);
                 copies << c->id;
             }
+            m_ed->keepChartsOfCopies(originals, clones);
             m_ed->select(copies);
         }
         // A connector dragged away from its objects comes loose from them.

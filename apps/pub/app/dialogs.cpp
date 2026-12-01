@@ -1,3 +1,4 @@
+#include "core/chartobject.h"
 #include "render/shapes.h"
 #include "app/dialogs.h"
 #include "app/uistyle.h"
@@ -945,7 +946,10 @@ void insertPageDialog(QWidget *p, Editor *ed)
         ed->beginChange(QCoreApplication::translate("Dialogs", "Insert Page"));
         for (int i = 0; i < count->value(); ++i) {
             auto pg = ed->doc()->addPage(at + 1 + i, master->currentData().toString());
-            for (const auto &it : ed->doc()->cloneItems(ed->doc()->pages[src < at + 1 + i ? src : src + 1]->items)) pg->items.push_back(it);
+            const Page &from = *ed->doc()->pages[src < at + 1 + i ? src : src + 1];
+            const ItemList clones = ed->doc()->cloneItems(from.items);
+            for (const auto &it : clones) pg->items.push_back(it);
+            copyKeptCharts(*ed->doc(), from, *pg, from.items, clones);
         }
         ed->endChange();
         ed->setCurrentPage(at + 1);

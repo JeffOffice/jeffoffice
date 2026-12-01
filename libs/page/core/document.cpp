@@ -2754,6 +2754,7 @@ void Document::fromJson(const QJsonObject &o)
     }
     // Only so many charts, of so many bytes, stay charts; the rest are the pictures they are drawn as.
     chartsKeptAsPictures = limitChartsRead(*this);
+    chartWorkbooksNotKept = limitKeptWorkbooks(*this);
     equationsLeftOut = g_equations.leftOut;
     // A file made before styles followed their bases (and before the text told what was set by hand): its styles hold only what they set over a base, and
     // its text takes what it has that differs from its style as its own. This is the one place that is guessed; saved again, it is known.

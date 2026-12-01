@@ -1,3 +1,4 @@
+#include "core/chartobject.h"
 #include <QScopeGuard>
 #include "app/commandsearch.h"
 #include "app/uistyle.h"
@@ -672,6 +673,7 @@ bool MainWindow::openFile(const QString &path, OpenHow how)
     if (doc->props.title.isEmpty()) doc->props.title = QFileInfo(path).completeBaseName();
     const int chartsAsPictures = doc->chartsKeptAsPictures;
     const int equationsLeftOut = doc->equationsLeftOut;
+    const int workbooksNotKept = doc->chartWorkbooksNotKept;
     const int commentsLeftOut = doc->commentsLeftOut;
     setReadOnly(false);
     m_readOnlyByChoice = false;
@@ -717,6 +719,12 @@ bool MainWindow::openFile(const QString &path, OpenHow how)
     }
     if (equationsLeftOut > 0) {
         const QString text = tr("\"%1\" has more equations than JeffPub keeps (%2, or %3 MB of them), so the equations past that were left out.").arg(QFileInfo(path).fileName()).arg(Document::kMaxEquations).arg(Document::kMaxEquationMarkupBytes >> 20);
+        if (m_notifier) m_notifier(tr("Open"), text);
+        else jp::plainInformation(this, tr("Open"), text);
+    }
+    if (workbooksNotKept > 0) {
+        const QString text = tr("\"%1\" has more chart workbooks than JeffPub keeps (%2 in all, or %3 MB of them), so %n chart(s) past that keep only the numbers they show.", nullptr, workbooksNotKept)
+                                 .arg(QFileInfo(path).fileName()).arg(kMostKeptWorkbooksInDocument).arg(kMostKeptWorkbookBytesInDocument >> 20);
         if (m_notifier) m_notifier(tr("Open"), text);
         else jp::plainInformation(this, tr("Open"), text);
     }

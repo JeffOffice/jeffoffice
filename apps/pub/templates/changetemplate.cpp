@@ -1,3 +1,4 @@
+#include "core/chartobject.h"
 #include "templates/changetemplate.h"
 
 #include "app/editor.h"
@@ -643,13 +644,18 @@ std::unique_ptr<Document> applyDesign(const Document &current, std::unique_ptr<D
         ++rep.extraPictures;
     }
     // Together, so that lines joined to shapes among them stay joined.
-    for (const ItemPtr &copy : r.cloneItems(objects)) {
+    // (Extra Content and the scratch area keep no workbooks: a chart there keeps its numbers.)
+    const ItemList extraCopies = r.cloneItems(objects);
+    dropChartWorkbookNames(extraCopies);
+    for (const ItemPtr &copy : extraCopies) {
         r.extra.push_back(copy);
         ++rep.extraObjects;
     }
 
     // The rest of the publication stays its own.
-    for (const auto &it : r.cloneItems(current.scratch)) r.scratch.push_back(it);
+    const ItemList scratchCopies = r.cloneItems(current.scratch);
+    dropChartWorkbookNames(scratchCopies);
+    for (const auto &it : scratchCopies) r.scratch.push_back(it);
     r.props = current.props;
     comments::carryComments(current, r);
     r.print = current.print;

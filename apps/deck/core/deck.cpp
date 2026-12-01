@@ -1,3 +1,4 @@
+#include "core/chartobject.h"
 #include "core/deck.h"
 #include "core/items.h"
 
@@ -796,6 +797,8 @@ int duplicateSlide(Document &d, int index)
         else slide->props.remove(QStringLiteral("charts"));
     }
     slide->notesStoryId = from.notesStoryId.isEmpty() ? d.createStory() : d.copyStory(from.notesStoryId);
+    // (a copy keeps its chart's workbook while the presentation stays within what it keeps: core/chartobject.h)
+    limitKeptWorkbooksOn(d, *slide);
     d.pages.insert(index + 1, slide);
     slideInserted(d, index + 1);
     return index + 1;

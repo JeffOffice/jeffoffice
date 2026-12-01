@@ -7,6 +7,7 @@
 #include "app/ribbon.h"
 #include "app/theme.h"
 #include "app/chartdialogs.h"
+#include "app/slideclipboard.h"
 #include "sheet/chartedit.h"
 #include "app/chartedit.h"
 #include "core/chartobject.h"
@@ -1006,6 +1007,163 @@ private Q_SLOTS:
         QCOMPARE(jp::chartWorkbookOf(*again, *back), book);
         QVERIFY(jp::chartInfoOfPicture(*again, *back).dataEditable);
         QCOMPARE(jp::chartInfoOfPicture(*again, *back).data.values[0], (QVector<double>{1, 42, 3}));
+    }
+
+    // ---- copies of a chart that has a workbook (Dec 1): copy and paste, Duplicate Slide, slides pasted in another presentation, and Reuse Slides keep the workbook for each copy
+    // What the clipboard holds is put back as it was found.
+private:
+    struct ClipboardRestored {
+        QMimeData *before = nullptr;
+        ClipboardRestored()
+        {
+            before = new QMimeData;
+            const QMimeData *now = QGuiApplication::clipboard()->mimeData();
+            for (const QString &f : now ? now->formats() : QStringList()) before->setData(f, now->data(f));
+        }
+        ~ClipboardRestored() { QGuiApplication::clipboard()->setMimeData(before); }
+    };
+
+private Q_SLOTS:
+    static int editableChartsIn(const Document &d)
+    {
+        int n = 0;
+        for (int s = 0; s < d.pages.size(); ++s)
+            for (PictureItem *c : chartsOn(d, s))
+                if (jp::chartInfoOfPicture(d, *c).dataEditable) ++n;
+        return n;
+    }
+
+    static int chartsIn(const Document &d)
+    {
+        int n = 0;
+        for (int s = 0; s < d.pages.size(); ++s) n += int(chartsOn(d, s).size());
+        return n;
+    }
+
+    // A chart with a workbook is copied and pasted on its slide and into another presentation, and its slide is duplicated: each copy has its own workbook part (an edit of one is not in the others),
+    // each is edited in the grid, and the saved file has a workbook part for each, all linked, which read again.
+    void aCopiedWorkbookChartKeepsItsWorkbookEverywhereItIsCopied()
+    {
+        ClipboardRestored restore;
+        QString err;
+        const QByteArray book = jp::testing::salesBook();
+        auto d = deck::importPresentation(pack(workbookChartPptx(book)), &err);
+        QVERIFY2(d, qPrintable(err));
+        DeckWindow w;
+        Editor *ed = w.editor();
+        ed->setDocument(std::move(d));
+        ed->setCurrentPage(0);
+        const QString firstId = chartsOn(*ed->doc()).first()->id;
+        ed->select(firstId);
+        int steps = ed->undoStack()->count();
+        ed->copy();
+        ed->paste();
+        QCOMPARE(ed->undoStack()->count(), steps + 1);
+        QCOMPARE(int(chartsOn(*ed->doc()).size()), 2);
+        QCOMPARE(editableChartsIn(*ed->doc()), 2);
+        QCOMPARE(int(ed->doc()->pages[0]->props.value(QStringLiteral("charts")).toArray().size()), 2);
+        // The pasted chart is edited in the grid; the first one's workbook is as it was.
+        w.chartActions()->refresh();
+        PictureItem *copy = jp::selectedChart(ed);
+        QVERIFY(copy && copy->id != firstId);
+        withDialog([&] { w.act(QStringLiteral("chartdesign.editData"))->trigger(); }, QStringLiteral("chartDataDialog"), [&](QDialog *dlg) {
+            auto *table = dlg->findChild<QTableWidget *>(QStringLiteral("chartDataTable"));
+            QVERIFY(table);
+            table->item(2, 1)->setText(QStringLiteral("42"));
+        });
+        QVERIFY(jp::chartWorkbookOf(*ed->doc(), *jp::selectedChart(ed)) != book);
+        QCOMPARE(jp::chartWorkbookOf(*ed->doc(), *chartsOn(*ed->doc()).first()), book);
+        // Duplicate Slide: both charts, each with its workbook.
+        steps = ed->undoStack()->count();
+        const int slides = int(ed->doc()->pages.size());
+        w.act(QStringLiteral("slide.duplicate"))->trigger();
+        QCOMPARE(ed->undoStack()->count(), steps + 1);
+        QCOMPARE(int(ed->doc()->pages.size()), slides + 1);
+        QCOMPARE(editableChartsIn(*ed->doc()), 4);
+        // Paste into another presentation.
+        ed->setCurrentPage(0);
+        ed->select(chartsOn(*ed->doc()).first()->id);
+        ed->copy();
+        DeckWindow other;
+        other.editor()->paste();
+        QCOMPARE(chartsIn(*other.editor()->doc()), 1);
+        QCOMPARE(editableChartsIn(*other.editor()->doc()), 1);
+        QCOMPARE(jp::chartWorkbookOf(*other.editor()->doc(), *chartsOn(*other.editor()->doc(), other.editor()->currentPage()).first()), book);
+        // Saved: a workbook part for each of the 4 charts (and the 1), every link there, and each reads again as an editable chart.
+        for (const Document *doc : {ed->doc(), other.editor()->doc()}) {
+            const QByteArray bytes = deck::exportPresentation(*doc, &err);
+            QVERIFY2(!bytes.isEmpty(), qPrintable(err));
+            office::Package pkg;
+            QVERIFY(pkg.read(bytes, &err));
+            int books = 0;
+            for (const QString &name : pkg.partNames()) {
+                if (name.endsWith(QStringLiteral(".xlsx"))) ++books;
+                if (name.startsWith(QStringLiteral("/ppt/charts/chart")))
+                    for (const office::Relationship &r : pkg.relationships(name)) QVERIFY2(r.external || pkg.hasPart(r.target), qPrintable(r.target));
+            }
+            QCOMPARE(books, chartsIn(*doc));
+            auto again = deck::importPresentation(bytes, &err);
+            QVERIFY2(again, qPrintable(err));
+            QCOMPARE(chartsIn(*again), chartsIn(*doc));
+            QCOMPARE(editableChartsIn(*again), chartsIn(*doc));
+        }
+        // Undo takes the Duplicate Slide with the workbooks it brought.
+        ed->undo();
+        QCOMPARE(int(ed->doc()->pages.size()), slides);
+        QCOMPARE(int(ed->doc()->pages[0]->props.value(QStringLiteral("charts")).toArray().size()), 2);
+    }
+
+    // Slides pasted from the clipboard and Reuse Slides keep the workbooks of their charts, as far as the presentation keeps them (kMostKeptWorkbooksInDocument); the ones past that are told.
+    void slidesCopiedBetweenPresentationsKeepTheirChartWorkbooksWithinTheLimit()
+    {
+        ClipboardRestored restore;
+        QString err;
+        auto from = deck::importPresentation(pack(workbookChartPptx()), &err);
+        QVERIFY2(from, qPrintable(err));
+        auto to = deck::newPresentation();
+        QStringList notes;
+        QVERIFY(deck::insertSlideFrom(*to, int(to->pages.size()), *from, 0, true, &notes) >= 0);
+        QCOMPARE(editableChartsIn(*to), 1);
+        QVERIFY(notes.isEmpty());
+        // Slides copied to the clipboard and pasted.
+        deck::copySlidesToClipboard(*from, {0});
+        QCOMPARE(deck::pasteSlidesFromClipboard(*to, int(to->pages.size()), true, &notes), 1);
+        QCOMPARE(editableChartsIn(*to), 2);
+        // A presentation that holds the most, and one more slide with a workbook chart.
+        Parts p = workbookChartPptx();
+        QString xml = QString::fromUtf8(p.data["/ppt/slides/slide1.xml"].xml);
+        const qsizetype named = xml.indexOf(QStringLiteral("name=\"Chart 8\"")), at = xml.lastIndexOf(QStringLiteral("<p:graphicFrame>"), named), end = xml.indexOf(QStringLiteral("</p:graphicFrame>"), named) + 17;
+        QVERIFY(named > 0 && at > 0);
+        const QString frame = xml.mid(at, end - at);
+        QString more;
+        for (int i = 0; i < jp::kMostKeptWorkbooksInDocument + 2; ++i) {
+            QString copy = frame;
+            copy.replace(QStringLiteral("id=\"9\" name=\"Chart 8\""), QStringLiteral("id=\"%1\" name=\"Chart %1\"").arg(100 + i));
+            more += copy;
+        }
+        xml.insert(end, more);
+        p.data["/ppt/slides/slide1.xml"].xml = xml.toUtf8();
+        QString said;
+        auto full = deck::importPresentation(pack(p), &said);
+        QVERIFY(full);
+        QCOMPARE(jp::keptWorkbooksIn(*full).workbooks, jp::kMostKeptWorkbooksInDocument);
+        QCOMPARE(full->chartWorkbooksNotKept, 3);
+        QVERIFY2(said.contains(QStringLiteral("chart workbooks")) && said.contains(QStringLiteral("3 chart")), qPrintable(said));
+        QCOMPARE(chartsIn(*full), jp::kMostKeptWorkbooksInDocument + 3);
+        QCOMPARE(editableChartsIn(*full), jp::kMostKeptWorkbooksInDocument);
+        // Duplicate Slide in it: the copies keep their numbers.
+        const int slides = int(full->pages.size());
+        QVERIFY(deck::duplicateSlide(*full, 0) >= 0);
+        QCOMPARE(int(full->pages.size()), slides + 1);
+        QCOMPARE(jp::keptWorkbooksIn(*full).workbooks, jp::kMostKeptWorkbooksInDocument);
+        for (PictureItem *c : chartsOn(*full, 1)) QVERIFY(!c->chartXml.contains("externalData") || jp::chartInfoOfPicture(*full, *c).dataEditable);
+        // Reuse Slides into it: told.
+        notes.clear();
+        QVERIFY(deck::insertSlideFrom(*full, int(full->pages.size()), *from, 0, true, &notes) >= 0);
+        QCOMPARE(jp::keptWorkbooksIn(*full).workbooks, jp::kMostKeptWorkbooksInDocument);
+        QCOMPARE(notes.size(), 1);
+        QVERIFY2(notes.first().contains(QStringLiteral("workbook")), qPrintable(notes.first()));
+        QVERIFY(!chartsOn(*full, int(full->pages.size()) - 1).first()->chartXml.contains("externalData"));
     }
 
     // The grid shows every digit of a number and an edit elsewhere leaves it, and every other cell, as it was in the workbook.
