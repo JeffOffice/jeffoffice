@@ -1,6 +1,7 @@
 #include "render/pdfpage.h"
 
 #include "io/crypto.h"
+#include "render/pictureguard.h"
 #include "render/pdfpieces.h"
 
 #include <fpdf_annot.h>
@@ -23,6 +24,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstring>
 #include <functional>
 #include <limits>
 #include <set>
@@ -446,6 +448,36 @@ Box mapped(const Walk &w, float l, float b, float r, float t)
     return out;
 }
 
+// A picture stored as a JPEG stream is decoded by PDFium's own decoder, which the picture counter never meets: its scans and the bytes of its file take the time they take for a picture of
+// the program's own (jp::jpegDecodeWork: measured 0.4 nanoseconds a pixel-pass on a made page of 480 scans of a 3,000-pixel square, 1.7 seconds). The stream is read as it is stored (the
+// library's call for an image object's raw data), at most kMostPageJpegBytes bytes of it for a page; where the stream is not a JPEG that can be read (other filters first, or more than that
+// to read) nothing is added, or the page is counted as past what can be counted.
+constexpr double kJpegPassNs = 0.5;
+
+void countJpegWork(FPDF_PAGEOBJECT obj, PdfPageCost &cost)
+{
+    const int filters = FPDFImageObj_GetImageFilterCount(obj);
+    if (filters < 1) return;
+    char name[16] = {};
+    if (FPDFImageObj_GetImageFilter(obj, filters - 1, name, sizeof name) == 0) return;
+    if (strcmp(name, "DCTDecode") != 0 && strcmp(name, "DCT") != 0) return;
+    // (with other filters before it, the stream as the JPEG decoder is given it is what those filters make of the raw data)
+    const auto length = [&](void *buffer, unsigned long size) { return filters == 1 ? FPDFImageObj_GetImageDataRaw(obj, buffer, size) : FPDFImageObj_GetImageDataDecoded(obj, buffer, size); };
+    const unsigned long bytes = length(nullptr, 0);
+    if (bytes == 0) return;
+    if (double(bytes) > jp::kMaxPictureFile || cost.jpegBytes + double(bytes) > double(kMostPageJpegBytes)) {
+        cost.capped = true;
+        return;
+    }
+    QByteArray data(qsizetype(bytes), Qt::Uninitialized);
+    if (length(data.data(), bytes) != bytes) return;
+    cost.jpegBytes += double(bytes);
+    if (data.size() < 2 || uchar(data[0]) != 0xFF || uchar(data[1]) != 0xD8) return;
+    const jp::PictureHeader header = jp::pictureHeaderOf(data, "jpeg");
+    // (the picture's own pixels are counted once already, at the weight of a single pass over them)
+    cost.jpegWork += double(header.work) * kJpegPassNs;
+}
+
 // The page's objects (and, inside each form, its own, to any depth) added up by what they are. Counting ends at `most` objects.
 void countObjects(int count, const std::function<FPDF_PAGEOBJECT(int)> &at, const Walk &w, qint64 most, int depth)
 {
@@ -506,6 +538,7 @@ void countObjects(int count, const std::function<FPDF_PAGEOBJECT(int)> &at, cons
         case FPDF_PAGEOBJ_IMAGE: {
             unsigned pw = 0, ph = 0;
             if (FPDFImageObj_GetImagePixelSize(obj, &pw, &ph)) cost.imagePx += double(pw) * double(ph);
+            countJpegWork(obj, cost);
             cost.imageAreaPx += px;
             break;
         }
@@ -570,7 +603,7 @@ constexpr int kMostPieceEvaluations = 200000;
 double weighed(const PdfPageCost &c)
 {
     double work = c.objects * 1000 + c.forms * 2000 + c.opaquePx * 0.5 + c.alphaPx * 9 + c.formAlphaPx * 9 + c.shadingPx * 30 + c.imagePx * 20 + c.imageAreaPx * 1 + c.textObjects * 1000 +
-                  c.textLetters * 1500 + c.segments * 1000 + c.viaWork;
+                  c.textLetters * 1500 + c.segments * 1000 + c.viaWork + c.jpegWork;
     if (c.capped) work = std::max(work, double(kMostPageWork) * 2);
     return work;
 }

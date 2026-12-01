@@ -23,13 +23,17 @@ constexpr qint64 kMaxPicturePixels = 256LL * 1024 * 1024;
 // A 600 dpi page photo (5,100 by 6,600, 32 bits a pixel) takes 269 MB at its peak, a book cover at 300 dpi (101 million pixels) 808 MB, and the most pixels at 4 bytes 2 GB (refused).
 constexpr qint64 kMaxPicturePeakBytes = 1024LL * 1024 * 1024;
 
-// The most decode work a picture may be: its pixels times the passes over them. A progressive JPEG is one pass for each scan it holds (a real one has about 10; a file that repeated one
-// scan 500 times made a 100-million-pixel picture take 25 seconds to decode where one scan takes 0.05). 2,500 million pixel-passes: a 101-million-pixel book cover may hold 24 scans. Every other
-// kind the readers decode is one pass whatever it holds (a PNG's interlaced passes together cover the pixels once; its text and profile chunks are held by the PNG reader's own limits).
-constexpr qint64 kMaxPictureWork = 2500LL * 1000 * 1000;
+// The most decode work a picture may be, in pixel-passes: a JPEG decode takes about a quarter of a nanosecond for each pixel-pass, and about 25 nanoseconds for each byte of the file (the entropy
+// decoder reads every byte of every scan), so the work is its pixels times its scans (a real one has about 10; a file that repeated one scan 500 times made a 100-million-pixel picture take 25
+// seconds to decode where one scan takes 0.05) plus kPictureBytePasses for each byte of the file. The limit is set so that no file under it takes more than about 3 seconds of one processor
+// to decode (measured over 50 made files: the worst accepted, a 100-megapixel picture of 10 scans and 42 MB, took 2.5 seconds); a real picture holds far less: a 100-megapixel photo of 10 scans and 40 MB is 5,000 million. Every other kind the readers
+// decode is one pass whatever it holds (a PNG's interlaced passes together cover the pixels once; its text and profile chunks are held by the PNG reader's own limits).
+constexpr qint64 kMaxPictureWork = 6000LL * 1000 * 1000;
+constexpr qint64 kPictureBytePasses = 100;
 
 // A copy no larger than kSmallCopySide pixels on a side (a thumbnail in a list, read on the window's thread) is decoded only when the work is at most kMaxSmallCopyWork: 64 million pixel-passes,
-// what a 2-megapixel picture of 32 scans takes (about 30 milliseconds), so a hostile answer cannot stall the window for seconds.
+// what a 2-megapixel picture of 32 scans takes (measured: 0.09 seconds). The file's bytes are not counted for a small copy (a 49-megapixel picture of one scan, read as a thumbnail, takes 0.53
+// seconds, once: a smaller bound would refuse the thumbnails of real photos), but its work is still held to kMaxPictureWork.
 constexpr int kSmallCopySide = 256;
 constexpr qint64 kMaxSmallCopyWork = 64LL * 1000 * 1000;
 
@@ -48,7 +52,8 @@ struct PictureHeader {
     qint64 heldBytes = 0;                                // the decoded picture: pixels at the format's bits (4 bytes a pixel when the format is not known)
     qint64 peakBytes = 0;                                // the most memory a decode takes: the decoded picture, and a second copy (the larger of itself and the 4-byte-a-pixel copy that drawing
                                                          // makes), and a third when the picture is turned; INT64_MAX when it declares more than kMaxPicturePixels
-    qint64 work = 0;                                     // pixels times passes (a progressive JPEG's scans, counted from the file); 0 when the size is not known
+    qint64 scanWork = 0;                                 // pixels times passes (a progressive JPEG's scans, counted from the file); 0 when the size is not known
+    qint64 work = 0;                                     // scanWork, and for a JPEG kPictureBytePasses for each byte of its file; 0 when the size is not known
     bool tooSlow() const { return work > kMaxPictureWork; }   // decoding would take more than a picture may: it is kept, and drawn as a gray box (it is not tooBig)
     bool tooBig() const;                                 // a size that is known, and past the pixel limit or the peak limit
 };
@@ -56,8 +61,11 @@ struct PictureHeader {
 // Whether the header is refused: tooBig(), and a refusal counted (for tests) when it is.
 bool pictureRefused(const PictureHeader &header);
 // The scans a JPEG will decode (0 for anything else), counted by following the decoder's own marker reading: nothing is decoded, and the file is read once, in blocks. Never fewer than the decoder does;
-// kPictureScansTooMany where it can't be followed or bounded. The device is left where it was.
+// kPictureScansTooMany where it can't be followed or bounded, and for a device that can't be read back and forth (a sequential one, or one not open), whose scans can't be counted. The device is left where it was.
+// (Past kMaxPictureSkippedBytes of bytes between segments the count gives up: a legitimate file of 78 scans that has more than that between its segments is refused, which fails closed.)
 int pictureScanCount(QIODevice *device);
+// The work of decoding a JPEG of `pixels` pixels that holds `scans` scans in a file of `fileBytes` bytes, in pixel-passes (what PictureHeader::work holds), for the readers that have the three but no reader.
+qint64 jpegDecodeWork(qint64 pixels, int scans, qint64 fileBytes);
 // The header's account of the picture the reader holds (nothing is decoded).
 PictureHeader pictureHeaderOf(QImageReader &reader);
 // The same for bytes (autoTransform on, the way pictures are added to a publication); `format` names the kind when the bytes may not say it.

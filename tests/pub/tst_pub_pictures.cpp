@@ -135,11 +135,12 @@ struct OtherProgramsForms : QMimeData {
 struct PlatformBitmapOnly : QMimeData {
     QImage picture;
     QByteArray dib;
+    QString dibName = QStringLiteral("application/x-qt-windows-mime;value=\"CF_DIB\"");
     mutable int toolkitDecodes = 0;
     QStringList formats() const override
     {
         QStringList out{QStringLiteral("application/x-qt-image")};
-        if (!dib.isEmpty()) out << QStringLiteral("application/x-qt-windows-mime;value=\"CF_DIB\"");
+        if (!dib.isEmpty()) out << dibName;
         return out;
     }
     bool hasFormat(const QString &name) const override { return formats().contains(name); }
@@ -149,8 +150,17 @@ struct PlatformBitmapOnly : QMimeData {
             ++toolkitDecodes;
             return picture;
         }
-        return name.contains(QLatin1String("CF_DIB")) ? QVariant(dib) : QVariant();
+        return name == dibName ? QVariant(dib) : QVariant();
     }
+};
+
+// A device that says its size is more than it holds (the size of a file the test does not make), and one that can't be read back and forth.
+struct StatedSizeBuffer : QBuffer {
+    qint64 stated = 0;
+    qint64 size() const override { return stated; }
+};
+struct SequentialBuffer : QBuffer {
+    bool isSequential() const override { return true; }
 };
 
 class PubPictureTests : public QObject {
@@ -2324,7 +2334,7 @@ private Q_SLOTS:
         QCOMPARE(fineBuffer.pos(), qint64(0));                         // (left where it was)
         QVERIFY(!jp::pictureHeaderOf(fine).tooSlow());
         QVERIFY(jp::pictureHeaderOf(slow).tooSlow());
-        QCOMPARE(jp::pictureHeaderOf(slow).work, qint64(side) * side * (limitCopies + 2));
+        QCOMPARE(jp::pictureHeaderOf(slow).scanWork, qint64(side) * side * (limitCopies + 2));
         QVERIFY(!jp::pictureHeaderOf(slow).tooBig());                   // (a size the limits allow: memory is not what it takes)
         // Every door that decodes: nothing is decoded for it, and it is counted.
         qint64 slowRefused = jp::pictureSlowRefusalsForTest(), decodedBytes = jp::pictureDecodedBytesForTest();
@@ -2505,9 +2515,214 @@ private Q_SLOTS:
         QVERIFY(!tiny.isEmpty());
         QVERIFY(tiny.size() < (4 << 20));
         const jp::PictureHeader h = jp::pictureHeaderOf(tiny);
-        QCOMPARE(h.work, jp::kMinScanWork * scans);
+        QCOMPARE(h.scanWork, jp::kMinScanWork * scans);
+        QCOMPARE(h.work, jp::jpegDecodeWork(16 * 16, scans, tiny.size()));
         QVERIFY(h.tooSlow());
         QVERIFY(!jp::pictureHeaderOf(scanBombJpeg(16, 50)).tooSlow());
+    }
+
+    // ---- Dec 1, 2026 (fix round 3): the work holds decode time and memory, not just passes over the pixels ----
+    // A JPEG that is a frame header and its scan headers only (nothing to decode, which no decode is asked of here): a frame of `w` by `h` with `components` components, the first sampled `sampling`
+    // (high nibble across, low down; the others 1 by 1), and `scans` scans of one byte each.
+    static QByteArray syntheticProgressiveJpeg(int w, int h, int components, int sampling, int scans)
+    {
+        QByteArray b("\xFF\xD8", 2);
+        b.append("\xFF\xC2", 2).append(char(0)).append(char(8 + 3 * components)).append(char(8)).append(char(h >> 8)).append(char(h & 255)).append(char(w >> 8)).append(char(w & 255)).append(char(components));
+        for (int c = 0; c < components; ++c) b.append(char(c + 1)).append(char(c == 0 ? sampling : 0x11)).append(char(0));
+        const QByteArray scan("\xFF\xDA\x00\x08\x01\x01\x00\x01\x3F\x00\x00", 11);
+        for (int i = 0; i < scans; ++i) b += scan;
+        return b + QByteArray("\xFF\xD9", 2);
+    }
+    // The header's account of `bytes` as if the file were `stated` bytes long.
+    static jp::PictureHeader headerWithFileSize(const QByteArray &bytes, qint64 stated)
+    {
+        StatedSizeBuffer device;
+        device.setData(bytes);
+        device.stated = stated;
+        device.open(QIODevice::ReadOnly);
+        QImageReader reader(&device);
+        reader.setAutoTransform(true);
+        return jp::pictureHeaderOf(reader);
+    }
+
+    // The five files that each held every limit of the round before and still took 5.6 to 9.8 seconds of one processor and up to 1.5 GB (measured on made files): the pictures' size, the scans, and
+    // the bytes of the file, as the header judgement sees them. Each is refused as too slow; with the file's bytes not counted, none is.
+    void aJpegWhoseBytesAreMostOfItsDecodeWorkIsRefusedFromItsHeader()
+    {
+        jp::initCore();
+        struct Case { const char *what; int w, h, components, scans; qint64 bytes; };
+        const Case cases[] = {{"11,500 square color, 14 scans, 217 MB", 11500, 11500, 3, 14, 217000000},
+                              {"11,500 square color, 16 scans, 98 MB", 11500, 11500, 3, 16, 98000000},
+                              {"14,142 square gray, 12 scans, 79 MB", 14142, 14142, 1, 12, 79000000},
+                              {"256 square color, 38,000 scans, 205 MB", 256, 256, 3, 38000, 205000000},
+                              {"512 square color, 6,870 scans, 255 MB", 512, 512, 3, 6870, 255000000}};
+        for (const Case &c : cases) {
+            const QByteArray bytes = syntheticProgressiveJpeg(c.w, c.h, c.components, 0x11, c.scans);
+            const jp::PictureHeader h = headerWithFileSize(bytes, c.bytes);
+            QVERIFY2(h.size == QSize(c.w, c.h), c.what);
+            QCOMPARE(h.work, jp::jpegDecodeWork(qint64(c.w) * c.h, c.scans, c.bytes));
+            QVERIFY2(h.scanWork <= 2500LL * 1000 * 1000, c.what);   // (the passes alone were under the limit of the round before)
+            QVERIFY2(h.tooSlow(), c.what);
+            QVERIFY2(headerWithFileSize(bytes, 0).work < jp::kMaxPictureWork, c.what);   // (the work with no bytes is under it)
+        }
+        // The same sizes at the bytes and scans of a real photograph are taken: a made progressive header of 24, 50, and 100 megapixels (and 100 megapixels of full-size color) at the scans and bytes of a
+        // quality 90 photo, 4:2:0 sampling except the last, neither too slow nor too big.
+        struct Photo { int w, h, sampling; qint64 bytes; };
+        for (const Photo &p : {Photo{6005, 3996, 0x22, 6000000}, Photo{8668, 5767, 0x22, 12000000}, Photo{12259, 8156, 0x22, 40000000}, Photo{10000, 10000, 0x11, 42000000}}) {
+            const jp::PictureHeader h = headerWithFileSize(syntheticProgressiveJpeg(p.w, p.h, 3, p.sampling, 10), p.bytes);
+            QVERIFY2(h.size == QSize(p.w, p.h), "size");
+            QVERIFY2(!h.tooSlow(), qPrintable(QString::number(h.work)));
+            QVERIFY2(!h.tooBig(), qPrintable(QString::number(h.peakBytes)));
+        }
+        // The bytes alone: a one-scan picture of a million pixels whose scan holds 61 MB (made in memory) is kept and drawn as a gray box, never decoded.
+        QByteArray heavy = syntheticProgressiveJpeg(1000, 1000, 3, 0x11, 1);
+        heavy.insert(heavy.size() - 2, QByteArray(61 * 1000 * 1000, '\x55'));
+        const jp::PictureHeader h = jp::pictureHeaderOf(heavy);
+        QCOMPARE(h.scanWork, qint64(1000) * 1000);
+        QCOMPARE(h.work, jp::jpegDecodeWork(1000 * 1000, 1, heavy.size()));
+        QVERIFY(h.tooSlow());
+        const qint64 decodes = jp::pictureDecodesForTest(), slow = jp::pictureSlowRefusalsForTest();
+        QVERIFY(jp::decodePictureWithinLimits(heavy).isNull());
+        QCOMPARE(jp::pictureDecodesForTest(), decodes);
+        QCOMPARE(jp::pictureSlowRefusalsForTest(), slow + 1);
+        heavy.truncate(heavy.size() - 61 * 1000 * 1000 + 3000000);   // (a 3 MB scan of the same: taken)
+        QVERIFY(!jp::pictureHeaderOf(heavy).tooSlow());
+    }
+
+    // A JPEG with more than one scan keeps its coefficients (two bytes each) beside the picture until the last scan: 6 bytes a pixel for three full-size components, 3 for the usual sampling, 2 for gray
+    // (measured 5.5, 2.7, and 1.9). The peak the limit holds to is the larger of that with the picture, and the copies a document makes: full-size color is the one that this changes.
+    void aJpegWithSeveralScansHoldsItsCoefficientsInThePeak()
+    {
+        jp::initCore();
+        const QByteArray manyScans = syntheticProgressiveJpeg(11000, 11000, 3, 0x11, 3), oneScan = syntheticProgressiveJpeg(11000, 11000, 3, 0x11, 1);
+        const jp::PictureHeader several = headerWithFileSize(manyScans, 1000000), single = headerWithFileSize(oneScan, 1000000);
+        QCOMPARE(several.heldBytes, qint64(11000) * 11000 * 4);
+        QCOMPARE(single.peakBytes, several.heldBytes * 2);   // (one scan keeps no coefficients: the picture and its second copy)
+        QCOMPARE(several.peakBytes, several.heldBytes + 3 * 1375LL * 1375 * 128);   // (1,375 blocks of 64 coefficients across and down in each of three components, two bytes each)
+        QVERIFY(several.tooBig());      // 484 MB and 726 MB: 1.2 GB
+        QVERIFY(!single.tooBig());      // 968 MB
+        // At 10,000 pixels square the same file (400 MB and 600 MB) is within the limit, and the usual sampling and gray never pass the second copy.
+        QVERIFY(!headerWithFileSize(syntheticProgressiveJpeg(10000, 10000, 3, 0x11, 3), 1000000).tooBig());
+        QCOMPARE(headerWithFileSize(syntheticProgressiveJpeg(10000, 10000, 3, 0x11, 3), 1000000).peakBytes, qint64(1000000000));
+        QCOMPARE(headerWithFileSize(syntheticProgressiveJpeg(12000, 9000, 3, 0x22, 3), 1000000).peakBytes, qint64(12000) * 9000 * 8);
+        QCOMPARE(headerWithFileSize(syntheticProgressiveJpeg(14000, 9000, 1, 0x11, 3), 1000000).peakBytes, qint64(14000) * 9000 * 5);
+    }
+
+    // A source that can't be read back and forth can't have its scans counted: it counts as too many, so a picture read from one is refused as too slow, never taken for one pass.
+    void aSourceThatCannotBeCountedFromIsTooSlow()
+    {
+        jp::initCore();
+        const QByteArray bytes = syntheticProgressiveJpeg(100, 100, 3, 0x11, 3);
+        SequentialBuffer sequential;
+        sequential.setData(bytes);
+        sequential.open(QIODevice::ReadOnly);
+        QCOMPARE(jp::pictureScanCount(&sequential), jp::kPictureScansTooMany);
+        QBuffer closed;
+        closed.setData(bytes);
+        QCOMPARE(jp::pictureScanCount(&closed), jp::kPictureScansTooMany);
+        QCOMPARE(jp::pictureScanCount(nullptr), jp::kPictureScansTooMany);
+        QBuffer open;
+        open.setData(bytes);
+        open.open(QIODevice::ReadOnly);
+        QCOMPARE(jp::pictureScanCount(&open), 3);
+    }
+
+    // A page with one picture stored as a JPEG stream of `jpeg`, drawn over the page (`filter` is the stream's filter entry, `many` more copies of the picture beside it).
+    static QByteArray pictureOnPagePdf(const QByteArray &jpeg, const QByteArray &filter = "/DCTDecode", int draws = 1)
+    {
+        QByteArray content;
+        for (int i = 0; i < draws; ++i) content += "q 200 0 0 100 0 0 cm /Im Do Q\n";
+        return pdfOf({"<< /Type /Catalog /Pages 2 0 R >>", "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+                      "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 100] /Resources << /XObject << /Im 5 0 R >> >> /Contents 4 0 R >>", streamOf("", content),
+                      streamOf("/Type /XObject /Subtype /Image /Width 16 /Height 16 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter " + filter, jpeg)});
+    }
+
+    // The PDF library decodes a picture stored as JPEG with its own decoder, which never meets the picture counter: a page's drawing work holds the picture's scans and bytes by the same formula
+    // (a 3,000-pixel gray square of 480 scans took 1.75 seconds to draw against 0.06), so a page of a picture past what it may take is not drawn.
+    void aPdfPageWithAPictureOfManyScansIsCountedAndNotDrawn()
+    {
+        jp::initCore();
+        const QSize px(1200, 600);
+        const QByteArray slow = scanBombJpeg(16, 150000), fine = scanBombJpeg(16, 1);   // 9,800 million pixel-passes, and one
+        QVERIFY(!slow.isEmpty() && !fine.isEmpty());
+        const jp::PdfDocument heavy(pictureOnPagePdf(slow)), light(pictureOnPagePdf(fine));
+        QVERIFY(heavy.isValid() && light.isValid());
+        const jp::PdfPageCost cost = heavy.pageCost(0, px);
+        QCOMPARE(cost.jpegBytes, double(slow.size()));
+        QCOMPARE(cost.jpegWork, double(jp::pictureHeaderOf(slow).work) * 0.5);
+        QVERIFY(heavy.drawingWork(0, px) > jp::kMostPageWork);
+        QVERIFY(heavy.render(0, px).isNull());                 // (nothing drawn)
+        QCOMPARE(light.pageCost(0, px).jpegBytes, double(fine.size()));
+        QVERIFY(light.drawingWork(0, px) < jp::kMostPageWork / 100);
+        QVERIFY(!light.render(0, px).isNull());
+        // Behind another filter (the stream as hex text) it is the same picture.
+        const jp::PdfDocument hexed(pictureOnPagePdf(slow.toHex() + ">", "[/ASCIIHexDecode /DCTDecode]"));
+        QVERIFY(hexed.isValid());
+        QCOMPARE(hexed.pageCost(0, px).jpegWork, cost.jpegWork);
+        QVERIFY(hexed.render(0, px).isNull());
+        // A picture that is not a JPEG adds nothing.
+        const jp::PdfDocument flate(pictureOnPagePdf(qCompress(QByteArray(16 * 16 * 3, 'x')).mid(4), "/FlateDecode"));
+        QCOMPARE(flate.pageCost(0, px).jpegBytes, 0.0);
+        // The same picture drawn again and again is read each time, to the page's limit of bytes read, and a page that passes it is counted as past what a page may take.
+        const QByteArray megabyte = scanBombJpeg(16, 100000);
+        QVERIFY(megabyte.size() > 500000 && megabyte.size() < 2000000);
+        const int draws = int(jp::kMostPageJpegBytes / megabyte.size()) + 2;
+        const jp::PdfDocument many(pictureOnPagePdf(megabyte, "/DCTDecode", draws));
+        const jp::PdfPageCost counted = many.pageCost(0, px);
+        QVERIFY(counted.capped);
+        QVERIFY(counted.jpegBytes <= double(jp::kMostPageJpegBytes) && counted.jpegBytes > double(jp::kMostPageJpegBytes) - megabyte.size());
+        QVERIFY(many.drawingWork(0, px) > jp::kMostPageWork);
+    }
+
+    // The platform's bitmap forms as the toolkit names them, in any case, in the plain and the version 5 header: a header that states a size under the smallest real one (not the old 12-byte core
+    // header) is refused, and the core header's 16-bit width and height are judged against the pixel limit.
+    void everyNameOfThePlatformBitmapHasItsHeaderJudged()
+    {
+        jp::initCore();
+        auto header = [](quint32 size, qint32 w, qint32 h, quint16 bits, quint32 compression) {
+            QByteArray b(qMax<quint32>(size, 40), '\0');
+            qToLittleEndian<quint32>(size, b.data());
+            qToLittleEndian<qint32>(w, b.data() + 4);
+            qToLittleEndian<qint32>(h, b.data() + 8);
+            qToLittleEndian<quint16>(1, b.data() + 12);
+            qToLittleEndian<quint16>(bits, b.data() + 14);
+            qToLittleEndian<quint32>(compression, b.data() + 16);
+            return b;
+        };
+        auto core = [](quint16 w, quint16 h, quint16 bits) {
+            QByteArray b(12, '\0');
+            qToLittleEndian<quint32>(12, b.data());
+            qToLittleEndian<quint16>(w, b.data() + 4);
+            qToLittleEndian<quint16>(h, b.data() + 6);
+            qToLittleEndian<quint16>(1, b.data() + 8);
+            qToLittleEndian<quint16>(bits, b.data() + 10);
+            return b;
+        };
+        auto taken = [](const QString &name, const QByteArray &dib) {
+            PlatformBitmapOnly data;
+            data.picture = QImage(40, 30, QImage::Format_RGB32);
+            data.dib = dib;
+            data.dibName = name;
+            const bool fine = !jp::pictureFromMimeWithinLimits(&data).isNull();
+            return std::make_pair(fine, data.toolkitDecodes);
+        };
+        // Every spelling the toolkit gives the bitmap forms: refused from the header, with no decode, when it is 20,000 pixels square; and the same name with a small bitmap is taken.
+        for (const char *name : {"application/x-qt-windows-mime;value=\"DIB\"", "application/x-qt-windows-mime;value=\"dib\"", "application/x-qt-windows-mime;value=\"DIBV5\"",
+                                 "application/x-qt-windows-mime;value=\"dibv5\"", "application/x-qt-windows-mime;value=\"CF_DIB\"", "application/x-qt-windows-mime;value=\"CF_DIBV5\"",
+                                 "application/x-qt-windows-mime;value=\"Format8\"", "application/x-qt-windows-mime;value=\"Format17\"", "application/x-qt-windows-mime;value=\"CF_BITMAP\"",
+                                 "APPLICATION/X-QT-WINDOWS-MIME;VALUE=\"cf_dibv5\""}) {
+            const QString n = QString::fromLatin1(name);
+            QCOMPARE(taken(n, header(124, 20000, -20000, 32, 0)), std::make_pair(false, 0));
+            QCOMPARE(taken(n, header(40, 40, -30, 32, 0)), std::make_pair(true, 1));
+        }
+        // A header that states a size under 40 bytes is refused unless it is the core header; a core header is judged by its own fields (65,535 pixels square is 4 billion pixels).
+        for (const quint32 size : {0u, 4u, 11u, 13u, 24u, 39u}) QCOMPARE(taken(QStringLiteral("application/x-qt-windows-mime;value=\"DIB\""), header(size, 40, -30, 32, 0)), std::make_pair(false, 0));
+        const QString dib = QStringLiteral("application/x-qt-windows-mime;value=\"DIB\"");
+        QCOMPARE(taken(dib, core(65535, 65535, 24)), std::make_pair(false, 0));
+        QCOMPARE(taken(dib, core(20000, 20000, 32)), std::make_pair(false, 0));
+        QCOMPARE(taken(dib, core(40, 30, 24)), std::make_pair(true, 1));
+        // A name that is not a bitmap form, with a header that would be refused, is not looked at (the picture itself is judged after the toolkit's decode).
+        QCOMPARE(taken(QStringLiteral("application/x-qt-windows-mime;value=\"Rich Text Format\""), header(124, 20000, -20000, 32, 0)), std::make_pair(true, 1));
     }
 
     // ---- other forms of a picture from another program ----

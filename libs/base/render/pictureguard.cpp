@@ -81,7 +81,7 @@ struct BlockReader {
 // start, a second frame header, a marker it does not know), the count stops, as its work does; and where this cannot follow, the answer is "too many" (kPictureScansTooMany), never 0.
 int pictureScanCount(QIODevice *device)
 {
-    if (!device || device->isSequential() || !device->isOpen()) return 0;
+    if (!device || device->isSequential() || !device->isOpen()) return kPictureScansTooMany;
     const qint64 home = device->pos();
     BlockReader in{device};
     int scans = 0;
@@ -150,6 +150,58 @@ int pictureScanCount(QIODevice *device)
     return scans;
 }
 
+static qint64 jpegCoefficientBytesFrom(QIODevice *device);
+// The bytes the decoder's coefficient arrays take when a JPEG holds more than one scan (it keeps every coefficient, two bytes each, until the last scan has refined them): measured, 5.5 a pixel for
+// three full-size components, 2.7 for the common 2-by-2 sampling of the color, and 1.9 for gray. Read from the frame header's sampling factors; -1 when no frame header is found.
+static qint64 jpegCoefficientBytes(QIODevice *device)
+{
+    const qint64 home = device->pos();
+    const qint64 bytes = jpegCoefficientBytesFrom(device);
+    device->seek(home);
+    return bytes;
+}
+
+static qint64 jpegCoefficientBytesFrom(QIODevice *device)
+{
+    BlockReader in{device};
+    if (in.at(0) != 0xFF || in.at(1) != 0xD8) return -1;
+    qint64 at = 2;
+    for (int segments = 0; segments < 256; ++segments) {
+        if (in.at(at) != 0xFF) return -1;
+        const int marker = in.at(at + 1);
+        if (marker < 0 || marker == 0xDA || marker == 0xD9) return -1;
+        if (marker == 0xFF) { ++at; continue; }
+        if (marker == 0x01 || (marker >= 0xD0 && marker <= 0xD8)) { at += 2; continue; }
+        const int length = in.at(at + 2) << 8 | in.at(at + 3);
+        if (marker >= 0xC0 && marker <= 0xCF && marker != 0xC4 && marker != 0xC8 && marker != 0xCC) {
+            const int h = in.at(at + 5) << 8 | in.at(at + 6), w = in.at(at + 7) << 8 | in.at(at + 8), n = in.at(at + 9);
+            if (n < 1 || n > 4 || w <= 0 || h <= 0) return -1;
+            int hMax = 1, vMax = 1, hs[4], vs[4];
+            for (int c = 0; c < n; ++c) {
+                const int f = in.at(at + 11 + 3 * c);
+                hs[c] = std::clamp(f >> 4, 1, 4);
+                vs[c] = std::clamp(f & 15, 1, 4);
+                hMax = std::max(hMax, hs[c]);
+                vMax = std::max(vMax, vs[c]);
+            }
+            qint64 bytes = 0;
+            for (int c = 0; c < n; ++c) {
+                // (blocks of 8 by 8 across and down, each padded to a whole number of the component's blocks in a unit of the image)
+                const qint64 across = ((qint64(w) * hs[c] + hMax - 1) / hMax + 7) / 8, down = ((qint64(h) * vs[c] + vMax - 1) / vMax + 7) / 8;
+                bytes += (across + hs[c] - 1) / hs[c] * hs[c] * ((down + vs[c] - 1) / vs[c] * vs[c]) * 64 * 2;
+            }
+            return bytes;
+        }
+        at += 2 + std::max(length, 2);
+    }
+    return -1;
+}
+
+qint64 jpegDecodeWork(qint64 pixels, int scans, qint64 fileBytes)
+{
+    return std::max(pixels, kMinScanWork) * std::max(1, scans) + std::min<qint64>(fileBytes, 1LL << 40) * kPictureBytePasses;
+}
+
 // The largest picture inside an icon file's own PNG parts, from their headers. The icon formats declare the size of their entries (or none), and a PNG inside one is decoded at the size it
 // holds: a 20,000-pixel square inside an icon that declares 256 is 400 million pixels. Nothing is decoded; a file past 64 MB is taken to hold more than a picture may.
 static QSize embeddedPngSizeOf(QIODevice *device)
@@ -196,12 +248,22 @@ PictureHeader pictureHeaderOf(QImageReader &reader)
     h.heldBytes = heldBytesOf(h.size, h.format);
     h.peakBytes = h.heldBytes + std::max(h.heldBytes, pixels * 4);
     if (reader.autoTransform() && reader.transformation() != QImageIOHandler::TransformationNone) h.peakBytes += h.heldBytes;
-    h.work = pixels;
+    h.scanWork = h.work = pixels;
     if (kind == "jpeg" || kind == "jpg") {
-        if (QIODevice *dev = reader.device()) {
-            h.work = std::max(pixels, kMinScanWork) * std::max(1, pictureScanCount(dev));
-        } else if (QFile file(reader.fileName()); file.open(QIODevice::ReadOnly)) {
-            h.work = std::max(pixels, kMinScanWork) * std::max(1, pictureScanCount(&file));
+        QFile file;
+        QIODevice *dev = reader.device();
+        if (!dev && !reader.fileName().isEmpty()) {
+            file.setFileName(reader.fileName());
+            if (file.open(QIODevice::ReadOnly)) dev = &file;
+        }
+        // (a source that can't be counted from is refused as too slow: no caller gives one, and the reader could not read it either)
+        const int scans = dev ? pictureScanCount(dev) : kPictureScansTooMany;
+        h.scanWork = std::max(pixels, kMinScanWork) * std::max(1, scans);
+        h.work = jpegDecodeWork(pixels, scans, dev ? dev->size() : 0);
+        if (scans > 1) {
+            // (more than one scan: the coefficient arrays beside the picture, which the second copy is not beside; the larger of the two is the peak)
+            const qint64 coefficients = dev ? jpegCoefficientBytes(dev) : -1;
+            h.peakBytes = std::max(h.peakBytes, h.heldBytes + (coefficients >= 0 ? coefficients : pixels * 8));
         }
     }
     return h;
@@ -232,9 +294,9 @@ QImage readPictureWithinLimits(QImageReader &reader, const QSize &scaledTo)
     if (!svg::imageReaderMayRead(reader)) return QImage();
     const PictureHeader h = pictureHeaderOf(reader);
     if (pictureRefused(h)) return QImage();
-    // A small copy (a thumbnail) is read on the window's thread, so it takes far less work than a picture shown whole: 64 million pixel-passes, a 2-megapixel picture of 32 scans, about 30 ms.
+    // A small copy (a thumbnail) is read on the window's thread, so it takes far less work than a picture shown whole: 64 million pixel-passes, a 2-megapixel picture of 32 scans, 0.09 seconds.
     const bool small = scaledTo.isValid() && scaledTo.width() <= kSmallCopySide && scaledTo.height() <= kSmallCopySide;
-    if (h.tooSlow() || (small && h.work > kMaxSmallCopyWork)) {
+    if (h.tooSlow() || (small && h.scanWork > kMaxSmallCopyWork)) {
         ++g_slowRefusals;
         return QImage();
     }
@@ -278,17 +340,39 @@ PictureRefusal checkPictureBytes(const QByteArray &bytes)
     return pictureRefused(pictureHeaderOf(rd)) ? PictureRefusal::TooBig : PictureRefusal::None;
 }
 
-// The platform's bitmap as its header says it, when the toolkit offers the raw form (a name with the platform's bitmap format in it): its width, height, and bits a pixel are judged as a picture's
-// header is, and one that holds a compressed picture inside is not taken. True when it is to be refused.
+// Whether a format name is one of the platform's bitmap forms as the toolkit lists it: its own name for a foreign clipboard format ("application/x-qt-windows-mime;value=..."), with the device-
+// independent bitmap (DIB, CF_DIB), its version 5 form (DIBV5, CF_DIBV5), the plain bitmap (CF_BITMAP), or the number the platform gives them (Format8, Format17, Format2) in it, in any case.
+static bool isPlatformBitmapForm(const QString &name)
+{
+    if (!name.contains(QLatin1String("windows-mime"), Qt::CaseInsensitive)) return false;
+    for (const char *kind : {"dib", "bitmap", "format2\"", "format8\"", "format17\""})
+        if (name.contains(QLatin1String(kind), Qt::CaseInsensitive)) return true;
+    return false;
+}
+
+// The platform's bitmap as its header says it, when the toolkit offers the raw form (see isPlatformBitmapForm): its width, height, and bits a pixel are judged as a picture's header is, and one
+// that holds a compressed picture inside is not taken. A header that states a size under the smallest real one (40 bytes) is refused unless it is the old core header (12 bytes, with 16-bit
+// fields), which is judged by its own width, height, and bits. True when it is to be refused.
 static bool platformBitmapRefused(const QByteArray &bytes)
 {
-    if (bytes.size() < 20) return false;
+    if (bytes.isEmpty()) return false;
+    if (bytes.size() < 12) return true;
     const uchar *d = reinterpret_cast<const uchar *>(bytes.constData());
     const quint32 size = qFromLittleEndian<quint32>(d);
-    if (size == 12 || size < 40) return false;   // (the old core header has 16-bit fields; its largest picture is 65,535 pixels a side)
-    const qint64 w = qFromLittleEndian<qint32>(d + 4), h = qFromLittleEndian<qint32>(d + 8);
-    const int bits = qFromLittleEndian<quint16>(d + 14);
-    const quint32 compression = qFromLittleEndian<quint32>(d + 16);
+    qint64 w, h;
+    int bits;
+    quint32 compression = 0;
+    if (size == 12) {
+        w = qFromLittleEndian<quint16>(d + 4);
+        h = qFromLittleEndian<quint16>(d + 6);
+        bits = qFromLittleEndian<quint16>(d + 10);
+    } else {
+        if (size < 40 || bytes.size() < 20) return true;
+        w = qFromLittleEndian<qint32>(d + 4);
+        h = qFromLittleEndian<qint32>(d + 8);
+        bits = qFromLittleEndian<quint16>(d + 14);
+        compression = qFromLittleEndian<quint32>(d + 16);
+    }
     const qint64 pixels = qAbs(w) * qAbs(h);
     const qint64 held = (pixels * qMax(bits, 1) + 7) / 8 + (pixels > 0 ? pixels * 4 : 0);
     return compression == 4 || compression == 5 || pixels > kMaxPicturePixels || held > kMaxPicturePeakBytes;
@@ -322,7 +406,7 @@ QImage pictureFromMimeWithinLimits(const QMimeData *mime)
     // Only the toolkit's own form (what Windows and macOS give for a screenshot or a picture copied from most programs: the platform's bitmap). Its raw form is judged first when the toolkit
     // names it; then the toolkit decodes, and what comes out is held to the same limits.
     for (const QString &name : names) {
-        if (!name.contains(QLatin1String("windows-mime"), Qt::CaseInsensitive) || !name.contains(QLatin1String("DIB"))) continue;
+        if (!isPlatformBitmapForm(name)) continue;
         if (platformBitmapRefused(mime->data(name))) {
             ++g_refusals;
             return QImage();

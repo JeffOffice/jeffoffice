@@ -22,6 +22,8 @@ namespace jp {
 // The most a page may take to draw, in the weighted pixels of PdfDocument::drawingWork (about a nanosecond each, so about 4 seconds): real pages take under 1 second on a
 // computer of today, and the fewest it takes to hold a page up that long is a page of a thousand see-through fills the page's size.
 constexpr qint64 kMostPageWork = 4000000000LL;
+// The most bytes of pictures stored as JPEG that a page's count reads (to count their scans): real pages hold a few megabytes; past it the page is counted as one that takes more than a page may.
+constexpr qint64 kMostPageJpegBytes = 512LL * 1024 * 1024;
 // The most objects a page's count walks (those inside forms too): a page of real work has under 300,000, and the walk takes about a microsecond for each.
 constexpr qint64 kMostPageObjects = 3000000;
 
@@ -35,6 +37,8 @@ struct PdfPageCost {
     double formAlphaPx = 0;      // forms that show through as a whole (each is drawn into a picture of its own first)
     double shadingPx = 0;
     double imagePx = 0;          // the pictures' own pixels
+    double jpegWork = 0;         // what the scans and bytes of the pictures stored as JPEG add to decode (PDFium's own decoder), in the weighted pixels of weigh: the work of jp::jpegDecodeWork, about half a nanosecond a pixel-pass
+    double jpegBytes = 0;        // the bytes of those pictures that were read to count their scans (at most kMostPageJpegBytes for a page; past it the page is counted as past what can be counted, as at kMostPageObjects)
     double imageAreaPx = 0;      // the area pictures cover
     double textObjects = 0;
     double textLetters = 0;      // as many as the runs' lengths allow, at the most
