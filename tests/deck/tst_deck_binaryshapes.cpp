@@ -3,6 +3,14 @@
 #include "render/metafile.h"
 #include "core/blipeffects.h"
 #include "text/textengine.h"
+#include "../../tools/jdecktool_roundtrip.h"
+#include "core/comments.h"
+#include "core/sections.h"
+#include <QProcess>
+#ifdef Q_OS_UNIX
+#include <csignal>
+#include <sys/stat.h>
+#endif
 
 class DeckBinaryShapesTests : public QObject {
     Q_OBJECT
@@ -11,6 +19,119 @@ private Q_SLOTS:
     void initTestCase() { initDeckTestCase(); }
 
 private:
+
+    // ---- the open, save, and reopen check
+#ifdef Q_OS_UNIX
+    // The processes of the tool are never left behind. The tool is given a folder of its own for its temporary files; afterward the folder is empty, and no process has it in its command line.
+    static QString leftBehind(const QString &folder)
+    {
+        QProcess ps;
+        ps.start(QStringLiteral("ps"), {QStringLiteral("-ax"), QStringLiteral("-o"), QStringLiteral("args=")});
+        if (!ps.waitForFinished(-1)) return QStringLiteral("ps did not finish");
+        QStringList found;
+        for (const QString &line : QString::fromUtf8(ps.readAllStandardOutput()).split(QLatin1Char('\n')))
+            if (line.contains(folder)) found << line;
+        return found.join(QLatin1Char('|'));
+    }
+
+    static void startTool(QProcess &p, const QString &scratch, const QStringList &args)
+    {
+        QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
+        env.insert(QStringLiteral("QT_QPA_PLATFORM"), QStringLiteral("offscreen"));
+        env.insert(QStringLiteral("JP_NO_TELEMETRY"), QStringLiteral("1"));
+        env.insert(QStringLiteral("TMPDIR"), scratch);
+        p.setProcessEnvironment(env);
+        p.start(roundTripTool(), args);
+    }
+#endif
+    static QString roundTripTool()
+    {
+        QString tool = QCoreApplication::applicationDirPath() + QStringLiteral("/jdecktool");
+#ifdef Q_OS_WIN
+        tool += QStringLiteral(".exe");
+#endif
+        return tool;
+    }
+    // The table the tool wrote, a row a map of the column names to what is in them.
+    static QVector<QMap<QString, QString>> tableRows(const QString &table)
+    {
+        QFile t(table);
+        QVector<QMap<QString, QString>> rows;
+        if (!t.open(QIODevice::ReadOnly)) return rows;
+        const QStringList lines = QString::fromUtf8(t.readAll()).split(QLatin1Char('\n'), Qt::SkipEmptyParts);
+        if (lines.isEmpty()) return rows;
+        const QStringList header = lines.first().split(QLatin1Char('\t'));
+        for (int i = 1; i < lines.size(); ++i) {
+            const QStringList f = lines[i].split(QLatin1Char('\t'));
+            QMap<QString, QString> row;
+            for (int c = 0; c < header.size() && c < f.size(); ++c) row[header[c]] = f[c];
+            rows << row;
+        }
+        return rows;
+    }
+    // A deck of two slides: words in two paragraphs, a box with a page number field, a comment with a reply, a table, a picture, a chart, a master with words, and two sections.
+    // `loss` names what a save would silently take out of it (empty: nothing).
+    static std::unique_ptr<Document> deckWithAHandMadeLoss(const QString &loss)
+    {
+        auto d = deck::newPresentation();
+        deck::addSlide(*d, *deck::layoutOfType(*d, QStringLiteral("obj")));
+        Page &slide = *d->pages[0];
+        auto addText = [&](const QStringList &paragraphs, const QString &fieldCode = QString()) {
+            auto it = std::make_shared<TextItem>();
+            it->rect = QRectF(20, 20, 300, 80);
+            it->storyId = d->createStory(QString());
+            QTextCursor c(d->storyDoc(it->storyId));
+            for (int i = 0; i < paragraphs.size(); ++i) {
+                if (i) c.insertBlock();
+                c.insertText(paragraphs[i]);
+            }
+            if (!fieldCode.isEmpty()) {
+                QTextCharFormat f;
+                f.setProperty(tp::Field, fieldCode);
+                c.insertText(QString(QChar::ObjectReplacementCharacter), f);
+            }
+            slide.items.push_back(it);
+        };
+        addText(loss == QLatin1String("paragraph") ? QStringList{QStringLiteral("First paragraph")} : QStringList{QStringLiteral("First paragraph"), QStringLiteral("Second paragraph")});
+        if (loss == QLatin1String("field")) addText({QStringLiteral("Page 3")});
+        else addText({QStringLiteral("Page ")}, QStringLiteral("page"));
+        if (loss != QLatin1String("comment")) {
+            comments::CommentAuthor who{QStringLiteral("Pat Doe"), QStringLiteral("PD")};
+            comments::addComment(slide, who, QStringLiteral("Check this number"), QPointF(5, 5));
+        }
+        auto table = std::make_shared<TableItem>();
+        if (loss != QLatin1String("table")) slide.items.push_back(table);
+        table->rows = 1;
+        table->cols = 1;
+        table->rect = QRectF(20, 200, 200, 40);
+        auto picture = std::make_shared<PictureItem>();
+        picture->rect = QRectF(300, 200, 40, 40);
+        picture->imageId = QStringLiteral("img1");
+        d->images.insert(picture->imageId, ImageData());
+        if (loss != QLatin1String("picture")) slide.items.push_back(picture);
+        auto chart = std::make_shared<PictureItem>();
+        chart->rect = QRectF(300, 300, 40, 40);
+        chart->imageId = QStringLiteral("img2");
+        d->images.insert(chart->imageId, ImageData());
+        if (loss != QLatin1String("chart")) chart->chartXml = QByteArrayLiteral("<c:chartSpace/>");
+        slide.items.push_back(chart);
+        if (loss == QLatin1String("rise")) {
+            auto extra = std::make_shared<PictureItem>();
+            extra->imageId = QStringLiteral("img2");
+            slide.items.push_back(extra);
+        }
+        for (const auto &m : d->masters)
+            if (deck::isSlideMaster(*m) && loss != QLatin1String("master"))
+                for (const auto &it : m->items)
+                    if (it->type() == ItemType::Text && !it->role.isEmpty()) {
+                        QTextCursor c(d->storyDoc(static_cast<TextItem &>(*it).storyId));
+                        c.select(QTextCursor::Document);
+                        c.insertText(QStringLiteral("Master words"));
+                        break;
+                    }
+        if (loss != QLatin1String("sections")) deck::setSections(*d, {{QStringLiteral("{1}"), QStringLiteral("Opening"), 1}});
+        return d;
+    }
 
     // The headers and footers record of a document (instance 3) or of a slide: the format of the date and the flags of what is shown, with the
     // user's own date (the string of instance 0) and the footer's text (instance 2) when there are any.
@@ -2951,10 +3072,7 @@ private Q_SLOTS:
     // check runs every file in a process of its own, so the third being refused does not touch the other two.
     void theRoundTripCheckSaysWhatBecameOfEachFile()
     {
-        QString tool = QCoreApplication::applicationDirPath() + QStringLiteral("/jdecktool");
-#ifdef Q_OS_WIN
-        tool += QStringLiteral(".exe");
-#endif
+        const QString tool = roundTripTool();
         if (!QFileInfo::exists(tool)) QSKIP("jdecktool is not built beside the tests");
 #ifdef Q_OS_WIN
         QSKIP("the check holds each file to limits with the process calls of Linux and macOS");
@@ -2993,21 +3111,12 @@ private Q_SLOTS:
         env.insert(QStringLiteral("JP_NO_TELEMETRY"), QStringLiteral("1"));
         p.setProcessEnvironment(env);
         p.start(tool, {QStringLiteral("roundtrip-list"), list, table, QStringLiteral("60"), QStringLiteral("4096"), QStringLiteral("2"), QStringLiteral("pptx,odp")});
-        QVERIFY(p.waitForFinished(300000));
+        QVERIFY(p.waitForFinished(-1));
         const QString summary = QString::fromUtf8(p.readAllStandardOutput());
         QVERIFY2(summary.contains(QLatin1String("roundtrip: 3 files, 3 with rows")), qPrintable(summary));
-        QFile t(table);
-        QVERIFY(t.open(QIODevice::ReadOnly));
-        const QStringList lines = QString::fromUtf8(t.readAll()).split(QLatin1Char('\n'), Qt::SkipEmptyParts);
-        QVERIFY(!lines.isEmpty());
-        const QStringList header = lines.first().split(QLatin1Char('\t'));
+        QVERIFY2(summary.contains(QLatin1String("not measured: places")), qPrintable(summary));
         QMap<QString, QMap<QString, QString>> rows;   // "file format" -> column -> value
-        for (int i = 1; i < lines.size(); ++i) {
-            const QStringList f = lines[i].split(QLatin1Char('\t'));
-            QMap<QString, QString> row;
-            for (int c = 0; c < header.size() && c < f.size(); ++c) row[header[c]] = f[c];
-            rows[f[0] + QLatin1Char(' ') + f[2]] = row;
-        }
+        for (const auto &row : tableRows(table)) rows[row["file"] + QLatin1Char(' ') + row["format"]] = row;
         QCOMPARE(rows.size(), 5);   // (two formats of each of two decks, and the one row of the refused file)
         for (const QString &key : {QStringLiteral("clean.pptx pptx"), QStringLiteral("clean.pptx odp"), QStringLiteral("lossy.pptx pptx")}) {
             QVERIFY2(rows.contains(key), qPrintable(key));
@@ -3020,12 +3129,140 @@ private Q_SLOTS:
         QCOMPARE(odp["digest"], QStringLiteral("different"));
         QVERIFY2(odp["first difference"].startsWith(QLatin1String("slide 1 text lost")), qPrintable(odp["first difference"]));
         QVERIFY2(!odp["left out"].startsWith(QLatin1Char('0')), qPrintable(odp["left out"]));   // (the save told the person)
-        QVERIFY2(odp["outcome"].startsWith(QLatin1String("different, told at save")), qPrintable(odp["outcome"]));
+        QCOMPARE(odp["kinds not told"], QString());
+        QVERIFY2(odp["outcome"].startsWith(QLatin1String("different, told: text")), qPrintable(odp["outcome"]));
         const auto bad = rows.value(QStringLiteral("hostile.pptx -"));
         QCOMPARE(bad["open"], QStringLiteral("refused"));
         QVERIFY2(!bad["open note"].isEmpty(), "a refused file says why");
         QVERIFY(bad["outcome"].startsWith(QLatin1String("refused")));
     }
+
+    // What the digest catches: each loss made by hand (a paragraph, a comment, a field turned to typed words, a table, a picture, a chart that comes back as a picture, the words of a master,
+    // the sections) is a difference of its own kind; a rise in a count is shown apart and is no failure.
+    void theDigestCatchesEachHandMadeLoss()
+    {
+        const roundtrip::DeckDigest base = roundtrip::digestOf(*deckWithAHandMadeLoss(QString()));
+        QVERIFY(roundtrip::compare(base, roundtrip::digestOf(*deckWithAHandMadeLoss(QString()))).differences.isEmpty());
+        const QMap<QString, QString> expected{{"paragraph", "text"}, {"comment", "comments"}, {"field", "fields"}, {"table", "tables"}, {"picture", "pictures"}, {"chart", "chart"}, {"master", "masters"},
+                                              {"sections", "sections"}};
+        for (auto it = expected.cbegin(); it != expected.cend(); ++it) {
+            const roundtrip::Comparison c = roundtrip::compare(base, roundtrip::digestOf(*deckWithAHandMadeLoss(it.key())));
+            QStringList kinds;
+            for (const auto &d : c.differences) kinds << d.kind;
+            QVERIFY2(kinds.contains(it.value()), qPrintable(it.key() + ": " + kinds.join(QLatin1Char(','))));
+        }
+        const roundtrip::Comparison rise = roundtrip::compare(base, roundtrip::digestOf(*deckWithAHandMadeLoss(QStringLiteral("rise"))));
+        QVERIFY2(rise.differences.isEmpty(), qPrintable(rise.differences.value(0).what));
+        QVERIFY(!rise.rises.isEmpty());
+    }
+
+    // The labels never hide a silent difference: a deck that comes back with a note at the reopen AND a paragraph gone with nothing said at the save is "different, not told", with the
+    // note in a column of its own; a difference is told only by an entry of the save's own list of the same kind.
+    void aReopenNoteNeverHidesASilentDifference()
+    {
+        const roundtrip::DeckDigest before = roundtrip::digestOf(*deckWithAHandMadeLoss(QString()));
+        const auto lost = deckWithAHandMadeLoss(QStringLiteral("paragraph"));
+        const QStringList note{QStringLiteral("Tables are read up to 256 rows and columns.")};
+        QStringList r = roundtrip::rowOfReopen(QStringLiteral("/x/deck.pptx"), 10, QStringLiteral("odp"), before, *lost, {}, {}, note);
+        QVERIFY2(r[roundtrip::Outcome].startsWith(QLatin1String("different, not told: text")), qPrintable(r[roundtrip::Outcome]));
+        QCOMPARE(r[roundtrip::Digest], QStringLiteral("different"));
+        QVERIFY2(r[roundtrip::ReopenNotes].startsWith(QLatin1String("1: ")), qPrintable(r[roundtrip::ReopenNotes]));
+        // A save that told of something else (pictures) does not tell of the words.
+        r = roundtrip::rowOfReopen(QStringLiteral("/x/deck.pptx"), 10, QStringLiteral("odp"), before, *lost, {QStringLiteral("A picture that can't be read was left out.")}, {}, note);
+        QVERIFY2(r[roundtrip::Outcome].startsWith(QLatin1String("different, not told: text")), qPrintable(r[roundtrip::Outcome]));
+        // One that told of the words does.
+        r = roundtrip::rowOfReopen(QStringLiteral("/x/deck.pptx"), 10, QStringLiteral("odp"), before, *lost, {QStringLiteral("Text Art is saved as a picture.")}, {}, note);
+        QVERIFY2(r[roundtrip::Outcome].startsWith(QLatin1String("different, told: text")), qPrintable(r[roundtrip::Outcome]));
+        // A note alone is a reopen note; nothing at all is ok; a note the first open gave is not the save's.
+        const auto same = deckWithAHandMadeLoss(QString());
+        r = roundtrip::rowOfReopen(QStringLiteral("/x/deck.pptx"), 10, QStringLiteral("odp"), before, *same, {}, {}, note);
+        QVERIFY2(r[roundtrip::Outcome].startsWith(QLatin1String("reopen note: ")), qPrintable(r[roundtrip::Outcome]));
+        r = roundtrip::rowOfReopen(QStringLiteral("/x/deck.pptx"), 10, QStringLiteral("odp"), before, *same, {}, note, note);
+        QCOMPARE(r[roundtrip::Outcome], QStringLiteral("ok"));
+    }
+
+#ifdef Q_OS_UNIX
+    // A list that names a pipe (a read of it would never end) is answered at once with a row that says so, before any process is started.
+    void theRoundTripCheckRefusesAPipe()
+    {
+        if (!QFileInfo::exists(roundTripTool())) QSKIP("jdecktool is not built beside the tests");
+        QTemporaryDir dir, scratch;
+        QVERIFY(dir.isValid() && scratch.isValid());
+        const QString pipe = dir.filePath(QStringLiteral("pipe.pptx")), list = dir.filePath(QStringLiteral("list.txt")), table = dir.filePath(QStringLiteral("table.tsv"));
+        QVERIFY(::mkfifo(pipe.toUtf8().constData(), 0600) == 0);
+        QFile f(list);
+        QVERIFY(f.open(QIODevice::WriteOnly));
+        f.write((pipe + QLatin1Char('\n') + dir.path() + QLatin1Char('\n')).toUtf8());   // (and a folder)
+        f.close();
+        QProcess p;
+        startTool(p, scratch.path(), {QStringLiteral("roundtrip-list"), list, table});
+        QVERIFY(p.waitForFinished(-1));
+        const auto rows = tableRows(table);
+        QCOMPARE(rows.size(), 2);
+        for (const auto &row : rows) {
+            QCOMPARE(row["open"], QStringLiteral("refused"));
+            QVERIFY2(row["outcome"].startsWith(QLatin1String("refused: not a regular file")), qPrintable(row["outcome"]));
+        }
+        QVERIFY(QDir(scratch.path()).entryList(QDir::AllEntries | QDir::NoDotAndDotDot).isEmpty());   // (no process was started: no folder was made for one)
+        QCOMPARE(leftBehind(scratch.path()), QString());
+    }
+
+    // A child that is over the backstop of real time is stopped, the row says so, and nothing is left: a backstop of 0 is over at once.
+    void theRoundTripCheckStopsAChildOverTheTimeLimit()
+    {
+        if (!QFileInfo::exists(roundTripTool())) QSKIP("jdecktool is not built beside the tests");
+        QTemporaryDir dir, scratch;
+        QVERIFY(dir.isValid() && scratch.isValid());
+        const QString clean = dir.filePath(QStringLiteral("clean.pptx")), list = dir.filePath(QStringLiteral("list.txt")), table = dir.filePath(QStringLiteral("table.tsv"));
+        {
+            QFile f(clean);
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            f.write(pack(samplePptx()));
+            QFile l(list);
+            QVERIFY(l.open(QIODevice::WriteOnly));
+            l.write((clean + QLatin1Char('\n') + clean + QLatin1Char('\n')).toUtf8());
+        }
+        QProcess p;
+        startTool(p, scratch.path(), {QStringLiteral("roundtrip-list"), list, table, QStringLiteral("60"), QStringLiteral("4096"), QStringLiteral("2"), QStringLiteral("pptx"), QStringLiteral("0")});
+        QVERIFY(p.waitForFinished(-1));
+        const auto rows = tableRows(table);
+        QCOMPARE(rows.size(), 2);
+        for (const auto &row : rows) {
+            QCOMPARE(row["open"], QStringLiteral("limit"));
+            QVERIFY2(row["outcome"].startsWith(QLatin1String("over the time limit")), qPrintable(row["outcome"]));
+        }
+        QVERIFY(QDir(scratch.path()).entryList(QDir::AllEntries | QDir::NoDotAndDotDot).isEmpty());
+        QCOMPARE(leftBehind(scratch.path()), QString());
+    }
+
+    // A tool that is stopped (the signal for a stop) ends the processes it started and removes their folders before it ends.
+    void aStoppedRoundTripCheckLeavesNothingBehind()
+    {
+        if (!QFileInfo::exists(roundTripTool())) QSKIP("jdecktool is not built beside the tests");
+        QTemporaryDir dir, scratch;
+        QVERIFY(dir.isValid() && scratch.isValid());
+        const QString clean = dir.filePath(QStringLiteral("clean.pptx")), list = dir.filePath(QStringLiteral("list.txt")), table = dir.filePath(QStringLiteral("table.tsv"));
+        {
+            QFile f(clean);
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            f.write(pack(samplePptx()));
+            QFile l(list);
+            QVERIFY(l.open(QIODevice::WriteOnly));
+            for (int i = 0; i < 60; ++i) l.write((clean + QLatin1Char('\n')).toUtf8());
+        }
+        QProcess p;
+        startTool(p, scratch.path(), {QStringLiteral("roundtrip-list"), list, table, QStringLiteral("60"), QStringLiteral("4096"), QStringLiteral("1")});
+        QVERIFY(p.waitForStarted());
+        // (a child has a folder of its own as soon as it is started; there are sixty files and one at a time, so the tool is still at work)
+        QTRY_VERIFY_WITH_TIMEOUT(!QDir(scratch.path()).entryList(QDir::AllEntries | QDir::NoDotAndDotDot).isEmpty(), 60000);
+        QVERIFY(::kill(pid_t(p.processId()), SIGTERM) == 0);
+        QVERIFY(p.waitForFinished(-1));
+        QCOMPARE(p.exitStatus(), QProcess::NormalExit);
+        QCOMPARE(p.exitCode(), 128 + SIGTERM);
+        QVERIFY(QDir(scratch.path()).entryList(QDir::AllEntries | QDir::NoDotAndDotDot).isEmpty());
+        QCOMPARE(leftBehind(scratch.path()), QString());
+    }
+#endif
 
     // A slide's line doesn't break after a slash when the text goes on in another format: a slash that ends a run in regular type, followed by a
     // word in bold, is no more a place to break than one inside a run (every slash of this text ends a run, so without the rule every line would end

@@ -626,6 +626,7 @@ install(TARGETS jeffdeck RUNTIME DESTINATION bin BUNDLE DESTINATION .)
 qt_add_executable(jdtests
   tests/testrunner.cpp
   tests/deck/deckhelpers.cpp
+  tools/jdecktool_roundtrip.cpp
   tests/deck/tst_deck_animation.cpp
   tests/deck/tst_deck_barcode.cpp
   tests/deck/tst_deck_equation.cpp
