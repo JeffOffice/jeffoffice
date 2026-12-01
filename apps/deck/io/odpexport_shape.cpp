@@ -171,8 +171,8 @@ QString Exporter::presentationClass(const Item &it, bool master) const
 {
     if (!it.role.startsWith(QLatin1String("ph:"))) return QString();
     const QString cls = holderClassOf(placeholderType(it));
-    // A number or date a slide still holds as an object has words of its own (isFooterHolder): a frame of the footer classes is read back as the page's switch, which drops them.
-    if (!master && (cls == QLatin1String("page-number") || cls == QLatin1String("date-time"))) return QString();
+    // A number, date, or footer a slide still holds as an object has words or fields beside it (isFooterHolder): a frame of the footer classes is read back as the page's switch, which drops them.
+    if (!master && (cls == QLatin1String("page-number") || cls == QLatin1String("date-time") || cls == QLatin1String("footer"))) return QString();
     // On a slide the footers are the page's; a placeholder of another kind than text has no place on a master page.
     if (master && (cls == QLatin1String("graphic") || cls == QLatin1String("chart") || cls == QLatin1String("table") || cls == QLatin1String("object"))) return QString();
     return cls;
@@ -344,15 +344,15 @@ void Exporter::writeTextBox(X &x, Scope &sc, const TextItem &t)
         opts.behind = sc.background;
         opts.shape = t.sourceId;
         // A master's footers say what they stand for; the slides fill them in.
-        if (sc.master && cls == QLatin1String("date-time")) {
+        if (sc.master && cls == QLatin1String("date-time") && keepsAsSwitch(t, true)) {
             QTextBlock b = story ? story->begin() : QTextBlock();
             const QString style = b.isValid() ? paraStyleOf(sc, b, false, opts) : QString();
             x.open("text:p").attr("text:style-name", style).leaf("presentation:date-time").close();
-        } else if (sc.master && cls == QLatin1String("footer")) {
+        } else if (sc.master && cls == QLatin1String("footer") && keepsAsSwitch(t, true)) {
             QTextBlock b = story ? story->begin() : QTextBlock();
             const QString style = b.isValid() ? paraStyleOf(sc, b, false, opts) : QString();
             x.open("text:p").attr("text:style-name", style).leaf("presentation:footer").close();
-        } else if (sc.master && cls == QLatin1String("page-number")) {
+        } else if (sc.master && cls == QLatin1String("page-number") && keepsAsSwitch(t, true)) {
             QTextBlock b = story ? story->begin() : QTextBlock();
             const QString style = b.isValid() ? paraStyleOf(sc, b, false, opts) : QString();
             QTextCharFormat cf = b.isValid() ? b.charFormat() : QTextCharFormat();

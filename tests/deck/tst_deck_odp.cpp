@@ -255,6 +255,78 @@ QStringList readBackModel(const Document &d)
 }
 
 
+// A number, date, or footer holder with the words and fields of a story: each part is words, or a field code when `field` is set.
+struct HolderPart {
+    QString text;
+    bool field = false;
+};
+
+void addHolderTo(Document &d, ItemList &items, const QString &role, const QVector<HolderPart> &parts, const QRectF &rect)
+{
+    auto it = std::make_shared<TextItem>();
+    it->role = role;
+    it->rect = rect;
+    it->storyId = d.createStory(QString());
+    QTextCursor c(d.storyDoc(it->storyId));
+    for (const HolderPart &p : parts) {
+        QTextCharFormat f;
+        if (p.field) {
+            f.setProperty(tp::Field, p.text);
+            c.insertText(QString(QChar::ObjectReplacementCharacter), f);
+        } else {
+            c.insertText(p.text, f);
+        }
+    }
+    items.push_back(it);
+}
+
+// The words of each text of a list of objects, a field shown as its code in braces ("Page {page}"); the texts with nothing in them are left out.
+QStringList shownTexts(const Document &d, const ItemList &items, const QString &role = QString())
+{
+    QStringList out;
+    for (const auto &it : items) {
+        if (it->type() != ItemType::Text || (!role.isEmpty() && it->role != role)) continue;
+        const QTextDocument *story = d.storyDoc(static_cast<const TextItem &>(*it).storyId);
+        if (!story) continue;
+        QString shown;
+        for (QTextBlock b = story->begin(); b.isValid(); b = b.next())
+            for (auto f = b.begin(); !f.atEnd(); ++f) {
+                const QString code = f.fragment().charFormat().stringProperty(tp::Field);
+                shown += code.isEmpty() ? f.fragment().text() : QStringLiteral("{%1}").arg(code);
+            }
+        shown = shown.simplified();
+        if (!shown.isEmpty()) out << shown;
+    }
+    return out;
+}
+
+// What an open document save and a reopen, then a save as another kind of file and a reopen, make of a deck: the two decks that come back.
+QVector<std::shared_ptr<Document>> reopenedBothWays(const Document &d, QString *failed)
+{
+    QString err;
+    const QByteArray odp = deck::exportOdp(d, false, &err);
+    std::shared_ptr<Document> first = odp.isEmpty() ? nullptr : std::shared_ptr<Document>(deck::importOdp(odp, &err));
+    if (!first) {
+        *failed = QStringLiteral("open document: ") + err;
+        return {};
+    }
+    const QByteArray pptx = deck::exportPresentation(*first, &err);
+    std::shared_ptr<Document> second = pptx.isEmpty() ? nullptr : std::shared_ptr<Document>(deck::importPresentation(pptx, &err));
+    if (!second) {
+        *failed = QStringLiteral("presentation: ") + err;
+        return {};
+    }
+    return {first, second};
+}
+
+// The slide masters' and layouts' holders of a role, as the words they show.
+QStringList masterHolders(const Document &d, const QString &role)
+{
+    QStringList out;
+    for (const auto &m : d.masters) out << shownTexts(d, m->items, role);
+    return out;
+}
+
 } // namespace
 
 class DeckOdpTests : public QObject {
@@ -478,36 +550,110 @@ private Q_SLOTS:
     }
 
     // A slide number with words of its own ("Page 3") or a date field with words beside it is written as an object with those words, not as the display switch that shows the master's
-    // number or date alone: the words come back. A number with nothing but the field still goes as the switch (no object of its own).
+    // number or date alone: the words come back, with the field's kind, and nothing twice, after the open document file and after the other kind of file. A number with nothing
+    // but the field still goes as the switch (no object of its own).
     void aNumberOrDateWithWordsKeepsItsWords()
     {
         auto d = deck::newPresentation();
-        auto addHolder = [&](const QString &role, const QString &words, const QString &fieldCode, const QRectF &rect) {
-            auto it = std::make_shared<TextItem>();
-            it->role = role;
-            it->rect = rect;
-            it->storyId = d->createStory(QString());
-            QTextDocument *story = d->storyDoc(it->storyId);
-            QTextCursor c(story);
-            if (!words.isEmpty()) c.insertText(words);
-            QTextCharFormat f;
-            f.setProperty(tp::Field, fieldCode);
-            c.insertText(QString(QChar::ObjectReplacementCharacter), f);
-            d->pages[0]->items.push_back(it);
-        };
-        addHolder(QStringLiteral("ph:sldNum"), QStringLiteral("Launch Vehicle Page "), QStringLiteral("page"), QRectF(500, 500, 200, 30));
-        addHolder(QStringLiteral("ph:dt"), QStringLiteral("Filed January 15, 2004 "), QStringLiteral("date:M/d/yyyy"), QRectF(10, 500, 200, 30));
-        QString err;
-        const QByteArray bytes = deck::exportOdp(*d, false, &err);
-        QVERIFY2(!bytes.isEmpty(), qPrintable(err));
-        auto back = deck::importOdp(bytes, &err);
-        QVERIFY2(back, qPrintable(err));
-        QString all;
-        for (const auto &it : back->pages[0]->items)
-            if (it->type() == ItemType::Text)
-                if (const QTextDocument *story = back->storyDoc(static_cast<const TextItem &>(*it).storyId)) all += story->toPlainText() + QLatin1Char('|');
-        QVERIFY2(all.contains(QStringLiteral("Launch Vehicle Page")), qPrintable(all));
-        QVERIFY2(all.contains(QStringLiteral("Filed January 15, 2004")), qPrintable(all));
+        addHolderTo(*d, d->pages[0]->items, QStringLiteral("ph:sldNum"), {{QStringLiteral("Launch Vehicle Page "), false}, {QStringLiteral("page"), true}}, QRectF(500, 500, 200, 30));
+        addHolderTo(*d, d->pages[0]->items, QStringLiteral("ph:dt"), {{QStringLiteral("Filed January 15, 2004 "), false}, {QStringLiteral("date:M/d/yyyy"), true}}, QRectF(10, 500, 200, 30));
+        QString failed;
+        const auto both = reopenedBothWays(*d, &failed);
+        QVERIFY2(both.size() == 2, qPrintable(failed));
+        for (const auto &back : both) {
+            const QStringList shown = shownTexts(*back, back->pages[0]->items);
+            QCOMPARE(shown.count(QStringLiteral("Launch Vehicle Page {page}")), 1);
+            QCOMPARE(shown.count(QStringLiteral("Filed January 15, 2004 {date:M/d/yyyy}")), 1);
+            QCOMPARE(shown.join(QLatin1Char('|')).count(QStringLiteral("{page}")), 1);   // (nothing doubled: the switch of the page adds none)
+            QCOMPARE(shown.join(QLatin1Char('|')).count(QStringLiteral("{date")), 1);
+        }
+    }
+
+    // A footer with a field beside its words ("Foot {page}") comes back with the field: the page's footer text is words only.
+    void aFooterWithAFieldKeepsTheField()
+    {
+        auto d = deck::newPresentation();
+        addHolderTo(*d, d->pages[0]->items, QStringLiteral("ph:ftr"), {{QStringLiteral("Foot "), false}, {QStringLiteral("page"), true}}, QRectF(200, 500, 200, 30));
+        QString failed;
+        const auto both = reopenedBothWays(*d, &failed);
+        QVERIFY2(both.size() == 2, qPrintable(failed));
+        for (const auto &back : both) {
+            const QStringList shown = shownTexts(*back, back->pages[0]->items);
+            QCOMPARE(shown.count(QStringLiteral("Foot {page}")), 1);
+            QCOMPARE(shown.join(QLatin1Char('|')).count(QStringLiteral("{page}")), 1);
+        }
+    }
+
+    // A box that holds two fields and no words keeps both (the number and the date), each as its own kind.
+    void aBoxOfTwoFieldsKeepsBoth()
+    {
+        auto d = deck::newPresentation();
+        addHolderTo(*d, d->pages[0]->items, QStringLiteral("ph:sldNum"), {{QStringLiteral("page"), true}, {QStringLiteral("date:M/d/yyyy"), true}}, QRectF(500, 500, 200, 30));
+        QString failed;
+        const auto both = reopenedBothWays(*d, &failed);
+        QVERIFY2(both.size() == 2, qPrintable(failed));
+        for (const auto &back : both) {
+            const QStringList shown = shownTexts(*back, back->pages[0]->items);
+            QCOMPARE(shown.count(QStringLiteral("{page}{date:M/d/yyyy}")), 1);
+            QCOMPARE(shown.join(QLatin1Char('|')).count(QStringLiteral("{page}")), 1);
+        }
+    }
+
+    // A number box of typed words with no field in it ("Page 3") stays typed words: it does not come back as the live slide number.
+    void aTypedPageNumberStaysTypedWords()
+    {
+        auto d = deck::newPresentation();
+        addHolderTo(*d, d->pages[0]->items, QStringLiteral("ph:sldNum"), {{QStringLiteral("Page 3"), false}}, QRectF(500, 500, 200, 30));
+        QString failed;
+        const auto both = reopenedBothWays(*d, &failed);
+        QVERIFY2(both.size() == 2, qPrintable(failed));
+        for (const auto &back : both) {
+            const QStringList shown = shownTexts(*back, back->pages[0]->items);
+            QCOMPARE(shown.count(QStringLiteral("Page 3")), 1);
+            QVERIFY2(!shown.join(QLatin1Char('|')).contains(QStringLiteral("{page}")), qPrintable(shown.join(QLatin1Char('|'))));
+        }
+    }
+
+    // The same on the slide master: the words beside its number or date field come back with the field, once; the number alone stays the number; words typed with no field
+    // (a date, a number, a footer) stay words.
+    void aMasterNumberOrDateWithWordsKeepsItsWords()
+    {
+        for (const int mode : {0, 1, 2}) {   // words and a field, a field alone, words alone
+            auto d = deck::newPresentation();
+            int changed = 0;
+            for (const auto &m : d->masters)
+                for (const auto &it : m->items) {
+                    if (it->type() != ItemType::Text || (it->role != QLatin1String("ph:sldNum") && it->role != QLatin1String("ph:dt") && it->role != QLatin1String("ph:ftr"))) continue;
+                    const bool number = it->role == QLatin1String("ph:sldNum"), footer = it->role == QLatin1String("ph:ftr");
+                    QVector<HolderPart> parts;
+                    if (mode == 2) parts << HolderPart{number ? QStringLiteral("Page 3") : footer ? QStringLiteral("Foot") : QStringLiteral("Jan 15"), false};
+                    else if (footer) continue;
+                    else {
+                        if (mode == 0) parts << HolderPart{number ? QStringLiteral("Page ") : QStringLiteral("Filed "), false};
+                        parts << HolderPart{number ? QStringLiteral("page") : QStringLiteral("date:M/d/yyyy"), true};
+                    }
+                    QTextCursor c(d->storyDoc(static_cast<TextItem &>(*it).storyId));
+                    c.select(QTextCursor::Document);
+                    c.removeSelectedText();
+                    for (const HolderPart &p : parts) {
+                        QTextCharFormat f;
+                        if (p.field) f.setProperty(tp::Field, p.text);
+                        c.insertText(p.field ? QString(QChar::ObjectReplacementCharacter) : p.text, f);
+                    }
+                    ++changed;
+                }
+            QVERIFY(changed > 0);
+            QString failed;
+            const auto both = reopenedBothWays(*d, &failed);
+            QVERIFY2(both.size() == 2, qPrintable(failed));
+            for (const auto &back : both) {
+                const QStringList numbers = masterHolders(*back, QStringLiteral("ph:sldNum")), dates = masterHolders(*back, QStringLiteral("ph:dt")), footers = masterHolders(*back, QStringLiteral("ph:ftr"));
+                QVERIFY2(!numbers.isEmpty() && !dates.isEmpty(), qPrintable(QString::number(mode)));
+                for (const QString &n : numbers) QCOMPARE(n, mode == 0 ? QStringLiteral("Page {page}") : mode == 1 ? QStringLiteral("{page}") : QStringLiteral("Page 3"));
+                for (const QString &t : dates) QCOMPARE(t, mode == 0 ? QStringLiteral("Filed {date:M/d/yyyy}") : mode == 1 ? QStringLiteral("{date:M/d/yyyy}") : QStringLiteral("Jan 15"));
+                if (mode == 2) for (const QString &t : footers) QCOMPARE(t, QStringLiteral("Foot"));
+            }
+        }
     }
 
     // An arc, a bracket, and a brace (shapes with no fill of their own) are written with their preset and come back as themselves, with the adjustments they had, not as boxes.

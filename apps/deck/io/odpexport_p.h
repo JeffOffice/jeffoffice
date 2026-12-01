@@ -151,6 +151,7 @@ private:
     PlacedItems itemsOf(const MasterOut &m) const;
     Footer footerOf(const Page &slide);
     bool isFooterHolder(const Item &it, const Footer &f) const;
+    bool keepsAsSwitch(const Item &it, bool onMaster) const;   // a number, date, or footer the page's own switch holds whole
     void writeMeta();
     void writeStyles(const QString &masterBody, const QString &presentationStyles);
     void writeContent(const QString &body);

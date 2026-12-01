@@ -522,22 +522,44 @@ QString fieldCode(const QTextDocument *doc)
     return QString();
 }
 
-// Whether a story has words of its own beside its fields (a slide number that reads "Page 3 of the plan"): the open document form of a slide number is the number alone.
-bool hasOwnText(const QTextDocument *doc)
+// What a story holds: whether it has words (not counting spaces), and the code of each field in it, in order.
+struct StoryParts {
+    bool words = false;
+    QStringList fields;
+};
+
+StoryParts partsOf(const QTextDocument *doc)
 {
-    if (!doc) return false;
+    StoryParts p;
+    if (!doc) return p;
     for (QTextBlock b = doc->begin(); b.isValid(); b = b.next())
         for (auto it = b.begin(); !it.atEnd(); ++it) {
-            if (!it.fragment().isValid() || !it.fragment().charFormat().stringProperty(tp::Field).isEmpty()) continue;
+            if (!it.fragment().isValid()) continue;
             QString text = it.fragment().text();
+            const QString code = it.fragment().charFormat().stringProperty(tp::Field);
+            const int marks = int(text.count(QChar(QChar::ObjectReplacementCharacter)));
             text.remove(QChar(QChar::ObjectReplacementCharacter));
-            if (!text.trimmed().isEmpty()) return true;
+            if (!text.trimmed().isEmpty()) p.words = true;
+            if (!code.isEmpty())
+                for (int i = 0; i < std::clamp(marks, 1, 8); ++i) p.fields << code;
         }
-    return false;
+    return p;
 }
 
-// A field with words of its own beside it: the open document form holds the number or the date alone, so the object is kept, with its words.
-bool fieldWithWords(const QTextDocument *doc) { return !fieldCode(doc).isEmpty() && hasOwnText(doc); }
+// Whether the open document form of a number, a date, or a footer holds a story whole: the number alone, a date or time field alone (or, on a slide, a date typed as words), a footer typed as words (on a slide).
+// Anything else (words beside a field, two fields, a field of another kind) is kept as an object of its own.
+bool holdsAsSwitch(const QString &type, const QTextDocument *doc, bool onMaster)
+{
+    const StoryParts p = partsOf(doc);
+    // (a master's date and footer are the words of the master as well: typed words there are kept as words, the page's own date and footer being the slide's)
+    if (onMaster && p.fields.isEmpty() && p.words) return false;
+    if (type == QLatin1String("sldNum")) return p.fields.isEmpty() ? !p.words : (!p.words && p.fields == QStringList{QStringLiteral("page")});
+    if (type == QLatin1String("ftr")) return p.fields.isEmpty();
+    if (type != QLatin1String("dt")) return false;
+    if (p.fields.isEmpty()) return true;
+    const QString kind = p.fields.first().section(QLatin1Char(':'), 0, 0);
+    return !p.words && p.fields.size() == 1 && (kind == QLatin1String("date") || kind == QLatin1String("time") || kind == QLatin1String("datetime"));
+}
 
 } // namespace
 
@@ -548,13 +570,13 @@ Exporter::Footer Exporter::footerOf(const Page &slide)
         if (it->type() != ItemType::Text) continue;
         const QString type = placeholderType(*it);
         const QTextDocument *story = m_doc.storyDoc(static_cast<const TextItem &>(*it).storyId);
+        if ((type == QLatin1String("sldNum") || type == QLatin1String("ftr") || type == QLatin1String("dt")) && !holdsAsSwitch(type, story, false)) continue;   // (kept as an object, with its words and fields)
         if (type == QLatin1String("sldNum")) {
-            f.number = f.number || !fieldWithWords(story);
+            f.number = true;
         } else if (type == QLatin1String("ftr")) {
             f.footer = true;
             f.footerText = plainText(story);
         } else if (type == QLatin1String("dt")) {
-            if (fieldWithWords(story)) continue;   // (a date field with words beside it stays an object)
             f.date = true;
             const QString code = fieldCode(story), kind = code.section(QLatin1Char(':'), 0, 0);
             if (kind == QLatin1String("date") || kind == QLatin1String("time") || kind == QLatin1String("datetime")) f.dateCode = code;
@@ -566,11 +588,15 @@ Exporter::Footer Exporter::footerOf(const Page &slide)
 
 bool Exporter::isFooterHolder(const Item &it, const Footer &) const
 {
+    return keepsAsSwitch(it, false);
+}
+
+bool Exporter::keepsAsSwitch(const Item &it, bool onMaster) const
+{
     if (it.type() != ItemType::Text) return false;
     const QString type = placeholderType(it);
-    // (a number or a date field with words of its own beside it is kept as an object, with its words)
-    if (const QTextDocument *story = m_doc.storyDoc(static_cast<const TextItem &>(it).storyId); (type == QLatin1String("sldNum") || type == QLatin1String("dt")) && fieldWithWords(story)) return false;
-    return type == QLatin1String("dt") || type == QLatin1String("ftr") || type == QLatin1String("sldNum");
+    if (type != QLatin1String("dt") && type != QLatin1String("ftr") && type != QLatin1String("sldNum")) return false;
+    return holdsAsSwitch(type, m_doc.storyDoc(static_cast<const TextItem &>(it).storyId), onMaster);
 }
 
 void Exporter::writeFooterDecls(X &x)
