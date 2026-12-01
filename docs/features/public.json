@@ -4497,7 +4497,7 @@
       },
       {
        "status": "partly",
-       "text": "478f73599d7a7662eaaeb03c05dacaaf8f11589f9649f0bdcacf82194fae02de"
+       "text": "f943b5147ef819a9e9cf3abb0046b726756383aada5da82e64e625b5d27c433e"
       },
       {
        "hide_soon": true,
@@ -4917,7 +4917,7 @@
       },
       {
        "status": "partly",
-       "text": "c557271dfd3eb144aef17921b21d0f8990cdb293a0bac8593269524ded52f9d4"
+       "text": "1e182db9658f0ed3e846e9737739cfd7433df89e2315d45d9fe27ed0a51ad2f5"
       },
       {
        "hide_soon": true,
@@ -5115,7 +5115,8 @@
        "text": "aa877da910a99dd2d7ba5df90018f0b8f1c48a8b8fe2159989c5852118b97a8e"
       },
       {
-       "status": "partly",
+       "hide_soon": true,
+       "status": "done",
        "text": "16a61c5212aa0f61698b04a3e605285f3d3b45e6bdc00a1c840d257e5f17205b"
       },
       {
@@ -5772,7 +5773,7 @@
       },
       {
        "status": "partly",
-       "text": "8417655bfc66ed157eceec7a8dfd5a74b6d2d50bb5c945127650b18594978429"
+       "text": "cb13d547f5ef76f1a777b792235186358bfcc1331dd5048c68615d27f5b199ce"
       },
       {
        "hide_soon": true,
@@ -10201,6 +10202,18 @@
     "fr": ""
    }
   },
+  "1e182db9658f0ed3e846e9737739cfd7433df89e2315d45d9fe27ed0a51ad2f5": {
+   "drop": false,
+   "en": "Insert an equation typed in a line, with fractions, powers and subscripts, roots, sums, integrals, brackets, accents, matrices, and symbols, or pick a built-in equation. The equation is placed on the page as an object that you can move, resize, rotate, and color, and it opens in the editor again on a double-click or `Enter`.",
+   "es": "Inserte una ecuación escrita en una línea, con fracciones, potencias y subíndices, raíces, sumatorias, integrales, paréntesis, acentos, matrices y símbolos, o elija una ecuación incorporada. La ecuación se coloca en la página como un objeto que puede mover, redimensionar, girar y colorear, y se abre de nuevo en el editor con un doble clic o `Enter`.",
+   "fr": "Insérez une équation saisie sur une ligne, avec fractions, puissances et indices, racines, sommes, intégrales, parenthèses, accents, matrices et symboles, ou choisissez une équation intégrée. L’équation est placée sur la page comme un objet que vous pouvez déplacer, redimensionner, faire pivoter et colorer, et elle se rouvre dans l’éditeur par un double-clic ou `Enter`.",
+   "soon": {
+    "drop": true,
+    "en": "",
+    "es": "",
+    "fr": ""
+   }
+  },
   "1e3be64860c7664da0b12049f1f9b56683b1d1db3ff7cc7a4eae2d1dfcc53dfd": {
    "drop": false,
    "en": "Finish a merge by editing individual documents in a new document, printing, saving as PDF, or making one `.eml` file for each recipient who has an address. No message is sent.",
@@ -13751,18 +13764,6 @@
     "en": "",
     "es": "",
     "fr": ""
-   }
-  },
-  "478f73599d7a7662eaaeb03c05dacaaf8f11589f9649f0bdcacf82194fae02de": {
-   "drop": false,
-   "en": "A drawing (SVG) or PDF page that would take more than a few seconds to draw is shown as a gray box with words instead, in print and exports too. The picture is kept through save and open, and the status bar says so once.",
-   "es": "Un dibujo (SVG) o una página PDF que tardaría más de unos segundos en dibujarse se muestra en su lugar como un recuadro gris con texto, también al imprimir y exportar. La imagen se conserva al guardar y abrir, y la barra de estado lo indica una sola vez.",
-   "fr": "Un dessin (SVG) ou une page PDF qui mettrait plus de quelques secondes à s’afficher est remplacé par un cadre gris avec un texte, y compris à l’impression et à l’exportation. L’image est conservée à l’enregistrement et à l’ouverture, et la barre d’état l’indique une seule fois.",
-   "soon": {
-    "drop": false,
-    "en": "Slow-drawing shapes of unknown kinds: detect before drawing",
-    "es": "Formas de dibujo lento de tipos desconocidos: detección antes de dibujar",
-    "fr": "Formes lentes à dessiner de types inconnus : détection avant le dessin"
    }
   },
   "47ba73f4793eef83b76eb553783db0d35bb2e2ac7e79d816a16b40a8227108a8": {
@@ -18289,18 +18290,6 @@
     "fr": "Puces image"
    }
   },
-  "8417655bfc66ed157eceec7a8dfd5a74b6d2d50bb5c945127650b18594978429": {
-   "drop": false,
-   "en": "Opens damaged `.pub` files as far as it can.",
-   "es": "Abre archivos `.pub` dañados hasta donde sea posible.",
-   "fr": "Ouvre les fichiers `.pub` endommagés dans la mesure du possible.",
-   "soon": {
-    "drop": true,
-    "en": "",
-    "es": "",
-    "fr": ""
-   }
-  },
   "844070ff3f18a60b9e50e79b9036f4bd880ecd6a2e8a15ea7d76c3bd92902b2e": {
    "drop": false,
    "en": "Media",
@@ -22537,18 +22526,6 @@
     "fr": "Intégration des seuls caractères utilisés"
    }
   },
-  "c557271dfd3eb144aef17921b21d0f8990cdb293a0bac8593269524ded52f9d4": {
-   "drop": false,
-   "en": "Type an equation in a line and place it on the page as an object. It supports fractions, powers and subscripts, roots, sums, integrals, brackets, accents, matrices, and symbols, with built-in equations to start from. An Equation tab offers Professional and Linear display, Normal Text, and symbol menus. The equation moves, resizes, rotates, and takes a color like any other object, and a double-click or `Enter` reopens the editor. In a `.pub` file, each equation is saved as a picture.",
-   "es": "Escriba una ecuación en una línea y colóquela en la página como un objeto. Admite fracciones, potencias y subíndices, raíces, sumas, integrales, paréntesis, acentos, matrices y símbolos, con ecuaciones integradas como punto de partida. Una pestaña Ecuación ofrece la visualización Profesional y Lineal, Texto normal y menús de símbolos. La ecuación se mueve, cambia de tamaño, gira y admite color como cualquier otro objeto, y al hacer doble clic o pulsar `Enter` se vuelve a abrir el editor. En un archivo `.pub`, cada ecuación se guarda como imagen.",
-   "fr": "Saisissez une équation sur une ligne et placez-la sur la page comme un objet. Elle prend en charge les fractions, les puissances et les indices, les racines, les sommes, les intégrales, les parenthèses, les accents, les matrices et les symboles, avec des équations intégrées comme point de départ. Un onglet Équation propose l’affichage Professionnel et Linéaire, Texte normal et des menus de symboles. L’équation se déplace, se redimensionne, pivote et prend une couleur comme tout autre objet, et un double-clic ou `Enter` rouvre l’éditeur. Dans un fichier `.pub`, chaque équation est enregistrée comme image.",
-   "soon": {
-    "drop": false,
-    "en": "Equations in `.pub` files: edit as equations",
-    "es": "Ecuaciones en archivos `.pub`: edición como ecuaciones",
-    "fr": "Équations dans les fichiers `.pub` : modification en tant qu’équations"
-   }
-  },
   "c5702a9ec899a02443ec5c13d1ffd9516c2845ea3f4f568d3e0cc12b31a80063": {
    "drop": false,
    "en": "Mark entries for the table of contents by hand with `Alt+Shift+O`, giving text, level, identifier, and no page number if wanted.",
@@ -23022,6 +22999,18 @@
    "en": "Remove personal information from a file each time it is saved: the author, who saved last, the company, and the manager are taken out of the file properties. The same option is in `Options` > `Save` and on `Info`.",
    "es": "Elimine la información personal de un archivo cada vez que lo guarde: el autor, quién lo guardó por última vez, la empresa y el responsable se quitan de las propiedades del archivo. La misma opción está en `Opciones` > `Guardar` y en `Información`.",
    "fr": "Supprimez les informations personnelles d’un fichier à chaque enregistrement : l’auteur, la dernière personne ayant enregistré, la société et le responsable sont retirés des propriétés du fichier. La même option se trouve dans `Options` > `Enregistrer` et dans `Informations`.",
+   "soon": {
+    "drop": true,
+    "en": "",
+    "es": "",
+    "fr": ""
+   }
+  },
+  "cb13d547f5ef76f1a777b792235186358bfcc1331dd5048c68615d27f5b199ce": {
+   "drop": false,
+   "en": "Opens damaged `.pub` files as far as it can.",
+   "es": "Abre archivos `.pub` dañados hasta donde es posible.",
+   "fr": "Ouvre les fichiers `.pub` endommagés dans la mesure du possible.",
    "soon": {
     "drop": true,
     "en": "",
@@ -26658,6 +26647,18 @@
    "en": "",
    "es": "",
    "fr": "",
+   "soon": {
+    "drop": true,
+    "en": "",
+    "es": "",
+    "fr": ""
+   }
+  },
+  "f943b5147ef819a9e9cf3abb0046b726756383aada5da82e64e625b5d27c433e": {
+   "drop": false,
+   "en": "A drawing (SVG) or PDF page that would take more than a few seconds to draw is shown as a gray box with words, in print and exports too. The picture is kept through save and open, and the status bar says so once.",
+   "es": "Un dibujo (SVG) o una página PDF que tardaría más de unos segundos en dibujarse se muestra como un recuadro gris con texto, también al imprimir y exportar. La imagen se conserva al guardar y abrir, y la barra de estado lo indica una vez.",
+   "fr": "Un dessin (SVG) ou une page PDF qui prendrait plus de quelques secondes à s’afficher est remplacé par un cadre gris avec du texte, y compris à l’impression et à l’exportation. L’image est conservée à l’enregistrement et à l’ouverture, et la barre d’état l’indique une fois.",
    "soon": {
     "drop": true,
     "en": "",
