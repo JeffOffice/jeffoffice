@@ -3492,7 +3492,8 @@
        "text": "db8020a5429978cac7b6caa57c8f9622f0c0d5abb438e506756b3b262257f9aa"
       },
       {
-       "status": "partly",
+       "hide_soon": true,
+       "status": "done",
        "text": "7c916f58e37b618f09f9d81489ed9503e2fda426f236ac7fea6c715270042b0b"
       },
       {
@@ -4334,8 +4335,9 @@
          "text": "9cbb0ec7e024d8dd5746a5427cbe2303c870d572cf5413379e63d9bff4422989"
         },
         {
-         "status": "todo",
-         "text": "21e146ec22f2b8aea975b939cf91b131b0564d166778203fcd57320da3e9332f"
+         "hide_soon": true,
+         "status": "done",
+         "text": "78950b2c02a572599ad6f091f8444701f265d2b1e21161df61cc4672b5f0afa0"
         },
         {
          "hide_soon": true,
@@ -5117,7 +5119,8 @@
        "text": "dc14a2d0c50010bb79cc328e2c246f3ddfef7e5b20332fcade1024d79b0ea460"
       },
       {
-       "status": "partly",
+       "hide_soon": true,
+       "status": "done",
        "text": "bc1c857f6ef65d0b22fcd724537372ce9b4e7d667a9f3b3b7dd5abd3be4baf8a"
       },
       {
@@ -5970,7 +5973,8 @@
        "text": "b6d08a7deff56b4ad594b82e59f26ac71870907c7727f1db0d6d77c1d62cedad"
       },
       {
-       "status": "partly",
+       "hide_soon": true,
+       "status": "done",
        "text": "6358c9ad77db4e52edd08bf7540b8e6f607b581ce03d204fc6a131e8e0357ec9"
       },
       {
@@ -10562,18 +10566,6 @@
     "en": "",
     "es": "",
     "fr": ""
-   }
-  },
-  "21e146ec22f2b8aea975b939cf91b131b0564d166778203fcd57320da3e9332f": {
-   "drop": true,
-   "en": "",
-   "es": "",
-   "fr": "",
-   "soon": {
-    "drop": false,
-    "en": "Reading back animations, comments, custom shows, and show settings from `.odp` files",
-    "es": "Lectura de animaciones, comentarios, presentaciones personalizadas y ajustes de presentación de archivos `.odp`",
-    "fr": "Relecture des animations, commentaires, diaporamas personnalisés et paramètres de diaporama des fichiers `.odp`"
    }
   },
   "21e64083cdb264835fe2f17ee7e18f3ae56b5baf874a4e320a172a465a6dda33": {
@@ -17469,6 +17461,18 @@
    "en": "Fills: solid, gradient (linear, radial, rectangular, and path) with stops, picture, texture, and pattern, all with transparency. A shape can fill with the slide’s background, and an empty placeholder shows its layout’s picture fill.",
    "es": "Rellenos: sólido, degradado (lineal, radial, rectangular y de trayectoria) con paradas, imagen, textura y trama, todos con transparencia. Una forma puede rellenarse con el fondo de la diapositiva, y un marcador de posición vacío muestra el relleno de imagen de su diseño.",
    "fr": "Remplissages : uni, dégradé (linéaire, radial, rectangulaire et de chemin) avec arrêts, image, texture et motif, tous avec transparence. Une forme peut être remplie avec l’arrière-plan de la diapositive, et un espace réservé vide affiche le remplissage image de sa disposition.",
+   "soon": {
+    "drop": true,
+    "en": "",
+    "es": "",
+    "fr": ""
+   }
+  },
+  "78950b2c02a572599ad6f091f8444701f265d2b1e21161df61cc4672b5f0afa0": {
+   "drop": false,
+   "en": "Save a presentation as `.odp` and reopen it with its comments, replies, authors, and dates, its standard animation effects, its custom shows, and its slide show settings intact. Motion paths are not included.",
+   "es": "Guarde una presentación como `.odp` y vuelva a abrirla con sus comentarios, respuestas, autores y fechas, sus efectos de animación estándar, sus presentaciones personalizadas y sus ajustes de la presentación con diapositivas intactos. Las trayectorias de movimiento no se incluyen.",
+   "fr": "Enregistrez une présentation au format `.odp` et rouvrez-la avec ses commentaires, réponses, auteurs et dates, ses effets d’animation standard, ses diaporamas personnalisés et ses réglages de diaporama intacts. Les trajectoires de déplacement ne sont pas incluses.",
    "soon": {
     "drop": true,
     "en": "",
