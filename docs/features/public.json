@@ -2448,6 +2448,11 @@
       {
        "hide_soon": true,
        "status": "done",
+       "text": "6b5b0f99020b2d039e4c08b3b8dbe35a7a3daca62715afcd1c7f312df0d2aa30"
+      },
+      {
+       "hide_soon": true,
+       "status": "done",
        "text": "fe37bd2918b62640cfbedf59b84cb0abb3c81ee7688082ed98ce4e243fe0e2f2"
       },
       {
@@ -4292,8 +4297,8 @@
          "text": "bf504e713841053754930ec67d42e7c7770adbf7bb4a40200aafe27090f7fe71"
         },
         {
-         "status": "todo",
-         "text": "839dcb2592ecc34c9aa5c9d67bbf3ac3d7dab632d5901335af1629b71dc62e80"
+         "status": "partly",
+         "text": "32b1e8aa424d7e7645bed568956b42ad6e3183022ea1c2f8f7be7e9a584c8e5f"
         }
        ]
       },
@@ -12044,6 +12049,18 @@
     "fr": ""
    }
   },
+  "32b1e8aa424d7e7645bed568956b42ad6e3183022ea1c2f8f7be7e9a584c8e5f": {
+   "drop": true,
+   "en": "",
+   "es": "",
+   "fr": "",
+   "soon": {
+    "drop": true,
+    "en": "",
+    "es": "",
+    "fr": ""
+   }
+  },
   "32b63d2e5bb32643c8ae7bd576e36fb7b7d20f322997c9da539988a94afa2b43": {
    "drop": false,
    "en": "Set text direction to horizontal or rotated 90 or 270 degrees for a whole text box. The direction is kept in `.pptx` and `.odp` files.",
@@ -16568,6 +16585,18 @@
     "fr": ""
    }
   },
+  "6b5b0f99020b2d039e4c08b3b8dbe35a7a3daca62715afcd1c7f312df0d2aa30": {
+   "drop": true,
+   "en": "",
+   "es": "",
+   "fr": "",
+   "soon": {
+    "drop": true,
+    "en": "",
+    "es": "",
+    "fr": ""
+   }
+  },
   "6b72a93bd198c76a3b26b20b06b309c3836f7f3dca43353f5444345221d4e827": {
    "drop": false,
    "en": "Type or write math and see it set in type. An equation is one object that moves, sizes, and undoes, and a double-click opens it in the editor. It is saved in `.pptx` and `.odp` files and is drawn in the slide show, in print, and in PDF.",
@@ -18217,18 +18246,6 @@
    "en": "Browse a template gallery with live previews in categories such as Brochures, Business Cards, Calendars, Flyers, Newsletters, and Postcards.",
    "es": "Explore una galería de plantillas con vistas previas en vivo y categorías como Folletos, Tarjetas de presentación, Calendarios, Volantes, Boletines y Postales.",
    "fr": "Parcourez une galerie de modèles avec aperçus en direct, classés en catégories comme Brochures, Cartes de visite, Calendriers, Flyers, Bulletins et Cartes postales.",
-   "soon": {
-    "drop": true,
-    "en": "",
-    "es": "",
-    "fr": ""
-   }
-  },
-  "839dcb2592ecc34c9aa5c9d67bbf3ac3d7dab632d5901335af1629b71dc62e80": {
-   "drop": true,
-   "en": "",
-   "es": "",
-   "fr": "",
    "soon": {
     "drop": true,
     "en": "",
