@@ -2588,7 +2588,12 @@ void Editor::paste(bool textOnly)
         return;
     }
     if (md->hasImage() && !textOnly) {
-        const QImage img = qvariant_cast<QImage>(md->imageData());
+        // (Another program's picture is judged by its header before it is decoded, as every picture is.)
+        const QImage img = pictureFromMimeWithinLimits(md);
+        if (img.isNull()) {
+            Q_EMIT status(tr("The picture on the clipboard can't be used, because it is too large or too complex."));
+            return;
+        }
         QByteArray png;
         QBuffer b(&png);
         b.open(QIODevice::WriteOnly);

@@ -99,10 +99,42 @@ int pictureScanCount(QIODevice *device)
     return scans;
 }
 
+// The largest picture inside an icon file's own PNG parts, from their headers. The icon formats declare the size of their entries (or none), and a PNG inside one is decoded at the size it
+// holds: a 20,000-pixel square inside an icon that declares 256 is 400 million pixels. Nothing is decoded; a file past 64 MB is taken to hold more than a picture may.
+static QSize embeddedPngSizeOf(QIODevice *device)
+{
+    if (!device || device->isSequential() || !device->isOpen()) return QSize();
+    if (device->size() > 64LL * 1024 * 1024) return QSize(32768, 32768);
+    const qint64 home = device->pos();
+    device->seek(0);
+    const QByteArray data = device->readAll();
+    device->seek(home);
+    static const QByteArray signature("\x89PNG\r\n\x1a\n", 8);
+    QSize most;
+    int seen = 0;
+    for (qsizetype at = data.indexOf(signature); at >= 0 && at + 24 <= data.size() && seen < 4096; at = data.indexOf(signature, at + 8), ++seen) {
+        const qint64 w = qFromBigEndian<quint32>(data.constData() + at + 16), h = qFromBigEndian<quint32>(data.constData() + at + 20);
+        if (w <= 0 || h <= 0 || w > INT_MAX || h > INT_MAX) return QSize(32768, 32768);
+        if (w * h > qint64(most.width()) * most.height()) most = QSize(int(w), int(h));
+    }
+    return most;
+}
+
 PictureHeader pictureHeaderOf(QImageReader &reader)
 {
     PictureHeader h;
     h.size = svg::imageSizeOf(reader);
+    const QByteArray kind = reader.format();
+    if (kind == "ico" || kind == "icns") {
+        QFile file;
+        QIODevice *dev = reader.device();
+        if (!dev && !reader.fileName().isEmpty()) {
+            file.setFileName(reader.fileName());
+            if (file.open(QIODevice::ReadOnly)) dev = &file;
+        }
+        const QSize inside = embeddedPngSizeOf(dev);
+        if (inside.isValid() && (!h.size.isValid() || qint64(inside.width()) * inside.height() > qint64(h.size.width()) * h.size.height())) h.size = inside;
+    }
     if (!h.size.isValid()) return h;
     h.format = reader.imageFormat();
     const qint64 pixels = qint64(h.size.width()) * h.size.height();
@@ -114,7 +146,6 @@ PictureHeader pictureHeaderOf(QImageReader &reader)
     h.peakBytes = h.heldBytes + std::max(h.heldBytes, pixels * 4);
     if (reader.autoTransform() && reader.transformation() != QImageIOHandler::TransformationNone) h.peakBytes += h.heldBytes;
     h.work = pixels;
-    const QByteArray kind = reader.format();
     if (kind == "jpeg" || kind == "jpg") {
         if (QIODevice *dev = reader.device()) {
             h.work = pixels * std::max(1, pictureScanCount(dev));

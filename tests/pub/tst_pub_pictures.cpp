@@ -24,6 +24,7 @@
 #include "app/picturetools.h"
 #include "core/picturestyles.h"
 #include <QBuffer>
+#include <QClipboard>
 #include <QDataStream>
 #include <QImageReader>
 #include <QImageWriter>
@@ -1257,6 +1258,116 @@ private Q_SLOTS:
         waiting[2](png, QString());
         QVERIFY(!pane->results()->item(2)->icon().isNull());
         QCOMPARE(jp::pictureDecodedBytesForTest(), decodedBytes + 30 * 20 * 4);
+    }
+
+    // The header of a picture that declares 900 million pixels, with nothing behind it (a PNG: signature, header, a stub of data, end).
+    static QByteArray hugeHeaderPng()
+    {
+        auto crc = [](const QByteArray &data) {
+            quint32 c = 0xFFFFFFFFu;
+            for (const char b : data) {
+                c ^= quint8(b);
+                for (int k = 0; k < 8; ++k) c = c & 1 ? 0xEDB88320u ^ (c >> 1) : c >> 1;
+            }
+            return ~c;
+        };
+        auto chunk = [&](const char *kind, const QByteArray &body) {
+            QByteArray out, sum;
+            QDataStream s(&out, QIODevice::WriteOnly);
+            s << quint32(body.size());
+            out.append(kind, 4).append(body);
+            QDataStream t(&sum, QIODevice::WriteOnly);
+            t << crc(QByteArray(kind, 4) + body);
+            return out + sum;
+        };
+        QByteArray header;
+        QDataStream h(&header, QIODevice::WriteOnly);
+        h << quint32(30000) << quint32(30000);
+        header.append(char(8)).append(char(0)).append(char(0)).append(char(0)).append(char(0));
+        return QByteArray("\x89PNG\r\n\x1a\n", 8) + chunk("IHDR", header) + chunk("IDAT", QByteArray(8, char(0))) + chunk("IEND", QByteArray());
+    }
+
+    // The icon formats declare the size of their entries (or none) and decode a PNG inside at the size that PNG holds: the header of the PNG inside is judged too (Dec 1, 2026).
+    void aPictureInsideAnIconIsJudgedByItsOwnHeader()
+    {
+        const QByteArray inner = hugeHeaderPng();
+        QByteArray ico;
+        QDataStream i(&ico, QIODevice::WriteOnly);
+        i.setByteOrder(QDataStream::LittleEndian);
+        i << quint16(0) << quint16(1) << quint16(1) << quint8(0) << quint8(0) << quint8(0) << quint8(0) << quint16(1) << quint16(32) << quint32(inner.size()) << quint32(22);
+        ico += inner;
+        QByteArray icns("icns", 4), entry("ic10", 4);
+        QDataStream e(&entry, QIODevice::Append);
+        e << quint32(8 + inner.size());
+        entry += inner;
+        QDataStream n(&icns, QIODevice::Append);
+        n << quint32(8 + entry.size());
+        icns += entry;
+        for (const QByteArray &file : {ico, icns}) {
+            QVERIFY(jp::pictureHeaderOf(file).tooBig());
+            const qint64 refused = jp::pictureRefusalsForTest(), decodedBytes = jp::pictureDecodedBytesForTest();
+            QVERIFY(jp::decodePictureWithinLimits(file).isNull());
+            QCOMPARE(jp::pictureRefusalsForTest(), refused + 1);
+            QCOMPARE(jp::pictureDecodedBytesForTest(), decodedBytes);
+        }
+        QImage small(16, 16, QImage::Format_ARGB32);
+        small.fill(Qt::red);
+        QByteArray png;
+        QBuffer buf(&png);
+        buf.open(QIODevice::WriteOnly);
+        QVERIFY(small.save(&buf, "PNG"));
+        QByteArray okIco;
+        QDataStream o(&okIco, QIODevice::WriteOnly);
+        o.setByteOrder(QDataStream::LittleEndian);
+        o << quint16(0) << quint16(1) << quint16(1) << quint8(16) << quint8(16) << quint8(0) << quint8(0) << quint16(1) << quint16(32) << quint32(png.size()) << quint32(22);
+        okIco += png;
+        QVERIFY(!jp::pictureHeaderOf(okIco).tooBig());
+        QCOMPARE(jp::decodePictureWithinLimits(okIco).size(), QSize(16, 16));
+    }
+
+    // A picture pasted from another program is judged by its header before the toolkit decodes it (Dec 1, 2026): one that declares too much and one with too many scans are not pasted.
+    void aPastedPictureFromAnotherProgramIsJudgedBeforeItIsDecoded()
+    {
+        struct Toolkit : QMimeData {
+            QByteArray bytes;
+            mutable int decodes = 0;
+            QStringList formats() const override { return {QStringLiteral("image/png"), QStringLiteral("application/x-qt-image")}; }
+            bool hasFormat(const QString &name) const override { return formats().contains(name); }
+            QVariant retrieveData(const QString &name, QMetaType) const override
+            {
+                if (name == QLatin1String("image/png")) return bytes;
+                ++decodes;
+                return QImage::fromData(bytes);
+            }
+        };
+        jp::initCore();
+        jp::MainWindow w;
+        w.show();
+        jp::Editor *ed = w.editor();
+        const auto clear = qScopeGuard([] { QApplication::clipboard()->clear(); });
+        QImage small(24, 24, QImage::Format_RGB32);
+        small.fill(Qt::blue);
+        QByteArray fine;
+        QBuffer buf(&fine);
+        buf.open(QIODevice::WriteOnly);
+        QVERIFY(small.save(&buf, "PNG"));
+        for (const QByteArray &hostile : {hugeHeaderPng(), scanBombJpeg(1000, int(jp::kMaxPictureWork / (1000 * 1000)) + 2)}) {
+            auto *data = new Toolkit;
+            data->bytes = hostile;
+            QApplication::clipboard()->setMimeData(data);
+            const size_t before = ed->surfaceItems().size();
+            const qint64 decodedBytes = jp::pictureDecodedBytesForTest();
+            ed->paste(false);
+            QCOMPARE(ed->surfaceItems().size(), before);                // (nothing was pasted)
+            QCOMPARE(data->decodes, 0);                                 // (the toolkit decoded nothing)
+            QCOMPARE(jp::pictureDecodedBytesForTest(), decodedBytes);
+        }
+        auto *data = new Toolkit;
+        data->bytes = fine;
+        QApplication::clipboard()->setMimeData(data);
+        const size_t before = ed->surfaceItems().size();
+        ed->paste(false);
+        QCOMPARE(ed->surfaceItems().size(), before + 1);
     }
 
     // A library's answer can name a file on this computer, a program, or data

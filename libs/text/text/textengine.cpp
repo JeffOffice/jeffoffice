@@ -16,6 +16,7 @@
 #include <QBuffer>
 #include <QCache>
 #include <QImage>
+#include "render/pictureguard.h"
 #include <QImageReader>
 #include <QScopeGuard>
 #include <QCoreApplication>
@@ -118,7 +119,7 @@ QImage bulletPictureImage(const QByteArray &bytes)
     QImageReader reader;
     if (const QSize size = bulletPictureSize(bytes, &reader, &buffer); size.isValid()) {
         bulletPixelsDecoded += qint64(size.width()) * size.height();
-        image = reader.read();
+        image = jp::readPictureWithinLimits(reader);   // (its scans are counted too: a small picture can repeat one)
         if ((image.width() > kBulletPictureSide || image.height() > kBulletPictureSide))
             image = image.scaled(kBulletPictureSide, kBulletPictureSide, Qt::KeepAspectRatio, Qt::SmoothTransformation);
     }

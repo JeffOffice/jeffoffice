@@ -503,6 +503,61 @@ void WriteTests::aTextBoxPasteJudgesTheClipboardPicture()
     QCOMPARE(small.toolkitDecodes, 0);
 }
 
+namespace {
+// A JPEG that repeats its one scan until decoding it would take more work than a picture may (the limit is read from the header and counted from the file, never timed).
+QByteArray scanBombJpeg()
+{
+    QImage flat(1000, 1000, QImage::Format_RGB32);
+    flat.fill(QColor(120, 130, 140));
+    QByteArray one;
+    QBuffer out(&one);
+    out.open(QIODevice::WriteOnly);
+    flat.save(&out, "JPEG", 50);
+    const qsizetype sos = one.indexOf(QByteArray("\xFF\xDA", 2)), eoi = one.lastIndexOf(QByteArray("\xFF\xD9", 2));
+    QByteArray bytes = one.left(sos);
+    for (qint64 i = 0; i < jp::kMaxPictureWork / (1000 * 1000) + 2; ++i) bytes += one.mid(sos, eoi - sos);
+    return bytes + QByteArray("\xFF\xD9", 2);
+}
+} // namespace
+
+// The doors of JeffWrite for a picture from another program or a file: one with too many scans is not decoded (counted) at the clipboard, the paste, a text box, and Insert Picture.
+void WriteTests::aPictureWithTooManyScansIsRefusedAtEveryWriteDoor()
+{
+    using namespace detail_tst_write;
+    jp::initCore();
+    const QByteArray slow = scanBombJpeg();
+    QVERIFY(!slow.isEmpty());
+    const qint64 b = jp::pictureDecodedBytesForTest();
+    OtherProgramsData theirs;
+    theirs.png = slow;
+    QVERIFY(jp::pictureFromMimeWithinLimits(&theirs).isNull());
+    WriteWindow w;
+    w.setNotifier([](const QString &, const QString &) {});
+    w.show();
+    w.setDocument(textDoc({""}), QString());
+    QSignalSpy notices(w.view(), &write::PageView::notice);
+    ToolkitData *data = putOnClipboard(slow, QString());
+    w.view()->paste();
+    QCOMPARE(notices.size(), 1);
+    QCOMPARE(notices.at(0).at(0).toString(), QStringLiteral("The picture on the clipboard is too large to use."));
+    QCOMPARE(data->toolkitDecodes, 0);
+    QCOMPARE(w.document()->flow().images.size(), size_t(0));
+    QApplication::clipboard()->clear();
+    OpenTextEdit edit;
+    edit.show();
+    ToolkitData box;
+    box.png = slow;
+    box.text = QStringLiteral("words");
+    edit.take(&box);
+    QCOMPARE(edit.toPlainText(), QStringLiteral("words"));
+    QCOMPARE(box.toolkitDecodes, 0);
+    auto doc = textDoc({"Before after"});
+    QTextCursor c(doc->story());
+    c.setPosition(7);
+    QVERIFY(insertPicture(*doc, c, slow) != PictureResult::Ok);
+    QCOMPARE(jp::pictureDecodedBytesForTest(), b);   // (nothing was decoded at any door)
+}
+
 // The memory a document with such a picture takes to open and lay out is measured in a process of its own (this program, run for this one test): a process's high-water mark
 // only grows, so in this one an earlier test that peaked higher would hide it. Decoding the picture takes 392 MB; opening the file takes under 30.
 void WriteTests::aHostilePictureOpensWithinTheMemoryBound()
