@@ -477,6 +477,39 @@ private Q_SLOTS:
         }
     }
 
+    // A slide number with words of its own ("Page 3") or a date field with words beside it is written as an object with those words, not as the display switch that shows the master's
+    // number or date alone: the words come back. A number with nothing but the field still goes as the switch (no object of its own).
+    void aNumberOrDateWithWordsKeepsItsWords()
+    {
+        auto d = deck::newPresentation();
+        auto addHolder = [&](const QString &role, const QString &words, const QString &fieldCode, const QRectF &rect) {
+            auto it = std::make_shared<TextItem>();
+            it->role = role;
+            it->rect = rect;
+            it->storyId = d->createStory(QString());
+            QTextDocument *story = d->storyDoc(it->storyId);
+            QTextCursor c(story);
+            if (!words.isEmpty()) c.insertText(words);
+            QTextCharFormat f;
+            f.setProperty(tp::Field, fieldCode);
+            c.insertText(QString(QChar::ObjectReplacementCharacter), f);
+            d->pages[0]->items.push_back(it);
+        };
+        addHolder(QStringLiteral("ph:sldNum"), QStringLiteral("Launch Vehicle Page "), QStringLiteral("page"), QRectF(500, 500, 200, 30));
+        addHolder(QStringLiteral("ph:dt"), QStringLiteral("Filed January 15, 2004 "), QStringLiteral("date:M/d/yyyy"), QRectF(10, 500, 200, 30));
+        QString err;
+        const QByteArray bytes = deck::exportOdp(*d, false, &err);
+        QVERIFY2(!bytes.isEmpty(), qPrintable(err));
+        auto back = deck::importOdp(bytes, &err);
+        QVERIFY2(back, qPrintable(err));
+        QString all;
+        for (const auto &it : back->pages[0]->items)
+            if (it->type() == ItemType::Text)
+                if (const QTextDocument *story = back->storyDoc(static_cast<const TextItem &>(*it).storyId)) all += story->toPlainText() + QLatin1Char('|');
+        QVERIFY2(all.contains(QStringLiteral("Launch Vehicle Page")), qPrintable(all));
+        QVERIFY2(all.contains(QStringLiteral("Filed January 15, 2004")), qPrintable(all));
+    }
+
     // An arc, a bracket, and a brace (shapes with no fill of their own) are written with their preset and come back as themselves, with the adjustments they had, not as boxes.
     void odpKeepsAnOpenShapeAsItself()
     {

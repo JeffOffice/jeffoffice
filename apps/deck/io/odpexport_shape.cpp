@@ -171,6 +171,8 @@ QString Exporter::presentationClass(const Item &it, bool master) const
 {
     if (!it.role.startsWith(QLatin1String("ph:"))) return QString();
     const QString cls = holderClassOf(placeholderType(it));
+    // A number or date a slide still holds as an object has words of its own (isFooterHolder): a frame of the footer classes is read back as the page's switch, which drops them.
+    if (!master && (cls == QLatin1String("page-number") || cls == QLatin1String("date-time"))) return QString();
     // On a slide the footers are the page's; a placeholder of another kind than text has no place on a master page.
     if (master && (cls == QLatin1String("graphic") || cls == QLatin1String("chart") || cls == QLatin1String("table") || cls == QLatin1String("object"))) return QString();
     return cls;

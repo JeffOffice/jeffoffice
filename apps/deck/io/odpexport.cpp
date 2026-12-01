@@ -522,6 +522,20 @@ QString fieldCode(const QTextDocument *doc)
     return QString();
 }
 
+// Whether a story has words of its own beside its fields (a slide number that reads "Page 3 of the plan"): the open document form of a slide number is the number alone.
+bool hasOwnText(const QTextDocument *doc)
+{
+    if (!doc) return false;
+    for (QTextBlock b = doc->begin(); b.isValid(); b = b.next())
+        for (auto it = b.begin(); !it.atEnd(); ++it) {
+            if (!it.fragment().isValid() || !it.fragment().charFormat().stringProperty(tp::Field).isEmpty()) continue;
+            QString text = it.fragment().text();
+            text.remove(QChar(QChar::ObjectReplacementCharacter));
+            if (!text.trimmed().isEmpty()) return true;
+        }
+    return false;
+}
+
 } // namespace
 
 Exporter::Footer Exporter::footerOf(const Page &slide)
@@ -532,11 +546,12 @@ Exporter::Footer Exporter::footerOf(const Page &slide)
         const QString type = placeholderType(*it);
         const QTextDocument *story = m_doc.storyDoc(static_cast<const TextItem &>(*it).storyId);
         if (type == QLatin1String("sldNum")) {
-            f.number = true;
+            f.number = f.number || !hasOwnText(story);
         } else if (type == QLatin1String("ftr")) {
             f.footer = true;
             f.footerText = plainText(story);
         } else if (type == QLatin1String("dt")) {
+            if (!fieldCode(story).isEmpty() && hasOwnText(story)) continue;   // (a date field with words beside it stays an object)
             f.date = true;
             const QString code = fieldCode(story), kind = code.section(QLatin1Char(':'), 0, 0);
             if (kind == QLatin1String("date") || kind == QLatin1String("time") || kind == QLatin1String("datetime")) f.dateCode = code;
@@ -550,6 +565,8 @@ bool Exporter::isFooterHolder(const Item &it, const Footer &) const
 {
     if (it.type() != ItemType::Text) return false;
     const QString type = placeholderType(it);
+    // (a number or a date field with words of its own beside it is kept as an object, with its words)
+    if (const QTextDocument *story = m_doc.storyDoc(static_cast<const TextItem &>(it).storyId); (type == QLatin1String("sldNum") && hasOwnText(story)) || (type == QLatin1String("dt") && !fieldCode(story).isEmpty() && hasOwnText(story))) return false;
     return type == QLatin1String("dt") || type == QLatin1String("ftr") || type == QLatin1String("sldNum");
 }
 
