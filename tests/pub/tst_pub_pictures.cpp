@@ -2516,7 +2516,7 @@ private Q_SLOTS:
         QVERIFY(tiny.size() < (4 << 20));
         const jp::PictureHeader h = jp::pictureHeaderOf(tiny);
         QCOMPARE(h.scanWork, jp::kMinScanWork * scans);
-        QCOMPARE(h.work, jp::jpegDecodeWork(16 * 16, scans, tiny.size()));
+        QVERIFY(h.work >= h.scanWork && h.work - h.scanWork <= jp::kPictureBytePasses * tiny.size());
         QVERIFY(h.tooSlow());
         QVERIFY(!jp::pictureHeaderOf(scanBombJpeg(16, 50)).tooSlow());
     }
@@ -2560,7 +2560,7 @@ private Q_SLOTS:
             const QByteArray bytes = syntheticProgressiveJpeg(c.w, c.h, c.components, 0x11, c.scans);
             const jp::PictureHeader h = headerWithFileSize(bytes, c.bytes);
             QVERIFY2(h.size == QSize(c.w, c.h), c.what);
-            QCOMPARE(h.work, jp::jpegDecodeWork(qint64(c.w) * c.h, c.scans, c.bytes));
+            QCOMPARE(h.work, jp::jpegDecodeWork(qint64(c.w) * c.h, c.scans, c.bytes - bytes.size() + c.scans));   // (the scans' data: the file less its segments, one byte of data in each scan here)
             QVERIFY2(h.scanWork <= 2500LL * 1000 * 1000, c.what);   // (the passes alone were under the limit of the round before)
             QVERIFY2(h.tooSlow(), c.what);
             QVERIFY2(headerWithFileSize(bytes, 0).work < jp::kMaxPictureWork, c.what);   // (the work with no bytes is under it)
@@ -2579,7 +2579,7 @@ private Q_SLOTS:
         heavy.insert(heavy.size() - 2, QByteArray(61 * 1000 * 1000, '\x55'));
         const jp::PictureHeader h = jp::pictureHeaderOf(heavy);
         QCOMPARE(h.scanWork, qint64(1000) * 1000);
-        QCOMPARE(h.work, jp::jpegDecodeWork(1000 * 1000, 1, heavy.size()));
+        QCOMPARE(h.work, jp::jpegDecodeWork(1000 * 1000, 1, 61 * 1000 * 1000 + 1));
         QVERIFY(h.tooSlow());
         const qint64 decodes = jp::pictureDecodesForTest(), slow = jp::pictureSlowRefusalsForTest();
         QVERIFY(jp::decodePictureWithinLimits(heavy).isNull());
@@ -2587,6 +2587,16 @@ private Q_SLOTS:
         QCOMPARE(jp::pictureSlowRefusalsForTest(), slow + 1);
         heavy.truncate(heavy.size() - 61 * 1000 * 1000 + 3000000);   // (a 3 MB scan of the same: taken)
         QVERIFY(!jp::pictureHeaderOf(heavy).tooSlow());
+        // Bytes that are not a scan's data are not decode work: a color profile of 65 MB in segments (a made file) leaves the work what its pixels and scans make it.
+        QByteArray profiled = syntheticProgressiveJpeg(1000, 1000, 3, 0x11, 1);
+        QByteArray segments;
+        for (int i = 0; i < 1000; ++i) segments += QByteArray("\xFF\xE2\xFF\xFF", 4) + QByteArray(65533, '\x01');
+        profiled.insert(2, segments);
+        QVERIFY(profiled.size() > 65 * 1000 * 1000);
+        const jp::PictureHeader p = jp::pictureHeaderOf(profiled);
+        QCOMPARE(p.size, QSize(1000, 1000));
+        QVERIFY(p.work - p.scanWork <= 100 * jp::kPictureBytePasses);
+        QVERIFY(!p.tooSlow());
     }
 
     // A JPEG with more than one scan keeps its coefficients (two bytes each) beside the picture until the last scan: 6 bytes a pixel for three full-size components, 3 for the usual sampling, 2 for gray

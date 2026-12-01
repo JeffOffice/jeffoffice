@@ -79,14 +79,16 @@ struct BlockReader {
 
 // Follows the decoder's own marker reader (libjpeg's read_markers and next_marker) and never counts fewer scans than it will decode: where the decoder skips, so does this; where the decoder gives up (a second
 // start, a second frame header, a marker it does not know), the count stops, as its work does; and where this cannot follow, the answer is "too many" (kPictureScansTooMany), never 0.
-int pictureScanCount(QIODevice *device)
+int pictureScanCount(QIODevice *device, qint64 *scanBytes)
 {
+    if (scanBytes) *scanBytes = 0;
     if (!device || device->isSequential() || !device->isOpen()) return kPictureScansTooMany;
     const qint64 home = device->pos();
     BlockReader in{device};
     int scans = 0;
+    qint64 skipped = 0, outside = 2;   // the bytes of the file that are not a scan's data: the start, each segment, and what is passed over between them
     if (in.at(0) == 0xFF && in.at(1) == 0xD8) {
-        qint64 at = 2, skipped = 0;
+        qint64 at = 2;
         int segments = 0, marker = -1;
         bool frame = false;
         for (;;) {
@@ -111,8 +113,9 @@ int pictureScanCount(QIODevice *device)
             }
             const int m = marker;
             marker = -1;
-            if (m == 0xD9) break;
+            if (m == 0xD9) { outside += 2; break; }
             if (m == 0x01 || (m >= 0xD0 && m <= 0xD7)) {          // no parameters
+                outside += 2;
                 if (++segments >= (1 << 22)) { scans = kPictureScansTooMany; break; }
                 continue;
             }
@@ -130,6 +133,7 @@ int pictureScanCount(QIODevice *device)
             if (hi < 0 || lo < 0) break;
             const int length = hi << 8 | lo;
             at += length < 2 ? 2 : length;                        // a length of 0 or 1 holds no body: the decoder goes on right after the length
+            outside += 2 + (length < 2 ? 2 : length);
             if (!start) continue;
             if (++scans >= kPictureScansTooMany) { scans = kPictureScansTooMany; break; }
             // The scan's own data, up to the next marker the decoder takes as one: not a stuffed byte, a restart, or one below 0xC0 (which it passes over when it resyncs at a restart).
@@ -147,6 +151,7 @@ int pictureScanCount(QIODevice *device)
         }
     }
     device->seek(home);
+    if (scanBytes && scans > 0 && scans < kPictureScansTooMany) *scanBytes = std::max<qint64>(0, device->size() - outside - skipped);
     return scans;
 }
 
@@ -197,9 +202,9 @@ static qint64 jpegCoefficientBytesFrom(QIODevice *device)
     return -1;
 }
 
-qint64 jpegDecodeWork(qint64 pixels, int scans, qint64 fileBytes)
+qint64 jpegDecodeWork(qint64 pixels, int scans, qint64 scanBytes)
 {
-    return std::max(pixels, kMinScanWork) * std::max(1, scans) + std::min<qint64>(fileBytes, 1LL << 40) * kPictureBytePasses;
+    return std::max(pixels, kMinScanWork) * std::max(1, scans) + std::min<qint64>(scanBytes, 1LL << 40) * kPictureBytePasses;
 }
 
 // The largest picture inside an icon file's own PNG parts, from their headers. The icon formats declare the size of their entries (or none), and a PNG inside one is decoded at the size it
@@ -257,9 +262,10 @@ PictureHeader pictureHeaderOf(QImageReader &reader)
             if (file.open(QIODevice::ReadOnly)) dev = &file;
         }
         // (a source that can't be counted from is refused as too slow: no caller gives one, and the reader could not read it either)
-        const int scans = dev ? pictureScanCount(dev) : kPictureScansTooMany;
+        qint64 entropy = 0;
+        const int scans = dev ? pictureScanCount(dev, &entropy) : kPictureScansTooMany;
         h.scanWork = std::max(pixels, kMinScanWork) * std::max(1, scans);
-        h.work = jpegDecodeWork(pixels, scans, dev ? dev->size() : 0);
+        h.work = jpegDecodeWork(pixels, scans, entropy);
         if (scans > 1) {
             // (more than one scan: the coefficient arrays beside the picture, which the second copy is not beside; the larger of the two is the peak)
             const qint64 coefficients = dev ? jpegCoefficientBytes(dev) : -1;
