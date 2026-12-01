@@ -10154,7 +10154,7 @@ Nu downloaden van %2? (%3, eenmalig.)</translation>
         <translation>Indeling</translation>
     </message>
     <message>
-        <location line="+140"/>
+        <location line="+186"/>
         <location line="+1"/>
         <source>Theme</source>
         <translation>Thema</translation>
@@ -10282,7 +10282,7 @@ Nu downloaden van %2? (%3, eenmalig.)</translation>
         <translation type="unfinished">De laatste dia van het weer te geven bereik kan niet worden opgeslagen; de voorstelling loopt door tot het einde.</translation>
     </message>
     <message>
-        <location filename="../apps/deck/io/odpexport_shape.cpp" line="+216"/>
+        <location filename="../apps/deck/io/odpexport_shape.cpp" line="+218"/>
         <source>Equations that can&apos;t be saved as formulas are saved as pictures.</source>
         <translation type="unfinished">Vergelijkingen die niet als formules kunnen worden opgeslagen, worden opgeslagen als afbeeldingen.</translation>
     </message>

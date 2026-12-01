@@ -10154,7 +10154,7 @@ Baixá-lo de %2 agora? (%3, uma única vez.)</translation>
         <translation>Layout</translation>
     </message>
     <message>
-        <location line="+140"/>
+        <location line="+186"/>
         <location line="+1"/>
         <source>Theme</source>
         <translation>Tema</translation>
@@ -10282,7 +10282,7 @@ Baixá-lo de %2 agora? (%3, uma única vez.)</translation>
         <translation type="unfinished">Não é possível salvar o último slide do intervalo a ser exibido; a apresentação segue até o fim.</translation>
     </message>
     <message>
-        <location filename="../apps/deck/io/odpexport_shape.cpp" line="+216"/>
+        <location filename="../apps/deck/io/odpexport_shape.cpp" line="+218"/>
         <source>Equations that can&apos;t be saved as formulas are saved as pictures.</source>
         <translation type="unfinished">Equações que não podem ser salvas como fórmulas são salvas como imagens.</translation>
     </message>

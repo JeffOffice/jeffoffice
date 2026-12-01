@@ -10173,7 +10173,7 @@ Download it from %2 now? (%3, once.)</source>
         <translation>Макет</translation>
     </message>
     <message>
-        <location line="+140"/>
+        <location line="+186"/>
         <location line="+1"/>
         <source>Theme</source>
         <translation>Тема</translation>
@@ -10296,7 +10296,7 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">Останній слайд діапазону показу неможливо зберегти; показ триває до кінця.</translation>
     </message>
     <message>
-        <location filename="../apps/deck/io/odpexport_shape.cpp" line="+216"/>
+        <location filename="../apps/deck/io/odpexport_shape.cpp" line="+218"/>
         <source>Equations that can&apos;t be saved as formulas are saved as pictures.</source>
         <translation type="unfinished">Формули, які неможливо зберегти як формули, зберігаються як малюнки.</translation>
     </message>

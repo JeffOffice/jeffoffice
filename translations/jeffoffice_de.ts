@@ -10154,7 +10154,7 @@ Jetzt von %2 herunterladen? (%3, einmalig.)</translation>
         <translation>Layout</translation>
     </message>
     <message>
-        <location line="+140"/>
+        <location line="+186"/>
         <location line="+1"/>
         <source>Theme</source>
         <translation>Design</translation>
@@ -10282,7 +10282,7 @@ Jetzt von %2 herunterladen? (%3, einmalig.)</translation>
         <translation type="unfinished">Die letzte Folie des anzuzeigenden Bereichs kann nicht gespeichert werden; die Präsentation läuft bis zum Ende.</translation>
     </message>
     <message>
-        <location filename="../apps/deck/io/odpexport_shape.cpp" line="+216"/>
+        <location filename="../apps/deck/io/odpexport_shape.cpp" line="+218"/>
         <source>Equations that can&apos;t be saved as formulas are saved as pictures.</source>
         <translation type="unfinished">Formeln, die nicht als Formeln gespeichert werden können, werden als Bilder gespeichert.</translation>
     </message>

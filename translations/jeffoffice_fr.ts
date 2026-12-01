@@ -10154,7 +10154,7 @@ Le télécharger depuis %2 maintenant ? (%3, une seule fois.)</translation>
         <translation>Disposition</translation>
     </message>
     <message>
-        <location line="+140"/>
+        <location line="+186"/>
         <location line="+1"/>
         <source>Theme</source>
         <translation>Thème</translation>
@@ -10282,7 +10282,7 @@ Le télécharger depuis %2 maintenant ? (%3, une seule fois.)</translation>
         <translation type="unfinished">La dernière diapositive de la plage à afficher ne peut pas être enregistrée ; le diaporama se poursuit jusqu&apos;à la fin.</translation>
     </message>
     <message>
-        <location filename="../apps/deck/io/odpexport_shape.cpp" line="+216"/>
+        <location filename="../apps/deck/io/odpexport_shape.cpp" line="+218"/>
         <source>Equations that can&apos;t be saved as formulas are saved as pictures.</source>
         <translation type="unfinished">Les équations qui ne peuvent pas être enregistrées sous forme de formules sont enregistrées sous forme d&apos;images.</translation>
     </message>
