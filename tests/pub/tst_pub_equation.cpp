@@ -55,6 +55,15 @@ private Q_SLOTS:
     }
 
     // The gallery of the program's other equation editors is on the Insert tab, and each design puts an equation on the page that undoes and redoes.
+    // Insert > Equation has the key Alt+= (compared as the platform writes it).
+    void theInsertEquationCommandHasTheAltEqualsKey()
+    {
+        jp::MainWindow w;
+        QAction *insert = w.act(QStringLiteral("ins.equation"));
+        QVERIFY(insert);
+        QCOMPARE(insert->shortcut().toString(QKeySequence::NativeText), QKeySequence(QStringLiteral("Alt+=")).toString(QKeySequence::NativeText));
+    }
+
     void insertingAnEquationUndoesAndRedoes()
     {
         jp::MainWindow w;
