@@ -5872,8 +5872,10 @@ PictureResult insertChartFromFile(WriteDoc &doc, QTextCursor &c, const jp::Chart
     }
     // The chart part, then each part it keeps under a name of the document's own; each part's links name the new names.
     QString rid;
+    QStringList addedParts;   // every part this insert put in, let go again if the chart can't be put in the text
     if (parts.isEmpty()) {
         rid = doc.addRelatedPart(QStringLiteral("/word/charts"), QStringLiteral("chart"), QStringLiteral("xml"), taken.xml, QString::fromLatin1(kChartContentType), QString::fromLatin1(kChartRelationship));
+        addedParts << doc.mainRelationshipsForTest().last().target;
     } else {
         const QString main = taken.entry.value(QStringLiteral("main")).toString();
         QHash<QString, QString> names;
@@ -5883,10 +5885,12 @@ PictureResult insertChartFromFile(WriteDoc &doc, QTextCursor &c, const jp::Chart
             if (it.key() == main) {
                 rid = doc.addRelatedPart(QStringLiteral("/word/charts"), QStringLiteral("chart"), QStringLiteral("xml"), data, QString::fromLatin1(kChartContentType), QString::fromLatin1(kChartRelationship));
                 names.insert(it.key(), doc.mainRelationshipsForTest().last().target);
+                addedParts << names.value(it.key());
             } else {
                 QString folder, base, extension;
                 nameOfKeptPart(it.key(), part.value(QStringLiteral("type")).toString(), &folder, &base, &extension);
                 names.insert(it.key(), doc.addOwnedPart(folder, base, extension, data, part.value(QStringLiteral("type")).toString()));
+                addedParts << names.value(it.key());
             }
         }
         for (auto it = parts.constBegin(); it != parts.constEnd(); ++it) {
@@ -5904,9 +5908,14 @@ PictureResult insertChartFromFile(WriteDoc &doc, QTextCursor &c, const jp::Chart
     }
     const PictureResult result = putChartAtom(doc, c, rid, QSizeF());
     if (result != PictureResult::Ok) {
+        for (const QString &part : std::as_const(addedParts)) doc.discardPart(part);
         *problem = doc.pictureNotice;
         return result;
     }
+    // (A chart whose numbers the grid can't change is told, once, with the grid's own reason, as the other programs tell it.)
+    const int at = c.position() - 1;
+    Chart put;
+    if (const ChartInfo info = chartAt(doc, at); info.valid && !info.dataEditable && readChartAt(doc, at, &put)) taken.told << jp::chartShownAsItIsText(put, chartWorkbookAt(doc, at));
     *told = taken.told;
     return PictureResult::Ok;
 }

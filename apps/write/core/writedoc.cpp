@@ -1,4 +1,5 @@
 #include "render/pictureguard.h"
+#include "core/chartobject.h"
 #include "core/equationops.h"
 #include "core/writedoc.h"
 #include "app/settings.h"
@@ -20,6 +21,7 @@
 #include "text/textprops.h"
 
 #include <QBuffer>
+#include <QCoreApplication>
 #include <QDataStream>
 #include <QImage>
 #include <QLocale>
@@ -379,11 +381,68 @@ std::unique_ptr<WriteDoc> WriteDoc::blank()
     return doc;
 }
 
+namespace {
+
+// A document keeps at most so many chart workbooks, and so many bytes of them (as an insert holds it to, and the other programs' files): the charts after the limit lose the link to their workbook, and
+// show the numbers their part stores. How many were let go.
+int limitKeptWorkbooks(office::wml::Document &d)
+{
+    const jp::KeptChartLimits limits = jp::keptChartLimits();
+    static const QRegularExpression external(QStringLiteral("<(\\w+:)?externalData\\b[^>]*?(/>|>.*?</(\\w+:)?externalData>)"), QRegularExpression::DotMatchesEverythingOption);
+    auto partIndex = [&d](const QString &name) {
+        for (qsizetype i = 0; i < d.parts.size(); ++i)
+            if (d.parts[i].name.compare(name, Qt::CaseInsensitive) == 0) return i;
+        return qsizetype(-1);
+    };
+    int kept = 0, dropped = 0;
+    qint64 bytes = 0;
+    const QVector<office::Relationship> mains = d.mainRelationships;
+    for (const office::Relationship &main : mains) {
+        if (main.external || !main.type.endsWith(QLatin1String("/chart")) || !d.partRelationships.contains(main.target)) continue;
+        QVector<office::Relationship> &links = d.partRelationships[main.target];
+        bool lost = false;
+        for (qsizetype i = 0; i < links.size();) {
+            const office::Relationship r = links[i];
+            if (r.external || !r.type.endsWith(QLatin1String("/package"))) {
+                ++i;
+                continue;
+            }
+            const qsizetype at = partIndex(r.target);
+            const qint64 size = at < 0 ? 0 : d.parts[at].data.size();
+            if (kept + 1 <= limits.workbooks && bytes + size <= limits.bytes) {
+                ++kept;
+                bytes += size;
+                ++i;
+                continue;
+            }
+            links.removeAt(i);
+            lost = true;
+            bool named = false;
+            for (auto it = d.partRelationships.cbegin(); it != d.partRelationships.cend() && !named; ++it)
+                for (const office::Relationship &o : it.value()) named = named || (!o.external && o.target.compare(r.target, Qt::CaseInsensitive) == 0);
+            for (const office::Relationship &o : std::as_const(d.mainRelationships)) named = named || (!o.external && o.target.compare(r.target, Qt::CaseInsensitive) == 0);
+            if (!named && at >= 0) d.parts.removeAt(at);
+        }
+        if (!lost) continue;
+        ++dropped;
+        const qsizetype chart = partIndex(main.target);
+        if (chart >= 0) {
+            QString text = QString::fromUtf8(d.parts[chart].data);
+            text.remove(external);
+            d.parts[chart].data = text.toUtf8();
+        }
+    }
+    return dropped;
+}
+
+} // namespace
+
 std::unique_ptr<WriteDoc> WriteDoc::fromDocx(const QByteArray &zip, QString *error, QStringList *notes)
 {
     office::wml::Document d;
     ReadNotes rn;
     if (!readDocx(zip, &d, error, &rn)) return nullptr;
+    if (const int dropped = limitKeptWorkbooks(d); dropped > 0) rn.notes << QCoreApplication::translate("jp::Editor", "%n chart(s) could not keep their workbook, so only the numbers the chart shows are kept.", nullptr, dropped);
     std::unique_ptr<WriteDoc> doc(new WriteDoc());
     // The fonts the file carries are the document's own while it is open (WriteDoc::~WriteDoc lets them go).
     QStringList fontNotes;
@@ -795,6 +854,17 @@ void WriteDoc::retargetPartRelationship(const QString &part, const QString &id, 
 {
     for (Relationship &r : m_wml.partRelationships[part])
         if (r.id == id) r.target = target;
+}
+
+void WriteDoc::discardPart(const QString &part)
+{
+    m_wml.partRelationships.remove(part);
+    m_ownedParts.remove(part);
+    for (qsizetype i = 0; i < m_wml.parts.size(); ++i)
+        if (m_wml.parts[i].name.compare(part, Qt::CaseInsensitive) == 0) {
+            m_wml.parts.removeAt(i);
+            break;
+        }
 }
 
 void WriteDoc::setPartRelationships(const QString &part, const QVector<Relationship> &links) { m_wml.partRelationships.insert(part, links); }

@@ -11224,6 +11224,135 @@ private Q_SLOTS:
         }
     }
 
+    // An insert that is refused (the caret is in a paragraph a drawing can't go in) lets go of every part it put in, the chart's and the workbook's and the style parts beside it: the document is as it
+    // was, with no step of the history and not marked changed, and a save lists the same entries as one made before.
+    void aRefusedChartFromAFileLeavesNoPartsBehind()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        jp::testing::ChartsInPresentation in;
+        in.extraParts = 2;
+        jp::testing::ChartFileAnswers ask(jp::testing::writeChartFile(dir, QStringLiteral("parts.pptx"), jp::testing::presentationWithCharts(in)), 0);
+        Win win;
+        WriteDoc *doc = win.w.document();
+        QTextCursor c(doc->story());
+        c.setPosition(5);
+        QVERIFY(insertEndnote(*doc, c));
+        QTextCursor inNote(doc->story());
+        bool found = false;
+        for (QTextBlock b = doc->story()->begin(); b.isValid() && !found; b = b.next())
+            if (b.blockFormat().hasProperty(prop::EndnoteBlock)) {
+                inNote.setPosition(b.position());
+                found = true;
+            }
+        QVERIFY(found);
+        doc->setModified(false);
+        auto entries = [](const QByteArray &docx) {
+            QMap<QString, QByteArray> out;
+            office::Package p;
+            if (!p.read(docx)) return out;
+            for (const QString &name : p.partNames()) out.insert(name, p.part(name));
+            return out;
+        };
+        const QMap<QString, QByteArray> before = entries(doc->toDocx());
+        QVERIFY(!before.isEmpty());
+        const int steps = doc->story()->availableUndoSteps();
+        const jp::ChartFile file = jp::openChartFile(ask.file);
+        QVERIFY(file.ok());
+        QStringList told;
+        QString problem;
+        QCOMPARE(insertChartFromFile(*doc, inNote, file, 0, &told, &problem), PictureResult::Refused);
+        QVERIFY(!problem.isEmpty());
+        QVERIFY(told.isEmpty());
+        QVERIFY(!doc->isModified());
+        QCOMPARE(doc->story()->availableUndoSteps(), steps);
+        const QMap<QString, QByteArray> after = entries(doc->toDocx());
+        QCOMPARE(QStringList(after.keys()), QStringList(before.keys()));
+        for (auto it = before.cbegin(); it != before.cend(); ++it) QVERIFY2(after.value(it.key()) == it.value(), qPrintable(it.key()));
+    }
+
+    // A chart whose numbers the grid can't change is told, once, that it is shown as it is, with the reason (the other programs say the same); one the grid can hold says nothing of the kind.
+    void aChartTheGridCantHoldIsToldToComeInAsItIsInJeffWrite()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        office::Chart wide;
+        QVERIFY(office::readChart(jp::testing::readingChartPart(QString()), office::defaultTheme(), office::ColorMap(), &wide));
+        const office::ChartSeries first = wide.plots[0].series[0];
+        wide.plots[0].series.resize(office::sheet::kMostChartSeries + 1, first);
+        jp::testing::ChartFileAnswers ask(jp::testing::writeChartFile(dir, QStringLiteral("wide.xlsx"), jp::testing::workbookWithCharts(0, 0, office::writeChartPart(wide))), 0);
+        {
+            Win win;
+            win.w.act("insert.chart.fromFile")->trigger();
+            const int at = win.w.view()->selectedPicture();
+            QVERIFY2(at >= 0, qPrintable(ask.refused.join(QLatin1Char(' '))));
+            QVERIFY(!chartAt(*win.w.document(), at).dataEditable);
+            QTRY_VERIFY2(win.w.statusBar()->currentMessage().contains(QStringLiteral("shown as it is")), qPrintable(win.w.statusBar()->currentMessage()));
+            QVERIFY(win.w.statusBar()->currentMessage().contains(QStringLiteral("more than 24 series")));
+        }
+        ask.file = jp::testing::writeChartFile(dir, QStringLiteral("usual.xlsx"), jp::testing::workbookWithCharts());
+        Win usual;
+        usual.w.act("insert.chart.fromFile")->trigger();
+        QVERIFY(usual.w.view()->selectedPicture() >= 0);
+        QVERIFY(chartAt(*usual.w.document(), usual.w.view()->selectedPicture()).dataEditable);
+        QVERIFY(!usual.w.statusBar()->currentMessage().contains(QStringLiteral("shown as it is")));
+    }
+
+    // The limit on the workbooks a document keeps holds at open as at insert: a document with more chart workbooks than the limit opens with the first ones kept, the charts after them keep the
+    // numbers they show (no link to a workbook that is not there), and it is said once with the counted sentence.
+    void aDocumentOpenedWithMoreChartWorkbooksThanTheLimitKeepsTheFirstOnes()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        jp::testing::ChartFileAnswers ask(jp::testing::writeChartFile(dir, QStringLiteral("a.pptx"), jp::testing::presentationWithCharts()), 0);
+        QByteArray saved;
+        {
+            Win win;
+            for (int i = 0; i < 3; ++i) {
+                QTextCursor c(win.w.document()->story());
+                c.movePosition(QTextCursor::End);
+                win.w.view()->setCursor(c);
+                win.w.act("insert.chart.fromFile")->trigger();
+            }
+            QVERIFY(ask.refused.isEmpty());
+            saved = win.w.document()->toDocx();
+        }
+        auto books = [](const QByteArray &docx) {
+            office::Package p;
+            int n = 0;
+            if (p.read(docx))
+                for (const QString &name : p.partNames()) n += name.endsWith(QLatin1String(".xlsx"));
+            return n;
+        };
+        QCOMPARE(books(saved), 3);
+        QStringList notes;
+        QString error;
+        {
+            auto all = WriteDoc::fromDocx(saved, &error, &notes);
+            QVERIFY(all);
+            QCOMPARE(books(all->toDocx()), 3);
+            QVERIFY(notes.filter(QStringLiteral("could not keep their workbook")).isEmpty());
+        }
+        KeptLimitsLowered lowered(2);
+        notes.clear();
+        auto limited = WriteDoc::fromDocx(saved, &error, &notes);
+        QVERIFY(limited);
+        QCOMPARE(notes.filter(QStringLiteral("could not keep their workbook")).size(), 1);
+        const QByteArray again = limited->toDocx();
+        QCOMPARE(books(again), 2);
+        // (every chart still shows its numbers; the one that lost its workbook has none to follow)
+        int shown = 0, withBook = 0;
+        for (int at = 0; at < limited->story()->characterCount(); ++at) {
+            const ChartInfo info = chartAt(*limited, at);
+            if (!info.valid) continue;
+            ++shown;
+            QCOMPARE(info.data.values, (QVector<QVector<double>>{{1, 2, 3}, {4, 5, 6}}));
+            withBook += !chartWorkbookAt(*limited, at).isEmpty();
+        }
+        QCOMPARE(shown, 3);
+        QCOMPARE(withBook, 2);
+    }
+
     // The reference run of Insert > Chart > From File (Dec 2) in JeffWrite: skipped unless JO_CHART_FILES_LIST names files made by other programs; every chart (the first six of a file) is taken in,
     // compared with the numbers the file stores, saved in a .docx, read again, and edited; one line a chart is written to JO_CHART_FILES_OUT (as tests/chartfilereference.h does for the page programs).
     void referenceChartsFromFilesOfOtherPrograms()

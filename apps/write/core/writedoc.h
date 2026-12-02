@@ -840,6 +840,8 @@ public:
     // The relationships a part made by addRelatedPart or addOwnedPart has (a chart taken from another file keeps its workbook and the parts beside it).
     void setPartRelationships(const QString &part, const QVector<office::Relationship> &links);
     void releaseRelatedPart(const QString &id, const QString &workbookPart);
+    // Takes back a part addRelatedPart or addOwnedPart made, with the relationships it has of its own (an insert that failed after it had put the parts of a chart in).
+    void discardPart(const QString &part);
     // The relationships of the main part (for the code that edits a part and puts the new one beside it).
     const QVector<office::Relationship> &mainRelationshipsForTest() const { return m_wml.mainRelationships; }
     // The links of the body to other parts and to addresses (Inspect Document looks for those that name other files), and taking one back: it goes from the file when it is saved if nothing names it any more.
