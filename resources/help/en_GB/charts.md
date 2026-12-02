@@ -39,6 +39,8 @@ Click **Add Row** or **Add Column** for more, or **Remove Last Row** or **Remove
 
 For a scatter chart, the first column holds the numbers that place the points from left to right.
 
+A chart you make here also keeps a small workbook (a spreadsheet file) inside your file, with the same words and numbers, so another program can open the chart's data. The words in a chart keep at most 256 characters, and a line break or another control character becomes a space. A series with no name is named **Series1**, **Series2**, and so on. When the document already holds the most workbooks it keeps, the status bar says a chart could not keep its workbook, and the chart keeps its numbers inside itself.
+
 ## Change how it looks
 
 These commands are on the **Chart Format** tab. Each one is a single step to undo, and the chart keeps its colours and the rest of its look.
