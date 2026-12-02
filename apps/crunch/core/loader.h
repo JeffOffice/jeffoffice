@@ -7,6 +7,7 @@
 
 #include "grid/gridsheet.h"
 #include "grid/valuestore.h"
+#include "sheet/blankbook.h"
 #include "sheet/calculation.h"
 #include "sheet/notes.h"
 #include "sheet/sheetreader.h"
@@ -100,16 +101,9 @@ bool loadFirstScreen(const QString &path, LoadedBook *out, const std::function<b
 bool loadWhole(LoadedBook *out, const std::function<bool()> &cancelled, const std::function<void(int sheet, qint64 cells)> &progress, const std::atomic<bool> *cancelFlag = nullptr,
                const std::atomic<int> *pace = nullptr);
 
-// The package of a new, empty workbook: one worksheet named "Sheet1" and the styles a workbook starts with. It is read as a file is (WorkbookLoader::startBlank).
-struct BlankDefaults {
-    QString font = QStringLiteral("Calibri");   // the font of every cell until styled
-    double size = 11;
-    int sheets = 1;                              // how many sheets: "Sheet1", "Sheet2", ...
-    int paperSize = 1;                           // what each sheet prints on: 1 (Letter, as a file with none says) or 9 (A4)
-    int zoom = 100;                              // the zoom each sheet is shown at, in percent (10 to 400)
-};
-// (a font name with a character a name can't have, a size outside 1 to 409, or a count outside 1 to 255 is the usual one)
-QByteArray blankWorkbookBytes(const BlankDefaults &defaults = BlankDefaults());
+// (The package of a new, empty workbook, BlankDefaults and blankWorkbookBytes, is in sheet/blankbook.h: a chart made in a document is given one too.)
+using jp::office::sheet::BlankDefaults;
+using jp::office::sheet::blankWorkbookBytes;
 
 // What a file's suffix is called in the usage statistics: one of the formats JeffCrunch opens, else "other" (never the suffix as it is: it is whatever the file is called).
 QString fileKind(const QString &path);
