@@ -10,10 +10,15 @@
 #include "sheet/chartops.h"
 #include "sheet/chartembed.h"
 #include "../chartembedhelpers.h"
+#include "../chartowncases.h"
 
 #include "io/zip.h"
 
 #include <QRandomGenerator>
+#include <QScopeGuard>
+
+#include <algorithm>
+#include <limits>
 
 using namespace jp::office;
 
@@ -1475,6 +1480,286 @@ private Q_SLOTS:
         }
         Chart tooMany = chartOfData(ChartForm::Column, many, defaultTheme());
         QVERIFY(!chartMakeBook(tooMany, &book));
+    }
+
+    // ---- ownership is by content (the parts of the package and their inflated bytes), never the bytes of the file
+
+    // The same workbook packed another way (stored, entries in the other order), or with the header of its sizes in another language, is still ours; one with a part more, a cell changed, a formula, or a row
+    // more is not; and one that inflates past the most a made workbook comes to, or is a file larger than that, is not, whatever it holds.
+    void aWorkbookIsOursByItsContentNotByItsBytes()
+    {
+        using namespace jp::office::sheet;
+        Chart chart = chartOfData(ChartForm::Bubble, sampleChartData(ChartForm::Bubble), defaultTheme());
+        QByteArray book;
+        QVERIFY(chartMakeBook(chart, &book));
+        const QByteArray part = writeChartPart(chart);
+        const Chart back = roundTrip(chart);
+        QVERIFY(chartKeepsOwnBook(back, part, book));
+        QMap<QString, QByteArray> parts;
+        QVERIFY(jp::readZip(book, parts));
+        auto pack = [](const QMap<QString, QByteArray> &entries, bool reversed, bool compress) {
+            jp::ZipWriter z;
+            QStringList names = entries.keys();
+            if (reversed) std::reverse(names.begin(), names.end());
+            for (const QString &n : names) z.add(n, entries.value(n), compress);
+            return z.finish();
+        };
+        auto asked = [&](const QByteArray &other) {
+            return chartKeepsOwnBook(back, part, other);
+        };
+        const QByteArray stored = pack(parts, true, false), deflated = pack(parts, false, true);
+        QVERIFY(stored != book);
+        QVERIFY(asked(stored));
+        QVERIFY(asked(deflated));
+        // the header over a sizes column in another language (its cell and the table's column)
+        QMap<QString, QByteArray> german = parts;
+        int changed = 0;
+        for (const QString &n : {QStringLiteral("xl/worksheets/sheet1.xml"), QStringLiteral("xl/tables/table1.xml")}) {
+            QByteArray &bytes = german[n];
+            changed += bytes.count("Series 1 size");
+            bytes.replace("Series 1 size", "Serie 1 Gr\xc3\xb6\xc3\x9f" "e");
+        }
+        QVERIFY(changed >= 2);
+        QVERIFY(asked(pack(german, false, true)));
+        // a part more, a changed number, a formula, a row more, a different header over a series' numbers
+        QMap<QString, QByteArray> more = parts;
+        more[QStringLiteral("docProps/extra.xml")] = "<x/>";
+        QVERIFY(!asked(pack(more, false, true)));
+        QMap<QString, QByteArray> number = parts;
+        QVERIFY(number[QStringLiteral("xl/worksheets/sheet1.xml")].contains("<v>3</v>"));
+        number[QStringLiteral("xl/worksheets/sheet1.xml")].replace("<v>3</v>", "<v>3.5</v>");
+        QVERIFY(!asked(pack(number, false, true)));
+        QMap<QString, QByteArray> formula = parts;
+        formula[QStringLiteral("xl/worksheets/sheet1.xml")].replace("<v>3</v>", "<f>1+2</f><v>3</v>");
+        QVERIFY(!asked(pack(formula, false, true)));
+        QMap<QString, QByteArray> row = parts;
+        QVERIFY(row[QStringLiteral("xl/worksheets/sheet1.xml")].contains("</sheetData>"));
+        row[QStringLiteral("xl/worksheets/sheet1.xml")].replace("</sheetData>", "<row r=\"9\"><c r=\"A9\"><v>1</v></c></row></sheetData>");
+        QVERIFY(!asked(pack(row, false, true)));
+        QMap<QString, QByteArray> name = parts;
+        name[QStringLiteral("xl/worksheets/sheet1.xml")].replace("Series 1<", "Series 9<");
+        QVERIFY(!asked(pack(name, false, true)));
+        // bounds: past what a made workbook inflates to (its parts are not inflated: the directory says so), and a file past what it is
+        QMap<QString, QByteArray> big = parts;
+        big[QStringLiteral("docProps/pad.bin")] = QByteArray(int(kMostOwnBookInflated) + 1, '\0');
+        const QByteArray bigBook = pack(big, false, true);
+        QVERIFY(bigBook.size() < kMostOwnBookBytes);
+        QVERIFY(!asked(bigBook));
+        QMap<QString, QByteArray> noise = parts;
+        QByteArray random(int(kMostOwnBookBytes) + 10, '\0');
+        quint32 x = 12345;
+        for (char &c : random) {
+            x = x * 1664525u + 1013904223u;
+            c = char(x >> 24);
+        }
+        noise[QStringLiteral("docProps/pad.bin")] = random;
+        const QByteArray noisy = pack(noise, false, true);
+        QVERIFY(noisy.size() > kMostOwnBookBytes);
+        QVERIFY(!asked(noisy));
+    }
+
+    // Asking whether a chart's workbook is ours makes one workbook, once, and the answer is kept by content: through a hundred charts, twice, makes a hundred and none more; with the answers kept
+    // for fewer charts than there are (the old number, 32), the second pass makes them all again.
+    void theAnswerForAChartIsMadeOnceUntilItOrItsWorkbookChanges()
+    {
+        using namespace jp::office::sheet;
+        struct Made {
+            Chart back;
+            QByteArray part, book;
+        };
+        QVector<Made> all;
+        for (int i = 0; i < 100; ++i) {
+            ChartData data = sampleChartData(ChartForm::Column);
+            data.values[0][0] = 100 + i;
+            Chart chart = chartOfData(ChartForm::Column, data, defaultTheme());
+            Made m;
+            QVERIFY(chartMakeBook(chart, &m.book));
+            m.part = writeChartPart(chart);
+            m.back = roundTrip(chart);
+            all << m;
+        }
+        for (const int most : {0, 32}) {
+            setChartBookAnswersKeptForTest(most);   // (it forgets what was asked)
+            const auto restore = qScopeGuard([] { setChartBookAnswersKeptForTest(0); });
+            const qint64 before = chartBooksMadeForTest();
+            for (const Made &m : std::as_const(all)) QVERIFY(chartKeepsOwnBook(m.back, m.part, m.book));
+            QCOMPARE(chartBooksMadeForTest() - before, qint64(100));
+            for (const Made &m : std::as_const(all)) QVERIFY(chartKeepsOwnBook(m.back, m.part, m.book));
+            QCOMPARE(chartBooksMadeForTest() - before, most == 0 ? qint64(100) : qint64(200));
+        }
+    }
+
+    // Every kind Insert offers, with every case of data a person can type, is laid out in a workbook that is ours after the chart is written and read again, and every referenced cell holds what
+    // the chart stores beside the reference (read back with the workbook reader); a chart that has a text like "=1+1" has it as text. What the grid shows of it is what was typed, the words as the
+    // chart keeps them. The kinds the grid follows by their references (the columns, lines, and the rest, and a scatter's and a bubble chart's x and sizes) are read by it as the numbers made.
+    void everyKindOfChartWithEveryCaseOfDataStaysOursAndItsCellsAgree()
+    {
+        using namespace jp::office::sheet;
+        int laidOut = 0, shown = 0;
+        for (const ChartForm form : chartForms()) {
+            for (const QString &name : jp::testing::ownCaseNames()) {
+                bool applies = true;
+                const ChartData data = jp::testing::ownCaseData(form, name, &applies);
+                if (!applies) continue;
+                const QString where = QStringLiteral("form %1, case %2").arg(int(form)).arg(name);
+                QVERIFY2(chartDataIsUsable(data), qPrintable(where));
+                Chart chart = chartOfData(form, data, defaultTheme());
+                QByteArray book;
+                QVERIFY2(chartMakeBook(chart, &book), qPrintable(where));
+                ++laidOut;
+                const QByteArray part = writeChartPart(chart);
+                const Chart back = roundTrip(chart);
+                QVERIFY2(chartKeepsOwnBook(back, part, book), qPrintable(where));
+                QCOMPARE(jp::testing::ownBookDisagreesWithChart(back, book), QString());
+                // the chart is the same after it is read, and the workbook made of it again is the same
+                QCOMPARE(writeChartPart(back), part);
+                Chart again = chartWithoutBook(back);
+                QByteArray bookAgain;
+                QVERIFY2(chartMakeBook(again, &bookAgain), qPrintable(where));
+                QCOMPARE(bookAgain, book);
+                // edited in the grid as the chart's own: the words as kept, the numbers as typed
+                ChartData grid;
+                QVERIFY2(chartDataProblem(chartWithoutBook(back), &grid).isEmpty(), qPrintable(where));
+                QCOMPARE(grid.values, data.values);
+                const bool bubble = jp::testing::ownFormIsBubble(form), xy = jp::testing::ownFormIsXy(form);
+                for (int i = 0; i < data.seriesNames.size(); ++i)
+                    if (!bubble || i % 2 == 0) QCOMPARE(grid.seriesNames[i], jp::testing::ownNameKept(data.seriesNames[i], bubble ? i / 2 : i));
+                if (!xy)
+                    for (int i = 0; i < data.categories.size(); ++i) QCOMPARE(grid.categories[i], jp::testing::ownWordKept(data.categories[i]));
+                // followed by its references too (the grid of the workbook's cells), where the cells are plain
+                ChartData cells;
+                const QString why = embeddedChartProblem(back, book, &cells);
+                QVERIFY2(why.isEmpty(), qPrintable(where + QStringLiteral(": ") + why));
+                QCOMPARE(cells.values, grid.values);
+                if (!xy) QCOMPARE(cells.categories, grid.categories);
+                ++shown;
+                if (name == QLatin1String("formulaText")) {
+                    jp::testing::OwnBookCells c(book);
+                    QString text;
+                    QVERIFY(c.text(0, 1, &text));
+                    QCOMPARE(text, QStringLiteral("=1+1"));
+                    QVERIFY(!c.anyFormula());
+                }
+            }
+        }
+        QVERIFY(laidOut > 200);
+        QCOMPARE(shown, laidOut);
+        qInfo("%d kinds-by-cases were laid out, read back, and edited as ours", laidOut);
+    }
+
+    // What a chart that holds a scatter's or bubble chart's references says, read by its references: x numbers, y numbers, sizes; an edit of each changes the cells and the stored numbers, as one.
+    void aScatterAndABubbleChartAreFollowedByTheirReferencesAndEditedThroughThem()
+    {
+        using namespace jp::office::sheet;
+        for (const ChartForm form : {ChartForm::Scatter, ChartForm::Bubble}) {
+            Chart chart = chartOfData(form, sampleChartData(form), defaultTheme());
+            QByteArray book;
+            QVERIFY(chartMakeBook(chart, &book));
+            const Chart back = roundTrip(chart);
+            QVERIFY(!back.plots[0].series[0].xRef.isEmpty());
+            ChartData cells;
+            QVERIFY2(embeddedChartProblem(back, book, &cells).isEmpty(), qPrintable(embeddedChartProblem(back, book)));
+            QCOMPARE(cells.values, sampleChartData(form).values);
+            ChartData edited = cells;
+            edited.categories[1] = QStringLiteral("2.5");
+            edited.values[0][2] = 77;
+            if (form == ChartForm::Bubble) edited.values[1][0] = 9;
+            Chart changed = back;
+            QByteArray newBook;
+            QVERIFY(embeddedChartSetData(changed, book, edited, &newBook));
+            QCOMPARE(changed.plots[0].series[0].xValues[1], 2.5);
+            QCOMPARE(changed.plots[0].series[0].values[2], 77.0);
+            if (form == ChartForm::Bubble) QCOMPARE(changed.plots[0].series[0].sizes[0], 9.0);
+            QCOMPARE(jp::testing::ownBookDisagreesWithChart(changed, newBook), QString());
+            // a word is no x number
+            ChartData words = cells;
+            words.categories[0] = QStringLiteral("north");
+            Chart refused = back;
+            QVERIFY(!embeddedChartSetData(refused, book, words, nullptr));
+        }
+    }
+
+    // A chart with a blank number has no cell for the grid to hold, so it keeps its numbers itself; nothing is made of it and it is left as it was.
+    void aChartWithABlankNumberIsNotLaidOut()
+    {
+        using namespace jp::office::sheet;
+        Chart chart = chartOfData(ChartForm::Column, sampleChartData(ChartForm::Column), defaultTheme());
+        chart.plots[0].series[0].values[1] = std::numeric_limits<double>::quiet_NaN();
+        const Chart before = chart;
+        QByteArray book;
+        QVERIFY(!chartMakeBook(chart, &book));
+        QCOMPARE(writeChartPart(chart), writeChartPart(before));
+        Chart bubble = chartOfData(ChartForm::Bubble, sampleChartData(ChartForm::Bubble), defaultTheme());
+        bubble.plots[0].series[0].sizes[2] = std::numeric_limits<double>::quiet_NaN();
+        QVERIFY(!chartMakeBook(bubble, &book));
+    }
+
+    // A bubble series with no sizes has bubbles of one size, as its file says (a list of 1s): it is laid out with them, and is the same after it is written and read.
+    void aBubbleSeriesWithNoSizesIsLaidOutWithOnes()
+    {
+        using namespace jp::office::sheet;
+        ChartData data = sampleChartData(ChartForm::Bubble);
+        data.values.removeLast();
+        data.seriesNames.removeLast();
+        Chart chart = chartOfData(ChartForm::Bubble, data, defaultTheme());
+        QVERIFY(chart.plots[0].series[1].sizes.isEmpty());
+        QByteArray book;
+        QVERIFY(chartMakeBook(chart, &book));
+        QCOMPARE(chart.plots[0].series[1].sizes, QVector<double>(4, 1.0));
+        const QByteArray part = writeChartPart(chart);
+        QVERIFY(chartKeepsOwnBook(roundTrip(chart), part, book));
+        QCOMPARE(jp::testing::ownBookDisagreesWithChart(roundTrip(chart), book), QString());
+    }
+
+    // A chart that was a scatter and is a column chart now still says its x numbers are numbers (a flag left on its series): it is laid out with the words it has, and is ours after it is written and read.
+    void aChartChangedFromAScatterIsLaidOutWithItsWords()
+    {
+        using namespace jp::office::sheet;
+        Chart scatter = chartOfData(ChartForm::Scatter, sampleChartData(ChartForm::Scatter), defaultTheme());
+        QByteArray first;
+        QVERIFY(chartMakeBook(scatter, &first));
+        Chart chart = chartWithoutBook(roundTrip(scatter));
+        QVERIFY(chart.plots[0].series[0].categoryRefNumeric);
+        QVERIFY(chartSetForm(chart, ChartForm::Column, defaultTheme()));
+        QByteArray book;
+        QVERIFY(chartMakeBook(chart, &book));
+        QVERIFY(!chart.plots[0].series[0].categoryRefNumeric);
+        const QByteArray part = writeChartPart(chart);
+        QVERIFY(chartKeepsOwnBook(roundTrip(chart), part, book));
+        QCOMPARE(jp::testing::ownBookDisagreesWithChart(roundTrip(chart), book), QString());
+    }
+
+    // A date axis's words are numbers in the cells, in the number format the chart names for them (as a workbook another program makes has them): laid out, ours after reading, and the cells agree.
+    void aDateAxisIsLaidOutAsDateCells()
+    {
+        using namespace jp::office::sheet;
+        Chart chart = chartOfData(ChartForm::Line, sampleChartData(ChartForm::Line), defaultTheme());
+        for (ChartSeries &s : chart.plots[0].series) {
+            s.categoryRefNumeric = true;
+            s.categoryNumbers = {46027, 46058, 46086};
+            s.categoryFormat = QStringLiteral("m/d/yyyy");
+            s.categories = {QStringLiteral("1/5/2026"), QStringLiteral("2/5/2026"), QStringLiteral("3/5/2026")};
+        }
+        QByteArray book;
+        QVERIFY(chartMakeBook(chart, &book));
+        const QByteArray part = writeChartPart(chart);
+        QVERIFY(part.contains("<c:numRef>"));
+        const Chart back = roundTrip(chart);
+        QVERIFY(chartKeepsOwnBook(back, part, book));
+        QCOMPARE(jp::testing::ownBookDisagreesWithChart(back, book), QString());
+        QMap<QString, QByteArray> parts;
+        QVERIFY(jp::readZip(book, parts));
+        QVERIFY(parts.value(QStringLiteral("xl/styles.xml")).contains("m/d/yyyy"));
+        QVERIFY(parts.value(QStringLiteral("xl/worksheets/sheet1.xml")).contains("r=\"A2\" s=\""));
+        // numbers that are not dates (a year: General) stay plain cells
+        Chart years = chartOfData(ChartForm::Column, sampleChartData(ChartForm::Column), defaultTheme());
+        for (ChartSeries &s : years.plots[0].series) {
+            s.categoryRefNumeric = true;
+            s.categoryNumbers = {2024, 2025, 2026};
+        }
+        QByteArray plain;
+        QVERIFY(chartMakeBook(years, &plain));
+        QVERIFY(chartKeepsOwnBook(roundTrip(years), writeChartPart(years), plain));
     }
 };
 

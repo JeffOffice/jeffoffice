@@ -4,7 +4,7 @@
 // workbook (its other cells, sheets, and parts stay as they are: sheet/xlsxsave.h) and the values the chart stores of them (the number and string caches of its series), so that other
 // programs and our drawing agree. The grid keeps the shape the references give: no row or column is added or taken away.
 //
-// Followed only when each reference is plain: one block of one sheet that is there, one column (or one row) of the same length for every series, the numbers in cells that hold
+// Followed only when each reference is plain: one block of one sheet that is there, one column (or one row) of the same length for every series (a scatter's or bubble chart's x numbers, and a bubble chart's sizes, are such blocks too, and the grid shows the sizes as lists after their series' numbers), the numbers in cells that hold
 // numbers (no formula, date, text, or blank), names and words in cells that hold words or plain (General) numbers, or none; no cell read for two things; nothing past the sheet's cells; else
 // the chart's numbers stay read-only, with the reason (embeddedChartProblem). A workbook comes from a file, so it is bounded: at most kMostEmbeddedWorkbookBytes of file, at most
 // kMostEmbeddedInflatedBytes once inflated, at most kMostEmbeddedSheetCells cells in the sheet read, and no more series and points than a chart made here has (kMostChartSeries and

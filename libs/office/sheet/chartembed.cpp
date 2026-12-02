@@ -124,10 +124,17 @@ bool openWorkbook(const QByteArray &bytes, const QString &sheetName, Opened *o, 
 // What the references of the chart say, checked.
 struct Plan {
     QVector<ChartSeries *> series;
-    QVector<Line> values, names;   // for each series (a name that is not a cell: not `set`)
-    Line categories;               // shared by every series (not `set`: the words are the chart's own)
+    // The lists the grid shows, in order: for each series its numbers, and after them a bubble chart's sizes (a list of sizes has no name cell: its words are "... size").
+    struct List {
+        int series = 0;
+        bool sizes = false;
+        Line values, name;         // a name that is not a cell: not `set`
+    };
+    QVector<List> lists;
+    Line categories;               // shared by every series (not `set`: the words are the chart's own); a scatter's or bubble chart's x numbers
     QString sheet;
     bool down = true;              // the points run down a column (else along a row)
+    bool xy = false;               // the first column is x numbers (a scatter's or bubble chart's)
     int points = 0;
 };
 
@@ -145,9 +152,24 @@ QString plan(Chart &chart, Plan *out)
     out->series = allSeries(chart);
     if (out->series.isEmpty()) return QCoreApplication::translate("jp::ChartData", "This chart has no series.");
     if (out->series.size() > kMostChartSeries) return tooMany();
+    // (a scatter's and a bubble chart's series read x numbers and their y numbers, a bubble chart's also sizes; the others read words and numbers; never a mixture)
+    bool scatter = false, other = false, bubbles = false;
+    for (const ChartPlot &p : std::as_const(chart.plots)) {
+        if (p.series.isEmpty()) continue;
+        if (p.type == ChartType::Scatter) {
+            scatter = true;
+            bubbles = bubbles || p.bubbles;
+        } else {
+            other = true;
+        }
+    }
+    if (scatter && other) return notFollowed();
+    out->xy = scatter;
     bool first = true;
-    for (ChartSeries *s : std::as_const(out->series)) {
-        if (!s->xRef.isEmpty() || !s->sizeRef.isEmpty() || s->valueRef.isEmpty()) return notFollowed();
+    for (int si = 0; si < out->series.size(); ++si) {
+        ChartSeries *s = out->series[si];
+        const QString &catRef = out->xy ? s->xRef : s->categoryRef;
+        if ((out->xy && !s->categoryRef.isEmpty()) || (!out->xy && !s->xRef.isEmpty()) || s->sizeRef.isEmpty() == bubbles || s->valueRef.isEmpty()) return notFollowed();
         Line v;
         if (!splitRef(s->valueRef, &v.sheet, &v.range)) return notFollowed();
         v.set = true;
@@ -160,18 +182,32 @@ QString plan(Chart &chart, Plan *out)
         }
         // (one point reads as a column or a row: it takes the direction of the rest)
         if (v.sheet.compare(out->sheet, Qt::CaseInsensitive) != 0 || v.count() != out->points || (v.count() > 1 && v.column() != out->down)) return notFollowed();
-        out->values << v;
+        Plan::List list;
+        list.series = si;
+        list.values = v;
         Line n;
         if (!s->nameRef.isEmpty()) {
             if (!splitRef(s->nameRef, &n.sheet, &n.range) || n.count() != 1 || n.sheet.compare(out->sheet, Qt::CaseInsensitive) != 0) return notFollowed();
             n.set = true;
         }
-        out->names << n;
+        list.name = n;
+        out->lists << list;
+        if (bubbles) {
+            Plan::List sizes;
+            sizes.series = si;
+            sizes.sizes = true;
+            if (!splitRef(s->sizeRef, &sizes.values.sheet, &sizes.values.range) || sizes.values.sheet.compare(out->sheet, Qt::CaseInsensitive) != 0 || sizes.values.count() != out->points
+                || (sizes.values.count() > 1 && sizes.values.column() != out->down) || (sizes.values.range.row1 != sizes.values.range.row2 && sizes.values.range.col1 != sizes.values.range.col2))
+                return notFollowed();
+            sizes.values.set = true;
+            out->lists << sizes;
+        }
         Line c;
-        if (!s->categoryRef.isEmpty()) {
-            if (!splitRef(s->categoryRef, &c.sheet, &c.range) || c.sheet.compare(out->sheet, Qt::CaseInsensitive) != 0 || c.count() != out->points || (c.count() > 1 && c.column() != out->down)) return notFollowed();
+        if (!catRef.isEmpty()) {
+            if (!splitRef(catRef, &c.sheet, &c.range) || c.sheet.compare(out->sheet, Qt::CaseInsensitive) != 0 || c.count() != out->points || (c.count() > 1 && c.column() != out->down)) return notFollowed();
             c.set = true;
         }
+        if (out->xy && !c.set) return notFollowed();
         if (first) out->categories = c;
         else if (c.set != out->categories.set || (c.set && !(c == out->categories))) return notFollowed();
         first = false;
@@ -179,9 +215,9 @@ QString plan(Chart &chart, Plan *out)
     // A cell is read for one thing only (a change to it would change two).
     QSet<quint64> cells;
     auto key = [](quint32 row, quint32 col) { return (quint64(row) << 20) | col; };
-    for (const Line &l : std::as_const(out->values))
-        for (qint64 i = 0; i < l.count(); ++i) {
-            const auto [row, col] = l.at(i, out->down);
+    for (const Plan::List &l : std::as_const(out->lists))
+        for (qint64 i = 0; i < l.values.count(); ++i) {
+            const auto [row, col] = l.values.at(i, out->down);
             if (cells.contains(key(row, col))) return notFollowed();
             cells.insert(key(row, col));
         }
@@ -192,9 +228,9 @@ QString plan(Chart &chart, Plan *out)
             cells.insert(key(row, col));
         }
     QSet<quint64> named;
-    for (const Line &l : std::as_const(out->names)) {
-        if (!l.set) continue;
-        const quint64 k = key(l.range.row1, l.range.col1);
+    for (const Plan::List &l : std::as_const(out->lists)) {
+        if (!l.name.set) continue;
+        const quint64 k = key(l.name.range.row1, l.name.range.col1);
         if (cells.contains(k) || named.contains(k)) return notFollowed();
         named.insert(k);
     }
@@ -256,7 +292,7 @@ QString gridOf(const Plan &p, const Opened &o, Grid *grid)
             const auto [row, col] = p.categories.at(i, p.down);
             QString text;
             bool number = false;
-            if (!cellText(o, row, col, &text, &number)) return notPlain();
+            if (!cellText(o, row, col, &text, &number) || (p.xy && !number)) return notPlain();
             out.categoryNumber << number;
             data.categories << text;
         }
@@ -266,26 +302,33 @@ QString gridOf(const Plan &p, const Opened &o, Grid *grid)
         while (data.categories.size() < p.points) data.categories << QString();
         out.categoryNumber.fill(false, data.categories.size());
     }
-    for (int s = 0; s < p.series.size(); ++s) {
-        if (!inside(p.values[s])) return notFollowed();
+    QString lastName;
+    for (const Plan::List &l : p.lists) {
+        if (!inside(l.values)) return notFollowed();
         QVector<double> values;
-        for (qint64 i = 0; i < p.values[s].count(); ++i) {
-            const auto [row, col] = p.values[s].at(i, p.down);
+        for (qint64 i = 0; i < l.values.count(); ++i) {
+            const auto [row, col] = l.values.at(i, p.down);
             double v = 0;
             if (!cellNumber(o, row, col, &v)) return notPlain();
             if (std::abs(v) > 1e15) return tooBig();
             values << v;
         }
         data.values << values;
-        if (p.names[s].set) {
-            if (!inside(p.names[s])) return notFollowed();
+        if (l.sizes) {
+            // (a list of sizes is named for its series, as the grid names it)
+            data.seriesNames << QCoreApplication::translate("jp::write::Pictures", "%1 size").arg(lastName);
+            out.nameNumber << false;
+        } else if (l.name.set) {
+            if (!inside(l.name)) return notFollowed();
             QString text;
             bool number = false;
-            if (!cellText(o, p.names[s].range.row1, p.names[s].range.col1, &text, &number)) return notPlain();
+            if (!cellText(o, l.name.range.row1, l.name.range.col1, &text, &number)) return notPlain();
             data.seriesNames << text;
             out.nameNumber << number;
+            lastName = text;
         } else {
-            data.seriesNames << p.series[s]->name;
+            lastName = p.series[l.series]->name;
+            data.seriesNames << lastName;
             out.nameNumber << false;
         }
     }
@@ -415,26 +458,33 @@ bool embeddedChartSetData(Chart &chart, const QByteArray &workbook, const ChartD
         const bool changed = data.categories[r] != was.categories[r];
         categoriesChanged = categoriesChanged || changed;
         categories[r] = changed ? cleanChartText(data.categories[r]) : was.categories[r];
+        bool ok = false;
+        const double x = categories[r].toDouble(&ok);
+        // (a scatter's x numbers are numbers: words typed in their place are not taken)
+        if (p.xy && changed && (!ok || !std::isfinite(x) || std::abs(x) > 1e15)) return false;
         if (changed && p.categories.set) {
             const auto [row, col] = p.categories.at(r, p.down);
             put(row, col, words(data.categories[r], grid.categoryNumber[r]));
         }
-        bool ok = false;
-        categories[r].toDouble(&ok);
         categoriesNumeric = categoriesNumeric && ok;
     }
     QStringList names(data.seriesNames);
-    for (int s = 0; s < p.series.size(); ++s) {
-        const bool changed = data.seriesNames[s] != was.seriesNames[s];
-        namesChanged = namesChanged || changed;
-        names[s] = changed ? cleanChartText(data.seriesNames[s]) : was.seriesNames[s];
-        if (changed && p.names[s].set) put(p.names[s].range.row1, p.names[s].range.col1, words(data.seriesNames[s], grid.nameNumber[s]));
-        for (int r = 0; r < data.values[s].size(); ++r) {
-            if (data.values[s][r] == was.values[s][r]) continue;
-            const auto [row, col] = p.values[s].at(r, p.down);
+    for (int l = 0; l < p.lists.size(); ++l) {
+        const Plan::List &list = p.lists[l];
+        if (list.sizes) {
+            names[l] = was.seriesNames[l];   // (the words of a list of sizes are made of its series' name)
+        } else {
+            const bool changed = data.seriesNames[l] != was.seriesNames[l];
+            namesChanged = namesChanged || changed;
+            names[l] = changed ? cleanChartText(data.seriesNames[l]) : was.seriesNames[l];
+            if (changed && list.name.set) put(list.name.range.row1, list.name.range.col1, words(data.seriesNames[l], grid.nameNumber[l]));
+        }
+        for (int r = 0; r < data.values[l].size(); ++r) {
+            if (data.values[l][r] == was.values[l][r]) continue;
+            const auto [row, col] = list.values.at(r, p.down);
             SavedValue v;
             v.kind = SavedValue::Kind::Number;
-            v.number = data.values[s][r];
+            v.number = data.values[l][r];
             put(row, col, v);
         }
     }
@@ -449,10 +499,23 @@ bool embeddedChartSetData(Chart &chart, const QByteArray &workbook, const ChartD
         *newWorkbook = workbook;
     }
     // The values the chart stores of the cells.
-    for (int s = 0; s < p.series.size(); ++s) {
-        ChartSeries &series = *p.series[s];
-        series.values = data.values[s];
-        series.name = names[s];
+    for (int l = 0; l < p.lists.size(); ++l) {
+        ChartSeries &series = *p.series[p.lists[l].series];
+        if (p.lists[l].sizes) {
+            series.sizes = data.values[l];
+            continue;
+        }
+        series.values = data.values[l];
+        series.name = names[l];
+    }
+    for (ChartSeries *sp : std::as_const(p.series)) {
+        ChartSeries &series = *sp;
+        if (p.xy) {
+            // (the x numbers)
+            series.xValues.clear();
+            for (const QString &c : categories) series.xValues << c.toDouble();
+            continue;
+        }
         const bool whole = series.categories.size() != categories.size();
         for (int r = 0; r < categories.size(); ++r)
             if (whole || data.categories[r] != was.categories[r]) {
