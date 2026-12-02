@@ -22,6 +22,7 @@
 #include "io/pptxtransition.h"
 #include "io/presentationfile.h"
 #include "office/chart.h"
+#include "core/chartimport.h"
 #include "core/chartobject.h"
 #include "office/drawingml.h"
 #include "office/drawingml_table.h"
@@ -701,7 +702,6 @@ private:
     bool readFrameDiagram(const QDomElement &frame, Scope &sc);
     bool readEquation(const QDomElement &alternate, Scope &sc);
     QString drawingLook(const Scope &sc, const QString &part, const QRectF &rect) const;
-    bool keepChartPart(const QString &part, QJsonObject *parts, QSet<QString> *seen, qint64 *bytes, int depth);
     QDomElement tableStyles();
     void fitRows(TableItem &t);
     void keepUnread(const QDomElement &whole, const QDomElement &frame, Scope &sc);
@@ -1515,27 +1515,6 @@ void Importer::fitRows(TableItem &t)
     if (grew) t.syncRect();
 }
 
-// A part and what it relates to, down the chain of relationships, for writing back: by part name, its content type, its bytes (base64), and its
-// links (id, type, and the part or address they go to). False if the chain is too long or big, or leads to a part the file doesn't have.
-bool Importer::keepChartPart(const QString &part, QJsonObject *parts, QSet<QString> *seen, qint64 *bytes, int depth)
-{
-    if (seen->contains(part.toLower())) return true;
-    if (depth > kMaxChartDepth || seen->size() >= kMaxChartParts || !m_pkg.hasPart(part)) return false;
-    seen->insert(part.toLower());
-    const QByteArray data = m_pkg.part(part);
-    *bytes += data.size();
-    if (*bytes > kMaxChartBytes) return false;
-    QJsonArray links;
-    for (const office::Relationship &r : m_pkg.relationships(part)) {
-        QJsonObject link{{"id", r.id}, {"type", r.type}, {"target", r.target}};
-        if (r.external) link.insert(QStringLiteral("external"), true);
-        else if (!keepChartPart(r.target, parts, seen, bytes, depth + 1)) return false;
-        links.append(link);
-    }
-    parts->insert(part, QJsonObject{{"type", m_pkg.contentType(part)}, {"data", QString::fromLatin1(data.toBase64())}, {"sha", QString::fromLatin1(QCryptographicHash::hash(data, QCryptographicHash::Sha1).toHex())}, {"rels", links}});
-    return true;
-}
-
 // What a drawing of a part looks like where it is drawn: the part and the size, the theme's colors and fonts, and how the slide maps the colors.
 QString Importer::drawingLook(const Scope &sc, const QString &part, const QRectF &rect) const
 {
@@ -1639,7 +1618,7 @@ bool Importer::readFrameChart(const QDomElement &frame, Scope &sc)
         QJsonObject parts;
         QSet<QString> seen;
         qint64 bytes = 0;
-        const bool ok = keepChartPart(rel.target, &parts, &seen, &bytes, 0);
+        const bool ok = keepChartParts(m_pkg, rel.target, &parts, &seen, &bytes, 0, ChartPartLimits{kMaxChartParts, kMaxChartDepth, kMaxChartBytes});
         kept = m_chartParts.insert(rel.target.toLower(), ok ? std::optional<QJsonObject>(parts) : std::nullopt);
     }
     if (*kept)
@@ -1735,7 +1714,7 @@ bool Importer::readFrameDiagram(const QDomElement &frame, Scope &sc)
         QSet<QString> seen;
         qint64 bytes = 0;
         bool ok = true;
-        for (const QString &target : std::as_const(targets)) ok = ok && keepChartPart(target, &parts, &seen, &bytes, 0);
+        for (const QString &target : std::as_const(targets)) ok = ok && keepChartParts(m_pkg, target, &parts, &seen, &bytes, 0, ChartPartLimits{kMaxChartParts, kMaxChartDepth, kMaxChartBytes});
         ok = ok && m_diagramBytes + bytes <= kMaxDiagramBytes;
         if (ok) m_diagramBytes += bytes;
         kept = m_chartParts.insert(key, ok ? std::optional<QJsonObject>(parts) : std::nullopt);
