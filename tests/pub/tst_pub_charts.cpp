@@ -4,6 +4,9 @@
 #include "core/chartobject.h"
 #include "office/chart_write.h"
 #include "../chartembedhelpers.h"
+#include "../chartfilehelpers.h"
+#include "../chartfilereference.h"
+#include <QFile>
 #include "../chartmenu.h"
 #include "../withdialog.h"
 #include "../isolatesettings.h"
@@ -19,10 +22,13 @@
 #include "sheet/chartembed.h"
 #include <QCryptographicHash>
 #include <QJsonArray>
+#include <QJsonDocument>
 #include <QJsonObject>
 #include <QLineEdit>
 #include <QRadioButton>
 #include <QScopeGuard>
+#include <QStatusBar>
+#include <QTemporaryDir>
 #include <QTableWidget>
 #include <QToolButton>
 
@@ -410,6 +416,254 @@ private Q_SLOTS:
         QVERIFY(!chartsOn(back).first()->chartXml.contains("externalData"));
         QCOMPARE(jp::keptWorkbooksIn(back).workbooks, 0);
         QCOMPARE(told.size(), 1);
+    }
+
+    // ---- Insert > Chart > From File (Dec 2): a chart of another file, with its workbook
+    // A chart from a presentation: the list says where each chart is, the chosen one goes in as ONE step with its workbook, its numbers are the file's, the grid edits them, and a .jpub keeps the
+    // chart, its workbook, and the edit.
+    void aChartFromAPresentationComesWithItsWorkbookAndIsEditedInTheGrid()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        jp::testing::ChartsInPresentation in;
+        in.slides = 4;
+        in.chartOnSlide = {1, 3};
+        jp::testing::ChartFileAnswers ask(jp::testing::writeChartFile(dir, QStringLiteral("deck.pptx"), jp::testing::presentationWithCharts(in)), 1);
+        jp::MainWindow w;
+        jp::Editor *ed = w.editor();
+        QVERIFY(w.act(QStringLiteral("insert.chart.fromFile"))->isEnabled());
+        const int itemsBefore = int(ed->doc()->pages[ed->currentPage()]->items.size());
+        const int stepsBefore = ed->undoStack()->count();
+        w.act(QStringLiteral("insert.chart.fromFile"))->trigger();
+        QCOMPARE(ask.listed, (QStringList{QStringLiteral("Chart 1, Slide 1"), QStringLiteral("Chart 2, Slide 3")}));
+        QCOMPARE(ed->undoStack()->count(), stepsBefore + 1);
+        QCOMPARE(int(ed->doc()->pages[ed->currentPage()]->items.size()), itemsBefore + 1);
+        jp::PictureItem *pic = jp::selectedChart(ed);
+        QVERIFY(pic);
+        QCOMPARE(jp::chartWorkbookOf(*ed->doc(), *pic), jp::testing::salesBook());
+        jp::office::Chart chart;
+        QVERIFY(jp::readChartOf(*ed->doc(), *pic, &chart));
+        QCOMPARE(chart.plots[0].series[0].values, (QVector<double>{1, 2, 3}));
+        QCOMPARE(chart.plots[0].series[1].values, (QVector<double>{4, 5, 6}));
+        QVERIFY(jp::chartInfoOfPicture(*ed->doc(), *pic).dataEditable);
+        // (the chart is a copy: nothing in what it keeps names the file it came from)
+        QVERIFY(!keptEntries(*ed->doc(), ed->currentPage()).isEmpty());
+        QVERIFY(!QString::fromUtf8(QJsonDocument(keptEntries(*ed->doc(), ed->currentPage())).toJson()).contains(QStringLiteral("deck.pptx")));
+        // One step: Undo takes it away, Redo brings it back with its workbook.
+        ed->undo();
+        QCOMPARE(int(ed->doc()->pages[ed->currentPage()]->items.size()), itemsBefore);
+        ed->redo();
+        pic = chartsOn(*ed->doc(), ed->currentPage()).last();
+        QCOMPARE(jp::chartWorkbookOf(*ed->doc(), *pic), jp::testing::salesBook());
+        ed->select(pic->id);
+        w.chartActions()->refresh();
+        typeIntoTheGrid(w, QStringLiteral("chartdesign.editData"), [](QTableWidget *table) { table->item(2, 1)->setText(QStringLiteral("42")); });
+        QVERIFY(jp::chartWorkbookOf(*ed->doc(), *jp::selectedChart(ed)) != jp::testing::salesBook());
+        const QString saved = dir.filePath(QStringLiteral("out.jpub"));
+        QVERIFY(w.saveTo(saved));
+        jp::MainWindow back;
+        QVERIFY(back.openFile(saved));
+        const jp::Document &d = *back.editor()->doc();
+        const QVector<jp::PictureItem *> charts = chartsOn(d, back.editor()->currentPage());
+        QCOMPARE(int(charts.size()), 1);
+        const jp::office::sheet::ChartInfo info = jp::chartInfoOfPicture(d, *charts.first());
+        QVERIFY(info.dataEditable);
+        QCOMPARE(info.data.values[0], (QVector<double>{1, 42, 3}));
+        QCOMPARE(info.data.values[1], (QVector<double>{4, 5, 6}));
+    }
+
+    // A document lists its charts by the paragraph they follow and a workbook by its sheets (a chart sheet too); a chart of a workbook comes with the numbers it shows (told once), which the grid
+    // edits; a chart of a document comes with its workbook.
+    void chartsOfADocumentAndOfAWorkbookAreListedWhereTheyAreAndTaken()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const jp::ChartFile doc = jp::openChartFileBytes(jp::testing::documentWithCharts(2));
+        QVERIFY(doc.ok());
+        QCOMPARE(doc.kind, jp::ChartFileKind::Document);
+        QCOMPARE(doc.charts.size(), 2);
+        QCOMPARE(doc.charts[0].where, QStringLiteral("Paragraph 2"));
+        QCOMPARE(doc.charts[1].where, QStringLiteral("Paragraph 4"));
+        const jp::ChartFile book = jp::openChartFileBytes(jp::testing::workbookWithCharts());
+        QVERIFY(book.ok());
+        QCOMPARE(book.kind, jp::ChartFileKind::Workbook);
+        QCOMPARE(book.charts.size(), 2);
+        QCOMPARE(book.charts[0].where, QStringLiteral("Sheet \"Q1\""));
+        QCOMPARE(book.charts[1].where, QStringLiteral("Chart sheet \"Chart1\""));
+        {
+            jp::testing::ChartFileAnswers ask(jp::testing::writeChartFile(dir, QStringLiteral("book.xlsx"), jp::testing::workbookWithCharts()), 1);
+            jp::MainWindow w;
+            w.act(QStringLiteral("insert.chart.fromFile"))->trigger();
+            QCOMPARE(ask.listed.size(), 2);
+            jp::PictureItem *pic = jp::selectedChart(w.editor());
+            QVERIFY(pic);
+            jp::office::Chart chart;
+            QVERIFY(jp::readChartOf(*w.editor()->doc(), *pic, &chart));
+            QCOMPARE(chart.plots[0].series[1].values, (QVector<double>{4, 5, 6}));
+            QVERIFY(chart.plots[0].series[1].valueRef.isEmpty());
+            QVERIFY(!pic->chartXml.contains("Sheet1!"));
+            QVERIFY(jp::chartWorkbookOf(*w.editor()->doc(), *pic).isEmpty());
+            QVERIFY(jp::chartInfoOfPicture(*w.editor()->doc(), *pic).dataEditable);
+            QVERIFY(w.statusBar()->currentMessage().contains(QStringLiteral("numbers it shows")));
+            typeIntoTheGrid(w, QStringLiteral("chartdesign.editData"), [](QTableWidget *table) { table->item(1, 1)->setText(QStringLiteral("9")); });
+            QVERIFY(jp::readChartOf(*w.editor()->doc(), *jp::selectedChart(w.editor()), &chart));
+            QCOMPARE(chart.plots[0].series[0].values, (QVector<double>{9, 2, 3}));
+        }
+        jp::testing::ChartFileAnswers ask(jp::testing::writeChartFile(dir, QStringLiteral("doc.docx"), jp::testing::documentWithCharts(2)), 0);
+        jp::MainWindow w;
+        w.act(QStringLiteral("insert.chart.fromFile"))->trigger();
+        jp::PictureItem *pic = jp::selectedChart(w.editor());
+        QVERIFY(pic);
+        QCOMPARE(jp::chartWorkbookOf(*w.editor()->doc(), *pic), jp::testing::salesBook());
+    }
+
+    // The list reads the one part that says what the file holds, never the charts' own parts, and shows at most 200 (the rest are told).
+    void theListReadsOnlyWhatSaysWhatTheFileHoldsAndShowsAtMostTwoHundred()
+    {
+        jp::testing::ChartsInPresentation in;
+        in.slides = 500;
+        in.chartOnSlide = {};
+        for (int i = 1; i <= 300; ++i) in.chartOnSlide << i;
+        const qint64 takenBefore = jp::chartPartsTakenForTest();
+        const jp::ChartFile file = jp::openChartFileBytes(jp::testing::presentationWithCharts(in));
+        QVERIFY(file.ok());
+        QCOMPARE(int(file.charts.size()), jp::kMostChartsListed);
+        QVERIFY(file.more);
+        QCOMPARE(file.partsRead, 1);
+        QCOMPARE(jp::chartPartsTakenForTest(), takenBefore);
+        QCOMPARE(file.charts.last().where, QStringLiteral("Slide 200"));
+        // (taking one reads that chart's part, and no other)
+        jp::testing::ChartFileAnswers ask(QString(), 0);
+        auto doc = jp::Document::blank(QSizeF(612, 792));
+        jp::ChartFromFile made;
+        QVERIFY(jp::chartFromFile(*doc, file, 5, QRectF(10, 10, 360, 216), 2, &made));
+        QCOMPARE(jp::chartPartsTakenForTest(), takenBefore + 1);
+    }
+
+    // A chart of a kind that is not drawn is listed, and choosing it says so in words and puts nothing on the page.
+    void aChartThatIsNotDrawnIsSaidNoAndNothingIsInserted()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        jp::testing::ChartsInPresentation in;
+        in.part = jp::testing::surfaceChartPart();
+        in.workbook = false;
+        jp::testing::ChartFileAnswers ask(jp::testing::writeChartFile(dir, QStringLiteral("surface.pptx"), jp::testing::presentationWithCharts(in)), 0);
+        jp::MainWindow w;
+        const int itemsBefore = int(w.editor()->doc()->pages[w.editor()->currentPage()]->items.size());
+        const int stepsBefore = w.editor()->undoStack()->count();
+        w.act(QStringLiteral("insert.chart.fromFile"))->trigger();
+        QCOMPARE(ask.refused.size(), 1);
+        QVERIFY2(ask.refused.first().contains(QStringLiteral("so it was not inserted")), qPrintable(ask.refused.first()));
+        QCOMPARE(int(w.editor()->doc()->pages[w.editor()->currentPage()]->items.size()), itemsBefore);
+        QCOMPARE(w.editor()->undoStack()->count(), stepsBefore);
+    }
+
+    // A workbook the chart names by a link to another file is never followed or kept: the chart comes with its numbers, and the person is told it could not keep its workbook.
+    void aLinkedWorkbookIsNeverFollowedAndTheChartKeepsItsNumbers()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        jp::testing::ChartsInPresentation in;
+        in.linkedWorkbook = true;
+        jp::testing::ChartFileAnswers ask(jp::testing::writeChartFile(dir, QStringLiteral("linked.pptx"), jp::testing::presentationWithCharts(in)), 0);
+        jp::MainWindow w;
+        w.act(QStringLiteral("insert.chart.fromFile"))->trigger();
+        jp::PictureItem *pic = jp::selectedChart(w.editor());
+        QVERIFY(pic);
+        QVERIFY(!pic->chartXml.contains("externalData"));
+        QVERIFY(jp::chartWorkbookOf(*w.editor()->doc(), *pic).isEmpty());
+        QCOMPARE(jp::keptWorkbooksIn(*w.editor()->doc()).workbooks, 0);
+        QVERIFY2(!QString::fromUtf8(QJsonDocument(keptEntries(*w.editor()->doc(), w.editor()->currentPage())).toJson()).contains(QStringLiteral("not-fetched")), "the link was kept");
+        QVERIFY(w.statusBar()->currentMessage().contains(QStringLiteral("could not keep their workbook")));
+        jp::office::Chart chart;
+        QVERIFY(jp::readChartOf(*w.editor()->doc(), *pic, &chart));
+        QCOMPARE(chart.plots[0].series[0].values, (QVector<double>{1, 2, 3}));
+    }
+
+    // A chart that relates to more parts than a chart keeps comes with its numbers, told; the same chart within the limit keeps them all.
+    void aChartPastTheKeptPartsLimitComesWithItsNumbersOnly()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        jp::testing::ChartsInPresentation in;
+        in.extraParts = 3;
+        const QString path = jp::testing::writeChartFile(dir, QStringLiteral("parts.pptx"), jp::testing::presentationWithCharts(in));
+        {
+            jp::testing::ChartFileAnswers ask(path, 0);
+            jp::MainWindow w;
+            w.act(QStringLiteral("insert.chart.fromFile"))->trigger();
+            QVERIFY(!jp::chartWorkbookOf(*w.editor()->doc(), *jp::selectedChart(w.editor())).isEmpty());
+            QCOMPARE(keptEntries(*w.editor()->doc(), w.editor()->currentPage()).first().toObject().value(QStringLiteral("parts")).toObject().size(), 5);
+        }
+        KeptLimitsLowered lowered(0, 0, 4);
+        jp::testing::ChartFileAnswers ask(path, 0);
+        jp::MainWindow w;
+        w.act(QStringLiteral("insert.chart.fromFile"))->trigger();
+        jp::PictureItem *pic = jp::selectedChart(w.editor());
+        QVERIFY(pic);
+        QVERIFY(jp::chartWorkbookOf(*w.editor()->doc(), *pic).isEmpty());
+        QVERIFY(keptEntries(*w.editor()->doc(), w.editor()->currentPage()).isEmpty());
+        QVERIFY(w.statusBar()->currentMessage().contains(QStringLiteral("too many or too large")));
+        QVERIFY(jp::chartInfoOfPicture(*w.editor()->doc(), *pic).dataEditable);
+    }
+
+    // The limits on what is read of another party's file: a chart part past what a chart part may be is refused before it is read into a chart, and a document is looked through for charts only so far
+    // (past that the list says there is more, and holds none).
+    void aChartPartTooLargeAndATextTooLongAreLimited()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        jp::testing::ChartsInPresentation in;
+        in.workbook = false;
+        QByteArray big = jp::testing::readingChartPart(QString());
+        big.insert(big.indexOf("<c:chart>"), "<!--" + QByteArray(jp::office::sheet::kMostChartPartBytes + 16, 'x') + "-->");
+        in.part = big;
+        jp::testing::ChartFileAnswers ask(jp::testing::writeChartFile(dir, QStringLiteral("big.pptx"), jp::testing::presentationWithCharts(in)), 0);
+        jp::MainWindow w;
+        const qint64 taken = jp::chartPartsTakenForTest();
+        w.act(QStringLiteral("insert.chart.fromFile"))->trigger();
+        QCOMPARE(ask.refused.size(), 1);
+        QVERIFY2(ask.refused.first().contains(QStringLiteral("too large")), qPrintable(ask.refused.first()));
+        QCOMPARE(jp::chartPartsTakenForTest(), taken);
+        QVERIFY(!jp::selectedChart(w.editor()));
+        const jp::ChartFile longText = jp::openChartFileBytes(jp::testing::documentWithCharts(1, jp::kMostDocumentCharsListed + 1024));
+        QVERIFY(!longText.ok());
+        QVERIFY(longText.charts.isEmpty());
+    }
+
+    // A file that is no presentation, document, or workbook, and one with no charts, are refused in words; nothing is put on the page.
+    void aFileThatHoldsNoChartIsRefusedInWords()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        jp::testing::ChartsInPresentation none;
+        none.chartOnSlide = {};
+        const QString empty = jp::testing::writeChartFile(dir, QStringLiteral("none.pptx"), jp::testing::presentationWithCharts(none));
+        const QString text = jp::testing::writeChartFile(dir, QStringLiteral("notes.docx"), QByteArray("this is not a package"));
+        jp::testing::ChartFileAnswers ask(empty, 0);
+        jp::MainWindow w;
+        const int steps = w.editor()->undoStack()->count();
+        w.act(QStringLiteral("insert.chart.fromFile"))->trigger();
+        ask.file = text;
+        w.act(QStringLiteral("insert.chart.fromFile"))->trigger();
+        QCOMPARE(ask.refused.size(), 2);
+        QVERIFY(ask.refused[0].contains(QStringLiteral("holds no charts")));
+        QVERIFY(ask.refused[1].contains(QStringLiteral(".pptx, .docx, and .xlsx")));
+        QCOMPARE(w.editor()->undoStack()->count(), steps);
+        QCOMPARE(ask.listsShown, 0);
+    }
+
+    // The reference run (Dec 2): skipped unless JO_CHART_FILES_LIST names files made by other programs; writes one line a chart to JO_CHART_FILES_OUT (see tests/chartfilereference.h).
+    void referenceChartsFromFilesOfOtherPrograms()
+    {
+        if (qEnvironmentVariableIsEmpty("JO_CHART_FILES_LIST") || qEnvironmentVariableIsEmpty("JO_CHART_FILES_OUT")) QSKIP("JO_CHART_FILES_LIST and JO_CHART_FILES_OUT are not set");
+        QStringList lines;
+        const int failed = jp::testing::referenceChartsFromFiles<jp::MainWindow>(QStringLiteral("jpub"), &lines);
+        QFile out(qEnvironmentVariable("JO_CHART_FILES_OUT"));
+        QVERIFY(out.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        out.write(lines.join(QLatin1Char('\n')).toUtf8());
+        QCOMPARE(failed, 0);
     }
 
     // ---- copies of a chart that has a workbook (Dec 1): every way an object is copied carries the chart's kept parts

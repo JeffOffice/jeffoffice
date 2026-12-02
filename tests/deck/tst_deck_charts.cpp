@@ -19,6 +19,9 @@
 #include "sheet/chartembed.h"
 #include "sheet/sheetreader.h"
 #include "../chartembedhelpers.h"
+#include "../chartfilehelpers.h"
+#include "../chartfilereference.h"
+#include <QFile>
 #include <QTableWidget>
 
 #include <QCheckBox>
@@ -1040,6 +1043,79 @@ private Q_SLOTS:
         int n = 0;
         for (int s = 0; s < d.pages.size(); ++s) n += int(chartsOn(d, s).size());
         return n;
+    }
+
+    // Insert > Chart > From File (Dec 2): a chart of a document goes in as ONE step with its workbook, on the slide being edited; it is edited in the grid and saved in the .pptx with its workbook, which
+    // reads again; one of a kind that is not drawn is said no.
+    void aChartFromAFileComesWithItsWorkbookAndIsSavedInThePptx()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        jp::testing::ChartFileAnswers ask(jp::testing::writeChartFile(dir, QStringLiteral("doc.docx"), jp::testing::documentWithCharts(2)), 1);
+        DeckWindow w;
+        Editor *ed = w.editor();
+        QVERIFY(w.act(QStringLiteral("insert.chart.fromFile"))->isEnabled());
+        const int stepsBefore = ed->undoStack()->count();
+        w.act(QStringLiteral("insert.chart.fromFile"))->trigger();
+        QCOMPARE(ask.listed, (QStringList{QStringLiteral("Chart 1, Paragraph 2"), QStringLiteral("Chart 2, Paragraph 4")}));
+        QCOMPARE(ed->undoStack()->count(), stepsBefore + 1);
+        PictureItem *pic = jp::selectedChart(ed);
+        QVERIFY(pic);
+        QCOMPARE(jp::chartWorkbookOf(*ed->doc(), *pic), jp::testing::salesBook());
+        office::Chart chart;
+        QVERIFY(jp::readChartOf(*ed->doc(), *pic, &chart));
+        QCOMPARE(chart.plots[0].series[0].values, (QVector<double>{1, 2, 3}));
+        ed->undo();
+        QVERIFY(chartsOn(*ed->doc(), ed->currentPage()).isEmpty());
+        ed->redo();
+        pic = chartsOn(*ed->doc(), ed->currentPage()).last();
+        ed->select(pic->id);
+        w.chartActions()->refresh();
+        QVERIFY(jp::chartInfoOfPicture(*ed->doc(), *pic).dataEditable);
+        withDialog([&] { w.act(QStringLiteral("chartdesign.editData"))->trigger(); }, QStringLiteral("chartDataDialog"), [&](QDialog *dlg) {
+            auto *table = dlg->findChild<QTableWidget *>(QStringLiteral("chartDataTable"));
+            QVERIFY(table);
+            table->item(2, 2)->setText(QStringLiteral("77"));
+        });
+        const QString saved = dir.filePath(QStringLiteral("out.pptx"));
+        QVERIFY(w.saveTo(saved));
+        DeckWindow back;
+        QVERIFY(back.openFile(saved));
+        const QVector<PictureItem *> charts = chartsOn(*back.editor()->doc(), back.editor()->currentPage());
+        QCOMPARE(int(charts.size()), 1);
+        const office::sheet::ChartInfo info = jp::chartInfoOfPicture(*back.editor()->doc(), *charts.first());
+        QVERIFY(info.dataEditable);
+        QCOMPARE(info.data.values[1], (QVector<double>{4, 77, 6}));
+        QVERIFY(!jp::chartWorkbookOf(*back.editor()->doc(), *charts.first()).isEmpty());
+    }
+
+    void aChartOfAKindThatIsNotDrawnIsSaidNoInJeffDeck()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        jp::testing::ChartsInPresentation in;
+        in.part = jp::testing::surfaceChartPart();
+        in.workbook = false;
+        jp::testing::ChartFileAnswers ask(jp::testing::writeChartFile(dir, QStringLiteral("surface.pptx"), jp::testing::presentationWithCharts(in)), 0);
+        DeckWindow w;
+        const int stepsBefore = w.editor()->undoStack()->count();
+        w.act(QStringLiteral("insert.chart.fromFile"))->trigger();
+        QCOMPARE(ask.refused.size(), 1);
+        QVERIFY(ask.refused.first().contains(QStringLiteral("so it was not inserted")));
+        QCOMPARE(w.editor()->undoStack()->count(), stepsBefore);
+        QVERIFY(chartsOn(*w.editor()->doc(), w.editor()->currentPage()).isEmpty());
+    }
+
+    // The reference run (Dec 2): skipped unless JO_CHART_FILES_LIST names files made by other programs; writes one line a chart to JO_CHART_FILES_OUT (see tests/chartfilereference.h).
+    void referenceChartsFromFilesOfOtherPrograms()
+    {
+        if (qEnvironmentVariableIsEmpty("JO_CHART_FILES_LIST") || qEnvironmentVariableIsEmpty("JO_CHART_FILES_OUT")) QSKIP("JO_CHART_FILES_LIST and JO_CHART_FILES_OUT are not set");
+        QStringList lines;
+        const int failed = jp::testing::referenceChartsFromFiles<DeckWindow>(QStringLiteral("pptx"), &lines);
+        QFile out(qEnvironmentVariable("JO_CHART_FILES_OUT"));
+        QVERIFY(out.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        out.write(lines.join(QLatin1Char('\n')).toUtf8());
+        QCOMPARE(failed, 0);
     }
 
     // A chart with a workbook is copied and pasted on its slide and into another presentation, and its slide is duplicated: each copy has its own workbook part (an edit of one is not in the others),

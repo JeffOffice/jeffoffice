@@ -1,4 +1,5 @@
 #include "app/chartactions.h"
+#include "app/chartfromfile.h"
 
 #include "app/plaintext.h"
 #include "canvas/canvas.h"
@@ -160,6 +161,10 @@ void ChartActions::create()
             if (!problem.isEmpty() && m_hooks.notice) m_hooks.notice(problem);
         }, true);
     }
+    mk(QStringLiteral("insert.chart.fromFile"), QCoreApplication::translate("jp::ChartActions", "From File…"), "folder-open", [this] {
+        insertChartFromFileCommand(m_ed, m_window, m_hooks.notice);
+        if (m_hooks.done) m_hooks.done();
+    });
     mk(QStringLiteral("chart.editData"), QCoreApplication::translate("jp::ChartActions", "Edit Data…"), "table-2", [this] { editData(); });
     mk(QStringLiteral("chart.title"), QCoreApplication::translate("jp::ChartActions", "Chart Title"), "type", [this, find, changeLabel] {
         const bool on = find(QStringLiteral("chart.title"))->isChecked();
@@ -262,6 +267,7 @@ bool ChartActions::refresh()
 {
     const bool body = m_ed && m_ed->doc() && !m_ed->readOnly();
     for (const ChartName &n : kChartNames) m_hooks.find(QStringLiteral("insert.chart.") + QLatin1String(n.id))->setEnabled(body);
+    m_hooks.find(QStringLiteral("insert.chart.fromFile"))->setEnabled(body);
     const bool isChart = m_ed && selectedChart(m_ed);
     const office::sheet::ChartInfo info = isChart ? selectedChartInfo(m_ed) : office::sheet::ChartInfo();
     const bool editable = isChart && info.valid && body;
@@ -306,6 +312,8 @@ QMenu *ChartActions::insertMenu(QWidget *owner) const
 {
     auto *m = new QMenu(owner);
     for (const ChartName &n : kChartNames) m->addAction(m_hooks.find(QStringLiteral("insert.chart.") + QLatin1String(n.id)));
+    m->addSeparator();
+    m->addAction(m_hooks.find(QStringLiteral("insert.chart.fromFile")));
     return m;
 }
 
