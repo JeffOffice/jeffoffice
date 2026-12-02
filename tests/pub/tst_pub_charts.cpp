@@ -632,6 +632,233 @@ private Q_SLOTS:
         QVERIFY(longText.charts.isEmpty());
     }
 
+    // A part a chart relates to is asked for only when the size the file states for it fits what a chart may keep: one that does not fit is never inflated (counted in bytes the package inflated),
+    // and a part that does fit is (the same file, with the room to keep it).
+    void aPartTooLargeToKeepIsNeverInflated()
+    {
+        jp::testing::ChartsInPresentation in;
+        in.extraParts = 1;
+        in.extraPartBytes = 3 << 20;
+        const QByteArray bytes = jp::testing::presentationWithCharts(in);
+        auto inflatedByTaking = [&](QStringList *told) {
+            const jp::ChartFile file = jp::openChartFileBytes(bytes);
+            jp::Document doc;
+            jp::ChartFromFile made;
+            const qint64 before = file.package ? file.package->inflatedBytes() : 0;
+            const bool ok = file.ok() && jp::chartFromFile(doc, file, 0, QRectF(0, 0, 200, 120), 5, &made);
+            *told = ok ? made.told : QStringList();
+            return ok ? file.package->inflatedBytes() - before : qint64(-1);
+        };
+        QStringList told;
+        {
+            KeptLimitsLowered lowered(0, 1 << 20);   // (a copy keeps at most half of it: 512 KB)
+            const qint64 inflated = inflatedByTaking(&told);
+            QVERIFY2(inflated >= 0 && inflated < (1 << 20), qPrintable(QString::number(inflated)));
+            QVERIFY(told.join(QLatin1Char(' ')).contains(QStringLiteral("too many or too large")));
+        }
+        const qint64 inflated = inflatedByTaking(&told);
+        QVERIFY2(inflated >= (3 << 20), qPrintable(QString::number(inflated)));
+        QVERIFY(told.isEmpty());
+    }
+
+    // What is said of a presentation or a workbook whose naming part is over the limit, or that names more slides or sheets than are looked through, is that it is too large to look through: not that
+    // it holds no charts.
+    void aFileTooLargeToLookThroughIsSaidSoNotSaidToHoldNoCharts()
+    {
+        auto problemOf = [](const QByteArray &bytes) { return jp::openChartFileBytes(bytes).problem; };
+        jp::testing::ChartsInPresentation big;
+        big.listPadding = jp::kMostListPartBytes + 1024;
+        const QString bigList = problemOf(jp::testing::presentationWithCharts(big));
+        QVERIFY2(bigList.contains(QStringLiteral("too large to look through")), qPrintable(bigList));
+        jp::testing::ChartsInPresentation many;
+        many.chartOnSlide = {};
+        many.slideIds = jp::kMostSlidesListed + 1;
+        const QString manySlides = problemOf(jp::testing::presentationWithCharts(many));
+        QVERIFY2(manySlides.contains(QStringLiteral("too large to look through")), qPrintable(manySlides));
+        const QString bigSheets = problemOf(jp::testing::workbookWithCharts(jp::kMostListPartBytes + 1024));
+        QVERIFY2(bigSheets.contains(QStringLiteral("too large to look through")), qPrintable(bigSheets));
+        const QString manySheets = problemOf(jp::testing::workbookWithCharts(0, jp::kMostSheetsListed + 1));
+        QVERIFY2(manySheets.contains(QStringLiteral("too large to look through")), qPrintable(manySheets));
+        // (a file with no chart still says it holds none, and one that is no package says so)
+        jp::testing::ChartsInPresentation none;
+        none.chartOnSlide = {};
+        QVERIFY(problemOf(jp::testing::presentationWithCharts(none)).contains(QStringLiteral("holds no charts")));
+        QVERIFY(problemOf(QByteArray("not a package")).contains(QStringLiteral(".pptx, .docx, and .xlsx")));
+    }
+
+    // A package the reader refuses for its size (more parts than a file may have) is said to be too large, not to be no presentation, document, or workbook.
+    void aPackageTheReaderRefusesForItsSizeIsSaidToBeTooLarge()
+    {
+        const QString many = jp::openChartFileBytes(jp::testing::packageOfManyParts(jp::office::kMostPartsRead + 1)).problem;
+        QVERIFY2(many.contains(QStringLiteral("too large to look through")), qPrintable(many));
+        QVERIFY(!many.contains(QStringLiteral("can't be read")));
+    }
+
+    // A chart whose workbook the file does not have is told so (the part is not there), not that the parts are too many or too large.
+    void aChartWhoseWorkbookIsNotInTheFileIsToldSo()
+    {
+        jp::testing::ChartsInPresentation gone;
+        gone.missingBook = true;
+        const jp::ChartFile file = jp::openChartFileBytes(jp::testing::presentationWithCharts(gone));
+        QVERIFY(file.ok());
+        jp::Document doc;
+        jp::ChartFromFile made;
+        QVERIFY(jp::chartFromFile(doc, file, 0, QRectF(0, 0, 200, 120), 5, &made));
+        const QString told = made.told.join(QLatin1Char(' '));
+        QVERIFY2(told.contains(QStringLiteral("is not in the file")), qPrintable(told));
+        QVERIFY(!told.contains(QStringLiteral("too many or too large")));
+        QVERIFY(made.entry.isEmpty());
+    }
+
+    // The numbers of a chart from a workbook file are the file's to the last digit it holds (the shortest text that reads back as the same number), and a number an ordinary chart save wrote
+    // before is written as it was (a number that reads back at 15 digits keeps its 15-digit text).
+    void theNumbersOfAChartFromAFileAreTheFilesToTheLastDigit()
+    {
+        QByteArray part = jp::testing::readingChartPart(QString());
+        const int at = part.indexOf("<c:v>1</c:v>");
+        QVERIFY(at > 0);
+        part.replace(at, 12, "<c:v>25.396666666666672</c:v>");
+        const jp::ChartFile file = jp::openChartFileBytes(jp::testing::workbookWithCharts(0, 0, part));
+        QVERIFY(file.ok());
+        jp::Document doc;
+        jp::ChartFromFile made;
+        QVERIFY(jp::chartFromFile(doc, file, 0, QRectF(0, 0, 200, 120), 5, &made));
+        jp::office::Chart got;
+        QVERIFY(jp::readChartOf(doc, *made.picture, &got));
+        QVERIFY2(got.plots[0].series[0].values[0] == 25.396666666666672, qPrintable(QString::number(got.plots[0].series[0].values[0], 'g', 17)));
+        // Numbers that read back at 15 digits are written as before.
+        jp::office::Chart chart;
+        QVERIFY(jp::office::readChart(jp::testing::readingChartPart(QString()), jp::office::defaultTheme(), jp::office::ColorMap(), &chart));
+        const QVector<double> samples = {1, 2.5, 0.1, 123456.789, 1e-5, 1e21, -3.25, 0.333333333333333, 100000000};
+        chart.plots[0].series[0].values = samples;
+        chart.plots[0].series[0].categories.clear();
+        for (int i = 0; i < samples.size(); ++i) chart.plots[0].series[0].categories << QString::number(i);
+        const QByteArray xml = jp::office::writeChartPart(chart);
+        for (double v : samples) {
+            const QByteArray old = QByteArray::number(v, 'g', 15);
+            QVERIFY(old.toDouble() == v);
+            QVERIFY2(xml.contains("<c:v>" + old + "</c:v>"), old.constData());
+        }
+    }
+
+    // A chart whose numbers the grid can't hold comes in as it is, and the person is told once with the grid's own reason (here: more than 24 series); one it can hold says nothing of the kind.
+    void aChartTheGridCantHoldIsToldToComeInAsItIs()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        jp::office::Chart wide;
+        QVERIFY(jp::office::readChart(jp::testing::readingChartPart(QString()), jp::office::defaultTheme(), jp::office::ColorMap(), &wide));
+        const jp::office::ChartSeries first = wide.plots[0].series[0];
+        wide.plots[0].series.resize(jp::office::sheet::kMostChartSeries + 1, first);
+        jp::testing::ChartFileAnswers ask(jp::testing::writeChartFile(dir, QStringLiteral("wide.xlsx"), jp::testing::workbookWithCharts(0, 0, jp::office::writeChartPart(wide))), 0);
+        jp::MainWindow w;
+        w.act(QStringLiteral("insert.chart.fromFile"))->trigger();
+        jp::PictureItem *pic = jp::selectedChart(w.editor());
+        QVERIFY(pic);
+        QVERIFY(!jp::chartInfoOfPicture(*w.editor()->doc(), *pic).dataEditable);
+        QVERIFY(w.statusBar()->currentMessage().contains(QStringLiteral("shown as it is")));
+        QVERIFY2(w.statusBar()->currentMessage().contains(QStringLiteral("more than 24 series")), qPrintable(w.statusBar()->currentMessage()));
+        // A chart the grid can hold is told nothing of the kind.
+        ask.file = jp::testing::writeChartFile(dir, QStringLiteral("usual.xlsx"), jp::testing::workbookWithCharts());
+        jp::MainWindow v;
+        v.act(QStringLiteral("insert.chart.fromFile"))->trigger();
+        QVERIFY(jp::chartInfoOfPicture(*v.editor()->doc(), *jp::selectedChart(v.editor())).dataEditable);
+        QVERIFY(!v.statusBar()->currentMessage().contains(QStringLiteral("shown as it is")));
+    }
+
+    // A chart that has no categories (its series are only numbers, labeled 1, 2, 3) is held by the grid, whose first column then holds those places; the same chart edited keeps its numbers.
+    void aChartWithNoCategoriesIsHeldByTheGrid()
+    {
+        jp::office::Chart plain;
+        QVERIFY(jp::office::readChart(jp::testing::readingChartPart(QString()), jp::office::defaultTheme(), jp::office::ColorMap(), &plain));
+        for (jp::office::ChartSeries &s : plain.plots[0].series) {
+            s.categories.clear();
+            s.categoryRef.clear();
+        }
+        jp::testing::ChartFileAnswers ask(QString(), 0);
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        ask.file = jp::testing::writeChartFile(dir, QStringLiteral("plain.xlsx"), jp::testing::workbookWithCharts(0, 0, jp::office::writeChartPart(plain)));
+        jp::MainWindow w;
+        w.act(QStringLiteral("insert.chart.fromFile"))->trigger();
+        jp::PictureItem *pic = jp::selectedChart(w.editor());
+        QVERIFY(pic);
+        const jp::office::sheet::ChartInfo info = jp::chartInfoOfPicture(*w.editor()->doc(), *pic);
+        QVERIFY2(info.dataEditable, qPrintable(ask.refused.join(QLatin1Char(' '))));
+        QCOMPARE(info.data.categories, QStringList({"1", "2", "3"}));
+        jp::office::sheet::ChartData data = info.data;
+        data.values[0][0] += 7;
+        QVERIFY(jp::changeSelectedChart(w.editor(), QStringLiteral("Edit"), [&](jp::office::Chart &c) { return jp::office::sheet::chartSetData(c, data, jp::chartThemeOf(*w.editor()->doc())); }));
+        QCOMPARE(jp::chartInfoOfPicture(*w.editor()->doc(), *jp::selectedChart(w.editor())).data.values[0][0], 8.0);
+    }
+
+    // The most charts a file holds is kept when a chart is taken in: at the most, nothing is added and it is said; one fewer, the chart goes in.
+    void theMostChartsInAFileIsKeptWhenAChartIsTakenIn()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        jp::testing::ChartsInPresentation in;
+        in.workbook = false;
+        jp::testing::ChartFileAnswers ask(jp::testing::writeChartFile(dir, QStringLiteral("one.pptx"), jp::testing::presentationWithCharts(in)), 0);
+        jp::MainWindow w;
+        jp::Document *d = w.editor()->doc();
+        for (int i = 0; i < jp::office::sheet::kMostChartsInFile - 1; ++i) d->pages[w.editor()->currentPage()]->items.push_back(jp::makeChartObject(*d, jp::office::sheet::ChartForm::Pie, jp::office::sheet::sampleChartData(), QRectF(10, 10, 100, 60)));
+        w.act(QStringLiteral("insert.chart.fromFile"))->trigger();
+        QVERIFY(ask.refused.isEmpty());
+        QCOMPARE(jp::chartObjectsIn(*d), jp::office::sheet::kMostChartsInFile);
+        const int steps = w.editor()->undoStack()->count();
+        w.act(QStringLiteral("insert.chart.fromFile"))->trigger();
+        QCOMPARE(ask.refused.size(), 1);
+        QVERIFY2(ask.refused.first().contains(QStringLiteral("already holds the most charts")), qPrintable(ask.refused.first()));
+        QCOMPARE(jp::chartObjectsIn(*d), jp::office::sheet::kMostChartsInFile);
+        QCOMPARE(w.editor()->undoStack()->count(), steps);
+    }
+
+    // A chart with more series than a chart object keeps is refused in words and nothing goes in; one series fewer goes in.
+    void aChartWithMoreSeriesThanAChartObjectKeepsIsRefusedInWords()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        jp::testing::ChartsInPresentation in;
+        in.workbook = false;
+        jp::office::Chart wide;
+        QVERIFY(jp::office::readChart(jp::testing::readingChartPart(QString()), jp::office::defaultTheme(), jp::office::ColorMap(), &wide));
+        const jp::office::ChartSeries first = wide.plots[0].series[0];
+        wide.plots[0].series.resize(jp::kMostChartObjectSeries + 1, first);
+        in.part = jp::office::writeChartPart(wide);
+        jp::testing::ChartFileAnswers ask(jp::testing::writeChartFile(dir, QStringLiteral("wide.pptx"), jp::testing::presentationWithCharts(in)), 0);
+        jp::MainWindow v;
+        v.act(QStringLiteral("insert.chart.fromFile"))->trigger();
+        QCOMPARE(ask.refused.size(), 1);
+        QVERIFY2(ask.refused.first().contains(QStringLiteral("more series or points")), qPrintable(ask.refused.first()));
+        QVERIFY(!jp::selectedChart(v.editor()));
+        wide.plots[0].series.resize(jp::kMostChartObjectSeries, first);
+        in.part = jp::office::writeChartPart(wide);
+        ask.refused.clear();
+        ask.file = jp::testing::writeChartFile(dir, QStringLiteral("limit.pptx"), jp::testing::presentationWithCharts(in));
+        v.act(QStringLiteral("insert.chart.fromFile"))->trigger();
+        QVERIFY2(ask.refused.isEmpty(), qPrintable(ask.refused.join(QLatin1Char(' '))));
+        QVERIFY(jp::selectedChart(v.editor()));
+    }
+
+    // The points a chart object keeps: past the limit it is not valid (the function insert asks), at it is. (A part of a file can't reach the limit: the reader reads at most 10,000 points of a series
+    // and 100,000 in all, so a part that says it has a million has no more than that.)
+    void thePointsOfAChartObjectAreBounded()
+    {
+        jp::office::Chart points;
+        QVERIFY(jp::office::readChart(jp::testing::readingChartPart(QString()), jp::office::defaultTheme(), jp::office::ColorMap(), &points));
+        points.plots[0].series.resize(1);
+        points.plots[0].series[0].values = QVector<double>(int(jp::kMostChartObjectPoints), 1.0);
+        QVERIFY(jp::chartIsWithinLimits(points));
+        points.plots[0].series[0].values.append(1.0);
+        QVERIFY(!jp::chartIsWithinLimits(points));
+        QByteArray huge = jp::testing::readingChartPart(QString());
+        huge.replace("<c:ptCount val=\"3\"/>", "<c:ptCount val=\"1000000\"/>");
+        jp::office::Chart read;
+        QVERIFY(jp::office::readChart(huge, jp::office::defaultTheme(), jp::office::ColorMap(), &read));
+        QVERIFY(read.plots[0].series[0].values.size() <= jp::kMostChartObjectPoints);
+    }
+
     // A file that is no presentation, document, or workbook, and one with no charts, are refused in words; nothing is put on the page.
     void aFileThatHoldsNoChartIsRefusedInWords()
     {

@@ -37,6 +37,17 @@ qint64 freeFrameNumber(const PageBase &page)
     return std::min<qint64>(highest + 1, 2000000000);
 }
 
+// Why the numbers of a chart that has gone in can't be changed in the data grid, in the grid's own words (what Edit Data says of it); empty when they can be.
+QString readOnlyReason(const Document &doc, const PictureItem &pic)
+{
+    const office::sheet::ChartInfo info = chartInfoOfPicture(doc, pic);
+    if (!info.valid || info.dataEditable) return QString();
+    office::Chart chart;
+    if (!readChartOf(doc, pic, &chart)) return QString();
+    const QString why = office::sheet::chartDataProblem(chart, nullptr, chart.externalDataId.isEmpty() ? QByteArray() : chartWorkbookOf(doc, pic));
+    return why.isEmpty() ? QCoreApplication::translate("jp::ChartActions", "This chart has parts that are kept as they are, so its numbers can't be changed here.") : why;
+}
+
 class ChartListDialog : public QDialog {
 public:
     ChartListDialog(const ChartFile &file, QWidget *parent) : QDialog(parent)
@@ -70,7 +81,11 @@ private:
     QListWidget *m_list;
 };
 
-void refuse(QWidget *window, const QString &text)
+void refuse(QWidget *window, const QString &text) { refuseChartFromFile(window, text); }
+
+} // namespace
+
+void refuseChartFromFile(QWidget *window, const QString &text)
 {
     if (g_seam.refuse) {
         g_seam.refuse(text);
@@ -78,8 +93,6 @@ void refuse(QWidget *window, const QString &text)
     }
     plainWarning(window, QCoreApplication::translate("jp::ChartFile", "Insert Chart from File"), text);
 }
-
-} // namespace
 
 void setChartFromFileSeamForTest(const ChartFromFileSeam &seam) { g_seam = seam; }
 
@@ -109,32 +122,41 @@ QString insertChartFromFile(Editor *ed, const ChartFile &file, int index, QStrin
     }
     ed->endChange();
     ed->select(id);
+    // (A chart whose numbers the grid can't change is told, once, with the grid's own reason: Edit Data would say the same.)
+    if (const QString why = readOnlyReason(*ed->doc(), *made.picture); !why.isEmpty()) made.told << QCoreApplication::translate("jp::ChartFile", "This chart is shown as it is. %1").arg(why);
     *told = made.told;
     return id;
+}
+
+bool askForChartFromFile(QWidget *window, ChartFile *file, int *index)
+{
+    const QString path = g_seam.pickFile ? g_seam.pickFile()
+                                         : QFileDialog::getOpenFileName(window, QCoreApplication::translate("jp::ChartFile", "Insert Chart from File"), QString(),
+                                                                         QCoreApplication::translate("jp::ChartFile", "Presentations, documents, and workbooks (*.pptx *.pptm *.potx *.docx *.docm *.dotx *.xlsx *.xlsm *.xltx);;All Files (*)"));
+    if (path.isEmpty()) return false;
+    *file = openChartFile(path);
+    if (!file->ok()) {
+        refuse(window, file->problem);
+        return false;
+    }
+    *index = 0;
+    if (file->charts.size() > 1) {
+        if (g_seam.pickChart) {
+            *index = g_seam.pickChart(*file);
+        } else {
+            ChartListDialog dialog(*file, window);
+            *index = dialog.exec() == QDialog::Accepted ? dialog.row() : -1;
+        }
+    }
+    return *index >= 0 && *index < file->charts.size();
 }
 
 QString insertChartFromFileCommand(Editor *ed, QWidget *window, const std::function<void(const QString &)> &notice)
 {
     if (!ed || !ed->doc() || ed->readOnly()) return QString();
-    const QString path = g_seam.pickFile ? g_seam.pickFile()
-                                         : QFileDialog::getOpenFileName(window, QCoreApplication::translate("jp::ChartFile", "Insert Chart from File"), QString(),
-                                                                         QCoreApplication::translate("jp::ChartFile", "Presentations, documents, and workbooks (*.pptx *.pptm *.potx *.docx *.docm *.dotx *.xlsx *.xlsm *.xltx);;All Files (*)"));
-    if (path.isEmpty()) return QString();
-    const ChartFile file = openChartFile(path);
-    if (!file.ok()) {
-        refuse(window, file.problem);
-        return QString();
-    }
+    ChartFile file;
     int index = 0;
-    if (file.charts.size() > 1) {
-        if (g_seam.pickChart) {
-            index = g_seam.pickChart(file);
-        } else {
-            ChartListDialog dialog(file, window);
-            index = dialog.exec() == QDialog::Accepted ? dialog.row() : -1;
-        }
-    }
-    if (index < 0 || index >= file.charts.size()) return QString();
+    if (!askForChartFromFile(window, &file, &index)) return QString();
     QString problem;
     QStringList told;
     const QString id = insertChartFromFile(ed, file, index, &problem, &told);

@@ -45,6 +45,30 @@ inline QVector<QVector<double>> valuesOf(const office::Chart &c)
     return out;
 }
 
+// Which of the grid's own checks (chartDataIsUsable) a chart's numbers fail, in short.
+inline QString unusableCause(const office::Chart &c)
+{
+    office::sheet::ChartData d;
+    QVector<office::ChartSeries> series;
+    for (const office::ChartPlot &p : c.plots) series << p.series;
+    if (series.isEmpty()) return QStringLiteral("no series");
+    d.categories = series.first().categories;
+    if (d.categories.isEmpty())
+        for (double x : series.first().xValues) d.categories << office::sheet::chartNumberText(x);
+    QStringList causes;
+    if (d.categories.isEmpty()) causes << QStringLiteral("no categories");
+    int nan = 0, mismatch = 0;
+    for (const office::ChartSeries &s : series) {
+        if (s.values.size() != d.categories.size()) ++mismatch;
+        for (double v : s.values) nan += !std::isfinite(v);
+    }
+    if (nan) causes << QStringLiteral("%1 blank points").arg(nan);
+    if (mismatch) causes << QStringLiteral("%1 series of another length than the categories").arg(mismatch);
+    if (series.size() > office::sheet::kMostChartSeries) causes << QStringLiteral("%1 series").arg(series.size());
+    if (d.categories.size() > office::sheet::kMostChartCategories) causes << QStringLiteral("%1 points").arg(d.categories.size());
+    return causes.isEmpty() ? QStringLiteral("other") : causes.join(QStringLiteral("; "));
+}
+
 // `W` is the program's window (MainWindow or DeckWindow). Returns the number of charts that failed a check (a chart that is refused in words, as a kind not drawn, is not a failure).
 template <class W>
 int referenceChartsFromFiles(const QString &ext, QStringList *lines)
@@ -55,6 +79,12 @@ int referenceChartsFromFiles(const QString &ext, QStringList *lines)
     int failed = 0;
     QTemporaryDir dir;
     for (const QString &path : QString::fromUtf8(f.readAll()).split(QLatin1Char('\n'), Qt::SkipEmptyParts)) {
+        // (A file that is no readable package is skipped, not counted: there is no chart to take.)
+        office::Package readable;
+        if (!readable.readLazyFile(path)) {
+            *lines << QStringLiteral("%1\t-\t-\t-\tskipped: no readable package").arg(QFileInfo(path).fileName());
+            continue;
+        }
         const ChartFile file = openChartFile(path);
         if (!file.ok()) {
             *lines << QStringLiteral("%1\t-\t-\t-\tlist refused: %2").arg(QFileInfo(path).fileName(), file.problem);
@@ -102,8 +132,11 @@ int referenceChartsFromFiles(const QString &ext, QStringList *lines)
                             if (!done) result = QStringLiteral("FAILED: the edit was not made");
                         }
                     } else {
-                        QString why = office::chartIsFullyModeled(pic->chartXml) ? office::sheet::chartDataProblem(got, nullptr, book) : QStringLiteral("parts the model does not hold");
-                        result += QStringLiteral(" (numbers read-only: %1)").arg(why.left(70));
+                        QString why;
+                        if (office::chartIsFullyModeled(pic->chartXml, &why)) why = office::sheet::chartDataProblem(got, nullptr, book);
+                        else why = QStringLiteral("not fully modeled: ") + why;
+                        if (why.startsWith(QLatin1String("This chart has more than"))) why = QStringLiteral("grid refuses the numbers: ") + unusableCause(got);
+                        result += QStringLiteral(" (numbers read-only: %1)").arg(why.left(110));
                     }
                     if (!w.saveTo(saved)) result = QStringLiteral("FAILED: save");
                 }

@@ -42,7 +42,10 @@ QString hex(const QColor &c) { return c.name(QColor::HexRgb).mid(1).toUpper(); }
 QString number(double v)
 {
     if (!std::isfinite(v)) return QStringLiteral("0");
-    return QString::number(v, 'g', 15);
+    // (The usual 15 digits when they read back as the same number; else the fewest more that do: a number the file holds to 17 digits is written to 17.)
+    QString text = QString::number(v, 'g', 15);
+    for (int digits = 16; digits <= 17 && text.toDouble() != v; ++digits) text = QString::number(v, 'g', digits);
+    return text;
 }
 
 class Writer {

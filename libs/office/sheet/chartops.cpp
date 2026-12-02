@@ -120,6 +120,21 @@ void dataOfSeries(const QVector<ChartSeries> &series, bool bubbles, ChartData *o
     }
 }
 
+// The categories the grid shows for a chart's series: the first series' (a scatter's x numbers are its categories); for a chart that has none, the places 1, 2, 3 it labels its points with, when its
+// series all have as many values.
+QStringList gridCategories(const QVector<ChartSeries> &series)
+{
+    QStringList out = series.first().categories;
+    if (out.isEmpty())
+        for (double x : series.first().xValues) out << chartNumberText(x);
+    if (!out.isEmpty()) return out;
+    const qsizetype n = series.first().values.size();
+    for (const ChartSeries &s : series)
+        if (s.values.size() != n) return out;
+    for (qsizetype i = 1; i <= n && i <= kMostChartCategories + 1; ++i) out << QString::number(i);
+    return out;
+}
+
 // A chart made again from its series keeps the links to the parts it came with (the workbook it was made from, the shapes over it), which the part's relationships name.
 void keepPartLinks(Chart &chart, const Chart &like)
 {
@@ -271,10 +286,7 @@ ChartInfo chartInfoOf(const Chart &made, const QByteArray &part, const QByteArra
         return info;
     }
     if (!series.isEmpty()) {
-        info.data.categories = series.first().categories;
-        // (A scatter's x numbers are its categories.)
-        if (info.data.categories.isEmpty())
-            for (double x : series.first().xValues) info.data.categories << chartNumberText(x);
+        info.data.categories = gridCategories(series);
     }
     dataOfSeries(series, isBubbleForm(info.form), &info.data);
     return info;
@@ -394,10 +406,7 @@ QString chartDataProblem(const Chart &chart, ChartData *data, const QByteArray &
     for (const ChartSeries &s : series)
         if (!s.valueRef.isEmpty() || !s.categoryRef.isEmpty() || !s.nameRef.isEmpty() || !s.xRef.isEmpty() || !s.sizeRef.isEmpty()) return QCoreApplication::translate("jp::ChartData", "This chart reads its numbers from cells, so they can't be changed here.");
     ChartData out;
-    out.categories = series.first().categories;
-    // (A scatter's x numbers are its categories.)
-    if (out.categories.isEmpty())
-        for (double x : series.first().xValues) out.categories << chartNumberText(x);
+    out.categories = gridCategories(series);
     dataOfSeries(series, !chart.plots.isEmpty() && chart.plots.first().bubbles, &out);
     if (data) *data = out;
     if (!chartDataIsUsable(out))

@@ -51,6 +51,10 @@ struct ChartsInPresentation {
     bool workbook = true;              // each chart names a workbook kept beside it
     bool linkedWorkbook = false;       // the workbook is a link to another file (never followed)
     int extraParts = 0;                // parts the chart relates to besides its workbook (a style part each)
+    qint64 extraPartBytes = 0;         // each extra part holds this many bytes once inflated (they compress to almost nothing)
+    qint64 listPadding = 0;            // bytes of padding in the part that lists the slides
+    int slideIds = 0;                  // when above 0: the list names this many slides, each the first
+    bool missingBook = false;          // the chart names a workbook part that the file does not have
     QByteArray part;                   // the chart part (default readingChartPart)
 };
 
@@ -60,8 +64,9 @@ inline QByteArray presentationWithCharts(const ChartsInPresentation &c = ChartsI
     office::PackageWriter w;
     const QString ns = QStringLiteral("xmlns:p=\"http://schemas.openxmlformats.org/presentationml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\"");
     QString ids;
-    for (int i = 1; i <= c.slides; ++i) ids += QStringLiteral("<p:sldId id=\"%1\" r:id=\"rId%2\"/>").arg(255 + i).arg(i);
-    w.addPart(QStringLiteral("/ppt/presentation.xml"), (headXml() + QStringLiteral("<p:presentation %1><p:sldIdLst>%2</p:sldIdLst><p:sldSz cx=\"9144000\" cy=\"6858000\"/></p:presentation>").arg(ns, ids)).toUtf8(),
+    for (int i = 1; i <= (c.slideIds > 0 ? c.slideIds : c.slides); ++i) ids += QStringLiteral("<p:sldId id=\"%1\" r:id=\"rId%2\"/>").arg(255 + i).arg(c.slideIds > 0 ? 1 : i);
+    const QString padding = c.listPadding > 0 ? QStringLiteral("<!--") + QString(int(c.listPadding), QLatin1Char('x')) + QStringLiteral("-->") : QString();
+    w.addPart(QStringLiteral("/ppt/presentation.xml"), (headXml() + QStringLiteral("<p:presentation %1><p:sldIdLst>%2</p:sldIdLst><p:sldSz cx=\"9144000\" cy=\"6858000\"/>%3</p:presentation>").arg(ns, ids, padding)).toUtf8(),
               QStringLiteral("application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"));
     w.addRelationship(QStringLiteral("/"), relBase() + QStringLiteral("officeDocument"), QStringLiteral("/ppt/presentation.xml"));
     const QByteArray chart = c.part.isEmpty() ? readingChartPart(c.workbook ? QStringLiteral("rId1") : QString()) : c.part;
@@ -75,7 +80,9 @@ inline QByteArray presentationWithCharts(const ChartsInPresentation &c = ChartsI
         w.addPart(part, chart, chartType());
         w.addRelationship(slide, relBase() + QStringLiteral("chart"), part);
         if (c.workbook) {
-            if (c.linkedWorkbook) {
+            if (c.missingBook) {
+                w.addRelationshipWithId(part, QStringLiteral("rId1"), relBase() + QStringLiteral("package"), QStringLiteral("/ppt/embeddings/gone.xlsx"));
+            } else if (c.linkedWorkbook) {
                 w.addRelationshipWithId(part, QStringLiteral("rId1"), relBase() + QStringLiteral("oleObject"), QStringLiteral("file:///etc/not-fetched.xlsx"), true);
             } else {
                 const QString book = QStringLiteral("/ppt/embeddings/book%1.xlsx").arg(i);
@@ -85,7 +92,9 @@ inline QByteArray presentationWithCharts(const ChartsInPresentation &c = ChartsI
         }
         for (int k = 0; k < c.extraParts; ++k) {
             const QString extra = QStringLiteral("/ppt/charts/style%1_%2.xml").arg(i).arg(k);
-            w.addPart(extra, QByteArray("<cs:chartStyle xmlns:cs=\"http://schemas.microsoft.com/office/drawing/2012/chartStyle\"/>"), QStringLiteral("application/vnd.ms-office.chartstyle+xml"));
+            QByteArray style("<cs:chartStyle xmlns:cs=\"http://schemas.microsoft.com/office/drawing/2012/chartStyle\"/>");
+            if (c.extraPartBytes > 0) style += "<!--" + QByteArray(int(c.extraPartBytes), 'x') + "-->";
+            w.addPart(extra, style, QStringLiteral("application/vnd.ms-office.chartstyle+xml"));
             w.addRelationship(part, QStringLiteral("http://schemas.microsoft.com/office/2011/relationships/chartStyle"), extra);
         }
     }
@@ -117,11 +126,13 @@ inline QByteArray documentWithCharts(int charts = 2, qint64 paddingChars = 0)
 }
 
 // A workbook with sheet "Q1" (the cells of salesBook), a drawing on it holding a chart that reads them, and a chart sheet "Chart1" that holds a second chart.
-inline QByteArray workbookWithCharts()
+// `padding`: bytes of padding in the part that lists the sheets; `firstChart`: the part of the first chart when it is not the usual; `sheetNames` above 0: the list names this many sheets (each a sheet with no chart) before the two it has.
+inline QByteArray workbookWithCharts(qint64 padding = 0, int sheetNames = 0, const QByteArray &firstChart = QByteArray())
 {
     office::PackageWriter w;
     const QString ns = QStringLiteral("xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\"");
-    w.addPart(QStringLiteral("/xl/workbook.xml"), (headXml() + QStringLiteral("<workbook %1><sheets><sheet name=\"Q1\" sheetId=\"1\" r:id=\"rId1\"/><sheet name=\"Chart1\" sheetId=\"2\" r:id=\"rId2\"/></sheets></workbook>").arg(ns)).toUtf8(),
+    w.addPart(QStringLiteral("/xl/workbook.xml"), (headXml() + QStringLiteral("<workbook %1><sheets>%2<sheet name=\"Q1\" sheetId=\"1\" r:id=\"rId1\"/><sheet name=\"Chart1\" sheetId=\"2\" r:id=\"rId2\"/></sheets>%3</workbook>").arg(ns, QStringLiteral("<sheet name=\"Again\" sheetId=\"3\" r:id=\"rId3\"/>").repeated(sheetNames),
+                                                                                                                                                  padding > 0 ? QStringLiteral("<!--") + QString(int(padding), QLatin1Char('x')) + QStringLiteral("-->") : QString())).toUtf8(),
               QStringLiteral("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"));
     w.addRelationship(QStringLiteral("/"), relBase() + QStringLiteral("officeDocument"), QStringLiteral("/xl/workbook.xml"));
     const QByteArray book = salesBook();
@@ -132,14 +143,25 @@ inline QByteArray workbookWithCharts()
               QStringLiteral("application/vnd.openxmlformats-officedocument.spreadsheetml.chartsheet+xml"));
     w.addRelationshipWithId(QStringLiteral("/xl/workbook.xml"), QStringLiteral("rId1"), relBase() + QStringLiteral("worksheet"), QStringLiteral("/xl/worksheets/sheet1.xml"));
     w.addRelationshipWithId(QStringLiteral("/xl/workbook.xml"), QStringLiteral("rId2"), relBase() + QStringLiteral("chartsheet"), QStringLiteral("/xl/chartsheets/sheet2.xml"));
+    // (the sheets a long list repeats hold no chart)
+    w.addPart(QStringLiteral("/xl/worksheets/sheet3.xml"), (headXml() + QStringLiteral("<worksheet %1><sheetData/></worksheet>").arg(ns)).toUtf8(), QStringLiteral("application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"));
+    w.addRelationshipWithId(QStringLiteral("/xl/workbook.xml"), QStringLiteral("rId3"), relBase() + QStringLiteral("worksheet"), QStringLiteral("/xl/worksheets/sheet3.xml"));
     const QString drawingType = QStringLiteral("application/vnd.openxmlformats-officedocument.drawing+xml");
     for (int i = 1; i <= 2; ++i) {
         const QString drawing = QStringLiteral("/xl/drawings/drawing%1.xml").arg(i), chart = QStringLiteral("/xl/charts/chart%1.xml").arg(i);
         w.addPart(drawing, (headXml() + QStringLiteral("<xdr:wsDr xmlns:xdr=\"http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing\"/>")).toUtf8(), drawingType);
-        w.addPart(chart, readingChartPart(QString(), i == 1 ? office::sheet::ChartForm::Column : office::sheet::ChartForm::Line), chartType());
+        w.addPart(chart, i == 1 && !firstChart.isEmpty() ? firstChart : readingChartPart(QString(), i == 1 ? office::sheet::ChartForm::Column : office::sheet::ChartForm::Line), chartType());
         w.addRelationship(i == 1 ? QStringLiteral("/xl/worksheets/sheet1.xml") : QStringLiteral("/xl/chartsheets/sheet2.xml"), relBase() + QStringLiteral("drawing"), drawing);
         w.addRelationship(drawing, relBase() + QStringLiteral("chart"), chart);
     }
+    return w.finish();
+}
+
+// A package of `parts` small parts that is no presentation, document, or workbook (it has more parts than a file may).
+inline QByteArray packageOfManyParts(int parts)
+{
+    office::PackageWriter w;
+    for (int i = 0; i < parts; ++i) w.addPart(QStringLiteral("/data/p%1.xml").arg(i), QByteArray("<a/>"), QStringLiteral("application/xml"));
     return w.finish();
 }
 

@@ -3,6 +3,7 @@
 #include "core/chartobject.h"
 #include "core/items.h"
 #include "office/chart_write.h"
+#include "io/zipindex.h"
 #include "sheet/chartembed.h"
 
 #include <QCoreApplication>
@@ -18,19 +19,32 @@ namespace {
 std::atomic<qint64> g_taken{0};
 }
 
-bool keepChartParts(const office::Package &pkg, const QString &part, QJsonObject *parts, QSet<QString> *seen, qint64 *bytes, int depth, const ChartPartLimits &limits)
+bool keepChartParts(const office::Package &pkg, const QString &part, QJsonObject *parts, QSet<QString> *seen, qint64 *bytes, int depth, const ChartPartLimits &limits, ChartKeepFault *fault)
 {
+    ChartKeepFault none;
+    if (!fault) fault = &none;
     if (seen->contains(part.toLower())) return true;
-    if (depth > limits.depth || seen->size() >= limits.parts || !pkg.hasPart(part)) return false;
+    if (!pkg.hasPart(part)) {
+        *fault = ChartKeepFault::Missing;
+        return false;
+    }
+    if (depth > limits.depth || seen->size() >= limits.parts) {
+        *fault = ChartKeepFault::TooMany;
+        return false;
+    }
     seen->insert(part.toLower());
+    // (The size the file states is asked first: the package inflates no more than it, and a part that does not fit is never inflated.)
+    if (*bytes + pkg.partSize(part) > limits.bytes) {
+        *fault = ChartKeepFault::TooLarge;
+        return false;
+    }
     const QByteArray data = pkg.part(part);
     *bytes += data.size();
-    if (*bytes > limits.bytes) return false;
     QJsonArray links;
     for (const office::Relationship &r : pkg.relationships(part)) {
         QJsonObject link{{"id", r.id}, {"type", r.type}, {"target", r.target}};
         if (r.external) link.insert(QStringLiteral("external"), true);
-        else if (!keepChartParts(pkg, r.target, parts, seen, bytes, depth + 1, limits)) return false;
+        else if (!keepChartParts(pkg, r.target, parts, seen, bytes, depth + 1, limits, fault)) return false;
         links.append(link);
     }
     parts->insert(part, QJsonObject{{"type", pkg.contentType(part)}, {"data", QString::fromLatin1(data.toBase64())}, {"sha", QString::fromLatin1(QCryptographicHash::hash(data, QCryptographicHash::Sha1).toHex())}, {"rels", links}});
@@ -50,9 +64,6 @@ QString relIdOf(const QXmlStreamAttributes &attrs)
         if (a.name() == QLatin1String("id") && a.namespaceUri().endsWith(QLatin1String("/relationships"))) return a.value().toString();
     return QString();
 }
-
-// Whether a part is of a size a list may look through.
-bool listablePart(const office::Package &pkg, const QString &name) { return pkg.hasPart(name) && pkg.partSize(name) <= kMostListPartBytes; }
 
 struct Lister {
     ChartFile &file;
@@ -78,17 +89,32 @@ struct Lister {
         return true;
     }
 
+    // Whether the part that says what the file holds may be looked through; if not, the file is too large to look through.
+    bool lookable(const QString &main)
+    {
+        if (!pkg().hasPart(main)) return false;
+        if (pkg().partSize(main) > kMostListPartBytes) {
+            file.tooLarge = true;
+            return false;
+        }
+        return true;
+    }
+
     void presentation(const QString &main)
     {
-        if (!listablePart(pkg(), main)) return;
+        if (!lookable(main)) return;
         const QByteArray xml = pkg().part(main);
         ++file.partsRead;
         QXmlStreamReader r(xml);
         int slide = 0;
-        while (!r.atEnd() && slide < kMostSlidesListed) {
+        while (!r.atEnd()) {
             if (r.readNext() != QXmlStreamReader::StartElement || r.name() != QLatin1String("sldId")) continue;
             const office::Relationship rel = pkg().relationship(main, relIdOf(r.attributes()));
             if (rel.id.isEmpty() || rel.external || !rel.type.endsWith(QLatin1String("/slide"))) continue;
+            if (slide >= kMostSlidesListed) {
+                file.tooLarge = true;
+                return;
+            }
             ++slide;
             if (!addAll(rel.target, QCoreApplication::translate(kContext, "Slide %1").arg(slide))) return;
         }
@@ -96,16 +122,20 @@ struct Lister {
 
     void workbook(const QString &main)
     {
-        if (!listablePart(pkg(), main)) return;
+        if (!lookable(main)) return;
         const QByteArray xml = pkg().part(main);
         ++file.partsRead;
         QXmlStreamReader r(xml);
         int sheets = 0;
-        while (!r.atEnd() && sheets < kMostSheetsListed) {
+        while (!r.atEnd()) {
             if (r.readNext() != QXmlStreamReader::StartElement || r.name() != QLatin1String("sheet")) continue;
             const QString name = r.attributes().value(QLatin1String("name")).toString();
             const office::Relationship rel = pkg().relationship(main, relIdOf(r.attributes()));
             if (rel.id.isEmpty() || rel.external) continue;
+            if (sheets >= kMostSheetsListed) {
+                file.tooLarge = true;
+                return;
+            }
             ++sheets;
             const bool chartSheet = rel.type.endsWith(QLatin1String("/chartsheet"));
             const QString where = chartSheet ? QCoreApplication::translate(kContext, "Chart sheet \"%1\"").arg(name) : QCoreApplication::translate(kContext, "Sheet \"%1\"").arg(name);
@@ -125,6 +155,7 @@ struct Lister {
         while (!r.atEnd()) {
             if (r.characterOffset() > kMostDocumentCharsListed) {
                 file.more = true;
+                file.tooLarge = true;
                 return;
             }
             if (r.readNext() != QXmlStreamReader::StartElement) continue;
@@ -193,6 +224,20 @@ QString frameFor(qint64 number)
                           "<c:chart xmlns:c=\"http://schemas.openxmlformats.org/drawingml/2006/chart\" r:id=\"rId1\"/></a:graphicData></a:graphic></p:graphicFrame>").arg(number);
 }
 
+// Whether a package the reader refused is a package that is too large for it (from the directory's sizes and count, as the reader counts them), not one that is damaged.
+bool packageIsTooLarge(const QByteArray &zip)
+{
+    QVector<ZipEntry> entries;
+    if (!readZipDirectory(zip, &entries)) return false;
+    qint64 inflated = 0;
+    int parts = 0;
+    for (const ZipEntry &e : std::as_const(entries)) {
+        inflated += e.usize;
+        if (!e.name.endsWith(QLatin1String(".rels"))) ++parts;
+    }
+    return inflated > office::Package::kLazyMaxInflated || parts > office::kMostPartsRead;
+}
+
 ChartFile refused(const QString &why)
 {
     ChartFile f;
@@ -207,7 +252,10 @@ ChartFile openChartFileBytes(const QByteArray &bytes)
     ChartFile f;
     f.package = std::make_shared<office::Package>();
     QString error;
-    if (!f.package->readLazy(bytes, &error)) return refused(say("This file can't be read as a presentation, a document, or a workbook. Charts can be taken from .pptx, .docx, and .xlsx files."));
+    if (!f.package->readLazy(bytes, &error)) {
+        if (packageIsTooLarge(bytes)) return refused(say("This file is too large to look through for charts."));
+        return refused(say("This file can't be read as a presentation, a document, or a workbook. Charts can be taken from .pptx, .docx, and .xlsx files."));
+    }
     const QString main = f.package->mainPart();
     const QString type = main.isEmpty() ? QString() : f.package->contentType(main);
     if (type.contains(QLatin1String("presentationml"))) f.kind = ChartFileKind::Presentation;
@@ -218,7 +266,8 @@ ChartFile openChartFileBytes(const QByteArray &bytes)
     if (f.kind == ChartFileKind::Presentation) lister.presentation(main);
     else if (f.kind == ChartFileKind::Workbook) lister.workbook(main);
     else lister.document(main);
-    if (f.charts.isEmpty() && f.more) return refused(say("This document is too long to look through for charts, so none were found."));
+    if (f.charts.isEmpty() && f.tooLarge)
+        return refused(f.kind == ChartFileKind::Document ? say("This document is too long to look through for charts, so none were found.") : say("This file is too large to look through for charts."));
     if (f.charts.isEmpty()) {
         const ChartFileKind kind = f.kind;
         f = refused(kind == ChartFileKind::Presentation ? say("This presentation holds no charts.") : kind == ChartFileKind::Document ? say("This document holds no charts.") : say("This workbook holds no charts."));
@@ -236,23 +285,27 @@ ChartFile openChartFile(const QString &path)
 
 qint64 chartPartsTakenForTest() { return g_taken.load(); }
 
-bool chartFromFile(Document &doc, const ChartFile &file, int index, const QRectF &rect, qint64 frameNumber, ChartFromFile *out)
+bool takeChartFromFile(const ChartFile &file, int index, const office::Theme &theme, qint64 frameNumber, bool keepParts, ChartTaken *out)
 {
-    *out = ChartFromFile();
+    *out = ChartTaken();
     if (!file.package || index < 0 || index >= file.charts.size()) {
         out->problem = say("That chart is not in the file.");
         return false;
     }
     const office::Package &pkg = *file.package;
     const QString part = file.charts[index].part;
-    if (!pkg.hasPart(part) || pkg.partSize(part) > office::sheet::kMostChartPartBytes) {
+    if (!pkg.hasPart(part)) {
+        out->problem = say("That chart is not in the file.");
+        return false;
+    }
+    if (pkg.partSize(part) > office::sheet::kMostChartPartBytes) {
         out->problem = say("That chart is too large to take in, so it was not inserted.");
         return false;
     }
     const QByteArray bytes = pkg.part(part);
     ++g_taken;
-    office::Chart chart;
-    if (bytes.isEmpty() || !office::readChart(bytes, chartThemeOf(doc), office::ColorMap(), &chart)) {
+    office::Chart &chart = out->chart;
+    if (bytes.isEmpty() || !office::readChart(bytes, theme, office::ColorMap(), &chart)) {
         out->problem = say("That chart can't be read, so it was not inserted.");
         return false;
     }
@@ -269,24 +322,41 @@ bool chartFromFile(Document &doc, const ChartFile &file, int index, const QRectF
     QJsonObject parts;
     bool kept = false;
     if (file.kind != ChartFileKind::Workbook) {
-        const KeptChartLimits lim = keptChartLimits();
-        QSet<QString> seen;
-        qint64 total = 0;
-        kept = keepChartParts(pkg, part, &parts, &seen, &total, 0, ChartPartLimits{lim.parts, 4, lim.copied});
-        if (kept) withoutExternalLinks(&parts);
-        else out->told << say("The parts behind the chart are too many or too large to keep, so it comes with the numbers it shows.");
+        if (keepParts) {
+            const KeptChartLimits lim = keptChartLimits();
+            QSet<QString> seen;
+            qint64 total = 0;
+            ChartKeepFault fault = ChartKeepFault::None;
+            kept = keepChartParts(pkg, part, &parts, &seen, &total, 0, ChartPartLimits{lim.parts, 4, lim.copied}, &fault);
+            if (kept) withoutExternalLinks(&parts);
+            else if (fault == ChartKeepFault::Missing) out->told << say("A part the chart names is not in the file, so it comes with the numbers it shows.");
+            else out->told << say("The parts behind the chart are too many or too large to keep, so it comes with the numbers it shows.");
+        }
     } else {
         out->told << say("This chart read cells of a workbook, so it comes with the numbers it shows, not the workbook's cells.");
     }
-    QByteArray chartXml = bytes;
+    out->xml = bytes;
     if (!kept) {
         asOwnNumbers(chart);
-        chartXml = office::writeChartPart(chart);
-        if (chartXml.isEmpty() || chartXml.size() > office::sheet::kMostChartPartBytes) {
+        out->xml = office::writeChartPart(chart);
+        if (out->xml.isEmpty() || out->xml.size() > office::sheet::kMostChartPartBytes) {
             out->problem = say("That chart can't be read, so it was not inserted.");
             return false;
         }
     }
+    if (kept) out->entry = QJsonObject{{"main", part}, {"frameXml", frameFor(frameNumber)}, {"parts", parts}};
+    return true;
+}
+
+bool chartFromFile(Document &doc, const ChartFile &file, int index, const QRectF &rect, qint64 frameNumber, ChartFromFile *out)
+{
+    *out = ChartFromFile();
+    ChartTaken taken;
+    if (!takeChartFromFile(file, index, chartThemeOf(doc), frameNumber, true, &taken)) {
+        out->problem = taken.problem;
+        return false;
+    }
+    out->told = taken.told;
     auto pic = std::make_shared<PictureItem>();
     pic->rect = QRectF(rect.topLeft(), rect.size());
     pic->lockAspect = false;
@@ -294,16 +364,19 @@ bool chartFromFile(Document &doc, const ChartFile &file, int index, const QRectF
     pic->altText = QCoreApplication::translate("jp::Chart", "Chart");
     const QSizeF size = pic->rect.size();
     bool coarser = false;
-    const QString image = doc.addImage(office::chartSvg(chart, size, &coarser), QStringLiteral("svg"));
+    const QString image = doc.addImage(office::chartSvg(taken.chart, size, &coarser), QStringLiteral("svg"));
     if (image.isEmpty()) {
         out->problem = say("That chart can't be read, so it was not inserted.");
         return false;
     }
     pic->imageId = image;
     pic->imgRect = QRectF(0, 0, size.width(), size.height());
-    pic->chartXml = chartXml;
+    pic->chartXml = taken.xml;
     pic->chartSize = size;
-    if (kept) out->entry = QJsonObject{{"item", pic->id}, {"main", part}, {"frameXml", frameFor(frameNumber)}, {"parts", parts}};
+    if (!taken.entry.isEmpty()) {
+        out->entry = taken.entry;
+        out->entry.insert(QStringLiteral("item"), pic->id);
+    }
     out->picture = pic;
     return true;
 }
