@@ -618,6 +618,9 @@ public:
     QSet<QString> builtInTableStylesAdded;   // built-in table styles a change put in the style sheet (their names stay)
     // The same for the picture commands (core/pictureops.h): why the last one that did nothing did nothing, when the person needs telling.
     QString pictureNotice;
+    // Charts that could not keep their workbook in the last chart command (a chart made here that the document has no room for, or one that had a workbook of ours and the document has no room for the
+    // new one): the window says so, once. The window sets it to 0 before the command.
+    int chartsLeftWorkbook = 0;
     // What core/tableops.cpp keeps with the document: the tables of the story as they were last looked at, and the keys of the cell records that paragraphs held before a command
     // replaced them , to be let go when nothing can reach them.
     std::shared_ptr<void> tableViewCache;

@@ -1234,12 +1234,14 @@ bool PageView::insertChartObject(ChartForm form)
 {
     if (!m_doc) return false;
     m_doc->pictureNotice.clear();
+    m_doc->chartsLeftWorkbook = 0;
     QTextCursor c = m_cursor;
     const PictureResult result = insertChart(*m_doc, c, form);
     if (result == PictureResult::Ok) {
         m_cursor = c;
         selectPicture(c.position() - 1);
         Q_EMIT contentChanged();
+        if (m_doc->chartsLeftWorkbook > 0) Q_EMIT notice(QCoreApplication::translate("jp::Editor", "%n chart(s) could not keep their workbook, so only the numbers the chart shows are kept.", nullptr, m_doc->chartsLeftWorkbook));
         return true;
     }
     Q_EMIT notice(m_doc->pictureNotice.isEmpty() ? QCoreApplication::translate("jp::write::Pictures", "A chart can't be put here.") : m_doc->pictureNotice);
@@ -1265,11 +1267,13 @@ bool PageView::changeSelectedPicture(const std::function<bool(WriteDoc &, int)> 
     const int position = selectedPicture();
     if (position < 0 || !m_doc || editsBlockedAtSelection()) return false;
     m_doc->pictureNotice.clear();
+    m_doc->chartsLeftWorkbook = 0;
     const bool changed = change(*m_doc, position);
     if (!changed && !m_doc->pictureNotice.isEmpty()) Q_EMIT notice(m_doc->pictureNotice);
     if (changed) {
         selectPicture(position);
         Q_EMIT contentChanged();
+        if (m_doc->chartsLeftWorkbook > 0) Q_EMIT notice(QCoreApplication::translate("jp::Editor", "%n chart(s) could not keep their workbook, so only the numbers the chart shows are kept.", nullptr, m_doc->chartsLeftWorkbook));
     }
     viewport()->update();
     Q_EMIT caretChanged();

@@ -5719,9 +5719,13 @@ bool writeEditedChart(WriteDoc &doc, Model &m, const QString &id, const QByteArr
     bool keep = false;
     if (own || chart.externalDataId.isEmpty()) {
         Chart pointed = chart;
-        if (office::sheet::chartMakeBook(pointed, &book) && roomForBook(doc, book.size(), own ? oldBook.size() : -1)) {
-            chart = pointed;
-            keep = true;
+        if (office::sheet::chartMakeBook(pointed, &book)) {
+            if (roomForBook(doc, book.size(), own ? oldBook.size() : -1)) {
+                chart = pointed;
+                keep = true;
+            } else if (own) {
+                ++doc.chartsLeftWorkbook;   // (it had a workbook of ours and the document has no room for the new one: it holds its numbers itself, and the window says so)
+            }
         }
     }
     const QByteArray now = office::writeChartPart(chart);
@@ -5897,7 +5901,9 @@ PictureResult insertChart(WriteDoc &doc, QTextCursor &c, ChartForm form, const C
     // (a chart made here has a workbook behind it, as another program's has; one that can't be given one, or the document has no room for, holds its numbers itself)
     QByteArray book;
     Chart pointed = chart;
-    const bool keep = office::sheet::chartMakeBook(pointed, &book) && roomForBook(doc, book.size(), -1);
+    const bool made = office::sheet::chartMakeBook(pointed, &book);
+    const bool keep = made && roomForBook(doc, book.size(), -1);
+    if (made && !keep) ++doc.chartsLeftWorkbook;   // (a limit of what a document keeps: the chart holds its numbers itself, and the window says so)
     if (keep) chart = pointed;
     const QByteArray part = office::writeChartPart(chart);
     if (part.isEmpty()) return PictureResult::Refused;
