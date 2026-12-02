@@ -21,6 +21,7 @@
 #include "sheet/chartmake.h"
 #include "sheet/chartembed.h"
 #include "../chartembedhelpers.h"
+#include "../chartowncases.h"
 #include "../chartfilehelpers.h"
 #include "../chartfilereference.h"
 #include "../keptlimits.h"
@@ -11056,6 +11057,70 @@ private Q_SLOTS:
         QVERIFY(back->undo());
         QCOMPARE(chartAt(*back, 7).form, ChartForm::Column);
         QCOMPARE(chartAt(*back, 7).data.values, data.values);
+    }
+
+    // Every kind of chart Insert offers, with every case of data a person can type (tests/chartowncases.h), is put in a document, saved as a .docx, and opened again: still ours, edited in the grid with
+    // the numbers typed and the words as a chart keeps them, every cell its references name equal to what the chart stores beside them (read with the workbook reader), and a text of "=1+1" is text.
+    void everyKindOfChartWithEveryCaseOfDataStaysOursThroughADocx()
+    {
+        int checked = 0;
+        for (const ChartForm form : office::sheet::chartForms()) {
+            for (const QString &name : jp::testing::ownCaseNames()) {
+                bool applies = true;
+                const ChartData data = jp::testing::ownCaseData(form, name, &applies);
+                if (!applies) continue;
+                const QByteArray where = QStringLiteral("form %1, case %2").arg(int(form)).arg(name).toUtf8();
+                auto doc = textDoc({"Before after"});
+                QTextCursor c(doc->story());
+                c.setPosition(7);
+                QVERIFY2(insertChart(*doc, c, form, data) == PictureResult::Ok, where.constData());
+                const QByteArray saved = doc->toDocx();
+                auto back = open(saved);
+                QVERIFY2(back, where.constData());
+                const ChartInfo info = chartAt(*back, 7);
+                QVERIFY2(info.valid && info.dataEditable && !info.dataFromWorkbook, where.constData());
+                QVERIFY2(info.data.values == data.values, where.constData());
+                const bool bubble = jp::testing::ownFormIsBubble(form), xy = jp::testing::ownFormIsXy(form);
+                for (int i = 0; i < data.seriesNames.size(); ++i)
+                    if (!bubble || i % 2 == 0) QVERIFY2(info.data.seriesNames[i] == jp::testing::ownNameKept(data.seriesNames[i], bubble ? i / 2 : i), where.constData());
+                if (!xy)
+                    for (int i = 0; i < data.categories.size(); ++i) QVERIFY2(info.data.categories[i] == jp::testing::ownWordKept(data.categories[i]), where.constData());
+                // the chart part the file holds, and the workbook it names
+                office::Package p;
+                QVERIFY2(p.read(saved), where.constData());
+                const QVector<office::Relationship> links = p.relationships(QStringLiteral("/word/charts/chart1.xml"));
+                QVERIFY2(links.size() == 1 && links[0].id == QLatin1String("rId1"), where.constData());
+                office::Chart stored;
+                QVERIFY2(office::readChart(p.part(QStringLiteral("/word/charts/chart1.xml")), office::defaultTheme(), office::ColorMap(), &stored), where.constData());
+                const QString why = jp::testing::ownBookDisagreesWithChart(stored, p.part(links[0].target));
+                QVERIFY2(why.isEmpty(), qPrintable(QString::fromUtf8(where) + QStringLiteral(": ") + why));
+                ++checked;
+            }
+        }
+        QVERIFY(checked > 200);
+        qInfo("%d kinds-by-cases put in, saved as a .docx, opened, and read back", checked);
+    }
+
+    // A chart put in that the document has no room for (a limit of workbooks) holds its numbers itself, and the window says so once with the counted sentence; an edit of it says nothing more.
+    void aChartPutInWithNoRoomForItsWorkbookIsToldOnce()
+    {
+        KeptLimitsLowered lowered(1);
+        Win win;
+        QSignalSpy notices(win.w.view(), &PageView::notice);
+        auto told = [&] {
+            int n = 0;
+            for (const QList<QVariant> &s : notices) n += s.first().toString() == QCoreApplication::translate("jp::Editor", "%n chart(s) could not keep their workbook, so only the numbers the chart shows are kept.", nullptr, 1) ? 1 : 0;
+            return n;
+        };
+        QVERIFY(win.w.view()->insertChartObject(ChartForm::Column));
+        QCOMPARE(told(), 0);
+        QVERIFY(win.w.view()->insertChartObject(ChartForm::Line));
+        QCOMPARE(told(), 1);
+        const int at = win.w.view()->selectedPicture();
+        QVERIFY(at >= 0);
+        QVERIFY(chartAt(*win.w.document(), at).dataEditable);
+        QVERIFY(win.w.view()->changeSelectedPicture([](WriteDoc &d, int position) { return setChartTitle(d, position, true, QStringLiteral("Again")); }));
+        QCOMPARE(told(), 1);
     }
 
     // A chart a file holds with literal numbers and no workbook is written as it was when only opened and saved, and gains a workbook the first time it is changed.
