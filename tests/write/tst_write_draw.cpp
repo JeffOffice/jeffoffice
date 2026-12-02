@@ -25,6 +25,7 @@
 #include "../chartfilereference.h"
 #include "../keptlimits.h"
 #include "office/chart_write.h"
+#include "sheet/chartbook.h"
 #include "../office/diagramsample.h"
 #include "rtcheck.h"
 #include "app/compresspictures.h"
@@ -10988,6 +10989,123 @@ private Q_SLOTS:
         QCOMPARE(two.part(QStringLiteral("/word/charts/chart1.xml")), part);
     }
 
+    // A chart put in a document has a workbook behind it, as another program's does: the chart part names it, the series read its cells, and the document keeps it as a part. Editing the numbers
+    // and changing the kind keep the workbook in step as one step each; the saved document reads back as a chart that is edited in the grid.
+    void aChartPutInHasItsWorkbookKeptInStepAndSaved()
+    {
+        auto doc = textDoc({"Before after"});
+        QTextCursor c(doc->story());
+        c.setPosition(7);
+        QCOMPARE(insertChart(*doc, c, ChartForm::Column), PictureResult::Ok);
+        office::Package p;
+        QVERIFY(p.read(doc->toDocx()));
+        const QByteArray part = p.part(QStringLiteral("/word/charts/chart1.xml"));
+        QVERIFY(part.contains("<c:externalData r:id=\"rId1\">"));
+        QVERIFY(part.contains("<c:f>Sheet1!$B$2:$B$4</c:f>"));
+        QVERIFY(!part.contains("c:numLit"));
+        const QVector<office::Relationship> links = p.relationships(QStringLiteral("/word/charts/chart1.xml"));
+        QCOMPARE(links.size(), 1);
+        QCOMPARE(links[0].id, QStringLiteral("rId1"));
+        QVERIFY(links[0].type.endsWith(QLatin1String("/package")));
+        const QByteArray book = p.part(links[0].target);
+        QVERIFY(book.startsWith("PK"));
+        QVERIFY(chartAt(*doc, 7).dataEditable);
+        QVERIFY(!chartAt(*doc, 7).dataFromWorkbook);
+        // (with JO_CHART_SAMPLES set, the file is kept for the lead to have it opened by another program)
+        if (const QString out = qEnvironmentVariable("JO_CHART_SAMPLES"); !out.isEmpty()) {
+            QFile f(out + QStringLiteral("/write-chart.docx"));
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            f.write(doc->toDocx());
+        }
+        // the numbers changed, and a series added: one step, the workbook with them
+        ChartData data = chartAt(*doc, 7).data;
+        data.values[0][1] = 42;
+        data.seriesNames << QStringLiteral("Third");
+        data.values << QVector<double>{7, 8, 9};
+        const qint64 made = office::sheet::chartBooksMadeForTest();
+        QVERIFY(setChartData(*doc, 7, data));
+        QCOMPARE(office::sheet::chartBooksMadeForTest() - made, qint64(1));
+        const QByteArray second = doc->toDocx();
+        office::Package p2;
+        QVERIFY(p2.read(second));
+        int books = 0;
+        QByteArray newBook;
+        for (const QString &name : p2.partNames())
+            if (name.startsWith(QLatin1String("/word/embeddings/"))) {
+                ++books;
+                newBook = p2.part(name);
+            }
+        QCOMPARE(books, 1);
+        QVERIFY(newBook != book);
+        auto back = open(second);
+        QVERIFY(back);
+        QCOMPARE(chartAt(*back, 7).data.values, data.values);
+        QCOMPARE(chartAt(*back, 7).data.seriesNames, data.seriesNames);
+        QVERIFY(chartAt(*back, 7).dataEditable);
+        QVERIFY(!chartAt(*back, 7).dataFromWorkbook);
+        // opened and saved again: the chart and its workbook are as they were, and no workbook is made for the save
+        const qint64 before = office::sheet::chartBooksMadeForTest();
+        office::Package p3;
+        QVERIFY(p3.read(back->toDocx()));
+        QCOMPARE(p3.part(QStringLiteral("/word/charts/chart1.xml")), p2.part(QStringLiteral("/word/charts/chart1.xml")));
+        QCOMPARE(office::sheet::chartBooksMadeForTest(), before);
+        // a new kind is one step that takes the workbook with it
+        QVERIFY(setChartForm(*back, 7, ChartForm::Pie));
+        QCOMPARE(chartAt(*back, 7).form, ChartForm::Pie);
+        QVERIFY(chartAt(*back, 7).dataEditable);
+        QVERIFY(back->undo());
+        QCOMPARE(chartAt(*back, 7).form, ChartForm::Column);
+        QCOMPARE(chartAt(*back, 7).data.values, data.values);
+    }
+
+    // A chart a file holds with literal numbers and no workbook is written as it was when only opened and saved, and gains a workbook the first time it is changed.
+    void aChartWithLiteralNumbersGainsAWorkbookWhenChanged()
+    {
+        auto source = textDoc({"x"});
+        QTextCursor c(source->story());
+        QCOMPARE(insertChart(*source, c, ChartForm::Line), PictureResult::Ok);
+        office::Chart literal;
+        bool found = false;
+        for (int at = 0; at < 4 && !found; ++at) found = isDrawnObjectAt(source->story(), at) && readChartAt(*source, at, &literal);
+        QVERIFY(found);
+        const QByteArray literalPart = office::writeChartPart(literal);
+        QVERIFY(!literalPart.contains("externalData"));
+        office::PackageWriter w;
+        const QString rel = QStringLiteral("http://schemas.openxmlformats.org/officeDocument/2006/relationships/");
+        w.addPart(QStringLiteral("/word/charts/chart7.xml"), literalPart, QStringLiteral("application/vnd.openxmlformats-officedocument.drawingml.chart+xml"));
+        const QString rid = w.addRelationship(QStringLiteral("/word/document.xml"), rel + QStringLiteral("chart"), QStringLiteral("charts/chart7.xml"));
+        const QByteArray run = "<w:r><w:drawing><wp:inline distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\"><wp:extent cx=\"4572000\" cy=\"2743200\"/><wp:docPr id=\"4\" name=\"Chart 4\"/><wp:cNvGraphicFramePr/>"
+                               "<a:graphic><a:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/chart\"><c:chart xmlns:c=\"http://schemas.openxmlformats.org/drawingml/2006/chart\" r:id=\"" + rid.toUtf8() +
+                               "\"/></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>";
+        w.addPart(QStringLiteral("/word/document.xml"),
+                  QByteArray("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\r\n<w:document ") + kNs + "><w:body><w:p><w:r><w:t xml:space=\"preserve\">Chart: </w:t></w:r>" + run + "</w:p></w:body></w:document>",
+                  QStringLiteral("application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"));
+        w.addRelationship(QStringLiteral("/"), rel + QStringLiteral("officeDocument"), QStringLiteral("/word/document.xml"));
+        auto doc = open(w.finish());
+        QVERIFY(doc);
+        const qint64 made = office::sheet::chartBooksMadeForTest();
+        office::Package one;
+        QVERIFY(one.read(doc->toDocx()));
+        QVERIFY(!one.part(QStringLiteral("/word/charts/chart7.xml")).isEmpty());
+        QCOMPARE(one.part(QStringLiteral("/word/charts/chart7.xml")), literalPart);
+        QCOMPARE(office::sheet::chartBooksMadeForTest(), made);
+        QVERIFY(setChartTitle(*doc, 7, true, QStringLiteral("Totals")));
+        QCOMPARE(office::sheet::chartBooksMadeForTest(), made + 1);
+        office::Package two;
+        QVERIFY(two.read(doc->toDocx()));
+        int books = 0;
+        for (const QString &name : two.partNames())
+            if (name.startsWith(QLatin1String("/word/embeddings/"))) ++books;
+        QCOMPARE(books, 1);
+        QVERIFY(doc->undo());
+        office::Package three;
+        QVERIFY(three.read(doc->toDocx()));
+        books = 0;
+        for (const QString &name : three.partNames())
+            if (name.startsWith(QLatin1String("/word/embeddings/"))) ++books;
+        QCOMPARE(books, 0);
+    }
+
     // The numbers of a chart that reads cells of the workbook kept with it are edited: the cells of the workbook and what the chart stores change together as one step of Undo, the file keeps one
     // chart part and one workbook (the new ones), and the saved workbook opens with the new numbers.
     void theNumbersOfAChartWithItsWorkbookAreEditedKeepingOneChartPartAndOneWorkbook()
@@ -11150,7 +11268,8 @@ private Q_SLOTS:
             data.values[0][0] = 11;
             QVERIFY(s.workbook ? setChartWorkbookData(*doc, at, data) : setChartData(*doc, at, data));
             const QByteArray saved = doc->toDocx();
-            QCOMPARE(parts(saved), (QPair<int, int>(1, s.workbook ? 1 : 0)));
+            // (a chart that came with literal numbers has the workbook of one made here after its first edit: that is the changed expectation)
+            QCOMPARE(parts(saved), (QPair<int, int>(1, 1)));
             auto again = open(saved);
             QVERIFY(again);
             const ChartInfo back = chartAt(*again, at);

@@ -23,6 +23,7 @@
 #include "core/drawnitems.h"
 #include "office/chart.h"
 #include "office/chart_write.h"
+#include "sheet/chartbook.h"
 #include "sheet/chartembed.h"
 #include "office/drawingml_color.h"
 #include "office/drawingml_write.h"
@@ -5653,6 +5654,94 @@ QString workbookTargetOf(const WriteDoc &doc, const QString &chartPart, const QS
 
 const char kWorkbookContentType[] = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
+void keptWorkbooksOf(const WriteDoc &doc, int *count, qint64 *bytes);
+
+// The chart a part holds as the editing commands see it: one behind a workbook made here (sheet/chartbook.h) is read as a chart that holds its own numbers, and `own` says so.
+bool readChartAsOwn(const WriteDoc &doc, const QString &id, const QByteArray &bytes, Chart *chart, bool *own = nullptr)
+{
+    Chart read;
+    if (!office::readChart(bytes, chartTheme(doc), office::ColorMap(), &read)) return false;
+    bool mine = false;
+    if (!read.externalDataId.isEmpty()) {
+        const QByteArray book = doc.partData(workbookTargetOf(doc, mainTargetOf(doc, id), read.externalDataId));
+        mine = !book.isEmpty() && office::sheet::chartKeepsOwnBook(read, bytes, book);
+    }
+    *chart = mine ? office::sheet::chartWithoutBook(read) : read;
+    if (own) *own = mine;
+    return true;
+}
+
+// Whether the document has room for a chart's workbook of `bytes` that takes the place of one of `replaces` bytes (-1: none).
+bool roomForBook(const WriteDoc &doc, qint64 bytes, qint64 replaces)
+{
+    int workbooks = 0;
+    qint64 held = 0;
+    keptWorkbooksOf(doc, &workbooks, &held);
+    const jp::KeptChartLimits lim = jp::keptChartLimits();
+    return bytes <= lim.workbook && workbooks + (replaces < 0 ? 1 : 0) <= lim.workbooks && held - std::max<qint64>(replaces, 0) + bytes <= lim.bytes;
+}
+
+// The links of a chart part with the one to its workbook set to `book` (taken out when `book` is empty).
+QVector<office::Relationship> linksWithBook(const QVector<office::Relationship> &links, const QString &book)
+{
+    QVector<office::Relationship> out;
+    bool set = false;
+    for (office::Relationship r : links) {
+        if (r.id == office::sheet::chartBookRelationshipId()) {
+            if (book.isEmpty()) continue;
+            r.target = book;
+            set = true;
+        }
+        out << r;
+    }
+    if (!set && !book.isEmpty()) {
+        office::Relationship r;
+        r.id = office::sheet::chartBookRelationshipId();
+        r.type = QStringLiteral("http://schemas.openxmlformats.org/officeDocument/2006/relationships/package");
+        r.target = book;
+        out << r;
+    }
+    return out;
+}
+
+// Writes the edited chart as a new part (so that Undo has the old one), with the workbook made from it behind it when it holds its own numbers (`own`) or held them in its part alone: the
+// workbook is a new part only when it changed. A chart that can't be laid out in one, or the document has no room for, is written as it is.
+bool writeEditedChart(WriteDoc &doc, Model &m, const QString &id, const QByteArray &old, Chart chart, bool own)
+{
+    const QString oldTarget = mainTargetOf(doc, id);
+    QString oldBookPart;
+    QByteArray oldBook;
+    if (own) {
+        oldBookPart = workbookTargetOf(doc, oldTarget, office::sheet::chartBookRelationshipId());
+        oldBook = doc.partData(oldBookPart);
+    }
+    QByteArray book;
+    bool keep = false;
+    if (own || chart.externalDataId.isEmpty()) {
+        Chart pointed = chart;
+        if (office::sheet::chartMakeBook(pointed, &book) && roomForBook(doc, book.size(), own ? oldBook.size() : -1)) {
+            chart = pointed;
+            keep = true;
+        }
+    }
+    const QByteArray now = office::writeChartPart(chart);
+    if (now.isEmpty() || (now == old && (!keep || book == oldBook))) return false;
+    const QString rid = doc.addRelatedPart(QStringLiteral("/word/charts"), QStringLiteral("chart"), QStringLiteral("xml"), now, QString::fromLatin1(kChartContentType), QString::fromLatin1(kChartRelationship), oldTarget);
+    const QString target = mainTargetOf(doc, rid);
+    if (keep) {
+        office::sheet::chartNoteOwnBook(now, book);
+        if (book != oldBook) {
+            const QString part = doc.addOwnedPart(QStringLiteral("/word/embeddings"), QStringLiteral("chartdata"), QStringLiteral("xlsx"), book, QString::fromLatin1(kWorkbookContentType));
+            doc.setPartRelationships(target, linksWithBook(doc.relationshipsOfPart(target), part));
+        }
+    } else if (own) {
+        doc.setPartRelationships(target, linksWithBook(doc.relationshipsOfPart(target), QString()));
+    }
+    if (!oldBookPart.isEmpty() && (!keep || book != oldBook)) doc.releaseRelatedPart(id, oldBookPart);
+    m.graphic.replace("r:id=\"" + id.toUtf8() + "\"", "r:id=\"" + rid.toUtf8() + "\"");
+    return true;
+}
+
 // Changes the chart the drawing at `position` names: the part is read, `edit` changes the model, and the part is written again as a new one (so that Undo has the old one).
 bool editChart(WriteDoc &doc, int position, const std::function<bool(Chart &)> &edit)
 {
@@ -5661,20 +5750,14 @@ bool editChart(WriteDoc &doc, int position, const std::function<bool(Chart &)> &
         QByteArray old;
         if (!chartPartOf(doc, m.graphic, &id, &old)) return false;
         Chart chart;
-        if (!office::readChart(old, chartTheme(doc), office::ColorMap(), &chart)) return false;
+        bool own = false;
+        if (!readChartAsOwn(doc, id, old, &chart, &own)) return false;
         if (!office::chartIsFullyModeled(old)) {
             doc.pictureNotice = QCoreApplication::translate("jp::write::Pictures", "This chart has parts that JeffWrite does not change, so it is kept as it is.");
             return false;
         }
         if (!edit(chart)) return false;
-        const QByteArray now = office::writeChartPart(chart);
-        if (now.isEmpty() || now == old) return false;
-        QString oldTarget;
-        for (const office::Relationship &r : doc.mainRelationshipsForTest())
-            if (r.id == id) oldTarget = r.target;
-        const QString made = doc.addRelatedPart(QStringLiteral("/word/charts"), QStringLiteral("chart"), QStringLiteral("xml"), now, QString::fromLatin1(kChartContentType), QString::fromLatin1(kChartRelationship), oldTarget);
-        m.graphic.replace("r:id=\"" + id.toUtf8() + "\"", "r:id=\"" + made.toUtf8() + "\"");
-        return true;
+        return writeEditedChart(doc, m, id, old, chart, own);
     });
 }
 
@@ -5692,7 +5775,10 @@ ChartInfo chartAt(const WriteDoc &doc, int position)
     QByteArray bytes;
     if (!chartPartOf(doc, m.graphic, &id, &bytes)) return ChartInfo();
     Chart chart;
-    if (!office::readChart(bytes, chartTheme(doc), office::ColorMap(), &chart)) return ChartInfo();
+    bool own = false;
+    if (!readChartAsOwn(doc, id, bytes, &chart, &own)) return ChartInfo();
+    // (a chart that holds its numbers behind a workbook made here is one that holds its own)
+    if (own) return office::sheet::chartInfoOf(chart, office::writeChartPart(chart));
     // (a chart that reads a workbook kept with it says what the cells hold)
     QByteArray book;
     if (!chart.externalDataId.isEmpty()) book = doc.partData(workbookTargetOf(doc, mainTargetOf(doc, id), chart.externalDataId));
@@ -5710,6 +5796,8 @@ QByteArray chartWorkbookAt(const WriteDoc &doc, int position)
     QByteArray bytes;
     Chart chart;
     if (!chartPartOf(doc, m.graphic, &id, &bytes) || !office::readChart(bytes, chartTheme(doc), office::ColorMap(), &chart) || chart.externalDataId.isEmpty()) return QByteArray();
+    // (a workbook made here is behind a chart that holds its own numbers: the window edits those as its own)
+    if (office::sheet::chartKeepsOwnBook(chart, bytes, doc.partData(workbookTargetOf(doc, mainTargetOf(doc, id), chart.externalDataId)))) return QByteArray();
     return doc.partData(workbookTargetOf(doc, mainTargetOf(doc, id), chart.externalDataId));
 }
 
@@ -5755,7 +5843,7 @@ bool readChartAt(const WriteDoc &doc, int position, Chart *chart)
     QString id;
     QByteArray bytes;
     if (!chartPartOf(doc, m.graphic, &id, &bytes)) return false;
-    return office::readChart(bytes, chartTheme(doc), office::ColorMap(), chart);
+    return readChartAsOwn(doc, id, bytes, chart);
 }
 
 office::Theme chartThemeOf(const WriteDoc &doc) { return chartTheme(doc); }
@@ -5805,11 +5893,22 @@ PictureResult insertChart(WriteDoc &doc, QTextCursor &c, ChartForm form, const C
         return PictureResult::Refused;
     }
     if (!office::sheet::chartDataIsUsable(data)) return PictureResult::Unreadable;
-    const Chart chart = office::sheet::chartOfData(form, data, chartTheme(doc));
+    Chart chart = office::sheet::chartOfData(form, data, chartTheme(doc));
+    // (a chart made here has a workbook behind it, as another program's has; one that can't be given one, or the document has no room for, holds its numbers itself)
+    QByteArray book;
+    Chart pointed = chart;
+    const bool keep = office::sheet::chartMakeBook(pointed, &book) && roomForBook(doc, book.size(), -1);
+    if (keep) chart = pointed;
     const QByteArray part = office::writeChartPart(chart);
     if (part.isEmpty()) return PictureResult::Refused;
     const QString rid = doc.addRelatedPart(QStringLiteral("/word/charts"), QStringLiteral("chart"), QStringLiteral("xml"), part, QString::fromLatin1(kChartContentType), QString::fromLatin1(kChartRelationship));
-    return putChartAtom(doc, c, rid, size);
+    if (keep) {
+        office::sheet::chartNoteOwnBook(part, book);
+        const QString partName = doc.addOwnedPart(QStringLiteral("/word/embeddings"), QStringLiteral("chartdata"), QStringLiteral("xlsx"), book, QString::fromLatin1(kWorkbookContentType));
+        doc.setPartRelationships(mainTargetOf(doc, rid), linksWithBook(doc.relationshipsOfPart(mainTargetOf(doc, rid)), partName));
+    }
+    const PictureResult put = putChartAtom(doc, c, rid, size);
+    return put;
 }
 
 namespace {
