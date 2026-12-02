@@ -1,5 +1,5 @@
 # Charts
-<!-- keywords: chart, charts, graph, column chart, bar chart, line chart, pie chart, doughnut, area, scatter, insert chart, chart data, edit data, chart title, legend, data labels, chart type, chart format, axes, axis title, gridlines, chart style, trendline, error bars, chart colors, quick layout, format chart part, chart colours -->
+<!-- keywords: chart, charts, graph, column chart, bar chart, line chart, pie chart, doughnut, area, scatter, insert chart, chart from file, bring in a chart, chart data, edit data, chart title, legend, data labels, chart type, chart format, axes, axis title, gridlines, chart style, trendline, error bars, chart colors, quick layout, format chart part, chart colours -->
 
 A **chart** turns numbers into a picture, such as columns, a line, or slices of a pie. This topic shows how to put a chart on a page, how to type its numbers, and how to change how it looks.
 
@@ -15,6 +15,17 @@ A **bubble** chart shows three numbers for each point: how far across it is (x),
 A **stacked** chart piles the series on top of each other. A **100% stacked** chart makes each stack the same height, so you see shares. A **scatter** chart puts each point where its two numbers say.
 
 The chart comes in with sample numbers, in the middle of the page, and the **Chart Format** tab opens. A chart is an object like a picture or a shape: drag it to move it, drag a handle to change its size (the chart is drawn again to fit, so its words stay the right shape), and turn it with **Rotate** on the **Arrange** group.
+
+## Bring in a chart from a file
+
+Click **Insert > Chart > From File**, and pick a presentation (.pptx), a document (.docx), or a workbook (.xlsx). If the file holds one chart, it goes in. If it holds more, a list shows where each one is (the slide, the sheet, or the paragraph it follows), and you pick one and click **OK**. At most the first 200 charts are listed, and the list says when there are more.
+
+- The chart goes in the middle of the page as one step to undo.
+- A chart from a presentation or a document comes with its workbook. When the grid can hold its numbers, **Edit Data** changes the cells, the same as for any chart that has a workbook.
+- A chart from a workbook comes with the numbers it shows, not the workbook's cells, and the status bar tells you so. When the grid can hold those numbers, **Edit Data** changes them here, and never the workbook.
+- The chart is a copy. No link to the file is kept, and a later change to the file does not reach it. A workbook that the chart names by a file name or a web address is never opened: the chart keeps the numbers it shows, and the status bar says it could not keep its workbook.
+- Some charts come in read-only: the chart is shown as it is, its numbers can't be changed here, and the status bar says why (for example, the chart has parts that are kept as they are, or it reads cells the grid can't follow). The commands for its numbers are dimmed, and their tips say the same.
+- A chart of a kind that can't be drawn yet is listed, but picking it puts nothing in, and a message says so.
 
 ## Type your own numbers
 

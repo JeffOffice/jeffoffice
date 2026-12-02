@@ -1491,6 +1491,13 @@ Download it from %2 now? (%3, once.)</source>
     </message>
 </context>
 <context>
+    <name>jp::ChartActions</name>
+    <message>
+        <source>From File…</source>
+        <translation type="unfinished">Desde fichero…</translation>
+    </message>
+</context>
+<context>
     <name>jp::ChartData</name>
     <message>
         <source>This chart reads cells of the workbook kept with it that can't be followed (another sheet or file, a block that is not one column or one row, or cells past the sheet's), so its numbers can't be changed here.</source>

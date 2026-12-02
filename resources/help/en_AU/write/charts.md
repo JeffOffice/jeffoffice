@@ -16,6 +16,18 @@ A **stacked** chart piles the series on top of each other. A **100% stacked** ch
 
 The chart comes in with sample numbers, in line with the text, like a large letter. The **Chart Format** tab opens.
 
+## Bring in a chart from a file
+
+Put the caret where the chart should go, click **Insert > Chart > From File**, and pick a presentation (.pptx), a document (.docx), or a workbook (.xlsx). If the file holds one chart, it goes in. If it holds more, a list shows where each one is (the slide, the sheet, or the paragraph it follows), and you pick one and click **OK**. At most the first 200 charts are listed, and the list says when there are more.
+
+- The chart goes in line with the text, as one step to undo.
+- A chart from a presentation or a document comes with its workbook. When the grid can hold its numbers, **Edit Data** changes the cells, the same as for any chart that has a workbook.
+- A chart from a workbook comes with the numbers it shows, not the workbook's cells, and the status bar tells you so. When the grid can hold those numbers, **Edit Data** changes them here, and never the workbook.
+- The chart is a copy. No link to the file is kept, and a later change to the file does not reach it. A workbook that the chart names by a file name or a web address is never opened: the chart keeps the numbers it shows.
+- A document keeps at most 100 chart workbooks, and 64 MB of all their parts. A chart past that comes with the numbers it shows, and the status bar says so.
+- Some charts come in read-only: the chart is shown as it is, its numbers can't be changed here, and the status bar says why. The commands for its numbers are dimmed, and their tips say the same.
+- A chart of a kind that can't be drawn yet is listed, but picking it puts nothing in, and a message says so.
+
 ## Type your own numbers
 
 Select the chart and click **Chart Format > Edit Data**. A table opens.

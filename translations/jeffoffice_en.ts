@@ -246,7 +246,7 @@
 <context>
     <name>PptxImport</name>
     <message numerus="yes">
-        <location filename="../apps/deck/io/pptximport.cpp" line="+2225"/>
+        <location filename="../apps/deck/io/pptximport.cpp" line="+2204"/>
         <source>This file has more chart workbooks than %1 keeps (%2 in all, or %3 MB of them), so %n chart(s) past that keep only the numbers they show.</source>
         <translation>
             <numerusform>This file has more chart workbooks than %1 keeps (%2 in all, or %3 MB of them), so %n chart past that keeps only the numbers it shows.</numerusform>
@@ -658,6 +658,8 @@
     <name>jp::Editor</name>
     <message numerus="yes">
         <location filename="../libs/page/app/editor.cpp" line="+1234"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="+5869"/>
+        <location filename="../apps/write/core/writedoc.cpp" line="+445"/>
         <source>%n chart(s) could not keep their workbook, so only the numbers the chart shows are kept.</source>
         <translation>
             <numerusform>%n chart could not keep its workbook, so only the numbers the chart shows are kept.</numerusform>
@@ -838,7 +840,7 @@
     <name>jp::ShapeTools</name>
     <message numerus="yes">
         <location filename="../libs/page/app/shapetools.cpp" line="+142"/>
-        <location filename="../apps/write/app/writewindow_shapes.cpp" line="+1275"/>
+        <location filename="../apps/write/app/writewindow_shapes.cpp" line="+1286"/>
         <source>Made %n shapes.</source>
         <translation>
             <numerusform>Made %n shape.</numerusform>
