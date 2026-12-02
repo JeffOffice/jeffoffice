@@ -5,9 +5,13 @@
 #include "core/fonts.h"
 #include "office/chart_write.h"
 #include "office/theme.h"
+#include "sheet/chartbook.h"
 #include "sheet/chartedit.h"
+#include "sheet/chartops.h"
 #include "sheet/chartembed.h"
 #include "../chartembedhelpers.h"
+
+#include "io/zip.h"
 
 #include <QRandomGenerator>
 
@@ -1336,6 +1340,141 @@ private Q_SLOTS:
         Chart plain = columns();
         setBubbleOptions(&plain, o);   // (a chart without bubbles is left as it is)
         QCOMPARE(writeChartPart(plain), writeChartPart(columns()));
+    }
+    // ---- the small workbook behind a chart made here (sheet/chartbook.h)
+
+    // The layout is the one a workbook another program makes has: one sheet, "Sheet1", a space over the words, the series' names on top of their columns, a table over the block; the series name
+    // absolute cells of it, with the values beside them.
+    void aMadeChartIsLaidOutInAWorkbook()
+    {
+        using namespace jp::office::sheet;
+        Chart chart = chartOfData(ChartForm::Column, sampleChartData(ChartForm::Column), defaultTheme());
+        QByteArray book;
+        QVERIFY(chartMakeBook(chart, &book));
+        QCOMPARE(chart.externalDataId, QStringLiteral("rId1"));
+        const ChartSeries &first = chart.plots[0].series[0];
+        QCOMPARE(first.nameRef, QStringLiteral("Sheet1!$B$1"));
+        QCOMPARE(first.categoryRef, QStringLiteral("Sheet1!$A$2:$A$4"));
+        QCOMPARE(first.valueRef, QStringLiteral("Sheet1!$B$2:$B$4"));
+        QCOMPARE(chart.plots[0].series[1].valueRef, QStringLiteral("Sheet1!$C$2:$C$4"));
+        QMap<QString, QByteArray> parts;
+        QVERIFY(jp::readZip(book, parts));
+        QVERIFY(parts.contains(QStringLiteral("xl/worksheets/sheet1.xml")));
+        QVERIFY(parts.contains(QStringLiteral("xl/tables/table1.xml")));
+        QVERIFY(parts.value(QStringLiteral("xl/workbook.xml")).contains("name=\"Sheet1\""));
+        QVERIFY(parts.value(QStringLiteral("xl/tables/table1.xml")).contains("ref=\"A1:C4\""));
+        const QByteArray sheet = parts.value(QStringLiteral("xl/worksheets/sheet1.xml"));
+        QVERIFY(sheet.contains("r=\"A1\""));
+        QVERIFY(sheet.contains("r=\"C4\""));
+        QVERIFY(!sheet.contains("r=\"D1\""));
+        // the chart part names the workbook and carries the references with their values
+        const QByteArray part = writeChartPart(chart);
+        QVERIFY(part.contains("<c:externalData"));
+        QVERIFY(part.contains("<c:f>Sheet1!$B$2:$B$4</c:f>"));
+        QVERIFY(part.contains("<c:numCache>"));
+        QVERIFY(!part.contains("c:numLit"));
+        QVERIFY(!part.contains("c:strLit"));
+        // one made workbook, in bytes: a document of charts must stay far under what a file keeps
+        QVERIFY(book.size() < 8000);
+        qInfo("a made workbook of three categories and two series is %lld bytes", qint64(book.size()));
+    }
+
+    // The same chart gives the same bytes, and a chart read back from its part is the same chart (the workbook is told from another program's by being what this makes of it).
+    void aMadeWorkbookIsTheSameEachTime()
+    {
+        using namespace jp::office::sheet;
+        QByteArray a, b;
+        Chart one = chartOfData(ChartForm::Line, sampleChartData(ChartForm::Line), defaultTheme()), two = one;
+        QVERIFY(chartMakeBook(one, &a));
+        QVERIFY(chartMakeBook(two, &b));
+        QCOMPARE(a, b);
+        const qint64 made = chartBooksMadeForTest();
+        const QByteArray part = writeChartPart(one);
+        const Chart back = roundTrip(one);
+        QVERIFY(chartKeepsOwnBook(back, part, a));
+        QCOMPARE(chartBooksMadeForTest(), made + 1);
+        // asking again about the same part and workbook makes none
+        QVERIFY(chartKeepsOwnBook(back, part, a));
+        QCOMPARE(chartBooksMadeForTest(), made + 1);
+        // another program's workbook, or ours with a number changed, is not ours
+        QVERIFY(!chartKeepsOwnBook(back, part, jp::testing::bookOf(jp::testing::bookRow(1, {jp::testing::bookNumber(QStringLiteral("A1"), 1)}))));
+        Chart changed = chartWithoutBook(back);
+        changed.plots[0].series[0].values[0] += 1;
+        Chart pointed = changed;
+        QByteArray other;
+        QVERIFY(chartMakeBook(pointed, &other));
+        QVERIFY(other != a);
+        QVERIFY(!chartKeepsOwnBook(back, part, other));
+    }
+
+    // Every kind Insert offers is given one, reads back from its part as a chart with the same numbers, and is told to be its own; the kinds a grid can follow are read by it too.
+    void everyKindOfChartMadeHereGetsAWorkbook()
+    {
+        using namespace jp::office::sheet;
+        for (const ChartForm form : chartForms()) {
+            const ChartData data = sampleChartData(form);
+            Chart chart = chartOfData(form, data, defaultTheme());
+            const Chart saved = roundTrip(chart);
+            const ChartInfo literal = chartInfoOf(saved, writeChartPart(saved));   // (what the chart held before, as a file keeps it: a scatter's words are its x numbers)
+            QByteArray book;
+            QVERIFY2(chartMakeBook(chart, &book), qPrintable(QString::number(int(form))));
+            const QByteArray part = writeChartPart(chart);
+            QVERIFY(part.contains("<c:f>"));
+            const Chart back = roundTrip(chart);
+            QVERIFY2(chartKeepsOwnBook(back, part, book), qPrintable(QString::number(int(form))));
+            // the numbers the chart stores are the ones it had
+            const ChartInfo info = chartInfoOf(chartWithoutBook(back), writeChartPart(chartWithoutBook(back)));
+            QVERIFY(info.valid);
+            QCOMPARE(info.data.values, literal.data.values);
+            QCOMPARE(info.data.seriesNames, literal.data.seriesNames);
+            QCOMPARE(info.data.categories, literal.data.categories);
+            QCOMPARE(info.data.values, data.values);
+            ChartData read;
+            const QString why = embeddedChartProblem(back, book, &read);
+            if (why.isEmpty()) QCOMPARE(read.values, data.values);   // (a scatter's and a bubble chart's references are not ones a grid follows: those are edited as the chart's own)
+        }
+    }
+
+    // A chart whose stored numbers and workbook cells disagree: the numbers the chart stores are what is drawn (nothing is fetched or worked out when it is read), the workbook's cells are what the
+    // grid shows and changes, and the chart is not told to be its own, so it is never made over from its stored numbers.
+    void aChartAndItsWorkbookThatDisagreeAreNotMadeOver()
+    {
+        using namespace jp::office::sheet;
+        Chart chart = chartOfData(ChartForm::Column, sampleChartData(ChartForm::Column), defaultTheme());
+        QByteArray book;
+        QVERIFY(chartMakeBook(chart, &book));
+        const double cell = chart.plots[0].series[0].values[0];
+        chart.plots[0].series[0].values[0] = cell + 100;
+        const QByteArray part = writeChartPart(chart);
+        const Chart back = roundTrip(chart);
+        QCOMPARE(back.plots[0].series[0].values[0], cell + 100);
+        QVERIFY(!chartKeepsOwnBook(back, part, book));
+        ChartData cells;
+        QVERIFY(embeddedChartProblem(back, book, &cells).isEmpty());
+        QCOMPARE(cells.values[0][0], cell);
+    }
+
+    // A chart that can't be laid out (no series, a chart another program made with its workbook, a pivot chart) is not given one, and is left as it was.
+    void aChartThatCannotBeLaidOutIsLeftAlone()
+    {
+        using namespace jp::office::sheet;
+        QByteArray book;
+        Chart none;
+        QVERIFY(!chartMakeBook(none, &book));
+        Chart foreign = bookChart();
+        const Chart before = foreign;
+        QVERIFY(!chartMakeBook(foreign, &book));
+        QCOMPARE(writeChartPart(foreign), writeChartPart(before));
+        Chart pivot = chartOfData(ChartForm::Column, sampleChartData(ChartForm::Column), defaultTheme());
+        pivot.pivotName = QStringLiteral("Table1");
+        QVERIFY(!chartMakeBook(pivot, &book));
+        ChartData many = sampleChartData(ChartForm::Column);
+        while (many.categories.size() < kMostChartCategories + 1) {
+            many.categories << QStringLiteral("c");
+            for (auto &v : many.values) v << 1.0;
+        }
+        Chart tooMany = chartOfData(ChartForm::Column, many, defaultTheme());
+        QVERIFY(!chartMakeBook(tooMany, &book));
     }
 };
 
