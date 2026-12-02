@@ -21,6 +21,7 @@
 #include "app/ribbon.h"
 #include "app/theme.h"
 #include "sheet/chartedit.h"
+#include "sheet/chartbook.h"
 #include "sheet/chartembed.h"
 #include <QCryptographicHash>
 #include <QJsonArray>
@@ -2331,6 +2332,131 @@ private Q_SLOTS:
         QSignalSpy said(w.editor(), &jp::Editor::status);
         QVERIFY(jp::insertChart(w.editor(), jp::office::sheet::ChartForm::Column).isEmpty());
         QCOMPARE(said.size(), 1);
+    }
+
+    // A chart made with Insert > Chart has a workbook behind it, kept on its page, and its numbers are cells of it. Editing the numbers in the grid, changing its kind, and adding a series are
+    // one step each that takes the workbook along; the workbook and the chart part are kept by a .jpub; a chart read from an older file gains its workbook only when it is edited.
+    void aChartMadeHereHasAWorkbookThatIsKeptInStepAndInAJpub()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        using namespace jp::office::sheet;
+        const QString first = dir.filePath(QStringLiteral("own.jpub")), second = dir.filePath(QStringLiteral("own2.jpub"));
+        {
+            jp::MainWindow w;
+            jp::Editor *ed = w.editor();
+            w.act(QStringLiteral("insert.chart.column"))->trigger();
+            jp::PictureItem *pic = jp::selectedChart(ed);
+            QVERIFY(pic);
+            QVERIFY(pic->chartXml.contains("<c:externalData"));
+            QVERIFY(!pic->chartXml.contains("c:numLit"));
+            const QByteArray book = jp::chartWorkbookOf(*ed->doc(), *pic);
+            QVERIFY(book.startsWith("PK"));
+            QCOMPARE(jp::keptWorkbooksIn(*ed->doc()).workbooks, 1);
+            // told to be its own: the grid edits it as the chart's own numbers, and Undo takes the workbook along
+            QVERIFY(jp::chartHasOwnWorkbook(*ed->doc(), *pic));
+            QVERIFY(jp::selectedChartInfo(ed).dataEditable);
+            QVERIFY(!jp::selectedChartInfo(ed).dataFromWorkbook);
+            w.chartActions()->refresh();
+            const int steps = ed->undoStack()->count();
+            const qint64 made = jp::office::sheet::chartBooksMadeForTest();
+            typeIntoTheGrid(w, QStringLiteral("chartdesign.editData"), [](QTableWidget *table) { table->item(1, 1)->setText(QStringLiteral("42")); });
+            QCOMPARE(ed->undoStack()->count(), steps + 1);
+            QCOMPARE(jp::office::sheet::chartBooksMadeForTest() - made, qint64(1));   // (the edit's workbook: the check that it is ours is known from making it)
+            pic = jp::selectedChart(ed);
+            QVERIFY(jp::chartWorkbookOf(*ed->doc(), *pic) != book);
+            jp::office::Chart chart;
+            QVERIFY(jp::readChartOf(*ed->doc(), *pic, &chart));
+            QCOMPARE(chart.plots[0].series[0].values[0], 42.0);
+            QVERIFY(jp::chartHasOwnWorkbook(*ed->doc(), *pic));
+            ed->undo();
+            pic = jp::selectedChart(ed);
+            QCOMPARE(jp::chartWorkbookOf(*ed->doc(), *pic), book);
+            ed->redo();
+            pic = jp::selectedChart(ed);
+            // a new kind, and a series added in the grid's selection of data: still one workbook, still ours
+            w.act(QStringLiteral("chart.type.pie"))->trigger();
+            pic = jp::selectedChart(ed);
+            QCOMPARE(jp::selectedChartInfo(ed).form, ChartForm::Pie);
+            QVERIFY(jp::chartHasOwnWorkbook(*ed->doc(), *pic));
+            QCOMPARE(jp::keptWorkbooksIn(*ed->doc()).workbooks, 1);
+            QVERIFY(w.saveTo(first));
+            if (const QString out = qEnvironmentVariable("JO_CHART_SAMPLES"); !out.isEmpty()) QVERIFY(QFile::copy(first, out + QStringLiteral("/pub-chart.jpub")) || QFile::exists(out + QStringLiteral("/pub-chart.jpub")));
+        }
+        QByteArray part, book;
+        {
+            jp::MainWindow w;
+            QVERIFY(w.openFile(first));
+            const jp::Document &d = *w.editor()->doc();
+            jp::PictureItem *pic = chartsOn(d).first();
+            part = pic->chartXml;
+            book = jp::chartWorkbookOf(d, *pic);
+            QVERIFY(book.startsWith("PK"));
+            QVERIFY(jp::chartHasOwnWorkbook(d, *pic));
+            QCOMPARE(jp::chartInfoOfPicture(d, *pic).form, ChartForm::Pie);
+            // opening and saving changes nothing in the chart or its workbook, and makes no workbook
+            const qint64 made = jp::office::sheet::chartBooksMadeForTest();
+            QVERIFY(w.saveTo(second));
+            QCOMPARE(jp::office::sheet::chartBooksMadeForTest(), made);
+        }
+        jp::MainWindow w;
+        QVERIFY(w.openFile(second));
+        const jp::Document &d = *w.editor()->doc();
+        QCOMPARE(chartsOn(d).first()->chartXml, part);
+        QCOMPARE(jp::chartWorkbookOf(d, *chartsOn(d).first()), book);
+    }
+
+    // A chart an older file holds with literal numbers and no workbook stays so through opening and saving, and gains its workbook the first time it is edited.
+    void aChartWithLiteralNumbersGainsAWorkbookOnlyWhenEdited()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString first = dir.filePath(QStringLiteral("old.jpub")), second = dir.filePath(QStringLiteral("old2.jpub"));
+        QByteArray part;
+        {
+            jp::MainWindow w;
+            w.editor()->setDocument(publicationWithChart());
+            part = chartsOn(*w.editor()->doc()).first()->chartXml;
+            QVERIFY(!part.contains("externalData"));
+            QVERIFY(w.saveTo(first));
+        }
+        jp::MainWindow w;
+        QVERIFY(w.openFile(first));
+        jp::Editor *ed = w.editor();
+        const qint64 made = jp::office::sheet::chartBooksMadeForTest();
+        QVERIFY(w.saveTo(second));
+        jp::PictureItem *pic = chartsOn(*ed->doc()).first();
+        QCOMPARE(pic->chartXml, part);
+        QVERIFY(jp::chartWorkbookOf(*ed->doc(), *pic).isEmpty());
+        QCOMPARE(jp::office::sheet::chartBooksMadeForTest(), made);
+        ed->select(pic->id);
+        QVERIFY(jp::changeSelectedChart(ed, QStringLiteral("Chart Title"), [](jp::office::Chart &c) { return jp::office::sheet::chartSetTitle(c, true, QStringLiteral("Totals")); }));
+        pic = chartsOn(*ed->doc()).first();
+        QVERIFY(pic->chartXml.contains("<c:externalData"));
+        QVERIFY(jp::chartWorkbookOf(*ed->doc(), *pic).startsWith("PK"));
+        QCOMPARE(jp::office::sheet::chartBooksMadeForTest(), made + 1);
+        ed->undo();
+        pic = chartsOn(*ed->doc()).first();
+        QCOMPARE(pic->chartXml, part);
+        QVERIFY(jp::chartWorkbookOf(*ed->doc(), *pic).isEmpty());
+        QCOMPARE(jp::keptWorkbooksIn(*ed->doc()).workbooks, 0);
+    }
+
+    // A document holds only so many workbooks: a chart made past that holds its numbers itself, as it did.
+    void aChartMadePastTheWorkbookLimitHoldsItsNumbersItself()
+    {
+        jp::MainWindow w;
+        jp::Editor *ed = w.editor();
+        jp::setKeptChartLimitsForTest(1);
+        const auto restore = qScopeGuard([] { jp::setKeptChartLimitsForTest(); });
+        w.act(QStringLiteral("insert.chart.column"))->trigger();
+        QVERIFY(jp::chartHasOwnWorkbook(*ed->doc(), *jp::selectedChart(ed)));
+        w.act(QStringLiteral("insert.chart.line"))->trigger();
+        jp::PictureItem *second = jp::selectedChart(ed);
+        QVERIFY(second);
+        QVERIFY(!second->chartXml.contains("externalData"));
+        QVERIFY(jp::selectedChartInfo(ed).dataEditable);
+        QCOMPARE(jp::keptWorkbooksIn(*ed->doc()).workbooks, 1);
     }
 
     // A .pub file has no chart other programs would open as one: the chart is saved as a picture, and the report names it.

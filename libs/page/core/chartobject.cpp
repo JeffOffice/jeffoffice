@@ -3,6 +3,7 @@
 
 #include "office/chart_write.h"
 #include "office/package.h"
+#include "sheet/chartbook.h"
 #include "sheet/chartembed.h"
 
 #include <QCoreApplication>
@@ -233,6 +234,7 @@ namespace {
 struct Said {
     office::sheet::ChartInfo info;
     bool fullyModeled = false;
+    bool own = false;   // the chart reads a workbook made here (sheet/chartbook.h): it is edited as a chart that holds its own numbers
 };
 constexpr int kSaidKept = 16;
 thread_local QHash<QByteArray, Said> g_said;
@@ -251,7 +253,14 @@ const Said *said(const Document &doc, const PictureItem &pic)
     Said made;
     if (readChartOf(doc, pic, &chart)) {
         ++g_infosMade;
-        made.info = office::sheet::chartInfoOf(chart, pic.chartXml, chart.externalDataId.isEmpty() ? QByteArray() : chartWorkbookOf(doc, pic));
+        const QByteArray book = chart.externalDataId.isEmpty() ? QByteArray() : chartWorkbookOf(doc, pic);
+        made.own = !book.isEmpty() && office::sheet::chartKeepsOwnBook(chart, pic.chartXml, book);
+        if (made.own) {
+            const office::Chart plain = office::sheet::chartWithoutBook(chart);
+            made.info = office::sheet::chartInfoOf(plain, office::writeChartPart(plain));
+        } else {
+            made.info = office::sheet::chartInfoOf(chart, pic.chartXml, book);
+        }
         made.fullyModeled = office::chartIsFullyModeled(pic.chartXml);
     }
     if (g_said.size() >= kSaidKept) g_said.clear();
@@ -271,6 +280,20 @@ bool chartIsChangeable(const Document &doc, const PictureItem &pic)
 {
     const Said *s = said(doc, pic);
     return s && s->fullyModeled;
+}
+
+bool chartHasOwnWorkbook(const Document &doc, const PictureItem &pic)
+{
+    const Said *s = said(doc, pic);
+    return s && s->own;
+}
+
+bool readChartAsOwnOf(const Document &doc, const PictureItem &pic, office::Chart *chart)
+{
+    office::Chart read;
+    if (!readChartOf(doc, pic, &read)) return false;
+    if (chart) *chart = chartHasOwnWorkbook(doc, pic) ? office::sheet::chartWithoutBook(read) : read;
+    return true;
 }
 
 QByteArray chartWorkbookOf(const Document &doc, const PictureItem &pic)
@@ -331,7 +354,11 @@ bool changeChartOf(Document &doc, PictureItem &pic, const std::function<bool(off
     // A chart with parts the model does not hold is changed in what it holds only when writing it back loses nothing.
     const Said *s = said(doc, pic);
     if (!s || !s->fullyModeled) return false;
+    // A chart that holds its numbers itself, or behind a workbook made here, is edited as the first and kept with a workbook made again from what it holds.
+    const bool own = s->own;
+    if (own) chart = office::sheet::chartWithoutBook(chart);
     if (!edit(chart)) return false;
+    if (own || chart.externalDataId.isEmpty()) return setChartKeepingBook(doc, pic, chart, pic.rect.size());
     return setChartOf(doc, pic, chart, pic.rect.size());
 }
 
@@ -826,5 +853,153 @@ int dropChartWorkbookNames(const ItemList &items)
         }
     return n;
 }
+
+namespace {
+const QString kBookRelType = QStringLiteral("http://schemas.openxmlformats.org/officeDocument/2006/relationships/package");
+const QString kBookType = QStringLiteral("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+
+PageBase *pageHolding(Document &doc, const QString &id)
+{
+    PageBase *found = nullptr;
+    auto look = [&](PageBase &p) {
+        if (!found)
+            walkItems(p.items, [&](const ItemPtr &it) {
+                if (it->id == id) found = &p;
+            });
+    };
+    for (const auto &p : doc.pages) look(*p);
+    for (const auto &m : doc.masters) look(*m);
+    return found;
+}
+
+QJsonObject partOf(const QByteArray &bytes, const QString &type, const QJsonArray &rels)
+{
+    return QJsonObject{{"type", type}, {"data", QString::fromLatin1(bytes.toBase64())}, {"bytes", double(bytes.size())}, {"sha", QString::fromLatin1(QCryptographicHash::hash(bytes, QCryptographicHash::Sha1).toHex())}, {"rels", rels}};
+}
+
+// The kept chart for a chart made here: its part, and the frame that shows it (the frame is numbered when it is written).
+QJsonObject newKeptChart(const QString &id)
+{
+    const QString main = QStringLiteral("/ppt/charts/chart1.xml");
+    const QString frame = QStringLiteral("<p:graphicFrame xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" "
+                                         "xmlns:p=\"http://schemas.openxmlformats.org/presentationml/2006/main\"><p:nvGraphicFramePr><p:cNvPr id=\"2\" name=\"\"/><p:cNvGraphicFramePr/><p:nvPr/></p:nvGraphicFramePr>"
+                                         "<p:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"0\" cy=\"0\"/></p:xfrm><a:graphic><a:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/chart\">"
+                                         "<c:chart xmlns:c=\"http://schemas.openxmlformats.org/drawingml/2006/chart\" r:id=\"rId1\"/></a:graphicData></a:graphic></p:graphicFrame>");
+    return QJsonObject{{"item", id}, {"main", main}, {"frameXml", frame}, {"parts", QJsonObject{{main, QJsonObject{{"type", QStringLiteral("application/vnd.openxmlformats-officedocument.drawingml.chart+xml")}, {"rels", QJsonArray()}}}}}};
+}
+
+// The entry the workbook is to be put in (the chart's own, or a new one) and the name its part is to have, when there is room: false when the chart is on no page, when its part already links to
+// something else under the id the chart names, or when the document keeps all the workbooks (or bytes) it may.
+bool roomForBook(Document &doc, const PictureItem &pic, qint64 bytes, QJsonObject *entry, QString *name)
+{
+    if (!pageHolding(doc, pic.id)) return false;
+    const KeptChart k = keptChartOf(doc, pic.id);
+    *entry = k.page ? k.entry : newKeptChart(pic.id);
+    const QString main = entry->value(QStringLiteral("main")).toString();
+    const QJsonObject parts = entry->value(QStringLiteral("parts")).toObject();
+    const QString id = office::sheet::chartBookRelationshipId();
+    QString have;
+    for (const QJsonValue &r : parts.value(main).toObject().value(QStringLiteral("rels")).toArray()) {
+        const QJsonObject rel = r.toObject();
+        if (rel.value(QStringLiteral("id")).toString() != id) continue;
+        if (!isWorkbookRel(rel)) return false;
+        have = rel.value(QStringLiteral("target")).toString();
+    }
+    const KeptChartLimits lim = keptChartLimits();
+    if (bytes > lim.workbook) return false;
+    qint64 heldBytes = 0;
+    if (!have.isEmpty()) {
+        if (!usablePartName(have)) return false;
+        *name = have;
+        heldBytes = partBytesOf(parts.value(have).toObject());
+    } else {
+        for (int i = 1; i < 1000; ++i) {
+            const QString candidate = QStringLiteral("/ppt/embeddings/ChartData%1.xlsx").arg(i);
+            if (!parts.contains(candidate)) {
+                *name = candidate;
+                break;
+            }
+        }
+        if (name->isEmpty()) return false;
+    }
+    const KeptWorkbookTotals now = keptWorkbooksIn(doc);
+    return now.workbooks + (have.isEmpty() ? 1 : 0) <= lim.workbooks && now.bytes - heldBytes + bytes <= lim.bytes;
+}
+
+// Puts the workbook in the chart's kept entry, with the chart part it was just written into (roomForBook said it fits).
+void putBook(Document &doc, const PictureItem &pic, QJsonObject entry, const QString &name, const QByteArray &book)
+{
+    const QString main = entry.value(QStringLiteral("main")).toString();
+    QJsonObject parts = entry.value(QStringLiteral("parts")).toObject();
+    QJsonObject mainPart = parts.value(main).toObject();
+    QJsonArray rels = mainPart.value(QStringLiteral("rels")).toArray();
+    bool linked = false;
+    for (const QJsonValue &r : std::as_const(rels))
+        if (r.toObject().value(QStringLiteral("id")).toString() == office::sheet::chartBookRelationshipId()) linked = true;
+    if (!linked) rels.append(QJsonObject{{"id", office::sheet::chartBookRelationshipId()}, {"type", kBookRelType}, {"target", name}});
+    const QJsonObject was = mainPart;
+    mainPart = partOf(pic.chartXml, was.value(QStringLiteral("type")).toString(), rels);
+    parts[main] = mainPart;
+    parts[name] = partOf(book, kBookType, QJsonArray());
+    entry[QStringLiteral("parts")] = parts;
+    entry.remove(QStringLiteral("unchanged"));
+    PageBase *page = pageHolding(doc, pic.id);
+    if (!page) return;
+    QJsonArray charts = page->props.value(QStringLiteral("charts")).toArray();
+    bool put = false;
+    for (int i = 0; i < charts.size() && !put; ++i)
+        if (charts[i].toObject().value(QStringLiteral("item")).toString() == pic.id && charts[i].toObject().value(QStringLiteral("kind")).toString().isEmpty()) {
+            charts[i] = entry;
+            put = true;
+        }
+    if (!put) charts.append(entry);
+    page->props[QStringLiteral("charts")] = charts;
+}
+} // namespace
+
+bool setChartKeepingBook(Document &doc, PictureItem &pic, const office::Chart &chart, const QSizeF &wanted)
+{
+    // (a chart that was kept with a workbook of ours and is laid out no more, or has no room for it, is kept as a chart that holds its numbers, and its workbook goes)
+    const KeptChart was = keptChartOf(doc, pic.id);
+    const bool hadBook = !was.entry.isEmpty() && !workbookNameOf(was.entry).isEmpty() && !pic.chartXml.isEmpty() && !externalIdOf(pic.chartXml).isEmpty();
+    office::Chart pointed = chart;
+    QByteArray book;
+    QJsonObject entry;
+    QString name;
+    if (office::sheet::chartMakeBook(pointed, &book) && roomForBook(doc, pic, book.size(), &entry, &name)) {
+        if (!setChartOf(doc, pic, pointed, wanted)) return false;
+        putBook(doc, pic, entry, name, book);
+        office::sheet::chartNoteOwnBook(pic.chartXml, book);
+        return true;
+    }
+    if (!setChartOf(doc, pic, chart, wanted)) return false;
+    if (hadBook && was.page) {
+        QJsonArray charts = was.page->props.value(QStringLiteral("charts")).toArray();
+        QJsonObject e = withoutWorkbook(was.entry);
+        QJsonObject parts = e.value(QStringLiteral("parts")).toObject();
+        const QString main = e.value(QStringLiteral("main")).toString();
+        QJsonObject mainPart = parts.value(main).toObject();
+        const QByteArray bytes = pic.chartXml;
+        mainPart[QStringLiteral("data")] = QString::fromLatin1(bytes.toBase64());
+        mainPart[QStringLiteral("bytes")] = double(bytes.size());
+        mainPart[QStringLiteral("sha")] = QString::fromLatin1(QCryptographicHash::hash(bytes, QCryptographicHash::Sha1).toHex());
+        parts[main] = mainPart;
+        e[QStringLiteral("parts")] = parts;
+        e.remove(QStringLiteral("unchanged"));
+        charts[was.at] = e;
+        was.page->props[QStringLiteral("charts")] = charts;
+    }
+    return true;
+}
+
+bool giveChartItsBook(Document &doc, PictureItem &pic)
+{
+    office::Chart chart;
+    if (!readChartOf(doc, pic, &chart) || !chart.externalDataId.isEmpty()) return false;
+    const Said *s = said(doc, pic);
+    if (!s || !s->fullyModeled) return false;
+    return setChartKeepingBook(doc, pic, chart, pic.rect.size()) && !externalIdOf(pic.chartXml).isEmpty();
+}
+
 
 } // namespace jp

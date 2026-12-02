@@ -29,6 +29,7 @@ QString insertChart(Editor *ed, office::sheet::ChartForm form)
     if (!chart) return QString();
     ed->beginChange(QCoreApplication::translate("jp::ChartDialogs", "Insert Chart"));
     ed->surfaceItems().push_back(chart);
+    giveChartItsBook(*ed->doc(), *chart);   // (a chart made here has a workbook behind it, kept on its page; one that can't be given one stays as it is)
     ed->endChange();
     ed->select(chart->id);
     return chart->id;

@@ -71,7 +71,7 @@ public:
     bool chartNow(office::Chart *out) override
     {
         const PictureItem *pic = selectedChart(m_ed);
-        return pic && !m_ed->readOnly() && readChartOf(*m_ed->doc(), *pic, out);
+        return pic && !m_ed->readOnly() && readChartAsOwnOf(*m_ed->doc(), *pic, out);
     }
     QString chartId() override
     {

@@ -42,6 +42,15 @@ office::sheet::ChartInfo chartInfoOfPicture(const Document &doc, const PictureIt
 qint64 chartInfosMadeForTest();
 // Whether the chart of the picture is one that is written back whole (changed in what the model holds without losing a part of the file's).
 bool chartIsChangeable(const Document &doc, const PictureItem &pic);
+// Whether the picture's chart reads a workbook made here (sheet/chartbook.h): it is edited as a chart that holds its own numbers, and its workbook is made again after each change.
+bool chartHasOwnWorkbook(const Document &doc, const PictureItem &pic);
+// The chart of the picture as the editing commands see it: a chart with a workbook made here is read as one that holds its own numbers (no references, no workbook named).
+bool readChartAsOwnOf(const Document &doc, const PictureItem &pic, office::Chart *chart);
+// Sets the chart of the picture (setChartOf) and keeps a workbook behind it: made from the chart and kept with it on its page, the series naming its cells. A chart that can't be laid out in one, or
+// that the document has no room for, is set as a chart that holds its numbers (and loses a workbook of ours it had).
+bool setChartKeepingBook(Document &doc, PictureItem &pic, const office::Chart &chart, const QSizeF &size);
+// Gives a chart that holds its numbers itself (one just made, or one an older file had) a workbook; false (nothing changed) for one that has a workbook or can't be given one. An edit gives one too.
+bool giveChartItsBook(Document &doc, PictureItem &pic);
 // The workbook a chart keeps beside it (the part its c:externalData names), from the parts a file's chart was read with (the page's "charts" kept for the picture); empty for a chart with none.
 QByteArray chartWorkbookOf(const Document &doc, const PictureItem &pic);
 // Changes the numbers of a chart that reads cells of its workbook (sheet/chartembed.h): the cells of the workbook and the values the chart stores, from the grid, as one change; false when nothing

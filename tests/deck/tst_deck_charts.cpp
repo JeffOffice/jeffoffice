@@ -16,6 +16,7 @@
 #include "office/chart_write.h"
 #include "office/package.h"
 #include "core/items.h"
+#include "sheet/chartbook.h"
 #include "sheet/chartembed.h"
 #include "sheet/sheetreader.h"
 #include "../chartembedhelpers.h"
@@ -293,6 +294,84 @@ private Q_SLOTS:
         ed->undo();
         QVERIFY(readChartOf(*ed->doc(), *selectedChart(ed), &c));
         QVERIFY(office::sheet::partLookOf(c, office::sheet::ChartPart::Area).fill.name() != QStringLiteral("#fff0c0"));
+    }
+
+    // A chart made with Insert > Chart has a workbook behind it: the saved .pptx names it from the chart part (relationship rId1), holds it as an embedded package, and the series read its cells; an
+    // edit of the numbers is one step that changes the workbook with the chart; the file opened again is a chart that is edited as before, and opening and saving make no workbook.
+    void aChartMadeHereIsSavedWithItsWorkbookAndReadBack()
+    {
+        DeckWindow w;
+        Editor *ed = w.editor();
+        w.act(QStringLiteral("insert.chart.column"))->trigger();
+        PictureItem *pic = selectedChart(ed);
+        QVERIFY(pic);
+        QVERIFY(chartHasOwnWorkbook(*ed->doc(), *pic));
+        const QByteArray book = chartWorkbookOf(*ed->doc(), *pic);
+        QVERIFY(book.startsWith("PK"));
+        const int steps = ed->undoStack()->index();
+        office::sheet::ChartData data = selectedChartInfo(ed).data;
+        data.values[1][2] = 99;
+        data.categories[0] = QStringLiteral("North");
+        QVERIFY(changeSelectedChart(ed, QStringLiteral("Edit Data"), [&](office::Chart &c) { return office::sheet::chartSetData(c, data, office::defaultTheme()); }));
+        QCOMPARE(ed->undoStack()->index(), steps + 1);
+        pic = selectedChart(ed);
+        QVERIFY(chartHasOwnWorkbook(*ed->doc(), *pic));
+        const QByteArray edited = chartWorkbookOf(*ed->doc(), *pic);
+        QVERIFY(edited != book);
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString path = dir.filePath(QStringLiteral("book.pptx")), again = dir.filePath(QStringLiteral("book2.pptx"));
+        QVERIFY(w.saveTo(path));
+        office::Package pkg;
+        {
+            QFile f(path);
+            QVERIFY(f.open(QIODevice::ReadOnly));
+            QVERIFY(pkg.read(f.readAll()));
+        }
+        QStringList charts, books;
+        for (const QString &name : pkg.partNames()) {
+            if (name.startsWith(QLatin1String("/ppt/charts/chart")) && name.endsWith(QLatin1String(".xml"))) charts << name;
+            if (name.startsWith(QLatin1String("/ppt/embeddings/"))) books << name;
+        }
+        QCOMPARE(charts.size(), 1);
+        QCOMPARE(books.size(), 1);
+        const QByteArray part = pkg.part(charts[0]);
+        QVERIFY(part.contains("<c:externalData r:id=\"rId1\">"));
+        QVERIFY(part.contains("<c:f>Sheet1!$A$2:$A$4</c:f>"));
+        QVERIFY(part.contains("North"));
+        QVERIFY(!part.contains("c:numLit"));
+        bool linked = false;
+        for (const office::Relationship &r : pkg.relationships(charts[0]))
+            if (r.id == QLatin1String("rId1") && r.type.endsWith(QLatin1String("/package")) && r.target == books[0]) linked = true;
+        QVERIFY(linked);
+        QCOMPARE(pkg.part(books[0]), edited);
+        // (with JO_CHART_SAMPLES set, the file is kept for the lead to have it opened by another program)
+        if (const QString out = qEnvironmentVariable("JO_CHART_SAMPLES"); !out.isEmpty()) QVERIFY(QFile::copy(path, out + QStringLiteral("/deck-chart.pptx")) || QFile::exists(out + QStringLiteral("/deck-chart.pptx")));
+        // opened again: a chart that holds its own numbers behind that workbook, the same bytes through a save, and an edit takes the workbook along
+        DeckWindow second;
+        QVERIFY(second.openFile(path));
+        Editor *back = second.editor();
+        QVERIFY(!chartsOn(*back->doc(), back->currentPage()).isEmpty());
+        back->select(chartsOn(*back->doc(), back->currentPage()).first()->id);
+        QVERIFY(chartHasOwnWorkbook(*back->doc(), *selectedChart(back)));
+        QCOMPARE(selectedChartInfo(back).data.values, data.values);
+        QCOMPARE(selectedChartInfo(back).data.categories, data.categories);
+        QVERIFY(!selectedChartInfo(back).dataFromWorkbook);
+        const qint64 made = office::sheet::chartBooksMadeForTest();
+        QVERIFY(second.saveTo(again));
+        QCOMPARE(office::sheet::chartBooksMadeForTest(), made);
+        office::Package pkg2;
+        {
+            QFile f(again);
+            QVERIFY(f.open(QIODevice::ReadOnly));
+            QVERIFY(pkg2.read(f.readAll()));
+        }
+        QCOMPARE(pkg2.part(charts[0]), part);
+        QCOMPARE(pkg2.part(books[0]), edited);
+        QVERIFY(changeSelectedChart(back, QStringLiteral("Chart Kind"), [](office::Chart &c) { return office::sheet::chartSetForm(c, office::sheet::ChartForm::Line, office::defaultTheme()); }));
+        QVERIFY(chartHasOwnWorkbook(*back->doc(), *selectedChart(back)));
+        QCOMPARE(office::sheet::chartBooksMadeForTest() - made, qint64(1));
+        QCOMPARE(keptWorkbooksIn(*back->doc()).workbooks, 1);
     }
 
     // Current Selection lists the chart's parts, Format Selection opens the format pane at the one chosen, and Reset to Match Style takes away what was set on it as one step (none when the part
