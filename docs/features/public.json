@@ -4496,7 +4496,8 @@
        "text": "4627c99ec9cc49efaf636dd1a8f3e5bf13e59a0a27cce9ac0f7a4596b0625bd0"
       },
       {
-       "status": "partly",
+       "hide_soon": true,
+       "status": "done",
        "text": "f943b5147ef819a9e9cf3abb0046b726756383aada5da82e64e625b5d27c433e"
       },
       {
@@ -4916,8 +4917,9 @@
        "text": "44d1081dbb68637ec86727e0b8d9fd52bf581b7acc0d5863db7b8b88e7649a4f"
       },
       {
-       "status": "partly",
-       "text": "1e182db9658f0ed3e846e9737739cfd7433df89e2315d45d9fe27ed0a51ad2f5"
+       "hide_soon": true,
+       "status": "done",
+       "text": "74db642edb907016a205546c0cfff2c666afc9f0344fc7bf1aee45a298bdab27"
       },
       {
        "hide_soon": true,
@@ -5514,9 +5516,8 @@
      "heading": "20b294c1d8cfbf92c6f30f3fd68d119761785a0033e239a97bce762f7d850795",
      "items": [
       {
-       "hide_soon": true,
-       "status": "done",
-       "text": "e561e4ef2ebbcd573b45a6935e2f0a8a9dd38d9a35d0cb281f67e94138f87076"
+       "status": "partly",
+       "text": "fd8d819d893621f2283a5bad8e2928625c533a985cf804d6a8edadae5b7715a7"
       },
       {
        "hide_soon": true,
@@ -5772,8 +5773,9 @@
        "text": "9c2455feaddd8b09fbecc74ddd1d153dec9520e6fd70c839facaa7b45d6dffe6"
       },
       {
-       "status": "partly",
-       "text": "cb13d547f5ef76f1a777b792235186358bfcc1331dd5048c68615d27f5b199ce"
+       "hide_soon": true,
+       "status": "done",
+       "text": "2d5e371b1436a9c732231df4c127eaf9b567adaf2712d677be78121790e42017"
       },
       {
        "hide_soon": true,
@@ -10202,18 +10204,6 @@
     "fr": ""
    }
   },
-  "1e182db9658f0ed3e846e9737739cfd7433df89e2315d45d9fe27ed0a51ad2f5": {
-   "drop": false,
-   "en": "Insert an equation typed in a line, with fractions, powers and subscripts, roots, sums, integrals, brackets, accents, matrices, and symbols, or pick a built-in equation. The equation is placed on the page as an object that you can move, resize, rotate, and color, and it opens in the editor again on a double-click or `Enter`.",
-   "es": "Inserte una ecuación escrita en una línea, con fracciones, potencias y subíndices, raíces, sumatorias, integrales, paréntesis, acentos, matrices y símbolos, o elija una ecuación incorporada. La ecuación se coloca en la página como un objeto que puede mover, redimensionar, girar y colorear, y se abre de nuevo en el editor con un doble clic o `Enter`.",
-   "fr": "Insérez une équation saisie sur une ligne, avec fractions, puissances et indices, racines, sommes, intégrales, parenthèses, accents, matrices et symboles, ou choisissez une équation intégrée. L’équation est placée sur la page comme un objet que vous pouvez déplacer, redimensionner, faire pivoter et colorer, et elle se rouvre dans l’éditeur par un double-clic ou `Enter`.",
-   "soon": {
-    "drop": true,
-    "en": "",
-    "es": "",
-    "fr": ""
-   }
-  },
   "1e3be64860c7664da0b12049f1f9b56683b1d1db3ff7cc7a4eae2d1dfcc53dfd": {
    "drop": false,
    "en": "Finish a merge by editing individual documents in a new document, printing, saving as PDF, or making one `.eml` file for each recipient who has an address. No message is sent.",
@@ -11635,6 +11625,18 @@
    "en": "Work with SVG pictures on a Graphics Format tab: change the graphic, convert it to shapes, and set fill, outline, styles, effects, alt text, wrap, and size.",
    "es": "Trabaje con imágenes SVG en una pestaña Formato de gráficos: cambie el gráfico, conviértalo en formas y defina relleno, contorno, estilos, efectos, texto alternativo, ajuste de texto y tamaño.",
    "fr": "Travaillez avec des images SVG dans un onglet Format du graphique : changez le graphique, convertissez-le en formes et réglez le remplissage, le contour, les styles, les effets, le texte alternatif, l’habillage et la taille.",
+   "soon": {
+    "drop": true,
+    "en": "",
+    "es": "",
+    "fr": ""
+   }
+  },
+  "2d5e371b1436a9c732231df4c127eaf9b567adaf2712d677be78121790e42017": {
+   "drop": false,
+   "en": "Opens damaged `.pub` files as far as it can.",
+   "es": "Abre archivos `.pub` dañados hasta donde sea posible.",
+   "fr": "Ouvre les fichiers `.pub` endommagés dans la mesure du possible.",
    "soon": {
     "drop": true,
     "en": "",
@@ -17275,6 +17277,18 @@
    "en": "Right-click a word marked as misspelled for suggestions, Ignore All, and Add to Dictionary.",
    "es": "Haga clic con el botón derecho en una palabra marcada como mal escrita para ver sugerencias, Omitir todo y Agregar al diccionario.",
    "fr": "Faites un clic droit sur un mot signalé comme mal orthographié pour obtenir des suggestions, Ignorer tout et Ajouter au dictionnaire.",
+   "soon": {
+    "drop": true,
+    "en": "",
+    "es": "",
+    "fr": ""
+   }
+  },
+  "74db642edb907016a205546c0cfff2c666afc9f0344fc7bf1aee45a298bdab27": {
+   "drop": false,
+   "en": "Type an equation in a line and place it on the page as an object. Fractions, powers and subscripts, roots, sums, integrals, brackets, accents, matrices, and symbols are supported, and an Equation tab offers symbol menus and structures.",
+   "es": "Escriba una ecuación en una línea y colóquela en la página como un objeto. Se admiten fracciones, potencias y subíndices, raíces, sumas, integrales, paréntesis, acentos, matrices y símbolos, y una pestaña Ecuación ofrece menús de símbolos y estructuras.",
+   "fr": "Saisissez une équation sur une ligne et placez-la dans la page comme un objet. Les fractions, puissances et indices, racines, sommes, intégrales, parenthèses, accents, matrices et symboles sont pris en charge, et un onglet Équation propose des menus de symboles et des structures.",
    "soon": {
     "drop": true,
     "en": "",
@@ -23006,18 +23020,6 @@
     "fr": ""
    }
   },
-  "cb13d547f5ef76f1a777b792235186358bfcc1331dd5048c68615d27f5b199ce": {
-   "drop": false,
-   "en": "Opens damaged `.pub` files as far as it can.",
-   "es": "Abre archivos `.pub` dañados hasta donde es posible.",
-   "fr": "Ouvre les fichiers `.pub` endommagés dans la mesure du possible.",
-   "soon": {
-    "drop": true,
-    "en": "",
-    "es": "",
-    "fr": ""
-   }
-  },
   "cb81360d202d242a77408c151a9ba149b97e2d33dfc92b841d02a3909c0a8184": {
    "drop": false,
    "en": "Page numbers and fields can be inserted in headers and footers.",
@@ -25082,18 +25084,6 @@
     "fr": "Valeurs par défaut pour les nouveaux documents"
    }
   },
-  "e561e4ef2ebbcd573b45a6935e2f0a8a9dd38d9a35d0cb281f67e94138f87076": {
-   "drop": false,
-   "en": "Work with frames for text boxes, pictures, shapes, lines, arrows, tables, text styles, groups, and embedded objects.",
-   "es": "Trabaje con marcos para cuadros de texto, imágenes, formas, líneas, flechas, tablas, estilos de texto, grupos y objetos incrustados.",
-   "fr": "Travaillez avec des cadres pour les zones de texte, images, formes, lignes, flèches, tableaux, styles de texte, groupes et objets incorporés.",
-   "soon": {
-    "drop": true,
-    "en": "",
-    "es": "",
-    "fr": ""
-   }
-  },
   "e565ca9af4cba8c31046c9697a7f0bc7a4374a68e8bb19421a5680d41c2f2ef8": {
    "drop": false,
    "en": "Insert nonbreaking spaces, nonbreaking hyphens, and optional hyphens from the Insert > Symbol menu. Lines break at an optional hyphen only when needed.",
@@ -27012,6 +27002,18 @@
     "en": "",
     "es": "",
     "fr": ""
+   }
+  },
+  "fd8d819d893621f2283a5bad8e2928625c533a985cf804d6a8edadae5b7715a7": {
+   "drop": false,
+   "en": "Frames: text box, picture, shape, line, arrow, table, text styles, group, and embedded object. Insert > Object places a picture from a file, and a `.jpub` file keeps the package of an object made by another program beside the picture that shows it.",
+   "es": "Marcos: cuadro de texto, imagen, forma, línea, flecha, tabla, estilos de texto, grupo y objeto incrustado. Insertar > Objeto coloca una imagen desde un archivo, y un archivo `.jpub` conserva el paquete de un objeto creado por otro programa junto a la imagen que lo muestra.",
+   "fr": "Cadres : zone de texte, image, forme, ligne, flèche, tableau, styles de texte, groupe et objet incorporé. Insérer > Objet place une image depuis un fichier, et un fichier `.jpub` conserve le paquet d’un objet créé par un autre programme à côté de l’image qui l’affiche.",
+   "soon": {
+    "drop": false,
+    "en": "Embedded objects that open in their own program",
+    "es": "Objetos incrustados que se abren en su propio programa",
+    "fr": "Objets incorporés qui s’ouvrent dans leur propre programme"
    }
   },
   "fd995d53cd81d32d64d13a885e3bf7066f58db3b82d80e1d195d1a971981dc3d": {
