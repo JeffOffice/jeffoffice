@@ -11063,21 +11063,37 @@ private Q_SLOTS:
     // the numbers typed and the words as a chart keeps them, every cell its references name equal to what the chart stores beside them (read with the workbook reader), and a text of "=1+1" is text.
     void everyKindOfChartWithEveryCaseOfDataStaysOursThroughADocx()
     {
-        int checked = 0;
+        int checked = 0, saves = 0;
         for (const ChartForm form : office::sheet::chartForms()) {
+            // (every case of one kind is a chart of one document, each put in at the same place so that the charts come in reverse order: saved and opened once for the kind)
+            struct Case {
+                ChartData data;
+                QByteArray where;
+            };
+            QVector<Case> cases;
+            auto doc = textDoc({"Before after"});
             for (const QString &name : jp::testing::ownCaseNames()) {
                 bool applies = true;
                 const ChartData data = jp::testing::ownCaseData(form, name, &applies);
                 if (!applies) continue;
                 const QByteArray where = QStringLiteral("form %1, case %2").arg(int(form)).arg(name).toUtf8();
-                auto doc = textDoc({"Before after"});
                 QTextCursor c(doc->story());
                 c.setPosition(7);
                 QVERIFY2(insertChart(*doc, c, form, data) == PictureResult::Ok, where.constData());
-                const QByteArray saved = doc->toDocx();
-                auto back = open(saved);
-                QVERIFY2(back, where.constData());
-                const ChartInfo info = chartAt(*back, 7);
+                cases.append({data, where});
+            }
+            const QByteArray saved = doc->toDocx();
+            ++saves;
+            auto back = open(saved);
+            QVERIFY2(back, qPrintable(QString::number(int(form))));
+            office::Package p;
+            QVERIFY(p.read(saved));
+            for (int at = 0; at < cases.size(); ++at) {
+                // (the last put in is the first in the text)
+                const int index = int(cases.size()) - 1 - at;
+                const ChartData &data = cases[at].data;
+                const QByteArray &where = cases[at].where;
+                const ChartInfo info = chartAt(*back, 7 + index);
                 QVERIFY2(info.valid && info.dataEditable && !info.dataFromWorkbook, where.constData());
                 QVERIFY2(info.data.values == data.values, where.constData());
                 const bool bubble = jp::testing::ownFormIsBubble(form), xy = jp::testing::ownFormIsXy(form);
@@ -11086,19 +11102,18 @@ private Q_SLOTS:
                 if (!xy)
                     for (int i = 0; i < data.categories.size(); ++i) QVERIFY2(info.data.categories[i] == jp::testing::ownWordKept(data.categories[i]), where.constData());
                 // the chart part the file holds, and the workbook it names
-                office::Package p;
-                QVERIFY2(p.read(saved), where.constData());
-                const QVector<office::Relationship> links = p.relationships(QStringLiteral("/word/charts/chart1.xml"));
+                const QString partName = QStringLiteral("/word/charts/chart%1.xml").arg(index + 1);
+                const QVector<office::Relationship> links = p.relationships(partName);
                 QVERIFY2(links.size() == 1 && links[0].id == QLatin1String("rId1"), where.constData());
                 office::Chart stored;
-                QVERIFY2(office::readChart(p.part(QStringLiteral("/word/charts/chart1.xml")), office::defaultTheme(), office::ColorMap(), &stored), where.constData());
+                QVERIFY2(office::readChart(p.part(partName), office::defaultTheme(), office::ColorMap(), &stored), where.constData());
                 const QString why = jp::testing::ownBookDisagreesWithChart(stored, p.part(links[0].target));
                 QVERIFY2(why.isEmpty(), qPrintable(QString::fromUtf8(where) + QStringLiteral(": ") + why));
                 ++checked;
             }
         }
         QVERIFY(checked > 200);
-        qInfo("%d kinds-by-cases put in, saved as a .docx, opened, and read back", checked);
+        qInfo("%d kinds-by-cases put in, saved as a .docx (%d saves), opened, and read back", checked, saves);
     }
 
     // A chart put in that the document has no room for (a limit of workbooks) holds its numbers itself, and the window says so once with the counted sentence; an edit of it says nothing more.
