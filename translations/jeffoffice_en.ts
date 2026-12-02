@@ -15,7 +15,7 @@
 <context>
     <name>Dialogs</name>
     <message numerus="yes">
-        <location filename="../apps/pub/app/dialogs.cpp" line="+2027"/>
+        <location filename="../apps/pub/app/dialogs.cpp" line="+2033"/>
         <source>Added %n page(s) for the rest of the text.</source>
         <translation>
             <numerusform>Added %n page for the rest of the text.</numerusform>
@@ -61,7 +61,7 @@
 <context>
     <name>Import</name>
     <message numerus="yes">
-        <location filename="../apps/pub/io/importers.cpp" line="+408"/>
+        <location filename="../apps/pub/io/importers.cpp" line="+424"/>
         <source>Created %n email file(s) in %1.</source>
         <translation>
             <numerusform>Created %n email file in %1.</numerusform>
@@ -72,7 +72,7 @@
 <context>
     <name>Importers</name>
     <message numerus="yes">
-        <location line="-231"/>
+        <location line="-246"/>
         <source>%n picture, table, list, comment, or note in &quot;%1&quot; was left out or came in as plain text.</source>
         <translation>
             <numerusform>%n picture, table, list, comment, or note in &quot;%1&quot; was left out or came in as plain text.</numerusform>
@@ -244,6 +244,17 @@
     </message>
 </context>
 <context>
+    <name>PptxImport</name>
+    <message numerus="yes">
+        <location filename="../apps/deck/io/pptximport.cpp" line="+2225"/>
+        <source>This file has more chart workbooks than %1 keeps (%2 in all, or %3 MB of them), so %n chart(s) past that keep only the numbers they show.</source>
+        <translation>
+            <numerusform>This file has more chart workbooks than %1 keeps (%2 in all, or %3 MB of them), so %n chart past that keeps only the numbers it shows.</numerusform>
+            <numerusform>This file has more chart workbooks than %1 keeps (%2 in all, or %3 MB of them), so %n charts past that keep only the numbers they show.</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
     <name>Proofing</name>
     <message numerus="yes">
         <location filename="../libs/shell/app/spelling.cpp" line="+331"/>
@@ -251,6 +262,17 @@
         <translation>
             <numerusform>A word can&apos;t be empty, have a space or a control character in it, or be longer than %n letter.</numerusform>
             <numerusform>A word can&apos;t be empty, have a space or a control character in it, or be longer than %n letters.</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>Reuse</name>
+    <message numerus="yes">
+        <location filename="../apps/deck/core/reuse.cpp" line="+456"/>
+        <source>%n chart(s) could not keep their workbook, so only the numbers the chart shows are kept.</source>
+        <translation>
+            <numerusform>%n chart could not keep its workbook, so only the numbers the chart shows are kept.</numerusform>
+            <numerusform>%n charts could not keep their workbooks, so only the numbers the charts show are kept.</numerusform>
         </translation>
     </message>
 </context>
@@ -633,6 +655,17 @@
     </message>
 </context>
 <context>
+    <name>jp::Editor</name>
+    <message numerus="yes">
+        <location filename="../libs/page/app/editor.cpp" line="+1234"/>
+        <source>%n chart(s) could not keep their workbook, so only the numbers the chart shows are kept.</source>
+        <translation>
+            <numerusform>%n chart could not keep its workbook, so only the numbers the chart shows are kept.</numerusform>
+            <numerusform>%n charts could not keep their workbooks, so only the numbers the charts show are kept.</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
     <name>jp::FilterPopup</name>
     <message numerus="yes">
         <location filename="../apps/crunch/app/filterpopup.cpp" line="+367"/>
@@ -698,7 +731,15 @@
 <context>
     <name>jp::MainWindow</name>
     <message numerus="yes">
-        <location filename="../apps/pub/app/mainwindow.cpp" line="+1708"/>
+        <location filename="../apps/pub/app/mainwindow.cpp" line="+728"/>
+        <source>&quot;%1&quot; has more chart workbooks than JeffPub keeps (%2 in all, or %3 MB of them), so %n chart(s) past that keep only the numbers they show.</source>
+        <translation>
+            <numerusform>&quot;%1&quot; has more chart workbooks than JeffPub keeps (%2 in all, or %3 MB of them), so %n chart past that keeps only the numbers it shows.</numerusform>
+            <numerusform>&quot;%1&quot; has more chart workbooks than JeffPub keeps (%2 in all, or %3 MB of them), so %n charts past that keep only the numbers they show.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location line="+990"/>
         <source>Saved %n drawing(s).</source>
         <translation>
             <numerusform>Saved %n drawing.</numerusform>
@@ -714,7 +755,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../apps/pub/app/mainwindow_actions.cpp" line="+1019"/>
+        <location filename="../apps/pub/app/mainwindow_actions.cpp" line="+1022"/>
         <source>Made %n shapes.</source>
         <translation>
             <numerusform>Made %n shape.</numerusform>

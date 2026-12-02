@@ -1680,7 +1680,7 @@ Artikel achterpagina	4</translation>
         <translation type="unfinished">Verplaatsen</translation>
     </message>
     <message>
-        <location line="+60"/>
+        <location line="+62"/>
         <source>Release to swap the pictures</source>
         <translation type="unfinished">Laat los om de afbeeldingen om te wisselen</translation>
     </message>
@@ -2403,7 +2403,7 @@ Artikel achterpagina	4</translation>
 <context>
     <name>Deck</name>
     <message>
-        <location filename="../apps/deck/core/deck.cpp" line="+141"/>
+        <location filename="../apps/deck/core/deck.cpp" line="+142"/>
         <location filename="../apps/deck/core/masteredit.cpp" line="+237"/>
         <source>%1 Placeholder</source>
         <translation type="unfinished">Tijdelijke aanduiding voor %1</translation>
@@ -3328,7 +3328,7 @@ Artikel achterpagina	4</translation>
     <name>Dialogs</name>
     <message>
         <location filename="../libs/page/app/textdialogs.cpp" line="+97"/>
-        <location filename="../apps/pub/app/dialogs.cpp" line="+118"/>
+        <location filename="../apps/pub/app/dialogs.cpp" line="+119"/>
         <source>No Color</source>
         <translation type="unfinished">Geen kleur</translation>
     </message>
@@ -3440,24 +3440,24 @@ Artikel achterpagina	4</translation>
     </message>
     <message>
         <location line="+5"/>
-        <location line="+585"/>
+        <location line="+590"/>
         <source>New…</source>
         <translation type="unfinished">Nieuw…</translation>
     </message>
     <message>
-        <location line="-585"/>
+        <location line="-590"/>
         <source>Edit…</source>
         <translation type="unfinished">Bewerken…</translation>
     </message>
     <message>
         <location filename="../libs/page/app/textdialogs.cpp" line="-607"/>
         <location filename="../apps/pub/app/dialogs.cpp" line="+1"/>
-        <location line="+585"/>
+        <location line="+590"/>
         <source>Delete</source>
         <translation type="unfinished">Verwijderen</translation>
     </message>
     <message>
-        <location filename="../apps/pub/app/dialogs.cpp" line="-585"/>
+        <location filename="../apps/pub/app/dialogs.cpp" line="-590"/>
         <source>Use This Size</source>
         <translation type="unfinished">Dit formaat gebruiken</translation>
     </message>
@@ -3508,12 +3508,12 @@ Artikel achterpagina	4</translation>
     <message>
         <location line="+8"/>
         <location line="+89"/>
-        <location line="+1161"/>
+        <location line="+1166"/>
         <source>Remove</source>
         <translation type="unfinished">Verwijderen</translation>
     </message>
     <message>
-        <location line="-1250"/>
+        <location line="-1255"/>
         <source>Remove All</source>
         <translation type="unfinished">Alles verwijderen</translation>
     </message>
@@ -3570,7 +3570,7 @@ Artikel achterpagina	4</translation>
     <message>
         <location line="+0"/>
         <location line="+1181"/>
-        <location filename="../apps/pub/app/dialogs.cpp" line="+739"/>
+        <location filename="../apps/pub/app/dialogs.cpp" line="+744"/>
         <source>Italic</source>
         <translation type="unfinished">Cursief</translation>
     </message>
@@ -3596,7 +3596,7 @@ Artikel achterpagina	4</translation>
     <message>
         <location line="+1"/>
         <location line="+146"/>
-        <location filename="../apps/pub/app/dialogs.cpp" line="-646"/>
+        <location filename="../apps/pub/app/dialogs.cpp" line="-651"/>
         <source>Single</source>
         <translation type="unfinished">Enkel</translation>
     </message>
@@ -3627,7 +3627,7 @@ Artikel achterpagina	4</translation>
         <translation type="unfinished">Golf</translation>
     </message>
     <message>
-        <location filename="../apps/pub/app/dialogs.cpp" line="+713"/>
+        <location filename="../apps/pub/app/dialogs.cpp" line="+718"/>
         <source>Font:</source>
         <translation type="unfinished">Lettertype:</translation>
     </message>
@@ -3711,16 +3711,16 @@ Artikel achterpagina	4</translation>
         <location line="+4"/>
         <location filename="../libs/page/app/textdialogs.cpp" line="-151"/>
         <location line="+69"/>
-        <location filename="../apps/pub/app/dialogs.cpp" line="-934"/>
-        <location line="+1019"/>
+        <location filename="../apps/pub/app/dialogs.cpp" line="-939"/>
+        <location line="+1024"/>
         <source>Left</source>
         <translation>Links</translation>
     </message>
     <message>
         <location filename="../libs/page/app/textdialogs.cpp" line="-69"/>
         <location line="+69"/>
-        <location filename="../apps/pub/app/dialogs.cpp" line="-620"/>
-        <location line="+620"/>
+        <location filename="../apps/pub/app/dialogs.cpp" line="-625"/>
+        <location line="+625"/>
         <source>Center</source>
         <translation type="unfinished">Centreren</translation>
     </message>
@@ -3729,8 +3729,8 @@ Artikel achterpagina	4</translation>
         <location line="+4"/>
         <location filename="../libs/page/app/textdialogs.cpp" line="-69"/>
         <location line="+69"/>
-        <location filename="../apps/pub/app/dialogs.cpp" line="-1018"/>
-        <location line="+1018"/>
+        <location filename="../apps/pub/app/dialogs.cpp" line="-1023"/>
+        <location line="+1023"/>
         <source>Right</source>
         <translation>Rechts</translation>
     </message>
@@ -3766,7 +3766,7 @@ Artikel achterpagina	4</translation>
     </message>
     <message>
         <location line="+3"/>
-        <location filename="../apps/pub/app/dialogs.cpp" line="-705"/>
+        <location filename="../apps/pub/app/dialogs.cpp" line="-710"/>
         <source>Left to right</source>
         <translation type="unfinished">Van links naar rechts</translation>
     </message>
@@ -3776,7 +3776,7 @@ Artikel achterpagina	4</translation>
         <translation type="unfinished">Van rechts naar links</translation>
     </message>
     <message>
-        <location filename="../apps/pub/app/dialogs.cpp" line="+783"/>
+        <location filename="../apps/pub/app/dialogs.cpp" line="+788"/>
         <source>Alignment:</source>
         <translation type="unfinished">Uitlijning:</translation>
     </message>
@@ -3827,8 +3827,8 @@ Artikel achterpagina	4</translation>
     </message>
     <message>
         <location line="+5"/>
-        <location filename="../apps/pub/app/dialogs.cpp" line="-919"/>
-        <location line="+1106"/>
+        <location filename="../apps/pub/app/dialogs.cpp" line="-924"/>
+        <location line="+1111"/>
         <source>Position</source>
         <translation>Positie</translation>
     </message>
@@ -3855,16 +3855,16 @@ Artikel achterpagina	4</translation>
     </message>
     <message>
         <location line="+2"/>
-        <location filename="../apps/pub/app/dialogs.cpp" line="-1013"/>
+        <location filename="../apps/pub/app/dialogs.cpp" line="-1018"/>
         <location line="+261"/>
-        <location line="+389"/>
+        <location line="+394"/>
         <location line="+540"/>
         <source>Color</source>
         <translation>Kleur</translation>
     </message>
     <message>
         <location line="+125"/>
-        <location filename="../apps/pub/app/dialogs.cpp" line="-1147"/>
+        <location filename="../apps/pub/app/dialogs.cpp" line="-1152"/>
         <source>Direction</source>
         <translation>Richting</translation>
     </message>
@@ -3895,7 +3895,7 @@ Artikel achterpagina	4</translation>
     </message>
     <message>
         <location line="+4"/>
-        <location filename="../apps/pub/app/dialogs.cpp" line="+1272"/>
+        <location filename="../apps/pub/app/dialogs.cpp" line="+1277"/>
         <source>Line spacing</source>
         <translation>Regelafstand</translation>
     </message>
@@ -3912,7 +3912,7 @@ Artikel achterpagina	4</translation>
     <message>
         <location line="+4"/>
         <location line="+244"/>
-        <location filename="../apps/pub/app/dialogs.cpp" line="-1229"/>
+        <location filename="../apps/pub/app/dialogs.cpp" line="-1234"/>
         <location line="+57"/>
         <location line="+108"/>
         <source>None</source>
@@ -4251,19 +4251,19 @@ Artikel achterpagina	4</translation>
     <message>
         <location line="+1"/>
         <location line="+416"/>
-        <location line="+1193"/>
+        <location line="+1198"/>
         <source>Width</source>
         <translation>Breedte</translation>
     </message>
     <message>
-        <location line="-1608"/>
+        <location line="-1613"/>
         <location line="+414"/>
-        <location line="+1195"/>
+        <location line="+1200"/>
         <source>Height</source>
         <translation>Hoogte</translation>
     </message>
     <message>
-        <location line="-1608"/>
+        <location line="-1613"/>
         <source>Orientation</source>
         <translation>Afdrukstand</translation>
     </message>
@@ -4389,12 +4389,12 @@ Artikel achterpagina	4</translation>
     <message>
         <location line="+1"/>
         <location line="+172"/>
-        <location line="+389"/>
+        <location line="+394"/>
         <source>Transparency</source>
         <translation>Transparantie</translation>
     </message>
     <message>
-        <location line="-560"/>
+        <location line="-565"/>
         <source>Line color</source>
         <translation>Lijnkleur</translation>
     </message>
@@ -4425,12 +4425,12 @@ Artikel achterpagina	4</translation>
     </message>
     <message>
         <location line="+20"/>
-        <location line="+1194"/>
+        <location line="+1199"/>
         <source>Rotation</source>
         <translation>Draaiing</translation>
     </message>
     <message>
-        <location line="-1189"/>
+        <location line="-1194"/>
         <source>Middle left</source>
         <translation type="unfinished">Midden links</translation>
     </message>
@@ -4451,18 +4451,18 @@ Artikel achterpagina	4</translation>
     </message>
     <message>
         <location line="+17"/>
-        <location line="+1158"/>
+        <location line="+1163"/>
         <source>Horizontal position</source>
         <translation>Horizontale positie</translation>
     </message>
     <message>
-        <location line="-1157"/>
-        <location line="+1158"/>
+        <location line="-1162"/>
+        <location line="+1163"/>
         <source>Vertical position</source>
         <translation>Verticale positie</translation>
     </message>
     <message>
-        <location line="-1157"/>
+        <location line="-1162"/>
         <source>Wrapping style</source>
         <translation>Terugloopstijl</translation>
     </message>
@@ -4522,7 +4522,7 @@ Artikel achterpagina	4</translation>
         <translation type="unfinished">&quot;Vervolg van pagina…&quot; opnemen</translation>
     </message>
     <message>
-        <location line="+383"/>
+        <location line="+388"/>
         <location line="+56"/>
         <source>A built-in scheme has the name &quot;%1&quot;. Choose another name.</source>
         <translation type="unfinished">Er bestaat al een ingebouwd schema met de naam &quot;%1&quot;. Kies een andere naam.</translation>
@@ -4652,7 +4652,7 @@ Artikel achterpagina	4</translation>
         <translation type="unfinished">Tekstbestanden (*.txt *.rtf *.html *.htm *.docx *.doc *.odt *.md)</translation>
     </message>
     <message>
-        <location line="-1291"/>
+        <location line="-1296"/>
         <source>Text Box</source>
         <translation type="unfinished">Tekstvak</translation>
     </message>
@@ -4712,7 +4712,7 @@ Artikel achterpagina	4</translation>
         <translation>Basispagina</translation>
     </message>
     <message>
-        <location line="+41"/>
+        <location line="+46"/>
         <source>Select a Business Information set</source>
         <translation>Selecteer een set bedrijfsgegevens</translation>
     </message>
@@ -4784,7 +4784,7 @@ Artikel achterpagina	4</translation>
     </message>
     <message>
         <location filename="../libs/page/app/textdialogs.cpp" line="-164"/>
-        <location filename="../apps/pub/app/dialogs.cpp" line="-695"/>
+        <location filename="../apps/pub/app/dialogs.cpp" line="-700"/>
         <source>Tint</source>
         <translation type="unfinished">Tint</translation>
     </message>
@@ -5182,7 +5182,7 @@ Artikel achterpagina	4</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location filename="../apps/pub/app/dialogs.cpp" line="+271"/>
+        <location filename="../apps/pub/app/dialogs.cpp" line="+276"/>
         <source>Angle</source>
         <translation>Hoek</translation>
     </message>
@@ -5219,8 +5219,8 @@ Artikel achterpagina	4</translation>
     </message>
     <message>
         <location line="+0"/>
-        <location filename="../apps/pub/app/dialogs.cpp" line="-831"/>
-        <location line="+1366"/>
+        <location filename="../apps/pub/app/dialogs.cpp" line="-836"/>
+        <location line="+1371"/>
         <source>Name</source>
         <translation>Naam</translation>
     </message>
@@ -5320,7 +5320,7 @@ Artikel achterpagina	4</translation>
     </message>
     <message>
         <location line="+8"/>
-        <location filename="../apps/pub/app/dialogs.cpp" line="-918"/>
+        <location filename="../apps/pub/app/dialogs.cpp" line="-923"/>
         <source>Hyperlink</source>
         <translation>Hyperlink</translation>
     </message>
@@ -5330,7 +5330,7 @@ Artikel achterpagina	4</translation>
         <translation type="unfinished">Hyperlink verwijderen</translation>
     </message>
     <message>
-        <location filename="../apps/pub/app/dialogs.cpp" line="+150"/>
+        <location filename="../apps/pub/app/dialogs.cpp" line="+155"/>
         <location line="+2"/>
         <location line="+1"/>
         <source>Bookmark</source>
@@ -5369,7 +5369,7 @@ Artikel achterpagina	4</translation>
         <translation>Logo</translation>
     </message>
     <message>
-        <location line="-322"/>
+        <location line="-327"/>
         <location line="+45"/>
         <source>Vertical alignment</source>
         <translation>Verticale uitlijning</translation>
@@ -5398,7 +5398,7 @@ Artikel achterpagina	4</translation>
         <translation>Ondermarge</translation>
     </message>
     <message>
-        <location line="+273"/>
+        <location line="+278"/>
         <source>Pictures (*.png *.jpg *.jpeg *.gif *.bmp *.svg *.wmf *.emf)</source>
         <translation type="unfinished">Afbeeldingen (*.png *.jpg *.jpeg *.gif *.bmp *.svg *.wmf *.emf)</translation>
     </message>
@@ -6062,7 +6062,7 @@ Artikel achterpagina	4</translation>
     </message>
     <message>
         <location filename="../libs/page/app/saveoptions.cpp" line="-15"/>
-        <location filename="../apps/pub/app/mainwindow.cpp" line="+465"/>
+        <location filename="../apps/pub/app/mainwindow.cpp" line="+466"/>
         <location filename="../apps/write/app/writewindow.cpp" line="+920"/>
         <source>Save</source>
         <translation type="unfinished">Opslaan</translation>
@@ -6139,38 +6139,38 @@ Artikel achterpagina	4</translation>
         <translation type="unfinished">Paginanummer</translation>
     </message>
     <message>
-        <location line="-906"/>
-        <location line="+886"/>
+        <location line="-911"/>
+        <location line="+891"/>
         <source>Top left</source>
         <translation type="unfinished">Linksboven</translation>
     </message>
     <message>
-        <location line="-886"/>
-        <location line="+886"/>
+        <location line="-891"/>
+        <location line="+891"/>
         <source>Top center</source>
         <translation type="unfinished">Midden boven</translation>
     </message>
     <message>
-        <location line="-886"/>
-        <location line="+886"/>
+        <location line="-891"/>
+        <location line="+891"/>
         <source>Top right</source>
         <translation type="unfinished">Rechtsboven</translation>
     </message>
     <message>
-        <location line="-884"/>
-        <location line="+884"/>
+        <location line="-889"/>
+        <location line="+889"/>
         <source>Bottom left</source>
         <translation type="unfinished">Linksonder</translation>
     </message>
     <message>
-        <location line="-884"/>
-        <location line="+884"/>
+        <location line="-889"/>
+        <location line="+889"/>
         <source>Bottom center</source>
         <translation type="unfinished">Midden onder</translation>
     </message>
     <message>
-        <location line="-884"/>
-        <location line="+884"/>
+        <location line="-889"/>
+        <location line="+889"/>
         <source>Bottom right</source>
         <translation type="unfinished">Rechtsonder</translation>
     </message>
@@ -9068,7 +9068,7 @@ Opslaan zonder reservekopie?</translation>
         <translation type="unfinished">Het bestand bevat geen rijen.</translation>
     </message>
     <message>
-        <location filename="../apps/pub/io/importers.cpp" line="+308"/>
+        <location filename="../apps/pub/io/importers.cpp" line="+324"/>
         <source>%1 (merged)</source>
         <translation type="unfinished">%1 (samengevoegd)</translation>
     </message>
@@ -9251,7 +9251,7 @@ Open deze bestanden in uw e-mailprogramma om ze te verzenden.</translation>
 <context>
     <name>Importers</name>
     <message>
-        <location filename="../apps/pub/io/importers.cpp" line="-702"/>
+        <location filename="../apps/pub/io/importers.cpp" line="-717"/>
         <source>&quot;%1&quot; is larger than the %2 MB of text JeffPub puts in at once, so none of it was inserted.</source>
         <translation type="unfinished">&quot;%1&quot; is groter dan de %2 MB aan tekst die JeffPub in één keer invoegt, dus er is niets ingevoegd.</translation>
     </message>
@@ -9635,7 +9635,7 @@ Open deze bestanden in uw e-mailprogramma om ze te verzenden.</translation>
 <context>
     <name>MainWindow</name>
     <message>
-        <location filename="../apps/pub/app/mainwindow.cpp" line="+623"/>
+        <location filename="../apps/pub/app/mainwindow.cpp" line="+632"/>
         <source>A picture on page %1 has low resolution (%2 ppi; printers ask for 300).</source>
         <translation type="unfinished">Een afbeelding op pagina %1 heeft een lage resolutie (%2 ppi; drukkerijen vragen 300).</translation>
     </message>
@@ -12496,8 +12496,16 @@ Nu downloaden van %2? (%3, eenmalig.)</translation>
         <source>The macros in this file are too large to keep, and were left out.</source>
         <translation type="unfinished">De macro&apos;s in dit bestand zijn te groot om te bewaren en zijn weggelaten.</translation>
     </message>
+    <message numerus="yes">
+        <location line="+18"/>
+        <source>This file has more chart workbooks than %1 keeps (%2 in all, or %3 MB of them), so %n chart(s) past that keep only the numbers they show.</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
     <message>
-        <location line="+16"/>
+        <location line="+4"/>
         <source>This file has more comments than %1 keeps (%2 threads in all, and %3 replies to each), so %4 past that were left out.</source>
         <translation type="unfinished">Dit bestand bevat meer opmerkingen dan %1 kan bewaren (%2 discussies in totaal, en %3 antwoorden per discussie), dus %4 daarvan zijn weggelaten.</translation>
     </message>
@@ -14293,9 +14301,17 @@ Nu downloaden van %2? (%3, eenmalig.)</translation>
 <context>
     <name>Reuse</name>
     <message>
-        <location filename="../apps/deck/core/reuse.cpp" line="+441"/>
+        <location filename="../apps/deck/core/reuse.cpp" line="+444"/>
         <source>Sounds of animation effects that don&apos;t fit in this presentation were left out.</source>
         <translation type="unfinished">Geluiden van animatie-effecten die niet in deze presentatie pasten, zijn weggelaten.</translation>
+    </message>
+    <message numerus="yes">
+        <location line="+12"/>
+        <source>%n chart(s) could not keep their workbook, so only the numbers the chart shows are kept.</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
     </message>
 </context>
 <context>
@@ -24146,7 +24162,7 @@ Bron: %3</translation>
 <context>
     <name>jp::Chart</name>
     <message>
-        <location filename="../libs/page/core/chartobject.cpp" line="+190"/>
+        <location filename="../libs/page/core/chartobject.cpp" line="+194"/>
         <location line="+1"/>
         <source>Chart</source>
         <translation type="unfinished">Grafiek</translation>
@@ -39414,18 +39430,18 @@ Het bestand kan niet worden gelezen.</translation>
     </message>
     <message>
         <location line="-300"/>
-        <location line="+353"/>
+        <location line="+355"/>
         <source>Delete Slide</source>
         <translation type="unfinished">Dia verwijderen</translation>
     </message>
     <message>
-        <location line="-352"/>
-        <location line="+363"/>
+        <location line="-354"/>
+        <location line="+365"/>
         <source>Hide Slide</source>
         <translation type="unfinished">Dia verbergen</translation>
     </message>
     <message>
-        <location line="-362"/>
+        <location line="-364"/>
         <source>Reset</source>
         <translation type="unfinished">Opnieuw instellen</translation>
     </message>
@@ -39541,7 +39557,7 @@ Het bestand kan niet worden gelezen.</translation>
         <translation type="unfinished"> (alleen-lezen)</translation>
     </message>
     <message>
-        <location line="+126"/>
+        <location line="+128"/>
         <source>Cut Slide</source>
         <translation type="unfinished">Dia knippen</translation>
     </message>
@@ -40320,7 +40336,7 @@ Het bestand kan niet worden gelezen.</translation>
         <translation type="unfinished">Dia %1</translation>
     </message>
     <message>
-        <location filename="../apps/deck/app/deckwindow.cpp" line="-182"/>
+        <location filename="../apps/deck/app/deckwindow.cpp" line="-184"/>
         <location filename="../apps/deck/app/deckwindow_dialogs.cpp" line="-131"/>
         <source>View</source>
         <translation type="unfinished">Beeld</translation>
@@ -40448,32 +40464,32 @@ Het bestand kan niet worden gelezen.</translation>
         <translation type="unfinished">Gevonden wijzigingen: %1</translation>
     </message>
     <message>
-        <location line="+50"/>
+        <location line="+51"/>
         <source>Accept Change</source>
         <translation type="unfinished">Wijziging accepteren</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+7"/>
         <source>This change can&apos;t be taken into the presentation.</source>
         <translation type="unfinished">Deze wijziging kan niet in de presentatie worden overgenomen.</translation>
     </message>
     <message>
-        <location line="+20"/>
+        <location line="+21"/>
         <source>Reject Change</source>
         <translation type="unfinished">Wijziging weigeren</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+7"/>
         <source>This change can&apos;t be taken back.</source>
         <translation type="unfinished">Deze wijziging kan niet ongedaan worden gemaakt.</translation>
     </message>
     <message>
-        <location line="+19"/>
+        <location line="+20"/>
         <source>Accept All Changes</source>
         <translation type="unfinished">Alle wijzigingen accepteren</translation>
     </message>
     <message>
-        <location line="+17"/>
+        <location line="+19"/>
         <source>Reject All Changes</source>
         <translation type="unfinished">Alle wijzigingen weigeren</translation>
     </message>
@@ -42839,7 +42855,7 @@ Het bestand kan niet worden gelezen.</translation>
         <translation type="unfinished">%1 kan niet worden gelezen: %2</translation>
     </message>
     <message>
-        <location filename="../apps/deck/app/deckwindow_compare.cpp" line="-144"/>
+        <location filename="../apps/deck/app/deckwindow_compare.cpp" line="-151"/>
         <location filename="../apps/deck/app/deckwindow_design.cpp" line="-13"/>
         <location line="+13"/>
         <source>The file can&apos;t be read.</source>
@@ -44662,7 +44678,7 @@ Het bestand kan niet worden gelezen.</translation>
         <translation type="unfinished">Typen</translation>
     </message>
     <message>
-        <location line="+89"/>
+        <location line="+91"/>
         <source>Insert %1</source>
         <translation type="unfinished">%1 invoegen</translation>
     </message>
@@ -44702,12 +44718,20 @@ Het bestand kan niet worden gelezen.</translation>
         <translation type="unfinished">Meerdere keren dupliceren</translation>
     </message>
     <message>
-        <location line="+39"/>
+        <location line="+41"/>
         <source>The first copy would be bigger or smaller than an object can be, or off the page by too much.</source>
         <translation type="unfinished">De eerste kopie zou groter of kleiner zijn dan een object kan zijn, of te ver buiten de pagina vallen.</translation>
     </message>
+    <message numerus="yes">
+        <location line="+15"/>
+        <source>%n chart(s) could not keep their workbook, so only the numbers the chart shows are kept.</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
     <message>
-        <location line="+58"/>
+        <location line="+54"/>
         <source>Group</source>
         <translation type="unfinished">Groeperen</translation>
     </message>
@@ -44902,7 +44926,7 @@ Het bestand kan niet worden gelezen.</translation>
         <translation type="unfinished">Tabelgrootte</translation>
     </message>
     <message>
-        <location line="+246"/>
+        <location line="+247"/>
         <source>Cut</source>
         <translation type="unfinished">Knippen</translation>
     </message>
@@ -44935,7 +44959,7 @@ Het bestand kan niet worden gelezen.</translation>
         <translation type="unfinished">De afbeeldingen daarin zijn samen groter dan ingevoegd kan worden, dus er is niets ingevoegd.</translation>
     </message>
     <message>
-        <location line="+97"/>
+        <location line="+100"/>
         <source>That table is too big to paste as a table (more than %1 rows, %2 columns, or %3 cells, or too much to read)</source>
         <translation type="unfinished">Die tabel is te groot om als tabel te plakken (meer dan %1 rijen, %2 kolommen of %3 cellen, of te veel om te lezen)</translation>
     </message>
@@ -45011,7 +45035,7 @@ Het bestand kan niet worden gelezen.</translation>
         <translation type="unfinished">Tekst plakken</translation>
     </message>
     <message>
-        <location filename="../apps/pub/templates/changetemplate.cpp" line="+688"/>
+        <location filename="../apps/pub/templates/changetemplate.cpp" line="+696"/>
         <source>Change Template</source>
         <translation type="unfinished">Sjabloon wijzigen</translation>
     </message>
@@ -45036,7 +45060,7 @@ Het bestand kan niet worden gelezen.</translation>
         <translation type="unfinished">Pagina invoegen</translation>
     </message>
     <message>
-        <location line="+58"/>
+        <location line="+62"/>
         <source>A publication must have at least one page.</source>
         <translation type="unfinished">Een publicatie moet ten minste één pagina hebben.</translation>
     </message>
@@ -45071,7 +45095,7 @@ Het bestand kan niet worden gelezen.</translation>
         <translation type="unfinished">Nieuwe basispagina</translation>
     </message>
     <message>
-        <location line="+28"/>
+        <location line="+32"/>
         <source>A publication needs at least one master page.</source>
         <translation type="unfinished">Een publicatie moet ten minste één basispagina hebben.</translation>
     </message>
@@ -51236,7 +51260,7 @@ Bron: %3</translation>
 <context>
     <name>jp::MainWindow</name>
     <message>
-        <location filename="../apps/pub/app/mainwindow.cpp" line="-1692"/>
+        <location filename="../apps/pub/app/mainwindow.cpp" line="-1701"/>
         <location filename="../apps/pub/app/mainwindow_actions.cpp" line="+511"/>
         <source>%1 (%2)</source>
         <translation type="unfinished">%1 (%2)</translation>
@@ -51262,10 +51286,12 @@ Bron: %3</translation>
         <translation type="unfinished">Uw tekst en afbeeldingen zijn naar het nieuwe ontwerp verplaatst.</translation>
     </message>
     <message>
-        <location line="+58"/>
+        <location line="+60"/>
         <location line="+18"/>
         <location line="+34"/>
-        <location line="+51"/>
+        <location line="+52"/>
+        <location line="+1"/>
+        <location line="+5"/>
         <location line="+1"/>
         <location line="+4"/>
         <location line="+1"/>
@@ -51275,7 +51301,7 @@ Bron: %3</translation>
         <translation type="unfinished">Openen</translation>
     </message>
     <message>
-        <location line="-360"/>
+        <location line="-367"/>
         <location line="+18"/>
         <location line="+34"/>
         <source>JeffPub can&apos;t open &quot;%1&quot;.
@@ -51284,7 +51310,7 @@ Bron: %3</translation>
 %2</translation>
     </message>
     <message>
-        <location line="+60"/>
+        <location line="+67"/>
         <source>Opened .pub file. %1</source>
         <translation type="unfinished">.pub-bestand geopend. %1</translation>
     </message>
@@ -51322,27 +51348,27 @@ Bron: %3</translation>
         <translation type="unfinished">JeffPub-publicatie (*.jpub)</translation>
     </message>
     <message>
-        <location line="-300"/>
-        <location line="+282"/>
+        <location line="-307"/>
+        <location line="+289"/>
         <location line="+18"/>
         <source>.pub Publication Files (*.pub)</source>
         <translation type="unfinished">.pub-publicatiebestanden (*.pub)</translation>
     </message>
     <message>
-        <location line="-518"/>
+        <location line="-527"/>
         <source> (Read-Only)</source>
         <translation type="unfinished"> (alleen-lezen)</translation>
     </message>
     <message>
-        <location line="+295"/>
+        <location line="+297"/>
         <location line="+6"/>
-        <location line="+63"/>
+        <location line="+64"/>
         <location line="+1"/>
         <source>Open and Repair</source>
         <translation type="unfinished">Openen en herstellen</translation>
     </message>
     <message>
-        <location line="-70"/>
+        <location line="-71"/>
         <source>&quot;%1&quot; has a password, and a file with a password can&apos;t be repaired. Open it with its password instead.</source>
         <translation type="unfinished">&quot;%1&quot; heeft een wachtwoord, en een bestand met wachtwoord kan niet worden hersteld. Open het in plaats daarvan met het wachtwoord.</translation>
     </message>
@@ -51354,7 +51380,7 @@ Bron: %3</translation>
 %2</translation>
     </message>
     <message>
-        <location line="+37"/>
+        <location line="+38"/>
         <source>Repaired %1</source>
         <translation type="unfinished">%1 hersteld</translation>
     </message>
@@ -51387,8 +51413,16 @@ Bron: %3</translation>
         <source>&quot;%1&quot; has more equations than JeffPub keeps (%2, or %3 MB of them), so the equations past that were left out.</source>
         <translation type="unfinished">&quot;%1&quot; heeft meer vergelijkingen dan JeffPub bewaart (%2, of %3 MB daarvan), dus de vergelijkingen daarna zijn weggelaten.</translation>
     </message>
-    <message>
+    <message numerus="yes">
         <location line="+5"/>
+        <source>&quot;%1&quot; has more chart workbooks than JeffPub keeps (%2 in all, or %3 MB of them), so %n chart(s) past that keep only the numbers they show.</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
+        <location line="+6"/>
         <source>&quot;%1&quot; has more comments than JeffPub keeps (%2 threads in all, and %3 replies to each), so %4 past that were left out.</source>
         <translation type="unfinished">&quot;%1&quot; heeft meer opmerkingen dan JeffPub bewaart (%2 draadjes in totaal, en %3 antwoorden per draadje), dus %4 daarna zijn weggelaten.</translation>
     </message>
@@ -51663,8 +51697,8 @@ Bron: %3</translation>
         <translation type="unfinished">Kleurprofielen (*.icc *.icm)</translation>
     </message>
     <message>
-        <location line="-596"/>
-        <location line="+596"/>
+        <location line="-603"/>
+        <location line="+603"/>
         <location filename="../apps/pub/app/mainwindow_actions.cpp" line="+622"/>
         <source>All Files (*)</source>
         <translation type="unfinished">Alle bestanden (*)</translation>
@@ -51752,7 +51786,7 @@ Bron: %3</translation>
     </message>
     <message>
         <location line="+37"/>
-        <location filename="../apps/pub/app/mainwindow_actions.cpp" line="+823"/>
+        <location filename="../apps/pub/app/mainwindow_actions.cpp" line="+826"/>
         <source>Page %1</source>
         <translation type="unfinished">Pagina %1</translation>
     </message>
@@ -51804,8 +51838,8 @@ Bron: %3</translation>
         <location line="+19"/>
         <location line="+8"/>
         <location line="+4"/>
-        <location filename="../apps/pub/app/mainwindow_actions.cpp" line="-1444"/>
-        <location line="+1317"/>
+        <location filename="../apps/pub/app/mainwindow_actions.cpp" line="-1447"/>
+        <location line="+1320"/>
         <source>Save as Picture</source>
         <translation type="unfinished">Opslaan als afbeelding</translation>
     </message>
@@ -51916,7 +51950,7 @@ Bron: %3</translation>
     </message>
     <message>
         <location line="+75"/>
-        <location filename="../apps/pub/app/mainwindow_actions.cpp" line="-1316"/>
+        <location filename="../apps/pub/app/mainwindow_actions.cpp" line="-1319"/>
         <source>Save as Web Page</source>
         <translation type="unfinished">Opslaan als webpagina</translation>
     </message>
@@ -51938,7 +51972,7 @@ Bron: %3</translation>
     </message>
     <message>
         <location line="-47"/>
-        <location filename="../apps/pub/app/mainwindow_actions.cpp" line="+1170"/>
+        <location filename="../apps/pub/app/mainwindow_actions.cpp" line="+1173"/>
         <source>Change Picture</source>
         <translation type="unfinished">Afbeelding wijzigen</translation>
     </message>
@@ -51959,7 +51993,7 @@ Bron: %3</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location filename="../apps/pub/app/mainwindow_actions.cpp" line="-908"/>
+        <location filename="../apps/pub/app/mainwindow_actions.cpp" line="-911"/>
         <source>An equation can&apos;t be put here.</source>
         <translation type="unfinished">Hier kan geen vergelijking worden geplaatst.</translation>
     </message>
@@ -51976,7 +52010,7 @@ Bron: %3</translation>
     <message>
         <location line="+24"/>
         <location line="+34"/>
-        <location filename="../apps/pub/app/mainwindow_actions.cpp" line="+772"/>
+        <location filename="../apps/pub/app/mainwindow_actions.cpp" line="+775"/>
         <location line="+10"/>
         <source>Text Fit</source>
         <translation type="unfinished">Tekst passend maken</translation>
@@ -51988,7 +52022,7 @@ Bron: %3</translation>
     </message>
     <message>
         <location line="+5"/>
-        <location filename="../apps/pub/app/mainwindow_actions.cpp" line="-613"/>
+        <location filename="../apps/pub/app/mainwindow_actions.cpp" line="-616"/>
         <source>Wrap Text</source>
         <translation type="unfinished">Tekstterugloop</translation>
     </message>
@@ -52011,7 +52045,7 @@ Bron: %3</translation>
         <translation type="unfinished">Nieuwe lege publicatie</translation>
     </message>
     <message>
-        <location filename="../apps/pub/app/mainwindow.cpp" line="-1705"/>
+        <location filename="../apps/pub/app/mainwindow.cpp" line="-1712"/>
         <location filename="../apps/pub/app/mainwindow_actions.cpp" line="+204"/>
         <source>Publications (*.jpub *.pub)</source>
         <translation type="unfinished">Publicaties (*.jpub *.pub)</translation>
@@ -52239,12 +52273,12 @@ Bron: %3</translation>
     <message>
         <location line="+1"/>
         <location line="+3"/>
-        <location line="+1044"/>
+        <location line="+1047"/>
         <source>Small Caps</source>
         <translation type="unfinished">Klein kapitaal</translation>
     </message>
     <message>
-        <location line="-1042"/>
+        <location line="-1045"/>
         <location line="+3"/>
         <source>All Caps</source>
         <translation type="unfinished">Hoofdletters</translation>
@@ -52281,39 +52315,39 @@ Bron: %3</translation>
     </message>
     <message>
         <location line="+15"/>
-        <location line="+1261"/>
+        <location line="+1264"/>
         <source>Very Tight</source>
         <translation type="unfinished">Zeer smal</translation>
     </message>
     <message>
-        <location line="-1261"/>
+        <location line="-1264"/>
         <location line="+297"/>
-        <location line="+964"/>
+        <location line="+967"/>
         <location filename="../apps/pub/app/mainwindow_formatpane.cpp" line="+30"/>
         <source>Tight</source>
         <translation type="unfinished">Smal</translation>
     </message>
     <message>
-        <location line="-1261"/>
+        <location line="-1264"/>
         <location line="+445"/>
-        <location line="+816"/>
+        <location line="+819"/>
         <source>Normal</source>
         <translation type="unfinished">Normaal</translation>
     </message>
     <message>
-        <location line="-1261"/>
-        <location line="+1261"/>
+        <location line="-1264"/>
+        <location line="+1264"/>
         <source>Loose</source>
         <translation type="unfinished">Breed</translation>
     </message>
     <message>
-        <location line="-1261"/>
-        <location line="+1261"/>
+        <location line="-1264"/>
+        <location line="+1264"/>
         <source>Very Loose</source>
         <translation type="unfinished">Zeer breed</translation>
     </message>
     <message>
-        <location line="-1255"/>
+        <location line="-1258"/>
         <source>Character Spacing</source>
         <translation type="unfinished">Tekenafstand</translation>
     </message>
@@ -52341,14 +52375,14 @@ Bron: %3</translation>
         <location line="+278"/>
         <location line="+94"/>
         <location line="+80"/>
-        <location line="+476"/>
+        <location line="+479"/>
         <location filename="../apps/pub/app/mainwindow_formatpane.cpp" line="+0"/>
         <location filename="../apps/pub/app/mainwindow_ribbon.cpp" line="+118"/>
         <source>None</source>
         <translation type="unfinished">Geen</translation>
     </message>
     <message>
-        <location line="-925"/>
+        <location line="-928"/>
         <source>Bullets and Numbering…</source>
         <translation type="unfinished">Opsommingstekens en nummering…</translation>
     </message>
@@ -52385,12 +52419,12 @@ Bron: %3</translation>
     </message>
     <message>
         <location line="-239"/>
-        <location line="+1245"/>
+        <location line="+1248"/>
         <source>Center</source>
         <translation type="unfinished">Centreren</translation>
     </message>
     <message>
-        <location line="-1244"/>
+        <location line="-1247"/>
         <location line="+240"/>
         <source>Align Right</source>
         <translation type="unfinished">Rechts uitlijnen</translation>
@@ -52515,7 +52549,7 @@ Bron: %3</translation>
         <translation type="unfinished">Bedrijfsgegevens bewerken…</translation>
     </message>
     <message>
-        <location filename="../apps/pub/app/mainwindow.cpp" line="+1578"/>
+        <location filename="../apps/pub/app/mainwindow.cpp" line="+1585"/>
         <location line="+1"/>
         <location line="+7"/>
         <location line="+1"/>
@@ -52763,24 +52797,24 @@ Bron: %3</translation>
     </message>
     <message>
         <location line="+2"/>
-        <location line="+652"/>
+        <location line="+655"/>
         <source>Align Top</source>
         <translation type="unfinished">Boven uitlijnen</translation>
     </message>
     <message>
-        <location line="-651"/>
-        <location line="+651"/>
+        <location line="-654"/>
+        <location line="+654"/>
         <source>Align Middle</source>
         <translation type="unfinished">Midden uitlijnen</translation>
     </message>
     <message>
-        <location line="-650"/>
-        <location line="+650"/>
+        <location line="-653"/>
+        <location line="+653"/>
         <source>Align Bottom</source>
         <translation type="unfinished">Onder uitlijnen</translation>
     </message>
     <message>
-        <location line="-649"/>
+        <location line="-652"/>
         <source>Distribute Horizontally</source>
         <translation type="unfinished">Horizontaal verdelen</translation>
     </message>
@@ -52987,42 +53021,42 @@ Bron: %3</translation>
     </message>
     <message>
         <location line="+6"/>
-        <location line="+556"/>
+        <location line="+559"/>
         <source>Narrow</source>
         <translation type="unfinished">Smal</translation>
     </message>
     <message>
-        <location line="-556"/>
-        <location line="+556"/>
+        <location line="-559"/>
+        <location line="+559"/>
         <source>Moderate</source>
         <translation type="unfinished">Gemiddeld</translation>
     </message>
     <message>
-        <location line="-556"/>
-        <location line="+556"/>
+        <location line="-559"/>
+        <location line="+559"/>
         <source>Wide</source>
         <translation type="unfinished">Breed</translation>
     </message>
     <message>
-        <location line="-556"/>
+        <location line="-559"/>
         <source>Extra Wide</source>
         <translation type="unfinished">Extra breed</translation>
     </message>
     <message>
         <location line="+4"/>
-        <location line="+557"/>
+        <location line="+560"/>
         <location line="+1"/>
         <source>Margins</source>
         <translation>Marges</translation>
     </message>
     <message>
-        <location line="-555"/>
-        <location line="+547"/>
+        <location line="-558"/>
+        <location line="+550"/>
         <source>Custom Margins…</source>
         <translation type="unfinished">Aangepaste marges…</translation>
     </message>
     <message>
-        <location line="-546"/>
+        <location line="-549"/>
         <source>Create New Page Size…</source>
         <translation type="unfinished">Nieuw paginaformaat maken…</translation>
     </message>
@@ -53386,13 +53420,13 @@ Bron: %3</translation>
     <message>
         <location line="-4"/>
         <location line="+41"/>
-        <location line="+5"/>
+        <location line="+8"/>
         <location line="+4"/>
         <source>Select a recipient list first.</source>
         <translation type="unfinished">Selecteer eerst een adressenlijst.</translation>
     </message>
     <message>
-        <location line="-48"/>
+        <location line="-51"/>
         <source>Field that holds picture file names:</source>
         <translation type="unfinished">Veld met bestandsnamen van afbeeldingen:</translation>
     </message>
@@ -53444,7 +53478,7 @@ Bron: %3</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+5"/>
+        <location line="+8"/>
         <location line="+4"/>
         <location line="+227"/>
         <source>Merge</source>
@@ -54942,7 +54976,7 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
         <translation type="unfinished">Automatisch</translation>
     </message>
     <message>
-        <location filename="../apps/pub/app/mainwindow.cpp" line="-1965"/>
+        <location filename="../apps/pub/app/mainwindow.cpp" line="-1974"/>
         <location filename="../apps/pub/app/mainwindow_ribbon.cpp" line="+2"/>
         <source>Tints…</source>
         <translation type="unfinished">Tinten…</translation>
@@ -55352,7 +55386,7 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
         <translation type="unfinished">%1 × %2</translation>
     </message>
     <message>
-        <location filename="../apps/pub/app/mainwindow.cpp" line="+942"/>
+        <location filename="../apps/pub/app/mainwindow.cpp" line="+951"/>
         <location filename="../apps/pub/app/mainwindow_info.cpp" line="-31"/>
         <source>Pages</source>
         <translation>Pagina&apos;s</translation>
@@ -55605,7 +55639,7 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
         <translation type="unfinished">Teruggegaan naar &quot;%1&quot;. Sla de publicatie op om dit te bewaren.</translation>
     </message>
     <message>
-        <location filename="../apps/pub/app/mainwindow_actions.cpp" line="-1425"/>
+        <location filename="../apps/pub/app/mainwindow_actions.cpp" line="-1428"/>
         <source>Info</source>
         <translation type="unfinished">Info</translation>
     </message>
@@ -61475,12 +61509,12 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
     </message>
     <message>
         <location line="+4"/>
-        <location line="+215"/>
+        <location line="+217"/>
         <source>Hide Slide</source>
         <translation type="unfinished">Dia verbergen</translation>
     </message>
     <message>
-        <location line="-212"/>
+        <location line="-214"/>
         <source>Add Section</source>
         <translation type="unfinished">Sectie toevoegen</translation>
     </message>
@@ -61520,7 +61554,7 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
         <translation type="unfinished">Dia&apos;s dupliceren</translation>
     </message>
     <message>
-        <location line="+22"/>
+        <location line="+24"/>
         <source>Show Slide</source>
         <translation type="unfinished">Dia weergeven</translation>
     </message>
