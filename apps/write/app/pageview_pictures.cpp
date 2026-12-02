@@ -1246,6 +1246,20 @@ bool PageView::insertChartObject(ChartForm form)
     return false;
 }
 
+bool PageView::insertChartFromFile(const jp::ChartFile &file, int index, QString *problem)
+{
+    if (!m_doc) return false;
+    m_doc->pictureNotice.clear();
+    QTextCursor c = m_cursor;
+    QStringList told;
+    if (write::insertChartFromFile(*m_doc, c, file, index, &told, problem) != PictureResult::Ok) return false;
+    m_cursor = c;
+    selectPicture(c.position() - 1);
+    Q_EMIT contentChanged();
+    if (!told.isEmpty()) Q_EMIT notice(told.join(QLatin1Char(' ')));
+    return true;
+}
+
 bool PageView::changeSelectedPicture(const std::function<bool(WriteDoc &, int)> &change)
 {
     const int position = selectedPicture();

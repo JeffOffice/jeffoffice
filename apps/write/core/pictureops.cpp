@@ -1,6 +1,7 @@
 #include "render/pictureguard.h"
 #include "render/svgscan.h"
 #include "core/pictureops.h"
+#include "core/chartobject.h"
 #include <QMutex>
 #include <QMutexLocker>
 
@@ -5767,18 +5768,12 @@ bool changeChartAt(WriteDoc &doc, int position, const std::function<void(Chart *
     });
 }
 
-PictureResult insertChart(WriteDoc &doc, QTextCursor &c, ChartForm form, const ChartData &data, const QSizeF &size)
+namespace {
+
+// The chart whose part the relationship `rid` names, in line with the text at the cursor (the part is let go again when it can't be put there).
+PictureResult putChartAtom(WriteDoc &doc, QTextCursor &c, const QString &rid, const QSizeF &size)
 {
-    if (c.document() != doc.story()) {
-        doc.pictureNotice = QCoreApplication::translate("jp::write::Pictures", "A picture can't be put in a header, a footer, or a note yet.");
-        return PictureResult::Refused;
-    }
-    if (!office::sheet::chartDataIsUsable(data)) return PictureResult::Unreadable;
-    const Chart chart = office::sheet::chartOfData(form, data, chartTheme(doc));
-    const QByteArray part = office::writeChartPart(chart);
-    if (part.isEmpty()) return PictureResult::Refused;
     const QSizeF made = size.isEmpty() ? QSizeF(360, 216) : QSizeF(std::clamp(size.width(), kLeastPictureSize, kMostPictureSize), std::clamp(size.height(), kLeastPictureSize, kMostPictureSize));
-    const QString rid = doc.addRelatedPart(QStringLiteral("/word/charts"), QStringLiteral("chart"), QStringLiteral("xml"), part, QString::fromLatin1(kChartContentType), QString::fromLatin1(kChartRelationship));
     Model m;
     m.floating = false;
     m.wrap = PictureWrap::Inline;
@@ -5798,6 +5793,121 @@ PictureResult insertChart(WriteDoc &doc, QTextCursor &c, ChartForm form, const C
         doc.pictureNotice = QCoreApplication::translate("jp::write::Pictures", "A picture can't be put here, or this document holds as many pictures and drawn objects as JeffWrite can show.");
         return PictureResult::Refused;
     }
+    return PictureResult::Ok;
+}
+
+} // namespace
+
+PictureResult insertChart(WriteDoc &doc, QTextCursor &c, ChartForm form, const ChartData &data, const QSizeF &size)
+{
+    if (c.document() != doc.story()) {
+        doc.pictureNotice = QCoreApplication::translate("jp::write::Pictures", "A picture can't be put in a header, a footer, or a note yet.");
+        return PictureResult::Refused;
+    }
+    if (!office::sheet::chartDataIsUsable(data)) return PictureResult::Unreadable;
+    const Chart chart = office::sheet::chartOfData(form, data, chartTheme(doc));
+    const QByteArray part = office::writeChartPart(chart);
+    if (part.isEmpty()) return PictureResult::Refused;
+    const QString rid = doc.addRelatedPart(QStringLiteral("/word/charts"), QStringLiteral("chart"), QStringLiteral("xml"), part, QString::fromLatin1(kChartContentType), QString::fromLatin1(kChartRelationship));
+    return putChartAtom(doc, c, rid, size);
+}
+
+namespace {
+
+// What the chart workbooks the document keeps come to now: how many, and their bytes (a chart's workbook is a part its chart part names by a package relationship).
+void keptWorkbooksOf(const WriteDoc &doc, int *count, qint64 *bytes)
+{
+    *count = 0;
+    *bytes = 0;
+    for (const QString &part : doc.partsWithRelationships())
+        for (const office::Relationship &r : doc.relationshipsOfPart(part))
+            if (!r.external && r.type.endsWith(QLatin1String("/package"))) {
+                ++*count;
+                *bytes += doc.partData(r.target).size();
+            }
+}
+
+// The folder and name a kept part of a chart is given in the document, by what it is.
+void nameOfKeptPart(const QString &name, const QString &type, QString *folder, QString *base, QString *extension)
+{
+    *extension = QFileInfo(name).suffix().isEmpty() ? QStringLiteral("xml") : QFileInfo(name).suffix();
+    if (type.contains(QLatin1String("spreadsheetml"))) {
+        *folder = QStringLiteral("/word/embeddings");
+        *base = QStringLiteral("chartdata");
+    } else {
+        *folder = QStringLiteral("/word/charts");
+        *base = QStringLiteral("chartpart");
+    }
+}
+
+} // namespace
+
+PictureResult insertChartFromFile(WriteDoc &doc, QTextCursor &c, const jp::ChartFile &file, int index, QStringList *told, QString *problem)
+{
+    if (c.document() != doc.story()) {
+        *problem = QCoreApplication::translate("jp::write::Pictures", "A picture can't be put in a header, a footer, or a note yet.");
+        return PictureResult::Refused;
+    }
+    jp::ChartTaken taken;
+    if (!jp::takeChartFromFile(file, index, chartTheme(doc), 2, true, &taken)) {
+        *problem = taken.problem;
+        return PictureResult::Unreadable;
+    }
+    // The workbooks a document keeps are bounded as a presentation's are: this many, and this many bytes of all their kept parts. A chart past them comes with its numbers.
+    QJsonObject parts = taken.entry.value(QStringLiteral("parts")).toObject();
+    if (!parts.isEmpty()) {
+        int workbooks = 0;
+        qint64 bytes = 0, mine = 0;
+        keptWorkbooksOf(doc, &workbooks, &bytes);
+        for (const QJsonValue &v : std::as_const(parts)) mine += QByteArray::fromBase64(v.toObject().value(QStringLiteral("data")).toString().toLatin1()).size();
+        const jp::KeptChartLimits limits = jp::keptChartLimits();
+        if (workbooks + 1 > limits.workbooks || bytes + mine > limits.bytes) {
+            if (!jp::takeChartFromFile(file, index, chartTheme(doc), 2, false, &taken)) {
+                *problem = taken.problem;
+                return PictureResult::Unreadable;
+            }
+            taken.told << QCoreApplication::translate("jp::Editor", "%n chart(s) could not keep their workbook, so only the numbers the chart shows are kept.", nullptr, 1);
+            parts = QJsonObject();
+        }
+    }
+    // The chart part, then each part it keeps under a name of the document's own; each part's links name the new names.
+    QString rid;
+    if (parts.isEmpty()) {
+        rid = doc.addRelatedPart(QStringLiteral("/word/charts"), QStringLiteral("chart"), QStringLiteral("xml"), taken.xml, QString::fromLatin1(kChartContentType), QString::fromLatin1(kChartRelationship));
+    } else {
+        const QString main = taken.entry.value(QStringLiteral("main")).toString();
+        QHash<QString, QString> names;
+        for (auto it = parts.constBegin(); it != parts.constEnd(); ++it) {
+            const QJsonObject part = it.value().toObject();
+            const QByteArray data = QByteArray::fromBase64(part.value(QStringLiteral("data")).toString().toLatin1());
+            if (it.key() == main) {
+                rid = doc.addRelatedPart(QStringLiteral("/word/charts"), QStringLiteral("chart"), QStringLiteral("xml"), data, QString::fromLatin1(kChartContentType), QString::fromLatin1(kChartRelationship));
+                names.insert(it.key(), doc.mainRelationshipsForTest().last().target);
+            } else {
+                QString folder, base, extension;
+                nameOfKeptPart(it.key(), part.value(QStringLiteral("type")).toString(), &folder, &base, &extension);
+                names.insert(it.key(), doc.addOwnedPart(folder, base, extension, data, part.value(QStringLiteral("type")).toString()));
+            }
+        }
+        for (auto it = parts.constBegin(); it != parts.constEnd(); ++it) {
+            QVector<office::Relationship> rels;
+            for (const QJsonValue &v : it.value().toObject().value(QStringLiteral("rels")).toArray()) {
+                const QJsonObject link = v.toObject();
+                office::Relationship r;
+                r.id = link.value(QStringLiteral("id")).toString();
+                r.type = link.value(QStringLiteral("type")).toString();
+                r.target = names.value(link.value(QStringLiteral("target")).toString());
+                if (!r.target.isEmpty()) rels.push_back(r);
+            }
+            if (!rels.isEmpty()) doc.setPartRelationships(names.value(it.key()), rels);
+        }
+    }
+    const PictureResult result = putChartAtom(doc, c, rid, QSizeF());
+    if (result != PictureResult::Ok) {
+        *problem = doc.pictureNotice;
+        return result;
+    }
+    *told = taken.told;
     return PictureResult::Ok;
 }
 

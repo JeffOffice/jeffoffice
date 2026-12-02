@@ -6,6 +6,7 @@ namespace jp { class ShapeTextEdit; }
 // worked out. The view also takes the keyboard and the mouse: the caret is drawn on the page that holds it, and what is typed goes to
 // the story through the commands of core/editops.h.
 
+#include "core/chartimport.h"
 #include "flow/tabledata.h"
 #include <vector>
 #include "app/pagepaint.h"
@@ -492,6 +493,8 @@ public:
     bool linkingTextBoxes() const { return m_linkFrom >= 0; }
     bool breakTextBoxLink();
     bool insertChartObject(ChartForm form);
+    // The chart `index` of a file listed by core/chartimport.h at the caret, with its workbook as far as a document keeps it; false, with `problem`, when nothing went in. What the person is told goes to `notice`.
+    bool insertChartFromFile(const jp::ChartFile &file, int index, QString *problem);
     // A Text Art in a style of the gallery at the cursor (its words to start from, the program's); it is selected when it is in.
     bool insertTextArtObject(const QString &styleId);
     // A drawing canvas at the cursor (a frame for shapes that go together); it is selected when it is in.

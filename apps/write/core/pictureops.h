@@ -6,6 +6,7 @@
 // (a picture of the older drawing format, a group) is kept as it is.
 
 #include "core/blipeffect.h"
+#include "core/chartimport.h"
 #include "core/picturestyles.h"
 #include "core/style.h"
 #include "core/wrapoutline.h"
@@ -551,6 +552,9 @@ bool setChartWorkbookData(WriteDoc &doc, int position, const ChartData &data);
 PictureResult insertChart(WriteDoc &doc, QTextCursor &c, ChartForm form, const ChartData &data, const QSizeF &size = QSizeF());
 // The same with the numbers the form begins with (a stock form's are its prices, in the series its order asks for).
 inline PictureResult insertChart(WriteDoc &doc, QTextCursor &c, ChartForm form) { return insertChart(doc, c, form, sampleChartData(form)); }
+// The chart `index` of a file listed by core/chartimport.h at the cursor, as insertChart's is, with the parts it keeps (its workbook, the parts beside it) as far as a document keeps them (at most the
+// documents of the other programs' limits: core/chartobject.h); `told` gets what the person is to be told, `problem` why nothing was put in.
+PictureResult insertChartFromFile(WriteDoc &doc, QTextCursor &c, const jp::ChartFile &file, int index, QStringList *told, QString *problem);
 // Changes to the chart at `position`, one step each; false when it is no chart that can be changed (a chart the program does not write whole is refused, with a notice) or the change makes
 // no difference. Its look is kept: its title, legend, colors, and page.
 bool setChartForm(WriteDoc &doc, int position, ChartForm form);

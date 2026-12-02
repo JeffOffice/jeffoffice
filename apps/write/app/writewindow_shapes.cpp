@@ -1,6 +1,7 @@
 // JeffWrite's drawn objects: Insert > Shapes, Text Box, and Chart, the Shape Format and Chart Format tabs, the adjustments of the Picture Format tab, and Insert > Equation (the work on the document is
 // core/pictureops.h and core/equationops.h).
 
+#include "app/chartfromfile.h"
 #include "app/writewindow.h"
 #include "app/plaintext.h"
 #include "app/chartedit.h"
@@ -407,6 +408,13 @@ void WriteWindow::createChartActions()
             m_view->setFocus(Qt::OtherFocusReason);
         }, true);
     }
+    mk("insert.chart.fromFile", QCoreApplication::translate("jp::ChartActions", "From File…"), "folder-open", QKeySequence(), [this] {
+        jp::ChartFile file;
+        int index = 0;
+        QString problem;
+        if (m_doc && jp::askForChartFromFile(this, &file, &index) && !m_view->insertChartFromFile(file, index, &problem) && !problem.isEmpty()) jp::refuseChartFromFile(this, problem);
+        m_view->setFocus(Qt::OtherFocusReason);
+    });
     mk("chart.editData", tr("Edit Data…"), "table-2", QKeySequence(), [this] { editChartData(); });
     mk("chart.title", tr("Chart Title"), "type", QKeySequence(), [this] {
         const int at = m_view->selectedPicture();
@@ -554,6 +562,8 @@ void WriteWindow::chartRibbonParts(RibbonParts &parts)
     parts.menus[QStringLiteral("insertChart")] = [this](QWidget *owner) {
         auto *m = new QMenu(owner);
         for (const ChartName &n : kChartNames) m->addAction(act(QStringLiteral("insert.chart.") + QLatin1String(n.id)));
+        m->addSeparator();
+        m->addAction(act(QStringLiteral("insert.chart.fromFile")));
         return m;
     };
     parts.menus[QStringLiteral("chartType")] = [this](QWidget *owner) {
@@ -611,6 +621,7 @@ void WriteWindow::refreshChartUi()
 {
     const bool body = m_doc && !m_view->inHeaderFooter() && !m_view->inNote();
     for (const ChartName &n : kChartNames) act(QStringLiteral("insert.chart.") + QLatin1String(n.id))->setEnabled(body);
+    act(QStringLiteral("insert.chart.fromFile"))->setEnabled(body);
     const int at = m_doc ? m_view->selectedPicture() : -1;
     const write::PictureInfo pic = at >= 0 ? write::pictureAt(*m_doc, m_doc->story(), at) : write::PictureInfo();
     const bool isChart = pic.valid && pic.kind == write::DrawnKind::Chart;

@@ -797,6 +797,8 @@ void WriteDoc::retargetPartRelationship(const QString &part, const QString &id, 
         if (r.id == id) r.target = target;
 }
 
+void WriteDoc::setPartRelationships(const QString &part, const QVector<Relationship> &links) { m_wml.partRelationships.insert(part, links); }
+
 void WriteDoc::releaseRelatedPart(const QString &id, const QString &workbookPart)
 {
     for (const Relationship &r : m_wml.mainRelationships)

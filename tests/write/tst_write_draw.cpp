@@ -21,6 +21,9 @@
 #include "sheet/chartmake.h"
 #include "sheet/chartembed.h"
 #include "../chartembedhelpers.h"
+#include "../chartfilehelpers.h"
+#include "../chartfilereference.h"
+#include "../keptlimits.h"
 #include "office/chart_write.h"
 #include "../office/diagramsample.h"
 #include "rtcheck.h"
@@ -11095,6 +11098,190 @@ private Q_SLOTS:
         QVERIFY(changeChartAt(*doc, 7, [](office::Chart *c) { c->plots[0].series[1].valueRef = c->plots[0].series[0].valueRef; }));
         QVERIFY(!chartAt(*doc, 7).dataEditable);
         QVERIFY(!setChartWorkbookData(*doc, 7, chartAt(*doc, 7).data));
+    }
+
+    // The charts of a file in JeffWrite (Dec 2): the command lists and picks as in the other programs and puts the chart at the caret with the parts it keeps (a presentation's and a document's
+    // workbook, kept as the file wrote it; a workbook's chart comes with its numbers). One step of Undo, its numbers edited through the grid's calls, saved in the document format with its
+    // workbook (one, the new one), and read again.
+    void aChartFromAPresentationADocumentAndAWorkbookIsPutInEditedAndSavedWithItsWorkbook()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        struct Source {
+            QString name;
+            QByteArray bytes;
+            bool workbook;
+        };
+        const QVector<Source> sources = {{QStringLiteral("a.pptx"), jp::testing::presentationWithCharts(), true}, {QStringLiteral("a.docx"), jp::testing::documentWithCharts(1), true},
+                                         {QStringLiteral("a.xlsx"), jp::testing::workbookWithCharts(), false}};
+        auto parts = [](const QByteArray &docx) {
+            office::Package p;
+            QPair<int, int> counts(-1, -1);
+            if (!p.read(docx)) return counts;
+            counts = {0, 0};
+            for (const QString &name : p.partNames()) {
+                counts.first += name.startsWith(QLatin1String("/word/charts/")) && name.endsWith(QLatin1String(".xml"));
+                counts.second += name.endsWith(QLatin1String(".xlsx"));
+            }
+            return counts;
+        };
+        for (const Source &s : sources) {
+            jp::testing::ChartFileAnswers ask(jp::testing::writeChartFile(dir, s.name, s.bytes), 0);
+            Win win;
+            WriteDoc *doc = win.w.document();
+            QVERIFY(win.w.act("insert.chart.fromFile")->isEnabled());
+            win.w.act("insert.chart.fromFile")->trigger();
+            QVERIFY2(ask.refused.isEmpty(), qPrintable(ask.refused.join(QLatin1Char(' '))));
+            const int at = win.w.view()->selectedPicture();
+            QVERIFY2(at >= 0, qPrintable(s.name));
+            const ChartInfo info = chartAt(*doc, at);
+            QVERIFY(info.valid && info.dataEditable);
+            QCOMPARE(info.dataFromWorkbook, s.workbook);
+            QCOMPARE(info.data.values, (QVector<QVector<double>>{{1, 2, 3}, {4, 5, 6}}));
+            QCOMPARE(chartWorkbookAt(*doc, at), s.workbook ? jp::testing::salesBook() : QByteArray());
+            QCOMPARE(parts(doc->toDocx()), (QPair<int, int>(1, s.workbook ? 1 : 0)));
+            // One step: Undo takes the chart and its parts away, Redo brings them back.
+            QVERIFY(doc->undo());
+            QCOMPARE(parts(doc->toDocx()), (QPair<int, int>(0, 0)));
+            QVERIFY(doc->redo());
+            QCOMPARE(parts(doc->toDocx()), (QPair<int, int>(1, s.workbook ? 1 : 0)));
+            // Edited as any chart of the program is, saved, and read again.
+            ChartData data = info.data;
+            data.values[0][0] = 11;
+            QVERIFY(s.workbook ? setChartWorkbookData(*doc, at, data) : setChartData(*doc, at, data));
+            const QByteArray saved = doc->toDocx();
+            QCOMPARE(parts(saved), (QPair<int, int>(1, s.workbook ? 1 : 0)));
+            auto again = open(saved);
+            QVERIFY(again);
+            const ChartInfo back = chartAt(*again, at);
+            QVERIFY(back.valid && back.dataEditable);
+            QCOMPARE(back.dataFromWorkbook, s.workbook);
+            QCOMPARE(back.data.values, data.values);
+            if (!s.workbook) QTRY_VERIFY(win.w.statusBar()->currentMessage().contains(QStringLiteral("numbers it shows")));
+        }
+    }
+
+    // A chart that relates to parts beside its workbook keeps them all, with the chart's links to them, in the saved file; a document keeps at most so many chart workbooks (the limit of the other
+    // programs), and a chart past it comes with its numbers and says so; a hostile file is refused in words and nothing goes in.
+    void aChartFromAFileKeepsItsPartsWithinTheDocumentsLimitsAndAHostileFileIsRefused()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        jp::testing::ChartsInPresentation in;
+        in.extraParts = 2;
+        jp::testing::ChartFileAnswers ask(jp::testing::writeChartFile(dir, QStringLiteral("parts.pptx"), jp::testing::presentationWithCharts(in)), 0);
+        {
+            Win win;
+            win.w.act("insert.chart.fromFile")->trigger();
+            QVERIFY(win.w.view()->selectedPicture() >= 0);
+            office::Package saved;
+            QVERIFY(saved.read(win.w.document()->toDocx()));
+            int styles = 0, books = 0;
+            QString chartPart;
+            for (const QString &name : saved.partNames()) {
+                styles += saved.contentType(name).contains(QLatin1String("chartstyle"));
+                books += name.endsWith(QLatin1String(".xlsx"));
+                if (name.startsWith(QLatin1String("/word/charts/chart")) && name.endsWith(QLatin1String(".xml")) && saved.contentType(name).contains(QLatin1String("drawingml.chart"))) chartPart = name;
+            }
+            QCOMPARE(styles, 2);
+            QCOMPARE(books, 1);
+            QCOMPARE(saved.relationships(chartPart).size(), 3);
+            for (const office::Relationship &r : saved.relationships(chartPart)) QVERIFY2(saved.hasPart(r.target), qPrintable(r.target));
+            // (the saved file reads again with the same links)
+            auto again = open(win.w.document()->toDocx());
+            QVERIFY(again);
+            QVERIFY(chartAt(*again, win.w.view()->selectedPicture()).dataFromWorkbook);
+        }
+        {
+            // At most one chart workbook in the document: the second chart comes with its numbers, told.
+            KeptLimitsLowered lowered(1);
+            Win win;
+            win.w.act("insert.chart.fromFile")->trigger();
+            const int first = win.w.view()->selectedPicture();
+            QVERIFY(first >= 0 && chartWorkbookAt(*win.w.document(), first).size() > 0);
+            QTextCursor c(win.w.document()->story());
+            c.setPosition(first + 3);
+            win.w.view()->setCursor(c);
+            win.w.act("insert.chart.fromFile")->trigger();
+            const int second = win.w.view()->selectedPicture();
+            QVERIFY(second >= 0 && second != first);
+            QVERIFY(chartWorkbookAt(*win.w.document(), second).isEmpty());
+            QVERIFY(chartAt(*win.w.document(), second).dataEditable);
+            QTRY_VERIFY(win.w.statusBar()->currentMessage().contains(QStringLiteral("could not keep their workbook")));
+        }
+        {
+            // A part too large to look through, and a file that is no package: refused in words, nothing put in.
+            jp::testing::ChartsInPresentation big;
+            big.listPadding = jp::kMostListPartBytes + 1024;
+            ask.file = jp::testing::writeChartFile(dir, QStringLiteral("big.pptx"), jp::testing::presentationWithCharts(big));
+            Win win;
+            const int steps = win.w.document()->story()->availableUndoSteps();
+            win.w.act("insert.chart.fromFile")->trigger();
+            QCOMPARE(ask.refused.size(), 1);
+            QVERIFY(ask.refused.first().contains(QStringLiteral("too large to look through")));
+            QCOMPARE(win.w.view()->selectedPicture(), -1);
+            QCOMPARE(win.w.document()->story()->availableUndoSteps(), steps);
+        }
+    }
+
+    // The reference run of Insert > Chart > From File (Dec 2) in JeffWrite: skipped unless JO_CHART_FILES_LIST names files made by other programs; every chart (the first six of a file) is taken in,
+    // compared with the numbers the file stores, saved in a .docx, read again, and edited; one line a chart is written to JO_CHART_FILES_OUT (as tests/chartfilereference.h does for the page programs).
+    void referenceChartsFromFilesOfOtherPrograms()
+    {
+        if (qEnvironmentVariableIsEmpty("JO_CHART_FILES_LIST") || qEnvironmentVariableIsEmpty("JO_CHART_FILES_OUT")) QSKIP("JO_CHART_FILES_LIST and JO_CHART_FILES_OUT are not set");
+        QFile list(qEnvironmentVariable("JO_CHART_FILES_LIST"));
+        QVERIFY(list.open(QIODevice::ReadOnly));
+        QStringList lines;
+        int failed = 0;
+        for (const QString &path : QString::fromUtf8(list.readAll()).split(QLatin1Char('\n'), Qt::SkipEmptyParts)) {
+            office::Package readable;
+            if (!readable.readLazyFile(path)) {
+                lines << QStringLiteral("%1\t-\t-\t-\tskipped: no readable package").arg(QFileInfo(path).fileName());
+                continue;
+            }
+            const jp::ChartFile file = jp::openChartFile(path);
+            if (!file.ok()) {
+                lines << QStringLiteral("%1\t-\t-\t-\tlist refused: %2").arg(QFileInfo(path).fileName(), file.problem);
+                ++failed;
+                continue;
+            }
+            for (int i = 0; i < file.charts.size() && i < 6; ++i) {
+                office::Chart source;
+                const bool sourceReads = office::readChart(file.package->part(file.charts[i].part), office::defaultTheme(), office::ColorMap(), &source);
+                jp::testing::ChartFileAnswers ask(path, i);
+                Win win;
+                QString result = QStringLiteral("ok");
+                win.w.act("insert.chart.fromFile")->trigger();
+                const int at = win.w.view()->selectedPicture();
+                if (at < 0) {
+                    result = ask.refused.isEmpty() ? QStringLiteral("FAILED: nothing inserted, nothing said") : QStringLiteral("refused: ") + ask.refused.join(QLatin1Char(' '));
+                    failed += ask.refused.isEmpty();
+                } else {
+                    WriteDoc *doc = win.w.document();
+                    office::Chart got;
+                    if (!readChartAt(*doc, at, &got) || !sourceReads || !jp::testing::sameNumbers(jp::testing::valuesOf(got), jp::testing::valuesOf(source))) result = QStringLiteral("FAILED: numbers differ");
+                    const ChartInfo info = chartAt(*doc, at);
+                    if (info.dataEditable) {
+                        ChartData data = info.data;
+                        if (!data.values.isEmpty() && !data.values[0].isEmpty()) {
+                            data.values[0][0] += 1;
+                            if (!(info.dataFromWorkbook ? setChartWorkbookData(*doc, at, data) : setChartData(*doc, at, data))) result = QStringLiteral("FAILED: the edit was not made");
+                        }
+                    } else {
+                        const QString why = office::sheet::chartDataProblem(got, nullptr, chartWorkbookAt(*doc, at));
+                        result += QStringLiteral(" (numbers read-only: %1)").arg(why.isEmpty() ? QStringLiteral("not fully modeled") : why.left(110));
+                    }
+                    auto again = open(doc->toDocx());
+                    if (!again || !chartAt(*again, at).valid) result = QStringLiteral("FAILED: reopen");
+                }
+                if (result.startsWith(QLatin1String("FAILED"))) ++failed;
+                lines << QStringLiteral("%1\t%2\t%3\t%4\t%5").arg(QFileInfo(path).fileName(), file.charts[i].name, file.charts[i].where, sourceReads ? jp::testing::chartKindsOf(source) : QStringLiteral("unread"), result);
+            }
+        }
+        QFile out(qEnvironmentVariable("JO_CHART_FILES_OUT"));
+        QVERIFY(out.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        out.write(lines.join(QLatin1Char('\n')).toUtf8());
+        QCOMPARE(failed, 0);
     }
 
     void aChartFromTheWindowShowsTheChartFormatTabAndItsCommandsChangeItOneStepEach()

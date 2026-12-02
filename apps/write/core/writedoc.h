@@ -837,6 +837,8 @@ public:
     QVector<office::Relationship> relationshipsOfPart(const QString &part) const;
     QString addOwnedPart(const QString &folder, const QString &base, const QString &extension, const QByteArray &data, const QString &contentType);
     void retargetPartRelationship(const QString &part, const QString &id, const QString &target);
+    // The relationships a part made by addRelatedPart or addOwnedPart has (a chart taken from another file keeps its workbook and the parts beside it).
+    void setPartRelationships(const QString &part, const QVector<office::Relationship> &links);
     void releaseRelatedPart(const QString &id, const QString &workbookPart);
     // The relationships of the main part (for the code that edits a part and puts the new one beside it).
     const QVector<office::Relationship> &mainRelationshipsForTest() const { return m_wml.mainRelationships; }
