@@ -4931,7 +4931,7 @@
       },
       {
        "status": "partly",
-       "text": "380be2f43b10100fc56e2b988ca06c65f587a6d24b668eeb031e30761af16606"
+       "text": "478167951caf7df0abb159ab166354c8a8792dbe328fef9ebabcdd1de720fb04"
       },
       {
        "hide_soon": true,
@@ -12494,18 +12494,6 @@
     "fr": ""
    }
   },
-  "380be2f43b10100fc56e2b988ca06c65f587a6d24b668eeb031e30761af16606": {
-   "drop": false,
-   "en": "Insert a chart in one of 12 kinds with sample numbers, placed in the middle of the page. Move, resize, rotate, and undo changes to it like any other object. Edit its data in a grid, change the chart type, and set the title, legend, axes and their titles, gridlines, styles, and data labels. Add trendlines and error bars, switch rows and columns, and format the chart, plot area, a series, or an axis. Charts are drawn as vectors in PDF and print files.",
-   "es": "Inserte un gráfico de uno de 12 tipos con números de muestra, colocado en el centro de la página. Muévalo, cambie su tamaño, gírelo y deshaga los cambios como con cualquier otro objeto. Edite sus datos en una cuadrícula, cambie el tipo de gráfico y defina el título, la leyenda, los ejes y sus títulos, las líneas de cuadrícula, los estilos y las etiquetas de datos. Agregue líneas de tendencia y barras de error, intercambie filas y columnas, y dé formato al gráfico, al área de trazado, a una serie o a un eje. Los gráficos se dibujan como vectores en los archivos PDF y al imprimir.",
-   "fr": "Insérez un graphique parmi 12 types, avec des valeurs d’exemple, placé au centre de la page. Déplacez-le, redimensionnez-le, faites-le pivoter et annulez les modifications comme pour tout autre objet. Modifiez ses données dans une grille, changez le type de graphique et définissez le titre, la légende, les axes et leurs titres, le quadrillage, les styles et les étiquettes de données. Ajoutez des courbes de tendance et des barres d’erreur, inversez les lignes et les colonnes, et mettez en forme le graphique, la zone de traçage, une série ou un axe. Les graphiques sont dessinés en vectoriel dans les fichiers PDF et à l’impression.",
-   "soon": {
-    "drop": false,
-    "en": "Workbook for a chart made here, and charts with a workbook brought in from other programs’ files",
-    "es": "Libro de cálculo para un gráfico creado aquí y gráficos con libro de cálculo importados de archivos de otros programas",
-    "fr": "Classeur pour un graphique créé ici et graphiques avec classeur importés depuis des fichiers d’autres programmes"
-   }
-  },
   "38193b2d61751d5f6f294a6614a563522e863fb3e63cfffe4c10a846f1af281d": {
    "drop": false,
    "en": "Apply styles from a gallery, create new styles, modify styles, import styles from a publication, and create styles by example.",
@@ -13764,6 +13752,18 @@
     "en": "",
     "es": "",
     "fr": ""
+   }
+  },
+  "478167951caf7df0abb159ab166354c8a8792dbe328fef9ebabcdd1de720fb04": {
+   "drop": false,
+   "en": "Insert a chart in one of 12 kinds, with sample numbers. Edit its data in a grid, change its type, and set its title, legend, axes, gridlines, styles, and data labels. Move, resize, and rotate it like other objects, and undo each step.",
+   "es": "Inserte un gráfico de uno de 12 tipos, con números de ejemplo. Edite sus datos en una cuadrícula, cambie su tipo y defina su título, leyenda, ejes, líneas de cuadrícula, estilos y etiquetas de datos. Muévalo, cambie su tamaño y gírelo como otros objetos, y deshaga cada paso.",
+   "fr": "Insérez un graphique parmi 12 types, avec des chiffres d’exemple. Modifiez ses données dans une grille, changez son type et définissez son titre, sa légende, ses axes, son quadrillage, ses styles et ses étiquettes de données. Déplacez-le, redimensionnez-le et faites-le pivoter comme les autres objets, et annulez chaque étape.",
+   "soon": {
+    "drop": false,
+    "en": "Workbook for a chart made in the app",
+    "es": "Libro de trabajo para un gráfico creado en la aplicación",
+    "fr": "Classeur pour un graphique créé dans l’application"
    }
   },
   "47ba73f4793eef83b76eb553783db0d35bb2e2ac7e79d816a16b40a8227108a8": {
