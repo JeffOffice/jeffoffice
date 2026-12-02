@@ -74,7 +74,7 @@ QString notFollowed() { return QCoreApplication::translate("jp::ChartData", "Thi
 QString notPlain() { return QCoreApplication::translate("jp::ChartData", "Some cells of the workbook kept with this chart hold a formula, a date, a formatted number used as a name, or something that is not a number or words, so its numbers can't be changed here."); }
 QString tooLarge() { return QCoreApplication::translate("jp::ChartData", "The workbook kept with this chart is too large to edit here, so its numbers can't be changed here."); }
 QString tooBig() { return QCoreApplication::translate("jp::ChartData", "Some numbers of this chart are larger than 1,000,000,000,000,000, so its numbers can't be changed here."); }
-QString tooMany() { return QCoreApplication::translate("jp::ChartData", "This chart has more than %1 series or %2 points, or numbers that are not numbers, so its numbers can't be changed here.").arg(kMostChartSeries).arg(kMostChartCategories); }
+QString tooMany() { return QCoreApplication::translate("jp::ChartData", "This chart has more than %1 series or %2 points, so its numbers can't be changed here.").arg(kMostChartSeries).arg(kMostChartCategories); }
 
 thread_local qint64 g_opened = 0;
 
@@ -289,7 +289,7 @@ QString gridOf(const Plan &p, const Opened &o, Grid *grid)
             out.nameNumber << false;
         }
     }
-    if (!chartDataIsUsable(data)) return tooMany();
+    if (const QString why = chartDataRefusal(data); !why.isEmpty()) return why;
     *grid = out;
     return QString();
 }

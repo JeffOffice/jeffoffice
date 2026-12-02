@@ -25,6 +25,9 @@ QString insertChartFromFileCommand(Editor *ed, QWidget *window, const std::funct
 bool askForChartFromFile(QWidget *window, ChartFile *file, int *index);
 void refuseChartFromFile(QWidget *window, const QString &text);
 
+// What the list dialog says when the list is not the whole file (empty when it is): cut at the most charts it shows, or the charts of only the first part of a file that is larger than is looked through.
+QString chartListCutNote(const ChartFile &file);
+
 // The way a test answers what the command asks, without a dialog: the file to pick (empty: cancel), the chart to choose of those listed (-1: cancel), and where a refusal is said. Cleared by a
 // default-constructed Seam.
 struct ChartFromFileSeam {

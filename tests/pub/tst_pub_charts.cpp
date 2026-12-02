@@ -1,12 +1,14 @@
 // JeffPub's tests of charts the person makes: Insert > Chart, the Chart tab's changes, and how they are saved (.jpub keeps the chart, .pub a picture of it).
 #include "pubhelpers.h"
 #include "app/chartedit.h"
+#include "app/chartfromfile.h"
 #include "core/chartobject.h"
 #include "office/chart_write.h"
 #include "../chartembedhelpers.h"
 #include "../chartfilehelpers.h"
 #include "../chartfilereference.h"
 #include <QFile>
+#include <limits>
 #include "../chartmenu.h"
 #include "../withdialog.h"
 #include "../isolatesettings.h"
@@ -757,13 +759,86 @@ private Q_SLOTS:
         QVERIFY(pic);
         QVERIFY(!jp::chartInfoOfPicture(*w.editor()->doc(), *pic).dataEditable);
         QVERIFY(w.statusBar()->currentMessage().contains(QStringLiteral("shown as it is")));
-        QVERIFY2(w.statusBar()->currentMessage().contains(QStringLiteral("more than 24 series")), qPrintable(w.statusBar()->currentMessage()));
+        QVERIFY2(w.statusBar()->currentMessage().contains(QStringLiteral("more than 24 series or 200 points, so")), qPrintable(w.statusBar()->currentMessage()));
+        QVERIFY(!w.statusBar()->currentMessage().contains(QStringLiteral("not numbers")));
         // A chart the grid can hold is told nothing of the kind.
         ask.file = jp::testing::writeChartFile(dir, QStringLiteral("usual.xlsx"), jp::testing::workbookWithCharts());
         jp::MainWindow v;
         v.act(QStringLiteral("insert.chart.fromFile"))->trigger();
         QVERIFY(jp::chartInfoOfPicture(*v.editor()->doc(), *jp::selectedChart(v.editor())).dataEditable);
         QVERIFY(!v.statusBar()->currentMessage().contains(QStringLiteral("shown as it is")));
+    }
+
+    // Each real cause the grid refuses a chart's numbers has its own true reason (the same in every program and in Edit Data): none stored in the file, series of unequal length, more than the grid holds,
+    // values that are not numbers. A chart with no numbers at all is told at insert that its file stores none.
+    void eachCauseTheGridRefusesAChartHasItsOwnTrueReason()
+    {
+        using jp::office::sheet::ChartData;
+        ChartData none;
+        none.categories = {"a", "b"};
+        none.seriesNames = {"S"};
+        none.values = {{}};
+        QVERIFY2(jp::office::sheet::chartDataRefusal(none).contains(QStringLiteral("stores no numbers")), qPrintable(jp::office::sheet::chartDataRefusal(none)));
+        ChartData unequal = none;
+        unequal.seriesNames = {"S", "T"};
+        unequal.values = {{1, 2}, {1}};
+        QVERIFY2(jp::office::sheet::chartDataRefusal(unequal).contains(QStringLiteral("unequal length")), qPrintable(jp::office::sheet::chartDataRefusal(unequal)));
+        ChartData many = none;
+        many.values = {QVector<double>(jp::office::sheet::kMostChartCategories + 1, 1.0)};
+        many.categories = QStringList();
+        for (int i = 0; i <= jp::office::sheet::kMostChartCategories; ++i) many.categories << QString::number(i);
+        QVERIFY2(jp::office::sheet::chartDataRefusal(many).contains(QStringLiteral("more than 24 series or 200 points, so")), qPrintable(jp::office::sheet::chartDataRefusal(many)));
+        ChartData bad = none;
+        bad.values = {{1, std::numeric_limits<double>::quiet_NaN()}};
+        QVERIFY2(jp::office::sheet::chartDataRefusal(bad).contains(QStringLiteral("are not numbers")), qPrintable(jp::office::sheet::chartDataRefusal(bad)));
+        ChartData fine = none;
+        fine.values = {{1, 2}};
+        QVERIFY(jp::office::sheet::chartDataRefusal(fine).isEmpty());
+
+        // Through the program: a chart whose file stores no numbers is told so at insert; a chart of series of unequal length says that.
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        jp::office::Chart empty;
+        QVERIFY(jp::office::readChart(jp::testing::readingChartPart(QString()), jp::office::defaultTheme(), jp::office::ColorMap(), &empty));
+        for (jp::office::ChartSeries &s : empty.plots[0].series) s.values.clear();
+        jp::testing::ChartFileAnswers ask(jp::testing::writeChartFile(dir, QStringLiteral("empty.xlsx"), jp::testing::workbookWithCharts(0, 0, jp::office::writeChartPart(empty))), 0);
+        {
+            jp::MainWindow w;
+            w.act(QStringLiteral("insert.chart.fromFile"))->trigger();
+            QVERIFY2(jp::selectedChart(w.editor()), qPrintable(ask.refused.join(QLatin1Char(' '))));
+            QVERIFY2(w.statusBar()->currentMessage().contains(QStringLiteral("The file stores no numbers for this chart")), qPrintable(w.statusBar()->currentMessage()));
+            QVERIFY(!w.statusBar()->currentMessage().contains(QStringLiteral("more than")));
+        }
+        jp::office::Chart uneven;
+        QVERIFY(jp::office::readChart(jp::testing::readingChartPart(QString()), jp::office::defaultTheme(), jp::office::ColorMap(), &uneven));
+        QVERIFY(uneven.plots[0].series.size() >= 2);
+        uneven.plots[0].series[1].values.resize(uneven.plots[0].series[1].values.size() - 1);
+        ask.file = jp::testing::writeChartFile(dir, QStringLiteral("uneven.xlsx"), jp::testing::workbookWithCharts(0, 0, jp::office::writeChartPart(uneven)));
+        {
+            jp::MainWindow w;
+            w.act(QStringLiteral("insert.chart.fromFile"))->trigger();
+            QVERIFY2(jp::selectedChart(w.editor()), qPrintable(ask.refused.join(QLatin1Char(' '))));
+            QVERIFY2(w.statusBar()->currentMessage().contains(QStringLiteral("unequal length")), qPrintable(w.statusBar()->currentMessage()));
+        }
+    }
+
+    // The list dialog says so whenever the list is not the whole file: here, a presentation with more slides than are looked through whose chart is on the first slide.
+    void theListSaysWhenItWasCutForAnyReason()
+    {
+        jp::testing::ChartsInPresentation in;
+        in.workbook = false;
+        const jp::ChartFile whole = jp::openChartFileBytes(jp::testing::presentationWithCharts(in));
+        QVERIFY(whole.ok());
+        QCOMPARE(whole.charts.size(), 1);
+        QVERIFY(!whole.tooLarge && !whole.more);
+        QVERIFY(jp::chartListCutNote(whole).isEmpty());
+        in.slideIds = jp::kMostSlidesListed + 1;
+        const jp::ChartFile cut = jp::openChartFileBytes(jp::testing::presentationWithCharts(in));
+        QVERIFY(cut.ok());
+        QCOMPARE(cut.charts.size(), 1);
+        QVERIFY(cut.tooLarge && !cut.more);
+        QVERIFY2(jp::chartListCutNote(cut).contains(QStringLiteral("first part of the file")), qPrintable(jp::chartListCutNote(cut)));
+        QVERIFY(!jp::chartListCutNote(cut).contains(QStringLiteral("first 200")));
     }
 
     // A chart that has no categories (its series are only numbers, labeled 1, 2, 3) is held by the grid, whose first column then holds those places; the same chart edited keeps its numbers.

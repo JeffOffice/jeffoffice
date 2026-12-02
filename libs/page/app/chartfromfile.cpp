@@ -37,15 +37,14 @@ qint64 freeFrameNumber(const PageBase &page)
     return std::min<qint64>(highest + 1, 2000000000);
 }
 
-// Why the numbers of a chart that has gone in can't be changed in the data grid, in the grid's own words (what Edit Data says of it); empty when they can be.
-QString readOnlyReason(const Document &doc, const PictureItem &pic)
+// What a chart that has gone in is told when its numbers can't be changed in the data grid (empty when they can).
+QString readOnlyNotice(const Document &doc, const PictureItem &pic)
 {
     const office::sheet::ChartInfo info = chartInfoOfPicture(doc, pic);
     if (!info.valid || info.dataEditable) return QString();
     office::Chart chart;
     if (!readChartOf(doc, pic, &chart)) return QString();
-    const QString why = office::sheet::chartDataProblem(chart, nullptr, chart.externalDataId.isEmpty() ? QByteArray() : chartWorkbookOf(doc, pic));
-    return why.isEmpty() ? QCoreApplication::translate("jp::ChartActions", "This chart has parts that are kept as they are, so its numbers can't be changed here.") : why;
+    return chartShownAsItIsText(chart, chart.externalDataId.isEmpty() ? QByteArray() : chartWorkbookOf(doc, pic));
 }
 
 class ChartListDialog : public QDialog {
@@ -62,8 +61,10 @@ public:
         for (const ListedChart &c : file.charts) m_list->addItem(QCoreApplication::translate("jp::ChartFile", "%1, %2").arg(c.name, c.where));
         m_list->setCurrentRow(0);
         outer->addWidget(m_list, 1);
-        if (file.more) {
-            auto *more = new QLabel(QCoreApplication::translate("jp::ChartFile", "Only the first %1 charts are listed.").arg(kMostChartsListed), this);
+        const QString cut = chartListCutNote(file);
+        if (!cut.isEmpty()) {
+            auto *more = new QLabel(cut, this);
+            more->setObjectName(QStringLiteral("chartFromFileCut"));
             more->setTextFormat(Qt::PlainText);
             more->setWordWrap(true);
             outer->addWidget(more);
@@ -92,6 +93,15 @@ void refuseChartFromFile(QWidget *window, const QString &text)
         return;
     }
     plainWarning(window, QCoreApplication::translate("jp::ChartFile", "Insert Chart from File"), text);
+}
+
+QString chartListCutNote(const ChartFile &file)
+{
+    // (Each line is said when its cause is true: the list was cut at its most charts, or the file holds more than is looked through.)
+    QStringList cut;
+    if (file.more && file.charts.size() >= kMostChartsListed) cut << QCoreApplication::translate("jp::ChartFile", "Only the first %1 charts are listed.").arg(kMostChartsListed);
+    if (file.tooLarge) cut << QCoreApplication::translate("jp::ChartFile", "Only the charts in the first part of the file are listed.");
+    return cut.join(QLatin1Char(' '));
 }
 
 void setChartFromFileSeamForTest(const ChartFromFileSeam &seam) { g_seam = seam; }
@@ -123,7 +133,7 @@ QString insertChartFromFile(Editor *ed, const ChartFile &file, int index, QStrin
     ed->endChange();
     ed->select(id);
     // (A chart whose numbers the grid can't change is told, once, with the grid's own reason: Edit Data would say the same.)
-    if (const QString why = readOnlyReason(*ed->doc(), *made.picture); !why.isEmpty()) made.told << QCoreApplication::translate("jp::ChartFile", "This chart is shown as it is. %1").arg(why);
+    if (const QString text = readOnlyNotice(*ed->doc(), *made.picture); !text.isEmpty()) made.told << text;
     *told = made.told;
     return id;
 }

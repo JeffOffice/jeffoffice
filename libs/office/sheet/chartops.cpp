@@ -199,6 +199,19 @@ bool chartDataIsUsable(const ChartData &data)
     return true;
 }
 
+QString chartDataRefusal(const ChartData &data)
+{
+    if (chartDataIsUsable(data)) return QString();
+    bool anyNumber = false;
+    for (const QVector<double> &v : data.values) anyNumber = anyNumber || !v.isEmpty();
+    if (!anyNumber) return QCoreApplication::translate("jp::ChartData", "The file stores no numbers for this chart, so it is shown empty, and its numbers can't be typed in here.");
+    if (data.categories.size() > kMostChartCategories || data.values.size() > kMostChartSeries)
+        return QCoreApplication::translate("jp::ChartData", "This chart has more than %1 series or %2 points, so its numbers can't be changed here.").arg(kMostChartSeries).arg(kMostChartCategories);
+    for (const QVector<double> &v : data.values)
+        if (v.size() != data.categories.size()) return QCoreApplication::translate("jp::ChartData", "The series of this chart are of unequal length, so its numbers can't be changed here.");
+    return QCoreApplication::translate("jp::ChartData", "Some values of this chart are not numbers, or are larger than 1,000,000,000,000,000, so its numbers can't be changed here.");
+}
+
 QString chartNumberText(double value) { return QLocale::c().toString(value, 'g', QLocale::FloatingPointShortest); }
 
 QString cleanChartText(const QString &text, int limit)
@@ -409,9 +422,7 @@ QString chartDataProblem(const Chart &chart, ChartData *data, const QByteArray &
     out.categories = gridCategories(series);
     dataOfSeries(series, !chart.plots.isEmpty() && chart.plots.first().bubbles, &out);
     if (data) *data = out;
-    if (!chartDataIsUsable(out))
-        return QCoreApplication::translate("jp::ChartData", "This chart has more than %1 series or %2 points, or numbers that are not numbers, so its numbers can't be changed here.").arg(kMostChartSeries).arg(kMostChartCategories);
-    return QString();
+    return chartDataRefusal(out);
 }
 
 bool chartSetData(Chart &chart, const ChartData &data, const Theme &theme)

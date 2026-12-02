@@ -87,6 +87,10 @@ bool takeChartFromFile(const ChartFile &file, int index, const office::Theme &th
 // that is not drawn, can't be read, or is past the limits.
 bool chartFromFile(Document &doc, const ChartFile &file, int index, const QRectF &rect, qint64 frameNumber, ChartFromFile *out);
 
+// What the person is told of a chart that went in whose numbers the grid can't change: that it is shown as it is, and why, in the grid's own words (what Edit Data says of it; the chart's
+// workbook when it keeps one). Every program that takes a chart from a file tells it this way.
+QString chartShownAsItIsText(const office::Chart &chart, const QByteArray &workbook);
+
 // Counted for tests of cost: how many chart parts have been read to make charts since the program began.
 qint64 chartPartsTakenForTest();
 

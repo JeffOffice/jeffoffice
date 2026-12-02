@@ -5,6 +5,7 @@
 #include "office/chart_write.h"
 #include "io/zipindex.h"
 #include "sheet/chartembed.h"
+#include "sheet/chartops.h"
 
 #include <QCoreApplication>
 #include <QCryptographicHash>
@@ -14,6 +15,13 @@
 #include <atomic>
 
 namespace jp {
+
+QString chartShownAsItIsText(const office::Chart &chart, const QByteArray &workbook)
+{
+    QString why = office::sheet::chartDataProblem(chart, nullptr, workbook);
+    if (why.isEmpty()) why = QCoreApplication::translate("jp::ChartActions", "This chart has parts that are kept as they are, so its numbers can't be changed here.");
+    return QCoreApplication::translate("jp::ChartFile", "This chart is shown as it is. %1").arg(why);
+}
 
 namespace {
 std::atomic<qint64> g_taken{0};

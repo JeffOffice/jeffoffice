@@ -35,6 +35,9 @@ ChartData sampleChartData();
 ChartData sampleChartData(ChartForm form);
 // Whether the data can be a chart: some of each, no more than the most, a number for each category of each series, and numbers that are numbers.
 bool chartDataIsUsable(const ChartData &data);
+// Why the grid can't hold these lists, in words (empty when it can): the file stores no numbers for the chart, more series or points than the grid holds, series of unequal length, or values
+// that are not numbers.
+QString chartDataRefusal(const ChartData &data);
 enum class ChartAxisKind { Category, Value };
 // What a chart is: its kind, its title (its words; shown or not), its legend (shown, and where: "r", "l", "t", "b"), whether its points are labeled, and its data when the chart holds the
 // numbers itself (a chart that reads cells of a workbook it is kept with can be changed in all but its data).
