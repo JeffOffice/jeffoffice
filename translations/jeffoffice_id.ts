@@ -10235,22 +10235,22 @@ Unduh dari %2 sekarang? (%3, sekali saja.)</translation>
     <message>
         <location line="+3"/>
         <source>The color of the pen for a show can&apos;t be saved in this kind of file, so it is red when the file is opened here again.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Warna pena untuk presentasi tidak dapat disimpan dalam jenis berkas ini, sehingga akan berwarna merah saat berkas dibuka kembali di sini.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>The color of the laser pointer for a show can&apos;t be saved in this kind of file, so it is red when the file is opened here again.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Warna penunjuk laser untuk presentasi tidak dapat disimpan dalam jenis berkas ini, sehingga akan berwarna merah saat berkas dibuka kembali di sini.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>The choice to play narration in a show can&apos;t be saved in this kind of file, so it is off when the file is opened here again.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Pilihan untuk memutar narasi dalam presentasi tidak dapat disimpan dalam jenis berkas ini, sehingga akan nonaktif saat berkas dibuka kembali di sini.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>The choice to show a scroll bar in a show in a window can&apos;t be saved in this kind of file, so it is on when the file is opened here again.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Pilihan untuk menampilkan bilah gulir dalam presentasi di jendela tidak dapat disimpan dalam jenis berkas ini, sehingga akan aktif saat berkas dibuka kembali di sini.</translation>
     </message>
     <message>
         <location line="+11"/>
@@ -10448,13 +10448,13 @@ Unduh dari %2 sekarang? (%3, sekali saja.)</translation>
         <location line="+60"/>
         <source>%n animation effect(s) were left out: JeffDeck has no match for them.</source>
         <translation type="unfinished">
-            <numerusform></numerusform>
+            <numerusform>%n efek animasi dilewati: JeffDeck tidak memiliki padanan untuknya.</numerusform>
         </translation>
     </message>
     <message>
         <location line="+2"/>
         <source>This file has more comments than %1 keeps (%2 threads in all, and %3 replies to each), so %4 past that were left out.</source>
-        <translation type="unfinished">File ini memiliki lebih banyak komentar daripada yang disimpan %1 (%2 utas seluruhnya, dan %3 balasan untuk setiap utas), sehingga %4 setelah itu dilewati.</translation>
+        <translation type="unfinished">Berkas ini memiliki lebih banyak komentar daripada yang dipertahankan %1 (%2 utas seluruhnya, dan %3 balasan untuk masing-masing), sehingga %4 setelahnya dilewati.</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -10554,7 +10554,7 @@ Unduh dari %2 sekarang? (%3, sekali saja.)</translation>
     <message>
         <location filename="../apps/deck/io/odpimport_motion.cpp" line="+185"/>
         <source>Only the first %1 comments and replies of a slide are read.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Hanya %1 komentar dan balasan pertama pada slaid yang dibaca.</translation>
     </message>
     <message>
         <location line="+5"/>
@@ -10564,12 +10564,12 @@ Unduh dari %2 sekarang? (%3, sekali saja.)</translation>
     <message>
         <location line="+42"/>
         <source>A slide has more animation than %1 keeps, so what is past that was left out.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Sebuah slaid memiliki lebih banyak animasi daripada yang dipertahankan %1, sehingga animasi setelahnya dilewati.</translation>
     </message>
     <message>
         <location line="+43"/>
         <source>The file has more custom shows, or slides in them, than %1 keeps, so the rest were left out.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Berkas ini memiliki lebih banyak presentasi khusus, atau slaid di dalamnya, daripada yang dipertahankan %1, sehingga sisanya dilewati.</translation>
     </message>
 </context>
 <context>
@@ -12111,42 +12111,42 @@ Unduh dari %2 sekarang? (%3, sekali saja.)</translation>
     <message>
         <location line="-118"/>
         <source>Slide %1 holds more objects than this kind of file keeps (%2 on a slide, %3 in all). Objects left out of it: %4.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Slaid %1 memuat lebih banyak objek daripada yang dipertahankan jenis berkas ini (%2 per slaid, %3 seluruhnya). Objek yang dilewati: %4.</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>Slide %1 holds a table with more rows or columns than this kind of file keeps (%2 of each). Tables left out of it: %3.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Slaid %1 memuat tabel dengan baris atau kolom lebih banyak daripada yang dipertahankan jenis berkas ini (%2 untuk masing-masing). Tabel yang dilewati: %3.</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>Slide %1 holds more table cells than this kind of file keeps (%2 on a slide, %3 in all). Tables left out of it: %4.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Slaid %1 memuat lebih banyak sel tabel daripada yang dipertahankan jenis berkas ini (%2 per slaid, %3 seluruhnya). Tabel yang dilewati: %4.</translation>
     </message>
     <message>
         <location line="+24"/>
         <source>Custom shows left out, as all of their slides were left out: %1.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Presentasi khusus dilewati karena semua slaidnya dilewati: %1.</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>Custom shows saved with fewer slides, as some of their slides were left out: %1.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Presentasi khusus disimpan dengan lebih sedikit slaid, karena sebagian slaidnya dilewati: %1.</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>The presentation was set to play a custom show that is left out, so it plays every slide.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Presentasi diatur untuk memutar presentasi khusus yang dilewati, sehingga memutar setiap slaid.</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>The show was set to play slides %1 to %2, and the slides after slide %3 are left out.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Presentasi diatur untuk memutar slaid %1 hingga %2, dan slaid setelah slaid %3 dilewati.</translation>
     </message>
     <message>
         <location line="+77"/>
         <source>This kind of file keeps up to %1 parts (slides, notes, pictures, and the like), so the slides after slide %2 are left out.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Jenis berkas ini hanya mempertahankan hingga %1 bagian (slaid, catatan, gambar, dan sejenisnya), sehingga slaid setelah slaid %2 dilewati.</translation>
     </message>
     <message>
         <location line="+53"/>
@@ -12473,7 +12473,7 @@ Unduh dari %2 sekarang? (%3, sekali saja.)</translation>
         <location line="+18"/>
         <source>This file has more chart workbooks than %1 keeps (%2 in all, or %3 MB of them), so %n chart(s) past that keep only the numbers they show.</source>
         <translation type="unfinished">
-            <numerusform></numerusform>
+            <numerusform>Berkas ini memiliki lebih banyak buku kerja bagan daripada yang dipertahankan %1 (%2 seluruhnya, atau %3 MB dari keseluruhannya), sehingga %n bagan setelahnya hanya mempertahankan angka yang ditampilkannya.</numerusform>
         </translation>
     </message>
     <message>
@@ -14280,7 +14280,7 @@ Unduh dari %2 sekarang? (%3, sekali saja.)</translation>
         <location line="+12"/>
         <source>%n chart(s) could not keep their workbook, so only the numbers the chart shows are kept.</source>
         <translation type="unfinished">
-            <numerusform></numerusform>
+            <numerusform>%n bagan tidak dapat mempertahankan buku kerjanya, sehingga hanya angka yang ditampilkan bagan yang dipertahankan.</numerusform>
         </translation>
     </message>
 </context>
@@ -41931,7 +41931,7 @@ Berkas tidak dapat dibaca.</translation>
     <message>
         <location line="+77"/>
         <source>some animations (motion paths, effects that wait for a click on an object, and effects on single paragraphs: the file has them, but they are lost when it is opened here again)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">beberapa animasi (jalur gerak, efek yang menunggu klik pada objek, dan efek pada paragraf tunggal: berkas memilikinya, tetapi akan hilang saat berkas dibuka kembali di sini)</translation>
     </message>
     <message>
         <location line="+106"/>
@@ -44653,7 +44653,7 @@ Berkas tidak dapat dibaca.</translation>
         <location line="+15"/>
         <source>%n chart(s) could not keep their workbook, so only the numbers the chart shows are kept.</source>
         <translation type="unfinished">
-            <numerusform></numerusform>
+            <numerusform>%n bagan tidak dapat mempertahankan buku kerjanya, sehingga hanya angka yang ditampilkan bagan yang dipertahankan.</numerusform>
         </translation>
     </message>
     <message>
@@ -44948,7 +44948,7 @@ Berkas tidak dapat dibaca.</translation>
     <message>
         <location line="+7"/>
         <source>The picture on the clipboard can&apos;t be used, because it is too large or too complex.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Gambar di Papan Klip tidak dapat digunakan karena terlalu besar atau terlalu rumit.</translation>
     </message>
     <message>
         <location line="+7"/>
@@ -51662,7 +51662,7 @@ Sumber: %3</translation>
         <location line="+17"/>
         <source>&quot;%1&quot; has more chart workbooks than JeffPub keeps (%2 in all, or %3 MB of them), so %n chart(s) past that keep only the numbers they show.</source>
         <translation type="unfinished">
-            <numerusform></numerusform>
+            <numerusform>&quot;%1&quot; memiliki lebih banyak buku kerja bagan daripada yang dipertahankan JeffPub (%2 seluruhnya, atau %3 MB dari keseluruhannya), sehingga %n bagan setelahnya hanya mempertahankan angka yang ditampilkannya.</numerusform>
         </translation>
     </message>
     <message>

@@ -10273,22 +10273,22 @@ Download it from %2 now? (%3, once.)</source>
     <message>
         <location line="+3"/>
         <source>The color of the pen for a show can&apos;t be saved in this kind of file, so it is red when the file is opened here again.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Цвет пера для показа не может быть сохранён в этом формате файла, поэтому при повторном открытии здесь он будет красным.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>The color of the laser pointer for a show can&apos;t be saved in this kind of file, so it is red when the file is opened here again.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Цвет лазерной указки для показа не может быть сохранён в этом формате файла, поэтому при повторном открытии здесь он будет красным.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>The choice to play narration in a show can&apos;t be saved in this kind of file, so it is off when the file is opened here again.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Параметр воспроизведения закадрового текста в показе не может быть сохранён в этом формате файла, поэтому при повторном открытии здесь он будет выключен.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>The choice to show a scroll bar in a show in a window can&apos;t be saved in this kind of file, so it is on when the file is opened here again.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Параметр отображения полосы прокрутки в окне показа не может быть сохранён в этом формате файла, поэтому при повторном открытии здесь он будет включён.</translation>
     </message>
     <message>
         <location line="+11"/>
@@ -10486,15 +10486,15 @@ Download it from %2 now? (%3, once.)</source>
         <location line="+60"/>
         <source>%n animation effect(s) were left out: JeffDeck has no match for them.</source>
         <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+            <numerusform>%n эффект анимации не перенесён: в JeffDeck для них нет соответствия.</numerusform>
+            <numerusform>%n эффекта анимации не перенесено: в JeffDeck для них нет соответствия.</numerusform>
+            <numerusform>%n эффектов анимации не перенесено: в JeffDeck для них нет соответствия.</numerusform>
         </translation>
     </message>
     <message>
         <location line="+2"/>
         <source>This file has more comments than %1 keeps (%2 threads in all, and %3 replies to each), so %4 past that were left out.</source>
-        <translation type="unfinished">В этом файле больше примечаний, чем сохраняет %1 (всего цепочек: %2, по %3 ответов в каждой), поэтому %4 лишних не включены.</translation>
+        <translation type="unfinished">В этом файле комментариев больше, чем сохраняет %1 (всего тем: %2, ответов в каждой: %3), поэтому %4 лишних не перенесено.</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -10594,22 +10594,22 @@ Download it from %2 now? (%3, once.)</source>
     <message>
         <location filename="../apps/deck/io/odpimport_motion.cpp" line="+185"/>
         <source>Only the first %1 comments and replies of a slide are read.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Читаются только первые %1 комментариев и ответов на слайде.</translation>
     </message>
     <message>
         <location line="+5"/>
         <source>Only the first %1 comments and replies of the file are read.</source>
-        <translation type="unfinished">Прочитаны только первые примечания и ответы в файле: %1.</translation>
+        <translation type="unfinished">Читаются только первые %1 комментариев и ответов в файле.</translation>
     </message>
     <message>
         <location line="+42"/>
         <source>A slide has more animation than %1 keeps, so what is past that was left out.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">На слайде анимации больше, чем сохраняет %1, поэтому лишняя часть не перенесена.</translation>
     </message>
     <message>
         <location line="+43"/>
         <source>The file has more custom shows, or slides in them, than %1 keeps, so the rest were left out.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">В файле произвольных показов или слайдов в них больше, чем сохраняет %1, поэтому остальные не перенесены.</translation>
     </message>
 </context>
 <context>
@@ -12163,42 +12163,42 @@ Download it from %2 now? (%3, once.)</source>
     <message>
         <location line="-118"/>
         <source>Slide %1 holds more objects than this kind of file keeps (%2 on a slide, %3 in all). Objects left out of it: %4.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Слайд %1 содержит объектов больше, чем сохраняет этот формат файла (%2 на слайде, %3 всего). Не перенесённые объекты: %4.</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>Slide %1 holds a table with more rows or columns than this kind of file keeps (%2 of each). Tables left out of it: %3.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Слайд %1 содержит таблицу с большим числом строк или столбцов, чем сохраняет этот формат файла (%2 в каждом направлении). Не перенесённые таблицы: %3.</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>Slide %1 holds more table cells than this kind of file keeps (%2 on a slide, %3 in all). Tables left out of it: %4.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Слайд %1 содержит ячеек таблиц больше, чем сохраняет этот формат файла (%2 на слайде, %3 всего). Не перенесённые таблицы: %4.</translation>
     </message>
     <message>
         <location line="+24"/>
         <source>Custom shows left out, as all of their slides were left out: %1.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Произвольные показы не перенесены, так как все их слайды не перенесены: %1.</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>Custom shows saved with fewer slides, as some of their slides were left out: %1.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Произвольные показы сохранены с меньшим числом слайдов, так как часть их слайдов не перенесена: %1.</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>The presentation was set to play a custom show that is left out, so it plays every slide.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Презентация была настроена на показ произвольного показа, который не перенесён, поэтому показываются все слайды.</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>The show was set to play slides %1 to %2, and the slides after slide %3 are left out.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Показ был настроен на слайды с %1 по %2, а слайды после слайда %3 не перенесены.</translation>
     </message>
     <message>
         <location line="+77"/>
         <source>This kind of file keeps up to %1 parts (slides, notes, pictures, and the like), so the slides after slide %2 are left out.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Этот формат файла сохраняет не более %1 частей (слайдов, заметок, рисунков и т. п.), поэтому слайды после слайда %2 не перенесены.</translation>
     </message>
     <message>
         <location line="+53"/>
@@ -12527,9 +12527,9 @@ Download it from %2 now? (%3, once.)</source>
         <location line="+18"/>
         <source>This file has more chart workbooks than %1 keeps (%2 in all, or %3 MB of them), so %n chart(s) past that keep only the numbers they show.</source>
         <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+            <numerusform>В этом файле книг диаграмм больше, чем сохраняет %1 (всего %2, или %3 МБ), поэтому %n диаграмма сверх этого сохраняет только показанные в ней числа.</numerusform>
+            <numerusform>В этом файле книг диаграмм больше, чем сохраняет %1 (всего %2, или %3 МБ), поэтому %n диаграммы сверх этого сохраняют только показанные в них числа.</numerusform>
+            <numerusform>В этом файле книг диаграмм больше, чем сохраняет %1 (всего %2, или %3 МБ), поэтому %n диаграмм сверх этого сохраняют только показанные в них числа.</numerusform>
         </translation>
     </message>
     <message>
@@ -14338,9 +14338,9 @@ Download it from %2 now? (%3, once.)</source>
         <location line="+12"/>
         <source>%n chart(s) could not keep their workbook, so only the numbers the chart shows are kept.</source>
         <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+            <numerusform>%n диаграмма не смогла сохранить свою книгу, поэтому сохранены только числа, которые показывает диаграмма.</numerusform>
+            <numerusform>%n диаграммы не смогли сохранить свою книгу, поэтому сохранены только числа, которые показывают диаграммы.</numerusform>
+            <numerusform>%n диаграмм не смогли сохранить свою книгу, поэтому сохранены только числа, которые показывают диаграммы.</numerusform>
         </translation>
     </message>
 </context>
@@ -42073,7 +42073,7 @@ The file can&apos;t be read.</source>
     <message>
         <location line="+77"/>
         <source>some animations (motion paths, effects that wait for a click on an object, and effects on single paragraphs: the file has them, but they are lost when it is opened here again)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">некоторые анимации (траектории движения, эффекты, которые ждут щелчка по объекту, и эффекты для отдельных абзацев: в файле они есть, но при повторном открытии здесь они теряются)</translation>
     </message>
     <message>
         <location line="+106"/>
@@ -44799,9 +44799,9 @@ The file can&apos;t be read.</source>
         <location line="+15"/>
         <source>%n chart(s) could not keep their workbook, so only the numbers the chart shows are kept.</source>
         <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+            <numerusform>%n диаграмма не смогла сохранить свою книгу, поэтому сохранены только числа, которые показывает диаграмма.</numerusform>
+            <numerusform>%n диаграммы не смогли сохранить свою книгу, поэтому сохранены только числа, которые показывают диаграммы.</numerusform>
+            <numerusform>%n диаграмм не смогли сохранить свою книгу, поэтому сохранены только числа, которые показывают диаграммы.</numerusform>
         </translation>
     </message>
     <message>
@@ -45096,7 +45096,7 @@ The file can&apos;t be read.</source>
     <message>
         <location line="+7"/>
         <source>The picture on the clipboard can&apos;t be used, because it is too large or too complex.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Рисунок из буфера обмена не может быть использован, так как он слишком большой или слишком сложный.</translation>
     </message>
     <message>
         <location line="+7"/>
@@ -51826,9 +51826,9 @@ Source: %3</source>
         <location line="+17"/>
         <source>&quot;%1&quot; has more chart workbooks than JeffPub keeps (%2 in all, or %3 MB of them), so %n chart(s) past that keep only the numbers they show.</source>
         <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+            <numerusform>«%1» содержит книг диаграмм больше, чем сохраняет JeffPub (всего %2, или %3 МБ), поэтому %n диаграмма сверх этого сохраняет только показанные в ней числа.</numerusform>
+            <numerusform>«%1» содержит книг диаграмм больше, чем сохраняет JeffPub (всего %2, или %3 МБ), поэтому %n диаграммы сверх этого сохраняют только показанные в них числа.</numerusform>
+            <numerusform>«%1» содержит книг диаграмм больше, чем сохраняет JeffPub (всего %2, или %3 МБ), поэтому %n диаграмм сверх этого сохраняют только показанные в них числа.</numerusform>
         </translation>
     </message>
     <message>

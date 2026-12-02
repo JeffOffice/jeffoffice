@@ -438,6 +438,22 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">Las secciones no se pueden guardar en este tipo de fichero.</translation>
     </message>
     <message>
+        <source>The color of the pen for a show can't be saved in this kind of file, so it is red when the file is opened here again.</source>
+        <translation type="unfinished">El color del bolígrafo de una presentación no se puede guardar en este tipo de fichero, así que será rojo al volver a abrir el fichero aquí.</translation>
+    </message>
+    <message>
+        <source>The color of the laser pointer for a show can't be saved in this kind of file, so it is red when the file is opened here again.</source>
+        <translation type="unfinished">El color del puntero láser de una presentación no se puede guardar en este tipo de fichero, así que será rojo al volver a abrir el fichero aquí.</translation>
+    </message>
+    <message>
+        <source>The choice to play narration in a show can't be saved in this kind of file, so it is off when the file is opened here again.</source>
+        <translation type="unfinished">La opción de reproducir la narración en una presentación no se puede guardar en este tipo de fichero, así que estará desactivada al volver a abrir el fichero aquí.</translation>
+    </message>
+    <message>
+        <source>The choice to show a scroll bar in a show in a window can't be saved in this kind of file, so it is on when the file is opened here again.</source>
+        <translation type="unfinished">La opción de mostrar una barra de desplazamiento en una presentación dentro de una ventana no se puede guardar en este tipo de fichero, así que estará activada al volver a abrir el fichero aquí.</translation>
+    </message>
+    <message>
         <source>Embedded objects past the %1 a file may have, or the size they may come to together, are saved as their pictures.</source>
         <translation type="unfinished">Los objetos incrustados que superen el %1 que puede tener un fichero, o el tamaño que alcancen en conjunto, se guardan como sus imágenes.</translation>
     </message>
@@ -486,7 +502,7 @@ Download it from %2 now? (%3, once.)</source>
     </message>
     <message>
         <source>This file has more comments than %1 keeps (%2 threads in all, and %3 replies to each), so %4 past that were left out.</source>
-        <translation type="unfinished">Este fichero tiene más comentarios de los que %1 conserva (%2 hilos en total y %3 respuestas a cada uno), así que se omitieron los %4 restantes.</translation>
+        <translation type="unfinished">Este fichero tiene más comentarios de los que admite %1 (%2 hilos en total, y %3 respuestas a cada uno), así que se omitieron los %4 que superan ese límite.</translation>
     </message>
     <message>
         <source>Embedded objects that have no picture in the file were left out.</source>
@@ -515,6 +531,10 @@ Download it from %2 now? (%3, once.)</source>
     <message>
         <source>Only the first %1 comments and replies of the file are read.</source>
         <translation type="unfinished">Solo se leen los primeros %1 comentarios y respuestas del fichero.</translation>
+    </message>
+    <message>
+        <source>The file has more custom shows, or slides in them, than %1 keeps, so the rest were left out.</source>
+        <translation type="unfinished">El fichero tiene más presentaciones personalizadas, o más diapositivas en ellas, de las que admite %1, así que se omitió el resto.</translation>
     </message>
 </context>
 <context>
@@ -763,6 +783,22 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">No se pudo componer el fichero de presentación.</translation>
     </message>
     <message>
+        <source>Slide %1 holds more objects than this kind of file keeps (%2 on a slide, %3 in all). Objects left out of it: %4.</source>
+        <translation type="unfinished">La diapositiva %1 contiene más objetos de los que admite este tipo de fichero (%2 por diapositiva, %3 en total). Objetos omitidos: %4.</translation>
+    </message>
+    <message>
+        <source>Slide %1 holds a table with more rows or columns than this kind of file keeps (%2 of each). Tables left out of it: %3.</source>
+        <translation type="unfinished">La diapositiva %1 contiene una tabla con más filas o columnas de las que admite este tipo de fichero (%2 de cada una). Tablas omitidas: %3.</translation>
+    </message>
+    <message>
+        <source>Slide %1 holds more table cells than this kind of file keeps (%2 on a slide, %3 in all). Tables left out of it: %4.</source>
+        <translation type="unfinished">La diapositiva %1 contiene más celdas de tabla de las que admite este tipo de fichero (%2 por diapositiva, %3 en total). Tablas omitidas: %4.</translation>
+    </message>
+    <message>
+        <source>This kind of file keeps up to %1 parts (slides, notes, pictures, and the like), so the slides after slide %2 are left out.</source>
+        <translation type="unfinished">Este tipo de fichero admite hasta %1 partes (diapositivas, notas, imágenes y similares), así que se omiten las diapositivas posteriores a la diapositiva %2.</translation>
+    </message>
+    <message>
         <source>The password couldn't be put on the file.</source>
         <translation type="unfinished">No se pudo poner la contraseña en el fichero.</translation>
     </message>
@@ -866,6 +902,13 @@ Download it from %2 now? (%3, once.)</source>
     <message>
         <source>The macros in this file are too large to keep, and were left out.</source>
         <translation type="unfinished">Las macros de este fichero son demasiado grandes para conservarlas, así que se omitieron.</translation>
+    </message>
+    <message numerus="yes">
+        <source>This file has more chart workbooks than %1 keeps (%2 in all, or %3 MB of them), so %n chart(s) past that keep only the numbers they show.</source>
+        <translation type="unfinished">
+            <numerusform>Este fichero tiene más libros de gráficos de los que admite %1 (%2 en total, o %3 MB de ellos), así que %n gráfico que supera ese límite conserva solo los números que muestra.</numerusform>
+            <numerusform>Este fichero tiene más libros de gráficos de los que admite %1 (%2 en total, o %3 MB de ellos), así que %n gráficos que superan ese límite conservan solo los números que muestran.</numerusform>
+        </translation>
     </message>
     <message>
         <source>This file has more comments than %1 keeps (%2 threads in all, and %3 replies to each), so %4 past that were left out.</source>
@@ -1875,6 +1918,10 @@ No se puede leer el fichero.</translation>
     <message>
         <source>The macros in this presentation aren't saved, because a .%1 file can't hold them.</source>
         <translation type="unfinished">No se guardan las macros de esta presentación, porque un fichero .%1 no puede contenerlas.</translation>
+    </message>
+    <message>
+        <source>some animations (motion paths, effects that wait for a click on an object, and effects on single paragraphs: the file has them, but they are lost when it is opened here again)</source>
+        <translation type="unfinished">algunas animaciones (trayectorias de movimiento, efectos que esperan un clic sobre un objeto y efectos sobre párrafos individuales: el fichero los contiene, pero se pierden al volver a abrirlo aquí)</translation>
     </message>
     <message>
         <source>Saved %1. Left out, as this kind of file can't hold it: %2</source>

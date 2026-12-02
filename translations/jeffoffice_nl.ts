@@ -10259,22 +10259,22 @@ Nu downloaden van %2? (%3, eenmalig.)</translation>
     <message>
         <location line="+3"/>
         <source>The color of the pen for a show can&apos;t be saved in this kind of file, so it is red when the file is opened here again.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">De kleur van de pen voor een diavoorstelling kan niet worden opgeslagen in dit type bestand, dus is die rood wanneer het bestand hier opnieuw wordt geopend.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>The color of the laser pointer for a show can&apos;t be saved in this kind of file, so it is red when the file is opened here again.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">De kleur van de laseraanwijzer voor een diavoorstelling kan niet worden opgeslagen in dit type bestand, dus is die rood wanneer het bestand hier opnieuw wordt geopend.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>The choice to play narration in a show can&apos;t be saved in this kind of file, so it is off when the file is opened here again.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">De keuze om verteltekst af te spelen tijdens een diavoorstelling kan niet worden opgeslagen in dit type bestand, dus is die uitgeschakeld wanneer het bestand hier opnieuw wordt geopend.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>The choice to show a scroll bar in a show in a window can&apos;t be saved in this kind of file, so it is on when the file is opened here again.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">De keuze om een schuifbalk weer te geven in een diavoorstelling in een venster kan niet worden opgeslagen in dit type bestand, dus is die ingeschakeld wanneer het bestand hier opnieuw wordt geopend.</translation>
     </message>
     <message>
         <location line="+11"/>
@@ -10467,14 +10467,14 @@ Nu downloaden van %2? (%3, eenmalig.)</translation>
         <location line="+60"/>
         <source>%n animation effect(s) were left out: JeffDeck has no match for them.</source>
         <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+            <numerusform>%n animatie-effect is weggelaten: JeffDeck heeft er geen overeenkomst voor.</numerusform>
+            <numerusform>%n animatie-effecten zijn weggelaten: JeffDeck heeft er geen overeenkomst voor.</numerusform>
         </translation>
     </message>
     <message>
         <location line="+2"/>
         <source>This file has more comments than %1 keeps (%2 threads in all, and %3 replies to each), so %4 past that were left out.</source>
-        <translation type="unfinished">Dit bestand bevat meer opmerkingen dan %1 kan bewaren (%2 discussies in totaal, en %3 antwoorden per discussie), dus %4 daarvan zijn weggelaten.</translation>
+        <translation type="unfinished">Dit bestand bevat meer opmerkingen dan %1 bewaart (%2 discussies in totaal, en %3 antwoorden per discussie), dus zijn de %4 daarna weggelaten.</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -10574,7 +10574,7 @@ Nu downloaden van %2? (%3, eenmalig.)</translation>
     <message>
         <location filename="../apps/deck/io/odpimport_motion.cpp" line="+185"/>
         <source>Only the first %1 comments and replies of a slide are read.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Alleen de eerste %1 opmerkingen en antwoorden van een dia worden gelezen.</translation>
     </message>
     <message>
         <location line="+5"/>
@@ -10584,12 +10584,12 @@ Nu downloaden van %2? (%3, eenmalig.)</translation>
     <message>
         <location line="+42"/>
         <source>A slide has more animation than %1 keeps, so what is past that was left out.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Een dia bevat meer animatie dan %1 bewaart, dus wat daarna komt is weggelaten.</translation>
     </message>
     <message>
         <location line="+43"/>
         <source>The file has more custom shows, or slides in them, than %1 keeps, so the rest were left out.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Het bestand bevat meer aangepaste diavoorstellingen, of dia&apos;s daarin, dan %1 bewaart, dus de rest is weggelaten.</translation>
     </message>
 </context>
 <context>
@@ -12137,42 +12137,42 @@ Nu downloaden van %2? (%3, eenmalig.)</translation>
     <message>
         <location line="-118"/>
         <source>Slide %1 holds more objects than this kind of file keeps (%2 on a slide, %3 in all). Objects left out of it: %4.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Dia %1 bevat meer objecten dan dit type bestand bewaart (%2 per dia, %3 in totaal). Objecten die daarvan zijn weggelaten: %4.</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>Slide %1 holds a table with more rows or columns than this kind of file keeps (%2 of each). Tables left out of it: %3.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Dia %1 bevat een tabel met meer rijen of kolommen dan dit type bestand bewaart (%2 van elk). Tabellen die daarvan zijn weggelaten: %3.</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>Slide %1 holds more table cells than this kind of file keeps (%2 on a slide, %3 in all). Tables left out of it: %4.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Dia %1 bevat meer tabelcellen dan dit type bestand bewaart (%2 per dia, %3 in totaal). Tabellen die daarvan zijn weggelaten: %4.</translation>
     </message>
     <message>
         <location line="+24"/>
         <source>Custom shows left out, as all of their slides were left out: %1.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Aangepaste diavoorstellingen zijn weggelaten, omdat al hun dia&apos;s zijn weggelaten: %1.</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>Custom shows saved with fewer slides, as some of their slides were left out: %1.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Aangepaste diavoorstellingen zijn opgeslagen met minder dia&apos;s, omdat sommige van hun dia&apos;s zijn weggelaten: %1.</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>The presentation was set to play a custom show that is left out, so it plays every slide.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">De presentatie was ingesteld om een aangepaste diavoorstelling af te spelen die is weggelaten, dus wordt elke dia afgespeeld.</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>The show was set to play slides %1 to %2, and the slides after slide %3 are left out.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">De diavoorstelling was ingesteld om dia&apos;s %1 tot en met %2 af te spelen, en de dia&apos;s na dia %3 zijn weggelaten.</translation>
     </message>
     <message>
         <location line="+77"/>
         <source>This kind of file keeps up to %1 parts (slides, notes, pictures, and the like), so the slides after slide %2 are left out.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Dit type bestand bewaart maximaal %1 onderdelen (dia&apos;s, notities, afbeeldingen en dergelijke), dus de dia&apos;s na dia %2 zijn weggelaten.</translation>
     </message>
     <message>
         <location line="+53"/>
@@ -12500,8 +12500,8 @@ Nu downloaden van %2? (%3, eenmalig.)</translation>
         <location line="+18"/>
         <source>This file has more chart workbooks than %1 keeps (%2 in all, or %3 MB of them), so %n chart(s) past that keep only the numbers they show.</source>
         <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+            <numerusform>Dit bestand bevat meer grafiekwerkmappen dan %1 bewaart (%2 in totaal, of %3 MB daarvan), dus %n grafiek na die grens bewaart alleen de getallen die het toont.</numerusform>
+            <numerusform>Dit bestand bevat meer grafiekwerkmappen dan %1 bewaart (%2 in totaal, of %3 MB daarvan), dus %n grafieken na die grens bewaren alleen de getallen die ze tonen.</numerusform>
         </translation>
     </message>
     <message>
@@ -14309,8 +14309,8 @@ Nu downloaden van %2? (%3, eenmalig.)</translation>
         <location line="+12"/>
         <source>%n chart(s) could not keep their workbook, so only the numbers the chart shows are kept.</source>
         <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+            <numerusform>%n grafiek kon de werkmap niet bewaren, dus alleen de getallen die de grafiek toont, zijn bewaard.</numerusform>
+            <numerusform>%n grafieken konden de werkmap niet bewaren, dus alleen de getallen die de grafieken tonen, zijn bewaard.</numerusform>
         </translation>
     </message>
 </context>
@@ -41995,7 +41995,7 @@ Het bestand kan niet worden gelezen.</translation>
     <message>
         <location line="+77"/>
         <source>some animations (motion paths, effects that wait for a click on an object, and effects on single paragraphs: the file has them, but they are lost when it is opened here again)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">sommige animaties (bewegingspaden, effecten die wachten op een klik op een object, en effecten op afzonderlijke alinea&apos;s: het bestand bevat ze, maar ze gaan verloren wanneer het hier opnieuw wordt geopend)</translation>
     </message>
     <message>
         <location line="+106"/>
@@ -44726,8 +44726,8 @@ Het bestand kan niet worden gelezen.</translation>
         <location line="+15"/>
         <source>%n chart(s) could not keep their workbook, so only the numbers the chart shows are kept.</source>
         <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+            <numerusform>%n grafiek kon de werkmap niet bewaren, dus alleen de getallen die de grafiek toont, zijn bewaard.</numerusform>
+            <numerusform>%n grafieken konden de werkmap niet bewaren, dus alleen de getallen die de grafieken tonen, zijn bewaard.</numerusform>
         </translation>
     </message>
     <message>
@@ -45022,7 +45022,7 @@ Het bestand kan niet worden gelezen.</translation>
     <message>
         <location line="+7"/>
         <source>The picture on the clipboard can&apos;t be used, because it is too large or too complex.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">De afbeelding op het klembord kan niet worden gebruikt, omdat deze te groot of te complex is.</translation>
     </message>
     <message>
         <location line="+7"/>
@@ -51417,8 +51417,8 @@ Bron: %3</translation>
         <location line="+5"/>
         <source>&quot;%1&quot; has more chart workbooks than JeffPub keeps (%2 in all, or %3 MB of them), so %n chart(s) past that keep only the numbers they show.</source>
         <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+            <numerusform>&quot;%1&quot; bevat meer grafiekwerkmappen dan JeffPub bewaart (%2 in totaal, of %3 MB daarvan), dus %n grafiek na die grens bewaart alleen de getallen die het toont.</numerusform>
+            <numerusform>&quot;%1&quot; bevat meer grafiekwerkmappen dan JeffPub bewaart (%2 in totaal, of %3 MB daarvan), dus %n grafieken na die grens bewaren alleen de getallen die ze tonen.</numerusform>
         </translation>
     </message>
     <message>

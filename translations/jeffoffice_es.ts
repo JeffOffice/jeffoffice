@@ -10259,22 +10259,22 @@ Download it from %2 now? (%3, once.)</source>
     <message>
         <location line="+3"/>
         <source>The color of the pen for a show can&apos;t be saved in this kind of file, so it is red when the file is opened here again.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">El color del bolígrafo de una presentación no se puede guardar en este tipo de archivo, así que será rojo al volver a abrir el archivo aquí.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>The color of the laser pointer for a show can&apos;t be saved in this kind of file, so it is red when the file is opened here again.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">El color del puntero láser de una presentación no se puede guardar en este tipo de archivo, así que será rojo al volver a abrir el archivo aquí.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>The choice to play narration in a show can&apos;t be saved in this kind of file, so it is off when the file is opened here again.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">La opción de reproducir la narración en una presentación no se puede guardar en este tipo de archivo, así que estará desactivada al volver a abrir el archivo aquí.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>The choice to show a scroll bar in a show in a window can&apos;t be saved in this kind of file, so it is on when the file is opened here again.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">La opción de mostrar una barra de desplazamiento en una presentación dentro de una ventana no se puede guardar en este tipo de archivo, así que estará activada al volver a abrir el archivo aquí.</translation>
     </message>
     <message>
         <location line="+11"/>
@@ -10467,14 +10467,14 @@ Download it from %2 now? (%3, once.)</source>
         <location line="+60"/>
         <source>%n animation effect(s) were left out: JeffDeck has no match for them.</source>
         <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+            <numerusform>Se omitió %n efecto de animación: JeffDeck no tiene equivalente para él.</numerusform>
+            <numerusform>Se omitieron %n efectos de animación: JeffDeck no tiene equivalente para ellos.</numerusform>
         </translation>
     </message>
     <message>
         <location line="+2"/>
         <source>This file has more comments than %1 keeps (%2 threads in all, and %3 replies to each), so %4 past that were left out.</source>
-        <translation type="unfinished">Este archivo tiene más comentarios de los que %1 conserva (%2 hilos en total y %3 respuestas a cada uno), así que se omitieron los %4 restantes.</translation>
+        <translation type="unfinished">Este archivo tiene más comentarios de los que admite %1 (%2 hilos en total, y %3 respuestas a cada uno), así que se omitieron los %4 que superan ese límite.</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -10574,7 +10574,7 @@ Download it from %2 now? (%3, once.)</source>
     <message>
         <location filename="../apps/deck/io/odpimport_motion.cpp" line="+185"/>
         <source>Only the first %1 comments and replies of a slide are read.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Solo se leen los primeros %1 comentarios y respuestas de una diapositiva.</translation>
     </message>
     <message>
         <location line="+5"/>
@@ -10584,12 +10584,12 @@ Download it from %2 now? (%3, once.)</source>
     <message>
         <location line="+42"/>
         <source>A slide has more animation than %1 keeps, so what is past that was left out.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Una diapositiva tiene más animación de la que admite %1, así que lo que supera ese límite se omitió.</translation>
     </message>
     <message>
         <location line="+43"/>
         <source>The file has more custom shows, or slides in them, than %1 keeps, so the rest were left out.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">El archivo tiene más presentaciones personalizadas, o más diapositivas en ellas, de las que admite %1, así que se omitió el resto.</translation>
     </message>
 </context>
 <context>
@@ -12137,42 +12137,42 @@ Download it from %2 now? (%3, once.)</source>
     <message>
         <location line="-118"/>
         <source>Slide %1 holds more objects than this kind of file keeps (%2 on a slide, %3 in all). Objects left out of it: %4.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">La diapositiva %1 contiene más objetos de los que admite este tipo de archivo (%2 por diapositiva, %3 en total). Objetos omitidos: %4.</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>Slide %1 holds a table with more rows or columns than this kind of file keeps (%2 of each). Tables left out of it: %3.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">La diapositiva %1 contiene una tabla con más filas o columnas de las que admite este tipo de archivo (%2 de cada una). Tablas omitidas: %3.</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>Slide %1 holds more table cells than this kind of file keeps (%2 on a slide, %3 in all). Tables left out of it: %4.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">La diapositiva %1 contiene más celdas de tabla de las que admite este tipo de archivo (%2 por diapositiva, %3 en total). Tablas omitidas: %4.</translation>
     </message>
     <message>
         <location line="+24"/>
         <source>Custom shows left out, as all of their slides were left out: %1.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Presentaciones personalizadas omitidas, ya que todas sus diapositivas se omitieron: %1.</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>Custom shows saved with fewer slides, as some of their slides were left out: %1.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Presentaciones personalizadas guardadas con menos diapositivas, ya que algunas de sus diapositivas se omitieron: %1.</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>The presentation was set to play a custom show that is left out, so it plays every slide.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">La presentación estaba configurada para reproducir una presentación personalizada que se omitió, así que reproduce todas las diapositivas.</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>The show was set to play slides %1 to %2, and the slides after slide %3 are left out.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">La presentación estaba configurada para reproducir las diapositivas de la %1 a la %2, y las diapositivas posteriores a la diapositiva %3 se omiten.</translation>
     </message>
     <message>
         <location line="+77"/>
         <source>This kind of file keeps up to %1 parts (slides, notes, pictures, and the like), so the slides after slide %2 are left out.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Este tipo de archivo admite hasta %1 partes (diapositivas, notas, imágenes y similares), así que se omiten las diapositivas posteriores a la diapositiva %2.</translation>
     </message>
     <message>
         <location line="+53"/>
@@ -12500,8 +12500,8 @@ Download it from %2 now? (%3, once.)</source>
         <location line="+18"/>
         <source>This file has more chart workbooks than %1 keeps (%2 in all, or %3 MB of them), so %n chart(s) past that keep only the numbers they show.</source>
         <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+            <numerusform>Este archivo tiene más libros de gráficos de los que admite %1 (%2 en total, o %3 MB de ellos), así que %n gráfico que supera ese límite conserva solo los números que muestra.</numerusform>
+            <numerusform>Este archivo tiene más libros de gráficos de los que admite %1 (%2 en total, o %3 MB de ellos), así que %n gráficos que superan ese límite conservan solo los números que muestran.</numerusform>
         </translation>
     </message>
     <message>
@@ -14309,8 +14309,8 @@ Download it from %2 now? (%3, once.)</source>
         <location line="+12"/>
         <source>%n chart(s) could not keep their workbook, so only the numbers the chart shows are kept.</source>
         <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+            <numerusform>No se pudo conservar el libro de %n gráfico, así que solo se conservan los números que muestra el gráfico.</numerusform>
+            <numerusform>No se pudo conservar el libro de %n gráficos, así que solo se conservan los números que muestran los gráficos.</numerusform>
         </translation>
     </message>
 </context>
@@ -41995,7 +41995,7 @@ No se puede leer el archivo.</translation>
     <message>
         <location line="+77"/>
         <source>some animations (motion paths, effects that wait for a click on an object, and effects on single paragraphs: the file has them, but they are lost when it is opened here again)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">algunas animaciones (trayectorias de movimiento, efectos que esperan un clic sobre un objeto y efectos sobre párrafos individuales: el archivo los contiene, pero se pierden al volver a abrirlo aquí)</translation>
     </message>
     <message>
         <location line="+106"/>
@@ -44726,8 +44726,8 @@ No se puede leer el archivo.</translation>
         <location line="+15"/>
         <source>%n chart(s) could not keep their workbook, so only the numbers the chart shows are kept.</source>
         <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+            <numerusform>No se pudo conservar el libro de %n gráfico, así que solo se conservan los números que muestra el gráfico.</numerusform>
+            <numerusform>No se pudo conservar el libro de %n gráficos, así que solo se conservan los números que muestran los gráficos.</numerusform>
         </translation>
     </message>
     <message>
@@ -45022,7 +45022,7 @@ No se puede leer el archivo.</translation>
     <message>
         <location line="+7"/>
         <source>The picture on the clipboard can&apos;t be used, because it is too large or too complex.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">La imagen del Portapapeles no se puede usar, porque es demasiado grande o demasiado compleja.</translation>
     </message>
     <message>
         <location line="+7"/>
@@ -51417,8 +51417,8 @@ Origen: %3</translation>
         <location line="+5"/>
         <source>&quot;%1&quot; has more chart workbooks than JeffPub keeps (%2 in all, or %3 MB of them), so %n chart(s) past that keep only the numbers they show.</source>
         <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+            <numerusform>&quot;%1&quot; tiene más libros de gráficos de los que admite JeffPub (%2 en total, o %3 MB de ellos), así que %n gráfico que supera ese límite conserva solo los números que muestra.</numerusform>
+            <numerusform>&quot;%1&quot; tiene más libros de gráficos de los que admite JeffPub (%2 en total, o %3 MB de ellos), así que %n gráficos que superan ese límite conservan solo los números que muestran.</numerusform>
         </translation>
     </message>
     <message>
