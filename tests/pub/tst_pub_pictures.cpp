@@ -11,6 +11,11 @@
 #include "office/theme.h"
 #include "../office/diagramsample.h"
 #include "app/grayboxes.h"
+#include "app/filedialogs.h"
+#include "app/printpage.h"
+#include <QComboBox>
+#include <QPrinter>
+#include <QPrintDialog>
 #include "render/renderer.h"
 #include "pubhelpers.h"
 #include "core/pictureinsert.h"
@@ -3842,6 +3847,116 @@ private Q_SLOTS:
         jp::setGrayBoxStandIn({});
     }
 
+    // The Print page asks before it prints (to a printer and to a PDF file, naming how many) and a gray box is what the printed page holds in the drawing's place: a light picture beside it is drawn.
+    void thePrintPageAsksAboutGrayBoxesAndPrintsOneInTheDrawingsPlace()
+    {
+        jp::initCore();
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        QList<QPair<int, jp::GrayBoxJob>> asked;
+        bool goOn = false;
+        jp::setGrayBoxStandIn([&](int n, jp::GrayBoxJob job) {
+            asked << qMakePair(n, job);
+            return goOn;
+        });
+        jp::setPrinterNamesStandIn([] { return QStringList{QStringLiteral("Front Desk")}; });
+        jp::setPrintNoticeStandIn([](const QString &, const QString &) {});
+        const QString target = dir.filePath(QStringLiteral("gray.pdf"));
+        jp::setSavePathStandIn([&](const QString &, const QString &, const QString &, QString *) { return target; });
+        int sent = 0;
+        jp::setPrintObserver([&](const QJsonObject &, const jp::PrintReport &, const QPrinter *) { ++sent; });
+        const auto done = qScopeGuard([] {
+            jp::setGrayBoxStandIn({});
+            jp::setPrinterNamesStandIn(nullptr);
+            jp::setPrintNoticeStandIn(nullptr);
+            jp::setSavePathStandIn(nullptr);
+            jp::setPrintObserver(nullptr);
+        });
+        jp::MainWindow w;
+        w.resize(1400, 900);
+        w.editor()->setDocument(documentWithPictures({heavySvg(), lightSvg()}));
+        w.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&w));
+        auto printButton = [&] {
+            for (QPushButton *b : w.findChildren<QPushButton *>())
+                if (b->text() == QStringLiteral("Print") && b->property("primary").toBool()) return b;
+            return static_cast<QPushButton *>(nullptr);
+        };
+        w.showBackstage(QStringLiteral("print"));
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+        auto *printer = w.findChild<QComboBox *>(QStringLiteral("printPrinter"));
+        QVERIFY(printer);
+        QVERIFY(printer->count() >= 2);
+        w.findChild<QComboBox *>(QStringLiteral("printPaper"))->setCurrentIndex(5);   // (the publication's own size)
+        // A printer: asked once, one picture, to print; Cancel sends nothing.
+        printer->setCurrentIndex(0);
+        QVERIFY(printButton());
+        printButton()->click();
+        QCOMPARE(asked.size(), 1);
+        QCOMPARE(asked[0].first, 1);
+        QVERIFY(asked[0].second == jp::GrayBoxJob::Print);
+        QCOMPARE(sent, 0);
+        // A PDF file from the same page: asked as an export, and Cancel makes no file.
+        asked.clear();
+        printer->setCurrentIndex(printer->count() - 1);
+        printButton()->click();
+        QCOMPARE(asked.size(), 1);
+        QVERIFY(asked[0].second == jp::GrayBoxJob::Export);
+        QCOMPARE(sent, 0);
+        QVERIFY(!QFileInfo::exists(target));
+        // Going on prints the page: a gray box where the heavy drawing is, the light one drawn.
+        goOn = true;
+        printButton()->click();
+        QCOMPARE(asked.size(), 2);
+        QCOMPARE(sent, 1);
+        QFile f(target);
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        const QByteArray bytes = f.readAll();
+        f.close();
+        const jp::PdfDocument pdf(bytes);
+        QVERIFY(pdf.isValid());
+        const QImage page = pdf.render(0, QSize(612, 792)).convertToFormat(QImage::Format_RGB32);
+        QVERIFY(!page.isNull());
+        int gray = 0, green = 0, blue = 0;
+        for (int y = 50; y < 150; ++y)
+            for (int x = 50; x < 150; ++x) {
+                const QColor c = page.pixelColor(x, y);
+                if (qAbs(c.red() - 236) < 12 && qAbs(c.green() - 236) < 12 && qAbs(c.blue() - 236) < 12) ++gray;
+                if (c.green() > c.red() + 40 && c.green() > c.blue() + 40) ++green;
+            }
+        for (int y = 170; y < 270; ++y)
+            for (int x = 50; x < 150; ++x) {
+                const QColor c = page.pixelColor(x, y);
+                if (c.blue() > c.red() + 100 && c.blue() > c.green() + 100) ++blue;
+            }
+        QVERIFY2(gray > 3000, qPrintable(QString::number(gray)));   // (the placeholder fills its frame)
+        QCOMPARE(green, 0);   // (the drawing is not there)
+        QVERIFY2(blue > 1000, qPrintable(QString::number(blue)));   // (the light picture is)
+        w.hideBackstage();
+        // The Print command (the system's print window, which a test answers): asked after the window is accepted, and Cancel prints nothing.
+        const QString direct = dir.filePath(QStringLiteral("direct.pdf"));
+        int shown = 0;
+        jp::setPrintDialogStandIn([&](QPrintDialog &dialog) {
+            ++shown;
+            dialog.printer()->setOutputFormat(QPrinter::PdfFormat);
+            dialog.printer()->setOutputFileName(direct);
+            return int(QDialog::Accepted);
+        });
+        const auto windowDone = qScopeGuard([] { jp::setPrintDialogStandIn(nullptr); });
+        asked.clear();
+        goOn = false;
+        w.act(QStringLiteral("file.printNow"))->trigger();
+        QCOMPARE(shown, 1);
+        QCOMPARE(asked.size(), 1);
+        QCOMPARE(asked[0].first, 1);
+        QVERIFY(asked[0].second == jp::GrayBoxJob::Print);
+        QVERIFY(!QFileInfo::exists(direct));
+        goOn = true;
+        w.act(QStringLiteral("file.printNow"))->trigger();
+        QCOMPARE(asked.size(), 2);
+        QVERIFY(QFileInfo(direct).size() > 0);
+    }
+
     // The pictures of a block are found in its text as it is written, however: indented, with its picture names and base64 written with escapes ("\/" for a slash, b for b), and
     // beside strings of the same key "data" that are not pictures (they stay in the structure).
     void aBlocksPicturesAreFoundWhereTheyAreWritten()
@@ -5509,6 +5624,89 @@ private Q_SLOTS:
         pick(small);
         QCOMPARE(jp::pictureFileBytesReadForTest(), readBefore + QFileInfo(small).size());
         QCOMPARE(qint64(doc->images.size()), imagesBefore + 1);
+    }
+
+    // A hostile picture (a tiny JPEG of thousands of scans, which takes minutes to decode, and a PNG that declares 20,000 pixels square) used as a shape's picture fill and as a page's background,
+    // each chosen through the Picture Fill command and stored in a .jpub that is opened again: neither is decoded, the page shows no picture (a gray box or nothing, never the picture), and a good one still fills.
+    void aHostilePictureAsAFillOrABackgroundIsNeverDecoded()
+    {
+        jp::initCore();
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QByteArray slow = scanBombJpeg(16, int(jp::kMaxPictureWork / jp::kMinScanWork) + 2);
+        QVERIFY(!slow.isEmpty());
+        QByteArray good;
+        {
+            QImage flat(64, 64, QImage::Format_RGB32);
+            flat.fill(QColor(10, 200, 30));
+            QBuffer out(&good);
+            out.open(QIODevice::WriteOnly);
+            QVERIFY(flat.save(&out, "PNG"));
+        }
+        struct Case { const char *name; QByteArray bytes; QString suffix; bool hostile; };
+        const QList<Case> cases = {{"slow", slow, QStringLiteral("jpg"), true}, {"huge", monoPng(20000), QStringLiteral("png"), true}, {"good", good, QStringLiteral("png"), false}};
+        // The page's colors at a point inside the shape and at one on the bare background.
+        auto painted = [](jp::Document &doc) {
+            jp::LayoutCache cache;
+            jp::PaintContext ctx;
+            ctx.doc = &doc;
+            ctx.cache = &cache;
+            ctx.opt.output = true;
+            QImage page(612, 792, QImage::Format_RGB32);
+            page.fill(Qt::white);
+            QPainter p(&page);
+            jp::Renderer::paintPage(&p, ctx, 0);
+            p.end();
+            return page;
+        };
+        for (const Case &c : cases) {
+            const QString file = writeFile(dir.filePath(QStringLiteral("%1.%2").arg(QLatin1String(c.name), c.suffix)), c.bytes);
+            QVERIFY(!file.isEmpty());
+            // The Picture Fill command, on a shape.
+            jp::MainWindow w;
+            w.editor()->setDocument(jp::Document::blank(QSizeF(612, 792)));
+            auto shape = std::make_shared<jp::ShapeItem>();
+            shape->rect = QRectF(300, 300, 200, 200);
+            w.editor()->addItem(shape);
+            const qint64 decoded = jp::pictureDecodedBytesForTest();
+            pickFile([&] { w.act(QStringLiteral("fill.picture"))->trigger(); }, QString(), file);
+            QCOMPARE(jp::pictureDecodedBytesForTest(), decoded);   // (the choice decodes nothing)
+            jp::Document *doc = w.editor()->doc();
+            QString id;
+            for (const auto &it : doc->pages[0]->items)
+                if (it->fill.type == jp::Fill::Picture) id = it->fill.imageId;
+            if (!c.hostile) QVERIFY(!id.isEmpty());
+            // The same picture as a page background, and as a shape's fill, saved and opened again.
+            auto stored = jp::Document::blank(QSizeF(612, 792));
+            const QString key = stored->addImage(c.bytes, c.suffix);
+            if (!key.isEmpty()) {
+                jp::Fill fill;
+                fill.type = jp::Fill::Picture;
+                fill.imageId = key;
+                stored->pages[0]->background = fill;
+                auto filled = std::make_shared<jp::ShapeItem>();
+                filled->rect = QRectF(300, 300, 200, 200);
+                filled->fill = fill;
+                filled->stroke.color = jp::ColorRef::none();
+                stored->pages[0]->items.push_back(filled);
+            }
+            QString error;
+            const QString jpub = dir.filePath(QStringLiteral("%1.jpub").arg(QLatin1String(c.name)));
+            QVERIFY2(jp::savePublication(*stored, jpub, QImage(), &error), qPrintable(error));
+            const auto again = jp::loadPublication(jpub, &error);
+            QVERIFY2(again, qPrintable(error));
+            const qint64 before = jp::pictureDecodedBytesForTest();
+            const QImage page = painted(*again);
+            const QColor bare = page.pixelColor(20, 20), inside = page.pixelColor(400, 400);
+            if (c.hostile) {
+                QCOMPARE(jp::pictureDecodedBytesForTest(), before);   // (nothing was decoded to paint the page)
+                QVERIFY2(bare.red() > 200 && bare.green() > 200 && bare.blue() > 200, qPrintable(QLatin1String(c.name) + QStringLiteral(" background ") + bare.name()));
+                QVERIFY2(inside.red() > 200 && inside.green() > 200 && inside.blue() > 200, qPrintable(QLatin1String(c.name) + QStringLiteral(" fill ") + inside.name()));
+            } else {
+                QVERIFY2(bare.green() > bare.red() + 100, qPrintable(bare.name()));   // (a good one is still drawn, as the background and as the fill)
+                QVERIFY2(inside.green() > inside.red() + 100, qPrintable(inside.name()));
+            }
+        }
     }
 
     // A PNG that is only its header: the size, depth, and color type it declares, a physical-size chunk when `dpm` is more than 0, and no pixels at all (a few dozen bytes).

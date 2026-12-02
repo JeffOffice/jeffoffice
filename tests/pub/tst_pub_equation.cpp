@@ -1,5 +1,7 @@
 // JeffPub's tests of Insert > Equation: the object on the page (inserted, undone, moved, sized, edited), kept in a .jpub, saved as a picture in a .pub, and drawn as vector paths in a PDF.
 #include "pubhelpers.h"
+#include <QPrinter>
+#include "io/importers.h"
 #include "../pdfmarkcheck.h"
 #include "../withdialog.h"
 #include "canvas/canvas.h"
@@ -598,6 +600,32 @@ private Q_SLOTS:
         QFile f(path);
         QVERIFY(f.open(QIODevice::ReadOnly));
         const QByteArray pdf = f.readAll();
+        QVERIFY(pdf.startsWith("%PDF-"));
+        const QVector<QByteArray> pages = pdfcheck::pageContents(pdf);
+        QVERIFY(!pages.isEmpty());
+        const QString content = QString::fromLatin1(pages.first());
+        QVERIFY2(content.count(QRegularExpression(QStringLiteral("(?m)^[-\\d. ]+ (m|l|c|re)$"))) > 10, "no path operators in the page");
+        QVERIFY2(content.contains(QRegularExpression(QStringLiteral("(?m)^(f\\*?|B\\*?|S)$"))), "no painted path");
+        QVERIFY(!content.contains(QRegularExpression(QStringLiteral("(?m) Do$"))));
+        QVERIFY(!pdf.contains("/Subtype /Image"));
+    }
+
+    // A printer gets the equation the same way: the page the print path sends to a printer device (here a PDF one) holds filled outlines, and no picture.
+    void aPrinterGetsTheEquationAsPaths()
+    {
+        jp::MainWindow w;
+        QVERIFY(!jp::insertEquation(w.editor(), QStringLiteral("x=(-b\\pm\\sqrt(b^2-4ac))/(2a)")).isEmpty());
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString path = dir.filePath(QStringLiteral("print.pdf"));
+        QPrinter printer(QPrinter::HighResolution);
+        printer.setOutputFormat(QPrinter::PdfFormat);
+        printer.setOutputFileName(path);
+        QVERIFY(jp::printDocument(w.editor(), &printer, QJsonObject()) > 0);
+        QFile f(path);
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        const QByteArray pdf = f.readAll();
+        f.close();
         QVERIFY(pdf.startsWith("%PDF-"));
         const QVector<QByteArray> pages = pdfcheck::pageContents(pdf);
         QVERIFY(!pages.isEmpty());

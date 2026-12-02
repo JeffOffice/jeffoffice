@@ -9552,6 +9552,63 @@ private Q_SLOTS:
         QVERIFY(QFileInfo::exists(path));
     }
 
+    // A print to a printer asks as well (as a print), and what the printed page holds in the graphic's place is a gray box; a light graphic is printed as it is and asks nothing.
+    void aPrintToAPrinterWithAGraphicTooComplexToDrawAsksFirstAndPrintsAGrayBox()
+    {
+        QByteArray parts;
+        for (int i = 0; i < 40; ++i) parts += "<rect width=\"3000\" height=\"3000\" filter=\"url(#f)\"/>";
+        const QByteArray big = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"3000\" height=\"3000\" viewBox=\"0 0 3000 3000\"><defs><filter id=\"f\"><feColorMatrix type=\"matrix\" values=\"0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1 0\"/></filter></defs>" + parts + "</svg>";
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        QList<QPair<int, jp::GrayBoxJob>> asked;
+        bool goOn = false;
+        jp::setGrayBoxStandIn([&](int count, jp::GrayBoxJob job) {
+            asked << qMakePair(count, job);
+            return goOn;
+        });
+        const auto reset = qScopeGuard([] { jp::setGrayBoxStandIn({}); });
+        auto grayPixels = [&](const QString &name, const QByteArray &svg, bool expectAsk) {
+            Win win;
+            win.w.setDocument(open(foreignGraphicDocx(svg, pngOf(40, 40))), QString());
+            win.w.view()->paginateAll();
+            const QString out = dir.filePath(name);
+            int prepared = 0;
+            win.w.setPrinterPreparer([&](QPrinter &p) {
+                ++prepared;
+                p.setOutputFormat(QPrinter::PdfFormat);
+                p.setOutputFileName(out);
+            });
+            asked.clear();
+            goOn = false;
+            WriteOutputOptions toPrinter;
+            if (expectAsk) {
+                if (win.w.printOutput(toPrinter)) return -1;
+                if (asked.size() != 1 || asked[0].first != 1 || asked[0].second != jp::GrayBoxJob::Print || prepared != 0 || QFileInfo::exists(out)) return -2;
+                goOn = true;
+            }
+            if (!win.w.printOutput(toPrinter) || prepared != 1) return -3;
+            if (asked.size() != (expectAsk ? 2 : 0)) return -4;
+            QFile f(out);
+            if (!f.open(QIODevice::ReadOnly)) return -5;
+            const QByteArray bytes = f.readAll();
+            f.close();
+            const jp::PdfDocument pdf(bytes);
+            if (!pdf.isValid()) return -6;
+            const QImage page = pdf.render(0, pdf.pageSize(0).toSize()).convertToFormat(QImage::Format_RGB32);
+            int gray = 0;
+            for (int y = 0; y < page.height(); ++y)
+                for (int x = 0; x < page.width(); ++x) {
+                    const QColor c = page.pixelColor(x, y);
+                    if (qAbs(c.red() - 236) < 12 && qAbs(c.green() - 236) < 12 && qAbs(c.blue() - 236) < 12) ++gray;
+                }
+            return gray;
+        };
+        const int heavy = grayPixels(QStringLiteral("heavy.pdf"), big, true);
+        QVERIFY2(heavy > 500, qPrintable(QString::number(heavy)));   // (the placeholder is what the page holds)
+        const int plain = grayPixels(QStringLiteral("light.pdf"), graphicSvg(), false);
+        QVERIFY2(plain >= 0 && plain < heavy / 4, qPrintable(QString::number(plain)));
+    }
+
     void theRunsOfAClippedDrawingAreCapped()
     {
         QByteArray inner = "<defs>";

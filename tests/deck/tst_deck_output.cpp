@@ -2426,6 +2426,69 @@ private Q_SLOTS:
         QVERIFY(PdfDocument(fileBytes(path)).isValid());
     }
 
+    // A print to a printer asks the same question (as a print, not an export), and a gray box is what the printed slide holds in the heavy picture's place; a light picture beside it is drawn.
+    void aPrintToAPrinterWithAPictureTooComplexToDrawAsksFirstAndPrintsAGrayBox()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        DeckWindow w;
+        QByteArray parts;
+        for (int i = 0; i < 1000; ++i) parts += "<rect width=\"100\" height=\"100\" fill=\"#0a0\" fill-opacity=\".5\"/>";
+        const QByteArray heavy = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"100\" viewBox=\"0 0 100 100\">" + parts + "</svg>";
+        const QByteArray light = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"100\" viewBox=\"0 0 100 100\"><rect width=\"100\" height=\"100\" fill=\"#00f\"/></svg>";
+        int at = 0;
+        for (const QByteArray &svg : {heavy, light}) {
+            const QString image = w.editor()->doc()->addImage(svg, QStringLiteral("svg"));
+            QVERIFY(!image.isEmpty());
+            auto pic = std::make_shared<PictureItem>();
+            pic->rect = QRectF(100 + 200 * at++, 100, 144, 144);
+            pic->imgRect = QRectF(0, 0, 144, 144);
+            pic->imageId = image;
+            w.editor()->doc()->pages[0]->items.push_back(pic);
+        }
+        QList<QPair<int, jp::GrayBoxJob>> asked;
+        bool goOn = false;
+        jp::setGrayBoxStandIn([&](int count, jp::GrayBoxJob job) {
+            asked << qMakePair(count, job);
+            return goOn;
+        });
+        const auto reset = qScopeGuard([] { jp::setGrayBoxStandIn({}); });
+        const QString out = dir.filePath(QStringLiteral("paper.pdf"));
+        int prepared = 0;
+        w.setPrinterPreparer([&](QPrinter &p) {
+            ++prepared;
+            p.setOutputFormat(QPrinter::PdfFormat);
+            p.setOutputFileName(out);
+        });
+        deck::OutputOptions paper;
+        QVERIFY(!w.printOutput(paper));
+        QCOMPARE(asked.size(), 1);
+        QCOMPARE(asked[0].first, 1);
+        QVERIFY(asked[0].second == jp::GrayBoxJob::Print);
+        QCOMPARE(prepared, 0);
+        QVERIFY(!QFileInfo::exists(out));
+        goOn = true;
+        QVERIFY(w.printOutput(paper));
+        QCOMPARE(asked.size(), 2);
+        QCOMPARE(prepared, 1);
+        const PdfDocument pdf(fileBytes(out));
+        QVERIFY(pdf.isValid());
+        const QSizeF size = pdf.pageSize(0);
+        const QImage page = pdf.render(0, size.toSize()).convertToFormat(QImage::Format_RGB32);
+        QVERIFY(!page.isNull());
+        int gray = 0, green = 0, blue = 0;
+        for (int y = 0; y < page.height(); ++y)
+            for (int x = 0; x < page.width(); ++x) {
+                const QColor c = page.pixelColor(x, y);
+                if (qAbs(c.red() - 236) < 12 && qAbs(c.green() - 236) < 12 && qAbs(c.blue() - 236) < 12) ++gray;
+                if (c.green() > c.red() + 40 && c.green() > c.blue() + 40) ++green;
+                if (c.blue() > c.red() + 100 && c.blue() > c.green() + 100) ++blue;
+            }
+        QVERIFY2(gray > 3000, qPrintable(QString::number(gray)));   // (the placeholder fills its frame)
+        QCOMPARE(green, 0);   // (the drawing is not there)
+        QVERIFY2(blue > 3000, qPrintable(QString::number(blue)));   // (the light picture is)
+    }
+
     // A PDF that asks not to be copied is placed all the same, with a note.
     void aPdfThatAsksNotToBeCopiedIsPlacedWithANote()
     {

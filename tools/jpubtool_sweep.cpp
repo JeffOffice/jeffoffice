@@ -1,6 +1,6 @@
 // The sweep of JeffPub's file readers for crashes, hangs, and memory past a cap (docs/features/jeffpub.md, "every file reader is fuzzed and held to limits").
 //   jpubtool sweep <reader|all> [count=2000] [seed=1] [seconds=10] [megabytes=6144] [repair]
-// A reader is one of: png jpeg gif bmp svg metafile pdf icc block jpub. Its seed files are made in code, small and valid; each case is the seed damaged deterministically (the
+// A reader is one of: png jpeg gif bmp svg metafile pdf icc block jpub tiff webp ico pub. Its seed files are made in code, small and valid; each case is the seed damaged deterministically (the
 // same seed gives the same cases): bits flipped, a run set to 0 or 0xFF, the end cut off, a piece repeated, and four-byte length fields given extreme values (both byte orders).
 // `count` is the most cases per reader. Each case runs in a child process with its address space held to `megabytes` and `seconds` of time, and the parent reports, by reader:
 // cases, how many a reader refused or showed, crashes (a signal, or the memory cap reached), hangs, the largest peak memory of any case, and the slowest case by the CPU time of its child (the
@@ -14,6 +14,8 @@
 #include "app/editor.h"
 #include "core/items.h"
 #include "io/jpubfile.h"
+#include "io/importers.h"
+#include "io/pubimport.h"
 #include "io/zip.h"
 #include "render/metafile.h"
 #include "render/pdfpage.h"
@@ -25,6 +27,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QTemporaryFile>
 #include <QTextStream>
 #include <QtEndian>
 
@@ -151,12 +154,34 @@ QByteArray jpubSeed()
     return publicationBytes(*doc, QImage());
 }
 
+// A publication in the .pub form, made by the program's own writer (a picture and a text frame; no file from outside is used).
+QByteArray pubSeed()
+{
+    auto doc = Document::blank(QSizeF(612, 792));
+    const QString id = doc->addImage(pictureBytes("PNG"), QStringLiteral("png"));
+    auto pic = std::make_shared<PictureItem>();
+    pic->rect = QRectF(50, 50, 120, 80);
+    pic->imageId = id;
+    doc->pages[0]->items.push_back(pic);
+    auto text = std::make_shared<TextItem>();
+    text->rect = QRectF(200, 50, 200, 80);
+    doc->pages[0]->items.push_back(text);
+    QTemporaryFile file;
+    QString error;
+    if (!file.open()) return QByteArray();
+    file.close();
+    if (!exportPublisher(*doc, file.fileName(), &error)) return QByteArray();
+    QFile in(file.fileName());
+    return in.open(QIODevice::ReadOnly) ? in.readAll() : QByteArray();
+}
+
 // What a reader runs on one case's bytes. Returns true when the reader showed something, false when it refused.
 bool readCase(const QString &reader, const QByteArray &bytes)
 {
     if (reader == QLatin1String("png") || reader == QLatin1String("jpeg") || reader == QLatin1String("gif") || reader == QLatin1String("bmp") || reader == QLatin1String("svg") ||
-        reader == QLatin1String("metafile") || reader == QLatin1String("pdf") || reader == QLatin1String("icc")) {
-        QString format = reader == QLatin1String("icc") ? QStringLiteral("jpg") : reader;
+        reader == QLatin1String("metafile") || reader == QLatin1String("pdf") || reader == QLatin1String("icc") || reader == QLatin1String("tiff") || reader == QLatin1String("webp") ||
+        reader == QLatin1String("ico")) {
+        QString format = reader == QLatin1String("icc") ? QStringLiteral("jpg") : reader == QLatin1String("tiff") ? QStringLiteral("tif") : reader;
         if (format == QLatin1String("metafile")) format = QStringLiteral("emf");
         if (reader == QLatin1String("icc")) {
             // The profile on its own, and in a picture.
@@ -180,6 +205,14 @@ bool readCase(const QString &reader, const QByteArray &bytes)
         QString error;
         return publicationFromBytes(bytes, &error) != nullptr;
     }
+    if (reader == QLatin1String("pub")) {
+        // (the reader takes a path)
+        QTemporaryFile file;
+        if (!file.open() || file.write(bytes) != bytes.size()) return false;
+        file.close();
+        QString error;
+        return importPublisherFile(file.fileName(), &error) != nullptr;
+    }
     return false;
 }
 
@@ -195,6 +228,10 @@ QByteArray seedFor(const QString &reader, int variant)
     if (reader == QLatin1String("icc")) return variant % 2 ? QColorSpace(QColorSpace::DisplayP3).iccProfile() : QColorSpace(QColorSpace::SRgb).iccProfile();
     if (reader == QLatin1String("block")) return blockSeed();
     if (reader == QLatin1String("jpub")) return jpubSeed();
+    if (reader == QLatin1String("tiff")) return pictureBytes("TIFF");
+    if (reader == QLatin1String("webp")) return pictureBytes("WEBP");
+    if (reader == QLatin1String("ico")) return pictureBytes("ICO");
+    if (reader == QLatin1String("pub")) return pubSeed();
     return QByteArray();
 }
 
@@ -586,7 +623,7 @@ int jpubSweep(const QStringList &args)
     return 2;
 #else
     const QStringList all = {QStringLiteral("png"), QStringLiteral("jpeg"), QStringLiteral("gif"), QStringLiteral("bmp"), QStringLiteral("svg"), QStringLiteral("metafile"),
-                             QStringLiteral("pdf"), QStringLiteral("icc"), QStringLiteral("block"), QStringLiteral("jpub")};
+                             QStringLiteral("pdf"), QStringLiteral("icc"), QStringLiteral("block"), QStringLiteral("jpub"), QStringLiteral("tiff"), QStringLiteral("webp"), QStringLiteral("ico"), QStringLiteral("pub")};
     const QString which = args.value(2);
     const int count = args.size() > 3 ? std::max(1, args[3].toInt()) : 2000;
     const quint64 seed = args.size() > 4 ? args[4].toULongLong() : 1;
