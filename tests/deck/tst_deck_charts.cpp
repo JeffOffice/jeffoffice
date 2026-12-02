@@ -1484,6 +1484,14 @@ private Q_SLOTS:
         for (const auto &p : into.editor()->doc()->pages)
             for (const QJsonValue &v : p->props.value(QStringLiteral("charts")).toArray()) QVERIFY(!v.toObject().value(QStringLiteral("parts")).toObject().contains(QString()));
         checkSavedLinks(*into.editor()->doc(), 0);
+        // The chart part still has its cell references and their cached numbers (the standard's schema makes the workbook's name optional and the cache optional too): it saves, opens again as a chart,
+        // is drawn, and its numbers can't be edited in the grid (there are no cells), while its other changes work.
+        auto again = deck::importPresentation(deck::exportPresentation(*into.editor()->doc(), &err), &err);
+        QVERIFY2(again, qPrintable(err));
+        QCOMPARE(chartsIn(*again), 1);
+        QVERIFY(jp::chartInfoOfPicture(*again, *chartsOn(*again).first()).valid);
+        QVERIFY(!jp::chartInfoOfPicture(*again, *chartsOn(*again).first()).dataEditable);
+        QVERIFY(chartsOn(*again).first()->chartXml.contains("<c:f>"));
     }
 
     // The grid shows every digit of a number and an edit elsewhere leaves it, and every other cell, as it was in the workbook.
