@@ -2513,6 +2513,52 @@ private Q_SLOTS:
         QCOMPARE(chartBooksMadeForTest() - before, qint64(101));
     }
 
+    // What the charts said of themselves is held by bytes as well as by count: charts of 8 series of 60 numbers, asked about one after the other, never hold more than the limit (lowered here to
+    // 20 KB), oldest out first, and the same charts with the real limit (16 MB) are all held.
+    void whatChartsSaidIsHeldByBytesAsWellAsByCount()
+    {
+        using namespace jp::office::sheet;
+        jp::MainWindow w;
+        jp::Editor *ed = w.editor();
+        QStringList ids;
+        for (int i = 0; i < 16; ++i) {
+            QVERIFY(!jp::insertChart(ed, ChartForm::Column).isEmpty());
+            ChartData data;
+            for (int c = 0; c < 60; ++c) data.categories << QString::number(c);
+            for (int s = 0; s < 8; ++s) {
+                data.seriesNames << QString::number(s);
+                QVector<double> v;
+                for (int c = 0; c < 60; ++c) v << i * 1000 + s * 10 + c;
+                data.values << v;
+            }
+            QVERIFY(jp::changeSelectedChart(ed, QStringLiteral("Edit Data"), [&](jp::office::Chart &c) { return chartSetData(c, data, jp::office::defaultTheme()); }));
+            ids << jp::selectedChart(ed)->id;
+        }
+        qint64 most = 0;
+        auto askAll = [&] {
+            most = 0;
+            for (const QString &id : ids) {
+                ed->select(id);
+                QVERIFY(jp::selectedChartInfo(ed).dataEditable);
+                most = std::max(most, jp::chartsSaidBytesForTest());
+            }
+        };
+        jp::forgetWhatChartsSaidForTest();
+        jp::setChartsSaidBytesLimitForTest(20 * 1024);
+        const auto restore = qScopeGuard([] { jp::setChartsSaidBytesLimitForTest(); jp::forgetWhatChartsSaidForTest(); });
+        askAll();
+        QVERIFY(!QTest::currentTestFailed());
+        QVERIFY(most <= 20 * 1024);
+        QVERIFY(jp::chartsSaidForTest() >= 2 && jp::chartsSaidForTest() < 16);
+        QVERIFY(jp::chartsSaidBytesForTest() > 8 * 1024);
+        jp::forgetWhatChartsSaidForTest();
+        jp::setChartsSaidBytesLimitForTest();
+        askAll();
+        QVERIFY(!QTest::currentTestFailed());
+        QVERIFY(most > 20 * 1024);
+        QCOMPARE(jp::chartsSaidForTest(), 16);
+    }
+
     // A chart made here that the document has no room for (a limit of workbooks) holds its numbers itself, and the person is told once with the counted sentence; the edits that follow say nothing more.
     // A chart that had a workbook and is changed so that its workbook no longer fits (past the most one may be) is told once too, and is a chart that holds its numbers from then on.
     void aMadeChartWithNoRoomForItsWorkbookIsToldOnce()
@@ -2572,26 +2618,39 @@ private Q_SLOTS:
         QVERIFY(dir.isValid());
         const QString path = dir.filePath(QStringLiteral("kinds.jpub"));
         jp::MainWindow maker;
-        int checked = 0;
+        int checked = 0, saves = 0;
         for (const ChartForm form : chartForms()) {
+            // (every case of one kind is a chart of one document: saved and opened once for the kind)
+            struct Case {
+                ChartData data;
+                QByteArray where;
+            };
+            QVector<Case> cases;
+            jp::Editor *ed = maker.editor();
+            ed->setDocument(jp::Document::blank(QSizeF(612, 792)));
             for (const QString &name : jp::testing::ownCaseNames()) {
                 bool applies = true;
                 const ChartData data = jp::testing::ownCaseData(form, name, &applies);
                 if (!applies) continue;
                 const QByteArray where = QStringLiteral("form %1, case %2").arg(int(form)).arg(name).toUtf8();
-                jp::Editor *ed = maker.editor();
-                ed->setDocument(jp::Document::blank(QSizeF(612, 792)));
                 QVERIFY2(!jp::insertChart(ed, form).isEmpty(), where.constData());
                 if (name != QLatin1String("typical"))
                     QVERIFY2(jp::changeSelectedChart(ed, QStringLiteral("Edit Data"), [&](jp::office::Chart &c) { return chartSetData(c, data, jp::office::defaultTheme()); }), where.constData());
                 QVERIFY2(jp::chartHasOwnWorkbook(*ed->doc(), *jp::selectedChart(ed)), where.constData());
-                QVERIFY2(maker.saveTo(path), where.constData());
-                QString err;
-                const std::unique_ptr<jp::Document> opened = jp::loadPublication(path, &err);   // (what the window's open reads the file with)
-                QVERIFY2(opened, qPrintable(QString::fromUtf8(where) + err));
-                const jp::Document &d = *opened;
-                QVERIFY2(chartsOn(d).size() == 1, where.constData());
-                const jp::PictureItem &pic = *chartsOn(d).first();
+                cases.append({data, where});
+            }
+            QVERIFY2(maker.saveTo(path), qPrintable(path));
+            ++saves;
+            QString err;
+            const std::unique_ptr<jp::Document> opened = jp::loadPublication(path, &err);   // (what the window's open reads the file with)
+            QVERIFY2(opened, qPrintable(err));
+            const jp::Document &d = *opened;
+            const auto charts = chartsOn(d);
+            QCOMPARE(int(charts.size()), int(cases.size()));
+            for (int at = 0; at < cases.size(); ++at) {
+                const ChartData &data = cases[at].data;
+                const QByteArray &where = cases[at].where;
+                const jp::PictureItem &pic = *charts[at];
                 QVERIFY2(jp::chartHasOwnWorkbook(d, pic), where.constData());
                 const ChartInfo info = jp::chartInfoOfPicture(d, pic);
                 QVERIFY2(info.dataEditable && !info.dataFromWorkbook, where.constData());
@@ -2609,7 +2668,7 @@ private Q_SLOTS:
             }
         }
         QVERIFY(checked > 200);
-        qInfo("%d kinds-by-cases made, saved as a .jpub, opened, and read back", checked);
+        qInfo("%d kinds-by-cases made, saved as a .jpub (%d saves), opened, and read back", checked, saves);
     }
 
     // A .pub file has no chart other programs would open as one: the chart is saved as a picture, and the report names it.

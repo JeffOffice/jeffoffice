@@ -243,9 +243,23 @@ struct Said {
     bool own = false;   // the chart reads a workbook made here (sheet/chartbook.h): it is edited as a chart that holds its own numbers
 };
 constexpr int kSaidKept = office::sheet::kMostChartsInFile;
+// (and no more than 16 MB in all, by what each holds: a chart of 24 series of 200 numbers holds about 50 KB)
+constexpr qint64 kSaidKeptBytes = 16 * 1024 * 1024;
+qint64 g_saidKeptBytes = kSaidKeptBytes, g_saidHeld = 0;
 std::mutex g_saidLock;
 QHash<QByteArray, QSharedPointer<const Said>> g_said;
 QList<QByteArray> g_saidOrder;
+QHash<QByteArray, qint64> g_saidSizes;
+
+qint64 saidBytes(const QByteArray &key, const Said &s)
+{
+    const office::sheet::ChartInfo &i = s.info;
+    qint64 n = key.size() + qint64(sizeof(Said)) + 2 * (i.title.size() + i.legendPosition.size() + i.categoryAxisTitle.size() + i.valueAxisTitle.size());
+    for (const QString &w : i.data.categories) n += 2 * w.size() + 24;
+    for (const QString &w : i.data.seriesNames) n += 2 * w.size() + 24;
+    for (const QVector<double> &v : i.data.values) n += 8 * v.size() + 24;
+    return n;
+}
 std::atomic<qint64> g_infosMade{0};
 
 QSharedPointer<const Said> said(const Document &doc, const PictureItem &pic)
@@ -276,8 +290,15 @@ QSharedPointer<const Said> said(const Document &doc, const PictureItem &pic)
     }
     std::lock_guard<std::mutex> lock(g_saidLock);
     if (!g_said.contains(key)) {
-        while (g_saidOrder.size() >= kSaidKept) g_said.remove(g_saidOrder.takeFirst());
+        const qint64 size = saidBytes(key, *made);
+        while (!g_saidOrder.isEmpty() && (g_saidOrder.size() >= kSaidKept || g_saidHeld + size > g_saidKeptBytes)) {
+            const QByteArray oldest = g_saidOrder.takeFirst();
+            g_said.remove(oldest);
+            g_saidHeld -= g_saidSizes.take(oldest);
+        }
         g_saidOrder.append(key);
+        g_saidSizes.insert(key, size);
+        g_saidHeld += size;
     }
     g_said.insert(key, made);
     return made;
@@ -291,6 +312,26 @@ void forgetWhatChartsSaidForTest()
     std::lock_guard<std::mutex> lock(g_saidLock);
     g_said.clear();
     g_saidOrder.clear();
+    g_saidSizes.clear();
+    g_saidHeld = 0;
+}
+
+qint64 chartsSaidBytesForTest()
+{
+    std::lock_guard<std::mutex> lock(g_saidLock);
+    return g_saidHeld;
+}
+
+int chartsSaidForTest()
+{
+    std::lock_guard<std::mutex> lock(g_saidLock);
+    return int(g_said.size());
+}
+
+void setChartsSaidBytesLimitForTest(qint64 bytes)
+{
+    std::lock_guard<std::mutex> lock(g_saidLock);
+    g_saidKeptBytes = bytes > 0 ? bytes : kSaidKeptBytes;
 }
 
 office::sheet::ChartInfo chartInfoOfPicture(const Document &doc, const PictureItem &pic)

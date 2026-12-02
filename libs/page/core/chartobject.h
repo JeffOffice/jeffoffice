@@ -44,6 +44,10 @@ qint64 chartInfosMadeForTest();
 bool chartIsChangeable(const Document &doc, const PictureItem &pic);
 // Forgets what the charts said of themselves (as a program just started has nothing said): for tests of cost.
 void forgetWhatChartsSaidForTest();
+// What they said, held: the bytes it counts and how many, and the most bytes for a test to lower (0 puts it back).
+qint64 chartsSaidBytesForTest();
+int chartsSaidForTest();
+void setChartsSaidBytesLimitForTest(qint64 bytes = 0);
 // Whether the picture's chart reads a workbook made here (sheet/chartbook.h): it is edited as a chart that holds its own numbers, and its workbook is made again after each change.
 bool chartHasOwnWorkbook(const Document &doc, const PictureItem &pic);
 // The chart of the picture as the editing commands see it: a chart with a workbook made here is read as one that holds its own numbers (no references, no workbook named).
