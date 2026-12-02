@@ -631,7 +631,7 @@ void WriteWindow::refreshChartUi()
     for (QAction *a : m_actions)
         if (a->objectName().startsWith(QLatin1String("chart."))) a->setEnabled(editable);
     // (the commands for the numbers are off for a chart whose numbers are not its own, and the tooltip says why)
-    const QString problem = editable && !info.dataEditable ? m_chartDesign->dataProblem() : QString();
+    const QString problem = editable && !info.dataEditable ? m_chartDesign->dataRefusal() : QString();
     for (const char *id : {"chart.editData", "chartdesign.editData", "chartdesign.selectData", "chartdesign.switch"}) {
         QAction *a = act(QString::fromLatin1(id));
         // (the numbers of a workbook kept with the chart are edited cell by cell: a row or column can't be added, taken away, or swapped)
@@ -692,8 +692,7 @@ void WriteWindow::editChartData()
     const write::ChartInfo info = write::chartAt(*m_doc, at);
     if (!info.valid) return;
     if (!info.dataEditable) {
-        const QString why = m_chartDesign->dataProblem();
-        statusBar()->showMessage(why.isEmpty() ? tr("This chart has parts that are kept as they are, so its numbers can't be changed here.") : why, 8000);
+        statusBar()->showMessage(m_chartDesign->dataRefusal(), 8000);
         return;
     }
     if (info.dataFromWorkbook) {

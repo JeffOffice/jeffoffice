@@ -93,6 +93,8 @@ public:
     bool dataEditable() const;
     // Why not, in a sentence (empty when it can, and for no chart): for the tooltip of a command that is off, and what a command says when it is chosen anyway.
     QString dataProblem() const;
+    // Why the numbers can't be changed here: dataProblem, or, for a chart whose parts the model would lose, a sentence that says so. Never empty.
+    QString dataRefusal() const;
     // The same for the commands that change the rows and columns (Select Data, Swap Rows and Columns): numbers that are the cells of a workbook kept with the chart can be edited but not
     // rearranged, and that is the reason then; empty when the numbers are the chart's own and can be.
     QString structureProblem() const;

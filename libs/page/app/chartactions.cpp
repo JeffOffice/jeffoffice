@@ -229,7 +229,7 @@ void ChartActions::editData()
         return;
     }
     if (!info.dataEditable) {
-        if (m_hooks.notice) m_hooks.notice(m_design->dataProblem().isEmpty() ? QCoreApplication::translate("jp::ChartActions", "This chart has parts that are kept as they are, so its numbers can't be changed here.") : m_design->dataProblem());
+        if (m_hooks.notice) m_hooks.notice(m_design->dataRefusal());
         return;
     }
     office::sheet::ChartData data = info.data;
@@ -275,7 +275,7 @@ bool ChartActions::refresh()
         if (id.startsWith(QLatin1String("chart."))) m_hooks.find(id)->setEnabled(editable);
     auto act = m_hooks.find;
     // (the commands for the numbers are off for a chart whose numbers are not its own, and the tooltip says why)
-    const QString problem = editable && !info.dataEditable ? m_design->dataProblem() : QString();
+    const QString problem = editable && !info.dataEditable ? m_design->dataRefusal() : QString();
     for (const char *id : {"chart.editData", "chartdesign.editData", "chartdesign.selectData", "chartdesign.switch"}) {
         QAction *a = act(QString::fromLatin1(id));
         // (the numbers of a workbook kept with the chart are edited cell by cell: a row or column can't be added, taken away, or swapped)

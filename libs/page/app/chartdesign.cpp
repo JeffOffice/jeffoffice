@@ -503,6 +503,12 @@ QString ChartDesign::dataProblem() const
     return chartDataProblem(chart, nullptr, chart.externalDataId.isEmpty() ? QByteArray() : m_host->chartWorkbook());
 }
 
+QString ChartDesign::dataRefusal() const
+{
+    const QString why = dataProblem();
+    return why.isEmpty() ? QCoreApplication::translate("jp::ChartActions", "This chart has parts that are kept as they are, so its numbers can't be changed here.") : why;
+}
+
 QString ChartDesign::structureProblem() const
 {
     Chart chart;

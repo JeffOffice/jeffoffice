@@ -26,6 +26,8 @@
 #include "../chartfilehelpers.h"
 #include "../chartfilereference.h"
 #include <QFile>
+#include <QRegularExpression>
+#include <limits>
 #include <QTableWidget>
 
 #include <QCheckBox>
@@ -452,6 +454,62 @@ private Q_SLOTS:
         QCOMPARE(workbookTold(), 1);
     }
 
+    // A chart that has a workbook, copied and pasted into a presentation that has no room for another workbook, is told once with the counted sentence, and is a chart that holds its numbers itself.
+    void aChartPastedWithNoRoomForItsWorkbookIsToldOnce()
+    {
+        using namespace office::sheet;
+        QString err;
+        auto d = deck::importPresentation(pack(workbookChartPptx()), &err);
+        QVERIFY2(d, qPrintable(err));
+        DeckWindow from;
+        from.editor()->setDocument(std::move(d));
+        from.editor()->setCurrentPage(0);
+        from.editor()->select(chartsOn(*from.editor()->doc()).first()->id);
+        from.editor()->copy();
+        auto other = deck::importPresentation(pack(workbookChartPptx()), &err);
+        QVERIFY2(other, qPrintable(err));
+        KeptLimitsLowered lowered(1);
+        DeckWindow into;
+        into.editor()->setDocument(std::move(other));
+        into.editor()->setCurrentPage(0);
+        QSignalSpy said(into.editor(), &Editor::status);
+        QCOMPARE(jp::keptWorkbooksIn(*into.editor()->doc()).workbooks, 1);
+        into.editor()->paste();
+        QCOMPARE(chartsIn(*into.editor()->doc()), 2);
+        QVERIFY(!jp::selectedChart(into.editor())->chartXml.contains("externalData"));
+        QCOMPARE(jp::keptWorkbooksIn(*into.editor()->doc()).workbooks, 1);
+        int told = 0;
+        for (const QList<QVariant> &s : said) told += s.first().toString() == Editor::workbooksLeftText(1) ? 1 : 0;
+        QCOMPARE(told, 1);
+        // a chart made here is pasted the same way: it holds its numbers itself, and the person is told
+        {
+            DeckWindow made;
+            QVERIFY(!insertChart(made.editor(), ChartForm::Column).isEmpty());
+            QVERIFY(chartHasOwnWorkbook(*made.editor()->doc(), *selectedChart(made.editor())));
+            made.editor()->copy();
+        }
+        into.editor()->paste();
+        QCOMPARE(chartsIn(*into.editor()->doc()), 3);
+        QVERIFY(!jp::selectedChart(into.editor())->chartXml.contains("externalData"));
+        QCOMPARE(jp::keptWorkbooksIn(*into.editor()->doc()).workbooks, 1);
+        told = 0;
+        for (const QList<QVariant> &s : said) told += s.first().toString() == Editor::workbooksLeftText(1) ? 1 : 0;
+        QCOMPARE(told, 2);
+        // and a chart of this presentation that has its workbook, copied and pasted in it
+        PictureItem *kept = nullptr;
+        for (PictureItem *c : chartsOn(*into.editor()->doc()))
+            if (!kept && c->chartXml.contains("externalData")) kept = c;
+        QVERIFY(kept);
+        into.editor()->select(kept->id);
+        into.editor()->copy();
+        into.editor()->paste();
+        QCOMPARE(chartsIn(*into.editor()->doc()), 4);
+        QVERIFY(!jp::selectedChart(into.editor())->chartXml.contains("externalData"));
+        told = 0;
+        for (const QList<QVariant> &s : said) told += s.first().toString() == Editor::workbooksLeftText(1) ? 1 : 0;
+        QCOMPARE(told, 3);
+    }
+
     // Every kind of chart Insert offers, with every case of data a person can type (tests/chartowncases.h), is made, saved as a .pptx, and opened again: still ours, edited in the grid with the numbers
     // typed and the words as a chart keeps them, every cell its references name equal to what the chart stores beside them (read with the workbook reader), and a text of "=1+1" is text.
     void everyKindOfChartWithEveryCaseOfDataStaysOursThroughAPptx()
@@ -460,28 +518,40 @@ private Q_SLOTS:
         QTemporaryDir dir;
         QVERIFY(dir.isValid());
         DeckWindow maker;
-        int checked = 0;
+        int checked = 0, saves = 0;
         for (const ChartForm form : chartForms()) {
+            // (every case of one kind is a chart of one presentation: saved and opened once for the kind)
+            struct Case {
+                ChartData data;
+                QByteArray where;
+            };
+            QVector<Case> cases;
+            // (a window that holds a file, or a presentation changed, opens another file in a window of its own: it starts from a new presentation nobody touched)
+            maker.editor()->setDocument(deck::newPresentation());
+            Editor *ed = maker.editor();
             for (const QString &name : jp::testing::ownCaseNames()) {
                 bool applies = true;
                 const ChartData data = jp::testing::ownCaseData(form, name, &applies);
                 if (!applies) continue;
                 const QByteArray where = QStringLiteral("form %1, case %2").arg(int(form)).arg(name).toUtf8();
-                const QString path = dir.filePath(QStringLiteral("kinds%1.pptx").arg(checked));
-                // (a window that holds a file, or a presentation changed, opens another file in a window of its own: it starts from a new presentation nobody touched)
-                maker.editor()->setDocument(deck::newPresentation());
-                Editor *ed = maker.editor();
                 QVERIFY2(!insertChart(ed, form).isEmpty(), where.constData());
                 if (name != QLatin1String("typical"))
                     QVERIFY2(changeSelectedChart(ed, QStringLiteral("Edit Data"), [&](office::Chart &c) { return chartSetData(c, data, office::defaultTheme()); }), where.constData());
                 QVERIFY2(chartHasOwnWorkbook(*ed->doc(), *selectedChart(ed)), where.constData());
-                QVERIFY2(maker.saveTo(path), where.constData());
-                QString notes;
-                const std::unique_ptr<Document> opened = deck::importAnyPresentationFile(path, &notes);   // (what the window's open reads the file with)
-                QVERIFY2(opened, where.constData());
-                const Document &d = *opened;
-                QVERIFY2(chartsOn(d).size() == 1, where.constData());
-                const PictureItem &pic = *chartsOn(d).first();
+                cases.append({data, where});
+            }
+            const QString path = dir.filePath(QStringLiteral("kinds%1.pptx").arg(saves++));
+            QVERIFY2(maker.saveTo(path), qPrintable(path));
+            QString notes;
+            const std::unique_ptr<Document> opened = deck::importAnyPresentationFile(path, &notes);   // (what the window's open reads the file with)
+            QVERIFY2(opened, qPrintable(path));
+            const Document &d = *opened;
+            const auto charts = chartsOn(d);
+            QCOMPARE(int(charts.size()), int(cases.size()));
+            for (int at = 0; at < cases.size(); ++at) {
+                const ChartData &data = cases[at].data;
+                const QByteArray &where = cases[at].where;
+                const PictureItem &pic = *charts[at];
                 QVERIFY2(chartHasOwnWorkbook(d, pic), where.constData());
                 const ChartInfo info = chartInfoOfPicture(d, pic);
                 QVERIFY2(info.dataEditable && !info.dataFromWorkbook, where.constData());
@@ -499,7 +569,7 @@ private Q_SLOTS:
             }
         }
         QVERIFY(checked > 200);
-        qInfo("%d kinds-by-cases made, saved as a .pptx, opened, and read back", checked);
+        qInfo("%d kinds-by-cases made, saved as a .pptx (%d saves), opened, and read back", checked, saves);
     }
 
     // Files made for another program to open (with JO_CHART_SAMPLES set they are kept in that folder): a scatter chart, a line chart with dates, and a column chart of the odd data (a blank word, an
@@ -1285,6 +1355,155 @@ private Q_SLOTS:
         QCOMPARE(jp::chartWorkbookOf(*again, *back), book);
         QVERIFY(jp::chartInfoOfPicture(*again, *back).dataEditable);
         QCOMPARE(jp::chartInfoOfPicture(*again, *back).data.values[0], (QVector<double>{1, 42, 3}));
+    }
+
+    // ---- a bubble chart another program saved with its workbook (Dec 2)
+    // The sheet holds x numbers in A, y numbers in B, sizes in C, a word of the other program's in E9, and a part of its own; the chart part is written here from the model, so that it is one
+    // this program keeps whole. `loss` is put into it before the x numbers when the chart is to have something that would be lost.
+    static Parts foreignBubblePptx(const QByteArray &loss, QByteArray *book)
+    {
+        using namespace jp::testing;
+        Parts p = chartPptx();
+        office::sheet::ChartData data;
+        data.categories = {QStringLiteral("1"), QStringLiteral("2"), QStringLiteral("3"), QStringLiteral("4")};
+        data.seriesNames = {QStringLiteral("Sales"), QStringLiteral("Sales size")};
+        data.values = {QVector<double>{8, 3, 1, 2}, QVector<double>{5, 6, 7, 8}};
+        office::Chart chart = office::sheet::chartOfData(office::sheet::ChartForm::Bubble, data, office::defaultTheme());
+        office::ChartSeries &s = chart.plots[0].series[0];
+        s.nameRef = QStringLiteral("Sheet1!$B$1");
+        s.xRef = QStringLiteral("Sheet1!$A$2:$A$5");
+        s.valueRef = QStringLiteral("Sheet1!$B$2:$B$5");
+        s.sizeRef = QStringLiteral("Sheet1!$C$2:$C$5");
+        chart.externalDataId = QStringLiteral("rId1");
+        QByteArray part = office::writeChartPart(chart);
+        if (!loss.isEmpty()) part.replace("<c:xVal>", loss + "<c:xVal>");
+        p.data["/ppt/charts/chart1.xml"].xml = part;
+        *book = bookOf(bookRow(1, {bookText(QStringLiteral("A1"), QStringLiteral("x")), bookText(QStringLiteral("B1"), QStringLiteral("Sales")), bookText(QStringLiteral("C1"), QStringLiteral("Size"))})
+                           + bookRow(2, {bookNumber(QStringLiteral("A2"), 1), bookNumber(QStringLiteral("B2"), 8), bookNumber(QStringLiteral("C2"), 5)})
+                           + bookRow(3, {bookNumber(QStringLiteral("A3"), 2), bookNumber(QStringLiteral("B3"), 3), bookNumber(QStringLiteral("C3"), 6)})
+                           + bookRow(4, {bookNumber(QStringLiteral("A4"), 3), bookNumber(QStringLiteral("B4"), 1), bookNumber(QStringLiteral("C4"), 7)})
+                           + bookRow(5, {bookNumber(QStringLiteral("A5"), 4), bookNumber(QStringLiteral("B5"), 2), bookNumber(QStringLiteral("C5"), 8)})
+                           + bookRow(9, {bookText(QStringLiteral("E9"), QStringLiteral("the other program's note"))}));
+        p.data["/ppt/embeddings/Sheet1.xlsx"].xml = *book;
+        return p;
+    }
+
+    // The cells of a saved workbook's sheet part, as the text of each cell's element, by name.
+    static QMap<QString, QString> sheetCells(const QByteArray &book)
+    {
+        QMap<QString, QString> cells;
+        office::Package inner;
+        if (!inner.readLazy(book)) return cells;
+        const QString xml = QString::fromUtf8(inner.part(QStringLiteral("/xl/worksheets/sheet1.xml")));
+        static const QRegularExpression cell(QStringLiteral("<c r=\"([A-Z]+[0-9]+)\"[^>]*?(?:/>|>(.*?)</c>)"));
+        for (auto it = cell.globalMatch(xml); it.hasNext();) {
+            const auto m = it.next();
+            cells.insert(m.captured(1), m.captured(2));
+        }
+        return cells;
+    }
+
+    // A bubble chart of another program whose numbers are plain cells is followed like ours: an x, a y, and a size are edited, and saved and read again only those cells and their cached numbers
+    // change; everything else the other program wrote (its note cell, its part) is still there.
+    void aBubbleChartOfAnotherProgramIsEditedThroughItsCells()
+    {
+        QByteArray book;
+        QString err;
+        auto d = deck::importPresentation(pack(foreignBubblePptx(QByteArray(), &book)), &err);
+        QVERIFY2(d, qPrintable(err));
+        DeckWindow w;
+        w.editor()->setDocument(std::move(d));
+        Editor *ed = w.editor();
+        ed->setCurrentPage(0);
+        PictureItem *pic = chartsOn(*ed->doc()).first();
+        ed->select(pic->id);
+        w.chartActions()->refresh();
+        QVERIFY(w.act(QStringLiteral("chartdesign.editData"))->isEnabled());
+        office::sheet::ChartInfo info = jp::selectedChartInfo(ed);
+        QVERIFY(info.dataEditable && info.dataFromWorkbook);
+        QCOMPARE(info.data.categories, (QStringList{QStringLiteral("1"), QStringLiteral("2"), QStringLiteral("3"), QStringLiteral("4")}));
+        QCOMPARE(info.data.values[1], (QVector<double>{5, 6, 7, 8}));
+        office::sheet::ChartData edited = info.data;
+        edited.categories[1] = QStringLiteral("2.5");
+        edited.values[0][2] = 77;
+        edited.values[1][3] = 99;
+        QVERIFY(jp::changeSelectedChartData(ed, QStringLiteral("Edit Data"), edited));
+        const QByteArray bytes = deck::exportPresentation(*ed->doc(), &err);
+        QVERIFY2(!bytes.isEmpty(), qPrintable(err));
+        office::Package pkg;
+        QVERIFY(pkg.read(bytes, &err));
+        const QByteArray saved = pkg.part(QStringLiteral("/ppt/embeddings/Sheet1.xlsx"));
+        QMap<QString, QString> was = sheetCells(book), now = sheetCells(saved);
+        QVERIFY(was.size() >= 14);
+        QCOMPARE(now.keys(), was.keys());
+        QStringList changed;
+        for (auto it = was.cbegin(); it != was.cend(); ++it)
+            if (now.value(it.key()) != it.value()) changed << it.key();
+        QCOMPARE(changed, (QStringList{QStringLiteral("A3"), QStringLiteral("B4"), QStringLiteral("C5")}));
+        QVERIFY(now.value(QStringLiteral("A3")).contains(QStringLiteral("2.5")));
+        QVERIFY(now.value(QStringLiteral("B4")).contains(QStringLiteral("77")));
+        QVERIFY(now.value(QStringLiteral("C5")).contains(QStringLiteral("99")));
+        office::Package inner;
+        QVERIFY(inner.readLazy(saved));
+        QVERIFY(inner.part(QStringLiteral("/docProps/custom-note.xml")).contains("kept as it is"));
+        // the chart part has the new numbers and the same references, and nothing else of the chart differs
+        office::Chart back;
+        QVERIFY(office::readChart(pkg.part(QStringLiteral("/ppt/charts/chart1.xml")), office::defaultTheme(), office::ColorMap(), &back));
+        const office::ChartSeries &s = back.plots[0].series[0];
+        QCOMPARE(s.xValues, (QVector<double>{1, 2.5, 3, 4}));
+        QCOMPARE(s.values, (QVector<double>{8, 3, 77, 2}));
+        QCOMPARE(s.sizes, (QVector<double>{5, 6, 7, 99}));
+        QCOMPARE(s.xRef, QStringLiteral("Sheet1!$A$2:$A$5"));
+        QCOMPARE(s.sizeRef, QStringLiteral("Sheet1!$C$2:$C$5"));
+    }
+
+    // A chart that is refused is refused with a reason, in the tooltip of each command and in the notice of Edit Data: a bubble chart of another program with a part this program would lose has
+    // no numbers to change here, and says that, never an empty sentence.
+    void everyRefusalOfAChartsNumbersHasAReason()
+    {
+        QByteArray book;
+        QString err;
+        auto d = deck::importPresentation(pack(foreignBubblePptx(QByteArray("<c:pictureOptions><c:pictureFormat val=\"stack\"/></c:pictureOptions>"), &book)), &err);
+        QVERIFY2(d, qPrintable(err));
+        DeckWindow w;
+        w.editor()->setDocument(std::move(d));
+        Editor *ed = w.editor();
+        ed->setCurrentPage(0);
+        PictureItem *pic = chartsOn(*ed->doc()).first();
+        ed->select(pic->id);
+        w.chartActions()->refresh();
+        QVERIFY(!jp::selectedChartInfo(ed).dataEditable);
+        QVERIFY(!jp::chartIsChangeable(*ed->doc(), *pic));
+        for (const char *id : {"chart.editData", "chartdesign.editData", "chartdesign.selectData", "chartdesign.switch"}) {
+            QVERIFY2(!w.act(QString::fromLatin1(id))->isEnabled(), id);
+            QVERIFY2(!w.act(QString::fromLatin1(id))->toolTip().isEmpty() && w.act(QString::fromLatin1(id))->toolTip() != w.act(QString::fromLatin1(id))->text(), id);
+        }
+        QVERIFY(!w.chartActions()->design()->dataRefusal().isEmpty());
+        // every branch of the reasons of the numbers: none of them is empty
+        using namespace jp::office::sheet;
+        office::Chart chart = chartOfData(ChartForm::Column, sampleChartData(ChartForm::Column), office::defaultTheme());
+        QVector<office::Chart> refused;
+        refused << office::Chart();                                      // no series
+        office::Chart pivot = chart;
+        pivot.pivotName = QStringLiteral("PivotTable1");
+        refused << pivot;
+        office::Chart cells = chart;
+        cells.plots[0].series[0].valueRef = QStringLiteral("Sheet1!$B$2:$B$4");
+        refused << cells;                                                // reads cells, no workbook
+        office::Chart kept = chart;
+        kept.externalDataId = QStringLiteral("rId1");
+        refused << kept;                                                 // a workbook that is not there
+        for (const office::Chart &c : refused) {
+            const QString why = chartDataProblem(c, nullptr, QByteArray());
+            QVERIFY2(!why.isEmpty(), qPrintable(why));
+        }
+        QVERIFY(!chartDataProblem(kept, nullptr, QByteArray("not a workbook")).isEmpty());
+        ChartData bad = sampleChartData(ChartForm::Column);
+        QVector<ChartData> grids{ChartData(), bad, bad, bad};
+        grids[1].values = {QVector<double>{1}};
+        grids[2].values[0].resize(1);
+        grids[3].values[0][0] = std::numeric_limits<double>::infinity();
+        for (const ChartData &g : grids) QVERIFY(!chartDataRefusal(g).isEmpty());
     }
 
     // ---- copies of a chart that has a workbook (Dec 1): copy and paste, Duplicate Slide, slides pasted in another presentation, and Reuse Slides keep the workbook for each copy
