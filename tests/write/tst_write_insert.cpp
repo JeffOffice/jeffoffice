@@ -21,6 +21,7 @@
 #include "flow/paginator.h"
 #include "app/writeinfo.h"
 #include "app/ribbon.h"
+#include "app/equationtab.h"
 #include "app/ruler.h"
 #include "app/writewindow.h"
 #include "core/appinfo.h"
@@ -4954,6 +4955,32 @@ private Q_SLOTS:
             office::ole::resetLimits();
             QCOMPARE(result, PictureResult::Ok);
         }
+    }
+
+    // JeffWrite's Equation tab offers the symbol groups of the shared table (the five, in its order, each once) and its structures: the same groups and structures JeffPub's tab offers,
+    // since both are read here against jp::equationSymbolGroups() and jp::equationCategories(); a group or a structure dropped from this program's ribbon fails it.
+    void theEquationTabOffersTheSharedSymbolGroupsAndStructures()
+    {
+        QCOMPARE(equationSymbolGroups().size(), 5);
+        QCOMPARE(equationCategories().size(), 11);
+        WriteWindow w;
+        const QString all = w.ribbon()->describe();
+        const int from = all.indexOf(QStringLiteral("tab Equation"));
+        QVERIFY(from >= 0);
+        const int to = all.indexOf(QStringLiteral("\ntab "), from);
+        const QString tab = all.mid(from, to < 0 ? -1 : to - from);
+        const int symbols = tab.indexOf(QStringLiteral("group Symbols"));
+        const int structures = tab.indexOf(QStringLiteral("group Structures"));
+        QVERIFY(symbols >= 0 && structures > symbols);
+        const QString symbolGroup = tab.mid(symbols, structures - symbols), structureGroup = tab.mid(structures);
+        int last = -1;
+        for (const EquationSymbolGroup &g : equationSymbolGroups()) {
+            QCOMPARE(symbolGroup.count(g.name), 1);
+            QVERIFY2(symbolGroup.indexOf(g.name) > last, qPrintable(g.name));
+            last = symbolGroup.indexOf(g.name);
+        }
+        for (const EquationCategory &c : equationCategories())
+            QCOMPARE(structureGroup.count(QStringLiteral("equation.structure.") + c.id + QLatin1Char(' ')) + structureGroup.count(QStringLiteral("equation.structure.") + c.id + QLatin1Char('\n')), 1);
     }
 };
 

@@ -64,6 +64,43 @@ private Q_SLOTS:
         QCOMPARE(insert->shortcut().toString(QKeySequence::NativeText), QKeySequence(QStringLiteral("Alt+=")).toString(QKeySequence::NativeText));
     }
 
+    // The Equation tab's symbol groups are the shared table's five, in its order, each once; and the box has the same structures in a row of buttons as the tab has (both from
+    // jp::equationCategories()). JeffWrite's twin of this test reads its own tab against the same table, so the two programs offer the same groups from the same code.
+    void theTabAndTheBoxOfferTheSharedGroupsAndStructures()
+    {
+        QCOMPARE(jp::equationSymbolGroups().size(), 5);
+        QCOMPARE(jp::equationCategories().size(), 11);
+        jp::MainWindow w;
+        const QString tab = w.ribbon()->describe();
+        const int from = tab.indexOf(QStringLiteral("tab Equation"));
+        QVERIFY(from >= 0);
+        int to = tab.indexOf(QStringLiteral("\ntab "), from);
+        const QString equationTab = tab.mid(from, to < 0 ? -1 : to - from);
+        const int symbols = equationTab.indexOf(QStringLiteral("group Symbols"));
+        const int structures = equationTab.indexOf(QStringLiteral("group Structures"));
+        QVERIFY(symbols >= 0 && structures > symbols);
+        const QString symbolGroup = equationTab.mid(symbols, structures - symbols), structureGroup = equationTab.mid(structures);
+        int last = -1;
+        for (const jp::EquationSymbolGroup &g : jp::equationSymbolGroups()) {
+            QCOMPARE(symbolGroup.count(g.name), 1);
+            QVERIFY2(symbolGroup.indexOf(g.name) > last, qPrintable(g.name));
+            last = symbolGroup.indexOf(g.name);
+        }
+        QStringList tabStructures;
+        for (const jp::EquationCategory &c : jp::equationCategories()) {
+            QCOMPARE(structureGroup.count(QStringLiteral("equation.structure.") + c.id + QLatin1Char(' ')) + structureGroup.count(QStringLiteral("equation.structure.") + c.id + QLatin1Char('\n')), 1);
+            tabStructures << c.id;
+        }
+        QStringList boxStructures;
+        QString line;
+        QByteArray markup;
+        withDialog([&] { jp::askEquationMarkup(nullptr, QStringLiteral("x"), &line, &markup); }, QStringLiteral("equationDialog"), [&](QDialog *d) {
+            for (QToolButton *b : d->findChildren<QToolButton *>())
+                if (b->objectName().startsWith(QLatin1String("equationStructure_"))) boxStructures << b->objectName().mid(int(strlen("equationStructure_")));
+        }, false);
+        QCOMPARE(boxStructures, tabStructures);
+    }
+
     void insertingAnEquationUndoesAndRedoes()
     {
         jp::MainWindow w;
