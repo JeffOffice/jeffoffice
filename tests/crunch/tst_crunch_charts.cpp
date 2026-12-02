@@ -4186,6 +4186,57 @@ private Q_SLOTS:
         QVERIFY(QFileInfo::exists(pdf));
     }
 
+    // The question before a print or an export that would put a gray box in it is asked for every way out of JeffCrunch that makes pages: Print, Save as PDF from the Print screen, and a PDF in an email, each once, naming how many, and Cancel makes nothing. A book with no such picture is never asked.
+    void aPrintOrAnEmailedPdfWithAGrayBoxAsksFirst()
+    {
+        QByteArray parts;
+        for (int i = 0; i < 40; ++i) parts += "<rect width=\"3000\" height=\"3000\" filter=\"url(#f)\"/>";
+        const QByteArray big = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"3000\" height=\"3000\" viewBox=\"0 0 3000 3000\"><defs><filter id=\"f\"><feColorMatrix type=\"matrix\" values=\"0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1 0\"/></filter></defs>" + parts + "</svg>";
+        const QByteArray small = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"60\" height=\"60\" viewBox=\"0 0 60 60\"><rect width=\"60\" height=\"60\" fill=\"#00f\"/></svg>";
+        QList<QPair<int, jp::GrayBoxJob>> asked;
+        bool goOn = false;
+        jp::setGrayBoxStandIn([&](int count, jp::GrayBoxJob job) {
+            asked << qMakePair(count, job);
+            return goOn;
+        });
+        const auto reset = qScopeGuard([] { jp::setGrayBoxStandIn({}); });
+        {
+            // (the control: a light picture is no question)
+            EditWindow light;
+            QVERIFY(light.open(plainBook()));
+            QVERIFY(light.settle());
+            QTRY_VERIFY(light.win.w.objects()->shownSheet() == 0);
+            QVERIFY(light.win.w.insertPictureData(small, QStringLiteral("small.svg")));
+            QTemporaryDir dir;
+            QString why;
+            QVERIFY2(light.win.w.exportPdfTo(dir.filePath(QStringLiteral("light.pdf")), crunch::PrintJobOptions(), QString(), &why), qPrintable(why));
+            QVERIFY(asked.isEmpty());
+        }
+        EditWindow e;
+        QVERIFY(e.open(plainBook()));
+        QVERIFY(e.settle());
+        QTRY_VERIFY(e.win.w.objects()->shownSheet() == 0);
+        QVERIFY(e.win.w.insertPictureData(big, QStringLiteral("big.svg")));
+        QCOMPARE(e.win.w.objects()->tooComplexPrintPictures(0), 1);
+        crunch::PrintChoices toPrinter;
+        QVERIFY(!e.win.w.printWith(toPrinter));
+        QCOMPARE(asked.size(), 1);
+        QCOMPARE(asked[0].first, 1);
+        QVERIFY(asked[0].second == jp::GrayBoxJob::Print);
+        asked.clear();
+        crunch::PrintChoices toFile;
+        toFile.toFile = true;
+        QVERIFY(!e.win.w.printWith(toFile));
+        QCOMPARE(asked.size(), 1);
+        QCOMPARE(asked[0].first, 1);
+        QVERIFY(asked[0].second == jp::GrayBoxJob::Export);
+        asked.clear();
+        QVERIFY(!e.win.w.exportEmail(CrunchWindow::EmailWhat::Pdf));
+        QCOMPARE(asked.size(), 1);
+        QCOMPARE(asked[0].first, 1);
+        QVERIFY(asked[0].second == jp::GrayBoxJob::Export);
+    }
+
     // A picture is cropped to a shape of window (the sides or the top and bottom cut from the middle, and the picture is as large as what is left), and shown whole again.
     void aPictureIsCroppedAndRotated()
     {
