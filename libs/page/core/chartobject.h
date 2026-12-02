@@ -42,22 +42,27 @@ office::sheet::ChartInfo chartInfoOfPicture(const Document &doc, const PictureIt
 qint64 chartInfosMadeForTest();
 // Whether the chart of the picture is one that is written back whole (changed in what the model holds without losing a part of the file's).
 bool chartIsChangeable(const Document &doc, const PictureItem &pic);
+// Forgets what the charts said of themselves (as a program just started has nothing said): for tests of cost.
+void forgetWhatChartsSaidForTest();
 // Whether the picture's chart reads a workbook made here (sheet/chartbook.h): it is edited as a chart that holds its own numbers, and its workbook is made again after each change.
 bool chartHasOwnWorkbook(const Document &doc, const PictureItem &pic);
 // The chart of the picture as the editing commands see it: a chart with a workbook made here is read as one that holds its own numbers (no references, no workbook named).
 bool readChartAsOwnOf(const Document &doc, const PictureItem &pic, office::Chart *chart);
 // Sets the chart of the picture (setChartOf) and keeps a workbook behind it: made from the chart and kept with it on its page, the series naming its cells. A chart that can't be laid out in one, or
-// that the document has no room for, is set as a chart that holds its numbers (and loses a workbook of ours it had).
-bool setChartKeepingBook(Document &doc, PictureItem &pic, const office::Chart &chart, const QSizeF &size);
+// that the document has no room for, is set as a chart that holds its numbers (and loses a workbook of ours it had). `noRoom`, when given, is set when the chart could be laid out and the document
+// has no room for its workbook (a limit of kept workbooks or bytes), so that the caller can say so.
+bool setChartKeepingBook(Document &doc, PictureItem &pic, const office::Chart &chart, const QSizeF &size, bool *noRoom = nullptr);
 // Gives a chart that holds its numbers itself (one just made, or one an older file had) a workbook; false (nothing changed) for one that has a workbook or can't be given one. An edit gives one too.
-bool giveChartItsBook(Document &doc, PictureItem &pic);
+// `noRoom` is set as setChartKeepingBook sets it.
+bool giveChartItsBook(Document &doc, PictureItem &pic, bool *noRoom = nullptr);
 // The workbook a chart keeps beside it (the part its c:externalData names), from the parts a file's chart was read with (the page's "charts" kept for the picture); empty for a chart with none.
 QByteArray chartWorkbookOf(const Document &doc, const PictureItem &pic);
 // Changes the numbers of a chart that reads cells of its workbook (sheet/chartembed.h): the cells of the workbook and the values the chart stores, from the grid, as one change; false when nothing
 // changed, or the chart can't be followed (chartDataProblem says why).
 bool changeChartDataOf(Document &doc, PictureItem &pic, const office::sheet::ChartData &data);
-// Changes the chart of the picture: `edit` changes the model and says whether it did; the picture is drawn again and keeps the new part. False if nothing changed.
-bool changeChartOf(Document &doc, PictureItem &pic, const std::function<bool(office::Chart &)> &edit);
+// Changes the chart of the picture: `edit` changes the model and says whether it did; the picture is drawn again and keeps the new part. False if nothing changed. `workbookLost`, when given, is
+// set when the chart had a workbook of ours and the change left it without one for want of room (a limit of kept workbooks or bytes): the caller says so.
+bool changeChartOf(Document &doc, PictureItem &pic, const std::function<bool(office::Chart &)> &edit, bool *workbookLost = nullptr);
 // Draws again the charts (on every page, master, and the scratch area) whose frames are another size than they were drawn at. True if any was.
 bool redrawResizedCharts(Document &doc);
 // Takes the chart part off every picture past what a file holds (the picture stays): the most charts, and the most bytes of one and of all. For a document just read.
@@ -68,9 +73,10 @@ int chartObjectsIn(const Document &doc);
 
 // The kept parts of charts (the page's "charts" entries of a chart, not of an object): one workbook is at most sheet::kMostEmbeddedWorkbookBytes (16 MB), and a document keeps at most
 // this many workbooks, and this many bytes of ALL the parts of ALL its charts (workbooks, and the drawing, style, and color parts beside them). A real document holds a chart or two on a page:
-// a presentation of 100 slides with a chart each has about 100 workbooks of 10 to 30 KB, so 3 MB; these are far above that and far below what a file may hold otherwise. A chart past them keeps
+// a presentation of 100 slides with a chart each has about 100 workbooks of 10 to 30 KB, so 3 MB, and a workbook a chart made here has is about 3,650 bytes (300 of them, the most charts a file holds,
+// come to about 1.1 MB); these are far above that and far below what a file may hold otherwise. A chart past them keeps
 // its numbers (the values it stores) and is not given its kept parts; only entries of charts the document holds count (an entry of a deleted chart is not counted and not saved).
-constexpr int kMostKeptWorkbooksInDocument = 100;
+constexpr int kMostKeptWorkbooksInDocument = 300;   // (as many as the most charts a file holds: sheet::kMostChartsInFile)
 constexpr qint64 kMostKeptWorkbookBytesInDocument = qint64(64) << 20;
 // The parts one chart keeps (its workbook, a drawing laid over it...), at most (at open as well as at paste).
 constexpr int kMostKeptChartParts = 32;

@@ -8,11 +8,15 @@
 
 #include <QCoreApplication>
 #include <QCryptographicHash>
+#include <QHash>
+#include <QList>
+#include <QSharedPointer>
 #include <QJsonArray>
 #include <QJsonObject>
 #include <QRegularExpression>
 #include <QSet>
 #include <atomic>
+#include <mutex>
 #include <algorithm>
 #include <cmath>
 
@@ -219,7 +223,8 @@ KeptWorkbook keptWorkbookOf(const Document &doc, const PictureItem &pic, KeptCha
 }
 
 // The workbooks decoded lately, by digest: a chart is asked for its workbook with every refresh of the window's commands.
-thread_local QVector<QPair<QString, QByteArray>> g_decoded;
+std::mutex g_decodedLock;
+QVector<QPair<QString, QByteArray>> g_decoded;
 
 QString digestOfKept(const KeptWorkbook &w)
 {
@@ -230,17 +235,20 @@ QString digestOfKept(const KeptWorkbook &w)
 } // namespace
 
 namespace {
-// What the last charts said of themselves, by their part: selecting a chart and showing its tab asks again and again, and a part is read and checked whole each time otherwise.
+// What the charts said of themselves lately, by their part and workbook (the content, never where a chart is): selecting a chart and showing its tab asks again and again, and a part is read and
+// checked whole each time otherwise. As many as a file has charts, so that going through a deck of them, again and again, asks each only once; oldest out first.
 struct Said {
     office::sheet::ChartInfo info;
     bool fullyModeled = false;
     bool own = false;   // the chart reads a workbook made here (sheet/chartbook.h): it is edited as a chart that holds its own numbers
 };
-constexpr int kSaidKept = 16;
-thread_local QHash<QByteArray, Said> g_said;
-thread_local qint64 g_infosMade = 0;
+constexpr int kSaidKept = office::sheet::kMostChartsInFile;
+std::mutex g_saidLock;
+QHash<QByteArray, QSharedPointer<const Said>> g_said;
+QList<QByteArray> g_saidOrder;
+std::atomic<qint64> g_infosMade{0};
 
-const Said *said(const Document &doc, const PictureItem &pic)
+QSharedPointer<const Said> said(const Document &doc, const PictureItem &pic)
 {
     if (pic.chartXml.isEmpty()) return nullptr;
     // (What a chart says does not depend on the colors it is read with, but whether it reads does not either: the key is the part.)
@@ -248,43 +256,58 @@ const Said *said(const Document &doc, const PictureItem &pic)
     // (the digest the page kept with the workbook is in the key: the workbook is decoded only for a chart not said yet)
     QByteArray key = QCryptographicHash::hash(pic.chartXml, QCryptographicHash::Sha1);
     if (pic.chartXml.contains("externalData")) key += digestOfKept(keptWorkbookOf(doc, pic)).toLatin1();
-    if (const auto it = g_said.constFind(key); it != g_said.cend()) return &*it;
-    office::Chart chart;
-    Said made;
-    if (readChartOf(doc, pic, &chart)) {
-        ++g_infosMade;
-        const QByteArray book = chart.externalDataId.isEmpty() ? QByteArray() : chartWorkbookOf(doc, pic);
-        made.own = !book.isEmpty() && office::sheet::chartKeepsOwnBook(chart, pic.chartXml, book);
-        if (made.own) {
-            const office::Chart plain = office::sheet::chartWithoutBook(chart);
-            made.info = office::sheet::chartInfoOf(plain, office::writeChartPart(plain));
-        } else {
-            made.info = office::sheet::chartInfoOf(chart, pic.chartXml, book);
-        }
-        made.fullyModeled = office::chartIsFullyModeled(pic.chartXml);
+    {
+        std::lock_guard<std::mutex> lock(g_saidLock);
+        if (const auto it = g_said.constFind(key); it != g_said.cend()) return *it;
     }
-    if (g_said.size() >= kSaidKept) g_said.clear();
-    return &*g_said.insert(key, made);
+    office::Chart chart;
+    auto made = QSharedPointer<Said>::create();
+    if (readChartOf(doc, pic, &chart)) {
+        g_infosMade.fetch_add(1);
+        const QByteArray book = chart.externalDataId.isEmpty() ? QByteArray() : chartWorkbookOf(doc, pic);
+        made->own = !book.isEmpty() && office::sheet::chartKeepsOwnBook(chart, pic.chartXml, book);
+        if (made->own) {
+            const office::Chart plain = office::sheet::chartWithoutBook(chart);
+            made->info = office::sheet::chartInfoOf(plain, office::writeChartPart(plain));
+        } else {
+            made->info = office::sheet::chartInfoOf(chart, pic.chartXml, book);
+        }
+        made->fullyModeled = office::chartIsFullyModeled(pic.chartXml);
+    }
+    std::lock_guard<std::mutex> lock(g_saidLock);
+    if (!g_said.contains(key)) {
+        while (g_saidOrder.size() >= kSaidKept) g_said.remove(g_saidOrder.takeFirst());
+        g_saidOrder.append(key);
+    }
+    g_said.insert(key, made);
+    return made;
 }
 } // namespace
 
-qint64 chartInfosMadeForTest() { return g_infosMade; }
+qint64 chartInfosMadeForTest() { return g_infosMade.load(); }
+
+void forgetWhatChartsSaidForTest()
+{
+    std::lock_guard<std::mutex> lock(g_saidLock);
+    g_said.clear();
+    g_saidOrder.clear();
+}
 
 office::sheet::ChartInfo chartInfoOfPicture(const Document &doc, const PictureItem &pic)
 {
-    const Said *s = said(doc, pic);
+    const auto s = said(doc, pic);
     return s ? s->info : office::sheet::ChartInfo();
 }
 
 bool chartIsChangeable(const Document &doc, const PictureItem &pic)
 {
-    const Said *s = said(doc, pic);
+    const auto s = said(doc, pic);
     return s && s->fullyModeled;
 }
 
 bool chartHasOwnWorkbook(const Document &doc, const PictureItem &pic)
 {
-    const Said *s = said(doc, pic);
+    const auto s = said(doc, pic);
     return s && s->own;
 }
 
@@ -301,15 +324,18 @@ QByteArray chartWorkbookOf(const Document &doc, const PictureItem &pic)
     const KeptWorkbook w = keptWorkbookOf(doc, pic);
     if (w.object.isEmpty()) return QByteArray();
     const QString sha = w.object.value(QStringLiteral("sha")).toString();
-    if (!sha.isEmpty())
+    if (!sha.isEmpty()) {
+        std::lock_guard<std::mutex> lock(g_decodedLock);
         for (const auto &d : std::as_const(g_decoded))
             if (d.first == sha) return d.second;
+    }
     const QString data = w.object.value(QStringLiteral("data")).toString();
     // (a workbook past what a chart's is read with is not read: the base64 is a third larger than the bytes)
     if (data.size() > office::sheet::kMostEmbeddedWorkbookBytes / 3 * 4 + 8) return QByteArray();
     const QByteArray bytes = QByteArray::fromBase64(data.toLatin1());
     if (!sha.isEmpty()) {
         // (at most 4 workbooks and 32 MB in all, oldest out first: a closed document's stay here until pushed out)
+        std::lock_guard<std::mutex> lock(g_decodedLock);
         qint64 held = bytes.size();
         for (const auto &d : std::as_const(g_decoded)) held += d.second.size();
         while (!g_decoded.isEmpty() && (g_decoded.size() >= 4 || held > 32 * 1024 * 1024)) {
@@ -325,7 +351,7 @@ bool changeChartDataOf(Document &doc, PictureItem &pic, const office::sheet::Cha
 {
     office::Chart chart;
     if (!readChartOf(doc, pic, &chart) || chart.externalDataId.isEmpty()) return false;
-    const Said *s = said(doc, pic);
+    const auto s = said(doc, pic);
     if (!s || !s->fullyModeled) return false;
     const KeptChart kept = keptChartOf(doc, pic.id);
     const QByteArray book = chartWorkbookOf(doc, pic);
@@ -347,18 +373,24 @@ bool changeChartDataOf(Document &doc, PictureItem &pic, const office::sheet::Cha
     return true;
 }
 
-bool changeChartOf(Document &doc, PictureItem &pic, const std::function<bool(office::Chart &)> &edit)
+bool changeChartOf(Document &doc, PictureItem &pic, const std::function<bool(office::Chart &)> &edit, bool *workbookLost)
 {
+    if (workbookLost) *workbookLost = false;
     office::Chart chart;
     if (!readChartOf(doc, pic, &chart)) return false;
     // A chart with parts the model does not hold is changed in what it holds only when writing it back loses nothing.
-    const Said *s = said(doc, pic);
+    const auto s = said(doc, pic);
     if (!s || !s->fullyModeled) return false;
     // A chart that holds its numbers itself, or behind a workbook made here, is edited as the first and kept with a workbook made again from what it holds.
     const bool own = s->own;
     if (own) chart = office::sheet::chartWithoutBook(chart);
     if (!edit(chart)) return false;
-    if (own || chart.externalDataId.isEmpty()) return setChartKeepingBook(doc, pic, chart, pic.rect.size());
+    if (own || chart.externalDataId.isEmpty()) {
+        bool noRoom = false;
+        const bool done = setChartKeepingBook(doc, pic, chart, pic.rect.size(), &noRoom);
+        if (workbookLost) *workbookLost = done && noRoom && own;
+        return done;
+    }
     return setChartOf(doc, pic, chart, pic.rect.size());
 }
 
@@ -890,8 +922,9 @@ QJsonObject newKeptChart(const QString &id)
 
 // The entry the workbook is to be put in (the chart's own, or a new one) and the name its part is to have, when there is room: false when the chart is on no page, when its part already links to
 // something else under the id the chart names, or when the document keeps all the workbooks (or bytes) it may.
-bool roomForBook(Document &doc, const PictureItem &pic, qint64 bytes, QJsonObject *entry, QString *name)
+bool roomForBook(Document &doc, const PictureItem &pic, qint64 bytes, QJsonObject *entry, QString *name, bool *limit)
 {
+    *limit = false;
     if (!pageHolding(doc, pic.id)) return false;
     const KeptChart k = keptChartOf(doc, pic.id);
     *entry = k.page ? k.entry : newKeptChart(pic.id);
@@ -906,7 +939,10 @@ bool roomForBook(Document &doc, const PictureItem &pic, qint64 bytes, QJsonObjec
         have = rel.value(QStringLiteral("target")).toString();
     }
     const KeptChartLimits lim = keptChartLimits();
-    if (bytes > lim.workbook) return false;
+    if (bytes > lim.workbook) {
+        *limit = true;
+        return false;
+    }
     qint64 heldBytes = 0;
     if (!have.isEmpty()) {
         if (!usablePartName(have)) return false;
@@ -923,7 +959,9 @@ bool roomForBook(Document &doc, const PictureItem &pic, qint64 bytes, QJsonObjec
         if (name->isEmpty()) return false;
     }
     const KeptWorkbookTotals now = keptWorkbooksIn(doc);
-    return now.workbooks + (have.isEmpty() ? 1 : 0) <= lim.workbooks && now.bytes - heldBytes + bytes <= lim.bytes;
+    const bool room = now.workbooks + (have.isEmpty() ? 1 : 0) <= lim.workbooks && now.bytes - heldBytes + bytes <= lim.bytes;
+    *limit = !room;
+    return room;
 }
 
 // Puts the workbook in the chart's kept entry, with the chart part it was just written into (roomForBook said it fits).
@@ -957,8 +995,9 @@ void putBook(Document &doc, const PictureItem &pic, QJsonObject entry, const QSt
 }
 } // namespace
 
-bool setChartKeepingBook(Document &doc, PictureItem &pic, const office::Chart &chart, const QSizeF &wanted)
+bool setChartKeepingBook(Document &doc, PictureItem &pic, const office::Chart &chart, const QSizeF &wanted, bool *noRoom)
 {
+    if (noRoom) *noRoom = false;
     // (a chart that was kept with a workbook of ours and is laid out no more, or has no room for it, is kept as a chart that holds its numbers, and its workbook goes)
     const KeptChart was = keptChartOf(doc, pic.id);
     const bool hadBook = !was.entry.isEmpty() && !workbookNameOf(was.entry).isEmpty() && !pic.chartXml.isEmpty() && !externalIdOf(pic.chartXml).isEmpty();
@@ -966,11 +1005,15 @@ bool setChartKeepingBook(Document &doc, PictureItem &pic, const office::Chart &c
     QByteArray book;
     QJsonObject entry;
     QString name;
-    if (office::sheet::chartMakeBook(pointed, &book) && roomForBook(doc, pic, book.size(), &entry, &name)) {
-        if (!setChartOf(doc, pic, pointed, wanted)) return false;
-        putBook(doc, pic, entry, name, book);
-        office::sheet::chartNoteOwnBook(pic.chartXml, book);
-        return true;
+    if (office::sheet::chartMakeBook(pointed, &book)) {
+        bool limit = false;
+        if (roomForBook(doc, pic, book.size(), &entry, &name, &limit)) {
+            if (!setChartOf(doc, pic, pointed, wanted)) return false;
+            putBook(doc, pic, entry, name, book);
+            office::sheet::chartNoteOwnBook(pic.chartXml, book);
+            return true;
+        }
+        if (noRoom) *noRoom = limit;
     }
     if (!setChartOf(doc, pic, chart, wanted)) return false;
     if (hadBook && was.page) {
@@ -992,13 +1035,14 @@ bool setChartKeepingBook(Document &doc, PictureItem &pic, const office::Chart &c
     return true;
 }
 
-bool giveChartItsBook(Document &doc, PictureItem &pic)
+bool giveChartItsBook(Document &doc, PictureItem &pic, bool *noRoom)
 {
+    if (noRoom) *noRoom = false;
     office::Chart chart;
     if (!readChartOf(doc, pic, &chart) || !chart.externalDataId.isEmpty()) return false;
-    const Said *s = said(doc, pic);
+    const auto s = said(doc, pic);
     if (!s || !s->fullyModeled) return false;
-    return setChartKeepingBook(doc, pic, chart, pic.rect.size()) && !externalIdOf(pic.chartXml).isEmpty();
+    return setChartKeepingBook(doc, pic, chart, pic.rect.size(), noRoom) && !externalIdOf(pic.chartXml).isEmpty();
 }
 
 

@@ -20,6 +20,9 @@
 #include "sheet/chartembed.h"
 #include "sheet/sheetreader.h"
 #include "../chartembedhelpers.h"
+#include "../chartowncases.h"
+#include "io/presentationfile.h"
+#include "../keptlimits.h"
 #include "../chartfilehelpers.h"
 #include "../chartfilereference.h"
 #include <QFile>
@@ -372,6 +375,197 @@ private Q_SLOTS:
         QVERIFY(chartHasOwnWorkbook(*back->doc(), *selectedChart(back)));
         QCOMPARE(office::sheet::chartBooksMadeForTest() - made, qint64(1));
         QCOMPARE(keptWorkbooksIn(*back->doc()).workbooks, 1);
+    }
+
+    // A presentation of a hundred charts made here: asking of each whether it is ours (select it, refresh the commands, read what it says) makes one workbook for each the first time, none the second
+    // time through (the answer is kept by content, and the lists hold as many as a file has charts), and an edit of one makes the one workbook its own change needs.
+    void aHundredMadeChartsAreAskedAboutOnceAndAnEditMakesOneWorkbook()
+    {
+        using namespace office::sheet;
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString path = dir.filePath(QStringLiteral("hundred.pptx"));
+        {
+            DeckWindow w;
+            Editor *ed = w.editor();
+            for (int i = 0; i < 100; ++i) {
+                QVERIFY(!insertChart(ed, ChartForm::Column).isEmpty());
+                ChartData data = selectedChartInfo(ed).data;
+                data.values[0][0] = 1000 + i;
+                QVERIFY(changeSelectedChart(ed, QStringLiteral("Edit Data"), [&](office::Chart &c) { return chartSetData(c, data, office::defaultTheme()); }));
+            }
+            QCOMPARE(int(chartsOn(*ed->doc(), ed->currentPage()).size()), 100);
+            QVERIFY(w.saveTo(path));
+        }
+        setChartBookAnswersKeptForTest(0);   // (a program just started has no answers)
+        forgetWhatChartsSaidForTest();
+        DeckWindow w;
+        QVERIFY(w.openFile(path));
+        Editor *ed = w.editor();
+        QStringList ids;
+        for (PictureItem *c : chartsOn(*ed->doc(), ed->currentPage())) ids << c->id;
+        QCOMPARE(ids.size(), 100);
+        auto pass = [&] {
+            for (const QString &id : ids) {
+                ed->select(id);
+                w.chartActions()->refresh();
+                QVERIFY(selectedChartInfo(ed).dataEditable);
+                QVERIFY(chartHasOwnWorkbook(*ed->doc(), *selectedChart(ed)));
+            }
+        };
+        const qint64 before = chartBooksMadeForTest();
+        pass();
+        QVERIFY(!QTest::currentTestFailed());
+        QCOMPARE(chartBooksMadeForTest() - before, qint64(100));
+        pass();
+        QVERIFY(!QTest::currentTestFailed());
+        QCOMPARE(chartBooksMadeForTest() - before, qint64(100));
+        ed->select(ids[42]);
+        QVERIFY(changeSelectedChart(ed, QStringLiteral("Chart Title"), [](office::Chart &c) { return chartSetTitle(c, true, QStringLiteral("Edited")); }));
+        QCOMPARE(chartBooksMadeForTest() - before, qint64(101));
+        pass();
+        QVERIFY(!QTest::currentTestFailed());
+        QCOMPARE(chartBooksMadeForTest() - before, qint64(101));
+    }
+
+    // A chart made here that the presentation has no room for (a limit of workbooks) holds its numbers itself, and the person is told once with the counted sentence; the edits that follow say nothing more.
+    void aMadeChartWithNoRoomForItsWorkbookIsToldOnce()
+    {
+        using namespace office::sheet;
+        DeckWindow w;
+        Editor *ed = w.editor();
+        QSignalSpy said(ed, &Editor::status);
+        auto workbookTold = [&] {
+            int n = 0;
+            for (const QList<QVariant> &s : said) n += s.first().toString() == Editor::workbooksLeftText(1) ? 1 : 0;
+            return n;
+        };
+        KeptLimitsLowered lowered(1);
+        QVERIFY(!insertChart(ed, ChartForm::Column).isEmpty());
+        QVERIFY(chartHasOwnWorkbook(*ed->doc(), *selectedChart(ed)));
+        QCOMPARE(workbookTold(), 0);
+        QVERIFY(!insertChart(ed, ChartForm::Line).isEmpty());
+        QVERIFY(!selectedChart(ed)->chartXml.contains("externalData"));
+        QCOMPARE(workbookTold(), 1);
+        QVERIFY(selectedChartInfo(ed).dataEditable);
+        QVERIFY(changeSelectedChart(ed, QStringLiteral("Chart Title"), [](office::Chart &c) { return chartSetTitle(c, true, QStringLiteral("Again")); }));
+        QCOMPARE(workbookTold(), 1);
+    }
+
+    // Every kind of chart Insert offers, with every case of data a person can type (tests/chartowncases.h), is made, saved as a .pptx, and opened again: still ours, edited in the grid with the numbers
+    // typed and the words as a chart keeps them, every cell its references name equal to what the chart stores beside them (read with the workbook reader), and a text of "=1+1" is text.
+    void everyKindOfChartWithEveryCaseOfDataStaysOursThroughAPptx()
+    {
+        using namespace office::sheet;
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        DeckWindow maker;
+        int checked = 0;
+        for (const ChartForm form : chartForms()) {
+            for (const QString &name : jp::testing::ownCaseNames()) {
+                bool applies = true;
+                const ChartData data = jp::testing::ownCaseData(form, name, &applies);
+                if (!applies) continue;
+                const QByteArray where = QStringLiteral("form %1, case %2").arg(int(form)).arg(name).toUtf8();
+                const QString path = dir.filePath(QStringLiteral("kinds%1.pptx").arg(checked));
+                // (a window that holds a file, or a presentation changed, opens another file in a window of its own: it starts from a new presentation nobody touched)
+                maker.editor()->setDocument(deck::newPresentation());
+                Editor *ed = maker.editor();
+                QVERIFY2(!insertChart(ed, form).isEmpty(), where.constData());
+                if (name != QLatin1String("typical"))
+                    QVERIFY2(changeSelectedChart(ed, QStringLiteral("Edit Data"), [&](office::Chart &c) { return chartSetData(c, data, office::defaultTheme()); }), where.constData());
+                QVERIFY2(chartHasOwnWorkbook(*ed->doc(), *selectedChart(ed)), where.constData());
+                QVERIFY2(maker.saveTo(path), where.constData());
+                QString notes;
+                const std::unique_ptr<Document> opened = deck::importAnyPresentationFile(path, &notes);   // (what the window's open reads the file with)
+                QVERIFY2(opened, where.constData());
+                const Document &d = *opened;
+                QVERIFY2(chartsOn(d).size() == 1, where.constData());
+                const PictureItem &pic = *chartsOn(d).first();
+                QVERIFY2(chartHasOwnWorkbook(d, pic), where.constData());
+                const ChartInfo info = chartInfoOfPicture(d, pic);
+                QVERIFY2(info.dataEditable && !info.dataFromWorkbook, where.constData());
+                QVERIFY2(info.data.values == data.values, where.constData());
+                const bool bubble = jp::testing::ownFormIsBubble(form), xy = jp::testing::ownFormIsXy(form);
+                for (int i = 0; i < data.seriesNames.size(); ++i)
+                    if (!bubble || i % 2 == 0) QVERIFY2(info.data.seriesNames[i] == jp::testing::ownNameKept(data.seriesNames[i], bubble ? i / 2 : i), qPrintable(QString::fromUtf8(where) + QStringLiteral(": name ") + QString::number(i) + QStringLiteral(" is \"") + info.data.seriesNames[i] + QStringLiteral("\", expected \"") + jp::testing::ownNameKept(data.seriesNames[i], bubble ? i / 2 : i) + QStringLiteral("\"")));
+                if (!xy)
+                    for (int i = 0; i < data.categories.size(); ++i) QVERIFY2(info.data.categories[i] == jp::testing::ownWordKept(data.categories[i]), where.constData());
+                office::Chart stored;
+                QVERIFY2(readChartOf(d, pic, &stored), where.constData());
+                const QString why = jp::testing::ownBookDisagreesWithChart(stored, chartWorkbookOf(d, pic));
+                QVERIFY2(why.isEmpty(), qPrintable(QString::fromUtf8(where) + QStringLiteral(": ") + why));
+                ++checked;
+            }
+        }
+        QVERIFY(checked > 200);
+        qInfo("%d kinds-by-cases made, saved as a .pptx, opened, and read back", checked);
+    }
+
+    // Files made for another program to open (with JO_CHART_SAMPLES set they are kept in that folder): a scatter chart, a line chart with dates, and a column chart of the odd data (a blank word, an
+    // empty series name, a category of 600 characters, a category of "=1+1"); each is opened again here and is still ours with the cells and the chart agreeing.
+    void sampleFilesAreMadeForAnotherProgramToOpen()
+    {
+        using namespace office::sheet;
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString out = qEnvironmentVariable("JO_CHART_SAMPLES").isEmpty() ? dir.path() : qEnvironmentVariable("JO_CHART_SAMPLES");
+        struct Sample {
+            QString file;
+            std::function<void(DeckWindow &)> make;
+            bool dated;
+        };
+        const QVector<Sample> samples = {
+            {QStringLiteral("deck-scatter.pptx"), [](DeckWindow &w) { QVERIFY(!insertChart(w.editor(), ChartForm::Scatter).isEmpty()); }, false},
+            {QStringLiteral("deck-dates.pptx"),
+             [](DeckWindow &w) {
+                 Editor *ed = w.editor();
+                 QVERIFY(!insertChart(ed, ChartForm::Line).isEmpty());
+                 // (a chart an older file holds, with dates on its category axis, gains its workbook when it is edited)
+                 PictureItem *pic = selectedChart(ed);
+                 office::Chart chart;
+                 QVERIFY(readChartAsOwnOf(*ed->doc(), *pic, &chart));
+                 for (office::ChartSeries &s : chart.plots[0].series) {
+                     s.categoryRefNumeric = true;
+                     s.categoryNumbers = {46027, 46058, 46086};
+                     s.categoryFormat = QStringLiteral("m/d/yyyy");
+                     s.categories = {QStringLiteral("1/5/2026"), QStringLiteral("2/5/2026"), QStringLiteral("3/5/2026")};
+                 }
+                 QVERIFY(changeSelectedChart(ed, QStringLiteral("Dates"), [&](office::Chart &c) {
+                     c = chart;
+                     return true;
+                 }));
+             },
+             true},
+            {QStringLiteral("deck-odd.pptx"),
+             [](DeckWindow &w) {
+                 Editor *ed = w.editor();
+                 QVERIFY(!insertChart(ed, ChartForm::Column).isEmpty());
+                 ChartData data = selectedChartInfo(ed).data;
+                 data.categories = {QString(), QString(600, QChar(QLatin1Char('x'))), QStringLiteral("=1+1")};
+                 data.seriesNames = {QString(), QStringLiteral("Second")};
+                 QVERIFY(changeSelectedChart(ed, QStringLiteral("Edit Data"), [&](office::Chart &c) { return chartSetData(c, data, office::defaultTheme()); }));
+             },
+             false}};
+        for (const Sample &sample : samples) {
+            DeckWindow w;
+            sample.make(w);
+            QVERIFY2(!QTest::currentTestFailed(), qPrintable(sample.file));
+            QVERIFY2(chartHasOwnWorkbook(*w.editor()->doc(), *selectedChart(w.editor())), qPrintable(sample.file));
+            const QString path = QDir(out).filePath(sample.file);
+            QFile::remove(path);
+            QVERIFY2(w.saveTo(path), qPrintable(sample.file));
+            DeckWindow back;
+            QVERIFY2(back.openFile(path), qPrintable(sample.file));
+            const Document &d = *back.editor()->doc();
+            QVERIFY(chartsOn(d).size() == 1);
+            QVERIFY2(chartHasOwnWorkbook(d, *chartsOn(d).first()), qPrintable(sample.file));
+            QVERIFY2(chartInfoOfPicture(d, *chartsOn(d).first()).dataEditable, qPrintable(sample.file));
+            office::Chart stored;
+            QVERIFY(readChartOf(d, *chartsOn(d).first(), &stored));
+            QCOMPARE(jp::testing::ownBookDisagreesWithChart(stored, chartWorkbookOf(d, *chartsOn(d).first())), QString());
+            if (sample.dated) QVERIFY(stored.plots[0].series[0].categoryRefNumeric);
+        }
     }
 
     // Current Selection lists the chart's parts, Format Selection opens the format pane at the one chosen, and Reset to Match Style takes away what was set on it as one step (none when the part
@@ -1292,7 +1486,7 @@ private Q_SLOTS:
         const qsizetype named = xml.indexOf(QStringLiteral("name=\"Chart 8\"")), at = xml.lastIndexOf(QStringLiteral("<p:graphicFrame>"), named), end = xml.indexOf(QStringLiteral("</p:graphicFrame>"), named) + 17;
         QVERIFY(named > 0 && at > 0);
         const QString frame = xml.mid(at, end - at);
-        KeptLimitsLowered lowered(3);   // (the real 100 is in the JeffPub test of the stated numbers)
+        KeptLimitsLowered lowered(3);   // (the real 300 is in the JeffPub test of the stated numbers)
         const int most = jp::keptChartLimits().workbooks;
         QString more;
         for (int i = 0; i < most + 2; ++i) {

@@ -29,9 +29,11 @@ QString insertChart(Editor *ed, office::sheet::ChartForm form)
     if (!chart) return QString();
     ed->beginChange(QCoreApplication::translate("jp::ChartDialogs", "Insert Chart"));
     ed->surfaceItems().push_back(chart);
-    giveChartItsBook(*ed->doc(), *chart);   // (a chart made here has a workbook behind it, kept on its page; one that can't be given one stays as it is)
+    bool noRoom = false;
+    giveChartItsBook(*ed->doc(), *chart, &noRoom);   // (a chart made here has a workbook behind it, kept on its page; one that can't be given one stays as it is)
     ed->endChange();
     ed->select(chart->id);
+    if (noRoom) ed->saidWorkbooksLeft(1);   // (a limit of what a document keeps: the chart holds its numbers itself, and the person is told)
     return chart->id;
 }
 
@@ -49,8 +51,10 @@ bool changeSelectedChart(Editor *ed, const QString &label, const std::function<b
     if (!pic || ed->readOnly()) return false;
     // (A change that does nothing, or that can't be made, leaves the document as it was, so it makes no step.)
     ed->beginChange(label);
-    const bool done = changeChartOf(*ed->doc(), *pic, edit);
+    bool lost = false;
+    const bool done = changeChartOf(*ed->doc(), *pic, edit, &lost);
     ed->endChange();
+    if (lost) ed->saidWorkbooksLeft(1);   // (the chart had a workbook and the document has no room for the new one)
     return done;
 }
 

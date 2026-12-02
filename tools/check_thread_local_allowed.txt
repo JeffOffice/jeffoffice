@@ -43,7 +43,6 @@ libs/office/wml/wmldrawing.cpp | 2 | main thread only: readShapes is called by t
 libs/office/wml/xmltree.h | 1 | trivially destructible (integer counters, flags, pointers, or a plain struct of them): nothing runs at thread exit
 libs/page/app/tableedit.cpp | 1 | trivially destructible (integer counters, flags, pointers, or a plain struct of them): nothing runs at thread exit
 libs/page/canvas/canvasaccessible.cpp | 1 | trivially destructible (integer counters, flags, pointers, or a plain struct of them): nothing runs at thread exit
-libs/page/core/chartobject.cpp | 3 | main thread only: the decoded and said caches are asked by the chart design dialogs and actions (libs/page/app/chartedit.cpp, chartactions.cpp); no worker calls them; the other use is a counter
 libs/page/core/document.cpp | 2 | trivially destructible (integer counters, flags, pointers, or a plain struct of them): nothing runs at thread exit
 libs/page/render/renderer.cpp | 4 | main thread only: the SVG cache is used when a picture is painted; the paint functions run on the window's thread or the print and PDF output on it (workers only lay text out: Renderer::shapeTextLayout for the Deck recovery copy); the other uses are counters and a depth
 libs/text/text/textengine.cpp | 6 | trivially destructible (integer counters, flags, pointers, or a plain struct of them): nothing runs at thread exit
