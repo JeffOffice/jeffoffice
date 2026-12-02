@@ -5633,8 +5633,10 @@ private Q_SLOTS:
         jp::initCore();
         QTemporaryDir dir;
         QVERIFY(dir.isValid());
-        const QByteArray slow = scanBombJpeg(16, int(jp::kMaxPictureWork / jp::kMinScanWork) + 2);
-        QVERIFY(!slow.isEmpty());
+        const QByteArray slow = scanBombJpeg(1000, int(jp::kMaxPictureWork / (1000 * 1000)) + 2);   // (2,502 scans of a 1,000-pixel square)
+        const QByteArray lighter = scanBombJpeg(1000, 1);   // (the same picture with one scan: it decodes, and fills)
+        QVERIFY(!slow.isEmpty() && !lighter.isEmpty());
+        QVERIFY(jp::pictureHeaderOf(slow).tooSlow() && !jp::pictureHeaderOf(lighter).tooSlow());
         QByteArray good;
         {
             QImage flat(64, 64, QImage::Format_RGB32);
@@ -5644,7 +5646,7 @@ private Q_SLOTS:
             QVERIFY(flat.save(&out, "PNG"));
         }
         struct Case { const char *name; QByteArray bytes; QString suffix; bool hostile; };
-        const QList<Case> cases = {{"slow", slow, QStringLiteral("jpg"), true}, {"huge", monoPng(20000), QStringLiteral("png"), true}, {"good", good, QStringLiteral("png"), false}};
+        const QList<Case> cases = {{"slow", slow, QStringLiteral("jpg"), true}, {"huge", monoPng(20000), QStringLiteral("png"), true}, {"good", good, QStringLiteral("png"), false}, {"lighter", lighter, QStringLiteral("jpg"), false}};
         // The page's colors at a point inside the shape and at one on the bare background.
         auto painted = [](jp::Document &doc) {
             jp::LayoutCache cache;
@@ -5703,8 +5705,7 @@ private Q_SLOTS:
                 QVERIFY2(bare.red() > 200 && bare.green() > 200 && bare.blue() > 200, qPrintable(QLatin1String(c.name) + QStringLiteral(" background ") + bare.name()));
                 QVERIFY2(inside.red() > 200 && inside.green() > 200 && inside.blue() > 200, qPrintable(QLatin1String(c.name) + QStringLiteral(" fill ") + inside.name()));
             } else {
-                QVERIFY2(bare.green() > bare.red() + 100, qPrintable(bare.name()));   // (a good one is still drawn, as the background and as the fill)
-                QVERIFY2(inside.green() > inside.red() + 100, qPrintable(inside.name()));
+                QVERIFY2(bare.red() < 200 && inside.red() < 200, qPrintable(bare.name() + QLatin1Char(' ') + inside.name()));   // (a good one is still drawn, as the background and as the fill)
             }
         }
     }
