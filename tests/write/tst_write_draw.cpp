@@ -11116,6 +11116,67 @@ private Q_SLOTS:
         qInfo("%d kinds-by-cases put in, saved as a .docx (%d saves), opened, and read back", checked, saves);
     }
 
+    // A chart pasted inside its own document shares the original's chart part and workbook (nothing is copied, so no limit is passed, and a save and an open count the parts the same way,
+    // so nothing is dropped when the file is opened again); editing one of the charts gives it a part of its own and leaves the others as they were.
+    void aChartPastedInItsDocumentSharesItsPartsAndAnEditCopiesThem()
+    {
+        KeptLimitsLowered lowered(2);
+        Win win;
+        QSignalSpy notices(win.w.view(), &PageView::notice);
+        QVERIFY(win.w.view()->insertChartObject(ChartForm::Column));
+        auto counts = [&](WriteDoc &d, int *books, int *chartParts, int *shown, int *withBook) {
+            office::Package p;
+            *books = *chartParts = *shown = *withBook = 0;
+            QVERIFY(p.read(d.toDocx()));
+            for (const QString &name : p.partNames()) {
+                *books += name.endsWith(QLatin1String(".xlsx"));
+                *chartParts += name.startsWith(QLatin1String("/word/charts/chart")) && name.endsWith(QLatin1String(".xml"));
+            }
+            for (int at = 0; at < d.story()->characterCount(); ++at)
+                if (chartAt(d, at).valid) {
+                    ++*shown;
+                    *withBook += !chartWorkbookAt(d, at).isEmpty();
+                }
+        };
+        for (int k = 0; k < 4; ++k) {
+            win.w.view()->copy();
+            QTextCursor c(win.w.document()->story());
+            c.setPosition(1);
+            win.w.view()->setCursor(c);
+            win.w.view()->paste();
+        }
+        int books, parts, shown, withBook;
+        counts(*win.w.document(), &books, &parts, &shown, &withBook);
+        QCOMPARE(shown, 5);
+        QCOMPARE(books, 1);
+        QCOMPARE(parts, 1);
+        QCOMPARE(notices.count(), 0);
+        // saved and opened again: every chart still has its workbook, and nothing is said
+        QStringList notes;
+        QString error;
+        auto again = WriteDoc::fromDocx(win.w.document()->toDocx(), &error, &notes);
+        QVERIFY(again);
+        QVERIFY(notes.filter(QStringLiteral("could not keep their workbook")).isEmpty());
+        counts(*again, &books, &parts, &shown, &withBook);
+        QCOMPARE(shown, 5);
+        QCOMPARE(books, 1);
+        // an edit of one of them: it has its own part and workbook, the other four are as they were
+        QVector<int> at;
+        for (int i = 0; i < again->story()->characterCount(); ++i)
+            if (chartAt(*again, i).valid) at << i;
+        QCOMPARE(at.size(), 5);
+        const QVector<QVector<double>> before = chartAt(*again, at[1]).data.values;
+        ChartData changed = chartAt(*again, at[0]).data;
+        changed.values[0][0] += 1000;
+        QVERIFY(setChartData(*again, at[0], changed));
+        counts(*again, &books, &parts, &shown, &withBook);
+        QCOMPARE(parts, 2);
+        QCOMPARE(books, 2);
+        QCOMPARE(chartAt(*again, at[1]).data.values, before);
+        QCOMPARE(chartAt(*again, at[0]).data.values[0][0], before[0][0] + 1000);
+        // (a third edit would be past the limit of two: the chart keeps its numbers and is told)
+    }
+
     // A chart put in that the document has no room for (a limit of workbooks) holds its numbers itself, and the window says so once with the counted sentence; an edit of it says nothing more.
     void aChartPutInWithNoRoomForItsWorkbookIsToldOnce()
     {
