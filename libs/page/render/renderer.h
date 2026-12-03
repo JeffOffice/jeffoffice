@@ -46,6 +46,12 @@ struct RenderOptions {
     unsigned inkMask = kAllInk;
     // The mode of the group an object is in (an object with none of its own is shown by it); set by the drawing of groups.
     BwMode groupBwMode = BwMode::Auto;
+    // In the Grayscale view (not Black and White): an object with a mode of its own is drawn as vectors with its colors made what the mode says, not as pixels (printing to a PDF).
+    bool viewVector = false;
+    // Black and White: a gradient fill is drawn as one color, its average (set by the drawing of an object's fill; not for a caller to set).
+    bool flatFills = false;
+    // The pictures a job has converted (each is converted once); a job that prints many pages sets one. Null: each object converts its own.
+    std::shared_ptr<InkImageCache> inkCache;
     // Text editing visuals for one story.
     QString editStory;
     int selFrom = -1, selTo = -1;
@@ -150,6 +156,7 @@ struct PaintContext {
     RenderOptions opt;
     int pageNumber = 1;           // 1-based number of the page being drawn
     int pageCount = 1;
+    std::shared_ptr<QImage> tones;   // Black and White: the tone (0 or 255) of each device pixel drawn so far, which a line or text is made to stand out from (paintPage makes one)
     std::shared_ptr<FieldWork> fieldWork;   // the budget and the texts of the fields of the page being drawn (paintPage makes one; null: each field has its own)
     // For a caller that moves things on a page (a slide show's animations).
     // Unset, a page is painted as it is. `around` is called for each of the
@@ -182,7 +189,8 @@ public:
     // A master page as the canvas shows it while it is edited, over the page rectangle `r`: its background (else the one of the master
     // page under it), the objects of the master pages under it (unless it hides them), and its own objects, placeholders and all.
     static void paintMasterView(QPainter *p, const PaintContext &ctx, const MasterPage &m, const QRectF &r);
-    static void paintBackground(QPainter *p, const PaintContext &ctx, const Fill &bg, const QRectF &r);
+    // `mode`: how the slide's background is shown in the Grayscale and Black and White views (the standard's default for it is White, which in Black and White is a white page).
+    static void paintBackground(QPainter *p, const PaintContext &ctx, const Fill &bg, const QRectF &r, BwMode mode = BwMode::Auto);
     static void paintItems(QPainter *p, const PaintContext &ctx, const ItemList &items);
     // Whether drawing this item produces any transparency (see-through picture
     // pixels, translucent fills or lines, shadows, glows, soft edges...).
