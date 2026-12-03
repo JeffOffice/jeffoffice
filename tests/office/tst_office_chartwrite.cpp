@@ -1066,6 +1066,20 @@ private Q_SLOTS:
         QCOMPARE(chartSvg(plain, QSizeF(480, 288)), chartSvg(plain, QSizeF(480, 288)));
     }
 
+    // A negative zero keeps its sign in the numbers of a chart.
+    void aNegativeZeroIsWrittenWithItsSign()
+    {
+        Chart c = comboChart();
+        c.plots[0].series[0].values = {-0.0, 0.0, 5};
+        const QByteArray part = writeChartPart(c);
+        QVERIFY(part.contains("<c:v>-0</c:v>"));
+        Chart back;
+        QString why;
+        QVERIFY2(readChart(part, defaultTheme(), ColorMap(), &back, &why), qPrintable(why));
+        QVERIFY(std::signbit(back.plots[0].series[0].values[0]));
+        QVERIFY(!std::signbit(back.plots[0].series[0].values[1]));
+    }
+
     // Whether a part may be written over is decided by writing what is read of it and looking at what is lost: an element or attribute the writer does not carry, a part of the extensions, a value
     // that is only written as the usual one, or a picture that is not the same. What only says how the part was set up, or how a color is made, is not a loss.
     void aPartIsWrittenOverOnlyIfTheRoundTripLosesNothing()

@@ -1023,6 +1023,12 @@ bool Reader::readPlot(const QDomElement &e)
         if (!f.ownLabels && plotHasLabels) f.series.labels = plotLabels;
         plot.series << f.series;
     }
+    if (plot.type == ChartType::Scatter && plot.lines && !plot.bubbles && !plot.series.isEmpty()) {
+        // (the style "lineMarker" is every scatter's: a plot whose series all have no line is the one of markers only)
+        bool allNone = true;
+        for (const ChartSeries &s : std::as_const(plot.series)) allNone = allNone && s.outline.none;
+        plot.lines = !allNone;
+    }
     if (plot.type == ChartType::Radar && !plot.filled) {
         // the style "marker" is written for the plain radar as well as for the one with markers: the plain one's series each say the symbol is none; a radar of the style "standard" has none
         bool allNone = !plot.series.isEmpty();

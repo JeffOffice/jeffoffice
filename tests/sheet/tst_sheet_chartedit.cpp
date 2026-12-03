@@ -9,6 +9,7 @@
 #include "sheet/chartedit.h"
 #include "sheet/chartops.h"
 #include "sheet/chartembed.h"
+#include "sheet/chartmake.h"
 #include "../chartembedhelpers.h"
 #include "../chartowncases.h"
 
@@ -1760,6 +1761,96 @@ private Q_SLOTS:
         QByteArray plain;
         QVERIFY(chartMakeBook(years, &plain));
         QVERIFY(chartKeepsOwnBook(roundTrip(years), writeChartPart(years), plain));
+    }
+
+    // A chart of dates is written on a date axis, and its workbook holds the dates in the built-in short date format (no format of its own).
+    void aChartOfDatesIsWrittenOnADateAxisWithTheBuiltInDateFormat()
+    {
+        using namespace jp::office::sheet;
+        Chart chart = chartOfData(ChartForm::Line, sampleChartData(ChartForm::Line), defaultTheme());
+        for (ChartSeries &s : chart.plots[0].series) {
+            s.categoryRefNumeric = true;
+            s.categoryNumbers = {46027, 46058, 46086};
+            s.categoryFormat = QStringLiteral("m/d/yyyy");
+            s.categories = {QStringLiteral("1/5/2026"), QStringLiteral("2/5/2026"), QStringLiteral("3/5/2026")};
+        }
+        QByteArray book;
+        QVERIFY(chartMakeBook(chart, &book));
+        const QByteArray part = writeChartPart(chart);
+        QVERIFY(part.contains("<c:dateAx>"));
+        QVERIFY(!part.contains("<c:catAx>"));
+        QVERIFY(part.contains("<c:baseTimeUnit val=\"days\"/>"));
+        QVERIFY(part.contains("<c:numFmt formatCode=\"m/d/yyyy\" sourceLinked=\"1\"/>"));
+        const Chart back = roundTrip(chart);
+        QCOMPARE(int(back.axes[0].kind), int(ChartAxis::Date));
+        QCOMPARE(back.plots[0].series[0].categories, chart.plots[0].series[0].categories);
+        QCOMPARE(writeChartPart(back), part);
+        QVERIFY(chartKeepsOwnBook(back, part, book));
+        QCOMPARE(jp::testing::ownBookDisagreesWithChart(back, book), QString());
+        QMap<QString, QByteArray> parts;
+        QVERIFY(jp::readZip(book, parts));
+        QVERIFY(!parts.value(QStringLiteral("xl/styles.xml")).contains("<numFmt "));
+        QVERIFY(parts.value(QStringLiteral("xl/styles.xml")).contains("numFmtId=\"14\""));
+        // a date format of its own is a format of the workbook's, and a text axis the person chose stays one
+        Chart own = chartOfData(ChartForm::Line, sampleChartData(ChartForm::Line), defaultTheme());
+        for (ChartSeries &s : own.plots[0].series) {
+            s.categoryRefNumeric = true;
+            s.categoryNumbers = {46027, 46058, 46086};
+            s.categoryFormat = QStringLiteral("d mmm yyyy");
+            s.categories = {QStringLiteral("5 Jan 2026"), QStringLiteral("5 Feb 2026"), QStringLiteral("5 Mar 2026")};
+        }
+        QByteArray ownBook;
+        QVERIFY(chartMakeBook(own, &ownBook));
+        QVERIFY(jp::readZip(ownBook, parts));
+        QVERIFY(parts.value(QStringLiteral("xl/styles.xml")).contains("numFmtId=\"164\""));
+        Chart text = chart;
+        text.axes[0].autoKind = false;
+        QVERIFY(writeChartPart(text).contains("<c:catAx>"));
+    }
+
+    // Each kind of scatter chart is written with the style the program that made the files writes (the lines of a markers-only chart are left out in its series), and is read as the kind it was.
+    void everyKindOfScatterIsWrittenWithTheUsualStyleAndReadAsItself()
+    {
+        using namespace jp::office::sheet;
+        for (int variant = 0; variant < 3; ++variant) {
+            Chart chart = chartOfData(ChartForm::Scatter, sampleChartData(ChartForm::Scatter), defaultTheme());
+            chart.plots[0].lines = variant > 0;
+            chart.plots[0].smooth = variant == 2;
+            for (ChartSeries &s : chart.plots[0].series) s.smooth = variant == 2;
+            const ChartKind kind = variant == 0 ? ChartKind::Scatter : variant == 1 ? ChartKind::ScatterLines : ChartKind::ScatterSmooth;
+            QCOMPARE(int(kindOfChart(chart)), int(kind));
+            const QByteArray part = writeChartPart(chart);
+            QVERIFY2(part.contains("<c:scatterStyle val=\"lineMarker\"/>"), qPrintable(QString::number(variant)));
+            const Chart back = roundTrip(chart);
+            QCOMPARE(int(kindOfChart(back)), int(kind));
+            QCOMPARE(back.plots[0].lines, variant > 0);
+            QCOMPARE(chartSvg(back, QSizeF(480, 288)), chartSvg(chart, QSizeF(480, 288)));
+            QCOMPARE(writeChartPart(back), part);
+        }
+    }
+
+    // A chart with no categories shows the places 1, 2, 3 in the grid; saved after an edit that left them as they were, it still has none.
+    void theLabelsTheGridSuppliesAreNotSavedAsCategories()
+    {
+        using namespace jp::office::sheet;
+        Chart chart = chartOfData(ChartForm::Column, sampleChartData(ChartForm::Column), defaultTheme());
+        for (ChartSeries &s : chart.plots[0].series) s.categories.clear();
+        ChartData grid;
+        QCOMPARE(chartDataProblem(chart, &grid), QString());
+        QCOMPARE(grid.categories, QStringList({"1", "2", "3"}));
+        grid.values[0][1] = 99;
+        QVERIFY(chartSetData(chart, grid, defaultTheme()));
+        QVERIFY(chart.plots[0].series[0].categories.isEmpty());
+        QCOMPARE(chart.plots[0].series[0].values[1], 99.0);
+        // a longer list of places is still the places
+        grid.categories << QStringLiteral("4");
+        for (QVector<double> &v : grid.values) v << 7;
+        QVERIFY(chartSetData(chart, grid, defaultTheme()));
+        QVERIFY(chart.plots[0].series[0].categories.isEmpty());
+        // a label the person changed is kept
+        grid.categories[1] = QStringLiteral("two");
+        QVERIFY(chartSetData(chart, grid, defaultTheme()));
+        QCOMPARE(chart.plots[0].series[0].categories, grid.categories);
     }
 };
 

@@ -134,10 +134,12 @@ bool build(Chart &chart, bool point, QByteArray *workbook, const HeaderOf &sizeH
     changes.cellFormatsBefore = book.cellFormatsInFile();
     const quint32 dateStyle = quint32(changes.cellFormatsBefore);
     if (dated) {
-        changes.newNumberFormats.push_back({164, lay.series.first()->categoryFormat});
+        // (the plain short date is the built-in format 14, as a workbook another program makes has it; any other format is added to the workbook)
+        const bool shortDate = lay.series.first()->categoryFormat.compare(QLatin1String("m/d/yyyy"), Qt::CaseInsensitive) == 0;
+        if (!shortDate) changes.newNumberFormats.push_back({164, lay.series.first()->categoryFormat});
         SaveChanges::CellFormatAdded format;
         format.base = 0;
-        format.numFmtId = 164;
+        format.numFmtId = shortDate ? 14 : 164;
         changes.newCellFormats.push_back(format);
     }
     // (the first column's header is a space, as the cell above the words is in a workbook another program makes: a table's header cells are never empty)

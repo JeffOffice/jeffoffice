@@ -438,12 +438,16 @@ bool chartSetData(Chart &chart, const ChartData &data, const Theme &theme)
     if (kind == ChartKind::Bubble || kind == ChartKind::Bubble3D) {
         if (data.values.size() != 2 * old.size()) return false;   // (a bubble chart's lists come in pairs, the y numbers and the sizes of each series: a list taken away or added would pair the wrong ones)
     }
+    // (a chart with no categories shows the places 1, 2, 3 in the grid: left as the grid gave them, they are not categories)
+    const bool scatterKind = kind == ChartKind::Scatter || kind == ChartKind::ScatterLines || kind == ChartKind::ScatterSmooth;
+    bool placesOnly = !scatterKind && !isBubbleKind(kind) && old.first().categories.isEmpty() && old.first().xValues.isEmpty() && !data.categories.isEmpty();
+    for (qsizetype i = 0; placesOnly && i < data.categories.size(); ++i) placesOnly = data.categories[i] == QString::number(i + 1);
     QVector<ChartSeries> series = seriesOfData(data, kind == ChartKind::Scatter || kind == ChartKind::ScatterLines || kind == ChartKind::ScatterSmooth, isBubbleKind(kind));
     // The look of the series that were there stays with them (their colors, lines, and markers).
     for (int i = 0; i < series.size() && i < old.size(); ++i) {
         ChartSeries made = old[i];
         made.name = series[i].name;
-        made.categories = series[i].categories;
+        made.categories = placesOnly ? QStringList() : series[i].categories;
         made.values = series[i].values;
         made.xValues = series[i].xValues;
         if (isBubbleKind(kind)) made.sizes = series[i].sizes;
@@ -452,6 +456,8 @@ bool chartSetData(Chart &chart, const ChartData &data, const Theme &theme)
         made.filtered = false;   // (a filter belongs to the series that was there: new numbers are new series, all shown)
         series[i] = made;
     }
+    if (placesOnly)
+        for (ChartSeries &s : series) s.categories.clear();
     QVector<SeriesKind> kinds;
     for (const ChartPlot &p : chart.plots)
         for (int i = 0; i < p.series.size(); ++i) kinds << SeriesKind{kindOfPlot(p), false};

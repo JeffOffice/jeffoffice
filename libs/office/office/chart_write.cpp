@@ -42,10 +42,19 @@ QString hex(const QColor &c) { return c.name(QColor::HexRgb).mid(1).toUpper(); }
 QString number(double v)
 {
     if (!std::isfinite(v)) return QStringLiteral("0");
+    if (v == 0 && std::signbit(v)) return QStringLiteral("-0");
     // (The usual 15 digits when they read back as the same number; else the fewest more that do: a number the file holds to 17 digits is written to 17.)
     QString text = QString::number(v, 'g', 15);
     for (int digits = 16; digits <= 17 && text.toDouble() != v; ++digits) text = QString::number(v, 'g', digits);
     return text;
+}
+
+// A number format that shows days (a date's), with no time of day, no quotes, and no digit places.
+bool isDayFormat(const QString &format)
+{
+    const QString f = format.toLower();
+    return (f.contains(QLatin1Char('y')) || f.contains(QLatin1Char('d'))) && !f.contains(QLatin1Char('h')) && !f.contains(QLatin1Char('s')) && !f.contains(QLatin1Char('"')) &&
+           !f.contains(QLatin1Char('0')) && !f.contains(QLatin1Char('#')) && !f.contains(QLatin1Char('['));
 }
 
 class Writer {
@@ -659,7 +668,7 @@ private:
             flag("c:varyColors", p.varyColors);
             break;
         case ChartType::Scatter:
-            if (!p.bubbles) val("c:scatterStyle", QString::fromLatin1(p.lines ? "lineMarker" : "marker"));
+            if (!p.bubbles) val("c:scatterStyle", QStringLiteral("lineMarker"));   // (every kind is this style: a markers-only plot's series say their lines are none, a smooth one's say smooth)
             flag("c:varyColors", p.varyColors);
             break;
         case ChartType::Radar:
@@ -758,10 +767,27 @@ private:
         w.writeEndElement();
     }
 
+    // A category axis that is left to choose its own kind, with days for the categories of its plots, is written as a date axis (what a person's chart of dates is, and what a reader of the file would make of it).
+    bool datesAlong(const ChartAxis &a, QString *format = nullptr) const
+    {
+        if (a.kind != ChartAxis::Category || !a.autoKind) return false;
+        bool any = false;
+        for (const ChartPlot &p : c.plots) {
+            if (p.axisIds[0] != a.id || p.type == ChartType::Scatter || p.series.isEmpty()) continue;
+            for (const ChartSeries &s : p.series) {
+                if (!s.categoryRefNumeric || s.categoryNumbers.isEmpty() || !isDayFormat(s.categoryFormat)) return false;
+                if (!any && format) *format = s.categoryFormat;
+                any = true;
+            }
+        }
+        return any;
+    }
+
     void axis(const ChartAxis &a)
     {
         const bool value = a.kind == ChartAxis::Value;
-        const bool date = a.kind == ChartAxis::Date;
+        QString dayFormat;
+        const bool date = a.kind == ChartAxis::Date || datesAlong(a, &dayFormat);
         w.writeStartElement(QString::fromLatin1(value ? "c:valAx" : date ? "c:dateAx" : "c:catAx"));
         val("c:axId", QString::number(a.id));
         w.writeStartElement(QStringLiteral("c:scaling"));
@@ -780,7 +806,7 @@ private:
         if (a.minorGridlines) w.writeEmptyElement(QStringLiteral("c:minorGridlines"));
         if (a.title.present) title(a.title, true);
         w.writeEmptyElement(QStringLiteral("c:numFmt"));
-        w.writeAttribute(QStringLiteral("formatCode"), clean(a.format.isEmpty() ? QStringLiteral("General") : a.format));
+        w.writeAttribute(QStringLiteral("formatCode"), clean(!dayFormat.isEmpty() && a.formatLinked && (a.format.isEmpty() || a.format == QLatin1String("General")) ? dayFormat : a.format.isEmpty() ? QStringLiteral("General") : a.format));
         w.writeAttribute(QStringLiteral("sourceLinked"), a.formatLinked ? QStringLiteral("1") : QStringLiteral("0"));
         val("c:majorTickMark", a.majorTick);
         val("c:minorTickMark", a.minorTick);
@@ -809,7 +835,7 @@ private:
             if (!date) val("c:lblAlgn", QStringLiteral("ctr"));
             val("c:lblOffset", QStringLiteral("100"));
             if (date) {
-                if (!a.baseTimeUnit.isEmpty()) val("c:baseTimeUnit", a.baseTimeUnit);
+                if (!a.baseTimeUnit.isEmpty() || a.kind != ChartAxis::Date) val("c:baseTimeUnit", a.baseTimeUnit.isEmpty() ? QStringLiteral("days") : a.baseTimeUnit);
                 if (a.majorUnit > 0) val("c:majorUnit", number(a.majorUnit));
                 if (!a.majorTimeUnit.isEmpty()) val("c:majorTimeUnit", a.majorTimeUnit);
                 if (a.minorUnit > 0) val("c:minorUnit", number(a.minorUnit));
