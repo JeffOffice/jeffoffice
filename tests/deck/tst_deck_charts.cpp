@@ -587,6 +587,30 @@ private Q_SLOTS:
         };
         const QVector<Sample> samples = {
             {QStringLiteral("deck-scatter.pptx"), [](DeckWindow &w) { QVERIFY(!insertChart(w.editor(), ChartForm::Scatter).isEmpty()); }, false},
+            {QStringLiteral("deck-scatter-lines.pptx"),
+             [](DeckWindow &w) {
+                 QVERIFY(!insertChart(w.editor(), ChartForm::Scatter).isEmpty());
+                 QVERIFY(changeSelectedChart(w.editor(), QStringLiteral("Lines"), [](office::Chart &c) {
+                     c.plots[0].lines = true;
+                     for (office::ChartSeries &s : c.plots[0].series) s.outline = office::ChartLine();
+                     return true;
+                 }));
+             },
+             false},
+            {QStringLiteral("deck-scatter-smooth.pptx"),
+             [](DeckWindow &w) {
+                 QVERIFY(!insertChart(w.editor(), ChartForm::Scatter).isEmpty());
+                 QVERIFY(changeSelectedChart(w.editor(), QStringLiteral("Smooth"), [](office::Chart &c) {
+                     c.plots[0].lines = true;
+                     c.plots[0].smooth = true;
+                     for (office::ChartSeries &s : c.plots[0].series) {
+                         s.smooth = true;
+                         s.outline = office::ChartLine();
+                     }
+                     return true;
+                 }));
+             },
+             false},
             {QStringLiteral("deck-dates.pptx"),
              [](DeckWindow &w) {
                  Editor *ed = w.editor();
