@@ -258,6 +258,8 @@ bool anyBwMode(const Document &d)
 {
     bool any = false;
     d.forEachItem([&](Item *it, int, const QString &) { any = any || it->bwMode != BwMode::Auto; });
+    for (const auto &pg : d.pages) any = any || pg->bgBwMode != BwMode::White;
+    for (const auto &m : d.masters) any = any || m->bgBwMode != BwMode::White;
     return any;
 }
 
@@ -609,7 +611,7 @@ void paintCommentsPage(const Sheet &s, int slide, int part, const CommentsLayout
 }
 
 // Paints the page as the device draws it.
-void paintPlain(QPainter *p, const Document &d, LayoutCache *cache, const OutputOptions &o, int page, const QSizeF &paper, TextOutput output, PdfTagger *tags = nullptr, bool inView = false)
+void paintPlain(QPainter *p, const Document &d, LayoutCache *cache, const OutputOptions &o, int page, const QSizeF &paper, TextOutput output, PdfTagger *tags = nullptr, bool inView = false, bool vector = false)
 {
     LayoutCache own;
     Sheet s{p, d, PaintContext(), o, paper};
@@ -617,6 +619,12 @@ void paintPlain(QPainter *p, const Document &d, LayoutCache *cache, const Output
     s.ctx.cache = cache ? cache : &own;
     s.ctx.opt.output = true;
     if (inView) s.ctx.opt.colorView = viewOf(o);   // (objects with a mode of their own are drawn by it, as the view shows them)
+    if (vector) {
+        // (to a device that makes the grays itself: shapes stay shapes and text stays text, with the colors of an object that has a mode made what it says)
+        s.ctx.opt.viewVector = true;
+        if (!o.inkCache) o.inkCache = std::make_shared<InkImageCache>();
+        s.ctx.opt.inkCache = o.inkCache;
+    }
     s.ctx.opt.textOutput = output;
     s.ctx.opt.flattenTransparency = o.archive;   // (PDF/A-1 allows no transparency)
     PageTagger tagger(tags, [](const Item &it) {
@@ -774,7 +782,8 @@ QString outputOutlineText(const Document &d, const OutputOptions &o)
 
 void paintOutputPage(QPainter *p, const Document &d, LayoutCache *cache, const OutputOptions &o, int page, const QSizeF &paper, PdfTagger *tags)
 {
-    if (o.blackAndWhite || (o.grayscale && (!deviceMakesGray(p) || anyBwMode(d)))) paintGrayPixels(p, d, cache, o, page, paper);
+    if (o.blackAndWhite || (o.grayscale && !deviceMakesGray(p))) paintGrayPixels(p, d, cache, o, page, paper);
+    else if (o.grayscale && anyBwMode(d)) paintPlain(p, d, cache, o, page, paper, textOutputOf(p), tags, true, true);
     else paintPlain(p, d, cache, o, page, paper, textOutputOf(p), tags);
 }
 

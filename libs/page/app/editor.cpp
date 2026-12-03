@@ -825,10 +825,13 @@ bool Editor::setSelectedBwMode(BwMode mode, const QString &label)
 {
     const QVector<Item *> items = selectedItems();
     bool differs = false;
-    for (const Item *it : items) differs = differs || it->bwMode != mode;
+    for (const Item *it : items) differs = differs || it->bwMode != mode || !it->bwModeSet;
     if (!differs) return false;
     change(label, [&] {
-        for (Item *it : selectedItems()) it->bwMode = mode;
+        for (Item *it : selectedItems()) {
+            it->bwMode = mode;
+            it->bwModeSet = true;
+        }
     });
     return true;
 }
@@ -2104,6 +2107,7 @@ QImage Editor::selectionPicture(double scale, bool *reduced)
     ctx.cache = &m_cache;
     ctx.opt = renderOptions();
     ctx.opt.output = true;
+    ctx.opt.colorView = ColorView::Color;   // (a picture leaves the window in color, whatever the window shows)
     ctx.opt.tableGridlines = false;
     ctx.pageNumber = surfacePageNumber();
     ctx.pageCount = std::max(1, int(m_doc->pages.size()));

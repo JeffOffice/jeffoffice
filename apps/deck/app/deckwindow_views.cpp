@@ -152,6 +152,10 @@ void DeckWindow::createColorViewActions()
     connect(m_ed, &Editor::changed, this, [this] { refreshBwModes(); });
 }
 
+namespace {
+const int kRoomForContextTab = 480;   // the window's width from which the tab of the color views' choices comes up as the current tab
+}
+
 // Colors the window shows the slides in. The tab for the choices shows in the Grayscale and Black and White views.
 void DeckWindow::setColorView(ColorView view)
 {
@@ -159,8 +163,11 @@ void DeckWindow::setColorView(ColorView view)
     const char *id = view == ColorView::Gray ? "view.gray" : view == ColorView::BlackWhite ? "view.blackWhite" : "view.color";
     act(id)->setChecked(true);
     if (m_ribbon) {
-        m_ribbon->setContextVisible(QStringLiteral("Grayscale"), view == ColorView::Gray, view == ColorView::Gray);
-        m_ribbon->setContextVisible(QStringLiteral("Black and White"), view == ColorView::BlackWhite, view == ColorView::BlackWhite);
+        // (the tab comes up as the current one only where the ribbon has room for its name; in a narrow window it waits among the other tabs, as the other contextual tabs do, and
+        // does not cover the Help button)
+        const bool room = width() >= kRoomForContextTab;
+        m_ribbon->setContextVisible(QStringLiteral("Grayscale"), view == ColorView::Gray, view == ColorView::Gray && room);
+        m_ribbon->setContextVisible(QStringLiteral("Black and White"), view == ColorView::BlackWhite, view == ColorView::BlackWhite && room);
     }
     refreshBwModes();
 }

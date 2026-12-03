@@ -22,6 +22,7 @@
 #include <QStringList>
 #include <QString>
 #include <QVector>
+#include <memory>
 #include <functional>
 
 class QPainter;
@@ -36,6 +37,7 @@ struct OutputOptions {
     bool frameSlides = false;     // a thin frame around each printed slide (notes pages and handouts always frame them)
     bool grayscale = false;
     bool blackAndWhite = false;   // pure black and white (with grayscale): each point is black or white, nothing between
+    mutable std::shared_ptr<jp::InkImageCache> inkCache;   // the pictures a gray job has converted, each once (made by the first page that needs it)
     bool scaleToFit = true;       // printed slides are scaled to fit the paper; else a slide that fits it is printed at its own size, centered (one that does not is still made to fit)
     bool skipNotesText = false;   // notes pages without the notes' text (the Notes Page view shows it in a box to type in)
     QVector<int> slides;          // 0-based slides to print, in this order; empty: all
