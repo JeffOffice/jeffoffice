@@ -242,6 +242,7 @@ struct ChartAxis {
     // A date axis (c:dateAx): the unit its dates are counted in and the units of its ticks ("days", "months", "years"; empty: the file says none), and whether it takes its kind from the data
     QString baseTimeUnit, majorTimeUnit, minorTimeUnit;
     bool autoKind = true;           // c:auto
+    bool fromFile = false;          // read from a file: written with the axis element the file had, never turned into a date axis
     int tickMarkSkip = 0;           // every nth tick mark; 0: the usual
     ChartKept lineKept;             // of the axis line's c:spPr
     // A value axis' display units (c:dispUnits): its labels show the numbers divided by the unit. A built-in unit ("hundreds", "thousands", "tenThousands", "hundredThousands", "millions",

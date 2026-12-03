@@ -575,12 +575,57 @@ private Q_SLOTS:
         const int saved = int(back->pages.size());
         QVERIFY2(saved >= 2 && saved < 30, qPrintable(all));
         QVERIFY2(all.contains(QStringLiteral("Sections saved with no slides, as all of their slides were left out: 1.")), qPrintable(all));
-        QVERIFY2(all.contains(QStringLiteral("The show was set to play slide 40, and the slides after slide %1 are left out.").arg(saved)), qPrintable(all));
-        QVERIFY2(!all.contains(QLatin1String("slides 40 to 40")), qPrintable(all));
+        QVERIFY2(all.contains(QStringLiteral("The show was set to play slide 40, which is left out, so it plays every slide.")), qPrintable(all));
+        QVERIFY2(!all.contains(QLatin1String("slides 40 to 40")) && !all.contains(QLatin1String("play slide 40, and")), qPrintable(all));
+        // (a range wholly past the last saved slide plays every slide; one that ends past it is cut to the last slide)
         const deck::ShowSettings kept = deck::showSettingsOf(*back);
-        QCOMPARE(kept.slides, deck::ShowSettings::Slides::Range);
-        QCOMPARE(kept.from, saved);
-        QCOMPARE(kept.to, saved);
+        QCOMPARE(kept.slides, deck::ShowSettings::Slides::All);
+        range.from = 2;
+        range.to = 40;
+        deck::setShowSettings(*d, range);
+        told.clear();
+        QVERIFY2(deck::savePresentationFile(*d, path, &err, &told), qPrintable(err));
+        const auto cut = deck::importPresentationFile(path, &err);
+        QVERIFY(cut);
+        QVERIFY2(told.join(QLatin1Char('|')).contains(QStringLiteral("The show was set to play slides 2 to 40, and the slides after slide %1 are left out.").arg(int(cut->pages.size()))), qPrintable(told.join(QLatin1Char('|'))));
+        const deck::ShowSettings clamped = deck::showSettingsOf(*cut);
+        QCOMPARE(clamped.slides, deck::ShowSettings::Slides::Range);
+        QCOMPARE(clamped.from, 2);
+        QCOMPARE(clamped.to, int(cut->pages.size()));
+    }
+
+    // Only counts are grouped by the person's locale; the numbers of slides are written plainly.
+    void theNumbersOfSlidesAreNotGrouped()
+    {
+        struct Reset { ~Reset() { deck::resetPptxLimits(); } } reset;
+        PinnedLocale german(QLocale(QLocale::German, QLocale::Germany));
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        deck::PptxLimits lim;
+        lim.parts = 60;
+        deck::setPptxLimits(lim);
+        auto d = deck::newPresentation();
+        while (int(d->pages.size()) < 40) deck::addSlide(*d, *deck::layoutOfType(*d, QStringLiteral("blank")));
+        for (int i = 0; i < 40; ++i) d->storyDoc(d->pages[i]->notesStoryId)->setPlainText(QStringLiteral("Note %1").arg(i));
+        deck::ShowSettings range;
+        range.slides = deck::ShowSettings::Slides::Range;
+        range.from = 2;
+        range.to = 1234;
+        deck::setShowSettings(*d, range);
+        QStringList told;
+        QString err;
+        QVERIFY2(deck::savePresentationFile(*d, dir.filePath(QStringLiteral("numbers.pptx")), &err, &told), qPrintable(err));
+        const QString all = told.join(QLatin1Char('|'));
+        QVERIFY2(all.contains(QLatin1String("slides 2 to 1234, and")), qPrintable(all));
+        QVERIFY2(!all.contains(QLatin1String("1.234")), qPrintable(all));
+        range.from = 1234;
+        range.to = 1300;
+        deck::setShowSettings(*d, range);
+        told.clear();
+        QVERIFY2(deck::savePresentationFile(*d, dir.filePath(QStringLiteral("numbers.pptx")), &err, &told), qPrintable(err));
+        const QString whole = told.join(QLatin1Char('|'));
+        QVERIFY2(whole.contains(QLatin1String("slides 1234 to 1300, which are left out")), qPrintable(whole));
+        QVERIFY2(!whole.contains(QLatin1String("1.234")) && !whole.contains(QLatin1String("1.300")), qPrintable(whole));
     }
 
     // The numbers in the save's sentences are written the way the person's computer writes numbers.

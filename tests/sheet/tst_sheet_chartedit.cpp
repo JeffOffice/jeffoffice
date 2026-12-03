@@ -1808,25 +1808,91 @@ private Q_SLOTS:
         QVERIFY(writeChartPart(text).contains("<c:catAx>"));
     }
 
-    // Each kind of scatter chart is written with the style the program that made the files writes (the lines of a markers-only chart are left out in its series), and is read as the kind it was.
-    void everyKindOfScatterIsWrittenWithTheUsualStyleAndReadAsItself()
+    // A chart read from a file is written with the axis element the file had: a category axis with date-formatted numbers stays one (and the chart stays fully modeled and editable), a date axis stays a
+    // date axis; a chart made here with dates is written on a date axis.
+    void aChartFromAFileKeepsItsKindOfAxis()
     {
         using namespace jp::office::sheet;
-        for (int variant = 0; variant < 3; ++variant) {
+        Chart made = chartOfData(ChartForm::Line, sampleChartData(ChartForm::Line), defaultTheme());
+        for (ChartSeries &s : made.plots[0].series) {
+            s.categoryRefNumeric = true;
+            s.categoryNumbers = {46027, 46058, 46086};
+            s.categoryFormat = QStringLiteral("m/d/yyyy");
+            s.categories = {QStringLiteral("1/5/2026"), QStringLiteral("2/5/2026"), QStringLiteral("3/5/2026")};
+        }
+        QByteArray madeBook;
+        QVERIFY(chartMakeBook(made, &madeBook));
+        QVERIFY(writeChartPart(made).contains("<c:dateAx>"));
+        // the part another program made: a category axis that chooses its own kind
+        Chart plain = made;
+        plain.axes[0].autoKind = false;
+        QByteArray part = writeChartPart(plain);
+        QVERIFY(part.contains("<c:auto val=\"0\"/>"));
+        part.replace("<c:auto val=\"0\"/>", "<c:auto val=\"1\"/>");
+        QString why;
+        QVERIFY2(chartIsFullyModeled(part, &why), qPrintable(why));
+        Chart back;
+        QVERIFY(readChart(part, defaultTheme(), ColorMap(), &back, &why));
+        QCOMPARE(int(back.axes[0].kind), int(ChartAxis::Category));
+        QVERIFY(back.plots[0].series[0].categoryRefNumeric);
+        QCOMPARE(writeChartPart(back), part);
+        // and one with no automatic element at all
+        QByteArray bare = part;
+        bare.replace("<c:auto val=\"1\"/>", "");
+        QVERIFY2(chartIsFullyModeled(bare, &why), qPrintable(why));
+        Chart bareBack;
+        QVERIFY(readChart(bare, defaultTheme(), ColorMap(), &bareBack, &why));
+        QCOMPARE(writeChartPart(bareBack).contains("<c:dateAx>"), false);
+        // a date axis stays a date axis
+        const QByteArray dated = writeChartPart(made);
+        Chart datedBack;
+        QVERIFY(readChart(dated, defaultTheme(), ColorMap(), &datedBack, &why));
+        QCOMPARE(writeChartPart(datedBack), dated);
+        QVERIFY2(chartIsFullyModeled(dated, &why), qPrintable(why));
+    }
+
+    // Each kind of scatter chart is written with the style its kind has (the markers-only and the straight-line kinds "lineMarker", the smooth kinds "smoothMarker", with or without markers; the
+    // lines of a markers-only chart are left out in its series), and is read as the kind it was.
+    void eachKindOfScatterIsWrittenWithTheStyleItsKindHasAndReadAsItself()
+    {
+        using namespace jp::office::sheet;
+        for (int variant = 0; variant < 5; ++variant) {
             Chart chart = chartOfData(ChartForm::Scatter, sampleChartData(ChartForm::Scatter), defaultTheme());
+            const bool smooth = variant >= 3;
             chart.plots[0].lines = variant > 0;
-            chart.plots[0].smooth = variant == 2;
-            for (ChartSeries &s : chart.plots[0].series) s.smooth = variant == 2;
-            const ChartKind kind = variant == 0 ? ChartKind::Scatter : variant == 1 ? ChartKind::ScatterLines : ChartKind::ScatterSmooth;
+            chart.plots[0].smooth = smooth;
+            for (ChartSeries &s : chart.plots[0].series) {
+                s.smooth = smooth;
+                if (variant == 2 || variant == 4) s.marker.symbol = ChartMarker::None;
+            }
+            const ChartKind kind = variant == 0 ? ChartKind::Scatter : smooth ? ChartKind::ScatterSmooth : ChartKind::ScatterLines;
             QCOMPARE(int(kindOfChart(chart)), int(kind));
             const QByteArray part = writeChartPart(chart);
-            QVERIFY2(part.contains("<c:scatterStyle val=\"lineMarker\"/>"), qPrintable(QString::number(variant)));
+            const char *style = smooth ? "<c:scatterStyle val=\"smoothMarker\"/>" : "<c:scatterStyle val=\"lineMarker\"/>";
+            QVERIFY2(part.contains(style), qPrintable(QString::number(variant)));
+            QCOMPARE(part.contains("<c:symbol val=\"none\"/>"), variant == 2 || variant == 4);
             const Chart back = roundTrip(chart);
             QCOMPARE(int(kindOfChart(back)), int(kind));
             QCOMPARE(back.plots[0].lines, variant > 0);
+            QCOMPARE(back.plots[0].series[0].smooth, smooth);
             QCOMPARE(chartSvg(back, QSizeF(480, 288)), chartSvg(chart, QSizeF(480, 288)));
             QCOMPARE(writeChartPart(back), part);
         }
+    }
+
+    // The places 1, 2, 3 are dropped only when no series had categories: a later series with real categories keeps them.
+    void aLaterSeriesWithCategoriesKeepsThemOnSave()
+    {
+        using namespace jp::office::sheet;
+        Chart chart = chartOfData(ChartForm::Column, sampleChartData(ChartForm::Column), defaultTheme());
+        QVERIFY(chart.plots[0].series.size() >= 2);
+        chart.plots[0].series[0].categories.clear();
+        chart.plots[0].series[1].categories = {QStringLiteral("1"), QStringLiteral("2"), QStringLiteral("3")};
+        ChartData grid;
+        QCOMPARE(chartDataProblem(chart, &grid), QString());
+        QCOMPARE(grid.categories, QStringList({"1", "2", "3"}));
+        QVERIFY(chartSetData(chart, grid, defaultTheme()));
+        QCOMPARE(chart.plots[0].series[1].categories, QStringList({"1", "2", "3"}));
     }
 
     // A chart with no categories shows the places 1, 2, 3 in the grid; saved after an edit that left them as they were, it still has none.

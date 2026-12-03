@@ -280,11 +280,10 @@ QString presentationPropertiesXml(const Document &doc, const QString &namespaces
         else show += QStringLiteral("<p:present/>");
         const QVector<CustomShow> shows = customShowsOf(doc);
         if (s.slides == ShowSettings::Slides::Custom && customShowById(shows, s.customShow)) show += QStringLiteral("<p:custShow id=\"%1\"/>").arg(s.customShow);
-        else if (s.slides == ShowSettings::Slides::Range) {
-            // (a range that goes past the last slide saved plays to the last one)
+        else if (s.slides == ShowSettings::Slides::Range && s.from <= std::max<int>(1, int(doc.pages.size()))) {
+            // (a range that ends past the last slide saved plays to the last one; one that lies wholly past it plays every slide)
             const int n = std::max<int>(1, int(doc.pages.size()));
-            const int from = std::min(s.from, n);
-            show += QStringLiteral("<p:sldRg st=\"%1\" end=\"%2\"/>").arg(from).arg(std::min(std::max(s.from, s.to), n));
+            show += QStringLiteral("<p:sldRg st=\"%1\" end=\"%2\"/>").arg(s.from).arg(std::min(std::max(s.from, s.to), n));
         } else {
             show += QStringLiteral("<p:sldAll/>");
         }

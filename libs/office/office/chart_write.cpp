@@ -668,7 +668,12 @@ private:
             flag("c:varyColors", p.varyColors);
             break;
         case ChartType::Scatter:
-            if (!p.bubbles) val("c:scatterStyle", QStringLiteral("lineMarker"));   // (every kind is this style: a markers-only plot's series say their lines are none, a smooth one's say smooth)
+            if (!p.bubbles) {
+                // (a markers-only plot and a straight-line one are the style "lineMarker": the first's series say their lines are none; a smooth one is "smoothMarker", with or without markers)
+                bool smooth = p.lines && !p.series.isEmpty();
+                for (const ChartSeries &s : p.series) smooth = smooth && s.smooth;
+                val("c:scatterStyle", QString::fromLatin1(smooth ? "smoothMarker" : "lineMarker"));
+            }
             flag("c:varyColors", p.varyColors);
             break;
         case ChartType::Radar:
@@ -770,7 +775,7 @@ private:
     // A category axis that is left to choose its own kind, with days for the categories of its plots, is written as a date axis (what a person's chart of dates is, and what a reader of the file would make of it).
     bool datesAlong(const ChartAxis &a, QString *format = nullptr) const
     {
-        if (a.kind != ChartAxis::Category || !a.autoKind) return false;
+        if (a.kind != ChartAxis::Category || !a.autoKind || a.fromFile) return false;
         bool any = false;
         for (const ChartPlot &p : c.plots) {
             if (p.axisIds[0] != a.id || p.type == ChartType::Scatter || p.series.isEmpty()) continue;

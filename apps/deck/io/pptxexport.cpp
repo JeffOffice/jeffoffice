@@ -2512,13 +2512,13 @@ static QStringList holdToReader(Document &doc, const PptxLimits &lim, const QSet
             page.items = kept;
             if (leftOutObjects > 0)
                 told << QCoreApplication::translate("PptxExport", "Slide %1 holds more objects than this kind of file keeps (%2 on a slide, %3 in all). Objects left out of it: %4.")
-                            .arg(countText(i + 1), countText(lim.pageObjects), countText(lim.objects), countText(leftOutObjects));
+                            .arg(i + 1).arg(countText(lim.pageObjects), countText(lim.objects), countText(leftOutObjects));
             if (leftOutBig > 0)
                 told << QCoreApplication::translate("PptxExport", "Slide %1 holds a table with more rows or columns than this kind of file keeps (%2 of each). Tables left out of it: %3.")
-                            .arg(countText(i + 1), countText(kMaxTableRowsOrColumns), countText(leftOutBig));
+                            .arg(i + 1).arg(countText(kMaxTableRowsOrColumns), countText(leftOutBig));
             if (leftOutTables > 0)
                 told << QCoreApplication::translate("PptxExport", "Slide %1 holds more table cells than this kind of file keeps (%2 on a slide, %3 in all). Tables left out of it: %4.")
-                            .arg(countText(i + 1), countText(lim.pageCells), countText(lim.cells), countText(leftOutTables));
+                            .arg(i + 1).arg(countText(lim.pageCells), countText(lim.cells), countText(leftOutTables));
         }
         objectsLeft -= objects;
         cellsLeft -= cells;
@@ -2550,10 +2550,15 @@ static QStringList showsTold(const Document &whole, const Document &cut)
     const int saved = int(cut.pages.size());
     const int last = std::max(s.from, s.to);
     if (s.slides == ShowSettings::Slides::Range && last > saved) {
-        if (s.from == last)
-            told << QCoreApplication::translate("PptxExport", "The show was set to play slide %1, and the slides after slide %2 are left out.").arg(countText(s.from), countText(saved));
+        // (the numbers of slides are written plainly; only counts are grouped)
+        if (s.from > saved && s.from == last)
+            told << QCoreApplication::translate("PptxExport", "The show was set to play slide %1, which is left out, so it plays every slide.").arg(s.from);
+        else if (s.from > saved)
+            told << QCoreApplication::translate("PptxExport", "The show was set to play slides %1 to %2, which are left out, so it plays every slide.").arg(s.from).arg(last);
+        else if (s.from == last)
+            told << QCoreApplication::translate("PptxExport", "The show was set to play slide %1, and the slides after slide %2 are left out.").arg(s.from).arg(saved);
         else
-            told << QCoreApplication::translate("PptxExport", "The show was set to play slides %1 to %2, and the slides after slide %3 are left out.").arg(countText(s.from), countText(last), countText(saved));
+            told << QCoreApplication::translate("PptxExport", "The show was set to play slides %1 to %2, and the slides after slide %3 are left out.").arg(s.from).arg(last).arg(saved);
     }
     // (a section that lost all of its slides is saved with none)
     int emptied = 0;
@@ -2637,7 +2642,7 @@ static QByteArray exportHeld(const Document &doc, QString *error, QStringList *s
         savedSlides = keep;
     }
     if (savedSlides >= 0 && !bytes.isEmpty()) {
-        told << QCoreApplication::translate("PptxExport", "This kind of file keeps up to %1 parts (slides, notes, pictures, and the like), so the slides after slide %2 are left out.").arg(countText(lim.parts), countText(savedSlides));
+        told << QCoreApplication::translate("PptxExport", "This kind of file keeps up to %1 parts (slides, notes, pictures, and the like), so the slides after slide %2 are left out.").arg(countText(lim.parts)).arg(savedSlides);
         told += showsTold(doc, *copy);
     }
     if (bytes.isEmpty() && error && error->isEmpty()) *error = QCoreApplication::translate("PptxExport", "The presentation file could not be put together.");

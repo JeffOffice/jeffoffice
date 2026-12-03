@@ -1045,6 +1045,7 @@ bool Reader::readPlot(const QDomElement &e)
 ChartAxis Reader::readAxis(const QDomElement &e) const
 {
     ChartAxis a;
+    a.fromFile = true;
     const QString name = e.localName();
     a.kind = name == QLatin1String("valAx") ? ChartAxis::Value : name == QLatin1String("dateAx") ? ChartAxis::Date : name == QLatin1String("serAx") ? ChartAxis::Series : ChartAxis::Category;
     a.id = parseInt(valOf(cChild(e, "axId")), 0);

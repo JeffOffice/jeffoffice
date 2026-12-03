@@ -440,7 +440,9 @@ bool chartSetData(Chart &chart, const ChartData &data, const Theme &theme)
     }
     // (a chart with no categories shows the places 1, 2, 3 in the grid: left as the grid gave them, they are not categories)
     const bool scatterKind = kind == ChartKind::Scatter || kind == ChartKind::ScatterLines || kind == ChartKind::ScatterSmooth;
-    bool placesOnly = !scatterKind && !isBubbleKind(kind) && old.first().categories.isEmpty() && old.first().xValues.isEmpty() && !data.categories.isEmpty();
+    bool placesOnly = !scatterKind && !isBubbleKind(kind) && !data.categories.isEmpty();
+    for (const ChartSeries &o : old)
+        if (!o.categories.isEmpty() || !o.xValues.isEmpty()) placesOnly = false;
     for (qsizetype i = 0; placesOnly && i < data.categories.size(); ++i) placesOnly = data.categories[i] == QString::number(i + 1);
     QVector<ChartSeries> series = seriesOfData(data, kind == ChartKind::Scatter || kind == ChartKind::ScatterLines || kind == ChartKind::ScatterSmooth, isBubbleKind(kind));
     // The look of the series that were there stays with them (their colors, lines, and markers).
