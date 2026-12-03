@@ -2321,6 +2321,28 @@ private Q_SLOTS:
         return bytes + QByteArray("\xFF\xD9", 2);
     }
 
+    // A progressive JPEG of a flat picture whose set of scans is repeated `repeats` times (the work counted from the header is then the scans times the pixels, and the toolkit really decodes
+    // each one, as a baseline picture's repeats are not). The count of scans of one set is given back in `each`.
+    static QByteArray progressiveScanBombJpeg(int side, qint64 repeats, int *each = nullptr)
+    {
+        QImage flat(side, side, QImage::Format_RGB32);
+        flat.fill(QColor(120, 130, 140));
+        QByteArray one;
+        QBuffer out(&one);
+        out.open(QIODevice::WriteOnly);
+        QImageWriter writer(&out, "JPEG");
+        writer.setQuality(50);
+        writer.setProgressiveScanWrite(true);
+        if (!writer.write(flat)) return QByteArray();
+        const qsizetype sos = one.indexOf(QByteArray("\xFF\xDA", 2)), eoi = one.lastIndexOf(QByteArray("\xFF\xD9", 2));
+        if (sos < 0 || eoi < sos) return QByteArray();
+        const QByteArray scans = one.mid(sos, eoi - sos);
+        if (each) *each = int(scans.count(QByteArray("\xFF\xDA", 2)));
+        QByteArray bytes = one.left(sos);
+        for (qint64 i = 0; i < repeats; ++i) bytes += scans;
+        return bytes + QByteArray("\xFF\xD9", 2);
+    }
+
     void aPictureThatTakesTooMuchWorkToDecodeIsKeptAndShownAsAGrayBox()
     {
         jp::initCore();
@@ -5633,8 +5655,11 @@ private Q_SLOTS:
         jp::initCore();
         QTemporaryDir dir;
         QVERIFY(dir.isValid());
-        const QByteArray slow = scanBombJpeg(1000, int(jp::kMaxPictureWork / (1000 * 1000)) + 2);   // (2,502 scans of a 1,000-pixel square)
-        const QByteArray lighter = scanBombJpeg(1000, 1);   // (the same picture with one scan: it decodes, and fills)
+        // (progressive pictures: the toolkit decodes every scan of one, so a fill that is not guarded really decodes this one and draws it)
+        int each = 0;
+        const QByteArray lighter = progressiveScanBombJpeg(1000, 1, &each);   // (one set of scans: it decodes, and fills)
+        QVERIFY(each > 0);
+        const QByteArray slow = progressiveScanBombJpeg(1000, jp::kMaxPictureWork / (1000 * 1000) / each + 2);
         QVERIFY(!slow.isEmpty() && !lighter.isEmpty());
         QVERIFY(jp::pictureHeaderOf(slow).tooSlow() && !jp::pictureHeaderOf(lighter).tooSlow());
         QByteArray good;
@@ -5697,11 +5722,12 @@ private Q_SLOTS:
             QVERIFY2(jp::savePublication(*stored, jpub, QImage(), &error), qPrintable(error));
             const auto again = jp::loadPublication(jpub, &error);
             QVERIFY2(again, qPrintable(error));
-            const qint64 before = jp::pictureDecodedBytesForTest();
+            const qint64 before = jp::pictureDecodedBytesForTest(), slowBefore = jp::pictureSlowRefusalsForTest();
             const QImage page = painted(*again);
             const QColor bare = page.pixelColor(20, 20), inside = page.pixelColor(400, 400);
             if (c.hostile) {
                 QCOMPARE(jp::pictureDecodedBytesForTest(), before);   // (nothing was decoded to paint the page)
+                QCOMPARE(jp::pictureSlowRefusalsForTest(), slowBefore);   // (and the reader was not even asked: the picture's own check stopped it before)
                 QVERIFY2(bare.red() > 200 && bare.green() > 200 && bare.blue() > 200, qPrintable(QLatin1String(c.name) + QStringLiteral(" background ") + bare.name()));
                 QVERIFY2(inside.red() > 200 && inside.green() > 200 && inside.blue() > 200, qPrintable(QLatin1String(c.name) + QStringLiteral(" fill ") + inside.name()));
             } else {
