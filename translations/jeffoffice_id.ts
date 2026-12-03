@@ -24243,7 +24243,7 @@ Sumber: %3</translation>
         <location line="+68"/>
         <location filename="../apps/write/app/writewindow_shapes.cpp" line="-863"/>
         <source>From File…</source>
-        <translation type="unfinished">Dari File…</translation>
+        <translation type="unfinished">Dari Berkas…</translation>
     </message>
     <message>
         <location line="+4"/>
@@ -24395,7 +24395,7 @@ Sumber: %3</translation>
     <message>
         <location filename="../libs/office/sheet/chartbook.cpp" line="+92"/>
         <source>%1 size</source>
-        <translation type="unfinished">Ukuran %1</translation>
+        <translation type="unfinished">%1 Ukuran</translation>
     </message>
 </context>
 <context>
@@ -24447,7 +24447,7 @@ Sumber: %3</translation>
         <location line="+1"/>
         <location filename="../libs/office/sheet/chartops.cpp" line="+209"/>
         <source>This chart has more than %1 series or %2 points, so its numbers can&apos;t be changed here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Bagan ini memiliki lebih dari %1 seri atau %2 titik, sehingga angkanya tidak dapat diubah di sini.</translation>
     </message>
     <message>
         <location line="+76"/>
@@ -24458,17 +24458,17 @@ Sumber: %3</translation>
     <message>
         <location filename="../libs/office/sheet/chartops.cpp" line="-206"/>
         <source>The file stores no numbers for this chart, so it is shown empty, and its numbers can&apos;t be typed in here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Berkas tidak menyimpan angka untuk bagan ini, sehingga bagan ditampilkan kosong dan angkanya tidak dapat diketik di sini.</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>The series of this chart are of unequal length, so its numbers can&apos;t be changed here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Seri pada bagan ini memiliki panjang yang tidak sama, sehingga angkanya tidak dapat diubah di sini.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Some values of this chart are not numbers, or are larger than 1,000,000,000,000,000, so its numbers can&apos;t be changed here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Beberapa nilai pada bagan ini bukan angka, atau lebih besar dari 1.000.000.000.000.000, sehingga angkanya tidak dapat diubah di sini.</translation>
     </message>
     <message>
         <location line="+202"/>
@@ -25253,17 +25253,17 @@ Sumber: %3</translation>
         <location line="+31"/>
         <location line="+18"/>
         <source>Insert Chart from File</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Sisipkan Bagan dari Berkas</translation>
     </message>
     <message>
         <location line="-87"/>
         <source>Choose the chart to insert.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Pilih bagan yang akan disisipkan.</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>Charts in the file</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Bagan dalam berkas</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -25273,22 +25273,22 @@ Sumber: %3</translation>
     <message>
         <location line="+41"/>
         <source>Only the first %1 charts are listed.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Hanya %1 bagan pertama yang ditampilkan.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Only the charts in the first part of the file are listed.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Hanya bagan pada bagian pertama berkas yang ditampilkan.</translation>
     </message>
     <message>
         <location line="+42"/>
         <source>Presentations, documents, and workbooks (*.pptx *.pptm *.potx *.docx *.docm *.dotx *.xlsx *.xlsm *.xltx);;All Files (*)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Presentasi, dokumen, dan buku kerja (*.pptx *.pptm *.potx *.docx *.docm *.dotx *.xlsx *.xlsm *.xltx);;Semua Berkas (*)</translation>
     </message>
     <message>
         <location filename="../libs/page/core/chartimport.cpp" line="+1"/>
         <source>This chart is shown as it is. %1</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Bagan ini ditampilkan apa adanya. %1</translation>
     </message>
 </context>
 <context>

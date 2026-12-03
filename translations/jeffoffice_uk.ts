@@ -24483,7 +24483,7 @@ Source: %3</source>
     <message>
         <location filename="../libs/office/sheet/chartbook.cpp" line="+92"/>
         <source>%1 size</source>
-        <translation type="unfinished">Розмір: %1</translation>
+        <translation type="unfinished">Розмір %1</translation>
     </message>
 </context>
 <context>
@@ -24535,7 +24535,7 @@ Source: %3</source>
         <location line="+1"/>
         <location filename="../libs/office/sheet/chartops.cpp" line="+209"/>
         <source>This chart has more than %1 series or %2 points, so its numbers can&apos;t be changed here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ця діаграма містить більше ніж %1 рядів або %2 точок, тому її числа не можна змінити тут.</translation>
     </message>
     <message>
         <location line="+76"/>
@@ -24546,17 +24546,17 @@ Source: %3</source>
     <message>
         <location filename="../libs/office/sheet/chartops.cpp" line="-206"/>
         <source>The file stores no numbers for this chart, so it is shown empty, and its numbers can&apos;t be typed in here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Файл не зберігає числа для цієї діаграми, тому вона відображається порожньою, і її числа не можна ввести тут.</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>The series of this chart are of unequal length, so its numbers can&apos;t be changed here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ряди цієї діаграми мають різну довжину, тому її числа не можна змінити тут.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Some values of this chart are not numbers, or are larger than 1,000,000,000,000,000, so its numbers can&apos;t be changed here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Деякі значення цієї діаграми не є числами або перевищують 1 000 000 000 000 000, тому її числа не можна змінити тут.</translation>
     </message>
     <message>
         <location line="+202"/>
@@ -25341,17 +25341,17 @@ Source: %3</source>
         <location line="+31"/>
         <location line="+18"/>
         <source>Insert Chart from File</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Вставлення діаграми з файлу</translation>
     </message>
     <message>
         <location line="-87"/>
         <source>Choose the chart to insert.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Виберіть діаграму для вставлення.</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>Charts in the file</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Діаграми у файлі</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -25361,22 +25361,22 @@ Source: %3</source>
     <message>
         <location line="+41"/>
         <source>Only the first %1 charts are listed.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Показано лише перші %1 діаграм.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Only the charts in the first part of the file are listed.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Показано лише діаграми з першої частини файлу.</translation>
     </message>
     <message>
         <location line="+42"/>
         <source>Presentations, documents, and workbooks (*.pptx *.pptm *.potx *.docx *.docm *.dotx *.xlsx *.xlsm *.xltx);;All Files (*)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Презентації, документи та книги (*.pptx *.pptm *.potx *.docx *.docm *.dotx *.xlsx *.xlsm *.xltx);;Усі файли (*)</translation>
     </message>
     <message>
         <location filename="../libs/page/core/chartimport.cpp" line="+1"/>
         <source>This chart is shown as it is. %1</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Цю діаграму показано без змін. %1</translation>
     </message>
 </context>
 <context>

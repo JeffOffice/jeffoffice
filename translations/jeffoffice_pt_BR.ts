@@ -24294,7 +24294,7 @@ Fonte: %3</translation>
         <location line="-99"/>
         <location filename="../apps/write/app/writewindow_shapes.cpp" line="-863"/>
         <source>From File…</source>
-        <translation type="unfinished">A partir de arquivo…</translation>
+        <translation type="unfinished">De Arquivo…</translation>
     </message>
     <message>
         <location line="+4"/>
@@ -24491,7 +24491,7 @@ Fonte: %3</translation>
         <location line="+1"/>
         <location filename="../libs/office/sheet/chartops.cpp" line="+209"/>
         <source>This chart has more than %1 series or %2 points, so its numbers can&apos;t be changed here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Este gráfico tem mais de %1 séries ou %2 pontos, por isso seus números não podem ser alterados aqui.</translation>
     </message>
     <message>
         <location line="+76"/>
@@ -24502,17 +24502,17 @@ Fonte: %3</translation>
     <message>
         <location filename="../libs/office/sheet/chartops.cpp" line="-206"/>
         <source>The file stores no numbers for this chart, so it is shown empty, and its numbers can&apos;t be typed in here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">O arquivo não armazena números para este gráfico, por isso ele é exibido vazio, e seus números não podem ser digitados aqui.</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>The series of this chart are of unequal length, so its numbers can&apos;t be changed here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">As séries deste gráfico têm tamanhos diferentes, por isso seus números não podem ser alterados aqui.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Some values of this chart are not numbers, or are larger than 1,000,000,000,000,000, so its numbers can&apos;t be changed here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Alguns valores deste gráfico não são números ou são maiores que 1.000.000.000.000.000, por isso seus números não podem ser alterados aqui.</translation>
     </message>
     <message>
         <location line="+202"/>
@@ -25297,17 +25297,17 @@ Fonte: %3</translation>
         <location line="+31"/>
         <location line="+18"/>
         <source>Insert Chart from File</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Inserir Gráfico do Arquivo</translation>
     </message>
     <message>
         <location line="-87"/>
         <source>Choose the chart to insert.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Escolha o gráfico a inserir.</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>Charts in the file</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Gráficos no arquivo</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -25317,22 +25317,22 @@ Fonte: %3</translation>
     <message>
         <location line="+41"/>
         <source>Only the first %1 charts are listed.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Apenas os primeiros %1 gráficos estão listados.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Only the charts in the first part of the file are listed.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Apenas os gráficos da primeira parte do arquivo estão listados.</translation>
     </message>
     <message>
         <location line="+42"/>
         <source>Presentations, documents, and workbooks (*.pptx *.pptm *.potx *.docx *.docm *.dotx *.xlsx *.xlsm *.xltx);;All Files (*)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Apresentações, documentos e pastas de trabalho (*.pptx *.pptm *.potx *.docx *.docm *.dotx *.xlsx *.xlsm *.xltx);;Todos os Arquivos (*)</translation>
     </message>
     <message>
         <location filename="../libs/page/core/chartimport.cpp" line="+1"/>
         <source>This chart is shown as it is. %1</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Este gráfico é exibido como está. %1</translation>
     </message>
 </context>
 <context>

@@ -24491,7 +24491,7 @@ Quelle: %3</translation>
         <location line="+1"/>
         <location filename="../libs/office/sheet/chartops.cpp" line="+209"/>
         <source>This chart has more than %1 series or %2 points, so its numbers can&apos;t be changed here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Dieses Diagramm hat mehr als %1 Datenreihen oder %2 Punkte, daher können die Zahlen hier nicht geändert werden.</translation>
     </message>
     <message>
         <location line="+76"/>
@@ -24502,17 +24502,17 @@ Quelle: %3</translation>
     <message>
         <location filename="../libs/office/sheet/chartops.cpp" line="-206"/>
         <source>The file stores no numbers for this chart, so it is shown empty, and its numbers can&apos;t be typed in here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Die Datei enthält keine Zahlen für dieses Diagramm, daher wird es leer angezeigt, und die Zahlen können hier nicht eingegeben werden.</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>The series of this chart are of unequal length, so its numbers can&apos;t be changed here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Die Datenreihen dieses Diagramms haben unterschiedliche Längen, daher können die Zahlen hier nicht geändert werden.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Some values of this chart are not numbers, or are larger than 1,000,000,000,000,000, so its numbers can&apos;t be changed here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Einige Werte dieses Diagramms sind keine Zahlen oder größer als 1.000.000.000.000.000, daher können die Zahlen hier nicht geändert werden.</translation>
     </message>
     <message>
         <location line="+202"/>
@@ -25297,17 +25297,17 @@ Quelle: %3</translation>
         <location line="+31"/>
         <location line="+18"/>
         <source>Insert Chart from File</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Diagramm aus Datei einfügen</translation>
     </message>
     <message>
         <location line="-87"/>
         <source>Choose the chart to insert.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Wählen Sie das einzufügende Diagramm aus.</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>Charts in the file</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Diagramme in der Datei</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -25317,22 +25317,22 @@ Quelle: %3</translation>
     <message>
         <location line="+41"/>
         <source>Only the first %1 charts are listed.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Nur die ersten %1 Diagramme werden aufgelistet.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Only the charts in the first part of the file are listed.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Nur die Diagramme im ersten Teil der Datei werden aufgelistet.</translation>
     </message>
     <message>
         <location line="+42"/>
         <source>Presentations, documents, and workbooks (*.pptx *.pptm *.potx *.docx *.docm *.dotx *.xlsx *.xlsm *.xltx);;All Files (*)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Präsentationen, Dokumente und Arbeitsmappen (*.pptx *.pptm *.potx *.docx *.docm *.dotx *.xlsx *.xlsm *.xltx);;Alle Dateien (*)</translation>
     </message>
     <message>
         <location filename="../libs/page/core/chartimport.cpp" line="+1"/>
         <source>This chart is shown as it is. %1</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Dieses Diagramm wird so angezeigt, wie es ist. %1</translation>
     </message>
 </context>
 <context>

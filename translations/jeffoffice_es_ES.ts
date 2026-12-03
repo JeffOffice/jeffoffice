@@ -1503,6 +1503,10 @@ Download it from %2 now? (%3, once.)</source>
         <source>This chart reads cells of the workbook kept with it that can't be followed (another sheet or file, a block that is not one column or one row, or cells past the sheet's), so its numbers can't be changed here.</source>
         <translation type="unfinished">Este gráfico lee celdas del libro de trabajo guardado con él que no pueden seguirse (otra hoja o fichero, un bloque que no es una sola columna ni una sola fila, o celdas más allá de las de la hoja), por lo que sus números no pueden cambiarse aquí.</translation>
     </message>
+    <message>
+        <source>The file stores no numbers for this chart, so it is shown empty, and its numbers can't be typed in here.</source>
+        <translation type="unfinished">El fichero no guarda números para este gráfico, así que se muestra vacío y no se pueden escribir sus números aquí.</translation>
+    </message>
 </context>
 <context>
     <name>jp::ChartDesign</name>
@@ -1516,6 +1520,25 @@ Download it from %2 now? (%3, once.)</source>
     <message>
         <source>This file already holds the most charts it can (%1), so no chart was added.</source>
         <translation type="unfinished">Este fichero ya contiene el máximo de gráficos permitido (%1), así que no se añadió ningún gráfico.</translation>
+    </message>
+</context>
+<context>
+    <name>jp::ChartFile</name>
+    <message>
+        <source>Insert Chart from File</source>
+        <translation type="unfinished">Insertar gráfico desde fichero</translation>
+    </message>
+    <message>
+        <source>Charts in the file</source>
+        <translation type="unfinished">Gráficos del fichero</translation>
+    </message>
+    <message>
+        <source>Only the charts in the first part of the file are listed.</source>
+        <translation type="unfinished">Solo se muestran los gráficos de la primera parte del fichero.</translation>
+    </message>
+    <message>
+        <source>Presentations, documents, and workbooks (*.pptx *.pptm *.potx *.docx *.docm *.dotx *.xlsx *.xlsm *.xltx);;All Files (*)</source>
+        <translation type="unfinished">Presentaciones, documentos y libros de trabajo (*.pptx *.pptm *.potx *.docx *.docm *.dotx *.xlsx *.xlsm *.xltx);;Todos los ficheros (*)</translation>
     </message>
 </context>
 <context>

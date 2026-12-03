@@ -24491,7 +24491,7 @@ Origine: %3</translation>
         <location line="+1"/>
         <location filename="../libs/office/sheet/chartops.cpp" line="+209"/>
         <source>This chart has more than %1 series or %2 points, so its numbers can&apos;t be changed here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Questo grafico contiene più di %1 serie o %2 punti, quindi i suoi numeri non possono essere modificati qui.</translation>
     </message>
     <message>
         <location line="+76"/>
@@ -24502,17 +24502,17 @@ Origine: %3</translation>
     <message>
         <location filename="../libs/office/sheet/chartops.cpp" line="-206"/>
         <source>The file stores no numbers for this chart, so it is shown empty, and its numbers can&apos;t be typed in here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Il file non memorizza numeri per questo grafico, quindi viene visualizzato vuoto e i suoi numeri non possono essere inseriti qui.</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>The series of this chart are of unequal length, so its numbers can&apos;t be changed here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Le serie di questo grafico hanno lunghezze diverse, quindi i suoi numeri non possono essere modificati qui.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Some values of this chart are not numbers, or are larger than 1,000,000,000,000,000, so its numbers can&apos;t be changed here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Alcuni valori di questo grafico non sono numeri, oppure sono maggiori di 1.000.000.000.000.000, quindi i suoi numeri non possono essere modificati qui.</translation>
     </message>
     <message>
         <location line="+202"/>
@@ -25297,17 +25297,17 @@ Origine: %3</translation>
         <location line="+31"/>
         <location line="+18"/>
         <source>Insert Chart from File</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Inserisci grafico da file</translation>
     </message>
     <message>
         <location line="-87"/>
         <source>Choose the chart to insert.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Scegli il grafico da inserire.</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>Charts in the file</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Grafici nel file</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -25317,22 +25317,22 @@ Origine: %3</translation>
     <message>
         <location line="+41"/>
         <source>Only the first %1 charts are listed.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Vengono elencati solo i primi %1 grafici.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Only the charts in the first part of the file are listed.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Vengono elencati solo i grafici presenti nella prima parte del file.</translation>
     </message>
     <message>
         <location line="+42"/>
         <source>Presentations, documents, and workbooks (*.pptx *.pptm *.potx *.docx *.docm *.dotx *.xlsx *.xlsm *.xltx);;All Files (*)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Presentazioni, documenti e cartelle di lavoro (*.pptx *.pptm *.potx *.docx *.docm *.dotx *.xlsx *.xlsm *.xltx);;Tutti i file (*)</translation>
     </message>
     <message>
         <location filename="../libs/page/core/chartimport.cpp" line="+1"/>
         <source>This chart is shown as it is. %1</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Questo grafico viene mostrato così com&apos;è. %1</translation>
     </message>
 </context>
 <context>
