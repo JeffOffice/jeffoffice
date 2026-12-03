@@ -72392,7 +72392,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
 <context>
     <name>jp::crunch::EditSession</name>
     <message numerus="yes">
-        <location filename="../apps/crunch/core/editsession.cpp" line="+1330"/>
+        <location filename="../libs/shell/sheetedit/editsession.cpp" line="+1330"/>
         <source>Clearing %n cell(s)</source>
         <translation type="unfinished">
             <numerusform>%n Zelle wird gelöscht</numerusform>
@@ -72400,7 +72400,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         </translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/editnames.cpp" line="+93"/>
+        <location filename="../libs/shell/sheetedit/editnames.cpp" line="+93"/>
         <source>There is already a name like that in this workbook. Choose another, or change that one.</source>
         <translation type="unfinished">In dieser Arbeitsmappe gibt es bereits einen solchen Namen. Wählen Sie einen anderen, oder ändern Sie den vorhandenen.</translation>
     </message>
@@ -72435,7 +72435,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Wofür der Name steht, ist keine Formel, die JeffCrunch lesen kann: %1</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/editpreview.cpp" line="+27"/>
+        <location filename="../libs/shell/sheetedit/editpreview.cpp" line="+27"/>
         <source>The two blocks of cells have no cell in common.</source>
         <translation type="unfinished">Die beiden Zellbereiche haben keine gemeinsame Zelle.</translation>
     </message>
@@ -72510,18 +72510,18 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">JeffCrunch kann dies noch nicht berechnen (es wird eine andere Arbeitsmappe, die Spalten einer Tabelle oder eine Funktion verwendet, die JeffCrunch nicht kennt). Daher wird kein Wert angezeigt.</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/editslicer.cpp" line="+21"/>
+        <location filename="../libs/shell/sheetedit/editslicer.cpp" line="+21"/>
         <source>(blank)</source>
         <translation type="unfinished">(leer)</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/editformat.cpp" line="+70"/>
+        <location filename="../libs/shell/sheetedit/editformat.cpp" line="+70"/>
         <location line="+1244"/>
         <source>This sheet is protected, so whether its cells are locked, and whether their formulas are hidden, can&apos;t be changed. Unprotect the sheet first (Review, Unprotect Sheet).</source>
         <translation type="unfinished">Dieses Blatt ist geschützt, daher kann nicht geändert werden, ob seine Zellen gesperrt und ihre Formeln ausgeblendet sind. Heben Sie zuerst den Blattschutz auf (Überprüfen, Blattschutz aufheben).</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/editcond.cpp" line="+309"/>
+        <location filename="../libs/shell/sheetedit/editcond.cpp" line="+309"/>
         <source>Conditional formatting of a workbook opened from this kind of file is kept when it is saved as an .xlsx workbook. Save it as one, and then change rules.</source>
         <translation type="unfinished">Die bedingte Formatierung einer Arbeitsmappe, die aus diesem Dateityp geöffnet wurde, bleibt erhalten, wenn sie als .xlsx-Arbeitsmappe gespeichert wird. Speichern Sie sie so und ändern Sie danach die Regeln.</translation>
     </message>
@@ -72539,15 +72539,15 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
     <message>
         <location line="+16"/>
         <location line="+73"/>
-        <location filename="../apps/crunch/core/editquick.cpp" line="+280"/>
+        <location filename="../libs/shell/sheetedit/editquick.cpp" line="+280"/>
         <source>Select the cells the rule is for.</source>
         <translation type="unfinished">Wählen Sie die Zellen aus, für die die Regel gilt.</translation>
     </message>
     <message>
         <location line="-64"/>
         <location line="+48"/>
-        <location filename="../apps/crunch/core/editdata.cpp" line="+492"/>
-        <location filename="../apps/crunch/core/editformat.cpp" line="-1233"/>
+        <location filename="../libs/shell/sheetedit/editdata.cpp" line="+492"/>
+        <location filename="../libs/shell/sheetedit/editformat.cpp" line="-1233"/>
         <location line="+454"/>
         <location line="+141"/>
         <location line="+45"/>
@@ -72559,25 +72559,25 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <location line="+98"/>
         <location line="+81"/>
         <location line="+65"/>
-        <location filename="../apps/crunch/core/editpaste.cpp" line="+624"/>
-        <location filename="../apps/crunch/core/editquick.cpp" line="+6"/>
+        <location filename="../libs/shell/sheetedit/editpaste.cpp" line="+624"/>
+        <location filename="../libs/shell/sheetedit/editquick.cpp" line="+6"/>
         <location line="+1"/>
-        <location filename="../apps/crunch/core/editsession.cpp" line="-270"/>
-        <location filename="../apps/crunch/core/editsheets.cpp" line="+94"/>
+        <location filename="../libs/shell/sheetedit/editsession.cpp" line="-270"/>
+        <location filename="../libs/shell/sheetedit/editsheets.cpp" line="+94"/>
         <location line="+287"/>
-        <location filename="../apps/crunch/core/editsize.cpp" line="+294"/>
-        <location filename="../apps/crunch/core/editstruct.cpp" line="+230"/>
-        <location filename="../apps/crunch/core/edittables.cpp" line="+410"/>
+        <location filename="../libs/shell/sheetedit/editsize.cpp" line="+294"/>
+        <location filename="../libs/shell/sheetedit/editstruct.cpp" line="+230"/>
+        <location filename="../libs/shell/sheetedit/edittables.cpp" line="+410"/>
         <location line="+89"/>
         <location line="+127"/>
-        <location filename="../apps/crunch/core/sheettransfer.cpp" line="+371"/>
+        <location filename="../libs/shell/sheetedit/sheettransfer.cpp" line="+371"/>
         <source>The workbook is busy. Try again in a moment.</source>
         <translation type="unfinished">Die Arbeitsmappe ist ausgelastet. Versuchen Sie es gleich noch einmal.</translation>
     </message>
     <message>
         <location line="-43"/>
         <location line="+56"/>
-        <location filename="../apps/crunch/core/editquick.cpp" line="+4"/>
+        <location filename="../libs/shell/sheetedit/editquick.cpp" line="+4"/>
         <source>This workbook has no place to keep the look of a rule.</source>
         <translation type="unfinished">Diese Arbeitsmappe hat keinen Ort, an dem das Aussehen einer Regel gespeichert werden kann.</translation>
     </message>
@@ -72603,7 +72603,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Regeln aus Tabelle entfernen</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/editformat.cpp" line="-1499"/>
+        <location filename="../libs/shell/sheetedit/editformat.cpp" line="-1499"/>
         <source>This workbook has as many different formats as a workbook can hold (%1 cell formats). Give the cells a format the workbook already has, or clear the formats of some cells, and try again.</source>
         <translation type="unfinished">Diese Arbeitsmappe enthält so viele verschiedene Formate, wie eine Arbeitsmappe aufnehmen kann (%1 Zellformate). Weisen Sie den Zellen ein Format zu, das in der Arbeitsmappe bereits vorhanden ist, oder löschen Sie die Formate einiger Zellen, und versuchen Sie es erneut.</translation>
     </message>
@@ -72730,8 +72730,8 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
     </message>
     <message>
         <location line="+85"/>
-        <location filename="../apps/crunch/core/editpaste.cpp" line="-397"/>
-        <location filename="../apps/crunch/core/editsession.cpp" line="-524"/>
+        <location filename="../libs/shell/sheetedit/editpaste.cpp" line="-397"/>
+        <location filename="../libs/shell/sheetedit/editsession.cpp" line="-524"/>
         <location line="+622"/>
         <location line="+27"/>
         <location line="+125"/>
@@ -72740,7 +72740,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location filename="../apps/crunch/core/editsession.cpp" line="+15"/>
+        <location filename="../libs/shell/sheetedit/editsession.cpp" line="+15"/>
         <source>That is more cells than JeffCrunch clears at once (%1). Select fewer cells.</source>
         <translation type="unfinished">Das sind mehr Zellen, als JeffCrunch auf einmal löschen kann (%1). Wählen Sie weniger Zellen aus.</translation>
     </message>
@@ -72872,18 +72872,18 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Diese Links befinden sich in zu vielen Zellen, um sie auf einmal zu entfernen (mehr als %1).</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/editflash.cpp" line="+55"/>
+        <location filename="../libs/shell/sheetedit/editflash.cpp" line="+55"/>
         <source>Flash Fill needs cells beside the column to read. Put the example next to the cells it comes from, and try again.</source>
         <translation type="unfinished">Die Blitzvorschau benötigt Zellen neben der Spalte, aus denen sie lesen kann. Schreiben Sie das Beispiel neben die Zellen, aus denen es stammt, und versuchen Sie es erneut.</translation>
     </message>
     <message>
         <location line="+9"/>
-        <location filename="../apps/crunch/core/editops.cpp" line="+137"/>
+        <location filename="../libs/shell/sheetedit/editops.cpp" line="+137"/>
         <location line="+174"/>
         <location line="+354"/>
         <location line="+114"/>
-        <location filename="../apps/crunch/core/editquick.cpp" line="-146"/>
-        <location filename="../apps/crunch/core/editsession.cpp" line="-379"/>
+        <location filename="../libs/shell/sheetedit/editquick.cpp" line="-146"/>
+        <location filename="../libs/shell/sheetedit/editsession.cpp" line="-379"/>
         <location line="+207"/>
         <source>That is more cells than JeffCrunch changes at once (%1). Select fewer cells.</source>
         <translation type="unfinished">Das sind mehr Zellen, als JeffCrunch auf einmal ändern kann (%1). Wählen Sie weniger Zellen aus.</translation>
@@ -72914,7 +72914,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Blitzvorschau</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/editops.cpp" line="-638"/>
+        <location filename="../libs/shell/sheetedit/editops.cpp" line="-638"/>
         <source>Sum</source>
         <translation type="unfinished">Summe</translation>
     </message>
@@ -72984,7 +72984,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Über Blätter ausfüllen</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/editpage.cpp" line="+19"/>
+        <location filename="../libs/shell/sheetedit/editpage.cpp" line="+19"/>
         <source>That sheet can&apos;t be set up for printing.</source>
         <translation type="unfinished">Dieses Blatt kann nicht für den Druck eingerichtet werden.</translation>
     </message>
@@ -73004,7 +73004,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Ein Seitenumbruch kann nicht vor der ersten Zeile oder Spalte eingefügt werden.</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/editpaste.cpp" line="-28"/>
+        <location filename="../libs/shell/sheetedit/editpaste.cpp" line="-28"/>
         <location line="+3"/>
         <location line="+213"/>
         <location line="+176"/>
@@ -73057,18 +73057,18 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">%1 Die verbleibenden Threads wurden nicht eingefügt.</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/editlinks.cpp" line="+332"/>
-        <location filename="../apps/crunch/core/editpaste.cpp" line="-444"/>
+        <location filename="../libs/shell/sheetedit/editlinks.cpp" line="+332"/>
+        <location filename="../libs/shell/sheetedit/editpaste.cpp" line="-444"/>
         <location line="+185"/>
-        <location filename="../apps/crunch/core/editrecommend.cpp" line="+18"/>
-        <location filename="../apps/crunch/core/editsession.cpp" line="-645"/>
-        <location filename="../apps/crunch/core/sheettransfer.cpp" line="-66"/>
+        <location filename="../libs/shell/sheetedit/editrecommend.cpp" line="+18"/>
+        <location filename="../libs/shell/sheetedit/editsession.cpp" line="-645"/>
+        <location filename="../libs/shell/sheetedit/sheettransfer.cpp" line="-66"/>
         <location line="+80"/>
         <source>The workbook is still being opened. It can be changed when it is open.</source>
         <translation type="unfinished">Die Arbeitsmappe wird noch geöffnet. Sie kann geändert werden, sobald sie geöffnet ist.</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/editpaste.cpp" line="-75"/>
+        <location filename="../libs/shell/sheetedit/editpaste.cpp" line="-75"/>
         <location line="+3"/>
         <location line="+1"/>
         <location line="+35"/>
@@ -73092,7 +73092,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Zellen verschieben</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/editsession.cpp" line="-55"/>
+        <location filename="../libs/shell/sheetedit/editsession.cpp" line="-55"/>
         <source>&quot;%1&quot; could not be done again, so Undo and Redo are not available any more for what came before it.</source>
         <translation type="unfinished">„%1“ konnte nicht wiederholt werden, daher sind Rückgängig und Wiederholen für die vorherigen Aktionen nicht mehr verfügbar.</translation>
     </message>
@@ -73107,9 +73107,9 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Teile dieser Arbeitsmappe konnten nicht vollständig gelesen werden, daher ändert JeffCrunch sie nicht. Sie können sie ansehen, aber nicht speichern.</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/editops.cpp" line="-75"/>
-        <location filename="../apps/crunch/core/editsession.cpp" line="+10"/>
-        <location filename="../apps/crunch/core/editsheets.cpp" line="-116"/>
+        <location filename="../libs/shell/sheetedit/editops.cpp" line="-75"/>
+        <location filename="../libs/shell/sheetedit/editsession.cpp" line="+10"/>
+        <location filename="../libs/shell/sheetedit/editsheets.cpp" line="-116"/>
         <location line="+84"/>
         <location line="+108"/>
         <location line="+29"/>
@@ -73118,26 +73118,26 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Dieses Blatt gibt es nicht.</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/editsession.cpp" line="+1"/>
+        <location filename="../libs/shell/sheetedit/editsession.cpp" line="+1"/>
         <source>This sheet has no cells to change.</source>
         <translation type="unfinished">Dieses Blatt enthält keine Zellen, die geändert werden können.</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/editnotes.cpp" line="+41"/>
+        <location filename="../libs/shell/sheetedit/editnotes.cpp" line="+41"/>
         <source>This sheet has more notes than JeffCrunch changes (%1). It shows them, and keeps them, but doesn&apos;t put notes on it or take them off.</source>
         <translation type="unfinished">Dieses Blatt enthält mehr Notizen, als JeffCrunch ändern kann (%1). Sie werden angezeigt und beibehalten, aber es können keine Notizen hinzugefügt oder entfernt werden.</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/editcomments.cpp" line="+34"/>
+        <location filename="../libs/shell/sheetedit/editcomments.cpp" line="+34"/>
         <source>Unknown</source>
         <translation type="unfinished">Unbekannt</translation>
     </message>
     <message>
         <location line="+46"/>
-        <location filename="../apps/crunch/core/editnotes.cpp" line="+8"/>
+        <location filename="../libs/shell/sheetedit/editnotes.cpp" line="+8"/>
         <location line="+171"/>
-        <location filename="../apps/crunch/core/editsession.cpp" line="+11"/>
-        <location filename="../apps/crunch/core/editsheets.cpp" line="+243"/>
+        <location filename="../libs/shell/sheetedit/editsession.cpp" line="+11"/>
+        <location filename="../libs/shell/sheetedit/editsheets.cpp" line="+243"/>
         <source>That cell is outside the sheet.</source>
         <translation type="unfinished">Diese Zelle liegt außerhalb des Blatts.</translation>
     </message>
@@ -73208,7 +73208,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Eine Arbeitsmappe kann bis zu %1 Kommentare in Threads haben.</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/editnotes.cpp" line="-180"/>
+        <location filename="../libs/shell/sheetedit/editnotes.cpp" line="-180"/>
         <source>Notes can&apos;t be added to a workbook opened from this kind of file.</source>
         <translation type="unfinished">Notizen können in einer Arbeitsmappe, die aus diesem Dateityp geöffnet wurde, nicht hinzugefügt werden.</translation>
     </message>
@@ -73323,7 +73323,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Die Kommentare hier haben mehr Antworten, als JeffCrunch liest (%1), daher löscht es sie nicht: Rückgängig könnte nicht wiederherstellen, was es nie gelesen hat.</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/editsession.cpp" line="-25"/>
+        <location filename="../libs/shell/sheetedit/editsession.cpp" line="-25"/>
         <source>The workbook is busy (it is being saved, or a password is being worked on). It can be changed when that is done.</source>
         <translation type="unfinished">Die Arbeitsmappe ist beschäftigt (sie wird gespeichert, oder ein Kennwort wird verarbeitet). Sie kann geändert werden, sobald der Vorgang abgeschlossen ist.</translation>
     </message>
@@ -73455,7 +73455,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Diese Arbeitsmappe wurde nicht aus einer Datei geöffnet, die JeffCrunch überschreiben kann.</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/editsheets.cpp" line="-720"/>
+        <location filename="../libs/shell/sheetedit/editsheets.cpp" line="-720"/>
         <source>A sheet&apos;s name can&apos;t be empty.</source>
         <translation type="unfinished">Der Name eines Blatts darf nicht leer sein.</translation>
     </message>
@@ -73505,7 +73505,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <location line="+0"/>
         <location line="+1"/>
         <location line="+0"/>
-        <location filename="../apps/crunch/core/sheettransfer.cpp" line="-106"/>
+        <location filename="../libs/shell/sheetedit/sheettransfer.cpp" line="-106"/>
         <source>notes</source>
         <translation type="unfinished">Notizen</translation>
     </message>
@@ -73573,14 +73573,14 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Diagrammblatt einfügen</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/editdata.cpp" line="-206"/>
-        <location filename="../apps/crunch/core/editsheets.cpp" line="+49"/>
-        <location filename="../apps/crunch/core/edittables.cpp" line="-320"/>
+        <location filename="../libs/shell/sheetedit/editdata.cpp" line="-206"/>
+        <location filename="../libs/shell/sheetedit/editsheets.cpp" line="+49"/>
+        <location filename="../libs/shell/sheetedit/edittables.cpp" line="-320"/>
         <source>The workbook has as many tables as JeffCrunch works with.</source>
         <translation type="unfinished">Die Arbeitsmappe enthält bereits so viele Tabellen, wie JeffCrunch verarbeiten kann.</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/editsheets.cpp" line="+108"/>
+        <location filename="../libs/shell/sheetedit/editsheets.cpp" line="+108"/>
         <source>More formulas than JeffCrunch changes at once (%1) use this sheet&apos;s tables.</source>
         <translation type="unfinished">Mehr Formeln, als JeffCrunch auf einmal ändert (%1), verwenden die Tabellen dieses Blatts.</translation>
     </message>
@@ -73675,7 +73675,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Registerfarbe</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/editsize.cpp" line="-215"/>
+        <location filename="../libs/shell/sheetedit/editsize.cpp" line="-215"/>
         <location line="+82"/>
         <source>Those are not columns of the sheet.</source>
         <translation type="unfinished">Das sind keine Spalten des Blatts.</translation>
@@ -73739,18 +73739,18 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Zeilenhöhen an Inhalt anpassen</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/editstruct.cpp" line="-35"/>
+        <location filename="../libs/shell/sheetedit/editstruct.cpp" line="-35"/>
         <source>That would move or change a pivot table, which JeffCrunch can&apos;t do yet. Change cells that are not part of it.</source>
         <translation type="unfinished">Dadurch würde eine Pivot-Tabelle verschoben oder geändert, was JeffCrunch noch nicht kann. Ändern Sie Zellen, die nicht dazu gehören.</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/editpaste.cpp" line="+68"/>
-        <location filename="../apps/crunch/core/editstruct.cpp" line="+44"/>
+        <location filename="../libs/shell/sheetedit/editpaste.cpp" line="+68"/>
+        <location filename="../libs/shell/sheetedit/editstruct.cpp" line="+44"/>
         <source>This can&apos;t be undone, and neither can what you did before it. Do you want to go on?</source>
         <translation type="unfinished">Dieser Vorgang kann nicht rückgängig gemacht werden, ebenso wenig wie Ihre vorherigen Aktionen. Möchten Sie fortfahren?</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/editstruct.cpp" line="+32"/>
+        <location filename="../libs/shell/sheetedit/editstruct.cpp" line="+32"/>
         <source>Inserting a row</source>
         <translation type="unfinished">Zeile einfügen</translation>
     </message>
@@ -73790,21 +73790,21 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Spalten löschen</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/editpaste.cpp" line="-27"/>
+        <location filename="../libs/shell/sheetedit/editpaste.cpp" line="-27"/>
         <location line="+34"/>
-        <location filename="../apps/crunch/core/editstruct.cpp" line="+5"/>
+        <location filename="../libs/shell/sheetedit/editstruct.cpp" line="+5"/>
         <source>Inserting cells</source>
         <translation type="unfinished">Zellen einfügen</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/editstruct.cpp" line="+5"/>
+        <location filename="../libs/shell/sheetedit/editstruct.cpp" line="+5"/>
         <source>Deleting cells</source>
         <translation type="unfinished">Zellen löschen</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/editfilter.cpp" line="+192"/>
+        <location filename="../libs/shell/sheetedit/editfilter.cpp" line="+192"/>
         <location line="+424"/>
-        <location filename="../apps/crunch/core/edittables.cpp" line="+88"/>
+        <location filename="../libs/shell/sheetedit/edittables.cpp" line="+88"/>
         <location line="+87"/>
         <location line="+82"/>
         <location line="+87"/>
@@ -73866,14 +73866,14 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Die Zellen wurden geändert, während der Filter berechnet wurde, daher wurde er nicht angewendet. Filtern Sie erneut.</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/editfind.cpp" line="+97"/>
-        <location filename="../apps/crunch/core/editnotes.cpp" line="-239"/>
+        <location filename="../libs/shell/sheetedit/editfind.cpp" line="+97"/>
+        <location filename="../libs/shell/sheetedit/editnotes.cpp" line="-239"/>
         <source>Type the text to look for.</source>
         <translation type="unfinished">Geben Sie den zu suchenden Text ein.</translation>
     </message>
     <message>
         <location line="+2"/>
-        <location filename="../apps/crunch/core/editnotes.cpp" line="+1"/>
+        <location filename="../libs/shell/sheetedit/editnotes.cpp" line="+1"/>
         <source>That is more cells than JeffCrunch changes at once (%1). Narrow the search, and replace again.</source>
         <translation type="unfinished">Das sind mehr Zellen, als JeffCrunch auf einmal ändert (%1). Schränken Sie die Suche ein, und ersetzen Sie erneut.</translation>
     </message>
@@ -73924,7 +73924,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Namen anwenden</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/editnames.cpp" line="-19"/>
+        <location filename="../libs/shell/sheetedit/editnames.cpp" line="-19"/>
         <source>A name that looks like an address past the last column or row, such as %1, can&apos;t be used here. Add an underscore to it.</source>
         <translation type="unfinished">Ein Name, der wie ein Bezug hinter der letzten Spalte oder Zeile aussieht, z. B. %1, kann hier nicht verwendet werden. Fügen Sie ihm einen Unterstrich hinzu.</translation>
     </message>
@@ -73980,7 +73980,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Berechnung von Formeln</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/editprotect.cpp" line="+45"/>
+        <location filename="../libs/shell/sheetedit/editprotect.cpp" line="+45"/>
         <source>selecting locked cells</source>
         <translation type="unfinished">Auswählen gesperrter Zellen</translation>
     </message>
@@ -74065,7 +74065,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Dieses Blatt enthält keine Zellen, die geschützt werden können.</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/editsort.cpp" line="+97"/>
+        <location filename="../libs/shell/sheetedit/editsort.cpp" line="+97"/>
         <source>Select the cells to sort.</source>
         <translation type="unfinished">Wählen Sie die zu sortierenden Zellen aus.</translation>
     </message>
@@ -74179,7 +74179,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Die Zellen enthalten zu viel Text, um auf einmal sortiert zu werden. Wählen Sie weniger Zellen aus.</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/edittables.cpp" line="-941"/>
+        <location filename="../libs/shell/sheetedit/edittables.cpp" line="-941"/>
         <source>Another table has that name. Pick another.</source>
         <translation type="unfinished">Eine andere Tabelle hat bereits diesen Namen. Wählen Sie einen anderen.</translation>
     </message>
@@ -74224,7 +74224,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Eine Tabelle benötigt unter ihren Spaltennamen eine Datenzeile.</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/editdata.cpp" line="-146"/>
+        <location filename="../libs/shell/sheetedit/editdata.cpp" line="-146"/>
         <source>the name &quot;%1&quot;</source>
         <translation type="unfinished">den Namen &quot;%1&quot;</translation>
     </message>
@@ -74299,14 +74299,14 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
     </message>
     <message>
         <location line="+9"/>
-        <location filename="../apps/crunch/core/edittables.cpp" line="+5"/>
+        <location filename="../libs/shell/sheetedit/edittables.cpp" line="+5"/>
         <location line="+514"/>
         <source>Merged cells can&apos;t be in a table. Unmerge them first.</source>
         <translation type="unfinished">Verbundene Zellen können nicht in einer Tabelle enthalten sein. Heben Sie zuerst die Verbindung auf.</translation>
     </message>
     <message>
         <location line="+9"/>
-        <location filename="../apps/crunch/core/edittables.cpp" line="-505"/>
+        <location filename="../libs/shell/sheetedit/edittables.cpp" line="-505"/>
         <location line="+26"/>
         <source>An array formula or a data table is in those cells, so they can&apos;t be a table.</source>
         <translation type="unfinished">Diese Zellen enthalten eine Matrixformel oder eine Datentabelle und können daher keine Tabelle werden.</translation>
@@ -74460,7 +74460,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Verknüpfungen zu Dateien werden entfernt</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/edittables.cpp" line="+25"/>
+        <location filename="../libs/shell/sheetedit/edittables.cpp" line="+25"/>
         <source>Making a table</source>
         <translation type="unfinished">Tabelle erstellen</translation>
     </message>
@@ -74679,7 +74679,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Es gibt nichts rückgängig zu machen.</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/editpivot.cpp" line="+102"/>
+        <location filename="../libs/shell/sheetedit/editpivot.cpp" line="+102"/>
         <location line="+257"/>
         <location line="+684"/>
         <source>JeffCrunch can&apos;t read this pivot table.</source>
@@ -74796,19 +74796,19 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
     </message>
     <message>
         <location line="-306"/>
-        <location filename="../apps/crunch/core/editrecommend.cpp" line="+8"/>
+        <location filename="../libs/shell/sheetedit/editrecommend.cpp" line="+8"/>
         <source>JeffCrunch can&apos;t find the cells &quot;%1&quot; stands for.</source>
         <translation type="unfinished">JeffCrunch kann die Zellen, für die &quot;%1&quot; steht, nicht finden.</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location filename="../apps/crunch/core/editrecommend.cpp" line="+5"/>
+        <location filename="../libs/shell/sheetedit/editrecommend.cpp" line="+5"/>
         <source>The data must be on a sheet of cells.</source>
         <translation type="unfinished">Die Daten müssen sich auf einem Tabellenblatt befinden.</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location filename="../apps/crunch/core/editrecommend.cpp" line="+4"/>
+        <location filename="../libs/shell/sheetedit/editrecommend.cpp" line="+4"/>
         <source>The data needs a row of names and at least one row of data under it.</source>
         <translation type="unfinished">Die Daten benötigen eine Zeile mit Namen und darunter mindestens eine Datenzeile.</translation>
     </message>
@@ -74825,7 +74825,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
     <message>
         <location line="-13"/>
         <location line="+16"/>
-        <location filename="../apps/crunch/core/editrecommend.cpp" line="+12"/>
+        <location filename="../libs/shell/sheetedit/editrecommend.cpp" line="+12"/>
         <source>The data can&apos;t be read: %1.</source>
         <translation type="unfinished">Die Daten können nicht gelesen werden: %1.</translation>
     </message>
@@ -74901,7 +74901,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
     </message>
     <message>
         <location line="+35"/>
-        <location filename="../apps/crunch/core/editrecommend.cpp" line="+11"/>
+        <location filename="../libs/shell/sheetedit/editrecommend.cpp" line="+11"/>
         <location line="+17"/>
         <source>Create Pivot Table</source>
         <translation type="unfinished">Pivot-Tabelle erstellen</translation>
@@ -75368,7 +75368,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Pivot-Tabelle löschen</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/editdatatools.cpp" line="+150"/>
+        <location filename="../libs/shell/sheetedit/editdatatools.cpp" line="+150"/>
         <source>Select cells in one column to split.</source>
         <translation type="unfinished">Wählen Sie Zellen in einer Spalte zum Teilen aus.</translation>
     </message>
@@ -75399,7 +75399,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Die Teile würden über die letzte Spalte der Tabelle hinausreichen.</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/editslicer.cpp" line="+263"/>
+        <location filename="../libs/shell/sheetedit/editslicer.cpp" line="+263"/>
         <location line="+24"/>
         <source>This slicer can&apos;t be used.</source>
         <translation type="unfinished">Dieser Datenschnitt kann nicht verwendet werden.</translation>
@@ -75421,7 +75421,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Nach Datenschnitt filtern</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/editrecommend.cpp" line="-35"/>
+        <location filename="../libs/shell/sheetedit/editrecommend.cpp" line="-35"/>
         <source>There is too much data to look through.</source>
         <translation type="unfinished">Es sind zu viele Daten zum Durchsuchen vorhanden.</translation>
     </message>
@@ -75436,7 +75436,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Dieses Layout passt nicht mehr zu den Daten.</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/editlinks.cpp" line="-57"/>
+        <location filename="../libs/shell/sheetedit/editlinks.cpp" line="-57"/>
         <location line="+32"/>
         <source>That link is not in this workbook.</source>
         <translation type="unfinished">Diese Verknüpfung ist nicht in dieser Arbeitsmappe enthalten.</translation>
@@ -75485,7 +75485,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Einige Zellen, die auf eine andere Arbeitsmappe verweisen, konnten nicht geändert werden, da sie gesperrt sind oder Teil einer Matrix sind. Die Verknüpfungen bleiben bestehen.</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/editprecision.cpp" line="+61"/>
+        <location filename="../libs/shell/sheetedit/editprecision.cpp" line="+61"/>
         <source>The values are kept as the cells show them already.</source>
         <translation type="unfinished">Die Werte bleiben so erhalten, wie die Zellen sie bereits anzeigen.</translation>
     </message>
@@ -75516,12 +75516,12 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Die Zellen wurden geändert, während das Runden berechnet wurde, daher wurde es nicht durchgeführt. Versuchen Sie es erneut.</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/editslice.cpp" line="+197"/>
+        <location filename="../libs/shell/sheetedit/editslice.cpp" line="+197"/>
         <source>A workbook opened from a text or web page file has no notes to search.</source>
         <translation type="unfinished">Eine Arbeitsmappe, die aus einer Text- oder Webseitendatei geöffnet wurde, hat keine Notizen zum Suchen.</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/editquick.cpp" line="-85"/>
+        <location filename="../libs/shell/sheetedit/editquick.cpp" line="-85"/>
         <location line="+24"/>
         <location line="+57"/>
         <source>There are no numbers here to total.</source>
@@ -75558,7 +75558,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Einige Zellen, in die die Summen sollen, gehören zu verbundenen Zellen. Heben Sie die Verbindung auf oder wählen Sie andere Zellen aus.</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/sheettransfer.cpp" line="-234"/>
+        <location filename="../libs/shell/sheetedit/sheettransfer.cpp" line="-234"/>
         <source>%1 and %2</source>
         <translation type="unfinished">%1 und %2</translation>
     </message>
@@ -79673,7 +79673,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
 <context>
     <name>jp::crunch::GoTo</name>
     <message>
-        <location filename="../apps/crunch/core/gotospecial.cpp" line="+115"/>
+        <location filename="../libs/shell/sheetedit/gotospecial.cpp" line="+115"/>
         <source>Type a cell, a range such as B3:D9, or the name of a range.</source>
         <translation type="unfinished">Geben Sie eine Zelle, einen Bereich wie B3:D9 oder den Namen eines Bereichs ein.</translation>
     </message>
@@ -79731,7 +79731,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
 <context>
     <name>jp::crunch::Loader</name>
     <message>
-        <location filename="../apps/crunch/core/loader.cpp" line="+351"/>
+        <location filename="../libs/shell/sheetedit/loader.cpp" line="+351"/>
         <source>The workbook has no sheets.</source>
         <translation type="unfinished">Die Arbeitsmappe enthält keine Blätter.</translation>
     </message>
@@ -80071,7 +80071,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
 <context>
     <name>jp::crunch::PivotAdvice</name>
     <message>
-        <location filename="../apps/crunch/core/pivotadvice.cpp" line="+68"/>
+        <location filename="../libs/shell/sheetedit/pivotadvice.cpp" line="+68"/>
         <source>Count of %1</source>
         <translation type="unfinished">Anzahl von %1</translation>
     </message>
@@ -80613,7 +80613,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
 <context>
     <name>jp::crunch::Slicer</name>
     <message>
-        <location filename="../apps/crunch/core/slicerpaint.cpp" line="+173"/>
+        <location filename="../libs/shell/sheetedit/slicerpaint.cpp" line="+173"/>
         <source>More items: %1 (%2 chosen)</source>
         <translation type="unfinished">Weitere Elemente: %1 (%2 ausgewählt)</translation>
     </message>
@@ -80636,7 +80636,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
 <context>
     <name>jp::crunch::SortState</name>
     <message>
-        <location filename="../apps/crunch/core/sortstate.cpp" line="+23"/>
+        <location filename="../libs/shell/sheetedit/sortstate.cpp" line="+23"/>
         <location line="+1"/>
         <location line="+3"/>
         <source>Black</source>
@@ -81121,7 +81121,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
 <context>
     <name>jp::crunch::TextOptions</name>
     <message>
-        <location filename="../apps/crunch/core/clipdata.cpp" line="+536"/>
+        <location filename="../libs/shell/sheetedit/clipdata.cpp" line="+536"/>
         <source>The separator is empty. Use comma, semicolon, tab, space, bar, or one character.</source>
         <translation type="unfinished">Das Trennzeichen ist leer. Verwenden Sie Komma, Semikolon, Tabulator, Leerzeichen, Strich oder ein einzelnes Zeichen.</translation>
     </message>
@@ -81149,7 +81149,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
 <context>
     <name>jp::crunch::formatfind</name>
     <message>
-        <location filename="../apps/crunch/core/formatfind.cpp" line="+204"/>
+        <location filename="../libs/shell/sheetedit/formatfind.cpp" line="+204"/>
         <source>Number</source>
         <translation type="unfinished">Zahl</translation>
     </message>
@@ -83601,7 +83601,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
 <context>
     <name>jp::threads</name>
     <message>
-        <location filename="../libs/page/core/threads.cpp" line="+45"/>
+        <location filename="../libs/base/core/threads.cpp" line="+45"/>
         <source>A comment needs some words.</source>
         <translation type="unfinished">Ein Kommentar braucht einige Wörter.</translation>
     </message>

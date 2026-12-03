@@ -72126,7 +72126,7 @@ The password couldn&apos;t be put on the file.</source>
 <context>
     <name>jp::crunch::EditSession</name>
     <message>
-        <location filename="../apps/crunch/core/editnames.cpp" line="+86"/>
+        <location filename="../libs/shell/sheetedit/editnames.cpp" line="+86"/>
         <source>A name that looks like an address past the last column or row, such as %1, can&apos;t be used here. Add an underscore to it.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -72217,7 +72217,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/editpreview.cpp" line="+27"/>
+        <location filename="../libs/shell/sheetedit/editpreview.cpp" line="+27"/>
         <source>The two blocks of cells have no cell in common.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -72292,7 +72292,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/editsession.cpp" line="+453"/>
+        <location filename="../libs/shell/sheetedit/editsession.cpp" line="+453"/>
         <source>&quot;%1&quot; could not be done again, so Undo and Redo are not available any more for what came before it.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -72451,7 +72451,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/editslicer.cpp" line="+21"/>
+        <location filename="../libs/shell/sheetedit/editslicer.cpp" line="+21"/>
         <source>(blank)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -72478,7 +72478,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/editcond.cpp" line="+309"/>
+        <location filename="../libs/shell/sheetedit/editcond.cpp" line="+309"/>
         <source>Conditional formatting of a workbook opened from this kind of file is kept when it is saved as an .xlsx workbook. Save it as one, and then change rules.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -72496,15 +72496,15 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="-47"/>
         <location line="+73"/>
-        <location filename="../apps/crunch/core/editquick.cpp" line="+280"/>
+        <location filename="../libs/shell/sheetedit/editquick.cpp" line="+280"/>
         <source>Select the cells the rule is for.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="-64"/>
         <location line="+48"/>
-        <location filename="../apps/crunch/core/editdata.cpp" line="+492"/>
-        <location filename="../apps/crunch/core/editformat.cpp" line="+81"/>
+        <location filename="../libs/shell/sheetedit/editdata.cpp" line="+492"/>
+        <location filename="../libs/shell/sheetedit/editformat.cpp" line="+81"/>
         <location line="+454"/>
         <location line="+141"/>
         <location line="+45"/>
@@ -72516,25 +72516,25 @@ The password couldn&apos;t be put on the file.</source>
         <location line="+98"/>
         <location line="+81"/>
         <location line="+65"/>
-        <location filename="../apps/crunch/core/editpaste.cpp" line="+624"/>
-        <location filename="../apps/crunch/core/editquick.cpp" line="+6"/>
+        <location filename="../libs/shell/sheetedit/editpaste.cpp" line="+624"/>
+        <location filename="../libs/shell/sheetedit/editquick.cpp" line="+6"/>
         <location line="+1"/>
-        <location filename="../apps/crunch/core/editsession.cpp" line="-753"/>
-        <location filename="../apps/crunch/core/editsheets.cpp" line="+94"/>
+        <location filename="../libs/shell/sheetedit/editsession.cpp" line="-753"/>
+        <location filename="../libs/shell/sheetedit/editsheets.cpp" line="+94"/>
         <location line="+287"/>
-        <location filename="../apps/crunch/core/editsize.cpp" line="+294"/>
-        <location filename="../apps/crunch/core/editstruct.cpp" line="+230"/>
-        <location filename="../apps/crunch/core/edittables.cpp" line="+410"/>
+        <location filename="../libs/shell/sheetedit/editsize.cpp" line="+294"/>
+        <location filename="../libs/shell/sheetedit/editstruct.cpp" line="+230"/>
+        <location filename="../libs/shell/sheetedit/edittables.cpp" line="+410"/>
         <location line="+89"/>
         <location line="+127"/>
-        <location filename="../apps/crunch/core/sheettransfer.cpp" line="+371"/>
+        <location filename="../libs/shell/sheetedit/sheettransfer.cpp" line="+371"/>
         <source>The workbook is busy. Try again in a moment.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="-43"/>
         <location line="+56"/>
-        <location filename="../apps/crunch/core/editquick.cpp" line="+4"/>
+        <location filename="../libs/shell/sheetedit/editquick.cpp" line="+4"/>
         <source>This workbook has no place to keep the look of a rule.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -72560,7 +72560,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/editdatatools.cpp" line="+150"/>
+        <location filename="../libs/shell/sheetedit/editdatatools.cpp" line="+150"/>
         <source>Select cells in one column to split.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -72591,9 +72591,9 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/editfilter.cpp" line="+192"/>
+        <location filename="../libs/shell/sheetedit/editfilter.cpp" line="+192"/>
         <location line="+424"/>
-        <location filename="../apps/crunch/core/edittables.cpp" line="-232"/>
+        <location filename="../libs/shell/sheetedit/edittables.cpp" line="-232"/>
         <location line="+87"/>
         <location line="+82"/>
         <location line="+87"/>
@@ -72655,14 +72655,14 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/editfind.cpp" line="+97"/>
-        <location filename="../apps/crunch/core/editnotes.cpp" line="+82"/>
+        <location filename="../libs/shell/sheetedit/editfind.cpp" line="+97"/>
+        <location filename="../libs/shell/sheetedit/editnotes.cpp" line="+82"/>
         <source>Type the text to look for.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+2"/>
-        <location filename="../apps/crunch/core/editnotes.cpp" line="+1"/>
+        <location filename="../libs/shell/sheetedit/editnotes.cpp" line="+1"/>
         <source>That is more cells than JeffCrunch changes at once (%1). Narrow the search, and replace again.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -72713,7 +72713,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/editformat.cpp" line="-1555"/>
+        <location filename="../libs/shell/sheetedit/editformat.cpp" line="-1555"/>
         <location line="+1244"/>
         <source>This sheet is protected, so whether its cells are locked, and whether their formulas are hidden, can&apos;t be changed. Unprotect the sheet first (Review, Unprotect Sheet).</source>
         <translation type="unfinished"></translation>
@@ -72846,8 +72846,8 @@ The password couldn&apos;t be put on the file.</source>
     </message>
     <message>
         <location line="+85"/>
-        <location filename="../apps/crunch/core/editpaste.cpp" line="-397"/>
-        <location filename="../apps/crunch/core/editsession.cpp" line="-524"/>
+        <location filename="../libs/shell/sheetedit/editpaste.cpp" line="-397"/>
+        <location filename="../libs/shell/sheetedit/editsession.cpp" line="-524"/>
         <location line="+622"/>
         <location line="+27"/>
         <location line="+125"/>
@@ -72856,7 +72856,7 @@ The password couldn&apos;t be put on the file.</source>
     </message>
     <message>
         <location line="+1"/>
-        <location filename="../apps/crunch/core/editsession.cpp" line="+15"/>
+        <location filename="../libs/shell/sheetedit/editsession.cpp" line="+15"/>
         <source>That is more cells than JeffCrunch clears at once (%1). Select fewer cells.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -72988,21 +72988,21 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/editnotes.cpp" line="-42"/>
+        <location filename="../libs/shell/sheetedit/editnotes.cpp" line="-42"/>
         <source>This sheet has more notes than JeffCrunch changes (%1). It shows them, and keeps them, but doesn&apos;t put notes on it or take them off.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/editcomments.cpp" line="+34"/>
+        <location filename="../libs/shell/sheetedit/editcomments.cpp" line="+34"/>
         <source>Unknown</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+46"/>
-        <location filename="../apps/crunch/core/editnotes.cpp" line="+8"/>
+        <location filename="../libs/shell/sheetedit/editnotes.cpp" line="+8"/>
         <location line="+171"/>
-        <location filename="../apps/crunch/core/editsession.cpp" line="-791"/>
-        <location filename="../apps/crunch/core/editsheets.cpp" line="+378"/>
+        <location filename="../libs/shell/sheetedit/editsession.cpp" line="-791"/>
+        <location filename="../libs/shell/sheetedit/editsheets.cpp" line="+378"/>
         <source>That cell is outside the sheet.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -73073,7 +73073,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/editnotes.cpp" line="-180"/>
+        <location filename="../libs/shell/sheetedit/editnotes.cpp" line="-180"/>
         <source>Notes can&apos;t be added to a workbook opened from this kind of file.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -73188,18 +73188,18 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/editflash.cpp" line="+55"/>
+        <location filename="../libs/shell/sheetedit/editflash.cpp" line="+55"/>
         <source>Flash Fill needs cells beside the column to read. Put the example next to the cells it comes from, and try again.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+9"/>
-        <location filename="../apps/crunch/core/editops.cpp" line="+137"/>
+        <location filename="../libs/shell/sheetedit/editops.cpp" line="+137"/>
         <location line="+174"/>
         <location line="+354"/>
         <location line="+114"/>
-        <location filename="../apps/crunch/core/editquick.cpp" line="-146"/>
-        <location filename="../apps/crunch/core/editsession.cpp" line="+412"/>
+        <location filename="../libs/shell/sheetedit/editquick.cpp" line="-146"/>
+        <location filename="../libs/shell/sheetedit/editsession.cpp" line="+412"/>
         <location line="+207"/>
         <source>That is more cells than JeffCrunch changes at once (%1). Select fewer cells.</source>
         <translation type="unfinished"></translation>
@@ -73230,7 +73230,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/editops.cpp" line="-638"/>
+        <location filename="../libs/shell/sheetedit/editops.cpp" line="-638"/>
         <source>Sum</source>
         <translation type="unfinished"></translation>
     </message>
@@ -73286,8 +73286,8 @@ The password couldn&apos;t be put on the file.</source>
     </message>
     <message>
         <location line="+7"/>
-        <location filename="../apps/crunch/core/editsession.cpp" line="-631"/>
-        <location filename="../apps/crunch/core/editsheets.cpp" line="-494"/>
+        <location filename="../libs/shell/sheetedit/editsession.cpp" line="-631"/>
+        <location filename="../libs/shell/sheetedit/editsheets.cpp" line="-494"/>
         <location line="+84"/>
         <location line="+108"/>
         <location line="+29"/>
@@ -73311,7 +73311,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/editpage.cpp" line="+19"/>
+        <location filename="../libs/shell/sheetedit/editpage.cpp" line="+19"/>
         <source>That sheet can&apos;t be set up for printing.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -73331,7 +73331,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/editpaste.cpp" line="-28"/>
+        <location filename="../libs/shell/sheetedit/editpaste.cpp" line="-28"/>
         <location line="+3"/>
         <location line="+213"/>
         <location line="+176"/>
@@ -73384,18 +73384,18 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/editlinks.cpp" line="+332"/>
-        <location filename="../apps/crunch/core/editpaste.cpp" line="-444"/>
+        <location filename="../libs/shell/sheetedit/editlinks.cpp" line="+332"/>
+        <location filename="../libs/shell/sheetedit/editpaste.cpp" line="-444"/>
         <location line="+185"/>
-        <location filename="../apps/crunch/core/editrecommend.cpp" line="+18"/>
-        <location filename="../apps/crunch/core/editsession.cpp" line="-14"/>
-        <location filename="../apps/crunch/core/sheettransfer.cpp" line="-66"/>
+        <location filename="../libs/shell/sheetedit/editrecommend.cpp" line="+18"/>
+        <location filename="../libs/shell/sheetedit/editsession.cpp" line="-14"/>
+        <location filename="../libs/shell/sheetedit/sheettransfer.cpp" line="-66"/>
         <location line="+80"/>
         <source>The workbook is still being opened. It can be changed when it is open.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/editpaste.cpp" line="-75"/>
+        <location filename="../libs/shell/sheetedit/editpaste.cpp" line="-75"/>
         <location line="+3"/>
         <location line="+1"/>
         <location line="+35"/>
@@ -73419,7 +73419,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/editpivot.cpp" line="+102"/>
+        <location filename="../libs/shell/sheetedit/editpivot.cpp" line="+102"/>
         <location line="+257"/>
         <location line="+684"/>
         <source>JeffCrunch can&apos;t read this pivot table.</source>
@@ -73535,19 +73535,19 @@ The password couldn&apos;t be put on the file.</source>
     </message>
     <message>
         <location line="-306"/>
-        <location filename="../apps/crunch/core/editrecommend.cpp" line="+8"/>
+        <location filename="../libs/shell/sheetedit/editrecommend.cpp" line="+8"/>
         <source>JeffCrunch can&apos;t find the cells &quot;%1&quot; stands for.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+1"/>
-        <location filename="../apps/crunch/core/editrecommend.cpp" line="+5"/>
+        <location filename="../libs/shell/sheetedit/editrecommend.cpp" line="+5"/>
         <source>The data must be on a sheet of cells.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+1"/>
-        <location filename="../apps/crunch/core/editrecommend.cpp" line="+4"/>
+        <location filename="../libs/shell/sheetedit/editrecommend.cpp" line="+4"/>
         <source>The data needs a row of names and at least one row of data under it.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -73564,7 +73564,7 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="-13"/>
         <location line="+16"/>
-        <location filename="../apps/crunch/core/editrecommend.cpp" line="+12"/>
+        <location filename="../libs/shell/sheetedit/editrecommend.cpp" line="+12"/>
         <source>The data can&apos;t be read: %1.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -73640,7 +73640,7 @@ The password couldn&apos;t be put on the file.</source>
     </message>
     <message>
         <location line="+35"/>
-        <location filename="../apps/crunch/core/editrecommend.cpp" line="+11"/>
+        <location filename="../libs/shell/sheetedit/editrecommend.cpp" line="+11"/>
         <location line="+17"/>
         <source>Create Pivot Table</source>
         <translation type="unfinished"></translation>
@@ -74106,7 +74106,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/editprotect.cpp" line="+45"/>
+        <location filename="../libs/shell/sheetedit/editprotect.cpp" line="+45"/>
         <source>selecting locked cells</source>
         <translation type="unfinished"></translation>
     </message>
@@ -74191,7 +74191,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/editsheets.cpp" line="-477"/>
+        <location filename="../libs/shell/sheetedit/editsheets.cpp" line="-477"/>
         <source>A sheet&apos;s name can&apos;t be empty.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -74241,7 +74241,7 @@ The password couldn&apos;t be put on the file.</source>
         <location line="+0"/>
         <location line="+1"/>
         <location line="+0"/>
-        <location filename="../apps/crunch/core/sheettransfer.cpp" line="-106"/>
+        <location filename="../libs/shell/sheetedit/sheettransfer.cpp" line="-106"/>
         <source>notes</source>
         <translation type="unfinished"></translation>
     </message>
@@ -74309,14 +74309,14 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/editdata.cpp" line="-206"/>
-        <location filename="../apps/crunch/core/editsheets.cpp" line="+49"/>
-        <location filename="../apps/crunch/core/edittables.cpp" line="-744"/>
+        <location filename="../libs/shell/sheetedit/editdata.cpp" line="-206"/>
+        <location filename="../libs/shell/sheetedit/editsheets.cpp" line="+49"/>
+        <location filename="../libs/shell/sheetedit/edittables.cpp" line="-744"/>
         <source>The workbook has as many tables as JeffCrunch works with.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/editsheets.cpp" line="+33"/>
+        <location filename="../libs/shell/sheetedit/editsheets.cpp" line="+33"/>
         <source>Copy Sheet</source>
         <translation type="unfinished"></translation>
     </message>
@@ -74411,7 +74411,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/editsize.cpp" line="-215"/>
+        <location filename="../libs/shell/sheetedit/editsize.cpp" line="-215"/>
         <location line="+82"/>
         <source>Those are not columns of the sheet.</source>
         <translation type="unfinished"></translation>
@@ -74475,7 +74475,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/editsort.cpp" line="+97"/>
+        <location filename="../libs/shell/sheetedit/editsort.cpp" line="+97"/>
         <source>Select the cells to sort.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -74589,18 +74589,18 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/editstruct.cpp" line="-35"/>
+        <location filename="../libs/shell/sheetedit/editstruct.cpp" line="-35"/>
         <source>That would move or change a pivot table, which JeffCrunch can&apos;t do yet. Change cells that are not part of it.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/editpaste.cpp" line="+68"/>
-        <location filename="../apps/crunch/core/editstruct.cpp" line="+44"/>
+        <location filename="../libs/shell/sheetedit/editpaste.cpp" line="+68"/>
+        <location filename="../libs/shell/sheetedit/editstruct.cpp" line="+44"/>
         <source>This can&apos;t be undone, and neither can what you did before it. Do you want to go on?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/editstruct.cpp" line="+32"/>
+        <location filename="../libs/shell/sheetedit/editstruct.cpp" line="+32"/>
         <source>Inserting a row</source>
         <translation type="unfinished"></translation>
     </message>
@@ -74640,19 +74640,19 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/editpaste.cpp" line="-27"/>
+        <location filename="../libs/shell/sheetedit/editpaste.cpp" line="-27"/>
         <location line="+34"/>
-        <location filename="../apps/crunch/core/editstruct.cpp" line="+5"/>
+        <location filename="../libs/shell/sheetedit/editstruct.cpp" line="+5"/>
         <source>Inserting cells</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/editstruct.cpp" line="+5"/>
+        <location filename="../libs/shell/sheetedit/editstruct.cpp" line="+5"/>
         <source>Deleting cells</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/edittables.cpp" line="-197"/>
+        <location filename="../libs/shell/sheetedit/edittables.cpp" line="-197"/>
         <source>Another table has that name. Pick another.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -74697,7 +74697,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/editdata.cpp" line="-146"/>
+        <location filename="../libs/shell/sheetedit/editdata.cpp" line="-146"/>
         <source>the name &quot;%1&quot;</source>
         <translation type="unfinished"></translation>
     </message>
@@ -74772,14 +74772,14 @@ The password couldn&apos;t be put on the file.</source>
     </message>
     <message>
         <location line="+9"/>
-        <location filename="../apps/crunch/core/edittables.cpp" line="+5"/>
+        <location filename="../libs/shell/sheetedit/edittables.cpp" line="+5"/>
         <location line="+514"/>
         <source>Merged cells can&apos;t be in a table. Unmerge them first.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+9"/>
-        <location filename="../apps/crunch/core/edittables.cpp" line="-505"/>
+        <location filename="../libs/shell/sheetedit/edittables.cpp" line="-505"/>
         <location line="+26"/>
         <source>An array formula or a data table is in those cells, so they can&apos;t be a table.</source>
         <translation type="unfinished"></translation>
@@ -74933,7 +74933,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/edittables.cpp" line="+25"/>
+        <location filename="../libs/shell/sheetedit/edittables.cpp" line="+25"/>
         <source>Making a table</source>
         <translation type="unfinished"></translation>
     </message>
@@ -75152,7 +75152,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/editrecommend.cpp" line="-35"/>
+        <location filename="../libs/shell/sheetedit/editrecommend.cpp" line="-35"/>
         <source>There is too much data to look through.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -75167,7 +75167,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/editlinks.cpp" line="-57"/>
+        <location filename="../libs/shell/sheetedit/editlinks.cpp" line="-57"/>
         <location line="+32"/>
         <source>That link is not in this workbook.</source>
         <translation type="unfinished"></translation>
@@ -75216,7 +75216,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/editprecision.cpp" line="+61"/>
+        <location filename="../libs/shell/sheetedit/editprecision.cpp" line="+61"/>
         <source>The values are kept as the cells show them already.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -75247,12 +75247,12 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/editslice.cpp" line="+197"/>
+        <location filename="../libs/shell/sheetedit/editslice.cpp" line="+197"/>
         <source>A workbook opened from a text or web page file has no notes to search.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/editquick.cpp" line="-85"/>
+        <location filename="../libs/shell/sheetedit/editquick.cpp" line="-85"/>
         <location line="+24"/>
         <location line="+57"/>
         <source>There are no numbers here to total.</source>
@@ -75289,7 +75289,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../apps/crunch/core/sheettransfer.cpp" line="-234"/>
+        <location filename="../libs/shell/sheetedit/sheettransfer.cpp" line="-234"/>
         <source>%1 and %2</source>
         <translation type="unfinished"></translation>
     </message>
@@ -79402,7 +79402,7 @@ The password couldn&apos;t be put on the file.</source>
 <context>
     <name>jp::crunch::GoTo</name>
     <message>
-        <location filename="../apps/crunch/core/gotospecial.cpp" line="+115"/>
+        <location filename="../libs/shell/sheetedit/gotospecial.cpp" line="+115"/>
         <source>Type a cell, a range such as B3:D9, or the name of a range.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -79460,7 +79460,7 @@ The password couldn&apos;t be put on the file.</source>
 <context>
     <name>jp::crunch::Loader</name>
     <message>
-        <location filename="../apps/crunch/core/loader.cpp" line="+351"/>
+        <location filename="../libs/shell/sheetedit/loader.cpp" line="+351"/>
         <source>The workbook has no sheets.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -79800,7 +79800,7 @@ The password couldn&apos;t be put on the file.</source>
 <context>
     <name>jp::crunch::PivotAdvice</name>
     <message>
-        <location filename="../apps/crunch/core/pivotadvice.cpp" line="+68"/>
+        <location filename="../libs/shell/sheetedit/pivotadvice.cpp" line="+68"/>
         <source>Count of %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -80338,7 +80338,7 @@ The password couldn&apos;t be put on the file.</source>
 <context>
     <name>jp::crunch::Slicer</name>
     <message>
-        <location filename="../apps/crunch/core/slicerpaint.cpp" line="+173"/>
+        <location filename="../libs/shell/sheetedit/slicerpaint.cpp" line="+173"/>
         <source>More items: %1 (%2 chosen)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -80361,7 +80361,7 @@ The password couldn&apos;t be put on the file.</source>
 <context>
     <name>jp::crunch::SortState</name>
     <message>
-        <location filename="../apps/crunch/core/sortstate.cpp" line="+23"/>
+        <location filename="../libs/shell/sheetedit/sortstate.cpp" line="+23"/>
         <location line="+1"/>
         <location line="+3"/>
         <source>Black</source>
@@ -80846,7 +80846,7 @@ The password couldn&apos;t be put on the file.</source>
 <context>
     <name>jp::crunch::TextOptions</name>
     <message>
-        <location filename="../apps/crunch/core/clipdata.cpp" line="+536"/>
+        <location filename="../libs/shell/sheetedit/clipdata.cpp" line="+536"/>
         <source>The separator is empty. Use comma, semicolon, tab, space, bar, or one character.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -80874,7 +80874,7 @@ The password couldn&apos;t be put on the file.</source>
 <context>
     <name>jp::crunch::formatfind</name>
     <message>
-        <location filename="../apps/crunch/core/formatfind.cpp" line="+204"/>
+        <location filename="../libs/shell/sheetedit/formatfind.cpp" line="+204"/>
         <source>Number</source>
         <translation type="unfinished"></translation>
     </message>
@@ -83309,7 +83309,7 @@ The password couldn&apos;t be put on the file.</source>
 <context>
     <name>jp::threads</name>
     <message>
-        <location filename="../libs/page/core/threads.cpp" line="+45"/>
+        <location filename="../libs/base/core/threads.cpp" line="+45"/>
         <source>A comment needs some words.</source>
         <translation type="unfinished"></translation>
     </message>

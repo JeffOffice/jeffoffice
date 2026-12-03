@@ -1038,7 +1038,7 @@
 <context>
     <name>jp::crunch::EditSession</name>
     <message numerus="yes">
-        <location filename="../apps/crunch/core/editsession.cpp" line="+1330"/>
+        <location filename="../libs/shell/sheetedit/editsession.cpp" line="+1330"/>
         <source>Clearing %n cell(s)</source>
         <translation>
             <numerusform>Clearing %n cell</numerusform>
@@ -1046,7 +1046,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../apps/crunch/core/editpivot.cpp" line="+1353"/>
+        <location filename="../libs/shell/sheetedit/editpivot.cpp" line="+1353"/>
         <source>%n pivot table(s) were not read again when the file opened: there is too much data. Use Refresh All.</source>
         <translation>
             <numerusform>%n pivot table was not read again when the file opened: there is too much data. Use Refresh All.</numerusform>
@@ -1054,7 +1054,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../apps/crunch/core/sheettransfer.cpp" line="+328"/>
+        <location filename="../libs/shell/sheetedit/sheettransfer.cpp" line="+328"/>
         <source>%n cell comes as the value it shows, not as a formula.</source>
         <translation>
             <numerusform>%n cell comes as the value it shows, not as a formula.</numerusform>
