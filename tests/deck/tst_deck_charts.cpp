@@ -1952,6 +1952,57 @@ private Q_SLOTS:
         }
     }
 
+    // A chart that stands on a layout keeps its workbook through a save in the presentation format and an open: one made here, and one a file brought.
+    void aLayoutsChartKeepsItsWorkbookThroughASaveAndAnOpen()
+    {
+        auto onLayout = [](Document &d) -> PictureItem * {
+            for (const auto &m : d.masters)
+                for (const ItemPtr &it : m->items)
+                    if (it->type() == ItemType::Picture && !static_cast<PictureItem *>(it.get())->chartXml.isEmpty()) return static_cast<PictureItem *>(it.get());
+            return nullptr;
+        };
+        auto moveToLayout = [](Document &d) {
+            Page &slide = *d.pages[0];
+            MasterPage *layout = d.master(slide.masterId);
+            ItemPtr chart;
+            for (const ItemPtr &it : slide.items)
+                if (it->type() == ItemType::Picture && !static_cast<PictureItem *>(it.get())->chartXml.isEmpty()) chart = it;
+            if (!layout || !chart) return false;
+            layout->items.push_back(chart);
+            slide.items.erase(std::find(slide.items.begin(), slide.items.end(), chart));
+            layout->props[QStringLiteral("charts")] = slide.props.take(QStringLiteral("charts"));
+            return true;
+        };
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        QString err;
+        for (const bool madeHere : {true, false}) {
+            std::unique_ptr<Document> from;
+            DeckWindow w;
+            if (madeHere) {
+                QVERIFY(!insertChart(w.editor(), jp::office::sheet::ChartForm::Column).isEmpty());
+                QVERIFY(moveToLayout(*w.editor()->doc()));
+            } else {
+                from = deck::importPresentation(pack(workbookChartPptx()), &err);
+                QVERIFY2(from, qPrintable(err));
+                QVERIFY(moveToLayout(*from));
+            }
+            Document &doc = madeHere ? *w.editor()->doc() : *from;
+            QVERIFY(onLayout(doc));
+            QVERIFY2(!chartWorkbookOf(doc, *onLayout(doc)).isEmpty(), madeHere ? "made here, before the save" : "from a file, before the save");
+            QVERIFY(deck::duplicateSlide(doc, 0) >= 0);
+            QVERIFY2(!chartWorkbookOf(doc, *onLayout(doc)).isEmpty(), "after Duplicate Slide");
+            const QString path = dir.filePath(QStringLiteral("layout.pptx"));
+            QVERIFY2(deck::savePresentationFile(doc, path, &err), qPrintable(err));
+            const auto back = deck::importPresentationFile(path, &err);
+            QVERIFY2(back, qPrintable(err));
+            PictureItem *chart = onLayout(*back);
+            QVERIFY(chart);
+            QVERIFY2(!chartWorkbookOf(*back, *chart).isEmpty(), madeHere ? "made here, after the open" : "from a file, after the open");
+            QVERIFY(chartInfoOfPicture(*back, *chart).dataEditable);
+        }
+    }
+
     // Compare: taking in a slide the other presentation added, with a chart whose workbook the presentation can't keep, says so.
     void takingInASlideInCompareSaysWhenItsChartCantKeepItsWorkbook()
     {

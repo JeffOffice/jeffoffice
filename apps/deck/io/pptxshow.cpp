@@ -280,8 +280,14 @@ QString presentationPropertiesXml(const Document &doc, const QString &namespaces
         else show += QStringLiteral("<p:present/>");
         const QVector<CustomShow> shows = customShowsOf(doc);
         if (s.slides == ShowSettings::Slides::Custom && customShowById(shows, s.customShow)) show += QStringLiteral("<p:custShow id=\"%1\"/>").arg(s.customShow);
-        else if (s.slides == ShowSettings::Slides::Range) show += QStringLiteral("<p:sldRg st=\"%1\" end=\"%2\"/>").arg(s.from).arg(std::max(s.from, s.to));
-        else show += QStringLiteral("<p:sldAll/>");
+        else if (s.slides == ShowSettings::Slides::Range) {
+            // (a range that goes past the last slide saved plays to the last one)
+            const int n = std::max<int>(1, int(doc.pages.size()));
+            const int from = std::min(s.from, n);
+            show += QStringLiteral("<p:sldRg st=\"%1\" end=\"%2\"/>").arg(from).arg(std::min(std::max(s.from, s.to), n));
+        } else {
+            show += QStringLiteral("<p:sldAll/>");
+        }
         show += QStringLiteral("<p:penClr>") + colorXml(s.penColor, true) + QStringLiteral("</p:penClr>");
         show += QStringLiteral("<p:extLst><p:ext uri=\"%1\"><p14:laserClr xmlns:p14=\"%2\">").arg(kLaserExt, kP14) + colorXml(s.laserColor, false)
                 + QStringLiteral("</p14:laserClr></p:ext>") + showExt + QStringLiteral("</p:extLst></p:showPr>");

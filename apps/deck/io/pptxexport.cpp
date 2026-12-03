@@ -2460,6 +2460,9 @@ static bool tooBigForReader(const Item &it)
     return it.type() == ItemType::Table && (static_cast<const TableItem &>(it).rows > kMaxTableRowsOrColumns || static_cast<const TableItem &>(it).cols > kMaxTableRowsOrColumns);
 }
 
+// A count in a sentence of the save's list, written as the person's computer writes numbers (200,000 or 200.000).
+static QString countText(qint64 n) { return jp::systemLocale().toString(n); }
+
 // What the reader of this format takes of a slide is held to: its objects and its table cells, and those of the whole file (pptxLimits). A slide's objects past what is
 // left are not written, and the save says so; a table that would take it past the cells is not written either. Returns the entries for the save's list.
 static QStringList holdToReader(Document &doc, const PptxLimits &lim, const QSet<QString> &tooBig)
@@ -2509,13 +2512,13 @@ static QStringList holdToReader(Document &doc, const PptxLimits &lim, const QSet
             page.items = kept;
             if (leftOutObjects > 0)
                 told << QCoreApplication::translate("PptxExport", "Slide %1 holds more objects than this kind of file keeps (%2 on a slide, %3 in all). Objects left out of it: %4.")
-                            .arg(i + 1).arg(lim.pageObjects).arg(lim.objects).arg(leftOutObjects);
+                            .arg(countText(i + 1), countText(lim.pageObjects), countText(lim.objects), countText(leftOutObjects));
             if (leftOutBig > 0)
                 told << QCoreApplication::translate("PptxExport", "Slide %1 holds a table with more rows or columns than this kind of file keeps (%2 of each). Tables left out of it: %3.")
-                            .arg(i + 1).arg(kMaxTableRowsOrColumns).arg(leftOutBig);
+                            .arg(countText(i + 1), countText(kMaxTableRowsOrColumns), countText(leftOutBig));
             if (leftOutTables > 0)
                 told << QCoreApplication::translate("PptxExport", "Slide %1 holds more table cells than this kind of file keeps (%2 on a slide, %3 in all). Tables left out of it: %4.")
-                            .arg(i + 1).arg(lim.pageCells).arg(lim.cells).arg(leftOutTables);
+                            .arg(countText(i + 1), countText(lim.pageCells), countText(lim.cells), countText(leftOutTables));
         }
         objectsLeft -= objects;
         cellsLeft -= cells;
@@ -2538,15 +2541,26 @@ static QStringList showsTold(const Document &whole, const Document &cut)
         else if (it.value() < s.slides.size()) ++shorter;
     }
     if (gone > 0)
-        told << QCoreApplication::translate("PptxExport", "Custom shows left out, as all of their slides were left out: %1.").arg(gone);
+        told << QCoreApplication::translate("PptxExport", "Custom shows left out, as all of their slides were left out: %1.").arg(countText(gone));
     if (shorter > 0)
-        told << QCoreApplication::translate("PptxExport", "Custom shows saved with fewer slides, as some of their slides were left out: %1.").arg(shorter);
+        told << QCoreApplication::translate("PptxExport", "Custom shows saved with fewer slides, as some of their slides were left out: %1.").arg(countText(shorter));
     const ShowSettings s = showSettingsOf(whole);
     if (s.slides == ShowSettings::Slides::Custom && customShowById(before, s.customShow) && !customShowById(after, s.customShow))
         told << QCoreApplication::translate("PptxExport", "The presentation was set to play a custom show that is left out, so it plays every slide.");
     const int saved = int(cut.pages.size());
-    if (s.slides == ShowSettings::Slides::Range && std::max(s.from, s.to) > saved)
-        told << QCoreApplication::translate("PptxExport", "The show was set to play slides %1 to %2, and the slides after slide %3 are left out.").arg(s.from).arg(std::max(s.from, s.to)).arg(saved);
+    const int last = std::max(s.from, s.to);
+    if (s.slides == ShowSettings::Slides::Range && last > saved) {
+        if (s.from == last)
+            told << QCoreApplication::translate("PptxExport", "The show was set to play slide %1, and the slides after slide %2 are left out.").arg(countText(s.from), countText(saved));
+        else
+            told << QCoreApplication::translate("PptxExport", "The show was set to play slides %1 to %2, and the slides after slide %3 are left out.").arg(countText(s.from), countText(last), countText(saved));
+    }
+    // (a section that lost all of its slides is saved with none)
+    int emptied = 0;
+    const QVector<Section> sectionsBefore = sectionsOf(whole), sectionsAfter = sectionsOf(cut);
+    for (int i = 0; i < sectionsBefore.size() && i < sectionsAfter.size(); ++i) emptied += sectionsBefore[i].count > 0 && sectionsAfter[i].count == 0;
+    if (emptied > 0)
+        told << QCoreApplication::translate("PptxExport", "Sections saved with no slides, as all of their slides were left out: %1.").arg(countText(emptied));
     return told;
 }
 
@@ -2623,10 +2637,13 @@ static QByteArray exportHeld(const Document &doc, QString *error, QStringList *s
         savedSlides = keep;
     }
     if (savedSlides >= 0 && !bytes.isEmpty()) {
-        told << QCoreApplication::translate("PptxExport", "This kind of file keeps up to %1 parts (slides, notes, pictures, and the like), so the slides after slide %2 are left out.").arg(lim.parts).arg(savedSlides);
+        told << QCoreApplication::translate("PptxExport", "This kind of file keeps up to %1 parts (slides, notes, pictures, and the like), so the slides after slide %2 are left out.").arg(countText(lim.parts), countText(savedSlides));
         told += showsTold(doc, *copy);
     }
     if (bytes.isEmpty() && error && error->isEmpty()) *error = QCoreApplication::translate("PptxExport", "The presentation file could not be put together.");
+    if (copy && copy->equationsLeftOut > 0 && !bytes.isEmpty())
+        told << QCoreApplication::translate("PptxExport", "This presentation holds more equations than a saved presentation keeps (%1, or %2 MB of them in all). Equations left out: %3.")
+                    .arg(countText(Document::kMaxEquations), countText(Document::kMaxEquationMarkupBytes >> 20), countText(copy->equationsLeftOut));
     if (skipped) *skipped += told;
     return bytes;
 }

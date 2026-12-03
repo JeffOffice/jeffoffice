@@ -1,5 +1,6 @@
 // JeffDeck's tests of diagrams, equations, and charts in a presentation file.
 #include "deckhelpers.h"
+#include "../localepin.h"
 
 namespace {
 
@@ -511,6 +512,105 @@ private Q_SLOTS:
         QVERIFY2(toldAbout(told, "The show was set to play slides 2 to 40").contains(QLatin1String("are left out")), qPrintable(told.join(QLatin1Char('|'))));
     }
 
+    // A save that has to make a cut copy says how many equations past the most a presentation keeps were left out (the cut copy reads them with the limit a file is read with).
+    void aSaveTellsOfEquationsPastTheLimit()
+    {
+        struct Reset { ~Reset() { deck::resetPptxLimits(); } } reset;
+        PinnedLocale us;
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        auto d = deck::newPresentation();
+        while (int(d->pages.size()) < 2) deck::addSlide(*d, *deck::layoutOfType(*d, QStringLiteral("blank")));
+        for (int i = 0; i < Document::kMaxEquations + 1; ++i) {
+            auto e = std::make_shared<EquationItem>();
+            e->markup = QByteArray(20, 'm');
+            e->rect = QRectF(10, 10, 20, 20);
+            d->masters[0]->items.push_back(e);
+        }
+        // (one slide with more objects than a slide is allowed here makes the copy)
+        deck::PptxLimits lim;
+        lim.pageObjects = 30;
+        deck::setPptxLimits(lim);
+        d->pages[1]->items.clear();
+        for (int i = 0; i < 31; ++i) {
+            auto s = std::make_shared<ShapeItem>();
+            s->rect = QRectF(10 + i, 10 + i, 30, 20);
+            d->pages[1]->items.push_back(s);
+        }
+        QStringList told;
+        QString err;
+        QVERIFY2(deck::savePresentationFile(*d, dir.filePath(QStringLiteral("equations.pptx")), &err, &told), qPrintable(err));
+        QString said;
+        for (const QString &t : told)
+            if (t.contains(QLatin1String("more equations"))) said = t;
+        QCOMPARE(said, QStringLiteral("This presentation holds more equations than a saved presentation keeps (2,000, or 16 MB of them in all). Equations left out: 1."));
+    }
+
+    // A section whose slides were all left out, a range that begins past the last saved slide, and the numbers of the list, as the save tells and writes them.
+    void aCutSaveTellsOfEmptySectionsAndClampsItsRange()
+    {
+        struct Reset { ~Reset() { deck::resetPptxLimits(); } } reset;
+        PinnedLocale us;
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        deck::PptxLimits lim;
+        lim.parts = 60;
+        deck::setPptxLimits(lim);
+        auto d = deck::newPresentation();
+        while (int(d->pages.size()) < 40) deck::addSlide(*d, *deck::layoutOfType(*d, QStringLiteral("blank")));
+        for (int i = 0; i < 40; ++i) d->storyDoc(d->pages[i]->notesStoryId)->setPlainText(QStringLiteral("Note %1").arg(i));
+        deck::setSections(*d, {deck::Section{deck::newSectionId(), QStringLiteral("One"), 1}, deck::Section{deck::newSectionId(), QStringLiteral("Two"), 29}, deck::Section{deck::newSectionId(), QStringLiteral("Last"), 10}});
+        deck::ShowSettings range;
+        range.slides = deck::ShowSettings::Slides::Range;
+        range.from = 40;
+        range.to = 40;
+        deck::setShowSettings(*d, range);
+        QStringList told;
+        QString err;
+        const QString path = dir.filePath(QStringLiteral("cut.pptx"));
+        QVERIFY2(deck::savePresentationFile(*d, path, &err, &told), qPrintable(err));
+        const QString all = told.join(QLatin1Char('|'));
+        const auto back = deck::importPresentationFile(path, &err);
+        QVERIFY(back);
+        const int saved = int(back->pages.size());
+        QVERIFY2(saved >= 2 && saved < 30, qPrintable(all));
+        QVERIFY2(all.contains(QStringLiteral("Sections saved with no slides, as all of their slides were left out: 1.")), qPrintable(all));
+        QVERIFY2(all.contains(QStringLiteral("The show was set to play slide 40, and the slides after slide %1 are left out.").arg(saved)), qPrintable(all));
+        QVERIFY2(!all.contains(QLatin1String("slides 40 to 40")), qPrintable(all));
+        const deck::ShowSettings kept = deck::showSettingsOf(*back);
+        QCOMPARE(kept.slides, deck::ShowSettings::Slides::Range);
+        QCOMPARE(kept.from, saved);
+        QCOMPARE(kept.to, saved);
+    }
+
+    // The numbers in the save's sentences are written the way the person's computer writes numbers.
+    void theNumbersOfTheSavesListAreWrittenInThePersonsLocale()
+    {
+        struct Reset { ~Reset() { deck::resetPptxLimits(); } } reset;
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        QStringList told;
+        QString err;
+        deck::PptxLimits lim;
+        {
+            PinnedLocale german(QLocale(QLocale::German, QLocale::Germany));
+            lim = deck::PptxLimits();
+            lim.pageObjects = 30;
+            deck::setPptxLimits(lim);
+            auto big = deck::newPresentation();
+            while (int(big->pages.size()) < 2) deck::addSlide(*big, *deck::layoutOfType(*big, QStringLiteral("blank")));
+            for (auto &page : big->pages) page->items.clear();
+            for (int i = 0; i < 31; ++i) {
+                auto s = std::make_shared<ShapeItem>();
+                s->rect = QRectF(10 + i, 10 + i, 30, 20);
+                big->pages[1]->items.push_back(s);
+            }
+            told.clear();
+            QVERIFY2(deck::savePresentationFile(*big, dir.filePath(QStringLiteral("german.pptx")), &err, &told), qPrintable(err));
+            QVERIFY2(told.value(0).contains(QStringLiteral("200.000 in all")), qPrintable(told.join(QLatin1Char('|'))));
+        }
+    }
+
     // The reader counts each object it draws: an equation is two (the shape of its math and its picture), a group is itself and each child. A slide that fills what the reader takes
     // to the last object is written whole, and read whole with no note; one more equation takes it past, and the save leaves it out and says so (limit lowered here).
     void aSaveCountsWhatItsReaderCountsOfEachKindOfObject()
@@ -658,6 +758,7 @@ private Q_SLOTS:
     void theSentencesOfACutReadRightAtOneAndAtMore()
     {
         struct Reset { ~Reset() { deck::resetPptxLimits(); } } reset;
+        PinnedLocale us;
         QTemporaryDir dir;
         QVERIFY(dir.isValid());
         deck::PptxLimits lim;
@@ -676,7 +777,7 @@ private Q_SLOTS:
             QString err;
             QVERIFY2(deck::savePresentationFile(*d, dir.filePath(QStringLiteral("over.pptx")), &err, &told), qPrintable(err));
             QCOMPARE(int(told.size()), 1);
-            QCOMPARE(told[0], QStringLiteral("Slide 2 holds more objects than this kind of file keeps (30 on a slide, 200000 in all). Objects left out of it: %1.").arg(over));
+            QCOMPARE(told[0], QStringLiteral("Slide 2 holds more objects than this kind of file keeps (30 on a slide, 200,000 in all). Objects left out of it: %1.").arg(over));
         }
         // The parts: one slide saved, and more.
         deck::resetPptxLimits();
