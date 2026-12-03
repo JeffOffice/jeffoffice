@@ -455,6 +455,9 @@ private Q_SLOTS:
             auto d = deck::importAnyPresentationFile(qEnvironmentVariable("JO_SHOT_FILE"), &err);
             QVERIFY2(d, qPrintable(err));
             const int slide = qEnvironmentVariableIntValue("JO_SHOT_SLIDE");
+            int own = 0;
+            d->forEachItem([&](Item *it, int, const QString &) { own += it->bwMode != BwMode::Auto; });
+            qWarning() << "items with a mode of their own in the file:" << own;
             for (auto [view, name] : {std::pair{ColorView::Color, "color"}, std::pair{ColorView::Gray, "gray"}, std::pair{ColorView::BlackWhite, "blackwhite"}}) {
                 LayoutCache cache;
                 PaintContext ctx;

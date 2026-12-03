@@ -8,6 +8,7 @@
 #include "app/notespageview.h"
 #include "app/notespane.h"
 #include "app/outlineview.h"
+#include "app/plaintext.h"
 #include "app/ribbon.h"
 #include "app/slidesorter.h"
 #include "app/slidespane.h"
@@ -112,8 +113,8 @@ void DeckWindow::createColorViewActions()
     auto *views = new QActionGroup(this);
     auto choose = [&](const char *id, const QString &text, const QString &tip, const char *icon, ColorView v) {
         QAction *a = mk(QString::fromLatin1(id), text, QString::fromLatin1(icon), QKeySequence(), [this, v] { setColorView(v); }, true);
-        a->setToolTip(tip);
-        a->setStatusTip(tip);
+        a->setToolTip(jp::plainToolTip(tip));
+        a->setStatusTip(jp::plainToolTip(tip));
         views->addAction(a);
         return a;
     };
@@ -142,8 +143,8 @@ void DeckWindow::createColorViewActions()
         QAction *a = mk(QString::fromLatin1(c.id), c.text, QStringLiteral("contrast"), QKeySequence(), [this, mode = c.mode, label = c.text] {
             if (m_ed->setSelectedBwMode(mode, tr("Show As: %1").arg(label))) refreshBwModes();
         }, true);
-        a->setToolTip(c.tip);
-        a->setStatusTip(c.tip);
+        a->setToolTip(jp::plainToolTip(c.tip));
+        a->setStatusTip(jp::plainToolTip(c.tip));
         modes->addAction(a);
     }
     connect(m_ed, &Editor::selectionChanged, this, [this] { refreshBwModes(); });
