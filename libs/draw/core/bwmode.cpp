@@ -21,11 +21,11 @@ BwMode bwModeFromName(const QString &name)
     return BwMode::Auto;
 }
 
-int viewGray(ColorView view, BwMode mode, Ink ink, int g)
+int viewGray(ColorView view, BwMode mode, InkKind ink, int g)
 {
     g = std::clamp(g, 0, 255);
     if (view == ColorView::Color) return g;
-    const bool shape = ink == Ink::Fill, mark = ink == Ink::Line || ink == Ink::Text;
+    const bool shape = ink == InkKind::Fill, mark = ink == InkKind::Line || ink == InkKind::Text;
     int v = g;
     switch (mode) {
     case BwMode::Auto:
@@ -48,14 +48,14 @@ int viewGray(ColorView view, BwMode mode, Ink ink, int g)
 bool bwModeIsUniform(ColorView view, BwMode mode)
 {
     for (int g : {0, 90, 200, 255}) {
-        const int f = viewGray(view, mode, Ink::Fill, g);
+        const int f = viewGray(view, mode, InkKind::Fill, g);
         for (int k = 1; k < kInkCount; ++k)
-            if (viewGray(view, mode, Ink(k), g) != f) return false;
+            if (viewGray(view, mode, InkKind(k), g) != f) return false;
     }
     return true;
 }
 
-QImage convertInkImage(const QImage &in, ColorView view, BwMode mode, Ink ink)
+QImage convertInkImage(const QImage &in, ColorView view, BwMode mode, InkKind ink)
 {
     g_converted.fetch_add(1, std::memory_order_relaxed);
     std::array<uchar, 256> lut;

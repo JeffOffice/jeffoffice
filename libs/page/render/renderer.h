@@ -42,7 +42,7 @@ struct RenderOptions {
     bool grayscale = false;
     // What the page is drawn in (the Grayscale and Black and White views, and printing in them); Color converts nothing.
     ColorView colorView = ColorView::Color;
-    // Which kinds of ink an object draws (Ink bits): the conversion draws each on its own. Not for a caller to set.
+    // Which kinds of ink an object draws (InkKind bits): the conversion draws each on its own. Not for a caller to set.
     unsigned inkMask = kAllInk;
     // The mode of the group an object is in (an object with none of its own is shown by it); set by the drawing of groups.
     BwMode groupBwMode = BwMode::Auto;
