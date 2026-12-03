@@ -76,6 +76,8 @@ void DeckWindow::createViewModeActions()
     view("view.notesMaster", tr("Notes Master"), "notebook-tabs", View::NotesMaster);
     view("view.handoutMaster", tr("Handout Master"), "files", View::HandoutMaster);
 
+    createColorViewActions();
+
     connect(m_sorter, &SlideSorter::openRequested, this, [this](int slide) {
         m_ed->setCurrentPage(slide);
         setView(View::Normal);
@@ -101,6 +103,80 @@ void DeckWindow::createViewModeActions()
             if (std::abs(m_notesPage->zoom() - zoom) > 1e-9) m_canvas->setZoom(m_notesPage->zoom());
         }
     });
+}
+
+// The three ways the slides are shown: in color, in grays, or in black and white (one at a time; the choice is the window's and is no change to the presentation). In the last two,
+// a tab appears with the choices of how each selected object is shown (and printed) there.
+void DeckWindow::createColorViewActions()
+{
+    auto *views = new QActionGroup(this);
+    auto choose = [&](const char *id, const QString &text, const QString &tip, const char *icon, ColorView v) {
+        QAction *a = mk(QString::fromLatin1(id), text, QString::fromLatin1(icon), QKeySequence(), [this, v] { setColorView(v); }, true);
+        a->setToolTip(tip);
+        a->setStatusTip(tip);
+        views->addAction(a);
+        return a;
+    };
+    choose("view.color", tr("Color"), tr("Show the slides in full color."), "palette", ColorView::Color)->setChecked(true);
+    choose("view.gray", tr("Grayscale"), tr("Show the slides in shades of gray, as a gray printout shows them."), "droplet", ColorView::Gray);
+    choose("view.blackWhite", tr("Black and White"), tr("Show the slides in pure black and white, as a black-and-white printout shows them."), "contrast", ColorView::BlackWhite);
+    mk(QStringLiteral("view.colorBack"), tr("Back to Color View"), QStringLiteral("palette"), QKeySequence(), [this] { setColorView(ColorView::Color); });
+    act("view.colorBack")->setToolTip(tr("Go back to showing the slides in full color."));
+
+    struct Choice { const char *id; BwMode mode; QString text, tip; };
+    const QVector<Choice> choices = {
+        {"view.bw.auto", BwMode::Auto, tr("Automatic"), tr("Show the selected objects in the way that suits each part of them.")},
+        {"view.bw.gray", BwMode::Gray, tr("Gray"), tr("Show the selected objects in shades of gray.")},
+        {"view.bw.light", BwMode::LightGray, tr("Light Gray"), tr("Show the selected objects in light shades of gray.")},
+        {"view.bw.inverse", BwMode::InverseGray, tr("Inverse Gray"), tr("Show the selected objects in shades of gray with light and dark swapped.")},
+        {"view.bw.grayWhite", BwMode::GrayWhite, tr("Gray with White Fill"), tr("Show the selected objects' lines and text in gray, and their fills in white.")},
+        {"view.bw.blackGray", BwMode::BlackGray, tr("Black with Gray Fill"), tr("Show the selected objects' lines and text in black, and their fills in gray.")},
+        {"view.bw.blackWhite", BwMode::BlackWhite, tr("Black with White Fill"), tr("Show the selected objects' lines and text in black, and their fills in white.")},
+        {"view.bw.black", BwMode::Black, tr("Black"), tr("Show the selected objects in black.")},
+        {"view.bw.white", BwMode::White, tr("White"), tr("Show the selected objects in white.")},
+        {"view.bw.hide", BwMode::Hidden, tr("Do Not Show"), tr("Leave the selected objects out of the Grayscale and Black and White views and out of what is printed in them.")},
+    };
+    auto *modes = new QActionGroup(this);
+    modes->setExclusive(false);
+    for (const Choice &c : choices) {
+        QAction *a = mk(QString::fromLatin1(c.id), c.text, QStringLiteral("contrast"), QKeySequence(), [this, mode = c.mode, label = c.text] {
+            if (m_ed->setSelectedBwMode(mode, tr("Show As: %1").arg(label))) refreshBwModes();
+        }, true);
+        a->setToolTip(c.tip);
+        a->setStatusTip(c.tip);
+        modes->addAction(a);
+    }
+    connect(m_ed, &Editor::selectionChanged, this, [this] { refreshBwModes(); });
+    connect(m_ed, &Editor::changed, this, [this] { refreshBwModes(); });
+}
+
+// Colors the window shows the slides in. The tab for the choices shows in the Grayscale and Black and White views.
+void DeckWindow::setColorView(ColorView view)
+{
+    m_ed->setColorView(view);
+    const char *id = view == ColorView::Gray ? "view.gray" : view == ColorView::BlackWhite ? "view.blackWhite" : "view.color";
+    act(id)->setChecked(true);
+    if (m_ribbon) {
+        m_ribbon->setContextVisible(QStringLiteral("Grayscale"), view == ColorView::Gray, view == ColorView::Gray);
+        m_ribbon->setContextVisible(QStringLiteral("Black and White"), view == ColorView::BlackWhite, view == ColorView::BlackWhite);
+    }
+    refreshBwModes();
+}
+
+// The choices that apply to the selected objects: checked when every selected object has the mode, and none when they differ. Off with nothing selected.
+void DeckWindow::refreshBwModes()
+{
+    const QVector<Item *> items = m_ed->selectedItems();
+    static const char *const ids[] = {"view.bw.auto", "view.bw.gray", "view.bw.light", "view.bw.inverse", "view.bw.grayWhite", "view.bw.blackGray", "view.bw.blackWhite", "view.bw.black", "view.bw.white", "view.bw.hide"};
+    static const BwMode modes[] = {BwMode::Auto, BwMode::Gray, BwMode::LightGray, BwMode::InverseGray, BwMode::GrayWhite, BwMode::BlackGray, BwMode::BlackWhite, BwMode::Black, BwMode::White, BwMode::Hidden};
+    for (int i = 0; i < 10; ++i) {
+        QAction *a = act(ids[i]);
+        bool all = !items.isEmpty();
+        for (const Item *it : items) all = all && it->bwMode == modes[i];
+        const QSignalBlocker block(a);
+        a->setEnabled(!items.isEmpty());
+        a->setChecked(all);
+    }
 }
 
 // The views that take the zoom controls from the canvas.

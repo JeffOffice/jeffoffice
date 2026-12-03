@@ -14,6 +14,7 @@
 // A thumbnail is drawn when it comes into view (the rest while idle) and kept
 // until its slide changes.
 
+#include "core/bwmode.h"
 #include <QAbstractScrollArea>
 #include <QHash>
 #include <QImage>
@@ -153,6 +154,7 @@ private:
     QStringList m_ids;         // the slides' ids then
     QHash<QByteArray, QImage> m_images;
     QHash<QByteArray, QImage> m_latest;   // the last thumbnail drawn for each look, at whatever size
+    ColorView m_shownView = ColorView::Color;   // the view of color the thumbnails are drawn in
     bool m_dirty = true;       // slides changed while the view was hidden
     bool m_selfChange = false; // the view itself is changing the editor's current slide
     QTimer m_syncTimer, m_renderTimer, m_scrollTimer;

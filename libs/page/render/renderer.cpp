@@ -96,6 +96,8 @@ static bool wholePixelsFor(const PaintContext &ctx)
 }
 
 // Whether a slide's drawing goes into pixels (a screen or a picture, not a PDF or paper), where its edges are whole pixels.
+static bool drawsInk(const RenderOptions &o, Ink k) { return (o.inkMask & inkBit(k)) != 0; }
+
 static bool intoPixels(const QPainter *p) { return p->paintEngine() && p->paintEngine()->type() == QPaintEngine::Raster; }
 
 // A path that is one axis-aligned rectangle (a closed run of four corners): its rectangle.
@@ -1225,12 +1227,12 @@ static void paintText(QPainter *p, const PaintContext &ctx, const TextItem &t)
     const ColorScheme &cs = ctx.doc->colors;
     const bool shaped = boxIsShape(t);
     const QPainterPath outline = shaped ? boxOutline(t) : QPainterPath();
-    if (!t.fill.isNone()) {
+    if (!t.fill.isNone() && drawsInk(ctx.opt, Ink::Fill)) {
         if (!shaped) fillSlideRect(p, wholePixelsFor(ctx), r, t.fill.brush(r, cs, lookupFor(*ctx.doc)));
         else if (const ShapeDef *def = shapeDef(t.shape); !(def && def->open && t.customPath.isEmpty())) p->fillPath(outline, t.fill.brush(outline.boundingRect(), cs, lookupFor(*ctx.doc)));
     }
     const LayoutCache::FrameLayout fl = ctx.cache->textFrame(*ctx.doc, t, ctx.pageNumber, ctx.opt);
-    if (fl.layout && fl.frame >= 0) {
+    if (fl.layout && fl.frame >= 0 && drawsInk(ctx.opt, Ink::Text)) {
         PaintOptions po;
         po.shadeFields = ctx.opt.shadeFields;
         po.showSpecial = ctx.opt.showSpecial;
@@ -1289,7 +1291,7 @@ static void paintText(QPainter *p, const PaintContext &ctx, const TextItem &t)
         p->drawLine(QPointF(mark.center().x(), mark.top() + 3), QPointF(mark.center().x(), mark.bottom() - 3));
         p->restore();
     }
-    Renderer::strokePath(p, shaped ? outline : [&] { QPainterPath pp; pp.addRect(r); return pp; }(), t.stroke, cs, wholePixelsFor(ctx) ? Renderer::Snap::Edges : Renderer::Snap::Off);
+    if (drawsInk(ctx.opt, Ink::Line)) Renderer::strokePath(p, shaped ? outline : [&] { QPainterPath pp; pp.addRect(r); return pp; }(), t.stroke, cs, wholePixelsFor(ctx) ? Renderer::Snap::Edges : Renderer::Snap::Off);
 }
 
 // A picture field's picture for one record of the mail merge list: the file
@@ -1500,19 +1502,19 @@ static void paintShape(QPainter *p, const PaintContext &ctx, const ShapeItem &s)
         const QVector<GeometryPath> parts = shapeParts(s.shape, r.size(), s.adj);
         const QRectF bounds = shapePath(s.shape, r.size(), s.adj).boundingRect();
         for (const GeometryPath &part : parts) {
-            if (s.fill.isNone() || part.fill == GeometryPath::None) continue;
+            if (s.fill.isNone() || part.fill == GeometryPath::None || !drawsInk(ctx.opt, Ink::Fill)) continue;
             fillSlidePath(p, wholePixelsFor(ctx), part.path, s.fill.brush(bounds, cs, lookupFor(*ctx.doc)));
             if (part.fill == GeometryPath::Lighten || part.fill == GeometryPath::LightenLess) p->fillPath(part.path, QColor(255, 255, 255, part.fill == GeometryPath::Lighten ? 120 : 60));
             if (part.fill == GeometryPath::Darken || part.fill == GeometryPath::DarkenLess) p->fillPath(part.path, QColor(0, 0, 0, part.fill == GeometryPath::Darken ? 90 : 45));
         }
         for (const GeometryPath &part : parts)
-            if (part.stroke) Renderer::strokePath(p, part.path, s.stroke, cs, wholePixelsFor(ctx) ? Renderer::Snap::Edges : Renderer::Snap::Off);
+            if (part.stroke && drawsInk(ctx.opt, Ink::Line)) Renderer::strokePath(p, part.path, s.stroke, cs, wholePixelsFor(ctx) ? Renderer::Snap::Edges : Renderer::Snap::Off);
     } else {
         const QPainterPath path = s.customPath.isEmpty() ? shapePath(s.shape, r.size(), s.adj) : s.customPath;
-        if (!(def && def->open) && !s.fill.isNone()) fillSlidePath(p, wholePixelsFor(ctx), path, s.fill.brush(path.boundingRect(), cs, lookupFor(*ctx.doc)));
-        Renderer::strokePath(p, path, s.stroke, cs, wholePixelsFor(ctx) ? Renderer::Snap::Edges : Renderer::Snap::Off);
+        if (!(def && def->open) && !s.fill.isNone() && drawsInk(ctx.opt, Ink::Fill)) fillSlidePath(p, wholePixelsFor(ctx), path, s.fill.brush(path.boundingRect(), cs, lookupFor(*ctx.doc)));
+        if (drawsInk(ctx.opt, Ink::Line)) Renderer::strokePath(p, path, s.stroke, cs, wholePixelsFor(ctx) ? Renderer::Snap::Edges : Renderer::Snap::Off);
     }
-    if (!s.storyId.isEmpty()) {
+    if (!s.storyId.isEmpty() && drawsInk(ctx.opt, Ink::Text)) {
         QPointF origin;
         const StoryLayout *lay = Renderer::shapeTextLayout(ctx, s, &origin);
         if (lay) {
@@ -1598,15 +1600,16 @@ static void paintTable(QPainter *p, const PaintContext &ctx, const TableItem &t)
 {
     const ColorScheme &cs = ctx.doc->colors;
     const QRectF r(QPointF(0, 0), t.rect.size());
-    if (!t.fill.isNone()) fillSlideRect(p, wholePixelsFor(ctx), r, t.fill.brush(r, cs, lookupFor(*ctx.doc)));
-    for (int row = 0; row < t.rows; ++row)
+    const bool fills = drawsInk(ctx.opt, Ink::Fill), texts = drawsInk(ctx.opt, Ink::Text), lines = drawsInk(ctx.opt, Ink::Line);
+    if (fills && !t.fill.isNone()) fillSlideRect(p, wholePixelsFor(ctx), r, t.fill.brush(r, cs, lookupFor(*ctx.doc)));
+    for (int row = 0; row < t.rows && fills; ++row)
         for (int col = 0; col < t.cols; ++col) {
             const TableCell &c = t.cell(row, col);
             if (c.covered) continue;
             const QRectF cr = t.cellRect(row, col);
             if (!c.fill.isNone()) fillSlideRect(p, wholePixelsFor(ctx), cr, c.fill.brush(cr, cs, lookupFor(*ctx.doc)));
         }
-    if (!ctx.opt.output && ctx.opt.tableGridlines) {
+    if (lines && !ctx.opt.output && ctx.opt.tableGridlines) {
         // Dashed, on the edges of the cells that have no line of their own.
         QPen g(QColor(160, 160, 160), 0);
         g.setStyle(Qt::DashLine);
@@ -1623,7 +1626,7 @@ static void paintTable(QPainter *p, const PaintContext &ctx, const TableItem &t)
                 if (c.border.right.isNone()) p->drawLine(cr.topRight(), cr.bottomRight());
             }
     }
-    for (int row = 0; row < t.rows; ++row)
+    for (int row = 0; row < t.rows && texts; ++row)
         for (int col = 0; col < t.cols; ++col) {
             const TableCell &c = t.cell(row, col);
             if (c.covered) continue;
@@ -1654,7 +1657,7 @@ static void paintTable(QPainter *p, const PaintContext &ctx, const TableItem &t)
             }
         }
     // Borders and diagonals on top.
-    for (int row = 0; row < t.rows; ++row)
+    for (int row = 0; row < t.rows && lines; ++row)
         for (int col = 0; col < t.cols; ++col) {
             const TableCell &c = t.cell(row, col);
             if (c.covered) continue;
@@ -1673,7 +1676,7 @@ static void paintTable(QPainter *p, const PaintContext &ctx, const TableItem &t)
             if (c.diagonal == 1) edge(c.diagonalLine, cr.topLeft(), cr.bottomRight());
             if (c.diagonal == 2) edge(c.diagonalLine, cr.bottomLeft(), cr.topRight());
         }
-    Renderer::strokePath(p, [&] { QPainterPath pp; pp.addRect(r); return pp; }(), t.stroke, cs, wholePixelsFor(ctx) ? Renderer::Snap::Edges : Renderer::Snap::Off);
+    if (lines) Renderer::strokePath(p, [&] { QPainterPath pp; pp.addRect(r); return pp; }(), t.stroke, cs, wholePixelsFor(ctx) ? Renderer::Snap::Edges : Renderer::Snap::Off);
 }
 
 // Draws a long Text Art from a picture of it at the size it is drawn at, made when none is kept: into pixels (not a PDF), with the page's scale and place only (no turn), a solid
@@ -1743,11 +1746,11 @@ static void paintContent(QPainter *p, const PaintContext &ctx, const Item &it)
 {
     switch (it.type()) {
     case ItemType::Text: paintText(p, ctx, static_cast<const TextItem &>(it)); break;
-    case ItemType::Picture: paintPicture(p, ctx, static_cast<const PictureItem &>(it)); break;
+    case ItemType::Picture: if (drawsInk(ctx.opt, Ink::Picture)) paintPicture(p, ctx, static_cast<const PictureItem &>(it)); break;
     case ItemType::Shape: paintShape(p, ctx, static_cast<const ShapeItem &>(it)); break;
     case ItemType::Table: paintTable(p, ctx, static_cast<const TableItem &>(it)); break;
-    case ItemType::TextArt: paintTextArt(p, ctx, static_cast<const TextArtItem &>(it)); break;
-    case ItemType::Equation: paintEquation(p, ctx, static_cast<const EquationItem &>(it)); break;
+    case ItemType::TextArt: if (drawsInk(ctx.opt, Ink::Text)) paintTextArt(p, ctx, static_cast<const TextArtItem &>(it)); break;
+    case ItemType::Equation: if (drawsInk(ctx.opt, Ink::Text)) paintEquation(p, ctx, static_cast<const EquationItem &>(it)); break;
     default: break;
     }
 }
@@ -1951,9 +1954,74 @@ void Renderer::keepEffectLayersForTest(bool on) { g_keepLayers = on; }
 
 qint64 Renderer::effectLayersMadeForTest() { return g_layersMade; }
 
+// An object in the Grayscale or Black and White view: each kind of ink it draws is drawn in color, on its own, into an image of the pixels it covers, and made what the view and the
+// object's mode say (one image when the mode treats every kind alike or the object has effects). False when the object is too large to draw so (it is then drawn as it is).
+static bool paintItemInView(QPainter *p, const PaintContext &ctx, const Item &it, BwMode mode)
+{
+    QVector<Ink> kinds;
+    switch (it.type()) {
+    case ItemType::Picture: kinds = {Ink::Picture}; break;
+    case ItemType::Line: kinds = {Ink::Line}; break;
+    case ItemType::TextArt:
+    case ItemType::Equation: kinds = {Ink::Text}; break;
+    case ItemType::Shape:
+    case ItemType::Text:
+    case ItemType::Table: kinds = {Ink::Fill, Ink::Text, Ink::Line}; break;
+    default: return false;
+    }
+    const Effects &fx = it.fx;
+    const bool effects = fx.shadow.on || (fx.glow.on && fx.glow.size > 0) || fx.reflection.on || fx.softEdge > 0 || fx.rot3d.x || fx.rot3d.y || fx.bevel.type;
+    const ColorView view = ctx.opt.colorView;
+    const bool one = effects || kinds.size() == 1 || bwModeIsUniform(view, mode);
+    const double pad = 4 + 6 * it.stroke.width + (effects ? 120 : 0);
+    const QTransform dev = p->deviceTransform();
+    // (what the painter can reach: its clip, else its whole device)
+    const QRect reach = p->hasClipping() ? dev.mapRect(p->clipBoundingRect()).toAlignedRect() : QRect(0, 0, p->device()->width(), p->device()->height());
+    const QRect px = dev.mapRect(it.bounds().adjusted(-pad, -pad, pad, pad)).toAlignedRect().intersected(reach);
+    if (px.isEmpty()) return true;
+    if (qint64(px.width()) * px.height() > 64000000) return false;
+    const QTransform into = dev * QTransform::fromTranslate(-px.x(), -px.y());
+    auto layer = [&](unsigned mask, Ink ink) {
+        QImage img(px.size(), QImage::Format_ARGB32_Premultiplied);
+        img.fill(Qt::transparent);
+        QPainter ip(&img);
+        ip.setTransform(into);
+        PaintContext c = ctx;
+        c.opt.colorView = ColorView::Color;
+        c.opt.inkMask = mask;
+        c.aroundText = nullptr;
+        Renderer::paintItem(&ip, c, it);
+        ip.end();
+        const QImage out = convertInkImage(img, view, mode, ink);
+        p->save();
+        p->setWorldTransform(dev.inverted() * p->worldTransform());
+        p->drawImage(px.topLeft(), out);
+        p->restore();
+    };
+    if (one) {
+        layer(kAllInk, kinds.first());
+    } else {
+        for (Ink k : {Ink::Fill, Ink::Picture, Ink::Text, Ink::Line})
+            if (kinds.contains(k)) layer(inkBit(k), k);
+    }
+    return true;
+}
+
 void Renderer::paintItem(QPainter *p, const PaintContext &ctx, const Item &it)
 {
     if (it.hidden || ctx.opt.hidden.contains(it.id)) return;
+    if (ctx.opt.colorView != ColorView::Color) {
+        // (an object with no mode of its own is shown as the group around it is)
+        const BwMode mode = it.bwMode != BwMode::Auto ? it.bwMode : ctx.opt.groupBwMode;
+        if (mode == BwMode::Hidden) return;
+        if (it.type() == ItemType::Group) {
+            PaintContext inner = ctx;
+            inner.opt.groupBwMode = mode;
+            for (const auto &c : static_cast<const GroupItem &>(it).children) paintItem(p, inner, *c);
+            return;
+        }
+        if (mode != BwMode::Color && paintItemInView(p, ctx, it, mode)) return;
+    }
     if (it.type() == ItemType::Group) {
         for (const auto &c : static_cast<const GroupItem &>(it).children) paintItem(p, ctx, *c);
         return;
@@ -2048,7 +2116,29 @@ void Renderer::paintItems(QPainter *p, const PaintContext &ctx, const ItemList &
 void Renderer::paintBackground(QPainter *p, const PaintContext &ctx, const Fill &bg, const QRectF &r)
 {
     if (bg.type == Fill::NoFill) return;
-    p->fillRect(r, bg.brush(r, ctx.doc->colors, lookupFor(*ctx.doc)));
+    const QBrush brush = bg.brush(r, ctx.doc->colors, lookupFor(*ctx.doc));
+    if (ctx.opt.colorView != ColorView::Color) {
+        // (in the Grayscale and Black and White views the background is drawn in color, on its own, and made what the view says, as a fill is)
+        const QTransform dev = p->deviceTransform();
+        const QRect reach = p->hasClipping() ? dev.mapRect(p->clipBoundingRect()).toAlignedRect() : QRect(0, 0, p->device()->width(), p->device()->height());
+        const QRect px = dev.mapRect(r).toAlignedRect().intersected(reach);
+        if (px.isEmpty()) return;
+        if (qint64(px.width()) * px.height() <= 64000000) {
+            QImage img(px.size(), QImage::Format_ARGB32_Premultiplied);
+            img.fill(Qt::transparent);
+            QPainter ip(&img);
+            ip.setTransform(dev * QTransform::fromTranslate(-px.x(), -px.y()));
+            ip.fillRect(r, brush);
+            ip.end();
+            const QImage out = convertInkImage(img, ctx.opt.colorView, BwMode::Auto, Ink::Fill);
+            p->save();
+            p->setWorldTransform(dev.inverted() * p->worldTransform());
+            p->drawImage(px.topLeft(), out);
+            p->restore();
+            return;
+        }
+    }
+    p->fillRect(r, brush);
 }
 
 void Renderer::paintMaster(QPainter *p, const PaintContext &ctx, const MasterPage &m, double xOffset)

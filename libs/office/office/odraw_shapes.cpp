@@ -256,6 +256,10 @@ public:
         QRectF rect;
         place(s, parent, &rect);
         ItemPtr it = makeItem(s, rect);
+        // (the mode for the Grayscale and Black and White views: the values after the first two are the standard's in order; a value that is none of them is automatic)
+        if (it)
+            if (const quint32 mode = s.props.value(0x0304, 1); mode == 0) it->bwMode = BwMode::Color;
+            else if (mode >= 2 && mode <= 10) it->bwMode = BwMode(mode);
         if (it && ctx.richLook)
             if (const QByteArray xml = s.props.complex(0x03A9); !xml.isEmpty()) ctx.richLook(*it, xml);
         if (it) client(*it, s);

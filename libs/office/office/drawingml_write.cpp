@@ -40,6 +40,12 @@ namespace {
 void begin(QXmlStreamWriter &w, const char *name) { w.writeStartElement(QLatin1String(name)); }
 void attribute(QXmlStreamWriter &w, const char *name, const QString &value) { w.writeAttribute(QLatin1String(name), value); }
 void attribute(QXmlStreamWriter &w, const char *name, qint64 value) { w.writeAttribute(QLatin1String(name), QString::number(value)); }
+// The shape's properties element, with the mode for the Grayscale and Black and White views when the shape has one of its own.
+void beginShapeProps(QXmlStreamWriter &w, const Item &item)
+{
+    begin(w, "p:spPr");
+    if (item.bwMode != BwMode::Auto) w.writeAttribute(QStringLiteral("bwMode"), bwModeName(item.bwMode));
+}
 // An element with nothing in it.
 void leaf(QXmlStreamWriter &w, const char *name)
 {
@@ -759,7 +765,7 @@ void writeTextBox(QXmlStreamWriter &w, const TextItem &t, DrawingWriteContext &c
     if (ph.is) writePlaceholder(w, ph);
     w.writeEndElement();
     w.writeEndElement();
-    begin(w, "p:spPr");
+    beginShapeProps(w, t);
     writeTransform(w, t.rect, t.rotation, t.flipH, t.flipV);
     writePreset(w, QStringLiteral("rect"));
     writeLook(w, t, ctx);
@@ -804,7 +810,7 @@ void writeTextArt(QXmlStreamWriter &w, const TextArtItem &a, DrawingWriteContext
     leaf(w, "p:cNvSpPr");
     leaf(w, "p:nvPr");
     w.writeEndElement();
-    begin(w, "p:spPr");
+    beginShapeProps(w, a);
     writeTransform(w, a.rect, a.rotation, a.flipH, a.flipV);
     writePreset(w, QStringLiteral("rect"));
     leaf(w, "a:noFill");
@@ -920,7 +926,7 @@ void writeForm(QXmlStreamWriter &w, const ShapeItem &s, DrawingWriteContext &ctx
     if (ph.is) writePlaceholder(w, ph);
     w.writeEndElement();
     w.writeEndElement();
-    begin(w, "p:spPr");
+    beginShapeProps(w, s);
     writeTransform(w, s.rect, s.rotation, s.flipH, s.flipV);
     QVector<QPair<QString, double>> adjustments;
     const Geometry preset = presetOf(s, &adjustments);
@@ -982,7 +988,7 @@ void writePicture(QXmlStreamWriter &w, const PictureItem &p, DrawingWriteContext
         writePlaceholder(w, slot);
         w.writeEndElement();
         w.writeEndElement();
-        begin(w, "p:spPr");
+        beginShapeProps(w, p);
         writeTransform(w, p.rect, p.rotation, p.flipH, p.flipV);
         writePreset(w, QStringLiteral("rect"));
         writeLook(w, p, ctx);
@@ -1113,7 +1119,7 @@ void writePicture(QXmlStreamWriter &w, const PictureItem &p, DrawingWriteContext
     w.writeEndElement();
     w.writeEndElement();
 
-    begin(w, "p:spPr");
+    beginShapeProps(w, p);
     writeTransform(w, p.rect, p.rotation, p.flipH, p.flipV);
     const QString mask = presetForShape(p.maskShape);
     writePreset(w, mask.isEmpty() ? QStringLiteral("rect") : mask);
@@ -1251,7 +1257,7 @@ void writeConnector(QXmlStreamWriter &w, const LineItem &l, DrawingWriteContext 
     w.writeEndElement();
     leaf(w, "p:nvPr");
     w.writeEndElement();
-    begin(w, "p:spPr");
+    beginShapeProps(w, l);
     writeTransform(w, frame.rect, frame.rotation, frame.flipH, frame.flipV);
     QVector<QPair<QString, double>> adjustments;
     if (bent && !corner && std::fabs(l.bend - 0.5) > 1e-6) adjustments.append({QStringLiteral("adj1"), l.bend * 100000});
@@ -1287,6 +1293,7 @@ void writeGroup(QXmlStreamWriter &w, const GroupItem &g, DrawingWriteContext &ct
     leaf(w, "p:nvPr");
     w.writeEndElement();
     begin(w, "p:grpSpPr");
+    if (g.bwMode != BwMode::Auto) w.writeAttribute(QStringLiteral("bwMode"), bwModeName(g.bwMode));
     writeTransform(w, g.bounds(), 0, false, false, true);
     w.writeEndElement();
     for (const ItemPtr &c : g.children) writeShape(w, *c, ctx, skipped);
@@ -1408,6 +1415,7 @@ void writeTable(QXmlStreamWriter &w, const TableItem &t, DrawingWriteContext &ct
     for (int c = 0; c < t.cols; ++c) width += std::max(0.0, t.colW[c]);
     for (int r = 0; r < t.rows; ++r) height += std::max(0.0, t.rowH[r]);
     begin(w, "p:graphicFrame");
+    if (t.bwMode != BwMode::Auto) w.writeAttribute(QStringLiteral("bwMode"), bwModeName(t.bwMode));
     begin(w, "p:nvGraphicFramePr");
     writeIdentity(w, t, id, QCoreApplication::translate("DrawingWriter", "Table"), ctx);
     begin(w, "p:cNvGraphicFramePr");

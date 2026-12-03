@@ -646,6 +646,7 @@ qt_add_executable(jdtests
   tests/deck/tst_deck_odp.cpp
   tests/office/odfvalidate.cpp
   tests/deck/tst_deck_output.cpp
+  tests/deck/tst_deck_colorviews.cpp
   tests/deck/tst_deck_pptxexport.cpp
   tests/deck/tst_deck_pptximport.cpp
   tests/deck/tst_deck_pixelsnap.cpp

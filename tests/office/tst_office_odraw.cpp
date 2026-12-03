@@ -2,6 +2,7 @@
 #include "officehelpers.h"
 #include "../timing.h"
 #include "core/blipeffects.h"
+#include "core/bwmode.h"
 #include "core/fonts.h"
 
 class OfficeOdrawTests : public QObject {
@@ -1014,6 +1015,14 @@ private Q_SLOTS:
         QVERIFY(s);
         QVERIFY(s->fill.isNone());
         QVERIFY(s->stroke.isNone());
+        // The mode for the Grayscale and Black and White views (the property 0x0304): its values in order, none or a value that is not the format's is automatic.
+        const jp::BwMode wanted[] = {jp::BwMode::Color, jp::BwMode::Auto, jp::BwMode::Gray, jp::BwMode::LightGray, jp::BwMode::InverseGray, jp::BwMode::GrayWhite, jp::BwMode::BlackGray, jp::BwMode::BlackWhite, jp::BwMode::Black, jp::BwMode::White, jp::BwMode::Hidden, jp::BwMode::Auto};
+        for (quint32 v = 0; v < 12; ++v) {
+            const ItemList modes = readOdrawShapes(odDrawing(odShape(1, 0xA00, {{0x0304, v}}, odClientAnchor(0, 0, 10, 10))), odContext());
+            QCOMPARE(int(modes.size()), 1);
+            QCOMPARE(modes[0]->bwMode, wanted[v]);
+        }
+        QCOMPARE(plain[0]->bwMode, jp::BwMode::Auto);
         // A shape with no anchor has no place; the host's client records may give it one.
         const ItemList unplaced = readOdrawShapes(odDrawing(odShape(1, 0xA00, {})), odContext());
         QCOMPARE(int(unplaced.size()), 1);

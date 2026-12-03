@@ -10,6 +10,7 @@
 // section's slides away (and again brings them back), and right-click opens
 // its menu. A slide dropped under a heading is in that section.
 
+#include "core/bwmode.h"
 #include <QJsonArray>
 #include <QListWidget>
 #include <QSet>
@@ -89,6 +90,7 @@ private:
     bool slideHidden(int slide) const;   // in a section folded away
     Editor *m_ed;
     QTimer m_timer;
+    ColorView m_shownView = ColorView::Color;   // the view of color the thumbnails are drawn in
     bool m_updating = false;
     QSet<QString> m_collapsed;
     // The rows as last built: what each shows, and the sections' first rows.

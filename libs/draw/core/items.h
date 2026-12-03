@@ -2,6 +2,7 @@
 // Frames that sit on a page. All geometry is in points (1/72 inch), in page
 // coordinates. `rect` is the unrotated frame; rotation turns it about its center.
 
+#include "core/bwmode.h"
 #include "core/textdirection.h"
 #include "core/itemsfwd.h"
 #include "core/removebg.h"
@@ -42,6 +43,8 @@ public:
     bool decorative = false;
     // Not drawn, printed, or picked on the page (Selection Pane's eye); the object stays, with its place and its name.
     bool hidden = false;
+    // How the object is drawn and printed in the Grayscale and Black and White views (the file format's black-and-white mode of a shape).
+    BwMode bwMode = BwMode::Auto;
     QString hyperlink;
     // What the pointer coming onto the object does in a show (a mouse-over action), as a link; nothing when empty.
     QString hoverLink;

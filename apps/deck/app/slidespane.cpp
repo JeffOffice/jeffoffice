@@ -102,6 +102,11 @@ SlidesPane::SlidesPane(Editor *ed, QWidget *parent) : QListWidget(parent), m_ed(
     m_timer.setSingleShot(true);
     m_timer.setInterval(120);
     connect(&m_timer, &QTimer::timeout, this, &SlidesPane::rebuild);
+    connect(m_ed, &Editor::viewChanged, this, [this] {
+        if (m_shownView == m_ed->view.colorView) return;
+        m_shownView = m_ed->view.colorView;
+        rebuild();
+    });
     connect(this, &QListWidget::currentRowChanged, this, [this](int row) {
         const int slide = slideOfRow(row);
         if (!m_updating && slide >= 0 && slide != m_ed->currentPage()) m_ed->setCurrentPage(slide);
@@ -158,6 +163,7 @@ void SlidesPane::rebuild()
     PaintContext ctx;
     ctx.doc = d;
     ctx.cache = &m_ed->cache();
+    ctx.opt.colorView = m_ed->view.colorView;
     ctx.opt.filtersLater = true;   // (the window builds the thumbnails again when the editor says it changed, as it does when filters finish)
     const double scale = kThumbWidth / std::max(1.0, d->pageSize().width());
     // The thumbnails keep the slides' shape (4:3 or 16:9).

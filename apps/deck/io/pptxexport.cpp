@@ -1510,6 +1510,10 @@ QString Exporter::tree(const PageBase &page, const QString &part, const QString 
             chartFrames[it->id] = objectFrame(charts.value(it->id), *it, part, ctx, where, frameIds);
     });
     QStringList left;
+    // (a chart's frame has a place for the mode, but the chart's own part is written by another path: the save says so)
+    walkItems(page.items, [&](const ItemPtr &it) {
+        if (chartFrames.contains(it->id) && it->bwMode != BwMode::Auto) left << QCoreApplication::translate("PptxExport", "How a chart is shown in the Grayscale and Black and White views can't be saved in this kind of file.");
+    });
     auto write = [&](const ItemList &list, size_t from, size_t to) {
         return QString::fromUtf8(fragment([&](QXmlStreamWriter &w) {
             for (size_t i = from; i < to; ++i) {

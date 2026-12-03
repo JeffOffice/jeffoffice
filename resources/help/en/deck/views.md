@@ -1,5 +1,5 @@
 # Outline view, the Slide Sorter, and Slide Master view
-<!-- keywords: outline view, outline, slide sorter, sorter, views, normal view, notes page, notes page view, notes master, handout master, handout, slides per page, page layout, slide master, slide master view, master view, layout, layouts, insert layout, insert slide master, master layout, insert placeholder, placeholder, preserve, rename layout, delete layout, close master view, hide background graphics, footers, title, thumbnails, grid, reorder slides, move slides, select slides, promote, demote, tab, titles, text only, zoom, thumbnails size -->
+<!-- keywords: grayscale view, black and white view, color view, light gray, inverse gray, do not show, outline view, outline, slide sorter, sorter, views, normal view, notes page, notes page view, notes master, handout master, handout, slides per page, page layout, slide master, slide master view, master view, layout, layouts, insert layout, insert slide master, master layout, insert placeholder, placeholder, preserve, rename layout, delete layout, close master view, hide background graphics, footers, title, thumbnails, grid, reorder slides, move slides, select slides, promote, demote, tab, titles, text only, zoom, thumbnails size -->
 
 Normal view is where you edit one slide at a time. Two other views help when you work on the whole presentation: **Outline View** for the words, and **Slide Sorter** for the order of the slides. **Slide Master view** is for the look that all your slides share. Switch on the **View** tab, in **Presentation Views** and **Master Views**, or with the buttons on the status bar.
 
@@ -103,6 +103,20 @@ Click **View > Presentation Views > Normal**, or the **Normal** button on the st
 - [View tab](tab-view)
 - [Add, change, and delete slides](slides)
 - [Type and format text](text)
+
+## Grayscale and Black and White views
+
+For handouts that will be printed without color, you can see the slides the way a gray or black-and-white printer will draw them. On the **View** tab, in **Color Views**, choose **Grayscale** (every color becomes a shade of gray) or **Black and White** (every point is pure black or pure white). **Color** goes back to normal. The slide, the slide list, and the Slide Sorter follow the choice; the slide show is always in color. The choice belongs to this window and is not saved in the file. Print and Export to PDF draw in the same way when you pick **Grayscale** or **Pure Black and White** there.
+
+Something can vanish: light gray text on a dark picture may turn into one shade of gray. In these two views a tab with the same name appears. Select one or more objects, then choose how they are shown in this view and in print, in **Change Selected Objects**:
+
+- **Automatic** turns each color into its gray, or into black or white.
+- **Gray**, **Light Gray**, and **Inverse Gray** show every color as that kind of gray (inverse swaps light and dark).
+- **Gray with White Fill** draws lines and text in gray and fills in white. **Black with Gray Fill** draws lines and text in black and fills in gray. **Black with White Fill** draws lines and text in black and fills in white.
+- **Black** and **White** draw the whole object in one color.
+- **Do Not Show** leaves the object out of these views and out of what is printed in them.
+
+A choice marked with a check applies to every selected object; with a mix, none is checked. One **Undo** takes back a choice for all of them. A group's choice applies to what is in it that has no choice of its own. **Back to Color View** closes the tab. A presentation saved as a .pptx file keeps the choices, and a file from another program that has them opens with them. An OpenDocument presentation has no place for them: the save tells you so.
 
 ## Reading View
 

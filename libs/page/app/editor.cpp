@@ -276,6 +276,7 @@ RenderOptions Editor::renderOptions() const
     o.shadeFields = view.fields;
     o.showSpecial = view.special;
     o.tableGridlines = view.gridlines;
+    o.colorView = view.colorView;
     if (isEditingText()) {
         o.editStory = m_text.storyId;
         o.selFrom = m_cursor.selectionStart();
@@ -818,6 +819,18 @@ void Editor::endCrop(bool keep)
         else cancelChange();
     }
     Q_EMIT viewChanged();
+}
+
+bool Editor::setSelectedBwMode(BwMode mode, const QString &label)
+{
+    const QVector<Item *> items = selectedItems();
+    bool differs = false;
+    for (const Item *it : items) differs = differs || it->bwMode != mode;
+    if (!differs) return false;
+    change(label, [&] {
+        for (Item *it : selectedItems()) it->bwMode = mode;
+    });
+    return true;
 }
 
 void Editor::beginChange(const QString &label)

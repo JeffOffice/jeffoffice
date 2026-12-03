@@ -2,6 +2,7 @@
 // Paints pages and frames with QPainter. The same code renders to the screen,
 // thumbnails, PDF, pictures and the printer.
 
+#include "core/bwmode.h"
 #include "core/document.h"
 #include "core/fill.h"
 #include "core/stylefwd.h"
@@ -39,6 +40,12 @@ struct RenderOptions {
     int specialKinds = tp::special::All;   // which marks (tp::special bits)
     bool tableGridlines = false;   // dashed gridlines along the edges of table cells that have no line (screen only: never printed, exported, or saved)
     bool grayscale = false;
+    // What the page is drawn in (the Grayscale and Black and White views, and printing in them); Color converts nothing.
+    ColorView colorView = ColorView::Color;
+    // Which kinds of ink an object draws (Ink bits): the conversion draws each on its own. Not for a caller to set.
+    unsigned inkMask = kAllInk;
+    // The mode of the group an object is in (an object with none of its own is shown by it); set by the drawing of groups.
+    BwMode groupBwMode = BwMode::Auto;
     // Text editing visuals for one story.
     QString editStory;
     int selFrom = -1, selTo = -1;

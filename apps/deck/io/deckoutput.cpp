@@ -253,6 +253,16 @@ bool deviceMakesGray(const QPainter *p)
     return pdf && pdf->colorModel() == QPdfWriter::ColorModel::Grayscale;
 }
 
+// Whether any object of the presentation (a slide's, a layout's, or a master's) has a mode of its own for the Grayscale and Black and White views.
+bool anyBwMode(const Document &d)
+{
+    bool any = false;
+    d.forEachItem([&](Item *it, int, const QString &) { any = any || it->bwMode != BwMode::Auto; });
+    return any;
+}
+
+ColorView viewOf(const OutputOptions &o) { return o.blackAndWhite ? ColorView::BlackWhite : o.grayscale ? ColorView::Gray : ColorView::Color; }
+
 struct Sheet {
     QPainter *p;
     const Document &d;
@@ -599,13 +609,14 @@ void paintCommentsPage(const Sheet &s, int slide, int part, const CommentsLayout
 }
 
 // Paints the page as the device draws it.
-void paintPlain(QPainter *p, const Document &d, LayoutCache *cache, const OutputOptions &o, int page, const QSizeF &paper, TextOutput output, PdfTagger *tags = nullptr)
+void paintPlain(QPainter *p, const Document &d, LayoutCache *cache, const OutputOptions &o, int page, const QSizeF &paper, TextOutput output, PdfTagger *tags = nullptr, bool inView = false)
 {
     LayoutCache own;
     Sheet s{p, d, PaintContext(), o, paper};
     s.ctx.doc = &d;
     s.ctx.cache = cache ? cache : &own;
     s.ctx.opt.output = true;
+    if (inView) s.ctx.opt.colorView = viewOf(o);   // (objects with a mode of their own are drawn by it, as the view shows them)
     s.ctx.opt.textOutput = output;
     s.ctx.opt.flattenTransparency = o.archive;   // (PDF/A-1 allows no transparency)
     PageTagger tagger(tags, [](const Item &it) {
@@ -651,7 +662,7 @@ void paintGrayPixels(QPainter *p, const Document &d, LayoutCache *cache, const O
         ip.setRenderHint(QPainter::TextAntialiasing);
         ip.setRenderHint(QPainter::SmoothPixmapTransform);
         ip.scale(img.width() / paper.width(), img.height() / paper.height());
-        paintPlain(&ip, d, cache, o, page, paper, textOutputOf(p));
+        paintPlain(&ip, d, cache, o, page, paper, textOutputOf(p), nullptr, true);
     }
     p->save();
     // (pure black and white: each point is black or white, from the middle of the gray; the pixels are not smoothed into grays again)
@@ -763,7 +774,7 @@ QString outputOutlineText(const Document &d, const OutputOptions &o)
 
 void paintOutputPage(QPainter *p, const Document &d, LayoutCache *cache, const OutputOptions &o, int page, const QSizeF &paper, PdfTagger *tags)
 {
-    if (o.blackAndWhite || (o.grayscale && !deviceMakesGray(p))) paintGrayPixels(p, d, cache, o, page, paper);
+    if (o.blackAndWhite || (o.grayscale && (!deviceMakesGray(p) || anyBwMode(d)))) paintGrayPixels(p, d, cache, o, page, paper);
     else paintPlain(p, d, cache, o, page, paper, textOutputOf(p), tags);
 }
 

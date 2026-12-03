@@ -463,6 +463,12 @@ void Reader::decorate(Item &it, const QDomElement &cNvPr, const Frame &frame, co
     it.altTitle = attr(cNvPr, QStringLiteral("title"));
     it.decorative = decorativeOf(cNvPr);
     it.hidden = parseBool(attr(cNvPr, QStringLiteral("hidden")));
+    // (the mode for the Grayscale and Black and White views, from the shape's own properties first, then those it inherits; a value that is none of the standard's is automatic)
+    for (const QDomElement &props : properties)
+        if (hasAttr(props, QStringLiteral("bwMode"))) {
+            it.bwMode = bwModeFromName(attr(props, QStringLiteral("bwMode")));
+            break;
+        }
     if (const std::optional<bool> lock = aspectLockOf(cNvPr)) it.lockAspect = *lock;
     it.hyperlink = hyperlinkOf(cNvPr);
     it.hoverLink = linkOfClick(childNamed(cNvPr, "hlinkHover"), m_ctx);
@@ -517,6 +523,7 @@ ItemPtr Reader::group(const QDomElement &e)
     g->altTitle = attr(cNvPr, QStringLiteral("title"));
     g->decorative = decorativeOf(cNvPr);
     g->hidden = hiddenGroup;
+    g->bwMode = bwModeFromName(attr(props, QStringLiteral("bwMode")));
     g->hyperlink = hyperlinkOf(cNvPr);
     g->wrap.mode = Wrap::None;
     g->syncRect();

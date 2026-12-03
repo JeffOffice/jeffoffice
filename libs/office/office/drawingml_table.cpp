@@ -285,6 +285,7 @@ ItemPtr readTable(const QDomElement &frame, const DrawingContext &ctx, const Tex
     t->altTitle = attr(cNvPr, QStringLiteral("title"));
     t->decorative = decorativeOf(cNvPr);
     t->hidden = parseBool(attr(cNvPr, QStringLiteral("hidden")));
+    t->bwMode = bwModeFromName(attr(frame, QStringLiteral("bwMode")));   // (the frame's mode for the Grayscale and Black and White views; a value that is not the standard's is automatic)
     t->wrap.mode = Wrap::None;
     for (const QDomElement &g : gridCols) t->colW.append(std::clamp(parseLength(attr(g, QStringLiteral("w")), 0), 0.0, kMaxPoint));
     for (const QDomElement &r : trs) t->rowH.append(std::clamp(parseLength(attr(r, QStringLiteral("h")), 0), 0.0, kMaxPoint));
@@ -534,6 +535,7 @@ void writeTable(QXmlStreamWriter &w, const TableItem &t, DrawingWriteContext &ct
     if (t.rows <= 0 || t.cols <= 0 || t.colW.size() < t.cols || t.rowH.size() < t.rows || t.cells.size() < qsizetype(t.rows) * t.cols) return;
     const int id = shapeNumber(ctx, t);
     w.writeStartElement(QStringLiteral("p:graphicFrame"));
+    if (t.bwMode != BwMode::Auto) w.writeAttribute(QStringLiteral("bwMode"), bwModeName(t.bwMode));
     w.writeStartElement(QStringLiteral("p:nvGraphicFramePr"));
     w.writeStartElement(QStringLiteral("p:cNvPr"));
     w.writeAttribute(QStringLiteral("id"), QString::number(id));

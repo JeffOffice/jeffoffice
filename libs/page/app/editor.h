@@ -57,6 +57,8 @@ struct ViewOptions {
     // Snap to a grid of this spacing (points) from the page's top left, when nothing nearer to snap to.
     bool snapGrid = false;
     double gridSpacing = 6;
+    // What the page is shown in (the window's choice of Color, Grayscale, or Black and White; not kept in the file, and not a change to it).
+    ColorView colorView = ColorView::Color;
 };
 
 // The drag-and-drop format of Extra Content: the ids of the items, one a line.
@@ -129,6 +131,11 @@ public:
     QSizeF surfaceSize() const;
     int surfacePageNumber() const;     // for fields on master pages
     RenderOptions renderOptions() const;
+    // The window's view of color: the slide, its thumbnails, and the sorter are drawn in it.
+    void setColorView(ColorView v) { if (view.colorView == v) return; view.colorView = v; Q_EMIT viewChanged(); }
+    // The mode for the Grayscale and Black and White views of the selected objects, as one step of Undo (the groups' own, not those of what they hold). False when nothing is
+    // selected or nothing would change.
+    bool setSelectedBwMode(BwMode mode, const QString &label);
     // Misspelled [start, end) ranges in a story (empty when checking is off).
     QVector<QPair<int, int>> misspelledIn(const QString &storyId) const;
     void invalidateSpelling() { m_spell.clear(); notifyLive(); }   // after the dictionary changes

@@ -114,6 +114,11 @@ SlideSorter::SlideSorter(Editor *ed, QWidget *parent) : QAbstractScrollArea(pare
         rebaseSelection();
         documentChanged();
     });
+    connect(m_ed, &Editor::viewChanged, this, [this] {
+        if (m_shownView == m_ed->view.colorView) return;
+        m_shownView = m_ed->view.colorView;
+        documentChanged();
+    });
     connect(m_ed, &Editor::pageChanged, this, &SlideSorter::currentChanged);
     connect(m_ed, &Editor::documentReplaced, this, [this] {
         m_sel.clear();
@@ -364,6 +369,7 @@ QList<QByteArray> SlideSorter::slideKeys() const
     global.addData(compact(d->appData));
     for (int k = 0; k < SlotCount; ++k) global.addData(QByteArray::number(d->colors.c[k].rgba()));
     global.addData(d->fonts.heading.toUtf8() + '|' + d->fonts.body.toUtf8());
+    global.addData(QByteArray::number(int(m_ed->view.colorView)));
     const QByteArray context = global.result().toHex() + '@' + QByteArray::number(thumbSize().width()) + 'x' + QByteArray::number(devicePixelRatioF());
     // The masters a slide is drawn over, once each.
     QHash<QString, QPair<QByteArray, bool>> masters;
@@ -464,6 +470,7 @@ void SlideSorter::renderNext()
     PaintContext ctx;
     ctx.doc = d;
     ctx.cache = &m_ed->cache();
+    ctx.opt.colorView = m_ed->view.colorView;
     ctx.opt.filtersLater = true;   // (the thumbnail is drawn again when filters finish: its key holds blipFiltersFinished)
     const double dpr = devicePixelRatioF();
     QImage img = Renderer::renderToImage(ctx, pick, thumbSize().width() * dpr / std::max(1.0, d->pageSize().width()));

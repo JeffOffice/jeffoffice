@@ -1096,6 +1096,24 @@
           ]
         },
         {
+          "name": "Color Views",
+          "keytip": "ZC",
+          "items": [
+            {
+              "large": "view.color",
+              "keytip": "CL"
+            },
+            {
+              "large": "view.gray",
+              "keytip": "GS"
+            },
+            {
+              "large": "view.blackWhite",
+              "keytip": "BW"
+            }
+          ]
+        },
+        {
           "name": "Master Views",
           "keytip": "ZM",
           "items": [
@@ -1955,6 +1973,134 @@
             {
               "large": "pic.keepRemoval",
               "keytip": "KC"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Grayscale",
+      "keytip": "JG",
+      "context": "Grayscale",
+      "color": "notesMaster",
+      "groups": [
+        {
+          "name": "Change Selected Objects",
+          "keytip": "ZO",
+          "items": [
+            {
+              "small": "view.bw.auto",
+              "keytip": "AU"
+            },
+            {
+              "small": "view.bw.gray",
+              "keytip": "GR"
+            },
+            {
+              "small": "view.bw.light",
+              "keytip": "LG"
+            },
+            {
+              "small": "view.bw.inverse",
+              "keytip": "IV"
+            },
+            {
+              "small": "view.bw.grayWhite",
+              "keytip": "GW"
+            },
+            {
+              "small": "view.bw.blackGray",
+              "keytip": "BG"
+            },
+            {
+              "small": "view.bw.blackWhite",
+              "keytip": "BW"
+            },
+            {
+              "small": "view.bw.black",
+              "keytip": "BK"
+            },
+            {
+              "small": "view.bw.white",
+              "keytip": "WH"
+            },
+            {
+              "small": "view.bw.hide",
+              "keytip": "DN"
+            }
+          ]
+        },
+        {
+          "name": "Close",
+          "keytip": "ZC",
+          "items": [
+            {
+              "large": "view.colorBack",
+              "keytip": "BC"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Black and White",
+      "keytip": "JB",
+      "context": "Black and White",
+      "color": "notesMaster",
+      "groups": [
+        {
+          "name": "Change Selected Objects",
+          "keytip": "ZO",
+          "items": [
+            {
+              "small": "view.bw.auto",
+              "keytip": "AU"
+            },
+            {
+              "small": "view.bw.gray",
+              "keytip": "GR"
+            },
+            {
+              "small": "view.bw.light",
+              "keytip": "LG"
+            },
+            {
+              "small": "view.bw.inverse",
+              "keytip": "IV"
+            },
+            {
+              "small": "view.bw.grayWhite",
+              "keytip": "GW"
+            },
+            {
+              "small": "view.bw.blackGray",
+              "keytip": "BG"
+            },
+            {
+              "small": "view.bw.blackWhite",
+              "keytip": "BW"
+            },
+            {
+              "small": "view.bw.black",
+              "keytip": "BK"
+            },
+            {
+              "small": "view.bw.white",
+              "keytip": "WH"
+            },
+            {
+              "small": "view.bw.hide",
+              "keytip": "DN"
+            }
+          ]
+        },
+        {
+          "name": "Close",
+          "keytip": "ZC",
+          "items": [
+            {
+              "large": "view.colorBack",
+              "keytip": "BC"
             }
           ]
         }

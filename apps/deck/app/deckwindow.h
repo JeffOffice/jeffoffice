@@ -524,6 +524,9 @@ private:
     bool askAboutShow(const QString &question, const QString &keep, const QString &discard);
     void tellAboutShow(const QString &text);
     void createViewModeActions();   // deckwindow_views.cpp
+    void createColorViewActions();   // deckwindow_views.cpp: Color, Grayscale, and Black and White, and how selected objects are shown in the last two
+    void setColorView(ColorView view);
+    void refreshBwModes();
     void createMasterActions();     // deckwindow_master.cpp
     void createNotesMasterActions();   // deckwindow_notesmaster.cpp
     void addNotesMasterParts(struct RibbonParts &parts);
