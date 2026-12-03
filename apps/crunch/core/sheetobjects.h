@@ -14,7 +14,7 @@
 
 #include "core/document.h"
 #include "core/objectclip.h"
-#include "core/objectstate.h"
+#include "sheetedit/objectstate.h"
 #include "core/sheetcontrols.h"
 #include "core/sheetembeds.h"
 #include "core/sheetslicers.h"

@@ -2,7 +2,7 @@
 
 #include "calc/value.h"
 #include "core/formulaspot.h"
-#include "core/outline.h"
+#include "sheetedit/outline.h"
 #include "sheet/cellref.h"
 #include "sheet/pagesetup.h"
 

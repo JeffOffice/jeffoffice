@@ -2,7 +2,7 @@
 // Data > Queries & Connections: every query of the workbook (a table made by Get Data) with its name, the file it reads, when it last ran, the rows it gave, and whether it can be run, and the commands
 // for it. The pane only lists and asks: the window reads the files and changes the workbook.
 
-#include "core/editsession.h"
+#include "sheetedit/editsession.h"
 
 #include <QDialog>
 #include <QVector>

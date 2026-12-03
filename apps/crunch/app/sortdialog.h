@@ -2,7 +2,7 @@
 // The Sort dialog: the levels of a sort (the column or row to sort by, on its values, its cell color, or its font color; in which order, or with which color first), whether the first row is
 // a header, whether case matters, and whether to sort from left to right. It reads the names of the columns, and the colors and icons in a column, through the functions it is given.
 
-#include "core/sortspec.h"
+#include "sheetedit/sortspec.h"
 
 #include <QColor>
 #include <QDialog>

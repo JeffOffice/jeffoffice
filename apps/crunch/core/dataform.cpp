@@ -1,6 +1,6 @@
 #include "core/dataform.h"
 
-#include "core/gotospecial.h"
+#include "sheetedit/gotospecial.h"
 #include "calc/formula.h"
 #include "calc/value.h"
 #include "sheet/cellref.h"

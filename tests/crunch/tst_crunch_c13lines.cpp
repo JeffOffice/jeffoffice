@@ -1,7 +1,7 @@
 // Tests of the first-release lines closed in round 13 of JeffCrunch: the built-in themed cell styles, Repeat, and the Undo history list.
 #include "app/crunchinfo.h"
 #include "app/crunchwindow.h"
-#include "core/editsession.h"
+#include "sheetedit/editsession.h"
 #include "core/fonts.h"
 #include "core/cellstyles.h"
 #include "crunchbooks.h"

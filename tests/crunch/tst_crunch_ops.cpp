@@ -5,7 +5,7 @@
 #include "app/filldialogs.h"
 #include "app/settings.h"
 #include "core/appinfo.h"
-#include "core/flashfill.h"
+#include "sheetedit/flashfill.h"
 #include "core/fonts.h"
 #include "crunchbooks.h"
 #include "crunchwindowhelpers.h"

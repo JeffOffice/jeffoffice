@@ -1,6 +1,6 @@
 #include "core/autocomplete.h"
 
-#include "core/editsession.h"
+#include "sheetedit/editsession.h"
 
 namespace jp::crunch {
 

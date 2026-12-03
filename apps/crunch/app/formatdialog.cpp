@@ -2,7 +2,7 @@
 
 #include "app/icons.h"
 #include "app/widgets.h"
-#include "core/editsession.h"
+#include "sheetedit/editsession.h"
 #include "core/formatcodes.h"
 
 #include <QCheckBox>

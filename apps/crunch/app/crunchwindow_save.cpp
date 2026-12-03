@@ -19,7 +19,7 @@
 #include "app/telemetry.h"
 #include "core/sheetobjects.h"
 #include "core/appinfo.h"
-#include "core/loader.h"
+#include "sheetedit/loader.h"
 #include "sheet/xlsxsave.h"
 
 #include <QTimer>

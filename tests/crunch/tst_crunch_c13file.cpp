@@ -2,7 +2,7 @@
 #include "app/anchordialogs.h"
 #include "app/crunchwindow.h"
 #include "app/customviewsdialog.h"
-#include "core/editsession.h"
+#include "sheetedit/editsession.h"
 #include "core/errorcheck.h"
 #include "io/zip.h"
 #include "sheet/calculation.h"

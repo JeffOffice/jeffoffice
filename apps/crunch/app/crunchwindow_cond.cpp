@@ -6,7 +6,7 @@
 #include "app/condrulesdialog.h"
 #include "app/crunchwindow.h"
 
-#include "core/editsession.h"
+#include "sheetedit/editsession.h"
 #include "grid/gridview.h"
 #include "calc/dates.h"
 #include "calc/formula.h"

@@ -52,19 +52,19 @@ apps/crunch/app/textimportdialog.h | window and dialog code of an app: main thre
 apps/crunch/app/threadspane.cpp | window and dialog code of an app: main thread
 apps/crunch/core/advancedfilter.h | the person's locale as the default of a parse made on the main thread
 apps/crunch/core/dataform.cpp | data form: main thread, reads what the person types
-apps/crunch/core/editfilter.cpp | edit session: plans and refusals made on the main thread
-apps/crunch/core/editfind.cpp | edit session: plans and refusals made on the main thread
-apps/crunch/core/editflash.cpp | edit session: plans and refusals made on the main thread
-apps/crunch/core/editformat.cpp | edit session: plans and refusals made on the main thread
-apps/crunch/core/editnotes.cpp | edit session: plans and refusals made on the main thread
-apps/crunch/core/editops.cpp | main thread only, checked: edit session: plans and refusals made on the main thread; the find pane of JeffWrite includes it, but its search thread runs scanRegex only
-apps/crunch/core/editpaste.cpp | edit session: plans and refusals made on the main thread
-apps/crunch/core/editprecision.cpp | edit session: plans and refusals made on the main thread
-apps/crunch/core/editsession.cpp | edit session: plans and refusals made on the main thread
-apps/crunch/core/editsheets.cpp | edit session: plans and refusals made on the main thread
-apps/crunch/core/editsize.cpp | edit session: plans and refusals made on the main thread
-apps/crunch/core/editsort.cpp | edit session: plans and refusals made on the main thread
-apps/crunch/core/edittables.cpp | edit session: plans and refusals made on the main thread
+libs/shell/sheetedit/editfilter.cpp | edit session: plans and refusals made on the main thread
+libs/shell/sheetedit/editfind.cpp | edit session: plans and refusals made on the main thread
+libs/shell/sheetedit/editflash.cpp | edit session: plans and refusals made on the main thread
+libs/shell/sheetedit/editformat.cpp | edit session: plans and refusals made on the main thread
+libs/shell/sheetedit/editnotes.cpp | edit session: plans and refusals made on the main thread
+libs/shell/sheetedit/editops.cpp | main thread only, checked: edit session: plans and refusals made on the main thread; the find pane of JeffWrite includes it, but its search thread runs scanRegex only
+libs/shell/sheetedit/editpaste.cpp | edit session: plans and refusals made on the main thread
+libs/shell/sheetedit/editprecision.cpp | edit session: plans and refusals made on the main thread
+libs/shell/sheetedit/editsession.cpp | edit session: plans and refusals made on the main thread
+libs/shell/sheetedit/editsheets.cpp | edit session: plans and refusals made on the main thread
+libs/shell/sheetedit/editsize.cpp | edit session: plans and refusals made on the main thread
+libs/shell/sheetedit/editsort.cpp | edit session: plans and refusals made on the main thread
+libs/shell/sheetedit/edittables.cpp | edit session: plans and refusals made on the main thread
 apps/crunch/core/errorcheck.cpp | error checking of typed text: main thread
 apps/crunch/core/printjob.cpp | the print job's labels and tags: made on the main thread
 apps/crunch/core/spellwalk.cpp | the proofing language, asked on the main thread before the walk

@@ -5,7 +5,7 @@
 #include "app/crunchwindow.h"
 #include "app/textimportdialog.h"
 #include "core/appinfo.h"
-#include "core/clipdata.h"
+#include "sheetedit/clipdata.h"
 #include "core/fonts.h"
 #include "crunchbooks.h"
 #include "crunchwindowhelpers.h"

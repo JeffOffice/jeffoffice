@@ -7,7 +7,7 @@
 //                                            writes <out-dir>/index.tsv (number, the workbook's path, whether it was saved)
 
 #include "app/crunchwindow.h"
-#include "core/editsession.h"
+#include "sheetedit/editsession.h"
 #include "core/sheetobjects.h"
 #include "grid/gridview.h"
 #include "io/zip.h"

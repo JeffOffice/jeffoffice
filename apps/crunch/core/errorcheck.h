@@ -2,7 +2,7 @@
 // Error Checking: the cells of a sheet that may be wrong. A formula that comes to an error, a number that is kept as text, a formula that differs from the ones on both sides of it (which agree with each other), a date kept as text with a year of two digits, a formula in a cell that is not locked, a formula that leaves out a number just beside the cells it adds up, and a formula that reads an empty cell. Each has a sentence that says what is the matter. What a person
 // chose to ignore is the window's to keep.
 
-#include "core/editsession.h"
+#include "sheetedit/editsession.h"
 
 #include <QString>
 #include <map>

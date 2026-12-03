@@ -3,7 +3,7 @@
 // function does, what the argument being typed is, and the result of the whole call, worked out as the person types (a moment after they stop). A function that takes as many arguments as
 // there are (SUM) gets a new row when the last one is filled. It only builds the call; the window puts it in the formula.
 
-#include "core/editsession.h"
+#include "sheetedit/editsession.h"
 #include "core/functioninfo.h"
 
 #include <QDialog>

@@ -24,7 +24,7 @@
 #include "app/telemetry.h"
 #include "app/theme.h"
 #include "app/updater.h"
-#include "core/clipdata.h"
+#include "sheetedit/clipdata.h"
 #include "core/fonts.h"
 #include "sheet/csvimport.h"
 #include "core/startuptrace.h"

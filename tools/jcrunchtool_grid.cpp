@@ -15,7 +15,7 @@
 
 #include "core/threadtime.h"
 #include "app/crunchwindow.h"
-#include "core/loader.h"
+#include "sheetedit/loader.h"
 #include "grid/gridview.h"
 #include "grid/painter.h"
 #include "io/zip.h"

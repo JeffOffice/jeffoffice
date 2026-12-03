@@ -1,6 +1,6 @@
 // Tests of the sparklines in JeffCrunch: made, changed, and taken away as steps of Undo, saved into the file's extension list, and the same when the file is opened again.
 #include "app/crunchwindow.h"
-#include "core/editsession.h"
+#include "sheetedit/editsession.h"
 #include "core/fonts.h"
 #include "crunchbooks.h"
 #include "crunchwindowhelpers.h"

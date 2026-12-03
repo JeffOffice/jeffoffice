@@ -5,7 +5,7 @@
 #include "app/widgets.h"
 #include "core/formatcodes.h"
 #include "core/color.h"
-#include "core/editsession.h"
+#include "sheetedit/editsession.h"
 #include "core/fonts.h"
 
 #include <QCheckBox>

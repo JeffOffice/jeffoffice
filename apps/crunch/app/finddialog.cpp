@@ -1,6 +1,6 @@
 #include "app/finddialog.h"
 
-#include "core/formatfind.h"
+#include "sheetedit/formatfind.h"
 #include "sheet/cellref.h"
 
 #include <QCheckBox>

@@ -10,7 +10,7 @@
 #include "app/ribbonbuilder.h"
 #include "app/settings.h"
 #include "app/themedialogs.h"
-#include "core/editsession.h"
+#include "sheetedit/editsession.h"
 #include "core/sheetobjects.h"
 #include "grid/gridview.h"
 

@@ -2,7 +2,7 @@
 // fonts the cells use.
 #include "app/crunchwindow.h"
 #include "app/otherformats.h"
-#include "core/editsession.h"
+#include "sheetedit/editsession.h"
 #include "grid/gridview.h"
 #include "sheet/calculation.h"
 

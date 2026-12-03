@@ -4,7 +4,7 @@
 #include "app/equationtab.h"
 #include "app/shapetextedit.h"
 #include "app/crunchwindow.h"
-#include "core/formatfind.h"
+#include "sheetedit/formatfind.h"
 #include "core/richadjust.h"
 #include "app/plaintext.h"
 

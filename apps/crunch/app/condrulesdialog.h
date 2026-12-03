@@ -2,7 +2,7 @@
 // The windows of conditional formatting: one rule (New Rule, and Edit Rule in Manage Rules) and the list of a sheet's rules (Manage Rules).
 
 #include "app/condlook.h"
-#include "core/editsession.h"
+#include "sheetedit/editsession.h"
 #include "sheet/sheetmodel.h"
 
 #include <QDialog>

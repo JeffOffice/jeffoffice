@@ -3,7 +3,7 @@
 // conditions: the cells of a row must all hold (And), and a row of them is enough (Or). A condition is a value (text is matched at the start, `?` and `*` stand for characters), or a value
 // after `=`, `<>`, `<`, `<=`, `>`, or `>=`; `=` alone means an empty cell. A column heading not found in the list is left out; a row with no conditions in it lets every row through.
 
-#include "core/editsession.h"
+#include "sheetedit/editsession.h"
 
 #include <QLocale>
 

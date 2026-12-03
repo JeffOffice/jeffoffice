@@ -6,7 +6,7 @@
 #include "core/appinfo.h"
 #include "core/fonts.h"
 #include "core/findrun.h"
-#include "core/gotospecial.h"
+#include "sheetedit/gotospecial.h"
 #include "sheet/notes.h"
 #include "crunchbooks.h"
 #include "crunchwindowhelpers.h"

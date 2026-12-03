@@ -3,7 +3,7 @@
 // are outlined in the grid, each in the color its reference has in the text.
 
 #include "app/crunchwindow.h"
-#include "core/formularefs.h"
+#include "sheetedit/formularefs.h"
 #include "core/formulaspot.h"
 #include "grid/gridview.h"
 #include "sheet/refshift.h"

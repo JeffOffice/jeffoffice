@@ -6,9 +6,9 @@
 // Bounded: the pages of a job (kMaxJobPages; a sheet that needs more is cut short and the job says so), and the grids kept (the sheet being drawn and the one before).
 
 #include "app/printsides.h"
-#include "core/anchors.h"
-#include "core/loader.h"
-#include "core/pagesettings.h"
+#include "sheetedit/anchors.h"
+#include "sheetedit/loader.h"
+#include "sheetedit/pagesettings.h"
 #include "core/printobjects.h"
 #include "grid/gridsheet.h"
 #include "grid/printlayout.h"

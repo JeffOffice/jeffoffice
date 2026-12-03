@@ -12,7 +12,7 @@
 #include "app/icons.h"
 #include "app/pagenumbergallery.h"
 #include "app/ribbonbuilder.h"
-#include "core/editsession.h"
+#include "sheetedit/editsession.h"
 #include "grid/gridview.h"
 #include "sheet/pagesetup.h"
 

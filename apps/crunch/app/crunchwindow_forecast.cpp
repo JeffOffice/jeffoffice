@@ -3,9 +3,9 @@
 #include "app/crunchwindow.h"
 
 #include "app/forecastdialog.h"
-#include "core/editsession.h"
+#include "sheetedit/editsession.h"
 #include "core/forecastsheet.h"
-#include "core/gotospecial.h"
+#include "sheetedit/gotospecial.h"
 #include "core/sheetobjects.h"
 #include "sheet/cellref.h"
 #include "sheet/chartmake.h"

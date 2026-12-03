@@ -6,7 +6,7 @@
 #include "app/crunchwindow.h"
 #include "app/anchordialogs.h"
 #include "app/finddialog.h"
-#include "core/editsession.h"
+#include "sheetedit/editsession.h"
 #include "core/notebox.h"
 #include "core/printjob.h"
 #include "core/sheetobjects.h"

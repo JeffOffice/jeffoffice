@@ -16,7 +16,7 @@
 #include "core/formulasteps.h"
 #include "core/goalseek.h"
 #include "core/validationedit.h"
-#include "core/outline.h"
+#include "sheetedit/outline.h"
 #include "core/subtotal.h"
 #include "../withdialog.h"
 #include "sheet/calculation.h"

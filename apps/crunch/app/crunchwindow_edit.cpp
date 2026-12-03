@@ -19,7 +19,7 @@
 
 #include "app/sheettabs.h"
 #include "core/sheetobjects.h"
-#include "core/editsession.h"
+#include "sheetedit/editsession.h"
 #include "grid/gridview.h"
 #include "sheet/cellref.h"
 

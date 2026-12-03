@@ -1,7 +1,7 @@
 // Pick a Function, and the sum button's All Functions: the dialog picks a function, and the Function Arguments dialog then fills in its arguments with the result shown as they are typed; OK puts the call in
 // the cell being typed in (at the cursor) or in the cell with the cursor. With the cursor inside a function's brackets in a formula being typed (Shift+F3, or the fx button), that call is what is changed.
 #include "app/crunchwindow.h"
-#include "core/formularefs.h"
+#include "sheetedit/formularefs.h"
 
 #include "app/functionargumentsdialog.h"
 #include "app/help.h"

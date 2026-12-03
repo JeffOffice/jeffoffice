@@ -11,7 +11,7 @@
 #include "core/fonts.h"
 #include "core/functioncall.h"
 #include "core/formulaspot.h"
-#include "core/nametable.h"
+#include "sheetedit/nametable.h"
 #include "office/package.h"
 #include "savedok.h"
 #include "core/functioninfo.h"

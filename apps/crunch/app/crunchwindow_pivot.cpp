@@ -8,7 +8,7 @@
 #include "core/sheetobjects.h"
 #include "app/settings.h"
 #include "core/formulaspot.h"
-#include "core/gotospecial.h"
+#include "sheetedit/gotospecial.h"
 #include "sheet/cellref.h"
 #include "sheet/refshift.h"
 #include "app/ribbon.h"

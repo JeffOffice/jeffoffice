@@ -10,7 +10,7 @@
 #include "app/widgets.h"
 #include "io/zip.h"
 #include "savedok.h"
-#include "core/editcomments.h"
+#include "sheetedit/editcomments.h"
 #include "sheet/threads.h"
 #include "../pub/threadscript.h"
 

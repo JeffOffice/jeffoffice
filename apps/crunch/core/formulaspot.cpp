@@ -1,7 +1,7 @@
 #include "sheet/fnnames.h"
 #include "core/formulaspot.h"
 
-#include "core/nametable.h"
+#include "sheetedit/nametable.h"
 
 #include <QCoreApplication>
 #include <QLocale>

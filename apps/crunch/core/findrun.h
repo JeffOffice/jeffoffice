@@ -4,10 +4,10 @@
 // a test steps it by counted budgets. The cells are those the sheet has (a sheet is searched cell by cell as the store holds them, never by its rows and columns), the work is counted
 // in cells looked at, and the hits are at most kMaxFindHits.
 
-#include "core/editsession.h"
+#include "sheetedit/editsession.h"
 #include "sheet/notes.h"
 #include "sheet/styles.h"
-#include "core/formatfind.h"
+#include "sheetedit/formatfind.h"
 #include "sheet/textmatch.h"
 
 #include <QHash>

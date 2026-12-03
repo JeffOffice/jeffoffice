@@ -8,7 +8,7 @@
 #include "app/settings.h"
 #include "app/icons.h"
 #include "app/ribbon.h"
-#include "core/anchors.h"
+#include "sheetedit/anchors.h"
 #include "core/notebox.h"
 #include "sheet/links.h"
 #include "sheet/sheetmodel.h"

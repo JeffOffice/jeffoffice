@@ -1,7 +1,7 @@
 // Tests of the workbook's theme in JeffCrunch: a blank workbook has the default theme, a theme part is kept and written, the colors that name the theme stay references through the window's own
 // save and open, the Page Layout menus change the theme in one step that the cells, tabs, fonts, shapes, and charts follow, and the pickers store a theme color as a reference.
 #include "app/crunchwindow.h"
-#include "core/editsession.h"
+#include "sheetedit/editsession.h"
 #include "core/fonts.h"
 #include "core/sheetobjects.h"
 #include "crunchbooks.h"

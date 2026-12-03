@@ -11,7 +11,7 @@
 #include "app/editlinksdialog.h"
 #include "app/infopage.h"
 #include "app/otherformats.h"
-#include "core/loader.h"
+#include "sheetedit/loader.h"
 #include "core/appinfo.h"
 #include "core/fonts.h"
 #include "editwindow.h"

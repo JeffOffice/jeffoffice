@@ -28,7 +28,7 @@
 #include "io/pdftransparency.h"
 #include "../pdftransparencyfixtures.h"
 #include "sheet/links.h"
-#include "core/editsession.h"
+#include "sheetedit/editsession.h"
 #include "app/passworddialogs.h"
 #include "app/pdfprotection.h"
 #include "io/pdfcrypt.h"

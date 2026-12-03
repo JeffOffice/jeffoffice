@@ -11,8 +11,8 @@
 // Bounded: the slicers of a sheet are those of its drawing (at most kMaxDrawingAnchors with the other objects), and each draws and answers for at most kMaxSlicerButtons buttons.
 
 #include "core/sheetcontrols.h"
-#include "core/objectstate.h"
-#include "core/slicerface.h"
+#include "sheetedit/objectstate.h"
+#include "sheetedit/slicerface.h"
 #include "grid/objectlayer.h"
 #include "sheet/drawing.h"
 #include "sheet/sheetreader.h"

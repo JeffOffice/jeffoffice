@@ -2,7 +2,7 @@
 // The margins of the outline: beside the rows (and above the columns) a bracket for each group and, beside the line that sums the group up, a button that collapses or expands it, with
 // the level buttons (1, 2, 3, ...) that show the outline down to a level. The widgets only draw and tell where they were clicked; the window changes the sheet.
 
-#include "core/outline.h"
+#include "sheetedit/outline.h"
 
 #include <QWidget>
 

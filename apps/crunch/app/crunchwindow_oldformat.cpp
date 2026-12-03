@@ -4,7 +4,7 @@
 
 #include "app/oldformat.h"
 #include "app/otherformats.h"
-#include "core/loader.h"
+#include "sheetedit/loader.h"
 
 #include <QFileDialog>
 #include <QFileInfo>

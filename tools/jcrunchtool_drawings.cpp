@@ -14,7 +14,7 @@
 //                                                       (tools/crunch_drawings.py does the work)
 
 #include "app/crunchwindow.h"
-#include "core/loader.h"
+#include "sheetedit/loader.h"
 #include "core/threadtime.h"
 #include "grid/gridview.h"
 #include "io/zip.h"

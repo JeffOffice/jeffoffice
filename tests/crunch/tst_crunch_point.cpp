@@ -6,7 +6,7 @@
 #include "app/functionargumentsdialog.h"
 #include "app/insertfunctiondialog.h"
 #include "core/appinfo.h"
-#include "core/formularefs.h"
+#include "sheetedit/formularefs.h"
 #include "core/fonts.h"
 #include "crunchbooks.h"
 #include "crunchwindowhelpers.h"

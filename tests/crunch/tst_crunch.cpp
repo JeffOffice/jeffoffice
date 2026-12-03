@@ -11,7 +11,7 @@
 #include "app/settings.h"
 #include "app/sheettabs.h"
 #include "core/appinfo.h"
-#include "core/editsession.h"
+#include "sheetedit/editsession.h"
 #include "core/fonts.h"
 #include "crunchbooks.h"
 #include "crunchwindowhelpers.h"

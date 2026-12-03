@@ -1,7 +1,7 @@
 #pragma once
 // The question of Text to Columns: how to cut a column of text.
 
-#include "core/editsession.h"
+#include "sheetedit/editsession.h"
 
 #include <QDialog>
 

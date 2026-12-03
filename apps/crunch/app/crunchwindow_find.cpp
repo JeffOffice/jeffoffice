@@ -7,7 +7,7 @@
 #include "app/crunchinfo.h"
 #include "app/finddialog.h"
 #include "app/formatdialog.h"
-#include "core/formatfind.h"
+#include "sheetedit/formatfind.h"
 #include "sheet/cellref.h"
 
 #include <QAction>

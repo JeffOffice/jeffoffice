@@ -46,8 +46,8 @@
 //   jcrunchtool edit-bench-make [rows=100000] [cols=20] [readers=0] [edits=200]   the same on a workbook made here: numbers in rows and columns, a formula in the last column of each row that reads the
 //                                           first, and, with readers, a cell that that many formulas read
 
-#include "core/editsession.h"
-#include "core/loader.h"
+#include "sheetedit/editsession.h"
+#include "sheetedit/loader.h"
 #include "core/threadtime.h"
 #include "grid/gridview.h"
 #include "grid/valuestore.h"

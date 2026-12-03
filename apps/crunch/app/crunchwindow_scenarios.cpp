@@ -2,7 +2,7 @@
 #include "app/crunchwindow.h"
 
 #include "app/scenariodialogs.h"
-#include "core/editsession.h"
+#include "sheetedit/editsession.h"
 #include "core/scenarios.h"
 #include "sheet/cellref.h"
 

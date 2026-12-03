@@ -6,7 +6,7 @@
 #include "app/filterpopup.h"
 #include "core/appinfo.h"
 #include "core/filterlist.h"
-#include "core/sortspec.h"
+#include "sheetedit/sortspec.h"
 #include "grid/condformat.h"
 #include "core/fonts.h"
 #include "crunchbooks.h"

@@ -7,7 +7,7 @@
 #include <QThread>
 #include "../cardchecks.h"
 #include "core/invalidcells.h"
-#include "core/sortspec.h"
+#include "sheetedit/sortspec.h"
 #include "core/workbookstats.h"
 #include "core/workthread.h"
 #include <algorithm>

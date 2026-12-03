@@ -4,7 +4,7 @@
 #include "app/crunchinfo.h"
 #include "app/crunchwindow.h"
 #include "app/sortdialog.h"
-#include "core/collation.h"
+#include "sheetedit/collation.h"
 #include "core/appinfo.h"
 #include "core/fonts.h"
 #include "crunchbooks.h"

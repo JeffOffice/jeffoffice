@@ -6,7 +6,7 @@
 #include "app/icons.h"
 
 #include "core/appinfo.h"
-#include "core/collation.h"
+#include "sheetedit/collation.h"
 #include "sheet/cellref.h"
 
 #include <QAction>

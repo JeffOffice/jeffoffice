@@ -9,7 +9,7 @@
 #include "app/settings.h"
 #include "app/telemetry.h"
 #include "core/appinfo.h"
-#include "core/loader.h"
+#include "sheetedit/loader.h"
 #include "core/sheetobjects.h"
 #include "io/crypto.h"
 #include "office/officecrypt.h"

@@ -5,7 +5,7 @@
 #include "app/outlinegutter.h"
 #include "core/appinfo.h"
 #include "core/fonts.h"
-#include "core/outline.h"
+#include "sheetedit/outline.h"
 #include "editwindow.h"
 #include "findbooks.h"
 #include "grid/gridview.h"

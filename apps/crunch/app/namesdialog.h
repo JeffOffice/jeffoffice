@@ -2,7 +2,7 @@
 // The names of the workbook: a list of them (each with what it stands for, the value that has, the sheet it belongs to, and its comment) that can be filtered, with a way to make a name,
 // change one, and take one away, and the small dialog that makes or changes one (and says, as the name is typed, what is wrong with it).
 
-#include "core/editsession.h"
+#include "sheetedit/editsession.h"
 
 #include <QAbstractTableModel>
 #include <QDialog>

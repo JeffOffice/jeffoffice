@@ -7,7 +7,7 @@
 #include "app/anchordialogs.h"
 #include "app/threadspane.h"
 #include "app/plaintext.h"
-#include "core/anchors.h"
+#include "sheetedit/anchors.h"
 
 #include <QAction>
 #include <QDateTime>

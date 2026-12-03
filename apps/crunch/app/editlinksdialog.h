@@ -1,7 +1,7 @@
 #pragma once
 // Edit Links: the workbooks this one reads, each with where it is and whether it can be found, and the ways to open one or break the links to it.
 
-#include "core/editsession.h"
+#include "sheetedit/editsession.h"
 
 #include <QDialog>
 

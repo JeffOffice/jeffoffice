@@ -8,7 +8,7 @@
 #include "core/appinfo.h"
 #include "core/fonts.h"
 #include "core/formulaspot.h"
-#include "core/namesfromcells.h"
+#include "sheetedit/namesfromcells.h"
 #include "crunchbooks.h"
 #include "crunchwindowhelpers.h"
 #include "editwindow.h"

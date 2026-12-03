@@ -3,7 +3,7 @@
 // months, and days that occur, and the colors the cells have. It is made a slice at a time (FilterListRun, stepped by the window between events) and holds at most kMaxFilterItems
 // values; a column with more says so.
 
-#include "core/editsession.h"
+#include "sheetedit/editsession.h"
 
 #include <QString>
 

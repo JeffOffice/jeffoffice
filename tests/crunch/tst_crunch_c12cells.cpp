@@ -15,10 +15,10 @@
 #include "sheet/calculation.h"
 #include "app/celleditor.h"
 #include "app/objectpicker.h"
-#include "core/editsession.h"
+#include "sheetedit/editsession.h"
 #include "core/objectgroup.h"
 #include "core/scenarios.h"
-#include "core/objectstate.h"
+#include "sheetedit/objectstate.h"
 #include "app/scenariodialogs.h"
 
 #include <QAction>

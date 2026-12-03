@@ -3,7 +3,7 @@
 #include "app/crunchwindow.h"
 #include "app/quickanalysis.h"
 #include "app/theme.h"
-#include "core/editsession.h"
+#include "sheetedit/editsession.h"
 #include "crunchbooks.h"
 #include "crunchwindowhelpers.h"
 #include "editwindow.h"

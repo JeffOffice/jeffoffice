@@ -2,7 +2,7 @@
 #include "grid/pagelayoutview.h"
 #include "app/minitoolbar.h"
 #include "app/settings.h"
-#include "core/collation.h"
+#include "sheetedit/collation.h"
 #include <QComboBox>
 #include <atomic>
 #include <memory>

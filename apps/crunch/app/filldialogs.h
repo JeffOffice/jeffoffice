@@ -1,7 +1,7 @@
 #pragma once
 // The question of Fill > Across Worksheets: which of the other sheets get the cells that are selected, and whether they get everything, just the contents, or just the formats.
 
-#include "core/editsession.h"
+#include "sheetedit/editsession.h"
 
 #include <QDialog>
 

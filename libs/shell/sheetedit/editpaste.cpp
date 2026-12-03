@@ -1,0 +1,725 @@
+// Copy, paste, and cut and paste: the cells of a range as the clipboard holds them, and the one step a paste is. See EditSession::paste.
+#include "sheetedit/editcomments.h"
+#include "sheetedit/editsession.h"
+
+#include "sheet/cellref.h"
+
+#include <QCoreApplication>
+
+#include <algorithm>
+#include <unordered_map>
+
+namespace jp::crunch {
+
+using namespace jp::office;
+using namespace jp::office::sheet;
+using jp::calc::Value;
+
+namespace {
+
+quint64 placeKey(quint32 row, quint32 col) { return (quint64(row) << 32) | col; }
+
+bool sameMeaning(const Calculation::CellContent &a, const Calculation::CellContent &b)
+{
+    return a.exists == b.exists && a.isFormula == b.isFormula && a.formula == b.formula && a.value == b.value && a.style == b.style;
+}
+
+// The result of an operation made with a number on a number; an error for a division by nothing.
+Value operate(EditSession::PasteOptions::Operation op, double destination, double given)
+{
+    using Op = EditSession::PasteOptions::Operation;
+    switch (op) {
+    case Op::Add: return Value::number(destination + given);
+    case Op::Subtract: return Value::number(destination - given);
+    case Op::Multiply: return Value::number(destination * given);
+    case Op::Divide: return given == 0 ? Value::error(jp::calc::ErrorKind::Div0) : Value::number(destination / given);
+    case Op::None: break;
+    }
+    return Value::number(destination);
+}
+
+const char *operatorOf(EditSession::PasteOptions::Operation op)
+{
+    using Op = EditSession::PasteOptions::Operation;
+    switch (op) {
+    case Op::Add: return "+";
+    case Op::Subtract: return "-";
+    case Op::Multiply: return "*";
+    case Op::Divide: return "/";
+    case Op::None: break;
+    }
+    return "+";
+}
+
+} // namespace
+
+ClipData EditSession::copyCells(int sheet, const CellRange &range, bool cut) const
+{
+    ClipData d;
+    d.token = m_token;
+    d.sheet = sheet;
+    d.source = range;
+    d.cut = cut;
+    if (!m_book || !m_book->calc || !m_book->book || !range.valid || sheet < 0 || sheet >= m_book->calc->sheetCount()) return d;
+    const Calculation *calc = m_book->calc.get();
+    const std::shared_ptr<void> held = holdForReads();   // (the nodes of the cells are read: the stored result and the held formula that a paste puts back)
+    const Sheet &s = calc->sheet(sheet);
+    // (the rows and columns of the selection past the last the sheet has cells in hold nothing: a whole column is its used rows)
+    const quint32 lastRow = std::min(range.row2, std::max(range.row1, s.extentRows > 0 ? s.extentRows - 1 : 0));
+    const quint32 lastCol = std::min(range.col2, std::max(range.col1, s.extentCols > 0 ? s.extentCols - 1 : 0));
+    const quint64 rows = quint64(lastRow) - range.row1 + 1, cols = quint64(lastCol) - range.col1 + 1;
+    if (rows * cols > quint64(kMaxCellsPerEdit)) return d;
+    d.rows = quint32(rows);
+    d.cols = quint32(cols);
+    // (the rows that are hidden are left out of the copy, as they are of the text of it: the rows that show go together)
+    const std::vector<quint32> hidden = hiddenRowsIn(sheet, range.row1, lastRow, true);
+    if (!hidden.empty() && hidden.size() < rows) {
+        d.rows = quint32(rows - hidden.size());
+        for (quint32 row = range.row1; row <= lastRow; ++row)
+            if (!std::binary_search(hidden.begin(), hidden.end(), row)) d.rowOffsets.push_back(row - range.row1);
+    }
+    auto placeOf = [&](quint32 row) { return d.rowOffsets.empty() ? row - range.row1 : quint32(std::lower_bound(d.rowOffsets.begin(), d.rowOffsets.end(), row - range.row1) - d.rowOffsets.begin()); };
+    auto isHidden = [&](quint32 row) { return !d.rowOffsets.empty() && std::binary_search(hidden.begin(), hidden.end(), row); };
+    const QLocale usual(QLocale::English, QLocale::UnitedStates);
+    s.cells.forEachInRange(range.row1, range.col1, lastRow, lastCol, [&](quint32 row, quint32 col, const Cell &c) {
+        if (isHidden(row)) return true;
+        ClipCell cc;
+        cc.dRow = placeOf(row);
+        cc.dCol = col - range.col1;
+        cc.content = calc->content(sheet, row, col);
+        if (!cc.content.exists) return true;
+        cc.shown = valueAt(sheet, row, col);
+        if (!cc.content.editable && !cc.content.isFormula) cc.content.value = cc.shown;   // (a cell of an array holds the result)
+        if (!cut && cc.content.arrayRange.valid) {
+            // (the first cell of an array is copied as what it is worth, as the rest of the array is: its formula alone in one cell would be a formula of its own, not the array)
+            cc.content.isFormula = false;
+            cc.content.dynamic = false;
+            cc.content.formula.clear();
+            cc.content.hasStored = false;
+            cc.content.value = cc.shown;
+        }
+        // a formula the format hides on a protected sheet is not given away by copying: what is copied is what it is worth
+        if (cc.content.isFormula && formulaHidden(sheet, cc.content.style)) {
+            cc.content.isFormula = false;
+            cc.content.formula.clear();
+            cc.content.value = cc.shown;
+        }
+        if (cc.content.style != 0) cc.formatCode = m_book->book->styles().formatCode(cc.content.style, usual);
+        cc.content.arrayRange = CellRange();
+        d.cells.push_back(std::move(cc));
+        return true;
+    });
+    for (const CellRange &m : s.merges)
+        if (m.row1 >= range.row1 && m.row2 <= lastRow && m.col1 >= range.col1 && m.col2 <= lastCol && (d.rowOffsets.empty() || [&] { const auto at = std::lower_bound(hidden.begin(), hidden.end(), m.row1); return at == hidden.end() || *at > m.row2; }())) {
+            CellRange r = m;
+            r.row1 = placeOf(m.row1);
+            r.row2 = r.row1 + (m.row2 - m.row1);
+            r.col1 -= range.col1;
+            r.col2 -= range.col1;
+            d.merges.push_back(r);
+        }
+    for (quint32 r = 0; r < d.rows; ++r)
+        for (quint32 c = 0; c < d.cols; ++c) {
+            const NoteInfo *n = m_anchors.noteAt(sheet, d.sourceRow(r), range.col1 + c);
+            if (n && n->thread && !n->thread->empty() && !n->threadCut && d.threads.size() < size_t(jp::office::sheet::kMaxNotes)) {
+                // (a thread of comments is copied whole, to be made again with ids of its own; one with more comments than are read is not copied: the copy would be a part of it)
+                ClipThread t;
+                t.dRow = r;
+                t.dCol = c;
+                t.shown = n->shown;
+                for (const jp::office::sheet::ThreadComment &c0 : *n->thread) {
+                    ClipThreadComment cc;
+                    cc.author = c0.author;
+                    cc.userId = c0.userId;
+                    cc.providerId = c0.providerId;
+                    cc.personId = c0.personId;
+                    cc.time = c0.time;
+                    cc.text = c0.text;
+                    cc.done = c0.done;
+                    for (size_t k = 0; k < n->thread->size() && !c0.parentId.isEmpty(); ++k)
+                        if (n->thread->at(k).id == c0.parentId) {
+                            cc.parent = qint32(k);
+                            break;
+                        }
+                    t.comments.push_back(std::move(cc));
+                }
+                d.threads.push_back(std::move(t));
+                continue;
+            }
+            if (!n || n->threaded || n->text.isEmpty()) continue;
+            ClipNote cn;
+            cn.dRow = r;
+            cn.dCol = c;
+            cn.text = n->text;
+            cn.author = n->author;
+            cn.shown = n->shown;
+            d.notes.push_back(std::move(cn));
+        }
+    for (quint32 c = 0; c < d.cols && c < 1000; ++c) {
+        const std::vector<ColumnSpan> runs = calc->columnRuns(sheet, range.col1 + c, range.col1 + c);
+        d.columnWidths.push_back(!runs.empty() && runs.front().customWidth && runs.front().width >= 0 ? runs.front().width : -1.0);
+    }
+    return d;
+}
+
+EditSession::Outcome EditSession::pasteChanges(int sheet, const CellRange &target, quint32 blockRows, quint32 blockCols, const PasteMaker &make, const std::vector<CellRange> &merges, bool withMerges,
+                                               const QString &text)
+{
+    Outcome out;
+    QString why;
+    auto refuse = [&](const QString &problem) {
+        out.ok = false;
+        out.problem = problem;
+        return out;
+    };
+    if (!canEdit(&why) || !canEditSheet(sheet, &why)) return refuse(why);
+    if (blockRows == 0 || blockCols == 0 || !target.valid) return out;
+    // (the rows a filter hides are passed over: the block goes into the rows that show, one after another)
+    const std::vector<quint32> hiddenRows = hiddenRowsIn(sheet, target.row1, std::min<quint64>(kMaxRows - 1, quint64(target.row2) + qint64(blockRows) * 4 + 1000000));
+    const quint32 targetRows = target.row2 - target.row1 + 1 - quint32(std::upper_bound(hiddenRows.begin(), hiddenRows.end(), target.row2) - hiddenRows.begin()), targetCols = target.col2 - target.col1 + 1;
+    quint32 tilesRows = 1, tilesCols = 1;
+    if (targetRows >= blockRows && targetCols >= blockCols && targetRows % blockRows == 0 && targetCols % blockCols == 0) {
+        tilesRows = targetRows / blockRows;
+        tilesCols = targetCols / blockCols;
+    }
+    const quint64 totalRows = quint64(blockRows) * tilesRows, totalCols = quint64(blockCols) * tilesCols;
+    // the sheet's row each row of the paste is at
+    std::vector<quint32> rowAt;
+    if (!hiddenRows.empty()) {
+        quint64 row = target.row1;
+        size_t skip = 0;
+        while (rowAt.size() < totalRows && row < kMaxRows) {
+            while (skip < hiddenRows.size() && hiddenRows[skip] < row) ++skip;
+            if (skip < hiddenRows.size() && hiddenRows[skip] == row) {
+                ++row;
+                continue;
+            }
+            rowAt.push_back(quint32(row++));
+        }
+        if (rowAt.size() < totalRows) return refuse(tr("That would go past the edge of the sheet. Select a cell nearer its start."));
+    }
+    auto sheetRow = [&](quint64 place) { return rowAt.empty() ? quint32(target.row1 + place) : rowAt[size_t(place)]; };
+    if (target.row1 + totalRows > kMaxRows || target.col1 + totalCols > kMaxColumns) return refuse(tr("That would go past the edge of the sheet. Select a cell nearer its start."));
+    if (totalRows * totalCols > quint64(kMaxCellsPerEdit))
+        return refuse(tr("That is more cells than JeffCrunch pastes at once (%1). Paste into fewer.").arg(QLocale().toString(kMaxCellsPerEdit)));
+    const Calculation *calc = m_book->calc.get();
+    Step step;
+    std::shared_ptr<void> held = holdForReads();   // (the nodes of the cells pasted over are read for Undo; let go before the step is pushed)
+    // (a pasted value is not held to the rules of validation, as in the programs people know: only what is typed is)
+    for (quint32 tr_ = 0; tr_ < tilesRows; ++tr_)
+        for (quint32 tc = 0; tc < tilesCols; ++tc)
+            for (quint32 dr = 0; dr < blockRows; ++dr)
+                for (quint32 dc = 0; dc < blockCols; ++dc) {
+                    PasteSpot spot;
+                    spot.row = sheetRow(quint64(tr_) * blockRows + dr);
+                    spot.col = target.col1 + tc * blockCols + dc;
+                    spot.dRow = dr;
+                    spot.dCol = dc;
+                    CellChange ch;
+                    ch.sheet = sheet;
+                    ch.row = spot.row;
+                    ch.col = quint16(spot.col);
+                    ch.before = calc->content(sheet, spot.row, spot.col);
+                    ch.after = ch.before;
+                    Outcome problem;
+                    if (!make(spot, &ch, &problem)) return problem;
+                    if (sameMeaning(ch.before, ch.after) && ch.formatCode.isEmpty()) continue;
+                    if (!ch.before.editable) return refuse(tr("You can't change part of an array or a data table."));
+                    if (isLocked(sheet, ch.before.exists ? ch.before.style : implicitStyle(sheet, spot.row, spot.col), spot.row, spot.col)) return refuse(lockedMessage());
+                    if (m_book->book->tableHeaderAt(sheet, spot.row, spot.col, nullptr) >= 0)
+                        return refuse(tr("The first row of a table holds the names of its columns, so cells can't be pasted over it. Paste below it, or change the names one by one."));
+                    step.cells.push_back(std::move(ch));
+                }
+    held.reset();
+    if (withMerges && qint64(merges.size()) * qint64(tilesRows) * qint64(tilesCols) > jp::office::sheet::kMaxMerges)
+        return refuse(tr("That would make more merged cells than JeffCrunch makes at once. Paste into fewer cells."));
+    if (withMerges && calc->mergeCountOf(sheet) == qint64(calc->mergesOf(sheet).size())) {
+        MergeEdit m;
+        m.sheet = sheet;
+        m.before = calc->mergesOf(sheet);
+        m.countBefore = calc->mergeCountOf(sheet);
+        const quint32 row2 = sheetRow(totalRows - 1), col2 = target.col1 + quint32(totalCols) - 1;
+        for (const CellRange &r : m.before)
+            if (!(r.row2 < target.row1 || r.row1 > row2 || r.col2 < target.col1 || r.col1 > col2)) continue;   // (written over)
+            else m.after.append(r);
+        for (quint32 tr_ = 0; tr_ < tilesRows; ++tr_)
+            for (quint32 tc = 0; tc < tilesCols; ++tc)
+                for (const CellRange &r : merges) {
+                    CellRange placed = r;
+                    placed.row1 = sheetRow(quint64(tr_) * blockRows + r.row1);
+                    placed.row2 = sheetRow(quint64(tr_) * blockRows + r.row2);
+                    placed.col1 += target.col1 + tc * blockCols;
+                    placed.col2 += target.col1 + tc * blockCols;
+                    m.after.append(placed);
+                }
+        m.countAfter = m.after.size();
+        if (!(m.after == m.before)) step.merges.push_back(m);
+    }
+    out.range.valid = true;
+    out.range.row1 = target.row1;
+    out.range.col1 = target.col1;
+    out.range.row2 = sheetRow(totalRows - 1);
+    out.range.col2 = target.col1 + quint32(totalCols) - 1;
+    if (step.cells.empty() && step.merges.empty()) return out;
+    pushStep(std::move(step), text);
+    return out;
+}
+
+EditSession::Outcome EditSession::paste(int sheet, const CellRange &target, const ClipData &clip, const PasteOptions &o)
+{
+    Outcome out;
+    if (!clip.valid()) {
+        out.ok = false;
+        out.problem = tr("There is nothing to paste.");
+        return out;
+    }
+    if (!m_book || !m_book->book || !m_book->calc) {
+        out.ok = false;
+        out.problem = tr("The workbook is still being opened. It can be changed when it is open.");
+        return out;
+    }
+    const bool same = clip.token == m_token && clip.token != 0;
+    using What = PasteOptions::What;
+    using Op = PasteOptions::Operation;
+    std::unordered_map<quint64, const ClipCell *> at;
+    for (const ClipCell &c : clip.cells) at.emplace(placeKey(c.dRow, c.dCol), &c);
+    const bool hasShared = !m_book->book->sharedStringsPart().isEmpty();
+    const quint32 blockRows = o.transpose ? clip.cols : clip.rows, blockCols = o.transpose ? clip.rows : clip.cols;
+    PasteMaker make = [&](const PasteSpot &spot, CellChange *ch, Outcome *) {
+        const quint32 sr = o.transpose ? spot.dCol : spot.dRow, sc = o.transpose ? spot.dRow : spot.dCol;   // the place in the copy
+        const auto found = at.find(placeKey(sr, sc));
+        const ClipCell *src = found == at.end() ? nullptr : found->second;
+        const bool hasValue = src && src->content.exists && (src->content.isFormula || !src->content.value.isEmpty());
+        if (o.skipBlanks && !hasValue) return true;
+        const Calculation::CellContent &before = ch->before;
+        Calculation::CellContent &after = ch->after;
+        const qint64 dRow = qint64(spot.row) - qint64(clip.sourceRow(sr)), dCol = qint64(spot.col) - (qint64(clip.source.col1) + sc);
+        auto setNumberFormatFrom = [&] {
+            // (only the number format comes: the look the cell has stays)
+            const QString code = src && !src->formatCode.isEmpty() ? src->formatCode : QStringLiteral("General");
+            if (code != m_book->book->styles().formatCode(before.style, QLocale(QLocale::English, QLocale::UnitedStates))) ch->formatCode = code;
+        };
+        auto setStyleFrom = [&] {
+            if (same && o.what == What::AllExceptBorders) {
+                after.style = src ? src->content.style : 0;
+                ch->keepBorders = true;
+            } else if (same) {
+                after.style = src ? src->content.style : 0;
+            } else if (o.what == What::AllExceptBorders) {
+                if (src && !src->formatCode.isEmpty() && src->formatCode != QLatin1String("General")) ch->formatCode = src->formatCode;
+            } else {
+                after.style = 0;
+                if (src && !src->formatCode.isEmpty() && src->formatCode != QLatin1String("General")) ch->formatCode = src->formatCode;
+            }
+        };
+        auto clearContent = [&] {
+            after.isFormula = false;
+            after.dynamic = false;
+            after.formula.clear();
+            after.value = Value();
+            after.sharedString = -1;
+            after.hasStored = false;
+        };
+        if (o.what == What::ColumnWidths || o.what == What::Comments) return true;   // (no cell changes: the widths and the notes are made after)
+        if (o.operation != Op::None && o.what != What::Formats) {
+            // the copy's number is made with what is there
+            const Value given = src ? (src->content.isFormula ? src->shown : src->content.value) : Value();
+            if (!given.isNumber()) return true;
+            if (before.isFormula) {
+                after.formula = QLatin1Char('(') + before.formula + QLatin1Char(')') + QLatin1String(operatorOf(o.operation)) + jp::calc::numberToText(given.number());
+                after.hasStored = false;
+            } else if (before.value.isNumber() || before.value.isEmpty()) {
+                after.value = operate(o.operation, before.value.isNumber() ? before.value.number() : 0, given.number());
+                after.sharedString = -1;
+                after.exists = true;
+            }
+            return true;
+        }
+        switch (o.what) {
+        case What::ColumnWidths:
+        case What::Comments: break;
+        case What::All:
+        case What::AllExceptBorders:
+        case What::Formulas:
+        case What::FormulasAndNumberFormats:
+        case What::Values:
+        case What::ValuesAndNumberFormats:
+            if (!hasValue) {
+                clearContent();
+            } else if (o.what == What::Values || o.what == What::ValuesAndNumberFormats) {
+                after.isFormula = false;
+                after.dynamic = false;
+                after.formula.clear();
+                after.value = src->content.isFormula ? src->shown : src->content.value;
+                after.sharedString = -1;
+                after.hasStored = false;
+            } else {
+                after.isFormula = src->content.isFormula;
+                after.dynamic = src->content.isFormula && src->content.dynamic;
+                after.formula = src->content.isFormula ? offsetFormula(src->content.formula, int(dRow), int(dCol)) : QString();
+                // (a copy made in this workbook carries the formula as it is held, for put to take with the distance changed: only if the text was offset by the distance from the cell it was read from)
+                if (same && src->content.isFormula) after.copyOf(src->content, sheet, spot.row, spot.col, dRow, dCol);
+                after.value = src->content.isFormula ? Value() : src->content.value;
+                after.sharedString = -1;
+                after.hasStored = false;
+            }
+            if (o.what == What::All || o.what == What::AllExceptBorders) setStyleFrom();
+            if (o.what == What::FormulasAndNumberFormats || o.what == What::ValuesAndNumberFormats) setNumberFormatFrom();
+            break;
+        case What::Formats: setStyleFrom(); break;
+        }
+        if (after.value.isText() && !after.isFormula) ch->textToShare = hasShared;
+        after.exists = after.isFormula || !after.value.isEmpty() || after.style != 0 || !ch->formatCode.isEmpty();
+        return true;
+    };
+    std::vector<CellRange> merges;
+    for (CellRange m : clip.merges) {
+        if (o.transpose) {
+            std::swap(m.row1, m.col1);
+            std::swap(m.row2, m.col2);
+        }
+        merges.push_back(m);
+    }
+    const bool widths = o.what == What::ColumnWidths && !o.transpose && !clip.columnWidths.empty();
+    const bool threadsToo = !clip.threads.empty() && !o.transpose;
+    const bool notes = o.what == What::Comments && (!clip.notes.empty() || threadsToo) && !o.transpose;
+    if (!widths && !notes) {
+        const bool withThreads = threadsToo && (o.what == What::All || o.what == What::AllExceptBorders);
+        if (!withThreads) return pasteChanges(sheet, target, blockRows, blockCols, make, merges, o.what == What::All || o.what == What::AllExceptBorders || o.what == What::Formats, tr("Pasting"));
+        // (everything is pasted, and the threads of comments with it: one step to undo)
+        const int start = m_undo.index();
+        m_undo.beginMacro(tr("Pasting"));
+        Outcome done = pasteChanges(sheet, target, blockRows, blockCols, make, merges, true, tr("Pasting"));
+        if (done.ok) done.problem = pasteThreads(sheet, target, clip, blockRows, blockCols);
+        m_undo.endMacro();
+        if (!done.ok) while (m_undo.index() > start) m_undo.undo();
+        return done;
+    }
+    // the widths and the notes are steps of their own, and are one step to undo together
+    Outcome result;
+    QString why;
+    if (!canEdit(&why) || !canEditSheet(sheet, &why)) {
+        result.ok = false;
+        result.problem = why;
+        return result;
+    }
+    const quint32 targetRows = target.row2 - target.row1 + 1, targetCols = target.col2 - target.col1 + 1;
+    quint32 tilesRows = 1, tilesCols = 1;
+    if (targetRows >= blockRows && targetCols >= blockCols && targetRows % blockRows == 0 && targetCols % blockCols == 0) {
+        tilesRows = targetRows / blockRows;
+        tilesCols = targetCols / blockCols;
+    }
+    const quint64 totalRows = quint64(blockRows) * tilesRows, totalCols = quint64(blockCols) * tilesCols;
+    if (target.row1 + totalRows > kMaxRows || target.col1 + totalCols > kMaxColumns) {
+        result.ok = false;
+        result.problem = tr("That would go past the edge of the sheet. Select a cell nearer its start.");
+        return result;
+    }
+    if (qint64(clip.notes.size()) * qint64(tilesRows) * qint64(tilesCols) > jp::office::sheet::kMaxNotes || totalCols > 1000) {
+        result.ok = false;
+        result.problem = tr("That is more than JeffCrunch pastes at once. Paste into fewer cells.");
+        return result;
+    }
+    result.range = target;
+    result.range.row2 = target.row1 + quint32(totalRows) - 1;
+    result.range.col2 = target.col1 + quint32(totalCols) - 1;
+    const int startIndex = m_undo.index();
+    m_undo.beginMacro(tr("Pasting"));
+    if (widths) {
+        for (quint32 c = 0; c < totalCols && result.ok; ++c) {
+            const double w = clip.columnWidths[c % blockCols < clip.columnWidths.size() ? c % blockCols : 0];
+            if (w < 0) continue;
+            SizeChange by;
+            by.setSize = true;
+            by.size = w;
+            const Outcome r = resizeColumns(sheet, target.col1 + c, target.col1 + c, by, tr("Pasting"));
+            if (!r.ok) result = r;
+        }
+    } else {
+        for (quint32 tr_ = 0; tr_ < tilesRows && result.ok; ++tr_)
+            for (quint32 tc = 0; tc < tilesCols && result.ok; ++tc)
+                for (const ClipNote &n : clip.notes) {
+                    const Outcome r = setNote(sheet, target.row1 + tr_ * blockRows + n.dRow, target.col1 + tc * blockCols + n.dCol, n.text, n.author, n.shown, tr("Pasting"));
+                    if (!r.ok) {
+                        result = r;
+                        break;
+                    }
+                }
+        if (result.ok && !clip.threads.empty()) result.problem = pasteThreads(sheet, target, clip, blockRows, blockCols);
+    }
+    m_undo.endMacro();
+    if (!result.ok) {
+        while (m_undo.index() > startIndex) m_undo.undo();   // (what was done is taken back)
+        return result;
+    }
+    return result;
+}
+
+EditSession::Outcome EditSession::pasteText(int sheet, const CellRange &target, const QVector<QStringList> &table, const PasteOptions &o)
+{
+    Outcome out;
+    if (!m_book || !m_book->book || !m_book->calc || table.isEmpty()) {
+        out.ok = !table.isEmpty() ? false : true;
+        if (!out.ok) out.problem = tr("The workbook is still being opened. It can be changed when it is open.");
+        return out;
+    }
+    if (o.what == PasteOptions::What::Formats || o.what == PasteOptions::What::ColumnWidths || o.what == PasteOptions::What::Comments) return out;   // (text has no formats, widths, or notes)
+    quint32 width = 0;
+    for (const QStringList &row : table) width = std::max<quint32>(width, quint32(row.size()));
+    const quint32 blockRows = o.transpose ? width : quint32(table.size()), blockCols = o.transpose ? quint32(table.size()) : width;
+    using Op = PasteOptions::Operation;
+    struct FileForm {
+        bool &flag;
+        bool was;
+        FileForm(bool &f, bool on) : flag(f), was(f) { flag = on; }
+        ~FileForm() { flag = was; }
+    } fileForm(m_entryInFileForm, o.fileForm || m_entryInFileForm);
+    PasteMaker make = [&](const PasteSpot &spot, CellChange *ch, Outcome *) {
+        const quint32 sr = o.transpose ? spot.dCol : spot.dRow, sc = o.transpose ? spot.dRow : spot.dCol;
+        const QString text = sr < quint32(table.size()) && sc < quint32(table[int(sr)].size()) ? table[int(sr)][int(sc)] : QString();
+        if (o.skipBlanks && text.isEmpty()) return true;
+        CellChange typed;
+        bool none = false;
+        Outcome problem;
+        if (!typedChange(ch->sheet, spot.row, spot.col, text, &typed, &none, &problem)) {
+            // (a text that begins like a formula and is none, or is not a number: it is text)
+            typed = *ch;
+            typed.after.exists = true;
+            typed.after.isFormula = false;
+            typed.after.dynamic = false;
+            typed.after.formula.clear();
+            typed.after.value = Value::text(text);
+            typed.after.sharedString = -1;
+            typed.textToShare = !m_book->book->sharedStringsPart().isEmpty();
+        }
+        if (o.operation != Op::None) {
+            // (the number pasted is made with what is there)
+            if (!typed.after.value.isNumber() || typed.after.isFormula) return true;
+            const double given = typed.after.value.number();
+            CellChange made = *ch;
+            if (ch->before.isFormula) {
+                made.after.formula = QLatin1Char('(') + ch->before.formula + QLatin1Char(')') + QLatin1String(operatorOf(o.operation)) + jp::calc::numberToText(given);
+                made.after.hasStored = false;
+            } else if (ch->before.value.isNumber() || ch->before.value.isEmpty()) {
+                made.after.value = operate(o.operation, ch->before.value.isNumber() ? ch->before.value.number() : 0, given);
+                made.after.sharedString = -1;
+                made.after.exists = true;
+            }
+            *ch = made;
+            return true;
+        }
+        *ch = typed;
+        return true;
+    };
+    return pasteChanges(sheet, target, blockRows, blockCols, make, {}, false, tr("Pasting"));
+}
+
+EditSession::Outcome EditSession::moveCells(int sheet, const CellRange &source, int toSheet, quint32 toRow, quint32 toCol)
+{
+    return structure(StructEdit::move(sheet, source, toSheet, toRow, toCol), tr("Moving cells"));
+}
+
+EditSession::Outcome EditSession::moveCellsInserting(int sheet, const CellRange &source, quint32 toRow, quint32 toCol, bool shiftDown)
+{
+    Outcome out;
+    auto refuse = [&](const QString &why) {
+        out.ok = false;
+        out.problem = why;
+        return out;
+    };
+    if (!source.valid || sheet < 0) return refuse(tr("There is nothing to move."));
+    const quint32 rows = source.row2 - source.row1 + 1, cols = source.col2 - source.col1 + 1;
+    if (qint64(toRow) + rows > jp::office::sheet::kMaxRows || qint64(toCol) + cols > jp::office::sheet::kMaxColumns) return refuse(tr("That would put cells outside the sheet."));
+    CellRange target = source;
+    target.row1 = toRow;
+    target.row2 = toRow + rows - 1;
+    target.col1 = toCol;
+    target.col2 = toCol + cols - 1;
+    // where the block is once room is made: cells below (or right of) the place, in the columns (rows) of the block, move by its size
+    CellRange from = source;
+    if (shiftDown) {
+        const bool sameColumns = source.col1 == target.col1 && source.col2 == target.col2;
+        if (sameColumns && source.row2 >= target.row1) {
+            if (source.row1 < target.row1) return refuse(tr("Cells can't be inserted into themselves. Drag them somewhere else."));
+            from.row1 += rows;
+            from.row2 += rows;
+        } else if (!sameColumns && source.col1 <= target.col2 && source.col2 >= target.col1 && source.row2 >= target.row1) {
+            return refuse(tr("Cells can't be inserted into themselves. Drag them somewhere else."));
+        }
+    } else {
+        const bool sameRows = source.row1 == target.row1 && source.row2 == target.row2;
+        if (sameRows && source.col2 >= target.col1) {
+            if (source.col1 < target.col1) return refuse(tr("Cells can't be inserted into themselves. Drag them somewhere else."));
+            from.col1 += cols;
+            from.col2 += cols;
+        } else if (!sameRows && source.row1 <= target.row2 && source.row2 >= target.row1 && source.col2 >= target.col1) {
+            return refuse(tr("Cells can't be inserted into themselves. Drag them somewhere else."));
+        }
+    }
+    QString why;
+    // (the part that makes room is asked about first, as the sheet stands: a refusal leaves nothing done. The move is asked about when its turn comes, as the sheet stands after the room is made,
+    // since cells that are to shift away are not in its way; if it is refused then, the room is taken back)
+    const StructEdit insert = shiftDown ? StructEdit::insertCellsDown(sheet, target) : StructEdit::insertCellsRight(sheet, target);
+    if (!canMove(insert, &why)) return refuse(why);
+    const StructEdit moveEdit = StructEdit::move(sheet, source, sheet, toRow, toCol);
+    return pairedWithRoom(insert, &moveEdit, [&] { return structure(StructEdit::move(sheet, from, sheet, toRow, toCol), tr("Moving cells")); }, tr("Moving cells"));
+}
+
+EditSession::Outcome EditSession::insertCellsPasting(int sheet, quint32 row, quint32 col, const ClipData &clip, bool shiftDown, const PasteOptions &options)
+{
+    Outcome out;
+    auto refuse = [&](const QString &why) {
+        out.ok = false;
+        out.problem = why;
+        return out;
+    };
+    if (!clip.valid() || sheet < 0) return refuse(tr("There is nothing to paste."));
+    if (qint64(row) + clip.rows > jp::office::sheet::kMaxRows || qint64(col) + clip.cols > jp::office::sheet::kMaxColumns) return refuse(tr("That would put cells outside the sheet."));
+    // The room is as tall as what the paste will write: a paste passes over the rows a filter hides (the rows that show take the block one after another), so the room holds those rows too, and
+    // ends at the row of the block's last cell. (Rows hidden by hand are not passed over by a paste, so they count as any row, as in a plain Insert.)
+    const std::vector<quint32> hiddenRows = hiddenRowsIn(sheet, row, std::min<quint64>(kMaxRows - 1, quint64(row) + clip.rows - 1 + qint64(clip.rows) * 4 + 1000000));
+    quint64 lastRow = row;
+    {
+        quint32 written = 0;
+        size_t skip = 0;
+        for (quint64 r = row; r < kMaxRows; ++r) {
+            while (skip < hiddenRows.size() && hiddenRows[skip] < r) ++skip;
+            if (skip < hiddenRows.size() && hiddenRows[skip] == r) continue;
+            lastRow = r;
+            if (++written == clip.rows) break;
+        }
+        if (written < clip.rows) return refuse(tr("That would go past the edge of the sheet. Select a cell nearer its start."));
+    }
+    CellRange target;
+    target.valid = true;
+    target.row1 = row;
+    target.col1 = col;
+    target.row2 = quint32(lastRow);
+    target.col2 = col + clip.cols - 1;
+    QString why;
+    const StructEdit insert = shiftDown ? StructEdit::insertCellsDown(sheet, target) : StructEdit::insertCellsRight(sheet, target);
+    if (!canMove(insert, &why)) return refuse(why);
+    Outcome pasted;
+    out = pairedWithRoom(insert, nullptr, [&] {
+        pasted = paste(sheet, target, clip, options);
+        return pasted;
+    }, tr("Inserting cells"));
+    if (out.ok) {
+        out.range = pasted.range;
+        out.problem = pasted.problem;   // (done, but something was left out: said as a paste says it)
+    }
+    return out;
+}
+
+// Room made for something that goes in it, and that put in: one step. The question about what Undo can hold is asked once for what the room holds (and `alsoHeld`, if the second part holds
+// something as well), before either is done, and the history is let go of after both. If the second part is refused, the room is taken back and nothing is left to redo.
+EditSession::Outcome EditSession::pairedWithRoom(const StructEdit &room, const StructEdit *alsoHeld, const std::function<Outcome()> &second, const QString &macroText)
+{
+    Outcome out;
+    bool big = false;
+    {
+        std::unique_ptr<WorkbookLoader::Hold> hold = m_loader->hold();
+        if (!hold) {
+            out.ok = false;
+            out.problem = tr("The workbook is busy. Try again in a moment.");
+            return out;
+        }
+        const qint64 limit = m_undoByteLimit;
+        big = hold->calculation()->estimateUndoBytes(room, limit + 1) + (alsoHeld ? hold->calculation()->estimateUndoBytes(*alsoHeld, limit + 1) : 0) > limit;
+    }
+    if (big && !m_bigStepAllowed) {
+        out.ok = false;
+        out.confirm = true;
+        out.problem = tr("This can't be undone, and neither can what you did before it. Do you want to go on?");
+        return out;
+    }
+    m_bigStepAllowed = false;
+    const int start = m_undo.index();
+    m_pairing = true;
+    m_undo.beginMacro(macroText);
+    Outcome done = structure(room, tr("Inserting cells"));
+    if (done.ok && m_betweenStepsHook) m_betweenStepsHook();
+    if (done.ok) done = second();
+    m_undo.endMacro();
+    m_pairing = false;
+    if (!done.ok) {
+        // (what was done is taken back; then an obsolete command with nothing in it is pushed, which drops the undone macro from the stack and is not kept itself, so there is nothing to redo)
+        if (m_undo.index() > start) m_undo.undo();
+        auto *nothing = new QUndoCommand;
+        nothing->setObsolete(true);
+        m_undo.push(nothing);
+        out.ok = false;
+        out.problem = done.problem;
+        return out;
+    }
+    // (what both parts hold is let go of with the steps before, as for one step that is too big)
+    if (big) forgetStepsDone();
+    return out;
+}
+
+// The threads of comments of a clip put on the target, tiled as the cells are: each is made again as a thread of its own (new ids for its comments, the people as they were). A cell that has a
+// thread with more comments than are read keeps it, and a sheet whose notes can't be changed gets none; nothing here refuses the paste.
+QString EditSession::pasteThreads(int sheet, const CellRange &target, const ClipData &clip, quint32 blockRows, quint32 blockCols)
+{
+    if (clip.threads.empty() || blockRows == 0 || blockCols == 0 || !canEditNotes(sheet)) return QString();
+    const jp::office::sheet::Sheet &model = m_book->calc->sheet(sheet);
+    if (model.isProtected && model.protection.objects) return QString();
+    const quint32 targetRows = target.row2 - target.row1 + 1, targetCols = target.col2 - target.col1 + 1;
+    quint32 tilesRows = 1, tilesCols = 1;
+    if (targetRows >= blockRows && targetCols >= blockCols && targetRows % blockRows == 0 && targetCols % blockCols == 0) {
+        tilesRows = targetRows / blockRows;
+        tilesCols = targetCols / blockCols;
+    }
+    std::vector<SideEdit::Note> changes;
+    qint64 count = qint64(m_anchors.notes(sheet).size());
+    qint64 total = threadCommentsIn(m_anchors);
+    bool stopped = false;
+    for (quint32 tr_ = 0; tr_ < tilesRows; ++tr_)
+        for (quint32 tc = 0; tc < tilesCols; ++tc)
+            for (const ClipThread &t : clip.threads) {
+                const quint32 row = target.row1 + tr_ * blockRows + t.dRow, col = target.col1 + tc * blockCols + t.dCol;
+                if (row >= kMaxRows || col >= kMaxColumns || t.comments.empty()) continue;
+                const NoteInfo *was = m_anchors.noteAt(sheet, row, col);
+                if (was && was->threadCut) continue;
+                if (!was && ++count > jp::office::sheet::kMaxNotes) {
+                    stopped = true;
+                    goto finish;
+                }
+                if (total + qint64(t.comments.size()) > bookCommentCap()) {
+                    stopped = true;
+                    goto finish;
+                }
+                total += qint64(t.comments.size());
+                jp::office::sheet::ThreadList list;
+                for (const ClipThreadComment &c : t.comments) {
+                    jp::office::sheet::ThreadComment k;
+                    k.id = jp::office::sheet::newThreadId();
+                    k.parentId = c.parent >= 0 && size_t(c.parent) < list.size() ? list[size_t(c.parent)].id : QString();
+                    k.personId = c.personId;
+                    k.author = c.author;
+                    k.userId = c.userId;
+                    k.providerId = c.providerId;
+                    k.time = c.time;
+                    k.text = c.text;
+                    k.done = c.done;
+                    list.push_back(std::move(k));
+                }
+                NoteInfo now;
+                now.shown = t.shown;
+                now.threaded = true;
+                now.threadEdited = true;
+                now.text = jp::office::sheet::threadWords(list);
+                now.thread = std::make_shared<const jp::office::sheet::ThreadList>(std::move(list));
+                SideEdit::Note n;
+                n.row = row;
+                n.col = col;
+                if (was) n.before = *was;
+                n.after = std::move(now);
+                changes.push_back(std::move(n));
+            }
+finish:
+    pushNoteChanges(sheet, std::move(changes), tr("Pasting"));
+    return stopped ? tr("%1 The threads that are left were not pasted.").arg(bookCapText()) : QString();
+}
+
+} // namespace jp::crunch

@@ -16,7 +16,7 @@
 #include "core/appinfo.h"
 #include "core/sheetobjects.h"
 #include "core/sheetslicers.h"
-#include "core/slicerpaint.h"
+#include "sheetedit/slicerpaint.h"
 #include "grid/objectlayer.h"
 #include "core/fonts.h"
 #include "crunchbooks.h"

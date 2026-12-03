@@ -3,7 +3,7 @@
 // combined. By labels, the first row and/or the first column of each range names what a cell is, and cells with the same labels are combined, whatever their places. With links, each result
 // is a formula that names its source cells, so it follows them; without, it is the number.
 
-#include "core/editsession.h"
+#include "sheetedit/editsession.h"
 
 #include <functional>
 #include <vector>

@@ -6,7 +6,7 @@
 #include "savedok.h"
 #include "app/settings.h"
 #include "core/appinfo.h"
-#include "core/clipdata.h"
+#include "sheetedit/clipdata.h"
 #include "core/fonts.h"
 #include "../sheet/richbook.h"
 #include "crunchbooks.h"

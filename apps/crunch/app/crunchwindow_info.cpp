@@ -3,7 +3,7 @@
 #include "app/crunchwindow.h"
 
 #include "core/appinfo.h"
-#include "core/outline.h"
+#include "sheetedit/outline.h"
 #include "core/sheetobjects.h"
 #include "app/compatdialog.h"
 #include "app/lossywarning.h"

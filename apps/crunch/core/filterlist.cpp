@@ -3,7 +3,7 @@
 #include "calc/dates.h"
 #include "calc/numfmt.h"
 
-#include "core/collation.h"
+#include "sheetedit/collation.h"
 
 #include <QCollator>
 #include <QLocale>

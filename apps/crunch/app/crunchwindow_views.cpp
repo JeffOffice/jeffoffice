@@ -6,7 +6,7 @@
 
 #include "app/ribbon.h"
 
-#include "core/editsession.h"
+#include "sheetedit/editsession.h"
 #include "core/printjob.h"
 #include "grid/gridview.h"
 #include "grid/pagelayoutview.h"

@@ -13,7 +13,7 @@
 // sheet that has a hostile number of objects is read only as far as the budget reaches, a sheet whose part is larger than 64 MB is not read through (its objects stay in the file untouched),
 // and a picture is drawn only if it is no larger than kMaxPreviewBytes once unpacked.
 
-#include "core/objectstate.h"
+#include "sheetedit/objectstate.h"
 #include "core/sheetcontrols.h"
 #include "grid/objectlayer.h"
 #include "sheet/drawing.h"

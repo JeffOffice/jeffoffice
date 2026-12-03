@@ -12,7 +12,7 @@
 #include "app/settings.h"
 #include "core/appinfo.h"
 #include "core/fonts.h"
-#include "core/editsession.h"
+#include "sheetedit/editsession.h"
 #include "office/package.h"
 #include "sheet/notes.h"
 #include "sheet/pivot.h"
@@ -21,7 +21,7 @@
 #include "crunch/editwindow.h"
 #include "grid/gridview.h"
 #include "grid/pagelayoutview.h"
-#include "core/objectstate.h"
+#include "sheetedit/objectstate.h"
 #include "core/sheetobjects.h"
 #include "testrunner.h"
 

@@ -1,7 +1,7 @@
 #pragma once
 // Review > Check Accessibility: what in a workbook is hard for some readers (or for a screen reader) to use. A list, each with where it is, so that the window can go there.
 
-#include "core/editsession.h"
+#include "sheetedit/editsession.h"
 
 #include <QString>
 #include <vector>

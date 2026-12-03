@@ -1,7 +1,7 @@
 #include "core/errorcheck.h"
 
 #include "calc/value.h"
-#include "core/formularefs.h"
+#include "sheetedit/formularefs.h"
 #include "sheet/calculation.h"
 
 #include <QCoreApplication>

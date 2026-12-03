@@ -2,7 +2,7 @@
 // Spelling in a workbook: the text cells that the Spelling command goes through (a formula, a number, a date, and the rest are not looked at), the words in a text that are not in the
 // dictionary, and the language the dictionary is chosen by. The words, the user's dictionary, and the options that let words go unchecked are the programs' shared ones (libs/shell spelling).
 
-#include "core/editsession.h"
+#include "sheetedit/editsession.h"
 #include "sheet/cellref.h"
 
 #include <QHash>

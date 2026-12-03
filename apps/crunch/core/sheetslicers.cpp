@@ -1,6 +1,6 @@
 #include "core/sheetslicers.h"
 
-#include "core/slicerpaint.h"
+#include "sheetedit/slicerpaint.h"
 
 #include "sheet/xlsxsave.h"
 

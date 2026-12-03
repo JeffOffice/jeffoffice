@@ -2,7 +2,7 @@
 // Subtotal: in a list sorted by one column, a row of SUBTOTAL formulas under (or, if asked, above) each run of equal entries in that column, and a grand total under (or above) the list; the rows of each run are made a group
 // of the sheet's outline. Remove All takes those rows away again. Each is one step of Undo.
 
-#include "core/editsession.h"
+#include "sheetedit/editsession.h"
 
 #include <QCoreApplication>
 #include <functional>

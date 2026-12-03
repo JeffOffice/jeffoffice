@@ -1,7 +1,7 @@
 #pragma once
 // Workbook Statistics: how many sheets, cells with data, formulas, and pivot tables a workbook holds (the charts are counted by the window, which knows the drawings).
 
-#include "core/editsession.h"
+#include "sheetedit/editsession.h"
 
 namespace jp::crunch {
 

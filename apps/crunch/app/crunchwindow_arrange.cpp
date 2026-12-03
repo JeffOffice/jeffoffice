@@ -3,9 +3,9 @@
 
 #include "app/objectpicker.h"
 #include "app/settings.h"
-#include "core/editsession.h"
+#include "sheetedit/editsession.h"
 #include "core/objectgroup.h"
-#include "core/objectstate.h"
+#include "sheetedit/objectstate.h"
 #include "core/sheetobjects.h"
 
 #include <QAction>

@@ -4,8 +4,8 @@
 // (all of them, or those that meet the criteria typed), and the changes: a record changed, added at the end, or deleted, each one step of Undo. No GUI.
 
 #include "core/advancedfilter.h"
-#include "core/editsession.h"
-#include "core/gotospecial.h"
+#include "sheetedit/editsession.h"
+#include "sheetedit/gotospecial.h"
 
 #include <QString>
 #include <QStringList>

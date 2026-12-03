@@ -9,7 +9,7 @@
 #include "app/pagesetupdialog.h"
 #include "app/settings.h"
 #include "app/ribbon.h"
-#include "core/editsession.h"
+#include "sheetedit/editsession.h"
 #include "core/pagenumbers.h"
 #include "core/printjob.h"
 #include "grid/gridview.h"

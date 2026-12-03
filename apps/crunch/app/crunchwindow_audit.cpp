@@ -1,7 +1,7 @@
 // The Formulas tab, the parts about checking formulas: arrows from what a formula reads to the formula, and from a cell to the formulas that read it, one step more with each click; and the
 // outlines on cells in circles. The arrows are drawn by the grid (GridView::setCheckMarks); here is what they are.
 #include "app/crunchwindow.h"
-#include "core/gotospecial.h"
+#include "sheetedit/gotospecial.h"
 
 #include <QAction>
 

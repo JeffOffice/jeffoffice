@@ -5,8 +5,8 @@
 
 #include "app/outlinegutter.h"
 #include "app/uistyle.h"
-#include "core/editsession.h"
-#include "core/outline.h"
+#include "sheetedit/editsession.h"
+#include "sheetedit/outline.h"
 #include "grid/gridview.h"
 #include "grid/pagelayoutview.h"
 

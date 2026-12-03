@@ -6,7 +6,7 @@
 #include "app/formulahelper.h"
 #include "app/namesdialog.h"
 #include "core/functioninfo.h"
-#include "core/namesfromcells.h"
+#include "sheetedit/namesfromcells.h"
 #include "sheet/refshift.h"
 
 #include <QAction>

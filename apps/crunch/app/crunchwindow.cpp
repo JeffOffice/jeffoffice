@@ -6,7 +6,7 @@
 #include "app/keymap.h"
 #include "app/ribboncustom.h"
 #include "app/crunchwindow.h"
-#include "core/clipdata.h"
+#include "sheetedit/clipdata.h"
 #include "app/saveoptions.h"
 #include "app/help.h"
 #include "core/startuptrace.h"

@@ -2,7 +2,7 @@
 // file saved holds the new values; a workbook set to leave tables by hand keeps what the file stored until F9. Every file is built here.
 #include "../sheet/odshelpers.h"
 #include "app/crunchwindow.h"
-#include "core/loader.h"
+#include "sheetedit/loader.h"
 #include "grid/gridview.h"
 
 #include <QFile>
