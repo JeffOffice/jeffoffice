@@ -5,6 +5,7 @@
 // is done on the window's thread, so no formula of any size holds the window up. The window shows the first rows while the rest is read, and stops the worker when it is closed or
 // asked for another file. The worker stays when the formulas are worked out: it waits, and works out what the window changes (see WorkbookLoader::hold).
 
+#include "core/export.h"
 #include "grid/gridsheet.h"
 #include "grid/valuestore.h"
 #include "sheet/blankbook.h"
@@ -108,7 +109,7 @@ using jp::office::sheet::blankWorkbookBytes;
 // What a file's suffix is called in the usage statistics: one of the formats JeffCrunch opens, else "other" (never the suffix as it is: it is whatever the file is called).
 QString fileKind(const QString &path);
 
-class WorkbookLoader : public QObject {
+class JO_COMMON_EXPORT WorkbookLoader : public QObject {
     Q_OBJECT
     struct State;
 public:

@@ -7,6 +7,7 @@
 // of the formulas that depend (they are worked out again), so the memory it takes is what the edits changed. A cell typed into is one step. The session also keeps what saving needs: the
 // cells that changed, and the formulas whose result is not what the file has (known from the batches the worker sends).
 
+#include "core/export.h"
 #include "sheetedit/pivotadvice.h"
 #include "sheetedit/resultmap.h"
 #include "sheetedit/anchors.h"
@@ -322,7 +323,7 @@ qint64 tableBytes(const jp::office::sheet::Table &t);
 // And of the records of a pivot cache.
 qint64 pivotCacheBytes(const jp::office::sheet::PivotCache &c);
 
-class EditSession : public QObject {
+class JO_COMMON_EXPORT EditSession : public QObject {
     Q_OBJECT
 public:
     EditSession(WorkbookLoader *loader, const std::shared_ptr<LoadedBook> &book, jp::grid::ValueStore *values, QObject *parent = nullptr);
