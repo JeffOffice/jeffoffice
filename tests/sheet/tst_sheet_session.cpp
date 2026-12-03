@@ -40,7 +40,7 @@ private Q_SLOTS:
         QVERIFY(first.session->type(0, 20, 0, QStringLiteral("=A1+1")).ok);   // A21
         QVERIFY(first.session->type(0, 0, 1, QStringLiteral("5")).ok);   // B1
         first.session->undoStack()->undo();   // B1 is as it was
-        QVERIFY(first.settle());
+        QVERIFY2(first.settle(), qPrintable(first.error));
         QCOMPARE(first.session->valueAt(0, 20, 0).number(), 101.0);
         QCOMPARE(first.session->valueAt(0, 0, 1).number(), 2.0);
         QCOMPARE(first.session->valueAt(0, 0, 2).number(), 102.0);   // C1 = A1 + B1

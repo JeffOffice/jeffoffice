@@ -1426,7 +1426,7 @@ private Q_SLOTS:
         QVERIFY(host.session->type(0, 20, 0, QStringLiteral("=A1+1")).ok);
         QVERIFY(host.session->type(0, 0, 1, QStringLiteral("5")).ok);
         host.session->undoStack()->undo();
-        QVERIFY(host.settle());
+        QVERIFY2(host.settle(), qPrintable(host.error));
         const QByteArray fromHost = host.save();
         QVERIFY(!fromHost.isEmpty());
         const auto a = sessiontest::rawEntries(fromWindow), b = sessiontest::rawEntries(fromHost);

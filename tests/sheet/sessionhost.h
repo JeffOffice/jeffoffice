@@ -13,6 +13,7 @@
 #include <QElapsedTimer>
 #include <QFile>
 #include <QTemporaryDir>
+#include <QThread>
 #include <QUndoStack>
 
 #include <functional>
@@ -75,10 +76,14 @@ struct Host {
         });
     }
     ~Host() { loader.cancelAndWait(); }
-    // Waits for `done`, turning the event loop for at most `turns` turns of 20 milliseconds at the most (the loop is what hands the worker's batches over).
-    bool wait(const std::function<bool()> &done, int turns = 6000)
+    // Waits for `done`, turning the event loop for at most `turns` turns (the loop is what hands the worker's batches over). A turn gives the worker's thread a moment too: on one system a
+    // turn with nothing to handle returns at once, so the whole count was used up before the worker had made its first batch.
+    bool wait(const std::function<bool()> &done, int turns = 20000)
     {
-        for (int i = 0; i < turns && !done(); ++i) QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+        for (int i = 0; i < turns && !done(); ++i) {
+            QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+            if (!done()) QThread::msleep(1);
+        }
         return done();
     }
     // Reads `bytes` (written to a file of `dir`), makes the session, and waits until every formula has its value.
@@ -94,7 +99,7 @@ struct Host {
         f.close();
         loader.start(path);
         if (!wait([&] { return finished; })) {
-            error = QStringLiteral("the loader did not finish in %1 turns").arg(6000);
+            error = QStringLiteral("the loader did not finish in the turns allowed");
             return false;
         }
         if (!ok) return false;
@@ -106,7 +111,13 @@ struct Host {
     }
     // Every change made is worked out and told.
     bool settled() const { return lastSeen && lastEpoch >= loader.changesMade(); }
-    bool settle() { return wait([&] { return settled(); }); }
+    bool settle()
+    {
+        if (wait([&] { return settled(); })) return true;
+        error = QStringLiteral("not settled after the turns allowed: first batch %1, last batch seen %2, epoch told %3 of %4 changes made")
+                    .arg(batches > 0 ? QStringLiteral("came") : QStringLiteral("never came"), lastSeen ? QStringLiteral("yes") : QStringLiteral("no")).arg(lastEpoch).arg(loader.changesMade());
+        return false;
+    }
     // The workbook as a save writes it (empty if it cannot be saved).
     QByteArray save()
     {
