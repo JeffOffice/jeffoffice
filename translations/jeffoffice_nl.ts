@@ -27350,7 +27350,7 @@ Bron: %3</translation>
         <location filename="../apps/crunch/app/crunchwindow_savecopy.cpp" line="+157"/>
         <location filename="../apps/crunch/app/crunchwindow_sort.cpp" line="+298"/>
         <location line="+22"/>
-        <location filename="../apps/crunch/app/crunchwindow_versions.cpp" line="+90"/>
+        <location filename="../apps/crunch/app/crunchwindow_versions.cpp" line="+94"/>
         <source>Ready</source>
         <translation type="unfinished">Gereed</translation>
     </message>
@@ -31861,13 +31861,18 @@ Het bestand bestaat niet.</translation>
         <translation type="unfinished">Annuleren</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_print.cpp" line="+25"/>
-        <location line="+77"/>
+        <location filename="../apps/crunch/app/crunchwindow_print.cpp" line="+18"/>
+        <source>The formulas are still being worked out. Export when the status bar says Ready.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <location line="+81"/>
         <source>Those page numbers are not pages of this job. The job has %1 pages.</source>
         <translation type="unfinished">Die paginanummers horen niet bij deze afdruktaak. De taak heeft %1 pagina&apos;s.</translation>
     </message>
     <message>
-        <location line="-69"/>
+        <location line="-73"/>
         <location line="+14"/>
         <location line="+10"/>
         <location line="+10"/>
@@ -31876,23 +31881,23 @@ Het bestand bestaat niet.</translation>
     </message>
     <message>
         <location line="-34"/>
-        <location line="+81"/>
+        <location line="+85"/>
         <source>Making the pages...</source>
         <translation type="unfinished">Pagina&apos;s maken...</translation>
     </message>
     <message>
-        <location line="-67"/>
+        <location line="-71"/>
         <source>The workbook is still being opened. It can be exported when it is open.</source>
         <translation type="unfinished">De werkmap wordt nog geopend. U kunt deze exporteren zodra deze is geopend.</translation>
     </message>
     <message>
         <location line="+10"/>
-        <location line="+52"/>
+        <location line="+56"/>
         <source>PDF (*.pdf)</source>
         <translation type="unfinished">PDF (*.pdf)</translation>
     </message>
     <message>
-        <location line="-45"/>
+        <location line="-49"/>
         <source>Export was cancelled</source>
         <translation type="unfinished">Exporteren is geannuleerd</translation>
     </message>
@@ -31914,7 +31919,12 @@ Het bestand bestaat niet.</translation>
         <translation type="unfinished">%1 is opgeslagen, maar uw computer kan het niet openen.</translation>
     </message>
     <message>
-        <location line="+29"/>
+        <location line="+10"/>
+        <source>The formulas are still being worked out. Print when the status bar says Ready.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+23"/>
         <location line="+5"/>
         <location line="+5"/>
         <source>Save as PDF</source>
@@ -32247,7 +32257,8 @@ Het bestaande bestand is ongewijzigd gebleven.</translation>
     </message>
     <message>
         <location line="+7"/>
-        <location filename="../apps/crunch/app/crunchwindow_print.cpp" line="-30"/>
+        <location filename="../apps/crunch/app/crunchwindow_print.cpp" line="-35"/>
+        <location line="+5"/>
         <location line="+11"/>
         <location line="+35"/>
         <location line="+22"/>
@@ -36581,6 +36592,7 @@ Het bestand kan niet worden gelezen.</translation>
     </message>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_email.cpp" line="+39"/>
+        <location line="+5"/>
         <location line="+36"/>
         <location line="+3"/>
         <location line="+24"/>
@@ -36588,9 +36600,14 @@ Het bestand kan niet worden gelezen.</translation>
         <translation type="unfinished">E-mail</translation>
     </message>
     <message>
-        <location line="-63"/>
+        <location line="-68"/>
         <source>The workbook is still being read. Make the message when the status bar says Ready.</source>
         <translation type="unfinished">De werkmap wordt nog gelezen. Maak het bericht zodra de statusbalk Gereed aangeeft.</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>The formulas are still being worked out. Make the message when the status bar says Ready.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+39"/>
@@ -36658,7 +36675,8 @@ Het bestand kan niet worden gelezen.</translation>
     </message>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="+0"/>
-        <location filename="../apps/crunch/app/crunchwindow_versions.cpp" line="-35"/>
+        <location filename="../apps/crunch/app/crunchwindow_versions.cpp" line="-39"/>
+        <location line="+4"/>
         <location line="+4"/>
         <location line="+7"/>
         <location line="+31"/>
@@ -36670,7 +36688,7 @@ Het bestand kan niet worden gelezen.</translation>
         <translation type="unfinished">Versiegeschiedenis</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_versions.cpp" line="-111"/>
+        <location filename="../apps/crunch/app/crunchwindow_versions.cpp" line="-115"/>
         <source>Save the workbook first. A version is kept for a file, under the file&apos;s name.</source>
         <translation type="unfinished">Sla eerst de werkmap op. Een versie wordt bewaard voor een bestand, onder de naam van het bestand.</translation>
     </message>
@@ -36678,6 +36696,11 @@ Het bestand kan niet worden gelezen.</translation>
         <location line="+4"/>
         <source>The workbook is still being read. Keep a version when the status bar says Ready.</source>
         <translation type="unfinished">De werkmap wordt nog gelezen. Bewaar een versie zodra de statusbalk Gereed aangeeft.</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>The formulas are still being worked out. Keep a version when the status bar says Ready.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+13"/>
@@ -37623,6 +37646,11 @@ Het bestand kan niet worden gelezen.</translation>
         <location line="+4"/>
         <source>The workbook is still being read. Pack it when the status bar says Ready.</source>
         <translation type="unfinished">De werkmap wordt nog gelezen. Pak hem in wanneer de statusbalk Gereed weergeeft.</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>The formulas are still being worked out. Pack the workbook when the status bar says Ready.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_embeds.cpp" line="-235"/>

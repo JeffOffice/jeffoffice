@@ -27350,7 +27350,7 @@ Fonte: %3</translation>
         <location filename="../apps/crunch/app/crunchwindow_savecopy.cpp" line="+157"/>
         <location filename="../apps/crunch/app/crunchwindow_sort.cpp" line="+298"/>
         <location line="+22"/>
-        <location filename="../apps/crunch/app/crunchwindow_versions.cpp" line="+90"/>
+        <location filename="../apps/crunch/app/crunchwindow_versions.cpp" line="+94"/>
         <source>Ready</source>
         <translation type="unfinished">Pronto</translation>
     </message>
@@ -31861,13 +31861,18 @@ O arquivo não existe.</translation>
         <translation type="unfinished">Cancelar</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_print.cpp" line="+25"/>
-        <location line="+77"/>
+        <location filename="../apps/crunch/app/crunchwindow_print.cpp" line="+18"/>
+        <source>The formulas are still being worked out. Export when the status bar says Ready.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <location line="+81"/>
         <source>Those page numbers are not pages of this job. The job has %1 pages.</source>
         <translation type="unfinished">Esses números de página não correspondem a páginas deste trabalho. O trabalho tem %1 páginas.</translation>
     </message>
     <message>
-        <location line="-69"/>
+        <location line="-73"/>
         <location line="+14"/>
         <location line="+10"/>
         <location line="+10"/>
@@ -31876,23 +31881,23 @@ O arquivo não existe.</translation>
     </message>
     <message>
         <location line="-34"/>
-        <location line="+81"/>
+        <location line="+85"/>
         <source>Making the pages...</source>
         <translation type="unfinished">Gerando as páginas...</translation>
     </message>
     <message>
-        <location line="-67"/>
+        <location line="-71"/>
         <source>The workbook is still being opened. It can be exported when it is open.</source>
         <translation type="unfinished">A pasta de trabalho ainda está sendo aberta. Ela poderá ser exportada quando estiver aberta.</translation>
     </message>
     <message>
         <location line="+10"/>
-        <location line="+52"/>
+        <location line="+56"/>
         <source>PDF (*.pdf)</source>
         <translation type="unfinished">PDF (*.pdf)</translation>
     </message>
     <message>
-        <location line="-45"/>
+        <location line="-49"/>
         <source>Export was cancelled</source>
         <translation type="unfinished">A exportação foi cancelada</translation>
     </message>
@@ -31914,7 +31919,12 @@ O arquivo não existe.</translation>
         <translation type="unfinished">%1 foi salvo, mas o computador não conseguiria abri-lo.</translation>
     </message>
     <message>
-        <location line="+29"/>
+        <location line="+10"/>
+        <source>The formulas are still being worked out. Print when the status bar says Ready.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+23"/>
         <location line="+5"/>
         <location line="+5"/>
         <source>Save as PDF</source>
@@ -32247,7 +32257,8 @@ O arquivo existente permanece como estava.</translation>
     </message>
     <message>
         <location line="+7"/>
-        <location filename="../apps/crunch/app/crunchwindow_print.cpp" line="-30"/>
+        <location filename="../apps/crunch/app/crunchwindow_print.cpp" line="-35"/>
+        <location line="+5"/>
         <location line="+11"/>
         <location line="+35"/>
         <location line="+22"/>
@@ -36581,6 +36592,7 @@ Não é possível ler o arquivo.</translation>
     </message>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_email.cpp" line="+39"/>
+        <location line="+5"/>
         <location line="+36"/>
         <location line="+3"/>
         <location line="+24"/>
@@ -36588,9 +36600,14 @@ Não é possível ler o arquivo.</translation>
         <translation type="unfinished">E-mail</translation>
     </message>
     <message>
-        <location line="-63"/>
+        <location line="-68"/>
         <source>The workbook is still being read. Make the message when the status bar says Ready.</source>
         <translation type="unfinished">A pasta de trabalho ainda está sendo lida. Crie a mensagem quando a barra de status exibir Pronto.</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>The formulas are still being worked out. Make the message when the status bar says Ready.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+39"/>
@@ -36658,7 +36675,8 @@ Não é possível ler o arquivo.</translation>
     </message>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="+0"/>
-        <location filename="../apps/crunch/app/crunchwindow_versions.cpp" line="-35"/>
+        <location filename="../apps/crunch/app/crunchwindow_versions.cpp" line="-39"/>
+        <location line="+4"/>
         <location line="+4"/>
         <location line="+7"/>
         <location line="+31"/>
@@ -36670,7 +36688,7 @@ Não é possível ler o arquivo.</translation>
         <translation type="unfinished">Histórico de Versões</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_versions.cpp" line="-111"/>
+        <location filename="../apps/crunch/app/crunchwindow_versions.cpp" line="-115"/>
         <source>Save the workbook first. A version is kept for a file, under the file&apos;s name.</source>
         <translation type="unfinished">Salve a pasta de trabalho primeiro. Uma versão é mantida para um arquivo, com o nome do arquivo.</translation>
     </message>
@@ -36678,6 +36696,11 @@ Não é possível ler o arquivo.</translation>
         <location line="+4"/>
         <source>The workbook is still being read. Keep a version when the status bar says Ready.</source>
         <translation type="unfinished">A pasta de trabalho ainda está sendo lida. Mantenha uma versão quando a barra de status exibir Pronto.</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>The formulas are still being worked out. Keep a version when the status bar says Ready.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+13"/>
@@ -37623,6 +37646,11 @@ Não é possível ler o arquivo.</translation>
         <location line="+4"/>
         <source>The workbook is still being read. Pack it when the status bar says Ready.</source>
         <translation type="unfinished">A pasta de trabalho ainda está sendo lida. Empacote-a quando a barra de status mostrar Pronto.</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>The formulas are still being worked out. Pack the workbook when the status bar says Ready.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_embeds.cpp" line="-235"/>

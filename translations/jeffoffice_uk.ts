@@ -27422,7 +27422,7 @@ Source: %3</source>
         <location filename="../apps/crunch/app/crunchwindow_savecopy.cpp" line="+157"/>
         <location filename="../apps/crunch/app/crunchwindow_sort.cpp" line="+298"/>
         <location line="+22"/>
-        <location filename="../apps/crunch/app/crunchwindow_versions.cpp" line="+90"/>
+        <location filename="../apps/crunch/app/crunchwindow_versions.cpp" line="+94"/>
         <source>Ready</source>
         <translation type="unfinished">Готово</translation>
     </message>
@@ -30970,6 +30970,7 @@ The file that was there is as it was.</source>
     </message>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_email.cpp" line="+39"/>
+        <location line="+5"/>
         <location line="+36"/>
         <location line="+3"/>
         <location line="+24"/>
@@ -30977,9 +30978,14 @@ The file that was there is as it was.</source>
         <translation type="unfinished">Електронна пошта</translation>
     </message>
     <message>
-        <location line="-63"/>
+        <location line="-68"/>
         <source>The workbook is still being read. Make the message when the status bar says Ready.</source>
         <translation type="unfinished">Книгу ще читають. Створіть повідомлення, коли в рядку стану з&apos;явиться напис «Готово».</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>The formulas are still being worked out. Make the message when the status bar says Ready.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+39"/>
@@ -34106,7 +34112,8 @@ This file is protected with a password. Password:</source>
     </message>
     <message>
         <location line="+7"/>
-        <location filename="../apps/crunch/app/crunchwindow_print.cpp" line="+117"/>
+        <location filename="../apps/crunch/app/crunchwindow_print.cpp" line="+120"/>
+        <location line="+5"/>
         <location line="+11"/>
         <location line="+35"/>
         <location line="+22"/>
@@ -35221,18 +35228,23 @@ This file is protected with a password. Password:</source>
         <translation type="unfinished">Точка</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_print.cpp" line="-205"/>
+        <location filename="../apps/crunch/app/crunchwindow_print.cpp" line="-213"/>
         <source>The workbook is still being opened. It can be printed when it is open.</source>
         <translation type="unfinished">Книгу ще відкривають. Її можна надрукувати після відкриття.</translation>
     </message>
     <message>
-        <location line="+64"/>
-        <location line="+77"/>
+        <location line="+57"/>
+        <source>The formulas are still being worked out. Export when the status bar says Ready.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <location line="+81"/>
         <source>Those page numbers are not pages of this job. The job has %1 pages.</source>
         <translation type="unfinished">Ці номери сторінок не належать до цього завдання. Завдання має %1 сторінок.</translation>
     </message>
     <message>
-        <location line="-69"/>
+        <location line="-73"/>
         <location line="+14"/>
         <location line="+10"/>
         <location line="+10"/>
@@ -35241,23 +35253,23 @@ This file is protected with a password. Password:</source>
     </message>
     <message>
         <location line="-34"/>
-        <location line="+81"/>
+        <location line="+85"/>
         <source>Making the pages...</source>
         <translation type="unfinished">Створення сторінок…</translation>
     </message>
     <message>
-        <location line="-67"/>
+        <location line="-71"/>
         <source>The workbook is still being opened. It can be exported when it is open.</source>
         <translation type="unfinished">Книгу ще відкривають. Її можна експортувати після відкриття.</translation>
     </message>
     <message>
         <location line="+10"/>
-        <location line="+52"/>
+        <location line="+56"/>
         <source>PDF (*.pdf)</source>
         <translation type="unfinished">PDF (*.pdf)</translation>
     </message>
     <message>
-        <location line="-45"/>
+        <location line="-49"/>
         <source>Export was cancelled</source>
         <translation type="unfinished">Експорт скасовано</translation>
     </message>
@@ -35279,7 +35291,12 @@ This file is protected with a password. Password:</source>
         <translation type="unfinished">%1 збережено, але ваш комп&apos;ютер не зміг його відкрити.</translation>
     </message>
     <message>
-        <location line="+29"/>
+        <location line="+10"/>
+        <source>The formulas are still being worked out. Print when the status bar says Ready.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+23"/>
         <location line="+5"/>
         <location line="+5"/>
         <source>Save as PDF</source>
@@ -35602,7 +35619,8 @@ This file is protected with a password. Password:</source>
     </message>
     <message>
         <location line="+20"/>
-        <location filename="../apps/crunch/app/crunchwindow_versions.cpp" line="-35"/>
+        <location filename="../apps/crunch/app/crunchwindow_versions.cpp" line="-39"/>
+        <location line="+4"/>
         <location line="+4"/>
         <location line="+7"/>
         <location line="+31"/>
@@ -37451,7 +37469,7 @@ The file can&apos;t be read.</source>
         <translation type="unfinished">Художній напис</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_versions.cpp" line="-111"/>
+        <location filename="../apps/crunch/app/crunchwindow_versions.cpp" line="-115"/>
         <source>Save the workbook first. A version is kept for a file, under the file&apos;s name.</source>
         <translation type="unfinished">Спочатку збережіть книгу. Версія зберігається для файлу під його назвою.</translation>
     </message>
@@ -37459,6 +37477,11 @@ The file can&apos;t be read.</source>
         <location line="+4"/>
         <source>The workbook is still being read. Keep a version when the status bar says Ready.</source>
         <translation type="unfinished">Книгу ще читають. Зберігайте версію, коли в рядку стану з&apos;явиться напис Готово.</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>The formulas are still being worked out. Keep a version when the status bar says Ready.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+13"/>
@@ -37691,6 +37714,11 @@ The file can&apos;t be read.</source>
         <location line="+4"/>
         <source>The workbook is still being read. Pack it when the status bar says Ready.</source>
         <translation type="unfinished">Документ ще читається. Упакуйте його, коли в рядку стану з&apos;явиться напис «Готово».</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>The formulas are still being worked out. Pack the workbook when the status bar says Ready.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_embeds.cpp" line="-146"/>
