@@ -1,0 +1,107 @@
+// What a program with no window needs to drive the sheet editing session (libs/shell/sheetedit): open a workbook from bytes, make edits through the session's public calls, and save to bytes.
+// The tests of the session as a library (tst_sheet_session.cpp) and the one that checks JeffCrunch's window does the same (tst_crunch_gaps2.cpp) share it.
+#pragma once
+
+#include "grid/valuestore.h"
+#include "io/zipindex.h"
+#include "sheethelpers.h"
+#include "sheet/xlsxsave.h"
+#include "sheetedit/editsession.h"
+#include "sheetedit/loader.h"
+
+#include <QCoreApplication>
+#include <QElapsedTimer>
+#include <QFile>
+#include <QTemporaryDir>
+#include <QUndoStack>
+
+#include <functional>
+#include <memory>
+
+namespace sessiontest {
+
+// Thirty numbers (A1:A15 and B1:B15), ten formulas that add them (C1:C10), and ten that double those (D1:D10): fifty cells, twenty formulas.
+inline QByteArray smallBook()
+{
+    QString rows;
+    for (int r = 1; r <= 15; ++r) {
+        rows += QStringLiteral("<row r=\"%1\"><c r=\"A%1\"><v>%1</v></c><c r=\"B%1\"><v>%2</v></c>").arg(r).arg(r * 2);
+        if (r <= 10) rows += QStringLiteral("<c r=\"C%1\"><f>A%1+B%1</f><v>%2</v></c><c r=\"D%1\"><f>C%1*2</f><v>%3</v></c>").arg(r).arg(r * 3).arg(r * 6);
+        rows += QStringLiteral("</row>");
+    }
+    return sheettest::buildXlsx({sheettest::worksheet(rows)});
+}
+
+// The parts of a package, as their bytes once read out of the archive, by name.
+inline QMap<QString, QByteArray> rawEntries(const QByteArray &zip)
+{
+    QMap<QString, QByteArray> out;
+    QVector<jp::ZipEntry> dir;
+    if (!jp::readZipDirectory(zip, &dir)) return out;
+    for (const jp::ZipEntry &e : dir) {
+        QByteArray bytes;
+        if (jp::inflateZipEntry(zip, e, &bytes)) out.insert(e.name, bytes);
+    }
+    return out;
+}
+
+struct Host {
+    jp::crunch::WorkbookLoader loader;
+    jp::grid::ValueStore values;
+    std::unique_ptr<jp::crunch::EditSession> session;
+    bool finished = false, ok = false, lastSeen = false;
+    qint64 lastEpoch = 0, batches = 0;
+    Host()
+    {
+        loader.setManualAllowed(false);
+        QObject::connect(&loader, &jp::crunch::WorkbookLoader::finished, &loader, [this](bool good, const QString &) {
+            finished = true;
+            ok = good;
+        });
+        QObject::connect(&loader, &jp::crunch::WorkbookLoader::calcBatch, &loader, [this](const std::shared_ptr<jp::crunch::CalcBatch> &b) {
+            if (loader.result() && loader.result()->calc) loader.result()->calc->valuesTaken(qint64(b->items.size()));
+            if (session) session->dropStale(&b->items);
+            if (session) session->noteResults(b->items);
+            values.apply(b->items);
+            ++batches;
+            if (b->last && !b->stopped) {
+                lastSeen = true;
+                lastEpoch = b->epoch;
+            }
+        });
+    }
+    ~Host() { loader.cancelAndWait(); }
+    // Waits for `done`, turning the event loop for at most `turns` turns of 20 milliseconds at the most (the loop is what hands the worker's batches over).
+    bool wait(const std::function<bool()> &done, int turns = 6000)
+    {
+        for (int i = 0; i < turns && !done(); ++i) QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+        return done();
+    }
+    // Reads `bytes` (written to a file of `dir`), makes the session, and waits until every formula has its value.
+    bool open(const QByteArray &bytes, const QString &dir, const QString &name = QStringLiteral("book.xlsx"))
+    {
+        const QString path = dir + QLatin1Char('/') + name;
+        QFile f(path);
+        if (!f.open(QIODevice::WriteOnly) || f.write(bytes) != bytes.size()) return false;
+        f.close();
+        loader.start(path);
+        if (!wait([&] { return finished; }) || !ok) return false;
+        session = std::make_unique<jp::crunch::EditSession>(&loader, loader.result(), &values, nullptr);
+        return wait([&] { return lastSeen; });
+    }
+    // Every change made is worked out and told.
+    bool settled() const { return lastSeen && lastEpoch >= loader.changesMade(); }
+    bool settle() { return wait([&] { return settled(); }); }
+    // The workbook as a save writes it (empty if it cannot be saved).
+    QByteArray save()
+    {
+        jp::crunch::EditSession::Snapshot snap;
+        QByteArray bytes;
+        QString why;
+        if (!session->takeSnapshot(&snap, &why)) return QByteArray();
+        if (!jp::office::sheet::saveXlsx(*loader.result()->book, snap.changes, &bytes, &why)) return QByteArray();
+        return bytes;
+    }
+};
+
+} // namespace sessiontest

@@ -1,6 +1,7 @@
 // Tests of the second slice of editing and view gaps: Find by format and Replace in notes, Merge Styles and Modify for a cell style, the Options settings, and the
 // small commands (Repeat, the Undo list, Show and Hide Detail, outline settings, Remove Hyperlinks). Every workbook is built in the test.
 #include "../cmdsearchcheck.h"
+#include "../sheet/sessionhost.h"
 #include "app/celleditor.h"
 #include "app/crunchwindow.h"
 #include "app/finddialog.h"
@@ -1395,6 +1396,43 @@ private Q_SLOTS:
         QVERIFY2(problem.isEmpty(), qPrintable(problem));
         const QString problem2 = jptest::commandSearchProblem(e.win.w, QStringLiteral(":/crunch/cmdsearch.json"), QStringLiteral("collapse group"), QStringLiteral("Hide Detail"));
         QVERIFY2(problem2.isEmpty(), qPrintable(problem2));
+    }
+
+    // The window's session and a program with no window (tests/sheet/tst_sheet_session.cpp) make the same three edits and an Undo to the same workbook and save the same package, part for part.
+    void theWindowSavesWhatAProgramWithNoWindowDoes()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QByteArray book = sessiontest::smallBook();
+        QFile f(dir.path() + QStringLiteral("/win.xlsx"));
+        QVERIFY(f.open(QIODevice::WriteOnly) && f.write(book) == book.size());
+        f.close();
+        Window win;
+        QVERIFY(win.open(f.fileName()));
+        crunch::EditSession *s = win.w.session();
+        QVERIFY(s);
+        QVERIFY(s->type(0, 0, 0, QStringLiteral("100")).ok);
+        QVERIFY(s->type(0, 20, 0, QStringLiteral("=A1+1")).ok);
+        QVERIFY(s->type(0, 0, 1, QStringLiteral("5")).ok);
+        s->undoStack()->undo();
+        QTRY_COMPARE(s->valueAt(0, 0, 2).number(), 102.0);   // (C1 = A1 + B1 is worked out in the background; the save holds the results)
+        QTRY_COMPARE(s->valueAt(0, 20, 0).number(), 101.0);
+        QByteArray fromWindow;
+        QString why;
+        QVERIFY2(win.w.snapshotBytesForTest(&fromWindow, &why), qPrintable(why));
+        sessiontest::Host host;
+        QVERIFY(host.open(book, dir.path(), QStringLiteral("host.xlsx")));
+        QVERIFY(host.session->type(0, 0, 0, QStringLiteral("100")).ok);
+        QVERIFY(host.session->type(0, 20, 0, QStringLiteral("=A1+1")).ok);
+        QVERIFY(host.session->type(0, 0, 1, QStringLiteral("5")).ok);
+        host.session->undoStack()->undo();
+        QVERIFY(host.settle());
+        const QByteArray fromHost = host.save();
+        QVERIFY(!fromHost.isEmpty());
+        const auto a = sessiontest::rawEntries(fromWindow), b = sessiontest::rawEntries(fromHost);
+        QCOMPARE(a.keys(), b.keys());
+        for (auto it = a.constBegin(); it != a.constEnd(); ++it)
+            if (!it.key().startsWith(QLatin1String("docProps/"))) QVERIFY2(it.value() == b.value(it.key()), qPrintable(it.key()));
     }
 };
 

@@ -435,6 +435,7 @@ qt_add_executable(sheettests
   tests/sheet/xlshelpers.cpp
   tests/sheet/odshelpers.cpp
   tests/sheet/tst_grid_axis.cpp
+  tests/sheet/tst_sheet_session.cpp
   tests/sheet/tst_grid_condformat.cpp
   tests/sheet/tst_grid_cells.cpp
   tests/sheet/tst_grid_layout.cpp
