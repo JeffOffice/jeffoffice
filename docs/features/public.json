@@ -136,7 +136,7 @@
         {
          "hide_soon": true,
          "status": "done",
-         "text": "650ec837ff91daa8fb533f3b9c47b6f23fc7e33810fe985097c40f8d1ffe3e1e"
+         "text": "528abd379581fbc200dcc963608e3755901b7f2a92f77a2aa71e06cbe727004b"
         },
         {
          "hide_soon": true,
@@ -315,7 +315,7 @@
         {
          "hide_soon": true,
          "status": "done",
-         "text": "afa0fbd25b5848cc2bcd8f77ed7da8f8c841bf1415eb2fd4e326f7f542615a7b"
+         "text": "73bd63742eeb17065db749e7747d3897fef6b857d52bceff4e62aa41d03160b3"
         },
         {
          "hide_soon": true,
@@ -14572,6 +14572,18 @@
     "fr": ""
    }
   },
+  "528abd379581fbc200dcc963608e3755901b7f2a92f77a2aa71e06cbe727004b": {
+   "drop": false,
+   "en": "Keep named local versions of a workbook, list them, go back to one, or open one as a copy beside the workbook. Going back first keeps the current workbook as a version. Works for workbooks saved as `.xlsx`.",
+   "es": "Conserve versiones locales con nombre de un libro, véalas en una lista, vuelva a una de ellas o ábrala como copia junto al libro. Al volver a una versión, el libro actual se guarda antes como versión. Funciona con libros guardados como `.xlsx`.",
+   "fr": "Conservez des versions locales nommées d’un classeur, affichez-les dans une liste, revenez à l’une d’elles ou ouvrez-en une comme copie à côté du classeur. Avant de revenir en arrière, le classeur actuel est conservé comme version. Fonctionne avec les classeurs enregistrés en `.xlsx`.",
+   "soon": {
+    "drop": true,
+    "en": "",
+    "es": "",
+    "fr": ""
+   }
+  },
   "530e2a06ebacb4a9783fd47ab8cc50342a965550bd0455eaf0b1b85a36c1e7d2": {
    "drop": false,
    "en": "Create a PDF in standard, minimum size, high quality, or commercial press quality, with page ranges, document properties, PDF/A, and PDF/X-1a. Open the PDF after saving it. A booklet can be saved as its printed sheets, two pages to a side in folding order, or as single pages.",
@@ -16024,18 +16036,6 @@
     "fr": ""
    }
   },
-  "650ec837ff91daa8fb533f3b9c47b6f23fc7e33810fe985097c40f8d1ffe3e1e": {
-   "drop": false,
-   "en": "Version History on the Info page keeps a version of a workbook saved as `.xlsx`, lists the versions, goes back to one (first keeping the current workbook as a version), and opens one as a copy beside the workbook.",
-   "es": "Historial de versiones, en la página Información, guarda una versión de un libro guardado como `.xlsx`, enumera las versiones, vuelve a una de ellas (conservando antes el libro actual como versión) y abre una como copia junto al libro.",
-   "fr": "Historique des versions, dans la page Informations, conserve une version d’un classeur enregistré en `.xlsx`, liste les versions, revient à l’une d’elles (en conservant d’abord le classeur actuel comme version) et en ouvre une sous forme de copie à côté du classeur.",
-   "soon": {
-    "drop": true,
-    "en": "",
-    "es": "",
-    "fr": ""
-   }
-  },
   "6516a5a01a8acb0d710ee0dfbb3a07eb5f53748e44ca96132cd34f2cd33d4896": {
    "drop": false,
    "en": "Change a chart's colors and style, and change the chart type for the whole chart or for each series.",
@@ -17181,6 +17181,18 @@
    "en": "Look up synonyms for a word with the thesaurus (`Shift+F7`).",
    "es": "Busque sinónimos de una palabra con el diccionario de sinónimos (`Shift+F7`).",
    "fr": "Cherchez des synonymes d’un mot avec le dictionnaire des synonymes (`Shift+F7`).",
+   "soon": {
+    "drop": true,
+    "en": "",
+    "es": "",
+    "fr": ""
+   }
+  },
+  "73bd63742eeb17065db749e7747d3897fef6b857d52bceff4e62aa41d03160b3": {
+   "drop": false,
+   "en": "Save a workbook with its linked pictures and linked workbooks as one ZIP for another computer, or to a folder. Fonts that come with the program are included, and files that cannot be packed are listed.",
+   "es": "Guarde un libro con sus imágenes vinculadas y libros vinculados en un solo archivo ZIP para otro equipo, o en una carpeta. Se incluyen las fuentes que vienen con el programa, y los archivos que no se pueden empaquetar se muestran en una lista.",
+   "fr": "Enregistrez un classeur avec ses images liées et ses classeurs liés dans un seul fichier ZIP pour un autre ordinateur, ou dans un dossier. Les polices fournies avec le programme sont incluses, et les fichiers qui ne peuvent pas être empaquetés sont listés.",
    "soon": {
     "drop": true,
     "en": "",
@@ -21129,18 +21141,6 @@
    "en": "Insert a ready-made table: a calendar, a matrix, a four-column list, or a weekly schedule. Save your own tables to a gallery and insert them again.",
    "es": "Inserte una tabla prediseñada: un calendario, una matriz, una lista de cuatro columnas o un horario semanal. Guarde sus propias tablas en una galería e insértelas de nuevo.",
    "fr": "Insérez un tableau prédéfini : un calendrier, une matrice, une liste à quatre colonnes ou un emploi du temps hebdomadaire. Enregistrez vos propres tableaux dans une galerie et réinsérez-les.",
-   "soon": {
-    "drop": true,
-    "en": "",
-    "es": "",
-    "fr": ""
-   }
-  },
-  "afa0fbd25b5848cc2bcd8f77ed7da8f8c841bf1415eb2fd4e326f7f542615a7b": {
-   "drop": false,
-   "en": "Share without a cloud account: pack the workbook with its fonts, linked pictures, and linked workbooks into one `.zip` file or a folder for another computer.",
-   "es": "Comparta sin una cuenta en la nube: empaquete el libro con sus fuentes, imágenes vinculadas y libros vinculados en un único archivo `.zip` o en una carpeta para otro equipo.",
-   "fr": "Partagez sans compte cloud : regroupez le classeur avec ses polices, ses images liées et ses classeurs liés dans un seul fichier `.zip` ou dans un dossier, pour un autre ordinateur.",
    "soon": {
     "drop": true,
     "en": "",
