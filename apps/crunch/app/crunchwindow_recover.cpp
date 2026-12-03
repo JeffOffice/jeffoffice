@@ -52,8 +52,6 @@ void CrunchWindow::autoRecover()
         return;
     }
     if (m_saving || m_recovering || m_trialMacros > 0 || m_session->isBusy()) return;
-    // (a copy made while the formulas are being worked out would hold results older than the cells: the next turn of the timer, after they are done, makes it; typing is never held up)
-    if (m_calculating) return;
     // (a workbook protected with a password of a person's is not written plainly into the recovery folder; one protected only with the password every program knows is)
     if (hasUserPassword()) {
         dropRecoveryCopy();

@@ -2200,7 +2200,7 @@ void CrunchEditTests::saveWaitsForTheCalculation()
 
 
 
-// Every way of writing the workbook out holds what the formulas are worth: while they are being worked out, a copy, a message, a pack, a version, a PDF, and the recovery copy are not
+// Every way of writing the workbook out holds what the formulas are worth: while they are being worked out, a copy, a message, a pack, a version, and a PDF are not
 // written (the person is told, or the copy waits for the end), and when the work is done each holds the results (the file's stored -1 is neither).
 void CrunchEditTests::everyWayOfWritingWaitsForTheCalculation()
 {
@@ -2243,6 +2243,7 @@ void CrunchEditTests::everyWayOfWritingWaitsForTheCalculation()
     store.removeAll();
     // while the calculation is pending
     QSignalSpy copied(&e.win.w, &CrunchWindow::copyExported), kept(&e.win.w, &CrunchWindow::versionKept), written(&e.win.w, &CrunchWindow::recoveryWritten);
+    // (the recovery copy is made at once, so as not to hold up typing: it is read only by this program, which works every formula out again when it opens it, and it says so in the file)
     e.win.w.setSavePicker([&](const QString &, const QString &) { return copyPath; });
     if (!e.win.w.saveCopy() || !e.win.w.statusText().contains(QLatin1String("calculation")) || !fileBytes(copyPath).isEmpty()) wrong << QStringLiteral("a copy did not wait");
     e.win.w.setSavePicker([&](const QString &, const QString &) { return emlPath; });
@@ -2251,9 +2252,6 @@ void CrunchEditTests::everyWayOfWritingWaitsForTheCalculation()
     const jp::PackReport pack = e.win.w.packAndGoTo(dest, jp::PackMode::Folder);
     if (pack.ok || !QDir(dest).isEmpty()) wrong << QStringLiteral("a pack was made");
     if (e.win.w.saveVersion(QStringLiteral("v")) || !e.win.w.versions().isEmpty()) wrong << QStringLiteral("a version was kept");
-    e.win.w.autoRecover();
-    for (int i = 0; i < 5; ++i) QCoreApplication::processEvents();
-    if (e.win.w.isRecovering() || written.count() != 0 || (!e.win.w.recoveryCopy().isEmpty() && QFileInfo::exists(e.win.w.recoveryCopy()))) wrong << QStringLiteral("a recovery copy was made");
     QString why;
     if (e.win.w.exportPdfTo(pdfPath, crunch::PrintJobOptions(), QString(), &why) || QFileInfo::exists(pdfPath)) wrong << QStringLiteral("a PDF was made");
     if (copied.count() != 0) wrong << QStringLiteral("a copy was written");

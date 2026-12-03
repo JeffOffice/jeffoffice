@@ -2912,6 +2912,7 @@ void CrunchPrintTests::aLinkToADefinedNameGoesToItsCellsSpot()
     QVERIFY(s->setLink(0, r, l, QStringLiteral("Link")).ok);
     QString path = e.folder.dir.filePath(QStringLiteral("name.pdf"));
     w.setSavePicker([&](const QString &, const QString &) { return path; });
+    QTRY_VERIFY_WITH_TIMEOUT(!w.isCalculating(), 60000);   // (a PDF is not made while the formulas are being worked out)
     QVERIFY(w.exportPdf(true, false));
     QFile f(path);
     QVERIFY(f.open(QIODevice::ReadOnly));
