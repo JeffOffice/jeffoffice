@@ -50,13 +50,17 @@ struct Host {
     jp::grid::ValueStore values;
     std::unique_ptr<jp::crunch::EditSession> session;
     bool finished = false, ok = false, lastSeen = false;
+    QString error;   // (what the last open could not do: the step, and the loader's own words)
     qint64 lastEpoch = 0, batches = 0;
     Host()
     {
         loader.setManualAllowed(false);
-        QObject::connect(&loader, &jp::crunch::WorkbookLoader::finished, &loader, [this](bool good, const QString &) {
+        QObject::connect(&loader, &jp::crunch::WorkbookLoader::finished, &loader, [this](bool good, const QString &why) {
             finished = true;
             ok = good;
+            if (!good) error = QStringLiteral("the loader refused the file: %1").arg(why.isEmpty() ? QStringLiteral("(no reason given)") : why);
+            // (the session is made in the same turn as the news, so that no batch that comes after it can be handled before it is there)
+            else session = std::make_unique<jp::crunch::EditSession>(&loader, loader.result(), &values, nullptr);
         });
         QObject::connect(&loader, &jp::crunch::WorkbookLoader::calcBatch, &loader, [this](const std::shared_ptr<jp::crunch::CalcBatch> &b) {
             if (loader.result() && loader.result()->calc) loader.result()->calc->valuesTaken(qint64(b->items.size()));
@@ -82,12 +86,23 @@ struct Host {
     {
         const QString path = dir + QLatin1Char('/') + name;
         QFile f(path);
-        if (!f.open(QIODevice::WriteOnly) || f.write(bytes) != bytes.size()) return false;
+        error.clear();
+        if (!f.open(QIODevice::WriteOnly) || f.write(bytes) != bytes.size()) {
+            error = QStringLiteral("could not write %1: %2").arg(path, f.errorString());
+            return false;
+        }
         f.close();
         loader.start(path);
-        if (!wait([&] { return finished; }) || !ok) return false;
-        session = std::make_unique<jp::crunch::EditSession>(&loader, loader.result(), &values, nullptr);
-        return wait([&] { return lastSeen; });
+        if (!wait([&] { return finished; })) {
+            error = QStringLiteral("the loader did not finish in %1 turns").arg(6000);
+            return false;
+        }
+        if (!ok) return false;
+        if (!wait([&] { return lastSeen; })) {
+            error = QStringLiteral("the formulas were not all worked out (%1 batches came)").arg(batches);
+            return false;
+        }
+        return true;
     }
     // Every change made is worked out and told.
     bool settled() const { return lastSeen && lastEpoch >= loader.changesMade(); }

@@ -1421,7 +1421,7 @@ private Q_SLOTS:
         QString why;
         QVERIFY2(win.w.snapshotBytesForTest(&fromWindow, &why), qPrintable(why));
         sessiontest::Host host;
-        QVERIFY(host.open(book, dir.path(), QStringLiteral("host.xlsx")));
+        QVERIFY2(host.open(book, dir.path(), QStringLiteral("host.xlsx")), qPrintable(host.error));
         QVERIFY(host.session->type(0, 0, 0, QStringLiteral("100")).ok);
         QVERIFY(host.session->type(0, 20, 0, QStringLiteral("=A1+1")).ok);
         QVERIFY(host.session->type(0, 0, 1, QStringLiteral("5")).ok);

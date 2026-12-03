@@ -49,7 +49,7 @@ private Q_SLOTS:
         const QByteArray saved = first.save();
         QVERIFY(!saved.isEmpty());
         Host second;
-        QVERIFY(second.open(saved, dir.path(), QStringLiteral("again.xlsx")));
+        QVERIFY2(second.open(saved, dir.path(), QStringLiteral("again.xlsx")), qPrintable(second.error));
         QCOMPARE(shown(second), shown(first));
         QCOMPARE(second.session->valueAt(0, 20, 0).number(), 101.0);
         QCOMPARE(second.session->valueAt(0, 0, 3).number(), 204.0);
