@@ -110,11 +110,15 @@ For handouts that will be printed without color, you can see the slides the way 
 
 Something can vanish: light gray text on a dark picture may turn into one shade of gray. In these two views a tab with the same name appears. Select one or more objects, then choose how they are shown in this view and in print, in **Change Selected Objects**:
 
-- **Automatic** turns each color into its gray, or into black or white.
-- **Gray**, **Light Gray**, and **Inverse Gray** show every color as that kind of gray (inverse swaps light and dark).
-- **Gray with White Fill** draws lines and text in gray and fills in white. **Black with Gray Fill** draws lines and text in black and fills in gray. **Black with White Fill** draws lines and text in black and fills in white.
-- **Black** and **White** draw the whole object in one color.
+- **Automatic** turns each color into its gray. In Black and White, a fill becomes black or white by how dark it is (a gradient becomes one tone, the average of its colors), a picture is cut at the middle gray, and lines and text are drawn in the tone that stands out from what is behind them: black on a light place, white on a dark one. So a light line or light text is still there.
+- **Gray**, **Light Gray**, and **Inverse Gray** show every color as that kind of gray (inverse swaps light and dark). In Black and White they work on the fill and the picture in the same way, and lines and text still stand out.
+- **Gray with White Fill** draws lines and text in gray and fills in white. **Black with Gray Fill** draws lines and text in black and fills in gray. **Black with White Fill** draws lines and text in black and fills in white. In Black and White there is no gray, so the fill of **Black with Gray Fill** is white, which keeps its black text readable, and the other two draw black lines and text on white.
+- **Black** and **White** draw the whole object in one color. In Black and White, lines and text of an object that has a fill of the same tone take the opposite tone, so that it does not vanish into that fill.
 - **Do Not Show** leaves the object out of these views and out of what is printed in them.
+
+A slide's background is shown white in Black and White, unless the file gives it a choice of its own. In Grayscale it is shown in grays.
+
+When you print or export to PDF in **Grayscale**, the slides stay lines and letters, so the text can still be selected and copied, and each object with a choice is drawn the way this view shows it. **Pure Black and White** prints each page as a picture.
 
 A choice marked with a check applies to every selected object; with a mix, none is checked. One **Undo** takes back a choice for all of them. A group's choice applies to what is in it that has no choice of its own. **Back to Color View** closes the tab. A presentation saved as a .pptx file keeps the choices, and a file from another program that has them opens with them. An OpenDocument presentation has no place for them: the save tells you so.
 
