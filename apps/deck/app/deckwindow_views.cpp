@@ -141,7 +141,8 @@ void DeckWindow::createColorViewActions()
     modes->setExclusive(false);
     for (const Choice &c : choices) {
         QAction *a = mk(QString::fromLatin1(c.id), c.text, QStringLiteral("contrast"), QKeySequence(), [this, mode = c.mode, label = c.text] {
-            if (m_ed->setSelectedBwMode(mode, tr("Show As: %1").arg(label))) refreshBwModes();
+            m_ed->setSelectedBwMode(mode, tr("Show As: %1").arg(label));
+            refreshBwModes();
         }, true);
         a->setToolTip(jp::plainToolTip(c.tip));
         a->setStatusTip(jp::plainToolTip(c.tip));

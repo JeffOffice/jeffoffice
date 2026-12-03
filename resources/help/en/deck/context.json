@@ -20,6 +20,8 @@
   "tab:Slide Master": "views",
   "tab:Notes Master": "views",
   "tab:Handout Master": "views",
+  "tab:Grayscale": "views",
+  "tab:Black and White": "views",
   "pane:slides": "slides",
   "pane:notes": "notes",
   "pane:comments": "comments",
