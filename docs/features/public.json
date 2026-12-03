@@ -3104,7 +3104,7 @@
         },
         {
          "status": "partly",
-         "text": "821b2c3b194eed557f0349a1f57f7fddd0617c103ba616e7529b1054cb548c9a"
+         "text": "7abba168a8cca12fb31b62020f4817ded9b3c4a3748b66fbfd4f5602820818f6"
         }
        ]
       },
@@ -4933,7 +4933,7 @@
       },
       {
        "status": "partly",
-       "text": "210ed3a08023d8fdcf7dd135974bdd8e4babd4107c82639083722f97ad1f9eea"
+       "text": "acfc66de655b1eedbbbe224a84e3ad7f28dd66fb840161bb5ed6e39b2c78d32b"
       },
       {
        "hide_soon": true,
@@ -6630,7 +6630,7 @@
         },
         {
          "status": "partly",
-         "text": "6880ad2f88f2fe2202e678875733ded3b75601340015135df2eb9b1dde98a640"
+         "text": "960b3ff9b8465520ebce3518ab5d2a86db51cd87c3224d1b9227cd66cf41cec5"
         },
         {
          "hide_soon": true,
@@ -10490,18 +10490,6 @@
     "en": "",
     "es": "",
     "fr": ""
-   }
-  },
-  "210ed3a08023d8fdcf7dd135974bdd8e4babd4107c82639083722f97ad1f9eea": {
-   "drop": false,
-   "en": "Insert a chart in one of 12 kinds, edit its data in a grid, and change its type, title, legend, axes, gridlines, styles, colors, and data labels. Insert a chart from a `.pptx`, `.docx`, or `.xlsx` file, and copy, paste, or duplicate charts with their data.",
-   "es": "Inserte un gráfico de uno de 12 tipos, edite sus datos en una cuadrícula y cambie su tipo, título, leyenda, ejes, líneas de cuadrícula, estilos, colores y etiquetas de datos. Inserte un gráfico desde un archivo `.pptx`, `.docx` o `.xlsx`, y copie, pegue o duplique gráficos con sus datos.",
-   "fr": "Insérez un graphique parmi 12 types, modifiez ses données dans une grille, et changez son type, son titre, sa légende, ses axes, son quadrillage, ses styles, ses couleurs et ses étiquettes de données. Insérez un graphique depuis un fichier `.pptx`, `.docx` ou `.xlsx`, et copiez, collez ou dupliquez des graphiques avec leurs données.",
-   "soon": {
-    "drop": false,
-    "en": "Workbook for a chart made here",
-    "es": "Libro de trabajo para un gráfico creado aquí",
-    "fr": "Classeur pour un graphique créé ici"
    }
   },
   "211194682465148e57512115aa81e1bf0ac36ad20b3748c46a4c986853d6ed76": {
@@ -16324,18 +16312,6 @@
     "fr": ""
    }
   },
-  "6880ad2f88f2fe2202e678875733ded3b75601340015135df2eb9b1dde98a640": {
-   "drop": false,
-   "en": "Insert a chart in one of 12 kinds, edit its categories, series, and numbers in a grid, and change its type, title, legend, and data labels. Charts are saved in `.docx` and `.odt` files, and a chart can be inserted from a `.pptx`, `.docx`, or `.xlsx` file.",
-   "es": "Inserte un gráfico de uno de 12 tipos, edite sus categorías, series y números en una cuadrícula, y cambie su tipo, título, leyenda y etiquetas de datos. Los gráficos se guardan en archivos `.docx` y `.odt`, y se puede insertar un gráfico desde un archivo `.pptx`, `.docx` o `.xlsx`.",
-   "fr": "Insérez un graphique parmi 12 types, modifiez ses catégories, séries et chiffres dans une grille, et changez son type, son titre, sa légende et ses étiquettes de données. Les graphiques sont enregistrés dans des fichiers `.docx` et `.odt`, et un graphique peut être inséré depuis un fichier `.pptx`, `.docx` ou `.xlsx`.",
-   "soon": {
-    "drop": false,
-    "en": "Chart data table, secondary axes, drop lines, high-low lines, and up and down bars in `.odt` files",
-    "es": "Tabla de datos, ejes secundarios, líneas de caída, líneas de máximos y mínimos, y barras ascendentes y descendentes de gráficos en archivos `.odt`",
-    "fr": "Tableau de données, axes secondaires, lignes de projection, lignes haut-bas et barres de hausse et de baisse des graphiques dans les fichiers `.odt`"
-   }
-  },
   "689127f2e98deea85bc06c6cf7178a31c2f40a9086a336cf0ae555e1bf004a21": {
    "drop": false,
    "en": "Change the style and warp of a text style box from the Shape Format tab.",
@@ -17668,6 +17644,18 @@
     "fr": "Accessibilité aux lecteurs d’écran : adresse, valeur, formule et format de la cellule lus au fil de la sélection"
    }
   },
+  "7abba168a8cca12fb31b62020f4817ded9b3c4a3748b66fbfd4f5602820818f6": {
+   "drop": false,
+   "en": "Insert a chart in one of 12 kinds with sample numbers, edit its data in a grid, and move, resize, rotate, and undo it like other objects. A `.pptx` file keeps the chart as an editable chart, and a chart can be inserted from a `.pptx`, `.docx`, or `.xlsx` file.",
+   "es": "Inserte un gráfico de uno de 12 tipos con números de ejemplo, edite sus datos en una cuadrícula y muévalo, cambie su tamaño, gírelo y deshaga los cambios como con otros objetos. Un archivo `.pptx` conserva el gráfico como gráfico editable, y se puede insertar un gráfico desde un archivo `.pptx`, `.docx` o `.xlsx`.",
+   "fr": "Insérez un graphique parmi 12 types avec des chiffres d’exemple, modifiez ses données dans une grille, puis déplacez-le, redimensionnez-le, faites-le pivoter et annulez les changements comme pour les autres objets. Un fichier `.pptx` conserve le graphique sous forme de graphique modifiable, et vous pouvez insérer un graphique depuis un fichier `.pptx`, `.docx` ou `.xlsx`.",
+   "soon": {
+    "drop": false,
+    "en": "Formulas in a chart’s workbook",
+    "es": "Fórmulas en el libro de un gráfico",
+    "fr": "Formules dans le classeur d’un graphique"
+   }
+  },
   "7aea90d6d9c19a07b07ae9517628abbfd92ee206310ca8d503057b8ee25cd2d5": {
    "drop": false,
    "en": "Scenario Manager adds, edits, deletes, and shows scenarios of up to 32 changing cells each, with a comment. Summary puts them side by side on a new sheet with the result cells worked out under each. Scenarios in a file are kept.",
@@ -18146,18 +18134,6 @@
     "en": "",
     "es": "",
     "fr": ""
-   }
-  },
-  "821b2c3b194eed557f0349a1f57f7fddd0617c103ba616e7529b1054cb548c9a": {
-   "drop": false,
-   "en": "Insert a chart in one of 12 kinds with sample numbers, edit its data in a grid, and move, size, and turn it. Charts are saved in `.pptx` files and can be inserted from a `.pptx`, `.docx`, or `.xlsx` file.",
-   "es": "Inserte un gráfico de uno de 12 tipos con números de ejemplo, edite sus datos en una cuadrícula y muévalo, cambie su tamaño y gírelo. Los gráficos se guardan en archivos `.pptx` y se pueden insertar desde un archivo `.pptx`, `.docx` o `.xlsx`.",
-   "fr": "Insérez un graphique parmi 12 types avec des chiffres d’exemple, modifiez ses données dans une grille, puis déplacez-le, redimensionnez-le et faites-le pivoter. Les graphiques sont enregistrés dans des fichiers `.pptx` et peuvent être insérés depuis un fichier `.pptx`, `.docx` ou `.xlsx`.",
-   "soon": {
-    "drop": false,
-    "en": "Embedded workbook in a chart for other programs to edit",
-    "es": "Libro de trabajo incrustado en un gráfico para editarlo en otros programas",
-    "fr": "Classeur intégré à un graphique pour le modifier dans d’autres programmes"
    }
   },
   "822b42ba14744d836796758434b90b25f62c4d9a73056f4936728429defd355b": {
@@ -19490,6 +19466,18 @@
     "en": "",
     "es": "",
     "fr": ""
+   }
+  },
+  "960b3ff9b8465520ebce3518ab5d2a86db51cd87c3224d1b9227cd66cf41cec5": {
+   "drop": false,
+   "en": "Insert a chart in line with the text in one of 12 kinds, edit its categories, series, and numbers in a grid, and change its type, title, legend, and data labels. Charts are saved in `.docx` and `.odt` files, and a chart can be inserted from a `.pptx`, `.docx`, or `.xlsx` file.",
+   "es": "Inserte un gráfico en línea con el texto de uno de 12 tipos, edite sus categorías, series y números en una cuadrícula, y cambie su tipo, título, leyenda y etiquetas de datos. Los gráficos se guardan en archivos `.docx` y `.odt`, y se puede insertar un gráfico desde un archivo `.pptx`, `.docx` o `.xlsx`.",
+   "fr": "Insérez un graphique dans le texte parmi 12 types, modifiez ses catégories, séries et chiffres dans une grille, et changez son type, son titre, sa légende et ses étiquettes de données. Les graphiques sont enregistrés dans les fichiers `.docx` et `.odt`, et vous pouvez insérer un graphique depuis un fichier `.pptx`, `.docx` ou `.xlsx`.",
+   "soon": {
+    "drop": false,
+    "en": "Formulas in a chart’s workbook",
+    "es": "Fórmulas en el libro de un gráfico",
+    "fr": "Formules dans le classeur d’un graphique"
    }
   },
   "96262416043fce4851657903e322a2b4b91a38fc048391fc456b9f0efcdef0a7": {
@@ -20930,6 +20918,18 @@
     "en": "Notes pane in Draft view",
     "es": "Panel de notas en la vista Borrador",
     "fr": "Volet des notes en mode Brouillon"
+   }
+  },
+  "acfc66de655b1eedbbbe224a84e3ad7f28dd66fb840161bb5ed6e39b2c78d32b": {
+   "drop": false,
+   "en": "Insert a chart in one of 12 kinds, edit its data in a grid, and change its type, title, legend, axes, gridlines, styles, colors, and data labels. Charts move, resize, rotate, copy, and undo like other objects, and a `.jpub` file keeps the chart as an editable chart.",
+   "es": "Inserte un gráfico de uno de 12 tipos, edite sus datos en una cuadrícula y cambie su tipo, título, leyenda, ejes, líneas de cuadrícula, estilos, colores y etiquetas de datos. Los gráficos se mueven, cambian de tamaño, giran, se copian y se deshacen como otros objetos, y un archivo `.jpub` conserva el gráfico como gráfico editable.",
+   "fr": "Insérez un graphique parmi 12 types, modifiez ses données dans une grille et changez son type, son titre, sa légende, ses axes, son quadrillage, ses styles, ses couleurs et ses étiquettes de données. Les graphiques se déplacent, se redimensionnent, pivotent, se copient et s’annulent comme les autres objets, et un fichier `.jpub` conserve le graphique sous forme de graphique modifiable.",
+   "soon": {
+    "drop": false,
+    "en": "Formulas in a chart’s workbook",
+    "es": "Fórmulas en el libro de un gráfico",
+    "fr": "Formules dans le classeur d’un graphique"
    }
   },
   "ad1cc906d980c0d316d4f49ba5ed44fbbbc17dd9211cc0e1c443927b9533a917": {
