@@ -1750,7 +1750,7 @@ private Q_SLOTS:
         QCOMPARE(jp::testing::ownBookDisagreesWithChart(back, book), QString());
         QMap<QString, QByteArray> parts;
         QVERIFY(jp::readZip(book, parts));
-        QVERIFY(parts.value(QStringLiteral("xl/styles.xml")).contains("m/d/yyyy"));
+        QVERIFY(parts.value(QStringLiteral("xl/styles.xml")).contains("numFmtId=\"14\""));   // (the plain short date is the built-in format)
         QVERIFY(parts.value(QStringLiteral("xl/worksheets/sheet1.xml")).contains("r=\"A2\" s=\""));
         // numbers that are not dates (a year: General) stay plain cells
         Chart years = chartOfData(ChartForm::Column, sampleChartData(ChartForm::Column), defaultTheme());
