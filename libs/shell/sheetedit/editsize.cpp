@@ -286,6 +286,7 @@ EditSession::Outcome EditSession::autoOutline(int sheet, AutoOutlineReport *repo
         // (the formulas are read in the calculation, which the worker is working in: it is held back while they are read)
         std::unique_ptr<WorkbookLoader::Hold> hold = m_loader->hold();
         for (int waited = 0; !hold && waited < 30; waited += 10) {
+            WorkbookLoader::noteHoldWait();
             QThread::msleep(10);
             hold = m_loader->hold();
         }

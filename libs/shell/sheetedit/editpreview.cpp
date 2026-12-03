@@ -84,6 +84,7 @@ EditSession::Preview EditSession::previewFormula(const QString &typed, int sheet
     // the cells are read through the calculation, which the worker is working in: it is held back for the reading (a moment's wait, no more: this is the window's thread)
     std::unique_ptr<WorkbookLoader::Hold> hold = m_loader->hold();
     for (int waited = 0; !hold && waited < 30; waited += 10) {
+        WorkbookLoader::noteHoldWait();
         QThread::msleep(10);
         hold = m_loader->hold();
     }

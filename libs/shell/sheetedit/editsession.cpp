@@ -1,5 +1,6 @@
 #include "sheetedit/editsession.h"
 #include "sheet/builtinstyles.h"
+#include "sheet/externalbooks.h"
 #include "sheet/linereplay.h"
 #include "sheet/structref.h"
 
@@ -310,6 +311,9 @@ EditSession::EditSession(WorkbookLoader *loader, const std::shared_ptr<LoadedBoo
 {
     m_undo.setUndoLimit(kUndoSteps);
     connect(&m_undo, &QUndoStack::cleanChanged, this, [this](bool clean) { cleanChanged(clean); });
+    // (in the loader's in-thread mode, what an edit makes is worked out and told when the edit is over: the undo stack tells it so after every push, Undo, and Redo, and at the end of a macro, which is
+    // after the step has been applied and the code that follows each hold has run, so that the values it tells are not overwritten by it)
+    if (m_loader && m_loader->inThread()) connect(&m_undo, &QUndoStack::indexChanged, this, [this] { m_loader->settle(); });
     // (the dead cells of the steps that were forgotten are let go of a slice at a time, when the loop has nothing else to do)
     m_purgeTimer.setSingleShot(true);
     m_purgeTimer.setInterval(2);
@@ -740,6 +744,40 @@ jp::office::sheet::Calculation::CellContent EditSession::contentHeld(int sheet, 
     return m_book->calc->content(sheet, row, col);
 }
 
+void EditSession::setNeverFollowLinks(bool on)
+{
+    m_neverFollowLinks = on;
+    if (m_book && m_book->externals) m_book->externals->setNeverRead(on);
+}
+
+namespace {
+// The function of a fetching kind that a formula names, upper case ("" for none): the names are found outside the quotes of a text, with `_xlfn.` and the like before them allowed.
+QString fetchingFunctionIn(const QString &formula)
+{
+    static const QStringList fetching = {QStringLiteral("WEBSERVICE"), QStringLiteral("STOCKHISTORY"), QStringLiteral("IMAGE"), QStringLiteral("RTD")};
+    bool quoted = false;
+    for (qsizetype i = 0; i < formula.size(); ++i) {
+        const QChar ch = formula.at(i);
+        if (ch == QLatin1Char('"')) {
+            quoted = !quoted;
+            continue;
+        }
+        if (quoted || !ch.isLetter()) continue;
+        qsizetype end = i;
+        while (end < formula.size() && (formula.at(end).isLetterOrNumber() || formula.at(end) == QLatin1Char('_') || formula.at(end) == QLatin1Char('.'))) ++end;
+        const QString word = formula.mid(i, end - i).toUpper();
+        qsizetype after = end;
+        while (after < formula.size() && formula.at(after).isSpace()) ++after;
+        if (after < formula.size() && formula.at(after) == QLatin1Char('(')) {
+            const QString name = word.mid(word.lastIndexOf(QLatin1Char('.')) + 1);
+            if (fetching.contains(name)) return name;
+        }
+        i = end - 1;
+    }
+    return QString();
+}
+} // namespace
+
 bool EditSession::typedChange(int sheet, quint32 row, quint32 col, const QString &typed, CellChange *out, bool *none, Outcome *problem)
 {
     const Calculation *calc = m_book->calc.get();
@@ -757,6 +795,14 @@ bool EditSession::typedChange(int sheet, quint32 row, quint32 col, const QString
         problem->problem = r.problem;
         problem->problemAt = r.problemAt;
         return false;
+    }
+    if (m_noFetch && r.entry.kind == Entry::Kind::Formula) {
+        const QString fetching = fetchingFunctionIn(r.entry.text);
+        if (!fetching.isEmpty()) {
+            problem->ok = false;
+            problem->problem = tr("This sheet can't get data from the web, so %1 can't be used in it.").arg(fetching);
+            return false;
+        }
     }
     if (before.spilled && r.entry.kind == Entry::Kind::Formula && r.entry.text == spillingFormulaOf(*calc, sheet, row, col)) {
         // (the formula that fills the cell, entered as it was shown: the cell stays as it is, filled, and no formula is put in it)
@@ -846,6 +892,7 @@ EditSession::Outcome EditSession::checkRule(int sheet, quint32 row, quint32 col,
         std::unique_ptr<WorkbookLoader::Hold> hold = m_loader->hold();
         // (an entry is never taken unchecked: if the worker is not to be held for the moment, wait for it a little)
         for (int waited = 0; !hold && waited < kHoldWaitMs; waited += 10) {
+            WorkbookLoader::noteHoldWait();
             QThread::msleep(10);
             hold = m_loader->hold();
         }

@@ -103,11 +103,16 @@ bool WorkbookLoader::isRunning() const { return m_thread && m_thread->isRunning(
 namespace {
 std::atomic<int> g_workers{0};
 std::atomic<int> g_waitPolls{0};
+std::atomic<qint64> g_holdWaits{0};
 std::mutex g_hookMutex;
 std::function<void()> g_startHook;
 }
 
 int WorkbookLoader::workersRunning() { return g_workers.load(); }
+
+void WorkbookLoader::noteHoldWait() { ++g_holdWaits; }
+
+qint64 WorkbookLoader::holdWaitsForTest() { return g_holdWaits.load(); }
 
 void WorkbookLoader::stopAll(State &state)
 {
@@ -120,6 +125,10 @@ void WorkbookLoader::stopAll(State &state)
 void WorkbookLoader::cancel()
 {
     if (m_state) stopAll(*m_state);
+    if (m_state && m_state->inThread && m_result && m_result->calc) {   // (nothing else runs it: the sink that points here goes)
+        m_result->calc->setResultSink(nullptr);
+        m_result->calc->setCancel(nullptr);
+    }
     m_thread.reset();   // (the janitor keeps it until it is over)
 }
 
@@ -147,7 +156,7 @@ int WorkbookLoader::waitPollsForTest() { return g_waitPolls.load(); }
 
 void WorkbookLoader::stopCalculation()
 {
-    if (!m_state) return;
+    if (!m_state || m_state->inThread) return;   // (in-thread: nothing runs between calls)
     m_state->stopCalc = true;
     m_state->updateHalt();
     m_state->wake.notify_all();
@@ -178,7 +187,83 @@ void WorkbookLoader::startThread(std::function<void()> work, const std::shared_p
 
 void WorkbookLoader::start(const QString &path, const std::shared_ptr<const jp::office::sheet::CsvImport> &csv, const QString &password) { begin(path, csv, QByteArray(), password); }
 
-void WorkbookLoader::startBlank(const BlankDefaults &defaults) { begin(QString(), nullptr, blankWorkbookBytes(defaults)); }
+void WorkbookLoader::startBlank(const BlankDefaults &defaults)
+{
+    if (m_inThread) {
+        QString why;
+        startBytes(blankWorkbookBytes(defaults), &why);
+        return;
+    }
+    begin(QString(), nullptr, blankWorkbookBytes(defaults));
+}
+
+bool WorkbookLoader::setInThread(bool on)
+{
+    if (m_state) return m_inThread == on;   // (not switched in the middle of a session)
+    m_inThread = on;
+    return true;
+}
+
+void WorkbookLoader::setSlicesForTest(qint64 steps, int maxSlices)
+{
+    m_sliceSteps = steps;
+    m_maxSlices = maxSlices;
+}
+
+bool WorkbookLoader::startBytes(const QByteArray &bytes, QString *why)
+{
+    QString problem;
+    if (m_inThread) {
+        cancel();
+        m_state = std::make_shared<State>();
+        m_state->inThread = true;
+        m_state->sliceSteps = m_sliceSteps;
+        m_state->maxSlices = m_maxSlices;
+        m_state->manualAllowed = m_manualAllowed;
+        m_state->tablesAutomatic = m_tablesAutomatic;
+        m_result = std::make_shared<LoadedBook>();
+        const std::shared_ptr<LoadedBook> result = m_result;
+        const std::shared_ptr<State> state = m_state;
+        const auto cancelled = [state] { return state->cancel.load(); };
+        auto refuse = [&](const QString &text) {
+            if (why) *why = text;
+            result->workerEnded = true;
+            Q_EMIT finished(false, text);
+            return false;
+        };
+        if (bytes.size() > kInThreadMaxBytes) return refuse(QCoreApplication::translate("jp::crunch::Loader", "This worksheet is too large to edit here."));
+        if (!loadFirstScreen(QString(), result.get(), cancelled, &problem, nullptr, bytes, QString(), true)) return refuse(problem);
+        Q_EMIT firstScreen();
+        if (!loadWhole(result.get(), cancelled, nullptr, &state->cancel, &state->pace, true, &problem)) return refuse(problem);
+        if (const int word = state->tablesAutomatic.load(); word >= 0 && result->calc) result->calc->setDataTablesAutomatic(word != 0);
+        state->manual = state->manualAllowed.load() && result->book && result->book->info().calcMode == jp::office::sheet::CalcMode::Manual && !result->book->info().fullCalcOnLoad && !result->book->info().calcUnfinished;
+        Calculation *calc = result->calc.get();
+        calc->setWorkerThread(0);   // (no worker serves: nothing is checked but that a change is made with a Hold)
+        calc->stageSpills(false);
+        calc->setCancel(&state->halt);
+        calc->setResultSink([this, calc](int sheet, quint32 rowId, quint32 colId, const jp::calc::Value &v) {
+            jp::grid::ValueStore::Item it;
+            it.sheet = sheet;
+            it.row = rowId;
+            it.col = colId;
+            it.epoch = calc->structEpoch(sheet);
+            it.value = v;
+            m_hereItems.push_back(std::move(it));
+        });
+        state->serving = true;
+        Q_EMIT finished(true, QString());
+        // (the first pass works every formula out, and the window is told it is over, as the worker does it)
+        settle();
+        result->workerEnded = true;
+        return true;
+    }
+    if (bytes.size() > kMaxOpenFileBytes) {
+        if (why) *why = QCoreApplication::translate("jp::crunch::Loader", "This file is too large to open.");
+        return false;
+    }
+    begin(QString(), nullptr, bytes);
+    return true;
+}
 
 void WorkbookLoader::begin(const QString &path, const std::shared_ptr<const jp::office::sheet::CsvImport> &csv, const QByteArray &blank, const QString &password)
 {
@@ -207,6 +292,7 @@ bool WorkbookLoader::recalculate()
     m_state->urgent = true;
     ++m_state->changes;
     m_state->wake.notify_all();
+    if (m_state->inThread) settle();
     return true;
 }
 
@@ -219,6 +305,7 @@ bool WorkbookLoader::recalculateSheet(int sheet)
     m_state->urgent = true;
     ++m_state->changes;
     m_state->wake.notify_all();
+    if (m_state->inThread) settle();
     return true;
 }
 
@@ -227,6 +314,7 @@ void WorkbookLoader::setManual(bool manual)
     if (!m_state) return;
     m_state->manual = manual;
     m_state->wake.notify_all();
+    if (m_state->inThread && !manual) settle();   // (going back to automatic works out what waits)
 }
 
 void WorkbookLoader::setTablesAutomatic(bool automatic)
@@ -302,7 +390,7 @@ QByteArray fileDigest(const QString &path)
 }
 
 bool loadFirstScreen(const QString &path, LoadedBook *out, const std::function<bool()> &cancelled, QString *why, const std::shared_ptr<const jp::office::sheet::CsvImport> &csv, const QByteArray &blank,
-                     const QString &password)
+                     const QString &password, bool inThread)
 {
     QElapsedTimer total;
     total.start();
@@ -314,9 +402,15 @@ bool loadFirstScreen(const QString &path, LoadedBook *out, const std::function<b
     limits.richText = true;   // (the runs of formatting inside texts are kept: they are drawn, edited, and written back)
     limits.csv = csv;
     limits.password = password;
+    if (inThread) {
+        // (the bytes are another party's, and are read for a page: the small limits, which the reader counts as it goes)
+        limits.fileBytes = kInThreadMaxBytes;
+        limits.cellsPerSheet = 2 * kInThreadMaxCells;   // (a hard stop; the cells of all the sheets are counted, to kInThreadMaxCells, as the whole is read)
+        limits.sheets = kInThreadMaxSheets;
+    }
     if (!blank.isEmpty()) {
         office::Package package;
-        if (!package.readLazy(blank, why) || !book->open(package, why, limits)) return false;
+        if (!package.readLazy(blank, why, inThread ? kInThreadMaxInflated : Package::kLazyMaxInflated) || !book->open(package, why, limits)) return false;
     } else if (!book->openFile(path, why, limits)) {
         out->passwordNeed = book->passwordNeed();
         return false;   // (any kind: the package of XML parts, the older binary form, or another format)
@@ -361,7 +455,8 @@ bool loadFirstScreen(const QString &path, LoadedBook *out, const std::function<b
     return true;
 }
 
-bool loadWhole(LoadedBook *out, const std::function<bool()> &cancelled, const std::function<void(int, qint64)> &progress, const std::atomic<bool> *cancelFlag, const std::atomic<int> *pace)
+bool loadWhole(LoadedBook *out, const std::function<bool()> &cancelled, const std::function<void(int, qint64)> &progress, const std::atomic<bool> *cancelFlag, const std::atomic<int> *pace, bool inThread,
+               QString *refused)
 {
     QElapsedTimer total;
     total.start();
@@ -372,6 +467,7 @@ bool loadWhole(LoadedBook *out, const std::function<bool()> &cancelled, const st
     options.goRoundCircles = true;             // and a circle is gone round when the workbook is set to
     options.workOutTables = true;              // and the columns of tables are worked out (a formula that names them is no longer kept as the file has it)
     options.workOutDataTables = true;          // and so are the cells of what-if tables (the yardstick of the tools leaves them as the file has them)
+    if (inThread) options.recalcWorkLimit = kInThreadRecalcSteps;   // (a recalculation that takes this many steps leaves the formulas it has not worked out, as one that takes the most it may does)
     // (the links to other workbooks of an .xlsx file: its formulas that read them are kept as the file stored them until the person updates the links, and are worked out from the stored values or the source after)
     // (a workbook read from the older binary form or an OpenDocument file has its links listed the same way, in the numbers its formulas use, so a link a person adds comes after them)
     out->externals = jp::office::sheet::ExternalBooks::read(*out->book, out->path.isEmpty() ? QString() : QFileInfo(out->path).absolutePath(), out->path.isEmpty() ? QDateTime() : QFileInfo(out->path).lastModified());
@@ -384,8 +480,23 @@ bool loadWhole(LoadedBook *out, const std::function<bool()> &cancelled, const st
     calc->setCancel(cancelFlag);
     QElapsedTimer sinceTold;
     sinceTold.start();
+    // (in-thread: the cells of all the sheets are counted as they are read, and the read stops soon after the number is passed)
+    int countedSheet = -1;
+    qint64 cellsBefore = 0, cellsOfSheet = 0;
+    bool tooMany = false;
     calc->setProgress([&](int sheet, qint64 cells) {
         if (cancelled()) return false;
+        if (inThread) {
+            if (sheet != countedSheet) {
+                cellsBefore += cellsOfSheet;
+                countedSheet = sheet;
+            }
+            cellsOfSheet = cells;
+            if (cellsBefore + cells > kInThreadMaxCells) {
+                tooMany = true;
+                return false;
+            }
+        }
         out->cellsRead = cells;
         if (pace && pace->load() > 0) QThread::usleep(ulong(pace->load()));
         while (pace && pace->load() < 0 && !cancelled()) QThread::usleep(200);   // (held, for a test: until the pace is set to 0 or more, or the read is cancelled)
@@ -399,6 +510,17 @@ bool loadWhole(LoadedBook *out, const std::function<bool()> &cancelled, const st
     calc->setProgress(nullptr);
     calc->setCancel(nullptr);
     if (cancelled()) return false;
+    if (inThread) {
+        const auto refuse = [&](const QString &why) {
+            if (refused) *refused = why;
+            return false;
+        };
+        qint64 cellsAll = 0;
+        for (int i = 0; i < calc->sheetCount(); ++i) cellsAll += qint64(calc->sheet(i).cells.cellCount());
+        if (tooMany || cellsAll > kInThreadMaxCells) return refuse(QCoreApplication::translate("jp::crunch::Loader", "This worksheet has more than %1 cells, which is more than can be edited here.").arg(kInThreadMaxCells));
+        if (!whole) return refuse(QCoreApplication::translate("jp::crunch::Loader", "This worksheet could not be read whole, so it can't be edited here."));
+        if (calc->formulaCount() > kInThreadMaxFormulas) return refuse(QCoreApplication::translate("jp::crunch::Loader", "This worksheet has more than %1 formulas, which is more than can be edited here.").arg(kInThreadMaxFormulas));
+    }
     if (!whole) out->problem = QCoreApplication::translate("jp::crunch::Loader", "Some of the workbook could not be read whole: %1.").arg(calc->notWhole().join(QStringLiteral(", ")));
     // the grid's geometry of each sheet
     out->geometry.assign(size_t(out->book->info().sheets.size()), nullptr);
@@ -429,6 +551,74 @@ QString fileKind(const QString &path)
     return kinds.contains(ending) ? ending : QStringLiteral("other");
 }
 
+// What is asked of a pass, and whether one is made now (the worker asks as it wakes; the in-thread mode asks as it settles). False when there is nothing to do.
+bool WorkbookLoader::planPass(State &state, Calculation *calc, PassBook &book, bool *asked, bool *askedAll, bool *paused)
+{
+    *asked = *askedAll = false;
+    if (state.redo.exchange(false)) {
+        calc->invalidateAll();
+        *asked = *askedAll = true;
+    }
+    if (const int sheet = state.sheetCalc.exchange(-1); sheet >= 0) {
+        calc->invalidateSheet(sheet);
+        *asked = true;
+    }
+    // (by hand: nothing is worked out but what was asked for; the window is told, once for each change, whether formulas wait)
+    *paused = state.manual.load() && !*asked;
+    if (*paused && !book.first && state.changes.load() == book.toldEpoch) return false;
+    // (a change that left nothing dirty still gets a pass, an empty one, so that the window is told all of it is worked out; a pass that was under way when the change came told of an older one)
+    const bool unTold = !state.manual.load() && state.changes.load() != book.toldEpoch;
+    if (!*paused && !book.first && (state.stopCalc.load() || (!calc->isDirty() && !unTold))) return false;
+    book.first = false;
+    return true;
+}
+
+// What a pass that is over leaves to the batch that tells it: the epoch it worked out to, the circles, whether formulas wait, whether it took the steps it may.
+void WorkbookLoader::endPass(State &state, Calculation *calc, PassBook &book, bool paused, bool asked, bool askedAll, bool stopped, qint64 epoch)
+{
+    book.toldEpoch = std::max(book.toldEpoch, epoch);
+    if (book.circles > 0) book.everCircular = true;
+    // (formulas wait when the workbook is worked out by hand and something was changed since all of it was last worked out; one sheet worked out leaves it so while anything else waits)
+    if (paused || askedAll || !state.manual.load()) {
+        if (!paused) book.lastCalcEpoch = epoch;
+        else if (book.lastCalcEpoch < 0) book.lastCalcEpoch = epoch;
+    }
+    book.lastDue = state.manual.load() && state.changes.load() > book.lastCalcEpoch && !(asked && !askedAll && !calc->isDirty());
+    book.lastCells.clear();
+    book.lastCircular = book.everCircular && !stopped ? calc->circularCells(&book.lastCells, 10000) : 0;
+    book.lastOver = book.passOver && !stopped;
+    book.passOver = false;
+}
+
+std::shared_ptr<CalcBatch> WorkbookLoader::makeBatch(Calculation *calc, PassBook &book, std::vector<jp::grid::ValueStore::Item> &items, bool last, bool stopped, qint64 epoch, qint64 total, qint64 dirty, std::vector<quint32> &&epochs)
+{
+    auto batch = std::make_shared<CalcBatch>();
+    batch->items.swap(items);
+    batch->percent = last && !stopped ? 100 : int(std::max<qint64>(0, 100 - 100 * dirty / total));
+    batch->last = last;
+    batch->stopped = stopped;
+    batch->epoch = epoch;
+    batch->workerCpuMicros = jp::threadCpuMicros();
+    batch->epochs = std::move(epochs);
+    batch->spillSeq = calc->spillSeq();
+    batch->due = last && book.lastDue;
+    batch->circular = last ? book.lastCircular : 0;
+    batch->overBudget = last && book.lastOver;
+    if (last) batch->circleCells = book.lastCells;
+    return batch;
+}
+
+// (the blocks that were published before these values were sent become the ones the window reads, with the values that fill them; and the cells a block let go of, which the worker may not take from the
+// store, are taken now, with the worker held back, as the window takes the batch)
+void WorkbookLoader::deliverBatch(const std::shared_ptr<LoadedBook> &result, WorkbookLoader *self, const std::shared_ptr<CalcBatch> &batch)
+{
+    if (result->calc) {
+        result->calc->adoptSpills(batch->spillSeq);
+        if (result->calc->hasStrays() && !self->holdingHere()) auto hold = self->hold();
+    }
+    Q_EMIT self->calcBatch(batch);
+}
+
 // The worker, once the workbook is read whole: it works the formulas out for the window, a slice at a time, and tells it the values in batches; when there is nothing to work out it waits,
 // and works out what the window changes (a hold let go with a change) and what F9 asks for, until it is cancelled.
 void WorkbookLoader::serve(const std::shared_ptr<LoadedBook> &result, const std::shared_ptr<State> &state, const QPointer<WorkbookLoader> &self)
@@ -439,15 +629,7 @@ void WorkbookLoader::serve(const std::shared_ptr<LoadedBook> &result, const std:
         if (state->cancel.load()) return;
         ++state->pending;
         QMetaObject::invokeMethod(QCoreApplication::instance(), [state, self, batch, result] {
-            if (!state->cancel.load() && self) {
-                // (the blocks that were published before these values were sent become the ones the window reads, with the values that fill them; and the cells a block let go of, which the worker may not take from the
-                // store, are taken now, with the worker held back, as the window takes the batch)
-                if (result->calc) {
-                    result->calc->adoptSpills(batch->spillSeq);
-                    if (result->calc->hasStrays() && !self->holdingHere()) auto hold = self->hold();
-                }
-                Q_EMIT self->calcBatch(batch);
-            }
+            if (!state->cancel.load() && self) deliverBatch(result, self, batch);
             --state->pending;
         }, Qt::QueuedConnection);
     };
@@ -467,10 +649,7 @@ void WorkbookLoader::serve(const std::shared_ptr<LoadedBook> &result, const std:
     QElapsedTimer sinceSent;
     sinceSent.start();
     std::unique_lock<std::mutex> lock(state->model);
-    bool everCircular = false, lastDue = false;
-    qint64 lastCircular = 0;
-    bool lastOver = false, passOver = false;   // (a pass took the steps it may: said once, in the last batch)
-    std::vector<Calculation::CircularCell> lastCells;
+    PassBook &book = state->book;
     // (the values are sent without the model: sending can wait for the window to take what it has)
     auto flush = [&](bool last, bool stopped, qint64 epoch) {
         const qint64 total = std::max<qint64>(1, calc->formulaCount());
@@ -478,52 +657,23 @@ void WorkbookLoader::serve(const std::shared_ptr<LoadedBook> &result, const std:
         std::vector<quint32> epochs;   // (read with the model: the window changes the sheets and their epochs when it has it)
         for (int i = 0; i < calc->sheetCount(); ++i) epochs.push_back(calc->structEpoch(i));
         lock.unlock();
-        auto batch = std::make_shared<CalcBatch>();
-        batch->items.swap(items);
-        batch->percent = last && !stopped ? 100 : int(std::max<qint64>(0, 100 - 100 * dirty / total));
-        batch->last = last;
-        batch->stopped = stopped;
-        batch->epoch = epoch;
-        batch->workerCpuMicros = jp::threadCpuMicros();
-        batch->epochs = std::move(epochs);
-        batch->spillSeq = calc->spillSeq();
-        batch->due = last && lastDue;
-        batch->circular = last ? lastCircular : 0;
-        batch->overBudget = last && lastOver;
-        if (last) batch->circleCells = lastCells;
-        sendBatch(batch);
+        sendBatch(makeBatch(calc, book, items, last, stopped, epoch, total, dirty, std::move(epochs)));
         sinceSent.restart();
         state->urgent = false;
         // (the window is given time to take what it has: a worker that is far ahead of it only makes more for it to hold)
         while (!last && state->pending.load() >= kMaxBatchesWaiting && !state->stopCalc.load() && !state->cancel.load() && state->holds.load() == 0) QThread::usleep(500);
     };
-    bool first = true;   // (the first pass is made even when nothing is to be worked out, so that the window is told it is over)
-    qint64 toldEpoch = -1, lastCalcEpoch = -1, circles = 0;   // (by hand: the changes the window has been told of; and the formulas found in circles since the pass began)
     for (;;) {
         // wait for something to work out (the wait ends at least every so often, in case a request came between looking and waiting)
-        if (!first) {
+        if (!book.first) {
             result->calcIdle = true;
             state->wake.wait_for(lock, std::chrono::milliseconds(50), [&] {
-                return state->cancel.load() || state->redo.load() || state->sheetCalc.load() >= 0 || (state->manual.load() ? state->changes.load() != toldEpoch : !state->stopCalc.load() && calc->isDirty());
+                return state->cancel.load() || state->redo.load() || state->sheetCalc.load() >= 0 || (state->manual.load() ? state->changes.load() != book.toldEpoch : !state->stopCalc.load() && calc->isDirty());
             });
         }
         if (state->cancel.load()) break;
-        bool asked = false, askedAll = false;
-        if (state->redo.exchange(false)) {
-            calc->invalidateAll();
-            asked = askedAll = true;
-        }
-        if (const int sheet = state->sheetCalc.exchange(-1); sheet >= 0) {
-            calc->invalidateSheet(sheet);
-            asked = true;
-        }
-        // (by hand: nothing is worked out but what was asked for; the window is told, once for each change, whether formulas wait)
-        const bool paused = state->manual.load() && !asked;
-        if (paused && !first && state->changes.load() == toldEpoch) continue;
-        // (a change that left nothing dirty still gets a pass, an empty one, so that the window is told all of it is worked out; a pass that was under way when the change came told of an older one)
-        const bool unTold = !state->manual.load() && state->changes.load() != toldEpoch;
-        if (!paused && !first && (state->stopCalc.load() || (!calc->isDirty() && !unTold))) continue;
-        first = false;
+        bool asked = false, askedAll = false, paused = false;
+        if (!planPass(*state, calc, book, &asked, &askedAll, &paused)) continue;
         result->calcIdle = false;
         bool stopped = false;
         qint64 epoch = 0;
@@ -540,8 +690,8 @@ void WorkbookLoader::serve(const std::shared_ptr<LoadedBook> &result, const std:
             }
         } else for (;;) {
             const Calculation::Progress p = calc->recalculate(0, nullptr, kSliceMicros);
-            circles += p.circular;
-            if (p.overBudget) passOver = true;
+            book.circles += p.circular;
+            if (p.overBudget) book.passOver = true;
             if (p.cancelled) {
                 if (state->stopCalc.load() || state->cancel.load()) {
                     stopped = true;
@@ -579,18 +729,7 @@ void WorkbookLoader::serve(const std::shared_ptr<LoadedBook> &result, const std:
             }
         }
         if (state->cancel.load()) break;
-        toldEpoch = std::max(toldEpoch, epoch);
-        if (circles > 0) everCircular = true;
-        // (formulas wait when the workbook is worked out by hand and something was changed since all of it was last worked out; one sheet worked out leaves it so while anything else waits)
-        if (paused || askedAll || !state->manual.load()) {
-            if (!paused) lastCalcEpoch = epoch;
-            else if (lastCalcEpoch < 0) lastCalcEpoch = epoch;
-        }
-        lastDue = state->manual.load() && state->changes.load() > lastCalcEpoch && !(asked && !askedAll && !calc->isDirty());
-        lastCells.clear();
-        lastCircular = everCircular && !stopped ? calc->circularCells(&lastCells, 10000) : 0;
-        lastOver = passOver && !stopped;
-        passOver = false;
+        endPass(*state, calc, book, paused, asked, askedAll, stopped, epoch);
         flush(true, stopped, epoch);
         result->calcIdle = true;
         while (state->holds.load() > 0 && !state->cancel.load()) QThread::usleep(20);
@@ -600,6 +739,88 @@ void WorkbookLoader::serve(const std::shared_ptr<LoadedBook> &result, const std:
     calc->stageSpills(false);
     calc->setResultSink(nullptr);
     calc->setCancel(nullptr);
+}
+
+// The in-thread mode: works out what the changes since the last call made, and tells it before it returns (see setInThread). The same rules as the worker's loop (planPass, endPass, makeBatch,
+// deliverBatch), with the slices counted in steps and no clock, and no waiting: nothing else is running.
+bool WorkbookLoader::settle()
+{
+    if (!m_inThread || !m_state || !m_result || !m_result->calc || m_settling || m_state->cancel.load() || !m_state->serving.load() || holdingHere()) return false;
+    m_settling = true;
+    bool any = false;
+    for (int passes = 0; passes < kInThreadMaxPasses && runPassHere(); ++passes) {
+        any = true;
+        if (m_state->book.lastOver) break;   // (a pass that took the steps it may is the end of this call: the batch said so, and what it left waits for the next change)
+    }
+    m_settling = false;
+    return any;
+}
+
+bool WorkbookLoader::runPassHere()
+{
+    const std::shared_ptr<State> state = m_state;
+    const std::shared_ptr<LoadedBook> result = m_result;
+    Calculation *calc = result->calc.get();
+    PassBook &book = state->book;
+    bool asked = false, askedAll = false, paused = false;
+    if (!planPass(*state, calc, book, &asked, &askedAll, &paused)) return false;
+    bool stopped = false;
+    qint64 epoch = 0;
+    std::unique_lock<std::mutex> lock(state->model);
+    int slices = 0;
+    // (a pass that is still going after this many slices ends as one that took the steps it may: the formulas it has not worked out keep their results, and the batch says so)
+    auto tooLong = [&] {
+        if (slices < state->maxSlices) return false;
+        book.passOver = true;
+        calc->settle();
+        return true;
+    };
+    if (paused) {
+        // (by hand: a formula typed or edited is worked out at once, with what it needs that is not worked out; what reads it waits for the key)
+        epoch = state->changes.load();
+        for (;;) {
+            const Calculation::Progress p = calc->recalculateFresh(state->sliceSteps, nullptr, 0);
+            ++slices;
+            if (p.finished || state->cancel.load()) break;
+            if (p.cancelled) calc->settle();
+            if (tooLong()) break;
+        }
+    } else for (;;) {
+        const Calculation::Progress p = calc->recalculate(state->sliceSteps, nullptr, 0);
+        ++slices;
+        book.circles += p.circular;
+        if (p.overBudget) book.passOver = true;
+        if (p.cancelled) {
+            // (only a cancel() from a handler of ours can stop it here: nothing else holds the model)
+            stopped = true;
+            calc->settle();
+            break;
+        }
+        if (state->redo.exchange(false)) {
+            calc->invalidateAll();
+            if (tooLong()) break;
+            continue;
+        }
+        if (p.finished) {
+            epoch = state->changes.load();
+            break;
+        }
+        if (tooLong()) {
+            epoch = state->changes.load();
+            break;
+        }
+    }
+    state->lastSlices = slices;
+    if (state->cancel.load()) return false;
+    endPass(*state, calc, book, paused, asked, askedAll, stopped, epoch);
+    const qint64 total = std::max<qint64>(1, calc->formulaCount());
+    const qint64 dirty = calc->dirtyCount();
+    std::vector<quint32> epochs;
+    for (int i = 0; i < calc->sheetCount(); ++i) epochs.push_back(calc->structEpoch(i));
+    lock.unlock();
+    state->urgent = false;
+    deliverBatch(result, this, makeBatch(calc, book, m_hereItems, true, stopped, epoch, total, dirty, std::move(epochs)));
+    return true;
 }
 
 void WorkbookLoader::run(const QString &path, const std::shared_ptr<const jp::office::sheet::CsvImport> &csv, const QByteArray &blank, const std::shared_ptr<QString> &password, std::shared_ptr<LoadedBook> result, std::shared_ptr<State> state, QPointer<WorkbookLoader> self)

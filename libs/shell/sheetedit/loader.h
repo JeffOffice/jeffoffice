@@ -83,6 +83,20 @@ constexpr int kBatchValues = 2048;       // the most values a batch holds (the w
 constexpr int kBatchMillis = 30;         // and the longest a value waits to be told
 constexpr int kMaxBatchesWaiting = 3;    // the worker waits for the window to take what it has been sent when this many have not been
 
+// The in-thread mode (WorkbookLoader::setInThread): for a small workbook that a host edits in place, where nothing may be worked out beside the edit. All of it is counted, with no clock.
+// A workbook above these is refused when it is opened, in words; it is never opened the other way instead.
+constexpr qint64 kInThreadMaxCells = 20000;            // the cells of all its sheets together (counted as they are read, so a workbook that is far above is stopped soon after the number)
+constexpr qint64 kInThreadMaxFormulas = 5000;         // the formulas of all its sheets together
+constexpr qint64 kInThreadMaxBytes = qint64(4) << 20;       // the bytes of the package it is given
+constexpr qint64 kInThreadMaxInflated = qint64(32) << 20;   // and what all its parts may come to once inflated (a package that inflates to more is refused as it is read)
+constexpr int kInThreadMaxSheets = 32;
+// The work of one pass in this mode: slices of this many steps; at most this many slices, which ends the pass as a recalculation that took the steps it may does (CalcBatch::overBudget);
+// the steps all the slices of one recalculation may take together; and the passes one call runs (a batch handler that changes something starts another).
+constexpr qint64 kInThreadSliceSteps = 100000;
+constexpr int kInThreadMaxSlices = 200;
+constexpr qint64 kInThreadRecalcSteps = 2000000;
+constexpr int kInThreadMaxPasses = 8;
+
 // The sheet to show first: the one the file says was open if it is a worksheet that is shown, else the first that is; -1 for none.
 int firstSheetToShow(const jp::office::sheet::WorkbookInfo &info);
 // The rows read for the first screen: from the row the sheet's view begins at (and its frozen rows), this many (the most any screen shows, at the smallest zoom, and a good many more).
@@ -94,13 +108,15 @@ constexpr qint64 kFirstScreenRows = 1000;
 // The SHA-256 of the file's bytes (empty if it can't be read): how a protected file is told to be as this program last read or wrote it.
 QByteArray fileDigest(const QString &path);
 
+// `inThread` (the in-thread mode of WorkbookLoader: the small limits of kInThreadMax...) is for the package in `blank` only.
 bool loadFirstScreen(const QString &path, LoadedBook *out, const std::function<bool()> &cancelled, QString *why, const std::shared_ptr<const jp::office::sheet::CsvImport> &csv = nullptr, const QByteArray &blank = QByteArray(),
-                     const QString &password = QString());
+                     const QString &password = QString(), bool inThread = false);
 // The second: reads every sheet whole and registers the formulas in the calculation (out->calc). `progress` is told the sheet being read and the cells read of it. False if
 // stopped; what could not be read whole is in out->problem. `cancelFlag`, if given, is looked at as the formulas are registered too; `pace`, if given and above 0, is the microseconds
 // to wait at each step of the read (see WorkbookLoader::setPace).
+// With `inThread`, the workbook is refused (false, the reason in words in `*refused`) when it has more cells or formulas than kInThreadMax..., or could not be read whole.
 bool loadWhole(LoadedBook *out, const std::function<bool()> &cancelled, const std::function<void(int sheet, qint64 cells)> &progress, const std::atomic<bool> *cancelFlag = nullptr,
-               const std::atomic<int> *pace = nullptr);
+               const std::atomic<int> *pace = nullptr, bool inThread = false, QString *refused = nullptr);
 
 // (The package of a new, empty workbook, BlankDefaults and blankWorkbookBytes, is in sheet/blankbook.h: a chart made in a document is given one too.)
 using jp::office::sheet::BlankDefaults;
@@ -130,6 +146,25 @@ public:
     static int waitPollsForTest();
     // Begins reading a new, empty workbook (blankWorkbookBytes) the way a file is read: the same signals, the same calculation and worker; its path is empty.
     void startBlank(const BlankDefaults &defaults = BlankDefaults());
+    // Begins reading a workbook from its bytes (a package of the XML form: an embedded workbook is bytes inside another file, never a path), with the limits a file has (the most bytes the apps open,
+    // the most a package may inflate to, every limit of the reader), the same signals, calculation, and worker. False, with the reason in words, when the bytes are refused at once; otherwise the
+    // refusal comes as `finished(false, ...)`, as a file's does. In the in-thread mode (setInThread) the limits are the small ones above and everything is done before this returns: the signals
+    // are sent from here, in order, and `finished` is the refusal if there is one.
+    bool startBytes(const QByteArray &bytes, QString *why = nullptr);
+    // The in-thread mode: set before a workbook is opened (false, and nothing changed, once one has been; opening another workbook keeps the mode). There is no worker: opening, and every change made
+    // through a Hold, a recalculate, or an Undo or Redo of the session, work out what it makes, in counted slices, on the calling thread, and tell the values (calcBatch, the last of a pass) before
+    // the call returns: settle() does it, and the session calls it at the end of each edit. A workbook past the limits above is refused. stopCalculation does nothing here (nothing runs between calls).
+    bool setInThread(bool on);
+    bool inThread() const { return m_inThread; }
+    // In the in-thread mode: works out what the changes since the last call made, and tells it (up to kInThreadMaxPasses passes, for a batch handler that changes something itself). Does nothing for a loader
+    // with a worker, when called inside a Hold, or inside itself; true if a pass was made.
+    bool settle();
+    // For tests: the steps of a slice and the most slices of a pass in the in-thread mode (before the workbook is opened), and the slices the last pass took.
+    void setSlicesForTest(qint64 steps, int maxSlices);
+    int lastPassSlicesForTest() const { return m_state ? m_state->lastSlices : 0; }
+    // For tests: the waits of 10 milliseconds that the session makes when a hold is refused for the moment (sheetedit), counted since the program began; the in-thread mode makes none.
+    static void noteHoldWait();
+    static qint64 holdWaitsForTest();
     bool isRunning() const;
     // Stops the calculation only (what it has worked out is told; the rest keeps what the file stored); calculationStopped is then the last batch's `stopped`.
     void stopCalculation();
@@ -205,6 +240,15 @@ Q_SIGNALS:
     void calcBatch(const std::shared_ptr<jp::crunch::CalcBatch> &batch);
 
 private:
+    // What the passes of the calculation remember of each other, for the batch that ends each (the worker's loop and the in-thread pass both keep it, and share the rules that use it).
+    struct PassBook {
+        bool everCircular = false, lastDue = false;
+        qint64 lastCircular = 0;
+        bool lastOver = false, passOver = false;   // (a pass took the steps it may: said once, in the last batch)
+        std::vector<jp::office::sheet::Calculation::CircularCell> lastCells;
+        bool first = true;   // (the first pass is made even when nothing is to be worked out, so that the window is told it is over)
+        qint64 toldEpoch = -1, lastCalcEpoch = -1, circles = 0;   // (by hand: the changes the window has been told of; and the formulas found in circles since the pass began)
+    };
     struct State {
         std::atomic<bool> cancel{false};      // everything stops
         std::atomic<bool> stopCalc{false};    // the calculation stops (set too when everything does)
@@ -226,10 +270,23 @@ private:
         std::atomic<int> sheetCalc{-1};       // a sheet whose formulas are to be worked out (by hand)
         std::atomic<bool> urgent{false};      // a change was made: the first values it makes go to the window as soon as they are there
         std::atomic<int> tablesAutomatic{-1}; // the window's word on whether what-if tables are worked out with the formulas (1 yes, 0 no), or -1: it has said nothing, and the file's setting stands
+        bool inThread = false;                // no worker: see setInThread
+        qint64 sliceSteps = kInThreadSliceSteps;   // (the in-thread pass: the steps of a slice, and the slices it may take; set for the read, a test changes them)
+        int maxSlices = kInThreadMaxSlices;
+        int lastSlices = 0;                   // the slices the last in-thread pass took
+        PassBook book;                        // what the passes remember of each other (both ways of working share it)
         void updateHalt() { halt.store(stopCalc.load() || holds.load() > 0 || cancel.load()); }
     };
     static void run(const QString &path, const std::shared_ptr<const jp::office::sheet::CsvImport> &csv, const QByteArray &blank, const std::shared_ptr<QString> &password, std::shared_ptr<LoadedBook> result, std::shared_ptr<State> state, QPointer<WorkbookLoader> self);
     static void serve(const std::shared_ptr<LoadedBook> &result, const std::shared_ptr<State> &state, const QPointer<WorkbookLoader> &self);
+    // The rules of a pass, which the worker and the in-thread mode share: what is asked for and whether a pass is made now; what is remembered when it has been made; the batch that tells it; and the
+    // hand-over of a batch to the window (the blocks spilled before it become the ones the window reads; the cells a block let go of are taken with the worker held back).
+    static bool planPass(State &state, jp::office::sheet::Calculation *calc, PassBook &book, bool *asked, bool *askedAll, bool *paused);
+    static void endPass(State &state, jp::office::sheet::Calculation *calc, PassBook &book, bool paused, bool asked, bool askedAll, bool stopped, qint64 epoch);
+    static std::shared_ptr<CalcBatch> makeBatch(jp::office::sheet::Calculation *calc, PassBook &book, std::vector<jp::grid::ValueStore::Item> &items, bool last, bool stopped, qint64 epoch, qint64 total, qint64 dirty,
+                                                std::vector<quint32> &&epochs);
+    static void deliverBatch(const std::shared_ptr<LoadedBook> &result, WorkbookLoader *self, const std::shared_ptr<CalcBatch> &batch);
+    bool runPassHere();   // (the in-thread mode: one pass)
     void begin(const QString &path, const std::shared_ptr<const jp::office::sheet::CsvImport> &csv, const QByteArray &blank, const QString &password = QString());
     void startThread(std::function<void()> work, const std::shared_ptr<State> &state);
     // Everything the worker does stops (and it is woken to see so).
@@ -240,6 +297,11 @@ private:
     int m_pace = 0;
     int m_calcPace = 0;
     bool m_manualAllowed = true;
+    bool m_inThread = false;
+    qint64 m_sliceSteps = kInThreadSliceSteps;
+    int m_maxSlices = kInThreadMaxSlices;
+    bool m_settling = false;
+    std::vector<jp::grid::ValueStore::Item> m_hereItems;   // (the values a pass in the in-thread mode has made: the result sink fills them)
     int m_tablesAutomatic = -1;           // (the same, kept for the next read)
 };
 

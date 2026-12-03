@@ -124,7 +124,8 @@ void EditSession::startFill(Step step, const QString &text)
 {
     qint64 cells = qint64(step.cells.size());
     for (const FillEdit &f : step.fills) cells += qint64(f.row2) - f.row1 + 1;
-    if (cells <= (s_fillAtOnceForTest > 0 ? s_fillAtOnceForTest : kFillAtOnce)) {
+    // (in the loader's in-thread mode every fill is put in at once, so that its values are told before the call returns: a sheet of that mode is small)
+    if (cells <= (s_fillAtOnceForTest > 0 ? s_fillAtOnceForTest : kFillAtOnce) || m_loader->inThread()) {
         pushStep(std::move(step), text);
         return;
     }

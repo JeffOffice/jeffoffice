@@ -70,6 +70,10 @@ public:
     void resetCancel();
     // How many times a file was asked about or opened (a test checks that nothing is touched before the person says yes).
     int fileTouches() const;
+    // Links are never followed (a sheet that another program hosts): no file is asked about, opened, or read ahead, whatever a link's `live` says, and a formula that reads one has the values the link stores.
+    // Off by default.
+    void setNeverRead(bool on);
+    bool neverRead() const;
     // How many times a formula was given the answer another had (a column of formulas over one range share one array), and the thread that read a file last (QThread::currentThreadId): tests.
     int answersShared() const;
     quintptr lastReadThread() const;

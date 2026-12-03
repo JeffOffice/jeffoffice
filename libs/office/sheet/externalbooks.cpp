@@ -360,6 +360,7 @@ struct ExternalBooks::Impl {
 
     mutable std::shared_ptr<std::atomic<qint64>> liveCells = std::make_shared<std::atomic<qint64>>(0);
     std::shared_ptr<std::atomic<bool>> cancelFlag = std::make_shared<std::atomic<bool>>(false);
+    std::atomic<bool> neverRead{false};    // links are never followed (setNeverRead): no file is asked about or opened
     mutable std::atomic<int> touches{0};   // every time a file was asked about or opened
     mutable std::atomic<int> hits{0};      // answers that were given again
     mutable std::atomic<quintptr> loadThread{0};   // the thread that read a file last
@@ -407,6 +408,10 @@ struct ExternalBooks::Impl {
     // Reads a file ahead, for a link that is about to point at it (what the person chose: a file on another computer is read too).
     bool prefetch(const QString &path, QString *why) const
     {
+        if (neverRead.load()) {
+            if (why) *why = QStringLiteral("links are not followed");
+            return false;
+        }
         touches.fetch_add(1);
         const QFileInfo info(path);
         if (!info.isFile()) {
@@ -432,6 +437,7 @@ struct ExternalBooks::Impl {
     // The source of a link that is live (read now if it is not, or if its file changed): null if it can't be had. A file on another computer is not looked at unless the person allowed it.
     std::shared_ptr<Source> sourceOf(int index) const
     {
+        if (neverRead.load()) return nullptr;
         QString path;
         {
             const std::lock_guard<std::mutex> guard(lock);
@@ -907,6 +913,15 @@ void ExternalBooks::resetCancel() { d->cancelFlag->store(false); }
 
 int ExternalBooks::fileTouches() const { return d->touches.load(); }
 
+void ExternalBooks::setNeverRead(bool on)
+{
+    d->neverRead.store(on);
+    const std::lock_guard<std::mutex> guard(d->lock);
+    d->forgetAnswers();   // (what was answered from a source is not given again)
+}
+
+bool ExternalBooks::neverRead() const { return d->neverRead.load(); }
+
 int ExternalBooks::answersShared() const { return d->hits.load(); }
 
 quintptr ExternalBooks::lastReadThread() const { return d->loadThread.load(); }
@@ -1015,6 +1030,10 @@ bool ExternalBooks::probe(int index, QString *why, bool refresh)
 
 bool ExternalBooks::probeApproved(int index, const QString &place, QString *why, bool refresh)
 {
+    if (d->neverRead.load()) {
+        if (why) *why = QStringLiteral("links are not followed");
+        return false;
+    }
     if (index < 1 || index > count()) {
         if (why) *why = QStringLiteral("no such link");
         return false;
@@ -1047,7 +1066,7 @@ bool ExternalBooks::resolve(const QString &text, Value *out, bool *fromFile) con
     {
         const std::lock_guard<std::mutex> guard(d->lock);
         n = int(d->links.size());
-        live = p.link >= 1 && p.link <= n && d->links[size_t(p.link - 1)].live;
+        live = p.link >= 1 && p.link <= n && d->links[size_t(p.link - 1)].live && !d->neverRead.load();   // (a link that is never followed gives the values it stores)
     }
     if (p.link < 1 || p.link > n) return false;
     // (the answer a formula had for this reference is given to the next that asks the same, from the same source: a column of formulas that sum one range share its array)

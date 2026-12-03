@@ -1365,6 +1365,13 @@ public:
     // A formula typed with the name of another open workbook (`'[Book2.xlsx]Sheet1'!A1`, or `[Book2.xlsx]Sheet1!A1`) reads it through a link made then: the finder (set by the window) gives the file
     // of the open workbook of a file name, or an empty text; the text given back has the number of the link in place of the name. Not changed when no workbook of that name is open.
     void setOpenBookFinder(std::function<QString(const QString &fileName)> finder) { m_openBookFinder = std::move(finder); }
+    // For a sheet that another program hosts (a sheet on a page, in the in-thread mode of the loader), both off by default, so that JeffCrunch's session is as it was. Links to other workbooks are never
+    // followed: no file is asked about or read for a formula, and the cells keep the values the file stored for them, as a link that is not updated does. A formula that names a function which fetches
+    // from the web (WEBSERVICE, STOCKHISTORY, IMAGE, RTD) is not accepted when typed: no function of the engine does fetch, and this keeps it so.
+    void setNeverFollowLinks(bool on);
+    bool neverFollowLinks() const { return m_neverFollowLinks; }
+    void setNoFetchFunctions(bool on) { m_noFetch = on; }
+    bool noFetchFunctions() const { return m_noFetch; }
     QString linkTypedReferences(const QString &typed);
     // The links a typed entry needs are made when it is committed, not when it is checked.
     void commitLinkPlan();
@@ -1667,6 +1674,7 @@ private:
     WorkbookLoader *m_loader;
     std::shared_ptr<LoadedBook> m_book;
     jp::grid::ValueStore *m_values;
+    bool m_neverFollowLinks = false, m_noFetch = false;   // (see setNeverFollowLinks)
     bool m_movingPivot = false;   // Move Pivot Table is moving the cells of a pivot table
     QUndoStack m_undo;
     std::shared_ptr<qint64> m_undoBytes = std::make_shared<qint64>(0);   // (shared with the steps, which count themselves off as they go, whenever that is)
