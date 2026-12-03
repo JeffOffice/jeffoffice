@@ -39,6 +39,11 @@ bool CrunchWindow::exportEmail(EmailWhat what, const PdfProtection &protect)
         notice(tr("Email"), tr("The workbook is still being read. Make the message when the status bar says Ready."), true);
         return false;
     }
+    // (the message holds what the formulas are worth, so it is not made while they are being worked out)
+    if (m_calculating) {
+        notice(tr("Email"), tr("The formulas are still being worked out. Make the message when the status bar says Ready."), true);
+        return false;
+    }
     const QString name = m_path.isEmpty() ? displayName() : QFileInfo(m_path).completeBaseName();
     QString err;
     QByteArray bytes;

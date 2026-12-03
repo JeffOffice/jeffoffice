@@ -23,6 +23,10 @@ PackReport CrunchWindow::packAndGoTo(const QString &destination, PackMode mode, 
         none.error = tr("The workbook is still being read. Pack it when the status bar says Ready.");
         return none;
     }
+    if (m_calculating) {
+        none.error = tr("The formulas are still being worked out. Pack the workbook when the status bar says Ready.");
+        return none;
+    }
     const QString name = m_path.isEmpty() ? displayName() : QFileInfo(m_path).completeBaseName();
     const QString password = m_fileProtected ? (m_filePassword.isEmpty() ? office::defaultPassword() : m_filePassword) : QString();
     BytesPackSource source(name + QStringLiteral(".xlsx"), m_path, password, [this](QString *err, QStringList *notes) {

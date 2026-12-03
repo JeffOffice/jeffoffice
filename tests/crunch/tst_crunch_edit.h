@@ -200,6 +200,7 @@ private Q_SLOTS:
     void aSaveThatFailsLeavesTheOldFile();
     void closingAsksAboutChangesThatAreNotSaved();
     void saveWaitsForTheCalculation();
+    void everyWayOfWritingWaitsForTheCalculation();
     void savingOverAFileThatChangedAsks();
     void savingOverAFileThatIsAsItWasReadAsksNothingAndOverwriteWrites();
     void aFileThatIsOpenIsBroughtForwardNotOpenedAgain();

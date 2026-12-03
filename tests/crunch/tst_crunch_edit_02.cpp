@@ -1,4 +1,8 @@
 #include "tst_crunch_edit.h"
+#include "core/printjob.h"
+#include "app/recovery.h"
+#include "app/packandgo.h"
+#include "app/versionstore.h"
 
 #include <QThread>
 #include "../cardchecks.h"
@@ -2192,6 +2196,91 @@ void CrunchEditTests::saveWaitsForTheCalculation()
     QVERIFY(b.readSheet(0, &s));
     QCOMPARE(show(s, b.sharedStrings(), QStringLiteral("B1")), QStringLiteral("n:3"));
     QCOMPARE(show(s, b.sharedStrings(), QStringLiteral("B%1").arg(n)), QStringLiteral("n:%1").arg(2 * n + 1));
+}
+
+
+
+// Every way of writing the workbook out holds what the formulas are worth: while they are being worked out, a copy, a message, a pack, a version, a PDF, and the recovery copy are not
+// written (the person is told, or the copy waits for the end), and when the work is done each holds the results (the file's stored -1 is neither).
+void CrunchEditTests::everyWayOfWritingWaitsForTheCalculation()
+{
+    const int n = 20000;
+    QString rows;
+    rows.reserve(n * 90);
+    for (int r = 1; r <= n; ++r)
+        rows += QStringLiteral("<row r=\"%1\"><c r=\"A%1\"><v>%1</v></c><c r=\"B%1\"><f>A%1*2+$D$1</f><v>-1</v></c>%2</row>").arg(r).arg(r == 1 ? QStringLiteral("<c r=\"D1\"><v>0</v></c>") : QString());
+    EditWindow e;
+    QVERIFY(e.open(buildXlsx({worksheet(rows)})));
+    e.select(QStringLiteral("D1"));
+    e.win.w.setWorkerPace(-1);   // (the worker is held: the calculation is pending for as long as the test needs)
+    e.enter(QStringLiteral("1"));
+    QVERIFY(e.win.w.isCalculating());
+    auto results = [&](const QByteArray &xlsx) {
+        Package pk;
+        QString why;
+        if (!pk.readLazy(xlsx, &why)) return QStringLiteral("unreadable: ") + why;
+        Workbook b;
+        if (!b.open(pk)) return QStringLiteral("not opened");
+        Sheet sh;
+        if (!b.readSheet(0, &sh)) return QStringLiteral("no sheet");
+        return show(sh, b.sharedStrings(), QStringLiteral("B1")) + QLatin1Char(' ') + show(sh, b.sharedStrings(), QStringLiteral("B%1").arg(n));
+    };
+    const QString right = QStringLiteral("n:3 n:%1").arg(2 * n + 1);
+    auto fileBytes = [](const QString &f) {
+        QFile x(f);
+        return x.open(QIODevice::ReadOnly) ? x.readAll() : QByteArray();
+    };
+    QStringList wrong;
+    QTemporaryDir root;
+    QVERIFY(root.isValid());
+    recovery::setRoot(root.path());
+    recovery::setCopySuffix(QStringLiteral(".xlsx"));
+    const auto restore = qScopeGuard([] { recovery::setRoot(QString()); });
+    const QString emlPath = e.folder.dir.filePath(QStringLiteral("m.eml")), copyPath = e.folder.dir.filePath(QStringLiteral("copy.xlsx")), pdfPath = e.folder.dir.filePath(QStringLiteral("x.pdf"));
+    const QString dest = e.folder.dir.filePath(QStringLiteral("dest"));
+    QVERIFY(QDir().mkpath(dest));
+    jp::write::VersionStore store(e.path, QStringLiteral(".xlsx"));
+    store.removeAll();
+    // while the calculation is pending
+    QSignalSpy copied(&e.win.w, &CrunchWindow::copyExported), kept(&e.win.w, &CrunchWindow::versionKept), written(&e.win.w, &CrunchWindow::recoveryWritten);
+    e.win.w.setSavePicker([&](const QString &, const QString &) { return copyPath; });
+    if (!e.win.w.saveCopy() || !e.win.w.statusText().contains(QLatin1String("calculation")) || !fileBytes(copyPath).isEmpty()) wrong << QStringLiteral("a copy did not wait");
+    e.win.w.setSavePicker([&](const QString &, const QString &) { return emlPath; });
+    if (e.win.w.exportEmail(CrunchWindow::EmailWhat::Workbook) || QFileInfo::exists(emlPath)) wrong << QStringLiteral("an email was made");
+    if (e.win.w.exportEmail(CrunchWindow::EmailWhat::Pdf) || QFileInfo::exists(emlPath)) wrong << QStringLiteral("a PDF email was made");
+    const jp::PackReport pack = e.win.w.packAndGoTo(dest, jp::PackMode::Folder);
+    if (pack.ok || !QDir(dest).isEmpty()) wrong << QStringLiteral("a pack was made");
+    if (e.win.w.saveVersion(QStringLiteral("v")) || !e.win.w.versions().isEmpty()) wrong << QStringLiteral("a version was kept");
+    e.win.w.autoRecover();
+    for (int i = 0; i < 5; ++i) QCoreApplication::processEvents();
+    if (e.win.w.isRecovering() || written.count() != 0 || (!e.win.w.recoveryCopy().isEmpty() && QFileInfo::exists(e.win.w.recoveryCopy()))) wrong << QStringLiteral("a recovery copy was made");
+    QString why;
+    if (e.win.w.exportPdfTo(pdfPath, crunch::PrintJobOptions(), QString(), &why) || QFileInfo::exists(pdfPath)) wrong << QStringLiteral("a PDF was made");
+    if (copied.count() != 0) wrong << QStringLiteral("a copy was written");
+    QVERIFY2(wrong.isEmpty(), qPrintable(wrong.join(QLatin1Char(';'))));
+    // when it is over
+    e.win.w.setWorkerPace(0);
+    QTRY_VERIFY_WITH_TIMEOUT(!e.win.w.isCalculating(), 60000);
+    QTRY_VERIFY_WITH_TIMEOUT(copied.count() > 0, 60000);
+    QCOMPARE(results(fileBytes(copyPath)), right);
+    QVERIFY(e.win.w.exportEmail(CrunchWindow::EmailWhat::Workbook));
+    const QByteArray message = fileBytes(emlPath);
+    const int at = message.indexOf("base64", message.indexOf("spreadsheetml.sheet"));
+    const QByteArray after = message.mid(at);
+    const int blank = std::min<int>(after.indexOf("\r\n\r\n") < 0 ? INT_MAX : after.indexOf("\r\n\r\n") + 4, after.indexOf("\n\n") < 0 ? INT_MAX : after.indexOf("\n\n") + 2);
+    QByteArray body = after.mid(blank);
+    body = body.left(body.indexOf("--"));
+    QCOMPARE(results(QByteArray::fromBase64(body)), right);
+    const jp::PackReport packed = e.win.w.packAndGoTo(dest, jp::PackMode::Folder);
+    QVERIFY2(packed.ok, qPrintable(packed.error));
+    QCOMPARE(results(fileBytes(packed.path + QStringLiteral("/book.xlsx"))), right);
+    QVERIFY(e.win.w.saveVersion(QStringLiteral("v")));
+    QTRY_VERIFY_WITH_TIMEOUT(kept.count() > 0, 20000);
+    QCOMPARE(results(store.read(e.win.w.versions().first().file)), right);
+    store.removeAll();
+    e.win.w.autoRecover();
+    QTRY_VERIFY_WITH_TIMEOUT(written.count() > 0, 20000);
+    QCOMPARE(results(fileBytes(e.win.w.recoveryCopy())), right);
 }
 
 

@@ -53,6 +53,10 @@ bool CrunchWindow::saveVersion(const QString &name)
         notice(tr("Version History"), tr("The workbook is still being read. Keep a version when the status bar says Ready."), true);
         return false;
     }
+    if (m_calculating) {
+        notice(tr("Version History"), tr("The formulas are still being worked out. Keep a version when the status bar says Ready."), true);
+        return false;
+    }
     syncPanes();
     auto snapshot = std::make_shared<crunch::EditSession::Snapshot>();
     QString why;

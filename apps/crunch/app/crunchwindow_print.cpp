@@ -82,6 +82,10 @@ std::function<bool(int, int)> CrunchWindow::progressFunction(const QString &titl
 bool CrunchWindow::exportPdfTo(const QString &path, crunch::PrintJobOptions options, const QString &pageRange, QString *why, bool *cancelled, const PdfProtection *protect)
 {
     if (cancelled) *cancelled = false;
+    if (m_calculating) {
+        if (why) *why = tr("The formulas are still being worked out. Export when the status bar says Ready.");
+        return false;
+    }
     const std::unique_ptr<crunch::PrintJob> job = makePrintJob(options, why);
     if (!job) return false;
     QVector<int> pages;
@@ -154,6 +158,10 @@ bool CrunchWindow::printWith(const crunch::PrintChoices &c)
     // (Save as PDF is tagged for screen readers as an export is, when the Export page's choice, on unless turned off, says so)
     crunch::PrintJobOptions jobOptions = c.job;
     if (c.toFile) jobOptions.pdfTags = Settings::get().value(QStringLiteral("export/pdfTags"), true).toBool();
+    if (m_calculating) {
+        notice(tr("Print"), tr("The formulas are still being worked out. Print when the status bar says Ready."));
+        return false;
+    }
     std::unique_ptr<crunch::PrintJob> job = makePrintJob(jobOptions, &why);
     if (!job) {
         notice(tr("Print"), why);
