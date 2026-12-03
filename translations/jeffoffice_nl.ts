@@ -1877,7 +1877,7 @@ Artikel achterpagina	4</translation>
         <translation type="unfinished">Reeks%1</translation>
     </message>
     <message>
-        <location line="+384"/>
+        <location line="+391"/>
         <source>The part is not a chart.</source>
         <translation type="unfinished">Het onderdeel is geen grafiek.</translation>
     </message>
@@ -12129,14 +12129,14 @@ Nu downloaden van %2? (%3, eenmalig.)</translation>
     </message>
     <message>
         <location line="+9"/>
-        <location line="+214"/>
+        <location line="+233"/>
         <location line="+8"/>
         <location line="+11"/>
         <source>The presentation file could not be put together.</source>
         <translation type="unfinished">Het presentatiebestand kon niet worden samengesteld.</translation>
     </message>
     <message>
-        <location line="-118"/>
+        <location line="-134"/>
         <source>Slide %1 holds more objects than this kind of file keeps (%2 on a slide, %3 in all). Objects left out of it: %4.</source>
         <translation type="unfinished">Dia %1 bevat meer objecten dan dit type bestand bewaart (%2 per dia, %3 in totaal). Objecten die daarvan zijn weggelaten: %4.</translation>
     </message>
@@ -12166,9 +12166,29 @@ Nu downloaden van %2? (%3, eenmalig.)</translation>
         <translation type="unfinished">De presentatie was ingesteld om een aangepaste diavoorstelling af te spelen die is weggelaten, dus wordt elke dia afgespeeld.</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+6"/>
+        <source>The show was set to play slide %1, which is left out, so it plays every slide.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>The show was set to play slides %1 to %2, which are left out, so it plays every slide.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>The show was set to play slide %1, and the slides after slide %2 are left out.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
         <source>The show was set to play slides %1 to %2, and the slides after slide %3 are left out.</source>
         <translation type="unfinished">De diavoorstelling was ingesteld om dia&apos;s %1 tot en met %2 af te spelen, en de dia&apos;s na dia %3 zijn weggelaten.</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Sections saved with no slides, as all of their slides were left out: %1.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+77"/>
@@ -12176,7 +12196,12 @@ Nu downloaden van %2? (%3, eenmalig.)</translation>
         <translation type="unfinished">Dit type bestand bewaart maximaal %1 onderdelen (dia&apos;s, notities, afbeeldingen en dergelijke), dus de dia&apos;s na dia %2 zijn weggelaten.</translation>
     </message>
     <message>
-        <location line="+53"/>
+        <location line="+5"/>
+        <source>This presentation holds more equations than a saved presentation keeps (%1, or %2 MB of them in all). Equations left out: %3.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+51"/>
         <source>The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Het wachtwoord kon niet op het bestand worden gezet.</translation>
     </message>
@@ -24437,7 +24462,7 @@ Bron: %3</translation>
 <context>
     <name>jp::ChartBook</name>
     <message>
-        <location filename="../libs/office/sheet/chartbook.cpp" line="+92"/>
+        <location filename="../libs/office/sheet/chartbook.cpp" line="+94"/>
         <source>%1 size</source>
         <translation type="unfinished">Grootte %1</translation>
     </message>

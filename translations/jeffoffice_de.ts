@@ -1877,7 +1877,7 @@ Artikel auf der Rückseite	4</translation>
         <translation type="unfinished">Datenreihe%1</translation>
     </message>
     <message>
-        <location line="+384"/>
+        <location line="+391"/>
         <source>The part is not a chart.</source>
         <translation type="unfinished">Das Element ist kein Diagramm.</translation>
     </message>
@@ -12129,14 +12129,14 @@ Jetzt von %2 herunterladen? (%3, einmalig.)</translation>
     </message>
     <message>
         <location line="+9"/>
-        <location line="+214"/>
+        <location line="+233"/>
         <location line="+8"/>
         <location line="+11"/>
         <source>The presentation file could not be put together.</source>
         <translation type="unfinished">Die Präsentationsdatei konnte nicht erstellt werden.</translation>
     </message>
     <message>
-        <location line="-118"/>
+        <location line="-134"/>
         <source>Slide %1 holds more objects than this kind of file keeps (%2 on a slide, %3 in all). Objects left out of it: %4.</source>
         <translation type="unfinished">Folie %1 enthält mehr Objekte, als dieser Dateityp unterstützt (%2 auf einer Folie, %3 insgesamt). Ausgelassene Objekte: %4.</translation>
     </message>
@@ -12166,9 +12166,29 @@ Jetzt von %2 herunterladen? (%3, einmalig.)</translation>
         <translation type="unfinished">Die Präsentation war so eingestellt, dass eine benutzerdefinierte Bildschirmpräsentation abgespielt wird, die ausgelassen wurde. Daher werden alle Folien abgespielt.</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+6"/>
+        <source>The show was set to play slide %1, which is left out, so it plays every slide.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>The show was set to play slides %1 to %2, which are left out, so it plays every slide.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>The show was set to play slide %1, and the slides after slide %2 are left out.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
         <source>The show was set to play slides %1 to %2, and the slides after slide %3 are left out.</source>
         <translation type="unfinished">Die Bildschirmpräsentation war so eingestellt, dass die Folien %1 bis %2 abgespielt werden. Die Folien nach Folie %3 wurden ausgelassen.</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Sections saved with no slides, as all of their slides were left out: %1.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+77"/>
@@ -12176,7 +12196,12 @@ Jetzt von %2 herunterladen? (%3, einmalig.)</translation>
         <translation type="unfinished">Dieser Dateityp unterstützt bis zu %1 Teile (Folien, Notizen, Bilder und Ähnliches). Deshalb wurden die Folien nach Folie %2 ausgelassen.</translation>
     </message>
     <message>
-        <location line="+53"/>
+        <location line="+5"/>
+        <source>This presentation holds more equations than a saved presentation keeps (%1, or %2 MB of them in all). Equations left out: %3.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+51"/>
         <source>The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Das Passwort konnte nicht in die Datei übernommen werden.</translation>
     </message>
@@ -24437,7 +24462,7 @@ Quelle: %3</translation>
 <context>
     <name>jp::ChartBook</name>
     <message>
-        <location filename="../libs/office/sheet/chartbook.cpp" line="+92"/>
+        <location filename="../libs/office/sheet/chartbook.cpp" line="+94"/>
         <source>%1 size</source>
         <translation type="unfinished">Größe %1</translation>
     </message>

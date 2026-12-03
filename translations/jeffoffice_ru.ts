@@ -1878,7 +1878,7 @@ Back page story	4</source>
         <translation type="unfinished">Ряд%1</translation>
     </message>
     <message>
-        <location line="+384"/>
+        <location line="+391"/>
         <source>The part is not a chart.</source>
         <translation type="unfinished">Этот элемент не является диаграммой.</translation>
     </message>
@@ -12155,14 +12155,14 @@ Download it from %2 now? (%3, once.)</source>
     </message>
     <message>
         <location line="+9"/>
-        <location line="+214"/>
+        <location line="+233"/>
         <location line="+8"/>
         <location line="+11"/>
         <source>The presentation file could not be put together.</source>
         <translation type="unfinished">Не удалось собрать файл презентации.</translation>
     </message>
     <message>
-        <location line="-118"/>
+        <location line="-134"/>
         <source>Slide %1 holds more objects than this kind of file keeps (%2 on a slide, %3 in all). Objects left out of it: %4.</source>
         <translation type="unfinished">Слайд %1 содержит объектов больше, чем сохраняет этот формат файла (%2 на слайде, %3 всего). Не перенесённые объекты: %4.</translation>
     </message>
@@ -12192,9 +12192,29 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">Презентация была настроена на показ произвольного показа, который не перенесён, поэтому показываются все слайды.</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+6"/>
+        <source>The show was set to play slide %1, which is left out, so it plays every slide.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>The show was set to play slides %1 to %2, which are left out, so it plays every slide.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>The show was set to play slide %1, and the slides after slide %2 are left out.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
         <source>The show was set to play slides %1 to %2, and the slides after slide %3 are left out.</source>
         <translation type="unfinished">Показ был настроен на слайды с %1 по %2, а слайды после слайда %3 не перенесены.</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Sections saved with no slides, as all of their slides were left out: %1.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+77"/>
@@ -12202,7 +12222,12 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">Этот формат файла сохраняет не более %1 частей (слайдов, заметок, рисунков и т. п.), поэтому слайды после слайда %2 не перенесены.</translation>
     </message>
     <message>
-        <location line="+53"/>
+        <location line="+5"/>
+        <source>This presentation holds more equations than a saved presentation keeps (%1, or %2 MB of them in all). Equations left out: %3.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+51"/>
         <source>The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Не удалось установить пароль на файл.</translation>
     </message>
@@ -24481,7 +24506,7 @@ Source: %3</source>
 <context>
     <name>jp::ChartBook</name>
     <message>
-        <location filename="../libs/office/sheet/chartbook.cpp" line="+92"/>
+        <location filename="../libs/office/sheet/chartbook.cpp" line="+94"/>
         <source>%1 size</source>
         <translation type="unfinished">Размер %1</translation>
     </message>

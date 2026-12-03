@@ -1877,7 +1877,7 @@ Artigo da contracapa	4</translation>
         <translation type="unfinished">Série%1</translation>
     </message>
     <message>
-        <location line="+384"/>
+        <location line="+391"/>
         <source>The part is not a chart.</source>
         <translation type="unfinished">A parte não é um gráfico.</translation>
     </message>
@@ -12129,14 +12129,14 @@ Pretende transferi-lo de %2 agora? (%3, uma única vez.)</translation>
     </message>
     <message>
         <location line="+9"/>
-        <location line="+214"/>
+        <location line="+233"/>
         <location line="+8"/>
         <location line="+11"/>
         <source>The presentation file could not be put together.</source>
         <translation type="unfinished">Não foi possível montar o ficheiro da apresentação.</translation>
     </message>
     <message>
-        <location line="-118"/>
+        <location line="-134"/>
         <source>Slide %1 holds more objects than this kind of file keeps (%2 on a slide, %3 in all). Objects left out of it: %4.</source>
         <translation type="unfinished">O diapositivo %1 tem mais objetos do que este tipo de ficheiro suporta (%2 por diapositivo, %3 no total). Objetos deixados de fora: %4.</translation>
     </message>
@@ -12166,9 +12166,29 @@ Pretende transferi-lo de %2 agora? (%3, uma única vez.)</translation>
         <translation type="unfinished">A apresentação estava definida para reproduzir uma apresentação personalizada que foi deixada de fora, por isso reproduz todos os diapositivos.</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+6"/>
+        <source>The show was set to play slide %1, which is left out, so it plays every slide.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>The show was set to play slides %1 to %2, which are left out, so it plays every slide.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>The show was set to play slide %1, and the slides after slide %2 are left out.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
         <source>The show was set to play slides %1 to %2, and the slides after slide %3 are left out.</source>
         <translation type="unfinished">A apresentação estava definida para reproduzir os diapositivos %1 a %2, e os diapositivos após o diapositivo %3 foram deixados de fora.</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Sections saved with no slides, as all of their slides were left out: %1.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+77"/>
@@ -12176,7 +12196,12 @@ Pretende transferi-lo de %2 agora? (%3, uma única vez.)</translation>
         <translation type="unfinished">Este tipo de ficheiro suporta até %1 partes (diapositivos, notas, imagens e afins), por isso os diapositivos após o diapositivo %2 foram deixados de fora.</translation>
     </message>
     <message>
-        <location line="+53"/>
+        <location line="+5"/>
+        <source>This presentation holds more equations than a saved presentation keeps (%1, or %2 MB of them in all). Equations left out: %3.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+51"/>
         <source>The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Não foi possível colocar a palavra-passe no ficheiro.</translation>
     </message>
@@ -24437,7 +24462,7 @@ Origem: %3</translation>
 <context>
     <name>jp::ChartBook</name>
     <message>
-        <location filename="../libs/office/sheet/chartbook.cpp" line="+92"/>
+        <location filename="../libs/office/sheet/chartbook.cpp" line="+94"/>
         <source>%1 size</source>
         <translation type="unfinished">Tamanho de %1</translation>
     </message>

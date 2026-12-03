@@ -1877,7 +1877,7 @@ Articolo dell&apos;ultima pagina	4</translation>
         <translation type="unfinished">Serie%1</translation>
     </message>
     <message>
-        <location line="+384"/>
+        <location line="+391"/>
         <source>The part is not a chart.</source>
         <translation type="unfinished">La parte non è un grafico.</translation>
     </message>
@@ -12129,14 +12129,14 @@ Scaricarlo ora da %2? (%3, una sola volta.)</translation>
     </message>
     <message>
         <location line="+9"/>
-        <location line="+214"/>
+        <location line="+233"/>
         <location line="+8"/>
         <location line="+11"/>
         <source>The presentation file could not be put together.</source>
         <translation type="unfinished">Impossibile assemblare il file della presentazione.</translation>
     </message>
     <message>
-        <location line="-118"/>
+        <location line="-134"/>
         <source>Slide %1 holds more objects than this kind of file keeps (%2 on a slide, %3 in all). Objects left out of it: %4.</source>
         <translation type="unfinished">La diapositiva %1 contiene più oggetti di quanti ne conservi questo tipo di file (%2 per diapositiva, %3 in totale). Oggetti esclusi da essa: %4.</translation>
     </message>
@@ -12166,9 +12166,29 @@ Scaricarlo ora da %2? (%3, una sola volta.)</translation>
         <translation type="unfinished">La presentazione era impostata per riprodurre una presentazione personalizzata che è stata esclusa, quindi vengono riprodotte tutte le diapositive.</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+6"/>
+        <source>The show was set to play slide %1, which is left out, so it plays every slide.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>The show was set to play slides %1 to %2, which are left out, so it plays every slide.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>The show was set to play slide %1, and the slides after slide %2 are left out.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
         <source>The show was set to play slides %1 to %2, and the slides after slide %3 are left out.</source>
         <translation type="unfinished">La presentazione era impostata per riprodurre le diapositive da %1 a %2, e le diapositive successive alla diapositiva %3 sono state escluse.</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Sections saved with no slides, as all of their slides were left out: %1.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+77"/>
@@ -12176,7 +12196,12 @@ Scaricarlo ora da %2? (%3, una sola volta.)</translation>
         <translation type="unfinished">Questo tipo di file conserva fino a %1 elementi (diapositive, note, immagini e simili), quindi le diapositive successive alla diapositiva %2 sono state escluse.</translation>
     </message>
     <message>
-        <location line="+53"/>
+        <location line="+5"/>
+        <source>This presentation holds more equations than a saved presentation keeps (%1, or %2 MB of them in all). Equations left out: %3.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+51"/>
         <source>The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Impossibile applicare la password al file.</translation>
     </message>
@@ -24437,7 +24462,7 @@ Origine: %3</translation>
 <context>
     <name>jp::ChartBook</name>
     <message>
-        <location filename="../libs/office/sheet/chartbook.cpp" line="+92"/>
+        <location filename="../libs/office/sheet/chartbook.cpp" line="+94"/>
         <source>%1 size</source>
         <translation type="unfinished">Dimensioni %1</translation>
     </message>
