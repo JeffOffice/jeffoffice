@@ -467,6 +467,7 @@ void Reader::decorate(Item &it, const QDomElement &cNvPr, const Frame &frame, co
     for (const QDomElement &props : properties)
         if (hasAttr(props, QStringLiteral("bwMode"))) {
             it.bwMode = bwModeFromName(attr(props, QStringLiteral("bwMode")));
+            it.bwModeSet = true;
             break;
         }
     if (const std::optional<bool> lock = aspectLockOf(cNvPr)) it.lockAspect = *lock;
@@ -524,6 +525,7 @@ ItemPtr Reader::group(const QDomElement &e)
     g->decorative = decorativeOf(cNvPr);
     g->hidden = hiddenGroup;
     g->bwMode = bwModeFromName(attr(props, QStringLiteral("bwMode")));
+    g->bwModeSet = hasAttr(props, QStringLiteral("bwMode"));
     g->hyperlink = hyperlinkOf(cNvPr);
     g->wrap.mode = Wrap::None;
     g->syncRect();

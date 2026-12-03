@@ -44,7 +44,7 @@ void attribute(QXmlStreamWriter &w, const char *name, qint64 value) { w.writeAtt
 void beginShapeProps(QXmlStreamWriter &w, const Item &item)
 {
     begin(w, "p:spPr");
-    if (item.bwMode != BwMode::Auto) w.writeAttribute(QStringLiteral("bwMode"), bwModeName(item.bwMode));
+    if (item.bwMode != BwMode::Auto || item.bwModeSet) w.writeAttribute(QStringLiteral("bwMode"), bwModeName(item.bwMode));
 }
 // An element with nothing in it.
 void leaf(QXmlStreamWriter &w, const char *name)
@@ -1293,7 +1293,7 @@ void writeGroup(QXmlStreamWriter &w, const GroupItem &g, DrawingWriteContext &ct
     leaf(w, "p:nvPr");
     w.writeEndElement();
     begin(w, "p:grpSpPr");
-    if (g.bwMode != BwMode::Auto) w.writeAttribute(QStringLiteral("bwMode"), bwModeName(g.bwMode));
+    if (g.bwMode != BwMode::Auto || g.bwModeSet) w.writeAttribute(QStringLiteral("bwMode"), bwModeName(g.bwMode));
     writeTransform(w, g.bounds(), 0, false, false, true);
     w.writeEndElement();
     for (const ItemPtr &c : g.children) writeShape(w, *c, ctx, skipped);
@@ -1415,7 +1415,7 @@ void writeTable(QXmlStreamWriter &w, const TableItem &t, DrawingWriteContext &ct
     for (int c = 0; c < t.cols; ++c) width += std::max(0.0, t.colW[c]);
     for (int r = 0; r < t.rows; ++r) height += std::max(0.0, t.rowH[r]);
     begin(w, "p:graphicFrame");
-    if (t.bwMode != BwMode::Auto) w.writeAttribute(QStringLiteral("bwMode"), bwModeName(t.bwMode));
+    if (t.bwMode != BwMode::Auto || t.bwModeSet) w.writeAttribute(QStringLiteral("bwMode"), bwModeName(t.bwMode));
     begin(w, "p:nvGraphicFramePr");
     writeIdentity(w, t, id, QCoreApplication::translate("DrawingWriter", "Table"), ctx);
     begin(w, "p:cNvGraphicFramePr");

@@ -45,6 +45,8 @@ public:
     bool hidden = false;
     // How the object is drawn and printed in the Grayscale and Black and White views (the file format's black-and-white mode of a shape).
     BwMode bwMode = BwMode::Auto;
+    // Whether the object says its mode even when it is Automatic (a placeholder set to Automatic keeps it instead of taking its layout's mode again).
+    bool bwModeSet = false;
     QString hyperlink;
     // What the pointer coming onto the object does in a show (a mouse-over action), as a link; nothing when empty.
     QString hoverLink;

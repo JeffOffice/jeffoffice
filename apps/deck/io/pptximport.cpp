@@ -927,10 +927,12 @@ QString Importer::addImage(const QByteArray &bytes, const QString &format)
 // changed is saved as it was: a color of the theme stays one (with its changes), a reference to the theme's styles stays one, and a page that had none still has none.
 void Importer::keepBackground(PageBase &page, const QDomElement &bg, const office::DrawingContext &ctx)
 {
+    page.bgBwMode = BwMode::White;   // (the standard's default when the file says none)
     if (bg.isNull()) {
         page.props[QStringLiteral("bgKept")] = QJsonObject{{"none", true}};
         return;
     }
+    if (office::hasAttr(bg, QStringLiteral("bwMode"))) page.bgBwMode = bwModeFromName(office::attr(bg, QStringLiteral("bwMode")));
     page.background = office::readBackground(bg, ctx);
     QString xml;
     QTextStream out(&xml);

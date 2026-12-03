@@ -129,7 +129,7 @@ QJsonObject Item::toJson() const
     if (!altTitle.isEmpty()) o["altTitle"] = altTitle;
     if (decorative) o["decorative"] = true;
     if (hidden) o["hidden"] = true;
-    if (bwMode != BwMode::Auto) o["bw"] = bwModeName(bwMode);
+    if (bwMode != BwMode::Auto || bwModeSet) o["bw"] = bwModeName(bwMode);
     if (!hyperlink.isEmpty()) o["link"] = hyperlink;
     if (!hoverLink.isEmpty()) o["hoverLink"] = hoverLink;
     if (!clickExtras.isEmpty()) o["clickExtras"] = clickExtras;
@@ -161,6 +161,7 @@ void Item::fromJson(const QJsonObject &o)
     decorative = o["decorative"].toBool();
     hidden = o["hidden"].toBool();
     bwMode = bwModeFromName(o["bw"].toString());
+    bwModeSet = o.contains("bw");
     hyperlink = o["link"].toString();
     hoverLink = o["hoverLink"].toString();
     clickExtras = o["clickExtras"].toString();

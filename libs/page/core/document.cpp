@@ -2405,6 +2405,7 @@ static QJsonObject pageBaseJ(const PageBase &p, const QSet<QString> *chartIds = 
 {
     QJsonObject o{{"id", p.id}, {"items", itemsJ(p.items)}};
     if (p.background.type != Fill::NoFill) o["background"] = p.background.toJson();
+    if (p.bgBwMode != BwMode::White) o["bgBw"] = bwModeName(p.bgBwMode);
     if (!p.guides.h.isEmpty()) o["guidesH"] = dblJ(p.guides.h);
     if (!p.guides.v.isEmpty()) o["guidesV"] = dblJ(p.guides.v);
     if (!p.showMasterItems) o["masterItems"] = false;
@@ -2416,6 +2417,7 @@ static void pageBaseF(PageBase &p, const QJsonObject &o)
     p.id = o["id"].toString(p.id);
     p.items = itemsF(o["items"]);
     p.background = Fill::fromJson(o["background"].toObject());
+    p.bgBwMode = o.contains("bgBw") ? bwModeFromName(o["bgBw"].toString()) : BwMode::White;
     p.guides.h = dblF(o["guidesH"]);
     p.guides.v = dblF(o["guidesV"]);
     p.showMasterItems = o["masterItems"].toBool(true);

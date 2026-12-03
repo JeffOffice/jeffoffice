@@ -3,6 +3,7 @@
 // text stories, embedded pictures, styles, schemes, business information and
 // the mail-merge recipient list.
 
+#include "core/bwmode.h"
 #include "core/fill.h"
 #include "core/itemsfwd.h"
 #include "office/customprop.h"
@@ -113,6 +114,8 @@ struct PageBase {
     QString id = newId("p");
     ItemList items;
     Fill background;
+    // How the background is shown in the Grayscale and Black and White views (the file format's mode of a background, which it says is white when it says nothing).
+    BwMode bgBwMode = BwMode::White;
     RulerGuides guides;
     // Whether the objects of the master pages under this one show on it (a
     // slide or a slide layout can hide the graphics beneath).
