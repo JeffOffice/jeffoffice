@@ -52,7 +52,8 @@ struct Host {
     std::unique_ptr<jp::crunch::EditSession> session;
     bool finished = false, ok = false, lastSeen = false;
     QString error;   // (what the last open could not do: the step, and the loader's own words)
-    qint64 lastEpoch = 0, batches = 0;
+    bool lastOver = false;       // the last batch said the calculation took the steps it may
+    qint64 lastEpoch = 0, batches = 0, lastCircular = 0;   // (lastCircular: and how many formulas it found in circles)
     Host()
     {
         loader.setManualAllowed(false);
@@ -72,17 +73,19 @@ struct Host {
             if (b->last && !b->stopped) {
                 lastSeen = true;
                 lastEpoch = b->epoch;
+                lastOver = b->overBudget;
+                lastCircular = b->circular;
             }
         });
     }
     ~Host() { loader.cancelAndWait(); }
-    // Waits for `done`, turning the event loop for at most `turns` turns (the loop is what hands the worker's batches over). A turn gives the worker's thread a moment too: on one system a
-    // turn with nothing to handle returns at once, so the whole count was used up before the worker had made its first batch.
+    // Waits for `done`, turning the event loop for at most `turns` turns (the loop is what hands the worker's batches over). A turn takes what is there and, when that is not enough, blocks until the next
+    // event is delivered: the worker's batch is one, so no turn is a fixed wait, and a system whose empty turn returns at once does not use the count up.
     bool wait(const std::function<bool()> &done, int turns = 20000)
     {
         for (int i = 0; i < turns && !done(); ++i) {
-            QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
-            if (!done()) QThread::msleep(1);
+            QCoreApplication::processEvents(QEventLoop::AllEvents);
+            if (!done()) QCoreApplication::processEvents(QEventLoop::WaitForMoreEvents);
         }
         return done();
     }
@@ -98,6 +101,31 @@ struct Host {
         }
         f.close();
         loader.start(path);
+        if (!wait([&] { return finished; })) {
+            error = QStringLiteral("the loader did not finish in the turns allowed");
+            return false;
+        }
+        if (!ok) return false;
+        if (!wait([&] { return lastSeen; })) {
+            error = QStringLiteral("the formulas were not all worked out (%1 batches came)").arg(batches);
+            return false;
+        }
+        return true;
+    }
+    // The same from the bytes themselves (WorkbookLoader::startBytes); with `inThread` the loader is set to the in-thread mode first, and everything is done when this returns (the signals came from inside
+    // startBytes, the session was made in `finished`, and no turn of the loop is needed).
+    bool openBytes(const QByteArray &bytes, bool inThread = false)
+    {
+        error.clear();
+        if (inThread && !loader.setInThread(true)) {
+            error = QStringLiteral("the loader could not be set to the in-thread mode");
+            return false;
+        }
+        QString why;
+        if (!loader.startBytes(bytes, &why)) {
+            error = QStringLiteral("the loader refused the bytes: %1").arg(why);
+            return false;
+        }
         if (!wait([&] { return finished; })) {
             error = QStringLiteral("the loader did not finish in the turns allowed");
             return false;
