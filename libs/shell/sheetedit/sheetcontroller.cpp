@@ -66,7 +66,33 @@ void SheetController::setSession(EditSession *session, WorkbookLoader *loader, b
         connect(session, &EditSession::cellsChanged, this, [this](int sheet, const std::vector<jp::grid::ValueStore::Item> &cells) {
             if (cellsChanged(sheet, m_sheet, cells)) refreshBar();
         });
-        connect(session, &EditSession::sheetsChanged, this, [this] { fillTabs(); });
+        connect(session, &EditSession::sheetsChanged, this, [this] {
+            // (a sheet inserted, deleted, hidden, or brought back by a step or by Undo: the tabs are made again, and a sheet shown that is gone gives way to the tab beside where it was)
+            const int oldTab = m_tabSheets.indexOf(m_sheet);
+            fillTabs();
+            if (!m_loaded || !m_loaded->book || m_tabSheets.isEmpty()) return;
+            const auto &sheets = m_loaded->book->info().sheets;
+            const bool stillShown = m_sheet >= 0 && m_sheet < int(sheets.size()) && !sheets[m_sheet].deleted && sheets[m_sheet].state == jp::office::sheet::SheetState::Visible;
+            if (stillShown) return;
+            showSheet(m_tabSheets[std::max(0, std::min(oldTab, int(m_tabSheets.size()) - 1))]);
+            fillTabs();
+        });
+        // (what a command of formats, sizes, hiding, merging, or moving cells changed is drawn: the looks are made again, and the geometry of the sheet shown is made again, keeping the view)
+        connect(session, &EditSession::stylesChanged, this, [this] {
+            if (!m_p.view) return;
+            m_p.view->sheet().resetLooks();
+            m_p.view->viewport()->update();
+        });
+        connect(session, &EditSession::sizesChanged, this, [this](int sheet) {
+            if (m_loaded && sheet >= 0 && size_t(sheet) < m_loaded->geometry.size()) m_loaded->geometry[size_t(sheet)].reset();
+            if (sheet == m_sheet) showSheet(m_sheet, true);
+        });
+        connect(session, &EditSession::cellsMoved, this, [this](const jp::office::sheet::StructEdit &edit) {
+            if (!m_loaded) return;
+            for (const int sheet : {edit.sheet, edit.toSheet})
+                if (sheet >= 0 && size_t(sheet) < m_loaded->geometry.size()) m_loaded->geometry[size_t(sheet)].reset();
+            if (m_sheet == edit.sheet || (edit.kind == jp::office::sheet::StructEdit::Kind::Move && m_sheet == edit.toSheet)) showSheet(m_sheet, true);
+        });
     }
 }
 
