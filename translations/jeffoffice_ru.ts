@@ -10224,7 +10224,7 @@ Download it from %2 now? (%3, once.)</source>
     <message>
         <location line="+3"/>
         <source>How objects are shown in the Grayscale and Black and White views can&apos;t be saved in this kind of file.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Способ отображения объектов в режимах «Оттенки серого» и «Черно-белое» нельзя сохранить в этом формате файла.</translation>
     </message>
     <message>
         <location line="+39"/>
@@ -12111,7 +12111,7 @@ Download it from %2 now? (%3, once.)</source>
     <message>
         <location line="+38"/>
         <source>How a chart is shown in the Grayscale and Black and White views can&apos;t be saved in this kind of file.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Способ отображения диаграммы в режимах «Оттенки серого» и «Черно-белое» нельзя сохранить в этом формате файла.</translation>
     </message>
     <message>
         <location line="+68"/>
@@ -12204,17 +12204,17 @@ Download it from %2 now? (%3, once.)</source>
     <message>
         <location line="+6"/>
         <source>The show was set to play slide %1, which is left out, so it plays every slide.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Показ был настроен на воспроизведение слайда %1, который исключён, поэтому воспроизводятся все слайды.</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>The show was set to play slides %1 to %2, which are left out, so it plays every slide.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Показ был настроен на воспроизведение слайдов с %1 по %2, которые исключены, поэтому воспроизводятся все слайды.</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>The show was set to play slide %1, and the slides after slide %2 are left out.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Показ был настроен на воспроизведение слайда %1, а слайды после слайда %2 исключены.</translation>
     </message>
     <message>
         <location line="+2"/>
@@ -12224,7 +12224,7 @@ Download it from %2 now? (%3, once.)</source>
     <message>
         <location line="+7"/>
         <source>Sections saved with no slides, as all of their slides were left out: %1.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Разделы сохранены без слайдов, так как все их слайды исключены: %1.</translation>
     </message>
     <message>
         <location line="+77"/>
@@ -12234,7 +12234,7 @@ Download it from %2 now? (%3, once.)</source>
     <message>
         <location line="+5"/>
         <source>This presentation holds more equations than a saved presentation keeps (%1, or %2 MB of them in all). Equations left out: %3.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Эта презентация содержит больше формул, чем может сохранить сохранённая презентация (%1, всего %2 МБ). Исключённые формулы: %3.</translation>
     </message>
     <message>
         <location line="+51"/>
@@ -15537,12 +15537,12 @@ Download it from %2 now? (%3, once.)</source>
     <message>
         <location filename="../apps/deck/app/ribbon_strings.cpp" line="-13"/>
         <source>Change Selected Objects</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Изменить выбранные объекты</translation>
     </message>
     <message>
         <location line="+10"/>
         <source>Color Views</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Цветовые режимы</translation>
     </message>
     <message>
         <location line="+9"/>
@@ -18203,7 +18203,7 @@ Open it in your email program, add recipients and send.</source>
     <message>
         <location filename="../libs/shell/sheetedit/sheetcontroller.cpp" line="+593"/>
         <source>That sheet is hidden.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Этот лист скрыт.</translation>
     </message>
 </context>
 <context>
@@ -18212,7 +18212,7 @@ Open it in your email program, add recipients and send.</source>
         <location filename="../libs/shell/sheetedit/sheetpane.cpp" line="+39"/>
         <location line="+18"/>
         <source>This workbook can&apos;t be opened here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Эту книгу невозможно открыть здесь.</translation>
     </message>
 </context>
 <context>
@@ -34934,7 +34934,7 @@ This file is protected with a password. Password:</source>
     <message>
         <location line="+57"/>
         <source>The formulas are still being worked out. Export when the status bar says Ready.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Формулы ещё вычисляются. Экспортируйте, когда в строке состояния появится «Готово».</translation>
     </message>
     <message>
         <location line="+11"/>
@@ -34992,7 +34992,7 @@ This file is protected with a password. Password:</source>
     <message>
         <location line="+10"/>
         <source>The formulas are still being worked out. Print when the status bar says Ready.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Формулы ещё вычисляются. Печатайте, когда в строке состояния появится «Готово».</translation>
     </message>
     <message>
         <location line="+23"/>
@@ -36740,7 +36740,7 @@ The file can&apos;t be read.</source>
     <message>
         <location line="+5"/>
         <source>The formulas are still being worked out. Make the message when the status bar says Ready.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Формулы ещё вычисляются. Создайте сообщение, когда в строке состояния появится «Готово».</translation>
     </message>
     <message>
         <location line="+39"/>
@@ -36833,7 +36833,7 @@ The file can&apos;t be read.</source>
     <message>
         <location line="+4"/>
         <source>The formulas are still being worked out. Keep a version when the status bar says Ready.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Формулы ещё вычисляются. Сохраните версию, когда в строке состояния появится «Готово».</translation>
     </message>
     <message>
         <location line="+13"/>
@@ -37784,7 +37784,7 @@ The file can&apos;t be read.</source>
     <message>
         <location line="+4"/>
         <source>The formulas are still being worked out. Pack the workbook when the status bar says Ready.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Формулы ещё вычисляются. Упакуйте книгу, когда в строке состояния появится «Готово».</translation>
     </message>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_embeds.cpp" line="-146"/>
@@ -43076,32 +43076,32 @@ The file can&apos;t be read.</source>
     <message>
         <location line="+0"/>
         <source>Show the slides in full color.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Показывать слайды в полном цвете.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Show the slides in shades of gray, as a gray printout shows them.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Показывать слайды в оттенках серого, как их показывает распечатка в оттенках серого.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Show the slides in pure black and white, as a black-and-white printout shows them.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Показывать слайды в чистом черно-белом виде, как их показывает черно-белая распечатка.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Back to Color View</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Вернуться к цветовому режиму</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Go back to showing the slides in full color.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Вернуться к показу слайдов в полном цвете.</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>Show the selected objects in the way that suits each part of them.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Показывать выбранные объекты так, как подходит каждой их части.</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -43111,7 +43111,7 @@ The file can&apos;t be read.</source>
     <message>
         <location line="+0"/>
         <source>Show the selected objects in shades of gray.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Показывать выбранные объекты в оттенках серого.</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -43121,47 +43121,47 @@ The file can&apos;t be read.</source>
     <message>
         <location line="+0"/>
         <source>Show the selected objects in light shades of gray.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Показывать выбранные объекты в светлых оттенках серого.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Inverse Gray</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Инверсия серого</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Show the selected objects in shades of gray with light and dark swapped.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Показывать выбранные объекты в оттенках серого с поменянными местами светлыми и тёмными тонами.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Gray with White Fill</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Серый с белой заливкой</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Show the selected objects&apos; lines and text in gray, and their fills in white.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Показывать линии и текст выбранных объектов серыми, а их заливку белой.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Black with Gray Fill</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Черный с серой заливкой</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Show the selected objects&apos; lines and text in black, and their fills in gray.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Показывать линии и текст выбранных объектов черными, а их заливку серой.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Black with White Fill</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Черный с белой заливкой</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Show the selected objects&apos; lines and text in black, and their fills in white.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Показывать линии и текст выбранных объектов черными, а их заливку белой.</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -43171,7 +43171,7 @@ The file can&apos;t be read.</source>
     <message>
         <location line="+0"/>
         <source>Show the selected objects in black.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Показывать выбранные объекты черным.</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -43181,22 +43181,22 @@ The file can&apos;t be read.</source>
     <message>
         <location line="+0"/>
         <source>Show the selected objects in white.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Показывать выбранные объекты белым.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Do Not Show</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Не показывать</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Leave the selected objects out of the Grayscale and Black and White views and out of what is printed in them.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Исключить выбранные объекты из режимов «Оттенки серого» и «Черно-белое», а также из распечатки в этих режимах.</translation>
     </message>
     <message>
         <location line="+6"/>
         <source>Show As: %1</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Показывать как: %1</translation>
     </message>
     <message>
         <location line="+196"/>
@@ -61428,7 +61428,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
         <location filename="../libs/shell/sheetedit/sheetpicture.cpp" line="+27"/>
         <location line="+46"/>
         <source>This picture&apos;s size can&apos;t be drawn.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Размер этого рисунка невозможно отобразить.</translation>
     </message>
     <message>
         <location line="-45"/>
@@ -61442,7 +61442,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
     <message>
         <location line="-86"/>
         <source>The workbook has no worksheet to show.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">В книге нет листа для показа.</translation>
     </message>
 </context>
 <context>
@@ -72931,7 +72931,7 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="+216"/>
         <source>This sheet can&apos;t get data from the web, so %1 can&apos;t be used in it.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Этот лист не может получать данные из Интернета, поэтому %1 в нём нельзя использовать.</translation>
     </message>
     <message>
         <location line="+98"/>
@@ -72973,12 +72973,12 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="+24"/>
         <source>This workbook has formulas that take too much work to calculate here, so some cells show an error instead of a value.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">В этой книге есть формулы, на вычисление которых здесь требуется слишком много времени, поэтому некоторые ячейки показывают ошибку вместо значения.</translation>
     </message>
     <message>
         <location line="+9"/>
         <source>This change would make the workbook bigger than it can be here (up to %1 cells and %2 formulas), so nothing was changed.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Это изменение сделало бы книгу больше допустимого здесь размера (до %1 ячеек и %2 формул), поэтому ничего не изменено.</translation>
     </message>
     <message>
         <location line="+70"/>
@@ -80088,12 +80088,12 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location filename="../libs/shell/sheetedit/loader.cpp" line="+236"/>
         <source>This workbook is too large to edit here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Эта книга слишком большая для редактирования здесь.</translation>
     </message>
     <message>
         <location line="+27"/>
         <source>This file is too large to open.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Этот файл слишком большой для открытия.</translation>
     </message>
     <message>
         <location line="+185"/>
@@ -80103,22 +80103,22 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="+79"/>
         <source>This workbook has more than %1 cells in all its sheets, which is too many to edit here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Во всех листах этой книги больше %1 ячеек, что слишком много для редактирования здесь.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>This workbook could not be read completely, so it can&apos;t be edited here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Эту книгу не удалось прочитать полностью, поэтому её нельзя редактировать здесь.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>This workbook has more than %1 formulas in all its sheets, which is too many to edit here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Во всех листах этой книги больше %1 формул, что слишком много для редактирования здесь.</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>This workbook has a table with more than %1 rows, which is too many to edit here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">В этой книге есть таблица с более чем %1 строками, что слишком много для редактирования здесь.</translation>
     </message>
     <message>
         <location line="+2"/>

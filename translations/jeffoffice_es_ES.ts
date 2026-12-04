@@ -410,6 +410,10 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">El número desde el que cuenta la primera diapositiva no se puede guardar en este tipo de fichero.</translation>
     </message>
     <message>
+        <source>How objects are shown in the Grayscale and Black and White views can't be saved in this kind of file.</source>
+        <translation type="unfinished">No se puede guardar en este tipo de fichero cómo se muestran los objetos en las vistas Escala de grises y Blanco y negro.</translation>
+    </message>
+    <message>
         <source>The presentation file could not be put together.</source>
         <translation type="unfinished">No se pudo generar el fichero de presentación.</translation>
     </message>
@@ -773,6 +777,10 @@ Download it from %2 now? (%3, once.)</source>
     <message>
         <source>%1: the presentation holds more embedded objects than a file can keep, so the rest are saved as their pictures.</source>
         <translation type="unfinished">%1: la presentación contiene más objetos incrustados de los que puede guardar un fichero, así que el resto se guarda como imágenes.</translation>
+    </message>
+    <message>
+        <source>How a chart is shown in the Grayscale and Black and White views can't be saved in this kind of file.</source>
+        <translation type="unfinished">No se puede guardar en este tipo de fichero cómo se muestra un gráfico en las vistas Escala de grises y Blanco y negro.</translation>
     </message>
     <message>
         <source>The presentation has more slide masters and layouts than a file can number.</source>
@@ -3067,6 +3075,13 @@ No se pudo aplicar la contraseña al fichero.</translation>
     <message>
         <source>Where the link goes: a web address, a file, or a place in this workbook.</source>
         <translation type="unfinished">El destino del vínculo: una dirección web, un fichero o un lugar de este libro.</translation>
+    </message>
+</context>
+<context>
+    <name>jp::crunch::Loader</name>
+    <message>
+        <source>This file is too large to open.</source>
+        <translation type="unfinished">Este fichero es demasiado grande para abrirlo.</translation>
     </message>
 </context>
 <context>

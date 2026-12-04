@@ -10205,7 +10205,7 @@ Nu downloaden van %2? (%3, eenmalig.)</translation>
     <message>
         <location line="+3"/>
         <source>How objects are shown in the Grayscale and Black and White views can&apos;t be saved in this kind of file.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Hoe objecten worden weergegeven in de weergaven Grijstinten en Zwart-wit, kan niet in dit type bestand worden opgeslagen.</translation>
     </message>
     <message>
         <location line="+39"/>
@@ -12085,7 +12085,7 @@ Nu downloaden van %2? (%3, eenmalig.)</translation>
     <message>
         <location line="+38"/>
         <source>How a chart is shown in the Grayscale and Black and White views can&apos;t be saved in this kind of file.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Hoe een grafiek wordt weergegeven in de weergaven Grijstinten en Zwart-wit, kan niet in dit type bestand worden opgeslagen.</translation>
     </message>
     <message>
         <location line="+68"/>
@@ -12178,17 +12178,17 @@ Nu downloaden van %2? (%3, eenmalig.)</translation>
     <message>
         <location line="+6"/>
         <source>The show was set to play slide %1, which is left out, so it plays every slide.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">De diavoorstelling was ingesteld om dia %1 af te spelen, die is weggelaten, dus alle dia&apos;s worden afgespeeld.</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>The show was set to play slides %1 to %2, which are left out, so it plays every slide.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">De diavoorstelling was ingesteld om dia&apos;s %1 tot en met %2 af te spelen, die zijn weggelaten, dus alle dia&apos;s worden afgespeeld.</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>The show was set to play slide %1, and the slides after slide %2 are left out.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">De diavoorstelling was ingesteld om dia %1 af te spelen, en de dia&apos;s na dia %2 zijn weggelaten.</translation>
     </message>
     <message>
         <location line="+2"/>
@@ -12198,7 +12198,7 @@ Nu downloaden van %2? (%3, eenmalig.)</translation>
     <message>
         <location line="+7"/>
         <source>Sections saved with no slides, as all of their slides were left out: %1.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Secties zijn opgeslagen zonder dia&apos;s, omdat al hun dia&apos;s zijn weggelaten: %1.</translation>
     </message>
     <message>
         <location line="+77"/>
@@ -12208,7 +12208,7 @@ Nu downloaden van %2? (%3, eenmalig.)</translation>
     <message>
         <location line="+5"/>
         <source>This presentation holds more equations than a saved presentation keeps (%1, or %2 MB of them in all). Equations left out: %3.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Deze presentatie bevat meer vergelijkingen dan een opgeslagen presentatie behoudt (%1, of in totaal %2 MB). Weggelaten vergelijkingen: %3.</translation>
     </message>
     <message>
         <location line="+51"/>
@@ -15507,12 +15507,12 @@ Nu downloaden van %2? (%3, eenmalig.)</translation>
     <message>
         <location filename="../apps/deck/app/ribbon_strings.cpp" line="-13"/>
         <source>Change Selected Objects</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Geselecteerde objecten wijzigen</translation>
     </message>
     <message>
         <location line="+10"/>
         <source>Color Views</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Kleurweergaven</translation>
     </message>
     <message>
         <location line="+9"/>
@@ -18165,7 +18165,7 @@ Open het bestand in uw e-mailprogramma, voeg geadresseerden toe en verzend het.<
     <message>
         <location filename="../libs/shell/sheetedit/sheetcontroller.cpp" line="+593"/>
         <source>That sheet is hidden.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Dat blad is verborgen.</translation>
     </message>
 </context>
 <context>
@@ -18174,7 +18174,7 @@ Open het bestand in uw e-mailprogramma, voeg geadresseerden toe en verzend het.<
         <location filename="../libs/shell/sheetedit/sheetpane.cpp" line="+39"/>
         <location line="+18"/>
         <source>This workbook can&apos;t be opened here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Deze werkmap kan hier niet worden geopend.</translation>
     </message>
 </context>
 <context>
@@ -31929,7 +31929,7 @@ Het bestand bestaat niet.</translation>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_print.cpp" line="+18"/>
         <source>The formulas are still being worked out. Export when the status bar says Ready.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">De formules worden nog berekend. Exporteer wanneer de statusbalk Gereed aangeeft.</translation>
     </message>
     <message>
         <location line="+11"/>
@@ -31987,7 +31987,7 @@ Het bestand bestaat niet.</translation>
     <message>
         <location line="+10"/>
         <source>The formulas are still being worked out. Print when the status bar says Ready.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">De formules worden nog berekend. Druk af wanneer de statusbalk Gereed aangeeft.</translation>
     </message>
     <message>
         <location line="+23"/>
@@ -36673,7 +36673,7 @@ Het bestand kan niet worden gelezen.</translation>
     <message>
         <location line="+5"/>
         <source>The formulas are still being worked out. Make the message when the status bar says Ready.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">De formules worden nog berekend. Maak het bericht wanneer de statusbalk Gereed aangeeft.</translation>
     </message>
     <message>
         <location line="+39"/>
@@ -36766,7 +36766,7 @@ Het bestand kan niet worden gelezen.</translation>
     <message>
         <location line="+4"/>
         <source>The formulas are still being worked out. Keep a version when the status bar says Ready.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">De formules worden nog berekend. Bewaar een versie wanneer de statusbalk Gereed aangeeft.</translation>
     </message>
     <message>
         <location line="+13"/>
@@ -37716,7 +37716,7 @@ Het bestand kan niet worden gelezen.</translation>
     <message>
         <location line="+4"/>
         <source>The formulas are still being worked out. Pack the workbook when the status bar says Ready.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">De formules worden nog berekend. Verpak de werkmap wanneer de statusbalk Gereed aangeeft.</translation>
     </message>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_embeds.cpp" line="-235"/>
@@ -42997,32 +42997,32 @@ Het bestand kan niet worden gelezen.</translation>
     <message>
         <location line="+0"/>
         <source>Show the slides in full color.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Toon de dia&apos;s in volledige kleur.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Show the slides in shades of gray, as a gray printout shows them.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Toon de dia&apos;s in grijstinten, zoals een afdruk in grijstinten ze toont.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Show the slides in pure black and white, as a black-and-white printout shows them.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Toon de dia&apos;s in zuiver zwart-wit, zoals een zwart-witafdruk ze toont.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Back to Color View</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Terug naar kleurweergave</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Go back to showing the slides in full color.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ga terug naar het tonen van de dia&apos;s in volledige kleur.</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>Show the selected objects in the way that suits each part of them.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Toon de geselecteerde objecten op de manier die bij elk onderdeel past.</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -43032,7 +43032,7 @@ Het bestand kan niet worden gelezen.</translation>
     <message>
         <location line="+0"/>
         <source>Show the selected objects in shades of gray.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Toon de geselecteerde objecten in grijstinten.</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -43042,47 +43042,47 @@ Het bestand kan niet worden gelezen.</translation>
     <message>
         <location line="+0"/>
         <source>Show the selected objects in light shades of gray.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Toon de geselecteerde objecten in lichte grijstinten.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Inverse Gray</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Omgekeerd grijs</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Show the selected objects in shades of gray with light and dark swapped.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Toon de geselecteerde objecten in grijstinten met lichte en donkere delen omgewisseld.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Gray with White Fill</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Grijs met witte opvulling</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Show the selected objects&apos; lines and text in gray, and their fills in white.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Toon de lijnen en tekst van de geselecteerde objecten in grijs, en hun opvulling in wit.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Black with Gray Fill</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Zwart met grijze opvulling</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Show the selected objects&apos; lines and text in black, and their fills in gray.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Toon de lijnen en tekst van de geselecteerde objecten in zwart, en hun opvulling in grijs.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Black with White Fill</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Zwart met witte opvulling</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Show the selected objects&apos; lines and text in black, and their fills in white.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Toon de lijnen en tekst van de geselecteerde objecten in zwart, en hun opvulling in wit.</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -43092,7 +43092,7 @@ Het bestand kan niet worden gelezen.</translation>
     <message>
         <location line="+0"/>
         <source>Show the selected objects in black.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Toon de geselecteerde objecten in zwart.</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -43102,22 +43102,22 @@ Het bestand kan niet worden gelezen.</translation>
     <message>
         <location line="+0"/>
         <source>Show the selected objects in white.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Toon de geselecteerde objecten in wit.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Do Not Show</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Niet tonen</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Leave the selected objects out of the Grayscale and Black and White views and out of what is printed in them.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Laat de geselecteerde objecten weg uit de weergaven Grijstinten en Zwart-wit en uit wat in die weergaven wordt afgedrukt.</translation>
     </message>
     <message>
         <location line="+6"/>
         <source>Show As: %1</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Weergeven als: %1</translation>
     </message>
     <message>
         <location line="+196"/>
@@ -61336,7 +61336,7 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
         <location filename="../libs/shell/sheetedit/sheetpicture.cpp" line="+27"/>
         <location line="+46"/>
         <source>This picture&apos;s size can&apos;t be drawn.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">De grootte van deze afbeelding kan niet worden getekend.</translation>
     </message>
     <message>
         <location line="-45"/>
@@ -61345,12 +61345,12 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
         <location line="+1"/>
         <location line="+2"/>
         <source>This is not a workbook that can be read.</source>
-        <translation type="unfinished">Dit is geen werkmap die gelezen kan worden.</translation>
+        <translation type="unfinished">Dit is geen werkmap die kan worden gelezen.</translation>
     </message>
     <message>
         <location line="-86"/>
         <source>The workbook has no worksheet to show.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">De werkmap heeft geen werkblad om te tonen.</translation>
     </message>
 </context>
 <context>
@@ -73562,7 +73562,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
     <message>
         <location line="+216"/>
         <source>This sheet can&apos;t get data from the web, so %1 can&apos;t be used in it.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Dit blad kan geen gegevens van het web ophalen, dus %1 kan hierin niet worden gebruikt.</translation>
     </message>
     <message>
         <location line="+98"/>
@@ -73604,12 +73604,12 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
     <message>
         <location line="+24"/>
         <source>This workbook has formulas that take too much work to calculate here, so some cells show an error instead of a value.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Deze werkmap heeft formules die hier te veel rekenwerk kosten, dus sommige cellen tonen een fout in plaats van een waarde.</translation>
     </message>
     <message>
         <location line="+9"/>
         <source>This change would make the workbook bigger than it can be here (up to %1 cells and %2 formulas), so nothing was changed.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Deze wijziging zou de werkmap groter maken dan hier mogelijk is (maximaal %1 cellen en %2 formules), dus er is niets gewijzigd.</translation>
     </message>
     <message>
         <location line="+70"/>
@@ -79970,12 +79970,12 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
     <message>
         <location filename="../libs/shell/sheetedit/loader.cpp" line="+236"/>
         <source>This workbook is too large to edit here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Deze werkmap is te groot om hier te bewerken.</translation>
     </message>
     <message>
         <location line="+27"/>
         <source>This file is too large to open.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Dit bestand is te groot om te openen.</translation>
     </message>
     <message>
         <location line="+185"/>
@@ -79985,22 +79985,22 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
     <message>
         <location line="+79"/>
         <source>This workbook has more than %1 cells in all its sheets, which is too many to edit here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Deze werkmap heeft in al zijn bladen meer dan %1 cellen, wat hier te veel is om te bewerken.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>This workbook could not be read completely, so it can&apos;t be edited here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Deze werkmap kon niet volledig worden gelezen, dus hij kan hier niet worden bewerkt.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>This workbook has more than %1 formulas in all its sheets, which is too many to edit here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Deze werkmap heeft in al zijn bladen meer dan %1 formules, wat hier te veel is om te bewerken.</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>This workbook has a table with more than %1 rows, which is too many to edit here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Deze werkmap heeft een tabel met meer dan %1 rijen, wat hier te veel is om te bewerken.</translation>
     </message>
     <message>
         <location line="+2"/>

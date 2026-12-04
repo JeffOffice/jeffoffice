@@ -10186,7 +10186,7 @@ Unduh dari %2 sekarang? (%3, sekali saja.)</translation>
     <message>
         <location line="+3"/>
         <source>How objects are shown in the Grayscale and Black and White views can&apos;t be saved in this kind of file.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Cara objek ditampilkan dalam tampilan Skala Abu-abu dan Hitam dan Putih tidak dapat disimpan dalam jenis berkas ini.</translation>
     </message>
     <message>
         <location line="+39"/>
@@ -12059,7 +12059,7 @@ Unduh dari %2 sekarang? (%3, sekali saja.)</translation>
     <message>
         <location line="+38"/>
         <source>How a chart is shown in the Grayscale and Black and White views can&apos;t be saved in this kind of file.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Cara bagan ditampilkan dalam tampilan Skala Abu-abu dan Hitam dan Putih tidak dapat disimpan dalam jenis berkas ini.</translation>
     </message>
     <message>
         <location line="+68"/>
@@ -12152,17 +12152,17 @@ Unduh dari %2 sekarang? (%3, sekali saja.)</translation>
     <message>
         <location line="+6"/>
         <source>The show was set to play slide %1, which is left out, so it plays every slide.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Presentasi diatur untuk memutar slaid %1, yang tidak disertakan, sehingga semua slaid diputar.</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>The show was set to play slides %1 to %2, which are left out, so it plays every slide.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Presentasi diatur untuk memutar slaid %1 sampai %2, yang tidak disertakan, sehingga semua slaid diputar.</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>The show was set to play slide %1, and the slides after slide %2 are left out.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Presentasi diatur untuk memutar slaid %1, dan slaid setelah slaid %2 tidak disertakan.</translation>
     </message>
     <message>
         <location line="+2"/>
@@ -12172,7 +12172,7 @@ Unduh dari %2 sekarang? (%3, sekali saja.)</translation>
     <message>
         <location line="+7"/>
         <source>Sections saved with no slides, as all of their slides were left out: %1.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Bagian yang disimpan tanpa slaid, karena semua slaidnya tidak disertakan: %1.</translation>
     </message>
     <message>
         <location line="+77"/>
@@ -12182,7 +12182,7 @@ Unduh dari %2 sekarang? (%3, sekali saja.)</translation>
     <message>
         <location line="+5"/>
         <source>This presentation holds more equations than a saved presentation keeps (%1, or %2 MB of them in all). Equations left out: %3.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Presentasi ini memuat lebih banyak persamaan daripada yang dapat disimpan dalam presentasi (%1, atau %2 MB seluruhnya). Persamaan yang tidak disertakan: %3.</translation>
     </message>
     <message>
         <location line="+51"/>
@@ -15477,12 +15477,12 @@ Unduh dari %2 sekarang? (%3, sekali saja.)</translation>
     <message>
         <location filename="../apps/deck/app/ribbon_strings.cpp" line="-13"/>
         <source>Change Selected Objects</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ubah Objek yang Dipilih</translation>
     </message>
     <message>
         <location line="+10"/>
         <source>Color Views</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Tampilan Warna</translation>
     </message>
     <message>
         <location line="+9"/>
@@ -18127,7 +18127,7 @@ Buka di program email Anda, tambahkan penerima, lalu kirim.</translation>
     <message>
         <location filename="../libs/shell/sheetedit/sheetcontroller.cpp" line="+593"/>
         <source>That sheet is hidden.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Lembar itu disembunyikan.</translation>
     </message>
 </context>
 <context>
@@ -18136,7 +18136,7 @@ Buka di program email Anda, tambahkan penerima, lalu kirim.</translation>
         <location filename="../libs/shell/sheetedit/sheetpane.cpp" line="+39"/>
         <location line="+18"/>
         <source>This workbook can&apos;t be opened here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Buku kerja ini tidak dapat dibuka di sini.</translation>
     </message>
 </context>
 <context>
@@ -34800,7 +34800,7 @@ Berkas ini dilindungi kata sandi. Kata sandi:</translation>
     <message>
         <location line="+57"/>
         <source>The formulas are still being worked out. Export when the status bar says Ready.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Rumus masih dihitung. Ekspor saat bilah status menampilkan Siap.</translation>
     </message>
     <message>
         <location line="+11"/>
@@ -34858,7 +34858,7 @@ Berkas ini dilindungi kata sandi. Kata sandi:</translation>
     <message>
         <location line="+10"/>
         <source>The formulas are still being worked out. Print when the status bar says Ready.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Rumus masih dihitung. Cetak saat bilah status menampilkan Siap.</translation>
     </message>
     <message>
         <location line="+23"/>
@@ -36606,7 +36606,7 @@ Berkas tidak dapat dibaca.</translation>
     <message>
         <location line="+5"/>
         <source>The formulas are still being worked out. Make the message when the status bar says Ready.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Rumus masih dihitung. Buat pesan email saat bilah status menampilkan Siap.</translation>
     </message>
     <message>
         <location line="+39"/>
@@ -36699,7 +36699,7 @@ Berkas tidak dapat dibaca.</translation>
     <message>
         <location line="+4"/>
         <source>The formulas are still being worked out. Keep a version when the status bar says Ready.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Rumus masih dihitung. Simpan versi saat bilah status menampilkan Siap.</translation>
     </message>
     <message>
         <location line="+13"/>
@@ -37648,7 +37648,7 @@ Berkas tidak dapat dibaca.</translation>
     <message>
         <location line="+4"/>
         <source>The formulas are still being worked out. Pack the workbook when the status bar says Ready.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Rumus masih dihitung. Kemas buku kerja saat bilah status menampilkan Siap.</translation>
     </message>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_embeds.cpp" line="-146"/>
@@ -42932,32 +42932,32 @@ Berkas tidak dapat dibaca.</translation>
     <message>
         <location line="+0"/>
         <source>Show the slides in full color.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Tampilkan slaid dalam warna penuh.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Show the slides in shades of gray, as a gray printout shows them.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Tampilkan slaid dalam tingkat abu-abu, seperti cara hasil cetak abu-abu menampilkannya.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Show the slides in pure black and white, as a black-and-white printout shows them.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Tampilkan slaid dalam hitam dan putih murni, seperti cara hasil cetak hitam-putih menampilkannya.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Back to Color View</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Kembali ke Tampilan Warna</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Go back to showing the slides in full color.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Kembali menampilkan slaid dalam warna penuh.</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>Show the selected objects in the way that suits each part of them.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Tampilkan objek yang dipilih dengan cara yang sesuai untuk setiap bagiannya.</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -42967,57 +42967,57 @@ Berkas tidak dapat dibaca.</translation>
     <message>
         <location line="+0"/>
         <source>Show the selected objects in shades of gray.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Tampilkan objek yang dipilih dalam tingkat abu-abu.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Light Gray</source>
-        <translation type="unfinished">Abu-abu Muda</translation>
+        <translation type="unfinished">Abu-abu Terang</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Show the selected objects in light shades of gray.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Tampilkan objek yang dipilih dalam tingkat abu-abu terang.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Inverse Gray</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Abu-abu Terbalik</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Show the selected objects in shades of gray with light and dark swapped.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Tampilkan objek yang dipilih dalam tingkat abu-abu dengan bagian terang dan gelap ditukar.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Gray with White Fill</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Abu-abu dengan Isian Putih</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Show the selected objects&apos; lines and text in gray, and their fills in white.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Tampilkan garis dan teks objek yang dipilih dalam abu-abu, dan isiannya dalam putih.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Black with Gray Fill</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Hitam dengan Isian Abu-abu</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Show the selected objects&apos; lines and text in black, and their fills in gray.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Tampilkan garis dan teks objek yang dipilih dalam hitam, dan isiannya dalam abu-abu.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Black with White Fill</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Hitam dengan Isian Putih</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Show the selected objects&apos; lines and text in black, and their fills in white.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Tampilkan garis dan teks objek yang dipilih dalam hitam, dan isiannya dalam putih.</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -43027,7 +43027,7 @@ Berkas tidak dapat dibaca.</translation>
     <message>
         <location line="+0"/>
         <source>Show the selected objects in black.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Tampilkan objek yang dipilih dalam hitam.</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -43037,22 +43037,22 @@ Berkas tidak dapat dibaca.</translation>
     <message>
         <location line="+0"/>
         <source>Show the selected objects in white.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Tampilkan objek yang dipilih dalam putih.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Do Not Show</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Jangan Tampilkan</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Leave the selected objects out of the Grayscale and Black and White views and out of what is printed in them.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Jangan sertakan objek yang dipilih dalam tampilan Skala Abu-abu dan Hitam dan Putih, maupun dalam hasil cetaknya.</translation>
     </message>
     <message>
         <location line="+6"/>
         <source>Show As: %1</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Tampilkan Sebagai: %1</translation>
     </message>
     <message>
         <location line="+196"/>
@@ -61244,7 +61244,7 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
         <location filename="../libs/shell/sheetedit/sheetpicture.cpp" line="+27"/>
         <location line="+46"/>
         <source>This picture&apos;s size can&apos;t be drawn.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ukuran gambar ini tidak dapat digambar.</translation>
     </message>
     <message>
         <location line="-45"/>
@@ -61258,7 +61258,7 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
     <message>
         <location line="-86"/>
         <source>The workbook has no worksheet to show.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Buku kerja tidak memiliki lembar kerja untuk ditampilkan.</translation>
     </message>
 </context>
 <context>
@@ -72703,7 +72703,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     <message>
         <location line="+216"/>
         <source>This sheet can&apos;t get data from the web, so %1 can&apos;t be used in it.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Lembar ini tidak dapat mengambil data dari web, sehingga %1 tidak dapat digunakan di dalamnya.</translation>
     </message>
     <message>
         <location line="+98"/>
@@ -72745,12 +72745,12 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     <message>
         <location line="+24"/>
         <source>This workbook has formulas that take too much work to calculate here, so some cells show an error instead of a value.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Buku kerja ini memiliki rumus yang memerlukan terlalu banyak pekerjaan untuk dihitung di sini, sehingga beberapa sel menampilkan kesalahan, bukan nilai.</translation>
     </message>
     <message>
         <location line="+9"/>
         <source>This change would make the workbook bigger than it can be here (up to %1 cells and %2 formulas), so nothing was changed.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Perubahan ini akan membuat buku kerja lebih besar daripada yang dapat ditangani di sini (hingga %1 sel dan %2 rumus), sehingga tidak ada yang diubah.</translation>
     </message>
     <message>
         <location line="+70"/>
@@ -79852,12 +79852,12 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     <message>
         <location filename="../libs/shell/sheetedit/loader.cpp" line="+236"/>
         <source>This workbook is too large to edit here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Buku kerja ini terlalu besar untuk diedit di sini.</translation>
     </message>
     <message>
         <location line="+27"/>
         <source>This file is too large to open.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Berkas ini terlalu besar untuk dibuka.</translation>
     </message>
     <message>
         <location line="+185"/>
@@ -79867,22 +79867,22 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     <message>
         <location line="+79"/>
         <source>This workbook has more than %1 cells in all its sheets, which is too many to edit here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Buku kerja ini memiliki lebih dari %1 sel di semua lembarnya, yang terlalu banyak untuk diedit di sini.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>This workbook could not be read completely, so it can&apos;t be edited here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Buku kerja ini tidak dapat dibaca seluruhnya, sehingga tidak dapat diedit di sini.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>This workbook has more than %1 formulas in all its sheets, which is too many to edit here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Buku kerja ini memiliki lebih dari %1 rumus di semua lembarnya, yang terlalu banyak untuk diedit di sini.</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>This workbook has a table with more than %1 rows, which is too many to edit here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Buku kerja ini memiliki tabel dengan lebih dari %1 baris, yang terlalu banyak untuk diedit di sini.</translation>
     </message>
     <message>
         <location line="+2"/>

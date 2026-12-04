@@ -10205,7 +10205,7 @@ Baixá-lo de %2 agora? (%3, uma única vez.)</translation>
     <message>
         <location line="+3"/>
         <source>How objects are shown in the Grayscale and Black and White views can&apos;t be saved in this kind of file.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">A forma como os objetos são exibidos nos modos de exibição Escala de Cinza e Preto e Branco não pode ser salva neste tipo de arquivo.</translation>
     </message>
     <message>
         <location line="+39"/>
@@ -12085,7 +12085,7 @@ Baixá-lo de %2 agora? (%3, uma única vez.)</translation>
     <message>
         <location line="+38"/>
         <source>How a chart is shown in the Grayscale and Black and White views can&apos;t be saved in this kind of file.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">A forma como um gráfico é exibido nos modos de exibição Escala de Cinza e Preto e Branco não pode ser salva neste tipo de arquivo.</translation>
     </message>
     <message>
         <location line="+68"/>
@@ -12178,17 +12178,17 @@ Baixá-lo de %2 agora? (%3, uma única vez.)</translation>
     <message>
         <location line="+6"/>
         <source>The show was set to play slide %1, which is left out, so it plays every slide.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">A apresentação estava configurada para exibir o slide %1, que foi deixado de fora, então todos os slides serão exibidos.</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>The show was set to play slides %1 to %2, which are left out, so it plays every slide.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">A apresentação estava configurada para exibir os slides de %1 a %2, que foram deixados de fora, então todos os slides serão exibidos.</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>The show was set to play slide %1, and the slides after slide %2 are left out.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">A apresentação estava configurada para exibir o slide %1, e os slides após o slide %2 foram deixados de fora.</translation>
     </message>
     <message>
         <location line="+2"/>
@@ -12198,7 +12198,7 @@ Baixá-lo de %2 agora? (%3, uma única vez.)</translation>
     <message>
         <location line="+7"/>
         <source>Sections saved with no slides, as all of their slides were left out: %1.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Seções salvas sem slides, pois todos os seus slides foram deixados de fora: %1.</translation>
     </message>
     <message>
         <location line="+77"/>
@@ -12208,7 +12208,7 @@ Baixá-lo de %2 agora? (%3, uma única vez.)</translation>
     <message>
         <location line="+5"/>
         <source>This presentation holds more equations than a saved presentation keeps (%1, or %2 MB of them in all). Equations left out: %3.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Esta apresentação contém mais equações do que uma apresentação salva mantém (%1, ou %2 MB no total). Equações deixadas de fora: %3.</translation>
     </message>
     <message>
         <location line="+51"/>
@@ -15507,12 +15507,12 @@ Baixá-lo de %2 agora? (%3, uma única vez.)</translation>
     <message>
         <location filename="../apps/deck/app/ribbon_strings.cpp" line="-13"/>
         <source>Change Selected Objects</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Alterar Objetos Selecionados</translation>
     </message>
     <message>
         <location line="+10"/>
         <source>Color Views</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Exibições de Cor</translation>
     </message>
     <message>
         <location line="+9"/>
@@ -18165,7 +18165,7 @@ Abra-o no seu programa de email, adicione os destinatários e envie.</translatio
     <message>
         <location filename="../libs/shell/sheetedit/sheetcontroller.cpp" line="+593"/>
         <source>That sheet is hidden.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Essa planilha está oculta.</translation>
     </message>
 </context>
 <context>
@@ -18174,7 +18174,7 @@ Abra-o no seu programa de email, adicione os destinatários e envie.</translatio
         <location filename="../libs/shell/sheetedit/sheetpane.cpp" line="+39"/>
         <location line="+18"/>
         <source>This workbook can&apos;t be opened here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Esta pasta de trabalho não pode ser aberta aqui.</translation>
     </message>
 </context>
 <context>
@@ -31929,7 +31929,7 @@ O arquivo não existe.</translation>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_print.cpp" line="+18"/>
         <source>The formulas are still being worked out. Export when the status bar says Ready.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">As fórmulas ainda estão sendo calculadas. Exporte quando a barra de status exibir Pronto.</translation>
     </message>
     <message>
         <location line="+11"/>
@@ -31987,7 +31987,7 @@ O arquivo não existe.</translation>
     <message>
         <location line="+10"/>
         <source>The formulas are still being worked out. Print when the status bar says Ready.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">As fórmulas ainda estão sendo calculadas. Imprima quando a barra de status exibir Pronto.</translation>
     </message>
     <message>
         <location line="+23"/>
@@ -36673,7 +36673,7 @@ Não é possível ler o arquivo.</translation>
     <message>
         <location line="+5"/>
         <source>The formulas are still being worked out. Make the message when the status bar says Ready.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">As fórmulas ainda estão sendo calculadas. Crie a mensagem quando a barra de status exibir Pronto.</translation>
     </message>
     <message>
         <location line="+39"/>
@@ -36766,7 +36766,7 @@ Não é possível ler o arquivo.</translation>
     <message>
         <location line="+4"/>
         <source>The formulas are still being worked out. Keep a version when the status bar says Ready.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">As fórmulas ainda estão sendo calculadas. Mantenha uma versão quando a barra de status exibir Pronto.</translation>
     </message>
     <message>
         <location line="+13"/>
@@ -37716,7 +37716,7 @@ Não é possível ler o arquivo.</translation>
     <message>
         <location line="+4"/>
         <source>The formulas are still being worked out. Pack the workbook when the status bar says Ready.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">As fórmulas ainda estão sendo calculadas. Empacote a pasta de trabalho quando a barra de status exibir Pronto.</translation>
     </message>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_embeds.cpp" line="-235"/>
@@ -42997,32 +42997,32 @@ Não é possível ler o arquivo.</translation>
     <message>
         <location line="+0"/>
         <source>Show the slides in full color.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Exibir os slides em cores completas.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Show the slides in shades of gray, as a gray printout shows them.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Exibir os slides em tons de cinza, como uma impressão em escala de cinza os mostra.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Show the slides in pure black and white, as a black-and-white printout shows them.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Exibir os slides em preto e branco puros, como uma impressão em preto e branco os mostra.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Back to Color View</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Voltar à Exibição em Cor</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Go back to showing the slides in full color.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Voltar a exibir os slides em cores completas.</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>Show the selected objects in the way that suits each part of them.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Exibir os objetos selecionados da forma mais adequada a cada parte deles.</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -43032,7 +43032,7 @@ Não é possível ler o arquivo.</translation>
     <message>
         <location line="+0"/>
         <source>Show the selected objects in shades of gray.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Exibir os objetos selecionados em tons de cinza.</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -43042,47 +43042,47 @@ Não é possível ler o arquivo.</translation>
     <message>
         <location line="+0"/>
         <source>Show the selected objects in light shades of gray.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Exibir os objetos selecionados em tons claros de cinza.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Inverse Gray</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Cinza Inverso</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Show the selected objects in shades of gray with light and dark swapped.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Exibir os objetos selecionados em tons de cinza com claros e escuros invertidos.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Gray with White Fill</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Cinza com Preenchimento Branco</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Show the selected objects&apos; lines and text in gray, and their fills in white.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Exibir as linhas e o texto dos objetos selecionados em cinza, e os preenchimentos em branco.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Black with Gray Fill</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Preto com Preenchimento Cinza</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Show the selected objects&apos; lines and text in black, and their fills in gray.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Exibir as linhas e o texto dos objetos selecionados em preto, e os preenchimentos em cinza.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Black with White Fill</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Preto com Preenchimento Branco</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Show the selected objects&apos; lines and text in black, and their fills in white.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Exibir as linhas e o texto dos objetos selecionados em preto, e os preenchimentos em branco.</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -43092,7 +43092,7 @@ Não é possível ler o arquivo.</translation>
     <message>
         <location line="+0"/>
         <source>Show the selected objects in black.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Exibir os objetos selecionados em preto.</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -43102,22 +43102,22 @@ Não é possível ler o arquivo.</translation>
     <message>
         <location line="+0"/>
         <source>Show the selected objects in white.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Exibir os objetos selecionados em branco.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Do Not Show</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Não Exibir</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Leave the selected objects out of the Grayscale and Black and White views and out of what is printed in them.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Deixar os objetos selecionados de fora dos modos de exibição Escala de Cinza e Preto e Branco e de fora do que é impresso neles.</translation>
     </message>
     <message>
         <location line="+6"/>
         <source>Show As: %1</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Exibir Como: %1</translation>
     </message>
     <message>
         <location line="+196"/>
@@ -61336,7 +61336,7 @@ Seu navegador da Web abrirá o LibreTranslate, um serviço de tradução gratuit
         <location filename="../libs/shell/sheetedit/sheetpicture.cpp" line="+27"/>
         <location line="+46"/>
         <source>This picture&apos;s size can&apos;t be drawn.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">O tamanho desta imagem não pode ser desenhado.</translation>
     </message>
     <message>
         <location line="-45"/>
@@ -61345,12 +61345,12 @@ Seu navegador da Web abrirá o LibreTranslate, um serviço de tradução gratuit
         <location line="+1"/>
         <location line="+2"/>
         <source>This is not a workbook that can be read.</source>
-        <translation type="unfinished">Esta não é uma pasta de trabalho que possa ser lida.</translation>
+        <translation type="unfinished">Este não é um arquivo de pasta de trabalho que possa ser lido.</translation>
     </message>
     <message>
         <location line="-86"/>
         <source>The workbook has no worksheet to show.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">A pasta de trabalho não tem nenhuma planilha para exibir.</translation>
     </message>
 </context>
 <context>
@@ -73562,7 +73562,7 @@ A senha não pôde ser aplicada ao arquivo.</translation>
     <message>
         <location line="+216"/>
         <source>This sheet can&apos;t get data from the web, so %1 can&apos;t be used in it.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Esta planilha não pode obter dados da web, então %1 não pode ser usado nela.</translation>
     </message>
     <message>
         <location line="+98"/>
@@ -73604,12 +73604,12 @@ A senha não pôde ser aplicada ao arquivo.</translation>
     <message>
         <location line="+24"/>
         <source>This workbook has formulas that take too much work to calculate here, so some cells show an error instead of a value.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Esta pasta de trabalho tem fórmulas que exigem trabalho demais para calcular aqui, então algumas células exibem um erro em vez de um valor.</translation>
     </message>
     <message>
         <location line="+9"/>
         <source>This change would make the workbook bigger than it can be here (up to %1 cells and %2 formulas), so nothing was changed.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Esta alteração tornaria a pasta de trabalho maior do que pode ser aqui (até %1 células e %2 fórmulas), então nada foi alterado.</translation>
     </message>
     <message>
         <location line="+70"/>
@@ -79970,12 +79970,12 @@ A senha não pôde ser aplicada ao arquivo.</translation>
     <message>
         <location filename="../libs/shell/sheetedit/loader.cpp" line="+236"/>
         <source>This workbook is too large to edit here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Esta pasta de trabalho é grande demais para ser editada aqui.</translation>
     </message>
     <message>
         <location line="+27"/>
         <source>This file is too large to open.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Este arquivo é grande demais para ser aberto.</translation>
     </message>
     <message>
         <location line="+185"/>
@@ -79985,22 +79985,22 @@ A senha não pôde ser aplicada ao arquivo.</translation>
     <message>
         <location line="+79"/>
         <source>This workbook has more than %1 cells in all its sheets, which is too many to edit here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Esta pasta de trabalho tem mais de %1 células em todas as suas planilhas, o que é demais para editar aqui.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>This workbook could not be read completely, so it can&apos;t be edited here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Esta pasta de trabalho não pôde ser lida por completo, então não pode ser editada aqui.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>This workbook has more than %1 formulas in all its sheets, which is too many to edit here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Esta pasta de trabalho tem mais de %1 fórmulas em todas as suas planilhas, o que é demais para editar aqui.</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>This workbook has a table with more than %1 rows, which is too many to edit here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Esta pasta de trabalho tem uma tabela com mais de %1 linhas, o que é demais para editar aqui.</translation>
     </message>
     <message>
         <location line="+2"/>
