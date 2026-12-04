@@ -576,7 +576,13 @@ private Q_SLOTS:
         Host h;
         PageSheetEdit e;
         QString why;
-        const QByteArray bomb = sheettest::buildXlsx({sheettest::worksheet(QStringLiteral("<row r=\"1\"><c r=\"A1\"><v>1</v></c></row>"), QString(), QString(48 << 20, QLatin1Char(' ')))});
+        QMap<QString, QByteArray> parts;
+        QVERIFY(jp::readZip(smallBook(), parts));
+        QByteArray &sheet = parts[QStringLiteral("xl/worksheets/sheet1.xml")];
+        sheet.replace("<sheetData>", QByteArray("<sheetData>") + QByteArray(48 << 20, ' '));   // (compresses to almost nothing)
+        jp::ZipWriter z;
+        for (auto it = parts.begin(); it != parts.end(); ++it) z.add(it.key(), it.value(), true);
+        const QByteArray bomb = z.finish();
         QVERIFY(bomb.size() < (4 << 20));
         QVERIFY(!e.begin(&h.w, bomb, kW, kH, frameAt(QRect(100, 150, 300, 200)), &why));
         QVERIFY(!why.isEmpty());
