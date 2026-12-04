@@ -18163,7 +18163,7 @@ Open it in your email program, add recipients and send.</source>
 <context>
     <name>SheetController</name>
     <message>
-        <location filename="../libs/shell/sheetedit/sheetcontroller.cpp" line="+593"/>
+        <location filename="../libs/shell/sheetedit/sheetcontroller.cpp" line="+595"/>
         <source>That sheet is hidden.</source>
         <translation type="unfinished">Esa hoja está oculta.</translation>
     </message>
@@ -22184,8 +22184,8 @@ Autoedición</translation>
 <context>
     <name>WriteWindow</name>
     <message>
-        <location filename="../apps/write/app/pageview_input.cpp" line="+517"/>
-        <location line="+140"/>
+        <location filename="../apps/write/app/pageview_input.cpp" line="+539"/>
+        <location line="+143"/>
         <source>The picture on the clipboard is too large to use.</source>
         <translation type="unfinished">La imagen del portapapeles es demasiado grande para usarla.</translation>
     </message>
@@ -27292,21 +27292,21 @@ Origen: %3</translation>
 <context>
     <name>jp::CrunchWindow</name>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow.cpp" line="+351"/>
+        <location filename="../apps/crunch/app/crunchwindow.cpp" line="+352"/>
         <location filename="../apps/crunch/app/crunchwindow_format.cpp" line="+888"/>
         <location filename="../apps/crunch/app/crunchwindow_windows.cpp" line="+108"/>
         <source>%1 (%2)</source>
         <translation type="unfinished">%1 (%2)</translation>
     </message>
     <message>
-        <location line="-144"/>
+        <location line="-145"/>
         <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="+214"/>
         <source>The new workbook is getting ready. It can be changed in a moment.</source>
         <translation type="unfinished">El nuevo libro se está preparando. Podrá modificarlo en unos instantes.</translation>
     </message>
     <message>
         <location filename="../libs/shell/sheetedit/sheetpane.cpp" line="+22"/>
-        <location filename="../apps/crunch/app/crunchwindow.cpp" line="+200"/>
+        <location filename="../apps/crunch/app/crunchwindow.cpp" line="+201"/>
         <source>Name box</source>
         <translation type="unfinished">Cuadro de nombres</translation>
     </message>
@@ -27369,8 +27369,8 @@ Origen: %3</translation>
         <translation>Máximo</translation>
     </message>
     <message>
-        <location line="-274"/>
-        <location line="+293"/>
+        <location line="-275"/>
+        <location line="+294"/>
         <location filename="../apps/crunch/app/crunchwindow_calc.cpp" line="+195"/>
         <location filename="../apps/crunch/app/crunchwindow_cells.cpp" line="+117"/>
         <location filename="../apps/crunch/app/crunchwindow_clip.cpp" line="+138"/>
@@ -27381,9 +27381,9 @@ Origen: %3</translation>
         <location line="+28"/>
         <location filename="../apps/crunch/app/crunchwindow_csv.cpp" line="+99"/>
         <location filename="../apps/crunch/app/crunchwindow_drawborder.cpp" line="+40"/>
-        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="+324"/>
+        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="+325"/>
         <location line="+19"/>
-        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="+138"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="+139"/>
         <location line="+223"/>
         <location line="+74"/>
         <location line="+148"/>
@@ -27405,12 +27405,12 @@ Origen: %3</translation>
         <translation type="unfinished">Listo</translation>
     </message>
     <message>
-        <location line="-293"/>
+        <location line="-294"/>
         <source>End</source>
         <translation type="unfinished">Fin</translation>
     </message>
     <message>
-        <location line="+330"/>
+        <location line="+331"/>
         <source>Zoom</source>
         <translation>Zoom</translation>
     </message>
@@ -27664,7 +27664,7 @@ Origen: %3</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="-435"/>
+        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="-436"/>
         <location line="+56"/>
         <source>Undo</source>
         <translation type="unfinished">Deshacer</translation>
@@ -28721,7 +28721,7 @@ Origen: %3</translation>
     <message>
         <location filename="../libs/shell/sheetedit/sheetcontroller.cpp" line="+24"/>
         <location line="+4"/>
-        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="+94"/>
+        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="+95"/>
         <location filename="../apps/crunch/app/crunchwindow_filter.cpp" line="-215"/>
         <location filename="../apps/crunch/app/crunchwindow_format.cpp" line="-843"/>
         <location line="+607"/>
@@ -30103,7 +30103,8 @@ Origen: %3</translation>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_cells.cpp" line="-77"/>
         <location line="+107"/>
-        <location line="+44"/>
+        <location line="+3"/>
+        <location line="+42"/>
         <location line="+11"/>
         <location filename="../apps/crunch/app/crunchwindow_clip.cpp" line="+48"/>
         <location line="+5"/>
@@ -30113,8 +30114,8 @@ Origen: %3</translation>
         <translation type="unfinished">Insertar</translation>
     </message>
     <message>
-        <location line="-161"/>
-        <location line="+121"/>
+        <location line="-162"/>
+        <location line="+122"/>
         <location line="+29"/>
         <location line="+11"/>
         <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="-1036"/>
@@ -30132,7 +30133,7 @@ Origen: %3</translation>
         <translation type="unfinished">Eliminar</translation>
     </message>
     <message>
-        <location line="-158"/>
+        <location line="-159"/>
         <source>Insert Cells…</source>
         <translation type="unfinished">Insertar celdas…</translation>
     </message>
@@ -30222,7 +30223,7 @@ Origen: %3</translation>
         <translation type="unfinished">Procesando…</translation>
     </message>
     <message>
-        <location line="+39"/>
+        <location line="+40"/>
         <source>Insert Rows</source>
         <translation type="unfinished">Insertar filas</translation>
     </message>
@@ -30345,7 +30346,7 @@ Origen: %3</translation>
         <location line="+20"/>
         <location line="+3"/>
         <location line="+2"/>
-        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="-210"/>
+        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="-211"/>
         <location line="+1"/>
         <source>Default Width</source>
         <translation type="unfinished">Ancho predeterminado</translation>
@@ -31144,7 +31145,7 @@ Origen: %3</translation>
         <translation type="unfinished">Cambiar vínculo</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="+156"/>
+        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="+157"/>
         <location filename="../apps/crunch/app/crunchwindow_notes.cpp" line="-1"/>
         <location line="+1"/>
         <location line="+6"/>
@@ -31517,7 +31518,7 @@ Origen: %3</translation>
         <translation type="unfinished">Cálculo detenido</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="-347"/>
+        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="-348"/>
         <source>Undo %1 (%2)</source>
         <translation type="unfinished">Deshacer %1 (%2)</translation>
     </message>
@@ -31548,13 +31549,13 @@ Origen: %3</translation>
     </message>
     <message>
         <location line="+4"/>
-        <location line="+371"/>
+        <location line="+372"/>
         <location filename="../apps/crunch/app/crunchwindow_ops.cpp" line="-48"/>
         <source>A large change is still being made. It can be changed again when that is done.</source>
         <translation type="unfinished">Todavía se está realizando un cambio grande. Podrá volver a modificarse cuando termine.</translation>
     </message>
     <message>
-        <location line="-367"/>
+        <location line="-368"/>
         <source>Finish the Function Arguments dialog first.</source>
         <translation type="unfinished">Termine primero el cuadro de diálogo Argumentos de función.</translation>
     </message>
@@ -31570,7 +31571,7 @@ Origen: %3</translation>
         <translation type="unfinished">Fórmula matricial</translation>
     </message>
     <message numerus="yes">
-        <location line="+166"/>
+        <location line="+167"/>
         <source>Redid %1 of %n action(s)</source>
         <translation type="unfinished">
             <numerusform>Rehizo %1 de %n acción</numerusform>
@@ -31592,27 +31593,29 @@ Origen: %3</translation>
         <translation type="unfinished">No se puede hacer en varios rangos a la vez. Seleccione un rango e inténtelo de nuevo.</translation>
     </message>
     <message>
-        <location filename="../libs/shell/sheetedit/sheetcontroller.cpp" line="-181"/>
+        <location filename="../libs/shell/sheetedit/sheetcontroller.cpp" line="-183"/>
         <location line="+7"/>
         <location line="+50"/>
+        <location line="+11"/>
         <location filename="../apps/crunch/app/crunchwindow_cells.cpp" line="-262"/>
         <location line="+26"/>
-        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="-464"/>
+        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="-465"/>
         <location line="+31"/>
         <location line="+239"/>
+        <location line="+5"/>
         <location filename="../apps/crunch/app/crunchwindow_function.cpp" line="+109"/>
         <location filename="../apps/crunch/app/crunchwindow_point.cpp" line="+239"/>
         <source>Edit</source>
         <translation type="unfinished">Modificar</translation>
     </message>
     <message>
-        <location line="+0"/>
-        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="+0"/>
+        <location line="-11"/>
+        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="-5"/>
         <source>Formula</source>
         <translation>Fórmula</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="+163"/>
+        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="+164"/>
         <source>Redone: %1</source>
         <translation type="unfinished">Rehecho: %1</translation>
     </message>
@@ -45058,8 +45061,8 @@ No se puede leer el archivo.</translation>
         <location line="+15"/>
         <location filename="../apps/write/app/pageview_pictures.cpp" line="+1244"/>
         <location line="+32"/>
-        <location filename="../apps/write/core/pictureops.cpp" line="+5974"/>
-        <location filename="../apps/write/core/writedoc.cpp" line="+445"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="+6132"/>
+        <location filename="../apps/write/core/writedoc.cpp" line="+447"/>
         <source>%n chart(s) could not keep their workbook, so only the numbers the chart shows are kept.</source>
         <translation type="unfinished">
             <numerusform>No se pudo conservar el libro de %n gráfico, así que solo se conservan los números que muestra el gráfico.</numerusform>
@@ -72614,7 +72617,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
 <context>
     <name>jp::crunch::EditSession</name>
     <message numerus="yes">
-        <location filename="../libs/shell/sheetedit/editsession.cpp" line="+1447"/>
+        <location filename="../libs/shell/sheetedit/editsession.cpp" line="+1469"/>
         <source>Clearing %n cell(s)</source>
         <translation type="unfinished">
             <numerusform>Borrando %n celda</numerusform>
@@ -72789,7 +72792,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <location line="+290"/>
         <location filename="../libs/shell/sheetedit/editsize.cpp" line="+295"/>
         <location filename="../libs/shell/sheetedit/editstruct.cpp" line="+233"/>
-        <location filename="../libs/shell/sheetedit/edittables.cpp" line="+410"/>
+        <location filename="../libs/shell/sheetedit/edittables.cpp" line="+413"/>
         <location line="+89"/>
         <location line="+127"/>
         <location filename="../libs/shell/sheetedit/sheettransfer.cpp" line="+371"/>
@@ -72953,8 +72956,8 @@ No se pudo aplicar la contraseña al archivo.</translation>
     <message>
         <location line="+85"/>
         <location filename="../libs/shell/sheetedit/editpaste.cpp" line="-405"/>
-        <location filename="../libs/shell/sheetedit/editsession.cpp" line="-631"/>
-        <location line="+732"/>
+        <location filename="../libs/shell/sheetedit/editsession.cpp" line="-643"/>
+        <location line="+744"/>
         <location line="+27"/>
         <location line="+128"/>
         <source>You can&apos;t change part of an array or a data table.</source>
@@ -73105,8 +73108,8 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <location line="+357"/>
         <location line="+117"/>
         <location filename="../libs/shell/sheetedit/editquick.cpp" line="-146"/>
-        <location filename="../libs/shell/sheetedit/editsession.cpp" line="-431"/>
-        <location line="+256"/>
+        <location filename="../libs/shell/sheetedit/editsession.cpp" line="-443"/>
+        <location line="+268"/>
         <source>That is more cells than JeffCrunch changes at once (%1). Select fewer cells.</source>
         <translation type="unfinished">Son más celdas de las que JeffCrunch puede cambiar a la vez (%1). Seleccione menos celdas.</translation>
     </message>
@@ -73136,12 +73139,12 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">Relleno rápido</translation>
     </message>
     <message>
-        <location filename="../libs/shell/sheetedit/editops.cpp" line="-649"/>
+        <location filename="../libs/shell/sheetedit/editops.cpp" line="-650"/>
         <source>Sum</source>
         <translation type="unfinished">Suma</translation>
     </message>
     <message>
-        <location line="+216"/>
+        <location line="+217"/>
         <source>A fill can&apos;t go into or out of merged cells that do not match: a merged area has to be wholly in the cells filled from, or in the cells filled and the size of the area in the same place of the cells filled from. Unmerge them first, or fill other cells.</source>
         <translation type="unfinished">No se puede rellenar hacia celdas combinadas ni desde ellas si no coinciden: un área combinada debe estar completamente en las celdas de origen, o en las celdas rellenadas y con el mismo tamaño en la misma posición que en las celdas de origen. Separe primero las celdas o rellene otras celdas.</translation>
     </message>
@@ -73283,7 +73286,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <location filename="../libs/shell/sheetedit/editpaste.cpp" line="-449"/>
         <location line="+185"/>
         <location filename="../libs/shell/sheetedit/editrecommend.cpp" line="+18"/>
-        <location filename="../libs/shell/sheetedit/editsession.cpp" line="-755"/>
+        <location filename="../libs/shell/sheetedit/editsession.cpp" line="-767"/>
         <location filename="../libs/shell/sheetedit/sheettransfer.cpp" line="-66"/>
         <location line="+80"/>
         <source>The workbook is still being opened. It can be changed when it is open.</source>
@@ -73592,12 +73595,12 @@ No se pudo aplicar la contraseña al archivo.</translation>
     <message>
         <location line="+70"/>
         <location line="+72"/>
-        <location line="+170"/>
+        <location line="+182"/>
         <source>Typing in %1</source>
         <translation type="unfinished">Escribiendo en %1</translation>
     </message>
     <message>
-        <location line="-185"/>
+        <location line="-197"/>
         <source>The first row of a table holds the names of its columns, so the same entry can&apos;t be put in every cell there.</source>
         <translation type="unfinished">La primera fila de una tabla contiene los nombres de sus columnas, por lo que no se puede escribir la misma entrada en todas sus celdas.</translation>
     </message>
@@ -73612,7 +73615,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">Este cambio haría que el libro fuera más grande de lo permitido aquí (hasta %1 celdas y %2 fórmulas), así que no se ha cambiado nada.</translation>
     </message>
     <message>
-        <location line="+70"/>
+        <location line="+82"/>
         <source>A column&apos;s name can have up to 255 characters. Shorten it, and try again.</source>
         <translation type="unfinished">El nombre de una columna puede tener hasta 255 caracteres. Acórtelo e inténtelo de nuevo.</translation>
     </message>
@@ -73997,7 +74000,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">Insertando filas</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+22"/>
         <source>Deleting a row</source>
         <translation type="unfinished">Eliminando una fila</translation>
     </message>
@@ -74017,7 +74020,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">Insertando columnas</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+5"/>
         <source>Deleting a column</source>
         <translation type="unfinished">Eliminando una columna</translation>
     </message>
@@ -74048,7 +74051,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <location line="+46"/>
         <location line="+66"/>
         <location line="+60"/>
-        <location line="+228"/>
+        <location line="+231"/>
         <source>There is no such table.</source>
         <translation type="unfinished">No existe esa tabla.</translation>
     </message>
@@ -74145,8 +74148,8 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">Las celdas cambiaron mientras se calculaba el reemplazo, por lo que no se realizó. Vuelva a reemplazar.</translation>
     </message>
     <message>
-        <location line="+6"/>
-        <location line="+4"/>
+        <location line="+7"/>
+        <location line="+11"/>
         <source>Replacing</source>
         <translation type="unfinished">Reemplazando</translation>
     </message>
@@ -74416,7 +74419,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">Las celdas contienen demasiado texto para ordenarlas a la vez. Seleccione menos.</translation>
     </message>
     <message>
-        <location filename="../libs/shell/sheetedit/edittables.cpp" line="-941"/>
+        <location filename="../libs/shell/sheetedit/edittables.cpp" line="-947"/>
         <source>Another table has that name. Pick another.</source>
         <translation type="unfinished">Otra tabla tiene ese nombre. Elija otro.</translation>
     </message>
@@ -74441,7 +74444,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">El filtro de la hoja abarca algunas de esas celdas. Desactívelo primero, ya que una tabla tiene su propio filtro.</translation>
     </message>
     <message>
-        <location line="+156"/>
+        <location line="+159"/>
         <source>Pick the cells to make a table of.</source>
         <translation type="unfinished">Elija las celdas con las que crear una tabla.</translation>
     </message>
@@ -74798,12 +74801,12 @@ No se pudo aplicar la contraseña al archivo.</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+192"/>
+        <location line="+195"/>
         <source>There is no such column.</source>
         <translation type="unfinished">No existe esa columna.</translation>
     </message>
     <message>
-        <location line="-179"/>
+        <location line="-182"/>
         <source>Type the formula for the total.</source>
         <translation type="unfinished">Escriba la fórmula del total.</translation>
     </message>
@@ -74848,7 +74851,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">Cambiar el tamaño de una tabla</translation>
     </message>
     <message>
-        <location line="+19"/>
+        <location line="+22"/>
         <source>There are no rows to look at.</source>
         <translation type="unfinished">No hay filas que revisar.</translation>
     </message>
@@ -74901,7 +74904,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
     </message>
     <message>
         <location line="+64"/>
-        <location line="+39"/>
+        <location line="+67"/>
         <source>Filling a calculated column</source>
         <translation type="unfinished">Rellenar una columna calculada</translation>
     </message>
@@ -74911,7 +74914,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">Asignar nombre a las columnas nuevas</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+10"/>
         <source>There is nothing to undo.</source>
         <translation type="unfinished">No hay nada que deshacer.</translation>
     </message>
@@ -75970,14 +75973,14 @@ No se pudo aplicar la contraseña al archivo.</translation>
     </message>
     <message>
         <location line="+29"/>
-        <location line="+81"/>
+        <location line="+82"/>
         <location line="+31"/>
         <location line="+26"/>
         <source>Copy Sheet to Another Workbook</source>
         <translation type="unfinished">Copiar hoja a otro libro</translation>
     </message>
     <message>
-        <location line="-118"/>
+        <location line="-119"/>
         <source>This workbook can&apos;t take more formats. Nothing was copied.</source>
         <translation type="unfinished">Este libro no admite más formatos. No se copió nada.</translation>
     </message>
@@ -84326,7 +84329,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
 <context>
     <name>jp::write::Compare</name>
     <message>
-        <location filename="../apps/write/core/compareops.cpp" line="+2078"/>
+        <location filename="../apps/write/core/compareops.cpp" line="+2077"/>
         <source>A document with that many paragraphs can&apos;t be compared.</source>
         <translation type="unfinished">Un documento con tantos párrafos no se puede comparar.</translation>
     </message>
@@ -87337,7 +87340,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+21"/>
+        <location line="+22"/>
         <source>That file has no text.</source>
         <translation type="unfinished">Ese archivo no tiene texto.</translation>
     </message>
@@ -88713,24 +88716,24 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">+%1 más</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/pageview_input.cpp" line="-502"/>
-        <location line="+620"/>
+        <location filename="../apps/write/app/pageview_input.cpp" line="-527"/>
+        <location line="+645"/>
         <source>Keep Source Formatting</source>
         <translation type="unfinished">Mantener formato de origen</translation>
     </message>
     <message>
-        <location line="-512"/>
+        <location line="-537"/>
         <source>The Spike is full. Paste it to empty it.</source>
         <translation type="unfinished">El Portapapeles de recortes está lleno. Pegue su contenido para vaciarlo.</translation>
     </message>
     <message>
         <location line="-107"/>
-        <location line="+620"/>
+        <location line="+645"/>
         <source>Merge Formatting</source>
         <translation type="unfinished">Combinar formato</translation>
     </message>
     <message>
-        <location line="-670"/>
+        <location line="-695"/>
         <source>The notes in this selection are too long to copy or cut. Select less of the text, and try again.</source>
         <translation type="unfinished">Las notas de esta selección son demasiado largas para copiarlas o cortarlas. Seleccione menos texto e inténtelo de nuevo.</translation>
     </message>
@@ -88751,12 +88754,12 @@ No se pudo aplicar la contraseña al archivo.</translation>
     </message>
     <message>
         <location line="+44"/>
-        <location line="+621"/>
+        <location line="+646"/>
         <source>Keep Text Only</source>
         <translation type="unfinished">Mantener solo texto</translation>
     </message>
     <message>
-        <location line="-620"/>
+        <location line="-645"/>
         <source>Pasting within the same document</source>
         <translation type="unfinished">Pegar dentro del mismo documento</translation>
     </message>
@@ -88771,7 +88774,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">Pegar desde otros programas</translation>
     </message>
     <message>
-        <location line="+620"/>
+        <location line="+645"/>
         <location filename="../apps/write/app/writewindow_options.cpp" line="+11"/>
         <source>Continue List</source>
         <translation type="unfinished">Continuar lista</translation>
@@ -89096,7 +89099,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
     <message>
         <location filename="../apps/write/app/pageview_input.cpp" line="-692"/>
         <location filename="../apps/write/app/pageview_pictures.cpp" line="+18"/>
-        <location filename="../apps/write/core/pictureops.cpp" line="-3705"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="-3863"/>
         <source>That shape can&apos;t be put here.</source>
         <translation type="unfinished">Esa forma no se puede colocar aquí.</translation>
     </message>
@@ -89138,37 +89141,48 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">No se puede abrir %1 como imagen.</translation>
     </message>
     <message>
-        <location filename="../apps/write/core/editops.cpp" line="+2476"/>
-        <location filename="../apps/write/core/pictureops.cpp" line="-1574"/>
+        <location filename="../apps/write/core/editops.cpp" line="+2370"/>
+        <source>Nothing is pasted, because the clipboard history let go of a picture, chart, or object in this copy to stay small. Copy it again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="+3796"/>
+        <source>Nothing is pasted, because a chart in this copy refers to a part that is not in the document it came from.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+159"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="-5370"/>
         <location line="+362"/>
         <location line="+2066"/>
         <location line="+1716"/>
         <location line="+162"/>
-        <location line="+1451"/>
+        <location line="+1631"/>
         <source>The pictures in this document are as large together as JeffWrite puts in one, so this one is not added.</source>
         <translation type="unfinished">Las imágenes de este documento ya alcanzan el tamaño total máximo que JeffWrite admite en un documento, por lo que no se agrega esta.</translation>
     </message>
     <message>
-        <location filename="../apps/write/core/pictureops.cpp" line="-5769"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="-5949"/>
         <location line="+388"/>
         <location line="+825"/>
         <location line="+4000"/>
-        <location line="+57"/>
-        <location line="+244"/>
+        <location line="+215"/>
+        <location line="+266"/>
         <source>A picture can&apos;t be put in a header, a footer, or a note yet.</source>
         <translation type="unfinished">Todavía no se puede insertar una imagen en un encabezado, un pie de página o una nota.</translation>
     </message>
     <message>
-        <location line="-5462"/>
+        <location line="-5642"/>
         <location line="+361"/>
         <location line="+823"/>
         <location line="+3966"/>
-        <location line="+335"/>
+        <location line="+515"/>
         <source>A picture can&apos;t be put here, or this document holds as many pictures and drawn objects as JeffWrite can show.</source>
         <translation type="unfinished">No se puede insertar una imagen aquí, o este documento ya contiene tantas imágenes y objetos de dibujo como JeffWrite puede mostrar.</translation>
     </message>
     <message>
-        <location line="-5439"/>
+        <location line="-5619"/>
         <source>This document holds as many pictures and drawn objects as JeffWrite can show. Save it, and open it again, to change more.</source>
         <translation type="unfinished">Este documento contiene tantas imágenes y objetos de dibujo como JeffWrite puede mostrar. Guárdelo y vuelva a abrirlo para hacer más cambios.</translation>
     </message>
@@ -89196,7 +89210,17 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">Este cuadro de texto contiene más que palabras (una tabla, una imagen, un campo o una lista), por lo que sus palabras no se pueden editar aquí.</translation>
     </message>
     <message>
-        <location line="+3707"/>
+        <location line="+3341"/>
+        <source>Nothing is pasted, because this document already holds as many charts with data as JeffWrite keeps, or a chart&apos;s data is too large.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+256"/>
+        <source>Nothing is pasted, because this document already holds as many objects as JeffWrite keeps, or an object is too large.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+290"/>
         <source>That graphic has too much to draw, so it is left as it was.</source>
         <translation type="unfinished">Esta imagen tiene demasiado contenido para dibujarla, así que se deja como estaba.</translation>
     </message>
@@ -89254,7 +89278,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">Serie %1</translation>
     </message>
     <message>
-        <location filename="../apps/write/core/pictureops.cpp" line="-1057"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="-1237"/>
         <location line="+57"/>
         <source>This chart has parts that JeffWrite does not change, so it is kept as it is.</source>
         <translation type="unfinished">Este gráfico tiene partes que JeffWrite no modifica, así que se mantiene tal como está.</translation>
@@ -90025,7 +90049,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">Aquí no hay ningún estilo que actualizar.</translation>
     </message>
     <message>
-        <location filename="../apps/write/core/editops.cpp" line="+1099"/>
+        <location filename="../apps/write/core/editops.cpp" line="+1116"/>
         <source>The document has too many list styles.</source>
         <translation type="unfinished">El documento tiene demasiados estilos de lista.</translation>
     </message>

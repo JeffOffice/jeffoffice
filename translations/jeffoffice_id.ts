@@ -18125,7 +18125,7 @@ Buka di program email Anda, tambahkan penerima, lalu kirim.</translation>
 <context>
     <name>SheetController</name>
     <message>
-        <location filename="../libs/shell/sheetedit/sheetcontroller.cpp" line="+593"/>
+        <location filename="../libs/shell/sheetedit/sheetcontroller.cpp" line="+595"/>
         <source>That sheet is hidden.</source>
         <translation type="unfinished">Lembar itu disembunyikan.</translation>
     </message>
@@ -22142,8 +22142,8 @@ Penerbitan desktop</translation>
 <context>
     <name>WriteWindow</name>
     <message>
-        <location filename="../apps/write/app/pageview_input.cpp" line="+517"/>
-        <location line="+140"/>
+        <location filename="../apps/write/app/pageview_input.cpp" line="+539"/>
+        <location line="+143"/>
         <source>The picture on the clipboard is too large to use.</source>
         <translation type="unfinished">Gambar pada papan klip terlalu besar untuk digunakan.</translation>
     </message>
@@ -27251,7 +27251,7 @@ Sumber: %3</translation>
         <translation type="unfinished">Buku kerja baru sedang disiapkan. Dapat diubah sebentar lagi.</translation>
     </message>
     <message>
-        <location line="+144"/>
+        <location line="+145"/>
         <location filename="../apps/crunch/app/crunchwindow_format.cpp" line="+888"/>
         <location filename="../apps/crunch/app/crunchwindow_windows.cpp" line="+108"/>
         <source>%1 (%2)</source>
@@ -27347,8 +27347,8 @@ Sumber: %3</translation>
         <translation type="unfinished">Jumlah</translation>
     </message>
     <message>
-        <location line="-274"/>
-        <location line="+293"/>
+        <location line="-275"/>
+        <location line="+294"/>
         <location filename="../apps/crunch/app/crunchwindow_calc.cpp" line="+195"/>
         <location filename="../apps/crunch/app/crunchwindow_cells.cpp" line="+117"/>
         <location filename="../apps/crunch/app/crunchwindow_clip.cpp" line="+138"/>
@@ -27359,9 +27359,9 @@ Sumber: %3</translation>
         <location line="+28"/>
         <location filename="../apps/crunch/app/crunchwindow_csv.cpp" line="+99"/>
         <location filename="../apps/crunch/app/crunchwindow_drawborder.cpp" line="+40"/>
-        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="+324"/>
+        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="+325"/>
         <location line="+19"/>
-        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="+138"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="+139"/>
         <location line="+223"/>
         <location line="+74"/>
         <location line="+148"/>
@@ -27501,7 +27501,7 @@ Sumber: %3</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="-435"/>
+        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="-436"/>
         <location line="+56"/>
         <source>Undo</source>
         <translation type="unfinished">Urungkan</translation>
@@ -27591,12 +27591,12 @@ Sumber: %3</translation>
         <translation type="unfinished">Tawarkan untuk melengkapi teks dari sel di atas dan di bawah (Pelengkapan Otomatis)</translation>
     </message>
     <message>
-        <location line="-535"/>
+        <location line="-536"/>
         <source>End</source>
         <translation type="unfinished">Akhir</translation>
     </message>
     <message>
-        <location line="+393"/>
+        <location line="+394"/>
         <location line="+2"/>
         <source>Repeat</source>
         <translation type="unfinished">Ulangi</translation>
@@ -28315,7 +28315,8 @@ Sumber: %3</translation>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_cells.cpp" line="-77"/>
         <location line="+107"/>
-        <location line="+44"/>
+        <location line="+3"/>
+        <location line="+42"/>
         <location line="+11"/>
         <location filename="../apps/crunch/app/crunchwindow_clip.cpp" line="+386"/>
         <location line="+5"/>
@@ -28325,8 +28326,8 @@ Sumber: %3</translation>
         <translation type="unfinished">Sisipkan</translation>
     </message>
     <message>
-        <location line="-161"/>
-        <location line="+121"/>
+        <location line="-162"/>
+        <location line="+122"/>
         <location line="+29"/>
         <location line="+11"/>
         <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="-349"/>
@@ -28344,7 +28345,7 @@ Sumber: %3</translation>
         <translation type="unfinished">Hapus</translation>
     </message>
     <message>
-        <location line="-158"/>
+        <location line="-159"/>
         <source>Insert Cells…</source>
         <translation type="unfinished">Sisipkan Sel…</translation>
     </message>
@@ -28434,7 +28435,7 @@ Sumber: %3</translation>
         <translation type="unfinished">Memproses…</translation>
     </message>
     <message>
-        <location line="+39"/>
+        <location line="+40"/>
         <source>Insert Rows</source>
         <translation type="unfinished">Sisipkan Baris</translation>
     </message>
@@ -28493,14 +28494,16 @@ Sumber: %3</translation>
         <translation type="unfinished">Pesan untuk sel ini</translation>
     </message>
     <message>
-        <location filename="../libs/shell/sheetedit/sheetcontroller.cpp" line="-181"/>
+        <location filename="../libs/shell/sheetedit/sheetcontroller.cpp" line="-183"/>
         <location line="+7"/>
         <location line="+50"/>
+        <location line="+11"/>
         <location filename="../apps/crunch/app/crunchwindow_cells.cpp" line="+88"/>
         <location line="+26"/>
         <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="+48"/>
         <location line="+31"/>
         <location line="+239"/>
+        <location line="+5"/>
         <location filename="../apps/crunch/app/crunchwindow_function.cpp" line="+109"/>
         <location filename="../apps/crunch/app/crunchwindow_point.cpp" line="+239"/>
         <source>Edit</source>
@@ -28571,7 +28574,7 @@ Sumber: %3</translation>
         <location line="+20"/>
         <location line="+3"/>
         <location line="+2"/>
-        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="-129"/>
+        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="-134"/>
         <location line="+1"/>
         <source>Default Width</source>
         <translation type="unfinished">Lebar Standar</translation>
@@ -29169,7 +29172,7 @@ Sumber: %3</translation>
         <translation type="unfinished">Format Kontrol…</translation>
     </message>
     <message>
-        <location filename="../libs/shell/sheetedit/sheetcontroller.cpp" line="+211"/>
+        <location filename="../libs/shell/sheetedit/sheetcontroller.cpp" line="+202"/>
         <location line="+5"/>
         <location line="+5"/>
         <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="-10"/>
@@ -30484,13 +30487,13 @@ File yang ada sebelumnya tidak berubah.</translation>
     </message>
     <message>
         <location line="+4"/>
-        <location line="+371"/>
+        <location line="+372"/>
         <location filename="../apps/crunch/app/crunchwindow_ops.cpp" line="+143"/>
         <source>A large change is still being made. It can be changed again when that is done.</source>
         <translation type="unfinished">Perubahan besar masih dilakukan. Perubahan dapat dilakukan lagi setelah selesai.</translation>
     </message>
     <message>
-        <location line="-367"/>
+        <location line="-368"/>
         <source>Finish the Function Arguments dialog first.</source>
         <translation type="unfinished">Selesaikan kotak dialog Argumen Fungsi terlebih dahulu.</translation>
     </message>
@@ -30506,15 +30509,15 @@ File yang ada sebelumnya tidak berubah.</translation>
         <translation type="unfinished">Rumus Array</translation>
     </message>
     <message>
-        <location filename="../libs/shell/sheetedit/sheetcontroller.cpp" line="-221"/>
+        <location filename="../libs/shell/sheetedit/sheetcontroller.cpp" line="-223"/>
         <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="+13"/>
         <source>Formula</source>
         <translation>Rumus</translation>
     </message>
     <message>
-        <location line="+245"/>
+        <location line="+247"/>
         <location line="+4"/>
-        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="+81"/>
+        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="+82"/>
         <location filename="../apps/crunch/app/crunchwindow_filter.cpp" line="-364"/>
         <location filename="../apps/crunch/app/crunchwindow_format.cpp" line="-984"/>
         <location line="+607"/>
@@ -33126,7 +33129,7 @@ Berkas ini dilindungi kata sandi. Kata sandi:</translation>
     <message>
         <location filename="../libs/shell/sheetedit/sheetcontroller.cpp" line="+48"/>
         <location line="+6"/>
-        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="-41"/>
+        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="-42"/>
         <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-592"/>
         <location line="+543"/>
         <location filename="../apps/crunch/app/crunchwindow_ops.cpp" line="-469"/>
@@ -44985,8 +44988,8 @@ Berkas tidak dapat dibaca.</translation>
         <location line="+15"/>
         <location filename="../apps/write/app/pageview_pictures.cpp" line="+1244"/>
         <location line="+32"/>
-        <location filename="../apps/write/core/pictureops.cpp" line="+5974"/>
-        <location filename="../apps/write/core/writedoc.cpp" line="+445"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="+6132"/>
+        <location filename="../apps/write/core/writedoc.cpp" line="+447"/>
         <source>%n chart(s) could not keep their workbook, so only the numbers the chart shows are kept.</source>
         <translation type="unfinished">
             <numerusform>%n bagan tidak dapat mempertahankan buku kerjanya, sehingga hanya angka yang ditampilkan bagan yang dipertahankan.</numerusform>
@@ -72666,7 +72669,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">JeffCrunch belum dapat menghitung ini (rumus ini menggunakan buku kerja lain, kolom tabel, atau fungsi yang tidak dimiliki JeffCrunch), sehingga tidak ada nilai yang ditampilkan.</translation>
     </message>
     <message>
-        <location filename="../libs/shell/sheetedit/editsession.cpp" line="+457"/>
+        <location filename="../libs/shell/sheetedit/editsession.cpp" line="+467"/>
         <source>&quot;%1&quot; could not be done again, so Undo and Redo are not available any more for what came before it.</source>
         <translation type="unfinished">&quot;%1&quot; tidak dapat dilakukan ulang, sehingga Urungkan dan Ulangi tidak lagi tersedia untuk tindakan sebelumnya.</translation>
     </message>
@@ -72733,12 +72736,12 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     <message>
         <location line="+70"/>
         <location line="+72"/>
-        <location line="+170"/>
+        <location line="+182"/>
         <source>Typing in %1</source>
         <translation type="unfinished">Mengetik di %1</translation>
     </message>
     <message>
-        <location line="-185"/>
+        <location line="-197"/>
         <source>The first row of a table holds the names of its columns, so the same entry can&apos;t be put in every cell there.</source>
         <translation type="unfinished">Baris pertama tabel berisi nama kolomnya, sehingga entri yang sama tidak dapat dimasukkan ke setiap sel di sana.</translation>
     </message>
@@ -72753,7 +72756,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Perubahan ini akan membuat buku kerja lebih besar daripada yang dapat ditangani di sini (hingga %1 sel dan %2 rumus), sehingga tidak ada yang diubah.</translation>
     </message>
     <message>
-        <location line="+70"/>
+        <location line="+82"/>
         <source>A column&apos;s name can have up to 255 characters. Shorten it, and try again.</source>
         <translation type="unfinished">Nama kolom dapat terdiri dari hingga 255 karakter. Persingkat, lalu coba lagi.</translation>
     </message>
@@ -72913,7 +72916,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <location line="+290"/>
         <location filename="../libs/shell/sheetedit/editsize.cpp" line="+295"/>
         <location filename="../libs/shell/sheetedit/editstruct.cpp" line="+233"/>
-        <location filename="../libs/shell/sheetedit/edittables.cpp" line="+410"/>
+        <location filename="../libs/shell/sheetedit/edittables.cpp" line="+413"/>
         <location line="+89"/>
         <location line="+127"/>
         <location filename="../libs/shell/sheetedit/sheettransfer.cpp" line="+371"/>
@@ -72989,7 +72992,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <location line="+46"/>
         <location line="+66"/>
         <location line="+60"/>
-        <location line="+228"/>
+        <location line="+231"/>
         <source>There is no such table.</source>
         <translation type="unfinished">Tidak ada tabel seperti itu.</translation>
     </message>
@@ -73086,8 +73089,8 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Sel-sel diubah selama penggantian sedang dihitung, sehingga penggantian tidak dilakukan. Ganti lagi.</translation>
     </message>
     <message>
-        <location line="+6"/>
-        <location line="+4"/>
+        <location line="+7"/>
+        <location line="+11"/>
         <source>Replacing</source>
         <translation type="unfinished">Mengganti</translation>
     </message>
@@ -73236,8 +73239,8 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     <message>
         <location line="+85"/>
         <location filename="../libs/shell/sheetedit/editpaste.cpp" line="-405"/>
-        <location filename="../libs/shell/sheetedit/editsession.cpp" line="-631"/>
-        <location line="+732"/>
+        <location filename="../libs/shell/sheetedit/editsession.cpp" line="-643"/>
+        <location line="+744"/>
         <location line="+27"/>
         <location line="+128"/>
         <source>You can&apos;t change part of an array or a data table.</source>
@@ -73390,7 +73393,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <location line="+46"/>
         <location filename="../libs/shell/sheetedit/editnotes.cpp" line="+8"/>
         <location line="+171"/>
-        <location filename="../libs/shell/sheetedit/editsession.cpp" line="-904"/>
+        <location filename="../libs/shell/sheetedit/editsession.cpp" line="-916"/>
         <location filename="../libs/shell/sheetedit/editsheets.cpp" line="+378"/>
         <source>That cell is outside the sheet.</source>
         <translation type="unfinished">Sel itu berada di luar lembar.</translation>
@@ -73589,7 +73592,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <location line="+117"/>
         <location filename="../libs/shell/sheetedit/editquick.cpp" line="-146"/>
         <location filename="../libs/shell/sheetedit/editsession.cpp" line="+473"/>
-        <location line="+256"/>
+        <location line="+268"/>
         <source>That is more cells than JeffCrunch changes at once (%1). Select fewer cells.</source>
         <translation type="unfinished">Jumlah sel terlalu banyak untuk diubah sekaligus oleh JeffCrunch (%1). Pilih lebih sedikit sel.</translation>
     </message>
@@ -73619,12 +73622,12 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Isi Cepat</translation>
     </message>
     <message>
-        <location filename="../libs/shell/sheetedit/editops.cpp" line="-649"/>
+        <location filename="../libs/shell/sheetedit/editops.cpp" line="-650"/>
         <source>Sum</source>
         <translation type="unfinished">Jumlah</translation>
     </message>
     <message>
-        <location line="+216"/>
+        <location line="+217"/>
         <source>A fill can&apos;t go into or out of merged cells that do not match: a merged area has to be wholly in the cells filled from, or in the cells filled and the size of the area in the same place of the cells filled from. Unmerge them first, or fill other cells.</source>
         <translation type="unfinished">Isian tidak dapat masuk ke atau keluar dari sel gabungan yang tidak cocok: area gabungan harus sepenuhnya berada di dalam sel sumber, atau sel yang diisi dan area gabungan harus berukuran sama di posisi yang sama dengan sel sumber. Batalkan penggabungannya terlebih dahulu, atau isi sel lain.</translation>
     </message>
@@ -73675,7 +73678,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     </message>
     <message>
         <location line="+7"/>
-        <location filename="../libs/shell/sheetedit/editsession.cpp" line="-741"/>
+        <location filename="../libs/shell/sheetedit/editsession.cpp" line="-753"/>
         <location filename="../libs/shell/sheetedit/editsheets.cpp" line="-494"/>
         <location line="+84"/>
         <location line="+108"/>
@@ -74701,7 +74704,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     <message>
         <location filename="../libs/shell/sheetedit/editdata.cpp" line="-206"/>
         <location filename="../libs/shell/sheetedit/editsheets.cpp" line="+49"/>
-        <location filename="../libs/shell/sheetedit/edittables.cpp" line="-744"/>
+        <location filename="../libs/shell/sheetedit/edittables.cpp" line="-747"/>
         <source>The workbook has as many tables as JeffCrunch works with.</source>
         <translation type="unfinished">Buku kerja memiliki sebanyak tabel yang diolah JeffCrunch.</translation>
     </message>
@@ -75000,7 +75003,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Menyisipkan baris-baris</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+22"/>
         <source>Deleting a row</source>
         <translation type="unfinished">Menghapus baris</translation>
     </message>
@@ -75020,7 +75023,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Menyisipkan kolom-kolom</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+5"/>
         <source>Deleting a column</source>
         <translation type="unfinished">Menghapus kolom</translation>
     </message>
@@ -75042,7 +75045,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Menghapus sel</translation>
     </message>
     <message>
-        <location filename="../libs/shell/sheetedit/edittables.cpp" line="-197"/>
+        <location filename="../libs/shell/sheetedit/edittables.cpp" line="-200"/>
         <source>Another table has that name. Pick another.</source>
         <translation type="unfinished">Tabel lain sudah memiliki nama itu. Pilih nama lain.</translation>
     </message>
@@ -75067,7 +75070,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Filter lembar mencakup sebagian sel tersebut. Matikan terlebih dahulu, karena tabel memiliki filter sendiri.</translation>
     </message>
     <message>
-        <location line="+156"/>
+        <location line="+159"/>
         <source>Pick the cells to make a table of.</source>
         <translation type="unfinished">Pilih sel untuk dibuat menjadi tabel.</translation>
     </message>
@@ -75424,12 +75427,12 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+192"/>
+        <location line="+195"/>
         <source>There is no such column.</source>
         <translation type="unfinished">Kolom tersebut tidak ada.</translation>
     </message>
     <message>
-        <location line="-179"/>
+        <location line="-182"/>
         <source>Type the formula for the total.</source>
         <translation type="unfinished">Ketik rumus untuk total.</translation>
     </message>
@@ -75474,7 +75477,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Mengubah Ukuran Tabel</translation>
     </message>
     <message>
-        <location line="+19"/>
+        <location line="+22"/>
         <source>There are no rows to look at.</source>
         <translation type="unfinished">Tidak ada baris untuk dilihat.</translation>
     </message>
@@ -75527,7 +75530,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     </message>
     <message>
         <location line="+64"/>
-        <location line="+39"/>
+        <location line="+67"/>
         <source>Filling a calculated column</source>
         <translation type="unfinished">Mengisi Kolom Terhitung</translation>
     </message>
@@ -75537,7 +75540,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Memberi Nama Kolom Baru</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+10"/>
         <source>There is nothing to undo.</source>
         <translation type="unfinished">Tidak ada yang dapat diurungkan.</translation>
     </message>
@@ -75852,14 +75855,14 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     </message>
     <message>
         <location line="+29"/>
-        <location line="+81"/>
+        <location line="+82"/>
         <location line="+31"/>
         <location line="+26"/>
         <source>Copy Sheet to Another Workbook</source>
         <translation type="unfinished">Salin Lembar ke Buku Kerja Lain</translation>
     </message>
     <message>
-        <location line="-118"/>
+        <location line="-119"/>
         <source>This workbook can&apos;t take more formats. Nothing was copied.</source>
         <translation type="unfinished">Buku kerja ini tidak dapat menampung format lagi. Tidak ada yang disalin.</translation>
     </message>
@@ -84187,7 +84190,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
 <context>
     <name>jp::write::Compare</name>
     <message>
-        <location filename="../apps/write/core/compareops.cpp" line="+2078"/>
+        <location filename="../apps/write/core/compareops.cpp" line="+2077"/>
         <source>A document with that many paragraphs can&apos;t be compared.</source>
         <translation type="unfinished">Dokumen dengan jumlah paragraf sebanyak itu tidak dapat dibandingkan.</translation>
     </message>
@@ -87195,7 +87198,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+21"/>
+        <location line="+22"/>
         <source>That file has no text.</source>
         <translation type="unfinished">Berkas itu tidak memiliki teks.</translation>
     </message>
@@ -88571,24 +88574,24 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">+%1 lagi</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/pageview_input.cpp" line="-502"/>
-        <location line="+620"/>
+        <location filename="../apps/write/app/pageview_input.cpp" line="-527"/>
+        <location line="+645"/>
         <source>Keep Source Formatting</source>
         <translation type="unfinished">Pertahankan Format Sumber</translation>
     </message>
     <message>
-        <location line="-512"/>
+        <location line="-537"/>
         <source>The Spike is full. Paste it to empty it.</source>
         <translation type="unfinished">Spike penuh. Tempel untuk mengosongkannya.</translation>
     </message>
     <message>
         <location line="-107"/>
-        <location line="+620"/>
+        <location line="+645"/>
         <source>Merge Formatting</source>
         <translation type="unfinished">Gabungkan Format</translation>
     </message>
     <message>
-        <location line="-670"/>
+        <location line="-695"/>
         <source>The notes in this selection are too long to copy or cut. Select less of the text, and try again.</source>
         <translation type="unfinished">Catatan dalam pilihan ini terlalu panjang untuk disalin atau dipotong. Pilih lebih sedikit teks, lalu coba lagi.</translation>
     </message>
@@ -88609,12 +88612,12 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     </message>
     <message>
         <location line="+44"/>
-        <location line="+621"/>
+        <location line="+646"/>
         <source>Keep Text Only</source>
         <translation type="unfinished">Pertahankan Hanya Teks</translation>
     </message>
     <message>
-        <location line="-620"/>
+        <location line="-645"/>
         <source>Pasting within the same document</source>
         <translation type="unfinished">Menempel dalam dokumen yang sama</translation>
     </message>
@@ -88629,7 +88632,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Menempel dari program lain</translation>
     </message>
     <message>
-        <location line="+620"/>
+        <location line="+645"/>
         <location filename="../apps/write/app/writewindow_options.cpp" line="+11"/>
         <source>Continue List</source>
         <translation type="unfinished">Lanjutkan Daftar</translation>
@@ -88954,7 +88957,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     <message>
         <location filename="../apps/write/app/pageview_input.cpp" line="-692"/>
         <location filename="../apps/write/app/pageview_pictures.cpp" line="+18"/>
-        <location filename="../apps/write/core/pictureops.cpp" line="-3705"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="-3863"/>
         <source>That shape can&apos;t be put here.</source>
         <translation type="unfinished">Bentuk itu tidak dapat disisipkan di sini.</translation>
     </message>
@@ -88996,37 +88999,48 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">%1 tidak dapat dibuka sebagai gambar.</translation>
     </message>
     <message>
-        <location filename="../apps/write/core/editops.cpp" line="+2476"/>
-        <location filename="../apps/write/core/pictureops.cpp" line="-1574"/>
+        <location filename="../apps/write/core/editops.cpp" line="+2370"/>
+        <source>Nothing is pasted, because the clipboard history let go of a picture, chart, or object in this copy to stay small. Copy it again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="+3796"/>
+        <source>Nothing is pasted, because a chart in this copy refers to a part that is not in the document it came from.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+159"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="-5370"/>
         <location line="+362"/>
         <location line="+2066"/>
         <location line="+1716"/>
         <location line="+162"/>
-        <location line="+1451"/>
+        <location line="+1631"/>
         <source>The pictures in this document are as large together as JeffWrite puts in one, so this one is not added.</source>
         <translation type="unfinished">Gambar dalam dokumen ini jika digabungkan sudah sebesar yang dapat ditampung JeffWrite dalam satu gambar, sehingga gambar ini tidak ditambahkan.</translation>
     </message>
     <message>
-        <location filename="../apps/write/core/pictureops.cpp" line="-5769"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="-5949"/>
         <location line="+388"/>
         <location line="+825"/>
         <location line="+4000"/>
-        <location line="+57"/>
-        <location line="+244"/>
+        <location line="+215"/>
+        <location line="+266"/>
         <source>A picture can&apos;t be put in a header, a footer, or a note yet.</source>
         <translation type="unfinished">Gambar belum dapat disisipkan di header, footer, atau catatan.</translation>
     </message>
     <message>
-        <location line="-5462"/>
+        <location line="-5642"/>
         <location line="+361"/>
         <location line="+823"/>
         <location line="+3966"/>
-        <location line="+335"/>
+        <location line="+515"/>
         <source>A picture can&apos;t be put here, or this document holds as many pictures and drawn objects as JeffWrite can show.</source>
         <translation type="unfinished">Gambar tidak dapat disisipkan di sini, atau dokumen ini sudah memuat gambar dan objek gambar sebanyak yang dapat ditampilkan JeffWrite.</translation>
     </message>
     <message>
-        <location line="-5439"/>
+        <location line="-5619"/>
         <source>This document holds as many pictures and drawn objects as JeffWrite can show. Save it, and open it again, to change more.</source>
         <translation type="unfinished">Dokumen ini memuat gambar dan objek gambar sebanyak yang dapat ditampilkan JeffWrite. Simpan, lalu buka kembali, untuk mengubah lebih banyak.</translation>
     </message>
@@ -89054,7 +89068,17 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Kotak teks ini berisi lebih dari sekadar kata-kata (tabel, gambar, bidang, atau daftar), sehingga kata-katanya tidak dapat diedit di sini.</translation>
     </message>
     <message>
-        <location line="+3707"/>
+        <location line="+3341"/>
+        <source>Nothing is pasted, because this document already holds as many charts with data as JeffWrite keeps, or a chart&apos;s data is too large.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+256"/>
+        <source>Nothing is pasted, because this document already holds as many objects as JeffWrite keeps, or an object is too large.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+290"/>
         <source>That graphic has too much to draw, so it is left as it was.</source>
         <translation type="unfinished">Gambar itu terlalu rumit untuk digambar, sehingga tetap seperti semula.</translation>
     </message>
@@ -89112,7 +89136,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Seri %1</translation>
     </message>
     <message>
-        <location filename="../apps/write/core/pictureops.cpp" line="-1057"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="-1237"/>
         <location line="+57"/>
         <source>This chart has parts that JeffWrite does not change, so it is kept as it is.</source>
         <translation type="unfinished">Bagan ini memiliki bagian yang tidak diubah JeffWrite, sehingga tetap dibiarkan apa adanya.</translation>
@@ -89881,7 +89905,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Tidak ada gaya yang dapat diperbarui di sini.</translation>
     </message>
     <message>
-        <location filename="../apps/write/core/editops.cpp" line="+1099"/>
+        <location filename="../apps/write/core/editops.cpp" line="+1116"/>
         <source>The document has too many list styles.</source>
         <translation type="unfinished">Dokumen memiliki terlalu banyak gaya daftar.</translation>
     </message>

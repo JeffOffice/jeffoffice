@@ -18201,7 +18201,7 @@ Open it in your email program, add recipients and send.</source>
 <context>
     <name>SheetController</name>
     <message>
-        <location filename="../libs/shell/sheetedit/sheetcontroller.cpp" line="+593"/>
+        <location filename="../libs/shell/sheetedit/sheetcontroller.cpp" line="+595"/>
         <source>That sheet is hidden.</source>
         <translation type="unfinished">Цей аркуш приховано.</translation>
     </message>
@@ -22226,8 +22226,8 @@ Desktop publishing</source>
 <context>
     <name>WriteWindow</name>
     <message>
-        <location filename="../apps/write/app/pageview_input.cpp" line="+517"/>
-        <location line="+140"/>
+        <location filename="../apps/write/app/pageview_input.cpp" line="+539"/>
+        <location line="+143"/>
         <source>The picture on the clipboard is too large to use.</source>
         <translation type="unfinished">Малюнок у буфері обміну завеликий, щоб його використати.</translation>
     </message>
@@ -27345,7 +27345,7 @@ Source: %3</source>
         <translation type="unfinished">Нова книга готується. Її можна буде змінити за мить.</translation>
     </message>
     <message>
-        <location line="+144"/>
+        <location line="+145"/>
         <location filename="../apps/crunch/app/crunchwindow_format.cpp" line="+888"/>
         <location filename="../apps/crunch/app/crunchwindow_windows.cpp" line="+108"/>
         <source>%1 (%2)</source>
@@ -27441,8 +27441,8 @@ Source: %3</source>
         <translation type="unfinished">Сума</translation>
     </message>
     <message>
-        <location line="-274"/>
-        <location line="+293"/>
+        <location line="-275"/>
+        <location line="+294"/>
         <location filename="../apps/crunch/app/crunchwindow_calc.cpp" line="+195"/>
         <location filename="../apps/crunch/app/crunchwindow_cells.cpp" line="+117"/>
         <location filename="../apps/crunch/app/crunchwindow_clip.cpp" line="+138"/>
@@ -27453,9 +27453,9 @@ Source: %3</source>
         <location line="+28"/>
         <location filename="../apps/crunch/app/crunchwindow_csv.cpp" line="+99"/>
         <location filename="../apps/crunch/app/crunchwindow_drawborder.cpp" line="+40"/>
-        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="+324"/>
+        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="+325"/>
         <location line="+19"/>
-        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="+138"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="+139"/>
         <location line="+223"/>
         <location line="+74"/>
         <location line="+148"/>
@@ -27595,7 +27595,7 @@ Source: %3</source>
     </message>
     <message>
         <location line="+1"/>
-        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="-435"/>
+        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="-436"/>
         <location line="+56"/>
         <source>Undo</source>
         <translation type="unfinished">Скасувати</translation>
@@ -27685,12 +27685,12 @@ Source: %3</source>
         <translation type="unfinished">Пропонувати завершити текст із комірок вище й нижче (автозавершення)</translation>
     </message>
     <message>
-        <location line="-535"/>
+        <location line="-536"/>
         <source>End</source>
         <translation type="unfinished">Кінець</translation>
     </message>
     <message>
-        <location line="+393"/>
+        <location line="+394"/>
         <location line="+2"/>
         <source>Repeat</source>
         <translation type="unfinished">Повторити</translation>
@@ -28552,7 +28552,8 @@ Source: %3</source>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_cells.cpp" line="-77"/>
         <location line="+107"/>
-        <location line="+44"/>
+        <location line="+3"/>
+        <location line="+42"/>
         <location line="+11"/>
         <location filename="../apps/crunch/app/crunchwindow_clip.cpp" line="+386"/>
         <location line="+5"/>
@@ -28562,8 +28563,8 @@ Source: %3</source>
         <translation type="unfinished">Вставити</translation>
     </message>
     <message>
-        <location line="-161"/>
-        <location line="+121"/>
+        <location line="-162"/>
+        <location line="+122"/>
         <location line="+29"/>
         <location line="+11"/>
         <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="-349"/>
@@ -28581,7 +28582,7 @@ Source: %3</source>
         <translation type="unfinished">Видалити</translation>
     </message>
     <message>
-        <location line="-158"/>
+        <location line="-159"/>
         <source>Insert Cells…</source>
         <translation type="unfinished">Вставити комірки…</translation>
     </message>
@@ -28671,7 +28672,7 @@ Source: %3</source>
         <translation type="unfinished">Опрацювання…</translation>
     </message>
     <message>
-        <location line="+39"/>
+        <location line="+40"/>
         <source>Insert Rows</source>
         <translation type="unfinished">Вставити рядки</translation>
     </message>
@@ -28730,14 +28731,16 @@ Source: %3</source>
         <translation type="unfinished">Повідомлення для цієї комірки</translation>
     </message>
     <message>
-        <location filename="../libs/shell/sheetedit/sheetcontroller.cpp" line="-181"/>
+        <location filename="../libs/shell/sheetedit/sheetcontroller.cpp" line="-183"/>
         <location line="+7"/>
         <location line="+50"/>
+        <location line="+11"/>
         <location filename="../apps/crunch/app/crunchwindow_cells.cpp" line="+88"/>
         <location line="+26"/>
         <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="+48"/>
         <location line="+31"/>
         <location line="+239"/>
+        <location line="+5"/>
         <location filename="../apps/crunch/app/crunchwindow_function.cpp" line="+109"/>
         <location filename="../apps/crunch/app/crunchwindow_point.cpp" line="+239"/>
         <source>Edit</source>
@@ -28808,7 +28811,7 @@ Source: %3</source>
         <location line="+20"/>
         <location line="+3"/>
         <location line="+2"/>
-        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="-129"/>
+        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="-134"/>
         <location line="+1"/>
         <source>Default Width</source>
         <translation type="unfinished">Ширина за замовчуванням</translation>
@@ -29439,7 +29442,7 @@ Source: %3</source>
         <translation type="unfinished">Керування форматом…</translation>
     </message>
     <message>
-        <location filename="../libs/shell/sheetedit/sheetcontroller.cpp" line="+211"/>
+        <location filename="../libs/shell/sheetedit/sheetcontroller.cpp" line="+202"/>
         <location line="+5"/>
         <location line="+5"/>
         <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="-10"/>
@@ -30946,13 +30949,13 @@ The file that was there is as it was.</source>
     </message>
     <message>
         <location line="+4"/>
-        <location line="+371"/>
+        <location line="+372"/>
         <location filename="../apps/crunch/app/crunchwindow_ops.cpp" line="+143"/>
         <source>A large change is still being made. It can be changed again when that is done.</source>
         <translation type="unfinished">Велику зміну ще виконують. Її можна знову змінити, коли це завершиться.</translation>
     </message>
     <message>
-        <location line="-367"/>
+        <location line="-368"/>
         <source>Finish the Function Arguments dialog first.</source>
         <translation type="unfinished">Спершу завершіть роботу з діалоговим вікном «Аргументи функції».</translation>
     </message>
@@ -30968,13 +30971,13 @@ The file that was there is as it was.</source>
         <translation type="unfinished">Формула масиву</translation>
     </message>
     <message>
-        <location filename="../libs/shell/sheetedit/sheetcontroller.cpp" line="-221"/>
+        <location filename="../libs/shell/sheetedit/sheetcontroller.cpp" line="-223"/>
         <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="+13"/>
         <source>Formula</source>
         <translation>Формула</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="+28"/>
+        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="+29"/>
         <location filename="../apps/crunch/app/crunchwindow_notes.cpp" line="+339"/>
         <location line="+1"/>
         <location line="+6"/>
@@ -30982,7 +30985,7 @@ The file that was there is as it was.</source>
         <translation type="unfinished">Вставити посилання</translation>
     </message>
     <message>
-        <location filename="../libs/shell/sheetedit/sheetcontroller.cpp" line="+245"/>
+        <location filename="../libs/shell/sheetedit/sheetcontroller.cpp" line="+247"/>
         <location line="+4"/>
         <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="+53"/>
         <location filename="../apps/crunch/app/crunchwindow_filter.cpp" line="-364"/>
@@ -33667,7 +33670,7 @@ This file is protected with a password. Password:</source>
     <message>
         <location filename="../libs/shell/sheetedit/sheetcontroller.cpp" line="-77"/>
         <location line="+6"/>
-        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="-207"/>
+        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="-208"/>
         <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-592"/>
         <location line="+543"/>
         <location filename="../apps/crunch/app/crunchwindow_ops.cpp" line="-469"/>
@@ -45131,8 +45134,8 @@ The file can&apos;t be read.</source>
         <location line="+15"/>
         <location filename="../apps/write/app/pageview_pictures.cpp" line="+1244"/>
         <location line="+32"/>
-        <location filename="../apps/write/core/pictureops.cpp" line="+5974"/>
-        <location filename="../apps/write/core/writedoc.cpp" line="+445"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="+6132"/>
+        <location filename="../apps/write/core/writedoc.cpp" line="+447"/>
         <source>%n chart(s) could not keep their workbook, so only the numbers the chart shows are kept.</source>
         <translation type="unfinished">
             <numerusform>%n діаграма не змогла зберегти свою книгу, тому зберігаються лише числа, які показує діаграма.</numerusform>
@@ -72736,7 +72739,7 @@ The password couldn&apos;t be put on the file.</source>
         <location line="+46"/>
         <location filename="../libs/shell/sheetedit/editnotes.cpp" line="+49"/>
         <location line="+171"/>
-        <location filename="../libs/shell/sheetedit/editsession.cpp" line="+538"/>
+        <location filename="../libs/shell/sheetedit/editsession.cpp" line="+548"/>
         <location filename="../libs/shell/sheetedit/editsheets.cpp" line="+762"/>
         <source>That cell is outside the sheet.</source>
         <translation type="unfinished">Ця комірка за межами аркуша.</translation>
@@ -72849,12 +72852,12 @@ The password couldn&apos;t be put on the file.</source>
         <location filename="../libs/shell/sheetedit/editpaste.cpp" line="+632"/>
         <location filename="../libs/shell/sheetedit/editquick.cpp" line="+6"/>
         <location line="+1"/>
-        <location filename="../libs/shell/sheetedit/editsession.cpp" line="+633"/>
+        <location filename="../libs/shell/sheetedit/editsession.cpp" line="+645"/>
         <location filename="../libs/shell/sheetedit/editsheets.cpp" line="-668"/>
         <location line="+290"/>
         <location filename="../libs/shell/sheetedit/editsize.cpp" line="+295"/>
         <location filename="../libs/shell/sheetedit/editstruct.cpp" line="+233"/>
-        <location filename="../libs/shell/sheetedit/edittables.cpp" line="+410"/>
+        <location filename="../libs/shell/sheetedit/edittables.cpp" line="+413"/>
         <location line="+89"/>
         <location line="+127"/>
         <location filename="../libs/shell/sheetedit/sheettransfer.cpp" line="+371"/>
@@ -72930,7 +72933,7 @@ The password couldn&apos;t be put on the file.</source>
         <location line="+46"/>
         <location line="+66"/>
         <location line="+60"/>
-        <location line="+228"/>
+        <location line="+231"/>
         <source>There is no such table.</source>
         <translation type="unfinished">Такої таблиці немає.</translation>
     </message>
@@ -73027,8 +73030,8 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Комірки змінилися, поки обчислювалася заміна, тому її не виконано. Замініть ще раз.</translation>
     </message>
     <message>
-        <location line="+6"/>
-        <location line="+4"/>
+        <location line="+7"/>
+        <location line="+11"/>
         <source>Replacing</source>
         <translation type="unfinished">Заміна</translation>
     </message>
@@ -73054,8 +73057,8 @@ The password couldn&apos;t be put on the file.</source>
         <location line="+357"/>
         <location line="+117"/>
         <location filename="../libs/shell/sheetedit/editquick.cpp" line="-146"/>
-        <location filename="../libs/shell/sheetedit/editsession.cpp" line="-160"/>
-        <location line="+256"/>
+        <location filename="../libs/shell/sheetedit/editsession.cpp" line="-172"/>
+        <location line="+268"/>
         <source>That is more cells than JeffCrunch changes at once (%1). Select fewer cells.</source>
         <translation type="unfinished">Комірок для зміни забагато, ніж JeffCrunch може змінити одночасно (%1). Виберіть менше комірок.</translation>
     </message>
@@ -73219,8 +73222,8 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="+85"/>
         <location filename="../libs/shell/sheetedit/editpaste.cpp" line="-405"/>
-        <location filename="../libs/shell/sheetedit/editsession.cpp" line="-727"/>
-        <location line="+732"/>
+        <location filename="../libs/shell/sheetedit/editsession.cpp" line="-739"/>
+        <location line="+744"/>
         <location line="+27"/>
         <location line="+128"/>
         <source>You can&apos;t change part of an array or a data table.</source>
@@ -73620,12 +73623,12 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Коментарі тут мають більше відповідей, ніж JeffCrunch може прочитати (%1), тож програма їх не очищає: дію «Скасувати» неможливо буде відновити для того, чого програма не читала.</translation>
     </message>
     <message>
-        <location filename="../libs/shell/sheetedit/editops.cpp" line="-649"/>
+        <location filename="../libs/shell/sheetedit/editops.cpp" line="-650"/>
         <source>Sum</source>
         <translation type="unfinished">Сума</translation>
     </message>
     <message>
-        <location line="+216"/>
+        <location line="+217"/>
         <source>A fill can&apos;t go into or out of merged cells that do not match: a merged area has to be wholly in the cells filled from, or in the cells filled and the size of the area in the same place of the cells filled from. Unmerge them first, or fill other cells.</source>
         <translation type="unfinished">Заповнення не можна переносити в об&apos;єднані комірки, що не збігаються: об&apos;єднана область має повністю міститися у комірках, з яких виконується заповнення, або в заповнених комірках мати той самий розмір і те саме розташування. Спершу роз&apos;єднайте їх або заповніть інші комірки.</translation>
     </message>
@@ -73676,7 +73679,7 @@ The password couldn&apos;t be put on the file.</source>
     </message>
     <message>
         <location line="+7"/>
-        <location filename="../libs/shell/sheetedit/editsession.cpp" line="-916"/>
+        <location filename="../libs/shell/sheetedit/editsession.cpp" line="-928"/>
         <location filename="../libs/shell/sheetedit/editsheets.cpp" line="-116"/>
         <location line="+84"/>
         <location line="+108"/>
@@ -74741,12 +74744,12 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="+70"/>
         <location line="+72"/>
-        <location line="+170"/>
+        <location line="+182"/>
         <source>Typing in %1</source>
         <translation type="unfinished">Введення в %1</translation>
     </message>
     <message>
-        <location line="-185"/>
+        <location line="-197"/>
         <source>The first row of a table holds the names of its columns, so the same entry can&apos;t be put in every cell there.</source>
         <translation type="unfinished">Перший рядок таблиці містить назви її стовпців, тому той самий запис не можна вставити в кожну комірку цього рядка.</translation>
     </message>
@@ -74761,7 +74764,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Ця зміна зробила б книгу більшою, ніж її можна зробити тут (до %1 комірок і %2 формул), тому нічого не змінено.</translation>
     </message>
     <message>
-        <location line="+70"/>
+        <location line="+82"/>
         <source>A column&apos;s name can have up to 255 characters. Shorten it, and try again.</source>
         <translation type="unfinished">Назва стовпця може містити до 255 символів. Скоротіть її і спробуйте ще раз.</translation>
     </message>
@@ -74970,7 +74973,7 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location filename="../libs/shell/sheetedit/editdata.cpp" line="-206"/>
         <location filename="../libs/shell/sheetedit/editsheets.cpp" line="+49"/>
-        <location filename="../libs/shell/sheetedit/edittables.cpp" line="-744"/>
+        <location filename="../libs/shell/sheetedit/edittables.cpp" line="-747"/>
         <source>The workbook has as many tables as JeffCrunch works with.</source>
         <translation type="unfinished">Книга має стільки таблиць, з якими працює JeffCrunch.</translation>
     </message>
@@ -75296,7 +75299,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Вставлення рядків</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+22"/>
         <source>Deleting a row</source>
         <translation type="unfinished">Видалення рядка</translation>
     </message>
@@ -75316,7 +75319,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Вставлення стовпців</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+5"/>
         <source>Deleting a column</source>
         <translation type="unfinished">Видалення стовпця</translation>
     </message>
@@ -75338,7 +75341,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Видалення комірок</translation>
     </message>
     <message>
-        <location filename="../libs/shell/sheetedit/edittables.cpp" line="-197"/>
+        <location filename="../libs/shell/sheetedit/edittables.cpp" line="-200"/>
         <source>Another table has that name. Pick another.</source>
         <translation type="unfinished">Інша таблиця вже має таку назву. Виберіть іншу.</translation>
     </message>
@@ -75363,7 +75366,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Фільтр аркуша охоплює деякі з цих комірок. Спочатку вимкніть його, оскільки таблиця має власний фільтр.</translation>
     </message>
     <message>
-        <location line="+156"/>
+        <location line="+159"/>
         <source>Pick the cells to make a table of.</source>
         <translation type="unfinished">Виберіть комірки для створення таблиці.</translation>
     </message>
@@ -75720,12 +75723,12 @@ The password couldn&apos;t be put on the file.</source>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+192"/>
+        <location line="+195"/>
         <source>There is no such column.</source>
         <translation type="unfinished">Такого стовпця немає.</translation>
     </message>
     <message>
-        <location line="-179"/>
+        <location line="-182"/>
         <source>Type the formula for the total.</source>
         <translation type="unfinished">Введіть формулу для підсумку.</translation>
     </message>
@@ -75770,7 +75773,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Зміна розміру таблиці</translation>
     </message>
     <message>
-        <location line="+19"/>
+        <location line="+22"/>
         <source>There are no rows to look at.</source>
         <translation type="unfinished">Немає рядків для перегляду.</translation>
     </message>
@@ -75823,7 +75826,7 @@ The password couldn&apos;t be put on the file.</source>
     </message>
     <message>
         <location line="+64"/>
-        <location line="+39"/>
+        <location line="+67"/>
         <source>Filling a calculated column</source>
         <translation type="unfinished">Заповнення обчислюваного стовпця</translation>
     </message>
@@ -75833,7 +75836,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Присвоєння назв новим стовпцям</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+10"/>
         <source>There is nothing to undo.</source>
         <translation type="unfinished">Немає чого скасовувати.</translation>
     </message>
@@ -76088,14 +76091,14 @@ The password couldn&apos;t be put on the file.</source>
     </message>
     <message>
         <location line="+29"/>
-        <location line="+81"/>
+        <location line="+82"/>
         <location line="+31"/>
         <location line="+26"/>
         <source>Copy Sheet to Another Workbook</source>
         <translation type="unfinished">Скопіювати аркуш до іншої книги</translation>
     </message>
     <message>
-        <location line="-118"/>
+        <location line="-119"/>
         <source>This workbook can&apos;t take more formats. Nothing was copied.</source>
         <translation type="unfinished">Ця книга не може містити більше форматів. Нічого не скопійовано.</translation>
     </message>
@@ -84465,7 +84468,7 @@ The password couldn&apos;t be put on the file.</source>
 <context>
     <name>jp::write::Compare</name>
     <message>
-        <location filename="../apps/write/core/compareops.cpp" line="+2078"/>
+        <location filename="../apps/write/core/compareops.cpp" line="+2077"/>
         <source>A document with that many paragraphs can&apos;t be compared.</source>
         <translation type="unfinished">Документ із такою кількістю абзаців не можна порівняти.</translation>
     </message>
@@ -87479,7 +87482,7 @@ The password couldn&apos;t be put on the file.</source>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+21"/>
+        <location line="+22"/>
         <source>That file has no text.</source>
         <translation type="unfinished">Цей файл не містить тексту.</translation>
     </message>
@@ -88855,24 +88858,24 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">+%1 більше</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/pageview_input.cpp" line="-502"/>
-        <location line="+620"/>
+        <location filename="../apps/write/app/pageview_input.cpp" line="-527"/>
+        <location line="+645"/>
         <source>Keep Source Formatting</source>
         <translation type="unfinished">Зберегти вихідне форматування</translation>
     </message>
     <message>
-        <location line="-512"/>
+        <location line="-537"/>
         <source>The Spike is full. Paste it to empty it.</source>
         <translation type="unfinished">Буфер переповнено. Вставте його, щоб очистити.</translation>
     </message>
     <message>
         <location line="-107"/>
-        <location line="+620"/>
+        <location line="+645"/>
         <source>Merge Formatting</source>
         <translation type="unfinished">Об&apos;єднати форматування</translation>
     </message>
     <message>
-        <location line="-670"/>
+        <location line="-695"/>
         <source>The notes in this selection are too long to copy or cut. Select less of the text, and try again.</source>
         <translation type="unfinished">Примітки у цьому виділенні занадто довгі, щоб їх копіювати чи вирізати. Виділіть менше тексту й спробуйте знову.</translation>
     </message>
@@ -88893,12 +88896,12 @@ The password couldn&apos;t be put on the file.</source>
     </message>
     <message>
         <location line="+44"/>
-        <location line="+621"/>
+        <location line="+646"/>
         <source>Keep Text Only</source>
         <translation type="unfinished">Зберегти лише текст</translation>
     </message>
     <message>
-        <location line="-620"/>
+        <location line="-645"/>
         <source>Pasting within the same document</source>
         <translation type="unfinished">Вставлення в межах того самого документа</translation>
     </message>
@@ -88913,7 +88916,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Вставлення з інших програм</translation>
     </message>
     <message>
-        <location line="+620"/>
+        <location line="+645"/>
         <location filename="../apps/write/app/writewindow_options.cpp" line="+11"/>
         <source>Continue List</source>
         <translation type="unfinished">Продовжити список</translation>
@@ -89328,7 +89331,7 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location filename="../apps/write/app/pageview_input.cpp" line="-692"/>
         <location filename="../apps/write/app/pageview_pictures.cpp" line="+18"/>
-        <location filename="../apps/write/core/pictureops.cpp" line="-3705"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="-3863"/>
         <source>That shape can&apos;t be put here.</source>
         <translation type="unfinished">Цю фігуру не можна вставити сюди.</translation>
     </message>
@@ -89370,37 +89373,48 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Не вдається відкрити %1 як малюнок.</translation>
     </message>
     <message>
-        <location filename="../apps/write/core/editops.cpp" line="+2476"/>
-        <location filename="../apps/write/core/pictureops.cpp" line="-1574"/>
+        <location filename="../apps/write/core/editops.cpp" line="+2370"/>
+        <source>Nothing is pasted, because the clipboard history let go of a picture, chart, or object in this copy to stay small. Copy it again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="+3796"/>
+        <source>Nothing is pasted, because a chart in this copy refers to a part that is not in the document it came from.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+159"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="-5370"/>
         <location line="+362"/>
         <location line="+2066"/>
         <location line="+1716"/>
         <location line="+162"/>
-        <location line="+1451"/>
+        <location line="+1631"/>
         <source>The pictures in this document are as large together as JeffWrite puts in one, so this one is not added.</source>
         <translation type="unfinished">Малюнки в цьому документі разом мають такий самий розмір, як той, що JeffWrite вставляє за раз, тому цей малюнок не додано.</translation>
     </message>
     <message>
-        <location filename="../apps/write/core/pictureops.cpp" line="-5769"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="-5949"/>
         <location line="+388"/>
         <location line="+825"/>
         <location line="+4000"/>
-        <location line="+57"/>
-        <location line="+244"/>
+        <location line="+215"/>
+        <location line="+266"/>
         <source>A picture can&apos;t be put in a header, a footer, or a note yet.</source>
         <translation type="unfinished">Малюнок поки що не можна вставити в верхній колонтитул, нижній колонтитул або виноску.</translation>
     </message>
     <message>
-        <location line="-5462"/>
+        <location line="-5642"/>
         <location line="+361"/>
         <location line="+823"/>
         <location line="+3966"/>
-        <location line="+335"/>
+        <location line="+515"/>
         <source>A picture can&apos;t be put here, or this document holds as many pictures and drawn objects as JeffWrite can show.</source>
         <translation type="unfinished">Малюнок не можна вставити сюди, оскільки цей документ містить стільки малюнків і графічних об&apos;єктів, скільки JeffWrite може показати.</translation>
     </message>
     <message>
-        <location line="-5439"/>
+        <location line="-5619"/>
         <source>This document holds as many pictures and drawn objects as JeffWrite can show. Save it, and open it again, to change more.</source>
         <translation type="unfinished">Цей документ містить стільки малюнків і графічних об&apos;єктів, скільки JeffWrite може показати. Збережіть його та відкрийте знову, щоб змінити більше.</translation>
     </message>
@@ -89434,7 +89448,17 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Ця діаграма містить частини, які JeffWrite не змінює, тому її залишено без змін.</translation>
     </message>
     <message>
-        <location line="+624"/>
+        <location line="+258"/>
+        <source>Nothing is pasted, because this document already holds as many charts with data as JeffWrite keeps, or a chart&apos;s data is too large.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+256"/>
+        <source>Nothing is pasted, because this document already holds as many objects as JeffWrite keeps, or an object is too large.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+290"/>
         <source>That graphic has too much to draw, so it is left as it was.</source>
         <translation type="unfinished">Цей малюнок містить забагато елементів для малювання, тому його залишено без змін.</translation>
     </message>
@@ -90169,7 +90193,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Тут немає стилю для оновлення.</translation>
     </message>
     <message>
-        <location filename="../apps/write/core/editops.cpp" line="+1099"/>
+        <location filename="../apps/write/core/editops.cpp" line="+1116"/>
         <source>The document has too many list styles.</source>
         <translation type="unfinished">Документ містить забагато стилів списків.</translation>
     </message>

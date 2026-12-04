@@ -571,7 +571,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="+650"/>
+        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="+651"/>
         <source>Redid %1 of %n action(s)</source>
         <translation>
             <numerusform>Redid %1 of %n action</numerusform>
@@ -660,8 +660,8 @@
         <location filename="../libs/page/app/editor.cpp" line="+1250"/>
         <location filename="../apps/write/app/pageview_pictures.cpp" line="+1244"/>
         <location line="+32"/>
-        <location filename="../apps/write/core/pictureops.cpp" line="+5974"/>
-        <location filename="../apps/write/core/writedoc.cpp" line="+445"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="+6132"/>
+        <location filename="../apps/write/core/writedoc.cpp" line="+447"/>
         <source>%n chart(s) could not keep their workbook, so only the numbers the chart shows are kept.</source>
         <translation>
             <numerusform>%n chart could not keep its workbook, so only the numbers the chart shows are kept.</numerusform>
@@ -1038,7 +1038,7 @@
 <context>
     <name>jp::crunch::EditSession</name>
     <message numerus="yes">
-        <location filename="../libs/shell/sheetedit/editsession.cpp" line="+1447"/>
+        <location filename="../libs/shell/sheetedit/editsession.cpp" line="+1469"/>
         <source>Clearing %n cell(s)</source>
         <translation>
             <numerusform>Clearing %n cell</numerusform>
@@ -1266,7 +1266,7 @@
 <context>
     <name>jp::write::Compare</name>
     <message numerus="yes">
-        <location filename="../apps/write/core/compareops.cpp" line="+2109"/>
+        <location filename="../apps/write/core/compareops.cpp" line="+2108"/>
         <source>%n part of the new text could not be shown (%1).</source>
         <translation>
             <numerusform>%n part of the new text could not be shown (%1).</numerusform>
