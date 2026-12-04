@@ -204,22 +204,7 @@ void SheetController::showSheet(int sheet, bool keepView)
     if (!m_loaded || !m_loaded->book || !m_p.view) return;
     const auto &sheets = m_loaded->book->info().sheets;
     if (sheet < 0 || sheet >= int(sheets.size())) return;
-    grid::GridData d;
-    d.styles = &m_loaded->book->styles();
-    d.strings = &m_loaded->book->sharedStrings();
-    d.dateSystem = m_loaded->book->info().dateSystem;
-    d.sheetIndex = sheet;
-    if (m_loaded->calc) {
-        d.sheet = &m_loaded->calc->sheet(sheet);
-        // (the other sheets and the names of all: the rules of conditional formatting have formulas that read them)
-        const int count = std::min<int>(m_loaded->calc->sheetCount(), int(sheets.size()));
-        for (int i = 0; i < count; ++i) {
-            d.sheets.push_back(&m_loaded->calc->sheet(i));
-            d.sheetNames.append(sheets[i].name);
-        }
-        d.values = m_values;
-        if (size_t(sheet) < m_loaded->geometry.size()) d.geometry = m_loaded->geometry[size_t(sheet)];
-    }
+    grid::GridData d = sheetData(*m_loaded, sheet, m_values);
     m_sheet = sheet;
     m_p.view->setData(d, keepView);
     if (m_p.tabs) {
@@ -236,22 +221,50 @@ void SheetController::showSheet(int sheet, bool keepView)
     Q_EMIT sheetShown(sheet);
 }
 
+grid::GridData SheetController::sheetData(const LoadedBook &loaded, int sheet, grid::ValueStore *values, bool haveCalc)
+{
+    const auto &sheets = loaded.book->info().sheets;
+    grid::GridData d;
+    d.styles = &loaded.book->styles();
+    d.strings = &loaded.book->sharedStrings();
+    d.dateSystem = loaded.book->info().dateSystem;
+    d.sheetIndex = sheet;
+    if (haveCalc && loaded.calc) {
+        d.sheet = &loaded.calc->sheet(sheet);
+        // (the other sheets and the names of all: the rules of conditional formatting have formulas that read them)
+        const int count = std::min<int>(loaded.calc->sheetCount(), int(sheets.size()));
+        for (int i = 0; i < count; ++i) {
+            d.sheets.push_back(&loaded.calc->sheet(i));
+            d.sheetNames.append(sheets[i].name);
+        }
+        d.values = values;
+        if (size_t(sheet) < loaded.geometry.size()) d.geometry = loaded.geometry[size_t(sheet)];
+    }
+    return d;
+}
+
+void SheetController::fillTabBar(SheetTabBar *tabs, const LoadedBook &loaded, int current, QVector<int> *tabSheets, const std::function<void(int, int)> &each)
+{
+    tabs->clearTabs();
+    tabSheets->clear();
+    const auto &sheets = loaded.book->info().sheets;
+    for (const int i : loaded.book->info().order) {
+        if (i < 0 || i >= sheets.size() || sheets[i].deleted || sheets[i].state != jp::office::sheet::SheetState::Visible) continue;   // (hidden and very hidden sheets are kept out)
+        // (the name is shown as it is: a "&" in a tab's text makes the next letter a key, and a name that has one is shown without it, unless it is doubled)
+        const int tab = tabs->addTab(QString(sheets[i].name).replace(QLatin1Char('&'), QStringLiteral("&&")));
+        tabs->setTabData(tab, sheets[i].name);
+        tabSheets->append(i);
+        if (each) each(tab, i);
+        if (i == current) tabs->setCurrentIndex(tab);
+    }
+    tabs->selectOnly(tabs->currentIndex());
+}
+
 void SheetController::fillTabs()
 {
     if (!m_p.tabs || !m_loaded || !m_loaded->book) return;
     m_switchingTabs = true;
-    m_p.tabs->clearTabs();
-    m_tabSheets.clear();
-    const auto &sheets = m_loaded->book->info().sheets;
-    for (const int i : m_loaded->book->info().order) {
-        if (i < 0 || i >= sheets.size() || sheets[i].deleted || sheets[i].state != jp::office::sheet::SheetState::Visible) continue;   // (hidden and very hidden sheets are kept out)
-        // (the name is shown as it is: a "&" in a tab's text makes the next letter a key, and a name that has one is shown without it, unless it is doubled)
-        const int tab = m_p.tabs->addTab(QString(sheets[i].name).replace(QLatin1Char('&'), QStringLiteral("&&")));
-        m_p.tabs->setTabData(tab, sheets[i].name);
-        m_tabSheets.append(i);
-        if (i == m_sheet) m_p.tabs->setCurrentIndex(tab);
-    }
-    m_p.tabs->selectOnly(m_p.tabs->currentIndex());
+    fillTabBar(m_p.tabs, *m_loaded, m_sheet, &m_tabSheets);
     m_switchingTabs = false;
     Q_EMIT tabsRefilled();
 }

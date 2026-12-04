@@ -78,6 +78,12 @@ public:
     bool cellsChanged(int sheet, int shownSheet, const std::vector<jp::grid::ValueStore::Item> &cells, const std::function<void(int)> &setSheet = nullptr);
 
     // ---- showing
+    // What the grid is given for a sheet of a workbook that was read: the styles, strings, calculation, values, and geometry (the window and the pane both give it these). With no calculation (`haveCalc`
+    // false, or none in the book) `sheet` is left null for the caller to fill.
+    static grid::GridData sheetData(const LoadedBook &loaded, int sheet, grid::ValueStore *values, bool haveCalc = true);
+    // The tabs of a bar made for the sheets that are shown (hidden and very hidden ones kept out), the sheet `current` marked; `tabSheets` gets the workbook's place of each tab, and `each(tab, sheet)`
+    // is called for each tab made.
+    static void fillTabBar(SheetTabBar *tabs, const LoadedBook &loaded, int current, QVector<int> *tabSheets, const std::function<void(int, int)> &each = nullptr);
     // The sheet shown in the grid, from the workbook the session was made from.
     void showSheet(int sheet, bool keepView = false);
     // The tabs for the sheets that are shown (hidden and very hidden ones are kept out), the sheet in view marked. The tabs row is hidden by the pane when there is one.

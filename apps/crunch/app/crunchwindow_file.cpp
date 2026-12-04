@@ -454,17 +454,7 @@ void CrunchWindow::fillTabs()
     m_tabs->clearTabs();
     m_tabSheets.clear();
     if (m_loaded && m_loaded->book) {
-        const auto &sheets = m_loaded->book->info().sheets;
-        for (const int i : m_loaded->book->info().order) {
-            if (i < 0 || i >= sheets.size() || sheets[i].deleted || sheets[i].state != SheetState::Visible) continue;   // (hidden and very hidden sheets are kept out)
-            // (the name is shown as it is: a "&" in a tab's text makes the next letter a key, and a name that has one is shown without it, unless it is doubled)
-            const int tab = m_tabs->addTab(QString(sheets[i].name).replace(QLatin1Char('&'), QStringLiteral("&&")));
-            m_tabs->setTabData(tab, sheets[i].name);
-            m_tabSheets.append(i);
-            m_tabs->setTabEnabled(tab, m_haveCalc || i == m_sheet);
-            if (i == m_sheet) m_tabs->setCurrentIndex(tab);
-        }
-        m_tabs->selectOnly(m_tabs->currentIndex());
+        crunch::SheetController::fillTabBar(m_tabs, *m_loaded, m_sheet, &m_tabSheets, [this](int tab, int sheet) { m_tabs->setTabEnabled(tab, m_haveCalc || sheet == m_sheet); });
         refreshStripes();
     }
     m_sheetTabRow->setVisible(!m_tabSheets.isEmpty() && sheetTabsShown());
@@ -478,26 +468,14 @@ void CrunchWindow::showSheet(int sheetIndex, bool keepView)
     if (!m_loaded || !m_loaded->book) return;
     if (!keepView) m_copy.reset();   // (a copy being made is of the sheet that was shown)
     if (m_layoutSheet != sheetIndex) dropLayoutJob();   // (the pages held are another sheet's)
-    grid::GridData d;
-    d.styles = &m_loaded->book->styles();
-    d.strings = &m_loaded->book->sharedStrings();
-    d.dateSystem = m_loaded->book->info().dateSystem;
-    d.sheetIndex = sheetIndex;
-    if (m_haveCalc && m_loaded->calc) {   // (the worker puts the calculation there while it reads: not looked at before the read is over)
-        d.sheet = &m_loaded->calc->sheet(sheetIndex);
-        // (the other sheets and the names of all: the rules of conditional formatting have formulas that read them)
-        const int count = std::min<int>(m_loaded->calc->sheetCount(), int(m_loaded->book->info().sheets.size()));
-        for (int i = 0; i < count; ++i) {
-            d.sheets.push_back(&m_loaded->calc->sheet(i));
-            d.sheetNames.append(m_loaded->book->info().sheets[i].name);
+    grid::GridData d = crunch::SheetController::sheetData(*m_loaded, sheetIndex, &m_values, m_haveCalc);   // (the worker puts the calculation there while it reads: not looked at before the read is over)
+    if (!d.sheet) {
+        if (m_loaded->preview && sheetIndex == m_loaded->previewSheet) {
+            d.sheet = m_loaded->preview.get();
+            d.geometry = m_loaded->previewGeometry;
+        } else {
+            d.sheet = &m_emptySheet;
         }
-        d.values = &m_values;
-        if (size_t(sheetIndex) < m_loaded->geometry.size()) d.geometry = m_loaded->geometry[size_t(sheetIndex)];
-    } else if (m_loaded->preview && sheetIndex == m_loaded->previewSheet) {
-        d.sheet = m_loaded->preview.get();
-        d.geometry = m_loaded->previewGeometry;
-    } else {
-        d.sheet = &m_emptySheet;
     }
     m_showingSheet = true;
     m_view->setData(d, keepView);
