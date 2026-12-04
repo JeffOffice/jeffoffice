@@ -5947,6 +5947,52 @@ void nameOfKeptPart(const QString &name, const QString &type, QString *folder, Q
 
 } // namespace
 
+namespace {
+
+// The relationships of a part a copy carries: the ones that name a part the document has. A link to a part that is not there ("/word/gone.bin", "../../x"), or out of the file, is dropped when the copy is made
+// (no part, no relationship written); `dropped` collects the Ids of what was dropped, so the XML that names them is made whole. External links (a workbook kept elsewhere) are dropped the same way: a chart linked
+// to a workbook outside the file pastes without that link.
+QVector<office::Relationship> linksCarried(const WriteDoc &doc, const QVector<office::Relationship> &links, QSet<QString> *dropped)
+{
+    QVector<office::Relationship> out;
+    for (const office::Relationship &r : links) {
+        if (!r.external && !doc.partData(r.target).isEmpty()) out.push_back(r);
+        else dropped->insert(r.id);
+    }
+    return out;
+}
+
+// XML that names the Ids in `dropped` without them: the elements that only link a chart to data or a drawing are taken out (the chart then draws from the numbers it stores); `broken` when something else still
+// names one (a picture a fill uses), so the chart cannot be drawn whole without it.
+QByteArray withoutDroppedLinks(const QByteArray &xml, const QSet<QString> &dropped, bool *broken)
+{
+    if (dropped.isEmpty()) return xml;
+    // (Only the Ids the XML names are looked for, and no more than a few: a file that names many that are gone is not made whole.)
+    static const QRegularExpression named(QStringLiteral("\\br:\\w+=\"([^\"]*)\""));
+    QString text = QString::fromUtf8(xml);
+    QSet<QString> gone;
+    for (QRegularExpressionMatchIterator it = named.globalMatch(text); it.hasNext();) {
+        const QString id = it.next().captured(1);
+        if (dropped.contains(id)) gone.insert(id);
+        if (gone.size() > 16) {
+            *broken = true;
+            return xml;
+        }
+    }
+    for (const QString &id : std::as_const(gone)) {
+        const QString quoted = QRegularExpression::escape(id);
+        const QRegularExpression whole(QStringLiteral("<(\\w+:)?externalData\\b[^>]*\"%1\"[^>]*?(/>|>.*?</(\\w+:)?externalData>)").arg(quoted), QRegularExpression::DotMatchesEverythingOption);
+        const QRegularExpression shapes(QStringLiteral("<(\\w+:)?userShapes\\b[^>]*\"%1\"[^>]*?/>").arg(quoted));
+        text.remove(whole);
+        text.remove(shapes);
+        const QRegularExpression stillNamed(QStringLiteral("\\br:\\w+=\"%1\"").arg(quoted));
+        if (text.contains(stillNamed)) *broken = true;
+    }
+    return text.toUtf8();
+}
+
+} // namespace
+
 ChartCopy chartCopyOf(const WriteDoc &doc, const QString &id)
 {
     ChartCopy out;
@@ -5956,49 +6002,68 @@ ChartCopy chartCopyOf(const WriteDoc &doc, const QString &id)
     if (target.isEmpty()) return out;
     out.xml = doc.partData(target, &out.contentType);
     if (out.xml.isEmpty()) return out;
-    out.rels = doc.relationshipsOfPart(target);
+    QSet<QString> dropped;
+    out.rels = linksCarried(doc, doc.relationshipsOfPart(target), &dropped);
+    out.xml = withoutDroppedLinks(out.xml, dropped, &out.broken);
     const jp::KeptChartLimits limits = jp::keptChartLimits();
-    QSet<QString> seen{target};
+    QSet<QString> seen{target.toLower()};
     QStringList queue;
-    for (const office::Relationship &r : std::as_const(out.rels))
-        if (!r.external) queue << r.target;
+    for (const office::Relationship &r : std::as_const(out.rels)) queue << r.target;
     qint64 bytes = 0;
     for (qsizetype i = 0; i < queue.size(); ++i) {
-        if (seen.contains(queue[i])) continue;
-        seen.insert(queue[i]);
+        if (seen.contains(queue[i].toLower())) continue;
+        seen.insert(queue[i].toLower());
         ChartCopy::Part part;
         part.name = queue[i];
         part.data = doc.partData(part.name, &part.contentType);
-        part.rels = doc.relationshipsOfPart(part.name);
+        QSet<QString> partDropped;
+        part.rels = linksCarried(doc, doc.relationshipsOfPart(part.name), &partDropped);
+        if (part.contentType.endsWith(QLatin1String("xml"))) part.data = withoutDroppedLinks(part.data, partDropped, &out.broken);
         bytes += part.data.size();
         if (out.parts.size() + 1 > limits.parts || bytes > limits.copied) {
             out.parts.clear();
             out.tooLarge = true;
             return out;
         }
-        for (const office::Relationship &r : std::as_const(part.rels))
-            if (!r.external) queue << r.target;
+        for (const office::Relationship &r : std::as_const(part.rels)) queue << r.target;
         out.parts.push_back(part);
     }
     return out;
 }
 
-QString putChartCopy(WriteDoc &doc, const ChartCopy &copy, QString *problem)
+qint64 ChartCopy::bytes() const
 {
-    const jp::KeptChartLimits limits = jp::keptChartLimits();
-    // The workbooks and bytes the copy would add to what the document keeps: all or none of it goes in.
-    int workbooks = 0;
-    qint64 mine = 0;
-    bool fits = !copy.tooLarge && copy.parts.size() <= limits.parts;
+    qint64 n = xml.size();
+    for (const Part &part : parts) n += part.data.size();
+    return n;
+}
+
+// What a chart copy would add to the document: the workbooks it keeps and their bytes; false when it cannot go in whatever the document holds (too large, a part past the most a workbook is).
+static bool chartNeeds(const ChartCopy &copy, const jp::KeptChartLimits &limits, int *workbooks, qint64 *bytes)
+{
+    bool fits = !copy.tooLarge && !copy.broken && copy.parts.size() <= limits.parts;
     auto countBooks = [&](const QVector<office::Relationship> &links) {
         for (const office::Relationship &r : links)
-            if (!r.external && r.type.endsWith(QLatin1String("/package"))) ++workbooks;
+            if (!r.external && r.type.endsWith(QLatin1String("/package"))) ++*workbooks;
     };
     countBooks(copy.rels);
     for (const ChartCopy::Part &part : copy.parts) {
         countBooks(part.rels);
-        mine += part.data.size();
+        *bytes += part.data.size();
         if (part.data.size() > limits.workbook) fits = false;
+    }
+    return fits;
+}
+
+QString chartsRefusal(const WriteDoc &doc, const QVector<const ChartCopy *> &copies)
+{
+    const jp::KeptChartLimits limits = jp::keptChartLimits();
+    int workbooks = 0;
+    qint64 mine = 0;
+    bool fits = true;
+    for (const ChartCopy *copy : copies) {
+        if (copy->broken) return QCoreApplication::translate("jp::write::Pictures", "Nothing is pasted, because a chart in this copy refers to a part that is not in the document it came from.");
+        fits = chartNeeds(*copy, limits, &workbooks, &mine) && fits;
     }
     if (fits && workbooks > 0) {
         int held = 0;
@@ -6006,18 +6071,26 @@ QString putChartCopy(WriteDoc &doc, const ChartCopy &copy, QString *problem)
         keptWorkbooksOf(doc, &held, &bytes);
         fits = held + workbooks <= limits.workbooks && bytes + mine <= limits.bytes;
     }
-    if (!fits) {
-        *problem = QCoreApplication::translate("jp::write::Pictures", "This chart is not pasted, because its workbook and the other parts it keeps come to more than JeffWrite holds in one document.");
+    if (fits) return QString();
+    return QCoreApplication::translate("jp::write::Pictures", "Nothing is pasted, because this document already holds as many charts with data as JeffWrite keeps, or a chart's data is too large.");
+}
+
+QString putChartCopy(WriteDoc &doc, const ChartCopy &copy, QString *problem)
+{
+    // (All or none of it goes in: the limits are checked, for the whole paste, before the first chart is put in. A document's own check here is for a caller that puts in one.)
+    if (const QString refusal = chartsRefusal(doc, {&copy}); !refusal.isEmpty()) {
+        *problem = refusal;
         return QString();
     }
     QHash<QString, QString> names;
     const QString rid = doc.addRelatedPart(QStringLiteral("/word/charts"), QStringLiteral("chart"), QStringLiteral("xml"), copy.xml, QString::fromLatin1(kChartContentType), QString::fromLatin1(kChartRelationship));
-    const QString chartPart = doc.mainRelationshipsForTest().last().target;
+    const QString chartPart = doc.mainRelationship(rid).target;
     for (const ChartCopy::Part &part : copy.parts) {
         QString folder, base, extension;
         nameOfKeptPart(part.name, part.contentType, &folder, &base, &extension);
         names.insert(part.name, doc.addOwnedPart(folder, base, extension, part.data, part.contentType));
     }
+    // (A link the copy did not carry, to a part that is not there or to a file outside, is not made; a link to a part of the copy goes to the part made for it.)
     auto linksOf = [&names](const QVector<office::Relationship> &links) {
         QVector<office::Relationship> out;
         for (office::Relationship r : links) {
@@ -6249,11 +6322,19 @@ bool objectBudgetOf(const WriteDoc &doc, const QString &leave, office::ole::Obje
 
 } // namespace
 
-QString putObjectCopy(WriteDoc &doc, const QByteArray &bytes, const QString &extension, const QString &contentType, const QString &relationshipType, QString *problem)
+QString objectsRefusal(const WriteDoc &doc, const QVector<qint64> &sizes)
 {
     office::ole::ObjectBudget budget;
-    if (!objectBudgetOf(doc, QString(), &budget) || !budget.admit(bytes.size(), 0)) {
-        *problem = QCoreApplication::translate("jp::write::Pictures", "This object is not pasted, because this document already holds as many objects from other programs as JeffWrite keeps.");
+    bool fits = objectBudgetOf(doc, QString(), &budget);
+    for (qint64 size : sizes) fits = fits && budget.admit(size, 0);
+    if (fits) return QString();
+    return QCoreApplication::translate("jp::write::Pictures", "Nothing is pasted, because this document already holds as many objects as JeffWrite keeps, or an object is too large.");
+}
+
+QString putObjectCopy(WriteDoc &doc, const QByteArray &bytes, const QString &extension, const QString &contentType, const QString &relationshipType, QString *problem)
+{
+    if (const QString refusal = objectsRefusal(doc, {qint64(bytes.size())}); !refusal.isEmpty()) {
+        *problem = refusal;
         return QString();
     }
     return doc.addRelatedPart(QStringLiteral("/word/embeddings"), QStringLiteral("object"), extension, bytes, contentType, relationshipType);

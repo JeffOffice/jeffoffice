@@ -559,15 +559,21 @@ struct ChartCopy {
     QVector<office::Relationship> rels;
     QVector<Part> parts;
     bool tooLarge = false;
+    bool broken = false;    // something the chart draws with is a part that is not there (a picture a fill uses): it cannot be pasted whole
     bool isEmpty() const { return xml.isEmpty(); }
+    qint64 bytes() const;   // the chart's XML and every part it keeps
 };
 // The chart the main part's relationship `id` names, as a copy carries it (empty for an Id that names no chart).
 ChartCopy chartCopyOf(const WriteDoc &doc, const QString &id);
+// Why these charts, all together, cannot go in the document (the workbooks it keeps, their bytes, the parts of one chart, a link that is gone), in words for the person; empty when they fit.
+QString chartsRefusal(const WriteDoc &doc, const QVector<const ChartCopy *> &copies);
 // Puts a copied chart in the document, with its kept parts under names of this document's own; the Id of the relationship made. Empty, with `problem` the reason, and nothing put in, when
 // the parts do not fit the limits of the document (the workbooks it keeps, their bytes, and the parts of one chart).
 QString putChartCopy(WriteDoc &doc, const ChartCopy &copy, QString *problem);
 // The same for the package of an object of another program (a link of the main part of the type given, as the copy carried it): the Id of the relationship made, or empty with `problem` when the
 // document is held to as many objects as it keeps.
+// Why objects of these sizes (bytes), all together, cannot go in the document; empty when they fit.
+QString objectsRefusal(const WriteDoc &doc, const QVector<qint64> &sizes);
 QString putObjectCopy(WriteDoc &doc, const QByteArray &bytes, const QString &extension, const QString &contentType, const QString &relationshipType, QString *problem);
 bool setChartWorkbookData(WriteDoc &doc, int position, const ChartData &data);
 // A chart of the kind at the cursor (in line with the text), in place of a selection, one step that undoes; `size` (points; empty for the usual 360 by 216) is held to the least and most
