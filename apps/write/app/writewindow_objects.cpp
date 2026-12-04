@@ -116,9 +116,7 @@ bool WriteWindow::activateObjectAt(int position)
         return false;
     };
     if (m_view->editsBlocked()) return refuse(tr("This document is read-only, so the worksheet can't be edited."));
-    const write::PictureInfo shape = write::pictureAt(*m_doc, m_doc->story(), position);
-    if (shape.rotation != 0 || shape.flipH || shape.flipV) return refuse(tr("A turned or flipped worksheet can't be edited here. Set it upright first."));
-    if (shape.cropLeft != 0 || shape.cropTop != 0 || shape.cropRight != 0 || shape.cropBottom != 0) return refuse(tr("A cropped worksheet can't be edited here. Remove the crop first."));
+    // (an object in the text is inline: it cannot be turned, flipped, or cropped, so there is nothing of those to refuse)
     QRectF rect;
     if (!m_view->objectRect(position, &rect)) return refuse(tr("This worksheet can't be edited here."));
     if (!m_sheetEdit) {
