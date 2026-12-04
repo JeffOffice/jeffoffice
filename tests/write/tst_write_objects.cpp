@@ -9,8 +9,11 @@
 #include "app/writeinfo.h"
 #include "app/writewindow.h"
 #include "core/appinfo.h"
+#include "core/chartobject.h"
 #include "core/fonts.h"
+#include "core/equationops.h"
 #include "core/pictureops.h"
+#include "core/tableops.h"
 #include "io/zip.h"
 #include "office/chart.h"
 #include "office/chart_write.h"
@@ -19,6 +22,7 @@
 
 #include <QApplication>
 #include <QClipboard>
+#include <QCryptographicHash>
 #include <QMenu>
 #include <QMimeData>
 #include <QPushButton>
@@ -116,6 +120,110 @@ int partsNamed(const QByteArray &zip, const QString &part)
     return n;
 }
 
+
+// What a document holds of the kinds that are copied between windows, as one line each: the kind and what makes it that one (a chart's numbers, an object's package, an equation's line).
+QStringList heldKinds(WriteDoc &doc)
+{
+    QStringList out;
+    QTextDocument *story = doc.story();
+    for (int at = 0; at < story->characterCount() - 1; ++at) {
+        if (const QString line = equationAt(doc, at); !line.isEmpty()) out << QStringLiteral("equation:") + line;
+        if (const auto object = objectAt(doc, at)) {
+            out << QStringLiteral("object:") + QString::fromLatin1(QCryptographicHash::hash(object->partBytes, QCryptographicHash::Sha1).toHex());
+            continue;
+        }
+        if (!isDrawnObjectAt(story, at)) continue;
+        const PictureInfo info = pictureAt(doc, story, at);
+        if (info.kind == DrawnKind::Chart) {
+            const office::sheet::ChartInfo chart = chartAt(doc, at);
+            QString numbers;
+            for (const QVector<double> &row : chart.data.values)
+                for (double v : row) numbers += QString::number(v) + QLatin1Char(',');
+            out << QStringLiteral("chart:") + (chart.valid ? numbers : QStringLiteral("unreadable"));
+        } else if (info.kind == DrawnKind::TextBox) {
+            out << QStringLiteral("textbox");
+        } else if (info.kind == DrawnKind::Picture) {
+            out << QStringLiteral("picture");
+        } else {
+            out << QStringLiteral("drawn");
+        }
+    }
+    int cells = 0;
+    for (QTextBlock b = story->begin(); b.isValid(); b = b.next()) cells += inTable(b) ? 1 : 0;
+    if (cells > 0) out << QStringLiteral("table:%1").arg(cells);
+    return out;
+}
+
+// Puts a kind in a document at the caret (a position of "Hello world"); false if it could not be put in.
+bool putKind(WriteDoc &doc, const QString &kind)
+{
+    QTextCursor c(doc.story());
+    c.setPosition(5);
+    if (kind == QLatin1String("chart")) return insertChart(doc, c, ChartForm::Column) == PictureResult::Ok;
+    if (kind == QLatin1String("picture")) {
+        QImage image(40, 30, QImage::Format_RGB32);
+        image.fill(Qt::red);
+        return insertPictureImage(doc, c, image) == PictureResult::Ok;
+    }
+    if (kind == QLatin1String("equation")) return insertEquation(doc, c, QStringLiteral("x^2+1"));
+    if (kind == QLatin1String("textbox")) return insertTextBox(doc, c, textBoxDesigns().first()) == PictureResult::Ok;
+    if (kind == QLatin1String("table")) return insertTable(doc, c, NewTable());
+    return false;
+}
+
+// Copies the first thing of the kind in the first window and pastes it at the end of the second: what the second window holds after.
+QStringList copyAcrossWindows(const QString &kind, WriteWindow &a, WriteWindow &b)
+{
+    QTextCursor c(a.document()->story());
+    c.setPosition(5);
+    c.setPosition(6, QTextCursor::KeepAnchor);
+    if (kind == QLatin1String("table")) {
+        c.setPosition(0);
+        c.setPosition(a.document()->story()->characterCount() - 1, QTextCursor::KeepAnchor);
+    }
+    if (kind == QLatin1String("equation") || kind == QLatin1String("textbox") || kind == QLatin1String("object")) {
+        c.setPosition(5);
+        c.setPosition(6, QTextCursor::KeepAnchor);
+    }
+    a.view()->setCursor(c);
+    a.view()->copy();
+    QTextCursor d(b.document()->story());
+    d.setPosition(b.document()->story()->characterCount() - 1);
+    b.view()->setCursor(d);
+    b.view()->paste();
+    return heldKinds(*b.document());
+}
+
+// The chart of a saved file and the workbook it keeps, as bytes (the first chart part).
+struct SavedChart {
+    QByteArray chart, book;
+    int charts = 0, books = 0;
+};
+SavedChart chartsOfFile(const QString &path)
+{
+    SavedChart out;
+    QFile f(path);
+    if (!f.open(QIODevice::ReadOnly)) return out;
+    office::Package p;
+    if (!p.read(f.readAll())) return out;
+    for (const QString &name : p.partNames()) {
+        if (!name.startsWith(QLatin1String("/word/charts/")) || !name.endsWith(QLatin1String(".xml"))) continue;
+        ++out.charts;
+        if (out.chart.isEmpty()) out.chart = p.part(name);
+        for (const office::Relationship &r : p.relationships(name)) {
+            ++out.books;
+            if (out.book.isEmpty()) out.book = p.part(r.target);
+        }
+    }
+    return out;
+}
+
+// Holds the kept-chart limits lower for a test and puts them back whatever happens.
+struct LimitsLowered {
+    explicit LimitsLowered(int workbooks) { jp::setKeptChartLimitsForTest(workbooks); }
+    ~LimitsLowered() { jp::setKeptChartLimitsForTest(); }
+};
+
 } // namespace
 
 class ObjectWindowTests : public QObject {
@@ -127,6 +235,134 @@ private Q_SLOTS:
         Q_INIT_RESOURCE(write);
         setAppInfo(writeAppInfo());
         initCore();
+    }
+
+    // A thing copied in one window comes whole into another window's document (the inventory, one kind a time).
+    void everyKindCopiedInOneWindowArrivesInAnother_data()
+    {
+        QTest::addColumn<QString>("kind");
+        for (const char *k : {"chart", "picture", "equation", "textbox", "table"}) QTest::newRow(k) << QString::fromLatin1(k);
+    }
+    void everyKindCopiedInOneWindowArrivesInAnother()
+    {
+        QFETCH(QString, kind);
+        Win a, b;
+        QVERIFY(putKind(*a.w.document(), kind));
+        const QStringList had = heldKinds(*a.w.document());
+        QVERIFY(!had.isEmpty());
+        const QStringList now = copyAcrossWindows(kind, a.w, b.w);
+        qInfo().noquote() << "INVENTORY" << kind << "source" << had.join(QLatin1Char(' ')) << "second" << now.join(QLatin1Char(' '));
+        QCOMPARE(now, had);
+        QApplication::clipboard()->clear();
+    }
+
+    // The chart copied in one window comes whole into another window's document: its numbers and its workbook, in one step of Undo, after the second document is saved and opened again; the first is
+    // unchanged, and editing the numbers of one does not change the other.
+    void aChartCopiedInOneWindowIsWholeAndItsOwnInAnother()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        Win a, b;
+        QVERIFY(putKind(*a.w.document(), QStringLiteral("chart")));
+        const QString first = dir.filePath(QStringLiteral("a.docx"));
+        QVERIFY(a.w.saveTo(first, true));
+        const SavedChart before = chartsOfFile(first);
+        QCOMPARE(before.charts, 1);
+        QVERIFY(before.book.startsWith("PK"));
+        const QString plainBefore = b.w.document()->story()->toPlainText();
+        QStringList told;
+        QObject::connect(b.w.view(), &PageView::notice, [&](const QString &text) { told << text; });
+        const QStringList now = copyAcrossWindows(QStringLiteral("chart"), a.w, b.w);
+        QCOMPARE(now.size(), 1);
+        QVERIFY(now[0].startsWith(QLatin1String("chart:4.3,")));
+        QVERIFY(told.isEmpty());
+        // The second document, saved and opened again in a window of its own.
+        const QString second = dir.filePath(QStringLiteral("b.docx"));
+        QVERIFY(b.w.saveTo(second, true));
+        const SavedChart after = chartsOfFile(second);
+        QCOMPARE(after.charts, 1);
+        QCOMPARE(after.books, 1);
+        QCOMPARE(after.chart, before.chart);
+        QCOMPARE(after.book, before.book);
+        {
+            WriteWindow again;
+            QVERIFY(again.openFile(second));
+            QCOMPARE(heldKinds(*again.document()), now);
+        }
+        // The first document is as it was.
+        const QString firstAfter = dir.filePath(QStringLiteral("a2.docx"));
+        QVERIFY(a.w.saveTo(firstAfter, true));
+        const SavedChart unchanged = chartsOfFile(firstAfter);
+        QCOMPARE(unchanged.chart, before.chart);
+        QCOMPARE(unchanged.book, before.book);
+        // Each has its own: the numbers of the pasted one changed leave the first's alone.
+        int at = -1;
+        for (int i = 0; i < b.w.document()->story()->characterCount() - 1 && at < 0; ++i)
+            if (isDrawnObjectAt(b.w.document()->story(), i)) at = i;
+        QVERIFY(at >= 0);
+        office::sheet::ChartData data = chartAt(*b.w.document(), at).data;
+        data.values[0][0] = 99;
+        QVERIFY(setChartData(*b.w.document(), at, data));
+        QVERIFY(heldKinds(*b.w.document())[0].startsWith(QLatin1String("chart:99,")));
+        QVERIFY(heldKinds(*a.w.document())[0].startsWith(QLatin1String("chart:4.3,")));
+        QVERIFY(b.w.saveTo(second, true));
+        QVERIFY(chartsOfFile(second).book != before.book);
+        // One step of Undo takes the chart (and the edit before it) out.
+        b.w.view()->undo();
+        b.w.view()->undo();
+        QCOMPARE(b.w.document()->story()->toPlainText(), plainBefore);
+        QVERIFY(heldKinds(*b.w.document()).isEmpty());
+        QApplication::clipboard()->clear();
+    }
+
+    // A chart that would pass what the document keeps is left out whole, and the person is told why.
+    void aChartThatDoesNotFitTheDocumentIsRefusedInWords()
+    {
+        Win a, b;
+        QVERIFY(putKind(*a.w.document(), QStringLiteral("chart")));
+        QVERIFY(putKind(*b.w.document(), QStringLiteral("chart")));
+        const QString plainBefore = b.w.document()->story()->toPlainText();
+        const QStringList held = heldKinds(*b.w.document());
+        QCOMPARE(held.size(), 1);
+        const LimitsLowered lowered(1);   // (one workbook is the most: the second document already keeps one)
+        QStringList told;
+        QObject::connect(b.w.view(), &PageView::notice, [&](const QString &text) { told << text; });
+        const QStringList now = copyAcrossWindows(QStringLiteral("chart"), a.w, b.w);
+        QCOMPARE(now, held);
+        QCOMPARE(told.size(), 1);
+        QVERIFY2(told[0].contains(QLatin1String("not pasted")), qPrintable(told.join(QLatin1Char('|'))));
+        QCOMPARE(b.w.document()->story()->toPlainText(), plainBefore);
+        // (nothing half-pasted: the document saves with the one chart and the one workbook it had)
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString path = dir.filePath(QStringLiteral("b.docx"));
+        QVERIFY(b.w.saveTo(path, true));
+        const SavedChart saved = chartsOfFile(path);
+        QCOMPARE(saved.charts, 1);
+        QCOMPARE(saved.books, 1);
+        QApplication::clipboard()->clear();
+    }
+
+    // An object of another program (a range of a workbook) copied in one window comes into another window's document with its package.
+    void anObjectCopiedInOneWindowArrivesInAnother()
+    {
+        QTemporaryDir dir;
+        const QString book = saved(dir, QStringLiteral("book.xlsx"), objects::rangePackage(gridOf({"Name", "Total", "North", "12"}, 2)));
+        Win a, b;
+        QVERIFY(a.w.insertObjectFrom(objects::Source::Range, book, QStringLiteral("A1:B2")));
+        const QStringList had = heldKinds(*a.w.document());
+        QCOMPARE(had.size(), 1);
+        QVERIFY(had[0].startsWith(QLatin1String("object:")));
+        const QStringList now = copyAcrossWindows(QStringLiteral("object"), a.w, b.w);
+        qInfo().noquote() << "INVENTORY object source" << had.join(QLatin1Char(' ')) << "second" << now.join(QLatin1Char(' '));
+        QCOMPARE(now, had);
+        // (saved from the second window and opened again: the package is there)
+        const QString second = dir.filePath(QStringLiteral("b.docx"));
+        QVERIFY(b.w.saveTo(second, true));
+        WriteWindow again;
+        QVERIFY(again.openFile(second));
+        QCOMPARE(heldKinds(*again.document()), had);
+        QApplication::clipboard()->clear();
     }
 
     void aRangeFromAFileIsPutInWithItsPicture()

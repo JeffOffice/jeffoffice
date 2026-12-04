@@ -5947,6 +5947,91 @@ void nameOfKeptPart(const QString &name, const QString &type, QString *folder, Q
 
 } // namespace
 
+ChartCopy chartCopyOf(const WriteDoc &doc, const QString &id)
+{
+    ChartCopy out;
+    QString target;
+    for (const office::Relationship &r : doc.mainRelationships())
+        if (r.id == id && !r.external && r.type.endsWith(QLatin1String("/chart"))) target = r.target;
+    if (target.isEmpty()) return out;
+    out.xml = doc.partData(target, &out.contentType);
+    if (out.xml.isEmpty()) return out;
+    out.rels = doc.relationshipsOfPart(target);
+    const jp::KeptChartLimits limits = jp::keptChartLimits();
+    QSet<QString> seen{target};
+    QStringList queue;
+    for (const office::Relationship &r : std::as_const(out.rels))
+        if (!r.external) queue << r.target;
+    qint64 bytes = 0;
+    for (qsizetype i = 0; i < queue.size(); ++i) {
+        if (seen.contains(queue[i])) continue;
+        seen.insert(queue[i]);
+        ChartCopy::Part part;
+        part.name = queue[i];
+        part.data = doc.partData(part.name, &part.contentType);
+        part.rels = doc.relationshipsOfPart(part.name);
+        bytes += part.data.size();
+        if (out.parts.size() + 1 > limits.parts || bytes > limits.copied) {
+            out.parts.clear();
+            out.tooLarge = true;
+            return out;
+        }
+        for (const office::Relationship &r : std::as_const(part.rels))
+            if (!r.external) queue << r.target;
+        out.parts.push_back(part);
+    }
+    return out;
+}
+
+QString putChartCopy(WriteDoc &doc, const ChartCopy &copy, QString *problem)
+{
+    const jp::KeptChartLimits limits = jp::keptChartLimits();
+    // The workbooks and bytes the copy would add to what the document keeps: all or none of it goes in.
+    int workbooks = 0;
+    qint64 mine = 0;
+    bool fits = !copy.tooLarge && copy.parts.size() <= limits.parts;
+    auto countBooks = [&](const QVector<office::Relationship> &links) {
+        for (const office::Relationship &r : links)
+            if (!r.external && r.type.endsWith(QLatin1String("/package"))) ++workbooks;
+    };
+    countBooks(copy.rels);
+    for (const ChartCopy::Part &part : copy.parts) {
+        countBooks(part.rels);
+        mine += part.data.size();
+        if (part.data.size() > limits.workbook) fits = false;
+    }
+    if (fits && workbooks > 0) {
+        int held = 0;
+        qint64 bytes = 0;
+        keptWorkbooksOf(doc, &held, &bytes);
+        fits = held + workbooks <= limits.workbooks && bytes + mine <= limits.bytes;
+    }
+    if (!fits) {
+        *problem = QCoreApplication::translate("jp::write::Pictures", "This chart is not pasted, because its workbook and the other parts it keeps come to more than JeffWrite holds in one document.");
+        return QString();
+    }
+    QHash<QString, QString> names;
+    const QString rid = doc.addRelatedPart(QStringLiteral("/word/charts"), QStringLiteral("chart"), QStringLiteral("xml"), copy.xml, QString::fromLatin1(kChartContentType), QString::fromLatin1(kChartRelationship));
+    const QString chartPart = doc.mainRelationshipsForTest().last().target;
+    for (const ChartCopy::Part &part : copy.parts) {
+        QString folder, base, extension;
+        nameOfKeptPart(part.name, part.contentType, &folder, &base, &extension);
+        names.insert(part.name, doc.addOwnedPart(folder, base, extension, part.data, part.contentType));
+    }
+    auto linksOf = [&names](const QVector<office::Relationship> &links) {
+        QVector<office::Relationship> out;
+        for (office::Relationship r : links) {
+            r.target = names.value(r.target);
+            if (!r.external && !r.target.isEmpty()) out.push_back(r);
+        }
+        return out;
+    };
+    if (const auto own = linksOf(copy.rels); !own.isEmpty()) doc.setPartRelationships(chartPart, own);
+    for (const ChartCopy::Part &part : copy.parts)
+        if (const auto own = linksOf(part.rels); !own.isEmpty()) doc.setPartRelationships(names.value(part.name), own);
+    return rid;
+}
+
 PictureResult insertChartFromFile(WriteDoc &doc, QTextCursor &c, const jp::ChartFile &file, int index, QStringList *told, QString *problem)
 {
     if (c.document() != doc.story()) {
@@ -6161,6 +6246,20 @@ bool objectBudgetOf(const WriteDoc &doc, const QString &leave, office::ole::Obje
     }
     return true;
 }
+
+} // namespace
+
+QString putObjectCopy(WriteDoc &doc, const QByteArray &bytes, const QString &extension, const QString &contentType, const QString &relationshipType, QString *problem)
+{
+    office::ole::ObjectBudget budget;
+    if (!objectBudgetOf(doc, QString(), &budget) || !budget.admit(bytes.size(), 0)) {
+        *problem = QCoreApplication::translate("jp::write::Pictures", "This object is not pasted, because this document already holds as many objects from other programs as JeffWrite keeps.");
+        return QString();
+    }
+    return doc.addRelatedPart(QStringLiteral("/word/embeddings"), QStringLiteral("object"), extension, bytes, contentType, relationshipType);
+}
+
+namespace {
 
 // The package and the picture of an object put in the document, and the Ids of their relationships.
 bool putObjectParts(WriteDoc &doc, const office::ole::EmbeddedObject &object, QString *objectId, QString *pictureId, bool *pictureAdded)

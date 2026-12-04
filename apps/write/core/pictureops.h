@@ -546,6 +546,29 @@ ChartInfo chartAt(const WriteDoc &doc, int position);
 // The workbook kept beside the chart at `position` (the part its c:externalData names); empty for a chart with none. And the chart's numbers changed when they are cells of that workbook (the cells
 // and the values the chart stores, from the grid; one step that undoes; false when it can't be done or changes nothing).
 QByteArray chartWorkbookAt(const WriteDoc &doc, int position);
+// A chart as a copy carries it to another document: its part, the relationships of the part, and every part it keeps (its workbook, a drawing laid over it...) with theirs, named as the
+// document it was copied from names them. `tooLarge`: the kept parts come to more than a copy carries (nothing of them is taken).
+struct ChartCopy {
+    struct Part {
+        QString name, contentType;
+        QByteArray data;
+        QVector<office::Relationship> rels;
+    };
+    QByteArray xml;
+    QString contentType;
+    QVector<office::Relationship> rels;
+    QVector<Part> parts;
+    bool tooLarge = false;
+    bool isEmpty() const { return xml.isEmpty(); }
+};
+// The chart the main part's relationship `id` names, as a copy carries it (empty for an Id that names no chart).
+ChartCopy chartCopyOf(const WriteDoc &doc, const QString &id);
+// Puts a copied chart in the document, with its kept parts under names of this document's own; the Id of the relationship made. Empty, with `problem` the reason, and nothing put in, when
+// the parts do not fit the limits of the document (the workbooks it keeps, their bytes, and the parts of one chart).
+QString putChartCopy(WriteDoc &doc, const ChartCopy &copy, QString *problem);
+// The same for the package of an object of another program (a link of the main part of the type given, as the copy carried it): the Id of the relationship made, or empty with `problem` when the
+// document is held to as many objects as it keeps.
+QString putObjectCopy(WriteDoc &doc, const QByteArray &bytes, const QString &extension, const QString &contentType, const QString &relationshipType, QString *problem);
 bool setChartWorkbookData(WriteDoc &doc, int position, const ChartData &data);
 // A chart of the kind at the cursor (in line with the text), in place of a selection, one step that undoes; `size` (points; empty for the usual 360 by 216) is held to the least and most
 // a picture's is. Unreadable for data that is empty, or has more than the most categories or series, or numbers that are not numbers.

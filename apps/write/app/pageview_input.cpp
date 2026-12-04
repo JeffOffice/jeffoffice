@@ -528,6 +528,7 @@ void PageView::runPaste(bool smart, const std::function<void()> &put, int from)
 {
     const quint64 stepsBefore = m_doc->nextStepSerial();
     m_doc->trackNotice.clear();
+    m_doc->pictureNotice.clear();
     m_cursor.beginEditBlock();
     if (smart) smartPaste(*m_doc, m_cursor, put);
     else put();
@@ -537,6 +538,8 @@ void PageView::runPaste(bool smart, const std::function<void()> &put, int from)
     // (A paste that made a change that is not recorded as a tracked change, as new columns are, says so once the step is made.)
     if (!m_doc->trackNotice.isEmpty() && m_doc->nextStepSerial() > stepsBefore) m_doc->noteUntrackedChange();
     m_doc->trackNotice.clear();
+    // (A picture or a chart the document has no room for is left out of the paste, and the paste says so.)
+    if (!m_doc->pictureNotice.isEmpty()) Q_EMIT notice(m_doc->pictureNotice);
 }
 
 void PageView::pasteListAs(ListPaste how)

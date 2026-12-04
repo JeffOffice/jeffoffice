@@ -4,6 +4,7 @@
 // page view call these; they know nothing of pages.
 
 #include "core/writedoc.h"
+#include "core/pictureops.h"
 #include "core/tableops.h"
 #include "core/writeprops.h"
 #include "text/textengine.h"
@@ -175,8 +176,9 @@ struct Clip {
     struct Link {
         QString id, type, target;
         bool external = false;
-        QByteArray data;            // the bytes of a part that is a picture
+        QByteArray data;            // the bytes of a part that is a picture, or the package of an object
         QString contentType;
+        ChartCopy chart;            // a chart: its part, and the parts it keeps
     };
     QTextDocumentFragment fragment;
     quint64 source = 0;             // the document it was copied from

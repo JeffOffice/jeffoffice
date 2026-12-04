@@ -2347,6 +2347,8 @@ Clip copySelection(const WriteDoc &doc, const QTextCursor &whole, bool keepChang
         link.target = r.target;
         link.external = r.external;
         if (!r.external && r.type.endsWith(QLatin1String("/image"))) link.data = doc.partData(r.target, &link.contentType);
+        if (!r.external && r.type.endsWith(QLatin1String("/chart"))) link.chart = chartCopyOf(doc, r.id);
+        if (!r.external && (r.type.endsWith(QLatin1String("/package")) || r.type.endsWith(QLatin1String("/oleObject")))) link.data = doc.partData(r.target, &link.contentType);
         clip.links.push_back(link);
     }
     return clip;
@@ -2474,6 +2476,22 @@ void pasteClip(WriteDoc &doc, QTextCursor &c, const Clip &clip)
                     if (added && doc.mediaBytes() > doc.mediaLimit) {
                         doc.removeMedia(id);
                         doc.pictureNotice = QCoreApplication::translate("jp::write::Pictures", "The pictures in this document are as large together as JeffWrite puts in one, so this one is not added.");
+                        *ok = false;
+                        return raw;
+                    }
+                } else if ((link->type.endsWith(QLatin1String("/package")) || link->type.endsWith(QLatin1String("/oleObject"))) && !link->data.isEmpty()) {
+                    QString problem;
+                    id = putObjectCopy(doc, link->data, link->target.section(QLatin1Char('.'), -1).toLower(), link->contentType, link->type, &problem);
+                    if (id.isEmpty()) {
+                        doc.pictureNotice = problem;
+                        *ok = false;
+                        return raw;
+                    }
+                } else if (link->type.endsWith(QLatin1String("/chart")) && !link->chart.isEmpty()) {
+                    QString problem;
+                    id = putChartCopy(doc, link->chart, &problem);
+                    if (id.isEmpty()) {
+                        doc.pictureNotice = problem;
                         *ok = false;
                         return raw;
                     }
