@@ -651,7 +651,7 @@ void WriteTests::pastingBeforeAHeadingThatEndsASectionLeavesItAlone()
 
 
 // A copy made in one document and pasted into another carries its pictures (the bytes, in a part of the new file, with a relationship of its
-// own) and its hyperlinks (a relationship); a piece that refers to a part the new file can't be given (a chart) is not carried, and its
+// own), its hyperlinks (a relationship), and its charts (a part of the new file); a piece that refers to a part the new file can't be given is not carried, and its
 // text is pasted as text. Nothing saved points at a part that is not there.
 void WriteTests::pastingFromAnotherDocumentCarriesPicturesAndLinksAndNothingDangles()
 {
@@ -698,7 +698,7 @@ void WriteTests::pastingFromAnotherDocumentCarriesPicturesAndLinksAndNothingDang
         office::Package p;
         QVERIFY(p.read(saved));
         const QByteArray x = p.part(p.mainPart());
-        QVERIFY(x.contains("A picture: ") && x.contains("link") && x.contains(" end."));
+        QVERIFY(x.contains("A picture: ") && x.contains("link") && x.contains("end."));
         // The picture: a part of the new file with the bytes, a link to it of the new file's own.
         QStringList images;
         for (const QString &n : p.partNames())
@@ -711,9 +711,11 @@ void WriteTests::pastingFromAnotherDocumentCarriesPicturesAndLinksAndNothingDang
         QCOMPARE(links.size(), 1);
         QCOMPARE(links[0].target, QStringLiteral("https://example.com/target"));
         QVERIFY(links[0].external);
-        // The chart: not carried; the file has no chart part and no reference to one.
-        QVERIFY(!x.contains("c:chart"));
-        for (const QString &n : p.partNames()) QVERIFY(!n.contains(QLatin1String("chart")));
+        // The chart: carried, with a part of the new file and one reference to it.
+        QCOMPARE(int(x.count("<c:chart ")), 1);
+        int chartParts = 0;
+        for (const QString &n : p.partNames()) chartParts += n.startsWith(QLatin1String("/word/charts/")) ? 1 : 0;
+        QCOMPARE(chartParts, 1);
     }
     // The last document is closed: the kept bytes a copy's formats stood for are gone, and a paste of it is the text.
     auto later = open(makeDocx("<w:p><w:r><w:t>Later.</w:t></w:r></w:p>", kStyles));
