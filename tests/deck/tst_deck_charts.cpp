@@ -2,6 +2,7 @@
 #include "deckhelpers.h"
 #include "../chartmenu.h"
 #include "../withdialog.h"
+#include "../chartsheethelpers.h"
 #include "../keptlimits.h"
 #include "core/deckcompare.h"
 #include "app/chartactions.h"
@@ -969,10 +970,12 @@ private Q_SLOTS:
         const auto entries = design->filterEntries();
         QCOMPARE(int(entries.size()), 3);
         for (const auto &e : entries) QVERIFY(e.shown);
-        // (Edit Data does the same)
         QVERIFY(design->setSeriesShown(0, false));
-        withDialog([&] { design->editData(); }, QStringLiteral("chartDataDialog"), [](QDialog *) {});
-        for (const auto &e : design->filterEntries()) QVERIFY(e.shown);
+        // (a chart made here has its workbook: Edit Data opens its sheet, whose cells are the same series, so what is filtered stays filtered)
+        withDialog([&] { design->editData(); }, QStringLiteral("chartSheetDialog"), [](QDialog *) {});
+        int hidden = 0;
+        for (const auto &e : design->filterEntries()) hidden += e.shown ? 0 : 1;
+        QCOMPARE(hidden, 1);
     }
 
     // The numbers of a chart that another program saved with its workbook (c:f references and c:externalData) or that is too big to edit here are not edited: the commands are off, the tooltip says why,
@@ -1347,14 +1350,10 @@ private Q_SLOTS:
         }
         QCOMPARE(office::sheet::embeddedWorkbooksOpenedForTest() - opened, qint64(0));
         QCOMPARE(jp::chartInfosMadeForTest() - said, qint64(0));
-        withDialog([&] { w.act(QStringLiteral("chartdesign.editData"))->trigger(); }, QStringLiteral("chartDataDialog"), [&](QDialog *dlg) {
-            auto *table = dlg->findChild<QTableWidget *>(QStringLiteral("chartDataTable"));
-            QVERIFY(table);
-            QCOMPARE(table->rowCount(), 4);
-            QCOMPARE(table->columnCount(), 3);
-            QCOMPARE(table->item(0, 1)->text(), QStringLiteral("Sales"));
-            QCOMPARE(table->item(2, 0)->text(), QStringLiteral("Q2"));
-            QCOMPARE(table->item(3, 2)->text(), QStringLiteral("6"));
+        withDialog([&] { w.act(QStringLiteral("chartdesign.editData"))->trigger(); }, QStringLiteral("chartSheetDialog"), [&](QDialog *dlg) {
+            const jp::testing::SheetCells cells(dlg);
+            QVERIFY(cells.session());
+            const jp::testing::SheetCells *table = &cells;
             table->item(2, 1)->setText(QStringLiteral("42"));
             table->item(0, 2)->setText(QStringLiteral("Expenses"));
         });
@@ -1616,9 +1615,10 @@ private Q_SLOTS:
         ed->select(pic->id);
         w.chartActions()->refresh();
         QVERIFY(jp::chartInfoOfPicture(*ed->doc(), *pic).dataEditable);
-        withDialog([&] { w.act(QStringLiteral("chartdesign.editData"))->trigger(); }, QStringLiteral("chartDataDialog"), [&](QDialog *dlg) {
-            auto *table = dlg->findChild<QTableWidget *>(QStringLiteral("chartDataTable"));
-            QVERIFY(table);
+        withDialog([&] { w.act(QStringLiteral("chartdesign.editData"))->trigger(); }, QStringLiteral("chartSheetDialog"), [&](QDialog *dlg) {
+            const jp::testing::SheetCells cells(dlg);
+            QVERIFY(cells.session());
+            const jp::testing::SheetCells *table = &cells;
             table->item(2, 2)->setText(QStringLiteral("77"));
         });
         const QString saved = dir.filePath(QStringLiteral("out.pptx"));
@@ -1631,6 +1631,63 @@ private Q_SLOTS:
         QVERIFY(info.dataEditable);
         QCOMPARE(info.data.values[1], (QVector<double>{4, 77, 6}));
         QVERIFY(!jp::chartWorkbookOf(*back.editor()->doc(), *charts.first()).isEmpty());
+    }
+
+    // Edit Data opens the workbook's sheet: a formula in a cell the chart reads gives the chart its result, as ONE step with the workbook (one Undo gives back both); Cancel changes nothing; the main
+    // presentation format keeps the workbook with its formula and the chart's numbers, and a copy is left for the other program when JO_REF_DIR names a folder.
+    void aFormulaInAChartsWorkbookIsOneStepAndIsSavedInThePptx()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        QString err;
+        auto d = deck::importPresentation(pack(workbookChartPptx()), &err);
+        QVERIFY2(d, qPrintable(err));
+        DeckWindow w;
+        w.editor()->setDocument(std::move(d));
+        Editor *ed = w.editor();
+        ed->setCurrentPage(0);
+        PictureItem *pic = chartsOn(*ed->doc()).first();
+        ed->select(pic->id);
+        w.chartActions()->refresh();
+        const QByteArray before = jp::chartWorkbookOf(*ed->doc(), *pic);
+        auto values = [&] {
+            office::Chart c;
+            return jp::readChartOf(*ed->doc(), *chartsOn(*ed->doc()).first(), &c) ? c.plots[0].series[0].values : QVector<double>();
+        };
+        int steps = ed->undoStack()->count();
+        withDialog([&] { w.act(QStringLiteral("chartdesign.editData"))->trigger(); }, QStringLiteral("chartSheetDialog"), [](QDialog *dlg) {
+            jp::testing::SheetCells(dlg).item(3, 1)->setText(QStringLiteral("=SUM(B2:B3)*10"));
+        }, false);
+        QCOMPARE(ed->undoStack()->count(), steps);
+        QCOMPARE(jp::chartWorkbookOf(*ed->doc(), *chartsOn(*ed->doc()).first()), before);
+        QCOMPARE(values(), (QVector<double>{10, 20, 40}));   // (the numbers the chart part stored, which are not the workbook's)
+        withDialog([&] { w.act(QStringLiteral("chartdesign.editData"))->trigger(); }, QStringLiteral("chartSheetDialog"), [](QDialog *dlg) {
+            jp::testing::SheetCells(dlg).item(3, 1)->setText(QStringLiteral("=SUM(B2:B3)*10"));
+        });
+        QCOMPARE(ed->undoStack()->count(), steps + 1);
+        QCOMPARE(values(), (QVector<double>{1, 2, 30}));
+        const QByteArray after = jp::chartWorkbookOf(*ed->doc(), *chartsOn(*ed->doc()).first());
+        QVERIFY(after != before);
+        ed->undo();
+        QCOMPARE(jp::chartWorkbookOf(*ed->doc(), *chartsOn(*ed->doc()).first()), before);
+        QCOMPARE(values(), (QVector<double>{10, 20, 40}));   // (the numbers the chart part stored, which are not the workbook's)
+        ed->redo();
+        QCOMPARE(jp::chartWorkbookOf(*ed->doc(), *chartsOn(*ed->doc()).first()), after);
+        QCOMPARE(values(), (QVector<double>{1, 2, 30}));
+        const QString saved = dir.filePath(QStringLiteral("out.pptx"));
+        QVERIFY(w.saveTo(saved));
+        if (const QString ref = qEnvironmentVariable("JO_REF_DIR"); !ref.isEmpty()) QFile::copy(saved, ref + QStringLiteral("/chart-formula.pptx"));
+        DeckWindow back;
+        QVERIFY(back.openFile(saved));
+        const QVector<PictureItem *> charts = chartsOn(*back.editor()->doc(), back.editor()->currentPage());
+        QCOMPARE(int(charts.size()), 1);
+        const QByteArray kept = jp::chartWorkbookOf(*back.editor()->doc(), *charts.first());
+        QVERIFY(jp::testing::bookPart(kept).contains("SUM(B2:B3)*10"));
+        QVERIFY(jp::testing::bookPart(kept).contains("<v>30</v>"));
+        office::Chart chart;
+        QVERIFY(jp::readChartOf(*back.editor()->doc(), *charts.first(), &chart));
+        QCOMPARE(chart.plots[0].series[0].values, (QVector<double>{1, 2, 30}));
+        QVERIFY(jp::chartInfoOfPicture(*back.editor()->doc(), *charts.first()).dataInSheet);
     }
 
     void aChartOfAKindThatIsNotDrawnIsSaidNoInJeffDeck()
@@ -1688,9 +1745,10 @@ private Q_SLOTS:
         w.chartActions()->refresh();
         PictureItem *copy = jp::selectedChart(ed);
         QVERIFY(copy && copy->id != firstId);
-        withDialog([&] { w.act(QStringLiteral("chartdesign.editData"))->trigger(); }, QStringLiteral("chartDataDialog"), [&](QDialog *dlg) {
-            auto *table = dlg->findChild<QTableWidget *>(QStringLiteral("chartDataTable"));
-            QVERIFY(table);
+        withDialog([&] { w.act(QStringLiteral("chartdesign.editData"))->trigger(); }, QStringLiteral("chartSheetDialog"), [&](QDialog *dlg) {
+            const jp::testing::SheetCells cells(dlg);
+            QVERIFY(cells.session());
+            const jp::testing::SheetCells *table = &cells;
             table->item(2, 1)->setText(QStringLiteral("42"));
         });
         QVERIFY(jp::chartWorkbookOf(*ed->doc(), *jp::selectedChart(ed)) != book);
@@ -2181,10 +2239,10 @@ private Q_SLOTS:
         w.editor()->setCurrentPage(0);
         w.editor()->select(chartsOn(*w.editor()->doc()).first()->id);
         w.chartActions()->refresh();
-        withDialog([&] { w.act(QStringLiteral("chartdesign.editData"))->trigger(); }, QStringLiteral("chartDataDialog"), [&](QDialog *dlg) {
-            auto *table = dlg->findChild<QTableWidget *>(QStringLiteral("chartDataTable"));
-            QVERIFY(table);
-            QCOMPARE(table->item(1, 1)->text(), QStringLiteral("0.30000000000000004"));
+        withDialog([&] { w.act(QStringLiteral("chartdesign.editData"))->trigger(); }, QStringLiteral("chartSheetDialog"), [&](QDialog *dlg) {
+            const jp::testing::SheetCells cells(dlg);
+            QVERIFY(cells.session());
+            const jp::testing::SheetCells *table = &cells;
             table->item(3, 2)->setText(QStringLiteral("7"));
         });
         const QByteArray bytes = deck::exportPresentation(*w.editor()->doc(), &err);
@@ -2231,7 +2289,7 @@ private Q_SLOTS:
         w.editor()->setCurrentPage(0);
         w.editor()->select(chartsOn(*w.editor()->doc()).first()->id);
         w.chartActions()->refresh();
-        withDialog([&] { w.act(QStringLiteral("chartdesign.editData"))->trigger(); }, QStringLiteral("chartDataDialog"), [](QDialog *dlg) { shotOf(dlg, QStringLiteral("deck-embedded-chart-data")); }, false);
+        withDialog([&] { w.act(QStringLiteral("chartdesign.editData"))->trigger(); }, QStringLiteral("chartSheetDialog"), [](QDialog *dlg) { shotOf(dlg, QStringLiteral("deck-embedded-chart-data")); }, false);
     }
 
     // A frame's turn is the file's rot: sixty-thousandths of a degree, clockwise. Turned back to zero it says nothing.

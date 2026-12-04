@@ -11,6 +11,7 @@
 #include "office/picturefx_blip.h"
 #include "../isolatesettings.h"
 #include "../withdialog.h"
+#include "../chartsheethelpers.h"
 #include "../chartmenu.h"
 #include <QStatusBar>
 #include <QTableWidget>
@@ -11335,11 +11336,10 @@ private Q_SLOTS:
             QVERIFY(!w.chartDesign()->structureProblem().isEmpty());
         }
         QCOMPARE(office::sheet::embeddedWorkbooksOpenedForTest() - opened, qint64(0));
-        withDialog([&] { w.act("chartdesign.editData")->trigger(); }, QStringLiteral("chartDataDialog"), [&](QDialog *dlg) {
-            auto *table = dlg->findChild<QTableWidget *>(QStringLiteral("chartDataTable"));
-            QVERIFY(table);
-            QCOMPARE(table->rowCount(), 4);
-            QCOMPARE(table->item(1, 0)->text(), QStringLiteral("Q1"));
+        withDialog([&] { w.act("chartdesign.editData")->trigger(); }, QStringLiteral("chartSheetDialog"), [&](QDialog *dlg) {
+            const jp::testing::SheetCells cells(dlg);
+            QVERIFY(cells.session());
+            const jp::testing::SheetCells *table = &cells;
             table->item(1, 1)->setText(QStringLiteral("11"));
         });
         QCOMPARE(chartAt(*w.document(), 7).data.values[0], (QVector<double>{11, 2, 3}));
@@ -11347,6 +11347,50 @@ private Q_SLOTS:
         QVERIFY(w.document()->undo());
         QCOMPARE(chartAt(*w.document(), 7).data.values[0], (QVector<double>{1, 2, 3}));
         QCOMPARE(write::chartWorkbookAt(*w.document(), 7), bookBefore);
+    }
+
+    // Edit Data opens the workbook's sheet: a formula in a cell the chart reads gives the chart its result, as ONE step of the document with the workbook (one Undo gives back both, Redo both again); Cancel
+    // changes nothing; the .docx keeps the workbook with its formula and the chart's numbers, and a copy is left for the other program when JO_REF_DIR names a folder.
+    void aFormulaInAChartsWorkbookIsOneStepAndIsSavedInTheDocx()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        WriteWindow w;
+        w.resize(1100, 800);
+        w.show();
+        w.setDocument(open(workbookChartDocx()), QString());
+        w.view()->refresh();
+        w.view()->selectPicture(7);
+        QTRY_VERIFY(w.act("chartdesign.editData")->isEnabled());
+        const QByteArray before = write::chartWorkbookAt(*w.document(), 7);
+        withDialog([&] { w.act("chartdesign.editData")->trigger(); }, QStringLiteral("chartSheetDialog"), [](QDialog *dlg) {
+            jp::testing::SheetCells(dlg).item(3, 1)->setText(QStringLiteral("=SUM(B2:B3)*10"));
+        }, false);
+        QCOMPARE(write::chartWorkbookAt(*w.document(), 7), before);
+        QCOMPARE(chartAt(*w.document(), 7).data.values[0], (QVector<double>{1, 2, 3}));
+        withDialog([&] { w.act("chartdesign.editData")->trigger(); }, QStringLiteral("chartSheetDialog"), [](QDialog *dlg) {
+            jp::testing::SheetCells(dlg).item(3, 1)->setText(QStringLiteral("=SUM(B2:B3)*10"));
+        });
+        const QByteArray after = write::chartWorkbookAt(*w.document(), 7);
+        QVERIFY(after != before);
+        QCOMPARE(chartAt(*w.document(), 7).data.values[0], (QVector<double>{1, 2, 30}));
+        QVERIFY(chartAt(*w.document(), 7).dataInSheet);
+        QVERIFY(w.document()->undo());
+        QCOMPARE(write::chartWorkbookAt(*w.document(), 7), before);
+        QCOMPARE(chartAt(*w.document(), 7).data.values[0], (QVector<double>{1, 2, 3}));
+        QVERIFY(w.document()->redo());
+        QCOMPARE(write::chartWorkbookAt(*w.document(), 7), after);
+        QCOMPARE(chartAt(*w.document(), 7).data.values[0], (QVector<double>{1, 2, 30}));
+        const QString path = dir.filePath(QStringLiteral("f.docx"));
+        QVERIFY(w.saveTo(path));
+        if (const QString ref = qEnvironmentVariable("JO_REF_DIR"); !ref.isEmpty()) QFile::copy(path, ref + QStringLiteral("/chart-formula.docx"));
+        auto back = open(fileBytes(path));
+        QVERIFY(back);
+        const QByteArray kept = write::chartWorkbookAt(*back, 7);
+        QVERIFY(jp::testing::bookPart(kept).contains("SUM(B2:B3)*10"));
+        QVERIFY(jp::testing::bookPart(kept).contains("<v>30</v>"));
+        QCOMPARE(chartAt(*back, 7).data.values[0], (QVector<double>{1, 2, 30}));
+        QVERIFY(chartAt(*back, 7).dataInSheet);
     }
 
     // A reference that can't be followed (a second series on the first one's cells) leaves the numbers read-only, with the reason.
@@ -11721,9 +11765,9 @@ private Q_SLOTS:
         QObject::connect(&again, &QTimer::timeout, [] {
             auto *dlg = qobject_cast<QDialog *>(QApplication::activeModalWidget());
             QVERIFY(dlg);
-            auto *table = dlg->findChild<QTableWidget *>(QStringLiteral("chartDataTable"));
-            QVERIFY(table);
-            table->item(1, 1)->setText(QStringLiteral("99"));
+            const jp::testing::SheetCells cells(dlg);
+            QVERIFY(cells.session());
+            cells.item(1, 1)->setText(QStringLiteral("99"));
             dlg->accept();
         });
         again.start(0);

@@ -11,6 +11,7 @@
 #include <limits>
 #include "../chartmenu.h"
 #include "../withdialog.h"
+#include "../chartsheethelpers.h"
 #include "../isolatesettings.h"
 #include "../keptlimits.h"
 #include "core/items.h"
@@ -205,9 +206,10 @@ private Q_SLOTS:
         ed->undo();
         QCOMPARE(info().data.values, data.values);
         // the grid: a changed number and a changed series name are one step
-        withDialog([&] { w.act(QStringLiteral("chart.editData"))->trigger(); }, QStringLiteral("chartDataDialog"), [&](QDialog *d) {
-            auto *table = d->findChild<QTableWidget *>(QStringLiteral("chartDataTable"));
-            QVERIFY(table);
+        withDialog([&] { w.act(QStringLiteral("chart.editData"))->trigger(); }, QStringLiteral("chartSheetDialog"), [&](QDialog *d) {
+            jp::testing::SheetCells cells(d);
+            QVERIFY(cells.session());
+            const jp::testing::SheetCells *table = &cells;
             table->item(1, 1)->setText(QStringLiteral("42"));
             table->item(0, 1)->setText(QStringLiteral("Renamed"));
         });
@@ -282,12 +284,13 @@ private Q_SLOTS:
         return QByteArray::fromBase64(parts.value(name).toObject().value(QStringLiteral("data")).toString().toLatin1());
     }
 
-    static void typeIntoTheGrid(jp::MainWindow &w, const QString &command, const std::function<void(QTableWidget *)> &edit)
+    // (Edit Data on a chart that has a workbook opens the workbook's sheet: the cells are typed into through the panel's session, by row and column from the sheet's first)
+    static void typeIntoTheGrid(jp::MainWindow &w, const QString &command, const std::function<void(jp::testing::SheetCells *)> &edit)
     {
-        withDialog([&] { w.act(command)->trigger(); }, QStringLiteral("chartDataDialog"), [&](QDialog *d) {
-            auto *table = d->findChild<QTableWidget *>(QStringLiteral("chartDataTable"));
-            QVERIFY(table);
-            edit(table);
+        withDialog([&] { w.act(command)->trigger(); }, QStringLiteral("chartSheetDialog"), [&](QDialog *d) {
+            jp::testing::SheetCells cells(d);
+            QVERIFY(cells.session());
+            edit(&cells);
         });
     }
 
@@ -311,11 +314,7 @@ private Q_SLOTS:
         const QByteArray bookBefore = jp::chartWorkbookOf(*ed->doc(), *pic);
         QVERIFY(bookBefore.startsWith("PK"));
         const int stepsBefore = ed->undoStack()->count();
-        typeIntoTheGrid(w, QStringLiteral("chartdesign.editData"), [](QTableWidget *table) {
-            QCOMPARE(table->rowCount(), 4);
-            QCOMPARE(table->columnCount(), 3);
-            QCOMPARE(table->item(0, 1)->text(), QStringLiteral("Sales"));
-            QCOMPARE(table->item(2, 0)->text(), QStringLiteral("Q2"));
+        typeIntoTheGrid(w, QStringLiteral("chartdesign.editData"), [](const jp::testing::SheetCells *table) {
             table->item(2, 1)->setText(QStringLiteral("42"));
             table->item(0, 2)->setText(QStringLiteral("Expenses"));
         });
@@ -335,6 +334,217 @@ private Q_SLOTS:
         pic = chartsOn(*ed->doc()).first();
         QVERIFY(jp::readChartOf(*ed->doc(), *pic, &now));
         QCOMPARE(now.plots[0].series[0].values, (QVector<double>{1, 42, 3}));
+    }
+
+    // ---- Edit Data in the workbook's sheet (slice 5e): a number the chart reads may be a formula
+private:
+    // A window with the chart of publicationWithWorkbookChart(book) selected.
+    struct SheetChartWindow {
+        explicit SheetChartWindow(const QByteArray &book = jp::testing::salesBook())
+        {
+            ed = w.editor();
+            ed->setDocument(publicationWithWorkbookChart(book));
+            ed->setCurrentPage(0);
+            ed->select(chartsOn(*ed->doc()).first()->id);
+            w.chartActions()->refresh();
+        }
+        jp::PictureItem *pic() { return chartsOn(*ed->doc()).first(); }
+        QVector<double> values(int series)
+        {
+            jp::office::Chart c;
+            return jp::readChartOf(*ed->doc(), *pic(), &c) ? c.plots[0].series[series].values : QVector<double>();
+        }
+        QByteArray book() { return jp::chartWorkbookOf(*ed->doc(), *pic()); }
+        jp::MainWindow w;
+        jp::Editor *ed = nullptr;
+    };
+
+private Q_SLOTS:
+
+    // A formula in a cell the chart reads: the chart shows its result, the workbook keeps the formula and its result and asks to be worked out when opened, and the three are ONE step: one Undo
+    // gives back the old bytes and the old numbers together, Redo the new.
+    void aFormulaInASeriesCellIsKeptAndTheChartShowsItsValueAsOneStep()
+    {
+        SheetChartWindow c;
+        const QByteArray before = c.book();
+        const int steps = c.ed->undoStack()->count();
+        typeIntoTheGrid(c.w, QStringLiteral("chartdesign.editData"), [](const jp::testing::SheetCells *t) { t->item(3, 1)->setText(QStringLiteral("=SUM(B2:B3)*10")); });
+        QCOMPARE(c.ed->undoStack()->count(), steps + 1);
+        QCOMPARE(c.values(0), (QVector<double>{1, 2, 30}));
+        const QByteArray after = c.book();
+        QVERIFY(after != before);
+        const QByteArray sheet = jp::testing::bookPart(after);
+        QVERIFY2(sheet.contains("SUM(B2:B3)*10"), sheet.constData());
+        QVERIFY2(sheet.contains("<v>30</v>"), sheet.constData());
+        QVERIFY(jp::testing::bookPart(after, QStringLiteral("/xl/workbook.xml")).contains("fullCalcOnLoad=\"1\""));
+        // (the numbers are no longer plain, so the grid of numbers can't edit them; the command is on, and opens the sheet)
+        c.w.chartActions()->refresh();
+        QVERIFY(jp::selectedChartInfo(c.ed).dataInSheet);
+        QVERIFY(!jp::selectedChartInfo(c.ed).dataEditable);
+        QVERIFY(c.w.act(QStringLiteral("chartdesign.editData"))->isEnabled());
+        QVERIFY(c.w.act(QStringLiteral("chart.editData"))->isEnabled());
+        c.ed->undo();
+        QCOMPARE(c.book(), before);
+        QCOMPARE(c.values(0), (QVector<double>{1, 2, 3}));
+        c.ed->redo();
+        QCOMPARE(c.book(), after);
+        QCOMPARE(c.values(0), (QVector<double>{1, 2, 30}));
+        // (the formula is there when the sheet is opened again, and a second edit of the sheet builds on it: B3 now feeds B4)
+        typeIntoTheGrid(c.w, QStringLiteral("chartdesign.editData"), [](const jp::testing::SheetCells *t) { t->item(2, 1)->setText(QStringLiteral("5")); });
+        QCOMPARE(c.values(0), (QVector<double>{1, 5, 60}));
+    }
+
+    // A formula that reads another sheet of the same workbook.
+    void aFormulaMayReadAnotherSheetOfTheWorkbook()
+    {
+        SheetChartWindow c(jp::testing::bookWithTwoSheets());
+        typeIntoTheGrid(c.w, QStringLiteral("chartdesign.editData"), [](const jp::testing::SheetCells *t) { t->item(1, 1)->setText(QStringLiteral("=Other!A1+100")); });
+        QCOMPARE(c.values(0), (QVector<double>{107, 2, 3}));
+    }
+
+    // Cancel, Esc, and Done with nothing changed leave the publication, its steps, and the workbook as they were.
+    void cancelEscAndDoneWithNothingChangedChangeNothing()
+    {
+        SheetChartWindow c;
+        const QByteArray before = c.book();
+        const int steps = c.ed->undoStack()->count();
+        withDialog([&] { c.w.act(QStringLiteral("chartdesign.editData"))->trigger(); }, QStringLiteral("chartSheetDialog"), [&](QDialog *d) {
+            jp::testing::SheetCells(d).item(1, 1)->setText(QStringLiteral("=1+1"));
+        }, false);
+        withDialog([&] { c.w.act(QStringLiteral("chartdesign.editData"))->trigger(); }, QStringLiteral("chartSheetDialog"), [&](QDialog *d) {
+            jp::testing::SheetCells(d).item(1, 1)->setText(QStringLiteral("=1+1"));
+            QTest::keyClick(d, Qt::Key_Escape);
+            QVERIFY(!d->isVisible());
+        });
+        withDialog([&] { c.w.act(QStringLiteral("chartdesign.editData"))->trigger(); }, QStringLiteral("chartSheetDialog"), [](QDialog *) {});
+        QCOMPARE(c.book(), before);
+        QCOMPARE(c.values(0), (QVector<double>{1, 2, 3}));
+    }
+
+    // A row added above the cells the chart reads moves them, and the chart's references follow (as a chart of JeffCrunch's does); a sheet renamed, or the rows the chart reads taken away, would leave it
+    // reading the wrong cells or none: Done is refused, in words (one sentence on show), and Undo in the sheet lets it through.
+    void rowsAndColumnsMoveWhereTheChartReadsAndTheChartFollowsOrIsRefusedInWords()
+    {
+        SheetChartWindow c;
+        const QByteArray before = c.book();
+        const int steps = c.ed->undoStack()->count();
+        withDialog([&] { c.w.act(QStringLiteral("chartdesign.editData"))->trigger(); }, QStringLiteral("chartSheetDialog"), [&](QDialog *d) {
+            jp::testing::SheetCells cells(d);
+            auto *dlg = cells.dialog();
+            QVERIFY(cells.session()->renameSheet(0, QStringLiteral("Renamed")).ok);
+            dlg->accept();
+            QVERIFY(dlg->isVisible());
+            QVERIFY2(dlg->notice().contains(QStringLiteral("renamed")), qPrintable(dlg->notice()));
+            dlg->accept();
+            QCOMPARE(dlg->findChildren<QLabel *>(QStringLiteral("chartSheetNotice")).size(), 1);
+            cells.session()->undoStack()->undo();
+            QVERIFY(cells.session()->deleteRows(0, 1, 3).ok);
+            dlg->accept();
+            QVERIFY(dlg->isVisible());
+            QVERIFY2(dlg->notice().contains(QStringLiteral("taken away")), qPrintable(dlg->notice()));
+            cells.session()->undoStack()->undo();
+            QVERIFY(!dlg->changed());
+            QVERIFY(cells.session()->insertRows(0, 0, 1).ok);
+        });
+        QCOMPARE(c.ed->undoStack()->count(), steps + 1);
+        QCOMPARE(c.values(0), (QVector<double>{1, 2, 3}));
+        jp::office::Chart now;
+        QVERIFY(jp::readChartOf(*c.ed->doc(), *c.pic(), &now));
+        QCOMPARE(now.plots[0].series[0].valueRef, QStringLiteral("Sheet1!$B$3:$B$5"));
+        QCOMPARE(now.plots[0].series[1].nameRef, QStringLiteral("Sheet1!$C$2"));
+        c.ed->undo();
+        QCOMPARE(c.book(), before);
+        QVERIFY(jp::readChartOf(*c.ed->doc(), *c.pic(), &now));
+        QCOMPARE(now.plots[0].series[0].valueRef, QStringLiteral("Sheet1!$B$2:$B$4"));
+    }
+
+    // What a person types in the sheet that would fetch from the web or read another file is refused: the switches are on.
+    void theSheetNeverFetchesAndNeverFollowsALink()
+    {
+        SheetChartWindow c;
+        const QByteArray before = c.book();
+        withDialog([&] { c.w.act(QStringLiteral("chartdesign.editData"))->trigger(); }, QStringLiteral("chartSheetDialog"), [&](QDialog *d) {
+            jp::testing::SheetCells cells(d);
+            QVERIFY(cells.session()->neverFollowLinks());
+            QVERIFY(cells.session()->noFetchFunctions());
+            QVERIFY(cells.dialog()->pane()->takesFocusOnOpen());
+            QVERIFY(!cells.session()->type(0, 5, 5, QStringLiteral("=WEBSERVICE(\"http://example.com/\")")).ok);
+            QVERIFY(!cells.session()->type(0, 5, 6, QStringLiteral("=IMAGE(\"http://example.com/a.png\")")).ok);
+            QVERIFY(!cells.dialog()->changed());
+        }, false);
+        QCOMPARE(c.book(), before);
+    }
+
+    // A workbook past the limits of a sheet shown in the page: its numbers, if plain, are edited in the grid of numbers as before; if a formula is among them, it is refused in words and no dialog opens.
+    void aWorkbookPastTheSheetLimitsKeepsTheOldGridOrIsRefusedInWords()
+    {
+        auto bigBook = [](bool formula) {
+            QString rows = jp::testing::bookRow(1, {jp::testing::bookText(QStringLiteral("B1"), QStringLiteral("Sales")), jp::testing::bookText(QStringLiteral("C1"), QStringLiteral("Costs"))});
+            rows += jp::testing::bookRow(2, {jp::testing::bookText(QStringLiteral("A2"), QStringLiteral("Q1")), jp::testing::bookNumber(QStringLiteral("B2"), 1), jp::testing::bookNumber(QStringLiteral("C2"), 4)});
+            rows += jp::testing::bookRow(3, {jp::testing::bookText(QStringLiteral("A3"), QStringLiteral("Q2")), jp::testing::bookNumber(QStringLiteral("B3"), 2), jp::testing::bookNumber(QStringLiteral("C3"), 5)});
+            rows += jp::testing::bookRow(4, {jp::testing::bookText(QStringLiteral("A4"), QStringLiteral("Q3")), formula ? QStringLiteral("<c r=\"B4\"><f>B2+B3</f><v>3</v></c>") : jp::testing::bookNumber(QStringLiteral("B4"), 3), jp::testing::bookNumber(QStringLiteral("C4"), 6)});
+            for (int r = 5; r < 5 + 210; ++r) {
+                QStringList cells;
+                for (int col = 0; col < 100; ++col) cells << jp::testing::bookNumber(QStringLiteral("%1%2").arg(QChar(char('A' + col % 26))).arg(col / 26 * 1000 + r), r);
+                rows += jp::testing::bookRow(r, cells);
+            }
+            return jp::testing::bookOf(rows);
+        };
+        {
+            SheetChartWindow c(bigBook(false));
+            QVERIFY(jp::selectedChartInfo(c.ed).dataEditable);
+            withDialog([&] { c.w.act(QStringLiteral("chartdesign.editData"))->trigger(); }, QStringLiteral("chartDataDialog"), [](QDialog *) {}, false);
+        }
+        {
+            SheetChartWindow c(bigBook(true));
+            QVERIFY(jp::selectedChartInfo(c.ed).dataInSheet);
+            jp::testing::NoModal guard;
+            c.w.act(QStringLiteral("chartdesign.editData"))->trigger();
+            QCOMPARE(guard.seen(), 0);
+            QVERIFY2(!c.w.statusBar()->currentMessage().isEmpty(), "no sentence");
+            QCOMPARE(c.values(0), (QVector<double>{1, 2, 3}));
+        }
+    }
+
+    // A chart that reads a sheet the workbook does not have can't be followed: as before, it is read-only and says why.
+    void aChartReadingASheetTheWorkbookLacksIsRefusedInWords()
+    {
+        SheetChartWindow c(jp::testing::bookOf(jp::testing::bookRow(1, {jp::testing::bookNumber(QStringLiteral("A1"), 1)}), QStringLiteral("Elsewhere")));
+        jp::testing::NoModal guard;
+        c.w.act(QStringLiteral("chartdesign.editData"))->trigger();
+        QCOMPARE(guard.seen(), 0);
+        QVERIFY2(!c.w.statusBar()->currentMessage().isEmpty(), "no sentence");
+    }
+
+    // The window's own save: a .jpub keeps the workbook with its formula and its result, and the chart's numbers; the sheet opens on it again.
+    void aFormulaWorkbookChartIsKeptByAJpubSaveAndOpen()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString file = dir.filePath(QStringLiteral("f.jpub"));
+        QByteArray kept;
+        {
+            SheetChartWindow c;
+            typeIntoTheGrid(c.w, QStringLiteral("chartdesign.editData"), [](const jp::testing::SheetCells *t) { t->item(3, 1)->setText(QStringLiteral("=SUM(B2:B3)*10")); });
+            kept = c.book();
+            QVERIFY(c.w.saveTo(file));
+        }
+        jp::MainWindow w;
+        QVERIFY(w.openFile(file));
+        const jp::Document &d = *w.editor()->doc();
+        jp::PictureItem *pic = chartsOn(d).first();
+        QCOMPARE(jp::chartWorkbookOf(d, *pic), kept);
+        QVERIFY(jp::testing::bookPart(kept).contains("SUM(B2:B3)*10"));
+        jp::office::Chart chart;
+        QVERIFY(jp::readChartOf(d, *pic, &chart));
+        QCOMPARE(chart.plots[0].series[0].values, (QVector<double>{1, 2, 30}));
+        QVERIFY(jp::chartInfoOfPicture(d, *pic).dataInSheet);
+        w.editor()->select(pic->id);
+        w.chartActions()->refresh();
+        typeIntoTheGrid(w, QStringLiteral("chartdesign.editData"), [](const jp::testing::SheetCells *t) { t->item(1, 1)->setText(QStringLiteral("7")); });
+        jp::office::Chart again;
+        QVERIFY(jp::readChartOf(*w.editor()->doc(), *chartsOn(*w.editor()->doc()).first(), &again));
+        QCOMPARE(again.plots[0].series[0].values, (QVector<double>{7, 2, 90}));
     }
 
     // The save and the open of the window itself: a .jpub keeps the chart part and its workbook part, an unedited open and save changes neither (the bytes of both parts stay), and an edit made
@@ -373,7 +583,7 @@ private Q_SLOTS:
             jp::Editor *ed = w.editor();
             ed->select(chartsOn(d).first()->id);
             w.chartActions()->refresh();
-            typeIntoTheGrid(w, QStringLiteral("chartdesign.editData"), [](QTableWidget *table) { table->item(3, 2)->setText(QStringLiteral("60")); });
+            typeIntoTheGrid(w, QStringLiteral("chartdesign.editData"), [](const jp::testing::SheetCells *table) { table->item(3, 2)->setText(QStringLiteral("60")); });
             QVERIFY(jp::chartWorkbookOf(d, *chartsOn(d).first()) != book);
             QVERIFY(w.saveTo(third));
         }
@@ -461,7 +671,7 @@ private Q_SLOTS:
         QCOMPARE(jp::chartWorkbookOf(*ed->doc(), *pic), jp::testing::salesBook());
         ed->select(pic->id);
         w.chartActions()->refresh();
-        typeIntoTheGrid(w, QStringLiteral("chartdesign.editData"), [](QTableWidget *table) { table->item(2, 1)->setText(QStringLiteral("42")); });
+        typeIntoTheGrid(w, QStringLiteral("chartdesign.editData"), [](const jp::testing::SheetCells *table) { table->item(2, 1)->setText(QStringLiteral("42")); });
         QVERIFY(jp::chartWorkbookOf(*ed->doc(), *jp::selectedChart(ed)) != jp::testing::salesBook());
         const QString saved = dir.filePath(QStringLiteral("out.jpub"));
         QVERIFY(w.saveTo(saved));
@@ -509,7 +719,12 @@ private Q_SLOTS:
             QVERIFY(jp::chartWorkbookOf(*w.editor()->doc(), *pic).isEmpty());
             QVERIFY(jp::chartInfoOfPicture(*w.editor()->doc(), *pic).dataEditable);
             QVERIFY(w.statusBar()->currentMessage().contains(QStringLiteral("numbers it shows")));
-            typeIntoTheGrid(w, QStringLiteral("chartdesign.editData"), [](QTableWidget *table) { table->item(1, 1)->setText(QStringLiteral("9")); });
+            // (a chart that comes in with no workbook holds its numbers itself: the grid of numbers, as before)
+            withDialog([&] { w.act(QStringLiteral("chartdesign.editData"))->trigger(); }, QStringLiteral("chartDataDialog"), [](QDialog *d) {
+                auto *table = d->findChild<QTableWidget *>(QStringLiteral("chartDataTable"));
+                QVERIFY(table);
+                table->item(1, 1)->setText(QStringLiteral("9"));
+            });
             QVERIFY(jp::readChartOf(*w.editor()->doc(), *jp::selectedChart(w.editor()), &chart));
             QCOMPARE(chart.plots[0].series[0].values, (QVector<double>{9, 2, 3}));
         }
@@ -1048,7 +1263,7 @@ private Q_SLOTS:
         QCOMPARE(jp::chartWorkbookOf(*ed->doc(), *copy), book);
         QVERIFY(w.act(QStringLiteral("chartdesign.editData"))->isEnabled());
         // The edit of the copy is in the copy's workbook only.
-        typeIntoTheGrid(w, QStringLiteral("chartdesign.editData"), [](QTableWidget *table) { table->item(2, 1)->setText(QStringLiteral("42")); });
+        typeIntoTheGrid(w, QStringLiteral("chartdesign.editData"), [](const jp::testing::SheetCells *table) { table->item(2, 1)->setText(QStringLiteral("42")); });
         copy = jp::selectedChart(ed);
         QVERIFY(jp::chartWorkbookOf(*ed->doc(), *copy) != book);
         QCOMPARE(jp::chartWorkbookOf(*ed->doc(), *chartsOn(*ed->doc()).first()), book);
@@ -1096,7 +1311,7 @@ private Q_SLOTS:
         QVERIFY(jp::chartInfoOfPicture(d, *pasted).dataEditable);
         QCOMPARE(jp::chartWorkbookOf(d, *pasted), book);
         into.chartActions()->refresh();
-        typeIntoTheGrid(into, QStringLiteral("chartdesign.editData"), [](QTableWidget *table) { table->item(3, 2)->setText(QStringLiteral("60")); });
+        typeIntoTheGrid(into, QStringLiteral("chartdesign.editData"), [](const jp::testing::SheetCells *table) { table->item(3, 2)->setText(QStringLiteral("60")); });
         const QString path = dir.filePath(QStringLiteral("into.jpub"));
         QVERIFY(into.saveTo(path));
         jp::MainWindow back;
@@ -1423,7 +1638,7 @@ private Q_SLOTS:
     static void editTheSelectedChart(jp::MainWindow &w, const QString &text)
     {
         w.chartActions()->refresh();
-        typeIntoTheGrid(w, QStringLiteral("chartdesign.editData"), [&](QTableWidget *table) { table->item(2, 1)->setText(text); });
+        typeIntoTheGrid(w, QStringLiteral("chartdesign.editData"), [&](const jp::testing::SheetCells *table) { table->item(2, 1)->setText(text); });
     }
 
     // A chart that names no workbook but keeps a part of `bytes` bytes beside it (a drawing laid over it), in a publication: the entry has two parts.
@@ -2142,7 +2357,7 @@ private Q_SLOTS:
         w.chartActions()->refresh();
         w.ribbon()->showTab(w.ribbon()->tab(QStringLiteral("Chart Format")));
         QApplication::processEvents();
-        withDialog([&] { w.act(QStringLiteral("chartdesign.editData"))->trigger(); }, QStringLiteral("chartDataDialog"), [&](QDialog *d) {
+        withDialog([&] { w.act(QStringLiteral("chartdesign.editData"))->trigger(); }, QStringLiteral("chartSheetDialog"), [&](QDialog *d) {
             shotOf(d, QStringLiteral("pub-workbook-grid"));
             shotOf(&w, QStringLiteral("pub-workbook-grid-window"));
         }, false);
@@ -2363,7 +2578,11 @@ private Q_SLOTS:
             w.chartActions()->refresh();
             const int steps = ed->undoStack()->count();
             const qint64 made = jp::office::sheet::chartBooksMadeForTest();
-            typeIntoTheGrid(w, QStringLiteral("chartdesign.editData"), [](QTableWidget *table) { table->item(1, 1)->setText(QStringLiteral("42")); });
+            // (a change of the chart's own numbers, as Select Data and the chart's own commands make: Edit Data opens the workbook's sheet, tested on its own)
+            QVERIFY(jp::changeSelectedChart(ed, QStringLiteral("Edit Data"), [](jp::office::Chart &c) {
+                c.plots[0].series[0].values[0] = 42;
+                return true;
+            }));
             QCOMPARE(ed->undoStack()->count(), steps + 1);
             QCOMPARE(jp::office::sheet::chartBooksMadeForTest() - made, qint64(1));   // (the edit's workbook: the check that it is ours is known from making it)
             pic = jp::selectedChart(ed);

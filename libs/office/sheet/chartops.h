@@ -50,6 +50,7 @@ struct ChartInfo {
     QString legendPosition;
     bool dataLabels = false;
     bool dataEditable = false;
+    bool dataInSheet = false;        // the chart reads cells of a workbook kept with it that its sheet can show (formulas allowed): Edit Data opens that sheet
     bool dataFromWorkbook = false;   // the numbers are the cells of a workbook kept with the chart: they can be edited, but no row or column added, taken away, or swapped
     ChartData data;
     // The axes: whether each is shown (a pie has none), whether the value axis has major and minor gridlines and the category axis major ones, the words of each axis's title (empty for

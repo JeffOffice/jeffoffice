@@ -283,6 +283,8 @@ QSharedPointer<const Said> said(const Document &doc, const PictureItem &pic)
         if (made->own) {
             const office::Chart plain = office::sheet::chartWithoutBook(chart);
             made->info = office::sheet::chartInfoOf(plain, office::writeChartPart(plain));
+            // (its sheet is the workbook made here: the chart that names it is the one that reads it)
+            made->info.dataInSheet = !plain.plots.isEmpty() && office::chartIsFullyModeled(pic.chartXml) && office::sheet::embeddedChartSheetProblem(chart).isEmpty();
         } else {
             made->info = office::sheet::chartInfoOf(chart, pic.chartXml, book);
         }
@@ -405,6 +407,43 @@ bool changeChartDataOf(Document &doc, PictureItem &pic, const office::sheet::Cha
     workbook[QStringLiteral("data")] = QString::fromLatin1(made.toBase64());
     workbook[QStringLiteral("bytes")] = double(made.size());
     workbook[QStringLiteral("sha")] = QString::fromLatin1(QCryptographicHash::hash(made, QCryptographicHash::Sha1).toHex());
+    parts[part] = workbook;
+    entry[QStringLiteral("parts")] = parts;
+    if (!setChartOf(doc, pic, chart, pic.rect.size())) return false;
+    QJsonArray charts = kept.page->props.value(QStringLiteral("charts")).toArray();
+    charts[kept.at] = entry;
+    kept.page->props[QStringLiteral("charts")] = charts;
+    return true;
+}
+
+bool chartSheetSourceOf(const Document &doc, const PictureItem &pic, office::Chart *chart, QByteArray *workbook)
+{
+    office::Chart read;
+    if (!readChartOf(doc, pic, &read) || read.externalDataId.isEmpty()) return false;
+    const auto s = said(doc, pic);
+    if (!s || !s->fullyModeled || !s->info.dataInSheet) return false;
+    const QByteArray book = chartWorkbookOf(doc, pic);
+    if (book.isEmpty()) return false;
+    if (chart) *chart = read;
+    if (workbook) *workbook = book;
+    return true;
+}
+
+bool changeChartWorkbookOf(Document &doc, PictureItem &pic, const QByteArray &book, const std::function<bool(office::Chart &)> &putValues)
+{
+    office::Chart chart;
+    if (!readChartOf(doc, pic, &chart) || chart.externalDataId.isEmpty() || book.isEmpty() || book.size() > office::sheet::kMostEmbeddedWorkbookBytes) return false;
+    const auto s = said(doc, pic);
+    if (!s || !s->fullyModeled) return false;
+    const KeptChart kept = keptChartOf(doc, pic.id);
+    if (!kept.page || !putValues(chart)) return false;
+    const QString part = workbookPartOf(kept.entry, chart.externalDataId);
+    QJsonObject entry = kept.entry;
+    QJsonObject parts = entry.value(QStringLiteral("parts")).toObject();
+    QJsonObject workbook = parts.value(part).toObject();
+    workbook[QStringLiteral("data")] = QString::fromLatin1(book.toBase64());
+    workbook[QStringLiteral("bytes")] = double(book.size());
+    workbook[QStringLiteral("sha")] = QString::fromLatin1(QCryptographicHash::hash(book, QCryptographicHash::Sha1).toHex());
     parts[part] = workbook;
     entry[QStringLiteral("parts")] = parts;
     if (!setChartOf(doc, pic, chart, pic.rect.size())) return false;

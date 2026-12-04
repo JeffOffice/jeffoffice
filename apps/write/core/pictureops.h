@@ -576,6 +576,10 @@ QString putChartCopy(WriteDoc &doc, const ChartCopy &copy, QString *problem);
 QString objectsRefusal(const WriteDoc &doc, const QVector<qint64> &sizes);
 QString putObjectCopy(WriteDoc &doc, const QByteArray &bytes, const QString &extension, const QString &contentType, const QString &relationshipType, QString *problem);
 bool setChartWorkbookData(WriteDoc &doc, int position, const ChartData &data);
+// The chart at `position` as its part names its cells (references and workbook kept) and the workbook behind it, for a chart whose cells the workbook's sheet can show (ChartInfo::dataInSheet), made here or not.
+bool chartSheetSourceAt(const WriteDoc &doc, int position, office::Chart *chart, QByteArray *workbook);
+// The chart's workbook made as `book` and its stored values put by `putValues`, as one change of the document (the old parts stay for Undo).
+bool setChartSheet(WriteDoc &doc, int position, const QByteArray &book, const std::function<bool(office::Chart &)> &putValues);
 // A chart of the kind at the cursor (in line with the text), in place of a selection, one step that undoes; `size` (points; empty for the usual 360 by 216) is held to the least and most
 // a picture's is. Unreadable for data that is empty, or has more than the most categories or series, or numbers that are not numbers.
 PictureResult insertChart(WriteDoc &doc, QTextCursor &c, ChartForm form, const ChartData &data, const QSizeF &size = QSizeF());

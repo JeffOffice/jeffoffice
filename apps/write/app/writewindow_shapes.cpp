@@ -531,6 +531,20 @@ QByteArray WriteWindow::chartWorkbook()
     return at >= 0 ? write::chartWorkbookAt(*m_doc, at) : QByteArray();
 }
 
+bool WriteWindow::chartSheetSource(office::Chart *chart, QByteArray *workbook)
+{
+    const int at = m_doc ? m_view->selectedPicture() : -1;
+    return at >= 0 && write::chartSheetSourceAt(*m_doc, at, chart, workbook);
+}
+
+bool WriteWindow::changeChartSheet(const QString &label, const QByteArray &book, const std::function<bool(office::Chart &)> &putValues)
+{
+    Q_UNUSED(label);
+    const bool done = m_view->changeSelectedPicture([&book, &putValues](write::WriteDoc &d, int position) { return write::setChartSheet(d, position, book, putValues); });
+    m_view->setFocus(Qt::OtherFocusReason);
+    return done;
+}
+
 bool WriteWindow::changeChartWorkbookData(const QString &label, const office::sheet::ChartData &data)
 {
     Q_UNUSED(label);
@@ -636,8 +650,10 @@ void WriteWindow::refreshChartUi()
         QAction *a = act(QString::fromLatin1(id));
         // (the numbers of a workbook kept with the chart are edited cell by cell: a row or column can't be added, taken away, or swapped)
         const bool rearranges = info.dataFromWorkbook && (QLatin1String(id) == QLatin1String("chartdesign.selectData") || QLatin1String(id) == QLatin1String("chartdesign.switch"));
-        a->setEnabled(editable && info.dataEditable && !rearranges);
-        a->setToolTip(plainToolTip(rearranges && editable ? ChartDesign::workbookShapeProblem() : problem));
+        // (Edit Data opens the workbook's sheet for a chart that has one it can show, whatever its cells hold)
+        const bool inSheet = info.dataInSheet && (QLatin1String(id) == QLatin1String("chart.editData") || QLatin1String(id) == QLatin1String("chartdesign.editData"));
+        a->setEnabled(editable && (info.dataEditable || inSheet) && !rearranges);
+        a->setToolTip(plainToolTip(inSheet ? QString() : rearranges && editable ? ChartDesign::workbookShapeProblem() : problem));
     }
     for (const char *id : {"chartdesign.changeType", "chartdesign.formatPart", "chartdesign.formatSelection", "chartdesign.resetStyle"}) act(QString::fromLatin1(id))->setEnabled(editable);
     m_chartDesign->refreshParts();
@@ -691,11 +707,11 @@ void WriteWindow::editChartData()
     if (!m_doc || at < 0) return;
     const write::ChartInfo info = write::chartAt(*m_doc, at);
     if (!info.valid) return;
-    if (!info.dataEditable) {
+    if (!info.dataEditable && !info.dataInSheet) {
         statusBar()->showMessage(m_chartDesign->dataRefusal(), 8000);
         return;
     }
-    if (info.dataFromWorkbook) {
+    if (info.dataInSheet || info.dataFromWorkbook) {
         m_chartDesign->editData();   // (the cells of the workbook kept with the chart: the shared editor's grid)
         return;
     }

@@ -1,4 +1,5 @@
 #include "app/chartdesign.h"
+#include "app/chartsheetedit.h"
 
 #include "app/chartdialogs.h"
 #include "app/chartedit.h"
@@ -523,8 +524,29 @@ QString ChartDesign::workbookShapeProblem()
     return tr("The numbers of this chart are cells of a workbook that is kept with it, so a row or column can't be added, taken away, or swapped here. Edit Data changes the numbers and names.");
 }
 
+bool ChartDesign::editDataInSheet()
+{
+    Chart chart;
+    QByteArray book;
+    if (!m_host->chartSheetSource(&chart, &book)) return false;
+    ChartSheetEdit sheet(m_host->chartParent());
+    QString why;
+    if (!sheet.open(chart, book, &why)) {
+        // (a workbook the sheet won't take that holds plain numbers is edited in the grid of numbers as before: nothing is lost; else the reason is told)
+        Chart now;
+        if (m_host->chartNow(&now) && chartDataProblem(now, nullptr, now.externalDataId.isEmpty() ? QByteArray() : m_host->chartWorkbook()).isEmpty()) return false;
+        m_host->chartNotice(tr("Edit Data"), why);
+        return true;
+    }
+    if (sheet.exec() != QDialog::Accepted || sheet.workbook().isEmpty()) return true;
+    QString problem;
+    if (!m_host->changeChartSheet(tr("Edit Data"), sheet.workbook(), [&sheet, &problem](Chart &c) { return sheet.putValues(c, &problem); }) && !problem.isEmpty()) m_host->chartNotice(tr("Edit Data"), problem);
+    return true;
+}
+
 void ChartDesign::editData()
 {
+    if (editDataInSheet()) return;
     Chart chart;
     ChartData data;
     if (!m_host->chartNow(&chart)) return;

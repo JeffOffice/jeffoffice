@@ -115,6 +115,17 @@ public:
         if (m_done) m_done();
         return done;
     }
+    bool chartSheetSource(office::Chart *chart, QByteArray *workbook) override
+    {
+        const PictureItem *pic = selectedChart(m_ed);
+        return pic && !m_ed->readOnly() && chartSheetSourceOf(*m_ed->doc(), *pic, chart, workbook);
+    }
+    bool changeChartSheet(const QString &label, const QByteArray &book, const std::function<bool(office::Chart &)> &putValues) override
+    {
+        const bool done = changeSelectedChartSheet(m_ed, label, book, putValues);
+        if (m_done) m_done();
+        return done;
+    }
 
 private:
     Editor *m_ed;
@@ -224,7 +235,7 @@ void ChartActions::editData()
 {
     office::sheet::ChartInfo info = selectedChartInfo(m_ed);
     if (!info.valid) return;
-    if (info.dataEditable && info.dataFromWorkbook) {
+    if (info.dataInSheet || (info.dataEditable && info.dataFromWorkbook)) {
         m_design->editData();   // (the cells of the workbook kept with the chart: the grid of the shared editor, one step)
         return;
     }
@@ -280,8 +291,10 @@ bool ChartActions::refresh()
         QAction *a = act(QString::fromLatin1(id));
         // (the numbers of a workbook kept with the chart are edited cell by cell: a row or column can't be added, taken away, or swapped)
         const bool rearranges = info.dataFromWorkbook && (QLatin1String(id) == QLatin1String("chartdesign.selectData") || QLatin1String(id) == QLatin1String("chartdesign.switch"));
-        a->setEnabled(editable && info.dataEditable && !rearranges);
-        a->setToolTip(plainToolTip(rearranges && editable ? ChartDesign::workbookShapeProblem() : problem));
+        // (Edit Data opens the workbook's sheet for a chart that has one it can show, whatever its cells hold)
+        const bool inSheet = info.dataInSheet && (QLatin1String(id) == QLatin1String("chart.editData") || QLatin1String(id) == QLatin1String("chartdesign.editData"));
+        a->setEnabled(editable && (info.dataEditable || inSheet) && !rearranges);
+        a->setToolTip(plainToolTip(inSheet ? QString() : rearranges && editable ? ChartDesign::workbookShapeProblem() : problem));
     }
     act(QStringLiteral("chartdesign.changeType"))->setEnabled(editable);
     act(QStringLiteral("chartdesign.formatPart"))->setEnabled(editable);

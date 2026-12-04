@@ -16,6 +16,8 @@ QString insertChart(Editor *ed, office::sheet::ChartForm form);
 // The selected chart's numbers changed from the grid when they are cells of a workbook kept with it (core/chartobject.h changeChartDataOf), as one step named `label`; false (and no step) when
 // that can't be done or changes nothing.
 bool changeSelectedChartData(Editor *ed, const QString &label, const office::sheet::ChartData &data);
+// The selected chart's workbook made as `book` (the bytes of a sheet's edit: formulas in it) and its stored values put by `putValues`, as ONE step named `label`; false (and no step) when that can't be done.
+bool changeSelectedChartSheet(Editor *ed, const QString &label, const QByteArray &book, const std::function<bool(office::Chart &)> &putValues);
 // The selected object if it is a chart object, else null.
 PictureItem *selectedChart(Editor *ed);
 // Changes the selected chart as one step named `label`; false (and no step) when it is no chart that can be changed or `edit` changes nothing.

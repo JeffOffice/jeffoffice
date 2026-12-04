@@ -64,6 +64,12 @@ QByteArray chartWorkbookOf(const Document &doc, const PictureItem &pic);
 // Changes the numbers of a chart that reads cells of its workbook (sheet/chartembed.h): the cells of the workbook and the values the chart stores, from the grid, as one change; false when nothing
 // changed, or the chart can't be followed (chartDataProblem says why).
 bool changeChartDataOf(Document &doc, PictureItem &pic, const office::sheet::ChartData &data);
+// The chart as its part names its cells (externalDataId and references kept: not the chart a made chart is edited as) and the workbook behind it, for a chart whose references the sheet can show
+// (ChartInfo::dataInSheet); false for any other.
+bool chartSheetSourceOf(const Document &doc, const PictureItem &pic, office::Chart *chart, QByteArray *workbook);
+// The workbook kept with the chart made as `book` (a sheet's own bytes: its formulas stay in it) and the chart's stored values put by `putValues`, in the page's one change; false, nothing changed, when
+// there is no such workbook, `putValues` says it can't, or the chart can't be written.
+bool changeChartWorkbookOf(Document &doc, PictureItem &pic, const QByteArray &book, const std::function<bool(office::Chart &)> &putValues);
 // Changes the chart of the picture: `edit` changes the model and says whether it did; the picture is drawn again and keeps the new part. False if nothing changed. `workbookLost`, when given, is
 // set when the chart had a workbook of ours and the change left it without one for want of room (a limit of kept workbooks or bytes): the caller says so.
 bool changeChartOf(Document &doc, PictureItem &pic, const std::function<bool(office::Chart &)> &edit, bool *workbookLost = nullptr);

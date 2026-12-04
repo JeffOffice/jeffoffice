@@ -5782,7 +5782,13 @@ ChartInfo chartAt(const WriteDoc &doc, int position)
     bool own = false;
     if (!readChartAsOwn(doc, id, bytes, &chart, &own)) return ChartInfo();
     // (a chart that holds its numbers behind a workbook made here is one that holds its own)
-    if (own) return office::sheet::chartInfoOf(chart, office::writeChartPart(chart));
+    if (own) {
+        ChartInfo info = office::sheet::chartInfoOf(chart, office::writeChartPart(chart));
+        // (its sheet is the workbook made here: the chart that names it is the one that reads it)
+        Chart raw;
+        info.dataInSheet = info.valid && office::chartIsFullyModeled(bytes) && office::readChart(bytes, chartTheme(doc), office::ColorMap(), &raw) && office::sheet::embeddedChartSheetProblem(raw).isEmpty();
+        return info;
+    }
     // (a chart that reads a workbook kept with it says what the cells hold)
     QByteArray book;
     if (!chart.externalDataId.isEmpty()) book = doc.partData(workbookTargetOf(doc, mainTargetOf(doc, id), chart.externalDataId));
@@ -5803,6 +5809,55 @@ QByteArray chartWorkbookAt(const WriteDoc &doc, int position)
     // (a workbook made here is behind a chart that holds its own numbers: the window edits those as its own)
     if (office::sheet::chartKeepsOwnBook(chart, bytes, doc.partData(workbookTargetOf(doc, mainTargetOf(doc, id), chart.externalDataId)))) return QByteArray();
     return doc.partData(workbookTargetOf(doc, mainTargetOf(doc, id), chart.externalDataId));
+}
+
+bool chartSheetSourceAt(const WriteDoc &doc, int position, Chart *chart, QByteArray *workbook)
+{
+    const QTextDocument *story = doc.story();
+    if (!story || position < 0 || position + 1 > story->characterCount() - 1) return false;
+    Inline atom;
+    Model m;
+    if (!drawingAtomOf(formatAfter(story, position), &atom) || !parseDrawing(atom.raw, &m)) return false;
+    QString id;
+    QByteArray bytes;
+    Chart raw;
+    if (!chartPartOf(doc, m.graphic, &id, &bytes) || !office::readChart(bytes, chartTheme(doc), office::ColorMap(), &raw) || raw.externalDataId.isEmpty()) return false;
+    if (!office::chartIsFullyModeled(bytes) || !office::sheet::embeddedChartSheetProblem(raw).isEmpty()) return false;
+    const QByteArray book = doc.partData(workbookTargetOf(doc, mainTargetOf(doc, id), raw.externalDataId));
+    if (book.isEmpty()) return false;
+    if (chart) *chart = raw;
+    if (workbook) *workbook = book;
+    return true;
+}
+
+bool setChartSheet(WriteDoc &doc, int position, const QByteArray &book, const std::function<bool(office::Chart &)> &putValues)
+{
+    return changePicture(doc, position, [&](Model &m) {
+        QString id;
+        QByteArray old;
+        if (!chartPartOf(doc, m.graphic, &id, &old)) return false;
+        Chart chart;
+        if (!office::readChart(old, chartTheme(doc), office::ColorMap(), &chart) || chart.externalDataId.isEmpty() || book.isEmpty() || book.size() > office::sheet::kMostEmbeddedWorkbookBytes) return false;
+        if (!office::chartIsFullyModeled(old)) {
+            doc.pictureNotice = QCoreApplication::translate("jp::write::Pictures", "This chart has parts that JeffWrite does not change, so it is kept as it is.");
+            return false;
+        }
+        const QString oldTarget = mainTargetOf(doc, id);
+        const QString oldBook = workbookTargetOf(doc, oldTarget, chart.externalDataId);
+        const QByteArray was = oldBook.isEmpty() ? QByteArray() : doc.partData(oldBook);
+        if (was.isEmpty() || !putValues(chart)) return false;
+        const QByteArray now = office::writeChartPart(chart);
+        if (now.isEmpty() || (now == old && book == was)) return false;
+        // The workbook and the chart's stored values are both put in new parts, so that Undo has the old ones (and one step has both).
+        const QString rid = doc.addRelatedPart(QStringLiteral("/word/charts"), QStringLiteral("chart"), QStringLiteral("xml"), now, QString::fromLatin1(kChartContentType), QString::fromLatin1(kChartRelationship), oldTarget);
+        if (book != was) {
+            const QString part = doc.addOwnedPart(QStringLiteral("/word/embeddings"), QStringLiteral("chartdata"), QStringLiteral("xlsx"), book, QString::fromLatin1(kWorkbookContentType));
+            doc.retargetPartRelationship(mainTargetOf(doc, rid), chart.externalDataId, part);
+        }
+        doc.releaseRelatedPart(id, oldBook);
+        m.graphic.replace("r:id=\"" + id.toUtf8() + "\"", "r:id=\"" + rid.toUtf8() + "\"");
+        return true;
+    });
 }
 
 bool setChartWorkbookData(WriteDoc &doc, int position, const ChartData &data)

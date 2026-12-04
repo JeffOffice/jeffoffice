@@ -68,6 +68,16 @@ bool changeSelectedChartData(Editor *ed, const QString &label, const office::she
     return done;
 }
 
+bool changeSelectedChartSheet(Editor *ed, const QString &label, const QByteArray &book, const std::function<bool(office::Chart &)> &putValues)
+{
+    PictureItem *pic = selectedChart(ed);
+    if (!pic || ed->readOnly()) return false;
+    ed->beginChange(label);
+    const bool done = changeChartWorkbookOf(*ed->doc(), *pic, book, putValues);
+    ed->endChange();
+    return done;
+}
+
 office::sheet::ChartInfo selectedChartInfo(Editor *ed)
 {
     const PictureItem *pic = selectedChart(ed);

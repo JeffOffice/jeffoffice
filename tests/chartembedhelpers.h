@@ -81,4 +81,25 @@ inline QByteArray salesBook()
                   bookRow(4, {bookText(QStringLiteral("A4"), QStringLiteral("Q3")), bookNumber(QStringLiteral("B4"), 3), bookNumber(QStringLiteral("C4"), 6)}));
 }
 
+// salesBook, and a second sheet "Other" that holds 7 in A1.
+inline QByteArray bookWithTwoSheets()
+{
+    const QString rel = QStringLiteral("http://schemas.openxmlformats.org/officeDocument/2006/relationships/");
+    const QString ns = QStringLiteral("xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\"");
+    const QString head = QStringLiteral("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>");
+    const QString first = bookRow(1, {bookText(QStringLiteral("B1"), QStringLiteral("Sales")), bookText(QStringLiteral("C1"), QStringLiteral("Costs"))}) +
+                          bookRow(2, {bookText(QStringLiteral("A2"), QStringLiteral("Q1")), bookNumber(QStringLiteral("B2"), 1), bookNumber(QStringLiteral("C2"), 4)}) +
+                          bookRow(3, {bookText(QStringLiteral("A3"), QStringLiteral("Q2")), bookNumber(QStringLiteral("B3"), 2), bookNumber(QStringLiteral("C3"), 5)}) +
+                          bookRow(4, {bookText(QStringLiteral("A4"), QStringLiteral("Q3")), bookNumber(QStringLiteral("B4"), 3), bookNumber(QStringLiteral("C4"), 6)});
+    office::PackageWriter w;
+    w.addPart(QStringLiteral("/xl/workbook.xml"), (head + QStringLiteral("<workbook %1><sheets><sheet name=\"Sheet1\" sheetId=\"1\" r:id=\"rId1\"/><sheet name=\"Other\" sheetId=\"2\" r:id=\"rId2\"/></sheets></workbook>").arg(ns)).toUtf8(),
+              QStringLiteral("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"));
+    w.addPart(QStringLiteral("/xl/worksheets/sheet1.xml"), (head + QStringLiteral("<worksheet %1><sheetData>%2</sheetData></worksheet>").arg(ns, first)).toUtf8(), QStringLiteral("application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"));
+    w.addPart(QStringLiteral("/xl/worksheets/sheet2.xml"), (head + QStringLiteral("<worksheet %1><sheetData>%2</sheetData></worksheet>").arg(ns, bookRow(1, {bookNumber(QStringLiteral("A1"), 7)}))).toUtf8(), QStringLiteral("application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"));
+    w.addRelationship(QStringLiteral("/"), rel + QStringLiteral("officeDocument"), QStringLiteral("/xl/workbook.xml"));
+    w.addRelationship(QStringLiteral("/xl/workbook.xml"), rel + QStringLiteral("worksheet"), QStringLiteral("worksheets/sheet1.xml"));
+    w.addRelationship(QStringLiteral("/xl/workbook.xml"), rel + QStringLiteral("worksheet"), QStringLiteral("worksheets/sheet2.xml"));
+    return w.finish();
+}
+
 } // namespace jp::testing

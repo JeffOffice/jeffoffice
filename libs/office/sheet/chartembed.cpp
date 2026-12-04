@@ -405,6 +405,15 @@ QString embeddedChartProblem(const Chart &chart, const QByteArray &workbook, Cha
     return made.problem;
 }
 
+QString embeddedChartSheetProblem(const Chart &chart)
+{
+    if (chart.externalDataId.isEmpty()) return QCoreApplication::translate("jp::ChartData", "The numbers of this chart are in a workbook that is kept with it, so they can't be changed here.");
+    if (!chart.pivotName.isEmpty()) return QCoreApplication::translate("jp::ChartData", "This chart follows a pivot table, so its numbers are the table's.");
+    Chart copy = chart;
+    Plan p;
+    return plan(copy, &p);
+}
+
 bool embeddedChartSetData(Chart &chart, const QByteArray &workbook, const ChartData &data, QByteArray *newWorkbook)
 {
     Chart work = chart;

@@ -64,6 +64,22 @@ public:
         Q_UNUSED(data);
         return false;
     }
+    // The selected chart as its part names its cells (references and workbook kept) and the bytes of the workbook behind it, for a chart whose cells the workbook's sheet can show
+    // (ChartInfo::dataInSheet), made here or brought in; false for any other and for an app that keeps none.
+    virtual bool chartSheetSource(office::Chart *chart, QByteArray *workbook)
+    {
+        Q_UNUSED(chart);
+        Q_UNUSED(workbook);
+        return false;
+    }
+    // The workbook behind the selected chart made as `book` and the chart's stored values put by `putValues`, as ONE step named `label`. False, no step, when that can't be done.
+    virtual bool changeChartSheet(const QString &label, const QByteArray &book, const std::function<bool(office::Chart &)> &putValues)
+    {
+        Q_UNUSED(label);
+        Q_UNUSED(book);
+        Q_UNUSED(putValues);
+        return false;
+    }
 };
 
 class JO_COMMON_EXPORT ChartDesign : public QObject {
@@ -101,6 +117,8 @@ public:
     // That reason, for a chart known to read the cells of its workbook.
     static QString workbookShapeProblem();
     void editData();
+    // Edit Data in the workbook's sheet, for a chart that has one it can show: true when that was done (or refused, in words); false when the chart has none and the grid of numbers is the way.
+    bool editDataInSheet();
     void selectData();
     // The data with rows and columns the other way (the series become the categories); false (with a notice) when it can't be.
     bool switchRowsAndColumns();

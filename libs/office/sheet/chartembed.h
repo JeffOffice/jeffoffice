@@ -30,6 +30,10 @@ qint64 embeddedWorkbooksOpenedForTest();
 // `workbook` is the .xlsx part's bytes (empty: none to be read).
 QString embeddedChartProblem(const Chart &chart, const QByteArray &workbook, ChartData *data = nullptr);
 
+// Whether the chart's references can be followed into the workbook's sheet (one block of one sheet for each series, as above, with no check of what the cells hold: a cell may hold a formula);
+// empty when they can, else the sentence. The chart given is the one that names the workbook (externalDataId), not the one chartWithoutBook makes of it.
+QString embeddedChartSheetProblem(const Chart &chart);
+
 // The edit: the chart's stored values and the workbook's cells made as `data` says (the same shape the grid had). `newWorkbook` is the workbook's bytes after. False, nothing changed, when
 // the chart can't be followed (embeddedChartProblem says why), the data has another shape, or it is not usable. A chart and workbook that are changed only in what the data changed.
 bool embeddedChartSetData(Chart &chart, const QByteArray &workbook, const ChartData &data, QByteArray *newWorkbook);

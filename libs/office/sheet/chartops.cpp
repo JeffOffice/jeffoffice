@@ -293,6 +293,7 @@ ChartInfo chartInfoOf(const Chart &made, const QByteArray &part, const QByteArra
     ChartData embedded;   // (the cells of a workbook kept with the chart)
     info.dataEditable = !series.isEmpty() && chartIsFullyModeled(part) && chartDataProblem(chart, &embedded, workbook).isEmpty();
     for (const ChartSeries &s : series) info.dataLabels = info.dataLabels || s.labels.shown();
+    info.dataInSheet = !series.isEmpty() && !workbook.isEmpty() && chartIsFullyModeled(part) && embeddedChartSheetProblem(chart).isEmpty();
     if (info.dataEditable && !chart.externalDataId.isEmpty()) {
         info.data = embedded;
         info.dataFromWorkbook = true;
