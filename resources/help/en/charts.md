@@ -45,6 +45,10 @@ A chart that has a workbook behind it (one made here, or one that came with its 
 
 The sheet never opens another file and never fetches anything from the web. A very large workbook is not opened as a sheet. If you add a row or column above or inside the cells the chart reads, the chart follows them. If you add, take away, rename, or move a sheet, or take away the cells the chart reads, the sheet says so and **Done** waits until you undo it.
 
+The cells the chart reads are marked in color, and a line over the cells names them. To add a series to a chart made here, fill the column just right of the last series, with its name on top and a number under it. To add a point, fill the row just below the last one. Choose **Done** and the chart takes it in. To take away the last series or point, empty its column or row. A gap, an empty column or row in between, is not taken in, and a blank cell, or an error such as #DIV/0!, is a gap in the chart.
+
+**Select Data** and **Swap Rows and Columns** stay available for a chart made here as long as its cells are side by side like this. They make the workbook again from the numbers the chart holds, so a formula becomes its result (Undo gives it back). If you move the cells apart, for example by putting a column between two series, **Done** says so first and lets you go back. A series you hid with the chart filter stays hidden when you edit the data, and the sheet shows all of its cells.
+
 
 A chart you make here also keeps a small workbook (a spreadsheet file) inside your file, with the same words and numbers, so another program can open the chart's data. The words in a chart keep at most 256 characters, and a line break or another control character becomes a space. A series with no name is named **Series1**, **Series2**, and so on. When the document already holds the most workbooks it keeps, the status bar says a chart could not keep its workbook, and the chart keeps its numbers inside itself.
 
