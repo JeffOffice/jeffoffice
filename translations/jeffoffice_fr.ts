@@ -72555,7 +72555,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
 <context>
     <name>jp::crunch::EditSession</name>
     <message numerus="yes">
-        <location filename="../libs/shell/sheetedit/editsession.cpp" line="+1330"/>
+        <location filename="../libs/shell/sheetedit/editsession.cpp" line="+1442"/>
         <source>Clearing %n cell(s)</source>
         <translation type="unfinished">
             <numerusform>Effacement de %n cellule</numerusform>
@@ -72648,7 +72648,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation type="unfinished">Cette formule est incomplète ou n&apos;est pas encore lisible par JeffCrunch.</translation>
     </message>
     <message>
-        <location line="+13"/>
+        <location line="+14"/>
         <source>Still working out the sheet…</source>
         <translation type="unfinished">Calcul de la feuille en cours…</translation>
     </message>
@@ -72722,14 +72722,14 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <location line="+98"/>
         <location line="+81"/>
         <location line="+65"/>
-        <location filename="../libs/shell/sheetedit/editpaste.cpp" line="+624"/>
+        <location filename="../libs/shell/sheetedit/editpaste.cpp" line="+632"/>
         <location filename="../libs/shell/sheetedit/editquick.cpp" line="+6"/>
         <location line="+1"/>
-        <location filename="../libs/shell/sheetedit/editsession.cpp" line="-270"/>
+        <location filename="../libs/shell/sheetedit/editsession.cpp" line="-276"/>
         <location filename="../libs/shell/sheetedit/editsheets.cpp" line="+94"/>
-        <location line="+287"/>
-        <location filename="../libs/shell/sheetedit/editsize.cpp" line="+294"/>
-        <location filename="../libs/shell/sheetedit/editstruct.cpp" line="+230"/>
+        <location line="+290"/>
+        <location filename="../libs/shell/sheetedit/editsize.cpp" line="+295"/>
+        <location filename="../libs/shell/sheetedit/editstruct.cpp" line="+233"/>
         <location filename="../libs/shell/sheetedit/edittables.cpp" line="+410"/>
         <location line="+89"/>
         <location line="+127"/>
@@ -72893,11 +72893,11 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
     </message>
     <message>
         <location line="+85"/>
-        <location filename="../libs/shell/sheetedit/editpaste.cpp" line="-397"/>
-        <location filename="../libs/shell/sheetedit/editsession.cpp" line="-524"/>
-        <location line="+622"/>
+        <location filename="../libs/shell/sheetedit/editpaste.cpp" line="-405"/>
+        <location filename="../libs/shell/sheetedit/editsession.cpp" line="-626"/>
+        <location line="+727"/>
         <location line="+27"/>
-        <location line="+125"/>
+        <location line="+128"/>
         <source>You can&apos;t change part of an array or a data table.</source>
         <translation type="unfinished">Vous ne pouvez pas modifier une partie d&apos;une matrice ou d&apos;une table de données.</translation>
     </message>
@@ -73042,12 +73042,12 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
     <message>
         <location line="+9"/>
         <location filename="../libs/shell/sheetedit/editops.cpp" line="+137"/>
-        <location line="+174"/>
-        <location line="+354"/>
-        <location line="+114"/>
+        <location line="+179"/>
+        <location line="+357"/>
+        <location line="+117"/>
         <location filename="../libs/shell/sheetedit/editquick.cpp" line="-146"/>
-        <location filename="../libs/shell/sheetedit/editsession.cpp" line="-379"/>
-        <location line="+207"/>
+        <location filename="../libs/shell/sheetedit/editsession.cpp" line="-431"/>
+        <location line="+256"/>
         <source>That is more cells than JeffCrunch changes at once (%1). Select fewer cells.</source>
         <translation type="unfinished">Cela représente plus de cellules que JeffCrunch ne peut modifier en une fois (%1). Sélectionnez moins de cellules.</translation>
     </message>
@@ -73077,12 +73077,12 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation type="unfinished">Remplissage instantané</translation>
     </message>
     <message>
-        <location filename="../libs/shell/sheetedit/editops.cpp" line="-638"/>
+        <location filename="../libs/shell/sheetedit/editops.cpp" line="-649"/>
         <source>Sum</source>
         <translation type="unfinished">Somme</translation>
     </message>
     <message>
-        <location line="+211"/>
+        <location line="+216"/>
         <source>A fill can&apos;t go into or out of merged cells that do not match: a merged area has to be wholly in the cells filled from, or in the cells filled and the size of the area in the same place of the cells filled from. Unmerge them first, or fill other cells.</source>
         <translation type="unfinished">Impossible de recopier vers ou depuis des cellules fusionnées qui ne correspondent pas : une zone fusionnée doit se trouver entièrement dans les cellules sources, ou dans les cellules recopiées avec la même taille et au même emplacement que dans les cellules sources. Annulez d&apos;abord la fusion ou recopiez d&apos;autres cellules.</translation>
     </message>
@@ -73097,7 +73097,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation type="unfinished">Remplissage</translation>
     </message>
     <message>
-        <location line="+16"/>
+        <location line="+19"/>
         <source>Justify works on the cells of one column. Select cells in a single column.</source>
         <translation type="unfinished">La justification s&apos;applique aux cellules d&apos;une seule colonne. Sélectionnez des cellules dans une seule colonne.</translation>
     </message>
@@ -73127,7 +73127,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation type="unfinished">Justifier</translation>
     </message>
     <message>
-        <location line="+19"/>
+        <location line="+22"/>
         <source>Choose at least one other sheet to fill.</source>
         <translation type="unfinished">Choisissez au moins une autre feuille à remplir.</translation>
     </message>
@@ -73169,13 +73169,13 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
     <message>
         <location filename="../libs/shell/sheetedit/editpaste.cpp" line="-28"/>
         <location line="+3"/>
-        <location line="+213"/>
-        <location line="+176"/>
+        <location line="+216"/>
+        <location line="+181"/>
         <source>That would go past the edge of the sheet. Select a cell nearer its start.</source>
         <translation type="unfinished">Cela dépasserait le bord de la feuille. Sélectionnez une cellule plus proche de son début.</translation>
     </message>
     <message>
-        <location line="-387"/>
+        <location line="-395"/>
         <source>That is more cells than JeffCrunch pastes at once (%1). Paste into fewer.</source>
         <translation type="unfinished">Cela représente plus de cellules que JeffCrunch ne peut coller en une fois (%1). Collez dans moins de cellules.</translation>
     </message>
@@ -73190,8 +73190,8 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation type="unfinished">Cela créerait plus de cellules fusionnées que JeffCrunch ne peut en créer en une fois. Collez dans moins de cellules.</translation>
     </message>
     <message>
-        <location line="+38"/>
-        <location line="+303"/>
+        <location line="+41"/>
+        <location line="+308"/>
         <source>There is nothing to paste.</source>
         <translation type="unfinished">Il n&apos;y a rien à coller.</translation>
     </message>
@@ -73221,10 +73221,10 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
     </message>
     <message>
         <location filename="../libs/shell/sheetedit/editlinks.cpp" line="+332"/>
-        <location filename="../libs/shell/sheetedit/editpaste.cpp" line="-444"/>
+        <location filename="../libs/shell/sheetedit/editpaste.cpp" line="-449"/>
         <location line="+185"/>
         <location filename="../libs/shell/sheetedit/editrecommend.cpp" line="+18"/>
-        <location filename="../libs/shell/sheetedit/editsession.cpp" line="-645"/>
+        <location filename="../libs/shell/sheetedit/editsession.cpp" line="-750"/>
         <location filename="../libs/shell/sheetedit/sheettransfer.cpp" line="-66"/>
         <location line="+80"/>
         <source>The workbook is still being opened. It can be changed when it is open.</source>
@@ -73237,18 +73237,18 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <location line="+35"/>
         <location line="+8"/>
         <location line="+7"/>
-        <location line="+72"/>
+        <location line="+77"/>
         <location line="+207"/>
         <source>Pasting</source>
         <translation type="unfinished">Collage</translation>
     </message>
     <message>
-        <location line="-301"/>
+        <location line="-306"/>
         <source>That is more than JeffCrunch pastes at once. Paste into fewer cells.</source>
         <translation type="unfinished">Cela dépasse ce que JeffCrunch peut coller d&apos;un coup. Collez dans moins de cellules.</translation>
     </message>
     <message>
-        <location line="+99"/>
+        <location line="+104"/>
         <location line="+46"/>
         <location line="+0"/>
         <source>Moving cells</source>
@@ -73501,7 +73501,12 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation type="unfinished">Cette feuille est protégée et la cellule est verrouillée : elle ne peut pas être modifiée. Pour la modifier, choisissez Ôter la protection de la feuille sous l&apos;onglet Révision.</translation>
     </message>
     <message>
-        <location line="+271"/>
+        <location line="+216"/>
+        <source>This sheet can&apos;t get data from the web, so %1 can&apos;t be used in it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+98"/>
         <source>JeffCrunch could not check what you typed against the rule for this cell just now, so it was not entered. Try again in a moment.</source>
         <translation type="unfinished">JeffCrunch n&apos;a pas pu vérifier votre saisie par rapport à la règle de cette cellule : elle n&apos;a pas été entrée. Réessayez dans un instant.</translation>
     </message>
@@ -73526,19 +73531,29 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation type="unfinished">Cette valeur n&apos;est pas conforme à la règle de cette cellule.</translation>
     </message>
     <message>
-        <location line="+57"/>
+        <location line="+70"/>
         <location line="+67"/>
-        <location line="+124"/>
+        <location line="+170"/>
         <source>Typing in %1</source>
         <translation type="unfinished">Saisie dans %1</translation>
     </message>
     <message>
-        <location line="-139"/>
+        <location line="-185"/>
         <source>The first row of a table holds the names of its columns, so the same entry can&apos;t be put in every cell there.</source>
         <translation type="unfinished">La première ligne d&apos;un tableau contient les noms de ses colonnes ; la même saisie ne peut donc pas être placée dans chacune de ses cellules.</translation>
     </message>
     <message>
-        <location line="+57"/>
+        <location line="+24"/>
+        <source>This workbook has formulas that take too much work to calculate here, so some cells show an error instead of a value.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>This change would make the workbook bigger than it can be here (up to %1 cells and %2 formulas), so nothing was changed.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+70"/>
         <source>A column&apos;s name can have up to 255 characters. Shorten it, and try again.</source>
         <translation type="unfinished">Le nom d&apos;une colonne peut contenir jusqu&apos;à 255 caractères. Raccourcissez-le, puis réessayez.</translation>
     </message>
@@ -73553,7 +73568,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation type="unfinished">Le nom de cette colonne est utilisé par plus de formules que JeffCrunch ne peut en modifier en une fois (%1).</translation>
     </message>
     <message>
-        <location line="+85"/>
+        <location line="+88"/>
         <source>An array formula starts with an equal sign. Type a formula, and press Ctrl+Shift+Enter again.</source>
         <translation type="unfinished">Une formule matricielle commence par un signe égal. Saisissez une formule, puis appuyez de nouveau sur Ctrl+Maj+Entrée.</translation>
     </message>
@@ -73583,7 +73598,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation type="unfinished">Formule matricielle dans %1</translation>
     </message>
     <message>
-        <location line="+92"/>
+        <location line="+95"/>
         <source>The first row of a table holds the names of its columns, so it can&apos;t be cleared. Select the cells below it, or type another name.</source>
         <translation type="unfinished">La première ligne d&apos;un tableau contient les noms de ses colonnes : elle ne peut donc pas être effacée. Sélectionnez les cellules situées en dessous ou tapez un autre nom.</translation>
     </message>
@@ -73593,7 +73608,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation type="unfinished">Effacement de %1</translation>
     </message>
     <message>
-        <location line="+319"/>
+        <location line="+322"/>
         <source>the workbook</source>
         <translation type="unfinished">le classeur</translation>
     </message>
@@ -73618,7 +73633,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation type="unfinished">Ce classeur n&apos;a pas été ouvert à partir d&apos;un fichier que JeffCrunch peut remplacer.</translation>
     </message>
     <message>
-        <location filename="../libs/shell/sheetedit/editsheets.cpp" line="-720"/>
+        <location filename="../libs/shell/sheetedit/editsheets.cpp" line="-723"/>
         <source>A sheet&apos;s name can&apos;t be empty.</source>
         <translation type="unfinished">Le nom d&apos;une feuille ne peut pas être vide.</translation>
     </message>
@@ -73653,7 +73668,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation type="unfinished">Ce classeur contient une formule qui additionne un bloc de feuilles (comme Feuil1:Feuil3). JeffCrunch ne permet pas encore d&apos;ajouter, de déplacer, de renommer ou de supprimer des feuilles dans un classeur qui en contient une.</translation>
     </message>
     <message>
-        <location line="+39"/>
+        <location line="+42"/>
         <source>A workbook can have up to %1 sheets, and this one has that many. Delete a sheet, and try again.</source>
         <translation type="unfinished">Un classeur peut contenir jusqu&apos;à %1 feuilles, et celui-ci en contient déjà autant. Supprimez une feuille, puis réessayez.</translation>
     </message>
@@ -73838,7 +73853,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation type="unfinished">Couleur d&apos;onglet</translation>
     </message>
     <message>
-        <location filename="../libs/shell/sheetedit/editsize.cpp" line="-215"/>
+        <location filename="../libs/shell/sheetedit/editsize.cpp" line="-216"/>
         <location line="+82"/>
         <source>Those are not columns of the sheet.</source>
         <translation type="unfinished">Ce ne sont pas des colonnes de la feuille.</translation>
@@ -73852,7 +73867,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
     <message>
         <location line="-39"/>
         <location line="+44"/>
-        <location line="+366"/>
+        <location line="+367"/>
         <source>That is more rows than JeffCrunch changes at once (%1). Select fewer rows.</source>
         <translation type="unfinished">Cela représente plus de lignes que JeffCrunch ne peut en modifier à la fois (%1). Sélectionnez moins de lignes.</translation>
     </message>
@@ -75679,7 +75694,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation type="unfinished">Les cellules ont été modifiées pendant le calcul de l&apos;arrondi, celui-ci n&apos;a donc pas été effectué. Réessayez.</translation>
     </message>
     <message>
-        <location filename="../libs/shell/sheetedit/editslice.cpp" line="+197"/>
+        <location filename="../libs/shell/sheetedit/editslice.cpp" line="+198"/>
         <source>A workbook opened from a text or web page file has no notes to search.</source>
         <translation type="unfinished">Un classeur ouvert à partir d&apos;un fichier texte ou d&apos;une page web ne contient aucune note à rechercher.</translation>
     </message>
@@ -79894,12 +79909,42 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
 <context>
     <name>jp::crunch::Loader</name>
     <message>
-        <location filename="../libs/shell/sheetedit/loader.cpp" line="+351"/>
+        <location filename="../libs/shell/sheetedit/loader.cpp" line="+236"/>
+        <source>This workbook is too large to edit here.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+27"/>
+        <source>This file is too large to open.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+185"/>
         <source>The workbook has no sheets.</source>
         <translation type="unfinished">Le classeur ne contient aucune feuille.</translation>
     </message>
     <message>
-        <location line="+51"/>
+        <location line="+79"/>
+        <source>This workbook has more than %1 cells in all its sheets, which is too many to edit here.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>This workbook could not be read completely, so it can&apos;t be edited here.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>This workbook has more than %1 formulas in all its sheets, which is too many to edit here.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>This workbook has a table with more than %1 rows, which is too many to edit here.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
         <source>Some of the workbook could not be read whole: %1.</source>
         <translation type="unfinished">Une partie du classeur n&apos;a pas pu être lue entièrement : %1.</translation>
     </message>

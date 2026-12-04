@@ -72582,7 +72582,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Ini belum lengkap atau belum merupakan rumus yang dapat dibaca JeffCrunch.</translation>
     </message>
     <message>
-        <location line="+13"/>
+        <location line="+14"/>
         <source>Still working out the sheet…</source>
         <translation type="unfinished">Masih menghitung lembar…</translation>
     </message>
@@ -72607,7 +72607,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">JeffCrunch belum dapat menghitung ini (rumus ini menggunakan buku kerja lain, kolom tabel, atau fungsi yang tidak dimiliki JeffCrunch), sehingga tidak ada nilai yang ditampilkan.</translation>
     </message>
     <message>
-        <location filename="../libs/shell/sheetedit/editsession.cpp" line="+453"/>
+        <location filename="../libs/shell/sheetedit/editsession.cpp" line="+457"/>
         <source>&quot;%1&quot; could not be done again, so Undo and Redo are not available any more for what came before it.</source>
         <translation type="unfinished">&quot;%1&quot; tidak dapat dilakukan ulang, sehingga Urungkan dan Ulangi tidak lagi tersedia untuk tindakan sebelumnya.</translation>
     </message>
@@ -72642,7 +72642,12 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Lembar ini diproteksi dan sel terkunci, sehingga tidak dapat diubah. Untuk mengubahnya, pilih Batalkan Proteksi Lembar pada tab Tinjau.</translation>
     </message>
     <message>
-        <location line="+271"/>
+        <location line="+216"/>
+        <source>This sheet can&apos;t get data from the web, so %1 can&apos;t be used in it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+98"/>
         <source>JeffCrunch could not check what you typed against the rule for this cell just now, so it was not entered. Try again in a moment.</source>
         <translation type="unfinished">JeffCrunch belum dapat memeriksa apa yang Anda ketik terhadap aturan untuk sel ini, sehingga tidak dimasukkan. Coba lagi sebentar lagi.</translation>
     </message>
@@ -72667,19 +72672,29 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Itu tidak sesuai dengan aturan untuk sel ini.</translation>
     </message>
     <message>
-        <location line="+57"/>
+        <location line="+70"/>
         <location line="+67"/>
-        <location line="+124"/>
+        <location line="+170"/>
         <source>Typing in %1</source>
         <translation type="unfinished">Mengetik di %1</translation>
     </message>
     <message>
-        <location line="-139"/>
+        <location line="-185"/>
         <source>The first row of a table holds the names of its columns, so the same entry can&apos;t be put in every cell there.</source>
         <translation type="unfinished">Baris pertama tabel berisi nama kolomnya, sehingga entri yang sama tidak dapat dimasukkan ke setiap sel di sana.</translation>
     </message>
     <message>
-        <location line="+57"/>
+        <location line="+24"/>
+        <source>This workbook has formulas that take too much work to calculate here, so some cells show an error instead of a value.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>This change would make the workbook bigger than it can be here (up to %1 cells and %2 formulas), so nothing was changed.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+70"/>
         <source>A column&apos;s name can have up to 255 characters. Shorten it, and try again.</source>
         <translation type="unfinished">Nama kolom dapat terdiri dari hingga 255 karakter. Persingkat, lalu coba lagi.</translation>
     </message>
@@ -72694,7 +72709,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Lebih banyak rumus daripada yang dapat diubah JeffCrunch sekaligus (%1) menggunakan nama kolom ini.</translation>
     </message>
     <message>
-        <location line="+85"/>
+        <location line="+88"/>
         <source>An array formula starts with an equal sign. Type a formula, and press Ctrl+Shift+Enter again.</source>
         <translation type="unfinished">Rumus array diawali dengan tanda sama dengan. Ketik rumus, lalu tekan Ctrl+Shift+Enter lagi.</translation>
     </message>
@@ -72724,7 +72739,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Rumus array di %1</translation>
     </message>
     <message>
-        <location line="+92"/>
+        <location line="+95"/>
         <source>The first row of a table holds the names of its columns, so it can&apos;t be cleared. Select the cells below it, or type another name.</source>
         <translation type="unfinished">Baris pertama tabel berisi nama kolomnya, sehingga tidak dapat dihapus. Pilih sel di bawahnya, atau ketik nama lain.</translation>
     </message>
@@ -72741,7 +72756,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         </translation>
     </message>
     <message>
-        <location line="+318"/>
+        <location line="+321"/>
         <source>the workbook</source>
         <translation type="unfinished">buku kerja</translation>
     </message>
@@ -72831,14 +72846,14 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <location line="+98"/>
         <location line="+81"/>
         <location line="+65"/>
-        <location filename="../libs/shell/sheetedit/editpaste.cpp" line="+624"/>
+        <location filename="../libs/shell/sheetedit/editpaste.cpp" line="+632"/>
         <location filename="../libs/shell/sheetedit/editquick.cpp" line="+6"/>
         <location line="+1"/>
-        <location filename="../libs/shell/sheetedit/editsession.cpp" line="-753"/>
+        <location filename="../libs/shell/sheetedit/editsession.cpp" line="-762"/>
         <location filename="../libs/shell/sheetedit/editsheets.cpp" line="+94"/>
-        <location line="+287"/>
-        <location filename="../libs/shell/sheetedit/editsize.cpp" line="+294"/>
-        <location filename="../libs/shell/sheetedit/editstruct.cpp" line="+230"/>
+        <location line="+290"/>
+        <location filename="../libs/shell/sheetedit/editsize.cpp" line="+295"/>
+        <location filename="../libs/shell/sheetedit/editstruct.cpp" line="+233"/>
         <location filename="../libs/shell/sheetedit/edittables.cpp" line="+410"/>
         <location line="+89"/>
         <location line="+127"/>
@@ -73161,11 +73176,11 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     </message>
     <message>
         <location line="+85"/>
-        <location filename="../libs/shell/sheetedit/editpaste.cpp" line="-397"/>
-        <location filename="../libs/shell/sheetedit/editsession.cpp" line="-524"/>
-        <location line="+622"/>
+        <location filename="../libs/shell/sheetedit/editpaste.cpp" line="-405"/>
+        <location filename="../libs/shell/sheetedit/editsession.cpp" line="-626"/>
+        <location line="+727"/>
         <location line="+27"/>
-        <location line="+125"/>
+        <location line="+128"/>
         <source>You can&apos;t change part of an array or a data table.</source>
         <translation type="unfinished">Anda tidak dapat mengubah sebagian larik atau tabel data.</translation>
     </message>
@@ -73316,7 +73331,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <location line="+46"/>
         <location filename="../libs/shell/sheetedit/editnotes.cpp" line="+8"/>
         <location line="+171"/>
-        <location filename="../libs/shell/sheetedit/editsession.cpp" line="-791"/>
+        <location filename="../libs/shell/sheetedit/editsession.cpp" line="-899"/>
         <location filename="../libs/shell/sheetedit/editsheets.cpp" line="+378"/>
         <source>That cell is outside the sheet.</source>
         <translation type="unfinished">Sel itu berada di luar lembar.</translation>
@@ -73510,12 +73525,12 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     <message>
         <location line="+9"/>
         <location filename="../libs/shell/sheetedit/editops.cpp" line="+137"/>
-        <location line="+174"/>
-        <location line="+354"/>
-        <location line="+114"/>
+        <location line="+179"/>
+        <location line="+357"/>
+        <location line="+117"/>
         <location filename="../libs/shell/sheetedit/editquick.cpp" line="-146"/>
-        <location filename="../libs/shell/sheetedit/editsession.cpp" line="+412"/>
-        <location line="+207"/>
+        <location filename="../libs/shell/sheetedit/editsession.cpp" line="+468"/>
+        <location line="+256"/>
         <source>That is more cells than JeffCrunch changes at once (%1). Select fewer cells.</source>
         <translation type="unfinished">Jumlah sel terlalu banyak untuk diubah sekaligus oleh JeffCrunch (%1). Pilih lebih sedikit sel.</translation>
     </message>
@@ -73545,12 +73560,12 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Isi Cepat</translation>
     </message>
     <message>
-        <location filename="../libs/shell/sheetedit/editops.cpp" line="-638"/>
+        <location filename="../libs/shell/sheetedit/editops.cpp" line="-649"/>
         <source>Sum</source>
         <translation type="unfinished">Jumlah</translation>
     </message>
     <message>
-        <location line="+211"/>
+        <location line="+216"/>
         <source>A fill can&apos;t go into or out of merged cells that do not match: a merged area has to be wholly in the cells filled from, or in the cells filled and the size of the area in the same place of the cells filled from. Unmerge them first, or fill other cells.</source>
         <translation type="unfinished">Isian tidak dapat masuk ke atau keluar dari sel gabungan yang tidak cocok: area gabungan harus sepenuhnya berada di dalam sel sumber, atau sel yang diisi dan area gabungan harus berukuran sama di posisi yang sama dengan sel sumber. Batalkan penggabungannya terlebih dahulu, atau isi sel lain.</translation>
     </message>
@@ -73565,7 +73580,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Isi</translation>
     </message>
     <message>
-        <location line="+16"/>
+        <location line="+19"/>
         <source>Justify works on the cells of one column. Select cells in a single column.</source>
         <translation type="unfinished">Rata Teks bekerja pada sel di satu kolom. Pilih sel dalam satu kolom saja.</translation>
     </message>
@@ -73595,13 +73610,13 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Rata Teks</translation>
     </message>
     <message>
-        <location line="+19"/>
+        <location line="+22"/>
         <source>Choose at least one other sheet to fill.</source>
         <translation type="unfinished">Pilih setidaknya satu lembar lain untuk diisi.</translation>
     </message>
     <message>
         <location line="+7"/>
-        <location filename="../libs/shell/sheetedit/editsession.cpp" line="-631"/>
+        <location filename="../libs/shell/sheetedit/editsession.cpp" line="-736"/>
         <location filename="../libs/shell/sheetedit/editsheets.cpp" line="-494"/>
         <location line="+84"/>
         <location line="+108"/>
@@ -73648,13 +73663,13 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     <message>
         <location filename="../libs/shell/sheetedit/editpaste.cpp" line="-28"/>
         <location line="+3"/>
-        <location line="+213"/>
-        <location line="+176"/>
+        <location line="+216"/>
+        <location line="+181"/>
         <source>That would go past the edge of the sheet. Select a cell nearer its start.</source>
         <translation type="unfinished">Itu akan melewati tepi lembar. Pilih sel yang lebih dekat ke awalnya.</translation>
     </message>
     <message>
-        <location line="-387"/>
+        <location line="-395"/>
         <source>That is more cells than JeffCrunch pastes at once (%1). Paste into fewer.</source>
         <translation type="unfinished">Jumlah sel terlalu banyak untuk ditempel sekaligus oleh JeffCrunch (%1). Tempel ke lebih sedikit sel.</translation>
     </message>
@@ -73669,8 +73684,8 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Itu akan membuat lebih banyak sel gabungan daripada yang dapat dibuat JeffCrunch sekaligus. Tempel ke lebih sedikit sel.</translation>
     </message>
     <message>
-        <location line="+38"/>
-        <location line="+303"/>
+        <location line="+41"/>
+        <location line="+308"/>
         <source>There is nothing to paste.</source>
         <translation type="unfinished">Tidak ada yang dapat ditempel.</translation>
     </message>
@@ -73700,7 +73715,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     </message>
     <message>
         <location filename="../libs/shell/sheetedit/editlinks.cpp" line="+332"/>
-        <location filename="../libs/shell/sheetedit/editpaste.cpp" line="-444"/>
+        <location filename="../libs/shell/sheetedit/editpaste.cpp" line="-449"/>
         <location line="+185"/>
         <location filename="../libs/shell/sheetedit/editrecommend.cpp" line="+18"/>
         <location filename="../libs/shell/sheetedit/editsession.cpp" line="-14"/>
@@ -73716,18 +73731,18 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <location line="+35"/>
         <location line="+8"/>
         <location line="+7"/>
-        <location line="+72"/>
+        <location line="+77"/>
         <location line="+207"/>
         <source>Pasting</source>
         <translation type="unfinished">Menempel</translation>
     </message>
     <message>
-        <location line="-301"/>
+        <location line="-306"/>
         <source>That is more than JeffCrunch pastes at once. Paste into fewer cells.</source>
         <translation type="unfinished">Jumlahnya lebih banyak daripada yang dapat ditempel JeffCrunch sekaligus. Tempel ke lebih sedikit sel.</translation>
     </message>
     <message>
-        <location line="+99"/>
+        <location line="+104"/>
         <location line="+46"/>
         <location line="+0"/>
         <source>Moving cells</source>
@@ -74507,7 +74522,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Lembar ini tidak memiliki sel untuk dilindungi.</translation>
     </message>
     <message>
-        <location filename="../libs/shell/sheetedit/editsheets.cpp" line="-477"/>
+        <location filename="../libs/shell/sheetedit/editsheets.cpp" line="-480"/>
         <source>A sheet&apos;s name can&apos;t be empty.</source>
         <translation type="unfinished">Nama lembar tidak boleh kosong.</translation>
     </message>
@@ -74542,7 +74557,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Buku kerja ini memiliki rumus yang menjumlahkan sekumpulan lembar (misalnya Sheet1:Sheet3). JeffCrunch belum dapat menambah, memindahkan, mengganti nama, atau menghapus lembar dalam buku kerja yang memiliki rumus tersebut.</translation>
     </message>
     <message>
-        <location line="+39"/>
+        <location line="+42"/>
         <source>A workbook can have up to %1 sheets, and this one has that many. Delete a sheet, and try again.</source>
         <translation type="unfinished">Buku kerja dapat memiliki hingga %1 lembar, dan buku kerja ini sudah memiliki jumlah tersebut. Hapus satu lembar, lalu coba lagi.</translation>
     </message>
@@ -74727,7 +74742,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Teks memiliki lebih banyak pemformatan di dalamnya daripada yang dapat disimpan JeffCrunch.</translation>
     </message>
     <message>
-        <location filename="../libs/shell/sheetedit/editsize.cpp" line="-215"/>
+        <location filename="../libs/shell/sheetedit/editsize.cpp" line="-216"/>
         <location line="+82"/>
         <source>Those are not columns of the sheet.</source>
         <translation type="unfinished">Itu bukan kolom pada lembar ini.</translation>
@@ -74741,7 +74756,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     <message>
         <location line="-39"/>
         <location line="+44"/>
-        <location line="+366"/>
+        <location line="+367"/>
         <source>That is more rows than JeffCrunch changes at once (%1). Select fewer rows.</source>
         <translation type="unfinished">Itu lebih banyak baris daripada yang dapat diubah JeffCrunch sekaligus (%1). Pilih lebih sedikit baris.</translation>
     </message>
@@ -75563,7 +75578,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Sel diubah saat pembulatan sedang dihitung, sehingga pembulatan tidak dilakukan. Coba lagi.</translation>
     </message>
     <message>
-        <location filename="../libs/shell/sheetedit/editslice.cpp" line="+197"/>
+        <location filename="../libs/shell/sheetedit/editslice.cpp" line="+198"/>
         <source>A workbook opened from a text or web page file has no notes to search.</source>
         <translation type="unfinished">Buku kerja yang dibuka dari berkas teks atau halaman web tidak memiliki catatan untuk dicari.</translation>
     </message>
@@ -79776,12 +79791,42 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
 <context>
     <name>jp::crunch::Loader</name>
     <message>
-        <location filename="../libs/shell/sheetedit/loader.cpp" line="+351"/>
+        <location filename="../libs/shell/sheetedit/loader.cpp" line="+236"/>
+        <source>This workbook is too large to edit here.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+27"/>
+        <source>This file is too large to open.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+185"/>
         <source>The workbook has no sheets.</source>
         <translation type="unfinished">Buku kerja tidak memiliki lembar.</translation>
     </message>
     <message>
-        <location line="+51"/>
+        <location line="+79"/>
+        <source>This workbook has more than %1 cells in all its sheets, which is too many to edit here.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>This workbook could not be read completely, so it can&apos;t be edited here.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>This workbook has more than %1 formulas in all its sheets, which is too many to edit here.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>This workbook has a table with more than %1 rows, which is too many to edit here.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
         <source>Some of the workbook could not be read whole: %1.</source>
         <translation type="unfinished">Sebagian buku kerja tidak dapat dibaca utuh: %1.</translation>
     </message>

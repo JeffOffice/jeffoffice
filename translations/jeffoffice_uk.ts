@@ -72677,8 +72677,8 @@ The password couldn&apos;t be put on the file.</source>
         <location line="+46"/>
         <location filename="../libs/shell/sheetedit/editnotes.cpp" line="+49"/>
         <location line="+171"/>
-        <location filename="../libs/shell/sheetedit/editsession.cpp" line="+534"/>
-        <location filename="../libs/shell/sheetedit/editsheets.cpp" line="+759"/>
+        <location filename="../libs/shell/sheetedit/editsession.cpp" line="+538"/>
+        <location filename="../libs/shell/sheetedit/editsheets.cpp" line="+762"/>
         <source>That cell is outside the sheet.</source>
         <translation type="unfinished">Ця комірка за межами аркуша.</translation>
     </message>
@@ -72787,14 +72787,14 @@ The password couldn&apos;t be put on the file.</source>
         <location line="+98"/>
         <location line="+81"/>
         <location line="+65"/>
-        <location filename="../libs/shell/sheetedit/editpaste.cpp" line="+624"/>
+        <location filename="../libs/shell/sheetedit/editpaste.cpp" line="+632"/>
         <location filename="../libs/shell/sheetedit/editquick.cpp" line="+6"/>
         <location line="+1"/>
-        <location filename="../libs/shell/sheetedit/editsession.cpp" line="+526"/>
-        <location filename="../libs/shell/sheetedit/editsheets.cpp" line="-665"/>
-        <location line="+287"/>
-        <location filename="../libs/shell/sheetedit/editsize.cpp" line="+294"/>
-        <location filename="../libs/shell/sheetedit/editstruct.cpp" line="+230"/>
+        <location filename="../libs/shell/sheetedit/editsession.cpp" line="+628"/>
+        <location filename="../libs/shell/sheetedit/editsheets.cpp" line="-668"/>
+        <location line="+290"/>
+        <location filename="../libs/shell/sheetedit/editsize.cpp" line="+295"/>
+        <location filename="../libs/shell/sheetedit/editstruct.cpp" line="+233"/>
         <location filename="../libs/shell/sheetedit/edittables.cpp" line="+410"/>
         <location line="+89"/>
         <location line="+127"/>
@@ -72991,12 +72991,12 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="+9"/>
         <location filename="../libs/shell/sheetedit/editops.cpp" line="+137"/>
-        <location line="+174"/>
-        <location line="+354"/>
-        <location line="+114"/>
+        <location line="+179"/>
+        <location line="+357"/>
+        <location line="+117"/>
         <location filename="../libs/shell/sheetedit/editquick.cpp" line="-146"/>
-        <location filename="../libs/shell/sheetedit/editsession.cpp" line="-114"/>
-        <location line="+207"/>
+        <location filename="../libs/shell/sheetedit/editsession.cpp" line="-160"/>
+        <location line="+256"/>
         <source>That is more cells than JeffCrunch changes at once (%1). Select fewer cells.</source>
         <translation type="unfinished">Комірок для зміни забагато, ніж JeffCrunch може змінити одночасно (%1). Виберіть менше комірок.</translation>
     </message>
@@ -73159,11 +73159,11 @@ The password couldn&apos;t be put on the file.</source>
     </message>
     <message>
         <location line="+85"/>
-        <location filename="../libs/shell/sheetedit/editpaste.cpp" line="-397"/>
-        <location filename="../libs/shell/sheetedit/editsession.cpp" line="-617"/>
-        <location line="+622"/>
+        <location filename="../libs/shell/sheetedit/editpaste.cpp" line="-405"/>
+        <location filename="../libs/shell/sheetedit/editsession.cpp" line="-722"/>
+        <location line="+727"/>
         <location line="+27"/>
-        <location line="+125"/>
+        <location line="+128"/>
         <source>You can&apos;t change part of an array or a data table.</source>
         <translation type="unfinished">Ви не можете змінити частину масиву або таблиці даних.</translation>
     </message>
@@ -73561,12 +73561,12 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Коментарі тут мають більше відповідей, ніж JeffCrunch може прочитати (%1), тож програма їх не очищає: дію «Скасувати» неможливо буде відновити для того, чого програма не читала.</translation>
     </message>
     <message>
-        <location filename="../libs/shell/sheetedit/editops.cpp" line="-638"/>
+        <location filename="../libs/shell/sheetedit/editops.cpp" line="-649"/>
         <source>Sum</source>
         <translation type="unfinished">Сума</translation>
     </message>
     <message>
-        <location line="+211"/>
+        <location line="+216"/>
         <source>A fill can&apos;t go into or out of merged cells that do not match: a merged area has to be wholly in the cells filled from, or in the cells filled and the size of the area in the same place of the cells filled from. Unmerge them first, or fill other cells.</source>
         <translation type="unfinished">Заповнення не можна переносити в об&apos;єднані комірки, що не збігаються: об&apos;єднана область має повністю міститися у комірках, з яких виконується заповнення, або в заповнених комірках мати той самий розмір і те саме розташування. Спершу роз&apos;єднайте їх або заповніть інші комірки.</translation>
     </message>
@@ -73581,7 +73581,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Заповнити</translation>
     </message>
     <message>
-        <location line="+16"/>
+        <location line="+19"/>
         <source>Justify works on the cells of one column. Select cells in a single column.</source>
         <translation type="unfinished">Вирівнювання працює з комірками одного стовпця. Виділіть комірки в одному стовпці.</translation>
     </message>
@@ -73611,13 +73611,13 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Вирівняти</translation>
     </message>
     <message>
-        <location line="+19"/>
+        <location line="+22"/>
         <source>Choose at least one other sheet to fill.</source>
         <translation type="unfinished">Виберіть принаймні ще один аркуш для заповнення.</translation>
     </message>
     <message>
         <location line="+7"/>
-        <location filename="../libs/shell/sheetedit/editsession.cpp" line="-803"/>
+        <location filename="../libs/shell/sheetedit/editsession.cpp" line="-911"/>
         <location filename="../libs/shell/sheetedit/editsheets.cpp" line="-116"/>
         <location line="+84"/>
         <location line="+108"/>
@@ -73664,13 +73664,13 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location filename="../libs/shell/sheetedit/editpaste.cpp" line="-28"/>
         <location line="+3"/>
-        <location line="+213"/>
-        <location line="+176"/>
+        <location line="+216"/>
+        <location line="+181"/>
         <source>That would go past the edge of the sheet. Select a cell nearer its start.</source>
         <translation type="unfinished">Це вийде за межі аркуша. Виберіть комірку ближче до його початку.</translation>
     </message>
     <message>
-        <location line="-387"/>
+        <location line="-395"/>
         <source>That is more cells than JeffCrunch pastes at once (%1). Paste into fewer.</source>
         <translation type="unfinished">Це більше комірок, ніж JeffCrunch вставляє одночасно (%1). Вставте в меншу кількість.</translation>
     </message>
@@ -73685,8 +73685,8 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Це створить більше об&apos;єднаних комірок, ніж JeffCrunch створює одночасно. Вставте в меншу кількість комірок.</translation>
     </message>
     <message>
-        <location line="+38"/>
-        <location line="+303"/>
+        <location line="+41"/>
+        <location line="+308"/>
         <source>There is nothing to paste.</source>
         <translation type="unfinished">Нема чого вставляти.</translation>
     </message>
@@ -73716,7 +73716,7 @@ The password couldn&apos;t be put on the file.</source>
     </message>
     <message>
         <location filename="../libs/shell/sheetedit/editlinks.cpp" line="-276"/>
-        <location filename="../libs/shell/sheetedit/editpaste.cpp" line="-444"/>
+        <location filename="../libs/shell/sheetedit/editpaste.cpp" line="-449"/>
         <location line="+185"/>
         <location filename="../libs/shell/sheetedit/editrecommend.cpp" line="+18"/>
         <location filename="../libs/shell/sheetedit/editsession.cpp" line="-14"/>
@@ -73732,18 +73732,18 @@ The password couldn&apos;t be put on the file.</source>
         <location line="+35"/>
         <location line="+8"/>
         <location line="+7"/>
-        <location line="+72"/>
+        <location line="+77"/>
         <location line="+207"/>
         <source>Pasting</source>
         <translation type="unfinished">Вставлення</translation>
     </message>
     <message>
-        <location line="-301"/>
+        <location line="-306"/>
         <source>That is more than JeffCrunch pastes at once. Paste into fewer cells.</source>
         <translation type="unfinished">Це більше, ніж JeffCrunch вставляє одночасно. Вставте в меншу кількість комірок.</translation>
     </message>
     <message>
-        <location line="+99"/>
+        <location line="+104"/>
         <location line="+46"/>
         <location line="+0"/>
         <source>Moving cells</source>
@@ -74490,7 +74490,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Це неповна формула або формула, яку JeffCrunch поки що не може прочитати.</translation>
     </message>
     <message>
-        <location line="+13"/>
+        <location line="+14"/>
         <source>Still working out the sheet…</source>
         <translation type="unfinished">Триває обчислення аркуша…</translation>
     </message>
@@ -74650,7 +74650,12 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Цей аркуш захищено, а комірка заблокована, тому її не можна змінити. Щоб змінити її, виберіть «Зняти захист з аркуша» на вкладці «Рецензування».</translation>
     </message>
     <message>
-        <location line="+271"/>
+        <location line="+216"/>
+        <source>This sheet can&apos;t get data from the web, so %1 can&apos;t be used in it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+98"/>
         <source>JeffCrunch could not check what you typed against the rule for this cell just now, so it was not entered. Try again in a moment.</source>
         <translation type="unfinished">JeffCrunch не зміг щойно перевірити введене відповідно до правила для цієї комірки, тому його не введено. Спробуйте ще раз трохи пізніше.</translation>
     </message>
@@ -74675,19 +74680,29 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Це не відповідає правилу для цієї комірки.</translation>
     </message>
     <message>
-        <location line="+57"/>
+        <location line="+70"/>
         <location line="+67"/>
-        <location line="+124"/>
+        <location line="+170"/>
         <source>Typing in %1</source>
         <translation type="unfinished">Введення в %1</translation>
     </message>
     <message>
-        <location line="-139"/>
+        <location line="-185"/>
         <source>The first row of a table holds the names of its columns, so the same entry can&apos;t be put in every cell there.</source>
         <translation type="unfinished">Перший рядок таблиці містить назви її стовпців, тому той самий запис не можна вставити в кожну комірку цього рядка.</translation>
     </message>
     <message>
-        <location line="+57"/>
+        <location line="+24"/>
+        <source>This workbook has formulas that take too much work to calculate here, so some cells show an error instead of a value.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>This change would make the workbook bigger than it can be here (up to %1 cells and %2 formulas), so nothing was changed.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+70"/>
         <source>A column&apos;s name can have up to 255 characters. Shorten it, and try again.</source>
         <translation type="unfinished">Назва стовпця може містити до 255 символів. Скоротіть її і спробуйте ще раз.</translation>
     </message>
@@ -74702,7 +74717,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Більше формул, ніж JeffCrunch змінює за раз (%1), використовують назву цього стовпця.</translation>
     </message>
     <message>
-        <location line="+85"/>
+        <location line="+88"/>
         <source>An array formula starts with an equal sign. Type a formula, and press Ctrl+Shift+Enter again.</source>
         <translation type="unfinished">Формула масиву починається зі знака рівності. Введіть формулу та натисніть Ctrl+Shift+Enter ще раз.</translation>
     </message>
@@ -74732,7 +74747,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Формула масиву в %1</translation>
     </message>
     <message>
-        <location line="+92"/>
+        <location line="+95"/>
         <source>The first row of a table holds the names of its columns, so it can&apos;t be cleared. Select the cells below it, or type another name.</source>
         <translation type="unfinished">Перший рядок таблиці містить назви її стовпців, тому його не можна очистити. Виберіть комірки під ним або введіть іншу назву.</translation>
     </message>
@@ -74751,7 +74766,7 @@ The password couldn&apos;t be put on the file.</source>
         </translation>
     </message>
     <message>
-        <location line="+318"/>
+        <location line="+321"/>
         <source>the workbook</source>
         <translation type="unfinished">книга</translation>
     </message>
@@ -74776,7 +74791,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Цю книгу було відкрито не з файлу, у який JeffCrunch може зберегти зміни.</translation>
     </message>
     <message>
-        <location filename="../libs/shell/sheetedit/editsheets.cpp" line="-477"/>
+        <location filename="../libs/shell/sheetedit/editsheets.cpp" line="-480"/>
         <source>A sheet&apos;s name can&apos;t be empty.</source>
         <translation type="unfinished">Назва аркуша не може бути порожньою.</translation>
     </message>
@@ -74811,7 +74826,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">У цій книзі є формула, що підсумовує блок аркушів (наприклад, Sheet1:Sheet3). JeffCrunch поки що не додає, не переміщує, не перейменовує і не видаляє аркуші в книзі з такою формулою.</translation>
     </message>
     <message>
-        <location line="+39"/>
+        <location line="+42"/>
         <source>A workbook can have up to %1 sheets, and this one has that many. Delete a sheet, and try again.</source>
         <translation type="unfinished">Книга може містити до %1 аркушів, і в цій їх уже стільки. Видаліть аркуш і спробуйте ще раз.</translation>
     </message>
@@ -74996,7 +75011,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Текст містить більше форматування, ніж JeffCrunch зберігає.</translation>
     </message>
     <message>
-        <location filename="../libs/shell/sheetedit/editsize.cpp" line="-215"/>
+        <location filename="../libs/shell/sheetedit/editsize.cpp" line="-216"/>
         <location line="+82"/>
         <source>Those are not columns of the sheet.</source>
         <translation type="unfinished">Це не стовпці аркуша.</translation>
@@ -75010,7 +75025,7 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="-39"/>
         <location line="+44"/>
-        <location line="+366"/>
+        <location line="+367"/>
         <source>That is more rows than JeffCrunch changes at once (%1). Select fewer rows.</source>
         <translation type="unfinished">Рядків більше, ніж JeffCrunch змінює одночасно (%1). Виділіть менше рядків.</translation>
     </message>
@@ -75795,7 +75810,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Комірки було змінено, поки обчислювалося округлення, тому його не виконано. Спробуйте ще раз.</translation>
     </message>
     <message>
-        <location filename="../libs/shell/sheetedit/editslice.cpp" line="+197"/>
+        <location filename="../libs/shell/sheetedit/editslice.cpp" line="+198"/>
         <source>A workbook opened from a text or web page file has no notes to search.</source>
         <translation type="unfinished">Книга, відкрита з текстового файлу або вебсторінки, не має приміток для пошуку.</translation>
     </message>
@@ -80012,12 +80027,42 @@ The password couldn&apos;t be put on the file.</source>
 <context>
     <name>jp::crunch::Loader</name>
     <message>
-        <location filename="../libs/shell/sheetedit/loader.cpp" line="+351"/>
+        <location filename="../libs/shell/sheetedit/loader.cpp" line="+236"/>
+        <source>This workbook is too large to edit here.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+27"/>
+        <source>This file is too large to open.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+185"/>
         <source>The workbook has no sheets.</source>
         <translation type="unfinished">У книзі немає аркушів.</translation>
     </message>
     <message>
-        <location line="+51"/>
+        <location line="+79"/>
+        <source>This workbook has more than %1 cells in all its sheets, which is too many to edit here.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>This workbook could not be read completely, so it can&apos;t be edited here.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>This workbook has more than %1 formulas in all its sheets, which is too many to edit here.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>This workbook has a table with more than %1 rows, which is too many to edit here.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
         <source>Some of the workbook could not be read whole: %1.</source>
         <translation type="unfinished">Частину книги не вдалося прочитати повністю: %1.</translation>
     </message>
