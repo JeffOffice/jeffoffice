@@ -3,7 +3,10 @@
 // A is the app's side: made() (Insert > Chart > Column: three categories, two series, selected), visit(fill, accept) (Edit Data: `fill` is run on the sheet's dialog, then Done, or Cancel), chart() (the chart
 // as its part names its cells, with the numbers it stores), info(), act(id), undo(), redo(), steps() (the steps of Undo), book() (the workbook's bytes), reopen() (save, open the file again in the same window).
 #include "chartsheethelpers.h"
+#include "office/package.h"
+#include "sheet/xlsxsave.h"
 #include "withdialog.h"
+#include "app/theme.h"
 #include "office/chart.h"
 #include "sheet/chartembed.h"
 #include "sheet/chartops.h"
@@ -13,6 +16,14 @@
 #include "core/chartobject.h"
 #include "core/items.h"
 #include <QAction>
+#include <QClipboard>
+#include <QFile>
+#include <QMimeData>
+#include <QDir>
+#include <QDialogButtonBox>
+#include <QLabel>
+#include <QLayout>
+#include <QStatusBar>
 #include <QTemporaryDir>
 #include <functional>
 #include <memory>
@@ -35,6 +46,23 @@ inline const office::ChartSeries &chartSeriesAt(const office::Chart &c, int i)
             if (at++ == i) return s;
     static const office::ChartSeries none;
     return none;
+}
+
+// A workbook with a part of `extra` zero bytes added: a small file that inflates to more than a chart's workbook may.
+inline QByteArray paddedBook(const QByteArray &book, qint64 extra)
+{
+    office::Package in;
+    if (!in.readLazy(book)) return QByteArray();
+    office::PackageWriter w;
+    QStringList sources{QStringLiteral("/")};
+    for (const QString &name : in.partNames()) {
+        w.addPart(name, in.part(name), in.contentType(name));
+        sources << name;
+    }
+    w.addPart(QStringLiteral("/docProps/padding.bin"), QByteArray(int(extra), '\0'), QStringLiteral("application/octet-stream"));
+    for (const QString &source : std::as_const(sources))
+        for (const office::Relationship &r : in.relationships(source)) w.addRelationshipWithId(source, r.id, r.type, r.target, r.external);
+    return w.finish();
 }
 
 // The side of JeffDeck and JeffPub (the window type W: editor(), chartActions(), act(), saveTo(), openFile()), whose chart objects are the page code's.
@@ -63,6 +91,41 @@ struct PageChartSide {
         refresh();
     }
     void refresh() { win->chartActions()->refresh(); }
+    // (the workbook the sheet opens, put in the chart as it is, and what the window said last)
+    QByteArray sheetBook()
+    {
+        QByteArray b;
+        jp::chartSheetSourceOf(*ed()->doc(), *jp::selectedChart(ed()), nullptr, &b);
+        return b;
+    }
+    bool putBook(const QByteArray &b)
+    {
+        const bool ok = jp::changeChartWorkbookOf(*ed()->doc(), *jp::selectedChart(ed()), b, [](office::Chart &) { return true; });
+        refresh();
+        return ok;
+    }
+    QString statusText() { return win->statusBar()->currentMessage(); }
+    void copyChart()
+    {
+        select();
+        ed()->copy();
+    }
+    int chartCount()
+    {
+        int n = 0;
+        for (const auto &page : ed()->doc()->pages)
+            for (const jp::ItemPtr &it : page->items) n += it->type() == jp::ItemType::Picture && !static_cast<jp::PictureItem *>(it.get())->chartXml.isEmpty() ? 1 : 0;
+        return n;
+    }
+    void pasteChart()
+    {
+        ed()->setCurrentPage(0);
+        ed()->paste();
+        QCoreApplication::processEvents();
+        if (jp::PictureItem *c = chartOn(ed())) ed()->select(c->id);
+        refresh();
+    }
+    void madeFresh() { made(); }   // (the chart as inserted, nothing changed yet)
     void visit(const std::function<void(const SheetCells &)> &fill, bool accept = true)
     {
         withDialog([&] { win->act(QStringLiteral("chartdesign.editData"))->trigger(); }, QStringLiteral("chartSheetDialog"), [&](QDialog *d) {
@@ -105,6 +168,131 @@ template <class A>
 struct ChartSheetScenarios {
     using Cells = SheetCells;
     static void type(const Cells &t, int row, int col, const QString &text) { t.item(row, col)->setText(text); }
+
+    // A chart as it was inserted, with no change yet: Edit Data is the sheet at once, the chart reads a workbook kept with it, and a visit that changes nothing leaves no step.
+    static void aFreshChartOpensTheSheetAtOnce(A &a)
+    {
+        a.madeFresh();
+        QVERIFY(a.info().dataInSheet);
+        QVERIFY(a.enabled("chartdesign.editData", true));
+        QVERIFY(!a.chart().externalDataId.isEmpty());
+        const int steps = a.steps();
+        int shown = 0;
+        a.visit([&shown](const Cells &t) {
+            ++shown;
+            QCOMPARE(t.text(0, 1), QStringLiteral("Series 1"));
+            QCOMPARE(t.text(1, 0), QStringLiteral("Category 1"));
+        }, false);
+        QCOMPARE(shown, 1);   // (the sheet opened, not the grid of numbers)
+        QCOMPARE(a.steps(), steps);
+    }
+
+    // A workbook that is small as a file and inflates to more than a chart's workbook may is refused in words: no sheet and no grid opens, and the chart, its workbook, and the steps of Undo are as they were.
+    static void aWorkbookOverTheInflatedLimitIsRefusedInWords(A &a)
+    {
+        a.made();
+        const QByteArray good = a.sheetBook();
+        QVERIFY(!good.isEmpty());
+        const QByteArray bomb = paddedBook(good, office::sheet::kMostEmbeddedInflatedBytes + (1 << 20));
+        QVERIFY(!bomb.isEmpty() && bomb.size() < (4 << 20));
+        QVERIFY(a.putBook(bomb));
+        const office::Chart before = a.chart();
+        const int steps = a.steps();
+        QCOMPARE(a.sheetBook(), bomb);
+        {
+            NoModal none;
+            a.act("chartdesign.editData")->trigger();
+            QCoreApplication::processEvents();
+            QCOMPARE(none.seen(), 0);
+        }
+        QVERIFY2(a.statusText().contains(QStringLiteral("too much")), qPrintable(a.statusText()));   // (the package reader's own words: the file would take more memory than is allowed)
+        QCOMPARE(a.steps(), steps);
+        QCOMPARE(a.sheetBook(), bomb);
+        QCOMPARE(chartSeriesCount(a.chart()), chartSeriesCount(before));
+        QCOMPARE(chartSeriesAt(a.chart(), 0).values, chartSeriesAt(before, 0).values);
+    }
+
+    // A number that is a formula reading another sheet of the chart's workbook: the chart takes its value, a change in that other sheet (made while the sheet is open) moves it, the formula is kept in the
+    // saved file, and Edit Data opens the sheet again with the formula and its value.
+    static void aFormulaThatReadsAnotherSheetOfTheWorkbookWorks(A &a)
+    {
+        a.made();
+        QByteArray two;
+        {
+            crunch::SheetPane pane;
+            QString why;
+            QVERIFY2(pane.openBytes(a.sheetBook(), true, &why), qPrintable(why));
+            crunch::EditSession *s = pane.session();
+            QVERIFY(s);
+            int made = -1;
+            QVERIFY(s->insertSheet(1, QStringLiteral("Rates"), &made).ok);
+            QVERIFY(made >= 1);
+            QVERIFY(s->type(made, 0, 0, QStringLiteral("10")).ok);
+            crunch::EditSession::Snapshot snap;
+            QVERIFY2(s->takeSnapshot(&snap, &why), qPrintable(why));
+            QVERIFY2(office::sheet::saveXlsx(*pane.loader()->result()->book, snap.changes, &two, &why), qPrintable(why));
+        }
+        QVERIFY(a.putBook(two));
+        QVERIFY(a.info().dataInSheet);
+        a.visit([&](const Cells &t) {
+            type(t, 1, 1, QStringLiteral("=Rates!A1*2"));
+            QCOMPARE(t.text(1, 1), QStringLiteral("20"));
+            QVERIFY(t.session()->type(1, 0, 0, QStringLiteral("7")).ok);   // (the other sheet, while the sheet is open)
+            QCOMPARE(t.text(1, 1), QStringLiteral("14"));
+        });
+        QCOMPARE(chartSeriesAt(a.chart(), 0).values.value(0), 14.0);
+        QVERIFY(bookPart(a.sheetBook()).contains("Rates!A1*2"));
+        a.reopen();
+        QVERIFY(a.info().dataInSheet);
+        int shown = 0;
+        a.visit([&shown](const Cells &t) {
+            ++shown;
+            QCOMPARE(t.text(1, 1), QStringLiteral("14"));
+        }, false);
+        QCOMPARE(shown, 1);
+    }
+
+    // The panel at the least size it is given: what its layout needs fits, the help and the buttons are whole, and the three categories and their numbers are all in view.
+    static void thePanelAtItsLeastSizeShowsEverythingItNeeds(A &a)
+    {
+        a.made();
+        int shown = 0;
+        a.visit([&shown](const Cells &t) {
+            ++shown;
+            QDialog *d = t.dialog();
+            d->resize(d->minimumSize());
+            QCoreApplication::processEvents();
+            QCOMPARE(d->size(), d->minimumSize());
+            QVERIFY2(d->layout()->minimumSize().width() <= d->width() && d->layout()->minimumSize().height() <= d->height(),
+                     qPrintable(QStringLiteral("the layout needs %1 x %2").arg(d->layout()->minimumSize().width()).arg(d->layout()->minimumSize().height())));
+            const auto *help = d->findChild<QLabel *>(QStringLiteral("chartSheetHelp"));
+            QVERIFY(help);
+            QVERIFY(help->height() >= help->heightForWidth(help->width()));
+            const auto *buttons = d->findChild<QDialogButtonBox *>();
+            QVERIFY(buttons && d->rect().contains(buttons->geometry()));
+            QVERIFY(buttons->height() >= buttons->minimumSizeHint().height());
+            auto *view = t.dialog()->pane()->view();
+            const QRect port = view->viewport()->rect();
+            for (int row = 0; row <= 3; ++row)
+                for (int col = 0; col <= 2; ++col) QVERIFY2(port.contains(view->cellRect(row, col)), qPrintable(QStringLiteral("cell %1,%2 is out of view").arg(row).arg(col)));
+        }, false);
+        QCOMPARE(shown, 1);
+    }
+
+    // A picture of the panel, to the folder JO_SHOT_DIR names: at the least size and at a normal one, with a formula typed in (the caller has set the theme).
+    static void pictureOfThePanel(A &a, const QString &app, const QString &theme)
+    {
+        a.made();
+        for (const bool small : {true, false}) {
+            const QString name = QStringLiteral("%1-chart-sheet-%2-%3.png").arg(app, theme, small ? QStringLiteral("min") : QStringLiteral("normal"));
+            a.visit([&](const Cells &t) {
+                type(t, 3, 1, QStringLiteral("=SUM(B2:B3)*10"));
+                t.dialog()->resize(small ? t.dialog()->minimumSize() : QSize(720, 460));
+                QCoreApplication::processEvents();
+                QVERIFY(t.dialog()->grab().save(QDir(qEnvironmentVariable("JO_SHOT_DIR")).filePath(name)));
+            }, false);
+        }
+    }
 
     // The first visit: a number changed. The workbook is then not the one that was made, and the chart is still one made here.
     static void firstVisit(A &a)
@@ -290,8 +478,13 @@ struct ChartSheetScenarios {
             type(t, 1, 3, QStringLiteral("=B2+C2"));
             type(t, 2, 3, QStringLiteral("=B3+C3"));
             type(t, 3, 3, QStringLiteral("=B4+C4"));
+            type(t, 4, 0, QStringLiteral("Q4"));   // (and one category more)
+            type(t, 4, 1, QStringLiteral("4"));
+            type(t, 4, 2, QStringLiteral("3"));
+            type(t, 4, 3, QStringLiteral("=B5+C5"));
         });
         QCOMPARE(chartSeriesCount(a.chart()), 3);
+        QCOMPARE(int(chartSeriesAt(a.chart(), 0).values.size()), 4);
         QVERIFY(a.saveTo(dir + QStringLiteral("/chart-grown") + a.ending()));
     }
 
@@ -317,6 +510,112 @@ struct ChartSheetScenarios {
             QVERIFY(!runs.empty());
             QVERIFY2(runs.front().width >= QStringLiteral("Category 1").size() + 2, qPrintable(QString::number(runs.front().width)));
         }, false);
+    }
+};
+
+// A chart made in the program A, grown in its sheet with a formula, copied, and pasted into the program B: what arrives is a chart with the same workbook (the formula and the grown block) whose Edit Data
+// is the sheet, and what the paste said.
+// What the clipboard holds, put in a folder and taken out again (a copy made in one program's test run and pasted in another's: each run has a clipboard of its own).
+inline void clipboardToFolder(const QString &dir)
+{
+    const QMimeData *m = QApplication::clipboard()->mimeData();
+    QStringList formats;
+    if (m) formats = m->formats();
+    QFile list(QDir(dir).filePath(QStringLiteral("formats.txt")));
+    QVERIFY(list.open(QIODevice::WriteOnly | QIODevice::Truncate));
+    list.write(formats.join(QLatin1Char('\n')).toUtf8());
+    for (int i = 0; i < formats.size(); ++i) {
+        QFile f(QDir(dir).filePath(QStringLiteral("format%1.bin").arg(i)));
+        QVERIFY(f.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        f.write(m->data(formats[i]));
+    }
+}
+
+inline void clipboardFromFolder(const QString &dir)
+{
+    QFile list(QDir(dir).filePath(QStringLiteral("formats.txt")));
+    QVERIFY(list.open(QIODevice::ReadOnly));
+    const QStringList formats = QString::fromUtf8(list.readAll()).split(QLatin1Char('\n'), Qt::SkipEmptyParts);
+    auto *m = new QMimeData;
+    for (int i = 0; i < formats.size(); ++i) {
+        QFile f(QDir(dir).filePath(QStringLiteral("format%1.bin").arg(i)));
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        m->setData(formats[i], f.readAll());
+    }
+    QApplication::clipboard()->setMimeData(m);
+}
+
+// A chart made in the program A, grown in its sheet with a formula, copied, and pasted into the program B: what arrives is a chart with the same workbook (the formula and the grown block) whose Edit Data
+// is the sheet.
+template <class A>
+struct ChartPasteScenarios {
+    using Cells = SheetCells;
+    // A chart made, then grown by a formula, a series, and a point; returns the workbook it keeps.
+    static QByteArray grown(A &a)
+    {
+        a.made();
+        a.visit([](const Cells &t) {
+            t.item(3, 1)->setText(QStringLiteral("=SUM(B2:B3)"));
+            t.item(0, 3)->setText(QStringLiteral("Extra"));
+            t.item(1, 3)->setText(QStringLiteral("9"));
+            t.item(2, 3)->setText(QStringLiteral("8"));
+            t.item(3, 3)->setText(QStringLiteral("7"));
+            t.item(4, 0)->setText(QStringLiteral("Q4"));
+            t.item(4, 1)->setText(QStringLiteral("4"));
+            t.item(4, 2)->setText(QStringLiteral("3"));
+            t.item(4, 3)->setText(QStringLiteral("6"));
+        });
+        return a.sheetBook();
+    }
+    // What the pasted chart is, in the program that has it.
+    template <class B>
+    static void arrived(B &b, const QByteArray &fromBook)
+    {
+        QCOMPARE(b.chartCount(), 1);
+        QVERIFY2(b.info().valid, "the pasted chart is a chart");
+        const office::Chart now = b.chart();
+        QCOMPARE(chartSeriesCount(now), 3);
+        QCOMPARE(chartSeriesAt(now, 2).name, QStringLiteral("Extra"));
+        QCOMPARE(chartSeriesAt(now, 2).values, (QVector<double>{9, 8, 7, 6}));
+        QCOMPARE(b.sheetBook(), fromBook);
+        QVERIFY(bookPart(b.sheetBook()).contains("SUM(B2:B3)"));
+        QVERIFY(b.info().dataInSheet);
+        int shown = 0;
+        b.visit([&shown](const Cells &t) {
+            ++shown;
+            QCOMPARE(t.text(0, 3), QStringLiteral("Extra"));
+            QCOMPARE(t.text(4, 0), QStringLiteral("Q4"));
+        }, false);
+        QCOMPARE(shown, 1);
+    }
+    static void inAnotherWindowOfTheSameProgram(A &a, A &b)
+    {
+        const QByteArray book = grown(a);
+        QVERIFY(bookPart(book).contains("SUM(B2:B3)"));
+        QCOMPARE(b.chartCount(), 0);
+        a.copyChart();
+        b.pasteChart();
+        arrived(b, book);
+    }
+    // The copy side of a pair of programs (the folder holds the clipboard and the workbook), and the paste side.
+    static void copyOut(A &a, const QString &dir)
+    {
+        const QByteArray book = grown(a);
+        a.copyChart();
+        clipboardToFolder(dir);
+        QFile f(QDir(dir).filePath(QStringLiteral("book.xlsx")));
+        QVERIFY(f.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        f.write(book);
+    }
+    static void pasteIn(A &b, const QString &dir)
+    {
+        clipboardFromFolder(dir);
+        QFile f(QDir(dir).filePath(QStringLiteral("book.xlsx")));
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        const QByteArray book = f.readAll();
+        QCOMPARE(b.chartCount(), 0);
+        b.pasteChart();
+        arrived(b, book);
     }
 };
 

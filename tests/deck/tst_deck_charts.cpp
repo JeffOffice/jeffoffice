@@ -1711,6 +1711,59 @@ private Q_SLOTS:
     }
 
     // Edit Data after a visit, through the Deck window (see tests/chartgrowthhelpers.h).
+    void aWorkbookOverTheInflatedLimitIsRefusedInWordsInDeck()
+    {
+        DeckSide a;
+        DeckScenarios::aWorkbookOverTheInflatedLimitIsRefusedInWords(a);
+    }
+    void aFormulaThatReadsAnotherSheetOfTheWorkbookWorksInDeck()
+    {
+        DeckSide a;
+        DeckScenarios::aFormulaThatReadsAnotherSheetOfTheWorkbookWorks(a);
+    }
+    void thePanelAtItsLeastSizeShowsEverythingItNeedsInDeck()
+    {
+        DeckSide a;
+        DeckScenarios::thePanelAtItsLeastSizeShowsEverythingItNeeds(a);
+    }
+    // The pictures of the panel (only with JO_SHOT_DIR set), light and dark.
+    void picturesOfTheSheetPanelInDeck()
+    {
+        if (qEnvironmentVariable("JO_SHOT_DIR").isEmpty()) QSKIP("JO_SHOT_DIR is not set");
+        for (const int theme : {1, 2}) {
+            jp::applyUiTheme(theme);
+            DeckSide a;
+            DeckScenarios::pictureOfThePanel(a, QStringLiteral("deck"), theme == 1 ? QStringLiteral("light") : QStringLiteral("dark"));
+        }
+        jp::applyUiTheme(1);
+    }
+    // A chart copied after a visit and pasted in a window of the same program arrives with its formulas and its grown block, and Edit Data there is the sheet.
+    void aCopiedChartKeepsItsFormulasAndItsGrownBlockInDeck()
+    {
+        DeckSide a, b;
+        jp::testing::ChartPasteScenarios<DeckSide>::inAnotherWindowOfTheSameProgram(a, b);
+        QApplication::clipboard()->clear();
+    }
+    // The two halves of a copy from one program to another (only with JO_CLIP_DIR set: each program's test run has its own clipboard, so a script runs the copy half in one and the paste half in the other; only JeffDeck and JeffPub carry a chart to each other: JeffWrite's clipboard has no chart for the others and theirs has none for it).
+    void theCopyHalfOfAChartForTheOtherProgramsInDeck()
+    {
+        const QString dir = qEnvironmentVariable("JO_CLIP_DIR");
+        if (dir.isEmpty()) QSKIP("JO_CLIP_DIR is not set");
+        DeckSide a;
+        jp::testing::ChartPasteScenarios<DeckSide>::copyOut(a, dir + QStringLiteral("/from-deck"));
+    }
+    void thePasteHalfOfAChartFromTheOtherProgramsInDeck()
+    {
+        const QString dir = qEnvironmentVariable("JO_CLIP_DIR");
+        if (dir.isEmpty()) QSKIP("JO_CLIP_DIR is not set");
+        DeckSide b;
+        jp::testing::ChartPasteScenarios<DeckSide>::pasteIn(b, dir + QStringLiteral("/from-") + qEnvironmentVariable("JO_CLIP_FROM"));
+    }
+    void aFreshChartOpensTheSheetAtOnceInDeck()
+    {
+        DeckSide a;
+        DeckScenarios::aFreshChartOpensTheSheetAtOnce(a);
+    }
     void aSeriesAndAPointBesideTheBlockAreTakenInInDeck()
     {
         DeckSide a;

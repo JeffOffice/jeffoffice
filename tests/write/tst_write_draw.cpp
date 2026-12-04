@@ -1081,6 +1081,51 @@ struct WriteSide {
         w().act("chart.dataLabels")->trigger();
         refresh();
     }
+    QByteArray sheetBook()
+    {
+        QByteArray b;
+        write::chartSheetSourceAt(*w().document(), at, nullptr, &b);
+        return b;
+    }
+    bool putBook(const QByteArray &b)
+    {
+        const bool ok = write::setChartSheet(*w().document(), at, b, [](office::Chart &) { return true; });
+        refresh();
+        return ok;
+    }
+    QString statusText() { return w().statusBar()->currentMessage(); }
+    void copyChart()
+    {
+        refresh();
+        QTextCursor c(w().document()->story());
+        c.setPosition(at);
+        c.setPosition(at + 1, QTextCursor::KeepAnchor);
+        w().view()->setCursor(c);
+        w().view()->copy();
+    }
+    int chartCount()
+    {
+        int n = 0;
+        for (int i = 0; i < w().document()->story()->characterCount() - 1; ++i) n += chartAt(*w().document(), i).valid ? 1 : 0;
+        return n;
+    }
+    void pasteChart()
+    {
+        QTextCursor c(w().document()->story());
+        c.setPosition(w().document()->story()->characterCount() - 1);
+        w().view()->setCursor(c);
+        w().view()->paste();
+        QCoreApplication::processEvents();
+        for (int i = 0; i < w().document()->story()->characterCount() - 1; ++i)
+            if (chartAt(*w().document(), i).valid) at = i;
+        refresh();
+    }
+    void madeFresh()
+    {
+        w().act("insert.chart.column")->trigger();
+        at = w().view()->selectedPicture();
+        refresh();
+    }
     void refresh()
     {
         w().view()->selectPicture(at);
@@ -11386,6 +11431,60 @@ private Q_SLOTS:
     }
 
     // Edit Data after a visit, through the JeffWrite window (see tests/chartgrowthhelpers.h).
+    void aWorkbookOverTheInflatedLimitIsRefusedInWordsInWrite()
+    {
+        WriteSide a;
+        WriteScenarios::aWorkbookOverTheInflatedLimitIsRefusedInWords(a);
+    }
+    void aFormulaThatReadsAnotherSheetOfTheWorkbookWorksInWrite()
+    {
+        WriteSide a;
+        WriteScenarios::aFormulaThatReadsAnotherSheetOfTheWorkbookWorks(a);
+    }
+    void thePanelAtItsLeastSizeShowsEverythingItNeedsInWrite()
+    {
+        WriteSide a;
+        WriteScenarios::thePanelAtItsLeastSizeShowsEverythingItNeeds(a);
+    }
+    // The pictures of the panel (only with JO_SHOT_DIR set), light and dark.
+    void picturesOfTheSheetPanelInWrite()
+    {
+        if (qEnvironmentVariable("JO_SHOT_DIR").isEmpty()) QSKIP("JO_SHOT_DIR is not set");
+        for (const int theme : {1, 2}) {
+            jp::applyUiTheme(theme);
+            WriteSide a;
+            WriteScenarios::pictureOfThePanel(a, QStringLiteral("write"), theme == 1 ? QStringLiteral("light") : QStringLiteral("dark"));
+        }
+        jp::applyUiTheme(1);
+    }
+    // A chart copied after a visit and pasted in a window of the same program arrives with its formulas and its grown block, and Edit Data there is the sheet.
+    void aCopiedChartKeepsItsFormulasAndItsGrownBlockInWrite()
+    {
+        WriteSide a, b;
+        jp::testing::ChartPasteScenarios<WriteSide>::inAnotherWindowOfTheSameProgram(a, b);
+        QApplication::clipboard()->clear();
+    }
+    // The two halves of a copy from one program to another (only with JO_CLIP_DIR set: each program's test run has its own clipboard, so a script runs the copy half in one and the paste half in the other; only JeffDeck and JeffPub carry a chart to each other: JeffWrite's clipboard has no chart for the others and theirs has none for it).
+    void theCopyHalfOfAChartForTheOtherProgramsInWrite()
+    {
+        const QString dir = qEnvironmentVariable("JO_CLIP_DIR");
+        if (dir.isEmpty()) QSKIP("JO_CLIP_DIR is not set");
+        WriteSide a;
+        jp::testing::ChartPasteScenarios<WriteSide>::copyOut(a, dir + QStringLiteral("/from-write"));
+    }
+    void thePasteHalfOfAChartFromTheOtherProgramsInWrite()
+    {
+        const QString dir = qEnvironmentVariable("JO_CLIP_DIR");
+        if (dir.isEmpty()) QSKIP("JO_CLIP_DIR is not set");
+        WriteSide b;
+        jp::testing::ChartPasteScenarios<WriteSide>::pasteIn(b, dir + QStringLiteral("/from-") + qEnvironmentVariable("JO_CLIP_FROM"));
+    }
+    void aFreshChartOpensTheSheetAtOnceInWrite()
+    {
+        WriteSide a;
+        WriteScenarios::aFreshChartOpensTheSheetAtOnce(a);
+    }
+
     void aSeriesAndAPointBesideTheBlockAreTakenInInWrite()
     {
         WriteSide a;
