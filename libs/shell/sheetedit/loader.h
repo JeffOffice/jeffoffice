@@ -161,7 +161,8 @@ public:
     bool startBytes(const QByteArray &bytes, QString *why = nullptr);
     // The in-thread mode: set before a workbook is opened (false, and nothing changed, once one has been; opening another workbook keeps the mode). There is no worker: opening, and every change made
     // through a Hold, a recalculate, or an Undo or Redo of the session, work out what it makes, in counted slices, on the calling thread, and tell the values (calcBatch, the last of a pass) before
-    // the call returns: settle() does it, and the session calls it at the end of each edit. A workbook past the limits above is refused. stopCalculation does nothing here (nothing runs between calls).
+    // the call returns: settle() does it, and the session calls it at the end of each edit (and at the end of each macro of its undo stack: inside beginMacro ... endMacro the values are final at endMacro; call
+    // settle() to force them sooner). A workbook past the limits above is refused, and a workbook of this mode is never worked out by hand (see setManual). stopCalculation does nothing here (nothing runs between calls).
     bool setInThread(bool on);
     bool inThread() const { return m_inThread; }
     // In the in-thread mode: works out what the changes since the last call made, and tells it (up to kInThreadMaxPasses passes, for a batch handler that changes something itself). Does nothing for a loader
