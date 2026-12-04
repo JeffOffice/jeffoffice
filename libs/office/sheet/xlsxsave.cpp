@@ -1221,7 +1221,7 @@ static void patchOpenTab(QByteArray *resultOut, const Workbook &book)
         if (active != 0 || xmlscan::attributeValue(tag, "activeTab", &a, &b)) setAttribute(&tag, "activeTab", QByteArray::number(active));
         if (xmlscan::attributeValue(tag, "firstSheet", &a, &b)) setAttribute(&tag, "firstSheet", "0");
         result = result.left(view.start) + tag + result.mid(view.end);
-    } else if (const int active = book.activeTabNow(); active != 0) {
+    } else if (const int active = book.activeTabNow(); active != 0 && book.info().openSheet >= 0) {
         // (a workbook that has no view of its own and a tab other than the first open: it gets the view that says so, before the sheets)
         Tag sheets, existing;
         if (!findStart(result, "bookViews", &existing) && findStart(result, "sheets", &sheets)) {
