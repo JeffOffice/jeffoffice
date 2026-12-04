@@ -2410,7 +2410,7 @@ private Q_SLOTS:
             const jp::testing::SheetCells cells(dlg);
             QVERIFY(cells.session());
             const jp::testing::SheetCells *table = &cells;
-            QCOMPARE(table->text(1, 1), QStringLiteral("0.30000000000000004"));
+            QCOMPARE(table->text(1, 1), QStringLiteral("0.3"));   // (the sheet shows 15 digits; the cell, and the chart, keep every one)
             table->item(3, 2)->setText(QStringLiteral("7"));
         });
         const QByteArray bytes = deck::exportPresentation(*w.editor()->doc(), &err);
