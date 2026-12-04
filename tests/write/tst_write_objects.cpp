@@ -1342,6 +1342,50 @@ private Q_SLOTS:
         visit->end();
     }
 
+    // The object is drawn in the same place after a visit as before it (its frame does not move or change size).
+    void theObjectStaysWhereItWasAfterAVisit()
+    {
+        QTemporaryDir dir;
+        Win win;
+        QRectF before;
+        const int at = windowWithSheet(win, dir, &before);
+        QVERIFY(at >= 0);
+        doubleClick(win, before);
+        QVERIFY(win.w.sheetEdit()->isOpen());
+        pagesheet::work(win.w.sheetEdit());
+        win.w.sheetEdit()->end();
+        win.w.view()->refresh();
+        QRectF after;
+        QVERIFY(win.w.view()->objectRect(at, &after));
+        QVERIFY2(qAbs(after.top() - before.top()) < 0.5 && qAbs(after.left() - before.left()) < 0.5 && qAbs(after.height() - before.height()) < 0.5 && qAbs(after.width() - before.width()) < 0.5,
+                 qPrintable(QStringLiteral("before %1,%2 %3x%4 after %5,%6 %7x%8").arg(before.left()).arg(before.top()).arg(before.width()).arg(before.height()).arg(after.left()).arg(after.top()).arg(after.width()).arg(after.height())));
+    }
+
+    void screenshotsAfterTheReview()
+    {
+        if (pagesheet::shotDir().isEmpty()) QSKIP("PAGESHEET_SHOT_DIR is not set");
+        QTemporaryDir dir;
+        Win win;
+        QRectF r;
+        const int at = windowWithSheet(win, dir, &r);
+        QVERIFY(at >= 0);
+        auto formulas = objectAt(*win.w.document(), at);
+        *formulas = pagesheet::withFormulas(*formulas);
+        QVERIFY(win.w.view()->replaceObject(at, *formulas));
+        const double base = win.w.view()->zoom();
+        for (const double factor : {1.0, 2.0}) {
+            win.w.view()->setZoom(base * factor);
+            win.w.view()->refresh();
+            QVERIFY(win.w.view()->objectRect(at, &r));
+            QVERIFY(win.w.activateObjectAt(at));
+            PageSheetEdit *visit = win.w.sheetEdit();
+            QVERIFY(visit && visit->isOpen());
+            pagesheet::selectCell(visit->pane(), QStringLiteral("D3"));
+            QVERIFY(pagesheet::shoot(&win.w, QStringLiteral("write-after-%1").arg(int(factor * 100))));
+            visit->end();
+        }
+    }
+
     void screenshotsOfTheInsertMenuAndTheList()
     {
         const QString dir = qEnvironmentVariable("JO_SHOT_DIR");

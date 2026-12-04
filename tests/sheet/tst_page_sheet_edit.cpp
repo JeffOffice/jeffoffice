@@ -569,6 +569,67 @@ private Q_SLOTS:
         QCOMPARE(e.gridRect().topLeft(), QPoint(110, 140));
         e.end();
     }
+
+    // A workbook that inflates to far more than it holds (a decompression bomb) is refused in words, and nothing is shown.
+    void aPackageThatInflatesPastTheLimitIsRefused()
+    {
+        Host h;
+        PageSheetEdit e;
+        QString why;
+        const QByteArray bomb = sheettest::buildXlsx({sheettest::worksheet(QStringLiteral("<row r=\"1\"><c r=\"A1\"><v>1</v></c></row>"), QString(), QString(48 << 20, QLatin1Char(' ')))});
+        QVERIFY(bomb.size() < (4 << 20));
+        QVERIFY(!e.begin(&h.w, bomb, kW, kH, frameAt(QRect(100, 150, 300, 200)), &why));
+        QVERIFY(!why.isEmpty());
+        QVERIFY(e.workbookRefused());
+        QVERIFY(!e.isOpen());
+        QVERIFY(e.gridRect().isEmpty());
+    }
+
+    // Thirty thousand rows inserted at once: the session says what it did (refused in words, or done within the limits), and the cells that were there are where they were.
+    void aHugeInsertDoesNotMoveOrLoseCells()
+    {
+        Host h;
+        PageSheetEdit e;
+        QVERIFY(e.begin(&h.w, smallBook(), kW, kH, frameAt(QRect(100, 150, 300, 200))));
+        const jp::crunch::EditSession::Outcome out = e.pane()->session()->insertRows(0, 0, 30000);
+        if (!out.ok) QVERIFY(!out.problem.isEmpty());
+        QCOMPARE(shownAt(*e.pane(), out.ok ? QStringLiteral("A30001") : QStringLiteral("A1")), QStringLiteral("1"));
+        e.end();
+    }
+
+    // A hidden sheet has no tab and is not the one shown; a protected sheet is shown, and refuses a typed entry in a locked cell as the workbook's own program does (the cell is as it was).
+    void aHiddenSheetAndAProtectedSheetAreAsTheProgramHasThem()
+    {
+        {
+            const QByteArray book = sheettest::buildXlsx({sheettest::worksheet(QStringLiteral("<row r=\"1\"><c r=\"A1\"><v>7</v></c></row>")), sheettest::worksheet(QStringLiteral("<row r=\"1\"><c r=\"A1\"><v>8</v></c></row>"))},
+                                                          QByteArray(), QString(), QString(), QByteArray(), QStringList(), QString(), QByteArray(), QString(), QList<int>{0});
+            Host h;
+            PageSheetEdit e;
+            QVERIFY(e.begin(&h.w, book, kW, kH, frameAt(QRect(100, 150, 300, 200))));
+            QCOMPARE(e.pane()->controller()->sheet(), 1);
+            QCOMPARE(shownAt(*e.pane(), QStringLiteral("A1")), QStringLiteral("8"));
+            QCOMPARE(e.pane()->tabs()->count(), 1);
+            e.end();
+        }
+        {
+            const QByteArray book = sheettest::buildXlsx({sheettest::worksheet(QStringLiteral("<row r=\"1\"><c r=\"A1\"><v>7</v></c></row>"), QStringLiteral("<sheetProtection sheet=\"1\"/>"))});
+            Host h;
+            PageSheetEdit e;
+            QSignalSpy done(&e, &PageSheetEdit::finished);
+            QVERIFY(e.begin(&h.w, book, kW, kH, frameAt(QRect(100, 150, 300, 200))));
+            QCOMPARE(shownAt(*e.pane(), QStringLiteral("A1")), QStringLiteral("7"));
+            select(e.pane(), QStringLiteral("A1"));
+            QTest::keyClick(e.pane()->view(), '9');
+            if (e.pane()->controller()->isEditing()) {
+                QTest::keyClicks(e.pane()->editor(), QString());
+                QTest::keyClick(e.pane()->editor(), Qt::Key_Return);
+            }
+            QCOMPARE(shownAt(*e.pane(), QStringLiteral("A1")), QStringLiteral("7"));
+            QVERIFY(!e.changed());
+            e.end();
+            QVERIFY(!resultOf(done).changed);
+        }
+    }
 };
 
 JP_TEST_CLASS(PageSheetEditTests)

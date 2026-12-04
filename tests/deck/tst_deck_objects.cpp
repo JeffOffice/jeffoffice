@@ -848,6 +848,42 @@ private Q_SLOTS:
         w.sheetVisit()->end();
     }
 
+    // The pictures of the review fixes: a formula column showing results, the active cell at the far edge of the frame, at 100% and at 200% of the slide, and the message of a keep that failed.
+    void screenshotsAfterTheReview()
+    {
+        if (pagesheet::shotDir().isEmpty()) QSKIP("PAGESHEET_SHOT_DIR is not set");
+        QTemporaryDir dir;
+        DeckWindow w;
+        const QString item = windowWithSheet(w, dir);
+        auto formulas = objectOnSlide(*w.editor()->doc(), 0, item);
+        *formulas = pagesheet::withFormulas(*formulas);
+        QVERIFY(deck::setPageObject(*w.editor()->doc(), *w.editor()->doc()->pages[0], item, *formulas));
+        const double base = w.canvas()->zoom();
+        for (const double factor : {1.0, 2.0}) {
+            w.canvas()->setZoom(base * factor);
+            w.editor()->select(item);
+            QVERIFY(w.activateObject(item));
+            PageSheetEdit *visit = w.sheetVisit()->edit();
+            pagesheet::selectCell(visit->pane(), QStringLiteral("D3"));
+            QVERIFY(pagesheet::shoot(&w, QStringLiteral("deck-after-%1").arg(int(factor * 100))));
+            if (factor == 1.0) {
+                QString big;
+                for (int i = 0; i < 3000; ++i) big += QString::number(i * 7919) + QLatin1Char(' ');
+                QVERIFY(visit->pane()->session()->type(0, 0, 3, big).ok);
+                ole::Limits tight = ole::limits();
+                tight.objectBytes = formulas->partBytes.size();
+                ole::setLimits(tight);
+                pagesheet::shootNextBox(QStringLiteral("deck-keep-failed"), QStringLiteral("Keep Editing"));
+                visit->end();
+                QVERIFY(visit->isOpen());
+                visit->setFailureAsker([](const QString &, bool) { return true; });   // (the end that follows is without the changes)
+                w.sheetVisit()->end();
+                ole::resetLimits();
+            }
+            w.sheetVisit()->end();
+        }
+    }
+
     void screenshotsOfTheInsertMenuAndTheList()
     {
         const QString dir = qEnvironmentVariable("JO_SHOT_DIR");

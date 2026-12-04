@@ -409,6 +409,27 @@ private Q_SLOTS:
         QCOMPARE(pagesheet::shown(visit->pane(), QStringLiteral("D3")), QStringLiteral("21"));
         w.sheetVisit()->end();
     }
+
+    void screenshotsAfterTheReview()
+    {
+        if (pagesheet::shotDir().isEmpty()) QSKIP("PAGESHEET_SHOT_DIR is not set");
+        jp::MainWindow w;
+        const QString item = windowWithSheet(w);
+        auto formulas = objectOf(w, item);
+        *formulas = pagesheet::withFormulas(*formulas);
+        QVERIFY(jp::pageobject::set(*w.editor()->doc(), *w.editor()->doc()->pages[0], item, *formulas));
+        const double base = w.canvas()->zoom();
+        for (const double factor : {1.0, 2.0}) {
+            w.canvas()->setZoom(base * factor);
+            w.editor()->select(item);
+            QVERIFY(w.editSheetObject(item));
+            jp::PageSheetEdit *visit = w.sheetVisit()->edit();
+            QVERIFY(visit->isOpen());
+            pagesheet::selectCell(visit->pane(), QStringLiteral("D3"));
+            QVERIFY(pagesheet::shoot(&w, QStringLiteral("pub-after-%1").arg(int(factor * 100))));
+            w.sheetVisit()->end();
+        }
+    }
 };
 
 JP_TEST_CLASS(PubSheetVisitTests)

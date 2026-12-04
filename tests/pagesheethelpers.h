@@ -23,6 +23,8 @@
 
 namespace pagesheet {
 
+inline QString shotDir();
+
 inline void selectCell(jp::crunch::SheetPane *p, const QString &ref)
 {
     quint32 r = 0, c = 0;
@@ -113,6 +115,22 @@ private:
     QTimer m_timer;
     QStringList m_said;
 };
+
+// The next message box that shows is taken as a picture (light theme) into the shot folder as `stem`.png, and then answered with the button that has `answer` as its text. For the shot tests only.
+inline void shootNextBox(const QString &stem, const QString &answer)
+{
+    auto *timer = new QTimer(qApp);
+    QObject::connect(timer, &QTimer::timeout, timer, [timer, stem, answer] {
+        auto *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+        if (!box) return;
+        timer->stop();
+        box->grab().save(QDir(shotDir()).filePath(stem + QStringLiteral(".png")));
+        for (QAbstractButton *b : box->buttons())
+            if (b->text() == answer) b->click();
+        timer->deleteLater();
+    });
+    timer->start(20);
+}
 
 // A picture of `w` into the folder the environment names (PAGESHEET_SHOT_DIR), light and dark; false when no folder is given (the test then skips).
 inline QString shotDir() { return qEnvironmentVariable("PAGESHEET_SHOT_DIR"); }
