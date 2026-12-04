@@ -274,7 +274,7 @@ EditSession::Outcome EditSession::insertRows(int sheet, quint32 first, quint32 c
     return insertAmongTable(sheet, true, first, count, StructEdit::insertRows(sheet, first, count), count == 1 ? tr("Inserting a row") : tr("Inserting rows"));
 }
 
-// The rows or columns put in, and what a table among whose cells they are puts in them (its formulas, the names of its columns), as one step of Undo. A fill the size limit would refuse
+// The rows or columns put in, and what a table among whose cells they are puts in them (its formulas, the names of its columns): two steps of Undo, the insert and the fill. A fill the size limit would refuse
 // refuses the whole insert, so a table is never left spanning cells that were not filled; one refused past that check (it cannot be) is told in `problem`, with `ok` still true.
 EditSession::Outcome EditSession::insertAmongTable(int sheet, bool rows, quint32 first, quint32 count, const StructEdit &edit, const QString &text)
 {
@@ -286,14 +286,8 @@ EditSession::Outcome EditSession::insertAmongTable(int sheet, bool rows, quint32
         refused.problem = m_growthRefusal;
         return refused;
     }
-    const int start = m_undo.index();
-    if (fills) m_undo.beginMacro(text);
     Outcome out = structure(edit, text);
     if (out.ok && !out.confirm && !fillTableAfterInsert(sheet, rows, first, count)) out.problem = m_growthRefusal;
-    if (fills) {
-        m_undo.endMacro();
-        if (m_undo.index() > start && m_undo.command(start)->childCount() == 0) undoAndDiscard(start);   // (the insert was not made: the macro is empty)
-    }
     return out;
 }
 

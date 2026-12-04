@@ -878,7 +878,8 @@ private Q_SLOTS:
             QCOMPARE(t.col2, quint32(13));
             QCOMPARE(t.columns.size(), 4);
             QCOMPARE(h.loader.result()->calc->content(0, 0, 11, false).value.text(), t.columns[1]);   // (the header cell and the table's list of names agree)
-            QCOMPARE(h.session->undoStack()->count(), 1);   // (one Undo takes the whole insert back)
+            QCOMPARE(h.session->undoStack()->count(), 2);   // (the insert, and the names: two steps, as for rows)
+            h.session->undoStack()->undo();
             h.session->undoStack()->undo();
             QCOMPARE(h.loader.result()->book->tables()[0].col2, quint32(12));
         }
