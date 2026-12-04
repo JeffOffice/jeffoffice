@@ -140,7 +140,18 @@ public:
     // The session is asked to fill `extent` from `source` on the sheet in view (`sheet`); the selection is not changed.
     Filled fillBlock(int sheet, const jp::grid::GridRange &source, const jp::grid::GridRange &extent, bool ctrl);
     void fillDragged(const jp::grid::GridRange &source, const jp::grid::GridRange &extent, bool ctrl);
+    // The block is moved to `target` (what points at it follows), or with `copy` a copy of it is pasted there, on `sheet`; the selection is not changed and nothing is said (`tooMany`: the copy could not be made).
+    // `structural`: what runs a change of this kind for a window (a busy cursor); the move is given to it.
+    using Structural = std::function<EditSession::Outcome(const std::function<EditSession::Outcome()> &)>;
+    struct Moved {
+        EditSession::Outcome outcome;
+        bool done = false, tooMany = false;
+        jp::office::sheet::CellRange to;
+    };
+    Moved moveBlock(int sheet, const jp::grid::GridRange &source, const jp::grid::GridRange &target, bool copy, const Structural &structural = nullptr);
     void moveDragged(const jp::grid::GridRange &source, const jp::grid::GridRange &target, bool copy);
+    // The cells selected (every range, in one step) are cleared on `sheet`; nothing is said.
+    EditSession::Outcome clearBlock(int sheet);
     void clearSelection();
 
     // The sentence about a calculation that did not work out every formula (empty when it did), as the session says it; sent after each change when it differs from the one told last.

@@ -645,6 +645,27 @@ void SheetController::fillDragged(const grid::GridRange &source, const grid::Gri
     tellCalculationNote();
 }
 
+SheetController::Moved SheetController::moveBlock(int sheet, const grid::GridRange &source, const grid::GridRange &target, bool copy, const Structural &structural)
+{
+    Moved m;
+    m.to = cellsOf(target);
+    if (!m_session) return m;
+    const CellRange from = cellsOf(source);
+    if (copy) {
+        const ClipData clip = m_session->copyCells(sheet, from, false);
+        if (!clip.valid()) {
+            m.tooMany = true;
+            return m;
+        }
+        m.outcome = m_session->paste(sheet, m.to, clip, EditSession::PasteOptions());
+    } else {
+        const auto move = [&] { return m_session->moveCells(sheet, from, sheet, m.to.row1, m.to.col1); };
+        m.outcome = structural ? structural(move) : move();
+    }
+    m.done = true;
+    return m;
+}
+
 void SheetController::moveDragged(const grid::GridRange &source, const grid::GridRange &target, bool copy)
 {
     if (!commitEdit()) return;
@@ -653,24 +674,30 @@ void SheetController::moveDragged(const grid::GridRange &source, const grid::Gri
         if (!why.isEmpty()) Q_EMIT refused(copy ? QCoreApplication::translate("jp::CrunchWindow", "Copy") : QCoreApplication::translate("jp::CrunchWindow", "Move"), why);
         return;
     }
-    const CellRange from = cellsOf(source), to = cellsOf(target);
-    EditSession::Outcome o;
-    if (copy) {
-        const ClipData clip = m_session->copyCells(m_sheet, from, false);
-        if (!clip.valid()) {
-            Q_EMIT refused(QCoreApplication::translate("jp::CrunchWindow", "Copy"), QCoreApplication::translate("jp::CrunchWindow", "There are too many cells to copy."));
-            return;
-        }
-        o = m_session->paste(m_sheet, to, clip, EditSession::PasteOptions());
-    } else {
-        o = m_session->moveCells(m_sheet, from, m_sheet, to.row1, to.col1);
+    const Moved m = moveBlock(m_sheet, source, target, copy);
+    if (m.tooMany) {
+        Q_EMIT refused(QCoreApplication::translate("jp::CrunchWindow", "Copy"), QCoreApplication::translate("jp::CrunchWindow", "There are too many cells to copy."));
+        return;
     }
-    if (!o.ok) {
-        if (!o.confirm) Q_EMIT refused(copy ? QCoreApplication::translate("jp::CrunchWindow", "Copy") : QCoreApplication::translate("jp::CrunchWindow", "Move"), o.problem);
+    if (!m.done) return;
+    if (!m.outcome.ok) {
+        if (!m.outcome.confirm) Q_EMIT refused(copy ? QCoreApplication::translate("jp::CrunchWindow", "Copy") : QCoreApplication::translate("jp::CrunchWindow", "Move"), m.outcome.problem);
         return;
     }
     m_p.view->selectRange(target.row1, target.col1, target.row2, target.col2);
     tellCalculationNote();
+}
+
+EditSession::Outcome SheetController::clearBlock(int sheet)
+{
+    const grid::Selection &sel = m_p.view->selection();
+    if (m_p.view->hasSeveralRanges()) {
+        // (every selected range is cleared, in one step)
+        std::vector<CellRange> ranges;
+        for (const grid::GridRange &r : m_p.view->allRanges()) ranges.push_back(cellsOf(r));
+        return m_session->clearRanges(sheet, ranges);
+    }
+    return m_session->clear(sheet, sel.range.row1, sel.range.col1, sel.range.row2, sel.range.col2);
 }
 
 void SheetController::clearSelection()
@@ -681,16 +708,7 @@ void SheetController::clearSelection()
         if (!why.isEmpty()) Q_EMIT refused(QCoreApplication::translate("jp::CrunchWindow", "Clear"), why);
         return;
     }
-    const grid::Selection &sel = m_p.view->selection();
-    EditSession::Outcome o;
-    if (m_p.view->hasSeveralRanges()) {
-        // (every selected range is cleared, in one step)
-        std::vector<CellRange> ranges;
-        for (const grid::GridRange &r : m_p.view->allRanges()) ranges.push_back(cellsOf(r));
-        o = m_session->clearRanges(m_sheet, ranges);
-    } else {
-        o = m_session->clear(m_sheet, sel.range.row1, sel.range.col1, sel.range.row2, sel.range.col2);
-    }
+    const EditSession::Outcome o = clearBlock(m_sheet);
     if (!o.ok) Q_EMIT refused(QCoreApplication::translate("jp::CrunchWindow", "Clear"), o.problem);
     else tellCalculationNote();
 }

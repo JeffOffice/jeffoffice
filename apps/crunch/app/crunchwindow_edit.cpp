@@ -573,17 +573,8 @@ void CrunchWindow::onCellsChanged(int sheet, const std::vector<jp::grid::ValueSt
 void CrunchWindow::clearSelection()
 {
     if (m_edit.active || !editingAllowed()) return;
-    const grid::Selection &sel = m_view->selection();
     const qint64 before = m_loader.changesMade();
-    crunch::EditSession::Outcome o;
-    if (m_view->hasSeveralRanges()) {
-        // (every selected range is cleared, in one step)
-        std::vector<jp::office::sheet::CellRange> ranges;
-        for (const grid::GridRange &r : m_view->allRanges()) ranges.push_back(jp::office::sheet::CellRange{quint32(std::max<qint64>(0, r.row1)), quint32(std::max<qint64>(0, r.col1)), quint32(std::max<qint64>(0, r.row2)), quint32(std::max<qint64>(0, r.col2)), true});
-        o = m_session->clearRanges(m_sheet, ranges);
-    } else {
-        o = m_session->clear(m_sheet, sel.range.row1, sel.range.col1, sel.range.row2, sel.range.col2);
-    }
+    const crunch::EditSession::Outcome o = m_ctl.clearBlock(m_sheet);
     if (!o.ok) notice(tr("Clear"), o.problem);
     else if (m_loader.changesMade() != before) m_calculating = true;
 }

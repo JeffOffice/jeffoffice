@@ -175,28 +175,15 @@ void CrunchWindow::moveDragged(const grid::GridRange &source, const grid::GridRa
 {
     if (m_edit.active) commitEdit(CellEditor::Way::Stay);
     if (m_edit.active || !editingAllowed() || !m_session || m_sheet < 0) return;
-    auto cells = [](const grid::GridRange &g) {
-        CellRange r;
-        r.valid = true;
-        r.row1 = quint32(g.row1);
-        r.col1 = quint32(g.col1);
-        r.row2 = quint32(g.row2);
-        r.col2 = quint32(g.col2);
-        return r;
-    };
-    const CellRange from = cells(source), to = cells(target);
     const qint64 before = m_loader.changesMade();
-    crunch::EditSession::Outcome o;
-    if (copy) {
-        const crunch::ClipData clip = m_session->copyCells(m_sheet, from, false);
-        if (!clip.valid()) {
-            notice(tr("Copy"), tr("There are too many cells to copy."));
-            return;
-        }
-        o = m_session->paste(m_sheet, to, clip, crunch::EditSession::PasteOptions());
-    } else {
-        o = doStructural([&] { return m_session->moveCells(m_sheet, from, m_sheet, to.row1, to.col1); });
+    const crunch::SheetController::Moved moved = m_ctl.moveBlock(m_sheet, source, target, copy, [this](const std::function<crunch::EditSession::Outcome()> &move) { return doStructural(move); });
+    if (moved.tooMany) {
+        notice(tr("Copy"), tr("There are too many cells to copy."));
+        return;
     }
+    if (!moved.done) return;
+    const CellRange to = moved.to;
+    const crunch::EditSession::Outcome o = moved.outcome;
     if (!o.ok) {
         if (!o.confirm) notice(copy ? tr("Copy") : tr("Move"), o.problem);
         return;
