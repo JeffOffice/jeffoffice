@@ -312,7 +312,7 @@ EditSession::Outcome SheetCommands::run(const QString &id)
         return none;
     }
     const Result r = it->run();
-    if (!r.outcome.ok && !r.outcome.problem.isEmpty()) Q_EMIT m_ctl->refused(r.title, r.outcome.problem);
+    if (!r.outcome.problem.isEmpty() && !r.outcome.confirm) Q_EMIT m_ctl->refused(r.title, r.outcome.problem);   // (a refusal, or a step made with a sentence to say)
     if (r.outcome.ok && r.made >= 0) {
         // (a sheet made is shown, with its tab)
         m_ctl->fillTabs();

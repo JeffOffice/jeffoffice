@@ -146,7 +146,7 @@ void CrunchWindow::insertLines(bool rows)
         if (!o.outcome.confirm) notice(o.title, o.outcome.problem);
         return;
     }
-    if (!o.problem.isEmpty()) notice(tr("Insert"), o.problem);   // (made, with a sentence: the table's new cells were not filled)
+    if (!o.outcome.problem.isEmpty()) notice(tr("Insert"), o.outcome.problem);   // (made, with a sentence: the table's new cells were not filled)
     m_repeat->record(rows ? tr("Insert Rows") : tr("Insert Columns"), [this, rows] { insertLines(rows); });
     if (m_loader.changesMade() != before) m_calculating = true;
 }
