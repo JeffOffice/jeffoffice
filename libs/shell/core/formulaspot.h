@@ -1,4 +1,5 @@
 #pragma once
+#include "core/export.h"
 // Helping a person write a formula: where the cursor is in the text being typed (the word it is at the end of, the function whose brackets it is in, and which of its arguments), the
 // functions and names that word may be the beginning of, and the argument list of a function with the argument the cursor is at marked. No GUI.
 
@@ -33,9 +34,9 @@ struct FormulaSpot {
 };
 
 // `separator` is what stands between arguments: "," as a file writes it, or ";" in a locale that writes a comma for the decimal point.
-FormulaSpot spotAt(const QString &text, int cursor, QChar separator);
+JO_COMMON_EXPORT FormulaSpot spotAt(const QString &text, int cursor, QChar separator);
 // The separator a person's locale writes between arguments.
-QChar argumentSeparator(const QLocale &locale);
+JO_COMMON_EXPORT QChar argumentSeparator(const QLocale &locale);
 
 // What the list offers: a function, a name, or a table.
 struct Completion {
@@ -48,7 +49,7 @@ constexpr int kMaxOffered = 12;
 constexpr int kMaxNamesIndexed = 20000;
 
 // Every function and name an entry may use, kept so that the ones that begin with a word are found without looking at the rest.
-class CompletionIndex {
+class JO_COMMON_EXPORT CompletionIndex {
 public:
     // Made from the table (the names of the workbook, and of `sheet`; at most kMaxNamesIndexed of them) and the names of tables.
     void build(const NameTable &names, int sheet, const QStringList &tables);
@@ -80,8 +81,8 @@ private:
 
 // "SUM(number1, [number2], ...)" with the argument the cursor is at in bold (html, texts escaped); the separator is the one the person types. The last argument is the one for every
 // argument after it when the list ends in "...".
-QString hintHtml(const FunctionDoc &doc, int argument, QChar separator, const QString &shownName = QString());
+JO_COMMON_EXPORT QString hintHtml(const FunctionDoc &doc, int argument, QChar separator, const QString &shownName = QString());
 // The same without the marks, and the number of the argument that is marked (-1 for none).
-QString hintPlain(const FunctionDoc &doc, int argument, QChar separator, int *marked = nullptr, const QString &shownName = QString());
+JO_COMMON_EXPORT QString hintPlain(const FunctionDoc &doc, int argument, QChar separator, int *marked = nullptr, const QString &shownName = QString());
 
 } // namespace jp::crunch

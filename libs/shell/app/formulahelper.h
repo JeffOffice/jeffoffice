@@ -1,4 +1,5 @@
 #pragma once
+#include "core/export.h"
 // Help while a formula is typed, in the cell or in the formula bar: after "=" and some letters a short list of the functions and names that begin so (Tab takes the one that is marked; Enter
 // takes it once the arrows were used; Escape closes the list), and, with the cursor inside the brackets of a function, its arguments under the cell with the one being typed in bold.
 
@@ -16,7 +17,7 @@ class QListWidgetItem;
 
 namespace jp {
 
-class FormulaHelper : public QObject {
+class JO_COMMON_EXPORT FormulaHelper : public QObject {
     Q_OBJECT
 public:
     explicit FormulaHelper(QObject *parent = nullptr);

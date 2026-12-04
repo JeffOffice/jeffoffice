@@ -1,4 +1,5 @@
 #pragma once
+#include "core/export.h"
 // The line a person types a cell's contents into, over the cell. It knows the keys of an entry: Enter and Tab (and with Shift) finish it, and say which way the selection goes on;
 // Escape gives it up; F2 changes between typing over a cell (where an arrow finishes the entry and moves on) and editing what is in it (where an arrow moves in the text); Alt+Enter
 // starts a new line in the text. The window does the rest. While an entry is typed, words that are not in the dictionary are underlined in red, the right-click menu offers the
@@ -16,7 +17,7 @@ class QMenu;
 
 namespace jp {
 
-class CellEditor : public QLineEdit {
+class JO_COMMON_EXPORT CellEditor : public QLineEdit {
     Q_OBJECT
 public:
     explicit CellEditor(QWidget *parent = nullptr);

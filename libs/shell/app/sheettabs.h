@@ -1,4 +1,5 @@
 #pragma once
+#include "core/export.h"
 // The row of sheet tabs under the grid: a tab for each sheet that is shown (hidden and very hidden sheets are kept out), the color a sheet asks for as a stripe under its name. A person
 // can pick several tabs (Ctrl and Shift with the click) to do something to all of them, drag a tab to move it, open a menu on it, and rename a sheet by a double click.
 
@@ -12,7 +13,7 @@ class QLineEdit;
 
 namespace jp::crunch {
 
-class SheetTabBar : public QTabBar {
+class JO_COMMON_EXPORT SheetTabBar : public QTabBar {
     Q_OBJECT
 public:
     explicit SheetTabBar(QWidget *parent = nullptr);
