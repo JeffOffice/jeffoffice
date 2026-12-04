@@ -478,6 +478,36 @@ private Q_SLOTS:
         session.reset();
     }
 
+    // The width a column has in the sheet is the width the pane draws: one set in the file before it opens, and one changed while it is open (the grid showed the old one until now).
+    void theGridDrawsTheWidthsOfTheSheet()
+    {
+        SheetPane p;
+        const QString head = QStringLiteral("<cols><col min=\"1\" max=\"1\" width=\"25\" customWidth=\"1\"/></cols>");
+        QString why;
+        QVERIFY2(p.openBytes(sheettest::buildXlsx({sheettest::worksheet(QStringLiteral("<row r=\"1\"><c r=\"A1\"><v>1</v></c></row>"), QString(), head)}), true, &why), qPrintable(why));
+        p.resize(900, 500);
+        p.show();
+        auto sheetSays = [&](quint32 col) {
+            const auto made = grid::GridSheet::makeGeometry(p.session()->calculation()->sheet(0), p.loader()->result()->book->styles());
+            return made->layout.cols.size(col);
+        };
+        auto drawn = [&](qint64 col) { return p.view()->sheet().columnWidth(col); };
+        QVERIFY(sheetSays(0) > sheetSays(1) * 2);   // (the file's 25 characters against the usual 8.43)
+        QCOMPARE(drawn(0), sheetSays(0));
+        QCOMPARE(drawn(1), sheetSays(1));
+        const double usual = drawn(1);
+        crunch::EditSession::SizeChange change;
+        change.setSize = true;
+        change.size = 40;
+        QVERIFY(p.session()->resizeColumns(0, 1, 1, change, QString()).ok);
+        QVERIFY(sheetSays(1) > usual * 4);
+        QCOMPARE(drawn(1), sheetSays(1));
+        QCOMPARE(p.view()->cellRect(0, 1).width(), int(std::lround(drawn(1) * p.view()->zoom())));
+        QCOMPARE(drawn(0), sheetSays(0));
+        p.session()->undoStack()->undo();   // (an undo draws the old width again)
+        QCOMPARE(drawn(1), usual);
+    }
+
     // A fill that is too large, asked for through the fill handle's path, is refused in words, once, and no step is made.
     void aFillThatIsTooLargeIsRefused()
     {

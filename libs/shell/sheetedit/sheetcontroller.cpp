@@ -107,7 +107,10 @@ void SheetController::setSession(EditSession *session, WorkbookLoader *loader, b
         connect(session, &EditSession::sizesChanged, this, [this](int sheet) {
             m_autoHeights.noteWidths(sheet);
             if (m_loaded && sheet >= 0 && size_t(sheet) < m_loaded->geometry.size()) m_loaded->geometry[size_t(sheet)].reset();
-            if (sheet == m_sheet) showSheet(m_sheet, true);
+            if (sheet == m_sheet) {   // (a width or height that changed: the sheet is shown again from its own sizes)
+                showSheet(m_sheet, true);
+                placeEditor();
+            }
             Q_EMIT redrawn();
         });
         connect(session, &EditSession::cellsMoved, this, [this](const jp::office::sheet::StructEdit &edit) {
