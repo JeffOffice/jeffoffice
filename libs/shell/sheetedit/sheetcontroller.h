@@ -117,6 +117,8 @@ public:
     // Undo and Redo of the session (nothing while an entry is typed); the cell that changes is shown.
     void undo();
     void redo();
+    // The step is undone or redone (the cell that changes is shown); true if one was. `what` gets the step's name as the stack gave it, before it was taken. The window's checks of its own come before this.
+    bool undoRedo(bool redo, QString *what = nullptr);
     // The name box: an address, a range, whole rows or columns, or the name of a range. A sheet that is not shown is switched to by `setSheet` (the pane's own is used when none is given).
     // True if it went there; false, with `refused`, if the text names nothing.
     bool goTo(const QString &text, const std::function<void(int)> &setSheet = nullptr);

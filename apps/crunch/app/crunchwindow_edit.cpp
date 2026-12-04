@@ -661,15 +661,10 @@ void CrunchWindow::stepThroughHistory(bool redo, int count)
 
 void CrunchWindow::undoRedoNow(bool redo)
 {
-    QUndoStack *u = undoStack();
-    if (!u || m_edit.active || m_saving || m_applying || m_argsDialog || m_session->isSlicing()) return;
-    if (redo ? !u->canRedo() : !m_session->canUndo()) return;
+    if (!undoStack() || m_saving || m_applying || m_argsDialog) return;
     const qint64 before = m_loader.changesMade();
-    const QString what = redo ? u->redoText() : u->undoText();
-    m_undoing = true;
-    if (redo) u->redo();
-    else u->undo();
-    m_undoing = false;
+    QString what;
+    if (!m_ctl.undoRedo(redo, &what)) return;
     if (m_loader.changesMade() != before) m_calculating = true;
     setStatus(redo ? tr("Redone: %1").arg(what) : tr("Undone: %1").arg(what));
 }

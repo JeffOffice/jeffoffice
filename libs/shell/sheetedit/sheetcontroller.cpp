@@ -533,22 +533,28 @@ void SheetController::moveAfterEntry(CellEditor::Way way, quint32 row, quint32 c
     m_finishing = false;
 }
 
-void SheetController::undo()
+bool SheetController::undoRedo(bool redo, QString *what)
 {
-    if (!m_session || m_edit.active || m_session->isSlicing() || !m_session->canUndo()) return;
+    if (!m_session || m_edit.active || m_session->isSlicing()) return false;
+    QUndoStack *u = m_session->undoStack();
+    if (redo ? !u->canRedo() : !m_session->canUndo()) return false;
+    if (what) *what = redo ? u->redoText() : u->undoText();
     m_undoing = true;
-    m_session->undoStack()->undo();
+    if (redo) u->redo();
+    else u->undo();
     m_undoing = false;
     tellCalculationNote();
+    return true;
+}
+
+void SheetController::undo()
+{
+    undoRedo(false);
 }
 
 void SheetController::redo()
 {
-    if (!m_session || m_edit.active || m_session->isSlicing() || !m_session->undoStack()->canRedo()) return;
-    m_undoing = true;
-    m_session->undoStack()->redo();
-    m_undoing = false;
-    tellCalculationNote();
+    undoRedo(true);
 }
 
 bool SheetController::goTo(const QString &text, const std::function<void(int)> &setSheet)
