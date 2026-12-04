@@ -10,6 +10,7 @@
 #include "grid/gridview.h"
 #include "sheet/cellref.h"
 #include "sheet/entry.h"
+#include "sheet/sheetreader.h"
 #include "sheetedit/sheetpane.h"
 
 #include <QApplication>
@@ -56,6 +57,27 @@ QByteArray manyCells(int cells)
         rows += QStringLiteral("</row>");
     }
     return sheettest::buildXlsx({sheettest::worksheet(rows)});
+}
+
+// A workbook with 19,999 cells (room for one more) and a table over K1:M3, to type beside.
+QByteArray tableAtTheCap()
+{
+    const QString ns = QStringLiteral("http://schemas.openxmlformats.org/spreadsheetml/2006/main");
+    const QString tbl = QStringLiteral("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<table xmlns=\"%1\" id=\"1\" name=\"T\" displayName=\"T\" ref=\"K1:M3\" totalsRowShown=\"0\"><autoFilter ref=\"K1:M3\"/>"
+                                       "<tableColumns count=\"3\"><tableColumn id=\"1\" name=\"Region\"/><tableColumn id=\"2\" name=\"Q1\"/><tableColumn id=\"3\" name=\"Total\"/></tableColumns><tableStyleInfo name=\"TableStyleMedium2\" showRowStripes=\"1\"/></table>")
+                            .arg(ns);
+    auto text = [](const char *ref, const char *words) { return QStringLiteral("<c r=\"%1\" t=\"inlineStr\"><is><t>%2</t></is></c>").arg(QLatin1String(ref), QLatin1String(words)); };
+    auto number = [](const char *ref, int n) { return QStringLiteral("<c r=\"%1\"><v>%2</v></c>").arg(QLatin1String(ref)).arg(n); };
+    QString rows = QStringLiteral("<row r=\"1\">") + text("K1", "Region") + text("L1", "Q1") + text("M1", "Total") + QStringLiteral("</row>")
+                   + QStringLiteral("<row r=\"2\">") + number("K2", 1) + number("L2", 5) + number("M2", 10) + QStringLiteral("</row>")
+                   + QStringLiteral("<row r=\"3\">") + number("K3", 2) + number("L3", 6) + number("M3", 11) + QStringLiteral("</row>");
+    qint64 have = rows.count(QStringLiteral("<c "));
+    for (int r = 10; have < jp::crunch::kInThreadMaxCells - 1; ++r) {
+        rows += QStringLiteral("<row r=\"%1\">").arg(r);
+        for (int c = 0; c < 20 && have < jp::crunch::kInThreadMaxCells - 1; ++c, ++have) rows += QStringLiteral("<c r=\"%1%2\"><v>1</v></c>").arg(jp::office::sheet::columnName(quint32(c))).arg(r);
+        rows += QStringLiteral("</row>");
+    }
+    return sheettest::withTables(sheettest::buildXlsx({sheettest::worksheet(rows)}), {tbl});
 }
 
 QString shownAt(SheetPane &p, const QString &ref)
@@ -284,6 +306,29 @@ private Q_SLOTS:
         QVERIFY(p.controller()->isEditing());   // (the entry stays as it was typed)
         QTest::keyClick(p.editor(), Qt::Key_Escape);
         QVERIFY(!p.controller()->isEditing());
+    }
+
+    // An entry that is made but could not grow its table (the table's new cell would pass the cap) is told once: the cell keeps what was typed, the table keeps its range.
+    // fails when off: yes (the controller's refused signal after a made entry removed: no sentence)
+    void anEntryBesideATableAtTheCapTellsThatTheTableDidNotGrow()
+    {
+        SheetPane p;
+        QString why;
+        QVERIFY2(p.openBytes(tableAtTheCap(), true, &why), qPrintable(why));
+        p.resize(900, 500);
+        p.show();
+        QSignalSpy refused(p.controller(), &jp::crunch::SheetController::refused);
+        const int steps = p.session()->undoStack()->count();
+        const quint32 tableEnd = p.session()->workbook()->tables()[0].col2;
+        select(p, QStringLiteral("N2"));
+        typeText(p, QStringLiteral("7"));
+        QTest::keyClick(p.editor(), Qt::Key_Return);
+        QVERIFY(!p.controller()->isEditing());
+        QCOMPARE(shownAt(p, QStringLiteral("N2")), QStringLiteral("7"));
+        QCOMPARE(p.session()->undoStack()->count(), steps + 1);
+        QCOMPARE(p.session()->workbook()->tables()[0].col2, tableEnd);
+        QCOMPARE(refused.count(), 1);
+        QVERIFY(refused.last().at(1).toString().contains(QLocale().toString(jp::crunch::kInThreadMaxCells)));
     }
 
     // The sheet is painted only where it is shown: a sheet of 20,000 cells makes the texts of the cells in view, not of all, at a page's size and at a very small one.

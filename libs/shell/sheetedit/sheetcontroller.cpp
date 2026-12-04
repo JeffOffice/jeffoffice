@@ -476,6 +476,8 @@ bool SheetController::commitEdit(CellEditor::Way way)
         const CellRange made = m_session->arrayAt(m_edit.sheet, m_edit.row, m_edit.col);
         if (made.valid) m_p.view->selectRange(made.row1, made.col1, made.row2, made.col2);
     }
+    // (an entry that is made can still carry a sentence: a table that was not grown for it, for the size limit)
+    if (!e.outcome.problem.isEmpty()) Q_EMIT refused(QCoreApplication::translate("jp::CrunchWindow", "Edit"), e.outcome.problem);
     finishEntry(way);
     return true;
 }

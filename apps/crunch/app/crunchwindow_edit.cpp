@@ -499,6 +499,7 @@ bool CrunchWindow::commitEdit(CellEditor::Way way)
         w->setFocus(Qt::OtherFocusReason);
         return false;
     }
+    if (!o.problem.isEmpty()) notice(tr("Edit"), o.problem);   // (made, with a sentence: a table that was not grown for it)
     if (m_loader.changesMade() != before) m_calculating = true;
     if (m_session->undoStack()->index() > stackBefore) widenForEntry(m_edit.sheet, m_edit.row, m_edit.col);   // (an entry that made no step has none to widen in)
     if (!fill && !asArray) linkEntry(text);

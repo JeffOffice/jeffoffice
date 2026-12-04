@@ -708,7 +708,7 @@ void CrunchWindow::addTableMenu(QMenu *menu)
         if (m_edit.active) commitEdit(CellEditor::Way::Stay);
         if (m_edit.active || !editingAllowed()) return;
         const auto o = fn();
-        if (!o.ok) notice(title, o.problem);
+        if (!o.ok || !o.problem.isEmpty()) notice(title, o.problem);
         Q_UNUSED(ti);
         Q_UNUSED(sheet);
     };

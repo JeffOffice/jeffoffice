@@ -147,6 +147,7 @@ void CrunchWindow::insertLines(bool rows)
         if (!o.confirm) notice(tr("Insert"), o.problem);
         return;
     }
+    if (!o.problem.isEmpty()) notice(tr("Insert"), o.problem);   // (made, with a sentence: the table's new cells were not filled)
     m_repeat->record(rows ? tr("Insert Rows") : tr("Insert Columns"), [this, rows] { insertLines(rows); });
     if (m_loader.changesMade() != before) m_calculating = true;
 }
@@ -408,7 +409,7 @@ void CrunchWindow::showChoices()
             const qint64 before = m_loader.changesMade();
             crunch::EditSession::Outcome o = m_session->type(m_sheet, row, col, choice);
             if (!o.ok && o.rule && askAboutRule(o)) o = m_session->type(m_sheet, row, col, choice, false);
-            if (!o.ok && !o.rule) notice(tr("Edit"), o.problem);
+            if ((!o.ok && !o.rule) || (o.ok && !o.problem.isEmpty())) notice(tr("Edit"), o.problem);
             if (m_loader.changesMade() != before) m_calculating = true;
         });
     }
@@ -434,7 +435,7 @@ void CrunchWindow::insertNow(bool time)
     const qint64 before = m_loader.changesMade();
     crunch::EditSession::Outcome o = m_session->type(m_sheet, row, col, text);
     if (!o.ok && o.rule && askAboutRule(o)) o = m_session->type(m_sheet, row, col, text, false);
-    if (!o.ok && !o.rule) notice(tr("Edit"), o.problem);
+    if ((!o.ok && !o.rule) || (o.ok && !o.problem.isEmpty())) notice(tr("Edit"), o.problem);
     if (m_loader.changesMade() != before) m_calculating = true;
 }
 
