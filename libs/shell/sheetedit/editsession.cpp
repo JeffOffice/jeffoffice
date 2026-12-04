@@ -980,7 +980,12 @@ EditSession::Outcome EditSession::type(int sheet, quint32 row, quint32 col, cons
     }
     step.cells.push_back(std::move(ch));
     commitLinkPlan();
-    pushStep(std::move(step), tr("Typing in %1").arg(cellName(row, col)));
+    if (!pushStep(std::move(step), tr("Typing in %1").arg(cellName(row, col)))) {
+        // (the in-thread mode refuses a step that would make the workbook bigger than it may be: nothing was changed, and the person is told)
+        out.ok = false;
+        out.problem = m_growthRefusal;
+        return out;
+    }
     // what typing in a table's cell, or next to one, brings with it: the table grows; a formula typed in an empty column becomes the column's
     growTableAfterEntry(sheet, row, col, entry);
     calculatedColumnAfterEntry(sheet, row, col, entry);
