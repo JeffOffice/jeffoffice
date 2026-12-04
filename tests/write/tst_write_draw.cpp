@@ -12,6 +12,7 @@
 #include "../isolatesettings.h"
 #include "../withdialog.h"
 #include "../chartsheethelpers.h"
+#include "../chartgrowthhelpers.h"
 #include "../chartmenu.h"
 #include <QStatusBar>
 #include <QTableWidget>
@@ -1063,6 +1064,78 @@ struct Win {
         return -1;
     }
 };
+
+// JeffWrite's side of tests/chartgrowthhelpers.h: the chart of the window's document at the picture the window has selected.
+struct WriteSide {
+    std::unique_ptr<Win> win{new Win};
+    int at = -1;
+    QTemporaryDir dir;
+    int opened = 0;
+    WriteWindow &w() { return win->w; }
+    void made()
+    {
+        w().act("insert.chart.column")->trigger();
+        at = w().view()->selectedPicture();
+        // (a chart that was just inserted holds its numbers itself until its first change; that one gives it the workbook behind it that Edit Data opens as a sheet)
+        QVERIFY(enabled("chart.dataLabels", true));
+        w().act("chart.dataLabels")->trigger();
+        refresh();
+    }
+    void refresh()
+    {
+        w().view()->selectPicture(at);
+        QCoreApplication::processEvents();
+    }
+    void visit(const std::function<void(const jp::testing::SheetCells &)> &fill, bool accept = true)
+    {
+        QVERIFY(enabled("chartdesign.editData", true));
+        withDialog([&] { w().act("chartdesign.editData")->trigger(); }, QStringLiteral("chartSheetDialog"), [&](QDialog *d) {
+            const jp::testing::SheetCells cells(d);
+            QVERIFY(cells.session());
+            fill(cells);
+        }, accept);
+    }
+    office::Chart chart()
+    {
+        office::Chart c;
+        write::chartSheetSourceAt(*w().document(), at, &c, nullptr);
+        return c;
+    }
+    office::sheet::ChartInfo info() { return chartAt(*w().document(), at); }
+    QAction *act(const char *id) { return w().act(id); }
+    // (the window brings its commands up to date a moment after the selection is made: asked until it has, within seconds; the selection is made once)
+    bool enabled(const char *id, bool want)
+    {
+        refresh();
+        for (int i = 0; i < 150 && act(id)->isEnabled() != want; ++i) QTest::qWait(20);
+        return act(id)->isEnabled() == want;
+    }
+    void undo()
+    {
+        QVERIFY(w().document()->undo());
+        refresh();
+    }
+    void redo()
+    {
+        QVERIFY(w().document()->redo());
+        refresh();
+    }
+    int steps() { return int(w().document()->lastStepSerial()); }
+    QString ending() const { return QStringLiteral(".docx"); }
+    bool saveTo(const QString &path) { return win->w.saveTo(path); }
+    QByteArray book() { return write::chartWorkbookAt(*w().document(), at); }
+    void reopen()
+    {
+        const QString file = dir.filePath(QStringLiteral("again%1.docx").arg(++opened));
+        QVERIFY(w().saveTo(file));
+        std::unique_ptr<Win> back(new Win);
+        QVERIFY(back->w.openFile(file));
+        win = std::move(back);
+        w().view()->refresh();
+        refresh();
+    }
+};
+using WriteScenarios = jp::testing::ChartSheetScenarios<WriteSide>;
 
 // A shape of the first position of the window's document, selected, and its words' editor opened with `key`.
 ShapeTextEdit *editShape(Win &win, Qt::Key key, const QString &preset = QStringLiteral("rect"))
@@ -11312,6 +11385,43 @@ private Q_SLOTS:
         QVERIFY(!setChartWorkbookData(*doc, 7, data));
     }
 
+    // Edit Data after a visit, through the JeffWrite window (see tests/chartgrowthhelpers.h).
+    void aSeriesAndAPointBesideTheBlockAreTakenInInWrite()
+    {
+        WriteSide a;
+        WriteScenarios::aSeriesAndAPointBesideTheBlockAreTakenIn(a);
+    }
+    void aChangeOfKindAfterAVisitKeepsEditDataAndTheFormulasInWrite()
+    {
+        WriteSide a;
+        WriteScenarios::aChangeOfKindAfterAVisitKeepsEditDataAndTheFormulas(a);
+    }
+    void swapAfterAVisitMakesTheWorkbookAgainAndUndoGivesTheFormulaBackInWrite()
+    {
+        WriteSide a;
+        WriteScenarios::swapAfterAVisitMakesTheWorkbookAgainAndUndoGivesTheFormulaBack(a);
+    }
+    void leavingTheBlockIsSaidBeforeItIsAcceptedInWrite()
+    {
+        WriteSide a;
+        WriteScenarios::leavingTheBlockIsSaidBeforeItIsAccepted(a);
+    }
+    void cancelEscAndUndoRedoUndoInWrite()
+    {
+        WriteSide a;
+        WriteScenarios::cancelEscAndUndoRedoUndo(a);
+    }
+    void aGrownChartWithAFormulaIsSavedForTheReferenceCheckInWrite()
+    {
+        WriteSide a;
+        WriteScenarios::aGrownChartWithAFormulaIsSavedForTheReferenceCheck(a);
+    }
+    void thePanelMarksTheCellsAndTheFirstColumnHoldsItsWordsInWrite()
+    {
+        WriteSide a;
+        WriteScenarios::thePanelMarksTheCellsAndTheFirstColumnHoldsItsWords(a);
+    }
+
     // From the window: the commands that change numbers and names are on, the grid is the cells (no row or column to add), and a row or column can't be swapped, with the reason.
     void aChartWithItsWorkbookHasItsGridInTheWindowAndOneStepOfUndo()
     {
@@ -11340,6 +11450,9 @@ private Q_SLOTS:
             const jp::testing::SheetCells cells(dlg);
             QVERIFY(cells.session());
             const jp::testing::SheetCells *table = &cells;
+            QCOMPARE(table->rows(), 4);
+            QCOMPARE(table->text(1, 0), QStringLiteral("Q1"));
+            QCOMPARE(table->text(1, 1), QStringLiteral("1"));
             table->item(1, 1)->setText(QStringLiteral("11"));
         });
         QCOMPARE(chartAt(*w.document(), 7).data.values[0], (QVector<double>{11, 2, 3}));
@@ -11364,6 +11477,8 @@ private Q_SLOTS:
         QTRY_VERIFY(w.act("chartdesign.editData")->isEnabled());
         const QByteArray before = write::chartWorkbookAt(*w.document(), 7);
         withDialog([&] { w.act("chartdesign.editData")->trigger(); }, QStringLiteral("chartSheetDialog"), [](QDialog *dlg) {
+            QCOMPARE(jp::testing::SheetCells(dlg).rows(), 4);
+            QCOMPARE(jp::testing::SheetCells(dlg).text(3, 1), QStringLiteral("3"));
             jp::testing::SheetCells(dlg).item(3, 1)->setText(QStringLiteral("=SUM(B2:B3)*10"));
         }, false);
         QCOMPARE(write::chartWorkbookAt(*w.document(), 7), before);

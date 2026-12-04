@@ -3,6 +3,7 @@
 #include "../chartmenu.h"
 #include "../withdialog.h"
 #include "../chartsheethelpers.h"
+#include "../chartgrowthhelpers.h"
 #include "../keptlimits.h"
 #include "core/deckcompare.h"
 #include "app/chartactions.h"
@@ -18,6 +19,12 @@
 #include "office/package.h"
 #include "core/items.h"
 #include "sheet/chartbook.h"
+#include "sheet/chartmake.h"
+#include "sheet/externalbooks.h"
+#include "sheet/xlsxsave.h"
+#include "office/theme.h"
+#include "sheetedit/editsession.h"
+#include "sheetedit/sheetpane.h"
 #include "sheet/chartembed.h"
 #include "sheet/sheetreader.h"
 #include "../chartembedhelpers.h"
@@ -38,6 +45,12 @@
 #include <QToolButton>
 #include <QDoubleSpinBox>
 #include <QXmlStreamReader>
+
+struct DeckEnding {
+    static QString ext() { return QStringLiteral(".pptx"); }
+};
+using DeckSide = jp::testing::PageChartSide<DeckWindow, DeckEnding>;
+using DeckScenarios = jp::testing::ChartSheetScenarios<DeckSide>;
 
 class DeckChartTests : public QObject {
     Q_OBJECT
@@ -951,8 +964,8 @@ private Q_SLOTS:
         QVERIFY2(shared.isEmpty(), qPrintable(QStringList(shared.values()).join(QLatin1Char(','))));
     }
 
-    // New numbers are new series: a filter belongs to the series that was there, and a chart always draws something.
-    void switchingRowsAndColumnsAfterFilteringSeriesLeavesSomethingDrawn()
+    // New numbers are new series: a filter belongs to the series that was there, and a chart always draws something; the sheet shows every series, and one that was filtered stays filtered.
+    void switchingAfterFilteringLeavesSomethingDrawnAndEditDataKeepsTheFilter()
     {
         DeckWindow w;
         Editor *ed = w.editor();
@@ -1354,6 +1367,11 @@ private Q_SLOTS:
             const jp::testing::SheetCells cells(dlg);
             QVERIFY(cells.session());
             const jp::testing::SheetCells *table = &cells;
+            QCOMPARE(table->rows(), 4);
+            QCOMPARE(table->columns(), 3);
+            QCOMPARE(table->text(0, 1), QStringLiteral("Sales"));
+            QCOMPARE(table->text(2, 0), QStringLiteral("Q2"));
+            QCOMPARE(table->text(3, 2), QStringLiteral("6"));
             table->item(2, 1)->setText(QStringLiteral("42"));
             table->item(0, 2)->setText(QStringLiteral("Expenses"));
         });
@@ -1619,6 +1637,8 @@ private Q_SLOTS:
             const jp::testing::SheetCells cells(dlg);
             QVERIFY(cells.session());
             const jp::testing::SheetCells *table = &cells;
+            QVERIFY(table->rows() >= 4 && table->columns() >= 3);
+            QVERIFY(!table->text(0, 1).isEmpty() && !table->text(1, 0).isEmpty());
             table->item(2, 2)->setText(QStringLiteral("77"));
         });
         const QString saved = dir.filePath(QStringLiteral("out.pptx"));
@@ -1688,6 +1708,153 @@ private Q_SLOTS:
         QVERIFY(jp::readChartOf(*back.editor()->doc(), *charts.first(), &chart));
         QCOMPARE(chart.plots[0].series[0].values, (QVector<double>{1, 2, 30}));
         QVERIFY(jp::chartInfoOfPicture(*back.editor()->doc(), *charts.first()).dataInSheet);
+    }
+
+    // Edit Data after a visit, through the Deck window (see tests/chartgrowthhelpers.h).
+    void aSeriesAndAPointBesideTheBlockAreTakenInInDeck()
+    {
+        DeckSide a;
+        DeckScenarios::aSeriesAndAPointBesideTheBlockAreTakenIn(a);
+    }
+    void aChangeOfKindAfterAVisitKeepsEditDataAndTheFormulasInDeck()
+    {
+        DeckSide a;
+        DeckScenarios::aChangeOfKindAfterAVisitKeepsEditDataAndTheFormulas(a);
+    }
+    void swapAfterAVisitMakesTheWorkbookAgainAndUndoGivesTheFormulaBackInDeck()
+    {
+        DeckSide a;
+        DeckScenarios::swapAfterAVisitMakesTheWorkbookAgainAndUndoGivesTheFormulaBack(a);
+    }
+    void leavingTheBlockIsSaidBeforeItIsAcceptedInDeck()
+    {
+        DeckSide a;
+        DeckScenarios::leavingTheBlockIsSaidBeforeItIsAccepted(a);
+    }
+    void cancelEscAndUndoRedoUndoInDeck()
+    {
+        DeckSide a;
+        DeckScenarios::cancelEscAndUndoRedoUndo(a);
+    }
+    void aGrownChartWithAFormulaIsSavedForTheReferenceCheckInDeck()
+    {
+        DeckSide a;
+        DeckScenarios::aGrownChartWithAFormulaIsSavedForTheReferenceCheck(a);
+    }
+    void thePanelMarksTheCellsAndTheFirstColumnHoldsItsWordsInDeck()
+    {
+        DeckSide a;
+        DeckScenarios::thePanelMarksTheCellsAndTheFirstColumnHoldsItsWords(a);
+    }
+
+    // What the sheet's cells hold goes in the chart as JeffCrunch's own chart takes it (an error and an empty cell are gaps, a formula's result is the number it is, a date and a percent are their numbers), and the
+    // saved chart holds a gap as a point it does not store, never the word for a number that is not one.
+    void errorEmptyAndFormattedCellsGoInTheChartAsGapsAndNumbers()
+    {
+        DeckSide a;
+        a.made();
+        a.visit([](const jp::testing::SheetCells &t) {
+            t.item(1, 1)->setText(QStringLiteral("=1/0"));
+            t.item(2, 1)->setText(QString());
+            t.item(3, 1)->setText(QStringLiteral("=0.1+0.2"));
+            t.item(1, 2)->setText(QStringLiteral("=DATE(2024,1,2)"));
+            t.item(2, 2)->setText(QStringLiteral("50%"));
+            t.item(3, 2)->setText(QStringLiteral("=-0*1"));
+        });
+        auto check = [&](DeckSide &side) {
+            const office::Chart c = side.chart();
+            const QVector<double> b = jp::testing::chartSeriesAt(c, 0).values, d = jp::testing::chartSeriesAt(c, 1).values;
+            QCOMPARE(int(b.size()), 3);
+            QVERIFY(std::isnan(b[0]) && std::isnan(b[1]));
+            QCOMPARE(b[2], 0.30000000000000004);
+            QCOMPARE(d[0], 45293.0);
+            QCOMPARE(d[1], 0.5);
+            QCOMPARE(d[2], 0.0);
+        };
+        check(a);
+        QVERIFY2(!jp::selectedChart(a.ed())->chartXml.toLower().contains("nan"), "a gap is a point that is not stored");
+        QVERIFY(jp::selectedChart(a.ed())->chartXml.contains("0.30000000000000004"));
+        a.reopen();
+        check(a);
+        QVERIFY(!jp::selectedChart(a.ed())->chartXml.toLower().contains("nan"));
+    }
+
+    // References the sheet can't follow (a list of blocks, a name, a whole column, a block of two columns) leave the chart read-only for its cells, with the reason, and not a chart whose shape can be changed.
+    void referencesThatCannotBeFollowedMakeTheChartReadOnly()
+    {
+        office::Chart c = office::sheet::chartOfData(office::sheet::ChartForm::Column, office::sheet::sampleChartData(), office::defaultTheme());
+        QByteArray book;
+        QVERIFY(office::sheet::chartMakeBook(c, &book));
+        QVERIFY(office::sheet::embeddedChartSheetProblem(c).isEmpty());
+        QVERIFY(office::sheet::chartReadsBlock(c));
+        QVERIFY(office::sheet::chartInfoOf(c, office::writeChartPart(c), book).dataInSheet);
+        for (const QString &ref : {QStringLiteral("(Sheet1!$B$2:$B$3,Sheet1!$B$4)"), QStringLiteral("SalesNumbers"), QStringLiteral("Sheet1!$B:$B"), QStringLiteral("Sheet1!$B$2:$C$4")}) {
+            office::Chart bad = c;
+            bad.plots[0].series[0].valueRef = ref;
+            QVERIFY2(!office::sheet::embeddedChartSheetProblem(bad).isEmpty(), qPrintable(ref));
+            QVERIFY2(!office::sheet::chartReadsBlock(bad), qPrintable(ref));
+            const office::sheet::ChartInfo info = office::sheet::chartInfoOf(bad, office::writeChartPart(bad), book);
+            QVERIFY2(!info.dataInSheet && !info.dataEditable, qPrintable(ref));
+        }
+    }
+
+    // A link to another file inside the workbook (made by the sheet's own save): the panel reads nothing of that file, while the workbook loads or when a cell is typed; the cell keeps the value saved.
+    void aLinkInAChartsWorkbookIsNeverFollowedInTheSheet()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString other = dir.filePath(QStringLiteral("other.xlsx"));
+        {
+            QFile f(other);
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            f.write(jp::testing::salesBook());
+        }
+        DeckSide a;
+        a.made();
+        QByteArray linked;
+        {
+            jp::crunch::SheetPane pane;
+            QString why;
+            QVERIFY2(pane.openBytes(a.book(), true, &why), qPrintable(why));
+            jp::crunch::EditSession *s = pane.session();
+            QVERIFY(s);
+            s->setOpenBookFinder([&](const QString &name) { return name == QLatin1String("other.xlsx") ? other : QString(); });
+            const auto out = s->type(0, 1, 1, QStringLiteral("='[other.xlsx]Sheet1'!B2"));
+            QVERIFY2(out.ok, qPrintable(out.problem));
+            jp::crunch::EditSession::Snapshot snap;
+            QVERIFY2(s->takeSnapshot(&snap, &why), qPrintable(why));
+            QVERIFY2(office::sheet::saveXlsx(*pane.loader()->result()->book, snap.changes, &linked, &why), qPrintable(why));
+        }
+        office::Package package;
+        QVERIFY(package.readLazy(linked));
+        bool hasLink = false;
+        for (const QString &name : package.partNames()) hasLink = hasLink || name.contains(QStringLiteral("externalLink"));
+        QVERIFY(hasLink);
+        // (the other file now holds another number: following the link would show it)
+        {
+            QFile f(other);
+            QVERIFY(f.open(QIODevice::WriteOnly | QIODevice::Truncate));
+            f.write(jp::testing::bookOf(jp::testing::bookRow(2, {jp::testing::bookNumber(QStringLiteral("B2"), 777)})));
+        }
+        QVERIFY(jp::changeChartWorkbookOf(*a.ed()->doc(), *jp::selectedChart(a.ed()), linked, [](office::Chart &) { return true; }));
+        a.refresh();
+        QVERIFY(a.info().dataInSheet);
+        a.visit([&](const jp::testing::SheetCells &t) {
+            const auto &externals = t.dialog()->pane()->loader()->result()->externals;
+            QVERIFY(externals);
+            QCOMPARE(externals->fileTouches(), 0);
+            QCOMPARE(externals->fileReads(), 0);
+            QCOMPARE(t.text(1, 1), QStringLiteral("1"));
+            // (the sheet's own way of bringing the links up to date: with links followed it would read the file, and the cell would show the 777 it holds now)
+            int updated = -1;
+            t.session()->updateAllExternalLinks(&updated);
+            QCOMPARE(updated, 0);
+            t.item(3, 1)->setText(QStringLiteral("=[1]Sheet1!B3"));
+            QCOMPARE(t.text(1, 1), QStringLiteral("1"));
+            QCOMPARE(externals->fileTouches(), 0);
+            QCOMPARE(externals->fileReads(), 0);
+        });
+        QCOMPARE(jp::testing::chartSeriesAt(a.chart(), 0).values.value(0), 1.0);
     }
 
     void aChartOfAKindThatIsNotDrawnIsSaidNoInJeffDeck()
@@ -2243,6 +2410,7 @@ private Q_SLOTS:
             const jp::testing::SheetCells cells(dlg);
             QVERIFY(cells.session());
             const jp::testing::SheetCells *table = &cells;
+            QCOMPARE(table->text(1, 1), QStringLiteral("0.30000000000000004"));
             table->item(3, 2)->setText(QStringLiteral("7"));
         });
         const QByteArray bytes = deck::exportPresentation(*w.editor()->doc(), &err);
@@ -2274,6 +2442,31 @@ private Q_SLOTS:
         w.chartActions()->refresh();
         QVERIFY(!w.act(QStringLiteral("chartdesign.editData"))->isEnabled());
         QVERIFY(w.act(QStringLiteral("chartdesign.editData"))->toolTip().contains(QStringLiteral("workbook")));
+    }
+
+    // Pictures of the panel on a chart made here that was visited and grown by a series (only when JO_SHOT_DIR is set): light and dark, at the least size and at a usual one.
+    void shotsOfThePanelOfAChartMadeHere()
+    {
+        if (qEnvironmentVariableIsEmpty("JO_SHOT_DIR")) QSKIP("set JO_SHOT_DIR for a screenshot");
+        for (const int theme : {1, 2}) {
+            jp::applyUiTheme(theme);
+            DeckSide a;
+            a.made();
+            a.visit([](const jp::testing::SheetCells &t) { t.item(1, 1)->setText(QStringLiteral("5")); });
+            for (const QSize size : {QSize(420, 300), QSize(720, 460)}) {
+                const QString name = QStringLiteral("deck-chart-sheet-%1-%2").arg(theme == 1 ? QStringLiteral("light") : QStringLiteral("dark")).arg(size.width());
+                a.visit([&](const jp::testing::SheetCells &t) {
+                    t.item(0, 3)->setText(QStringLiteral("Extra"));
+                    t.item(1, 3)->setText(QStringLiteral("9"));
+                    t.item(2, 3)->setText(QStringLiteral("8"));
+                    t.item(3, 3)->setText(QStringLiteral("7"));
+                    t.dialog()->resize(size);
+                    QApplication::processEvents();
+                    shotOf(t.dialog(), name);
+                }, false);
+            }
+        }
+        jp::applyUiTheme(1);
     }
 
     // A screenshot of the data grid on such a chart (only when JO_SHOT_DIR is set).

@@ -12,6 +12,7 @@
 #include "../chartmenu.h"
 #include "../withdialog.h"
 #include "../chartsheethelpers.h"
+#include "../chartgrowthhelpers.h"
 #include "../isolatesettings.h"
 #include "../keptlimits.h"
 #include "core/items.h"
@@ -36,6 +37,12 @@
 #include <QTemporaryDir>
 #include <QTableWidget>
 #include <QToolButton>
+
+struct PubEnding {
+    static QString ext() { return QStringLiteral(".jpub"); }
+};
+using PubSide = jp::testing::PageChartSide<jp::MainWindow, PubEnding>;
+using PubScenarios = jp::testing::ChartSheetScenarios<PubSide>;
 
 class PubChartTests : public QObject {
     Q_OBJECT
@@ -210,6 +217,11 @@ private Q_SLOTS:
             jp::testing::SheetCells cells(d);
             QVERIFY(cells.session());
             const jp::testing::SheetCells *table = &cells;
+            QCOMPARE(table->rows(), 4);
+            QCOMPARE(table->columns(), 3);
+            QCOMPARE(table->text(0, 1), data.seriesNames[0]);
+            QCOMPARE(table->text(1, 0), data.categories[0]);
+            QCOMPARE(table->text(1, 1).toDouble(), data.values[0][0]);
             table->item(1, 1)->setText(QStringLiteral("42"));
             table->item(0, 1)->setText(QStringLiteral("Renamed"));
         });
@@ -290,6 +302,7 @@ private Q_SLOTS:
         withDialog([&] { w.act(command)->trigger(); }, QStringLiteral("chartSheetDialog"), [&](QDialog *d) {
             jp::testing::SheetCells cells(d);
             QVERIFY(cells.session());
+            QVERIFY2(cells.rows() >= 4 && cells.columns() >= 3 && !cells.text(0, 1).isEmpty() && !cells.text(1, 0).isEmpty(), "the panel shows the chart's names and numbers");
             edit(&cells);
         });
     }
@@ -315,6 +328,10 @@ private Q_SLOTS:
         QVERIFY(bookBefore.startsWith("PK"));
         const int stepsBefore = ed->undoStack()->count();
         typeIntoTheGrid(w, QStringLiteral("chartdesign.editData"), [](const jp::testing::SheetCells *table) {
+            QCOMPARE(table->rows(), 4);
+            QCOMPARE(table->columns(), 3);
+            QCOMPARE(table->text(0, 1), QStringLiteral("Sales"));
+            QCOMPARE(table->text(2, 0), QStringLiteral("Q2"));
             table->item(2, 1)->setText(QStringLiteral("42"));
             table->item(0, 2)->setText(QStringLiteral("Expenses"));
         });
@@ -392,6 +409,38 @@ private Q_SLOTS:
         // (the formula is there when the sheet is opened again, and a second edit of the sheet builds on it: B3 now feeds B4)
         typeIntoTheGrid(c.w, QStringLiteral("chartdesign.editData"), [](const jp::testing::SheetCells *t) { t->item(2, 1)->setText(QStringLiteral("5")); });
         QCOMPARE(c.values(0), (QVector<double>{1, 5, 60}));
+    }
+
+    // Edit Data after a visit, through the Pub window (see tests/chartgrowthhelpers.h).
+    void aSeriesAndAPointBesideTheBlockAreTakenInInPub()
+    {
+        PubSide a;
+        PubScenarios::aSeriesAndAPointBesideTheBlockAreTakenIn(a);
+    }
+    void aChangeOfKindAfterAVisitKeepsEditDataAndTheFormulasInPub()
+    {
+        PubSide a;
+        PubScenarios::aChangeOfKindAfterAVisitKeepsEditDataAndTheFormulas(a);
+    }
+    void swapAfterAVisitMakesTheWorkbookAgainAndUndoGivesTheFormulaBackInPub()
+    {
+        PubSide a;
+        PubScenarios::swapAfterAVisitMakesTheWorkbookAgainAndUndoGivesTheFormulaBack(a);
+    }
+    void leavingTheBlockIsSaidBeforeItIsAcceptedInPub()
+    {
+        PubSide a;
+        PubScenarios::leavingTheBlockIsSaidBeforeItIsAccepted(a);
+    }
+    void cancelEscAndUndoRedoUndoInPub()
+    {
+        PubSide a;
+        PubScenarios::cancelEscAndUndoRedoUndo(a);
+    }
+    void thePanelMarksTheCellsAndTheFirstColumnHoldsItsWordsInPub()
+    {
+        PubSide a;
+        PubScenarios::thePanelMarksTheCellsAndTheFirstColumnHoldsItsWords(a);
     }
 
     // A formula that reads another sheet of the same workbook.
@@ -2382,6 +2431,8 @@ private Q_SLOTS:
         w.ribbon()->showTab(w.ribbon()->tab(QStringLiteral("Chart Format")));
         QApplication::processEvents();
         withDialog([&] { w.act(QStringLiteral("chartdesign.editData"))->trigger(); }, QStringLiteral("chartSheetDialog"), [&](QDialog *d) {
+            QCOMPARE(jp::testing::SheetCells(d).rows(), 4);
+            QCOMPARE(jp::testing::SheetCells(d).text(2, 0), QStringLiteral("Q2"));
             shotOf(d, QStringLiteral("pub-workbook-grid"));
             shotOf(&w, QStringLiteral("pub-workbook-grid-window"));
         }, false);

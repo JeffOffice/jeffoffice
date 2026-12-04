@@ -2,6 +2,8 @@
 // For the window tests of Edit Data on a chart that has a workbook: the panel (libs/page/app/chartsheetedit.h) is answered through the same session a person's typing reaches (cells by row and column
 // as the table of the old grid had them: row 0 and column 0 are the first row and column of the sheet).
 #include "app/chartsheetedit.h"
+#include "grid/chartcells.h"
+#include "sheetedit/loader.h"
 #include "sheetedit/sheetpane.h"
 #include "office/package.h"
 #include <QApplication>
@@ -31,8 +33,29 @@ public:
         }
     };
     Cell item(int row, int col) const { return Cell{this, row, col}; }
+    // What the panel shows: the text of a cell as the sheet shows it, and how many rows and columns the cells reach (as the old grid of numbers had them).
+    QString text(int row, int col) const
+    {
+        const auto *s = session();
+        const auto &book = m_dialog && m_dialog->pane() ? m_dialog->pane()->loader()->result() : nullptr;
+        if (!s || !s->calculation() || !book || !book->book) return QString();
+        const grid::WorkbookChartCells cells(s->calculation(), m_dialog->pane()->values(), &book->book->styles(), book->book->info().dateSystem);
+        return cells.text(0, quint32(row), quint32(col));
+    }
+    int rows() const { return extent(true); }
+    int columns() const { return extent(false); }
 
 private:
+    int extent(bool rows) const
+    {
+        const auto *s = session();
+        const auto &book = m_dialog && m_dialog->pane() ? m_dialog->pane()->loader()->result() : nullptr;
+        if (!s || !s->calculation() || !book || !book->book) return -1;
+        const grid::WorkbookChartCells cells(s->calculation(), m_dialog->pane()->values(), &book->book->styles(), book->book->info().dateSystem);
+        quint32 r = 0, c = 0;
+        cells.extent(0, &r, &c);
+        return int(rows ? r : c);
+    }
     jp::ChartSheetEdit *m_dialog;
 };
 
