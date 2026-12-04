@@ -57079,7 +57079,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
 <context>
     <name>jp::Objects</name>
     <message>
-        <location filename="../libs/shell/app/objects.cpp" line="+211"/>
+        <location filename="../libs/shell/app/objects.cpp" line="+212"/>
         <source>The file can&apos;t be opened.</source>
         <translation type="unfinished">Файл не можна відкрити.</translation>
     </message>
@@ -57090,13 +57090,13 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
     </message>
     <message>
         <location line="+10"/>
-        <location line="+276"/>
+        <location line="+296"/>
         <location line="+30"/>
         <source>This can&apos;t be put in as an object.</source>
         <translation type="unfinished">Це не можна вставити як об&apos;єкт.</translation>
     </message>
     <message>
-        <location line="-265"/>
+        <location line="-280"/>
         <source>Chart</source>
         <translation type="unfinished">Діаграма</translation>
     </message>
@@ -57116,7 +57116,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
         <translation type="unfinished">Інший об&apos;єкт</translation>
     </message>
     <message>
-        <location line="+96"/>
+        <location line="+111"/>
         <source>This is not a workbook that can be read.</source>
         <translation type="unfinished">Це не книга, яку можна прочитати.</translation>
     </message>
@@ -61420,6 +61420,29 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
         <location line="+1"/>
         <source>The text in the merged shapes was removed.</source>
         <translation type="unfinished">Текст в об&apos;єднаних фігурах було видалено.</translation>
+    </message>
+</context>
+<context>
+    <name>jp::SheetPicture</name>
+    <message>
+        <location filename="../libs/shell/sheetedit/sheetpicture.cpp" line="+27"/>
+        <location line="+46"/>
+        <source>This picture&apos;s size can&apos;t be drawn.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-45"/>
+        <location line="+77"/>
+        <location line="+9"/>
+        <location line="+1"/>
+        <location line="+2"/>
+        <source>This is not a workbook that can be read.</source>
+        <translation type="unfinished">Це не книга, яку можна прочитати.</translation>
+    </message>
+    <message>
+        <location line="-86"/>
+        <source>The workbook has no worksheet to show.</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>

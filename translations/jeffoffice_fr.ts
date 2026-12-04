@@ -56994,7 +56994,7 @@ Votre navigateur web ouvrira LibreTranslate, un service de traduction gratuit et
 <context>
     <name>jp::Objects</name>
     <message>
-        <location filename="../libs/shell/app/objects.cpp" line="+211"/>
+        <location filename="../libs/shell/app/objects.cpp" line="+212"/>
         <source>The file can&apos;t be opened.</source>
         <translation type="unfinished">Le fichier ne peut pas être ouvert.</translation>
     </message>
@@ -57005,13 +57005,13 @@ Votre navigateur web ouvrira LibreTranslate, un service de traduction gratuit et
     </message>
     <message>
         <location line="+10"/>
-        <location line="+276"/>
+        <location line="+296"/>
         <location line="+30"/>
         <source>This can&apos;t be put in as an object.</source>
         <translation type="unfinished">Ceci ne peut pas être inséré en tant qu&apos;objet.</translation>
     </message>
     <message>
-        <location line="-265"/>
+        <location line="-280"/>
         <source>Chart</source>
         <translation type="unfinished">Graphique</translation>
     </message>
@@ -57031,7 +57031,7 @@ Votre navigateur web ouvrira LibreTranslate, un service de traduction gratuit et
         <translation type="unfinished">Autre objet</translation>
     </message>
     <message>
-        <location line="+96"/>
+        <location line="+111"/>
         <source>This is not a workbook that can be read.</source>
         <translation type="unfinished">Ce n&apos;est pas un classeur pouvant être lu.</translation>
     </message>
@@ -61328,6 +61328,29 @@ Votre navigateur web ouvrira LibreTranslate, un service de traduction gratuit et
         <location line="+1"/>
         <source>The text in the merged shapes was removed.</source>
         <translation type="unfinished">Le texte des formes fusionnées a été supprimé.</translation>
+    </message>
+</context>
+<context>
+    <name>jp::SheetPicture</name>
+    <message>
+        <location filename="../libs/shell/sheetedit/sheetpicture.cpp" line="+27"/>
+        <location line="+46"/>
+        <source>This picture&apos;s size can&apos;t be drawn.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-45"/>
+        <location line="+77"/>
+        <location line="+9"/>
+        <location line="+1"/>
+        <location line="+2"/>
+        <source>This is not a workbook that can be read.</source>
+        <translation type="unfinished">Ce n&apos;est pas un classeur pouvant être lu.</translation>
+    </message>
+    <message>
+        <location line="-86"/>
+        <source>The workbook has no worksheet to show.</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>

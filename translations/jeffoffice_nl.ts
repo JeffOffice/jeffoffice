@@ -56994,7 +56994,7 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
 <context>
     <name>jp::Objects</name>
     <message>
-        <location filename="../libs/shell/app/objects.cpp" line="+211"/>
+        <location filename="../libs/shell/app/objects.cpp" line="+212"/>
         <source>The file can&apos;t be opened.</source>
         <translation type="unfinished">Het bestand kan niet worden geopend.</translation>
     </message>
@@ -57005,13 +57005,13 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
     </message>
     <message>
         <location line="+10"/>
-        <location line="+276"/>
+        <location line="+296"/>
         <location line="+30"/>
         <source>This can&apos;t be put in as an object.</source>
         <translation type="unfinished">Dit kan niet als object worden ingevoegd.</translation>
     </message>
     <message>
-        <location line="-265"/>
+        <location line="-280"/>
         <source>Chart</source>
         <translation type="unfinished">Grafiek</translation>
     </message>
@@ -57031,7 +57031,7 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
         <translation type="unfinished">Ander object</translation>
     </message>
     <message>
-        <location line="+96"/>
+        <location line="+111"/>
         <source>This is not a workbook that can be read.</source>
         <translation type="unfinished">Dit is geen werkmap die gelezen kan worden.</translation>
     </message>
@@ -61328,6 +61328,29 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
         <location line="+1"/>
         <source>The text in the merged shapes was removed.</source>
         <translation type="unfinished">De tekst in de samengevoegde vormen is verwijderd.</translation>
+    </message>
+</context>
+<context>
+    <name>jp::SheetPicture</name>
+    <message>
+        <location filename="../libs/shell/sheetedit/sheetpicture.cpp" line="+27"/>
+        <location line="+46"/>
+        <source>This picture&apos;s size can&apos;t be drawn.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-45"/>
+        <location line="+77"/>
+        <location line="+9"/>
+        <location line="+1"/>
+        <location line="+2"/>
+        <source>This is not a workbook that can be read.</source>
+        <translation type="unfinished">Dit is geen werkmap die gelezen kan worden.</translation>
+    </message>
+    <message>
+        <location line="-86"/>
+        <source>The workbook has no worksheet to show.</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
