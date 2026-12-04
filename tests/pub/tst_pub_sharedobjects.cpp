@@ -4,6 +4,7 @@
 #include "core/fonts.h"
 #include "io/zip.h"
 #include "office/package.h"
+#include "sheetedit/sheetpicture.h"
 #include "../testrunner.h"
 
 #include <QElapsedTimer>
@@ -143,10 +144,21 @@ private Q_SLOTS:
 
     void aSheetPictureIsDrawnByTheGridPainterOrIsThePlainStandIn()
     {
-        // A range that is made here: the picture is the right size and has the painter's white paper and the sheet's own look (a grey line between cells, text inside).
-        const QImage drawn = sheetPicture(rangePackage(twoByTwo()), 4000000, 3000000, 2);
+        // A range that is made here: the picture is the one the grid painter draws of the workbook, and not the plain grey table.
+        const qint64 w = 4000000, h = 3000000;
+        const QSize size(int(std::ceil(w / 12700.0 * 2)), int(std::ceil(h / 12700.0 * 2)));
+        const QByteArray made = rangePackage(twoByTwo());
+        const QImage drawn = sheetPicture(made, w, h, 2);
         QVERIFY(!drawn.isNull());
-        QCOMPARE(drawn.size(), QSize(int(std::ceil(4000000 / 12700.0 * 2)), int(std::ceil(3000000 / 12700.0 * 2))));
+        QCOMPARE(drawn.size(), size);
+        crunch::SheetPictureRequest asked;
+        asked.size = size;
+        const crunch::SheetPictureResult painted = crunch::paintSheetPicture(made, asked);
+        QVERIFY(!painted.image.isNull());
+        QVERIFY(drawn == painted.image);
+        objects::Grid madeGrid;
+        QVERIFY(readRange(made, QString(), &madeGrid, nullptr));
+        QVERIFY(drawn != plainSheetPicture(madeGrid, w, h, 2));
         // A workbook over the caps of a page (more than 20,000 cells) has the plain stand-in of its first rows, never nothing and never a hang.
         objects::Grid big;
         for (int r = 0; r < 150; ++r) {
@@ -160,10 +172,14 @@ private Q_SLOTS:
             }
             big.push_back(row);
         }
-        const QImage plain = sheetPicture(rangePackage(big), 4000000, 3000000, 2);
+        const QByteArray bigPackage = rangePackage(big);
+        QVERIFY(crunch::paintSheetPicture(bigPackage, asked).image.isNull());
+        const QImage plain = sheetPicture(bigPackage, w, h, 2);
         QVERIFY(!plain.isNull());
         QCOMPARE(plain.size(), drawn.size());
-        QVERIFY(plain != drawn);
+        objects::Grid bigGrid;
+        QVERIFY(readRange(bigPackage, QString(), &bigGrid, nullptr));
+        QVERIFY(plain == plainSheetPicture(bigGrid, w, h, 2));
     }
 
     void aPackageOfAFileCannotBlowUpWhatIsDrawnFromIt()

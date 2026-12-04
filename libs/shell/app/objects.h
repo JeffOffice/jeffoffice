@@ -42,6 +42,8 @@ JO_COMMON_EXPORT QString kindWords(const office::ole::EmbeddedObject &object);
 JO_COMMON_EXPORT bool packageHasChart(const QByteArray &package);
 
 // ---- pictures: what the object core's callback is, one for each kind
+// The plain grey table of a range's text, which a sheet has when the grid painter refuses its workbook.
+JO_COMMON_EXPORT QImage plainSheetPicture(const Grid &grid, qint64 widthEmu, qint64 heightEmu, int scale);
 JO_COMMON_EXPORT QImage sheetPicture(const QByteArray &package, qint64 widthEmu, qint64 heightEmu, int scale);
 JO_COMMON_EXPORT QImage pagePicture(const QByteArray &package, qint64 widthEmu, qint64 heightEmu, int scale);
 JO_COMMON_EXPORT office::ole::PictureFn pictureFor(office::ole::Kind kind);

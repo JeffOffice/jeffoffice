@@ -3,12 +3,15 @@
 #include "core/fonts.h"
 #include "sheethelpers.h"
 
+#include "app/objects.h"
+#include "grid/gridsheet.h"
 #include "sheet/cellref.h"
 #include "sheetedit/sheetpicture.h"
 
 #include <QDir>
 #include <QImage>
 #include <QPainter>
+#include <QRandomGenerator>
 #include <QtTest>
 
 using namespace jp::crunch;
@@ -34,9 +37,9 @@ QByteArray picStyles()
                                 fills);
 }
 
-QByteArray book(const QString &rows, const QString &after = QString())
+QByteArray book(const QString &rows, const QString &after = QString(), const QString &head = QString())
 {
-    return sheettest::buildXlsx({sheettest::worksheet(rows, after)}, QByteArray(), QString(), QString(), picStyles());
+    return sheettest::buildXlsx({sheettest::worksheet(rows, after, head)}, QByteArray(), QString(), QString(), picStyles());
 }
 
 SheetPictureRequest request(int w, int h, double ratio = 1)
@@ -56,6 +59,45 @@ SheetPictureRequest rangeRequest(int w, int h, qint64 row1, qint64 col1, qint64 
     r.range.row2 = row2;
     r.range.col2 = col2;
     return r;
+}
+
+// The length of the run of one exact color from (x, y) going right (dx 1) or down (dx 0).
+int runOf(const QImage &image, int x, int y, const QColor &color, bool right = true)
+{
+    int n = 0;
+    while (x >= 0 && y >= 0 && x < image.width() && y < image.height() && image.pixelColor(x, y) == color) {
+        ++n;
+        right ? ++x : ++y;
+    }
+    return n;
+}
+
+// The text the session shows in a cell of the workbook's first sheet (what the painter is given to draw).
+QString displayTextOf(const QByteArray &bytes, quint32 row, quint32 col)
+{
+    WorkbookLoader loader;
+    if (!loader.setInThread(true)) return QString();
+    bool finished = false, ok = false;
+    QObject::connect(&loader, &WorkbookLoader::finished, &loader, [&](bool good, const QString &) {
+        finished = true;
+        ok = good;
+    });
+    QString why;
+    if (!loader.startBytes(bytes, &why) || !finished || !ok) return QString();
+    const std::shared_ptr<LoadedBook> book = loader.result();
+    if (!book || !book->calc || book->geometry.empty()) return QString();
+    jp::grid::GridData data;
+    data.styles = &book->book->styles();
+    data.strings = &book->book->sharedStrings();
+    data.dateSystem = book->book->info().dateSystem;
+    data.sheetIndex = 0;
+    data.sheet = &book->calc->sheet(0);
+    data.calc = book->calc.get();
+    data.geometry = book->geometry[0];
+    jp::grid::GridSheet grid;
+    grid.setData(data);
+    const std::optional<jp::office::sheet::Cell> cell = data.sheet->cells.find(row, col);
+    return cell ? grid.textOf(row, col, *cell) : QString();
 }
 
 }
@@ -85,35 +127,52 @@ private Q_SLOTS:
         const QByteArray bytes = book(QStringLiteral("<row r=\"1\"><c r=\"A1\" s=\"1\"/><c r=\"B1\" s=\"4\"/></row><row r=\"2\"><c r=\"A2\"/><c r=\"B2\"/></row>"));
         const SheetPictureResult r = paintSheetPicture(bytes, rangeRequest(200, 100, 0, 0, 1, 1));
         QVERIFY2(r.refusal.isEmpty(), qPrintable(r.refusal));
-        QCOMPARE(r.image.pixelColor(50, 25).name(), QStringLiteral("#ff0000"));
-        QCOMPARE(r.image.pixelColor(150, 25).name(), QStringLiteral("#0000ff"));
-        QCOMPARE(r.image.pixelColor(50, 75).name(), QStringLiteral("#ffffff"));
+        const QColor red(255, 0, 0), blue(0, 0, 255), white(255, 255, 255);
+        // (the cells' own widths and heights, read off the picture: a red cell and a blue one beside it, and white under them)
+        const int w = runOf(r.image, 0, 5, red), h = runOf(r.image, 5, 0, red, false);
+        QVERIFY(w > 20 && h > 8);
+        QCOMPARE(runOf(r.image, w + 1, 5, blue), w - 1);   // (a line between them, then the same width)
+        QCOMPARE(r.image.pixelColor(w / 2, h / 2), red);
+        QCOMPARE(r.image.pixelColor(w + 1 + w / 2, h / 2), blue);
+        QCOMPARE(r.image.pixelColor(w / 2, h + 1 + h / 2), white);
     }
 
     void aMergedCellsFillSpansItsRange()
     {
-        const QByteArray bytes = book(QStringLiteral("<row r=\"1\"><c r=\"A1\" s=\"1\"/><c r=\"B1\" s=\"1\"/><c r=\"C1\"/></row><row r=\"2\"><c r=\"A2\" s=\"1\"/><c r=\"B2\" s=\"1\"/><c r=\"C2\"/></row>"),
-                                      QStringLiteral("<mergeCells count=\"1\"><mergeCell ref=\"A1:B2\"/></mergeCells>"));
-        const SheetPictureResult r = paintSheetPicture(bytes, rangeRequest(300, 100, 0, 0, 1, 2));
-        QVERIFY2(r.refusal.isEmpty(), qPrintable(r.refusal));
-        // (the merged range is two thirds of the width: its middle is the line between A and B, and both sides of that line are red)
-        QCOMPARE(r.image.pixelColor(100, 50).name(), QStringLiteral("#ff0000"));
-        QCOMPARE(r.image.pixelColor(60, 45).name(), QStringLiteral("#ff0000"));
-        QCOMPARE(r.image.pixelColor(140, 30).name(), QStringLiteral("#ff0000"));
-        QCOMPARE(r.image.pixelColor(250, 50).name(), QStringLiteral("#ffffff"));
-        QCOMPARE(r.stats.mergesDrawn, qint64(1));
+        // (only A1 has the fill; the merge makes its fill the fill of A1:B2)
+        const QString rows = QStringLiteral("<row r=\"1\"><c r=\"A1\" s=\"1\"/><c r=\"B1\"/><c r=\"C1\"/></row><row r=\"2\"><c r=\"A2\"/><c r=\"B2\"/><c r=\"C2\"/></row>");
+        const SheetPictureRequest asked = rangeRequest(300, 100, 0, 0, 1, 2);
+        const SheetPictureResult merged = paintSheetPicture(book(rows, QStringLiteral("<mergeCells count=\"1\"><mergeCell ref=\"A1:B2\"/></mergeCells>")), asked);
+        const SheetPictureResult apart = paintSheetPicture(book(rows), asked);
+        QVERIFY2(merged.refusal.isEmpty() && apart.refusal.isEmpty(), qPrintable(merged.refusal + apart.refusal));
+        const QColor red(255, 0, 0);
+        const int w = runOf(apart.image, 0, 5, red), h = runOf(apart.image, 5, 0, red, false);
+        QVERIFY(w > 20 && h > 8);
+        QVERIFY(apart.image.pixelColor(w + 5, 5) != red);
+        QVERIFY(apart.image.pixelColor(5, h + 5) != red);
+        QVERIFY(runOf(merged.image, 0, 5, red) >= 2 * w);
+        QVERIFY(runOf(merged.image, 5, 0, red, false) >= 2 * h);
+        QCOMPARE(merged.image.pixelColor(w + 5, h + 5), red);
+        QCOMPARE(merged.stats.mergesDrawn, qint64(1));
     }
 
     void aNumberFormatShowsAsTheTextItMakes()
     {
         const SheetPictureRequest asked = request(200, 40);
-        const QImage formatted = paintSheetPicture(book(QStringLiteral("<row r=\"1\"><c r=\"A1\" s=\"2\"><v>1234.5</v></c></row>")), asked).image;
-        // (the text the format makes, in a cell aligned as a number is)
-        const QImage text = paintSheetPicture(book(QStringLiteral("<row r=\"1\"><c r=\"A1\" s=\"3\" t=\"inlineStr\"><is><t>1,234.50</t></is></c></row>")), asked).image;
-        const QImage plain = paintSheetPicture(book(QStringLiteral("<row r=\"1\"><c r=\"A1\" s=\"3\"><v>1234.5</v></c></row>")), asked).image;
-        QVERIFY(!formatted.isNull() && !text.isNull() && !plain.isNull());
+        const QString wide = QStringLiteral("<cols><col min=\"1\" max=\"1\" width=\"20\" customWidth=\"1\"/></cols>");
+        auto wideBook = [&](const QString &rows) { return sheettest::buildXlsx({sheettest::worksheet(rows, QString(), wide)}, QByteArray(), QString(), QString(), picStyles()); };
+        const QByteArray formattedBook = wideBook(QStringLiteral("<row r=\"1\"><c r=\"A1\" s=\"2\"><v>1234.5</v></c></row>"));
+        // (the text the session shows for the cell is the format's: that is what the painter is given)
+        QCOMPARE(displayTextOf(formattedBook, 0, 0), QStringLiteral("1,234.50"));
+        const QImage formatted = paintSheetPicture(formattedBook, asked).image;
+        // (the same text in a cell aligned as a number is, drawn by the same painter)
+        const QImage text = paintSheetPicture(wideBook(QStringLiteral("<row r=\"1\"><c r=\"A1\" s=\"3\" t=\"inlineStr\"><is><t>1,234.50</t></is></c></row>")), asked).image;
+        const QImage plain = paintSheetPicture(wideBook(QStringLiteral("<row r=\"1\"><c r=\"A1\" s=\"3\"><v>1234.5</v></c></row>")), asked).image;
+        const QImage empty = paintSheetPicture(wideBook(QStringLiteral("<row r=\"1\"><c r=\"A1\" s=\"3\"/></row>")), asked).image;
+        QVERIFY(!formatted.isNull() && !text.isNull() && !plain.isNull() && !empty.isNull());
         QVERIFY(formatted == text);
-        QVERIFY(formatted != plain);
+        QVERIFY(formatted != empty);   // (the text is drawn)
+        QVERIFY(formatted != plain);   // (and it is the format's, not the number's)
     }
 
     void aFormulaShowsItsCalculatedValue()
@@ -145,20 +204,147 @@ private Q_SLOTS:
         QVERIFY(r.drawn.row2 < 199 && r.drawn.col2 < 99);
     }
 
-    void aWorkbookOverTheCapsIsRefusedInWords()
+    void aSheetNeverDrawsLargerThanItsNaturalSize()
     {
-        QString rows;
-        for (int r = 1; r <= 150; ++r) {
-            rows += QStringLiteral("<row r=\"%1\">").arg(r);
-            for (int c = 0; c < 140; ++c) rows += QStringLiteral("<c r=\"%1\"><v>1</v></c>").arg(jp::office::sheet::cellName(quint32(r - 1), quint32(c)));
-            rows += QStringLiteral("</row>");
-        }
-        const SheetPictureResult r = paintSheetPicture(book(rows), request(200, 100));
-        QVERIFY(r.image.isNull());
-        QVERIFY(!r.refusal.isEmpty());
+        const QByteArray bytes = book(QStringLiteral("<row r=\"1\"><c r=\"A1\" s=\"1\"/><c r=\"B1\" s=\"4\"/></row><row r=\"2\"><c r=\"A2\"/><c r=\"B2\"/></row>"));
+        const QColor red(255, 0, 0);
+        const SheetPictureResult small = paintSheetPicture(bytes, request(200, 100));
+        const SheetPictureResult large = paintSheetPicture(bytes, request(800, 400));
+        const SheetPictureResult tiny = paintSheetPicture(bytes, request(60, 30));
+        QVERIFY2(small.refusal.isEmpty() && large.refusal.isEmpty() && tiny.refusal.isEmpty(), qPrintable(small.refusal + large.refusal + tiny.refusal));
+        const int w = runOf(small.image, 0, 5, red), h = runOf(small.image, 5, 0, red, false);
+        QVERIFY(w > 20 && h > 8);
+        // (a frame four times as wide and as tall shows the cell at the same size, from the top left)
+        QCOMPARE(runOf(large.image, 0, 5, red), w);
+        QCOMPARE(runOf(large.image, 5, 0, red, false), h);
+        // (a sheet larger than the frame is scaled down as a whole: both columns fit in 60 pixels)
+        const int t = runOf(tiny.image, 0, 2, red);
+        QVERIFY(t > 0 && t < w);
+        QCOMPARE(tiny.image.pixelColor(60 - 4, 2), QColor(0, 0, 255));   // (the second column is in the frame, to its right edge)
     }
 
-    // Pictures for a person to look at: set JO_PICTURE_SHOT_DIR to a folder (otherwise skipped). Each workbook is drawn by the painter and, beside it, as the plain grey table the page showed before.
+    void theRestOfTheFrameShowsTheSheetsOwnEmptyCells()
+    {
+        const QString rows = QStringLiteral("<row r=\"1\"><c r=\"A1\" s=\"1\"/></row>");
+        const QColor red(255, 0, 0), white(255, 255, 255);
+        const SheetPictureResult on = paintSheetPicture(book(rows), request(400, 200));
+        const SheetPictureResult off = paintSheetPicture(book(rows, QString(), QStringLiteral("<sheetViews><sheetView showGridLines=\"0\" workbookViewId=\"0\"/></sheetViews>")), request(400, 200));
+        QVERIFY2(on.refusal.isEmpty() && off.refusal.isEmpty(), qPrintable(on.refusal + off.refusal));
+        const int w = runOf(on.image, 0, 5, red), h = runOf(on.image, 5, 0, red, false);
+        QVERIFY(w > 20 && h > 8);
+        // (gridlines on: the lines run on past the one cell at the cell's own spacing, down the whole frame and across it)
+        // (the first line is at the red cell's edge; the lines after it are at one spacing, as far as the frame goes, across and down)
+        QList<int> xs, ys;
+        for (int x = 0; x < 400; ++x) if (on.image.pixelColor(x, h + 20) != white) xs << x;
+        for (int y = 0; y < 200; ++y) if (on.image.pixelColor(w + 20, y) != white) ys << y;
+        QVERIFY2(xs.size() >= 3 && ys.size() >= 3, qPrintable(QString::number(xs.size()) + " " + QString::number(ys.size())));
+        QCOMPARE(xs.first(), w - 1);   // (the line is the last pixel of the cell)
+        QCOMPARE(ys.first(), h - 1);
+        for (int i = 2; i < xs.size(); ++i) QCOMPARE(xs[i] - xs[i - 1], xs[1] - xs[0]);
+        for (int i = 2; i < ys.size(); ++i) QCOMPARE(ys[i] - ys[i - 1], ys[1] - ys[0]);
+        QVERIFY(xs.last() > 400 - (xs[1] - xs[0]) - 1 && ys.last() > 200 - (ys[1] - ys[0]) - 1);   // (the last cell that fits is drawn)
+        QCOMPARE(on.image.pixelColor(w + 1 + w / 2, h + 1 + h / 2), white);
+        // (gridlines off: the sheet's own setting: white all the way, but the cell)
+        QCOMPARE(off.image.pixelColor(w, h + 20), white);
+        QCOMPARE(off.image.pixelColor(2 * w + 1, 5), white);
+        QCOMPARE(runOf(off.image, 0, 5, red), w);
+    }
+
+    void anEmptySheetIsAnEmptyGridAndNotOneGiantCell()
+    {
+        const SheetPictureResult r = paintSheetPicture(book(QString()), request(400, 200));
+        QVERIFY2(r.refusal.isEmpty(), qPrintable(r.refusal));
+        const QColor white(255, 255, 255);
+        // (a line at the cell's right edge in the first row, and lines again beyond it: many cells, not one)
+        int lines = 0;
+        for (int x = 0; x < 400; ++x) lines += r.image.pixelColor(x, 5) != white;
+        QVERIFY2(lines >= 5, qPrintable(QString::number(lines)));
+        int across = 0;
+        for (int y = 0; y < 200; ++y) across += r.image.pixelColor(5, y) != white;
+        QVERIFY2(across >= 5, qPrintable(QString::number(across)));
+    }
+
+    void theActiveSheetIsTheOneDrawn()
+    {
+        // (two sheets: the second is the active one, and it has the red cell)
+        const QByteArray first = sheettest::worksheet(QStringLiteral("<row r=\"1\"><c r=\"A1\" s=\"4\"/></row>"));
+        const QByteArray second = sheettest::worksheet(QStringLiteral("<row r=\"1\"><c r=\"A1\" s=\"1\"/></row>"));
+        const QByteArray bytes = sheettest::buildXlsx({first, second}, QByteArray(), QString(), QString(), picStyles(), QStringList(), QString(), QByteArray(),
+                                                      QStringLiteral("<workbookView activeTab=\"1\"/>"));
+        const SheetPictureResult r = paintSheetPicture(bytes, request(200, 100));
+        QVERIFY2(r.refusal.isEmpty(), qPrintable(r.refusal));
+        QCOMPARE(r.image.pixelColor(10, 5), QColor(255, 0, 0));
+    }
+
+    void theStandInOfARefusedWorkbookShowsTheActiveSheetToo()
+    {
+        // (two sheets: the first holds one cell, the active second holds more cells than a picture takes, so the painter refuses and the plain stand-in is drawn)
+        QString cells;
+        for (int r = 1; r <= 150; ++r) {
+            cells += QStringLiteral("<row r=\"%1\">").arg(r);
+            for (int c = 0; c < 140; ++c) cells += QStringLiteral("<c r=\"%1\"><v>1</v></c>").arg(jp::office::sheet::cellName(quint32(r - 1), quint32(c)));
+            cells += QStringLiteral("</row>");
+        }
+        const QByteArray bytes = sheettest::buildXlsx({sheettest::worksheet(QStringLiteral("<row r=\"1\"><c r=\"A1\"><v>7</v></c></row>")), sheettest::worksheet(cells)}, QByteArray(), QString(), QString(),
+                                                      picStyles(), QStringList(), QString(), QByteArray(), QStringLiteral("<workbookView activeTab=\"1\"/>"));
+        QVERIFY(paintSheetPicture(bytes, request(200, 100)).image.isNull());
+        jp::objects::Grid first;
+        QVERIFY(jp::objects::readRange(bytes, QString(), &first, nullptr));   // (the first sheet's cells)
+        QCOMPARE(first.size(), 1);
+        const QImage standIn = jp::objects::sheetPicture(bytes, 2540000, 1270000, 1);
+        QVERIFY(!standIn.isNull());
+        QVERIFY(standIn != jp::objects::plainSheetPicture(first, 2540000, 1270000, 1));   // (it is not the first sheet's)
+    }
+
+    void aWorkbookOverACapIsRefusedInWords_data()
+    {
+        QTest::addColumn<QByteArray>("bytes");
+        QTest::addColumn<QString>("sentence");
+        // one row for each cap of the in-thread mode that the picture goes through
+        QString cells;
+        for (int r = 1; r <= 150; ++r) {
+            cells += QStringLiteral("<row r=\"%1\">").arg(r);
+            for (int c = 0; c < 140; ++c) cells += QStringLiteral("<c r=\"%1\"><v>1</v></c>").arg(jp::office::sheet::cellName(quint32(r - 1), quint32(c)));
+            cells += QStringLiteral("</row>");
+        }
+        QTest::newRow("cells") << book(cells) << QStringLiteral("cells");
+        QString formulas;   // (5,001 formulas in 5,001 cells: the cells are well under their cap)
+        for (int r = 1; r <= 51; ++r) {
+            formulas += QStringLiteral("<row r=\"%1\">").arg(r);
+            for (int c = 0; c < 100 && (r - 1) * 100 + c < 5001; ++c) formulas += QStringLiteral("<c r=\"%1\"><f>1+1</f></c>").arg(jp::office::sheet::cellName(quint32(r - 1), quint32(c)));
+            formulas += QStringLiteral("</row>");
+        }
+        QTest::newRow("formulas") << book(formulas) << QStringLiteral("formulas");
+        const QString tableXml = QStringLiteral("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<table xmlns=\"%1\" id=\"1\" name=\"Long\" displayName=\"Long\" ref=\"A1:A30000\" totalsRowShown=\"0\">"
+                                                "<tableColumns count=\"1\"><tableColumn id=\"1\" name=\"Item\"/></tableColumns></table>").arg(sheettest::kMainNs);
+        QTest::newRow("table rows") << sheettest::withTables(book(QStringLiteral("<row r=\"1\"><c r=\"A1\" t=\"inlineStr\"><is><t>Item</t></is></c></row>")), {tableXml}) << QStringLiteral("table");
+        // a package of more than 4 MB (noise, which does not deflate)
+        QByteArray noise(int((4 << 20) + 4096), 0);
+        QRandomGenerator rng(11);
+        rng.fillRange(reinterpret_cast<quint32 *>(noise.data()), noise.size() / 4);
+        QTest::newRow("package bytes") << sheettest::withParts(book(QStringLiteral("<row r=\"1\"><c r=\"A1\"><v>1</v></c></row>")),
+                                                                {{QStringLiteral("xl/noise.bin"), noise, QStringLiteral("application/octet-stream"), -1, QString(), QString(), QString()}})
+                                         << QStringLiteral("too large");
+        // a package that is small and inflates to 40 MB in one part
+        QTest::newRow("inflated bytes") << sheettest::withParts(book(QStringLiteral("<row r=\"1\"><c r=\"A1\"><v>1</v></c></row>")),
+                                                                 {{QStringLiteral("xl/padding.xml"), QByteArray(40 << 20, '\0'), QStringLiteral("application/xml"), -1, QString(), QString(), QString()}})
+                                          << QString();
+        QVector<QByteArray> sheets;
+        for (int i = 0; i < 33; ++i) sheets.push_back(sheettest::worksheet(QStringLiteral("<row r=\"1\"><c r=\"A1\"><v>1</v></c></row>")));
+        QTest::newRow("sheets") << sheettest::buildXlsx(sheets, QByteArray(), QString(), QString(), picStyles()) << QString();
+    }
+
+    void aWorkbookOverACapIsRefusedInWords()
+    {
+        QFETCH(QByteArray, bytes);
+        QFETCH(QString, sentence);
+        const SheetPictureResult r = paintSheetPicture(bytes, request(200, 100));
+        QVERIFY(r.image.isNull());
+        QVERIFY(!r.refusal.isEmpty());
+        if (!sentence.isEmpty()) QVERIFY2(r.refusal.contains(sentence), qPrintable(r.refusal));
+    }
+
+    // Pictures for a person to look at: set JO_PICTURE_SHOT_DIR to a folder (otherwise skipped). Each workbook is drawn by the painter and, beside it, as a rough grey table in the spirit of the plain stand-in (not that function's own output).
     void picturesToLookAt()
     {
         const QString dir = qEnvironmentVariable("JO_PICTURE_SHOT_DIR");
@@ -203,7 +389,7 @@ private Q_SLOTS:
                         + QStringLiteral("<c r=\"D%1\" s=\"3\"><f>B%1+C%1</f><v>0</v></c></row>").arg(r);
             }
             rows += QStringLiteral("<row r=\"6\">") + cell("A6", 7, "Sum", true) + QStringLiteral("<c r=\"B6\" s=\"9\"><f>SUM(B2:B5)</f><v>0</v></c><c r=\"C6\" s=\"9\"><f>SUM(C2:C5)</f><v>0</v></c><c r=\"D6\" s=\"9\"><f>SUM(D2:D5)</f><v>0</v></c></row>");
-            books << qMakePair(QStringLiteral("budget"), make(rows));
+            books << qMakePair(QStringLiteral("budget"), make(rows, QString(), QStringLiteral("<cols><col min=\"1\" max=\"1\" width=\"14\" customWidth=\"1\"/><col min=\"2\" max=\"4\" width=\"16\" customWidth=\"1\"/></cols>")));
         }
         // 2 a banner merged over four columns, then a small table
         {
@@ -231,7 +417,7 @@ private Q_SLOTS:
         // 5 errors, booleans, and text that spills
         {
             QString rows = QStringLiteral("<row r=\"1\">") + cell("A1", 0, "This sentence is longer than its cell and runs into the empty ones beside it", true) + QStringLiteral("</row><row r=\"2\"><c r=\"A2\"><f>1/0</f><v>0</v></c><c r=\"B2\" t=\"b\"><v>1</v></c><c r=\"C2\"><f>SQRT(16)</f><v>0</v></c><c r=\"D2\" s=\"4\"><f>1/3</f><v>0</v></c></row>");
-            books << qMakePair(QStringLiteral("spill-errors"), make(rows));
+            books << qMakePair(QStringLiteral("spill-errors"), make(rows, QString(), QStringLiteral("<cols><col min=\"1\" max=\"4\" width=\"14\" customWidth=\"1\"/></cols>")));
         }
         // 6 a small timetable of fills only
         {
@@ -243,12 +429,16 @@ private Q_SLOTS:
             }
             books << qMakePair(QStringLiteral("fills"), make(rows));
         }
+        // an empty sheet and a sheet of two cells, in a large frame
+        books << qMakePair(QStringLiteral("empty-large"), make(QString()));
+        books << qMakePair(QStringLiteral("two-cells-large"), make(cell("A1", 1, "Name", true) .prepend(QStringLiteral("<row r=\"1\">")) + cell("B1", 6, "7") + QStringLiteral("</row>")));
         QDir().mkpath(dir);
         for (const auto &b : books) {
-            const SheetPictureResult r = paintSheetPicture(b.second, request(480, 240, 1));
+            const bool large = b.first.endsWith(QLatin1String("-large"));
+            const SheetPictureResult r = paintSheetPicture(b.second, large ? request(900, 500, 1) : request(480, 240, 1));
             QVERIFY2(r.refusal.isEmpty(), qPrintable(b.first + ": " + r.refusal));
             QVERIFY(r.image.save(dir + QLatin1Char('/') + b.first + QStringLiteral("-new.png")));
-            // (the grey table it replaces: every cell the same size, plain text, a hairline between)
+            // (a rough grey table to compare with: every cell the same size, a hairline between; drawn here, not by the stand-in's own function)
             QImage grey(480, 240, QImage::Format_ARGB32_Premultiplied);
             grey.fill(Qt::white);
             QPainter p(&grey);

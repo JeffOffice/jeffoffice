@@ -261,6 +261,11 @@ bool gridOf(const office::sheet::Workbook &book, const office::sheet::Sheet &she
 
 } // namespace
 
+QImage plainSheetPicture(const Grid &grid, qint64 widthEmu, qint64 heightEmu, int scale)
+{
+    return gridPicture(grid, widthEmu, heightEmu, scale);
+}
+
 QString kindWords(const EmbeddedObject &object)
 {
     switch (object.kind()) {
@@ -279,6 +284,8 @@ bool packageHasChart(const QByteArray &package)
     return false;
 }
 
+static bool readRangeOf(const QByteArray &workbook, const QString &range, bool shownSheet, Grid *grid, QString *why);
+
 QImage sheetPicture(const QByteArray &package, qint64 widthEmu, qint64 heightEmu, int scale)
 {
     if (packageHasChart(package)) return chartPicture(package, widthEmu, heightEmu, scale);
@@ -291,7 +298,7 @@ QImage sheetPicture(const QByteArray &package, qint64 widthEmu, qint64 heightEmu
         if (!drawn.image.isNull()) return drawn.image;
     }
     Grid grid;
-    if (!readRange(package, QString(), &grid, nullptr)) return QImage();
+    if (!readRangeOf(package, QString(), true, &grid, nullptr)) return QImage();
     return gridPicture(grid, widthEmu, heightEmu, scale);
 }
 
@@ -365,6 +372,11 @@ bool openInOwnApp(const QString &path, Kind kind)
 
 bool readRange(const QByteArray &workbook, const QString &range, Grid *grid, QString *why)
 {
+    return readRangeOf(workbook, range, false, grid, why);
+}
+
+static bool readRangeOf(const QByteArray &workbook, const QString &range, bool shownSheet, Grid *grid, QString *why)
+{
     using namespace office::sheet;
     office::Package pkg;
     QString error;
@@ -374,7 +386,7 @@ bool readRange(const QByteArray &workbook, const QString &range, Grid *grid, QSt
         return false;
     }
     Sheet sheet;
-    if (!book.readSheet(0, &sheet)) {
+    if (!book.readSheet(shownSheet ? std::max(0, crunch::firstSheetToShow(book.info())) : 0, &sheet)) {
         say(why, QCoreApplication::translate("jp::Objects", "The workbook's first sheet can't be read."));
         return false;
     }

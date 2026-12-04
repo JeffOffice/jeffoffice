@@ -63,7 +63,7 @@ SheetPictureResult paintSheetPicture(const LoadedBook &book, const SheetPictureR
     const double fit = std::min(roomW / std::max(unitsW, 1.0), roomH / std::max(unitsH, 1.0));
     layout.setFrozen(0, 0);
     layout.setSplit(0, 0);
-    layout.setZoom(std::clamp(fit, GridLayout::kMinZoom, GridLayout::kMaxZoom));
+    layout.setZoom(std::clamp(std::min(fit, 1.0), GridLayout::kMinZoom, GridLayout::kMaxZoom));   // (never larger than natural size)
     layout.setHeaders(request.headers, headerW, headerH);
     layout.setViewport(request.size);
     layout.setScroll(layout.cols.position(range.col1), layout.rows.position(range.row1));
@@ -83,7 +83,8 @@ SheetPictureResult paintSheetPicture(const LoadedBook &book, const SheetPictureR
     p.setRenderHint(QPainter::TextAntialiasing);
     const QRect view(QPoint(0, 0), request.size);
     QRect shown = layout.rangeRect(range.row1, range.col1, range.row2, range.col2).intersected(view);
-    if (request.headers) shown = view;
+    // (a sheet that is smaller than the frame is drawn at its natural size from the top left, and the rest of the frame shows the sheet's own empty cells)
+    if (request.headers || request.wholeSheetRange) shown = view;
     p.setClipRect(shown);
     painter.paint(&p, shown, options);
     p.end();

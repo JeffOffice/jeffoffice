@@ -2,7 +2,7 @@
 // A true picture of a worksheet: the cells of a range painted by the grid's own painter (the one the window and the printed page use) into an image of a given size, with the sheet's fonts, fills,
 // borders, number formats, merged ranges, column widths, and row heights, and the values as they are worked out. For the stand-in a page shows in place of a worksheet that is not being edited.
 // The workbook is opened in the in-thread mode (the small limits of loader.h), so a workbook the caps refuse is not drawn: the answer says why, and the caller shows its plain stand-in. The
-// work is that of the cells that fit the picture: the range is drawn at the zoom that fits it (never below the grid's smallest), and the painter looks at no cell outside the picture.
+// work is that of the cells that fit the picture: the range is drawn at the zoom that fits it (never above natural size, never below the grid's smallest; a sheet smaller than the picture is drawn at natural size and the rest of the picture shows the sheet's own empty cells), and the painter looks at no cell outside the picture.
 
 #include "core/export.h"
 #include "grid/painter.h"
