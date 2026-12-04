@@ -451,7 +451,7 @@ What JeffPub is built on, what its work gave the other apps, and the pieces to b
 - [~] **later** Themes, table styles, and cell styles in one format and gallery, so JeffPub's color and font schemes and a JeffDeck theme can color each other's files *(needed by: all)* *(done November 15, 2026: the color and font schemes made in Create New Color Scheme and Create New Font Scheme are also kept in the shared format and settings folder (libs/office themelib), and the schemes made in any app show in the Page Design galleries; JeffPub's eight-slot color scheme maps to the twelve colors and back without loss; not done: table styles and cell styles in the same format)*
 - [~] **later** An accessibility checker (alt text, titles and headings, reading order, tables, and contrast) with a task pane, beside the Design Checker *(needed by: all)*
 - [ ] **later** Keeping a macro project untouched in the kinds that can hold one, never running it *(needed by: JeffWrite, JeffCrunch, JeffDeck, JeffPub)*
-- [ ] **later** Embedded worksheets: Insert > Object in JeffPub shows the saved picture and opens in JeffCrunch's grid in place *(needed by: JeffCrunch, JeffWrite, JeffDeck, JeffPub)*
+- [ ] **later** Embedded worksheets: Insert > Object in JeffPub shows the saved picture and opens in JeffCrunch's grid in place *(needed by: JeffCrunch, JeffWrite, JeffDeck, JeffPub)* *(December 4, 2026: a worksheet object that is already on a page (pasted from JeffDeck or JeffWrite) is edited in place by a double click or Enter, as one Undo step; there is no Insert > Object in JeffPub yet, and a `.pub` file keeps only its picture)*
 
 ## Left out on purpose
 
