@@ -30,6 +30,7 @@ struct SheetPictureResult {
     QString refusal;                // the sentence for a refusal, else empty
     jp::grid::PaintStats stats;     // what the painter did
     jp::grid::GridRange drawn;      // the range the picture shows (the part that fits, when the range is larger than the zoom allows)
+    double zoom = 1;                // the grid's zoom it was drawn at (1 is natural size): a grid that edits the same sheet in place is shown at this zoom, so that nothing moves
 };
 
 // From a workbook's bytes (a package of the XML form).

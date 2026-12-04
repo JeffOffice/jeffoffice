@@ -89,6 +89,7 @@ SheetPictureResult paintSheetPicture(const LoadedBook &book, const SheetPictureR
     painter.paint(&p, shown, options);
     p.end();
     out.stats = painter.stats();
+    out.zoom = layout.zoom();
     // (what shows: the rows and columns the picture has room for, from the range's first)
     out.drawn = range;
     const PaneView body = layout.pane(Pane::Body);
