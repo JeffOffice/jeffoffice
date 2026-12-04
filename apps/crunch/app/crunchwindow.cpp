@@ -1127,9 +1127,7 @@ void CrunchWindow::goToName()
                 setActiveSheet(t.sheet);
             }
             if (!done && t.sheet == m_sheet) {
-                if (t.wholeRows) m_view->selectRows(t.range.row1, t.range.row2);
-                else if (t.wholeColumns) m_view->selectColumns(t.range.col1, t.range.col2);
-                else m_view->selectRange(t.range.row1, t.range.col1, t.range.row2, t.range.col2);
+                m_ctl.selectTarget(t);
                 done = true;
             }
         }

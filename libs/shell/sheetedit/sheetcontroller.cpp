@@ -570,6 +570,14 @@ void SheetController::redo()
     undoRedo(true);
 }
 
+void SheetController::selectTarget(const GoToTarget &t)
+{
+    if (!m_p.view) return;
+    if (t.wholeRows) m_p.view->selectRows(t.range.row1, t.range.row2);
+    else if (t.wholeColumns) m_p.view->selectColumns(t.range.col1, t.range.col2);
+    else m_p.view->selectRange(t.range.row1, t.range.col1, t.range.row2, t.range.col2);
+}
+
 bool SheetController::goTo(const QString &text, const std::function<void(int)> &setSheet)
 {
     if (!m_session || !m_p.view) return false;
@@ -588,9 +596,7 @@ bool SheetController::goTo(const QString &text, const std::function<void(int)> &
         if (setSheet) setSheet(t.sheet);
         else showSheet(t.sheet);
     }
-    if (t.wholeRows) m_p.view->selectRows(t.range.row1, t.range.row2);
-    else if (t.wholeColumns) m_p.view->selectColumns(t.range.col1, t.range.col2);
-    else m_p.view->selectRange(t.range.row1, t.range.col1, t.range.row2, t.range.col2);
+    selectTarget(t);
     m_p.view->setFocus(Qt::OtherFocusReason);
     showName();
     return true;

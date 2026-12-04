@@ -1,12 +1,16 @@
 #pragma once
 // The bindings between an editing session of a workbook (EditSession) and what shows it: the grid, the line a cell is typed into, the formula bar, the name box, and the sheet tabs. JeffCrunch's
 // window and a SheetPane (a grid any program can put in a widget) both use it, so that typing, the formula bar, Undo and Redo, going to a name, and what a calculation tells are done once.
+// The window calls it for: the batch put in the store (applyBatch), Undo and Redo (undoRedo), the data and tabs of a sheet (sheetData, fillTabBar), the fill by the handle (fillBlock), the move and copy
+// by the border (moveBlock), Clear (clearBlock), and what a Go To selects (selectTarget). It keeps its own: what follows a batch (objects, status, saving), the key and signal wiring (wireHosted is the
+// pane's; the window's has more in it), the name box and formula bar widgets (placed in its ribbon), the preview sheet, and the Go To that defines a name and says the Unhide hint.
 // It makes no widget and asks no question: what a person must be told is a signal (`refused`, `calculationNote`), and what only a window does is a function the window gives it.
 #include "core/export.h"
 #include "app/celleditor.h"
 #include "grid/gridview.h"
 #include "grid/valuestore.h"
 #include "sheetedit/editsession.h"
+#include "sheetedit/gotospecial.h"
 #include "sheetedit/loader.h"
 
 #include <QObject>
@@ -127,6 +131,8 @@ public:
     bool undoRedo(bool redo, QString *what = nullptr);
     // The name box: an address, a range, whole rows or columns, or the name of a range. A sheet that is not shown is switched to by `setSheet` (the pane's own is used when none is given).
     // True if it went there; false, with `refused`, if the text names nothing.
+    // The grid selects what an address resolved to (whole rows, whole columns, or the range) on the sheet in view; the sheet is switched to before.
+    void selectTarget(const GoToTarget &target);
     bool goTo(const QString &text, const std::function<void(int)> &setSheet = nullptr);
     // The fill handle was dragged, or the border of the selection was dropped: the session is asked. Each says its refusal through `refused`.
     struct Filled {
