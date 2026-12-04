@@ -197,6 +197,7 @@ class SheetSessionTests : public QObject {
     Q_OBJECT
 
 private Q_SLOTS:
+    void cleanupTestCase() { fprintf(stderr, "session test backstop turns: %d\n", sessiontest::g_backstopFires.load()); }
     // A program with no window builds a session from workbook bytes, makes three edits and an Undo through its public calls, saves to bytes, and reads them again: the cells hold what the
     // edits left (the last one undone), and the formula that depends on an edit has its new result.
     void aProgramWithNoWindowCanOpenEditSaveAndReopen()
@@ -543,6 +544,107 @@ private Q_SLOTS:
         QVERIFY(h.settled());
     }
 
+    // A workbook that needs more than the whole budget has the error in the formulas that are not worked out and in those that read them, says so after every pass (an edit, F9, Undo, Redo, a format, new
+    // rows), and what is saved afterwards is the result the file stored for them, never the error (the cells are written again in place by the format). A sort that MOVES such formulas is not covered: it
+    // writes them with the error (see the report). fails when off: no for the save (the writer keeps the file's results of cells that stay), yes for the sentence (the pass that says nothing)
+    void aWorkbookPastItsBudgetSavesTheFilesOwnResults()
+    {
+        QString rows;
+        for (int r = 1; r <= 3; ++r)
+            rows += r == 3 ? QStringLiteral("<row r=\"3\"><c r=\"A3\"><v>3</v></c></row>") : QStringLiteral("<row r=\"%1\"><c r=\"A%1\"><v>%1</v></c><c r=\"C%1\"><f>SUM(_xlfn.SEQUENCE(1000,1000))+A%1</f><v>%2</v></c><c r=\"D%1\"><f>C%1+1</f><v>%3</v></c><c r=\"F%1\"><f>A%1*2</f><v>%4</v></c></row>")
+                        .arg(r).arg(100 * r + 7).arg(100 * r + 8).arg(2 * r);
+        Host h;
+        QVERIFY2(h.openBytes(sheettest::buildXlsx({sheettest::worksheet(rows)}), true), qPrintable(h.error));
+        auto say = [&](const char *when) {
+            QVERIFY2(h.lastOver, when);
+            QVERIFY2(!h.session->calculationComplete(), when);
+            QVERIFY2(!h.session->calculationNote().isEmpty(), when);
+            QVERIFY2(h.settled(), when);
+        };
+        // (the two rows that have formulas, wherever the sort and the new rows left them: the error in C and D, the right number in F; the third row has only a number)
+        auto errorsAt = [&](quint32) {
+            int c = 0, d = 0, f = 0;
+            for (quint32 r = 0; r < 8; ++r) {
+                c += h.session->valueAt(0, r, 2).isError();
+                d += h.session->valueAt(0, r, 3).isError();
+                f += h.session->valueAt(0, r, 5).isError();
+            }
+            return c == 2 && d == 2 && f == 0;
+        };
+        say("open");
+        QVERIFY(errorsAt(0));
+        QVERIFY(h.session->type(0, 0, 0, QStringLiteral("10")).ok);
+        say("edit");
+        QVERIFY(errorsAt(0));
+        QVERIFY(h.loader.recalculate());
+        say("recalculate");
+        QVERIFY(errorsAt(0));
+        h.session->undoStack()->undo();
+        say("undo");
+        h.session->undoStack()->redo();
+        say("redo");
+        QVERIFY(errorsAt(0));
+        jp::office::sheet::FormatChange bold;
+        bold.bold = true;
+        QVERIFY(h.session->formatCells(0, jp::office::sheet::CellRange{0, 2, 1, 3, true}, bold, QStringLiteral("Bold")).ok);   // (the cells are written again, in place)
+        say("format");
+        QVERIFY(errorsAt(0));
+        QVERIFY(h.session->insertRows(0, 0, 2).ok);
+        say("insert rows");
+        QVERIFY(errorsAt(2));
+        const QByteArray sheet = savedParts(h).value(QStringLiteral("xl/worksheets/sheet1.xml"));
+        QVERIFY(!sheet.isEmpty());
+        QVERIFY2(!sheet.contains("t=\"e\""), "an error value was written");
+        QVERIFY(!sheet.contains("#VALUE!"));
+        // (the results the file stored: 107 and 207 for C and 108 and 208 for D, in whatever order)
+        QSet<int> stored;
+        QRegularExpression cell(QStringLiteral("<c r=\"([CD])(\\d+)\"[^>]*><f>[^<]*</f><v>(\\d+)</v>"));
+        auto it = cell.globalMatch(QString::fromUtf8(sheet));
+        int count = 0;
+        while (it.hasNext()) {
+            const QRegularExpressionMatch m = it.next();
+            stored.insert(m.captured(3).toInt());
+            ++count;
+        }
+        QCOMPARE(count, 4);
+        QCOMPARE(stored, QSet<int>({107, 207, 108, 208}));
+    }
+
+    // A cell that is cleared is not in the saved file, and what the file is read back as is empty: in both modes. A formula that is in a circle has no value in the session and a stored 0 in the file, which is
+    // what the writer of the window does too (both modes make the same bytes), so a cell that reads as 0 after a save and open was a circle, never a cleared cell.
+    // fails when off: yes (the cleared cell written with a 0: its cell is in the saved part)
+    void aClearedCellIsSavedAsNothingAndACircleAsZero()
+    {
+        QByteArray circleXml[2];
+        for (const bool inThread : {false, true}) {
+            Host h;
+            QVERIFY2(h.openBytes(smallBook(), inThread), qPrintable(h.error));
+            QVERIFY(h.session->clearRanges(0, {jp::office::sheet::CellRange{0, 0, 0, 0, true}, jp::office::sheet::CellRange{0, 2, 0, 2, true}}).ok);   // (A1, a number, and C1, a formula)
+            QVERIFY(h.session->type(0, 1, 0, QString()).ok);   // (A2, typed empty)
+            QVERIFY(h.settle());
+            const QByteArray sheet = savedParts(h).value(QStringLiteral("xl/worksheets/sheet1.xml"));
+            QVERIFY(!sheet.contains("r=\"A1\"") && !sheet.contains("r=\"A2\"") && !sheet.contains("r=\"C1\""));
+            Host fresh;
+            QVERIFY2(fresh.openBytes(h.save(), true), qPrintable(fresh.error));
+            QVERIFY(fresh.session->valueAt(0, 0, 0).isEmpty() && fresh.session->valueAt(0, 1, 0).isEmpty() && fresh.session->valueAt(0, 0, 2).isEmpty());
+            // the circle
+            Host c;
+            QVERIFY2(c.openBytes(smallBook(), inThread), qPrintable(c.error));
+            QVERIFY(c.session->type(0, 0, 0, QStringLiteral("=SUM(A1:A3)+1")).ok);
+            QVERIFY(c.settle());
+            QVERIFY(c.session->valueAt(0, 0, 0).isEmpty());
+            const QByteArray part = savedParts(c).value(QStringLiteral("xl/worksheets/sheet1.xml"));
+            const qsizetype at = part.indexOf("<c r=\"A1\"");
+            QVERIFY(at >= 0);
+            circleXml[inThread] = part.mid(at, part.indexOf("</c>", at) - at);
+            QVERIFY2(circleXml[inThread].contains("<v>0</v>"), circleXml[inThread].constData());
+            Host again;
+            QVERIFY2(again.openBytes(c.save(), true), qPrintable(again.error));
+            QCOMPARE(again.session->valueAt(0, 0, 0).number(), 0.0);
+        }
+        QCOMPARE(circleXml[1], circleXml[0]);
+    }
+
     // The caps hold for the whole session. A table over a million rows is refused at the open; one over fewer rows than a sheet may hold cells but more than formulas may be typed in is not filled (the
     // formula typed in it is refused, in words, and nothing is changed); a fill, a paste, and a copy of a sheet that would pass the caps are refused the same way; a change inside them is made.
     // fails when off: yes (the check in pushStep and in type removed: 9,999 formulas appear)
@@ -691,7 +793,7 @@ private Q_SLOTS:
             QVERIFY(!saved.isEmpty());
             Host fresh;
             QVERIFY2(fresh.openBytes(saved, true), qPrintable(fresh.error));
-            // (a cell that was cleared is empty in the session and a stored 0 when the file is read again: that is the file's form, not a calculation, so cells that are empty here are not compared)
+            // (a formula that is in a circle has no value in the session and the 0 the file stores for it when the file is read again, in both modes: that is the file's form, not a calculation, so cells that are empty here are not compared; aClearedCellIsSavedAsNothingAndACircleAsZero)
             const QStringList fromFile = shown(fresh), live = shown(h);
             for (int q = 0; q < live.size(); ++q)
                 if (live[q] != QLatin1String("-")) QVERIFY2(fromFile[q] == live[q], qPrintable(QStringLiteral("book %1 cell %2: fresh %3, session %4").arg(k).arg(q).arg(fromFile[q], live[q])));
