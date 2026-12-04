@@ -241,7 +241,7 @@ void SheetCommands::build()
     // Undo, Redo, and Select All
     add("edit.undo", QT_TRANSLATE_NOOP("jp::CrunchWindow", "Undo"), "undo-2", QKeySequence(QKeySequence::Undo), [this] { return undoRedo(false); });
     add("edit.redo", QT_TRANSLATE_NOOP("jp::CrunchWindow", "Redo"), "redo-2", QKeySequence(QKeySequence::Redo), [this] { return undoRedo(true); });
-    add("edit.selectAll", QT_TRANSLATE_NOOP("jp::CrunchWindow", "Select All"), "", QKeySequence(QKeySequence::SelectAll), [this] { return selectAll(); });
+    add("edit.selectAll", QT_TRANSLATE_NOOP("jp::CrunchWindow", "Select All"), "", QKeySequence(), [this] { return selectAll(); });
 }
 
 // ---------------------------------------------------------------- actions
@@ -433,7 +433,9 @@ SheetCommands::Result SheetCommands::fill(EditSession::FillDirection direction)
     }
     res.done = true;
     res.title = QCoreApplication::translate("jp::CrunchWindow", "Fill");
-    res.outcome = session()->fill(sheet(), source, direction, quint32(count));
+    EditSession::FillOptions options;
+    options.kind = EditSession::FillKind::Copy;
+    res.outcome = session()->fill(sheet(), source, direction, quint32(std::min<qint64>(count, 0x7FFFFFFF)), options);
     return res;
 }
 

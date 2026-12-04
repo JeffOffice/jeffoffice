@@ -47,8 +47,10 @@ void CrunchWindow::createSheetActions()
         mk(id, text, QString::fromLatin1(iconName), key, fn, false, true);
         m_opsActions << id;
     };
-    add(QStringLiteral("sheet.insert"), tr("Insert Sheet"), "plus", QKeySequence(Qt::SHIFT | Qt::Key_F11), [this] { insertSheetCommand(false); });
-    add(QStringLiteral("sheet.insertEnd"), tr("New Sheet"), "plus", QKeySequence(), [this] { insertSheetCommand(true); });
+    mkShared("sheet.insert", [this] { insertSheetCommand(false); });
+    m_opsActions << QStringLiteral("sheet.insert");
+    mkShared("sheet.insertEnd", [this] { insertSheetCommand(true); });
+    m_opsActions << QStringLiteral("sheet.insertEnd");
     add(QStringLiteral("sheet.delete"), tr("Delete Sheet"), "trash-2", QKeySequence(), [this] { deleteSheetsCommand(); });
     add(QStringLiteral("sheet.rename"), tr("Rename Sheet"), "pencil", QKeySequence(), [this] {
         if (m_edit.active && !commitEdit(CellEditor::Way::Stay)) return;
@@ -172,13 +174,12 @@ void CrunchWindow::insertSheetCommand(bool atEnd)
 {
     if (m_edit.active && !commitEdit(CellEditor::Way::Stay)) return;
     if (!editingAllowed()) return;
-    int made = -1;
-    const crunch::EditSession::Outcome o = m_session->insertSheet(atEnd ? -1 : m_sheet, QString(), &made);
-    if (!o.ok) {
-        notice(tr("Insert Sheet"), o.problem);
+    const crunch::SheetCommands::Result o = m_ctl.commands()->perform(atEnd ? QStringLiteral("sheet.insertEnd") : QStringLiteral("sheet.insert"));
+    if (!o.outcome.ok) {
+        notice(o.title, o.outcome.problem);
         return;
     }
-    setActiveSheet(made);
+    setActiveSheet(o.made);
 }
 
 void CrunchWindow::deleteSheetsCommand()

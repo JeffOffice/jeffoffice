@@ -41,16 +41,16 @@ void CrunchWindow::createOpsActions()
     mk("edit.autosum.max", tr("Max"), "", QKeySequence(), [this] { autoSum(QStringLiteral("MAX")); });
     mk("edit.autosum.min", tr("Min"), "", QKeySequence(), [this] { autoSum(QStringLiteral("MIN")); });
     // fill
-    mk("fill.down", tr("Down"), "arrow-down-to-line", QKeySequence(Qt::CTRL | Qt::Key_D), [this] { fillSelection(crunch::EditSession::FillDirection::Down); });
-    mk("fill.right", tr("Right"), "arrow-right-to-line", QKeySequence(Qt::CTRL | Qt::Key_R), [this] { fillSelection(crunch::EditSession::FillDirection::Right); });
-    mk("fill.up", tr("Up"), "arrow-up-to-line", QKeySequence(), [this] { fillSelection(crunch::EditSession::FillDirection::Up); });
-    mk("fill.left", tr("Left"), "arrow-left-to-line", QKeySequence(), [this] { fillSelection(crunch::EditSession::FillDirection::Left); });
+    mkShared("fill.down", [this] { fillSelection(crunch::EditSession::FillDirection::Down); });
+    mkShared("fill.right", [this] { fillSelection(crunch::EditSession::FillDirection::Right); });
+    mkShared("fill.up", [this] { fillSelection(crunch::EditSession::FillDirection::Up); });
+    mkShared("fill.left", [this] { fillSelection(crunch::EditSession::FillDirection::Left); });
     mk("fill.series", tr("Series…"), "", QKeySequence(), [this] { fillSeriesDialog(); });
     mk("fill.justify", tr("Justify"), "", QKeySequence(), [this] { justifySelection(); });
     mk("fill.across", tr("Across Worksheets…"), "", QKeySequence(), [this] { fillAcrossDialog(); });
     mk("fill.flash", tr("Flash Fill"), "", QKeySequence(Qt::CTRL | Qt::Key_E), [this] { flashFillSelection(); });
     m_opsActions << QStringLiteral("fill.justify") << QStringLiteral("fill.across") << QStringLiteral("fill.flash");
-    mk("edit.fill", tr("Fill"), "arrow-down-to-line", QKeySequence(), [this] { fillSelection(crunch::EditSession::FillDirection::Down); });
+    mkShared("edit.fill", [this] { fillSelection(crunch::EditSession::FillDirection::Down); });
     m_opsActions << QStringLiteral("fill.down") << QStringLiteral("fill.right") << QStringLiteral("fill.up") << QStringLiteral("fill.left") << QStringLiteral("fill.series") << QStringLiteral("edit.fill");
     connect(m_view, &grid::GridView::fillRequested, this, [this](const grid::GridRange &source, const grid::GridRange &extent, bool ctrl) { fillDragged(source, extent, ctrl); });
     connect(m_view, &grid::GridView::fillHandleDoubleClicked, this, [this](const grid::GridRange &source) { fillHandleDoubleClicked(source); });
@@ -102,43 +102,11 @@ void CrunchWindow::fillSelection(crunch::EditSession::FillDirection direction)
     if (m_edit.active) commitEdit(CellEditor::Way::Stay);
     if (m_edit.active || !editingAllowed()) return;
     using Dir = crunch::EditSession::FillDirection;
-    const grid::GridRange r = m_view->selection().range;
-    const bool vertical = direction == Dir::Down || direction == Dir::Up;
-    const bool forward = direction == Dir::Down || direction == Dir::Right;
-    CellRange source;
-    source.valid = true;
-    qint64 count = 0;
-    if (vertical) {
-        source.col1 = quint32(r.col1);
-        source.col2 = quint32(r.col2);
-        if (r.rows() > 1) {
-            source.row1 = source.row2 = quint32(forward ? r.row1 : r.row2);
-            count = r.rows() - 1;
-        } else {
-            const qint64 from = forward ? r.row1 - 1 : r.row1 + 1;
-            if (from < 0 || from >= qint64(jp::calc::kGridRows)) return;
-            source.row1 = source.row2 = quint32(from);
-            count = 1;
-        }
-    } else {
-        source.row1 = quint32(r.row1);
-        source.row2 = quint32(r.row2);
-        if (r.cols() > 1) {
-            source.col1 = source.col2 = quint32(forward ? r.col1 : r.col2);
-            count = r.cols() - 1;
-        } else {
-            const qint64 from = forward ? r.col1 - 1 : r.col1 + 1;
-            if (from < 0 || from >= qint64(jp::calc::kGridCols)) return;
-            source.col1 = source.col2 = quint32(from);
-            count = 1;
-        }
-    }
-    crunch::EditSession::FillOptions options;
-    options.kind = crunch::EditSession::FillKind::Copy;
     const qint64 before = m_loader.changesMade();
-    const crunch::EditSession::Outcome o = m_session->fill(m_sheet, source, direction, quint32(std::min<qint64>(count, 0x7FFFFFFF)), options);
-    if (!o.ok) {
-        notice(tr("Fill"), o.problem);
+    const crunch::SheetCommands::Result o = m_ctl.commands()->perform(direction == Dir::Down ? QStringLiteral("fill.down") : direction == Dir::Right ? QStringLiteral("fill.right") : direction == Dir::Up ? QStringLiteral("fill.up") : QStringLiteral("fill.left"));
+    if (!o.done) return;
+    if (!o.outcome.ok) {
+        notice(o.title, o.outcome.problem);
         return;
     }
     if (m_loader.changesMade() != before) m_calculating = true;

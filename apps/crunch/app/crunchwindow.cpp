@@ -588,8 +588,8 @@ void CrunchWindow::createActions()
     mk("file.saveCopy", tr("Save a Copy…"), "files", QKeySequence(), [this] { saveCopy(); }, false, false);
     mk("file.saveTemplate", tr("Save as Template…"), "layout-template", QKeySequence(), [this] { saveAsTemplate(); }, false, false);
     mk("file.close", tr("Close"), "circle-x", QKeySequence::Close, [this] { close(); });
-    mk("edit.undo", tr("Undo"), "undo-2", QKeySequence::Undo, [this] { undoRedo(false); }, false, false);
-    mk("edit.redo", tr("Redo"), "redo-2", QKeySequence::Redo, [this] { undoRedo(true); }, false, false);
+    mkShared("edit.undo", [this] { undoRedo(false); }, false);
+    mkShared("edit.redo", [this] { undoRedo(true); }, false);
     m_repeat = new jp::RepeatCommand(this);
     connect(m_repeat, &jp::RepeatCommand::changed, this, [this] { updateRepeatActions(); });
     mk("edit.repeat", tr("Repeat"), "repeat", QKeySequence(Qt::Key_F4), [this] { runRepeat(); }, false, false);
@@ -916,7 +916,7 @@ void CrunchWindow::createActions()
         }};
         optionsDialog(this, &stand, pages);   // (the shared Proofing page shows the suite's choice, and sets it)
     });
-    mk("edit.selectAll", tr("Select All"), "", QKeySequence(), [this] { m_view->selectAll(); });
+    mkShared("edit.selectAll", [this] { m_view->selectAll(); });
     mk("edit.insertDate", tr("Today's Date"), "calendar", QKeySequence(Qt::CTRL | Qt::Key_Semicolon), [this] { insertNow(false); }, false, false);
     mk("edit.insertTime", tr("The Time Now"), "clock", QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_Semicolon), [this] { insertNow(true); }, false, false);
     act("edit.insertTime")->setShortcuts({QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_Semicolon), QKeySequence(Qt::CTRL | Qt::Key_Colon)});
