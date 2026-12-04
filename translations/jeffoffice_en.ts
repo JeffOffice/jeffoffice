@@ -571,7 +571,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="+765"/>
+        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="+650"/>
         <source>Redid %1 of %n action(s)</source>
         <translation>
             <numerusform>Redid %1 of %n action</numerusform>
@@ -1038,7 +1038,7 @@
 <context>
     <name>jp::crunch::EditSession</name>
     <message numerus="yes">
-        <location filename="../libs/shell/sheetedit/editsession.cpp" line="+1442"/>
+        <location filename="../libs/shell/sheetedit/editsession.cpp" line="+1447"/>
         <source>Clearing %n cell(s)</source>
         <translation>
             <numerusform>Clearing %n cell</numerusform>

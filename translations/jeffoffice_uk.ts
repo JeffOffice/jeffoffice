@@ -12942,15 +12942,15 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">Не вдалося зберегти слово.</translation>
     </message>
     <message>
-        <location line="+102"/>
+        <location filename="../libs/shell/app/celleditor.cpp" line="+159"/>
+        <location filename="../libs/shell/app/spelling.cpp" line="+102"/>
         <location filename="../libs/page/app/proofingdialogs.cpp" line="+383"/>
         <location filename="../apps/write/app/spellpane.cpp" line="+90"/>
-        <location filename="../apps/crunch/app/celleditor.cpp" line="+159"/>
         <source>Add to Dictionary</source>
         <translation type="unfinished">Додати до словника</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location filename="../libs/shell/app/spelling.cpp" line="+1"/>
         <source>The word can&apos;t be saved in your dictionary, so it is accepted only until you close the program.
 %1</source>
         <translation type="unfinished">Слово не можна зберегти у вашому словнику, тому воно приймається лише до закриття програми.
@@ -12985,18 +12985,18 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">Пропустити</translation>
     </message>
     <message>
-        <location line="+0"/>
+        <location filename="../libs/shell/app/celleditor.cpp" line="-4"/>
+        <location filename="../libs/page/app/proofingdialogs.cpp" line="+0"/>
         <location line="+294"/>
         <location line="+39"/>
         <location filename="../apps/write/app/spellpane.cpp" line="-4"/>
         <location line="+44"/>
-        <location filename="../apps/crunch/app/celleditor.cpp" line="-4"/>
         <location filename="../apps/crunch/app/spellingdialog.cpp" line="+1"/>
         <source>Ignore All</source>
         <translation type="unfinished">Пропустити все</translation>
     </message>
     <message>
-        <location line="-332"/>
+        <location filename="../libs/page/app/proofingdialogs.cpp" line="-332"/>
         <location filename="../apps/crunch/app/spellingdialog.cpp" line="+1"/>
         <source>Change</source>
         <translation type="unfinished">Замінити</translation>
@@ -13064,14 +13064,14 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">Вставити</translation>
     </message>
     <message>
-        <location line="+42"/>
+        <location filename="../libs/shell/app/celleditor.cpp" line="-1"/>
+        <location filename="../libs/page/app/proofingdialogs.cpp" line="+42"/>
         <location filename="../apps/write/app/spellpane.cpp" line="-45"/>
-        <location filename="../apps/crunch/app/celleditor.cpp" line="-1"/>
         <source>(No spelling suggestions)</source>
         <translation type="unfinished">(Немає пропозицій щодо правопису)</translation>
     </message>
     <message>
-        <location line="-303"/>
+        <location filename="../libs/page/app/proofingdialogs.cpp" line="-303"/>
         <location filename="../apps/crunch/app/spellingdialog.cpp" line="-80"/>
         <source>Not in dictionary</source>
         <translation>Немає в словнику</translation>
@@ -18196,6 +18196,23 @@ Open it in your email program, add recipients and send.</source>
         <location line="-1"/>
         <source>That picture is too large for a background.</source>
         <translation type="unfinished">Малюнок занадто великий для фону.</translation>
+    </message>
+</context>
+<context>
+    <name>SheetController</name>
+    <message>
+        <location filename="../libs/shell/sheetedit/sheetcontroller.cpp" line="+593"/>
+        <source>That sheet is hidden.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>SheetPane</name>
+    <message>
+        <location filename="../libs/shell/sheetedit/sheetpane.cpp" line="+39"/>
+        <location line="+18"/>
+        <source>This workbook can&apos;t be opened here.</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -27323,7 +27340,7 @@ Source: %3</source>
     <name>jp::CrunchWindow</name>
     <message>
         <location filename="../apps/crunch/app/crunchwindow.cpp" line="+207"/>
-        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="+213"/>
+        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="+214"/>
         <source>The new workbook is getting ready. It can be changed in a moment.</source>
         <translation type="unfinished">Нова книга готується. Її можна буде змінити за мить.</translation>
     </message>
@@ -27335,12 +27352,13 @@ Source: %3</source>
         <translation type="unfinished">%1 (%2)</translation>
     </message>
     <message>
-        <location line="+56"/>
+        <location filename="../libs/shell/sheetedit/sheetpane.cpp" line="+22"/>
+        <location filename="../apps/crunch/app/crunchwindow.cpp" line="+56"/>
         <source>Name box</source>
         <translation type="unfinished">Поле імені</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location filename="../apps/crunch/app/crunchwindow.cpp" line="+1"/>
         <source>The address of the selected cell. Type an address, such as C5 or A1:D10, and press Enter to go there.</source>
         <translation type="unfinished">Адреса вибраної комірки. Введіть адресу, наприклад C5 або A1:D10, і натисніть Enter, щоб перейти туди.</translation>
     </message>
@@ -27351,12 +27369,13 @@ Source: %3</source>
         <translation type="unfinished">Вставити функцію</translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location filename="../libs/shell/sheetedit/sheetpane.cpp" line="+4"/>
+        <location filename="../apps/crunch/app/crunchwindow.cpp" line="+11"/>
         <source>Formula bar</source>
         <translation type="unfinished">Рядок формул</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location filename="../apps/crunch/app/crunchwindow.cpp" line="+1"/>
         <source>What the selected cell holds: its formula, or its value. Type here to change it, and press Enter.</source>
         <translation type="unfinished">Вміст вибраної комірки: її формула або значення. Введіть тут, щоб змінити його, і натисніть Enter.</translation>
     </message>
@@ -27371,17 +27390,18 @@ Source: %3</source>
         <translation type="unfinished">Комірки аркуша. Клавіші зі стрілками переміщують вибір; Ctrl разом зі стрілкою переходить до краю даних.</translation>
     </message>
     <message>
-        <location line="+61"/>
+        <location filename="../libs/shell/sheetedit/sheetpane.cpp" line="+9"/>
+        <location filename="../apps/crunch/app/crunchwindow.cpp" line="+61"/>
         <source>Cell editor</source>
         <translation type="unfinished">Редактор комірки</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location filename="../apps/crunch/app/crunchwindow.cpp" line="+1"/>
         <source>The cell being typed into. Enter and Tab finish the entry; Escape gives it up.</source>
         <translation type="unfinished">Комірка, в яку вводиться текст. Enter і Tab завершують введення; Esc скасовує його.</translation>
     </message>
     <message>
-        <location line="+21"/>
+        <location line="+23"/>
         <location filename="../apps/crunch/app/crunchwindow_ops.cpp" line="+39"/>
         <location filename="../apps/crunch/app/crunchwindow_quick.cpp" line="+57"/>
         <location filename="../apps/crunch/app/crunchwindow_tables.cpp" line="+543"/>
@@ -27421,8 +27441,8 @@ Source: %3</source>
         <translation type="unfinished">Сума</translation>
     </message>
     <message>
-        <location line="-272"/>
-        <location line="+291"/>
+        <location line="-274"/>
+        <location line="+293"/>
         <location filename="../apps/crunch/app/crunchwindow_calc.cpp" line="+195"/>
         <location filename="../apps/crunch/app/crunchwindow_cells.cpp" line="+117"/>
         <location filename="../apps/crunch/app/crunchwindow_clip.cpp" line="+138"/>
@@ -27433,14 +27453,14 @@ Source: %3</source>
         <location line="+28"/>
         <location filename="../apps/crunch/app/crunchwindow_csv.cpp" line="+99"/>
         <location filename="../apps/crunch/app/crunchwindow_drawborder.cpp" line="+40"/>
-        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="+382"/>
-        <location line="+57"/>
+        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="+324"/>
+        <location line="+19"/>
         <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="+138"/>
         <location line="+223"/>
         <location line="+74"/>
-        <location line="+170"/>
+        <location line="+148"/>
         <location line="+15"/>
-        <location line="+48"/>
+        <location line="+40"/>
         <location filename="../apps/crunch/app/crunchwindow_filter.cpp" line="+243"/>
         <location filename="../apps/crunch/app/crunchwindow_find.cpp" line="+178"/>
         <location line="+19"/>
@@ -27474,7 +27494,7 @@ Source: %3</source>
     <message>
         <location line="+9"/>
         <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="+1026"/>
-        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-494"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-464"/>
         <location line="+112"/>
         <location line="+77"/>
         <location line="+73"/>
@@ -27514,7 +27534,7 @@ Source: %3</source>
     </message>
     <message>
         <location line="+7"/>
-        <location line="+660"/>
+        <location line="+637"/>
         <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="-218"/>
         <location line="+6"/>
         <location line="+14"/>
@@ -27546,7 +27566,7 @@ Source: %3</source>
         <translation type="unfinished">Зберегти</translation>
     </message>
     <message>
-        <location line="-659"/>
+        <location line="-636"/>
         <source>Save As…</source>
         <translation type="unfinished">Зберегти як…</translation>
     </message>
@@ -27575,7 +27595,7 @@ Source: %3</source>
     </message>
     <message>
         <location line="+1"/>
-        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="-531"/>
+        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="-435"/>
         <location line="+56"/>
         <source>Undo</source>
         <translation type="unfinished">Скасувати</translation>
@@ -27598,12 +27618,12 @@ Source: %3</source>
     </message>
     <message>
         <location line="+116"/>
-        <location line="+505"/>
+        <location line="+482"/>
         <source>Editing</source>
         <translation type="unfinished">Редагування</translation>
     </message>
     <message>
-        <location line="-500"/>
+        <location line="-477"/>
         <location line="+4"/>
         <source>After pressing Enter, move the selection</source>
         <translation>Після натискання Enter переміщувати вибір</translation>
@@ -27665,12 +27685,12 @@ Source: %3</source>
         <translation type="unfinished">Пропонувати завершити текст із комірок вище й нижче (автозавершення)</translation>
     </message>
     <message>
-        <location line="-533"/>
+        <location line="-535"/>
         <source>End</source>
         <translation type="unfinished">Кінець</translation>
     </message>
     <message>
-        <location line="+391"/>
+        <location line="+393"/>
         <location line="+2"/>
         <source>Repeat</source>
         <translation type="unfinished">Повторити</translation>
@@ -27772,12 +27792,12 @@ Source: %3</source>
     </message>
     <message>
         <location line="+19"/>
-        <location line="+447"/>
+        <location line="+424"/>
         <source>New Workbooks</source>
         <translation type="unfinished">Нові книги</translation>
     </message>
     <message>
-        <location line="-441"/>
+        <location line="-418"/>
         <location line="+2"/>
         <source>Font of a new workbook</source>
         <translation>Шрифт нової книги</translation>
@@ -27794,12 +27814,12 @@ Source: %3</source>
     </message>
     <message>
         <location line="+14"/>
-        <location line="+415"/>
+        <location line="+392"/>
         <source>Display</source>
         <translation type="unfinished">Відображення</translation>
     </message>
     <message>
-        <location line="-410"/>
+        <location line="-387"/>
         <location line="+8"/>
         <location line="+3"/>
         <source>Gridline color</source>
@@ -27848,18 +27868,18 @@ Source: %3</source>
     </message>
     <message>
         <location line="+21"/>
-        <location line="+346"/>
+        <location line="+323"/>
         <source>Privacy</source>
         <translation type="unfinished">Конфіденційність</translation>
     </message>
     <message>
-        <location line="-331"/>
-        <location line="+331"/>
+        <location line="-308"/>
+        <location line="+308"/>
         <source>Custom Lists</source>
         <translation type="unfinished">Користувацькі списки</translation>
     </message>
     <message>
-        <location line="-328"/>
+        <location line="-305"/>
         <source>A custom list is a row of words that Fill goes through, like the days of the week. Type one list on each line, with commas between the words. Type the first word in a cell and drag the fill handle to get the rest.</source>
         <translation type="unfinished">Користувацький список — це ряд слів, який використовує Заповнення, наприклад дні тижня. Вводьте кожен список в окремому рядку, слова відокремлюйте комами. Введіть перше слово в комірку та перетягніть маркер заповнення, щоб отримати решту.</translation>
     </message>
@@ -27987,7 +28007,7 @@ Source: %3</source>
         <translation type="unfinished">Зворотний зв&apos;язок</translation>
     </message>
     <message>
-        <location line="+170"/>
+        <location line="+149"/>
         <source>An object&apos;s name is one to 255 characters.</source>
         <translation type="unfinished">Назва об&apos;єкта має від одного до 255 символів.</translation>
     </message>
@@ -27998,7 +28018,9 @@ Source: %3</source>
         <translation type="unfinished">Перейменувати об&apos;єкт</translation>
     </message>
     <message>
-        <location line="+13"/>
+        <location filename="../libs/shell/sheetedit/sheetcontroller.cpp" line="-6"/>
+        <location line="+6"/>
+        <location filename="../apps/crunch/app/crunchwindow.cpp" line="+13"/>
         <location filename="../apps/crunch/app/crunchwindow_find.cpp" line="+116"/>
         <location line="+8"/>
         <location line="+4"/>
@@ -28010,7 +28032,7 @@ Source: %3</source>
         <translation type="unfinished">Перейти</translation>
     </message>
     <message>
-        <location line="+37"/>
+        <location filename="../apps/crunch/app/crunchwindow.cpp" line="+35"/>
         <source>The name %1 now stands for the cells selected.</source>
         <translation type="unfinished">Ім&apos;я %1 тепер позначає вибрані комірки.</translation>
     </message>
@@ -28287,7 +28309,7 @@ Source: %3</source>
         <translation type="unfinished"> або більше</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow.cpp" line="-772"/>
+        <location filename="../apps/crunch/app/crunchwindow.cpp" line="-749"/>
         <location filename="../apps/crunch/app/crunchwindow_calc.cpp" line="-160"/>
         <location filename="../apps/crunch/app/crunchwindow_format.cpp" line="+1028"/>
         <location filename="../apps/crunch/app/crunchwindow_page.cpp" line="+196"/>
@@ -28344,7 +28366,7 @@ Source: %3</source>
         <location line="+76"/>
         <location filename="../apps/crunch/app/crunchwindow_calc.cpp" line="+5"/>
         <location line="+118"/>
-        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="+225"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="+195"/>
         <source>Calculation</source>
         <translation type="unfinished">Обчислення</translation>
     </message>
@@ -28708,18 +28730,21 @@ Source: %3</source>
         <translation type="unfinished">Повідомлення для цієї комірки</translation>
     </message>
     <message>
-        <location line="+88"/>
+        <location filename="../libs/shell/sheetedit/sheetcontroller.cpp" line="-181"/>
+        <location line="+7"/>
+        <location line="+50"/>
+        <location filename="../apps/crunch/app/crunchwindow_cells.cpp" line="+88"/>
         <location line="+26"/>
         <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="+48"/>
         <location line="+31"/>
-        <location line="+297"/>
+        <location line="+239"/>
         <location filename="../apps/crunch/app/crunchwindow_function.cpp" line="+109"/>
         <location filename="../apps/crunch/app/crunchwindow_point.cpp" line="+239"/>
         <source>Edit</source>
         <translation type="unfinished">Редагування</translation>
     </message>
     <message>
-        <location line="-22"/>
+        <location filename="../apps/crunch/app/crunchwindow_cells.cpp" line="-22"/>
         <location filename="../apps/crunch/app/crunchwindow_controls.cpp" line="+84"/>
         <source>(nothing to choose from)</source>
         <translation type="unfinished">(немає варіантів для вибору)</translation>
@@ -28783,7 +28808,7 @@ Source: %3</source>
         <location line="+20"/>
         <location line="+3"/>
         <location line="+2"/>
-        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="-142"/>
+        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="-129"/>
         <location line="+1"/>
         <source>Default Width</source>
         <translation type="unfinished">Ширина за замовчуванням</translation>
@@ -28834,7 +28859,7 @@ Source: %3</source>
     <message>
         <location line="+1"/>
         <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="-978"/>
-        <location filename="../apps/crunch/app/crunchwindow_ops.cpp" line="+405"/>
+        <location filename="../apps/crunch/app/crunchwindow_ops.cpp" line="+369"/>
         <source>Columns</source>
         <translation>Стовпці</translation>
     </message>
@@ -29414,20 +29439,23 @@ Source: %3</source>
         <translation type="unfinished">Керування форматом…</translation>
     </message>
     <message>
-        <location line="-10"/>
+        <location filename="../libs/shell/sheetedit/sheetcontroller.cpp" line="+211"/>
+        <location line="+5"/>
+        <location line="+5"/>
+        <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="-10"/>
         <location line="+27"/>
         <location filename="../apps/crunch/app/crunchwindow_clip.cpp" line="-332"/>
         <location line="+235"/>
         <location line="+41"/>
-        <location filename="../apps/crunch/app/crunchwindow_ops.cpp" line="-254"/>
-        <location line="+8"/>
+        <location filename="../apps/crunch/app/crunchwindow_ops.cpp" line="-230"/>
+        <location line="+7"/>
         <location line="+29"/>
         <location line="+8"/>
         <source>Copy</source>
         <translation>Копіювати</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="+6"/>
         <location line="+146"/>
         <source>Order</source>
         <translation>Порядок</translation>
@@ -29471,7 +29499,7 @@ Source: %3</source>
         <translation type="unfinished">%1 скопійовано</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow.cpp" line="+724"/>
+        <location filename="../apps/crunch/app/crunchwindow.cpp" line="+701"/>
         <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="+30"/>
         <location line="+17"/>
         <location line="+12"/>
@@ -29542,7 +29570,7 @@ Source: %3</source>
         <translation type="unfinished">Значення</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow.cpp" line="-747"/>
+        <location filename="../apps/crunch/app/crunchwindow.cpp" line="-724"/>
         <location filename="../apps/crunch/app/crunchwindow_clip.cpp" line="-344"/>
         <location line="+300"/>
         <location line="+44"/>
@@ -30640,7 +30668,7 @@ The file that was there is as it was.</source>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_calc.cpp" line="-172"/>
         <location filename="../apps/crunch/app/crunchwindow_csv.cpp" line="+3"/>
-        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-373"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-343"/>
         <location filename="../apps/crunch/app/crunchwindow_print.cpp" line="+68"/>
         <location filename="../apps/crunch/app/crunchwindow_protect.cpp" line="+68"/>
         <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="-126"/>
@@ -30887,7 +30915,7 @@ The file that was there is as it was.</source>
         <translation type="unfinished">Видалити об&apos;єкт</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="-236"/>
+        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="-191"/>
         <source>Undo %1</source>
         <translation type="unfinished">Скасувати %1</translation>
     </message>
@@ -30918,34 +30946,35 @@ The file that was there is as it was.</source>
     </message>
     <message>
         <location line="+4"/>
-        <location line="+487"/>
-        <location filename="../apps/crunch/app/crunchwindow_ops.cpp" line="+166"/>
+        <location line="+371"/>
+        <location filename="../apps/crunch/app/crunchwindow_ops.cpp" line="+143"/>
         <source>A large change is still being made. It can be changed again when that is done.</source>
         <translation type="unfinished">Велику зміну ще виконують. Її можна знову змінити, коли це завершиться.</translation>
     </message>
     <message>
-        <location line="-483"/>
+        <location line="-367"/>
         <source>Finish the Function Arguments dialog first.</source>
         <translation type="unfinished">Спершу завершіть роботу з діалоговим вікном «Аргументи функції».</translation>
     </message>
     <message>
-        <location line="+295"/>
+        <location line="+250"/>
         <location line="+2"/>
         <source>Format Text</source>
         <translation type="unfinished">Форматувати текст</translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+10"/>
         <source>Array Formula</source>
         <translation type="unfinished">Формула масиву</translation>
     </message>
     <message>
-        <location line="+25"/>
+        <location filename="../libs/shell/sheetedit/sheetcontroller.cpp" line="-221"/>
+        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="+13"/>
         <source>Formula</source>
         <translation>Формула</translation>
     </message>
     <message>
-        <location line="+28"/>
+        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="+28"/>
         <location filename="../apps/crunch/app/crunchwindow_notes.cpp" line="+339"/>
         <location line="+1"/>
         <location line="+6"/>
@@ -30953,7 +30982,9 @@ The file that was there is as it was.</source>
         <translation type="unfinished">Вставити посилання</translation>
     </message>
     <message>
-        <location line="+111"/>
+        <location filename="../libs/shell/sheetedit/sheetcontroller.cpp" line="+245"/>
+        <location line="+4"/>
+        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="+53"/>
         <location filename="../apps/crunch/app/crunchwindow_filter.cpp" line="-364"/>
         <location filename="../apps/crunch/app/crunchwindow_format.cpp" line="-526"/>
         <location line="+607"/>
@@ -30965,7 +30996,7 @@ The file that was there is as it was.</source>
         <translation type="unfinished">Очистити</translation>
     </message>
     <message numerus="yes">
-        <location line="+72"/>
+        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="+72"/>
         <source>Redid %1 of %n action(s)</source>
         <translation type="unfinished">
             <numerusform>Повторено %1 з %n дію</numerusform>
@@ -30983,7 +31014,7 @@ The file that was there is as it was.</source>
         </translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+10"/>
         <source>Redone: %1</source>
         <translation type="unfinished">Повторено: %1</translation>
     </message>
@@ -31177,7 +31208,7 @@ This file is protected with a password. Password:</source>
 %2</translation>
     </message>
     <message>
-        <location line="+113"/>
+        <location line="+91"/>
         <source>That sheet is hidden. Use Unhide Sheet to show it first.</source>
         <translation type="unfinished">Цей аркуш приховано. Спершу використайте команду «Показати аркуш».</translation>
     </message>
@@ -31193,7 +31224,7 @@ This file is protected with a password. Password:</source>
         <translation type="unfinished">Обчислення було зупинено, тому збереження скасовано. Збережіть знову, коли буде потрібно.</translation>
     </message>
     <message>
-        <location line="+40"/>
+        <location line="+32"/>
         <source>This workbook has more to work out than one calculation does. The formulas that were left keep the values they had, and are worked out the next time you change something.</source>
         <translation type="unfinished">Ця книга містить більше обчислень, ніж може виконати одне обчислення. Формули, що залишилися, зберігають свої значення і будуть обчислені наступного разу, коли ви щось зміните.</translation>
     </message>
@@ -33595,7 +33626,7 @@ This file is protected with a password. Password:</source>
         <translation type="unfinished">Книги (*.xlsx)</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_ops.cpp" line="-364"/>
+        <location filename="../apps/crunch/app/crunchwindow_ops.cpp" line="-328"/>
         <location filename="../apps/crunch/app/crunchwindow_tables.cpp" line="+442"/>
         <source>How Many Numbers</source>
         <translation type="unfinished">Скільки чисел</translation>
@@ -33617,29 +33648,31 @@ This file is protected with a password. Password:</source>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+489"/>
+        <location line="+453"/>
         <location line="+4"/>
         <source>Justify</source>
         <translation type="unfinished">Вирівняти за шириною</translation>
     </message>
     <message>
-        <location line="-492"/>
+        <location line="-456"/>
         <source>Across Worksheets…</source>
         <translation type="unfinished">По робочих аркушах…</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+507"/>
+        <location line="+471"/>
         <source>Flash Fill</source>
         <translation type="unfinished">Миттєве заповнення</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="-282"/>
+        <location filename="../libs/shell/sheetedit/sheetcontroller.cpp" line="-77"/>
+        <location line="+6"/>
+        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="-207"/>
         <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-592"/>
         <location line="+543"/>
-        <location filename="../apps/crunch/app/crunchwindow_ops.cpp" line="-505"/>
+        <location filename="../apps/crunch/app/crunchwindow_ops.cpp" line="-469"/>
         <location line="+88"/>
-        <location line="+171"/>
+        <location line="+135"/>
         <location line="+114"/>
         <location line="+73"/>
         <location line="+6"/>
@@ -33651,20 +33684,23 @@ This file is protected with a password. Password:</source>
         <translation type="unfinished">Заливка</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_ops.cpp" line="-400"/>
-        <location line="+37"/>
+        <location line="+38"/>
+        <location filename="../apps/crunch/app/crunchwindow_ops.cpp" line="-376"/>
+        <location line="+36"/>
         <source>There are too many cells to copy.</source>
         <translation type="unfinished">Комірок для копіювання забагато.</translation>
     </message>
     <message>
-        <location line="-29"/>
+        <location line="-5"/>
+        <location line="+10"/>
+        <location filename="../apps/crunch/app/crunchwindow_ops.cpp" line="-29"/>
         <location line="+37"/>
         <location line="+24"/>
         <source>Move</source>
         <translation type="unfinished">Перемістити</translation>
     </message>
     <message>
-        <location line="-19"/>
+        <location filename="../apps/crunch/app/crunchwindow_ops.cpp" line="-19"/>
         <source>Copied the cells to the sheet &quot;%1&quot;.</source>
         <translation type="unfinished">Комірки скопійовано на аркуш «%1».</translation>
     </message>
@@ -33674,7 +33710,7 @@ This file is protected with a password. Password:</source>
         <translation type="unfinished">Комірки переміщено на аркуш «%1».</translation>
     </message>
     <message>
-        <location line="+104"/>
+        <location line="+81"/>
         <location line="+1"/>
         <source>Fill Options</source>
         <translation type="unfinished">Параметри заливки</translation>
@@ -48876,7 +48912,7 @@ The file can&apos;t be read.</source>
 <context>
     <name>jp::FormulaHelper</name>
     <message>
-        <location filename="../apps/crunch/app/formulahelper.cpp" line="+32"/>
+        <location filename="../libs/shell/app/formulahelper.cpp" line="+32"/>
         <source>Functions and names that fit</source>
         <translation type="unfinished">Функції та імена, що підходять</translation>
     </message>
@@ -72790,7 +72826,7 @@ The password couldn&apos;t be put on the file.</source>
         <location filename="../libs/shell/sheetedit/editpaste.cpp" line="+632"/>
         <location filename="../libs/shell/sheetedit/editquick.cpp" line="+6"/>
         <location line="+1"/>
-        <location filename="../libs/shell/sheetedit/editsession.cpp" line="+628"/>
+        <location filename="../libs/shell/sheetedit/editsession.cpp" line="+633"/>
         <location filename="../libs/shell/sheetedit/editsheets.cpp" line="-668"/>
         <location line="+290"/>
         <location filename="../libs/shell/sheetedit/editsize.cpp" line="+295"/>
@@ -73160,8 +73196,8 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="+85"/>
         <location filename="../libs/shell/sheetedit/editpaste.cpp" line="-405"/>
-        <location filename="../libs/shell/sheetedit/editsession.cpp" line="-722"/>
-        <location line="+727"/>
+        <location filename="../libs/shell/sheetedit/editsession.cpp" line="-727"/>
+        <location line="+732"/>
         <location line="+27"/>
         <location line="+128"/>
         <source>You can&apos;t change part of an array or a data table.</source>
@@ -73617,7 +73653,7 @@ The password couldn&apos;t be put on the file.</source>
     </message>
     <message>
         <location line="+7"/>
-        <location filename="../libs/shell/sheetedit/editsession.cpp" line="-911"/>
+        <location filename="../libs/shell/sheetedit/editsession.cpp" line="-916"/>
         <location filename="../libs/shell/sheetedit/editsheets.cpp" line="-116"/>
         <location line="+84"/>
         <location line="+108"/>
@@ -74681,7 +74717,7 @@ The password couldn&apos;t be put on the file.</source>
     </message>
     <message>
         <location line="+70"/>
-        <location line="+67"/>
+        <location line="+72"/>
         <location line="+170"/>
         <source>Typing in %1</source>
         <translation type="unfinished">Введення в %1</translation>
@@ -76402,7 +76438,7 @@ The password couldn&apos;t be put on the file.</source>
 <context>
     <name>jp::crunch::Functions</name>
     <message>
-        <location filename="../apps/crunch/core/functioninfo.cpp" line="+18"/>
+        <location filename="../libs/shell/core/functioninfo.cpp" line="+18"/>
         <source>Gives one value when a condition holds and another when it does not.</source>
         <translation type="unfinished">Повертає одне значення, якщо умова виконується, і інше, якщо ні.</translation>
     </message>
@@ -80930,7 +80966,7 @@ The password couldn&apos;t be put on the file.</source>
 <context>
     <name>jp::crunch::SheetTabBar</name>
     <message>
-        <location filename="../apps/crunch/app/sheettabs.cpp" line="+55"/>
+        <location filename="../libs/shell/app/sheettabs.cpp" line="+55"/>
         <source>Sheets</source>
         <translation type="unfinished">Аркуші</translation>
     </message>

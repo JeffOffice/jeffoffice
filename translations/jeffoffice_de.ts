@@ -12897,18 +12897,18 @@ Jetzt von %2 herunterladen? (%3, einmalig.)</translation>
         <translation type="unfinished">Ignorieren</translation>
     </message>
     <message>
-        <location line="+0"/>
+        <location filename="../libs/shell/app/celleditor.cpp" line="+155"/>
+        <location filename="../libs/page/app/proofingdialogs.cpp" line="+0"/>
         <location line="+294"/>
         <location line="+39"/>
         <location filename="../apps/write/app/spellpane.cpp" line="+86"/>
         <location line="+44"/>
-        <location filename="../apps/crunch/app/celleditor.cpp" line="+155"/>
         <location filename="../apps/crunch/app/spellingdialog.cpp" line="+1"/>
         <source>Ignore All</source>
         <translation type="unfinished">Alle ignorieren</translation>
     </message>
     <message>
-        <location line="-332"/>
+        <location filename="../libs/page/app/proofingdialogs.cpp" line="-332"/>
         <location filename="../apps/crunch/app/spellingdialog.cpp" line="+1"/>
         <source>Change</source>
         <translation type="unfinished">Ändern</translation>
@@ -12976,9 +12976,9 @@ Jetzt von %2 herunterladen? (%3, einmalig.)</translation>
         <translation type="unfinished">Einfügen</translation>
     </message>
     <message>
-        <location line="+42"/>
+        <location filename="../libs/shell/app/celleditor.cpp" line="-1"/>
+        <location filename="../libs/page/app/proofingdialogs.cpp" line="+42"/>
         <location filename="../apps/write/app/spellpane.cpp" line="-45"/>
-        <location filename="../apps/crunch/app/celleditor.cpp" line="-1"/>
         <source>(No spelling suggestions)</source>
         <translation type="unfinished">(Keine Rechtschreibvorschläge)</translation>
     </message>
@@ -13027,15 +13027,15 @@ Jetzt von %2 herunterladen? (%3, einmalig.)</translation>
         <translation type="unfinished">Das Wort konnte nicht gespeichert werden.</translation>
     </message>
     <message>
-        <location line="+102"/>
+        <location filename="../libs/shell/app/celleditor.cpp" line="+5"/>
+        <location filename="../libs/shell/app/spelling.cpp" line="+102"/>
         <location filename="../libs/page/app/proofingdialogs.cpp" line="+2"/>
         <location filename="../apps/write/app/spellpane.cpp" line="+5"/>
-        <location filename="../apps/crunch/app/celleditor.cpp" line="+5"/>
         <source>Add to Dictionary</source>
         <translation type="unfinished">Zum Wörterbuch hinzufügen</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location filename="../libs/shell/app/spelling.cpp" line="+1"/>
         <source>The word can&apos;t be saved in your dictionary, so it is accepted only until you close the program.
 %1</source>
         <translation type="unfinished">Das Wort kann nicht in Ihrem Wörterbuch gespeichert werden und wird daher nur bis zum Schließen des Programms akzeptiert.
@@ -18158,6 +18158,23 @@ Open it in your email program, add recipients and send.</source>
         <location line="-1"/>
         <source>That picture is too large for a background.</source>
         <translation type="unfinished">Dieses Bild ist zu groß für einen Hintergrund.</translation>
+    </message>
+</context>
+<context>
+    <name>SheetController</name>
+    <message>
+        <location filename="../libs/shell/sheetedit/sheetcontroller.cpp" line="+593"/>
+        <source>That sheet is hidden.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>SheetPane</name>
+    <message>
+        <location filename="../libs/shell/sheetedit/sheetpane.cpp" line="+39"/>
+        <location line="+18"/>
+        <source>This workbook can&apos;t be opened here.</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -27283,17 +27300,18 @@ Quelle: %3</translation>
     </message>
     <message>
         <location line="-144"/>
-        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="+213"/>
+        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="+214"/>
         <source>The new workbook is getting ready. It can be changed in a moment.</source>
         <translation type="unfinished">Die neue Arbeitsmappe wird vorbereitet. Sie kann in Kürze bearbeitet werden.</translation>
     </message>
     <message>
-        <location line="+200"/>
+        <location filename="../libs/shell/sheetedit/sheetpane.cpp" line="+22"/>
+        <location filename="../apps/crunch/app/crunchwindow.cpp" line="+200"/>
         <source>Name box</source>
         <translation type="unfinished">Namenfeld</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location filename="../apps/crunch/app/crunchwindow.cpp" line="+1"/>
         <source>The address of the selected cell. Type an address, such as C5 or A1:D10, and press Enter to go there.</source>
         <translation type="unfinished">Die Adresse der markierten Zelle. Geben Sie eine Adresse ein, z. B. C5 oder A1:D10, und drücken Sie die Eingabetaste, um dorthin zu wechseln.</translation>
     </message>
@@ -27304,12 +27322,13 @@ Quelle: %3</translation>
         <translation type="unfinished">Funktion einfügen</translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location filename="../libs/shell/sheetedit/sheetpane.cpp" line="+4"/>
+        <location filename="../apps/crunch/app/crunchwindow.cpp" line="+11"/>
         <source>Formula bar</source>
         <translation type="unfinished">Bearbeitungsleiste</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location filename="../apps/crunch/app/crunchwindow.cpp" line="+1"/>
         <source>What the selected cell holds: its formula, or its value. Type here to change it, and press Enter.</source>
         <translation type="unfinished">Der Inhalt der markierten Zelle: ihre Formel oder ihr Wert. Geben Sie hier Text ein, um ihn zu ändern, und drücken Sie die Eingabetaste.</translation>
     </message>
@@ -27324,17 +27343,18 @@ Quelle: %3</translation>
         <translation type="unfinished">Die Zellen des Tabellenblatts. Die Pfeiltasten verschieben die Markierung; Strg und eine Pfeiltaste springen zum Rand der Daten.</translation>
     </message>
     <message>
-        <location line="+61"/>
+        <location filename="../libs/shell/sheetedit/sheetpane.cpp" line="+9"/>
+        <location filename="../apps/crunch/app/crunchwindow.cpp" line="+61"/>
         <source>Cell editor</source>
         <translation type="unfinished">Zelleneditor</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location filename="../apps/crunch/app/crunchwindow.cpp" line="+1"/>
         <source>The cell being typed into. Enter and Tab finish the entry; Escape gives it up.</source>
         <translation type="unfinished">Die Zelle, in die gerade geschrieben wird. Eingabetaste und Tab schließen die Eingabe ab; Esc verwirft sie.</translation>
     </message>
     <message>
-        <location line="+21"/>
+        <location line="+23"/>
         <source>Numerical Count</source>
         <translation type="unfinished">Numerische Anzahl</translation>
     </message>
@@ -27349,8 +27369,8 @@ Quelle: %3</translation>
         <translation>Maximum</translation>
     </message>
     <message>
-        <location line="-272"/>
-        <location line="+291"/>
+        <location line="-274"/>
+        <location line="+293"/>
         <location filename="../apps/crunch/app/crunchwindow_calc.cpp" line="+195"/>
         <location filename="../apps/crunch/app/crunchwindow_cells.cpp" line="+117"/>
         <location filename="../apps/crunch/app/crunchwindow_clip.cpp" line="+138"/>
@@ -27361,14 +27381,14 @@ Quelle: %3</translation>
         <location line="+28"/>
         <location filename="../apps/crunch/app/crunchwindow_csv.cpp" line="+99"/>
         <location filename="../apps/crunch/app/crunchwindow_drawborder.cpp" line="+40"/>
-        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="+382"/>
-        <location line="+57"/>
+        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="+324"/>
+        <location line="+19"/>
         <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="+138"/>
         <location line="+223"/>
         <location line="+74"/>
-        <location line="+170"/>
+        <location line="+148"/>
         <location line="+15"/>
-        <location line="+48"/>
+        <location line="+40"/>
         <location filename="../apps/crunch/app/crunchwindow_filter.cpp" line="+243"/>
         <location filename="../apps/crunch/app/crunchwindow_find.cpp" line="+178"/>
         <location line="+19"/>
@@ -27385,12 +27405,12 @@ Quelle: %3</translation>
         <translation type="unfinished">Bereit</translation>
     </message>
     <message>
-        <location line="-291"/>
+        <location line="-293"/>
         <source>End</source>
         <translation type="unfinished">Ende</translation>
     </message>
     <message>
-        <location line="+328"/>
+        <location line="+330"/>
         <source>Zoom</source>
         <translation>Zoom</translation>
     </message>
@@ -27407,7 +27427,7 @@ Quelle: %3</translation>
     <message>
         <location line="+9"/>
         <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="+1026"/>
-        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-494"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-464"/>
         <location line="+112"/>
         <location line="+77"/>
         <location line="+73"/>
@@ -27474,12 +27494,12 @@ Quelle: %3</translation>
     </message>
     <message>
         <location line="-64"/>
-        <location line="+447"/>
+        <location line="+424"/>
         <source>New Workbooks</source>
         <translation type="unfinished">Neue Arbeitsmappen</translation>
     </message>
     <message>
-        <location line="-441"/>
+        <location line="-418"/>
         <location line="+2"/>
         <source>Font of a new workbook</source>
         <translation>Schriftart einer neuen Arbeitsmappe</translation>
@@ -27496,12 +27516,12 @@ Quelle: %3</translation>
     </message>
     <message>
         <location line="+14"/>
-        <location line="+415"/>
+        <location line="+392"/>
         <source>Display</source>
         <translation type="unfinished">Anzeige</translation>
     </message>
     <message>
-        <location line="-410"/>
+        <location line="-387"/>
         <location line="+8"/>
         <location line="+3"/>
         <source>Gridline color</source>
@@ -27520,12 +27540,12 @@ Quelle: %3</translation>
     </message>
     <message>
         <location line="+43"/>
-        <location line="+346"/>
+        <location line="+323"/>
         <source>Privacy</source>
         <translation type="unfinished">Datenschutz</translation>
     </message>
     <message>
-        <location line="-276"/>
+        <location line="-253"/>
         <source>Split</source>
         <translation type="unfinished">Teilen</translation>
     </message>
@@ -27545,7 +27565,7 @@ Quelle: %3</translation>
         <translation type="unfinished">Feedback</translation>
     </message>
     <message>
-        <location line="+231"/>
+        <location line="+208"/>
         <source>The name %1 now stands for the cells selected.</source>
         <translation type="unfinished">Der Name %1 steht jetzt für die ausgewählten Zellen.</translation>
     </message>
@@ -27560,7 +27580,7 @@ Quelle: %3</translation>
         <translation type="unfinished">Fenster schließen, wenn Zielwertsuche oder Szenario-Übersicht fertig ist.</translation>
     </message>
     <message>
-        <location line="-852"/>
+        <location line="-829"/>
         <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-287"/>
         <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="+1303"/>
         <location filename="../apps/crunch/app/crunchwindow_themes.cpp" line="+39"/>
@@ -27584,7 +27604,7 @@ Quelle: %3</translation>
     </message>
     <message>
         <location line="+7"/>
-        <location line="+660"/>
+        <location line="+637"/>
         <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="-218"/>
         <location line="+6"/>
         <location line="+14"/>
@@ -27616,7 +27636,7 @@ Quelle: %3</translation>
         <translation type="unfinished">Speichern</translation>
     </message>
     <message>
-        <location line="-659"/>
+        <location line="-636"/>
         <source>Save As…</source>
         <translation type="unfinished">Speichern unter…</translation>
     </message>
@@ -27644,7 +27664,7 @@ Quelle: %3</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="-531"/>
+        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="-435"/>
         <location line="+56"/>
         <source>Undo</source>
         <translation type="unfinished">Rückgängig</translation>
@@ -27738,12 +27758,12 @@ Quelle: %3</translation>
     </message>
     <message>
         <location line="+44"/>
-        <location line="+505"/>
+        <location line="+482"/>
         <source>Editing</source>
         <translation type="unfinished">Bearbeiten</translation>
     </message>
     <message>
-        <location line="-500"/>
+        <location line="-477"/>
         <location line="+4"/>
         <source>After pressing Enter, move the selection</source>
         <translation>Markierung nach Drücken der Eingabetaste verschieben</translation>
@@ -27790,12 +27810,12 @@ Quelle: %3</translation>
     </message>
     <message>
         <location line="+36"/>
-        <location line="+331"/>
+        <location line="+308"/>
         <source>Custom Lists</source>
         <translation type="unfinished">Benutzerdefinierte Listen</translation>
     </message>
     <message>
-        <location line="-328"/>
+        <location line="-305"/>
         <source>A custom list is a row of words that Fill goes through, like the days of the week. Type one list on each line, with commas between the words. Type the first word in a cell and drag the fill handle to get the rest.</source>
         <translation type="unfinished">Eine benutzerdefinierte Liste ist eine Reihe von Wörtern, die die Ausfüllen-Funktion durchläuft, etwa die Wochentage. Geben Sie je Zeile eine Liste ein und trennen Sie die Wörter durch Kommas. Geben Sie das erste Wort in eine Zelle ein und ziehen Sie den Ausfüllpunkt, um den Rest zu erhalten.</translation>
     </message>
@@ -27830,7 +27850,7 @@ Quelle: %3</translation>
         <translation type="unfinished">Alles neu berechnen</translation>
     </message>
     <message>
-        <location line="+175"/>
+        <location line="+154"/>
         <source>An object&apos;s name is one to 255 characters.</source>
         <translation type="unfinished">Der Name eines Objekts umfasst 1 bis 255 Zeichen.</translation>
     </message>
@@ -28240,20 +28260,23 @@ Quelle: %3</translation>
         <translation type="unfinished">Steuerelement formatieren…</translation>
     </message>
     <message>
-        <location line="-10"/>
+        <location filename="../libs/shell/sheetedit/sheetcontroller.cpp" line="+87"/>
+        <location line="+5"/>
+        <location line="+5"/>
+        <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="-10"/>
         <location line="+27"/>
         <location filename="../apps/crunch/app/crunchwindow_clip.cpp" line="-282"/>
         <location line="+235"/>
         <location line="+41"/>
-        <location filename="../apps/crunch/app/crunchwindow_ops.cpp" line="+193"/>
-        <location line="+8"/>
+        <location filename="../apps/crunch/app/crunchwindow_ops.cpp" line="+181"/>
+        <location line="+7"/>
         <location line="+29"/>
         <location line="+8"/>
         <source>Copy</source>
         <translation>Kopieren</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="+6"/>
         <location line="+146"/>
         <source>Order</source>
         <translation>Reihenfolge</translation>
@@ -28316,7 +28339,7 @@ Quelle: %3</translation>
         <translation type="unfinished">Das Diagramm wurde mit den angezeigten Zahlen eingefügt: Es liest nicht die Zellen dieser Arbeitsmappe.</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow.cpp" line="-224"/>
+        <location filename="../apps/crunch/app/crunchwindow.cpp" line="-203"/>
         <source>Select All</source>
         <translation type="unfinished">Alles auswählen</translation>
     </message>
@@ -28424,7 +28447,7 @@ Quelle: %3</translation>
         <translation type="unfinished">Ausschneiden</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow.cpp" line="+409"/>
+        <location filename="../apps/crunch/app/crunchwindow.cpp" line="+386"/>
         <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="-34"/>
         <location line="+17"/>
         <location line="+12"/>
@@ -28437,8 +28460,8 @@ Quelle: %3</translation>
         <translation type="unfinished">Einfügen</translation>
     </message>
     <message>
-        <location line="-892"/>
-        <location filename="../apps/crunch/app/crunchwindow_ops.cpp" line="-201"/>
+        <location line="-869"/>
+        <location filename="../apps/crunch/app/crunchwindow_ops.cpp" line="-188"/>
         <location line="+1"/>
         <location line="+43"/>
         <location filename="../apps/crunch/app/crunchwindow_quick.cpp" line="+56"/>
@@ -28503,29 +28526,31 @@ Quelle: %3</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+489"/>
+        <location line="+453"/>
         <location line="+4"/>
         <source>Justify</source>
         <translation type="unfinished">Blocksatz</translation>
     </message>
     <message>
-        <location line="-492"/>
+        <location line="-456"/>
         <source>Across Worksheets…</source>
         <translation type="unfinished">Über Arbeitsblätter…</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+507"/>
+        <location line="+471"/>
         <source>Flash Fill</source>
         <translation type="unfinished">Blitzvorschau</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="+351"/>
+        <location filename="../libs/shell/sheetedit/sheetcontroller.cpp" line="-49"/>
+        <location line="+6"/>
+        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="+305"/>
         <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-395"/>
         <location line="+543"/>
-        <location filename="../apps/crunch/app/crunchwindow_ops.cpp" line="-505"/>
+        <location filename="../apps/crunch/app/crunchwindow_ops.cpp" line="-469"/>
         <location line="+88"/>
-        <location line="+171"/>
+        <location line="+135"/>
         <location line="+114"/>
         <location line="+73"/>
         <location line="+6"/>
@@ -28537,20 +28562,23 @@ Quelle: %3</translation>
         <translation type="unfinished">Füllbereich</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_ops.cpp" line="-400"/>
-        <location line="+37"/>
+        <location line="+38"/>
+        <location filename="../apps/crunch/app/crunchwindow_ops.cpp" line="-376"/>
+        <location line="+36"/>
         <source>There are too many cells to copy.</source>
         <translation type="unfinished">Es sind zu viele Zellen zum Kopieren vorhanden.</translation>
     </message>
     <message>
-        <location line="-29"/>
+        <location line="-5"/>
+        <location line="+10"/>
+        <location filename="../apps/crunch/app/crunchwindow_ops.cpp" line="-29"/>
         <location line="+37"/>
         <location line="+24"/>
         <source>Move</source>
         <translation type="unfinished">Verschieben</translation>
     </message>
     <message>
-        <location line="-19"/>
+        <location filename="../apps/crunch/app/crunchwindow_ops.cpp" line="-19"/>
         <source>Copied the cells to the sheet &quot;%1&quot;.</source>
         <translation type="unfinished">Die Zellen wurden in das Blatt &quot;%1&quot; kopiert.</translation>
     </message>
@@ -28560,7 +28588,7 @@ Quelle: %3</translation>
         <translation type="unfinished">Die Zellen wurden in das Blatt &quot;%1&quot; verschoben.</translation>
     </message>
     <message>
-        <location line="+104"/>
+        <location line="+81"/>
         <location line="+1"/>
         <source>Fill Options</source>
         <translation type="unfinished">Ausfülloptionen</translation>
@@ -28691,7 +28719,9 @@ Quelle: %3</translation>
         <translation type="unfinished">Diese Arbeitsmappe enthält nur ein Blatt, daher gibt es kein weiteres Blatt zum Ausfüllen.</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="+164"/>
+        <location filename="../libs/shell/sheetedit/sheetcontroller.cpp" line="+24"/>
+        <location line="+4"/>
+        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="+94"/>
         <location filename="../apps/crunch/app/crunchwindow_filter.cpp" line="-215"/>
         <location filename="../apps/crunch/app/crunchwindow_format.cpp" line="-843"/>
         <location line="+607"/>
@@ -29352,7 +29382,7 @@ Quelle: %3</translation>
         <location line="+76"/>
         <location filename="../apps/crunch/app/crunchwindow_calc.cpp" line="-12"/>
         <location line="+118"/>
-        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="+225"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="+195"/>
         <source>Calculation</source>
         <translation type="unfinished">Berechnung</translation>
     </message>
@@ -29721,7 +29751,9 @@ Quelle: %3</translation>
         <translation>Gehe zu</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow.cpp" line="+512"/>
+        <location filename="../libs/shell/sheetedit/sheetcontroller.cpp" line="-131"/>
+        <location line="+6"/>
+        <location filename="../apps/crunch/app/crunchwindow.cpp" line="+491"/>
         <location filename="../apps/crunch/app/crunchwindow_find.cpp" line="-74"/>
         <location line="+8"/>
         <location line="+4"/>
@@ -30313,7 +30345,7 @@ Quelle: %3</translation>
         <location line="+20"/>
         <location line="+3"/>
         <location line="+2"/>
-        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="-281"/>
+        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="-210"/>
         <location line="+1"/>
         <source>Default Width</source>
         <translation type="unfinished">Standardbreite</translation>
@@ -30777,7 +30809,7 @@ Quelle: %3</translation>
         <translation type="unfinished">Zellen, die die Tabelle umfassen soll (die erste Zelle bleibt erhalten):</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow.cpp" line="-681"/>
+        <location filename="../apps/crunch/app/crunchwindow.cpp" line="-660"/>
         <location filename="../apps/crunch/app/crunchwindow_quick.cpp" line="-484"/>
         <location filename="../apps/crunch/app/crunchwindow_tables.cpp" line="+59"/>
         <source>Count</source>
@@ -31112,7 +31144,7 @@ Quelle: %3</translation>
         <translation type="unfinished">Link ändern</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="+169"/>
+        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="+156"/>
         <location filename="../apps/crunch/app/crunchwindow_notes.cpp" line="-1"/>
         <location line="+1"/>
         <location line="+6"/>
@@ -31465,7 +31497,7 @@ Quelle: %3</translation>
         <translation type="unfinished">Leerzellen überspringen</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow.cpp" line="+577"/>
+        <location filename="../apps/crunch/app/crunchwindow.cpp" line="+554"/>
         <source>&quot;%1&quot; is not an address JeffCrunch can go to.</source>
         <translation type="unfinished">„%1“ ist keine Adresse, zu der JeffCrunch wechseln kann.</translation>
     </message>
@@ -31485,7 +31517,7 @@ Quelle: %3</translation>
         <translation type="unfinished">Berechnung angehalten</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="-405"/>
+        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="-347"/>
         <source>Undo %1 (%2)</source>
         <translation type="unfinished">%1 rückgängig machen (%2)</translation>
     </message>
@@ -31516,29 +31548,29 @@ Quelle: %3</translation>
     </message>
     <message>
         <location line="+4"/>
-        <location line="+487"/>
+        <location line="+371"/>
         <location filename="../apps/crunch/app/crunchwindow_ops.cpp" line="-48"/>
         <source>A large change is still being made. It can be changed again when that is done.</source>
         <translation type="unfinished">Eine umfangreiche Änderung wird noch ausgeführt. Weitere Änderungen sind möglich, sobald sie abgeschlossen ist.</translation>
     </message>
     <message>
-        <location line="-483"/>
+        <location line="-367"/>
         <source>Finish the Function Arguments dialog first.</source>
         <translation type="unfinished">Schließen Sie zuerst das Dialogfeld „Funktionsargumente“ ab.</translation>
     </message>
     <message>
-        <location line="+295"/>
+        <location line="+250"/>
         <location line="+2"/>
         <source>Format Text</source>
         <translation type="unfinished">Text formatieren</translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+10"/>
         <source>Array Formula</source>
         <translation type="unfinished">Matrixformel</translation>
     </message>
     <message numerus="yes">
-        <location line="+236"/>
+        <location line="+166"/>
         <source>Redid %1 of %n action(s)</source>
         <translation type="unfinished">
             <numerusform>%1 von %n Aktion wiederholt</numerusform>
@@ -31554,29 +31586,33 @@ Quelle: %3</translation>
         </translation>
     </message>
     <message>
-        <location line="+46"/>
+        <location line="+41"/>
         <location filename="../apps/crunch/app/crunchwindow_print.cpp" line="+42"/>
         <source>That can&apos;t be done on several ranges at once. Select one range, and try again.</source>
         <translation type="unfinished">Das kann nicht auf mehreren Bereichen gleichzeitig ausgeführt werden. Wählen Sie einen Bereich aus und versuchen Sie es erneut.</translation>
     </message>
     <message>
+        <location filename="../libs/shell/sheetedit/sheetcontroller.cpp" line="-181"/>
+        <location line="+7"/>
+        <location line="+50"/>
         <location filename="../apps/crunch/app/crunchwindow_cells.cpp" line="-262"/>
         <location line="+26"/>
-        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="-585"/>
+        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="-464"/>
         <location line="+31"/>
-        <location line="+297"/>
+        <location line="+239"/>
         <location filename="../apps/crunch/app/crunchwindow_function.cpp" line="+109"/>
         <location filename="../apps/crunch/app/crunchwindow_point.cpp" line="+239"/>
         <source>Edit</source>
         <translation type="unfinished">Bearbeiten</translation>
     </message>
     <message>
+        <location line="+0"/>
         <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="+0"/>
         <source>Formula</source>
         <translation>Formel</translation>
     </message>
     <message>
-        <location line="+226"/>
+        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="+163"/>
         <source>Redone: %1</source>
         <translation type="unfinished">Wiederholt: %1</translation>
     </message>
@@ -31586,7 +31622,7 @@ Quelle: %3</translation>
         <translation type="unfinished">Rückgängig gemacht: %1</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-486"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-456"/>
         <source>%1 can&apos;t open &quot;%2&quot;.
 The file isn&apos;t there.</source>
         <translation type="unfinished">%1 kann „%2“ nicht öffnen.
@@ -31652,7 +31688,7 @@ Die Datei ist nicht vorhanden.</translation>
 %2</translation>
     </message>
     <message>
-        <location line="+113"/>
+        <location line="+91"/>
         <source>That sheet is hidden. Use Unhide Sheet to show it first.</source>
         <translation type="unfinished">Dieses Blatt ist ausgeblendet. Blenden Sie es zuerst mit Blatt einblenden ein.</translation>
     </message>
@@ -31668,7 +31704,7 @@ Die Datei ist nicht vorhanden.</translation>
         <translation type="unfinished">Die Berechnung wurde angehalten, daher wurde das Speichern abgebrochen. Speichern Sie erneut, wenn Sie möchten.</translation>
     </message>
     <message>
-        <location line="+40"/>
+        <location line="+32"/>
         <source>This workbook has more to work out than one calculation does. The formulas that were left keep the values they had, and are worked out the next time you change something.</source>
         <translation type="unfinished">Diese Arbeitsmappe hat mehr zu berechnen, als eine Berechnung umfasst. Die übrigen Formeln behalten ihre bisherigen Werte und werden beim nächsten Ändern berechnet.</translation>
     </message>
@@ -31857,7 +31893,7 @@ Die Datei ist nicht vorhanden.</translation>
         <translation type="unfinished">%1 gespeichert. Zeilen, Spalten, Zellen und Objekte, die vor diesem Speichern gelöscht wurden, können jetzt nicht mehr rückgängig gemacht werden, ebenso wenig das, was davor getan wurde.</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow.cpp" line="-808"/>
+        <location filename="../apps/crunch/app/crunchwindow.cpp" line="-785"/>
         <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="-124"/>
         <source>Save a Copy…</source>
         <translation type="unfinished">Kopie speichern…</translation>
@@ -31883,7 +31919,7 @@ Die Datei ist nicht vorhanden.</translation>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_calc.cpp" line="-172"/>
         <location filename="../apps/crunch/app/crunchwindow_csv.cpp" line="-59"/>
-        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-430"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-400"/>
         <location filename="../apps/crunch/app/crunchwindow_print.cpp" line="+39"/>
         <location filename="../apps/crunch/app/crunchwindow_protect.cpp" line="+68"/>
         <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="-63"/>
@@ -48799,7 +48835,7 @@ Die Datei kann nicht gelesen werden.</translation>
 <context>
     <name>jp::FormulaHelper</name>
     <message>
-        <location filename="../apps/crunch/app/formulahelper.cpp" line="+32"/>
+        <location filename="../libs/shell/app/formulahelper.cpp" line="+32"/>
         <source>Functions and names that fit</source>
         <translation type="unfinished">Passende Funktionen und Namen</translation>
     </message>
@@ -72555,7 +72591,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
 <context>
     <name>jp::crunch::EditSession</name>
     <message numerus="yes">
-        <location filename="../libs/shell/sheetedit/editsession.cpp" line="+1442"/>
+        <location filename="../libs/shell/sheetedit/editsession.cpp" line="+1447"/>
         <source>Clearing %n cell(s)</source>
         <translation type="unfinished">
             <numerusform>%n Zelle wird gelöscht</numerusform>
@@ -72894,8 +72930,8 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
     <message>
         <location line="+85"/>
         <location filename="../libs/shell/sheetedit/editpaste.cpp" line="-405"/>
-        <location filename="../libs/shell/sheetedit/editsession.cpp" line="-626"/>
-        <location line="+727"/>
+        <location filename="../libs/shell/sheetedit/editsession.cpp" line="-631"/>
+        <location line="+732"/>
         <location line="+27"/>
         <location line="+128"/>
         <source>You can&apos;t change part of an array or a data table.</source>
@@ -73224,7 +73260,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <location filename="../libs/shell/sheetedit/editpaste.cpp" line="-449"/>
         <location line="+185"/>
         <location filename="../libs/shell/sheetedit/editrecommend.cpp" line="+18"/>
-        <location filename="../libs/shell/sheetedit/editsession.cpp" line="-750"/>
+        <location filename="../libs/shell/sheetedit/editsession.cpp" line="-755"/>
         <location filename="../libs/shell/sheetedit/sheettransfer.cpp" line="-66"/>
         <location line="+80"/>
         <source>The workbook is still being opened. It can be changed when it is open.</source>
@@ -73532,7 +73568,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
     </message>
     <message>
         <location line="+70"/>
-        <location line="+67"/>
+        <location line="+72"/>
         <location line="+170"/>
         <source>Typing in %1</source>
         <translation type="unfinished">Eingabe in %1</translation>
@@ -76284,7 +76320,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
 <context>
     <name>jp::crunch::Functions</name>
     <message>
-        <location filename="../apps/crunch/core/functioninfo.cpp" line="+18"/>
+        <location filename="../libs/shell/core/functioninfo.cpp" line="+18"/>
         <source>Gives one value when a condition holds and another when it does not.</source>
         <translation type="unfinished">Gibt einen Wert zurück, wenn eine Bedingung erfüllt ist, und einen anderen, wenn nicht.</translation>
     </message>
@@ -80808,7 +80844,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
 <context>
     <name>jp::crunch::SheetTabBar</name>
     <message>
-        <location filename="../apps/crunch/app/sheettabs.cpp" line="+55"/>
+        <location filename="../libs/shell/app/sheettabs.cpp" line="+55"/>
         <source>Sheets</source>
         <translation type="unfinished">Blätter</translation>
     </message>
