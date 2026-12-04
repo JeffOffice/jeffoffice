@@ -2013,15 +2013,17 @@ static bool paintItemInView(QPainter *p, const PaintContext &ctx, const Item &it
     const Effects &fx = it.fx;
     const bool effects = fx.shadow.on || (fx.glow.on && fx.glow.size > 0) || fx.reflection.on || fx.softEdge > 0 || fx.rot3d.x || fx.rot3d.y || fx.bevel.type;
     const ColorView view = ctx.opt.colorView;
-    const bool one = effects || kinds.size() == 1 || bwModeIsUniform(view, mode);
+    // (Gray view, Black or White: text and the outline of an object with a fill take the opposite tone where they would match it, as in Black and White view)
+    const bool flip = view == ColorView::Gray && (mode == BwMode::Black || mode == BwMode::White);
+    const bool one = effects || kinds.size() == 1 || (!flip && bwModeIsUniform(view, mode));
     if (ctx.opt.viewVector && view == ColorView::Gray) {
         // (a mode that leaves the grays as they are needs nothing: the PDF makes them gray itself)
         if (mode == BwMode::Auto || mode == BwMode::Color || mode == BwMode::Gray) return false;
         std::shared_ptr<InkImageCache> own = ctx.opt.inkCache ? ctx.opt.inkCache : std::make_shared<InkImageCache>();
-        auto vector = [&](unsigned mask, InkKind ink) {
+        auto vector = [&](unsigned mask, InkKind ink, BwMode inkMode) {
             p->save();
             {
-                InkMapDevice dev(p, view, mode, ink, own.get());
+                InkMapDevice dev(p, view, inkMode, ink, own.get());
                 QPainter ip(&dev);
                 ip.setWorldTransform(p->worldTransform());
                 PaintContext c = ctx;
@@ -2038,8 +2040,12 @@ static bool paintItemInView(QPainter *p, const PaintContext &ctx, const Item &it
             }
             p->restore();
         };
-        if (one) vector(kAllInk, kinds.first());
-        else for (InkKind k : kinds) vector(inkBit(k), k);
+        if (one) vector(kAllInk, kinds.first(), mode);
+        else for (InkKind k : kinds) {
+            const bool mark = k == InkKind::Text;   // (printing to a PDF flips the text only: the outline cannot be split into its parts over the fill and over the page)
+            const bool filled = (it.type() == ItemType::Shape || it.type() == ItemType::Text) && !it.fill.isNone();
+            vector(inkBit(k), k, flip && mark && filled ? (mode == BwMode::Black ? BwMode::White : BwMode::Black) : mode);
+        }
         return true;
     }
     const double pad = 4 + 6 * it.stroke.width + (effects ? 120 : 0);
@@ -2065,8 +2071,19 @@ static bool paintItemInView(QPainter *p, const PaintContext &ctx, const Item &it
         Renderer::paintItem(&ip, c, it);
         ip.end();
         InkUnder under{ctx.tones.get(), px.topLeft(), ownFill.isNull() ? nullptr : &ownFill};
-        const QImage out = convertInkImage(img, view, mode, ink, view == ColorView::BlackWhite ? &under : nullptr, chart);
-        if (view == ColorView::BlackWhite && ink == InkKind::Fill) ownFill = out;
+        QImage out = convertInkImage(img, view, mode, ink, view == ColorView::BlackWhite ? &under : nullptr, chart);
+        if (flip && !one && (ink == InkKind::Line || ink == InkKind::Text) && !ownFill.isNull()) {
+            // (Gray view: where the object's own fill lies under it, the tone is the opposite of the fill's)
+            for (int y = 0; y < out.height(); ++y) {
+                QRgb *row = reinterpret_cast<QRgb *>(out.scanLine(y));
+                const QRgb *fillRow = reinterpret_cast<const QRgb *>(ownFill.constScanLine(y));
+                for (int x = 0; x < out.width(); ++x) {
+                    const int a = qAlpha(row[x]);
+                    if (a && qAlpha(fillRow[x])) { const int v = qRed(row[x]) * 2 < a ? a : 0; row[x] = qRgba(v, v, v, a); }
+                }
+            }
+        }
+        if ((view == ColorView::BlackWhite || (flip && !one)) && ink == InkKind::Fill) ownFill = out;
         p->save();
         p->setWorldTransform(dev.inverted() * p->worldTransform());
         p->drawImage(px.topLeft(), out);

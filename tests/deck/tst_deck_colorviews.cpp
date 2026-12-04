@@ -264,6 +264,42 @@ private Q_SLOTS:
         }
     }
 
+    // Gray view, the choices Black and White, for an object WITH a fill (the cells written out): the fill is the named tone, and its text and the part of its outline over the fill are the
+    // opposite tone (they would match the fill and cannot be seen; printing to a PDF flips the text only); the part of the outline off the fill, over the page, keeps the named tone. With no fill (the test above) they keep it.
+    //   Black: fill 0, text 255, outline over the fill 255, outline over the page 0.   White: fill 255, text 0, outline over the fill 0, outline over the page 255 (the page is white).
+    void blackAndWhiteInGrayKeepTheirTextAndOutlineVisibleOnTheirFill()
+    {
+        struct Cells { BwMode mode; int fill, text, lineOnFill, lineOnPage; };
+        const Cells table[] = {{BwMode::Black, 0, 255, 255, 0}, {BwMode::White, 255, 0, 0, 255}};
+        for (bool vector : {false, true})
+            for (const Cells &c : table) {
+                auto d = showDeck(1);
+                Page &page = *d->pages[0];
+                page.items.clear();
+                deck::setSlideBackground(page, Qt::white);
+                page.showMasterItems = false;
+                auto s = shapeWithText(QRectF(100, 60, 300, 200), Fill::solid(ColorRef::rgb(kRed)), Stroke::line(ColorRef::rgb(kBlue), 24), *d, QStringLiteral("Ab"), 70, kRed);
+                s->bwMode = c.mode;
+                page.items.push_back(s);
+                LayoutCache cache;
+                PaintContext ctx;
+                ctx.doc = d.get();
+                ctx.cache = &cache;
+                ctx.opt.output = true;
+                ctx.opt.colorView = ColorView::Gray;
+                ctx.opt.viewVector = vector;
+                const QImage img = Renderer::renderToImage(ctx, 0, 1.0, false);
+                const QString what = QStringLiteral("%1, vector %2").arg(bwModeName(c.mode)).arg(vector);
+                QVERIFY2(flatGray(img, QRect(350, 80, 10, 10)) == c.fill, qPrintable(what + QStringLiteral(": fill")));
+                QVERIFY2(flatGray(img, QRect(106, 140, 4, 40)) == (vector ? c.fill : c.lineOnFill), qPrintable(what + QStringLiteral(": outline over the fill")));
+                QVERIFY2(flatGray(img, QRect(90, 140, 4, 40)) == c.lineOnPage, qPrintable(what + QStringLiteral(": outline over the page")));
+                bool textFound = false;   // (the text's tone is on the page where the fill is the other one)
+                for (int y = 90; y < 230; ++y)
+                    for (int x = 130; x < 370; ++x) textFound = textFound || qGray(img.pixel(x, y)) == c.text;
+                QVERIFY2(textFound, qPrintable(what + QStringLiteral(": text")));
+            }
+    }
+
     // The color view makes no conversion at all (an object with a mode is drawn as it is), and a mode of Color keeps color in the other views.
     void colorViewConvertsNothing()
     {
