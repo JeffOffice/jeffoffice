@@ -6635,6 +6635,11 @@
         {
          "hide_soon": true,
          "status": "done",
+         "text": "7d0888db5c767cb079cd9df0bf2e97da653d581c43363a77e427185a76274781"
+        },
+        {
+         "hide_soon": true,
+         "status": "done",
          "text": "676daa6880824eaa22de89f81eed0c3802660b5398dfc36a5317d952cfaf5c93"
         }
        ]
@@ -17841,6 +17846,18 @@
    "en": "`.jpub` files",
    "es": "Archivos `.jpub`",
    "fr": "Fichiers `.jpub`",
+   "soon": {
+    "drop": true,
+    "en": "",
+    "es": "",
+    "fr": ""
+   }
+  },
+  "7d0888db5c767cb079cd9df0bf2e97da653d581c43363a77e427185a76274781": {
+   "drop": false,
+   "en": "Copy or cut a chart, or an object from another program, in one window and paste it whole into another window, with its numbers and workbook. The paste undoes as a single step.",
+   "es": "Copie o corte un gráfico, o un objeto de otro programa, en una ventana y péguelo completo en otra ventana, con sus números y su libro. El pegado se deshace en un solo paso.",
+   "fr": "Copiez ou coupez un graphique, ou un objet d’un autre programme, dans une fenêtre et collez-le en entier dans une autre fenêtre, avec ses chiffres et son classeur. Le collage s’annule en une seule étape.",
    "soon": {
     "drop": true,
     "en": "",
