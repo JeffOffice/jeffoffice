@@ -222,6 +222,7 @@ bool WorkbookLoader::startBytes(const QByteArray &bytes, QString *why)
         m_state->sliceSteps = m_sliceSteps;
         m_state->maxSlices = m_maxSlices;
         m_state->manualAllowed = m_manualAllowed;
+        m_state->neverFollowLinks = m_neverFollowLinks;
         m_state->tablesAutomatic = m_tablesAutomatic;
         m_result = std::make_shared<LoadedBook>();
         m_result->neverFollowLinks = m_neverFollowLinks;
@@ -237,7 +238,7 @@ bool WorkbookLoader::startBytes(const QByteArray &bytes, QString *why)
         if (bytes.size() > kInThreadMaxBytes) return refuse(QCoreApplication::translate("jp::crunch::Loader", "This workbook is too large to edit here."));
         if (!loadFirstScreen(QString(), result.get(), cancelled, &problem, nullptr, bytes, QString(), true)) return refuse(problem);
         Q_EMIT firstScreen();
-        if (!loadWhole(result.get(), cancelled, nullptr, &state->cancel, &state->pace, true, &problem)) return refuse(problem);
+        if (!loadWhole(result.get(), cancelled, nullptr, &state->cancel, &state->pace, true, &problem, state->neverFollowLinks.load())) return refuse(problem);
         if (const int word = state->tablesAutomatic.load(); word >= 0 && result->calc) result->calc->setDataTablesAutomatic(word != 0);
         state->manual = state->manualAllowed.load() && result->book && result->book->info().calcMode == jp::office::sheet::CalcMode::Manual && !result->book->info().fullCalcOnLoad && !result->book->info().calcUnfinished;
         Calculation *calc = result->calc.get();
@@ -273,6 +274,7 @@ void WorkbookLoader::begin(const QString &path, const std::shared_ptr<const jp::
     cancel();
     m_state = std::make_shared<State>();
     m_state->manualAllowed = m_manualAllowed;
+    m_state->neverFollowLinks = m_neverFollowLinks;
     m_state->pace = m_pace;
     m_state->calcPace = m_calcPace;
     m_state->tablesAutomatic = m_tablesAutomatic;
@@ -460,7 +462,7 @@ bool loadFirstScreen(const QString &path, LoadedBook *out, const std::function<b
 }
 
 bool loadWhole(LoadedBook *out, const std::function<bool()> &cancelled, const std::function<void(int, qint64)> &progress, const std::atomic<bool> *cancelFlag, const std::atomic<int> *pace, bool inThread,
-               QString *refused)
+               QString *refused, bool neverFollowLinks)
 {
     QElapsedTimer total;
     total.start();
@@ -481,7 +483,7 @@ bool loadWhole(LoadedBook *out, const std::function<bool()> &cancelled, const st
     out->externals = jp::office::sheet::ExternalBooks::read(*out->book, out->path.isEmpty() ? QString() : QFileInfo(out->path).absolutePath(), out->path.isEmpty() ? QDateTime() : QFileInfo(out->path).lastModified());
     // (a workbook with no links has the list too: a formula typed with the name of an open workbook makes the first)
     if (!out->externals) out->externals = std::make_shared<jp::office::sheet::ExternalBooks>();
-    if (out->neverFollowLinks) out->externals->setNeverRead(true);   // (before the calculation is made: no file is asked about, none is read)
+    if (out->neverFollowLinks || neverFollowLinks) out->externals->setNeverRead(true);   // (before the calculation is made: no file is asked about, none is read)
     options.externals = out->externals;
     auto calc = std::make_unique<Calculation>(*out->book, options);
     calc->setFilePath(out->path);
@@ -869,7 +871,7 @@ void WorkbookLoader::run(const QString &path, const std::shared_ptr<const jp::of
     }
     if (cancelled()) return;
     send([self] { if (self) Q_EMIT self->firstScreen(); });
-    if (!loadWhole(result.get(), cancelled, [&](int sheet, qint64 cells) { send([self, sheet, cells] { if (self) Q_EMIT self->progress(sheet, cells); }); }, &state->cancel, &state->pace)) return;
+    if (!loadWhole(result.get(), cancelled, [&](int sheet, qint64 cells) { send([self, sheet, cells] { if (self) Q_EMIT self->progress(sheet, cells); }); }, &state->cancel, &state->pace, false, nullptr, state->neverFollowLinks.load())) return;
     // (a workbook that is worked out by hand is shown with the results its file holds, unless the file asks for them to be worked out when it is opened)
     if (const int word = state->tablesAutomatic.load(); word >= 0 && result->calc) result->calc->setDataTablesAutomatic(word != 0);   // (said while the file was being read)
     state->manual = state->manualAllowed.load() && result->book && result->book->info().calcMode == jp::office::sheet::CalcMode::Manual && !result->book->info().fullCalcOnLoad && !result->book->info().calcUnfinished;

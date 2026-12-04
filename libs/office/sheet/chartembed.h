@@ -12,6 +12,7 @@
 // its that read the cells show the new numbers.
 
 #include "office/chart.h"
+#include "sheet/chartdata.h"
 #include "sheet/chartops.h"
 
 #include <QByteArray>
@@ -33,6 +34,22 @@ QString embeddedChartProblem(const Chart &chart, const QByteArray &workbook, Cha
 // Whether the chart's references can be followed into the workbook's sheet (one block of one sheet for each series, as above, with no check of what the cells hold: a cell may hold a formula);
 // empty when they can, else the sentence. The chart given is the one that names the workbook (externalDataId), not the one chartWithoutBook makes of it.
 QString embeddedChartSheetProblem(const Chart &chart);
+
+// The block layout of a chart made here: the points run down one column (or along one row) for each series, the series' columns are side by side (the rows, for the other way), each series' name is
+// the cell just over (before) its numbers, and the words under the points (a scatter's x numbers) are the column just before the first series (the row over it). A chart that reads that layout
+// is one whose numbers a person can rearrange (Select Data, Swap Rows and Columns) whatever its cells now hold.
+bool chartReadsBlock(const Chart &chart);
+// What the cells just past the chart's block say: a series is added for a column filled just right of the last (a name over it, and a number in it), a point for a row filled just below the last
+// (a word or a number in it), and a series or point whose last column or row is empty in all its cells is taken away (never the last one); a gap column or row is not taken. The references
+// are made to say so (the values come from the cells afterward: applyChartCells). False, the chart as it was, when it reads no block, or nothing changed. No series is added to a pie,
+// doughnut, stock, or bubble chart (they hold the number of series they have).
+bool chartGrowToCells(Chart *chart, const ChartCells &cells);
+// The mark a workbook made here keeps after a sheet's edit (a hidden name), so that a chart that reads its block is known for one made here.
+QString chartBookMarkName();
+bool chartBookIsMarked(const QByteArray &workbook);
+// `edited` is `before` (with its references: the chart as its part names its cells) after an edit that had them taken away (chartWithoutBook); when it still has, series for series in any order, the
+// numbers `before` had, the references go back on it (and the workbook it names) and this is true; else nothing changed.
+bool chartReattachRefs(const Chart &before, Chart *edited);
 
 // The edit: the chart's stored values and the workbook's cells made as `data` says (the same shape the grid had). `newWorkbook` is the workbook's bytes after. False, nothing changed, when
 // the chart can't be followed (embeddedChartProblem says why), the data has another shape, or it is not usable. A chart and workbook that are changed only in what the data changed.

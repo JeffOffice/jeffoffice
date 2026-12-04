@@ -531,10 +531,10 @@ QByteArray WriteWindow::chartWorkbook()
     return at >= 0 ? write::chartWorkbookAt(*m_doc, at) : QByteArray();
 }
 
-bool WriteWindow::chartSheetSource(office::Chart *chart, QByteArray *workbook)
+bool WriteWindow::chartSheetSource(office::Chart *chart, QByteArray *workbook, bool *ours)
 {
     const int at = m_doc ? m_view->selectedPicture() : -1;
-    return at >= 0 && write::chartSheetSourceAt(*m_doc, at, chart, workbook);
+    return at >= 0 && write::chartSheetSourceAt(*m_doc, at, chart, workbook, ours);
 }
 
 bool WriteWindow::changeChartSheet(const QString &label, const QByteArray &book, const std::function<bool(office::Chart &)> &putValues)

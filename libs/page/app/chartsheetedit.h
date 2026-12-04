@@ -29,13 +29,17 @@ public:
     ~ChartSheetEdit() override;
 
     // Opens `book` (the .xlsx bytes) for the chart; false, with the reason in words, when the workbook is refused (past the limits of the in-thread mode, unreadable, or without the sheet the chart reads).
-    bool open(const office::Chart &chart, const QByteArray &book, QString *why);
+    // `ours`: the chart was made here (its cells are the block layout of chartReadsBlock): Done takes in a series or a point that the cells just past the block make (chartGrowToCells), puts the mark
+    // of a workbook made here in the workbook, and says before it is accepted that the cells no longer are the block.
+    bool open(const office::Chart &chart, const QByteArray &book, QString *why, bool ours = false);
     crunch::SheetPane *pane() const { return m_pane; }
     // Whether anything was changed in the sheet since it was opened.
     bool changed() const;
     // After Done: the workbook's bytes, and the chart's stored values made as the cells hold them now; false (the words in `why`) when the chart can't read its cells.
     QByteArray workbook() const { return m_result; }
     bool putValues(office::Chart &chart, QString *why) const;
+    // The cells the chart reads, as the sheet marks them (one color for each series' name and numbers, one for the words under the points): the ranges, as the sheet's own text writes them.
+    QStringList readRanges() const;
     // The sentence on show under the grid (a refusal from the sheet, or the note of a calculation that did not work out every formula).
     QString notice() const;
 
@@ -49,12 +53,17 @@ private:
     void say(const QString &words);
     // Empty when the cells the chart reads are where they were, else the sentence.
     QString structureProblem() const;
+    void showMarks();
+    void widenColumns();
 
     crunch::SheetPane *m_pane = nullptr;
-    QLabel *m_notice = nullptr;
+    QLabel *m_notice = nullptr, *m_reads = nullptr;
     QStringList m_sheets;
     office::Chart m_chart;   // the chart as it was when the sheet was opened
     QByteArray m_result;
+    bool m_ours = false, m_marked = false;
+    int m_leaveAsked = -1;   // the step of the sheet's Undo at which the leaving of the block was said (a second Done with no other change accepts it)
+    int m_sheetOf = -1;      // the sheet the chart reads
 };
 
 } // namespace jp

@@ -125,7 +125,7 @@ bool loadFirstScreen(const QString &path, LoadedBook *out, const std::function<b
 // to wait at each step of the read (see WorkbookLoader::setPace).
 // With `inThread`, the workbook is refused (false, the reason in words in `*refused`) when it has more cells or formulas than kInThreadMax..., or could not be read whole.
 bool loadWhole(LoadedBook *out, const std::function<bool()> &cancelled, const std::function<void(int sheet, qint64 cells)> &progress, const std::atomic<bool> *cancelFlag = nullptr,
-               const std::atomic<int> *pace = nullptr, bool inThread = false, QString *refused = nullptr);
+               const std::atomic<int> *pace = nullptr, bool inThread = false, QString *refused = nullptr, bool neverFollowLinks = false);
 
 // (The package of a new, empty workbook, BlankDefaults and blankWorkbookBytes, is in sheet/blankbook.h: a chart made in a document is given one too.)
 using jp::office::sheet::BlankDefaults;
@@ -284,6 +284,7 @@ private:
         std::atomic<int> refuse{0};           // holds to refuse (see refuseHolds)
         std::atomic<bool> manual{false};      // the workbook is worked out by hand
         std::atomic<bool> manualAllowed{true};
+        std::atomic<bool> neverFollowLinks{false};
         std::atomic<int> sheetCalc{-1};       // a sheet whose formulas are to be worked out (by hand)
         std::atomic<bool> urgent{false};      // a change was made: the first values it makes go to the window as soon as they are there
         std::atomic<int> tablesAutomatic{-1}; // the window's word on whether what-if tables are worked out with the formulas (1 yes, 0 no), or -1: it has said nothing, and the file's setting stands
@@ -315,8 +316,8 @@ private:
     int m_pace = 0;
     int m_calcPace = 0;
     bool m_manualAllowed = true;
-    bool m_inThread = false;
     bool m_neverFollowLinks = false;
+    bool m_inThread = false;
     qint64 m_sliceSteps = kInThreadSliceSteps;
     int m_maxSlices = kInThreadMaxSlices;
     bool m_settling = false;

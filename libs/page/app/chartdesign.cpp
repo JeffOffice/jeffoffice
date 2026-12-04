@@ -528,10 +528,11 @@ bool ChartDesign::editDataInSheet()
 {
     Chart chart;
     QByteArray book;
-    if (!m_host->chartSheetSource(&chart, &book)) return false;
+    bool ours = false;
+    if (!m_host->chartSheetSource(&chart, &book, &ours)) return false;
     ChartSheetEdit sheet(m_host->chartParent());
     QString why;
-    if (!sheet.open(chart, book, &why)) {
+    if (!sheet.open(chart, book, &why, ours)) {
         // (a workbook the sheet won't take that holds plain numbers is edited in the grid of numbers as before: nothing is lost; else the reason is told)
         Chart now;
         if (m_host->chartNow(&now) && chartDataProblem(now, nullptr, now.externalDataId.isEmpty() ? QByteArray() : m_host->chartWorkbook()).isEmpty()) return false;

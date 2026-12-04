@@ -4,6 +4,7 @@
 #include "sheet/chartdata.h"
 #include "sheet/xlsxsave.h"
 #include "calc/numfmt.h"
+#include "office/package.h"
 
 #include <QCoreApplication>
 #include <QCryptographicHash>
@@ -412,6 +413,217 @@ QString embeddedChartSheetProblem(const Chart &chart)
     Chart copy = chart;
     Plan p;
     return plan(copy, &p);
+}
+
+
+namespace {
+
+// The block a chart reads, laid out as a chart made here has it (see chartReadsBlock).
+struct BlockLayout {
+    bool down = true;
+    quint32 r1 = 0, c1 = 0;   // the first number of the first list
+    int points = 0;
+    bool words = false;
+    QPair<quint32, quint32> cell(int list, qint64 j) const { return down ? QPair<quint32, quint32>(r1 + quint32(j), c1 + quint32(list)) : QPair<quint32, quint32>(r1 + quint32(list), c1 + quint32(j)); }
+    QPair<quint32, quint32> head(int list) const { return down ? QPair<quint32, quint32>(r1 - 1, c1 + quint32(list)) : QPair<quint32, quint32>(r1 + quint32(list), c1 - 1); }
+    QPair<quint32, quint32> word(qint64 j) const { return down ? QPair<quint32, quint32>(r1 + quint32(j), c1 - 1) : QPair<quint32, quint32>(r1 - 1, c1 + quint32(j)); }
+};
+
+bool blockOf(const Plan &p, BlockLayout *b)
+{
+    if (p.lists.isEmpty()) return false;
+    const Line &first = p.lists.first().values;
+    b->down = p.down;
+    b->r1 = first.range.row1;
+    b->c1 = first.range.col1;
+    b->points = p.points;
+    b->words = p.categories.set;
+    if ((b->down && b->r1 < 1) || (!b->down && b->c1 < 1)) return false;
+    auto at = [](const Line &l, const QPair<quint32, quint32> &c) { return l.range.row1 == c.first && l.range.col1 == c.second; };
+    for (int l = 0; l < p.lists.size(); ++l) {
+        const Plan::List &list = p.lists[l];
+        if (!at(list.values, b->cell(l, 0))) return false;
+        if (list.sizes) {
+            if (list.name.set) return false;
+        } else if (!list.name.set || !at(list.name, b->head(l))) {
+            return false;
+        }
+    }
+    if (b->words) {
+        if ((b->down && b->c1 < 1) || (!b->down && b->r1 < 1)) return false;
+        if (!at(p.categories, b->word(0))) return false;
+    }
+    return true;
+}
+
+QString sheetPrefix(const QString &sheet)
+{
+    bool plain = !sheet.isEmpty() && !sheet.at(0).isDigit();
+    for (const QChar c : sheet) plain = plain && (c.isLetterOrNumber() || c == QLatin1Char('_'));
+    if (plain) return sheet + QLatin1Char('!');
+    QString q = sheet;
+    q.replace(QLatin1Char('\''), QStringLiteral("''"));
+    return QLatin1Char('\'') + q + QStringLiteral("'!");
+}
+
+QString absCellOf(const QPair<quint32, quint32> &c) { return QStringLiteral("$") + columnName(c.second) + QStringLiteral("$") + QString::number(qint64(c.first) + 1); }
+QString blockRefOf(const QString &prefix, const QPair<quint32, quint32> &a, const QPair<quint32, quint32> &b) { return prefix + absCellOf(a) + QLatin1Char(':') + absCellOf(b); }
+
+} // namespace
+
+bool chartReadsBlock(const Chart &chart)
+{
+    if (chart.externalDataId.isEmpty() || !chart.pivotName.isEmpty()) return false;
+    Chart copy = chart;
+    Plan p;
+    BlockLayout b;
+    return plan(copy, &p).isEmpty() && blockOf(p, &b);
+}
+
+bool chartGrowToCells(Chart *chart, const ChartCells &cells)
+{
+    Plan p;
+    BlockLayout b;
+    if (!plan(*chart, &p).isEmpty() || !blockOf(p, &b)) return false;
+    const int sheet = cells.sheetIndex(p.sheet);
+    if (sheet < 0) return false;
+    auto filled = [&](const QPair<quint32, quint32> &c) { return !cells.value(sheet, c.first, c.second).isEmpty(); };
+    auto number = [&](const QPair<quint32, quint32> &c) { return cells.value(sheet, c.first, c.second).isNumber(); };
+    bool noNewSeries = false;
+    for (const ChartPlot &pl : std::as_const(chart->plots)) noNewSeries = noNewSeries || pl.bubbles || pl.stock || pl.type == ChartType::Pie || pl.type == ChartType::Doughnut;
+    const int lists = int(p.lists.size());
+    auto isSizes = [&](int l) { return p.lists[l].sizes; };
+    int keep = lists;   // the lists kept
+    int n = b.points;
+    auto columnEmpty = [&](int l, int rows) {
+        if (!isSizes(l) && filled(b.head(l))) return false;
+        for (int j = 0; j < rows; ++j)
+            if (filled(b.cell(l, j))) return false;
+        return true;
+    };
+    auto rowFilled = [&](qint64 j, int lastList) {
+        if (b.words && filled(b.word(j))) return true;
+        for (int l = 0; l < lastList; ++l)
+            if (filled(b.cell(l, j))) return true;
+        return false;
+    };
+    // (a series whose column is empty at the edge goes, as does a point whose row is: never the last of either)
+    if (!noNewSeries)
+        while (keep > 1 && columnEmpty(keep - 1, n)) --keep;
+    while (n > 1 && !rowFilled(n - 1, keep)) --n;
+    while (n < kMostChartCategories && rowFilled(n, keep)) ++n;
+    int added = 0;
+    if (!noNewSeries)
+        while (keep + added < kMostChartSeries) {
+            const int l = keep + added;
+            bool any = false;
+            for (int j = 0; j < n && !any; ++j) any = number(b.cell(l, j));
+            if (!filled(b.head(l)) || !any) break;
+            ++added;
+        }
+    if (keep == lists && n == b.points && added == 0) return false;
+    // the series that go
+    QVector<ChartSeries *> gone;
+    for (int l = keep; l < lists; ++l) gone << p.series[p.lists[l].series];
+    for (ChartPlot &pl : chart->plots)
+        for (int i = int(pl.series.size()) - 1; i >= 0; --i)
+            if (gone.contains(&pl.series[i])) pl.series.removeAt(i);
+    for (int i = int(chart->plots.size()) - 1; i >= 0 && chart->plots.size() > 1; --i)
+        if (chart->plots[i].series.isEmpty()) chart->plots.removeAt(i);
+    // the series that come, like the last
+    const int total = keep + added;
+    if (added > 0) {
+        ChartPlot &last = chart->plots.last();
+        const ChartSeries like = last.series.isEmpty() ? ChartSeries() : last.series.last();
+        const bool wasOne = chart->plots.size() == 1 && keep == 1;
+        for (int a = 0; a < added; ++a) {
+            ChartSeries s = like;
+            s.trendlines.clear();
+            s.errorBars.clear();
+            s.pointColors.clear();
+            s.keptPoints.clear();
+            s.kept = ChartKept();
+            s.labelCellsRef.clear();
+            s.labelCellsText.clear();
+            s.filtered = false;
+            s.values.clear();
+            s.name = QString();
+            s.color = QColor();
+            s.colorFromFile = false;
+            last.series << s;
+        }
+        int k = 0;
+        for (ChartPlot &pl : chart->plots)
+            for (ChartSeries &s : pl.series) {
+                if (++k > keep) {
+                    s.color = chartStyleSeriesColor(*chart, k - 1, total);
+                    s.colorFromFile = true;
+                }
+            }
+        if (wasOne && !chart->legend.shown) chart->legend.shown = true;
+    }
+    // the references of every series, from the block's new size
+    const QString prefix = sheetPrefix(p.sheet);
+    const QVector<ChartSeries *> all = allSeries(*chart);
+    const int count = noNewSeries ? lists : total;
+    for (int l = 0; l < count; ++l) {
+        ChartSeries *s = all[noNewSeries ? p.lists[l].series : l];
+        if (noNewSeries && isSizes(l)) {
+            s->sizeRef = blockRefOf(prefix, b.cell(l, 0), b.cell(l, n - 1));
+            continue;
+        }
+        s->nameRef = prefix + absCellOf(b.head(l));
+        s->valueRef = blockRefOf(prefix, b.cell(l, 0), b.cell(l, n - 1));
+        if (b.words) (p.xy ? s->xRef : s->categoryRef) = blockRefOf(prefix, b.word(0), b.word(n - 1));
+    }
+    return true;
+}
+
+QString chartBookMarkName() { return QStringLiteral("_JeffOfficeChartBook"); }
+
+bool chartBookIsMarked(const QByteArray &workbook)
+{
+    if (workbook.isEmpty() || workbook.size() > kMostEmbeddedWorkbookBytes) return false;
+    Package package;
+    if (!package.readLazy(workbook, nullptr, kMostEmbeddedInflatedBytes)) return false;
+    return package.part(QStringLiteral("/xl/workbook.xml")).contains(chartBookMarkName().toLatin1());
+}
+
+namespace {
+bool sameNumbers(const QVector<double> &a, const QVector<double> &b)
+{
+    if (a.size() != b.size()) return false;
+    for (qsizetype i = 0; i < a.size(); ++i)
+        if (!(a[i] == b[i] || (std::isnan(a[i]) && std::isnan(b[i])))) return false;
+    return true;
+}
+}
+
+bool chartReattachRefs(const Chart &before, Chart *edited)
+{
+    QVector<const ChartSeries *> was;
+    for (const ChartPlot &p : before.plots)
+        for (const ChartSeries &s : p.series) was << &s;
+    QVector<bool> used(was.size(), false);
+    Chart out = *edited;
+    for (ChartPlot &p : out.plots)
+        for (ChartSeries &s : p.series) {
+            int at = -1;
+            for (int i = 0; i < was.size() && at < 0; ++i)
+                if (!used[i] && was[i]->name == s.name && was[i]->categories == s.categories && sameNumbers(was[i]->values, s.values) && sameNumbers(was[i]->xValues, s.xValues) && sameNumbers(was[i]->sizes, s.sizes)) at = i;
+            if (at < 0) return false;
+            used[at] = true;
+            s.nameRef = was[at]->nameRef;
+            s.categoryRef = was[at]->categoryRef;
+            s.valueRef = was[at]->valueRef;
+            s.xRef = was[at]->xRef;
+            s.sizeRef = was[at]->sizeRef;
+        }
+    if (used.contains(false)) return false;
+    out.externalDataId = before.externalDataId;
+    out.externalAutoUpdate = before.externalAutoUpdate;
+    *edited = out;
+    return true;
 }
 
 bool embeddedChartSetData(Chart &chart, const QByteArray &workbook, const ChartData &data, QByteArray *newWorkbook)

@@ -65,11 +65,12 @@ public:
         return false;
     }
     // The selected chart as its part names its cells (references and workbook kept) and the bytes of the workbook behind it, for a chart whose cells the workbook's sheet can show
-    // (ChartInfo::dataInSheet), made here or brought in; false for any other and for an app that keeps none.
-    virtual bool chartSheetSource(office::Chart *chart, QByteArray *workbook)
+    // (ChartInfo::dataInSheet), made here or brought in; `ours` says it was made here; false for any other and for an app that keeps none.
+    virtual bool chartSheetSource(office::Chart *chart, QByteArray *workbook, bool *ours)
     {
         Q_UNUSED(chart);
         Q_UNUSED(workbook);
+        Q_UNUSED(ours);
         return false;
     }
     // The workbook behind the selected chart made as `book` and the chart's stored values put by `putValues`, as ONE step named `label`. False, no step, when that can't be done.

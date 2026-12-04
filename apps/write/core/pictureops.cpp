@@ -5657,17 +5657,21 @@ const char kWorkbookContentType[] = "application/vnd.openxmlformats-officedocume
 void keptWorkbooksOf(const WriteDoc &doc, int *count, qint64 *bytes);
 
 // The chart a part holds as the editing commands see it: one behind a workbook made here (sheet/chartbook.h) is read as a chart that holds its own numbers, and `own` says so.
-bool readChartAsOwn(const WriteDoc &doc, const QString &id, const QByteArray &bytes, Chart *chart, bool *own = nullptr)
+bool readChartAsOwn(const WriteDoc &doc, const QString &id, const QByteArray &bytes, Chart *chart, bool *own = nullptr, bool *house = nullptr, Chart *raw = nullptr)
 {
     Chart read;
     if (!office::readChart(bytes, chartTheme(doc), office::ColorMap(), &read)) return false;
-    bool mine = false;
+    bool mine = false, kept = false;
     if (!read.externalDataId.isEmpty()) {
         const QByteArray book = doc.partData(workbookTargetOf(doc, mainTargetOf(doc, id), read.externalDataId));
         mine = !book.isEmpty() && office::sheet::chartKeepsOwnBook(read, bytes, book);
+        // (a chart made here whose workbook a sheet's edit changed: it keeps the mark and still reads its block)
+        kept = !mine && !book.isEmpty() && office::sheet::chartBookIsMarked(book) && office::sheet::chartReadsBlock(read);
     }
-    *chart = mine ? office::sheet::chartWithoutBook(read) : read;
+    *chart = mine || kept ? office::sheet::chartWithoutBook(read) : read;
     if (own) *own = mine;
+    if (house) *house = kept;
+    if (raw) *raw = read;
     return true;
 }
 
@@ -5753,15 +5757,17 @@ bool editChart(WriteDoc &doc, int position, const std::function<bool(Chart &)> &
         QString id;
         QByteArray old;
         if (!chartPartOf(doc, m.graphic, &id, &old)) return false;
-        Chart chart;
-        bool own = false;
-        if (!readChartAsOwn(doc, id, old, &chart, &own)) return false;
+        Chart chart, raw;
+        bool own = false, house = false;
+        if (!readChartAsOwn(doc, id, old, &chart, &own, &house, &raw)) return false;
         if (!office::chartIsFullyModeled(old)) {
             doc.pictureNotice = QCoreApplication::translate("jp::write::Pictures", "This chart has parts that JeffWrite does not change, so it is kept as it is.");
             return false;
         }
         if (!edit(chart)) return false;
-        return writeEditedChart(doc, m, id, old, chart, own);
+        // (one made here whose workbook a sheet's edit changed keeps its workbook and references through a change that leaves its numbers as they are; else its workbook is made again from them)
+        if (house && office::sheet::chartReattachRefs(raw, &chart)) return writeEditedChart(doc, m, id, old, chart, false);
+        return writeEditedChart(doc, m, id, old, chart, own || house);
     });
 }
 
@@ -5779,10 +5785,10 @@ ChartInfo chartAt(const WriteDoc &doc, int position)
     QByteArray bytes;
     if (!chartPartOf(doc, m.graphic, &id, &bytes)) return ChartInfo();
     Chart chart;
-    bool own = false;
-    if (!readChartAsOwn(doc, id, bytes, &chart, &own)) return ChartInfo();
+    bool own = false, house = false;
+    if (!readChartAsOwn(doc, id, bytes, &chart, &own, &house)) return ChartInfo();
     // (a chart that holds its numbers behind a workbook made here is one that holds its own)
-    if (own) {
+    if (own || house) {
         ChartInfo info = office::sheet::chartInfoOf(chart, office::writeChartPart(chart));
         // (its sheet is the workbook made here: the chart that names it is the one that reads it)
         Chart raw;
@@ -5811,7 +5817,7 @@ QByteArray chartWorkbookAt(const WriteDoc &doc, int position)
     return doc.partData(workbookTargetOf(doc, mainTargetOf(doc, id), chart.externalDataId));
 }
 
-bool chartSheetSourceAt(const WriteDoc &doc, int position, Chart *chart, QByteArray *workbook)
+bool chartSheetSourceAt(const WriteDoc &doc, int position, Chart *chart, QByteArray *workbook, bool *ours)
 {
     const QTextDocument *story = doc.story();
     if (!story || position < 0 || position + 1 > story->characterCount() - 1) return false;
@@ -5827,6 +5833,7 @@ bool chartSheetSourceAt(const WriteDoc &doc, int position, Chart *chart, QByteAr
     if (book.isEmpty()) return false;
     if (chart) *chart = raw;
     if (workbook) *workbook = book;
+    if (ours) *ours = office::sheet::chartKeepsOwnBook(raw, bytes, book) || (office::sheet::chartBookIsMarked(book) && office::sheet::chartReadsBlock(raw));
     return true;
 }
 

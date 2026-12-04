@@ -241,6 +241,7 @@ struct Said {
     office::sheet::ChartInfo info;
     bool fullyModeled = false;
     bool own = false;   // the chart reads a workbook made here (sheet/chartbook.h): it is edited as a chart that holds its own numbers
+    bool house = false; // the chart made here whose workbook a sheet's edit has changed (it keeps the mark, and its references are still the block): its numbers are as a chart's that holds its own, its workbook is kept unless they change
 };
 constexpr int kSaidKept = office::sheet::kMostChartsInFile;
 // (and no more than 16 MB in all, by what each holds: a chart of 24 series of 200 numbers holds about 50 KB)
@@ -280,7 +281,8 @@ QSharedPointer<const Said> said(const Document &doc, const PictureItem &pic)
         g_infosMade.fetch_add(1);
         const QByteArray book = chart.externalDataId.isEmpty() ? QByteArray() : chartWorkbookOf(doc, pic);
         made->own = !book.isEmpty() && office::sheet::chartKeepsOwnBook(chart, pic.chartXml, book);
-        if (made->own) {
+        made->house = !made->own && !book.isEmpty() && office::sheet::chartBookIsMarked(book) && office::sheet::chartReadsBlock(chart);
+        if (made->own || made->house) {
             const office::Chart plain = office::sheet::chartWithoutBook(chart);
             made->info = office::sheet::chartInfoOf(plain, office::writeChartPart(plain));
             // (its sheet is the workbook made here: the chart that names it is the one that reads it)
@@ -354,11 +356,17 @@ bool chartHasOwnWorkbook(const Document &doc, const PictureItem &pic)
     return s && s->own;
 }
 
+bool chartIsMadeHere(const Document &doc, const PictureItem &pic)
+{
+    const auto s = said(doc, pic);
+    return s && (s->own || s->house);
+}
+
 bool readChartAsOwnOf(const Document &doc, const PictureItem &pic, office::Chart *chart)
 {
     office::Chart read;
     if (!readChartOf(doc, pic, &read)) return false;
-    if (chart) *chart = chartHasOwnWorkbook(doc, pic) ? office::sheet::chartWithoutBook(read) : read;
+    if (chart) *chart = chartIsMadeHere(doc, pic) ? office::sheet::chartWithoutBook(read) : read;
     return true;
 }
 
@@ -416,7 +424,7 @@ bool changeChartDataOf(Document &doc, PictureItem &pic, const office::sheet::Cha
     return true;
 }
 
-bool chartSheetSourceOf(const Document &doc, const PictureItem &pic, office::Chart *chart, QByteArray *workbook)
+bool chartSheetSourceOf(const Document &doc, const PictureItem &pic, office::Chart *chart, QByteArray *workbook, bool *ours)
 {
     office::Chart read;
     if (!readChartOf(doc, pic, &read) || read.externalDataId.isEmpty()) return false;
@@ -426,6 +434,7 @@ bool chartSheetSourceOf(const Document &doc, const PictureItem &pic, office::Cha
     if (book.isEmpty()) return false;
     if (chart) *chart = read;
     if (workbook) *workbook = book;
+    if (ours) *ours = s->own || s->house;
     return true;
 }
 
@@ -463,12 +472,15 @@ bool changeChartOf(Document &doc, PictureItem &pic, const std::function<bool(off
     if (!s || !s->fullyModeled) return false;
     // A chart that holds its numbers itself, or behind a workbook made here, is edited as the first and kept with a workbook made again from what it holds.
     const bool own = s->own;
-    if (own) chart = office::sheet::chartWithoutBook(chart);
+    // (one made here whose workbook a sheet's edit changed is edited the same way, but its workbook and references stay as they are while the numbers it holds do: a change of the look or of the kind keeps its formulas)
+    const office::Chart reading = chart;
+    if (own || s->house) chart = office::sheet::chartWithoutBook(chart);
     if (!edit(chart)) return false;
-    if (own || chart.externalDataId.isEmpty()) {
+    if (s->house && office::sheet::chartReattachRefs(reading, &chart)) return setChartOf(doc, pic, chart, pic.rect.size());
+    if (own || s->house || chart.externalDataId.isEmpty()) {
         bool noRoom = false;
         const bool done = setChartKeepingBook(doc, pic, chart, pic.rect.size(), &noRoom);
-        if (workbookLost) *workbookLost = done && noRoom && own;
+        if (workbookLost) *workbookLost = done && noRoom && (own || s->house);
         return done;
     }
     return setChartOf(doc, pic, chart, pic.rect.size());

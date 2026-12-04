@@ -50,6 +50,9 @@ int chartsSaidForTest();
 void setChartsSaidBytesLimitForTest(qint64 bytes = 0);
 // Whether the picture's chart reads a workbook made here (sheet/chartbook.h): it is edited as a chart that holds its own numbers, and its workbook is made again after each change.
 bool chartHasOwnWorkbook(const Document &doc, const PictureItem &pic);
+// Whether the chart was made here: its workbook is the one made for it, or one a sheet's edit changed that still has the mark and the block layout (chartReadsBlock), so that Select Data, Swap Rows and Columns,
+// and the other changes of its numbers stay for it. The formulas of such a workbook stay through any change that leaves the numbers as they are.
+bool chartIsMadeHere(const Document &doc, const PictureItem &pic);
 // The chart of the picture as the editing commands see it: a chart with a workbook made here is read as one that holds its own numbers (no references, no workbook named).
 bool readChartAsOwnOf(const Document &doc, const PictureItem &pic, office::Chart *chart);
 // Sets the chart of the picture (setChartOf) and keeps a workbook behind it: made from the chart and kept with it on its page, the series naming its cells. A chart that can't be laid out in one, or
@@ -66,7 +69,7 @@ QByteArray chartWorkbookOf(const Document &doc, const PictureItem &pic);
 bool changeChartDataOf(Document &doc, PictureItem &pic, const office::sheet::ChartData &data);
 // The chart as its part names its cells (externalDataId and references kept: not the chart a made chart is edited as) and the workbook behind it, for a chart whose references the sheet can show
 // (ChartInfo::dataInSheet); false for any other.
-bool chartSheetSourceOf(const Document &doc, const PictureItem &pic, office::Chart *chart, QByteArray *workbook);
+bool chartSheetSourceOf(const Document &doc, const PictureItem &pic, office::Chart *chart, QByteArray *workbook, bool *ours = nullptr);
 // The workbook kept with the chart made as `book` (a sheet's own bytes: its formulas stay in it) and the chart's stored values put by `putValues`, in the page's one change; false, nothing changed, when
 // there is no such workbook, `putValues` says it can't, or the chart can't be written.
 bool changeChartWorkbookOf(Document &doc, PictureItem &pic, const QByteArray &book, const std::function<bool(office::Chart &)> &putValues);

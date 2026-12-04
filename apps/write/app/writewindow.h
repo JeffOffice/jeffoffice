@@ -589,7 +589,7 @@ private:
     void chartNotice(const QString &title, const QString &text, bool warning) override;
     QByteArray chartWorkbook() override;
     bool changeChartWorkbookData(const QString &label, const office::sheet::ChartData &data) override;
-    bool chartSheetSource(office::Chart *chart, QByteArray *workbook) override;
+    bool chartSheetSource(office::Chart *chart, QByteArray *workbook, bool *ours) override;
     bool changeChartSheet(const QString &label, const QByteArray &book, const std::function<bool(office::Chart &)> &putValues) override;
     ChartDesign *m_chartDesign = nullptr;
     ChartButtons *m_chartButtons = nullptr;

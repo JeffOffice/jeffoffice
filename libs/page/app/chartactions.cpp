@@ -115,10 +115,10 @@ public:
         if (m_done) m_done();
         return done;
     }
-    bool chartSheetSource(office::Chart *chart, QByteArray *workbook) override
+    bool chartSheetSource(office::Chart *chart, QByteArray *workbook, bool *ours) override
     {
         const PictureItem *pic = selectedChart(m_ed);
-        return pic && !m_ed->readOnly() && chartSheetSourceOf(*m_ed->doc(), *pic, chart, workbook);
+        return pic && !m_ed->readOnly() && chartSheetSourceOf(*m_ed->doc(), *pic, chart, workbook, ours);
     }
     bool changeChartSheet(const QString &label, const QByteArray &book, const std::function<bool(office::Chart &)> &putValues) override
     {
