@@ -145,7 +145,7 @@ QByteArray blockFromSelection(const WriteDoc &doc, const QTextCursor &selection,
     // (The styles first, so the paragraphs pasted find them; a style the blank document has under the same name is kept as it is.)
     importStyles(*blank, doc, stylesBetween(selection.document(), selection.selectionStart(), selection.selectionEnd()), false);
     QTextCursor into(blank->story());
-    pasteClip(*blank, into, clip);
+    if (!pasteClip(*blank, into, clip)) return fail(blank->pictureNotice);   // (a chart or object too large to keep in a block: nothing is saved, and it says why)
     // What a block does not carry is taken out, so that nothing in it points at what it lacks (a comment's words, another person's tracked words, a note): comments are left out, changes are
     // accepted (inserted words stay, deleted words go), and the person is told before the block is saved.
     if (leftOut) {

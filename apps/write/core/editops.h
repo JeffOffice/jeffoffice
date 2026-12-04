@@ -179,9 +179,11 @@ struct Clip {
         QByteArray data;            // the bytes of a part that is a picture, or the package of an object
         QString contentType;
         ChartCopy chart;            // a chart: its part, and the parts it keeps
+        bool leftOut = false;       // the bytes of a chart or an object were let go of (the clipboard history holds only so much): a paste says so
     };
     QTextDocumentFragment fragment;
     quint64 source = 0;             // the document it was copied from
+    std::shared_ptr<void> pin;      // holds the store of kept bytes its formats refer to, so a paste still finds them when every document it was copied from is closed
     quint64 generation = 0;         // the store of kept bytes its formats refer to (when the last document is closed, those are gone)
     QVector<Link> links;
     // The tables the copy holds whole, kept as tables (see core/tableops.h), with the table styles they use (bases first). A paragraph of the fragment in one has the key of its cell there.
@@ -204,7 +206,14 @@ struct Clip {
 constexpr int kMostCopiedNoteChars = 200000;
 // `keepChangedTables`: a table with a tracked change of its own is kept as a table too (the caller settles the change), not made its words.
 Clip copySelection(const WriteDoc &doc, const QTextCursor &c, bool keepChangedTables = false);
-void pasteClip(WriteDoc &doc, QTextCursor &c, const Clip &clip);
+// False when the paste was refused whole (nothing from it goes in): `doc.pictureNotice` says why. A paste of one of the document's own copies, or of words alone, is never refused.
+bool pasteClip(WriteDoc &doc, QTextCursor &c, const Clip &clip);
+// The words that say why these copies (in the order they are pasted) cannot all go in the document, for the charts and objects they carry; empty when they can. All or nothing: the paste is made whole or not at all.
+QString pasteRefusal(const WriteDoc &doc, const QVector<const Clip *> &clips);
+// The bytes a copy keeps besides its words: the pictures, the packages of objects, and the parts of charts.
+qint64 bytesKeptBy(const Clip &clip);
+// The copy without the bytes of its charts and objects (each link says it was left out), for a history that holds only so much; what is pasted from it says so.
+Clip withoutKeptBytes(const Clip &clip);
 
 // ---- moving text
 // Drag and drop of the selected text within the document: the text selected in `c` is moved to the place `to` (or, with `copy`, copied there) as one step of the history, and is

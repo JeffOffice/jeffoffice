@@ -2264,6 +2264,7 @@ Clip copySelection(const WriteDoc &doc, const QTextCursor &whole, bool keepChang
         clip.fragment = QTextDocumentFragment::fromPlainText(plainTextOf(clip.fragment));
     clip.source = doc.id();
     clip.generation = byteStoreGeneration();
+    clip.pin = pinByteStore();
     if (!c.hasSelection()) return clip;
     if (c.document() == doc.story() && !inEndnoteWords(c)) {
         // The notes of the references in the selection, as they stand now (a tracked cut takes them out of the text, and may take the notes themselves: those the reviewer made).
@@ -2284,6 +2285,7 @@ Clip copySelection(const WriteDoc &doc, const QTextCursor &whole, bool keepChang
                 Clip refused;
                 refused.source = clip.source;
                 refused.generation = clip.generation;
+                refused.pin = clip.pin;
                 refused.notesTooLarge = true;
                 return refused;
             }
@@ -2354,24 +2356,75 @@ Clip copySelection(const WriteDoc &doc, const QTextCursor &whole, bool keepChang
     return clip;
 }
 
-void pasteClip(WriteDoc &doc, QTextCursor &c, const Clip &clip)
+QString pasteRefusal(const WriteDoc &doc, const QVector<const Clip *> &clips)
+{
+    QVector<const ChartCopy *> charts;
+    QVector<qint64> objects;
+    for (const Clip *clip : clips) {
+        if (clip->source == doc.id()) continue;   // (its own copy: the parts are the document's already)
+        for (const Clip::Link &l : clip->links) {
+            if (l.external) continue;
+            const bool chart = l.type.endsWith(QLatin1String("/chart"));
+            const bool object = l.type.endsWith(QLatin1String("/package")) || l.type.endsWith(QLatin1String("/oleObject"));
+            if (!chart && !object && !l.type.endsWith(QLatin1String("/image"))) continue;
+            if (l.leftOut) return QCoreApplication::translate("jp::write::Pictures", "Nothing is pasted, because the clipboard history let go of a picture, chart, or object in this copy to stay small. Copy it again.");
+            if (chart) {
+                if (l.chart.isEmpty()) return QCoreApplication::translate("jp::write::Pictures", "Nothing is pasted, because a chart in this copy refers to a part that is not in the document it came from.");
+                charts.push_back(&l.chart);
+            } else if (object && !l.data.isEmpty()) {
+                objects.push_back(l.data.size());
+            }
+        }
+    }
+    if (!charts.isEmpty())
+        if (const QString why = chartsRefusal(doc, charts); !why.isEmpty()) return why;
+    if (!objects.isEmpty()) return objectsRefusal(doc, objects);
+    return QString();
+}
+
+qint64 bytesKeptBy(const Clip &clip)
+{
+    qint64 n = 0;
+    for (const Clip::Link &l : clip.links) n += l.data.size() + l.chart.bytes();
+    return n;
+}
+
+Clip withoutKeptBytes(const Clip &clip)
+{
+    Clip out = clip;
+    for (Clip::Link &l : out.links) {
+        if (l.data.isEmpty() && l.chart.isEmpty()) continue;
+        l.data.clear();
+        l.chart = ChartCopy();
+        l.leftOut = true;
+    }
+    return out;
+}
+
+bool pasteClip(WriteDoc &doc, QTextCursor &c, const Clip &clip)
 {
     doc.forgetDrawingIds();   // (what is pasted may hold drawings with ids of their own)
     const NoteScopeGuard scopeGuard(doc, c);
-    if (!intoBody(c)) return;
+    if (!intoBody(c)) return true;
     const UntrackedNote untrackedNote(doc, c);
     NumberGuard numbers(doc, c.document());
-    if (clip.isEmpty()) return;
+    if (clip.isEmpty()) return true;
     const bool same = clip.source == doc.id();
     if (!same && clip.generation != byteStoreGeneration()) {
         pasteText(doc, c, plainTextOf(clip.fragment));   // (the kept bytes its formats stood for are gone)
-        return;
+        return true;
     }
     if (c.document() == doc.story() && (caretInKnownControl(doc, c) || typingReplacesPlaceholder(doc, c) || pasteWouldOverfillControls(doc, clip.fragment))) {
         pasteText(doc, c, plainTextOf(clip.fragment));
-        return;
+        return true;
     }
-    if (!contentControlsAllow(doc, c.document(), c.selectionStart(), c.selectionEnd(), true)) return;
+    if (!contentControlsAllow(doc, c.document(), c.selectionStart(), c.selectionEnd(), true)) return true;
+    // (All or nothing: the charts and objects of the copy are held to what the document keeps before any of it is put in.)
+    if (!same)
+        if (const QString why = pasteRefusal(doc, {&clip}); !why.isEmpty()) {
+            doc.pictureNotice = why;
+            return false;
+        }
     c.beginEditBlock();
     // The tables of the copy are made here first (outside a table, in the text): their styles, then their cells' records, which the pasted paragraphs are given.
     std::optional<TableRecordScope> records;
@@ -2451,7 +2504,7 @@ void pasteClip(WriteDoc &doc, QTextCursor &c, const Clip &clip)
         if (dropBefore || dropAfter) dropBracketParagraphs(doc, pastedFrom.position(), pastedTo.position(), dropBefore, dropAfter);
         c.endEditBlock();
         doc.keepObjectsForTheHistory();
-        return;
+        return true;
     }
     // From another document: what the pasted pieces refer to by relationship Id is made over in this one's, or the pieces are left out.
     QTextDocument *d = c.document();
@@ -2604,6 +2657,7 @@ void pasteClip(WriteDoc &doc, QTextCursor &c, const Clip &clip)
     if (dropBefore || dropAfter) dropBracketParagraphs(doc, pastedFrom.position(), pastedTo.position(), dropBefore, dropAfter);
     c.endEditBlock();
     doc.keepObjectsForTheHistory();
+    return true;
 }
 
 void pasteText(WriteDoc &doc, QTextCursor &c, const QString &text)

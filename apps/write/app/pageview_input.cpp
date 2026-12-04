@@ -235,7 +235,7 @@ void PageView::setSpikeByteLimit(qint64 bytes) { s_spikeLimit = bytes; }
 static qint64 sizeOfClip(const Clip &clip)
 {
     qint64 n = qint64(clip.fragment.toPlainText().size()) * 2;
-    for (const Clip::Link &l : clip.links) n += l.data.size();
+    n += bytesKeptBy(clip);   // (the pictures, the packages of objects, and the charts with their workbooks)
     // The tables kept with it: what makes each again, a style's definition, and a mark for each paragraph in a cell.
     for (const CopiedTable &t : clip.tables) {
         n += t.open.size() + qint64(t.columns.size()) * qint64(sizeof(double));
@@ -277,6 +277,14 @@ void PageView::pasteSpike()
 {
     if (!m_doc || editsBlockedAtSelection() || m_shapeEditor || spike().isEmpty()) return;
     const QVector<Clip> clips = spike();
+    // (All or nothing: when the charts and objects of the cuts do not all fit this document, none of them is pasted, the Spike is kept, and the person is told once.)
+    m_doc->pictureNotice.clear();
+    QVector<const Clip *> all;
+    for (const Clip &clip : clips) all.push_back(&clip);
+    if (const QString why = pasteRefusal(*m_doc, all); !why.isEmpty()) {
+        Q_EMIT notice(why);
+        return;
+    }
     m_cursor.beginEditBlock();
     if (m_cursor.hasSelection()) removeSelection(*m_doc, m_cursor);
     bool landed = false;
@@ -291,6 +299,7 @@ void PageView::pasteSpike()
     disconnect(watch);
     // (The Spike is emptied when what it held is in the text: a paste that was refused keeps it.)
     if (landed) spike().clear();
+    if (!m_doc->pictureNotice.isEmpty()) Q_EMIT notice(m_doc->pictureNotice);
     caretMoved();
 }
 
@@ -331,6 +340,19 @@ void PageView::keepOwnCopiesInClipboardHistory()
                 s_copiedText = own->text;
                 s_copiedWhole = own->whole;
             }
+        });
+    // (What a copy keeps of its charts, objects, and pictures counts against the history's one total; past it the oldest copies let go of those bytes and say so when they are pasted.)
+    jp::ClipboardHistory::setOwnStateSizeHooks(
+        [](const std::any &state) -> qint64 {
+            const auto *own = std::any_cast<OwnCopyState>(&state);
+            return own ? bytesKeptBy(own->clip) : 0;
+        },
+        [](const std::any &state) -> std::any {
+            const auto *own = std::any_cast<OwnCopyState>(&state);
+            if (!own) return state;
+            OwnCopyState out = *own;
+            out.clip = withoutKeptBytes(own->clip);
+            return out;
         });
 }
 

@@ -177,7 +177,8 @@ bool insertTextFromFile(WriteDoc &doc, QTextCursor &c, const QByteArray &bytes, 
             return fail(QCoreApplication::translate("jp::write::InsertText", "That file has more than %1 paragraphs, which is more than can be put in at once.").arg(QLocale().toString(kMostInsertedParagraphs)));
         if (!all.hasSelection()) return fail(QCoreApplication::translate("jp::write::InsertText", "That file has no text."));
         const Clip clip = copySelection(*other, all);
-        pasteClip(doc, c, clip);
+        doc.pictureNotice.clear();
+        if (!pasteClip(doc, c, clip)) return fail(doc.pictureNotice);   // (a chart or object the document has no room for: nothing from the file goes in, and it says why)
         return true;
     }
     // A plain text file: a paragraph for each line.

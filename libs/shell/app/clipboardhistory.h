@@ -55,7 +55,8 @@ public:
         QImage thumbnail;                                         // at most 64 pixels each way; null when the item has no picture
         QList<QPair<QString, QByteArray>> formats;                // every form but the picture, in the order the copy made them
         QImage picture;                                           // the picture form, when there is one
-        qint64 bytes = 0;
+        qint64 bytes = 0;                                         // what the item holds: its forms and its own state (counted against kMostTotalBytes)
+        qint64 ownBytes = 0;                                      // the part of `bytes` that is the app's own state
         std::any ownState;                                        // what the app keeps of its own copy besides the clipboard (see setOwnStateHooks), handed back when the item is put back
     };
 
@@ -92,6 +93,9 @@ public:
     // An app that keeps something of its own copy outside the clipboard (JeffWrite keeps the copied text with its structure) gives the history a way to take it as an own copy is noted and to give it
     // back before the item is put on the clipboard again, so that an older item pastes as it did when it was the newest. `take` may return an empty value.
     static void setOwnStateHooks(const std::function<std::any(const QMimeData *)> &take, const std::function<void(const std::any &)> &give);
+    // What that state weighs (bytes, counted with the item's forms against kMostTotalBytes), and the state with its large bytes let go of. Past the total the oldest items let go of theirs first (the item and its
+    // forms stay, and the app's state says what it lost when the item is pasted); only then are whole items dropped.
+    static void setOwnStateSizeHooks(const std::function<qint64(const std::any &)> &size, const std::function<std::any(const std::any &)> &shrink);
 
     // An ordinary copy of the item: its forms put on the clipboard (the history does not add it again). False when it is gone.
     bool putOnClipboard(quint64 id);   // (the change notice this makes, however late it comes, is not a copy)
@@ -117,6 +121,7 @@ private:
     bool m_whenClosed = false, m_others = false, m_watching = false, m_putting = false, m_fetching = false;
     quint64 m_refusedIdentity = 0;
     int m_tooLarge = 0, m_dropped = 0;
+    void trimToTotal();
     std::function<bool()> m_owns;
     QPointer<QMimeData> m_put;   // what putOnClipboard gave the clipboard: while it is what the clipboard holds, a change notice is not a new copy
 };

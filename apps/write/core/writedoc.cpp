@@ -353,6 +353,8 @@ int s_openDocuments = 0;   // (the store of bytes the formats refer to is emptie
 quint64 s_lastId = 0;
 }
 
+bool anyDocumentIsOpen() { return s_openDocuments > 0; }
+
 WriteDoc::WriteDoc() : m_id(++s_lastId), m_flow(std::make_unique<flow::FlowDocument>())
 {
     ++s_openDocuments;
@@ -366,7 +368,7 @@ WriteDoc::~WriteDoc()
     // (The paginator watches the story, which the flowing document owns: it goes first.)
     m_pager.reset();
     m_flow.reset();
-    if (--s_openDocuments == 0) clearByteStore();
+    if (--s_openDocuments == 0 && !byteStoreIsPinned()) clearByteStore();
 }
 
 std::unique_ptr<WriteDoc> WriteDoc::blank()

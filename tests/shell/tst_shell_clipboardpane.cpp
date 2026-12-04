@@ -489,6 +489,46 @@ private Q_SLOTS:
         QCOMPARE(given, QStringList{QStringLiteral("one")});
     }
 
+    // What an app's own state weighs counts against the one total with the item's forms; past it the oldest items let go of their state's bytes first (and stay in the list), and only then are whole items dropped.
+    void anItemsOwnStateCountsAgainstTheTotal()
+    {
+        ClipboardGuard guard;
+        Fresh f;
+        f.h->setOwnerCheckForTest([] { return true; });
+        struct State { QString name; qint64 bytes; };
+        int turn = 0;
+        const qint64 big = ClipboardHistory::kMostTotalBytes / 4 + 1;   // five of them pass the total
+        ClipboardHistory::setOwnStateHooks([&turn, big](const QMimeData *) { return std::any(State{QStringLiteral("copy%1").arg(turn), big}); }, [](const std::any &) {});
+        ClipboardHistory::setOwnStateSizeHooks([](const std::any &a) { return std::any_cast<State>(a).bytes; }, [](const std::any &a) { return std::any(State{std::any_cast<State>(a).name, 0}); });
+        struct Reset {
+            ~Reset()
+            {
+                ClipboardHistory::setOwnStateHooks(nullptr, nullptr);
+                ClipboardHistory::setOwnStateSizeHooks(nullptr, nullptr);
+            }
+        } reset;
+        for (turn = 0; turn < 3; ++turn) {
+            const std::unique_ptr<QMimeData> md(textCopy(QStringLiteral("copy%1").arg(turn)));
+            f.h->noteClipboard(md.get(), true);
+        }
+        QCOMPARE(f.h->items().size(), 3);
+        QVERIFY(f.h->totalBytes() >= 3 * big);
+        QVERIFY(f.h->totalBytes() <= ClipboardHistory::kMostTotalBytes);
+        for (; turn < 6; ++turn) {
+            const std::unique_ptr<QMimeData> md(textCopy(QStringLiteral("copy%1").arg(turn)));
+            f.h->noteClipboard(md.get(), true);
+        }
+        // Six copies of a quarter of the total: the total is held, the oldest let go of their bytes, no item was dropped, and the newest keeps its own.
+        QVERIFY(f.h->totalBytes() <= ClipboardHistory::kMostTotalBytes);
+        QCOMPARE(f.h->items().size(), 6);
+        QCOMPARE(f.h->droppedCount(), 0);
+        QCOMPARE(f.h->items().first().ownBytes, big);
+        QCOMPARE(f.h->items().last().ownBytes, qint64(0));
+        qint64 held = 0;
+        for (const ClipboardHistory::Item &it : f.h->items()) held += it.bytes;
+        QCOMPARE(held, f.h->totalBytes());
+    }
+
     // Two panes of one app (two windows) share the history and the count of open panes; Delete and Clear All reach both.
     void twoPanesShareOneHistory()
     {

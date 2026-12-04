@@ -109,11 +109,13 @@ struct ByteStore {
     QVector<QByteArray> items;
     QHash<QByteArray, int> index;
     quint64 generation = 1;
+    int pins = 0;   // the copies that hold what their formats refer to
 };
 
+// (Never destroyed: a copy kept in a static is let go after a static of this file would be, and its pin says so to the store.)
 ByteStore &byteStore()
 {
-    static ByteStore s;
+    static ByteStore &s = *new ByteStore;
     return s;
 }
 } // namespace
@@ -148,6 +150,19 @@ void clearByteStore()
 }
 
 quint64 byteStoreGeneration() { return byteStore().generation; }
+
+bool byteStoreIsPinned() { return byteStore().pins > 0; }
+
+std::shared_ptr<void> pinByteStore()
+{
+    static int token = 0;
+    ++byteStore().pins;
+    return std::shared_ptr<void>(&token, [](void *) {
+        ByteStore &s = byteStore();
+        // (The last copy let go of with no document open: the store is emptied then, as it would have been when the last document closed.)
+        if (--s.pins == 0 && !anyDocumentIsOpen()) clearByteStore();
+    });
+}
 
 QByteArray packFormat(const QTextCharFormat &format)
 {

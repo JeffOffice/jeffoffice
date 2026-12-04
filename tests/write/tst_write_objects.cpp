@@ -4,20 +4,24 @@
 #include "../withdialog.h"
 #include "app/objects.h"
 #include "app/objectsdialog.h"
+#include "app/clipboardhistory.h"
 #include "app/pageview.h"
 #include "app/theme.h"
 #include "app/writeinfo.h"
 #include "app/writewindow.h"
 #include "core/appinfo.h"
 #include "core/chartobject.h"
+#include "core/editops.h"
 #include "core/fonts.h"
 #include "core/equationops.h"
 #include "core/pictureops.h"
+#include "core/writeprops.h"
 #include "core/tableops.h"
 #include "io/zip.h"
 #include "office/chart.h"
 #include "office/chart_write.h"
 #include "office/package.h"
+#include "ole/embedobj.h"
 #include "office/theme.h"
 
 #include <QApplication>
@@ -26,6 +30,7 @@
 #include <QMenu>
 #include <QMimeData>
 #include <QPushButton>
+#include <QSettings>
 #include <QSignalSpy>
 #include <QStatusBar>
 #include <QTemporaryDir>
@@ -224,6 +229,65 @@ struct LimitsLowered {
     ~LimitsLowered() { jp::setKeptChartLimitsForTest(); }
 };
 
+
+// Selects the one character at the caret's place of a window's text (a chart put there) and copies it.
+void copyTheChart(WriteWindow &w, int from = 5, int to = 6)
+{
+    QTextCursor c(w.document()->story());
+    c.setPosition(from);
+    c.setPosition(to, QTextCursor::KeepAnchor);
+    w.view()->setCursor(c);
+    w.view()->copy();
+}
+
+Clip clipOfTheChart(WriteWindow &w)
+{
+    QTextCursor c(w.document()->story());
+    c.setPosition(5);
+    c.setPosition(6, QTextCursor::KeepAnchor);
+    return copySelection(*w.document(), c);
+}
+
+void caretAtEnd(WriteWindow &w)
+{
+    QTextCursor d(w.document()->story());
+    d.setPosition(w.document()->story()->characterCount() - 1);
+    w.view()->setCursor(d);
+}
+
+// The name of the first chart part of a document.
+QString chartPartOf(const WriteDoc &doc)
+{
+    for (const office::Relationship &r : doc.mainRelationships())
+        if (!r.external && r.type.endsWith(QLatin1String("/chart"))) return r.target;
+    return QString();
+}
+
+// Every part of a saved document and its relationships, checked for what makes a file look damaged: a part of no bytes, a link to a part that is not there.
+QStringList damageIn(const QByteArray &saved)
+{
+    QStringList out;
+    office::Package p;
+    if (!p.read(saved)) return {QStringLiteral("unreadable")};
+    for (const QString &name : p.partNames()) {
+        if (p.part(name).isEmpty()) out << QStringLiteral("empty part ") + name;
+        for (const office::Relationship &r : p.relationships(name))
+            if (!r.external && p.part(r.target).isEmpty()) out << QStringLiteral("dangling ") + name + QLatin1Char(' ') + r.target;
+    }
+    return out;
+}
+
+// What a test of a limit on the objects of a document restores.
+struct ObjectLimitLowered {
+    explicit ObjectLimitLowered(int objects)
+    {
+        office::ole::Limits l;
+        l.objects = objects;
+        office::ole::setLimits(l);
+    }
+    ~ObjectLimitLowered() { office::ole::resetLimits(); }
+};
+
 } // namespace
 
 class ObjectWindowTests : public QObject {
@@ -330,7 +394,7 @@ private Q_SLOTS:
         const QStringList now = copyAcrossWindows(QStringLiteral("chart"), a.w, b.w);
         QCOMPARE(now, held);
         QCOMPARE(told.size(), 1);
-        QVERIFY2(told[0].contains(QLatin1String("not pasted")), qPrintable(told.join(QLatin1Char('|'))));
+        QVERIFY2(told[0].contains(QLatin1String("Nothing is pasted")), qPrintable(told.join(QLatin1Char('|'))));
         QCOMPARE(b.w.document()->story()->toPlainText(), plainBefore);
         // (nothing half-pasted: the document saves with the one chart and the one workbook it had)
         QTemporaryDir dir;
@@ -341,6 +405,347 @@ private Q_SLOTS:
         QCOMPARE(saved.charts, 1);
         QCOMPARE(saved.books, 1);
         QApplication::clipboard()->clear();
+    }
+
+    // A chart whose part links to parts that are not in the document (a missing part, a path that climbs out of the file, a link to another file) is pasted without those links: no part of no bytes, and
+    // nothing the new file names that is not there.
+    void aChartWithLinksToPartsThatAreNotThereIsPastedWithoutThem()
+    {
+        Win a, b;
+        QVERIFY(putKind(*a.w.document(), QStringLiteral("chart")));
+        WriteDoc &da = *a.w.document();
+        const QString part = chartPartOf(da);
+        QVERIFY(!part.isEmpty());
+        QVector<office::Relationship> rels = da.relationshipsOfPart(part);
+        const int real = int(rels.size());
+        QVERIFY(real >= 1);
+        const QString type = QStringLiteral("http://schemas.openxmlformats.org/officeDocument/2006/relationships/package");
+        for (const QString &target : {QStringLiteral("/word/gone.bin"), QStringLiteral("../../etc/passwd"), QStringLiteral("/../x.bin")}) {
+            office::Relationship r;
+            r.id = QStringLiteral("rIdGone%1").arg(rels.size());
+            r.type = type;
+            r.target = target;
+            rels.push_back(r);
+        }
+        office::Relationship outside;
+        outside.id = QStringLiteral("rIdOutside");
+        outside.type = type;
+        outside.target = QStringLiteral("https://example.com/book.xlsx");
+        outside.external = true;
+        rels.push_back(outside);
+        da.setPartRelationships(part, rels);
+        QString contentType;
+        QByteArray xml = da.partData(part, &contentType);
+        const qsizetype close = xml.lastIndexOf("</c:chartSpace>");
+        QVERIFY(close > 0);
+        xml.insert(close, "<c:userShapes r:id=\"rIdGone%1\"/>");
+        xml.replace("%1", QByteArray::number(real));
+        da.putPackagePart(part, contentType, xml);
+        QCOMPARE(int(da.relationshipsOfPart(part).size()), int(rels.size()));
+        QStringList told;
+        QObject::connect(b.w.view(), &PageView::notice, [&](const QString &text) { told << text; });
+        const QStringList now = copyAcrossWindows(QStringLiteral("chart"), a.w, b.w);
+        QCOMPARE(now.size(), 1);
+        QVERIFY(told.isEmpty());
+        const QByteArray saved = b.w.document()->toDocx();
+        QCOMPARE(damageIn(saved), QStringList());
+        office::Package p;
+        QVERIFY(p.read(saved));
+        int charts = 0;
+        for (const QString &name : p.partNames()) {
+            if (!name.startsWith(QLatin1String("/word/charts/")) || !name.endsWith(QLatin1String(".xml"))) continue;
+            ++charts;
+            // (only the link to the workbook that is there is made; nothing names an Id the file does not have)
+            QCOMPARE(int(p.relationships(name).size()), real);
+            QVERIFY(!p.part(name).contains("rIdGone"));
+            QVERIFY(!p.part(name).contains("userShapes"));
+            for (const office::Relationship &r : p.relationships(name)) {
+                QVERIFY(!r.external);
+                QVERIFY(!p.part(r.target).isEmpty());
+            }
+        }
+        QCOMPARE(charts, 1);
+        QApplication::clipboard()->clear();
+    }
+
+    // Two charts copied together go in together or not at all: when the document has room for one and not the other, neither is pasted, and the person is told once.
+    void twoChartsThatDoNotBothFitAreNeitherPasted()
+    {
+        Win a, b;
+        QVERIFY(putKind(*a.w.document(), QStringLiteral("chart")));
+        QVERIFY(putKind(*a.w.document(), QStringLiteral("chart")));
+        QCOMPARE(heldKinds(*a.w.document()).size(), 2);
+        const QString plainBefore = b.w.document()->story()->toPlainText();
+        QStringList told;
+        QObject::connect(b.w.view(), &PageView::notice, [&](const QString &text) { told << text; });
+        {
+            const LimitsLowered lowered(1);   // (one workbook is the most: each chart keeps one)
+            copyTheChart(a.w, 5, 7);
+            caretAtEnd(b.w);
+            b.w.view()->paste();
+            QCOMPARE(heldKinds(*b.w.document()), QStringList());
+            QCOMPARE(b.w.document()->story()->toPlainText(), plainBefore);
+            QCOMPARE(told.size(), 1);
+        }
+        // (with room for both, both arrive)
+        told.clear();
+        caretAtEnd(b.w);
+        b.w.view()->paste();
+        QCOMPARE(heldKinds(*b.w.document()).size(), 2);
+        QVERIFY(told.isEmpty());
+        QApplication::clipboard()->clear();
+    }
+
+    // The same paste into a document with changes tracked is tracked as a picture's is: an insertion, in the file.
+    void aChartPastedWithChangesTrackedIsAnInsertion()
+    {
+        Win a, b;
+        QVERIFY(putKind(*a.w.document(), QStringLiteral("chart")));
+        b.w.document()->setTrackChanges(true);
+        const QStringList now = copyAcrossWindows(QStringLiteral("chart"), a.w, b.w);
+        QCOMPARE(now.size(), 1);
+        office::Package p;
+        QVERIFY(p.read(b.w.document()->toDocx()));
+        const QByteArray x = p.part(p.mainPart());
+        const qsizetype ins = x.indexOf("<w:ins ");
+        QVERIFY2(ins >= 0, "no insertion in the saved text");
+        const qsizetype chart = x.indexOf("c:chart ");
+        QVERIFY(chart > ins);
+        QVERIFY(x.indexOf("</w:ins>", ins) > chart);
+        QApplication::clipboard()->clear();
+    }
+
+    // A chart pasted in a table cell, a header, and a footnote comes whole (its parts are the document's, not the story's), and the file after save and open holds the parts with their own content types.
+    void aChartPastedInACellAHeaderAndAFootnoteIsWhole()
+    {
+        Win a;
+        QVERIFY(putKind(*a.w.document(), QStringLiteral("chart")));
+        copyTheChart(a.w);
+        const Clip clip = clipOfTheChart(a.w);
+        QCOMPARE(int(clip.links.size()), 1);
+        for (const char *where : {"cell", "header", "footnote"}) {
+            Win b;
+            WriteDoc &db = *b.w.document();
+            QTextCursor c(db.story());
+            c.setPosition(5);
+            QTextDocument *story = db.story();
+            if (QByteArray(where) == "cell") {
+                QVERIFY(insertTable(db, c, NewTable()));
+                story = db.story();
+                for (QTextBlock blk = story->begin(); blk.isValid(); blk = blk.next())
+                    if (inTable(blk)) {
+                        c.setPosition(blk.position());
+                        break;
+                    }
+            } else if (QByteArray(where) == "header") {
+                QVERIFY(db.createHeaderFooter(0, false, 0));
+                story = db.editableHeaderFooter(0, false, 0);
+                QVERIFY(story);
+                c = QTextCursor(story);
+            } else {
+                story = insertFootnote(db, c);
+                QVERIFY(story);
+                c = QTextCursor(story);
+                c.movePosition(QTextCursor::End);
+            }
+            QVERIFY(pasteClip(db, c, clip));
+            const QByteArray saved = db.toDocx();
+            QCOMPARE(damageIn(saved), QStringList());
+            office::Package p;
+            QVERIFY(p.read(saved));
+            int charts = 0, books = 0;
+            for (const QString &name : p.partNames()) {
+                if (name.startsWith(QLatin1String("/word/charts/")) && name.endsWith(QLatin1String(".xml"))) {
+                    ++charts;
+                    QCOMPARE(p.contentType(name), QStringLiteral("application/vnd.openxmlformats-officedocument.drawingml.chart+xml"));
+                }
+                if (name.startsWith(QLatin1String("/word/embeddings/"))) {
+                    ++books;
+                    QCOMPARE(p.contentType(name), QStringLiteral("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"));
+                }
+            }
+            QCOMPARE(charts, 1);
+            QCOMPARE(books, 1);
+            // (the chart is in the part of the story it was put in)
+            bool inPart = false;
+            const QString prefix = QByteArray(where) == "cell" ? QStringLiteral("/word/document.xml") : QByteArray(where) == "header" ? QStringLiteral("/word/header") : QStringLiteral("/word/footnotes.xml");
+            for (const QString &name : p.partNames())
+                if (name.startsWith(prefix) && p.part(name).contains("c:chart ")) inPart = true;
+            QVERIFY2(inPart, where);
+        }
+        QApplication::clipboard()->clear();
+    }
+
+    // An object that does not fit the document (a test sets the limit to one object) is not pasted, the paste is refused whole with the sentence, and the Spike keeps what it held.
+    void anObjectThatDoesNotFitTheDocumentIsRefusedInWords()
+    {
+        QTemporaryDir dir;
+        const QString book = saved(dir, QStringLiteral("book.xlsx"), objects::rangePackage(gridOf({"Name", "Total", "North", "12"}, 2)));
+        Win a, b;
+        QVERIFY(a.w.insertObjectFrom(objects::Source::Range, book, QStringLiteral("A1:B2")));
+        QVERIFY(b.w.insertObjectFrom(objects::Source::Range, book, QStringLiteral("A1:B2")));
+        const QStringList held = heldKinds(*b.w.document());
+        QCOMPARE(held.size(), 1);
+        const QString plainBefore = b.w.document()->story()->toPlainText();
+        QStringList told;
+        QObject::connect(b.w.view(), &PageView::notice, [&](const QString &text) { told << text; });
+        const ObjectLimitLowered lowered(1);
+        const QStringList now = copyAcrossWindows(QStringLiteral("object"), a.w, b.w);
+        QCOMPARE(now, held);
+        QCOMPARE(told.size(), 1);
+        QVERIFY2(told[0].contains(QLatin1String("Nothing is pasted")), qPrintable(told.join(QLatin1Char('|'))));
+        QCOMPARE(b.w.document()->story()->toPlainText(), plainBefore);
+        QApplication::clipboard()->clear();
+    }
+
+    // A chart cut to the Spike counts at its bytes (its workbook too) against the Spike's byte limit: a cut that would pass the limit is refused, in words, and the chart stays where it was.
+    void aChartCutToTheSpikeIsCountedByItsBytes()
+    {
+        Win a;
+        QVERIFY(putKind(*a.w.document(), QStringLiteral("chart")));
+        copyTheChart(a.w);
+        const Clip clip = clipOfTheChart(a.w);
+        const qint64 kept = clip.links.first().chart.bytes();   // (the chart's own bytes, not the count the Spike makes of them)
+        QCOMPARE(int(clip.links.size()), 1);
+        QVERIFY(kept > 1000);
+        PageView::emptySpike();
+        const auto restore = qScopeGuard([] { PageView::emptySpike(); PageView::setSpikeByteLimit(64 * 1024 * 1024); });
+        PageView::setSpikeByteLimit(kept / 2);
+        QStringList told;
+        QObject::connect(a.w.view(), &PageView::notice, [&](const QString &text) { told << text; });
+        a.w.view()->cutToSpike();
+        QCOMPARE(PageView::spikeCount(), 0);
+        QCOMPARE(told.size(), 1);
+        QVERIFY(told[0].contains(QLatin1String("The Spike is full")));
+        QCOMPARE(heldKinds(*a.w.document()).size(), 1);
+        // (with room for it, it is cut)
+        PageView::setSpikeByteLimit(kept * 2);
+        a.w.view()->cutToSpike();
+        QCOMPARE(PageView::spikeCount(), 1);
+        QCOMPARE(heldKinds(*a.w.document()).size(), 0);
+    }
+
+    // The Spike pasted into a document that has no room for its chart pastes nothing, tells the person once, and keeps the Spike; the same paste into a document with room brings the chart whole.
+    void theSpikePastedWhereTheChartDoesNotFitIsRefusedAndKept()
+    {
+        Win a, b;
+        QVERIFY(putKind(*a.w.document(), QStringLiteral("chart")));
+        QVERIFY(putKind(*b.w.document(), QStringLiteral("chart")));
+        PageView::emptySpike();
+        const auto restore = qScopeGuard([] { PageView::emptySpike(); });
+        copyTheChart(a.w);
+        a.w.view()->cutToSpike();
+        QCOMPARE(PageView::spikeCount(), 1);
+        const QString plainBefore = b.w.document()->story()->toPlainText();
+        QStringList told;
+        QObject::connect(b.w.view(), &PageView::notice, [&](const QString &text) { told << text; });
+        {
+            const LimitsLowered lowered(1);
+            caretAtEnd(b.w);
+            b.w.view()->pasteSpike();
+            QCOMPARE(told.size(), 1);
+            QVERIFY(told[0].contains(QLatin1String("Nothing is pasted")));
+            QCOMPARE(PageView::spikeCount(), 1);
+            QCOMPARE(b.w.document()->story()->toPlainText(), plainBefore);
+            QCOMPARE(heldKinds(*b.w.document()).size(), 1);
+        }
+        told.clear();
+        caretAtEnd(b.w);
+        b.w.view()->pasteSpike();
+        QVERIFY(told.isEmpty());
+        QCOMPARE(heldKinds(*b.w.document()).size(), 2);
+        QCOMPARE(PageView::spikeCount(), 0);
+    }
+
+    // A chart copied in one window and pasted after that window is closed arrives whole, with the second window open at the time or opened later (when the last document closes the store of kept bytes the
+    // copy's formats refer to is emptied, unless a copy still holds it): the copy owns its bytes.
+    void aChartCopiedInAWindowThatIsClosedStillPastes_data()
+    {
+        QTest::addColumn<bool>("otherOpenFirst");
+        QTest::newRow("another window was open") << true;
+        QTest::newRow("the last window was closed") << false;
+    }
+    void aChartCopiedInAWindowThatIsClosedStillPastes()
+    {
+        QFETCH(bool, otherOpenFirst);
+        std::unique_ptr<Win> b;
+        if (otherOpenFirst) b = std::make_unique<Win>();
+        const quint64 generationOpen = byteStoreGeneration();
+        {
+            Win a;
+            QVERIFY(putKind(*a.w.document(), QStringLiteral("chart")));
+            copyTheChart(a.w);
+        }
+        // (The difference: with no other window the last document closing is what changed the store before.)
+        qInfo().noquote() << "CLOSED store generation before" << generationOpen << "after the source closed" << byteStoreGeneration() << (otherOpenFirst ? "(another window open)" : "(none open)");
+        QCOMPARE(byteStoreGeneration(), generationOpen);
+        if (!b) b = std::make_unique<Win>();
+        caretAtEnd(b->w);
+        QStringList told;
+        QObject::connect(b->w.view(), &PageView::notice, [&](const QString &text) { told << text; });
+        b->w.view()->paste();
+        QCOMPARE(heldKinds(*b->w.document()).size(), 1);
+        QVERIFY(told.isEmpty());
+        QApplication::clipboard()->clear();
+    }
+
+    // Charts copied again and again are kept by the history within its one total: the bytes of a chart's workbook count, the oldest copies let go of theirs (and stay in the list), and what one of them
+    // pastes is refused in words, not lost without a word.
+    void theClipboardHistoryHoldsChartBytesWithinItsTotal()
+    {
+        const QVariant collecting = QSettings().value(QStringLiteral("clipboard/collectWhenClosed"));
+        const auto restore = qScopeGuard([collecting] {
+            if (collecting.isValid()) QSettings().setValue(QStringLiteral("clipboard/collectWhenClosed"), collecting);
+            else QSettings().remove(QStringLiteral("clipboard/collectWhenClosed"));
+        });
+        delete ClipboardHistory::instance();
+        ClipboardHistory *h = ClipboardHistory::instance();
+        h->setCollectWhenClosed(false);
+        h->addOpenPane(1);
+        h->setOwnerCheckForTest([] { return true; });
+        const auto end = qScopeGuard([h] { delete h; QApplication::clipboard()->clear(); });
+        Win a, b;
+        QVERIFY(putKind(*a.w.document(), QStringLiteral("chart")));
+        // A workbook of 3 MB: 24 copies of it are more than the history keeps in all.
+        WriteDoc &da = *a.w.document();
+        const QString part = chartPartOf(da);
+        const QVector<office::Relationship> rels = da.relationshipsOfPart(part);
+        QVERIFY(!rels.isEmpty());
+        QString bookType;
+        QByteArray book = da.partData(rels.first().target, &bookType);
+        book.append(QByteArray(3 << 20, 'x'));
+        da.putPackagePart(rels.first().target, bookType, book);
+        const int copies = ClipboardHistory::kMostItems;
+        int prefix = 0;
+        for (int i = 0; i < copies; ++i) {
+            QTextCursor c(da.story());
+            c.setPosition(0);
+            c.insertText(QStringLiteral("%1 ").arg(i));
+            prefix += QStringLiteral("%1 ").arg(i).size();
+            copyTheChart(a.w, 0, prefix + 6);
+            QTRY_COMPARE(h->items().size(), i + 1);
+        }
+        QVERIFY(h->totalBytes() <= ClipboardHistory::kMostTotalBytes);
+        qint64 held = 0;
+        int whole = 0;
+        for (const ClipboardHistory::Item &it : h->items()) {
+            held += it.bytes;
+            whole += it.ownBytes > 0 ? 1 : 0;
+        }
+        QCOMPARE(held, h->totalBytes());
+        QVERIFY(whole > 0 && whole < copies);
+        qInfo().noquote() << "HISTORY copies" << h->items().size() << "total" << h->totalBytes() << "keeping bytes" << whole;
+        QCOMPARE(h->items().first().ownBytes > 3 << 20, true);
+        const ClipboardHistory::Item oldest = h->items().last();
+        QCOMPARE(oldest.ownBytes, qint64(0));
+        QVERIFY(h->putOnClipboard(oldest.id));
+        QStringList told;
+        QObject::connect(b.w.view(), &PageView::notice, [&](const QString &text) { told << text; });
+        caretAtEnd(b.w);
+        b.w.view()->paste();
+        QCOMPARE(heldKinds(*b.w.document()), QStringList());
+        QCOMPARE(told.size(), 1);
+        QVERIFY2(told[0].contains(QLatin1String("clipboard history")), qPrintable(told.join(QLatin1Char('|'))));
     }
 
     // An object of another program (a range of a workbook) copied in one window comes into another window's document with its package.

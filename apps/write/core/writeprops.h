@@ -6,6 +6,7 @@
 #include "wml/wml.h"
 
 #include <QByteArray>
+#include <memory>
 #include <QTextCharFormat>
 #include <QTextFormat>
 #include <QVector>
@@ -79,6 +80,10 @@ void setStored(QTextFormat &format, int property, const QByteArray &bytes);
 QByteArray storedBytes(const QTextFormat &format, int property);
 void clearByteStore();
 quint64 byteStoreGeneration();
+// A copy made of formats that refer to kept bytes holds this: while any copy does, the store is not emptied when the last document closes, so a copy pastes after the window it came from is closed.
+std::shared_ptr<void> pinByteStore();
+bool byteStoreIsPinned();
+bool anyDocumentIsOpen();
 
 // A character format as bytes, and back.
 QByteArray packFormat(const QTextCharFormat &format);

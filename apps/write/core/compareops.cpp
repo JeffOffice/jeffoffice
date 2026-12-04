@@ -1232,8 +1232,7 @@ bool putWholeTable(WriteDoc &out, QTextCursor &c, WriteDoc &revised, QTextDocume
     selection.setPosition(last.position() + last.length() - 1, QTextCursor::KeepAnchor);
     const Clip clip = copySelection(revised, selection);
     if (clip.tables.size() != 1 || clip.tablesAsWords > 0) return false;
-    pasteClip(out, c, clip);
-    return true;
+    return pasteClip(out, c, clip);   // (refused whole for a chart or object it has no room for: the table is counted among those left unmarked, which the summary tells)
 }
 
 // The words of the rows `srcs` of the revised table (top to bottom) put in the empty tracked rows that `insertTableRowRuns` made beside the row of the original's table whose first paragraph `refAt` holds (under it, or

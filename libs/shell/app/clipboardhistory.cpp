@@ -145,6 +145,8 @@ QImage otherProgramPicture(const ClipboardSource &source, const QStringList &for
 }
 
 std::function<std::any(const QMimeData *)> g_takeOwnState;
+std::function<qint64(const std::any &)> g_ownStateSize;
+std::function<std::any(const std::any &)> g_shrinkOwnState;
 std::function<void(const std::any &)> g_giveOwnState;
 
 } // namespace
@@ -228,13 +230,47 @@ void ClipboardHistory::setOwnStateHooks(const std::function<std::any(const QMime
     g_giveOwnState = give;
 }
 
+void ClipboardHistory::setOwnStateSizeHooks(const std::function<qint64(const std::any &)> &size, const std::function<std::any(const std::any &)> &shrink)
+{
+    g_ownStateSize = size;
+    g_shrinkOwnState = shrink;
+}
+
+// Over the total: the oldest items let go of the bytes of their own state first, then the oldest items go.
+void ClipboardHistory::trimToTotal()
+{
+    for (int i = int(m_items.size()) - 1; i >= 0 && m_total > kMostTotalBytes && g_shrinkOwnState; --i) {
+        Item &it = m_items[i];
+        if (it.ownBytes <= 0) continue;
+        it.ownState = g_shrinkOwnState(it.ownState);
+        const qint64 now = g_ownStateSize ? g_ownStateSize(it.ownState) : 0;
+        m_total -= it.ownBytes - now;
+        it.bytes -= it.ownBytes - now;
+        it.ownBytes = now;
+    }
+    while (m_total > kMostTotalBytes && m_items.size() > 1) {
+        m_total -= m_items.last().bytes;
+        m_items.removeLast();
+        ++m_dropped;
+    }
+}
+
 quint64 ClipboardHistory::noteClipboard(const QMimeData *mime, bool own)
 {
     if (!mime || !collecting() || (!own && !m_others)) return 0;
     const quint64 id = noteSource(MimeSource(mime, own), own);
-    if (id && own && g_takeOwnState)
+    if (id && own && g_takeOwnState) {
         for (Item &it : m_items)
-            if (it.id == id) it.ownState = g_takeOwnState(mime);
+            if (it.id == id) {
+                m_total -= it.ownBytes;   // (an item kept already, brought to the front, is counted again at what it holds now)
+                it.bytes -= it.ownBytes;
+                it.ownState = g_takeOwnState(mime);
+                it.ownBytes = it.ownState.has_value() && g_ownStateSize ? g_ownStateSize(it.ownState) : 0;
+                it.bytes += it.ownBytes;
+                m_total += it.ownBytes;
+            }
+        trimToTotal();
+    }
     return id;
 }
 

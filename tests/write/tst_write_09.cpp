@@ -665,7 +665,7 @@ void WriteTests::pastingFromAnotherDocumentCarriesPicturesAndLinksAndNothingDang
                             "<pic:blipFill><a:blip r:embed=\"rIdImg\"/></pic:blipFill><pic:spPr/></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>"
                             "<w:r><w:t xml:space=\"preserve\"> a </w:t></w:r><w:hyperlink r:id=\"rIdLink\"><w:r><w:t>link</w:t></w:r></w:hyperlink><w:r><w:t xml:space=\"preserve\"> a chart: </w:t></w:r>"
                             "<w:r><w:drawing><wp:inline><wp:extent cx=\"100\" cy=\"100\"/><wp:docPr id=\"2\" name=\"Chart\"/><a:graphic><a:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/chart\">"
-                            "<c:chart r:id=\"rIdChart\"/></a:graphicData></a:graphic></wp:inline></w:drawing></w:r><w:r><w:t> end.</w:t></w:r></w:p>";
+                            "<c:chart r:id=\"rIdChart\"/></a:graphicData></a:graphic></wp:inline></w:drawing></w:r><w:r><w:t xml:space=\"preserve\"> end.</w:t></w:r></w:p>";
     office::PackageWriter w;
     w.addPart(QStringLiteral("/word/document.xml"), xml("<w:document " + ns + "><w:body>" + body + "</w:body></w:document>"), QStringLiteral("application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"));
     w.addPart(QStringLiteral("/word/media/image1.png"), png, QStringLiteral("image/png"));
@@ -698,7 +698,7 @@ void WriteTests::pastingFromAnotherDocumentCarriesPicturesAndLinksAndNothingDang
         office::Package p;
         QVERIFY(p.read(saved));
         const QByteArray x = p.part(p.mainPart());
-        QVERIFY(x.contains("A picture: ") && x.contains("link") && x.contains("end."));
+        QVERIFY(x.contains("A picture: ") && x.contains("link") && x.contains(" end."));
         // The picture: a part of the new file with the bytes, a link to it of the new file's own.
         QStringList images;
         for (const QString &n : p.partNames())
@@ -717,7 +717,7 @@ void WriteTests::pastingFromAnotherDocumentCarriesPicturesAndLinksAndNothingDang
         for (const QString &n : p.partNames()) chartParts += n.startsWith(QLatin1String("/word/charts/")) ? 1 : 0;
         QCOMPARE(chartParts, 1);
     }
-    // The last document is closed: the kept bytes a copy's formats stood for are gone, and a paste of it is the text.
+    // The last document is closed: the copy still holds the kept bytes its formats stand for, and a paste of it is whole (the picture, the link, and the chart).
     auto later = open(makeDocx("<w:p><w:r><w:t>Later.</w:t></w:r></w:p>", kStyles));
     QTextCursor lc(later->story());
     lc.movePosition(QTextCursor::End);
@@ -725,6 +725,12 @@ void WriteTests::pastingFromAnotherDocumentCarriesPicturesAndLinksAndNothingDang
     QVERIFY(later->story()->toPlainText().contains(QStringLiteral("link")));
     const QByteArray lsaved = later->toDocx();
     QVERIFY(rt::strictProblems(lsaved).isEmpty() && rt::danglingReferences(lsaved).isEmpty());
+    office::Package lp;
+    QVERIFY(lp.read(lsaved));
+    QCOMPARE(int(lp.part(lp.mainPart()).count("<c:chart ")), 1);
+    int images = 0;
+    for (const QString &n : lp.partNames()) images += n.startsWith(QLatin1String("/word/media/")) ? 1 : 0;
+    QCOMPARE(images, 1);
 }
 
 
