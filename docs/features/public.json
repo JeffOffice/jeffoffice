@@ -3569,7 +3569,7 @@
       },
       {
        "status": "todo",
-       "text": "e5d24a5e8361e7f8c4d30b543af41732acc1899efb872cde2d53f6e99bb7bc53"
+       "text": "9df2d47f58deb17fc9ce369f771d24716925f40794c48268816f6787a8f2ecec"
       },
       {
        "hide_soon": true,
@@ -20092,6 +20092,18 @@
     "fr": ""
    }
   },
+  "9df2d47f58deb17fc9ce369f771d24716925f40794c48268816f6787a8f2ecec": {
+   "drop": true,
+   "en": "",
+   "es": "",
+   "fr": "",
+   "soon": {
+    "drop": false,
+    "en": "Color, Grayscale, and Pure Black and White views, with a choice of how each object prints in them",
+    "es": "Vistas en color, escala de grises y blanco y negro puro, con la opción de elegir cómo se imprime cada objeto en ellas",
+    "fr": "Affichages en couleur, en niveaux de gris et en noir et blanc pur, avec le choix du rendu de chaque objet à l’impression"
+   }
+  },
   "9e46c4157614678a39254595e5841a1e5cf75b28be1c601ae4c1e3fc3faeb2f9": {
    "drop": true,
    "en": "",
@@ -25130,18 +25142,6 @@
     "en": "Citations: placeholders and other styles",
     "es": "Citas: marcadores de posición y otros estilos",
     "fr": "Citations : espaces réservés et autres styles"
-   }
-  },
-  "e5d24a5e8361e7f8c4d30b543af41732acc1899efb872cde2d53f6e99bb7bc53": {
-   "drop": true,
-   "en": "",
-   "es": "",
-   "fr": "",
-   "soon": {
-    "drop": false,
-    "en": "Color, Grayscale, and Pure Black and White views, with the choice of how each object prints in them",
-    "es": "Vistas Color, Escala de grises y Blanco y negro puro, con la opción de cómo se imprime cada objeto en ellas",
-    "fr": "Vues Couleur, Niveaux de gris et Noir et blanc pur, avec le choix de l’impression de chaque objet dans ces vues"
    }
   },
   "e612faca8093b29ce1c2c6e2c479fb26ef3b3f1351d68fe26ab63838f65632ad": {
