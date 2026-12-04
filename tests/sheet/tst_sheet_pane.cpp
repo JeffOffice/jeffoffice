@@ -501,17 +501,20 @@ private Q_SLOTS:
         QDir().mkpath(dir);
         for (const int theme : {1, 2}) {
             jp::applyUiTheme(theme);
-            SheetPane p;
-            QVERIFY(p.openBytes(twoSheets(), true));
-            p.resize(640, 360);
-            p.show();
-            QVERIFY(QTest::qWaitForWindowExposed(&p));
-            select(p, QStringLiteral("B2"));
-            typeText(p, QStringLiteral("=A1+5"));
-            QVERIFY(p.grab().save(QStringLiteral("%1/pane-%2-typing.png").arg(dir, theme == 1 ? QStringLiteral("light") : QStringLiteral("dark"))));
-            QTest::keyClick(p.editor(), Qt::Key_Return);
-            select(p, QStringLiteral("B2"));
-            QVERIFY(p.grab().save(QStringLiteral("%1/pane-%2-done.png").arg(dir, theme == 1 ? QStringLiteral("light") : QStringLiteral("dark"))));
+            for (const QSize size : {QSize(640, 360), QSize(320, 200)}) {
+                SheetPane p;
+                QVERIFY(p.openBytes(twoSheets(), true));
+                p.resize(size);
+                p.show();
+                QVERIFY(QTest::qWaitForWindowExposed(&p));
+                const QString stem = QStringLiteral("%1/pane-%2-%3x%4").arg(dir, theme == 1 ? QStringLiteral("light") : QStringLiteral("dark")).arg(size.width()).arg(size.height());
+                select(p, QStringLiteral("B2"));
+                typeText(p, QStringLiteral("=A1+5"));
+                QVERIFY(p.grab().save(stem + QStringLiteral("-typing.png")));
+                QTest::keyClick(p.editor(), Qt::Key_Return);
+                select(p, QStringLiteral("B2"));
+                QVERIFY(p.grab().save(stem + QStringLiteral("-done.png")));
+            }
         }
         jp::applyUiTheme(0);
     }
