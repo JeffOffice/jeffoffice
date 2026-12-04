@@ -2,6 +2,7 @@
 
 #include "app/objects.h"
 #include "app/sheettabs.h"
+#include "app/uistyle.h"
 #include "ole/embedobj.h"
 #include "sheet/xlsxsave.h"
 #include "sheetedit/sheetpane.h"
@@ -365,7 +366,7 @@ void PageSheetEdit::finish(bool must)
         if (m_asker) endAnyway = m_asker(result.why, must);
         else {
             QWidget *parent = m_host ? m_host->window() : nullptr;
-            QMessageBox box(QMessageBox::Warning, QCoreApplication::translate("jp::PageSheetEdit", "Worksheet"), result.why, QMessageBox::NoButton, parent);
+            MessageBox box(QMessageBox::Warning, QCoreApplication::translate("jp::PageSheetEdit", "Worksheet"), result.why, QMessageBox::NoButton, parent);
             box.setTextFormat(Qt::PlainText);
             QPushButton *keep = nullptr;
             if (must) {
