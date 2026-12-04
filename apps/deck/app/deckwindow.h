@@ -98,6 +98,8 @@ namespace recovery {
 struct Recovered;
 }
 
+class PageSheetVisit;
+
 class DeckWindow : public AppWindow {
     Q_OBJECT
 public:
@@ -306,6 +308,10 @@ public:
     // Objects of other apps (Insert > Object, Paste Special, the list in File > Info). The program that edits an object, and how it is opened, is the window's own EmbeddedEdit (tests give it an
     // opener of their own); the box that asks where an object comes from is the shared one unless this stands in for it (tests).
     EmbeddedEdit *objectEditor();
+    // A worksheet object is edited in place on the slide (a double click, or Enter on the selected object); one in another program's form, or over the limits of a page, in JeffCrunch as before (the
+    // Objects list's Open always opens it there). The visit is one undo step.
+    PageSheetVisit *sheetVisit();
+    bool activateObject(const QString &itemId);
     void setObjectSourceAsker(const std::function<bool(objects::Source, bool, objects::SourceChoice *)> &asker) { m_objectAsker = asker; }
     bool insertObjectFrom(objects::Source source, const QString &path, const QString &detail);
     bool insertObjectFromCopy();
@@ -685,6 +691,7 @@ private:
     QDockWidget *m_onlineDock = nullptr;
     std::function<bool(objects::Source, bool, objects::SourceChoice *)> m_objectAsker;
     EmbeddedEdit *m_objectEdit = nullptr;
+    PageSheetVisit *m_sheetVisit = nullptr;
     QHash<int, QString> m_objectEdits;   // an edit's number, and the item that shows the object
     HelpView *m_help = nullptr;
     QDockWidget *m_helpDock = nullptr;

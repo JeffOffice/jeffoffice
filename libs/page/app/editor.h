@@ -237,6 +237,9 @@ public:
     // The line the table pen (Draw Table) draws along the edge of a cell; unset, a thin black line. A window sets it to its pen.
     std::function<Stroke()> tablePen;
 
+    // Called first by endTextEdit, which every save, page change, and insert makes: a worksheet being edited on the page ends its visit there, so that its bytes are in the document.
+    std::function<void()> visitEnds;
+
     // ---- changes and undo ----
     void beginChange(const QString &label);
     // A change that is part of the crop in progress (a drag of its handles, or of the picture in its frame): it joins the crop's step.

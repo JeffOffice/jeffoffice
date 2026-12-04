@@ -6,6 +6,8 @@
 #include "app/sidepanes.h"
 #include "app/ribboncustom.h"
 #include "app/mainwindow.h"
+#include "app/pagesheetvisit.h"
+#include "core/pageobject.h"
 #include "canvas/editorminitoolbar.h"
 #include "app/picturetools.h"
 #include "core/comments.h"
@@ -253,7 +255,12 @@ MainWindow::MainWindow(QWidget *parent) : AppWindow(parent)
     connect(m_canvas, &Canvas::tabsDialogWanted, this, [this] { paragraphDialog(this, m_ed, 2); });
     connect(m_canvas, &Canvas::openFileWanted, this, [this](const QString &f) { if (maybeSave()) openFile(f); });
     connect(m_canvas, &Canvas::insertFilesWanted, this, [this](const QStringList &paths, const QPointF &at) { insertFiles(paths, at); });
-    connect(m_canvas, &Canvas::pictureTabWanted, this, [this] { if (RibbonTab *t = m_ribbon->tab("Picture Format")) m_ribbon->showTab(t); });
+    // A worksheet that is an object on the page (pasted from another app) is edited in place: a double click, or Enter with it selected.
+    connect(m_canvas, &Canvas::pictureTabWanted, this, [this] {
+        if (Item *one = m_ed->single(); one && editSheetObject(one->id)) return;
+        if (RibbonTab *t = m_ribbon->tab("Picture Format")) m_ribbon->showTab(t);
+    });
+    connect(m_canvas, &Canvas::pictureActivated, this, [this](const QString &itemId) { editSheetObject(itemId); });
     connect(m_canvas, &Canvas::mouseMovedPage, this, [this](const QPointF &p) {
         m_posLabel->setText(positionText(p));
     });
@@ -752,6 +759,39 @@ bool MainWindow::save()
     const QString p = m_ed->filePath();
     if (p.isEmpty()) return saveAs();
     return saveTo(p);
+}
+
+PageSheetVisit *MainWindow::sheetVisit()
+{
+    if (!m_sheetVisit) {
+        PageSheetVisit::Hooks hooks;
+        hooks.read = [](const Document &d, const PageBase &page, const QString &id) { return pageobject::of(d, page, id); };
+        hooks.write = [](Document &d, PageBase &page, const QString &id, const office::ole::EmbeddedObject &o) { return pageobject::set(d, page, id, o); };
+        m_sheetVisit = new PageSheetVisit(m_canvas, m_ed, hooks, this);
+        connect(m_sheetVisit, &PageSheetVisit::said, this, [this](const QString &words) { statusBar()->showMessage(words, 8000); });
+    }
+    return m_sheetVisit;
+}
+
+// True when the picture is a worksheet object and the visit began, or was refused in words (nothing else to do with it); false when it is not one (the caller goes on as for any picture).
+bool MainWindow::editSheetObject(const QString &itemId)
+{
+    if (!m_ed->surface() || !m_ed->doc() || !pageobject::of(*m_ed->doc(), *m_ed->surface(), itemId)) return false;
+    QString why;
+    bool tooLarge = false;
+    switch (sheetVisit()->start(itemId, &why, &tooLarge)) {
+    case PageSheetVisit::Start::Began: return true;
+    case PageSheetVisit::Start::Refused:
+        statusBar()->showMessage(why, 8000);
+        return true;
+    case PageSheetVisit::Start::OtherWay:
+        if (tooLarge) {
+            statusBar()->showMessage(tr("This worksheet is too large to be edited on the page."), 8000);
+            return true;
+        }
+        return false;
+    }
+    return false;
 }
 
 bool MainWindow::saveTo(const QString &pathIn, bool asCopy)

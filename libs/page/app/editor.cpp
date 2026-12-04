@@ -723,6 +723,7 @@ void Editor::setReadOnly(bool on)
 
 void Editor::endTextEdit()
 {
+    if (visitEnds) visitEnds();
     if (!isEditingText()) return;
     flushTyping();
     m_text = TextTarget();

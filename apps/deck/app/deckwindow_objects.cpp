@@ -6,6 +6,7 @@
 
 #include "app/deckcanvas.h"
 #include "app/editor.h"
+#include "app/pagesheetvisit.h"
 #include "canvas/canvas.h"
 #include "io/pptxexport.h"
 
@@ -61,9 +62,12 @@ void DeckWindow::createObjectActions()
         if (!insertObjectFromCopy()) statusBar()->showMessage(tr("What was copied can't be put in as an object."), 6000);
     });
     mk("file.objects", tr("Objects…"), "boxes", QKeySequence(), [this] { showObjects(); });
-    // A double click on the picture of an object edits it in its own app.
+    // A double click on the picture of an object, or Enter with it selected, edits it: a worksheet in place on the slide, the others in their own app.
     connect(m_canvas, &Canvas::pictureTabWanted, this, [this] {
-        if (Item *one = m_ed->single(); one && m_ed->surface() && deck::pageObjectOf(*m_ed->doc(), *m_ed->surface(), one->id)) editObject(one->id);
+        if (Item *one = m_ed->single(); one && m_ed->surface() && deck::pageObjectOf(*m_ed->doc(), *m_ed->surface(), one->id)) activateObject(one->id);
+    });
+    connect(m_canvas, &Canvas::pictureActivated, this, [this](const QString &itemId) {
+        if (m_ed->surface() && deck::pageObjectOf(*m_ed->doc(), *m_ed->surface(), itemId)) activateObject(itemId);
     });
     connect(QApplication::clipboard(), &QClipboard::dataChanged, this, [this] { refreshObjectUi(); });
 }
@@ -151,6 +155,31 @@ void DeckWindow::insertObjectFromAsk(objects::Source source)
         return;
     }
     insertObjectFrom(source, choice.path, choice.detail);
+}
+
+PageSheetVisit *DeckWindow::sheetVisit()
+{
+    if (!m_sheetVisit) {
+        PageSheetVisit::Hooks hooks;
+        hooks.read = [](const Document &d, const PageBase &page, const QString &id) { return deck::pageObjectOf(d, page, id); };
+        hooks.write = [](Document &d, PageBase &page, const QString &id, const office::ole::EmbeddedObject &o) { return deck::setPageObject(d, page, id, o); };
+        m_sheetVisit = new PageSheetVisit(m_canvas, m_ed, hooks, this);
+        connect(m_sheetVisit, &PageSheetVisit::said, this, [this](const QString &words) { statusBar()->showMessage(words, 8000); });
+    }
+    return m_sheetVisit;
+}
+
+bool DeckWindow::activateObject(const QString &itemId)
+{
+    QString why;
+    switch (sheetVisit()->start(itemId, &why)) {
+    case PageSheetVisit::Start::Began: return true;
+    case PageSheetVisit::Start::Refused:
+        statusBar()->showMessage(why, 8000);
+        return false;
+    case PageSheetVisit::Start::OtherWay: break;
+    }
+    return editObject(itemId);
 }
 
 bool DeckWindow::editObject(const QString &itemId)

@@ -38,6 +38,7 @@ struct Recovered;
 }
 
 class Canvas;
+class PageSheetVisit;
 class Ribbon;
 class KeyTips;
 class RibbonTab;
@@ -112,6 +113,9 @@ public:
     bool saveCopy(const QString &path = QString());
     // `asCopy`: only writes the file; the publication keeps its name and stays as saved or unsaved as it was.
     bool saveTo(const QString &path, bool asCopy = false);
+    // A worksheet that is an object on the page is edited in place (see libs/page/app/pagesheetvisit.h); the visit is one undo step.
+    PageSheetVisit *sheetVisit();
+    bool editSheetObject(const QString &itemId);
     bool maybeSave();
     // The Info page of the File screen (mainwindow_info.cpp): the publication's properties, Mark as Final, a password (for a .jpub file only), Inspect Publication, and Version History.
     // The properties are kept in the publication, and undone with it.
@@ -270,6 +274,7 @@ private:
     QPointer<PageAccessibilityPane> m_accessPane;
     QPointer<SelectionPane> m_selectionPane;
     Canvas *m_canvas;
+    PageSheetVisit *m_sheetVisit = nullptr;
     Ribbon *m_ribbon;
     KeyTips *m_keyTips = nullptr;
     PagesPane *m_pages;

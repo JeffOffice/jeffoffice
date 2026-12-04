@@ -112,6 +112,7 @@ Q_SIGNALS:
     void openFileWanted(const QString &path);
     void insertFilesWanted(const QStringList &paths, const QPointF &pagePos);
     void pictureTabWanted();
+    void pictureActivated(const QString &itemId);   // Enter or F2 with one picture selected (a window may edit what it shows, as a double click does)
     void commentClicked(const QString &id);
 
 protected:

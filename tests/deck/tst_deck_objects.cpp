@@ -2,6 +2,8 @@
 // (the edit's opener is a stand-in that notes the path).
 #include "../isolatesettings.h"
 #include "../withdialog.h"
+#include "../pagesheethelpers.h"
+#include "app/pagesheetvisit.h"
 #include "app/objects.h"
 #include "app/objectsdialog.h"
 #include "app/theme.h"
@@ -17,6 +19,7 @@
 #include <QClipboard>
 #include <QMimeData>
 #include <QPushButton>
+#include <QScrollBar>
 #include <QSignalSpy>
 #include <QStatusBar>
 #include <QTemporaryDir>
@@ -166,7 +169,7 @@ private Q_SLOTS:
         QCOMPARE(pages, 1);
     }
 
-    void doubleClickStartsTheEditAndASaveIsOneStep()
+    void openingInTheOwnProgramAndASaveIsOneStep()
     {
         QTemporaryDir dir, temp;
         const QString book = savedFile(dir, QStringLiteral("book.xlsx"), objects::rangePackage(gridOf({"Name", "Total", "North", "12"}, 2)));
@@ -189,10 +192,8 @@ private Q_SLOTS:
         w.editor()->select(item);
         Item *shown = w.editor()->doc()->item(item);
         QVERIFY(shown);
-        const QPoint at = w.canvas()->pageToView(shown->rect.center()).toPoint();
-        QTest::mouseDClick(w.canvas()->viewport(), Qt::LeftButton, Qt::NoModifier, at);
-        if (QGuiApplication::mouseButtons() & Qt::LeftButton) QTest::mouseRelease(w.canvas()->viewport(), Qt::LeftButton, Qt::NoModifier, at);   // (the double click can leave the button down in the program's own record, and every later test would see a drag)
-        QCOMPARE(QGuiApplication::mouseButtons(), Qt::NoButton);
+        // (a double click edits a worksheet in place now; the program that made the object is the command the Objects list's Open runs)
+        QVERIFY(w.editObject(item));
         QTRY_COMPARE(opened.size(), 1);
         QSignalSpy saves(ed, &EmbeddedEdit::objectSaved);
         const QByteArray changed = objects::rangePackage(gridOf({"Name", "Total", "North", "99", "West", "5"}, 2));
@@ -394,6 +395,308 @@ private Q_SLOTS:
         });
         QCOMPARE(objectItems(*w.editor()->doc()).size(), 0);
         QVERIFY(!w.editor()->doc()->item(items[1]));
+    }
+
+    // ---- a worksheet is edited in place on the slide (a double click, or Enter with it selected)
+
+    // A window with one worksheet object on its slide, shown; the object's item.
+    QString windowWithSheet(DeckWindow &w, const QTemporaryDir &dir, const QStringList &cells = {"Name", "Total", "North", "12"})
+    {
+        const QString book = savedFile(dir, QStringLiteral("book.xlsx"), objects::rangePackage(gridOf(cells, 2)));
+        w.resize(1200, 800);
+        w.show();
+        w.editor()->setDocument(sample());
+        if (!w.insertObjectFrom(objects::Source::Range, book, QStringLiteral("A1:B2"))) return QString();
+        const QString item = objectItems(*w.editor()->doc()).first();
+        w.editor()->select(item);
+        w.editor()->markSaved();
+        return item;
+    }
+
+    QRect frameOf(DeckWindow &w, const QString &item)
+    {
+        const Item *it = w.editor()->doc()->item(item);
+        return QRectF(w.canvas()->pageToView(it->rect.topLeft()), w.canvas()->pageToView(it->rect.bottomRight())).toRect();
+    }
+
+    void doubleClick(DeckWindow &w, const QString &item)
+    {
+        const QPoint at = frameOf(w, item).center();
+        QTest::mouseDClick(w.canvas()->viewport(), Qt::LeftButton, Qt::NoModifier, at);
+        if (QGuiApplication::mouseButtons() & Qt::LeftButton) QTest::mouseRelease(w.canvas()->viewport(), Qt::LeftButton, Qt::NoModifier, at);   // (the double click can leave the button down in the program's own record)
+    }
+
+    void aDoubleClickEditsTheWorksheetInPlaceAsOneStep()
+    {
+        QTemporaryDir dir;
+        DeckWindow w;
+        const QString item = windowWithSheet(w, dir);
+        QVERIFY(!item.isEmpty());
+        const auto old = objectOnSlide(*w.editor()->doc(), 0, item);
+        QVERIFY(old);
+        const int steps = w.editor()->undoStack()->count();
+        doubleClick(w, item);
+        PageSheetEdit *visit = w.sheetVisit()->edit();
+        QVERIFY(visit->isOpen());
+        QCOMPARE(visit->gridRect(), frameOf(w, item));   // (the grid's cell area is the object's frame)
+        QCOMPARE(w.sheetVisit()->edit()->pane()->session()->noFetchFunctions(), true);
+        pagesheet::work(visit);
+        QCOMPARE(pagesheet::shown(visit->pane(), QStringLiteral("D2")), QStringLiteral("42"));
+        QCOMPARE(w.editor()->undoStack()->count(), steps);   // (nothing reaches the slide's undo while the grid is open)
+        pagesheet::leaveWithEsc(visit);
+        QVERIFY(!visit->isOpen());
+        // one step for the visit: the bytes and the picture together
+        QCOMPARE(w.editor()->undoStack()->count(), steps + 1);
+        QVERIFY(w.editor()->isModified());
+        const auto now = objectOnSlide(*w.editor()->doc(), 0, item);
+        QVERIFY(now && now->isOurs);
+        QVERIFY(now->partBytes != old->partBytes);
+        QVERIFY(now->previewPng != old->previewPng);
+        w.editor()->undoStack()->undo();
+        const auto undone = objectOnSlide(*w.editor()->doc(), 0, item);
+        QVERIFY(undone);
+        QCOMPARE(undone->partBytes, old->partBytes);
+        QCOMPARE(undone->previewPng, old->previewPng);
+        w.editor()->undoStack()->redo();
+        const auto again = objectOnSlide(*w.editor()->doc(), 0, item);
+        QVERIFY(again);
+        QCOMPARE(again->partBytes, now->partBytes);
+        QCOMPARE(again->previewPng, now->previewPng);
+    }
+
+    void enterWithTheObjectSelectedEditsItToo()
+    {
+        QTemporaryDir dir;
+        DeckWindow w;
+        const QString item = windowWithSheet(w, dir);
+        QVERIFY(!item.isEmpty());
+        w.canvas()->setFocus();
+        QTest::keyClick(w.canvas(), Qt::Key_Return);
+        QVERIFY(w.sheetVisit()->isOpen());
+        w.sheetVisit()->end();
+        QVERIFY(!w.sheetVisit()->isOpen());
+    }
+
+    void aVisitWithNoChangeMakesNoStepAndLeavesTheDocumentAlone()
+    {
+        QTemporaryDir dir;
+        DeckWindow w;
+        const QString item = windowWithSheet(w, dir);
+        const int steps = w.editor()->undoStack()->count();
+        doubleClick(w, item);
+        QVERIFY(w.sheetVisit()->isOpen());
+        pagesheet::leaveWithEsc(w.sheetVisit()->edit());
+        QCOMPARE(w.editor()->undoStack()->count(), steps);
+        QVERIFY(!w.editor()->isModified());
+        // typed and then undone inside the visit: still nothing
+        doubleClick(w, item);
+        pagesheet::work(w.sheetVisit()->edit());
+        QTest::keyClick(w.sheetVisit()->edit()->pane()->view(), Qt::Key_Z, Qt::ControlModifier);
+        QTest::keyClick(w.sheetVisit()->edit()->pane()->view(), Qt::Key_Z, Qt::ControlModifier);
+        QVERIFY(!w.sheetVisit()->edit()->changed());
+        w.sheetVisit()->end();
+        QCOMPARE(w.editor()->undoStack()->count(), steps);
+        QVERIFY(!w.editor()->isModified());
+    }
+
+    void aClickOutsideAndFocusLeavingEndTheVisitKeepingTheWork()
+    {
+        QTemporaryDir dir;
+        DeckWindow w;
+        const QString item = windowWithSheet(w, dir);
+        const int steps = w.editor()->undoStack()->count();
+        doubleClick(w, item);
+        pagesheet::work(w.sheetVisit()->edit());
+        const QRect frame = frameOf(w, item);
+        QTest::mouseClick(w.canvas()->viewport(), Qt::LeftButton, Qt::NoModifier, QPoint(frame.right() + 40, frame.bottom() + 40));
+        QVERIFY(!w.sheetVisit()->isOpen());
+        QCOMPARE(w.editor()->undoStack()->count(), steps + 1);
+        w.editor()->select(item);
+        doubleClick(w, item);
+        pagesheet::moreWork(w.sheetVisit()->edit());
+        w.canvas()->setFocus(Qt::OtherFocusReason);
+        QTRY_VERIFY(!w.sheetVisit()->isOpen());
+        QCOMPARE(w.editor()->undoStack()->count(), steps + 2);
+    }
+
+    void theGridFollowsAZoomAndAScroll()
+    {
+        QTemporaryDir dir;
+        DeckWindow w;
+        const QString item = windowWithSheet(w, dir);
+        doubleClick(w, item);
+        PageSheetEdit *visit = w.sheetVisit()->edit();
+        QVERIFY(visit->isOpen());
+        QCOMPARE(visit->gridRect(), frameOf(w, item));
+        const double zoom = w.canvas()->zoom();
+        w.canvas()->setZoom(zoom * 0.7);
+        QTRY_VERIFY(visit->isOpen());
+        QTRY_COMPARE(visit->gridRect(), frameOf(w, item));
+        w.canvas()->setZoom(zoom * 1.3);
+        QTRY_COMPARE(visit->gridRect(), frameOf(w, item));
+        // a scroll moves the grid with the slide (or, when the object is scrolled out of sight, ends the visit)
+        w.canvas()->setZoom(zoom * 2.5);
+        QTRY_VERIFY(visit->isOpen());
+        {
+            QScrollBar *bar = w.canvas()->verticalScrollBar();
+            QVERIFY(bar->maximum() > bar->minimum());
+            const QRect before = visit->gridRect();
+            bar->setValue(bar->value() + (bar->value() + 40 <= bar->maximum() ? 40 : -40));
+            QTRY_VERIFY(visit->gridRect() != before);
+            QCOMPARE(visit->gridRect(), frameOf(w, item));
+        }
+        w.sheetVisit()->end();
+    }
+
+    void eachRefusalIsToldAndChangesNothing()
+    {
+        QTemporaryDir dir;
+        DeckWindow w;
+        const QString item = windowWithSheet(w, dir);
+        const int steps = w.editor()->undoStack()->count();
+        auto refused = [&](const QString &word) {
+            w.statusBar()->clearMessage();
+            QString why;
+            QVERIFY(w.sheetVisit()->start(item, &why) == PageSheetVisit::Start::Refused);
+            QVERIFY2(why.contains(word), qPrintable(why));
+            QVERIFY(!w.sheetVisit()->isOpen());
+            QCOMPARE(w.editor()->undoStack()->count(), steps);
+        };
+        Item *it = w.editor()->doc()->item(item);
+        it->rotation = 30;
+        refused(QStringLiteral("turned"));
+        it->rotation = 0;
+        it->flipH = true;
+        refused(QStringLiteral("flipped"));
+        it->flipH = false;
+        auto *pic = static_cast<PictureItem *>(it);
+        const QRectF crop = pic->imgRect;
+        pic->imgRect = crop.adjusted(-10, 0, 0, 0);
+        refused(QStringLiteral("cropped"));
+        pic->imgRect = crop;
+        w.editor()->setReadOnly(true);
+        refused(QStringLiteral("read-only"));
+        w.editor()->setReadOnly(false);
+        // (through the window: the words are in the status bar, and a double click on a turned one opens nothing)
+        it->rotation = 30;
+        doubleClick(w, item);
+        QVERIFY(w.statusBar()->currentMessage().contains(QStringLiteral("turned")));
+        QVERIFY(!w.sheetVisit()->isOpen());
+        it->rotation = 0;
+        // a second visit while one is open
+        doubleClick(w, item);
+        QVERIFY(w.sheetVisit()->isOpen());
+        QString why;
+        QVERIFY(w.sheetVisit()->start(item, &why) == PageSheetVisit::Start::Refused);
+        QVERIFY(why.contains(QStringLiteral("already")));
+        w.sheetVisit()->end();
+        QCOMPARE(w.editor()->undoStack()->count(), steps);
+    }
+
+    void aWorkbookOverThePageLimitsOpensInItsOwnProgramAsBefore()
+    {
+        QTemporaryDir dir, temp;
+        DeckWindow w;
+        const QString item = windowWithSheet(w, dir);
+        // (a workbook of 30,000 cells, past the small limits of a page, put on the slide as the object)
+        QString rows;
+        for (int i = 0; i < 30000; i += 20) {
+            rows += QStringLiteral("<row r=\"%1\">").arg(i / 20 + 1);
+            for (int c = 0; c < 20 && i + c < 30000; ++c) rows += QStringLiteral("<c r=\"%1%2\"><v>%3</v></c>").arg(QChar('A' + c)).arg(i / 20 + 1).arg(i + c);
+            rows += QStringLiteral("</row>");
+        }
+        const auto was = objectOnSlide(*w.editor()->doc(), 0, item);
+        QVERIFY(was);
+        QByteArray big = objects::rangePackage(gridOf({"a", "1"}, 2));
+        QMap<QString, QByteArray> parts;
+        readZip(big, parts);
+        QString sheet;
+        for (auto it = parts.cbegin(); it != parts.cend(); ++it)
+            if (it.key().contains(QStringLiteral("worksheets/sheet1.xml"))) sheet = it.key();
+        QVERIFY(!sheet.isEmpty());
+        QByteArray xml = parts.value(sheet);
+        const int from = xml.indexOf("<sheetData>"), to = xml.indexOf("</sheetData>");
+        QVERIFY(from >= 0 && to > from);
+        xml = xml.left(from) + "<sheetData>" + rows.toUtf8() + xml.mid(to);
+        parts[sheet] = xml;
+        ZipWriter zw;
+        for (auto it = parts.cbegin(); it != parts.cend(); ++it) zw.add(it.key(), it.value(), true);
+        ole::EmbeddedObject bigObject = *was;
+        bigObject.partBytes = zw.finish();
+        QVERIFY(deck::setPageObject(*w.editor()->doc(), *w.editor()->surface(), item, bigObject));
+        EmbeddedEdit *ed = w.objectEditor();
+        ed->setTempRoot(temp.path());
+        ed->setPollInterval(600000);
+        QStringList opened;
+        ed->setOpener([&](const QString &path, ole::Kind) {
+            opened << path;
+            return true;
+        });
+        doubleClick(w, item);
+        QVERIFY(!w.sheetVisit()->isOpen());
+        QTRY_COMPARE(opened.size(), 1);
+        ed->closeAll();
+    }
+
+    void theEditedWorksheetSurvivesSaveAndReopen()
+    {
+        QTemporaryDir dir;
+        DeckWindow w;
+        const QString item = windowWithSheet(w, dir);
+        doubleClick(w, item);
+        pagesheet::work(w.sheetVisit()->edit());
+        pagesheet::leaveWithEsc(w.sheetVisit()->edit());
+        const auto edited = objectOnSlide(*w.editor()->doc(), 0, item);
+        QVERIFY(edited);
+        const QString file = dir.filePath(QStringLiteral("out.pptx"));
+        QVERIFY(w.saveTo(file));
+        DeckWindow again;
+        QVERIFY(again.openFile(file));
+        const QVector<QString> items = objectItems(*again.editor()->doc());
+        QCOMPARE(items.size(), 1);
+        const auto reopened = objectOnSlide(*again.editor()->doc(), 0, items.first());
+        QVERIFY(reopened && reopened->isOurs);
+        QCOMPARE(reopened->partBytes, edited->partBytes);
+        QCOMPARE(reopened->previewPng, edited->previewPng);
+    }
+
+    void aVisitIsEndedBeforeASave()
+    {
+        QTemporaryDir dir;
+        DeckWindow w;
+        const QString item = windowWithSheet(w, dir);
+        doubleClick(w, item);
+        pagesheet::work(w.sheetVisit()->edit());
+        const QString file = dir.filePath(QStringLiteral("mid.pptx"));
+        QVERIFY(w.saveTo(file));
+        QVERIFY(!w.sheetVisit()->isOpen());
+        DeckWindow again;
+        QVERIFY(again.openFile(file));
+        const auto saved = objectOnSlide(*again.editor()->doc(), 0, objectItems(*again.editor()->doc()).first());
+        QVERIFY(saved);
+        const auto live = objectOnSlide(*w.editor()->doc(), 0, item);
+        QCOMPARE(saved->partBytes, live->partBytes);
+    }
+
+    void picturesOfAVisit()
+    {
+        if (pagesheet::shotDir().isEmpty()) QSKIP("PAGESHEET_SHOT_DIR is not set");
+        QTemporaryDir dir;
+        DeckWindow w;
+        const QString item = windowWithSheet(w, dir, {"Name", "Total", "North", "12", "South", "30"});
+        doubleClick(w, item);
+        pagesheet::work(w.sheetVisit()->edit());
+        QVERIFY(pagesheet::shoot(&w, QStringLiteral("deck-visit")));
+        // (the tight case: the object moved to the top of the slide, so the name box and formula bar have no room above it)
+        w.sheetVisit()->end();
+        Item *it = w.editor()->doc()->item(item);
+        it->rect.moveTop(0);
+        w.canvas()->scrollToPage();
+        w.editor()->select(item);
+        doubleClick(w, item);
+        QVERIFY(w.sheetVisit()->isOpen());
+        QVERIFY(pagesheet::shoot(&w, QStringLiteral("deck-visit-tight")));
+        w.sheetVisit()->end();
     }
 
     void screenshotsOfTheInsertMenuAndTheList()

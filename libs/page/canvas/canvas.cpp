@@ -3036,6 +3036,7 @@ void Canvas::keyPressEvent(QKeyEvent *e)
         }
         if (Item *it = m_ed->single(); it && it->type() == ItemType::TextArt) Q_EMIT editTextArtWanted(it->id);
         if (Item *it = m_ed->single(); it && it->type() == ItemType::Equation) Q_EMIT editEquationWanted(it->id);
+        if (Item *it = m_ed->single(); it && it->type() == ItemType::Picture) Q_EMIT pictureActivated(it->id);
         return;
     case Qt::Key_PageDown:
         if (ctrl) { m_ed->setCurrentPage(m_ed->currentPage() + 1); return; }

@@ -1,0 +1,280 @@
+// Tests of a worksheet that is an object on a JeffPub page (pasted from another app) edited in place: a double click or Enter, one undo step, the refusals, save and reopen. Every file is made here in code.
+#include "pubhelpers.h"
+#include "../isolatesettings.h"
+#include "../pagesheethelpers.h"
+#include "app/mainwindow.h"
+#include "app/objects.h"
+#include "app/pagesheetvisit.h"
+#include "canvas/canvas.h"
+#include "core/pageobject.h"
+
+#include <QClipboard>
+#include <QJsonArray>
+#include <QJsonObject>
+#include <QSignalSpy>
+#include <QStatusBar>
+#include <QTemporaryDir>
+
+namespace ole = jp::office::ole;
+
+namespace {
+
+jp::objects::Grid gridOf(const QStringList &texts, int columns)
+{
+    jp::objects::Grid grid;
+    for (int i = 0; i < texts.size(); i += columns) {
+        QVector<jp::objects::CellValue> row;
+        for (int c = 0; c < columns && i + c < texts.size(); ++c) {
+            jp::objects::CellValue v;
+            v.text = texts[i + c];
+            bool number = false;
+            v.value = v.text.toDouble(&number);
+            v.number = number;
+            row.push_back(v);
+        }
+        grid.push_back(row);
+    }
+    return grid;
+}
+
+// An object of ours on the page as a picture that shows it, with its package kept in the page's "charts" (the form a pasted one has).
+QString putObject(jp::Document &doc, jp::PageBase &page, const ole::EmbeddedObject &object, const QRectF &rect)
+{
+    const QString image = doc.addImage(object.previewPng, QStringLiteral("png"));
+    auto pic = std::make_shared<jp::PictureItem>();
+    pic->rect = rect;
+    pic->imgRect = QRectF(QPointF(0, 0), rect.size());
+    pic->wrap.mode = jp::Wrap::None;
+    pic->imageId = image;
+    page.items.push_back(pic);
+    QJsonArray charts = page.props.value(QStringLiteral("charts")).toArray();
+    charts.append(QJsonObject{{"item", pic->id}, {"kind", "object"}, {"progId", object.progId}, {"ext", ole::extensionOf(object.kind())},
+                              {"type", QStringLiteral("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")},
+                              {"relType", QStringLiteral("http://schemas.openxmlformats.org/officeDocument/2006/relationships/package")}, {"data", QString::fromLatin1(object.partBytes.toBase64())}});
+    page.props[QStringLiteral("charts")] = charts;
+    return pic->id;
+}
+
+QRect frameOf(jp::MainWindow &w, const QString &item)
+{
+    const jp::Item *it = w.editor()->doc()->item(item);
+    return QRectF(w.canvas()->pageToView(it->rect.topLeft()), w.canvas()->pageToView(it->rect.bottomRight())).toRect();
+}
+
+void doubleClick(jp::MainWindow &w, const QString &item)
+{
+    const QPoint at = frameOf(w, item).center();
+    QTest::mouseDClick(w.canvas()->viewport(), Qt::LeftButton, Qt::NoModifier, at);
+    if (QGuiApplication::mouseButtons() & Qt::LeftButton) QTest::mouseRelease(w.canvas()->viewport(), Qt::LeftButton, Qt::NoModifier, at);
+}
+
+std::optional<ole::EmbeddedObject> objectOf(jp::MainWindow &w, const QString &item) { return jp::pageobject::of(*w.editor()->doc(), *w.editor()->doc()->pages[0], item); }
+
+// A window, shown, with one worksheet object on the first page, selected.
+QString windowWithSheet(jp::MainWindow &w, const QStringList &cells = {"Name", "Total", "North", "12"})
+{
+    w.resize(1280, 800);
+    w.show();
+    QString why;
+    const auto object = jp::objects::rangeObject(gridOf(cells, 2), &why);
+    if (!object) return QString();
+    const QString item = putObject(*w.editor()->doc(), *w.editor()->doc()->pages[0], *object, QRectF(150, 200, 240, 120));
+    w.editor()->notifyLive();
+    w.editor()->select(item);
+    w.editor()->markSaved();
+    return item;
+}
+
+} // namespace
+
+class PubSheetVisitTests : public QObject {
+    Q_OBJECT
+private Q_SLOTS:
+    void initTestCase() { initPubTestCase(); }
+
+    void aDoubleClickEditsTheWorksheetInPlaceAsOneStep()
+    {
+        jp::MainWindow w;
+        const QString item = windowWithSheet(w);
+        QVERIFY(!item.isEmpty());
+        const auto old = objectOf(w, item);
+        QVERIFY(old && old->isOurs);
+        const int steps = w.editor()->undoStack()->count();
+        doubleClick(w, item);
+        jp::PageSheetEdit *visit = w.sheetVisit()->edit();
+        QVERIFY(visit->isOpen());
+        QCOMPARE(visit->gridRect(), frameOf(w, item));   // (the grid's cell area is the object's frame)
+        pagesheet::work(visit);
+        QCOMPARE(pagesheet::shown(visit->pane(), QStringLiteral("D2")), QStringLiteral("42"));
+        QCOMPARE(w.editor()->undoStack()->count(), steps);
+        pagesheet::leaveWithEsc(visit);
+        QVERIFY(!visit->isOpen());
+        QCOMPARE(w.editor()->undoStack()->count(), steps + 1);   // (one step for the visit)
+        const auto now = objectOf(w, item);
+        QVERIFY(now && now->isOurs);
+        QVERIFY(now->partBytes != old->partBytes);
+        QVERIFY(now->previewPng != old->previewPng);
+        w.editor()->undoStack()->undo();
+        const auto undone = objectOf(w, item);
+        QVERIFY(undone);
+        QCOMPARE(undone->partBytes, old->partBytes);
+        QCOMPARE(undone->previewPng, old->previewPng);
+        w.editor()->undoStack()->redo();
+        const auto again = objectOf(w, item);
+        QVERIFY(again);
+        QCOMPARE(again->partBytes, now->partBytes);
+        QCOMPARE(again->previewPng, now->previewPng);
+    }
+
+    void enterWithTheObjectSelectedEditsItToo()
+    {
+        jp::MainWindow w;
+        const QString item = windowWithSheet(w);
+        QVERIFY(!item.isEmpty());
+        w.canvas()->setFocus();
+        QTest::keyClick(w.canvas(), Qt::Key_Return);
+        QVERIFY(w.sheetVisit()->isOpen());
+        w.sheetVisit()->end();
+    }
+
+    void aVisitWithNoChangeMakesNoStepAndLeavesTheDocumentAlone()
+    {
+        jp::MainWindow w;
+        const QString item = windowWithSheet(w);
+        const int steps = w.editor()->undoStack()->count();
+        doubleClick(w, item);
+        QVERIFY(w.sheetVisit()->isOpen());
+        pagesheet::leaveWithEsc(w.sheetVisit()->edit());
+        QCOMPARE(w.editor()->undoStack()->count(), steps);
+        QVERIFY(!w.editor()->isModified());
+        doubleClick(w, item);
+        pagesheet::work(w.sheetVisit()->edit());
+        QTest::keyClick(w.sheetVisit()->edit()->pane()->view(), Qt::Key_Z, Qt::ControlModifier);
+        QTest::keyClick(w.sheetVisit()->edit()->pane()->view(), Qt::Key_Z, Qt::ControlModifier);
+        QVERIFY(!w.sheetVisit()->edit()->changed());
+        w.sheetVisit()->end();
+        QCOMPARE(w.editor()->undoStack()->count(), steps);
+        QVERIFY(!w.editor()->isModified());
+    }
+
+    void aClickOutsideAndFocusLeavingEndTheVisitKeepingTheWork()
+    {
+        jp::MainWindow w;
+        const QString item = windowWithSheet(w);
+        const int steps = w.editor()->undoStack()->count();
+        doubleClick(w, item);
+        pagesheet::work(w.sheetVisit()->edit());
+        const QRect frame = frameOf(w, item);
+        QTest::mouseClick(w.canvas()->viewport(), Qt::LeftButton, Qt::NoModifier, QPoint(frame.right() + 60, frame.bottom() + 60));
+        QVERIFY(!w.sheetVisit()->isOpen());
+        QCOMPARE(w.editor()->undoStack()->count(), steps + 1);
+        w.editor()->select(item);
+        doubleClick(w, item);
+        pagesheet::moreWork(w.sheetVisit()->edit());
+        w.canvas()->setFocus(Qt::OtherFocusReason);
+        QTRY_VERIFY(!w.sheetVisit()->isOpen());
+        QCOMPARE(w.editor()->undoStack()->count(), steps + 2);
+    }
+
+    void theGridFollowsAZoom()
+    {
+        jp::MainWindow w;
+        const QString item = windowWithSheet(w);
+        doubleClick(w, item);
+        jp::PageSheetEdit *visit = w.sheetVisit()->edit();
+        QVERIFY(visit->isOpen());
+        const double zoom = w.canvas()->zoom();
+        w.canvas()->setZoom(zoom * 0.7);
+        QTRY_VERIFY(visit->isOpen());
+        QTRY_COMPARE(visit->gridRect(), frameOf(w, item));
+        w.canvas()->setZoom(zoom * 1.3);
+        QTRY_COMPARE(visit->gridRect(), frameOf(w, item));
+        w.sheetVisit()->end();
+    }
+
+    void eachRefusalIsToldAndChangesNothing()
+    {
+        jp::MainWindow w;
+        const QString item = windowWithSheet(w);
+        const int steps = w.editor()->undoStack()->count();
+        auto refused = [&](const QString &word) {
+            QString why;
+            QVERIFY(w.sheetVisit()->start(item, &why) == jp::PageSheetVisit::Start::Refused);
+            QVERIFY2(why.contains(word), qPrintable(why));
+            QVERIFY(!w.sheetVisit()->isOpen());
+            QCOMPARE(w.editor()->undoStack()->count(), steps);
+        };
+        jp::Item *it = w.editor()->doc()->item(item);
+        it->rotation = 30;
+        refused(QStringLiteral("turned"));
+        it->rotation = 0;
+        it->flipV = true;
+        refused(QStringLiteral("flipped"));
+        it->flipV = false;
+        auto *pic = static_cast<jp::PictureItem *>(it);
+        const QRectF crop = pic->imgRect;
+        pic->imgRect = crop.adjusted(0, -5, 0, 0);
+        refused(QStringLiteral("cropped"));
+        pic->imgRect = crop;
+        w.editor()->setReadOnly(true);
+        refused(QStringLiteral("read-only"));
+        w.editor()->setReadOnly(false);
+        it->rotation = 30;
+        doubleClick(w, item);
+        QVERIFY(w.statusBar()->currentMessage().contains(QStringLiteral("turned")));
+        QVERIFY(!w.sheetVisit()->isOpen());
+        it->rotation = 0;
+        doubleClick(w, item);
+        QVERIFY(w.sheetVisit()->isOpen());
+        QString why;
+        QVERIFY(w.sheetVisit()->start(item, &why) == jp::PageSheetVisit::Start::Refused);
+        QVERIFY(why.contains(QStringLiteral("already")));
+        w.sheetVisit()->end();
+        QCOMPARE(w.editor()->undoStack()->count(), steps);
+    }
+
+    void theEditedWorksheetSurvivesSaveAndReopen()
+    {
+        QTemporaryDir dir;
+        jp::MainWindow w;
+        const QString item = windowWithSheet(w);
+        doubleClick(w, item);
+        pagesheet::work(w.sheetVisit()->edit());
+        const QString file = dir.filePath(QStringLiteral("out.jpub"));
+        QVERIFY(w.saveTo(file));   // (a save in the middle of a visit ends it first, so the file has the work)
+        QVERIFY(!w.sheetVisit()->isOpen());
+        const auto edited = objectOf(w, item);
+        QVERIFY(edited);
+        jp::MainWindow again;
+        QVERIFY(again.openFile(file));
+        const QJsonArray charts = again.editor()->doc()->pages[0]->props.value(QStringLiteral("charts")).toArray();
+        QCOMPARE(charts.size(), 1);
+        const QString id = charts[0].toObject().value(QStringLiteral("item")).toString();
+        const auto reopened = jp::pageobject::of(*again.editor()->doc(), *again.editor()->doc()->pages[0], id);
+        QVERIFY(reopened && reopened->isOurs);
+        QCOMPARE(reopened->partBytes, edited->partBytes);
+        QCOMPARE(reopened->previewPng, edited->previewPng);
+    }
+
+    void picturesOfAVisit()
+    {
+        if (pagesheet::shotDir().isEmpty()) QSKIP("PAGESHEET_SHOT_DIR is not set");
+        jp::MainWindow w;
+        const QString item = windowWithSheet(w, {"Name", "Total", "North", "12", "South", "30"});
+        doubleClick(w, item);
+        pagesheet::work(w.sheetVisit()->edit());
+        QVERIFY(pagesheet::shoot(&w, QStringLiteral("pub-visit")));
+        w.sheetVisit()->end();
+        jp::Item *it = w.editor()->doc()->item(item);
+        it->rect.moveTop(0);
+        w.canvas()->scrollToPage();
+        w.editor()->select(item);
+        doubleClick(w, item);
+        QVERIFY(w.sheetVisit()->isOpen());
+        QVERIFY(pagesheet::shoot(&w, QStringLiteral("pub-visit-tight")));
+        w.sheetVisit()->end();
+    }
+};
+
+JP_TEST_CLASS(PubSheetVisitTests)
+#include "tst_pub_sheetvisit.moc"
