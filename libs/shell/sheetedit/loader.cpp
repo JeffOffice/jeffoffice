@@ -1,5 +1,6 @@
 #include "sheetedit/loader.h"
 #include "app/shutdown.h"
+#include "core/syslocale.h"
 #include "sheet/externalbooks.h"
 #include "sheet/foreignbook.h"
 #include "sheet/drawing.h"
@@ -13,7 +14,6 @@
 #include <QFile>
 #include <QElapsedTimer>
 #include <QFileInfo>
-#include <QLocale>
 #include <QMetaObject>
 #include <QRegularExpression>
 #include <QThread>
@@ -524,12 +524,12 @@ bool loadWhole(LoadedBook *out, const std::function<bool()> &cancelled, const st
         };
         qint64 cellsAll = 0;
         for (int i = 0; i < calc->sheetCount(); ++i) cellsAll += qint64(calc->sheet(i).cells.cellCount());
-        if (tooMany || cellsAll > kInThreadMaxCells) return refuse(QCoreApplication::translate("jp::crunch::Loader", "This workbook has more than %1 cells in all its sheets, which is too many to edit here.").arg(QLocale().toString(kInThreadMaxCells)));
+        if (tooMany || cellsAll > kInThreadMaxCells) return refuse(QCoreApplication::translate("jp::crunch::Loader", "This workbook has more than %1 cells in all its sheets, which is too many to edit here.").arg(jp::workerLocale().toString(kInThreadMaxCells)));
         if (!whole) return refuse(QCoreApplication::translate("jp::crunch::Loader", "This workbook could not be read completely, so it can't be edited here."));
-        if (calc->formulaCount() > kInThreadMaxFormulas) return refuse(QCoreApplication::translate("jp::crunch::Loader", "This workbook has more than %1 formulas in all its sheets, which is too many to edit here.").arg(QLocale().toString(kInThreadMaxFormulas)));
+        if (calc->formulaCount() > kInThreadMaxFormulas) return refuse(QCoreApplication::translate("jp::crunch::Loader", "This workbook has more than %1 formulas in all its sheets, which is too many to edit here.").arg(jp::workerLocale().toString(kInThreadMaxFormulas)));
         // (a table declared over more rows than a sheet may hold cells is refused as the cells are: a formula typed in one of its columns would fill all of them)
         for (const jp::office::sheet::Table &t : out->book->tables())
-            if (qint64(t.dataLast()) - qint64(t.row1) + 1 > kInThreadMaxCells) return refuse(QCoreApplication::translate("jp::crunch::Loader", "This workbook has a table with more than %1 rows, which is too many to edit here.").arg(QLocale().toString(kInThreadMaxCells)));
+            if (qint64(t.dataLast()) - qint64(t.row1) + 1 > kInThreadMaxCells) return refuse(QCoreApplication::translate("jp::crunch::Loader", "This workbook has a table with more than %1 rows, which is too many to edit here.").arg(jp::workerLocale().toString(kInThreadMaxCells)));
     }
     if (!whole) out->problem = QCoreApplication::translate("jp::crunch::Loader", "Some of the workbook could not be read whole: %1.").arg(calc->notWhole().join(QStringLiteral(", ")));
     // the grid's geometry of each sheet
