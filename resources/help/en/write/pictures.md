@@ -127,6 +127,10 @@ An **SVG** is a picture made of lines and shapes instead of dots, so it stays sh
 
 Every change is one step you can undo. When you save as a .docx file, the graphic keeps its SVG and its colors, and a graphic you converted is saved as ordinary drawing shapes. In an .odt file, the SVG stays an SVG image, and shapes are saved as drawing shapes in a group.
 
+## Edit a worksheet in the text
+
+A worksheet that was put in the text as an object opens right where it is. Double-click it, or select it and press **Enter**, and its cells appear over the page, with the name box and the formula bar above them. Click a cell and type, as you would in JeffCrunch. To finish, press **Esc**, click anywhere outside the worksheet, or choose another command: the document keeps what you did, as one step you can undo. While you are typing in a cell, **Esc** gives that entry up and leaves the worksheet open, and every other way of finishing keeps the entry. If the changes can't be kept (the file would be too large), JeffWrite says so and lets you keep editing or finish without them. A worksheet that is too large to edit in the text, a chart, and an object made in another program open in their own program.
+
 ## Pictures from other documents
 
 JeffWrite shows and keeps the pictures of the documents it opens. It can change the size, wrap, place, and alt text of a picture that the document stores as a plain picture. A picture stored in a form JeffWrite doesn't change (a group of drawings, for instance) is selected and kept as it was; its commands are off.
