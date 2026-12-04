@@ -1556,6 +1556,7 @@ private:
     std::vector<std::weak_ptr<const QByteArray>> m_themeParts;   // the theme parts the steps of Undo hold (see sharedThemePart)
     // A step could not be undone or done again: every step is forgotten (the workbook is not as the stack says), and `stepFailed` says so.
     void giveUpUndo(const QString &stepText, bool redoing);
+    void undoAndDiscard(int index);
     // Forgets every step that is done (and what each holds): Undo does not go back over them.
     void forgetStepsDone();
     // Makes the changes (forward: to `after`; else back to `before`) with the worker held back. False if the worker could not be held.
@@ -1624,6 +1625,8 @@ private:
     // These three say false when their step was refused for its size (the entry itself is done; the table is not changed).
     bool growTableAfterEntry(int sheet, quint32 row, quint32 col, const CellChange &entry);
     bool fillTableAfterInsert(int sheet, bool rows, quint32 first, quint32 count);
+    Outcome insertAmongTable(int sheet, bool rows, quint32 first, quint32 count, const jp::office::sheet::StructEdit &edit, const QString &text);
+    bool tableInsertFills(int sheet, bool rows, quint32 first, quint32 count, qint64 *cells, qint64 *formulas);
     bool calculatedColumnAfterEntry(int sheet, quint32 row, quint32 col, const CellChange &entry);
     void applyTableEdits(Step *step, bool forward, jp::office::sheet::Calculation *calc, jp::office::sheet::Workbook &book, std::set<int> *sheets);
     void applyPivotEdits(Step *step, bool forward, jp::office::sheet::Workbook &book);

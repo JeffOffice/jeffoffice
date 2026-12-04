@@ -189,10 +189,18 @@ EditSession::Outcome EditSession::applyReplace(ReplacePlan &plan, ReplaceResult 
     if (!plan.push) {
         plan.changed = plan.step.cells.size();
         if (plan.step.cells.empty()) return out;
+        // (a replace can add formulas: the text of a cell made a formula; one that would pass a cap is refused whole, on either path)
         if (budget <= 0) {
-            pushNoGrowth(std::move(plan.step), plan.stepText.isEmpty() ? tr("Replacing") : plan.stepText);
+            const bool pushed = pushGrowing(out, std::move(plan.step), plan.stepText.isEmpty() ? tr("Replacing") : plan.stepText);
             plan.step = Step();
+            if (!pushed && result) result->cells = 0;
             return out;
+        }
+        if (refuseGrowthOf(plan.step)) {
+            plan.step = Step();
+            plan.changed = 0;
+            if (result) result->cells = 0;
+            return refuse(m_growthRefusal);
         }
         plan.push = beginSlicedPush(std::move(plan.step), plan.stepText.isEmpty() ? tr("Replacing") : plan.stepText);
         plan.step = Step();

@@ -358,7 +358,7 @@ EditSession::Outcome EditSession::importSheet(const SheetExport &data, int befor
     m_undo.beginMacro(tr("Copy Sheet to Another Workbook"));
     auto giveUp = [&](const QString &problem) {
         m_undo.endMacro();
-        while (m_undo.index() > start) m_undo.undo();
+        undoAndDiscard(start);
         return refuse(problem);
     };
     int sheet = -1;

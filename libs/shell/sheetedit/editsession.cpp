@@ -450,6 +450,16 @@ void EditSession::forgetStepsDone()
     for (int i = 0; i < m_undo.index(); ++i) eachStep(m_undo.command(i), [](ChangeCells *step) { step->forget(); });
 }
 
+// A refused edit leaves nothing to redo: what it did is undone back to `index`, and what was undone is dropped from the stack (a command pushed over the undone ones clears them; it is obsolete, so it is not kept).
+void EditSession::undoAndDiscard(int index)
+{
+    while (m_undo.index() > index) m_undo.undo();
+    if (m_undo.index() >= m_undo.count()) return;
+    auto *drop = new QUndoCommand;
+    drop->setObsolete(true);
+    m_undo.push(drop);
+}
+
 void EditSession::giveUpUndo(const QString &stepText, bool redoing)
 {
     // (the workbook is not as the stack says: no step is undone or done again from here)

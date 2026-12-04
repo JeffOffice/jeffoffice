@@ -733,9 +733,10 @@ private Q_SLOTS:
         }
     }
 
-    // Every command that can add cells or formulas says so when the size limit refuses it: not done, the session's own sentence, nothing changed, no step of Undo. The two that follow an entry (the table
-    // grows by the entry it was typed beside; a column inserted in a table is named) leave the entry done and tell the sentence with `ok` still true.
-    // fails when off: yes (pushGrowing made to say done: the first rows; startFill's refusal ignored: the table rows)
+    // Every command that can add cells or formulas says so when the size limit refuses it: not done, the session's own sentence, nothing changed, no step of Undo. The one that follows an entry (the table
+    // grows by the entry it was typed beside) leaves the entry done, the table as it was, and tells the sentence with `ok` still true. A column inserted in a table, which would be named in the table's
+    // row of names, is refused whole (the table is never left spanning a column that was not named).
+    // fails when off: yes (pushGrowing made to say done: the first rows; startFill's refusal ignored: the table rows; tableInsertFills check removed: "insertColumns in a table")
     void everyCommandThatCanAddCellsTellsTheCap()
     {
         using jp::office::sheet::CellRange;
@@ -757,7 +758,7 @@ private Q_SLOTS:
             {"makeTable over empty headers", 0, false, [&](EditSession &s) { return s.makeTable(0, range(14, 26, 16, 27), true, QStringLiteral("TableStyleMedium2")); }},
             {"resizeTable by a column", 0, false, [&](EditSession &s) { return s.resizeTable(0, range(0, 10, 2, 13)); }},
             {"type beside a table", 1, true, [&](EditSession &s) { return s.type(0, 1, 13, QStringLiteral("7")); }},
-            {"insertColumns in a table", 0, true, [&](EditSession &s) { return s.insertColumns(0, 11, 1); }},
+            {"insertColumns in a table", 0, false, [&](EditSession &s) { return s.insertColumns(0, 11, 1); }},
         };
         for (const Row &row : rows) {
             Host h;
@@ -773,7 +774,7 @@ private Q_SLOTS:
             if (row.entryDone) {
                 QVERIFY2(out.ok, row.name);
                 QCOMPARE(h.session->undoStack()->count(), steps + 1);   // (the entry; the growth that was refused made no step of its own)
-                QCOMPARE(qint64(h.loader.result()->book->tables()[0].col2), tableEnd + (QByteArray(row.name) == "insertColumns in a table" ? 1 : 0));
+                QCOMPARE(qint64(h.loader.result()->book->tables()[0].col2), tableEnd);
             } else {
                 QVERIFY2(!out.ok, row.name);
                 QCOMPARE(h.loader.changesMade(), changes);
@@ -796,6 +797,110 @@ private Q_SLOTS:
             QCOMPARE(into.loader.result()->calc->sheetCount(), sheets);
             QCOMPARE(into.session->undoStack()->index(), steps);
         }
+    }
+
+    // A replace cannot add a formula: text that would begin with "=" stays text (an apostrophe is put before it), so at the formula cap a replace of that kind is made, on both ways of applying it (at
+    // once, and in slices with a budget), and the count of formulas does not move. (The check before the push is kept for the day a replace can add one; no input reaches it today.)
+    // fails when off: no (nothing a replace does reaches the check; the test holds the rule that makes it so)
+    void aReplaceAtTheFormulaCapKeepsTextAsText()
+    {
+        for (const bool sliced : {false, true}) {
+            Host h;
+            QVERIFY2(h.openBytes(bookAtTheCap(10000), true), qPrintable(h.error));
+            jp::office::sheet::CellRange source;
+            source.valid = true;
+            source.row1 = 0;
+            source.col1 = 4;
+            source.row2 = 0;
+            source.col2 = 4;
+            QVERIFY(h.session->type(0, 0, 4, QStringLiteral("=1+1")).ok);
+            QVERIFY(h.session->fill(0, source, EditSession::FillDirection::Down, jp::crunch::kInThreadMaxFormulas - 2).ok);
+            const qint64 formulas = h.loader.result()->calc->formulaCount();
+            QCOMPARE(formulas, jp::crunch::kInThreadMaxFormulas - 1);
+            const jp::office::sheet::TextPattern all{QStringLiteral("*"), false, true, true};
+            EditSession::ReplaceResult result;
+            EditSession::Outcome out;
+            if (sliced) {
+                const std::vector<EditSession::CellSpot> spots = {{0, 0, 0}, {0, 1, 0}};
+                QString why;
+                const auto plan = h.session->planReplace(spots, all, QStringLiteral("=1"), &why);
+                QVERIFY2(plan, qPrintable(why));
+                int turns = 0;
+                while (!h.session->prepareReplace(*plan, 100)) QVERIFY(++turns < 50);
+                out = h.session->applyReplace(*plan, &result, 100);
+                QVERIFY(!out.pending);
+            } else {
+                out = h.session->replaceInCells({{0, 0, 0}, {0, 1, 0}}, all, QStringLiteral("=1"), &result);
+            }
+            QVERIFY2(out.ok, qPrintable(out.problem));
+            QCOMPARE(result.cells, 2);
+            QCOMPARE(h.loader.result()->calc->formulaCount(), formulas);
+            QCOMPARE(h.session->editText(0, 0, 0), QStringLiteral("'=1"));
+        }
+    }
+
+    // Rows put in among a table's, where its calculated column would fill them past the cap, are refused whole: the table does not span rows it did not fill.
+    // fails when off: yes (tableInsertFills check removed from insertRows: the insert is made, ok, with the table grown and the rows empty)
+    void rowsInsertedInATableAtTheCapAreRefusedWhole()
+    {
+        Host h;
+        QVERIFY2(h.openBytes(bookAtTheCap(100), true), qPrintable(h.error));
+        QVERIFY(h.session->type(0, 2, 12, QString()).ok);   // (the column M has an empty cell: a formula typed in it is the column's)
+        QVERIFY(h.session->type(0, 1, 12, QStringLiteral("=L2*2")).ok);   // (the column M becomes calculated)
+        QVERIFY(!h.loader.result()->book->tables()[0].info[2].calcFormula.isEmpty());
+        const qint64 changes = h.loader.changesMade();
+        const int steps = h.session->undoStack()->count();
+        const quint32 end = h.loader.result()->book->tables()[0].row2;
+        const EditSession::Outcome out = h.session->insertRows(0, 2, 200);
+        QVERIFY(!out.ok);
+        QVERIFY2(out.problem.contains(QLocale().toString(jp::crunch::kInThreadMaxCells)), qPrintable(out.problem));
+        QCOMPARE(h.loader.changesMade(), changes);
+        QCOMPARE(h.session->undoStack()->count(), steps);
+        QCOMPARE(h.loader.result()->book->tables()[0].row2, end);
+    }
+
+    // A column inserted in a table that is refused for the cap leaves the table and its saved file as they were; one inside the cap names the column in the file's table and in its header cell.
+    // fails when off: yes (the check removed: the table spans the new column, saved with an empty header cell)
+    void aColumnInsertedInATableIsNamedInTheSavedFileOrNotMade()
+    {
+        for (const bool atTheCap : {true, false}) {
+            Host h;
+            QVERIFY2(h.openBytes(bookAtTheCap(atTheCap ? 0 : 50), true), qPrintable(h.error));
+            const EditSession::Outcome out = h.session->insertColumns(0, 11, 1);
+            const jp::office::sheet::Table t = h.loader.result()->book->tables()[0];
+            QCOMPARE(out.ok, !atTheCap);
+            if (atTheCap) {
+                QCOMPARE(t.col2, quint32(12));
+                QCOMPARE(t.columns.size(), 3);
+                QCOMPARE(h.session->undoStack()->count(), 0);
+                continue;
+            }
+            QCOMPARE(t.col2, quint32(13));
+            QCOMPARE(t.columns.size(), 4);
+            QCOMPARE(h.loader.result()->calc->content(0, 0, 11, false).value.text(), t.columns[1]);   // (the header cell and the table's list of names agree)
+            QCOMPARE(h.session->undoStack()->count(), 1);   // (one Undo takes the whole insert back)
+            h.session->undoStack()->undo();
+            QCOMPARE(h.loader.result()->book->tables()[0].col2, quint32(12));
+        }
+    }
+
+    // A copy of a sheet that is refused leaves nothing to Redo, and nothing of it behind.
+    // fails when off: yes (undoAndDiscard changed back to the plain undo loop: canRedo is true)
+    void aRefusedSheetCopyLeavesNothingToRedo()
+    {
+        Host from, into;
+        QVERIFY2(from.openBytes(smallBook(), true), qPrintable(from.error));
+        QVERIFY2(into.openBytes(bookAtTheCap(0), true), qPrintable(into.error));
+        const EditSession::SheetExport data = from.session->exportSheet(0, QString(), QStringList());
+        const int sheets = into.loader.result()->calc->sheetCount();
+        const int steps = into.session->undoStack()->count();
+        const qint64 formats = into.loader.result()->book->styles().cellXfs.size();
+        int made = -1;
+        QVERIFY(!into.session->importSheet(data, sheets, QString(), &made).ok);
+        QVERIFY(!into.session->undoStack()->canRedo());
+        QCOMPARE(into.session->undoStack()->count(), steps);
+        QCOMPARE(into.loader.result()->calc->sheetCount(), sheets);
+        QCOMPARE(qint64(into.loader.result()->book->styles().cellXfs.size()), formats);
     }
 
     // A hosted sheet is never worked out by hand, whatever its file says and whatever the loader was told: the edit is worked out when the call returns; Manual is refused; the file's setting is kept

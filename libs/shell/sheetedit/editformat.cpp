@@ -1551,7 +1551,7 @@ EditSession::Outcome EditSession::mergeStyles(const StyleLooks &sources, Same sa
     const int steps = m_undo.count();
     auto giveUp = [&](const QString &problem) {
         m_undo.endMacro();
-        if (m_undo.count() > steps) m_undo.undo();
+        undoAndDiscard(steps);
         return refuse(problem);
     };
     m_undo.beginMacro(tr("Merge Styles"));

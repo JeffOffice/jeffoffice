@@ -1223,6 +1223,32 @@ bool EditSession::calculatedColumnAfterEntry(int sheet, quint32 row, quint32 col
 }
 
 // Rows inserted among a table's rows take the formulas of its calculated columns where their cells are empty; columns inserted among its columns are named in its row of names.
+// What the rows or columns put in among a table's would fill, asked before they are put in, so that a table is never left spanning cells that were refused: the whole insert is refused.
+// True if some table has anything to fill (`cells` and `formulas` are what it would add).
+bool EditSession::tableInsertFills(int sheet, bool rows, quint32 first, quint32 count, qint64 *cells, qint64 *formulas)
+{
+    *cells = *formulas = 0;
+    if (!m_book || !m_book->book || !m_book->calc || sheet < 0 || sheet >= m_book->calc->sheetCount() || m_book->calc->sheet(sheet).isProtected) return false;
+    bool any = false;
+    for (const Table &t : m_book->book->tables()) {
+        if (t.sheet != sheet) continue;
+        if (rows) {
+            if (first <= t.row1 || first > t.row2) continue;
+            for (int c = 0; c < t.columns.size() && c < t.info.size(); ++c)
+                if (!t.info[c].calcFormula.isEmpty()) {
+                    *cells += count;
+                    *formulas += count;
+                    any = true;
+                }
+        } else {
+            if (first <= t.col1 || first > t.col2 || t.headerRows == 0) continue;
+            *cells += count;
+            any = true;
+        }
+    }
+    return any;
+}
+
 bool EditSession::fillTableAfterInsert(int sheet, bool rows, quint32 first, quint32 count)
 {
     Workbook &book = *m_book->book;
