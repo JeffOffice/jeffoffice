@@ -394,14 +394,14 @@ bool SheetController::beginEdit(const QString &initial, CellEditor::Mode mode, b
     if (m_edit.active || !m_session || !m_p.view || !m_p.editor) return false;
     QString why;
     if (!m_session->canEdit(&why)) {
-        Q_EMIT refused(QCoreApplication::translate("SheetController", "Edit"), why);
+        Q_EMIT refused(QCoreApplication::translate("jp::CrunchWindow", "Edit"), why);
         return false;
     }
     const grid::Selection &sel = m_p.view->selection();
     const quint32 row = quint32(std::max<qint64>(0, sel.activeRow)), col = quint32(std::max<qint64>(0, sel.activeCol));
     const bool ofArray = mode == CellEditor::Mode::Editing && m_session->arrayAt(m_sheet, row, col).valid;
     if (!m_session->canEditCell(m_sheet, row, col, &why, ofArray)) {
-        Q_EMIT refused(QCoreApplication::translate("SheetController", "Edit"), why);
+        Q_EMIT refused(QCoreApplication::translate("jp::CrunchWindow", "Edit"), why);
         return false;
     }
     m_mode = mode;
@@ -451,7 +451,7 @@ bool SheetController::commitEdit(CellEditor::Way way)
         // the entry stays as it was typed, with the cursor where the fault is
         QLineEdit *w = m_p.formulaBar && m_p.formulaBar->hasFocus() ? m_p.formulaBar : static_cast<QLineEdit *>(m_p.editor);
         if (!e.outcome.problem.isEmpty())
-            Q_EMIT refused(e.outcome.problemAt >= 0 ? QCoreApplication::translate("SheetController", "Formula") : QCoreApplication::translate("SheetController", "Edit"), e.outcome.problem);
+            Q_EMIT refused(e.outcome.problemAt >= 0 ? QCoreApplication::translate("jp::CrunchWindow", "Formula") : QCoreApplication::translate("jp::CrunchWindow", "Edit"), e.outcome.problem);
         if (e.outcome.problemAt >= 0) w->setCursorPosition(std::min<int>(e.outcome.problemAt, int(text.size())));
         w->setFocus(Qt::OtherFocusReason);
         return false;
@@ -555,13 +555,13 @@ bool SheetController::goTo(const QString &text, const std::function<void(int)> &
     // (an address, a cell of another sheet, whole columns or rows, or the name of a range)
     const GoToTarget t = resolveGoTo(*m_session, text, m_sheet);
     if (!t.ok) {
-        Q_EMIT refused(QCoreApplication::translate("SheetController", "Go To"), t.problem);
+        Q_EMIT refused(QCoreApplication::translate("jp::CrunchWindow", "Go To"), t.problem);
         showName();
         return false;
     }
     if (t.sheet != m_sheet) {
         if (!m_tabSheets.contains(t.sheet)) {
-            Q_EMIT refused(QCoreApplication::translate("SheetController", "Go To"), QCoreApplication::translate("SheetController", "That sheet is hidden."));
+            Q_EMIT refused(QCoreApplication::translate("jp::CrunchWindow", "Go To"), QCoreApplication::translate("SheetController", "That sheet is hidden."));
             return false;
         }
         if (setSheet) setSheet(t.sheet);
@@ -611,13 +611,13 @@ void SheetController::fillDragged(const grid::GridRange &source, const grid::Gri
     if (!commitEdit()) return;
     QString why;
     if (!mayEdit(&why)) {
-        if (!why.isEmpty()) Q_EMIT refused(QCoreApplication::translate("SheetController", "Fill"), why);
+        if (!why.isEmpty()) Q_EMIT refused(QCoreApplication::translate("jp::CrunchWindow", "Fill"), why);
         return;
     }
     const Filled f = fillBlock(m_sheet, source, extent, ctrl);
     if (!f.done) return;
     if (!f.outcome.ok) {
-        Q_EMIT refused(QCoreApplication::translate("SheetController", "Fill"), f.outcome.problem);
+        Q_EMIT refused(QCoreApplication::translate("jp::CrunchWindow", "Fill"), f.outcome.problem);
         return;
     }
     m_p.view->selectRange(extent.row1, extent.col1, extent.row2, extent.col2);
@@ -629,7 +629,7 @@ void SheetController::moveDragged(const grid::GridRange &source, const grid::Gri
     if (!commitEdit()) return;
     QString why;
     if (!mayEdit(&why)) {
-        if (!why.isEmpty()) Q_EMIT refused(copy ? QCoreApplication::translate("SheetController", "Copy") : QCoreApplication::translate("SheetController", "Move"), why);
+        if (!why.isEmpty()) Q_EMIT refused(copy ? QCoreApplication::translate("jp::CrunchWindow", "Copy") : QCoreApplication::translate("jp::CrunchWindow", "Move"), why);
         return;
     }
     const CellRange from = cellsOf(source), to = cellsOf(target);
@@ -637,7 +637,7 @@ void SheetController::moveDragged(const grid::GridRange &source, const grid::Gri
     if (copy) {
         const ClipData clip = m_session->copyCells(m_sheet, from, false);
         if (!clip.valid()) {
-            Q_EMIT refused(QCoreApplication::translate("SheetController", "Copy"), QCoreApplication::translate("SheetController", "There are too many cells to copy."));
+            Q_EMIT refused(QCoreApplication::translate("jp::CrunchWindow", "Copy"), QCoreApplication::translate("jp::CrunchWindow", "There are too many cells to copy."));
             return;
         }
         o = m_session->paste(m_sheet, to, clip, EditSession::PasteOptions());
@@ -645,7 +645,7 @@ void SheetController::moveDragged(const grid::GridRange &source, const grid::Gri
         o = m_session->moveCells(m_sheet, from, m_sheet, to.row1, to.col1);
     }
     if (!o.ok) {
-        if (!o.confirm) Q_EMIT refused(copy ? QCoreApplication::translate("SheetController", "Copy") : QCoreApplication::translate("SheetController", "Move"), o.problem);
+        if (!o.confirm) Q_EMIT refused(copy ? QCoreApplication::translate("jp::CrunchWindow", "Copy") : QCoreApplication::translate("jp::CrunchWindow", "Move"), o.problem);
         return;
     }
     m_p.view->selectRange(target.row1, target.col1, target.row2, target.col2);
@@ -657,7 +657,7 @@ void SheetController::clearSelection()
     if (m_edit.active || !m_session || !m_p.view) return;
     QString why;
     if (!mayEdit(&why)) {
-        if (!why.isEmpty()) Q_EMIT refused(QCoreApplication::translate("SheetController", "Clear"), why);
+        if (!why.isEmpty()) Q_EMIT refused(QCoreApplication::translate("jp::CrunchWindow", "Clear"), why);
         return;
     }
     const grid::Selection &sel = m_p.view->selection();
@@ -670,7 +670,7 @@ void SheetController::clearSelection()
     } else {
         o = m_session->clear(m_sheet, sel.range.row1, sel.range.col1, sel.range.row2, sel.range.col2);
     }
-    if (!o.ok) Q_EMIT refused(QCoreApplication::translate("SheetController", "Clear"), o.problem);
+    if (!o.ok) Q_EMIT refused(QCoreApplication::translate("jp::CrunchWindow", "Clear"), o.problem);
     else tellCalculationNote();
 }
 

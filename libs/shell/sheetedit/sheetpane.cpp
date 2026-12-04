@@ -75,11 +75,11 @@ SheetPane::SheetPane(WorkbookLoader *loader, grid::ValueStore *values, QWidget *
     m_nameBox = new QLineEdit(formulaRow);
     m_nameBox->setObjectName(QStringLiteral("nameBox"));
     m_nameBox->setFixedWidth(110);
-    m_nameBox->setAccessibleName(QCoreApplication::translate("SheetPane", "Name box"));
+    m_nameBox->setAccessibleName(QCoreApplication::translate("jp::CrunchWindow", "Name box"));
     m_formulaBar = new QLineEdit(formulaRow);
     m_formulaBar->setObjectName(QStringLiteral("formulaBar"));
     m_formulaBar->setMaxLength(1 << 20);
-    m_formulaBar->setAccessibleName(QCoreApplication::translate("SheetPane", "Formula bar"));
+    m_formulaBar->setAccessibleName(QCoreApplication::translate("jp::CrunchWindow", "Formula bar"));
     row->addWidget(m_nameBox);
     row->addWidget(m_formulaBar, 1);
     v->addWidget(formulaRow);
@@ -87,7 +87,7 @@ SheetPane::SheetPane(WorkbookLoader *loader, grid::ValueStore *values, QWidget *
     v->addWidget(m_view, 1);
     m_editor = new CellEditor(m_view->viewport());
     m_editor->hide();
-    m_editor->setAccessibleName(QCoreApplication::translate("SheetPane", "Cell editor"));
+    m_editor->setAccessibleName(QCoreApplication::translate("jp::CrunchWindow", "Cell editor"));
     m_tabRow = new QWidget(this);
     auto *tabLayout = new QHBoxLayout(m_tabRow);
     tabLayout->setContentsMargins(0, 0, 0, 0);
