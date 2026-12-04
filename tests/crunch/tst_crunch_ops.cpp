@@ -13,9 +13,15 @@
 #include "findbooks.h"
 #include "grid/gridview.h"
 #include "sheet/pivotbook.h"
+#include "sheet/xlsxsave.h"
+#include "sheetedit/sheetcommands.h"
+#include "sheetedit/sheetpane.h"
+#include "io/zip.h"
+#include "sheet/cellref.h"
 
 #include <cmath>
 #include <QAction>
+#include <QRegularExpression>
 #include <QApplication>
 #include <QTabWidget>
 #include "../withdialog.h"
@@ -1424,6 +1430,111 @@ private Q_SLOTS:
         e.view()->selectRange(0, 2, 0, 3);                    // C1:D1 (a text, and nothing)
         e.win.w.act(QStringLiteral("edit.autosum"))->trigger();
         QCOMPARE(e.win.w.undoStack()->count(), steps);
+    }
+    // The same commands, by id, give the same saved file through JeffCrunch's window and through a hosted session (a SheetPane with no window of the app): three small workbooks, each with a
+    // run of commands over selections; the parts of the two saved files are compared (and the run changed the workbook).
+    void theSameCommandsGiveTheSameSavedPartsInTheWindowAndInAHostedSession()
+    {
+        using Step = std::pair<const char *, const char *>;   // the selection ("B2:C3", whole rows "r2:2", whole columns "cB:B"), then the command id
+        struct Case {
+            QByteArray book;
+            std::vector<Step> steps;
+        };
+        const QString lists = QStringLiteral("<fonts count=\"1\"><font><sz val=\"11\"/><name val=\"Calibri\"/><family val=\"2\"/></font></fonts>"
+                                             "<fills count=\"2\"><fill><patternFill patternType=\"none\"/></fill><fill><patternFill patternType=\"gray125\"/></fill></fills>"
+                                             "<borders count=\"1\"><border><left/><right/><top/><bottom/><diagonal/></border></borders>"
+                                             "<cellStyles count=\"1\"><cellStyle name=\"Normal\" xfId=\"0\" builtinId=\"0\"/></cellStyles>");
+        const QByteArray styles = stylesXml(QString(), QStringLiteral("<xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\"/>"), lists);
+        auto numbers = [&](int rowCount, int sheets) {
+            QString rows;
+            for (int r = 1; r <= rowCount; ++r) rows += QStringLiteral("<row r=\"%1\"><c r=\"A%1\"><v>%1</v></c><c r=\"B%1\"><v>%2</v></c><c r=\"C%1\"><v>%3</v></c></row>").arg(r).arg(r * 2).arg(r * 5);
+            QVector<QByteArray> all;
+            for (int i = 0; i < sheets; ++i) all.append(worksheet(rows));
+            return buildXlsx(all, QByteArray(), QString(), QString(), styles);
+        };
+        const std::vector<Case> cases = {
+            {numbers(5, 1), {{"B2:C3", "fmt.bold"}, {"B2:C3", "fmt.italic"}, {"A1:A3", "fmt.alignCenter"}, {"A1:C1", "fmt.border.all"}, {"B1:B1", "fmt.percent"}, {"B2:B2", "fmt.strike"},
+                             {"r2:2", "cells.insert.rows"}, {"A4:C5", "fill.down"}, {"A1:A1", "edit.clear.formats"}}},
+            {numbers(6, 1), {{"cB:B", "format.hideColumns"}, {"E1:F2", "fmt.merge.cells"}, {"C1:C3", "fmt.alignRight"}, {"r3:3", "cells.delete.rows"}, {"A1:A1", "fmt.indentInc"}, {"B1:C2", "fmt.accounting.gbp"},
+                             {"A1:C1", "fmt.border.thickOutside"}, {"C2:C2", "fmt.underline.double"}, {"r1:2", "format.hideRows"}, {"r1:3", "format.unhideRows"}}},
+            {numbers(4, 2), {{"A1:A2", "fill.down"}, {"B1:B3", "fmt.italic"}, {"A1:B1", "fill.right"}, {"B2:B2", "fmt.strike"}, {"A1:A1", "sheet.insertEnd"}, {"C1:C3", "fmt.comma"},
+                             {"B1:C3", "fmt.border.insideH"}, {"cA:A", "cells.insert.columns"}, {"B2:B3", "edit.clear.all"}}}};
+        auto select = [](grid::GridView *v, const QString &spec) {
+            if (spec.startsWith(QLatin1Char('r'))) {
+                const QStringList n = spec.mid(1).split(QLatin1Char(':'));
+                v->selectRows(n[0].toInt() - 1, n.last().toInt() - 1);
+            } else if (spec.startsWith(QLatin1Char('c'))) {
+                const QStringList n = spec.mid(1).split(QLatin1Char(':'));
+                quint32 r = 0, c1 = 0, c2 = 0;
+                parseCellRef(n[0] + QLatin1Char('1'), &r, &c1);
+                parseCellRef(n.last() + QLatin1Char('1'), &r, &c2);
+                v->selectColumns(c1, c2);
+            } else {
+                const QStringList n = spec.split(QLatin1Char(':'));
+                quint32 r1 = 0, c1 = 0, r2 = 0, c2 = 0;
+                parseCellRef(n[0], &r1, &c1);
+                parseCellRef(n.last(), &r2, &c2);
+                v->selectRange(r1, c1, r2, c2);
+            }
+        };
+        for (const Case &c : cases) {
+            QMap<QString, QByteArray> original, viaWindow, viaHost;
+            {
+                EditWindow e;
+                QVERIFY(e.open(c.book));
+                QVERIFY(e.settle());
+                QByteArray bytes;
+                QString why;
+                QVERIFY2(e.win.w.snapshotBytesForTest(&bytes, &why), qPrintable(why));
+                QVERIFY(jp::readZip(bytes, original));
+                for (const Step &st : c.steps) {
+                    select(e.view(), QString::fromLatin1(st.first));
+                    QAction *a = e.win.w.act(QString::fromLatin1(st.second));
+                    QVERIFY2(a, st.second);
+                    a->trigger();
+                    QVERIFY(e.settle());
+                }
+                QVERIFY2(e.win.w.snapshotBytesForTest(&bytes, &why), qPrintable(why));
+                QVERIFY(jp::readZip(bytes, viaWindow));
+            }
+            {
+                crunch::SheetPane pane;
+                QVERIFY(pane.openBytes(c.book, true));
+                pane.resize(900, 500);
+                for (const Step &st : c.steps) {
+                    select(pane.view(), QString::fromLatin1(st.first));
+                    QAction *a = pane.controller()->commands()->action(QString::fromLatin1(st.second));
+                    QVERIFY2(a, st.second);
+                    a->trigger();
+                }
+                crunch::EditSession::Snapshot snapshot;
+                QString why;
+                QVERIFY2(pane.session()->takeSnapshot(&snapshot, &why), qPrintable(why));
+                QByteArray bytes;
+                QVERIFY2(office::sheet::saveXlsx(*pane.controller()->loaded()->book, snapshot.changes, &bytes, &why), qPrintable(why));
+                QVERIFY(jp::readZip(bytes, viaHost));
+            }
+            QVERIFY(viaWindow != original);   // (the run changed the workbook)
+            // (the window measures the rows that a font or an alignment makes taller and saves their heights: that is the window's own work, kept apart from the commands, so the heights are left out)
+            for (QMap<QString, QByteArray> *parts : {&viaWindow, &viaHost})
+                for (auto it = parts->begin(); it != parts->end(); ++it)
+                    if (it.key().startsWith(QLatin1String("xl/worksheets/"))) {
+                        QString xml = QString::fromUtf8(it.value());
+                        xml.remove(QRegularExpression(QStringLiteral("\\s(ht|customHeight)=\"[^\"]*\"")));
+                        it.value() = xml.toUtf8();
+                    }
+            QStringList differing;
+            for (auto it = viaWindow.cbegin(); it != viaWindow.cend(); ++it)
+                if (viaHost.value(it.key()) != it.value()) {
+                    const QByteArray &other = viaHost[it.key()];
+                    int at = 0;
+                    while (at < it.value().size() && at < other.size() && it.value()[at] == other[at]) ++at;
+                    differing << QStringLiteral("%1 at %2: window [%3] host [%4]").arg(it.key()).arg(at).arg(QString::fromUtf8(it.value().mid(std::max(0, at - 60), 160)), QString::fromUtf8(other.mid(std::max(0, at - 60), 160)));
+                }
+            for (auto it = viaHost.cbegin(); it != viaHost.cend(); ++it)
+                if (!viaWindow.contains(it.key())) differing << it.key();
+            QVERIFY2(differing.isEmpty(), qPrintable(differing.join(QLatin1Char(' '))));
+        }
     }
 };
 

@@ -440,6 +440,7 @@ qt_add_executable(sheettests
   tests/sheet/tst_sheet_pane.cpp
   tests/sheet/tst_page_sheet_edit.cpp
   tests/sheet/tst_sheet_picture.cpp
+  tests/sheet/tst_sheet_commands.cpp
   tests/sheet/tst_grid_condformat.cpp
   tests/sheet/tst_grid_cells.cpp
   tests/sheet/tst_grid_layout.cpp
