@@ -456,6 +456,8 @@ public:
     // The rectangle of the object at `position` in the window (false where it is not on a page that is drawn), and the object under a point of the window (its position, -1 for none).
     bool objectRect(int position, QRectF *rect);
     int objectAtPoint(const QPoint &pos);
+    // How many pixels of the window a point of the page takes now (what an object's frame is shown at).
+    double pixelsPerPoint() const { return scale(); }
     // The object at `position` given new bytes and a picture (its size and place stay), as one step that undoes.
     bool replaceObject(int position, const office::ole::EmbeddedObject &object);
     // The object at `position` made a picture of what it shows, one step that undoes (its package goes from the file); or taken out.

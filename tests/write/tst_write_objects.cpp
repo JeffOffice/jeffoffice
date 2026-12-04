@@ -2,6 +2,7 @@
 // (the edit's opener is a stand-in that notes the path).
 #include "../isolatesettings.h"
 #include "../withdialog.h"
+#include "../pagesheethelpers.h"
 #include "app/objects.h"
 #include "app/objectsdialog.h"
 #include "app/clipboardhistory.h"
@@ -812,7 +813,7 @@ private Q_SLOTS:
         QCOMPARE(after->previewPng, before->previewPng);
     }
 
-    void doubleClickStartsTheEditAndASaveIsOneStep()
+    void openingInTheOwnProgramAndASaveIsOneStep()
     {
         QTemporaryDir dir, temp;
         const QString book = saved(dir, QStringLiteral("book.xlsx"), objects::rangePackage(gridOf({"Name", "Total", "North", "12"}, 2)));
@@ -830,10 +831,8 @@ private Q_SLOTS:
         const int at = win.objectsNow().first();
         const auto old = objectAt(*win.w.document(), at);
         QVERIFY(old);
-        QRectF r;
-        QTRY_VERIFY(win.w.view()->objectRect(at, &r));
-        QCOMPARE(win.w.view()->objectAtPoint(r.center().toPoint()), at);
-        QTest::mouseDClick(win.w.view()->viewport(), Qt::LeftButton, Qt::NoModifier, r.center().toPoint());
+        // (a double click edits a worksheet in place now; the program that made the object is the command the Objects list's Open runs)
+        QVERIFY(win.w.editObjectAt(at));
         QTRY_COMPARE(opened.size(), 1);
         // The other program saves: new bytes, and the picture is drawn again.
         QSignalSpy saves(ed, &EmbeddedEdit::objectSaved);
@@ -1009,6 +1008,206 @@ private Q_SLOTS:
             QCOMPARE(qobject_cast<objects::ObjectListDialog *>(d)->rowCount(), 0);
         });
         QCOMPARE(partsNamed(win.w.document()->toDocx(), QStringLiteral("embeddings")), 0);
+    }
+
+    // ---- a worksheet is edited in place in the text (a double click)
+
+    // A window with one worksheet object in its text, drawn; where it is in the window.
+    int windowWithSheet(Win &win, const QTemporaryDir &dir, QRectF *rect)
+    {
+        const QString book = saved(dir, QStringLiteral("book.xlsx"), objects::rangePackage(gridOf({"Name", "Total", "North", "12"}, 2)));
+        if (!win.w.insertObjectFrom(objects::Source::Range, book, QStringLiteral("A1:B2"))) return -1;
+        win.w.view()->refresh();
+        const int at = win.objectsNow().first();
+        if (!win.w.view()->objectRect(at, rect)) return -1;
+        return at;
+    }
+
+    void doubleClick(Win &win, const QRectF &r)
+    {
+        QTest::mouseDClick(win.w.view()->viewport(), Qt::LeftButton, Qt::NoModifier, r.center().toPoint());
+        if (QGuiApplication::mouseButtons() & Qt::LeftButton) QTest::mouseRelease(win.w.view()->viewport(), Qt::LeftButton, Qt::NoModifier, r.center().toPoint());
+    }
+
+    void aDoubleClickEditsTheWorksheetInPlaceAsOneStep()
+    {
+        QTemporaryDir dir;
+        Win win;
+        QRectF r;
+        const int at = windowWithSheet(win, dir, &r);
+        QVERIFY(at >= 0);
+        const auto old = objectAt(*win.w.document(), at);
+        QVERIFY(old);
+        doubleClick(win, r);
+        PageSheetEdit *visit = win.w.sheetEdit();
+        QVERIFY(visit && visit->isOpen());
+        QCOMPARE(visit->gridRect(), r.toRect());   // (the grid's cell area is the object's frame)
+        pagesheet::work(visit);
+        QCOMPARE(pagesheet::shown(visit->pane(), QStringLiteral("D2")), QStringLiteral("42"));
+        const auto during = objectAt(*win.w.document(), at);
+        QCOMPARE(during->partBytes, old->partBytes);   // (the document has nothing of it until the visit ends)
+        pagesheet::leaveWithEsc(visit);
+        QVERIFY(!visit->isOpen());
+        const auto now = objectAt(*win.w.document(), at);
+        QVERIFY(now && now->isOurs);
+        QVERIFY(now->partBytes != old->partBytes);
+        QVERIFY(now->previewPng != old->previewPng);
+        QVERIFY(win.w.isModified());
+        // one Undo takes back the bytes and the picture together
+        win.w.view()->undo();
+        const auto undone = objectAt(*win.w.document(), at);
+        QVERIFY(undone);
+        QCOMPARE(undone->partBytes, old->partBytes);
+        QCOMPARE(undone->previewPng, old->previewPng);
+        win.w.view()->redo();
+        const auto again = objectAt(*win.w.document(), at);
+        QVERIFY(again);
+        QCOMPARE(again->partBytes, now->partBytes);
+        QCOMPARE(again->previewPng, now->previewPng);
+    }
+
+    void aVisitWithNoChangeLeavesTheDocumentAlone()
+    {
+        QTemporaryDir dir;
+        Win win;
+        QRectF r;
+        const int at = windowWithSheet(win, dir, &r);
+        QVERIFY(at >= 0);
+        const QByteArray before = win.w.document()->toDocx();
+        const bool modified = win.w.isModified();
+        doubleClick(win, r);
+        QVERIFY(win.w.sheetEdit()->isOpen());
+        pagesheet::work(win.w.sheetEdit());
+        QTest::keyClick(win.w.sheetEdit()->pane()->view(), Qt::Key_Z, Qt::ControlModifier);
+        QTest::keyClick(win.w.sheetEdit()->pane()->view(), Qt::Key_Z, Qt::ControlModifier);
+        QVERIFY(!win.w.sheetEdit()->changed());
+        win.w.sheetEdit()->end();
+        QVERIFY(!win.w.sheetEdit()->isOpen());
+        QCOMPARE(win.w.isModified(), modified);
+        QCOMPARE(win.w.document()->toDocx(), before);
+    }
+
+    void aClickOutsideAndFocusLeavingEndTheVisitKeepingTheWork()
+    {
+        QTemporaryDir dir;
+        Win win;
+        QRectF r;
+        const int at = windowWithSheet(win, dir, &r);
+        QVERIFY(at >= 0);
+        const auto old = objectAt(*win.w.document(), at);
+        doubleClick(win, r);
+        pagesheet::work(win.w.sheetEdit());
+        QTest::mouseClick(win.w.view()->viewport(), Qt::LeftButton, Qt::NoModifier, QPoint(5, 5));
+        QVERIFY(!win.w.sheetEdit()->isOpen());
+        QVERIFY(objectAt(*win.w.document(), at)->partBytes != old->partBytes);
+        win.w.view()->undo();
+        doubleClick(win, r);
+        QVERIFY(win.w.sheetEdit()->isOpen());
+        pagesheet::work(win.w.sheetEdit());
+        win.w.view()->setFocus(Qt::OtherFocusReason);
+        QTRY_VERIFY(!win.w.sheetEdit()->isOpen());
+        QVERIFY(objectAt(*win.w.document(), at)->partBytes != old->partBytes);
+    }
+
+    void theGridFollowsAZoomAndAScroll()
+    {
+        QTemporaryDir dir;
+        Win win;
+        QRectF r;
+        const int at = windowWithSheet(win, dir, &r);
+        QVERIFY(at >= 0);
+        doubleClick(win, r);
+        PageSheetEdit *visit = win.w.sheetEdit();
+        QVERIFY(visit->isOpen());
+        win.w.view()->setZoom(win.w.view()->zoom() * 1.5);
+        QVERIFY(visit->isOpen());
+        QRectF now;
+        QVERIFY(win.w.view()->objectRect(at, &now));
+        QTRY_COMPARE(visit->gridRect(), now.toRect());
+        QVERIFY(!(now.toRect() == r.toRect()));
+        visit->end();
+    }
+
+    void eachRefusalIsToldAndChangesNothing()
+    {
+        QTemporaryDir dir, temp;
+        Win win;
+        QRectF r;
+        const int at = windowWithSheet(win, dir, &r);
+        QVERIFY(at >= 0);
+        const QByteArray before = win.w.document()->toDocx();
+        // read-only
+        win.w.view()->setReadOnly(true);
+        win.w.statusBar()->clearMessage();
+        QVERIFY(!win.w.activateObjectAt(at));
+        QVERIFY(win.w.statusBar()->currentMessage().contains(QStringLiteral("read-only")));
+        QVERIFY(!win.w.sheetEdit() || !win.w.sheetEdit()->isOpen());
+        win.w.view()->setReadOnly(false);
+        // a second visit while one is open
+        doubleClick(win, r);
+        QVERIFY(win.w.sheetEdit()->isOpen());
+        win.w.statusBar()->clearMessage();
+        QVERIFY(!win.w.activateObjectAt(at));
+        QVERIFY(win.w.statusBar()->currentMessage().contains(QStringLiteral("already")));
+        win.w.sheetEdit()->end();
+        QCOMPARE(win.w.document()->toDocx(), before);
+    }
+
+    void aChartAndAnOtherProgramsObjectKeepTheOldWay()
+    {
+        QTemporaryDir dir, temp;
+        Win win;
+        EmbeddedEdit *ed = win.w.objectEditor();
+        ed->setTempRoot(temp.path());
+        ed->setPollInterval(600000);
+        QStringList opened;
+        ed->setOpener([&](const QString &path, ole::Kind) {
+            opened << path;
+            return true;
+        });
+        const QString chart = saved(dir, QStringLiteral("chart.xlsx"), withChart(objects::rangePackage(gridOf({"a", "1", "b", "2"}, 2))));
+        QVERIFY(win.w.insertObjectFrom(objects::Source::Chart, chart, QString()));
+        const int at = win.objectsNow().first();
+        QVERIFY(win.w.activateObjectAt(at));
+        QTRY_COMPARE(opened.size(), 1);
+        QVERIFY(!win.w.sheetEdit() || !win.w.sheetEdit()->isOpen());
+        ed->closeAll();
+    }
+
+    void theEditedWorksheetSurvivesSaveAndReopen()
+    {
+        QTemporaryDir dir;
+        Win win;
+        QRectF r;
+        const int at = windowWithSheet(win, dir, &r);
+        QVERIFY(at >= 0);
+        doubleClick(win, r);
+        pagesheet::work(win.w.sheetEdit());
+        const QString file = dir.filePath(QStringLiteral("out.docx"));
+        QVERIFY(win.w.saveTo(file));   // (a save in the middle of a visit ends it first, so the file has the work)
+        QVERIFY(!win.w.sheetEdit()->isOpen());
+        const auto edited = objectAt(*win.w.document(), at);
+        Win other;
+        QVERIFY(other.w.openFile(file));
+        QCOMPARE(other.objectsNow().size(), 1);
+        const auto reopened = objectAt(*other.w.document(), other.objectsNow().first());
+        QVERIFY(reopened && reopened->isOurs);
+        QCOMPARE(reopened->partBytes, edited->partBytes);
+        QCOMPARE(reopened->previewPng, edited->previewPng);
+    }
+
+    void picturesOfAVisit()
+    {
+        if (pagesheet::shotDir().isEmpty()) QSKIP("PAGESHEET_SHOT_DIR is not set");
+        QTemporaryDir dir;
+        Win win;
+        QRectF r;
+        const int at = windowWithSheet(win, dir, &r);
+        QVERIFY(at >= 0);
+        doubleClick(win, r);
+        pagesheet::work(win.w.sheetEdit());
+        QVERIFY(pagesheet::shoot(&win.w, QStringLiteral("write-visit")));
+        win.w.sheetEdit()->end();
     }
 
     void screenshotsOfTheInsertMenuAndTheList()

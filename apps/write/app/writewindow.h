@@ -68,6 +68,7 @@ class MiniToolbar;
 class HelpView;
 class HelpWindow;
 class MeasureSpin;
+class PageSheetEdit;
 class Ribbon;
 struct RibbonParts;
 class SizeCombo;
@@ -218,6 +219,12 @@ public:
     void insertObjectFromAsk(objects::Source source);
     // Opens the object at the position in its own app; the edit's saves come back as one step each.
     bool editObjectAt(int position);
+    // A double click on an object (or Enter with it selected): a worksheet is edited in place on the page, as one step of the document's undo; any other object, a worksheet over the limits of a page, and
+    // a refusal that is not about the worksheet, go to editObjectAt (the program that made it) as before. The Objects list's Open always opens the object in that program.
+    bool activateObjectAt(int position);
+    // Ends the visit of a worksheet edited in place, keeping what was done (before a save, and whenever the window needs the document whole).
+    void endSheetEdit();
+    PageSheetEdit *sheetEdit() const { return m_sheetEdit; }
     void showObjects();
     bool inCompatibilityMode() const;
     void convertCompatibility(bool ask = true);
@@ -789,6 +796,9 @@ private:
     std::function<QString()> m_textFileChooser;
     std::function<bool(objects::Source, bool, objects::SourceChoice *)> m_objectAsker;
     EmbeddedEdit *m_objectEdit = nullptr;
+    PageSheetEdit *m_sheetEdit = nullptr;
+    int m_sheetEditAt = -1;
+    QString m_sheetEditOrigin;
     QHash<int, QString> m_objectEdits;   // an edit's number, and the name of the object's package in the document now
     NavigationPane *m_nav = nullptr;
     QDockWidget *m_navDock = nullptr;

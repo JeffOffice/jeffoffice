@@ -392,6 +392,7 @@ bool WriteWindow::saveAsTemplate()
 
 bool WriteWindow::saveTo(const QString &path, bool asCopy)
 {
+    endSheetEdit();
     if (!m_doc || !commitShapeText()) return false;
     // A document open for reading only is never written over its own file, and a copy is never saved over the file this window has open (it would be the same as saving).
     if (asCopy ? sameFile(path, m_path) : m_readOnlyOwn && sameFile(path, m_path)) {

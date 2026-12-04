@@ -5,6 +5,7 @@
 #include "app/writewindow.h"
 
 #include "app/pageview.h"
+#include "app/pagesheetedit.h"
 
 #include <QApplication>
 #include <QClipboard>
@@ -30,7 +31,7 @@ void WriteWindow::createObjectActions()
         if (!insertObjectFromCopy()) statusBar()->showMessage(tr("What was copied can't be put in as an object."), 6000);
         m_view->setFocus(Qt::OtherFocusReason);
     });
-    connect(m_view, &write::PageView::editObjectWanted, this, [this](int position) { editObjectAt(position); });
+    connect(m_view, &write::PageView::editObjectWanted, this, [this](int position) { activateObjectAt(position); });
     mk("file.objects", tr("Objects…"), "boxes", QKeySequence(), [this] { showObjects(); });
     connect(QApplication::clipboard(), &QClipboard::dataChanged, this, [this] {
         if (m_view) refreshObjectUi();
@@ -99,6 +100,76 @@ void WriteWindow::insertObjectFromAsk(objects::Source source)
         return;
     }
     insertObjectFrom(source, choice.path, choice.detail);
+}
+
+bool WriteWindow::activateObjectAt(int position)
+{
+    if (!m_doc) return false;
+    if (m_sheetEdit && m_sheetEdit->isOpen()) {
+        statusBar()->showMessage(tr("A worksheet is already being edited."), 8000);
+        return false;
+    }
+    const auto object = write::objectAt(*m_doc, position);
+    if (!object || !object->isOurs || object->kind() != office::ole::Kind::Sheet || objects::packageHasChart(object->partBytes)) return editObjectAt(position);
+    auto refuse = [&](const QString &words) {
+        statusBar()->showMessage(words, 8000);
+        return false;
+    };
+    if (m_view->editsBlocked()) return refuse(tr("This document is read-only, so the worksheet can't be edited."));
+    const write::PictureInfo shape = write::pictureAt(*m_doc, m_doc->story(), position);
+    if (shape.rotation != 0 || shape.flipH || shape.flipV) return refuse(tr("A turned or flipped worksheet can't be edited here. Set it upright first."));
+    if (shape.cropLeft != 0 || shape.cropTop != 0 || shape.cropRight != 0 || shape.cropBottom != 0) return refuse(tr("A cropped worksheet can't be edited here. Remove the crop first."));
+    QRectF rect;
+    if (!m_view->objectRect(position, &rect)) return refuse(tr("This worksheet can't be edited here."));
+    if (!m_sheetEdit) {
+        m_sheetEdit = new PageSheetEdit(this);
+        connect(m_sheetEdit, &PageSheetEdit::said, this, [this](const QString &words) { statusBar()->showMessage(words, 8000); });
+        connect(m_sheetEdit, &PageSheetEdit::finished, this, [this](const PageSheetEdit::Result &r) {
+            const int at = m_sheetEditAt;
+            m_sheetEditAt = -1;
+            if (!r.changed) {
+                if (!r.why.isEmpty()) statusBar()->showMessage(r.why, 8000);
+                return;
+            }
+            auto current = m_doc ? write::objectAt(*m_doc, at) : std::nullopt;
+            if (!current || current->origin != m_sheetEditOrigin) {
+                statusBar()->showMessage(tr("The changes to the worksheet could not be put in the document."), 8000);
+                return;
+            }
+            office::ole::SavedObject saved;
+            saved.partBytes = r.bytes;
+            saved.previewPng = r.png;
+            office::ole::applySave(*current, saved);
+            // (one step of the document's undo: the bytes and the picture together)
+            if (!m_view->replaceObject(at, *current)) statusBar()->showMessage(tr("The changes to the worksheet could not be put in the document."), 8000);
+        });
+        connect(m_view, &write::PageView::zoomChanged, m_sheetEdit, [this] { m_sheetEdit->relocate(); });
+    }
+    m_sheetEditAt = position;
+    m_sheetEditOrigin = object->origin;
+    m_sheetEdit->setLocator([this](PageSheetEdit::Frame *f) {
+        QRectF r;
+        if (m_sheetEditAt < 0 || !m_doc || !m_view->objectRect(m_sheetEditAt, &r)) return false;
+        f->rect = r.toRect();
+        f->zoom = m_view->pixelsPerPoint();
+        return true;
+    });
+    PageSheetEdit::Frame frame;
+    frame.rect = rect.toRect();
+    frame.zoom = m_view->pixelsPerPoint();
+    QString why;
+    if (!m_sheetEdit->begin(m_view->viewport(), object->partBytes, object->widthEmu, object->heightEmu, frame, &why)) {
+        m_sheetEditAt = -1;
+        // (a workbook over the limits of a page opens in its own program, as before; a refusal about the place is said)
+        if (m_sheetEdit->workbookRefused()) return editObjectAt(position);
+        return refuse(why);
+    }
+    return true;
+}
+
+void WriteWindow::endSheetEdit()
+{
+    if (m_sheetEdit) m_sheetEdit->end();
 }
 
 bool WriteWindow::editObjectAt(int position)
