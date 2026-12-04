@@ -66,6 +66,7 @@ void SheetController::wireHosted()
 {
     if (m_connected || !m_p.view) return;
     m_connected = true;
+    m_hosted = true;
     grid::GridView *v = m_p.view;
     connect(v, &grid::GridView::selectionChanged, this, [this] {
         if (!m_finishing) m_tabOriginCol = m_tabRow = -1;
@@ -275,7 +276,8 @@ void SheetController::tabChanged(int tab)
 
 void SheetController::showName()
 {
-    if (!m_p.nameBox || !m_p.view || m_p.nameBox->hasFocus()) return;
+    // (a name box a person is typing in keeps the text; a hosted one that has the focus only because it is first in the tab order shows the selection, whatever the host did with the focus)
+    if (!m_p.nameBox || !m_p.view || (m_p.nameBox->hasFocus() && !(m_hosted && !m_p.nameBox->isModified()))) return;
     m_p.nameBox->setText(m_p.view->selectionName());
 }
 

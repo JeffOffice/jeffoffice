@@ -1,6 +1,7 @@
 #include "sheetedit/sheetpane.h"
 
 #include "app/sheettabs.h"
+#include "sheet/entry.h"
 
 #include <QCoreApplication>
 #include <QHBoxLayout>
@@ -78,7 +79,7 @@ SheetPane::SheetPane(WorkbookLoader *loader, grid::ValueStore *values, QWidget *
     m_nameBox->setAccessibleName(QCoreApplication::translate("jp::CrunchWindow", "Name box"));
     m_formulaBar = new QLineEdit(formulaRow);
     m_formulaBar->setObjectName(QStringLiteral("formulaBar"));
-    m_formulaBar->setMaxLength(1 << 20);
+    m_formulaBar->setMaxLength(jp::office::sheet::kMaxCellChars);
     m_formulaBar->setAccessibleName(QCoreApplication::translate("jp::CrunchWindow", "Formula bar"));
     row->addWidget(m_nameBox);
     row->addWidget(m_formulaBar, 1);
@@ -86,6 +87,7 @@ SheetPane::SheetPane(WorkbookLoader *loader, grid::ValueStore *values, QWidget *
     m_view = new grid::GridView(this);
     v->addWidget(m_view, 1);
     m_editor = new CellEditor(m_view->viewport());
+    m_editor->setMaxLength(jp::office::sheet::kMaxCellChars);   // (a cell holds no more, and a paste of megabytes into a line is slow)
     m_editor->hide();
     m_editor->setAccessibleName(QCoreApplication::translate("jp::CrunchWindow", "Cell editor"));
     m_tabRow = new QWidget(this);
@@ -119,7 +121,7 @@ void SheetPane::setSession(EditSession *session)
     m_controller.showSheet(shown.isEmpty() ? 0 : shown.first());
     m_controller.fillTabs();   // (marks the sheet in view)
     m_controller.tellCalculationNote();
-    m_view->setFocus(Qt::OtherFocusReason);   // (the cells are what a person works in: not the name box, which would be the first in the tab order)
+    if (m_takesFocus) m_view->setFocus(Qt::OtherFocusReason);   // (the cells are what a person works in: not the name box, which would be the first in the tab order)
 }
 
 bool SheetPane::tabsShown() const

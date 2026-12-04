@@ -1,7 +1,9 @@
 #pragma once
 // A live, editable grid for a workbook session, in a widget any program can show: the cells with their formats, the line a cell is typed into, the formula bar, the name box, and the sheet tabs (not
 // shown while there is one sheet). The bindings are SheetController's; this makes the widgets, shows what the controller must be told to, and passes on what a person must be told (the host decides
-// where: `notice` carries a refusal, `calculationNote` the sentence about a calculation that did not work out every formula, empty when it did).
+// where: `notice` carries a refusal, `calculationNote` the sentence about a calculation that did not work out every formula, empty when it did; the pane itself shows neither).
+// Copy, Cut, and Paste are not wired here on purpose (the host owns the clipboard and its limits): Ctrl+C and Ctrl+V do nothing in the grid. The line a cell is typed into and the formula bar
+// hold at most what a cell holds (kMaxCellChars), so a long paste into them cannot make the page wait.
 #include "core/export.h"
 #include "sheetedit/sheetcontroller.h"
 
@@ -40,6 +42,10 @@ public:
     QLineEdit *nameBox() const { return m_nameBox; }
     SheetTabBar *tabs() const { return m_tabs; }
     bool tabsShown() const;
+    // Whether the cells take the keyboard when a workbook is shown (setSession). Off by default: a page app gives the focus itself, and a workbook that finishes loading in the worker must not
+    // take it from what the person is typing in.
+    void setTakesFocusOnOpen(bool on) { m_takesFocus = on; }
+    bool takesFocusOnOpen() const { return m_takesFocus; }
 
 Q_SIGNALS:
     void opened(bool ok, const QString &why);
@@ -55,6 +61,7 @@ private:
     grid::ValueStore *m_values;
     bool m_own = false;
     QString m_lastWhy;
+    bool m_takesFocus = false;
     std::unique_ptr<EditSession> m_ownSession;
     SheetController m_controller;
     QLineEdit *m_nameBox = nullptr, *m_formulaBar = nullptr;

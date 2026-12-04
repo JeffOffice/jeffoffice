@@ -9,14 +9,17 @@
 #include "core/fonts.h"
 #include "grid/gridview.h"
 #include "sheet/cellref.h"
+#include "sheet/entry.h"
 #include "sheetedit/sheetpane.h"
 
 #include <QApplication>
 #include <QDir>
 #include <QFile>
 #include <QKeySequence>
+#include <QMouseEvent>
 #include <QLineEdit>
 #include <QSignalSpy>
+#include <QVBoxLayout>
 #include <QTest>
 
 #include <memory>
@@ -283,22 +286,24 @@ private Q_SLOTS:
         QVERIFY(!p.controller()->isEditing());
     }
 
-    // The sheet is painted only where it is shown: a sheet of 20,000 cells makes the texts of the cells in view, not of all.
+    // The sheet is painted only where it is shown: a sheet of 20,000 cells makes the texts of the cells in view, not of all, at a page's size and at a very small one.
     void onlyTheCellsInViewArePainted()
     {
-        SheetPane p;
-        QVERIFY(p.openBytes(manyCells(int(jp::crunch::kInThreadMaxCells)), true));
-        p.resize(700, 400);
-        p.show();
-        QVERIFY(QTest::qWaitForWindowExposed(&p));
-        QImage image(p.size(), QImage::Format_ARGB32);
-        p.render(&image);
-        const qint64 made = p.view()->sheet().textsMade();
-        QVERIFY(made > 0);
-        const QRect vp = p.view()->viewport()->rect();
-        const qint64 visible = (vp.height() / 10 + 2) * (vp.width() / 20 + 2);   // (a cell is at least ten by twenty pixels: a bound on what can be in view)
-        QVERIFY2(made <= visible, qPrintable(QStringLiteral("%1 texts made, at most %2 cells in view").arg(made).arg(visible)));
-        QVERIFY(made < jp::crunch::kInThreadMaxCells / 10);
+        for (const QSize size : {QSize(700, 400), QSize(320, 200)}) {
+            SheetPane p;
+            QVERIFY(p.openBytes(manyCells(int(jp::crunch::kInThreadMaxCells)), true));
+            p.resize(size);
+            p.show();
+            QVERIFY(QTest::qWaitForWindowExposed(&p));
+            QImage image(p.size(), QImage::Format_ARGB32);
+            p.render(&image);
+            const qint64 made = p.view()->sheet().textsMade();
+            QVERIFY(made > 0);
+            const QRect vp = p.view()->viewport()->rect();
+            const qint64 visible = (vp.height() / 10 + 2) * (vp.width() / 20 + 2);   // (a cell is at least ten by twenty pixels: a bound on what can be in view)
+            QVERIFY2(made <= visible, qPrintable(QStringLiteral("%1 texts made, at most %2 cells in view, at %3 by %4").arg(made).arg(visible).arg(size.width()).arg(size.height())));
+            QVERIFY(made < jp::crunch::kInThreadMaxCells / 10);
+        }
     }
 
     // The worker's way: the pane opens, the formulas are worked out as the loop turns, and an edit shows its result when the batch comes.
@@ -319,6 +324,174 @@ private Q_SLOTS:
         QCOMPARE(shownAt(p, QStringLiteral("A1")), QStringLiteral("40"));
         QVERIFY(settle([&] { return shownAt(p, QStringLiteral("C1")) == QStringLiteral("42"); }));
     }
+
+    // A real press, move, and release over the cells selects the block, and the name box shows where the selection is.
+    void aDragSelectsABlockAndTheNameBoxFollows()
+    {
+        SheetPane p;
+        QVERIFY(p.openBytes(tenRows(), true));
+        p.resize(900, 500);
+        p.show();
+        QWidget *vp = p.view()->viewport();
+        const QPoint from = p.view()->cellRect(1, 0).center(), to = p.view()->cellRect(3, 1).center();   // (A2, then B4)
+        QTest::mousePress(vp, Qt::LeftButton, Qt::NoModifier, from);
+        for (int step = 1; step <= 4; ++step) {
+            const QPoint at = from + (to - from) * step / 4;
+            QMouseEvent move(QEvent::MouseMove, QPointF(at), QPointF(vp->mapToGlobal(at)), Qt::NoButton, Qt::LeftButton, Qt::NoModifier);
+            QApplication::sendEvent(vp, &move);
+        }
+        QTest::mouseRelease(vp, Qt::LeftButton, Qt::NoModifier, to);
+        QCOMPARE(p.view()->rangeName(), QStringLiteral("A2:B4"));
+        QCOMPARE(p.nameBox()->text(), p.view()->selectionName());
+        QVERIFY(!p.nameBox()->text().isEmpty());
+        QCOMPARE(p.nameBox()->text(), QStringLiteral("A2"));
+    }
+
+    // The name box shows the selection even when it is the part that has the keyboard (nothing was typed in it).
+    void theNameBoxFollowsTheSelectionWhenItHasTheFocus()
+    {
+        SheetPane p;
+        QVERIFY(p.openBytes(tenRows(), true));
+        p.resize(900, 500);
+        p.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&p));
+        p.activateWindow();
+        p.nameBox()->setFocus();
+        QTRY_VERIFY(p.nameBox()->hasFocus());
+        select(p, QStringLiteral("B2"));
+        QCOMPARE(p.nameBox()->text(), QStringLiteral("B2"));
+        select(p, QStringLiteral("C4"));
+        QCOMPARE(p.nameBox()->text(), QStringLiteral("C4"));
+        // (text typed in it is kept until it is sent)
+        QTest::keyClicks(p.nameBox(), QStringLiteral("X"));
+        select(p, QStringLiteral("A1"));
+        QVERIFY(p.nameBox()->text().endsWith(QLatin1Char('X')));
+    }
+
+    // Opening a workbook leaves the keyboard where the host put it, unless the host asks the pane to take it.
+    void openingLeavesTheFocusWhereTheHostPutIt()
+    {
+        for (const bool takes : {false, true}) {
+            QWidget host;
+            auto *layout = new QVBoxLayout(&host);
+            auto *mine = new QLineEdit(&host);
+            auto *p = new SheetPane(&host);
+            layout->addWidget(mine);
+            layout->addWidget(p, 1);
+            QVERIFY(!p->takesFocusOnOpen());
+            p->setTakesFocusOnOpen(takes);
+            host.resize(900, 500);
+            host.show();
+            QVERIFY(QTest::qWaitForWindowExposed(&host));
+            host.activateWindow();
+            mine->setFocus();
+            QTRY_VERIFY(mine->hasFocus());
+            QVERIFY(p->openBytes(tenRows(), true));
+            if (takes) QTRY_VERIFY(p->view()->hasFocus());
+            else QVERIFY(mine->hasFocus());
+            select(*p, QStringLiteral("B2"));
+            QCOMPARE(p->nameBox()->text(), QStringLiteral("B2"));
+            QCOMPARE(takes ? p->view()->hasFocus() : mine->hasFocus(), true);
+        }
+    }
+
+    // A pane for a session the host made: the host owns the loader and the values, the pane shows the session, takes the typing, and puts in the batches the worker sends.
+    void aPaneForAHostsOwnSessionWorks()
+    {
+        jp::crunch::WorkbookLoader loader;
+        jp::grid::ValueStore values;
+        std::unique_ptr<jp::crunch::EditSession> session;
+        loader.setManualAllowed(false);
+        {
+            SheetPane p(&loader, &values);
+            QVERIFY(!p.openBytes(tenRows(), true));   // (a pane that does not own its loader does not open bytes itself)
+            bool finished = false;
+            QObject::connect(&loader, &jp::crunch::WorkbookLoader::finished, &p, [&](bool good, const QString &) {
+                finished = good;
+                if (good) session = std::make_unique<jp::crunch::EditSession>(&loader, loader.result(), &values, nullptr);
+                if (good) p.setSession(session.get());
+            }, Qt::SingleShotConnection);
+            QString why;
+            QVERIFY2(loader.startBytes(tenRows(), &why), qPrintable(why));
+            QVERIFY(settle([&] { return finished && p.isOpen(); }));
+            QVERIFY(p.loader() == &loader && p.values() == &values);
+            p.resize(900, 500);
+            p.show();
+            QVERIFY(settle([&] { return loader.result()->calcIdle.load(); }));
+            QVERIFY(settle([&] { return shownAt(p, QStringLiteral("C1")) == QStringLiteral("3"); }));
+            select(p, QStringLiteral("A1"));
+            typeText(p, QStringLiteral("40"));
+            QTest::keyClick(p.editor(), Qt::Key_Return);
+            QCOMPARE(shownAt(p, QStringLiteral("A1")), QStringLiteral("40"));
+            QCOMPARE(p.session()->undoStack()->count(), 1);
+            QVERIFY(settle([&] { return shownAt(p, QStringLiteral("C1")) == QStringLiteral("42"); }));   // (the batch of the edit was put in by the pane)
+            select(p, QStringLiteral("A1"));
+            press(p.view(), QKeySequence::Undo);
+            QCOMPARE(shownAt(p, QStringLiteral("A1")), QStringLiteral("1"));
+        }
+        loader.cancelAndWait();
+        session.reset();
+    }
+
+    // A fill that is too large, asked for through the fill handle's path, is refused in words, once, and no step is made.
+    void aFillThatIsTooLargeIsRefused()
+    {
+        SheetPane p;
+        QVERIFY(p.openBytes(tenRows(), true));
+        p.resize(900, 500);
+        p.show();
+        QSignalSpy refused(&p, &SheetPane::notice);
+        const int steps = p.session()->undoStack()->count();
+        const grid::GridRange source{0, 0, 1, 0};   // A1:A2
+        const grid::GridRange extent{0, 0, 2000000, 0};   // down two million rows
+        p.controller()->fillDragged(source, extent, false);
+        QCOMPARE(refused.count(), 1);
+        QVERIFY(!refused.first().at(1).toString().isEmpty());
+        QCOMPARE(p.session()->undoStack()->count(), steps);
+        QCOMPARE(shownAt(p, QStringLiteral("A11")), QString());
+    }
+
+    // A paste of megabytes into the cell's line or the formula bar is cut to what a cell holds, so a page is not made to wait.
+    void aHugePasteIsCutToWhatACellHolds()
+    {
+        SheetPane p;
+        QVERIFY(p.openBytes(tenRows(), true));
+        p.resize(900, 500);
+        p.show();
+        select(p, QStringLiteral("E1"));
+        typeText(p, QStringLiteral("1"));
+        QVERIFY(p.controller()->isEditing());
+        p.editor()->insert(QString(5000000, QLatin1Char('y')));
+        QCOMPARE(p.editor()->text().size(), jp::office::sheet::kMaxCellChars);
+        QTest::keyClick(p.editor(), Qt::Key_Escape);
+        p.formulaBar()->clear();
+        p.formulaBar()->insert(QString(5000000, QLatin1Char('y')));
+        QCOMPARE(p.formulaBar()->text().size(), jp::office::sheet::kMaxCellChars);
+    }
+
+    // Delete on a selection of every cell of a 20,000-cell sheet clears them in one step that Undo takes back; Copy and Paste keys are not wired in the pane (the host owns the clipboard).
+    void deleteClearsInOneStepAndCopyAndPasteDoNothing()
+    {
+        SheetPane p;
+        QVERIFY(p.openBytes(manyCells(int(jp::crunch::kInThreadMaxCells)), true));
+        p.resize(900, 500);
+        p.show();
+        select(p, QStringLiteral("A1"));
+        press(p.view(), QKeySequence::Copy);
+        select(p, QStringLiteral("Z1"));
+        press(p.view(), QKeySequence::Paste);
+        QCOMPARE(shownAt(p, QStringLiteral("Z1")), QString());
+        QCOMPARE(p.session()->undoStack()->count(), 0);
+        press(p.view(), QKeySequence::SelectAll);
+        QTest::keyClick(p.view(), Qt::Key_Delete);
+        QCOMPARE(p.session()->undoStack()->count(), 1);
+        QCOMPARE(shownAt(p, QStringLiteral("A1")), QString());
+        QCOMPARE(shownAt(p, QStringLiteral("T1000")), QString());
+        press(p.view(), QKeySequence::Undo);
+        QCOMPARE(shownAt(p, QStringLiteral("A1")), QStringLiteral("0"));
+        QCOMPARE(shownAt(p, QStringLiteral("T1000")), QStringLiteral("19999"));
+    }
+
 
     // Pictures of the pane, light and dark, when a folder for them is given.
     void picturesOfThePane()

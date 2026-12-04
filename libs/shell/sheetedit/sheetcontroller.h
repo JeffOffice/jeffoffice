@@ -163,7 +163,7 @@ private:
     QPointer<WorkbookLoader> m_loader;
     std::shared_ptr<LoadedBook> m_loaded;
     EditState m_edit;
-    bool m_syncing = false, m_finishing = false, m_undoing = false, m_barGreyed = false, m_takeBatches = false, m_connected = false;
+    bool m_syncing = false, m_finishing = false, m_undoing = false, m_barGreyed = false, m_takeBatches = false, m_connected = false, m_hosted = false;
     qint64 m_tabOriginCol = -1, m_tabRow = -1;
     EnterMove m_enterMove = EnterMove::Down;
     int m_sheet = -1;
