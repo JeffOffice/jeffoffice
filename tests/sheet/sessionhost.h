@@ -14,6 +14,7 @@
 #include <QFile>
 #include <QTemporaryDir>
 #include <QThread>
+#include <QTimer>
 #include <QUndoStack>
 
 #include <functional>
@@ -80,12 +81,19 @@ struct Host {
     }
     ~Host() { loader.cancelAndWait(); }
     // Waits for `done`, turning the event loop for at most `turns` turns (the loop is what hands the worker's batches over). A turn takes what is there and, when that is not enough, blocks until the next
-    // event is delivered: the worker's batch is one, so no turn is a fixed wait, and a system whose empty turn returns at once does not use the count up.
+    // event is delivered: the worker's batch is one, so no turn is a fixed wait, and a system whose empty turn returns at once does not use the count up. The one timer is only a backstop, restarted
+    // at each turn and stopped when the wait ends: on Windows a blocked turn was seen to miss the wake of an event posted at the moment the turn began (a precheck waited 25 minutes), and the timer
+    // ends such a turn after two seconds; where no wake is missed it never goes off.
     bool wait(const std::function<bool()> &done, int turns = 20000)
     {
+        QTimer backstop;
+        backstop.setSingleShot(true);
+        QObject::connect(&backstop, &QTimer::timeout, &backstop, [] {});
         for (int i = 0; i < turns && !done(); ++i) {
             QCoreApplication::processEvents(QEventLoop::AllEvents);
-            if (!done()) QCoreApplication::processEvents(QEventLoop::WaitForMoreEvents);
+            if (done()) break;
+            backstop.start(2000);
+            QCoreApplication::processEvents(QEventLoop::WaitForMoreEvents);
         }
         return done();
     }
