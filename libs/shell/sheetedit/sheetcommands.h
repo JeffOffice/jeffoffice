@@ -60,6 +60,8 @@ public:
     EditSession::Outcome run(const QString &id);
     // The command's work with none of the checks of a host (the caller has made them): what the session was asked and what it said.
     Result perform(const QString &id);
+    // Whether a command of the table does its work on every range of a selection of several (Undo, Redo, Select All, Clear Contents, and the sheets); the others are refused for several.
+    static bool worksOnSeveralRanges(const QString &id);
     // The enabled and checked state of every action made follows the session and the selection (called after each command, and when the selection changes).
     void refresh();
 

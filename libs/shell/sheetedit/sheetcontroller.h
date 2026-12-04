@@ -9,6 +9,7 @@
 #include "app/celleditor.h"
 #include "grid/gridview.h"
 #include "grid/valuestore.h"
+#include "sheetedit/autoheights.h"
 #include "sheetedit/editsession.h"
 #include "sheetedit/gotospecial.h"
 #include "sheetedit/loader.h"
@@ -56,9 +57,13 @@ public:
     // Where the line over the cell goes, when it is not the grid's own cells (the window's pages view).
     void setPlacer(const std::function<void()> &placer) { m_placer = placer; }
     EditSession *session() const { return m_session; }
+    // Whether this controller applies the session's changes itself (a pane with no window of the app) and not a window that does.
+    bool takesBatches() const { return m_takeBatches; }
     grid::GridView *view() const { return m_p.view; }
     // The workbook as it was read (the styles the session changes are in it).
     const std::shared_ptr<LoadedBook> &loaded() const { return m_loaded; }
+    // A hosted pane measures the rows whose height follows what is in them at the end of each edit (called by the controller itself; a host that saves at once may call it first).
+    void settleHeights();
     // The commands of a worksheet by id (sheetcommands.h): made when first asked for.
     SheetCommands *commands();
 
@@ -177,6 +182,8 @@ Q_SIGNALS:
     void sheetShown(int sheet);
     void barsRefreshed();
     void tabsRefilled();
+    // The grid was made again from the workbook after a change of values, formats, sizes, moved cells, or sheets (a host that paints the grid itself needs nothing more; a test counts these).
+    void redrawn();
 
 public:
     // Whether the note about the calculation changed since it was told (and tells it).
@@ -204,6 +211,8 @@ private:
     std::function<void()> m_placer;
     bool m_switchingTabs = false;
     SheetCommands *m_commands = nullptr;
+    AutoRowHeights m_autoHeights;
+    bool m_settling = false;
 };
 
 } // namespace jp::crunch

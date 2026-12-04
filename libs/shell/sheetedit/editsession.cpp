@@ -1098,6 +1098,13 @@ bool EditSession::refuseGrowthOf(const Step &step)
         cells += rows;
         formulas += rows;
     }
+    if (!step.styles.empty() && m_loader && m_loader->inThread() && m_book && m_book->calc) {
+        // a look given to a cell that is not there makes the cell (a saved sheet lists it): counted as far as the cap, so that a selection of a million cells is not walked to the end
+        for (const StyleCell &c : step.styles) {
+            if (c.after == 0 || c.sheet < 0 || c.sheet >= m_book->calc->sheetCount() || m_book->calc->sheet(c.sheet).cells.find(c.row, c.col)) continue;
+            if (++cells > kInThreadMaxCells) break;
+        }
+    }
     for (const SheetEdit &e : step.sheets) {
         if (e.kind != SheetEdit::Kind::Copy || e.copyOf < 0 || e.copyOf >= m_book->calc->sheetCount()) continue;
         const jp::office::sheet::Sheet &from = m_book->calc->sheet(e.copyOf);

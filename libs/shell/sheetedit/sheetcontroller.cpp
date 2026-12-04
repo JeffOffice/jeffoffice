@@ -45,6 +45,19 @@ SheetCommands *SheetController::commands()
     return m_commands;
 }
 
+// The rows of the sheet shown whose height follows what is in them are measured (autoheights.h): a few slices of counted work, as many as an edit may take; what is left waits for the next edit.
+void SheetController::settleHeights()
+{
+    constexpr int kSlicesPerEdit = 8;
+    if (!m_takeBatches || m_settling || !m_session || !m_loaded || !m_loaded->calc || !m_loaded->book || !m_p.view || m_sheet < 0 || m_autoHeights.applying()) return;
+    const auto &sheets = m_loaded->book->info().sheets;
+    if (m_sheet >= int(sheets.size()) || sheets[size_t(m_sheet)].kind != jp::office::sheet::SheetKind::Worksheet || !m_session->canEdit(nullptr)) return;
+    m_settling = true;
+    for (int slice = 0; slice < kSlicesPerEdit; ++slice)
+        if (!m_autoHeights.step(m_session, m_loaded->calc.get(), m_p.view, m_sheet)) break;
+    m_settling = false;
+}
+
 void SheetController::attach(const Parts &parts, grid::ValueStore *values)
 {
     m_p = parts;
@@ -64,12 +77,17 @@ void SheetController::setSession(EditSession *session, WorkbookLoader *loader, b
     if (loader) connect(loader, &WorkbookLoader::calcBatch, this, &SheetController::onBatch);
     if (session) {
         connect(session, &EditSession::cellsChanged, this, [this](int sheet, const std::vector<jp::grid::ValueStore::Item> &cells) {
+            m_autoHeights.noteChanged(sheet, cells);
             if (cellsChanged(sheet, m_sheet, cells)) refreshBar();
+            Q_EMIT redrawn();
         });
+        // (the rows are measured at the end of each edit, when the stack of Undo has taken the step: the step is whole then)
+        connect(session->undoStack(), &QUndoStack::indexChanged, this, [this] { settleHeights(); });
         connect(session, &EditSession::sheetsChanged, this, [this] {
             // (a sheet inserted, deleted, hidden, or brought back by a step or by Undo: the tabs are made again, and a sheet shown that is gone gives way to the tab beside where it was)
             const int oldTab = m_tabSheets.indexOf(m_sheet);
             fillTabs();
+            Q_EMIT redrawn();
             if (!m_loaded || !m_loaded->book || m_tabSheets.isEmpty()) return;
             const auto &sheets = m_loaded->book->info().sheets;
             const bool stillShown = m_sheet >= 0 && m_sheet < int(sheets.size()) && !sheets[m_sheet].deleted && sheets[m_sheet].state == jp::office::sheet::SheetState::Visible;
@@ -82,16 +100,21 @@ void SheetController::setSession(EditSession *session, WorkbookLoader *loader, b
             if (!m_p.view) return;
             m_p.view->sheet().resetLooks();
             m_p.view->viewport()->update();
+            Q_EMIT redrawn();
         });
         connect(session, &EditSession::sizesChanged, this, [this](int sheet) {
+            m_autoHeights.noteWidths(sheet);
             if (m_loaded && sheet >= 0 && size_t(sheet) < m_loaded->geometry.size()) m_loaded->geometry[size_t(sheet)].reset();
             if (sheet == m_sheet) showSheet(m_sheet, true);
+            Q_EMIT redrawn();
         });
         connect(session, &EditSession::cellsMoved, this, [this](const jp::office::sheet::StructEdit &edit) {
             if (!m_loaded) return;
+            m_autoHeights.noteMoved(edit);
             for (const int sheet : {edit.sheet, edit.toSheet})
                 if (sheet >= 0 && size_t(sheet) < m_loaded->geometry.size()) m_loaded->geometry[size_t(sheet)].reset();
             if (m_sheet == edit.sheet || (edit.kind == jp::office::sheet::StructEdit::Kind::Move && m_sheet == edit.toSheet)) showSheet(m_sheet, true);
+            Q_EMIT redrawn();
         });
     }
 }

@@ -298,6 +298,12 @@ void SheetCommands::refresh()
 
 // ---------------------------------------------------------------- run, perform
 
+// The ids that work on every range selected, or on none (the same list as JeffCrunch's window keeps for these ids: a test holds the two together).
+bool SheetCommands::worksOnSeveralRanges(const QString &id)
+{
+    return id.startsWith(QLatin1String("sheet.")) || id == QLatin1String("edit.undo") || id == QLatin1String("edit.redo") || id == QLatin1String("edit.selectAll") || id == QLatin1String("edit.clear.contents");
+}
+
 EditSession::Outcome SheetCommands::run(const QString &id)
 {
     EditSession::Outcome none;
@@ -309,6 +315,13 @@ EditSession::Outcome SheetCommands::run(const QString &id)
         none.ok = false;
         none.problem = why;
         if (!why.isEmpty()) Q_EMIT m_ctl->refused(spec(id).text.remove(QLatin1Char('&')), why);
+        return none;
+    }
+    if (m_ctl->view() && m_ctl->view()->hasSeveralRanges() && !worksOnSeveralRanges(id)) {
+        // (the words of JeffCrunch's window: a command made for one range is never done on the last of several, or on part of them)
+        none.ok = false;
+        none.problem = QCoreApplication::translate("jp::CrunchWindow", "That can't be done on several ranges at once. Select one range, and try again.");
+        Q_EMIT m_ctl->refused(spec(id).text.remove(QLatin1Char('&')).remove(QStringLiteral("\u2026")), none.problem);
         return none;
     }
     const Result r = it->run();
@@ -648,7 +661,13 @@ SheetCommands::Result SheetCommands::merge(MergeKind kind)
     if (kind == MergeKind::MergeAndCenter && lookOfActiveCell().merged) kind = MergeKind::Unmerge;   // (the button turns off what it did)
     res.outcome = session()->mergeCells(sheet(), range, kind, false);
     if (!res.outcome.ok && res.outcome.confirm) {
-        if (!m_asker || !m_asker(res.title, res.outcome.problem)) {
+        if (!m_asker) {
+            // (a host with no question to ask: the merge is refused, and the sentence says what to do instead)
+            res.outcome.confirm = false;
+            res.outcome.problem = QCoreApplication::translate("jp::crunch::SheetCommands", "Merging these cells would keep only what the cell at the top left holds, and what the others hold would be lost. Clear the other cells first, and then merge them.");
+            return res;
+        }
+        if (!m_asker(res.title, res.outcome.problem)) {
             res.outcome.problem.clear();   // (the answer was no: nothing is done, and nothing is said)
             return res;
         }
@@ -705,6 +724,11 @@ SheetCommands::Result SheetCommands::borders(int kind, BorderStyle style, const 
         if (!res.outcome.ok) break;
     }
     if (ops.size() > 1) u->endMacro();
+    if (!res.outcome.ok && ops.size() > 1 && m_ctl->takesBatches() && u->index() > 0) {
+        // (a hosted pane leaves nothing of a refused command: the macro, with what part of it was done, is taken back and dropped from the stack)
+        const_cast<QUndoCommand *>(u->command(u->index() - 1))->setObsolete(true);
+        u->undo();
+    }
     return res;
 }
 

@@ -39,6 +39,7 @@
 #include "office/theme.h"
 #include "core/color.h"
 #include "core/textdirection.h"
+#include "sheetedit/autoheights.h"
 #include "sheetedit/auditing.h"
 #include "app/chartdesign.h"
 #include "sheetedit/editsession.h"
@@ -2163,18 +2164,14 @@ private:
     void stepAutoHeights();
 public:
     // How many slices the measuring of the rows has taken, and the most rows measured in one (for tests: a slice is charged by the work it does, so a row of very long text takes one alone).
-    int autoHeightSlices() const { return m_autoSlices; }
-    int mostRowsMeasuredInASlice() const { return m_autoMostRowsInASlice; }
+    int autoHeightSlices() const { return m_autoHeights.slices(); }
+    int mostRowsMeasuredInASlice() const { return m_autoHeights.mostRowsInASlice(); }
 private:
-    int m_autoSlices = 0, m_autoMostRowsInASlice = 0;
     void noteRowsChanged(int sheet, const std::vector<jp::grid::ValueStore::Item> &cells);
     void noteWidthsChanged(int sheet);
     void noteRowsMoved(const jp::office::sheet::StructEdit &edit);
-    std::map<int, std::set<quint32>> m_autoDirty;                       // by sheet: the rows an edit changed, not measured yet
-    std::map<int, std::unordered_map<quint32, int>> m_autoSeen;         // by sheet: the rows measured, and the generation of the widths they were
-    std::map<int, int> m_autoGen;                                       // by sheet: how many times the widths changed
+    jp::crunch::AutoRowHeights m_autoHeights;                           // (the work is shared with a hosted pane: libs/shell/sheetedit/autoheights.h)
     QTimer m_autoTimer;
-    bool m_applyingHeights = false;
     // ---- protection (crunchwindow_protect.cpp)
     void createProtectActions();
     void connectProtection();

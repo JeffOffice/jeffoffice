@@ -60,6 +60,12 @@ EditSession::Outcome EditSession::restyle(int sheet, const std::vector<RestyleTa
         return out;
     }
     if (targets.empty() && !sizes) return out;
+    if (m_loader && m_loader->inThread() && m_book->book->stylesPart().isEmpty() && std::any_of(targets.begin(), targets.end(), [](const RestyleTarget &t) { return t.change != nullptr; })) {
+        // (a workbook with no list of formats has none to give: a host that works in its own thread says so, as nothing could be made)
+        out.ok = false;
+        out.problem = tr("This workbook does not keep any cell formats, so the format of its cells can't be changed here.");
+        return out;
+    }
     // what a protected sheet's protection lets be formatted does not include the lock and the hiding of formulas: they are what the protection stands on
     if (jp::office::sheet::FormatChange const *last = nullptr; m_book->calc->sheet(sheet).isProtected) {
         for (const RestyleTarget &t : targets) {
@@ -130,7 +136,7 @@ EditSession::Outcome EditSession::restyle(int sheet, const std::vector<RestyleTa
         }
     }
     if (step.empty()) return out;
-    pushNoGrowth(std::move(step), text);   // (a look on an empty cell is a style entry, not a cell: the workbook's cell count does not change, measured at the cap)
+    pushGrowing(out, std::move(step), text);   // (a look on a cell that is not there makes the cell, and the saved sheet lists it: a step that would pass the cap of cells is refused whole)
     return out;
 }
 

@@ -21,7 +21,6 @@
 
 #include <cmath>
 #include <QAction>
-#include <QRegularExpression>
 #include <QApplication>
 #include <QTabWidget>
 #include "../withdialog.h"
@@ -1431,6 +1430,16 @@ private Q_SLOTS:
         e.win.w.act(QStringLiteral("edit.autosum"))->trigger();
         QCOMPARE(e.win.w.undoStack()->count(), steps);
     }
+    // The ids of the table that work on every range of several are the window's own list (the hosted commands take theirs from SheetCommands, and the two must not drift apart).
+    // fails when off: yes (an id taken off one list is named)
+    void theTableAndTheWindowAgreeOnWhatWorksOnSeveralRanges()
+    {
+        QStringList differing;
+        crunch::SheetController controller;
+        for (const QString &id : crunch::SheetCommands(&controller).ids())
+            if (CrunchWindow::worksOnSeveralRanges(id) != crunch::SheetCommands::worksOnSeveralRanges(id)) differing << id;
+        QVERIFY2(differing.isEmpty(), qPrintable(differing.join(QLatin1Char(' '))));
+    }
     // The same commands, by id, give the same saved file through JeffCrunch's window and through a hosted session (a SheetPane with no window of the app): three small workbooks, each with a
     // run of commands over selections; the parts of the two saved files are compared (and the run changed the workbook).
     void theSameCommandsGiveTheSameSavedPartsInTheWindowAndInAHostedSession()
@@ -1515,14 +1524,6 @@ private Q_SLOTS:
                 QVERIFY(jp::readZip(bytes, viaHost));
             }
             QVERIFY(viaWindow != original);   // (the run changed the workbook)
-            // (the window measures the rows that a font or an alignment makes taller and saves their heights: that is the window's own work, kept apart from the commands, so the heights are left out)
-            for (QMap<QString, QByteArray> *parts : {&viaWindow, &viaHost})
-                for (auto it = parts->begin(); it != parts->end(); ++it)
-                    if (it.key().startsWith(QLatin1String("xl/worksheets/"))) {
-                        QString xml = QString::fromUtf8(it.value());
-                        xml.remove(QRegularExpression(QStringLiteral("\\s(ht|customHeight)=\"[^\"]*\"")));
-                        it.value() = xml.toUtf8();
-                    }
             QStringList differing;
             for (auto it = viaWindow.cbegin(); it != viaWindow.cend(); ++it)
                 if (viaHost.value(it.key()) != it.value()) {
