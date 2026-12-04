@@ -6,6 +6,7 @@
 #include "office/package.h"
 #include "office/theme.h"
 #include "sheet/cellref.h"
+#include "sheetedit/sheetpicture.h"
 #include "sheet/sheetmodel.h"
 #include "sheet/sheetreader.h"
 #include "wml/wml.h"
@@ -281,6 +282,14 @@ bool packageHasChart(const QByteArray &package)
 QImage sheetPicture(const QByteArray &package, qint64 widthEmu, qint64 heightEmu, int scale)
 {
     if (packageHasChart(package)) return chartPicture(package, widthEmu, heightEmu, scale);
+    // (the picture is the sheet as the grid's own painter draws it; a workbook it refuses, over the in-thread caps, has the plain stand-in)
+    const QSizeF points(double(widthEmu) / kEmuPerPoint, double(heightEmu) / kEmuPerPoint);
+    if (pictureSizeIsSane(widthEmu, heightEmu) && scale >= 1 && points.width() >= 1 && points.height() >= 1) {
+        crunch::SheetPictureRequest request;
+        request.size = QSize(int(std::ceil(points.width() * scale)), int(std::ceil(points.height() * scale)));
+        const crunch::SheetPictureResult drawn = crunch::paintSheetPicture(package, request);
+        if (!drawn.image.isNull()) return drawn.image;
+    }
     Grid grid;
     if (!readRange(package, QString(), &grid, nullptr)) return QImage();
     return gridPicture(grid, widthEmu, heightEmu, scale);

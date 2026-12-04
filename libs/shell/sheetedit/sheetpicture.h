@@ -1,0 +1,43 @@
+#pragma once
+// A true picture of a worksheet: the cells of a range painted by the grid's own painter (the one the window and the printed page use) into an image of a given size, with the sheet's fonts, fills,
+// borders, number formats, merged ranges, column widths, and row heights, and the values as they are worked out. For the stand-in a page shows in place of a worksheet that is not being edited.
+// The workbook is opened in the in-thread mode (the small limits of loader.h), so a workbook the caps refuse is not drawn: the answer says why, and the caller shows its plain stand-in. The
+// work is that of the cells that fit the picture: the range is drawn at the zoom that fits it (never below the grid's smallest), and the painter looks at no cell outside the picture.
+
+#include "core/export.h"
+#include "grid/painter.h"
+#include "grid/selection.h"
+#include "sheetedit/loader.h"
+
+#include <QByteArray>
+#include <QImage>
+#include <QSize>
+#include <QString>
+
+namespace jp::crunch {
+
+struct SheetPictureRequest {
+    QSize size;                     // the picture's size in device-independent pixels (the image has this many times `ratio` pixels each way)
+    double ratio = 1;               // the device pixel ratio of the image
+    bool wholeSheetRange = true;    // the range is the cells the sheet uses; else `range`
+    jp::grid::GridRange range;      // (counted from 0)
+    bool headers = false;           // the row numbers and column letters
+    int sheet = -1;                 // the sheet's place in the workbook; -1 for the one the file says is shown
+};
+
+struct SheetPictureResult {
+    QImage image;                   // null when the workbook was refused or the request cannot be drawn
+    QString refusal;                // the sentence for a refusal, else empty
+    jp::grid::PaintStats stats;     // what the painter did
+    jp::grid::GridRange drawn;      // the range the picture shows (the part that fits, when the range is larger than the zoom allows)
+};
+
+// From a workbook's bytes (a package of the XML form).
+JO_COMMON_EXPORT SheetPictureResult paintSheetPicture(const QByteArray &bytes, const SheetPictureRequest &request);
+// From a workbook already open with its calculation (a LoadedBook whose `finished` was told).
+JO_COMMON_EXPORT SheetPictureResult paintSheetPicture(const LoadedBook &book, const SheetPictureRequest &request);
+
+// The most pixels a side of a picture may have (a request above it is refused, so a hostile size cannot make a huge image).
+constexpr int kSheetPictureMaxSide = 8192;
+
+} // namespace jp::crunch

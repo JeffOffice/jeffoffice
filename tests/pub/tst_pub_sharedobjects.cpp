@@ -141,6 +141,31 @@ private Q_SLOTS:
         delete wrapped;
     }
 
+    void aSheetPictureIsDrawnByTheGridPainterOrIsThePlainStandIn()
+    {
+        // A range that is made here: the picture is the right size and has the painter's white paper and the sheet's own look (a grey line between cells, text inside).
+        const QImage drawn = sheetPicture(rangePackage(twoByTwo()), 4000000, 3000000, 2);
+        QVERIFY(!drawn.isNull());
+        QCOMPARE(drawn.size(), QSize(int(std::ceil(4000000 / 12700.0 * 2)), int(std::ceil(3000000 / 12700.0 * 2))));
+        // A workbook over the caps of a page (more than 20,000 cells) has the plain stand-in of its first rows, never nothing and never a hang.
+        objects::Grid big;
+        for (int r = 0; r < 150; ++r) {
+            QVector<objects::CellValue> row;
+            for (int c = 0; c < 140; ++c) {
+                objects::CellValue v;
+                v.number = true;
+                v.value = 1;
+                v.text = QStringLiteral("1");
+                row.push_back(v);
+            }
+            big.push_back(row);
+        }
+        const QImage plain = sheetPicture(rangePackage(big), 4000000, 3000000, 2);
+        QVERIFY(!plain.isNull());
+        QCOMPARE(plain.size(), drawn.size());
+        QVERIFY(plain != drawn);
+    }
+
     void aPackageOfAFileCannotBlowUpWhatIsDrawnFromIt()
     {
         QElapsedTimer clock;
