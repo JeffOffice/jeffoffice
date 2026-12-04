@@ -272,6 +272,10 @@ Download it from %2 now? (%3, once.)</translation>
 <context>
     <name>OdpExport</name>
     <message>
+        <source>How objects are shown in the Grayscale and Black and White views can't be saved in this kind of file.</source>
+        <translation>How objects are shown in the Greyscale and Black and White views can't be saved in this kind of file.</translation>
+    </message>
+    <message>
         <source>%1: the color an object is dimmed to after its effect has no match in this kind of file, so the object keeps its own color.</source>
         <translation>%1: the colour an object is dimmed to after its effect has no match in this kind of file, so the object keeps its own colour.</translation>
     </message>
@@ -328,6 +332,13 @@ Download it from %2 now? (%3, once.)</translation>
     </message>
 </context>
 <context>
+    <name>PptxExport</name>
+    <message>
+        <source>How a chart is shown in the Grayscale and Black and White views can't be saved in this kind of file.</source>
+        <translation>How a chart is shown in the Greyscale and Black and White views can't be saved in this kind of file.</translation>
+    </message>
+</context>
+<context>
     <name>PptxImport</name>
     <message>
         <source>The slide master %1 has no theme, so JeffDeck's colors and fonts stand in.</source>
@@ -378,6 +389,14 @@ Download it from %2 now? (%3, once.)</translation>
     <message>
         <source>Colors</source>
         <translation>Colours</translation>
+    </message>
+    <message>
+        <source>Color Views</source>
+        <translation>Colour Views</translation>
+    </message>
+    <message>
+        <source>Grayscale</source>
+        <translation>Greyscale</translation>
     </message>
     <message>
         <source>Color</source>
@@ -920,6 +939,70 @@ Download it from %2 now? (%3, once.)</translation>
     <message>
         <source>Click a color in a picture that is selected.</source>
         <translation>Click a colour in a picture that is selected.</translation>
+    </message>
+    <message>
+        <source>Color</source>
+        <translation>Colour</translation>
+    </message>
+    <message>
+        <source>Show the slides in full color.</source>
+        <translation>Show the slides in full colour.</translation>
+    </message>
+    <message>
+        <source>Show the slides in shades of gray, as a gray printout shows them.</source>
+        <translation>Show the slides in shades of grey, as a grey printout shows them.</translation>
+    </message>
+    <message>
+        <source>Back to Color View</source>
+        <translation>Back to Colour View</translation>
+    </message>
+    <message>
+        <source>Go back to showing the slides in full color.</source>
+        <translation>Go back to showing the slides in full colour.</translation>
+    </message>
+    <message>
+        <source>Gray</source>
+        <translation>Grey</translation>
+    </message>
+    <message>
+        <source>Show the selected objects in shades of gray.</source>
+        <translation>Show the selected objects in shades of grey.</translation>
+    </message>
+    <message>
+        <source>Light Gray</source>
+        <translation>Light Grey</translation>
+    </message>
+    <message>
+        <source>Show the selected objects in light shades of gray.</source>
+        <translation>Show the selected objects in light shades of grey.</translation>
+    </message>
+    <message>
+        <source>Inverse Gray</source>
+        <translation>Inverse Grey</translation>
+    </message>
+    <message>
+        <source>Show the selected objects in shades of gray with light and dark swapped.</source>
+        <translation>Show the selected objects in shades of grey with light and dark swapped.</translation>
+    </message>
+    <message>
+        <source>Gray with White Fill</source>
+        <translation>Grey with White Fill</translation>
+    </message>
+    <message>
+        <source>Show the selected objects' lines and text in gray, and their fills in white.</source>
+        <translation>Show the selected objects' lines and text in grey, and their fills in white.</translation>
+    </message>
+    <message>
+        <source>Black with Gray Fill</source>
+        <translation>Black with Grey Fill</translation>
+    </message>
+    <message>
+        <source>Show the selected objects' lines and text in black, and their fills in gray.</source>
+        <translation>Show the selected objects' lines and text in black, and their fills in grey.</translation>
+    </message>
+    <message>
+        <source>Leave the selected objects out of the Grayscale and Black and White views and out of what is printed in them.</source>
+        <translation>Leave the selected objects out of the Greyscale and Black and White views and out of what is printed in them.</translation>
     </message>
     <message>
         <source>Theme Colors</source>

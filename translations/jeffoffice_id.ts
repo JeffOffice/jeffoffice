@@ -2347,7 +2347,7 @@ Berita halaman belakang	4</translation>
         <translation type="unfinished">Persamaan</translation>
     </message>
     <message>
-        <location line="+1039"/>
+        <location line="+1042"/>
         <source>Your Text Here</source>
         <translation type="unfinished">Teks Anda di Sini</translation>
     </message>
@@ -2662,7 +2662,7 @@ Berita halaman belakang	4</translation>
 <context>
     <name>DeckOutput</name>
     <message>
-        <location filename="../apps/deck/io/deckoutput.cpp" line="+395"/>
+        <location filename="../apps/deck/io/deckoutput.cpp" line="+407"/>
         <source>Comments on slide %1</source>
         <translation type="unfinished">Komentar pada slaid %1</translation>
     </message>
@@ -2677,7 +2677,7 @@ Berita halaman belakang	4</translation>
         <translation type="unfinished">Komentar tidak ditampilkan: %1.</translation>
     </message>
     <message>
-        <location line="+234"/>
+        <location line="+242"/>
         <source>There are no slides to print.</source>
         <translation type="unfinished">Tidak ada slaid untuk dicetak.</translation>
     </message>
@@ -6780,7 +6780,7 @@ Berita halaman belakang	4</translation>
 <context>
     <name>DrawingWriter</name>
     <message>
-        <location filename="../libs/office/office/drawingml_write.cpp" line="+753"/>
+        <location filename="../libs/office/office/drawingml_write.cpp" line="+759"/>
         <location line="+162"/>
         <source>Placeholder</source>
         <translation type="unfinished">Placeholder</translation>
@@ -6836,12 +6836,12 @@ Berita halaman belakang	4</translation>
         <translation type="unfinished">Kelompok</translation>
     </message>
     <message>
-        <location line="+118"/>
+        <location line="+119"/>
         <source>&quot;%1&quot;: a table with no cells was left out.</source>
         <translation type="unfinished">&quot;%1&quot;: tabel tanpa sel telah dilewati.</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+10"/>
         <source>Table</source>
         <translation type="unfinished">Tabel</translation>
     </message>
@@ -10184,6 +10184,11 @@ Unduh dari %2 sekarang? (%3, sekali saja.)</translation>
         <translation type="unfinished">Angka yang dihitung dari slaid pertama tidak dapat disimpan dalam jenis berkas ini.</translation>
     </message>
     <message>
+        <location line="+3"/>
+        <source>How objects are shown in the Grayscale and Black and White views can&apos;t be saved in this kind of file.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <location line="+39"/>
         <source>The presentation file could not be put together.</source>
         <translation type="unfinished">Berkas presentasi tidak dapat disusun.</translation>
@@ -12052,7 +12057,12 @@ Unduh dari %2 sekarang? (%3, sekali saja.)</translation>
         <translation type="unfinished">%1: presentasi memuat lebih banyak objek tersemat daripada yang dapat disimpan sebuah file, sehingga sisanya disimpan sebagai gambar.</translation>
     </message>
     <message>
-        <location line="+94"/>
+        <location line="+38"/>
+        <source>How a chart is shown in the Grayscale and Black and White views can&apos;t be saved in this kind of file.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+68"/>
         <source>%1: the background can&apos;t be saved yet.</source>
         <translation type="unfinished">%1: latar belakang belum dapat disimpan.</translation>
     </message>
@@ -12346,7 +12356,7 @@ Unduh dari %2 sekarang? (%3, sekali saja.)</translation>
         <translation type="unfinished">Sebuah slaid dibaca hingga %1 objek, %2 bentuk berteks, dan %3 huruf; beberapa slaid di sini memuat lebih banyak, dan sisanya tidak disertakan.</translation>
     </message>
     <message>
-        <location line="+82"/>
+        <location line="+84"/>
         <source>The slide size in the file can&apos;t be used, so the slides are 13.333 by 7.5 inches.</source>
         <translation type="unfinished">Ukuran slaid dalam berkas tidak dapat digunakan, sehingga slaid berukuran 13,333 x 7,5 inci.</translation>
     </message>
@@ -14277,7 +14287,7 @@ Unduh dari %2 sekarang? (%3, sekali saja.)</translation>
 <context>
     <name>Renderer</name>
     <message>
-        <location filename="../libs/page/render/renderer.cpp" line="+1116"/>
+        <location filename="../libs/page/render/renderer.cpp" line="+1138"/>
         <source>This picture is too complex to draw.</source>
         <translation type="unfinished">Gambar ini terlalu rumit untuk digambar.</translation>
     </message>
@@ -14385,7 +14395,7 @@ Unduh dari %2 sekarang? (%3, sekali saja.)</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location filename="../apps/deck/app/ribbon_strings.cpp" line="+8"/>
+        <location filename="../apps/deck/app/ribbon_strings.cpp" line="+9"/>
         <location filename="../apps/write/app/ribbon_strings.cpp" line="+4"/>
         <location filename="../apps/crunch/app/ribbon_strings.cpp" line="+4"/>
         <source>Borders</source>
@@ -14451,7 +14461,7 @@ Unduh dari %2 sekarang? (%3, sekali saja.)</translation>
     </message>
     <message>
         <location line="+2"/>
-        <location filename="../apps/deck/app/ribbon_strings.cpp" line="+2"/>
+        <location filename="../apps/deck/app/ribbon_strings.cpp" line="+3"/>
         <source>Character Spacing</source>
         <translation type="unfinished">Spasi Karakter</translation>
     </message>
@@ -14478,13 +14488,13 @@ Unduh dari %2 sekarang? (%3, sekali saja.)</translation>
     </message>
     <message>
         <location line="-25"/>
-        <location filename="../apps/deck/app/ribbon_strings.cpp" line="-8"/>
+        <location filename="../apps/deck/app/ribbon_strings.cpp" line="-10"/>
         <source>Background Removal</source>
         <translation type="unfinished">Penghapusan Latar Belakang</translation>
     </message>
     <message>
         <location line="+26"/>
-        <location filename="../apps/deck/app/ribbon_strings.cpp" line="+14"/>
+        <location filename="../apps/deck/app/ribbon_strings.cpp" line="+16"/>
         <location filename="../apps/write/app/ribbon_strings.cpp" line="+11"/>
         <location filename="../apps/crunch/app/ribbon_strings.cpp" line="+3"/>
         <source>Clipboard</source>
@@ -14499,7 +14509,7 @@ Unduh dari %2 sekarang? (%3, sekali saja.)</translation>
     </message>
     <message>
         <location line="+2"/>
-        <location filename="../apps/deck/app/ribbon_strings.cpp" line="+3"/>
+        <location filename="../apps/deck/app/ribbon_strings.cpp" line="+4"/>
         <location filename="../apps/write/app/ribbon_strings.cpp" line="+3"/>
         <source>Columns</source>
         <translation>Kolom</translation>
@@ -14645,7 +14655,7 @@ Unduh dari %2 sekarang? (%3, sekali saja.)</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location filename="../apps/deck/app/ribbon_strings.cpp" line="+1"/>
+        <location filename="../apps/deck/app/ribbon_strings.cpp" line="+2"/>
         <location filename="../apps/write/app/ribbon_strings.cpp" line="+10"/>
         <location filename="../apps/crunch/app/ribbon_strings.cpp" line="+12"/>
         <source>Greek Letters</source>
@@ -15391,7 +15401,7 @@ Unduh dari %2 sekarang? (%3, sekali saja.)</translation>
         <translation type="unfinished">Tampilkan Bilah Alat Cepat di Bawah Pita</translation>
     </message>
     <message>
-        <location filename="../apps/deck/app/ribbon_strings.cpp" line="-67"/>
+        <location filename="../apps/deck/app/ribbon_strings.cpp" line="-71"/>
         <source>Accessibility</source>
         <translation type="unfinished">Aksesibilitas</translation>
     </message>
@@ -15438,6 +15448,11 @@ Unduh dari %2 sekarang? (%3, sekali saja.)</translation>
         <translation type="unfinished">Gaya Latar Belakang</translation>
     </message>
     <message>
+        <location line="+1"/>
+        <source>Black and White</source>
+        <translation>Hitam Putih</translation>
+    </message>
+    <message>
         <location line="+4"/>
         <location filename="../apps/write/app/ribbon_strings.cpp" line="+9"/>
         <source>Cell Size</source>
@@ -15445,7 +15460,7 @@ Unduh dari %2 sekarang? (%3, sekali saja.)</translation>
     </message>
     <message>
         <location filename="../apps/pub/app/ribbon_strings.cpp" line="+30"/>
-        <location filename="../apps/deck/app/ribbon_strings.cpp" line="+12"/>
+        <location filename="../apps/deck/app/ribbon_strings.cpp" line="+14"/>
         <location filename="../apps/write/app/ribbon_strings.cpp" line="+15"/>
         <location filename="../apps/crunch/app/ribbon_strings.cpp" line="-39"/>
         <source>Colors</source>
@@ -15460,7 +15475,17 @@ Unduh dari %2 sekarang? (%3, sekali saja.)</translation>
         <translation>Komentar</translation>
     </message>
     <message>
-        <location filename="../apps/deck/app/ribbon_strings.cpp" line="+6"/>
+        <location filename="../apps/deck/app/ribbon_strings.cpp" line="-13"/>
+        <source>Change Selected Objects</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Color Views</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
         <source>Custom Slide Show</source>
         <translation type="unfinished">Presentasi Slaid Kustom</translation>
     </message>
@@ -15529,7 +15554,12 @@ Unduh dari %2 sekarang? (%3, sekali saja.)</translation>
         <translation type="unfinished">Format Gambar</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="+2"/>
+        <source>Grayscale</source>
+        <translation type="unfinished">Skala Abu-abu</translation>
+    </message>
+    <message>
+        <location line="+3"/>
         <source>Handout Master</source>
         <translation type="unfinished">Master Selebaran</translation>
     </message>
@@ -15793,7 +15823,7 @@ Unduh dari %2 sekarang? (%3, sekali saja.)</translation>
         <translation type="unfinished">Lebar:</translation>
     </message>
     <message>
-        <location line="-162"/>
+        <location line="-166"/>
         <location filename="../apps/write/app/ribbon_strings.cpp" line="-180"/>
         <location filename="../apps/crunch/app/ribbon_strings.cpp" line="-143"/>
         <source>About</source>
@@ -15838,7 +15868,7 @@ Unduh dari %2 sekarang? (%3, sekali saja.)</translation>
         <translation type="unfinished">Maju Satu Tingkat</translation>
     </message>
     <message>
-        <location filename="../apps/deck/app/ribbon_strings.cpp" line="+6"/>
+        <location filename="../apps/deck/app/ribbon_strings.cpp" line="+7"/>
         <location filename="../apps/write/app/ribbon_strings.cpp" line="+1"/>
         <location filename="../apps/crunch/app/ribbon_strings.cpp" line="+1"/>
         <source>Built-In Equations</source>
@@ -15868,7 +15898,7 @@ Unduh dari %2 sekarang? (%3, sekali saja.)</translation>
     </message>
     <message>
         <location filename="../apps/pub/app/ribbon_strings.cpp" line="+5"/>
-        <location filename="../apps/deck/app/ribbon_strings.cpp" line="+3"/>
+        <location filename="../apps/deck/app/ribbon_strings.cpp" line="+4"/>
         <location filename="../apps/write/app/ribbon_strings.cpp" line="+2"/>
         <source>Chart Format</source>
         <translation type="unfinished">Format Bagan</translation>
@@ -15897,7 +15927,7 @@ Unduh dari %2 sekarang? (%3, sekali saja.)</translation>
         <translation>Warna</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="+5"/>
         <location filename="../apps/write/app/ribbon_strings.cpp" line="+4"/>
         <source>Compare</source>
         <translation type="unfinished">Bandingkan</translation>
@@ -16007,7 +16037,7 @@ Unduh dari %2 sekarang? (%3, sekali saja.)</translation>
     </message>
     <message>
         <location filename="../apps/pub/app/ribbon_strings.cpp" line="+33"/>
-        <location filename="../apps/deck/app/ribbon_strings.cpp" line="+35"/>
+        <location filename="../apps/deck/app/ribbon_strings.cpp" line="+36"/>
         <location filename="../apps/write/app/ribbon_strings.cpp" line="+7"/>
         <source>Legend</source>
         <translation type="unfinished">Legenda</translation>
@@ -16254,7 +16284,7 @@ Unduh dari %2 sekarang? (%3, sekali saja.)</translation>
     </message>
     <message>
         <location filename="../apps/pub/app/ribbon_strings.cpp" line="-52"/>
-        <location filename="../apps/deck/app/ribbon_strings.cpp" line="-53"/>
+        <location filename="../apps/deck/app/ribbon_strings.cpp" line="-55"/>
         <location filename="../apps/write/app/ribbon_strings.cpp" line="-155"/>
         <location filename="../apps/crunch/app/ribbon_strings.cpp" line="+1"/>
         <source>Chart</source>
@@ -16383,7 +16413,7 @@ Unduh dari %2 sekarang? (%3, sekali saja.)</translation>
     </message>
     <message>
         <location filename="../apps/pub/app/ribbon_strings.cpp" line="+33"/>
-        <location filename="../apps/deck/app/ribbon_strings.cpp" line="+36"/>
+        <location filename="../apps/deck/app/ribbon_strings.cpp" line="+38"/>
         <location filename="../apps/write/app/ribbon_strings.cpp" line="+50"/>
         <location filename="../apps/crunch/app/ribbon_strings.cpp" line="+2"/>
         <source>Gridlines</source>
@@ -39590,7 +39620,7 @@ Berkas tidak dapat dibaca.</translation>
     </message>
     <message>
         <location line="+26"/>
-        <location filename="../apps/deck/app/deckwindow_views.cpp" line="+269"/>
+        <location filename="../apps/deck/app/deckwindow_views.cpp" line="+354"/>
         <source>Slide %1 of %2</source>
         <translation type="unfinished">Slaid %1 dari %2</translation>
     </message>
@@ -39735,7 +39765,7 @@ Berkas tidak dapat dibaca.</translation>
     <message>
         <location line="+0"/>
         <location filename="../apps/deck/app/deckwindow_table.cpp" line="+114"/>
-        <location filename="../apps/deck/app/deckwindow_views.cpp" line="-202"/>
+        <location filename="../apps/deck/app/deckwindow_views.cpp" line="-286"/>
         <source>Normal</source>
         <translation type="unfinished">Normal</translation>
     </message>
@@ -40234,7 +40264,7 @@ Berkas tidak dapat dibaca.</translation>
     <message>
         <location line="+1"/>
         <location filename="../apps/deck/app/deckwindow_compare.cpp" line="+13"/>
-        <location filename="../apps/deck/app/deckwindow_views.cpp" line="+188"/>
+        <location filename="../apps/deck/app/deckwindow_views.cpp" line="+272"/>
         <source>Previous</source>
         <translation type="unfinished">Sebelumnya</translation>
     </message>
@@ -41122,6 +41152,7 @@ Berkas tidak dapat dibaca.</translation>
     </message>
     <message>
         <location line="+0"/>
+        <location filename="../apps/deck/app/deckwindow_views.cpp" line="-213"/>
         <source>Automatic</source>
         <translation type="unfinished">Otomatis</translation>
     </message>
@@ -41517,11 +41548,13 @@ Berkas tidak dapat dibaca.</translation>
     </message>
     <message>
         <location line="+1"/>
+        <location filename="../apps/deck/app/deckwindow_views.cpp" line="-7"/>
         <source>Grayscale</source>
         <translation type="unfinished">Skala Abu-abu</translation>
     </message>
     <message>
         <location line="+1"/>
+        <location filename="../apps/deck/app/deckwindow_views.cpp" line="+1"/>
         <source>Black and White</source>
         <translation>Hitam Putih</translation>
     </message>
@@ -42821,7 +42854,7 @@ Berkas tidak dapat dibaca.</translation>
         <translation type="unfinished">Gunakan Tampilan Presenter: dengan dua layar, presentasi slaid ditampilkan di satu layar dan catatan, pengatur waktu, serta slaid berikutnya di layar lainnya.</translation>
     </message>
     <message>
-        <location filename="../apps/deck/app/deckwindow_views.cpp" line="-189"/>
+        <location filename="../apps/deck/app/deckwindow_views.cpp" line="-54"/>
         <source>Outline View</source>
         <translation type="unfinished">Tampilan Garis Besar</translation>
     </message>
@@ -42856,7 +42889,137 @@ Berkas tidak dapat dibaca.</translation>
         <translation type="unfinished">Master Selebaran</translation>
     </message>
     <message>
-        <location line="+178"/>
+        <location line="+43"/>
+        <source>Color</source>
+        <translation>Warna</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Show the slides in full color.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Show the slides in shades of gray, as a gray printout shows them.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Show the slides in pure black and white, as a black-and-white printout shows them.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Back to Color View</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Go back to showing the slides in full color.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Show the selected objects in the way that suits each part of them.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Gray</source>
+        <translation type="unfinished">Abu-abu</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Show the selected objects in shades of gray.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Light Gray</source>
+        <translation type="unfinished">Abu-abu Muda</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Show the selected objects in light shades of gray.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Inverse Gray</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Show the selected objects in shades of gray with light and dark swapped.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Gray with White Fill</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Show the selected objects&apos; lines and text in gray, and their fills in white.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Black with Gray Fill</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Show the selected objects&apos; lines and text in black, and their fills in gray.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Black with White Fill</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Show the selected objects&apos; lines and text in black, and their fills in white.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Black</source>
+        <translation>Hitam</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Show the selected objects in black.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>White</source>
+        <translation type="unfinished">Putih</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Show the selected objects in white.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Do Not Show</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Leave the selected objects out of the Grayscale and Black and White views and out of what is printed in them.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Show As: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+196"/>
         <source>Go back one step or slide</source>
         <translation type="unfinished">Kembali satu langkah atau slaid</translation>
     </message>
@@ -44714,7 +44877,7 @@ Berkas tidak dapat dibaca.</translation>
         <translation type="unfinished">Publikasi1</translation>
     </message>
     <message>
-        <location line="+436"/>
+        <location line="+437"/>
         <source>Clear Cells</source>
         <translation type="unfinished">Kosongkan Sel</translation>
     </message>
@@ -44729,7 +44892,7 @@ Berkas tidak dapat dibaca.</translation>
         <translation type="unfinished">Potong</translation>
     </message>
     <message>
-        <location line="+38"/>
+        <location line="+53"/>
         <location filename="../libs/page/app/editor_text.cpp" line="-302"/>
         <location line="+23"/>
         <location line="+22"/>
@@ -44989,7 +45152,7 @@ Berkas tidak dapat dibaca.</translation>
         <translation type="unfinished">Ukuran Tabel</translation>
     </message>
     <message>
-        <location line="+247"/>
+        <location line="+248"/>
         <source>Cut</source>
         <translation type="unfinished">Potong</translation>
     </message>
@@ -61511,7 +61674,7 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
         <translation type="unfinished">Pengurut Slaid</translation>
     </message>
     <message>
-        <location line="+619"/>
+        <location line="+626"/>
         <source>Slide %1 of %2</source>
         <translation type="unfinished">Slaid %1 dari %2</translation>
     </message>
@@ -61622,7 +61785,7 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
         <translation>Slaid</translation>
     </message>
     <message>
-        <location line="+100"/>
+        <location line="+106"/>
         <source>Slide %1, hidden</source>
         <translation type="unfinished">Slaid %1, tersembunyi</translation>
     </message>

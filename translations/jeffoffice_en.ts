@@ -246,7 +246,7 @@
 <context>
     <name>PptxImport</name>
     <message numerus="yes">
-        <location filename="../apps/deck/io/pptximport.cpp" line="+2204"/>
+        <location filename="../apps/deck/io/pptximport.cpp" line="+2206"/>
         <source>This file has more chart workbooks than %1 keeps (%2 in all, or %3 MB of them), so %n chart(s) past that keep only the numbers they show.</source>
         <translation>
             <numerusform>This file has more chart workbooks than %1 keeps (%2 in all, or %3 MB of them), so %n chart past that keeps only the numbers it shows.</numerusform>
@@ -657,7 +657,7 @@
 <context>
     <name>jp::Editor</name>
     <message numerus="yes">
-        <location filename="../libs/page/app/editor.cpp" line="+1234"/>
+        <location filename="../libs/page/app/editor.cpp" line="+1250"/>
         <location filename="../apps/write/app/pageview_pictures.cpp" line="+1244"/>
         <location line="+32"/>
         <location filename="../apps/write/core/pictureops.cpp" line="+5974"/>

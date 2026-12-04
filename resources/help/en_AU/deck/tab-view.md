@@ -1,9 +1,10 @@
 # View tab
-<!-- keywords: full screen, f11, view tab, ribbon, slide master, master views, normal, outline view, slide sorter, notes page, notes master, handout master, reading view, ruler, gridlines, guides, grid and guides, grid spacing, snap to grid, notes, zoom, fit to window, presentation views -->
+<!-- keywords: color, grayscale, black and white, gray view, print in gray, light gray, inverse gray, do not show, full screen, f11, view tab, ribbon, slide master, master views, normal, outline view, slide sorter, notes page, notes master, handout master, reading view, ruler, gridlines, guides, grid and guides, grid spacing, snap to grid, notes, zoom, fit to window, presentation views, colour, greyscale, grey view, print in grey, light grey, inverse grey -->
 
 The **View** tab changes how the slides look on screen while you work. These choices do not change the slides themselves.
 
 - **Presentation Views** switches between **Normal**, **Outline View**, **Slide Sorter**, **Notes Page**, and **Reading View**. See [Outline view, the Slide Sorter, and Slide Master view](views).
+- **Colour Views** shows the slides in **Colour**, in **Greyscale**, or in **Black and White**, one at a time. The slide, the slide list, and the Slide Sorter follow it, and the slide show is always in colour. The choice belongs to this window: it is not saved in the file, and it does not count as a change. In the last two views a tab of the same name appears, with the choices for how each selected object is shown.
 - **Master Views** has **Slide Master**, which opens Slide Master view to edit the slide masters and layouts. **Notes Master** and **Handout Master** edit the plan of the printed notes page and handout.
 - **Show** has check boxes for the **Ruler**, **Gridlines**, and **Guides** on the slide, the **Notes** button, which shows or hides the notes box, and **Grid and Guides**, which opens a box for the grid and the guides. See [Speaker notes](notes).
 - **Zoom** has a **Zoom** menu, from 400% down to 10%, and **Fit to Window**, which sizes the slide to fill the window. See [Find your way around the window](window).

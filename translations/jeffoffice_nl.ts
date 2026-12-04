@@ -2348,7 +2348,7 @@ Artikel achterpagina	4</translation>
         <translation type="unfinished">Vergelijking</translation>
     </message>
     <message>
-        <location line="+1039"/>
+        <location line="+1042"/>
         <source>Your Text Here</source>
         <translation type="unfinished">Uw tekst hier</translation>
     </message>
@@ -2663,7 +2663,7 @@ Artikel achterpagina	4</translation>
 <context>
     <name>DeckOutput</name>
     <message>
-        <location filename="../apps/deck/io/deckoutput.cpp" line="+395"/>
+        <location filename="../apps/deck/io/deckoutput.cpp" line="+407"/>
         <source>Comments on slide %1</source>
         <translation type="unfinished">Opmerkingen bij dia %1</translation>
     </message>
@@ -2678,7 +2678,7 @@ Artikel achterpagina	4</translation>
         <translation type="unfinished">Opmerkingen niet getoond: %1.</translation>
     </message>
     <message>
-        <location line="+234"/>
+        <location line="+242"/>
         <source>There are no slides to print.</source>
         <translation type="unfinished">Er zijn geen dia&apos;s om af te drukken.</translation>
     </message>
@@ -6782,7 +6782,7 @@ Artikel achterpagina	4</translation>
 <context>
     <name>DrawingWriter</name>
     <message>
-        <location filename="../libs/office/office/drawingml_write.cpp" line="+753"/>
+        <location filename="../libs/office/office/drawingml_write.cpp" line="+759"/>
         <location line="+162"/>
         <source>Placeholder</source>
         <translation type="unfinished">Tijdelijke aanduiding</translation>
@@ -6838,12 +6838,12 @@ Artikel achterpagina	4</translation>
         <translation type="unfinished">Groep</translation>
     </message>
     <message>
-        <location line="+118"/>
+        <location line="+119"/>
         <source>&quot;%1&quot;: a table with no cells was left out.</source>
         <translation type="unfinished">&quot;%1&quot;: een tabel zonder cellen is weggelaten.</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+10"/>
         <source>Table</source>
         <translation type="unfinished">Tabel</translation>
     </message>
@@ -10203,6 +10203,11 @@ Nu downloaden van %2? (%3, eenmalig.)</translation>
         <translation type="unfinished">Het getal waarmee de eerste dia telt, kan niet worden opgeslagen in dit bestandstype.</translation>
     </message>
     <message>
+        <location line="+3"/>
+        <source>How objects are shown in the Grayscale and Black and White views can&apos;t be saved in this kind of file.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <location line="+39"/>
         <source>The presentation file could not be put together.</source>
         <translation type="unfinished">Het presentatiebestand kan niet worden samengesteld.</translation>
@@ -12078,7 +12083,12 @@ Nu downloaden van %2? (%3, eenmalig.)</translation>
         <translation type="unfinished">%1: de presentatie bevat meer ingesloten objecten dan een bestand kan bewaren, dus de rest is opgeslagen als afbeeldingen.</translation>
     </message>
     <message>
-        <location line="+94"/>
+        <location line="+38"/>
+        <source>How a chart is shown in the Grayscale and Black and White views can&apos;t be saved in this kind of file.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+68"/>
         <source>%1: the background can&apos;t be saved yet.</source>
         <translation type="unfinished">%1: de achtergrond kan nog niet worden opgeslagen.</translation>
     </message>
@@ -12373,7 +12383,7 @@ Nu downloaden van %2? (%3, eenmalig.)</translation>
         <translation type="unfinished">Van een dia worden maximaal %1 objecten, %2 vormen met tekst en %3 tekens gelezen; sommige dia&apos;s hier bevatten meer, en de rest daarvan is weggelaten.</translation>
     </message>
     <message>
-        <location line="+82"/>
+        <location line="+84"/>
         <source>The slide size in the file can&apos;t be used, so the slides are 13.333 by 7.5 inches.</source>
         <translation type="unfinished">Het diaformaat in het bestand kan niet worden gebruikt, dus de dia&apos;s zijn 13,333 bij 7,5 inch.</translation>
     </message>
@@ -14306,7 +14316,7 @@ Nu downloaden van %2? (%3, eenmalig.)</translation>
 <context>
     <name>Renderer</name>
     <message>
-        <location filename="../libs/page/render/renderer.cpp" line="+1116"/>
+        <location filename="../libs/page/render/renderer.cpp" line="+1138"/>
         <source>This picture is too complex to draw.</source>
         <translation type="unfinished">Deze afbeelding is te complex om te tekenen.</translation>
     </message>
@@ -14415,7 +14425,7 @@ Nu downloaden van %2? (%3, eenmalig.)</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location filename="../apps/deck/app/ribbon_strings.cpp" line="+8"/>
+        <location filename="../apps/deck/app/ribbon_strings.cpp" line="+9"/>
         <location filename="../apps/write/app/ribbon_strings.cpp" line="+4"/>
         <location filename="../apps/crunch/app/ribbon_strings.cpp" line="+4"/>
         <source>Borders</source>
@@ -14481,7 +14491,7 @@ Nu downloaden van %2? (%3, eenmalig.)</translation>
     </message>
     <message>
         <location line="+2"/>
-        <location filename="../apps/deck/app/ribbon_strings.cpp" line="+2"/>
+        <location filename="../apps/deck/app/ribbon_strings.cpp" line="+3"/>
         <source>Character Spacing</source>
         <translation type="unfinished">Tekenafstand</translation>
     </message>
@@ -14508,13 +14518,13 @@ Nu downloaden van %2? (%3, eenmalig.)</translation>
     </message>
     <message>
         <location line="-25"/>
-        <location filename="../apps/deck/app/ribbon_strings.cpp" line="-8"/>
+        <location filename="../apps/deck/app/ribbon_strings.cpp" line="-10"/>
         <source>Background Removal</source>
         <translation type="unfinished">Achtergrond verwijderen</translation>
     </message>
     <message>
         <location line="+26"/>
-        <location filename="../apps/deck/app/ribbon_strings.cpp" line="+14"/>
+        <location filename="../apps/deck/app/ribbon_strings.cpp" line="+16"/>
         <location filename="../apps/write/app/ribbon_strings.cpp" line="+11"/>
         <location filename="../apps/crunch/app/ribbon_strings.cpp" line="+3"/>
         <source>Clipboard</source>
@@ -14529,7 +14539,7 @@ Nu downloaden van %2? (%3, eenmalig.)</translation>
     </message>
     <message>
         <location line="+2"/>
-        <location filename="../apps/deck/app/ribbon_strings.cpp" line="+3"/>
+        <location filename="../apps/deck/app/ribbon_strings.cpp" line="+4"/>
         <location filename="../apps/write/app/ribbon_strings.cpp" line="+3"/>
         <source>Columns</source>
         <translation>Kolommen</translation>
@@ -14675,7 +14685,7 @@ Nu downloaden van %2? (%3, eenmalig.)</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location filename="../apps/deck/app/ribbon_strings.cpp" line="+1"/>
+        <location filename="../apps/deck/app/ribbon_strings.cpp" line="+2"/>
         <location filename="../apps/write/app/ribbon_strings.cpp" line="+10"/>
         <location filename="../apps/crunch/app/ribbon_strings.cpp" line="+12"/>
         <source>Greek Letters</source>
@@ -15421,7 +15431,7 @@ Nu downloaden van %2? (%3, eenmalig.)</translation>
         <translation type="unfinished">Snelle werkbalk onder het lint weergeven</translation>
     </message>
     <message>
-        <location filename="../apps/deck/app/ribbon_strings.cpp" line="-67"/>
+        <location filename="../apps/deck/app/ribbon_strings.cpp" line="-71"/>
         <source>Accessibility</source>
         <translation type="unfinished">Toegankelijkheid</translation>
     </message>
@@ -15468,6 +15478,11 @@ Nu downloaden van %2? (%3, eenmalig.)</translation>
         <translation type="unfinished">Achtergrondstijlen</translation>
     </message>
     <message>
+        <location line="+1"/>
+        <source>Black and White</source>
+        <translation type="unfinished">Zwart-wit</translation>
+    </message>
+    <message>
         <location line="+4"/>
         <location filename="../apps/write/app/ribbon_strings.cpp" line="+9"/>
         <source>Cell Size</source>
@@ -15475,7 +15490,7 @@ Nu downloaden van %2? (%3, eenmalig.)</translation>
     </message>
     <message>
         <location filename="../apps/pub/app/ribbon_strings.cpp" line="+30"/>
-        <location filename="../apps/deck/app/ribbon_strings.cpp" line="+12"/>
+        <location filename="../apps/deck/app/ribbon_strings.cpp" line="+14"/>
         <location filename="../apps/write/app/ribbon_strings.cpp" line="+15"/>
         <location filename="../apps/crunch/app/ribbon_strings.cpp" line="-39"/>
         <source>Colors</source>
@@ -15490,7 +15505,17 @@ Nu downloaden van %2? (%3, eenmalig.)</translation>
         <translation>Opmerkingen</translation>
     </message>
     <message>
-        <location filename="../apps/deck/app/ribbon_strings.cpp" line="+6"/>
+        <location filename="../apps/deck/app/ribbon_strings.cpp" line="-13"/>
+        <source>Change Selected Objects</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Color Views</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
         <source>Custom Slide Show</source>
         <translation type="unfinished">Aangepaste diavoorstelling</translation>
     </message>
@@ -15559,7 +15584,12 @@ Nu downloaden van %2? (%3, eenmalig.)</translation>
         <translation type="unfinished">Afbeelding opmaken</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="+2"/>
+        <source>Grayscale</source>
+        <translation>Grijswaarden</translation>
+    </message>
+    <message>
+        <location line="+3"/>
         <source>Handout Master</source>
         <translation type="unfinished">Handoutmodel</translation>
     </message>
@@ -15858,7 +15888,7 @@ Nu downloaden van %2? (%3, eenmalig.)</translation>
         <translation type="unfinished">Randen en arcering</translation>
     </message>
     <message>
-        <location filename="../apps/deck/app/ribbon_strings.cpp" line="-162"/>
+        <location filename="../apps/deck/app/ribbon_strings.cpp" line="-166"/>
         <location filename="../apps/write/app/ribbon_strings.cpp" line="-12"/>
         <location filename="../apps/crunch/app/ribbon_strings.cpp" line="-143"/>
         <source>About</source>
@@ -15883,7 +15913,7 @@ Nu downloaden van %2? (%3, eenmalig.)</translation>
         <translation type="unfinished">Naar voren</translation>
     </message>
     <message>
-        <location filename="../apps/deck/app/ribbon_strings.cpp" line="+6"/>
+        <location filename="../apps/deck/app/ribbon_strings.cpp" line="+7"/>
         <location filename="../apps/write/app/ribbon_strings.cpp" line="+1"/>
         <location filename="../apps/crunch/app/ribbon_strings.cpp" line="+1"/>
         <source>Built-In Equations</source>
@@ -15908,7 +15938,7 @@ Nu downloaden van %2? (%3, eenmalig.)</translation>
     </message>
     <message>
         <location filename="../apps/pub/app/ribbon_strings.cpp" line="+5"/>
-        <location filename="../apps/deck/app/ribbon_strings.cpp" line="+3"/>
+        <location filename="../apps/deck/app/ribbon_strings.cpp" line="+4"/>
         <location filename="../apps/write/app/ribbon_strings.cpp" line="+2"/>
         <source>Chart Format</source>
         <translation type="unfinished">Diagramopmaak</translation>
@@ -15937,7 +15967,7 @@ Nu downloaden van %2? (%3, eenmalig.)</translation>
         <translation>Kleur</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="+5"/>
         <location filename="../apps/write/app/ribbon_strings.cpp" line="+4"/>
         <source>Compare</source>
         <translation type="unfinished">Vergelijken</translation>
@@ -16064,7 +16094,7 @@ Nu downloaden van %2? (%3, eenmalig.)</translation>
     </message>
     <message>
         <location filename="../apps/pub/app/ribbon_strings.cpp" line="+45"/>
-        <location filename="../apps/deck/app/ribbon_strings.cpp" line="+42"/>
+        <location filename="../apps/deck/app/ribbon_strings.cpp" line="+43"/>
         <location filename="../apps/write/app/ribbon_strings.cpp" line="+7"/>
         <source>Legend</source>
         <translation type="unfinished">Legenda</translation>
@@ -16255,7 +16285,7 @@ Nu downloaden van %2? (%3, eenmalig.)</translation>
     </message>
     <message>
         <location filename="../apps/pub/app/ribbon_strings.cpp" line="-52"/>
-        <location filename="../apps/deck/app/ribbon_strings.cpp" line="-53"/>
+        <location filename="../apps/deck/app/ribbon_strings.cpp" line="-55"/>
         <location filename="../apps/write/app/ribbon_strings.cpp" line="-155"/>
         <location filename="../apps/crunch/app/ribbon_strings.cpp" line="+16"/>
         <source>Chart</source>
@@ -16289,7 +16319,7 @@ Nu downloaden van %2? (%3, eenmalig.)</translation>
     </message>
     <message>
         <location filename="../apps/pub/app/ribbon_strings.cpp" line="+14"/>
-        <location filename="../apps/deck/app/ribbon_strings.cpp" line="+15"/>
+        <location filename="../apps/deck/app/ribbon_strings.cpp" line="+16"/>
         <location filename="../apps/write/app/ribbon_strings.cpp" line="+18"/>
         <location filename="../apps/crunch/app/ribbon_strings.cpp" line="+12"/>
         <source>Data</source>
@@ -16327,7 +16357,7 @@ Nu downloaden van %2? (%3, eenmalig.)</translation>
     </message>
     <message>
         <location filename="../apps/pub/app/ribbon_strings.cpp" line="+32"/>
-        <location filename="../apps/deck/app/ribbon_strings.cpp" line="+34"/>
+        <location filename="../apps/deck/app/ribbon_strings.cpp" line="+35"/>
         <location filename="../apps/write/app/ribbon_strings.cpp" line="+48"/>
         <location filename="../apps/crunch/app/ribbon_strings.cpp" line="+10"/>
         <source>Layouts</source>
@@ -39658,7 +39688,7 @@ Het bestand kan niet worden gelezen.</translation>
     </message>
     <message>
         <location line="+26"/>
-        <location filename="../apps/deck/app/deckwindow_views.cpp" line="+269"/>
+        <location filename="../apps/deck/app/deckwindow_views.cpp" line="+354"/>
         <source>Slide %1 of %2</source>
         <translation type="unfinished">Dia %1 van %2</translation>
     </message>
@@ -39803,7 +39833,7 @@ Het bestand kan niet worden gelezen.</translation>
     <message>
         <location line="+0"/>
         <location filename="../apps/deck/app/deckwindow_table.cpp" line="+114"/>
-        <location filename="../apps/deck/app/deckwindow_views.cpp" line="-202"/>
+        <location filename="../apps/deck/app/deckwindow_views.cpp" line="-286"/>
         <source>Normal</source>
         <translation type="unfinished">Normaal</translation>
     </message>
@@ -40302,7 +40332,7 @@ Het bestand kan niet worden gelezen.</translation>
     <message>
         <location line="+1"/>
         <location filename="../apps/deck/app/deckwindow_compare.cpp" line="+13"/>
-        <location filename="../apps/deck/app/deckwindow_views.cpp" line="+188"/>
+        <location filename="../apps/deck/app/deckwindow_views.cpp" line="+272"/>
         <source>Previous</source>
         <translation type="unfinished">Vorige</translation>
     </message>
@@ -41192,6 +41222,7 @@ Het bestand kan niet worden gelezen.</translation>
     </message>
     <message>
         <location line="+0"/>
+        <location filename="../apps/deck/app/deckwindow_views.cpp" line="-213"/>
         <source>Automatic</source>
         <translation type="unfinished">Automatisch</translation>
     </message>
@@ -41580,11 +41611,13 @@ Het bestand kan niet worden gelezen.</translation>
     </message>
     <message>
         <location line="+1"/>
+        <location filename="../apps/deck/app/deckwindow_views.cpp" line="-7"/>
         <source>Grayscale</source>
         <translation>Grijswaarden</translation>
     </message>
     <message>
         <location line="+1"/>
+        <location filename="../apps/deck/app/deckwindow_views.cpp" line="+1"/>
         <source>Black and White</source>
         <translation type="unfinished">Zwart-wit</translation>
     </message>
@@ -42886,7 +42919,7 @@ Het bestand kan niet worden gelezen.</translation>
         <translation type="unfinished">Presentatorweergave gebruiken: met twee schermen gaat de diavoorstelling naar het ene scherm en de notities, timer en volgende dia naar het andere.</translation>
     </message>
     <message>
-        <location filename="../apps/deck/app/deckwindow_views.cpp" line="-189"/>
+        <location filename="../apps/deck/app/deckwindow_views.cpp" line="-54"/>
         <source>Outline View</source>
         <translation type="unfinished">Overzichtsweergave</translation>
     </message>
@@ -42921,7 +42954,137 @@ Het bestand kan niet worden gelezen.</translation>
         <translation type="unfinished">Handoutmodel</translation>
     </message>
     <message>
-        <location line="+178"/>
+        <location line="+43"/>
+        <source>Color</source>
+        <translation>Kleur</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Show the slides in full color.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Show the slides in shades of gray, as a gray printout shows them.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Show the slides in pure black and white, as a black-and-white printout shows them.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Back to Color View</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Go back to showing the slides in full color.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Show the selected objects in the way that suits each part of them.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Gray</source>
+        <translation type="unfinished">Grijs</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Show the selected objects in shades of gray.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Light Gray</source>
+        <translation type="unfinished">Lichtgrijs</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Show the selected objects in light shades of gray.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Inverse Gray</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Show the selected objects in shades of gray with light and dark swapped.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Gray with White Fill</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Show the selected objects&apos; lines and text in gray, and their fills in white.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Black with Gray Fill</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Show the selected objects&apos; lines and text in black, and their fills in gray.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Black with White Fill</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Show the selected objects&apos; lines and text in black, and their fills in white.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Black</source>
+        <translation>Zwart</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Show the selected objects in black.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>White</source>
+        <translation type="unfinished">Wit</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Show the selected objects in white.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Do Not Show</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Leave the selected objects out of the Grayscale and Black and White views and out of what is printed in them.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Show As: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+196"/>
         <source>Go back one step or slide</source>
         <translation type="unfinished">Eén stap of dia terug</translation>
     </message>
@@ -44787,7 +44950,7 @@ Het bestand kan niet worden gelezen.</translation>
         <translation type="unfinished">Publicatie1</translation>
     </message>
     <message>
-        <location line="+436"/>
+        <location line="+437"/>
         <source>Clear Cells</source>
         <translation type="unfinished">Cellen wissen</translation>
     </message>
@@ -44802,7 +44965,7 @@ Het bestand kan niet worden gelezen.</translation>
         <translation type="unfinished">Bijsnijden</translation>
     </message>
     <message>
-        <location line="+38"/>
+        <location line="+53"/>
         <location filename="../libs/page/app/editor_text.cpp" line="-302"/>
         <location line="+23"/>
         <location line="+22"/>
@@ -45063,7 +45226,7 @@ Het bestand kan niet worden gelezen.</translation>
         <translation type="unfinished">Tabelgrootte</translation>
     </message>
     <message>
-        <location line="+247"/>
+        <location line="+248"/>
         <source>Cut</source>
         <translation type="unfinished">Knippen</translation>
     </message>
@@ -61603,7 +61766,7 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
         <translation type="unfinished">Diasorteerder</translation>
     </message>
     <message>
-        <location line="+619"/>
+        <location line="+626"/>
         <source>Slide %1 of %2</source>
         <translation type="unfinished">Dia %1 van %2</translation>
     </message>
@@ -61714,7 +61877,7 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
         <translation>Dia&apos;s</translation>
     </message>
     <message>
-        <location line="+100"/>
+        <location line="+106"/>
         <source>Slide %1, hidden</source>
         <translation type="unfinished">Dia %1, verborgen</translation>
     </message>
