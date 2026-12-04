@@ -39,6 +39,13 @@ Click **Add Row** or **Add Column** for more, or **Remove Last Row** or **Remove
 
 For a scatter chart, the first column holds the numbers that place the points from left to right.
 
+
+## Charts with a workbook: formulas allowed
+
+A chart that has a workbook behind it (one made here, or one that came with its workbook) opens that workbook as a sheet when you click **Chart Format > Edit Data**. Type in any cell, use the formula bar above the cells, and use the tabs if the workbook has more than one sheet. A number the chart reads may be a formula, such as `=SUM(B2:B5)`, or a reference to a cell on another sheet of the same workbook. Click **Done** and the chart shows what the cells hold now. The workbook, with its formulas, and the chart's numbers go in together as one step to undo. **Cancel** or **Esc** changes nothing.
+
+The sheet never opens another file and never fetches anything from the web. A very large workbook is not opened as a sheet. If you add a row or column above or inside the cells the chart reads, the chart follows them. If you add, take away, rename, or move a sheet, or take away the cells the chart reads, the sheet says so and **Done** waits until you undo it.
+
 ## Charts saved by another program
 
 Some charts that other programs saved keep their numbers in a small **workbook** (a spreadsheet file) stored inside your file. Select such a chart and click **Chart Format > Edit Data**. The table shows the cells of that workbook that the chart reads. Change a number, a name under a point, or the name of a series, and click **OK**. The change goes into the workbook and into the chart together, as one step to undo, so other programs show the new numbers too.

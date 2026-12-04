@@ -516,6 +516,30 @@ private Q_SLOTS:
         QVERIFY2(!c.w.statusBar()->currentMessage().isEmpty(), "no sentence");
     }
 
+    // The pictures of the panel (only with JO_SHOT_DIR set): light and dark, at the panel's smallest size and at a normal one, with a formula typed in.
+    void picturesOfTheSheetPanel()
+    {
+        if (qEnvironmentVariable("JO_SHOT_DIR").isEmpty()) QSKIP("JO_SHOT_DIR is not set");
+        for (const int theme : {1, 2}) {
+            jp::applyUiTheme(theme);
+            for (const bool small : {true, false}) {
+                SheetChartWindow c;
+                c.w.resize(1100, 760);
+                c.w.show();
+                const QString name = QStringLiteral("chart-sheet-%1-%2").arg(theme == 1 ? QStringLiteral("light") : QStringLiteral("dark"), small ? QStringLiteral("min") : QStringLiteral("normal"));
+                withDialog([&] { c.w.act(QStringLiteral("chartdesign.editData"))->trigger(); }, QStringLiteral("chartSheetDialog"), [&](QDialog *d) {
+                    jp::testing::SheetCells cells(d);
+                    QVERIFY(cells.session());
+                    cells.item(3, 1)->setText(QStringLiteral("=SUM(B2:B3)*10"));
+                    d->resize(small ? d->minimumSize() : QSize(720, 460));
+                    QApplication::processEvents();
+                    shotOf(d, name);
+                }, false);
+            }
+        }
+        jp::applyUiTheme(1);
+    }
+
     // The window's own save: a .jpub keeps the workbook with its formula and its result, and the chart's numbers; the sheet opens on it again.
     void aFormulaWorkbookChartIsKeptByAJpubSaveAndOpen()
     {
