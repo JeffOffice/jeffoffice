@@ -42,11 +42,11 @@ void CrunchWindow::createCellsActions()
     // (the plus sign is Shift and the equals key on many keyboards)
     act("cells.insert")->setShortcuts({QKeySequence(Qt::CTRL | Qt::Key_Plus), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_Plus), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_Equal)});
     mk("cells.insert.cells", tr("Insert Cells…"), "", QKeySequence(), [this] { insertOrDeleteCells(true); });
-    mk("cells.insert.rows", tr("Insert Sheet Rows"), "", QKeySequence(), [this] { insertLines(true); });
-    mk("cells.insert.columns", tr("Insert Sheet Columns"), "", QKeySequence(), [this] { insertLines(false); });
+    mkShared("cells.insert.rows", [this] { insertLines(true); });
+    mkShared("cells.insert.columns", [this] { insertLines(false); });
     mk("cells.delete.cells", tr("Delete Cells…"), "", QKeySequence(), [this] { insertOrDeleteCells(false); });
-    mk("cells.delete.rows", tr("Delete Sheet Rows"), "", QKeySequence(), [this] { deleteLines(true); });
-    mk("cells.delete.columns", tr("Delete Sheet Columns"), "", QKeySequence(), [this] { deleteLines(false); });
+    mkShared("cells.delete.rows", [this] { deleteLines(true); });
+    mkShared("cells.delete.columns", [this] { deleteLines(false); });
     for (const char *id : {"cells.insert", "cells.insert.cells", "cells.insert.rows", "cells.insert.columns", "cells.delete", "cells.delete.cells", "cells.delete.rows", "cells.delete.columns"})
         m_opsActions << QString::fromLatin1(id);
     // sizes
@@ -55,12 +55,12 @@ void CrunchWindow::createCellsActions()
     mk("format.columnWidth", tr("Column Width…"), "", QKeySequence(), [this] { setSizeDialog(true); });
     mk("format.defaultWidth", tr("Default Width…"), "", QKeySequence(), [this] { defaultSizeDialog(true); });
     mk("format.defaultHeight", tr("Default Row Height…"), "", QKeySequence(), [this] { defaultSizeDialog(false); });
-    mk("format.fitRow", tr("Fit Row Height"), "", QKeySequence(), [this] { fitSelection(false); });
-    mk("format.fitColumn", tr("Fit Column Width"), "", QKeySequence(), [this] { fitSelection(true); });
-    mk("format.hideRows", tr("Hide Rows"), "", QKeySequence(Qt::CTRL | Qt::Key_9), [this] { hideSelection(false, true); });
-    mk("format.hideColumns", tr("Hide Columns"), "", QKeySequence(Qt::CTRL | Qt::Key_0), [this] { hideSelection(true, true); });
-    mk("format.unhideRows", tr("Unhide Rows"), "", QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_ParenLeft), [this] { hideSelection(false, false); });
-    mk("format.unhideColumns", tr("Unhide Columns"), "", QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_ParenRight), [this] { hideSelection(true, false); });
+    mkShared("format.fitRow", [this] { fitSelection(false); });
+    mkShared("format.fitColumn", [this] { fitSelection(true); });
+    mkShared("format.hideRows", [this] { hideSelection(false, true); });
+    mkShared("format.hideColumns", [this] { hideSelection(true, true); });
+    mkShared("format.unhideRows", [this] { hideSelection(false, false); });
+    mkShared("format.unhideColumns", [this] { hideSelection(true, false); });
     for (const char *id : {"cells.format", "format.rowHeight", "format.columnWidth", "format.defaultWidth", "format.defaultHeight", "format.fitRow", "format.fitColumn", "format.hideRows", "format.hideColumns", "format.unhideRows", "format.unhideColumns"})
         m_opsActions << QString::fromLatin1(id);
     connect(m_view, &grid::GridView::dropDownRequested, this, [this] { showChoices(); });
@@ -140,11 +140,10 @@ void CrunchWindow::insertLines(bool rows)
 {
     if (m_edit.active) commitEdit(CellEditor::Way::Stay);
     if (m_edit.active || !editingAllowed()) return;
-    const CellRange r = selectedRange();
     const qint64 before = m_loader.changesMade();
-    const crunch::EditSession::Outcome o = doStructural([&] { return rows ? m_session->insertRows(m_sheet, r.row1, r.row2 - r.row1 + 1) : m_session->insertColumns(m_sheet, r.col1, r.col2 - r.col1 + 1); });
-    if (!o.ok) {
-        if (!o.confirm) notice(tr("Insert"), o.problem);
+    const crunch::SheetCommands::Result o = m_ctl.commands()->perform(rows ? QStringLiteral("cells.insert.rows") : QStringLiteral("cells.insert.columns"));
+    if (!o.outcome.ok) {
+        if (!o.outcome.confirm) notice(o.title, o.outcome.problem);
         return;
     }
     if (!o.problem.isEmpty()) notice(tr("Insert"), o.problem);   // (made, with a sentence: the table's new cells were not filled)
@@ -156,11 +155,10 @@ void CrunchWindow::deleteLines(bool rows)
 {
     if (m_edit.active) commitEdit(CellEditor::Way::Stay);
     if (m_edit.active || !editingAllowed()) return;
-    const CellRange r = selectedRange();
     const qint64 before = m_loader.changesMade();
-    const crunch::EditSession::Outcome o = doStructural([&] { return rows ? m_session->deleteRows(m_sheet, r.row1, r.row2 - r.row1 + 1) : m_session->deleteColumns(m_sheet, r.col1, r.col2 - r.col1 + 1); });
-    if (!o.ok) {
-        if (!o.confirm) notice(tr("Delete"), o.problem);
+    const crunch::SheetCommands::Result o = m_ctl.commands()->perform(rows ? QStringLiteral("cells.delete.rows") : QStringLiteral("cells.delete.columns"));
+    if (!o.outcome.ok) {
+        if (!o.outcome.confirm) notice(o.title, o.outcome.problem);
         return;
     }
     m_repeat->record(rows ? tr("Delete Rows") : tr("Delete Columns"), [this, rows] { deleteLines(rows); });
@@ -576,17 +574,8 @@ void CrunchWindow::fitSelection(bool column)
 {
     if (m_edit.active) commitEdit(CellEditor::Way::Stay);
     if (m_edit.active || !editingAllowed()) return;
-    quint32 first = 0, last = 0;
-    selectedLines(column, &first, &last);
-    std::vector<std::pair<quint32, double>> sizes;
-    for (quint32 i = first; i <= last && sizes.size() < 20000; ++i) {
-        const double size = column ? m_view->sheet().fitWidth(i) : m_view->sheet().fitHeight(i);
-        if (size > 0) sizes.push_back({i, size});
-        if (i == 0xFFFFFFFFu) break;
-    }
-    if (sizes.empty()) return;
-    const crunch::EditSession::Outcome o = column ? m_session->fitColumns(m_sheet, sizes) : m_session->fitRows(m_sheet, sizes);
-    if (!o.ok) notice(column ? tr("Column Width") : tr("Row Height"), o.problem);
+    const crunch::SheetCommands::Result o = m_ctl.commands()->perform(column ? QStringLiteral("format.fitColumn") : QStringLiteral("format.fitRow"));
+    if (o.done && !o.outcome.ok) notice(o.title, o.outcome.problem);
 }
 
 void CrunchWindow::fitDragged(bool column, qint64 index)
@@ -605,19 +594,8 @@ void CrunchWindow::hideSelection(bool column, bool hide)
 {
     if (m_edit.active) commitEdit(CellEditor::Way::Stay);
     if (m_edit.active || !editingAllowed()) return;
-    quint32 first = 0, last = 0;
-    selectedLines(column, &first, &last);
-    if (!hide) {
-        // the hidden ones around the selection show too: the unhiding is for what the selection covers and one more at each end
-        if (first > 0) --first;
-        if (last + 1 < (column ? jp::office::sheet::kMaxColumns : jp::office::sheet::kMaxRows)) ++last;
-    }
-    crunch::EditSession::SizeChange by;
-    by.setHidden = true;
-    by.hidden = hide;
-    const crunch::EditSession::Outcome o = column ? m_session->resizeColumns(m_sheet, first, last, by, hide ? tr("Hiding columns") : tr("Unhiding columns"))
-                                                   : m_session->resizeRows(m_sheet, first, last, by, hide ? tr("Hiding rows") : tr("Unhiding rows"));
-    if (!o.ok) notice(column ? tr("Columns") : tr("Rows"), o.problem);
+    const crunch::SheetCommands::Result o = m_ctl.commands()->perform(column ? (hide ? QStringLiteral("format.hideColumns") : QStringLiteral("format.unhideColumns")) : (hide ? QStringLiteral("format.hideRows") : QStringLiteral("format.unhideRows")));
+    if (!o.outcome.ok) notice(o.title, o.outcome.problem);
 }
 
 // A number just typed in a column that has the width it began with widens the column to show it.

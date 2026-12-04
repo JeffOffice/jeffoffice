@@ -373,6 +373,12 @@ QAction *CrunchWindow::mk(const QString &id, const QString &text, const QString 
     return a;
 }
 
+QAction *CrunchWindow::mkShared(const char *id, const std::function<void()> &fn, bool enabled)
+{
+    const crunch::SheetCommands::Spec s = m_ctl.commands()->spec(QString::fromLatin1(id));
+    return mk(s.id, s.text, s.icon, s.key, fn, s.checkable, enabled);
+}
+
 // The name and description the sheet has when its keys are the usual ones (a note's box taken by the keys gives it other words for a while).
 void CrunchWindow::setSheetAccessibleText()
 {
@@ -453,6 +459,10 @@ void CrunchWindow::buildCentral()
     m_cellEditor->installEventFilter(this);   // (the keys of pointing)
     m_view->installEventFilter(this);   // (Tab and Enter on the grid)
     m_ctl.attach({m_view, m_cellEditor, m_formulaBar, m_nameBox, m_tabs}, &m_values);
+    // (the commands the hosted grid has too are worked out in libs/shell/sheetedit/sheetcommands.cpp; the window keeps what only a window does)
+    m_ctl.commands()->setSheetSource([this] { return m_sheet; });
+    m_ctl.commands()->setStructural([this](const std::function<crunch::EditSession::Outcome()> &edit) { return doStructural(edit); });
+    m_ctl.commands()->setAsker([this](const QString &title, const QString &text) { return confirm(title, text); });
     m_ctl.setPlacer([this] { placeEditor(); });
     createFormulaHelper();
 }

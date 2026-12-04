@@ -1,5 +1,7 @@
 #include "sheetedit/sheetcontroller.h"
 
+#include "sheetedit/sheetcommands.h"
+
 #include "app/sheettabs.h"
 #include "grid/look.h"
 #include "grid/text.h"
@@ -35,6 +37,12 @@ CellRange cellsOf(const grid::GridRange &g)
 SheetController::SheetController(QObject *parent)
     : QObject(parent)
 {
+}
+
+SheetCommands *SheetController::commands()
+{
+    if (!m_commands) m_commands = new SheetCommands(this);
+    return m_commands;
 }
 
 void SheetController::attach(const Parts &parts, grid::ValueStore *values)

@@ -1,6 +1,6 @@
-// Tests of the number format codes a person chooses (apps/crunch/core/formatcodes.h): the category of a code, the code a category's options make and the options a code has, the lists of
+// Tests of the number format codes a person chooses (libs/shell/sheetedit/formatcodes.h): the category of a code, the code a category's options make and the options a code has, the lists of
 // ready-made formats, and what Increase Decimal and Decrease Decimal do to a code. Pure text; the languages are set explicitly.
-#include "core/formatcodes.h"
+#include "sheetedit/formatcodes.h"
 
 #include <QtTest>
 

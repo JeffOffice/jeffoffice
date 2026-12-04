@@ -42,6 +42,7 @@
 #include "sheetedit/auditing.h"
 #include "app/chartdesign.h"
 #include "sheetedit/editsession.h"
+#include "sheetedit/sheetcommands.h"
 #include "sheetedit/sheetcontroller.h"
 #include "core/errorcheck.h"
 #include "core/formulasteps.h"
@@ -869,6 +870,8 @@ private:
     // Replace in Document of the missing-fonts dialog: how many cells changed, -1 when nothing was changed (the reason is told).
     int replaceMissingFont(const QString &from, const QString &to);
     QAction *mk(const QString &id, const QString &text, const QString &iconName, const QKeySequence &key, const std::function<void()> &fn, bool checkable = false, bool enabled = true);
+    // A command the hosted grid has too: its text, icon, shortcut, and checkable state are those of the shared table (libs/shell/sheetedit/sheetcommands.h).
+    QAction *mkShared(const char *id, const std::function<void()> &fn, bool enabled = true);
     void createActions();
     void buildRibbon();
     void ribbonParts(RibbonParts &parts);

@@ -3,7 +3,7 @@
 #include "app/icons.h"
 #include "app/widgets.h"
 #include "sheetedit/editsession.h"
-#include "core/formatcodes.h"
+#include "sheetedit/formatcodes.h"
 
 #include <QCheckBox>
 #include <QCoreApplication>

@@ -3,7 +3,7 @@
 // every locale is set explicitly.
 #include "app/formatdialog.h"
 #include "app/widgets.h"
-#include "core/formatcodes.h"
+#include "sheetedit/formatcodes.h"
 #include "core/color.h"
 #include "sheetedit/editsession.h"
 #include "core/fonts.h"

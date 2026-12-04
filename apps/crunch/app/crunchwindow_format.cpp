@@ -12,7 +12,7 @@
 #include "app/ribbon.h"
 #include "app/ribbonbuilder.h"
 #include "core/cellstyles.h"
-#include "core/formatcodes.h"
+#include "sheetedit/formatcodes.h"
 #include "sheet/builtinstyles.h"
 #include "sheet/cellref.h"
 #include "wml/wmlmathedit.h"

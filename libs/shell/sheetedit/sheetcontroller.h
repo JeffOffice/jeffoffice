@@ -24,6 +24,7 @@ class QLineEdit;
 namespace jp::crunch {
 
 class SheetTabBar;
+class SheetCommands;
 
 class JO_COMMON_EXPORT SheetController : public QObject {
     Q_OBJECT
@@ -55,6 +56,11 @@ public:
     // Where the line over the cell goes, when it is not the grid's own cells (the window's pages view).
     void setPlacer(const std::function<void()> &placer) { m_placer = placer; }
     EditSession *session() const { return m_session; }
+    grid::GridView *view() const { return m_p.view; }
+    // The workbook as it was read (the styles the session changes are in it).
+    const std::shared_ptr<LoadedBook> &loaded() const { return m_loaded; }
+    // The commands of a worksheet by id (sheetcommands.h): made when first asked for.
+    SheetCommands *commands();
 
     EditState &edit() { return m_edit; }
     const EditState &edit() const { return m_edit; }
@@ -197,6 +203,7 @@ private:
     CellEditor::Mode m_mode = CellEditor::Mode::Typing;
     std::function<void()> m_placer;
     bool m_switchingTabs = false;
+    SheetCommands *m_commands = nullptr;
 };
 
 } // namespace jp::crunch

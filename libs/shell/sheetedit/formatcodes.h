@@ -4,6 +4,8 @@
 // holds and back, the lists of ready-made formats a category offers, and the change the Increase Decimal and Decrease Decimal buttons make to a code. The codes are the file's: a "."
 // for the decimal mark and a "," for grouping whatever the person's language writes.
 
+#include "core/export.h"
+
 #include <QLocale>
 #include <QString>
 #include <QVector>
@@ -27,29 +29,29 @@ struct FormatType {
 };
 
 // The name of a category as the dialog shows it.
-QString categoryName(NumberCategory category);
+JO_COMMON_EXPORT QString categoryName(NumberCategory category);
 // The category a code is in (Custom for one that is none of the others).
-NumberCategory categoryOf(const QString &code);
+JO_COMMON_EXPORT NumberCategory categoryOf(const QString &code);
 // How many codes `categoryOf` has worked out (an answer kept from the last ask does not count).
-int categoriesWorked();
+JO_COMMON_EXPORT int categoriesWorked();
 // The code a category makes of its options (the code of General and Text have no options; the lists of Date, Time, Fraction, and Special are `typesFor`).
-QString codeFor(NumberCategory category, const NumberOptions &options);
+JO_COMMON_EXPORT QString codeFor(NumberCategory category, const NumberOptions &options);
 // The options of a code of Number, Currency, Accounting, Percentage, or Scientific, as the dialog would have made it (false, and the options as far as they are known, for a code it would
 // not: the person is shown it as Custom).
-bool optionsOf(const QString &code, NumberCategory *category, NumberOptions *options);
+JO_COMMON_EXPORT bool optionsOf(const QString &code, NumberCategory *category, NumberOptions *options);
 // The ready-made formats of Date, Time, Fraction, and Special in the language (and, for Custom, the usual codes); empty for the others.
-QVector<FormatType> typesFor(NumberCategory category, const QLocale &locale);
+JO_COMMON_EXPORT QVector<FormatType> typesFor(NumberCategory category, const QLocale &locale);
 // The negative styles of Number and Currency for a number of places, each as the code makes it show -1234.1 (a sample in the dialog's list is formatted by the caller).
-int negativeStyles();
+JO_COMMON_EXPORT int negativeStyles();
 // Increase Decimal (delta 1) and Decrease Decimal (-1): the code with a place more or less after the decimal mark in its first part (General becomes 0.0 for an increase). A code that
 // shows no number (text, a date) is returned as it is.
-QString withDecimals(const QString &code, int delta);
+JO_COMMON_EXPORT QString withDecimals(const QString &code, int delta);
 // The currency of the Currency button in the language: its code, with two places, the symbol before or after the number as the language writes it.
-QString currencyCode(const QLocale &locale);
+JO_COMMON_EXPORT QString currencyCode(const QLocale &locale);
 // The symbol a language writes for its currency ("$", "€", "£", "¥"), and whether it comes before the number.
-QString currencySymbolOf(const QLocale &locale, bool *first = nullptr);
+JO_COMMON_EXPORT QString currencySymbolOf(const QLocale &locale, bool *first = nullptr);
 // The code of the format the Comma Style button gives (the accounting format with no symbol and two places) and the Percent Style button.
-QString commaCode();
-QString percentCode();
+JO_COMMON_EXPORT QString commaCode();
+JO_COMMON_EXPORT QString percentCode();
 
 } // namespace jp::crunch
