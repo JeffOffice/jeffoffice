@@ -201,6 +201,7 @@ struct WorkbookInfo {
     double iterateDelta = 0.001;    // and it stops when no value changes by as much as this
     int activeTab = 0;      // the sheet (from 0, in the order the workbook has them) that was open when it was saved
     int firstSheet = 0;     // the first tab of the row of tabs that shows
+    int openSheet = -1;     // the sheet a host that edits the workbook shows (setOpenSheet): the one open when it is saved, over `activeTab`; -1 for none
     WorkbookProtection protection;   // the protection of the workbook's structure (workbookProtection)
     QVector<CustomView> customViews; // the named views (customWorkbookViews)
 };
@@ -506,6 +507,8 @@ public:
     void setCustomViews(const QVector<CustomView> &views) { m_info.customViews = views; }
     // The tab that is open in the file, by its place in the order the tabs are in now: where the sheet the file says is open is (or, if it was deleted or is hidden, the first that is shown).
     int activeTabNow() const;
+    // The sheet (a number as `order` holds) the person has open: what the tab that is open becomes in the saved file, where the file said another one (-1: the file's own stands).
+    void setOpenSheet(int sheet) { m_info.openSheet = sheet; }
     // The part, relationship, and sheet number the package would have for a new sheet (names none that the package, or another new sheet, has), chosen once and kept.
     void planSheetPart(int sheet);
 

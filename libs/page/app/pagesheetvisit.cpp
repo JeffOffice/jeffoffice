@@ -20,7 +20,7 @@ PageSheetVisit::PageSheetVisit(Canvas *canvas, Editor *editor, Hooks hooks, QObj
 {
     m_edit = new PageSheetEdit(this);
     connect(m_edit, &PageSheetEdit::said, this, &PageSheetVisit::said);
-    connect(m_edit, &PageSheetEdit::finished, this, [this](const PageSheetEdit::Result &r) { apply(m_item, r.changed, r.bytes, r.png, r.why); });
+    m_edit->setKeeper([this](const PageSheetEdit::Result &r) { return keep(m_item, r.bytes, r.png); });
     if (m_canvas) connect(m_canvas, &Canvas::zoomChanged, m_edit, [this] { m_edit->relocate(); });
     if (m_ed) m_ed->visitEnds = [this] { end(); };
 }
@@ -37,7 +37,7 @@ bool PageSheetVisit::isOpen() const
 
 void PageSheetVisit::end()
 {
-    if (m_edit) m_edit->end();
+    if (m_edit) m_edit->endNow();
 }
 
 PageSheetVisit::Start PageSheetVisit::start(const QString &itemId, QString *why, bool *tooLarge)
@@ -48,17 +48,20 @@ PageSheetVisit::Start PageSheetVisit::start(const QString &itemId, QString *why,
         return Start::Refused;
     };
     if (!m_canvas || !m_ed || !m_ed->doc()) return refuse(QCoreApplication::translate("jp::PageSheetVisit", "This worksheet can't be edited here."));
-    if (isOpen()) return refuse(QCoreApplication::translate("jp::PageSheetVisit", "A worksheet is already being edited."));
+    if (isOpen()) return refuse(QCoreApplication::translate("jp::PageSheetVisit", "A worksheet is already being edited. Press Esc to finish with it first."));
     Document &doc = *m_ed->doc();
     const Document::Loc loc = doc.find(itemId);
     const PageBase *surface = m_ed->surface();
     if (!surface || !loc.item || loc.item->type() != ItemType::Picture) return Start::OtherWay;
     const auto object = m_hooks.read ? m_hooks.read(doc, *surface, itemId) : std::nullopt;
     if (!object || !object->isOurs || object->kind() != office::ole::Kind::Sheet || objects::packageHasChart(object->partBytes)) return Start::OtherWay;
-    if (m_ed->readOnly()) return refuse(QCoreApplication::translate("jp::PageSheetVisit", "This document is read-only, so the worksheet can't be edited."));
+    if (m_ed->readOnly()) return refuse(QCoreApplication::translate("jp::PageSheetVisit", "This document is read-only, so the worksheet can't be edited. Save a copy of the document to edit it."));
     const auto &pic = static_cast<const PictureItem &>(*loc.item);
-    if (!loc.masterId.isEmpty() || loc.scratch || loc.parent || loc.page < 0 || loc.page >= doc.pages.size() || doc.pages[loc.page].get() != surface)
-        return refuse(QCoreApplication::translate("jp::PageSheetVisit", "This worksheet can only be edited on the page it is on, outside a group or a master page."));
+    if (!loc.masterId.isEmpty()) return refuse(QCoreApplication::translate("jp::PageSheetVisit", "A worksheet on a master can't be edited here. Copy it out of the master, and edit the copy."));
+    if (loc.parent) return refuse(QCoreApplication::translate("jp::PageSheetVisit", "A worksheet in a group can't be edited here. Ungroup it first."));
+    if (loc.scratch) return refuse(QCoreApplication::translate("jp::PageSheetVisit", "A worksheet off the edge of the page can't be edited here. Drag it onto the page first."));
+    if (loc.page < 0 || loc.page >= doc.pages.size() || doc.pages[loc.page].get() != surface)
+        return refuse(QCoreApplication::translate("jp::PageSheetVisit", "This worksheet is not on the page in view, so it can't be edited here. Go to its page first."));
     if (loc.item->rotation != 0 || loc.item->flipH || loc.item->flipV)
         return refuse(QCoreApplication::translate("jp::PageSheetVisit", "A turned or flipped worksheet can't be edited here. Set it upright first."));
     if (pic.imgRect != QRectF(QPointF(0, 0), loc.item->rect.size()))
@@ -88,20 +91,16 @@ PageSheetVisit::Start PageSheetVisit::start(const QString &itemId, QString *why,
     return Start::Began;
 }
 
-void PageSheetVisit::apply(const QString &itemId, bool changed, const QByteArray &bytes, const QByteArray &png, const QString &why)
+QString PageSheetVisit::keep(const QString &itemId, const QByteArray &bytes, const QByteArray &png)
 {
-    if (!changed) {
-        if (!why.isEmpty()) Q_EMIT said(why);
-        return;
-    }
-    auto fail = [&] { Q_EMIT said(QCoreApplication::translate("jp::PageSheetVisit", "The changes to the worksheet could not be put on the page.")); };
-    if (!m_ed || !m_ed->doc()) return fail();
+    const QString gone = QCoreApplication::translate("jp::PageSheetVisit", "The worksheet is no longer on the page, so the changes to it could not be kept.");
+    if (!m_ed || !m_ed->doc()) return gone;
     Document &doc = *m_ed->doc();
     const Document::Loc loc = doc.find(itemId);
-    if (!loc.item || loc.page < 0 || loc.page >= doc.pages.size()) return fail();
+    if (!loc.item || loc.page < 0 || loc.page >= doc.pages.size()) return gone;
     PageBase &page = *doc.pages[loc.page];
     auto now = m_hooks.read ? m_hooks.read(doc, page, itemId) : std::nullopt;
-    if (!now) return fail();
+    if (!now) return gone;
     office::ole::SavedObject saved;
     saved.partBytes = bytes;
     saved.previewPng = png;
@@ -112,7 +111,7 @@ void PageSheetVisit::apply(const QString &itemId, bool changed, const QByteArray
     const bool put = m_hooks.write && m_hooks.write(doc, page, itemId, *now);
     if (put) m_ed->endChange();
     else m_ed->cancelChange();
-    if (!put) fail();
+    return put ? QString() : QCoreApplication::translate("jp::PageSheetVisit", "The worksheet, with the changes, is too large for this file to hold along with everything else in it.");
 }
 
 } // namespace jp

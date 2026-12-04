@@ -1209,6 +1209,31 @@ QByteArray relationshipPrefixDeclaredIn(const QByteArray &tag)
 
 } // namespace
 
+// The sheet that is open: the workbook view's activeTab (a view is made for a tab other than the first when the file has none).
+static void patchOpenTab(QByteArray *resultOut, const Workbook &book)
+{
+    QByteArray &result = *resultOut;
+    Tag view;
+    if (findStart(result, "workbookView", &view)) {
+        QByteArray tag = result.mid(view.start, view.end - view.start);
+        const int active = book.activeTabNow();
+        qsizetype a = 0, b = 0;
+        if (active != 0 || xmlscan::attributeValue(tag, "activeTab", &a, &b)) setAttribute(&tag, "activeTab", QByteArray::number(active));
+        if (xmlscan::attributeValue(tag, "firstSheet", &a, &b)) setAttribute(&tag, "firstSheet", "0");
+        result = result.left(view.start) + tag + result.mid(view.end);
+    } else if (const int active = book.activeTabNow(); active != 0) {
+        // (a workbook that has no view of its own and a tab other than the first open: it gets the view that says so, before the sheets)
+        Tag sheets, existing;
+        if (!findStart(result, "bookViews", &existing) && findStart(result, "sheets", &sheets)) {
+            const QByteArray raw = result.mid(sheets.start, sheets.end - sheets.start);
+            const qsizetype colon = raw.indexOf(':'), space = raw.indexOf(' ');
+            const QByteArray prefix = colon > 0 && (space < 0 || colon < space) ? raw.mid(1, colon) : QByteArray();
+            const QByteArray element = "<" + prefix + "bookViews><" + prefix + "workbookView activeTab=\"" + QByteArray::number(active) + "\"/></" + prefix + "bookViews>";
+            result = result.left(sheets.start) + element + result.mid(sheets.start);
+        }
+    }
+}
+
 // The workbook part with its list of sheets made from the workbook's own (the names they have now, whether each is shown, and the order of the tabs; a sheet that was deleted is out, and
 // one that was added is in, with the sheet number and relationship the workbook planned for it); the names that belong to one sheet follow it to its place in the list, or go with it; and
 // the sheet that is open is the one the file said, where it is now.
@@ -1305,18 +1330,7 @@ bool patchWorkbookSheets(const QByteArray &xml, const Workbook &book, QByteArray
         rewritten += result.mid(copied);
         result = rewritten;
     }
-    // the sheet that is open
-    {
-        Tag view;
-        if (findStart(result, "workbookView", &view)) {
-            QByteArray tag = result.mid(view.start, view.end - view.start);
-            const int active = book.activeTabNow();
-            qsizetype a = 0, b = 0;
-            if (active != 0 || xmlscan::attributeValue(tag, "activeTab", &a, &b)) setAttribute(&tag, "activeTab", QByteArray::number(active));
-            if (xmlscan::attributeValue(tag, "firstSheet", &a, &b)) setAttribute(&tag, "firstSheet", "0");
-            result = result.left(view.start) + tag + result.mid(view.end);
-        }
-    }
+    patchOpenTab(&result, book);
     *out = result;
     return true;
 }
@@ -4338,7 +4352,7 @@ bool saveXlsx(const Workbook &book, const SaveChanges &requested, QByteArray *ou
         filterNames.push_back(name);
     }
     const bool slicersLeaveWorkbook = !slicerPlan.workbookEntries.isEmpty() || !slicerPlan.definedNames.isEmpty();
-    if (slicersLeaveWorkbook || !newPivotCaches.empty() || changes.dropExternalLinks || changes.fullCalcOnLoad || moves || changes.sheetsChanged || !changes.printNames.empty() || !filterNames.empty() || !changes.nameChanges.empty() || changes.calcChanged || changes.updateLinks >= 0 || !newExternalRefs.empty() || changes.setWorkbookProtection || changes.setCustomViews) {
+    if (slicersLeaveWorkbook || !newPivotCaches.empty() || changes.dropExternalLinks || changes.fullCalcOnLoad || moves || changes.sheetsChanged || !changes.printNames.empty() || !filterNames.empty() || !changes.nameChanges.empty() || changes.calcChanged || changes.updateLinks >= 0 || !newExternalRefs.empty() || changes.setWorkbookProtection || changes.setCustomViews || book.info().openSheet >= 0) {
         const int index = entryOfPart(book.mainPart());
         QByteArray xml, patched;
         if (index >= 0 && inflate(index, &xml)) {
@@ -4348,6 +4362,13 @@ bool saveXlsx(const Workbook &book, const SaveChanges &requested, QByteArray *ou
                 if (!patchWorkbookSheets(xml, book, &patched, &why)) return fail(why);
                 xml = patched;
                 changed = true;
+            } else if (book.info().openSheet >= 0) {
+                patched = xml;
+                patchOpenTab(&patched, book);
+                if (patched != xml) {
+                    xml = patched;
+                    changed = true;
+                }
             }
             if (!changes.printNames.empty() && patchPrintNames(xml, changes.printNames, &patched) && patched != xml) {
                 xml = patched;

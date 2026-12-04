@@ -1,15 +1,24 @@
 // What the tests of a worksheet edited in place on a page (JeffWrite, JeffDeck, JeffPub) share: working in the grid of a visit as a person does, and the pictures taken when a folder is given.
 #pragma once
 
+#include "app/objects.h"
 #include "app/pagesheetedit.h"
+#include "io/zip.h"
+#include "ole/embedobj.h"
 #include "app/theme.h"
 #include "grid/gridview.h"
 #include "sheet/cellref.h"
 #include "sheetedit/sheetpane.h"
 
+#include <QAbstractButton>
 #include <QApplication>
 #include <QDir>
+#include <QKeySequence>
+#include <QMessageBox>
+#include <QObject>
+#include <QStringList>
 #include <QTest>
+#include <QTimer>
 #include <QWidget>
 
 namespace pagesheet {
@@ -50,6 +59,60 @@ inline void moreWork(jp::PageSheetEdit *e) { typeCell(e->pane(), QStringLiteral(
 
 // Esc in the grid (not in an entry): leaves the visit.
 inline void leaveWithEsc(jp::PageSheetEdit *e) { QTest::keyClick(e->pane()->view(), Qt::Key_Escape); }
+
+// The same object with a workbook of formulas in it (the cells hold formulas that have no stored result: Name, Qty, Price, Total; North 4 6 =B2*C2 (24); South 3 7 =B3*C3 (21)), and the picture of it.
+inline jp::office::ole::EmbeddedObject withFormulas(jp::office::ole::EmbeddedObject object)
+{
+    QMap<QString, QByteArray> parts;
+    jp::readZip(object.partBytes, parts);
+    const QString main = QStringLiteral("http://schemas.openxmlformats.org/spreadsheetml/2006/main");
+    auto text = [](const QString &ref, const QString &t) { return QStringLiteral("<c r=\"%1\" t=\"inlineStr\"><is><t>%2</t></is></c>").arg(ref, t); };
+    QString rows = QStringLiteral("<row r=\"1\">") + text(QStringLiteral("A1"), QStringLiteral("Item")) + text(QStringLiteral("B1"), QStringLiteral("Qty")) + text(QStringLiteral("C1"), QStringLiteral("Price"))
+                   + text(QStringLiteral("D1"), QStringLiteral("Total")) + QStringLiteral("</row>");
+    const int qty[] = {4, 3}, price[] = {6, 7};
+    for (int i = 0; i < 2; ++i) {
+        const int r = i + 2;
+        rows += QStringLiteral("<row r=\"%1\">").arg(r) + text(QStringLiteral("A%1").arg(r), i ? QStringLiteral("South") : QStringLiteral("North"))
+                + QStringLiteral("<c r=\"B%1\"><v>%2</v></c><c r=\"C%1\"><v>%3</v></c><c r=\"D%1\"><f>B%1*C%1</f></c></row>").arg(r).arg(qty[i]).arg(price[i]);
+    }
+    parts[QStringLiteral("xl/worksheets/sheet1.xml")] = QStringLiteral("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><worksheet xmlns=\"%1\"><sheetData>%2</sheetData></worksheet>").arg(main, rows).toUtf8();
+    jp::ZipWriter z;
+    for (auto it = parts.begin(); it != parts.end(); ++it) z.add(it.key(), it.value(), true);
+    object.partBytes = z.finish();
+    object.previewPng = jp::office::ole::pngOf(jp::objects::sheetPicture(object.partBytes, object.widthEmu, object.heightEmu, jp::office::ole::kPictureScale));
+    return object;
+}
+
+// Undo as the system names it (Ctrl+Z is not Undo on every system).
+inline void pressUndo(QWidget *w)
+{
+    const QKeyCombination k = QKeySequence(QKeySequence::Undo)[0];
+    QTest::keyClick(w, k.key(), k.keyboardModifiers());
+}
+
+// Answers every message box that shows (looking every 20 ms) by clicking `button`, and keeps what each said: for a test that closes a window or ends a visit with a box on the way.
+class BoxAnswerer : public QObject {
+public:
+    explicit BoxAnswerer(QMessageBox::StandardButton button) : m_button(button)
+    {
+        connect(&m_timer, &QTimer::timeout, this, [this] {
+            auto *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+            if (!box) return;
+            m_said << box->text() + QLatin1Char('|') + box->informativeText();
+            if (QAbstractButton *b = box->button(m_button)) b->click();
+            else box->close();
+        });
+        m_timer.start(20);
+    }
+    ~BoxAnswerer() override { m_timer.stop(); }
+    int answered() const { return int(m_said.size()); }
+    const QStringList &said() const { return m_said; }
+
+private:
+    QMessageBox::StandardButton m_button;
+    QTimer m_timer;
+    QStringList m_said;
+};
 
 // A picture of `w` into the folder the environment names (PAGESHEET_SHOT_DIR), light and dark; false when no folder is given (the test then skips).
 inline QString shotDir() { return qEnvironmentVariable("PAGESHEET_SHOT_DIR"); }

@@ -36,6 +36,7 @@ struct LoadedBook {
     QString path;
     // When the file was not opened for want of a password: it needs one, or the one given is not it (the window asks, and reads the file again).
     jp::office::sheet::PasswordNeed passwordNeed = jp::office::sheet::PasswordNeed::None;
+    bool neverFollowLinks = false;   // links to other workbooks are never followed, from the read on (WorkbookLoader::setNeverFollowLinks)
     bool protectedFile = false;   // the file was protected with a password (the default one included): the window saves it protected again
     bool defaultPasswordOnly = false;   // ... with only the password every program knows: there is no password of a person's to show or remove
     QByteArray diskDigest;              // the digest of a protected file's bytes as they were read, to tell whether another program changed it
@@ -165,6 +166,8 @@ public:
     // settle() to force them sooner). A workbook past the limits above is refused, and a workbook of this mode is never worked out by hand (see setManual). stopCalculation does nothing here (nothing runs between calls).
     bool setInThread(bool on);
     bool inThread() const { return m_inThread; }
+    // Before a workbook is opened (in the in-thread mode): the links to other workbooks are never followed, not even by the first calculation; no file is asked about or read for one.
+    void setNeverFollowLinks(bool on) { m_neverFollowLinks = on; }
     // In the in-thread mode: works out what the changes since the last call made, and tells it (up to kInThreadMaxPasses passes, for a batch handler that changes something itself). Does nothing for a loader
     // with a worker, when called inside a Hold, or inside itself; true if a pass was made.
     bool settle();
@@ -313,6 +316,7 @@ private:
     int m_calcPace = 0;
     bool m_manualAllowed = true;
     bool m_inThread = false;
+    bool m_neverFollowLinks = false;
     qint64 m_sliceSteps = kInThreadSliceSteps;
     int m_maxSlices = kInThreadMaxSlices;
     bool m_settling = false;

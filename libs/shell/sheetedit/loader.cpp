@@ -224,6 +224,7 @@ bool WorkbookLoader::startBytes(const QByteArray &bytes, QString *why)
         m_state->manualAllowed = m_manualAllowed;
         m_state->tablesAutomatic = m_tablesAutomatic;
         m_result = std::make_shared<LoadedBook>();
+        m_result->neverFollowLinks = m_neverFollowLinks;
         const std::shared_ptr<LoadedBook> result = m_result;
         const std::shared_ptr<State> state = m_state;
         const auto cancelled = [state] { return state->cancel.load(); };
@@ -480,6 +481,7 @@ bool loadWhole(LoadedBook *out, const std::function<bool()> &cancelled, const st
     out->externals = jp::office::sheet::ExternalBooks::read(*out->book, out->path.isEmpty() ? QString() : QFileInfo(out->path).absolutePath(), out->path.isEmpty() ? QDateTime() : QFileInfo(out->path).lastModified());
     // (a workbook with no links has the list too: a formula typed with the name of an open workbook makes the first)
     if (!out->externals) out->externals = std::make_shared<jp::office::sheet::ExternalBooks>();
+    if (out->neverFollowLinks) out->externals->setNeverRead(true);   // (before the calculation is made: no file is asked about, none is read)
     options.externals = out->externals;
     auto calc = std::make_unique<Calculation>(*out->book, options);
     calc->setFilePath(out->path);

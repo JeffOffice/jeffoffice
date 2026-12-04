@@ -2642,6 +2642,10 @@ void Workbook::prepareSheetList()
 
 int Workbook::activeTabNow() const
 {
+    if (m_info.openSheet >= 0 && m_info.openSheet < m_info.sheets.size() && !m_info.sheets[m_info.openSheet].deleted && m_info.sheets[m_info.openSheet].state == SheetState::Visible) {
+        const int at = int(m_info.order.indexOf(m_info.openSheet));
+        if (at >= 0) return at;
+    }
     const int place = m_info.activeTab >= 0 && m_info.activeTab < m_info.fileOrder.size() ? m_info.fileOrder[m_info.activeTab] : -1;
     if (place >= 0 && place < m_info.sheets.size() && !m_info.sheets[place].deleted && m_info.sheets[place].state == SheetState::Visible) {
         const int at = int(m_info.order.indexOf(place));

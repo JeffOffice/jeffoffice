@@ -14,8 +14,10 @@
 #include <QKeySequence>
 #include <QLayout>
 #include <QLineEdit>
+#include <QMessageBox>
 #include <QPainter>
 #include <QPalette>
+#include <QPushButton>
 #include <QScrollBar>
 #include <QTimer>
 #include <QWidget>
@@ -86,6 +88,8 @@ bool PageSheetEdit::begin(QWidget *host, const QByteArray &workbook, qint64 widt
         return refuse(QCoreApplication::translate("jp::PageSheetEdit", "This worksheet is out of sight, so it can't be edited here."));
     auto *pane = new crunch::SheetPane(host);
     pane->hide();
+    // (a sheet on a page never reads another file for a link: set before the workbook is read, so that not even its first calculation asks for one)
+    pane->loader()->setNeverFollowLinks(true);
     QString problem;
     if (!pane->openBytes(workbook, true, &problem)) {
         delete pane;
@@ -98,7 +102,7 @@ bool PageSheetEdit::begin(QWidget *host, const QByteArray &workbook, qint64 widt
         m_workbookRefused = true;
         return refuse(QCoreApplication::translate("jp::PageSheetEdit", "This workbook can't be opened here."));
     }
-    // (a sheet on a page never reads another file for a link, and takes no formula that fetches from the web)
+    // (and takes no formula that fetches from the web, nor a link a person adds)
     session->setNeverFollowLinks(true);
     session->setNoFetchFunctions(true);
     m_host = host;
@@ -118,6 +122,7 @@ bool PageSheetEdit::begin(QWidget *host, const QByteArray &workbook, qint64 widt
         w->setBackgroundRole(QPalette::Window);
     }
     grid::GridView *view = pane->view();
+    view->setAccessibleName(QCoreApplication::translate("jp::PageSheetEdit", "Worksheet"));
     view->setFrameShape(QFrame::NoFrame);
     view->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     view->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
@@ -129,6 +134,9 @@ bool PageSheetEdit::begin(QWidget *host, const QByteArray &workbook, qint64 widt
     connect(pane->controller(), &crunch::SheetController::tabsRefilled, this, [this] {
         if (m_open) place();
     });
+    connect(view, &grid::GridView::selectionChanged, this, [this] {
+        if (m_open && !m_ending) ensureVisible();   // (the cell being worked in, and the line of the name box and formula bar, are kept in sight)
+    });
     connect(pane->tabs(), &QTabBar::currentChanged, this, [this] {
         if (m_open) applyLook();   // (showing another sheet gives the grid that sheet's own zoom, panes, and headings back)
     });
@@ -137,6 +145,13 @@ bool PageSheetEdit::begin(QWidget *host, const QByteArray &workbook, qint64 widt
         // (a scroll bar is moved in the middle of a zoom, when the page is not yet at its new size: the frame is looked for once the page has settled)
         connect(area->horizontalScrollBar(), &QScrollBar::valueChanged, this, [this] { scheduleRelocate(); });
         connect(area->verticalScrollBar(), &QScrollBar::valueChanged, this, [this] { scheduleRelocate(); });
+    }
+    // (the sheet the file has open is the one shown, as the page's picture shows it)
+    if (const std::shared_ptr<crunch::LoadedBook> book = pane->loader()->result(); book && book->book) {
+        const QVector<int> &order = book->book->info().order;
+        const int tabAt = book->book->activeTabNow();
+        const int at = tabAt >= 0 && tabAt < order.size() ? int(pane->controller()->tabSheets().indexOf(order[tabAt])) : -1;
+        if (at > 0) pane->tabs()->setCurrentIndex(at);
     }
     m_open = true;
     applyLook();
@@ -147,6 +162,7 @@ bool PageSheetEdit::begin(QWidget *host, const QByteArray &workbook, qint64 widt
     pane->show();
     m_bar->show();
     place();
+    ensureVisible();
     qApp->installEventFilter(this);
     connect(qApp, &QApplication::focusChanged, this, [this](QWidget *, QWidget *now) {
         if (m_open && now && m_host && !owns(now) && now->window() == m_host->window()) QTimer::singleShot(0, this, [this] { end(); });
@@ -260,11 +276,11 @@ void PageSheetEdit::relocate()
     if (!m_open || !m_host) return;
     Frame f = m_frame;
     if (m_locator && !m_locator(&f)) {
-        end();
+        endNow();
         return;
     }
     if (f.rect.isEmpty() || !f.rect.intersects(m_host->rect())) {
-        end();
+        endNow();
         return;
     }
     setFrame(f);
@@ -283,14 +299,18 @@ PageSheetEdit::Result PageSheetEdit::make()
     if (!book || !book->book) return r;
     auto fail = [&](const QString &words) {
         Result f;
+        f.failed = true;
         f.why = words.isEmpty() ? QCoreApplication::translate("jp::PageSheetEdit", "The changes to the worksheet could not be kept.") : words;
         return f;
     };
+    // (the sheet the person is looking at is the one the saved file has open, and the picture shows)
+    book->book->setOpenSheet(controller->sheet());
     crunch::EditSession::Snapshot snapshot;
     QString why;
     if (!session->takeSnapshot(&snapshot, &why)) return fail(why);
     QByteArray bytes;
-    if (!office::sheet::saveXlsx(*book->book, snapshot.changes, &bytes, &why) || bytes.isEmpty() || !office::ole::packageWithinLimits(bytes)) return fail(why);
+    if (!office::sheet::saveXlsx(*book->book, snapshot.changes, &bytes, &why) || bytes.isEmpty()) return fail(why);
+    if (!office::ole::packageWithinLimits(bytes)) return fail(QCoreApplication::translate("jp::PageSheetEdit", "The worksheet, with the changes, is too large to be kept in this file."));
     // (the picture is the sheet the grid showed, drawn from the bytes that are kept, so that the page shows what the file will)
     QImage image;
     if (office::ole::pictureSizeIsSane(m_widthEmu, m_heightEmu)) {
@@ -323,14 +343,88 @@ void PageSheetEdit::tearDown()
     m_open = false;
 }
 
-void PageSheetEdit::end()
+void PageSheetEdit::end() { finish(false); }
+
+void PageSheetEdit::endNow() { finish(true); }
+
+void PageSheetEdit::finish(bool must)
 {
     if (!m_open || m_ending) return;
     m_ending = true;
-    const Result result = make();
+    Result result = make();
+    if (result.changed && m_keeper) {
+        const QString why = m_keeper(result);
+        if (!why.isEmpty()) {
+            result = Result();
+            result.failed = true;
+            result.why = why;
+        }
+    }
+    if (result.failed) {
+        bool endAnyway = true;
+        if (m_asker) endAnyway = m_asker(result.why, must);
+        else {
+            QWidget *parent = m_host ? m_host->window() : nullptr;
+            QMessageBox box(QMessageBox::Warning, QCoreApplication::translate("jp::PageSheetEdit", "Worksheet"), result.why, QMessageBox::NoButton, parent);
+            box.setTextFormat(Qt::PlainText);
+            QPushButton *keep = nullptr;
+            if (must) {
+                box.setInformativeText(QCoreApplication::translate("jp::PageSheetEdit", "The changes to the worksheet will be lost."));
+                box.addButton(QMessageBox::Ok);
+            } else {
+                box.setInformativeText(QCoreApplication::translate("jp::PageSheetEdit", "You can keep editing to try again, or end without keeping the changes."));
+                QPushButton *drop = box.addButton(QCoreApplication::translate("jp::PageSheetEdit", "Discard Changes"), QMessageBox::DestructiveRole);
+                keep = box.addButton(QCoreApplication::translate("jp::PageSheetEdit", "Keep Editing"), QMessageBox::AcceptRole);
+                box.setDefaultButton(keep);
+                Q_UNUSED(drop)
+            }
+            box.exec();
+            endAnyway = must || box.clickedButton() != keep;
+        }
+        if (!endAnyway && !must) {
+            m_ending = false;
+            if (m_pane) m_pane->view()->setFocus(Qt::OtherFocusReason);
+            return;
+        }
+        result.changed = false;
+    }
     tearDown();
     m_ending = false;
     Q_EMIT finished(result);
+}
+
+// Scrolls the page (when the host is a scroll area) so that the cell being worked in is in the host's view, and the name box and formula bar with it when both fit; else the cell alone.
+void PageSheetEdit::ensureVisible()
+{
+    if (!m_open || !m_host || !m_pane) return;
+    auto *area = qobject_cast<QAbstractScrollArea *>(m_host->parentWidget());
+    if (!area) return;
+    grid::GridView *view = m_pane->view();
+    for (int pass = 0; pass < 3; ++pass) {
+        const grid::Selection &selection = view->selection();
+        const QRect inGrid = view->cellRect(selection.activeRow, selection.activeCol);
+        if (inGrid.isEmpty()) return;
+        const QRect cell(view->viewport()->mapTo(m_host, inGrid.topLeft()), inGrid.size());
+        const QRect hostRect = m_host->rect();
+        QRect want = cell;
+        if (const QRect bar = barRect(); !bar.isEmpty()) {
+            const QRect both = cell.united(bar);
+            if (both.width() <= hostRect.width() && both.height() <= hostRect.height()) want = both;
+        }
+        int dx = 0, dy = 0;   // (how far the page must move on the screen)
+        if (want.left() < hostRect.left()) dx = hostRect.left() - want.left();
+        else if (want.right() > hostRect.right()) dx = hostRect.right() - want.right();
+        if (want.top() < hostRect.top()) dy = hostRect.top() - want.top();
+        else if (want.bottom() > hostRect.bottom()) dy = hostRect.bottom() - want.bottom();
+        if (!dx && !dy) return;
+        QScrollBar *h = area->horizontalScrollBar(), *v = area->verticalScrollBar();
+        const int hBefore = h->value(), vBefore = v->value();
+        h->setValue(hBefore - dx);
+        v->setValue(vBefore - dy);
+        if (h->value() == hBefore && v->value() == vBefore) return;
+        relocate();
+        if (!m_open) return;
+    }
 }
 
 bool PageSheetEdit::eventFilter(QObject *watched, QEvent *event)

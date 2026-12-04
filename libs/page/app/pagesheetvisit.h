@@ -39,14 +39,15 @@ public:
     Start start(const QString &itemId, QString *why, bool *tooLarge = nullptr);
     bool isOpen() const;
     PageSheetEdit *edit() const { return m_edit; }
-    // Ends the visit now, keeping what was done (the window does this before it saves).
+    // Ends the visit now, keeping what was done (the window does this before it saves, prints, exports, or closes). When the changes cannot be put on the page the person is told why and they are let go
+    // (a visit the person ends is asked about instead: see PageSheetEdit::setFailureAsker).
     void end();
 
 Q_SIGNALS:
     void said(const QString &words);
 
 private:
-    void apply(const QString &itemId, bool changed, const QByteArray &bytes, const QByteArray &png, const QString &why);
+    QString keep(const QString &itemId, const QByteArray &bytes, const QByteArray &png);
 
     QPointer<Canvas> m_canvas;
     QPointer<Editor> m_ed;
