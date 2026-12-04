@@ -2,6 +2,7 @@
 
 #include "app/icons.h"
 #include "calc/parselimits.h"
+#include "core/syslocale.h"
 #include "grid/gridview.h"
 #include "sheet/builtinstyles.h"
 #include "sheet/cellref.h"
@@ -508,7 +509,7 @@ std::optional<SheetCommands::FormatPlan> SheetCommands::formatPlan(const QString
     FormatPlan p;
     FormatChange &c = p.change;
     QString &text = p.text;
-    const QLocale locale = session() ? session()->locale() : QLocale();
+    const QLocale locale = session() ? session()->locale() : jp::systemLocale().locale;
     auto number = [&](const QString &code) {
         c.numberFormat = code;
         text = QCoreApplication::translate("jp::CrunchWindow", "Number Format");
