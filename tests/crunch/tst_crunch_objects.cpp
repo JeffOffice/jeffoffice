@@ -571,6 +571,45 @@ private Q_SLOTS:
         QCOMPARE(savedAnchors(after.value(QStringLiteral("xl/worksheets/sheet1.xml"))), QList<QList<qint64>>{flat(cells(5, 8, 8, 13))});
     }
 
+    void anObjectOfOursKeepsItsFilesPictureThroughOpenAndSaveAndIsDrawnOnceByAResizeDrag()
+    {
+        const QByteArray package = objects::rangePackage(gridOf({"Name", "Total"}, 2));
+        Spec spec;
+        spec.progId = ole::progIdOf(ole::Kind::Sheet);
+        spec.bytes = package;
+        spec.png = drawtest::pngBytes(60, 40, Qt::red);
+        EditWindow e;
+        e.win.w.resize(1100, 640);
+        QVERIFY(ready(e, bookWith({spec})));
+        crunch::SheetEmbeds *embeds = embedsOf(e);
+        QTRY_COMPARE(embeds->countOf(0), 1);
+        const int id = embeds->idsOf(0).front();
+        QVERIFY(embeds->objectOf(0, id)->isOurs);
+        // Opened and saved with no edit to the object: the file's own picture, byte for byte (the stand-in is drawn only for what is edited here).
+        QMap<QString, QByteArray> same;
+        QVERIFY(saveAndRead(e, &same));
+        QCOMPARE(same.value(QStringLiteral("xl/media/p1.png")), spec.png);
+        QCOMPARE(same.value(partsUnder(same, QStringLiteral("xl/embeddings/")).first()), package);
+        // A resize by a real drag of the bottom right handle, in 30 moves: one step on the undo stack and a picture drawn again, not one for each move.
+        grid::ObjectLayer *layer = e.win.w.objects()->layer();
+        layer->select(id);
+        QWidget *vp = e.win.w.view()->viewport();
+        const QRect box = layer->deviceRect(id, grid::Pane::Body);
+        QVERIFY(!box.isEmpty());
+        const QPoint grip = layer->handleRect(4, box).center();
+        const int steps = e.win.w.undoStack()->index();
+        QTest::mousePress(vp, Qt::LeftButton, Qt::NoModifier, grip);
+        for (int i = 1; i <= 30; ++i) QTest::mouseMove(vp, grip + QPoint(4 * i, 3 * i));
+        QVERIFY(layer->dragging());
+        QTest::mouseRelease(vp, Qt::LeftButton, Qt::NoModifier, grip + QPoint(120, 90));
+        QVERIFY(!layer->dragging());
+        QCOMPARE(e.win.w.undoStack()->index(), steps + 1);
+        const auto resized = embeds->objectOf(0, id);
+        QVERIFY(resized && resized->isOurs);
+        QVERIFY(!resized->previewPng.isEmpty() && resized->previewPng != spec.png);
+        QCOMPARE(resized->partBytes, package);
+    }
+
     void aForeignObjectMovesByDragAndByAlignAndTheFileHasWhereTheScreenShows()
     {
         Spec one, two, three;
