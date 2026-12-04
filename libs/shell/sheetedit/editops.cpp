@@ -137,8 +137,8 @@ EditSession::AutoSumResult EditSession::autoSum(int sheet, const CellRange &sel,
         out.outcome.problem = tr("That is more cells than JeffCrunch changes at once (%1). Select fewer cells.").arg(QLocale().toString(kMaxCellsPerEdit));
         return out;
     }
+    if (!pushGrowing(out.outcome, std::move(step), tr("Sum"))) return out;
     out.kind = AutoSumResult::Kind::Done;
-    pushStep(std::move(step), tr("Sum"));
     return out;
 }
 

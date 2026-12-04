@@ -720,7 +720,8 @@ public:
     bool isSlicing() const { return m_slicing; }
     // A step that fills a column with a formula (or changes a table, with many cells to fill) is put in a slice at a time by the session's own timer, as one step of Undo; a small one is put in at
     // once. `fillPending` says one is going on, and `finishFills` puts in what is left at once (for a save, a test, or a tool).
-    void startFill(Step step, const QString &text);
+    // False when the in-thread mode refuses it for its size (see pushStep).
+    bool startFill(Step step, const QString &text);
     bool fillPending() const { return bool(m_fill); }
     void finishFills();
     // The most cells a step is put in at once (more are put in by slices).
@@ -1533,8 +1534,6 @@ Q_SIGNALS:
     void sizesChanged(int sheet);
     // A step of the undo stack could not be undone or done again (the workbook could not be held, or the edit was refused): Undo and Redo of every step are given up, and this says so.
     void stepFailed(const QString &what);
-    // The in-thread mode refused a change that would take the workbook past its cells or formulas (nothing was changed); the words are the same as the refused call's `problem`.
-    void stepRefused(const QString &words);
     // A fill that was put in slice by slice is all in (startFill).
     void fillFinished();
     // The tables of a sheet changed (made, taken out, resized, restyled, or renamed, by a step, Undo, or Redo): the window draws the sheet again.
@@ -1610,17 +1609,22 @@ private:
     // False when the loader's in-thread mode refuses the step for what it would add to the workbook (see refuseGrowth): nothing is done, and m_growthRefusal says why.
     bool pushStep(Step step, const QString &text, bool alreadyDone = false);
     // In the in-thread mode: whether `cells` more cells or `formulas` more formulas would take the workbook past kInThreadMaxCells or kInThreadMaxFormulas (the numbers are what the change adds
-    // at the most, counted before it is made); true, with m_growthRefusal and `stepRefused` told, if they would. Always false with a worker.
+    // at the most, counted before it is made); true, with m_growthRefusal set, if they would. Always false with a worker.
     bool refuseGrowth(qint64 cells, qint64 formulas);
     bool refuseGrowthOf(const Step &step);
+    // How a command puts in its step. A command that can add cells or formulas (a style on an empty cell, a sum, a fill) uses pushGrowing: a refused step leaves `out` not done, with the session's own sentence,
+    // and nothing changed. A command that cannot add any (sizes, names, notes, protection, a sort, a replace) uses pushNoGrowth: refuseGrowthOf counts only cells, fills, and copied sheets, so it never refuses.
+    bool pushGrowing(Outcome &out, Step step, const QString &text);
+    void pushNoGrowth(Step step, const QString &text);
     QString m_growthRefusal;
     bool amendTopStep(std::vector<ObjectEdit> edits);
     // A text typed in a cell of a table's header row: the column is renamed (the formulas that name it follow, and the table's part when the workbook is saved).
     Outcome typeInHeader(int sheet, quint32 row, quint32 col, int table, int column, const QString &typed);
     // After a typed entry in a table's cell: the table grows, and a formula typed in an empty column becomes the column's (edittables.cpp).
-    void growTableAfterEntry(int sheet, quint32 row, quint32 col, const CellChange &entry);
-    void fillTableAfterInsert(int sheet, bool rows, quint32 first, quint32 count);
-    void calculatedColumnAfterEntry(int sheet, quint32 row, quint32 col, const CellChange &entry);
+    // These three say false when their step was refused for its size (the entry itself is done; the table is not changed).
+    bool growTableAfterEntry(int sheet, quint32 row, quint32 col, const CellChange &entry);
+    bool fillTableAfterInsert(int sheet, bool rows, quint32 first, quint32 count);
+    bool calculatedColumnAfterEntry(int sheet, quint32 row, quint32 col, const CellChange &entry);
     void applyTableEdits(Step *step, bool forward, jp::office::sheet::Calculation *calc, jp::office::sheet::Workbook &book, std::set<int> *sheets);
     void applyPivotEdits(Step *step, bool forward, jp::office::sheet::Workbook &book);
     Outcome pushTableStep(Step step, const QString &text);

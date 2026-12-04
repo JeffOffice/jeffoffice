@@ -130,7 +130,7 @@ EditSession::Outcome EditSession::restyle(int sheet, const std::vector<RestyleTa
         }
     }
     if (step.empty()) return out;
-    pushStep(std::move(step), text);
+    pushNoGrowth(std::move(step), text);   // (a look on an empty cell is a style entry, not a cell: the workbook's cell count does not change, measured at the cap)
     return out;
 }
 
@@ -1064,7 +1064,7 @@ EditSession::Outcome EditSession::clearAll(int sheet, const CellRange &range)
         if (keptCut) out.problem = tr("The comments on some cells have more replies than JeffCrunch reads (%1), so they were not cleared: an Undo could not bring back what it never read.").arg(jp::office::sheet::kMaxThreadComments);
     }
     if (step.empty()) return out;
-    pushStep(std::move(step), tr("Clearing all"));
+    pushNoGrowth(std::move(step), tr("Clearing all"));
     return out;
 }
 
@@ -1198,7 +1198,7 @@ EditSession::Outcome EditSession::mergeCells(int sheet, const CellRange &range, 
         }
     }
     if (step.empty()) return out;
-    pushStep(std::move(step), kind == MergeKind::Unmerge ? tr("Unmerging cells") : kind == MergeKind::Across ? tr("Merging across") : kind == MergeKind::MergeAndCenter ? tr("Merging and centering") : tr("Merging cells"));
+    pushGrowing(out, std::move(step), kind == MergeKind::Unmerge ? tr("Unmerging cells") : kind == MergeKind::Across ? tr("Merging across") : kind == MergeKind::MergeAndCenter ? tr("Merging and centering") : tr("Merging cells"));
     return out;
 }
 

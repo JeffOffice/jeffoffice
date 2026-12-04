@@ -89,7 +89,7 @@ EditSession::Outcome EditSession::setSheetProtection(int sheet, const SheetProte
     e.sheetAfter = protection;
     Step step;
     step.protections.push_back(std::move(e));
-    pushStep(std::move(step), stepText);
+    pushNoGrowth(std::move(step), stepText);
     return out;
 }
 
@@ -117,7 +117,7 @@ EditSession::Outcome EditSession::setWorkbookProtection(const WorkbookProtection
     e.bookAfter = protection;
     Step step;
     step.protections.push_back(std::move(e));
-    pushStep(std::move(step), stepText);
+    pushNoGrowth(std::move(step), stepText);
     return out;
 }
 

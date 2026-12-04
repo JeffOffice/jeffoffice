@@ -436,7 +436,8 @@ EditSession::Outcome EditSession::importSheet(const SheetExport &data, int befor
             step.merges.push_back(std::move(m));
         }
     }
-    if (!step.cells.empty() || !step.merges.empty()) pushStep(std::move(step), tr("Copy Sheet to Another Workbook"));
+    if (!step.cells.empty() || !step.merges.empty())
+        if (!pushStep(std::move(step), tr("Copy Sheet to Another Workbook"))) return giveUp(m_growthRefusal);
     // the sizes of the columns and rows
     Step sizes;
     if (!data.columns.empty()) {
@@ -467,7 +468,7 @@ EditSession::Outcome EditSession::importSheet(const SheetExport &data, int befor
         }
         sizes.sizes.push_back(std::move(e));
     }
-    if (!sizes.sizes.empty()) pushStep(std::move(sizes), tr("Copy Sheet to Another Workbook"));
+    if (!sizes.sizes.empty()) pushNoGrowth(std::move(sizes), tr("Copy Sheet to Another Workbook"));
     // the values the link holds are those the cells show, so that a program that opens the saved copy without reading the first file shows the same numbers: the saved file's when the open workbook
     // has no changes that are not saved
     if (link > 0 && !data.bookChanged) updateExternalValues(link, data.bookPath);
@@ -493,7 +494,7 @@ EditSession::Outcome EditSession::importSheet(const SheetExport &data, int befor
                 back.cells.push_back(std::move(ch));
             }
         }
-        if (!back.cells.empty()) pushStep(std::move(back), tr("Copy Sheet to Another Workbook"));
+        if (!back.cells.empty()) pushNoGrowth(std::move(back), tr("Copy Sheet to Another Workbook"));
         std::vector<jp::office::sheet::SaveChanges::ExternalCachedCell> cache;
         const std::vector<std::pair<QString, CellRange>> ranges = m_book->externals->readRanges(link);
         for (const auto &e : data.linkedValues)

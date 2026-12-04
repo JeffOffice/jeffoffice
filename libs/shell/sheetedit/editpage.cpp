@@ -57,7 +57,7 @@ EditSession::Outcome EditSession::setPageSetup(int sheet, const PageSetup &setup
     e.before = m_pages.sheet(sheet);
     e.after = setup;
     step.pages.push_back(std::move(e));
-    pushStep(std::move(step), text);
+    pushNoGrowth(std::move(step), text);
     return out;
 }
 

@@ -987,8 +987,8 @@ EditSession::Outcome EditSession::type(int sheet, quint32 row, quint32 col, cons
         return out;
     }
     // what typing in a table's cell, or next to one, brings with it: the table grows; a formula typed in an empty column becomes the column's
-    growTableAfterEntry(sheet, row, col, entry);
-    calculatedColumnAfterEntry(sheet, row, col, entry);
+    // (the entry is done and stays; a growth the size limit refuses is told in `problem`, with `ok` still true)
+    if (!growTableAfterEntry(sheet, row, col, entry) || !calculatedColumnAfterEntry(sheet, row, col, entry)) out.problem = m_growthRefusal;
     return out;
 }
 
@@ -1071,7 +1071,6 @@ bool EditSession::refuseGrowth(qint64 cells, qint64 formulas)
     for (int i = 0; i < m_book->calc->sheetCount(); ++i) have += qint64(m_book->calc->sheet(i).cells.cellCount());
     if (have + cells <= kInThreadMaxCells && m_book->calc->formulaCount() + formulas <= kInThreadMaxFormulas) return false;
     m_growthRefusal = tr("This change would make the workbook bigger than it can be here (up to %1 cells and %2 formulas), so nothing was changed.").arg(QLocale().toString(kInThreadMaxCells), QLocale().toString(kInThreadMaxFormulas));
-    Q_EMIT stepRefused(m_growthRefusal);
     return true;
 }
 
@@ -1117,6 +1116,19 @@ bool EditSession::pushStep(Step step, const QString &text, bool alreadyDone)
     if (dropped)
         if (std::unique_ptr<WorkbookLoader::Hold> hold = m_loader->hold()) letGoOfLines(hold->calculation());
     return true;
+}
+
+bool EditSession::pushGrowing(Outcome &out, Step step, const QString &text)
+{
+    if (pushStep(std::move(step), text)) return true;
+    out.ok = false;
+    out.problem = m_growthRefusal;
+    return false;
+}
+
+void EditSession::pushNoGrowth(Step step, const QString &text)
+{
+    pushStep(std::move(step), text);   // (it cannot add a cell or a formula, so it is never refused)
 }
 
 bool EditSession::amendTopStep(std::vector<ObjectEdit> edits)

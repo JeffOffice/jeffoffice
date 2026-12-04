@@ -262,7 +262,7 @@ EditSession::Outcome EditSession::applyQuickTotals(int sheet, const QuickTotalsP
         if (!none || !ch.formatCode.isEmpty()) step.cells.push_back(std::move(ch));
     }
     if (step.cells.empty()) return out;
-    pushStep(std::move(step), text);
+    pushGrowing(out, std::move(step), text);
     return out;
 }
 

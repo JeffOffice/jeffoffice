@@ -331,6 +331,7 @@ CrunchWindow::~CrunchWindow()
     if (m_session) {
         m_session->undoStack()->disconnect(this);
         m_session->disconnect(this);
+        m_ctl.setSession(nullptr, nullptr, false);   // (the controller lets go of the old session and its loader's result)
         m_session.reset();
     }
     m_sortCancel = true;

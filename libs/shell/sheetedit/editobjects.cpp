@@ -25,7 +25,7 @@ EditSession::Outcome EditSession::changeObjects(std::vector<ObjectEdit> edits, c
         }
     Step step;
     step.objects = std::move(edits);
-    pushStep(std::move(step), text);
+    pushNoGrowth(std::move(step), text);
     return out;
 }
 

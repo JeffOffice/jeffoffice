@@ -378,6 +378,25 @@ private Q_SLOTS:
         QCOMPARE(shown(e, QStringLiteral("B1:B4")), QStringLiteral("Ann Smith|||"));
     }
 
+    // A file that replaces the workbook of a window gives the window's controller the new session, and the old session is let go of with its workbook.
+    // fails when off: no (the new session is set on the controller as it is made, crunchwindow_edit.cpp; the clear matters only in the moment between the two)
+    void theControllerFollowsTheSessionOfAReopenedFile()
+    {
+        EditWindow e;
+        QVERIFY(e.openBlank());   // (a window with a new, untouched workbook is the one a file replaces)
+        QPointer<crunch::EditSession> old = e.win.w.session();
+        QVERIFY(old);
+        QCOMPARE(e.win.w.controller()->session(), old.data());
+        QVERIFY(e.open(sheetOf({"A1=2"})));
+        QVERIFY(old.isNull());
+        crunch::EditSession *now = e.win.w.session();
+        QVERIFY(now);
+        QCOMPARE(e.win.w.controller()->session(), now);
+        QVERIFY(e.win.w.controller()->session()->type(0, 0, 0, QStringLiteral("5")).ok);
+        QVERIFY(e.settle());
+        QCOMPARE(e.shownAt(QStringLiteral("A1")), QStringLiteral("5"));
+    }
+
     void flashFillChangesCaseAndTakesInitialsAndPieces()
     {
         EditWindow e;

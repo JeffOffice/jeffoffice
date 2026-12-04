@@ -142,7 +142,7 @@ EditSession::Outcome EditSession::defineName(const NameDraft &draft, int *made)
     Step step;
     step.names.push_back(std::move(e));
     if (made) *made = m_nameTable.slots();
-    pushStep(std::move(step), tr("New Name"));
+    pushNoGrowth(std::move(step), tr("New Name"));
     return out;
 }
 
@@ -194,7 +194,7 @@ EditSession::Outcome EditSession::changeName(int id, const NameDraft &draft)
     if (e.before == e.after && e.textBefore == e.textAfter) return out;   // (nothing to change)
     Step step;
     step.names.push_back(std::move(e));
-    pushStep(std::move(step), tr("Change Name"));
+    pushNoGrowth(std::move(step), tr("Change Name"));
     return out;
 }
 
@@ -224,7 +224,7 @@ EditSession::Outcome EditSession::showHiddenNames(int *shown)
     }
     if (step.names.empty()) return out;
     if (shown) *shown = int(step.names.size());
-    pushStep(std::move(step), tr("Show Names"));
+    pushNoGrowth(std::move(step), tr("Show Names"));
     return out;
 }
 
@@ -253,7 +253,7 @@ EditSession::Outcome EditSession::removeName(int id)
     e.taggedAfter = e.taggedBefore;
     Step step;
     step.names.push_back(std::move(e));
-    pushStep(std::move(step), tr("Delete Name"));
+    pushNoGrowth(std::move(step), tr("Delete Name"));
     return out;
 }
 
@@ -299,7 +299,7 @@ EditSession::Outcome EditSession::defineNamesFromLabels(int sheet, const CellRan
     if (skipped) *skipped = left;
     if (step.names.empty()) return out;
     if (made) *made = int(step.names.size());
-    pushStep(std::move(step), tr("Name From Cells"));
+    pushNoGrowth(std::move(step), tr("Name From Cells"));
     return out;
 }
 
@@ -427,7 +427,7 @@ EditSession::Outcome EditSession::setCalcSettings(const CalcSettings &settings)
     e.after = now;
     Step step;
     step.calcs.push_back(e);
-    pushStep(std::move(step), tr("How Formulas Are Worked Out"));
+    pushNoGrowth(std::move(step), tr("How Formulas Are Worked Out"));
     return out;
 }
 

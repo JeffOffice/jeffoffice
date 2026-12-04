@@ -261,7 +261,7 @@ EditSession::Outcome EditSession::structure(const StructEdit &edit, const QStrin
         }
         if (!(pe.sheetAfter == pe.sheetBefore)) step.protections.push_back(std::move(pe));
     }
-    pushStep(std::move(step), text);
+    pushNoGrowth(std::move(step), text);
     if (big) {
         // (it is done, and what it holds is let go of with the steps before it: it is not kept, and Undo does not go back over it)
         forgetStepsDone();
@@ -271,8 +271,9 @@ EditSession::Outcome EditSession::structure(const StructEdit &edit, const QStrin
 
 EditSession::Outcome EditSession::insertRows(int sheet, quint32 first, quint32 count)
 {
-    const Outcome out = structure(StructEdit::insertRows(sheet, first, count), count == 1 ? tr("Inserting a row") : tr("Inserting rows"));
-    if (out.ok && !out.confirm) fillTableAfterInsert(sheet, true, first, count);
+    Outcome out = structure(StructEdit::insertRows(sheet, first, count), count == 1 ? tr("Inserting a row") : tr("Inserting rows"));
+    // (the insert is done and stays; a fill the size limit refuses is told in `problem`, with `ok` still true)
+    if (out.ok && !out.confirm && !fillTableAfterInsert(sheet, true, first, count)) out.problem = m_growthRefusal;
     return out;
 }
 
@@ -283,8 +284,8 @@ EditSession::Outcome EditSession::deleteRows(int sheet, quint32 first, quint32 c
 
 EditSession::Outcome EditSession::insertColumns(int sheet, quint32 first, quint32 count)
 {
-    const Outcome out = structure(StructEdit::insertColumns(sheet, first, count), count == 1 ? tr("Inserting a column") : tr("Inserting columns"));
-    if (out.ok && !out.confirm) fillTableAfterInsert(sheet, false, first, count);
+    Outcome out = structure(StructEdit::insertColumns(sheet, first, count), count == 1 ? tr("Inserting a column") : tr("Inserting columns"));
+    if (out.ok && !out.confirm && !fillTableAfterInsert(sheet, false, first, count)) out.problem = m_growthRefusal;
     return out;
 }
 

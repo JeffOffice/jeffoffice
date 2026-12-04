@@ -103,6 +103,7 @@ void CrunchWindow::dropWorkbook()
     removeArrows();   // (the arrows and the watches are the old workbook's cells)
     m_watches.clear();
     m_watchRows.clear();
+    m_ctl.setSession(nullptr, nullptr, false);   // (the controller lets go of the old session and its loader's result)
     m_session.reset();
     m_loaded.reset();
     m_haveFirstScreen = m_haveCalc = false;

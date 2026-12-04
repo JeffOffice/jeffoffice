@@ -211,7 +211,10 @@ EditSession::Outcome EditSession::pushTableStep(Step step, const QString &text)
 {
     Outcome out;
     if (step.empty()) return out;
-    startFill(std::move(step), text);   // (a step of many cells is put in a slice at a time)
+    if (!startFill(std::move(step), text)) {   // (a step of many cells is put in a slice at a time)
+        out.ok = false;
+        out.problem = m_growthRefusal;
+    }
     return out;
 }
 
@@ -931,7 +934,10 @@ EditSession::Outcome EditSession::resizeTable(int table, const CellRange &range)
     e.before = t;
     e.after = after;
     step.tables.push_back(std::move(e));
-    startFill(std::move(step), tr("Resizing a table"));
+    if (!startFill(std::move(step), tr("Resizing a table"))) {
+        out.ok = false;
+        out.problem = m_growthRefusal;
+    }
     return out;
 }
 
@@ -1087,22 +1093,22 @@ EditSession::TableGrowth EditSession::growthByTyping(int sheet, quint32 row, qui
     return g;
 }
 
-void EditSession::growTableAfterEntry(int sheet, quint32 row, quint32 col, const CellChange &entry)
+bool EditSession::growTableAfterEntry(int sheet, quint32 row, quint32 col, const CellChange &entry)
 {
     // only a cell that now holds something grows a table
-    if (!entry.after.exists || (!entry.after.isFormula && entry.after.value.isEmpty())) return;
+    if (!entry.after.exists || (!entry.after.isFormula && entry.after.value.isEmpty())) return true;
     const TableGrowth g = growthByTyping(sheet, row, col);
-    if (g.table < 0) return;
+    if (g.table < 0) return true;
     Workbook &book = *m_book->book;
     const Table t = book.tables()[g.table];
-    if (m_book->calc->sheet(sheet).isProtected) return;
+    if (m_book->calc->sheet(sheet).isProtected) return true;
     Table after = t;
     Step step;
     if (g.row) {
         after.row2 = t.row2 + 1;
         // the row must be free of another table, and the sheet's filter, and holds nothing the table's rule of columns would wipe: the cells already in it stay
         CellRange r = rangeOf(after);
-        if (!tableFree(sheet, r, g.table, nullptr)) return;
+        if (!tableFree(sheet, r, g.table, nullptr)) return true;
         for (int i = 0; i < t.columns.size(); ++i) {
             const quint32 c = t.col1 + quint32(i);
             if (c == col) continue;
@@ -1115,7 +1121,7 @@ void EditSession::growTableAfterEntry(int sheet, quint32 row, quint32 col, const
     } else {
         const quint32 newCol = t.col2 + 1;
         after.col2 = newCol;
-        if (!tableFree(sheet, rangeOf(after), g.table, nullptr)) return;
+        if (!tableFree(sheet, rangeOf(after), g.table, nullptr)) return true;
         QString name;
         if (t.headerRows > 0) {
             if (row == t.row1) {
@@ -1144,24 +1150,24 @@ void EditSession::growTableAfterEntry(int sheet, quint32 row, quint32 col, const
     e.before = t;
     e.after = after;
     step.tables.push_back(std::move(e));
-    pushStep(std::move(step), g.row ? tr("Growing a table by a row") : tr("Growing a table by a column"));
+    return pushStep(std::move(step), g.row ? tr("Growing a table by a row") : tr("Growing a table by a column"));
 }
 
-void EditSession::calculatedColumnAfterEntry(int sheet, quint32 row, quint32 col, const CellChange &entry)
+bool EditSession::calculatedColumnAfterEntry(int sheet, quint32 row, quint32 col, const CellChange &entry)
 {
-    if (!entry.after.exists || !entry.after.isFormula) return;
+    if (!entry.after.exists || !entry.after.isFormula) return true;
     const int index = tableAt(sheet, row, col);
-    if (index < 0) return;
+    if (index < 0) return true;
     Workbook &book = *m_book->book;
     const Table t = book.tables()[index];
-    if (!t.hasData() || qint64(row) < qint64(t.dataFirst()) || qint64(row) > t.dataLast() || m_book->calc->sheet(sheet).isProtected) return;
+    if (!t.hasData() || qint64(row) < qint64(t.dataFirst()) || qint64(row) > t.dataLast() || m_book->calc->sheet(sheet).isProtected) return true;
     const int column = int(col - t.col1);
-    if (column < 0 || column >= t.info.size()) return;
+    if (column < 0 || column >= t.info.size()) return true;
     const int delta = int(qint64(t.dataFirst()) - qint64(row));
     const QString first = shiftFormula(entry.after.formula, delta, 0);   // the formula as the first row of data would have it
-    if (first.contains(QLatin1String("#REF!"))) return;
+    if (first.contains(QLatin1String("#REF!"))) return true;
     const QString was = t.info[column].calcFormula;
-    if (first == was) return;
+    if (first == was) return true;
     // the other cells of the column: empty (the formula is new), or the old formula (it is changed); anything else, and the cell is an exception that stands alone
     const quint32 firstRow = t.dataFirst(), lastRow = quint32(t.dataLast());
     std::vector<quint32> taken;
@@ -1181,7 +1187,7 @@ void EditSession::calculatedColumnAfterEntry(int sheet, quint32 row, quint32 col
         else oldRuns.emplace_back(cellRow, cellRow);
         return true;
     });
-    if (!consistent) return;
+    if (!consistent) return true;
     Table after = t;
     after.info[column].calcFormula = first;
     Step step;
@@ -1208,15 +1214,16 @@ void EditSession::calculatedColumnAfterEntry(int sheet, quint32 row, quint32 col
     e.before = t;
     e.after = after;
     step.tables.push_back(std::move(e));
-    startFill(std::move(step), tr("Filling a calculated column"));
+    if (!startFill(std::move(step), tr("Filling a calculated column"))) return false;
     if (!fillPending()) {
         m_lastCalculated = true;
         m_calculatedIndex = m_undo.index();
     }
+    return true;
 }
 
 // Rows inserted among a table's rows take the formulas of its calculated columns where their cells are empty; columns inserted among its columns are named in its row of names.
-void EditSession::fillTableAfterInsert(int sheet, bool rows, quint32 first, quint32 count)
+bool EditSession::fillTableAfterInsert(int sheet, bool rows, quint32 first, quint32 count)
 {
     Workbook &book = *m_book->book;
     const QVector<Table> &all = book.tables();
@@ -1247,8 +1254,10 @@ void EditSession::fillTableAfterInsert(int sheet, bool rows, quint32 first, quin
                 step.cells.push_back(textCell(sheet, t.row1, col, t.columns[at]));
             }
         }
-        if (!step.cells.empty() || !step.fills.empty()) startFill(std::move(step), rows ? tr("Filling a calculated column") : tr("Naming the new columns"));
+        if (!step.cells.empty() || !step.fills.empty())
+            if (!startFill(std::move(step), rows ? tr("Filling a calculated column") : tr("Naming the new columns"))) return false;
     }
+    return true;
 }
 
 EditSession::Outcome EditSession::undoCalculatedColumn()

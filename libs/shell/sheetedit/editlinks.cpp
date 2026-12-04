@@ -381,7 +381,7 @@ EditSession::Outcome EditSession::updateExternalValues(int index, const QString 
             }
         }
         if (step.cells.empty()) break;
-        pushStep(std::move(step), tr("Update Values"));
+        pushNoGrowth(std::move(step), tr("Update Values"));
     }
     if (result) {
         result->updated = updated;

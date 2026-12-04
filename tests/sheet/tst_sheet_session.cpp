@@ -164,6 +164,28 @@ QByteArray tableBook(int n)
     return sheettest::withTables(sheettest::buildXlsx({sheettest::worksheet(rows)}), {tbl});
 }
 
+// A workbook that holds 20,000 cells less `room`, with what the commands of the cap test work on: three names to flash fill from (A1:A3, and the first answer B1), three numbers to total (D1:D3), a table
+// over K1:M3, and empty cells beside them; the rest is numbers further down.
+QByteArray bookAtTheCap(qint64 room)
+{
+    const QString ns = QStringLiteral("http://schemas.openxmlformats.org/spreadsheetml/2006/main");
+    const QString tbl = QStringLiteral("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<table xmlns=\"%1\" id=\"1\" name=\"T\" displayName=\"T\" ref=\"K1:M3\" totalsRowShown=\"0\"><autoFilter ref=\"K1:M3\"/>"
+                                       "<tableColumns count=\"3\"><tableColumn id=\"1\" name=\"Region\"/><tableColumn id=\"2\" name=\"Q1\"/><tableColumn id=\"3\" name=\"Total\"/></tableColumns><tableStyleInfo name=\"TableStyleMedium2\" showRowStripes=\"1\"/></table>")
+                            .arg(ns);
+    auto text = [](const char *ref, const char *words) { return QStringLiteral("<c r=\"%1\" t=\"inlineStr\"><is><t>%2</t></is></c>").arg(QLatin1String(ref), QLatin1String(words)); };
+    auto number = [](const char *ref, int n) { return QStringLiteral("<c r=\"%1\"><v>%2</v></c>").arg(QLatin1String(ref)).arg(n); };
+    QString rows = QStringLiteral("<row r=\"1\">") + text("A1", "Smith, Ann") + text("B1", "Ann Smith") + number("D1", 1) + text("K1", "Region") + text("L1", "Q1") + text("M1", "Total") + QStringLiteral("</row>")
+                   + QStringLiteral("<row r=\"2\">") + text("A2", "Jones, Bob") + number("D2", 2) + number("K2", 1) + number("L2", 5) + number("M2", 10) + QStringLiteral("</row>")
+                   + QStringLiteral("<row r=\"3\">") + text("A3", "Lee, Cy") + number("D3", 3) + number("K3", 2) + number("L3", 6) + number("M3", 11) + QStringLiteral("</row>");
+    qint64 have = rows.count(QStringLiteral("<c "));
+    for (int r = 10; have < jp::crunch::kInThreadMaxCells - room; ++r) {
+        rows += QStringLiteral("<row r=\"%1\">").arg(r);
+        for (int c = 0; c < 25 && have < jp::crunch::kInThreadMaxCells - room; ++c, ++have) rows += QStringLiteral("<c r=\"%1%2\"><v>1</v></c>").arg(QChar(QLatin1Char(char('A' + c)))).arg(r);
+        rows += QStringLiteral("</row>");
+    }
+    return sheettest::withTables(sheettest::buildXlsx({sheettest::worksheet(rows)}), {tbl});
+}
+
 // A formula that takes a lot of steps: `terms` of `piece` joined by `joiner`, inside `outer`.
 QString heavy(const QString &outer, const QString &piece, const QString &joiner, int terms)
 {
@@ -657,15 +679,12 @@ private Q_SLOTS:
         }
         Host h;
         QVERIFY2(h.openBytes(tableBook(10000), true), qPrintable(h.error));
-        QSignalSpy refused(h.session.get(), &EditSession::stepRefused);
         const qint64 changes = h.loader.changesMade();
         const int steps = h.session->undoStack()->count();
         const qint64 formulas = h.loader.result()->calc->formulaCount();
         const EditSession::Outcome typed = h.session->type(0, 1, 2, QStringLiteral("=B2*2"));
         QVERIFY(!typed.ok);
         QVERIFY2(typed.problem.contains(QLocale().toString(jp::crunch::kInThreadMaxCells)) && typed.problem.contains(QLocale().toString(jp::crunch::kInThreadMaxFormulas)), qPrintable(typed.problem));
-        QCOMPARE(refused.count(), 1);
-        QCOMPARE(refused.at(0).at(0).toString(), typed.problem);
         QCOMPARE(h.loader.changesMade(), changes);
         QCOMPARE(h.session->undoStack()->count(), steps);
         QCOMPARE(h.loader.result()->calc->formulaCount(), formulas);
@@ -711,6 +730,71 @@ private Q_SLOTS:
             QVERIFY(small.openBytes(bigBook(300, 25, false), true));   // (7,500 cells)
             QVERIFY(small.session->copySheet(0, 1, QStringLiteral("Copy"), &made).ok);
             QCOMPARE(small.loader.result()->calc->sheetCount(), 2);
+        }
+    }
+
+    // Every command that can add cells or formulas says so when the size limit refuses it: not done, the session's own sentence, nothing changed, no step of Undo. The two that follow an entry (the table
+    // grows by the entry it was typed beside; a column inserted in a table is named) leave the entry done and tell the sentence with `ok` still true.
+    // fails when off: yes (pushGrowing made to say done: the first rows; startFill's refusal ignored: the table rows)
+    void everyCommandThatCanAddCellsTellsTheCap()
+    {
+        using jp::office::sheet::CellRange;
+        auto range = [](quint32 r1, quint32 c1, quint32 r2, quint32 c2) { return CellRange{r1, c1, r2, c2, true}; };
+        struct Row {
+            const char *name;
+            qint64 room;     // the cells the book may still take
+            bool entryDone;  // the command's first step was made (the entry typed, the column inserted)
+            std::function<EditSession::Outcome(EditSession &)> run;
+        };
+        const std::vector<Row> rows = {
+            {"flashFill", 1, false, [&](EditSession &s) { return s.flashFill(0, 0, 1); }},
+            {"autoSum", 0, false, [&](EditSession &s) { return s.autoSum(0, range(0, 3, 2, 3), QStringLiteral("SUM")).outcome; }},
+            {"applyQuickTotals", 0, false, [&](EditSession &s) {
+                 const EditSession::QuickTotalsPlan plan = s.planQuickTotals(0, range(0, 3, 2, 3), EditSession::QuickTotal::Sum, true);
+                 return plan.ok ? s.applyQuickTotals(0, plan, QStringLiteral("Totals")) : EditSession::Outcome();
+             }},
+            {"mergeCells and center", 0, false, [&](EditSession &s) { return s.mergeCells(0, range(0, 7, 0, 8), EditSession::MergeKind::MergeAndCenter); }},
+            {"makeTable over empty headers", 0, false, [&](EditSession &s) { return s.makeTable(0, range(14, 26, 16, 27), true, QStringLiteral("TableStyleMedium2")); }},
+            {"resizeTable by a column", 0, false, [&](EditSession &s) { return s.resizeTable(0, range(0, 10, 2, 13)); }},
+            {"type beside a table", 1, true, [&](EditSession &s) { return s.type(0, 1, 13, QStringLiteral("7")); }},
+            {"insertColumns in a table", 0, true, [&](EditSession &s) { return s.insertColumns(0, 11, 1); }},
+        };
+        for (const Row &row : rows) {
+            Host h;
+            QVERIFY2(h.openBytes(bookAtTheCap(row.room), true), qPrintable(h.error));
+            const qint64 cells = h.loader.result()->calc->sheet(0).cells.cellCount();
+            QCOMPARE(cells, jp::crunch::kInThreadMaxCells - row.room);
+            const qint64 changes = h.loader.changesMade();
+            const int steps = h.session->undoStack()->count();
+            const qint64 tableEnd = h.loader.result()->book->tables()[0].col2;
+            const EditSession::Outcome out = row.run(*h.session);
+            const QString sentence = out.problem;
+            QVERIFY2(sentence.contains(QLocale().toString(jp::crunch::kInThreadMaxCells)) && sentence.contains(QLocale().toString(jp::crunch::kInThreadMaxFormulas)), row.name);
+            if (row.entryDone) {
+                QVERIFY2(out.ok, row.name);
+                QCOMPARE(h.session->undoStack()->count(), steps + 1);   // (the entry; the growth that was refused made no step of its own)
+                QCOMPARE(qint64(h.loader.result()->book->tables()[0].col2), tableEnd + (QByteArray(row.name) == "insertColumns in a table" ? 1 : 0));
+            } else {
+                QVERIFY2(!out.ok, row.name);
+                QCOMPARE(h.loader.changesMade(), changes);
+                QCOMPARE(h.session->undoStack()->count(), steps);
+                QCOMPARE(h.loader.result()->calc->sheet(0).cells.cellCount(), cells);
+                QCOMPARE(qint64(h.loader.result()->book->tables()[0].col2), tableEnd);
+            }
+        }
+        // a sheet copied in from another workbook is refused for its cells, and the sheet it began by adding goes
+        {
+            Host from, into;
+            QVERIFY2(from.openBytes(smallBook(), true), qPrintable(from.error));
+            QVERIFY2(into.openBytes(bookAtTheCap(0), true), qPrintable(into.error));
+            const EditSession::SheetExport data = from.session->exportSheet(0, QString(), QStringList());
+            const int sheets = into.loader.result()->calc->sheetCount();
+            const int steps = into.session->undoStack()->count();
+            int made = -1;
+            const EditSession::Outcome copy = into.session->importSheet(data, sheets, QString(), &made);
+            QVERIFY2(!copy.ok && copy.problem.contains(QLocale().toString(jp::crunch::kInThreadMaxCells)), qPrintable(copy.problem));
+            QCOMPARE(into.loader.result()->calc->sheetCount(), sheets);
+            QCOMPARE(into.session->undoStack()->index(), steps);
         }
     }
 

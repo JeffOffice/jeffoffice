@@ -434,7 +434,7 @@ EditSession::Outcome EditSession::applySort(SortPlan &plan, qint64 budget)
             plan.stage = 4;
             Step state;
             addSortState(plan, &state);   // (already in order: only what the filter or the table keeps of the sort changes)
-            if (!state.empty()) pushStep(std::move(state), tr("Sorting"));
+            if (!state.empty()) pushNoGrowth(std::move(state), tr("Sorting"));
             return out;
         }
         plan.contents.assign(n * width, Calculation::CellContent());
@@ -560,7 +560,7 @@ EditSession::Outcome EditSession::applySort(SortPlan &plan, qint64 budget)
     // the step is put in (a slice at a time if there is a budget: one step on the undo stack in the end)
     if (budget <= 0) {
         plan.stage = 4;
-        pushStep(std::move(plan.step), tr("Sorting"));
+        pushNoGrowth(std::move(plan.step), tr("Sorting"));
         return out;
     }
     if (!plan.push) {

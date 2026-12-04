@@ -91,7 +91,7 @@ EditSession::Outcome EditSession::pushNoteChanges(int sheet, std::vector<SideEdi
     edit.notes = std::move(notes);
     Step step;
     step.sides.push_back(std::move(edit));
-    pushStep(std::move(step), stepText);
+    pushNoGrowth(std::move(step), stepText);
     return Outcome();
 }
 

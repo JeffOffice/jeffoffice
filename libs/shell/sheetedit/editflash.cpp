@@ -131,8 +131,9 @@ EditSession::Outcome EditSession::flashFill(int sheet, quint32 row, quint32 col,
         out.problem = tr("Flash Fill found a pattern, but the other rows have nothing it can read.");
         return out;
     }
-    if (filled) *filled = int(step.cells.size());
-    pushStep(std::move(step), tr("Flash Fill"));
+    const int count = int(step.cells.size());
+    if (!pushGrowing(out, std::move(step), tr("Flash Fill"))) return out;
+    if (filled) *filled = count;
     return out;
 }
 

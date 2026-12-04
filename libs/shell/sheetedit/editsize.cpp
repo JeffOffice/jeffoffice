@@ -61,7 +61,7 @@ EditSession::Outcome EditSession::resize(const SizeEdit &edit, const QString &te
     if (edit.columns ? sameList(edit.columnsBefore, edit.columnsAfter) : sameList(edit.rowsBefore, edit.rowsAfter)) return out;   // (nothing to change)
     Step step;
     step.sizes.push_back(edit);
-    pushStep(std::move(step), text);
+    pushNoGrowth(std::move(step), text);
     return out;
 }
 
@@ -411,7 +411,7 @@ EditSession::Outcome EditSession::setDefaultSizes(int sheet, std::optional<doubl
     if (e.after.defaultColWidth == e.before.defaultColWidth && e.after.defaultRowHeight == e.before.defaultRowHeight && e.after.customHeight == e.before.customHeight) return out;   // (nothing to change)
     Step step;
     step.formats.push_back(e);
-    pushStep(std::move(step), text);
+    pushNoGrowth(std::move(step), text);
     return out;
 }
 
@@ -471,11 +471,11 @@ EditSession::Outcome EditSession::setOutlineDirection(int sheet, bool summaryBel
     Step step;
     step.formats.push_back(e);
     if (rows.empty() && columns.empty()) {
-        pushStep(std::move(step), text);
+        pushNoGrowth(std::move(step), text);
         return out;
     }
     m_undo.beginMacro(text);
-    pushStep(std::move(step), text);
+    pushNoGrowth(std::move(step), text);
     // (in runs, so that no one change is wider than a change of the outline may be)
     for (size_t at = 0; at < rows.size() && out.ok;) {
         size_t end = at;
@@ -515,7 +515,7 @@ EditSession::Outcome EditSession::fitColumns(int sheet, const std::vector<std::p
         if (!sameList(e.columnsBefore, e.columnsAfter)) step.sizes.push_back(e);
     }
     if (step.sizes.empty()) return out;
-    pushStep(std::move(step), widths.size() == 1 ? tr("Fitting a column to its contents") : tr("Fitting columns to their contents"));
+    pushNoGrowth(std::move(step), widths.size() == 1 ? tr("Fitting a column to its contents") : tr("Fitting columns to their contents"));
     return out;
 }
 
@@ -550,7 +550,7 @@ EditSession::Outcome EditSession::fitRows(int sheet, const std::vector<std::pair
         if (!sameList(e.rowsBefore, e.rowsAfter)) step.sizes.push_back(e);
     }
     if (step.sizes.empty()) return out;
-    pushStep(std::move(step), heights.size() == 1 ? tr("Fitting a row to its contents") : tr("Fitting rows to their contents"));
+    pushNoGrowth(std::move(step), heights.size() == 1 ? tr("Fitting a row to its contents") : tr("Fitting rows to their contents"));
     return out;
 }
 

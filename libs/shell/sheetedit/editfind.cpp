@@ -190,7 +190,7 @@ EditSession::Outcome EditSession::applyReplace(ReplacePlan &plan, ReplaceResult 
         plan.changed = plan.step.cells.size();
         if (plan.step.cells.empty()) return out;
         if (budget <= 0) {
-            pushStep(std::move(plan.step), plan.stepText.isEmpty() ? tr("Replacing") : plan.stepText);
+            pushNoGrowth(std::move(plan.step), plan.stepText.isEmpty() ? tr("Replacing") : plan.stepText);
             plan.step = Step();
             return out;
         }

@@ -137,7 +137,7 @@ EditSession::Outcome EditSession::applyPrecision(PrecisionPlan &plan, qint64 bud
         plan.step.calcs.push_back(e);
         plan.changed = plan.step.numbers.size();
         if (budget <= 0) {
-            pushStep(std::move(plan.step), text);
+            pushNoGrowth(std::move(plan.step), text);
             plan.step = Step();
             return out;
         }
@@ -175,7 +175,7 @@ EditSession::Outcome EditSession::setPrecisionAsShown(bool on)
     e.after.precisionAsShown = false;
     Step step;
     step.calcs.push_back(e);
-    pushStep(std::move(step), tr("Set Precision as Displayed"));
+    pushNoGrowth(std::move(step), tr("Set Precision as Displayed"));
     return out;
 }
 

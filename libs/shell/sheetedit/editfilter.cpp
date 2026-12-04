@@ -638,7 +638,7 @@ EditSession::Outcome EditSession::applyFilter(FilterPlan &plan, const QString &t
         step.rowSpecs.push_back(std::move(e));
     }
     if (step.empty()) return out;
-    pushStep(std::move(step), text);
+    pushNoGrowth(std::move(step), text);
     return out;
 }
 

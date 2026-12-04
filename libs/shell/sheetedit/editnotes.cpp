@@ -71,7 +71,7 @@ EditSession::Outcome EditSession::setNote(int sheet, quint32 row, quint32 col, c
     edit.notes.push_back(std::move(n));
     Step step;
     step.sides.push_back(std::move(edit));
-    pushStep(std::move(step), stepText);
+    pushNoGrowth(std::move(step), stepText);
     return Outcome();
 }
 
@@ -118,7 +118,7 @@ EditSession::Outcome EditSession::replaceInNotes(const std::vector<CellSpot> &ce
     if (done.cells == 0) return Outcome();
     Step step;
     for (auto &entry : sides) step.sides.push_back(std::move(entry.second));
-    pushStep(std::move(step), tr("Replace All"));
+    pushNoGrowth(std::move(step), tr("Replace All"));
     return Outcome();
 }
 
@@ -147,7 +147,7 @@ EditSession::Outcome EditSession::deleteNotes(int sheet, const std::vector<std::
     if (edit.notes.empty()) return threaded ? refused(tr("This note is a conversation of comments. Change it with the commands in Comments, on the Review tab.")) : Outcome();
     Step step;
     step.sides.push_back(std::move(edit));
-    pushStep(std::move(step), stepText);
+    pushNoGrowth(std::move(step), stepText);
     return Outcome();
 }
 
@@ -172,7 +172,7 @@ EditSession::Outcome EditSession::showNotes(int sheet, const std::vector<std::pa
     if (edit.notes.empty()) return Outcome();
     Step step;
     step.sides.push_back(std::move(edit));
-    pushStep(std::move(step), stepText);
+    pushNoGrowth(std::move(step), stepText);
     return Outcome();
 }
 
@@ -209,7 +209,7 @@ EditSession::Outcome EditSession::changeNoteBox(int sheet, quint32 row, quint32 
     edit.notes.push_back(std::move(n));
     Step step;
     step.sides.push_back(std::move(edit));
-    pushStep(std::move(step), stepText);
+    pushNoGrowth(std::move(step), stepText);
     return Outcome();
 }
 
@@ -263,7 +263,7 @@ EditSession::Outcome EditSession::setLink(int sheet, const CellRange &range, con
     edit.linksAdded.push_back(std::move(now));
     Step step;
     step.sides.push_back(std::move(edit));
-    pushStep(std::move(step), stepText);
+    pushNoGrowth(std::move(step), stepText);
     return Outcome();
 }
 
@@ -285,7 +285,7 @@ EditSession::Outcome EditSession::removeLinks(int sheet, const CellRange &range,
     if (edit.linksRemoved.empty()) return Outcome();
     Step step;
     step.sides.push_back(std::move(edit));
-    pushStep(std::move(step), stepText);
+    pushNoGrowth(std::move(step), stepText);
     return Outcome();
 }
 
@@ -321,7 +321,7 @@ EditSession::Outcome EditSession::clearNotesAndLinks(int sheet, const CellRange 
     if (edit.empty()) return keptCut ? refused(tr("The comments here have more replies than JeffCrunch reads (%1), so it doesn't clear them: an Undo could not bring back what it never read.").arg(jp::office::sheet::kMaxThreadComments)) : Outcome();
     Step step;
     step.sides.push_back(std::move(edit));
-    pushStep(std::move(step), stepText);
+    pushNoGrowth(std::move(step), stepText);
     return Outcome();
 }
 

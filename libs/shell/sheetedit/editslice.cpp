@@ -115,19 +115,18 @@ bool EditSession::continueSlicedPush(SlicedPush &push, qint64 budget)
         }
     }
     m_slicing = false;
-    pushStep(std::move(step), push.text, true);
+    pushStep(std::move(step), push.text, true);   // (already done: a step that is put in is never refused)
     return true;
 }
 
 // A step that fills many cells: put in at once if it is small, else a slice at a time by a timer of the session's own, as one step of Undo.
-void EditSession::startFill(Step step, const QString &text)
+bool EditSession::startFill(Step step, const QString &text)
 {
     qint64 cells = qint64(step.cells.size());
     for (const FillEdit &f : step.fills) cells += qint64(f.row2) - f.row1 + 1;
     // (in the loader's in-thread mode every fill is put in at once, so that its values are told before the call returns: a sheet of that mode is small)
     if (cells <= (s_fillAtOnceForTest > 0 ? s_fillAtOnceForTest : kFillAtOnce) || m_loader->inThread()) {
-        pushStep(std::move(step), text);
-        return;
+        return pushStep(std::move(step), text);
     }
     m_fill = beginSlicedPush(std::move(step), text);
     m_fillBudget = 2000;
@@ -138,6 +137,7 @@ void EditSession::startFill(Step step, const QString &text)
         connect(&m_fillTimer, &QTimer::timeout, this, [this] { stepFill(); });
     }
     m_fillTimer.start();
+    return true;
 }
 
 void EditSession::stepFill()
