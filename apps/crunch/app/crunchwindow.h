@@ -42,6 +42,7 @@
 #include "sheetedit/auditing.h"
 #include "app/chartdesign.h"
 #include "sheetedit/editsession.h"
+#include "sheetedit/sheetcontroller.h"
 #include "core/errorcheck.h"
 #include "core/formulasteps.h"
 #include "core/formulaspot.h"
@@ -719,7 +720,7 @@ public:
     void setViewKind(int kind);
     int viewKind() const { return m_viewKind; }
     // Where the selection goes after Enter finishes an entry (Shift+Enter goes the other way); kept in the person's settings.
-    enum class EnterMove { Down, Right, Up, Left, Stay };
+    using EnterMove = crunch::SheetController::EnterMove;
     EnterMove enterMove() const { return m_enterMove; }
     void setEnterMove(EnterMove move);
     // AutoComplete (Options > Editing): the rest of an entry above or below in the column is offered, selected, while a text is typed; on by default, kept in the person's settings.
@@ -1952,7 +1953,6 @@ private:
     QDockWidget *m_onlineDock = nullptr;
     OnlinePicturesPane *m_online = nullptr;
     QLineEdit *m_nameBox = nullptr, *m_formulaBar = nullptr;
-    bool m_formulaBarGreyed = false;   // the bar shows the formula of a cell that fills this one by a spill (see updateBars)
     QWidget *m_formulaRow = nullptr;
     crunch::SheetTabBar *m_tabs = nullptr;
     QLabel *m_status = nullptr, *m_stats = nullptr, *m_zoomLabel = nullptr, *m_filterCount = nullptr;
@@ -2050,15 +2050,11 @@ private:
     QPointer<QFrame> m_miniCells;   // the bar of the cell menu: made once, and lent to each menu
     QPointer<QMenu> m_cellMenu;
     int m_miniCellsBuilt = 0;
-    struct EditState {
-        bool active = false;
-        int sheet = 0;
-        quint32 row = 0, col = 0;
-        QString original;      // what the formula bar showed before (Esc puts it back)
-        jp::grid::GridView::ViewState view;   // where the sheet was scrolled, and the selection (Esc puts them back)
-    } m_edit;
-    bool m_syncingEditors = false, m_undoing = false, m_finishing = false;
-    EnterMove m_enterMove = EnterMove::Down;
+    // The bindings between the session and the grid, the entry line, the formula bar, and the name box are the controller's (libs/shell/sheetedit/sheetcontroller.h), the same a hosted grid uses; these name what it holds.
+    crunch::SheetController m_ctl;
+    crunch::SheetController::EditState &m_edit = m_ctl.edit();
+    bool &m_syncingEditors = m_ctl.syncingEditors(), &m_undoing = m_ctl.undoing(), &m_finishing = m_ctl.finishing();
+    EnterMove &m_enterMove = m_ctl.enterMove();
     bool m_autoComplete = true;
     bool m_editInCell = true;
     int m_fixedDecimals = 0;
@@ -2067,7 +2063,7 @@ private:
     bool m_autoColumnKnown = false;
     void autoCompleteEntry(const QString &text);
     QPointer<QToolButton> m_fillOptions;
-    qint64 m_tabOriginCol = -1, m_tabRow = -1;   // where a run of Tabs began (Enter then goes back to that column)
+    qint64 &m_tabOriginCol = m_ctl.tabOriginCol(), &m_tabRow = m_ctl.tabRow();   // where a run of Tabs began (Enter then goes back to that column)
     // saving
     bool m_saving = false, m_closeAfterSave = false, m_closing = false;
     bool m_hiddenOnPurpose = false;   // Hide Window took it off the screen (and Unhide Window will put it back)

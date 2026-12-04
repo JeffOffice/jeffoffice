@@ -56,6 +56,7 @@ void CrunchWindow::createEditing()
         return QString();
     });
     m_formatShown = FormatShown();   // (a workbook of its own: the buttons show its cell with the cursor)
+    m_ctl.setSession(m_session.get(), &m_loader, false);   // (the window takes the batches and the changes of cells itself: it has more to do with them)
     connect(m_session.get(), &crunch::EditSession::cellsChanged, this, &CrunchWindow::onCellsChanged);
     connect(m_session.get(), &crunch::EditSession::fontTextChanged, this, [this](const QStringList &parts) {
         // (the shapes and charts are made again from the parts, and the cells' rich text is drawn again)
@@ -257,55 +258,23 @@ void CrunchWindow::beginEdit(const QString &initial, CellEditor::Mode mode, bool
         notice(tr("Edit"), why);
         return;
     }
-    m_edit.active = true;
-    updateQuickAnalysis();   // (no button while a cell is being edited)
     m_autoTyped = initial;
     m_autoColumn.clear();
     m_autoColumnKnown = false;
     m_point = PointState();
     m_point.line = fromBar ? static_cast<QLineEdit *>(m_formulaBar) : static_cast<QLineEdit *>(m_cellEditor);
-    m_edit.sheet = sheet;
-    m_edit.row = row;
-    m_edit.col = col;
-    m_edit.original = m_formulaFull;
-    m_edit.view = m_view->viewState();
     m_editRich = jp::office::sheet::RichText();
     if (mode == CellEditor::Mode::Editing && !fromBar) {
         const std::optional<jp::office::sheet::RichText> runs = m_session->richOf(sheet, row, col);
         if (runs && runs->text == initial) m_editRich = *runs;
     }
     m_editRichFirst = m_editRich;
-    m_view->ensureVisible(row, col);
-    m_syncingEditors = true;
-    m_cellEditor->setMode(mode);
-    {
-        // (the entry is checked in the language of the cell's format, and not at all when the format says so)
-        const grid::GridSheet &gs = m_view->sheet();
-        bool noProof = false;
-        const QString language = m_session->proofingLanguageOfStyle(gs.styleOf(row, col, gs.cellAt(row, col)), &noProof);
-        m_cellEditor->setProofing(language, noProof);
-    }
-    m_cellEditor->setText(initial);
-    if (!fromBar || forcedToBar) m_formulaBar->setText(initial);
-    m_syncingEditors = false;
-    m_cellEditor->show();
-    m_cellEditor->raise();
-    placeEditor();
-    if (forcedToBar) {
-        // (editing in the formula bar only: the strip over the cell is not shown)
-        m_cellEditor->hide();
-        m_formulaBar->setFocus(Qt::OtherFocusReason);
-        m_formulaBar->setCursorPosition(int(initial.size()));
-    }
-    if (!fromBar) {
-        m_cellEditor->setFocus(Qt::OtherFocusReason);
-        m_cellEditor->setCursorPosition(int(initial.size()));
-        m_formulaBar->setCursorPosition(int(initial.size()));
-        // (the first key typed over a cell starts an entry that may be finished too)
-        if (mode == CellEditor::Mode::Typing && !initial.isEmpty()) {
-            m_autoTyped.clear();
-            autoCompleteEntry(initial);
-        }
+    m_ctl.openEntry(initial, mode, fromBar, forcedToBar, sheet, row, col, m_formulaFull);   // (the state, the texts, the line shown and focused)
+    updateQuickAnalysis();   // (no button while a cell is being edited)
+    // (the first key typed over a cell starts an entry that may be finished too)
+    if (!fromBar && mode == CellEditor::Mode::Typing && !initial.isEmpty()) {
+        m_autoTyped.clear();
+        autoCompleteEntry(initial);
     }
     updatePointViews();
 }
@@ -320,21 +289,8 @@ void CrunchWindow::placeEditor()
         m_cellEditor->hide();
         return;
     }
-    // the font of the cell, as the grid shows it
-    const grid::GridSheet &gs = m_view->sheet();
-    const std::optional<grid::Cell> cell = gs.cellAt(m_edit.row, m_edit.col);
-    const grid::CellLook &look = gs.looks().look(gs.styleOf(m_edit.row, m_edit.col, cell));
-    QFont f(look.family.isEmpty() ? m_view->font().family() : grid::drawFamily(look.family));
-    f.setPixelSize(std::max(9, int(std::lround(look.pointSize * 96.0 / 72.0 * (onPages ? m_pageView->zoom() : m_view->zoom())))));
-    f.setBold(look.bold);
-    f.setItalic(look.italic);
-    m_cellEditor->setFont(f);
-    // as wide as the cell, and wider as the text grows, as far as the edge of the grid
-    const QRect vp = onPages ? m_pageView->viewport()->rect() : m_view->viewport()->rect();
-    const int want = QFontMetrics(f).horizontalAdvance(m_cellEditor->text()) + 16;
-    const int width = std::max(r.width(), std::min(want, std::max(r.width(), vp.right() - r.left())));
-    m_cellEditor->setGeometry(r.left(), r.top(), width, r.height());
-    m_cellEditor->show();
+    // (the font of the cell, as the grid shows it, and the width: the controller's)
+    m_ctl.placeEditor(r, onPages ? m_pageView->viewport()->rect() : m_view->viewport()->rect(), onPages ? m_pageView->zoom() : m_view->zoom());
 }
 
 void CrunchWindow::setSpellAsYouType(bool on)
@@ -525,28 +481,15 @@ bool CrunchWindow::commitEdit(CellEditor::Way way)
     const qint64 before = m_loader.changesMade();
     const int stackBefore = m_session->undoStack()->index();
     // Ctrl+Enter puts the entry in every selected cell
-    const grid::GridRange block = m_view->selection().range;
     if ((way == CellEditor::Way::Fill || way == CellEditor::Way::Array) && m_edit.sheet == m_sheet && refuseSeveralRanges(way == CellEditor::Way::Fill ? tr("Fill") : tr("Array Formula"))) return false;
-    const bool fill = way == CellEditor::Way::Fill && m_edit.sheet == m_sheet && !m_view->selection().isOneCell();
-    auto enter = [&](bool checkRule) {
-        if (asArray) {
-            // (the selected block, or the cell alone when the selection is elsewhere)
-            const bool here = m_edit.sheet == m_sheet && block.contains(m_edit.row, m_edit.col);
-            return here ? m_session->typeArray(m_edit.sheet, block.row1, block.col1, block.row2, block.col2, text) : m_session->typeArray(m_edit.sheet, m_edit.row, m_edit.col, m_edit.row, m_edit.col, text);
-        }
-        return fill ? m_session->typeInto(m_edit.sheet, block.row1, block.col1, block.row2, block.col2, m_edit.row, m_edit.col, text, checkRule)
-                    : m_session->type(m_edit.sheet, m_edit.row, m_edit.col, text, checkRule, richNow ? &m_editRich : nullptr);
-    };
-    crunch::EditSession::Outcome o = enter(true);
-    if (!o.ok && o.rule) {
-        // the rule for the cell does not allow it: a rule that stops is told, the others ask whether to go on
-        if (askAboutRule(o)) {
-            o = enter(false);
-        } else {
-            QLineEdit *w = m_formulaBar->hasFocus() ? static_cast<QLineEdit *>(m_formulaBar) : static_cast<QLineEdit *>(m_cellEditor);
-            w->setFocus(Qt::OtherFocusReason);
-            return false;
-        }
+    // (the entry is put in by the controller; a rule that does not stop but asks is asked about here)
+    const crunch::SheetController::Entered entered = m_ctl.enterEntry(text, way, richNow ? &m_editRich : nullptr, m_edit.sheet == m_sheet, [this](const crunch::EditSession::Outcome &rule) { return askAboutRule(rule); });
+    const crunch::EditSession::Outcome &o = entered.outcome;
+    const bool fill = entered.fill;
+    if (entered.declined) {
+        QLineEdit *w = m_formulaBar->hasFocus() ? static_cast<QLineEdit *>(m_formulaBar) : static_cast<QLineEdit *>(m_cellEditor);
+        w->setFocus(Qt::OtherFocusReason);
+        return false;
     }
     if (!o.ok) {
         // the entry stays as it was typed, with the cursor where the fault is
@@ -594,45 +537,7 @@ void CrunchWindow::finishEdit(CellEditor::Way way)
     updatePointViews();   // (the outlines go, and the colors of the text in both lines)
     if (!m_calculating && !m_loading) setStatus(tr("Ready"));
     m_view->setFocus(Qt::OtherFocusReason);
-    using Way = CellEditor::Way;
-    // Tab after Tab goes on along the row, and Enter then goes down to the column the Tabs began in
-    if (way == Way::Tab || way == Way::ShiftTab) {
-        if (m_tabOriginCol < 0 || m_tabRow != qint64(row)) {
-            m_tabOriginCol = col;
-            m_tabRow = row;
-        }
-    }
-    const bool backToOrigin = way == Way::Enter && m_enterMove == EnterMove::Down && m_tabOriginCol >= 0 && m_tabRow == qint64(row);
-    const qint64 origin = m_tabOriginCol;
-    m_finishing = true;
-    switch (way) {
-    case Way::Stay:
-    case Way::Array:
-    case Way::Fill: break;
-    case Way::Enter:
-    case Way::ShiftEnter: {
-        // (Shift goes the other way)
-        const bool back = way == Way::ShiftEnter;
-        switch (m_enterMove) {
-        case EnterMove::Down: m_view->moveAfterEnter(back); break;
-        case EnterMove::Up: m_view->moveAfterEnter(!back); break;
-        case EnterMove::Right: m_view->moveAfterTab(back); break;
-        case EnterMove::Left: m_view->moveAfterTab(!back); break;
-        case EnterMove::Stay: break;
-        }
-        break;
-    }
-    case Way::Tab: m_view->moveAfterTab(false); break;
-    case Way::ShiftTab: m_view->moveAfterTab(true); break;
-    case Way::Up: m_view->moveAfterArrow(-1, 0); break;
-    case Way::Down: m_view->moveAfterArrow(1, 0); break;
-    case Way::Left: m_view->moveAfterArrow(0, -1); break;
-    case Way::Right: m_view->moveAfterArrow(0, 1); break;
-    }
-    if (backToOrigin && m_view->selection().isOneCell()) m_view->selectCell(m_view->selection().activeRow, origin);
-    if (way != Way::Tab && way != Way::ShiftTab) m_tabOriginCol = m_tabRow = -1;
-    else m_tabRow = m_view->selection().activeRow;
-    m_finishing = false;
+    m_ctl.moveAfterEntry(way, row, col);   // (the selection goes on from the cell as the key that ended the entry says)
     updateBars();
     updateQuickAnalysis();
 }
@@ -660,20 +565,9 @@ void CrunchWindow::onCellsChanged(int sheet, const std::vector<jp::grid::ValueSt
     if (m_objects) m_objects->cellsChanged(cells);
     if (!m_undoing) scheduleBarcodeSync();
     noteRowsChanged(sheet, cells);
-    if (sheet == m_sheet && m_view->sheet().showFormulas() && !cells.empty()) {
-        // (formulas typed while the formulas show widen their columns if they need: only the cells told of are measured)
-        std::vector<std::pair<quint32, quint32>> places;
-        for (size_t i = 0; i < cells.size() && i < 2000; ++i) places.emplace_back(cells[i].row, cells[i].col);
-        m_view->formulaCellsChanged(places);
-    }
     m_errorListValid = false;
-    if (sheet == m_sheet && m_view->valuesChanged(sheet, cells)) updateBars();
-    if (m_undoing && !cells.empty()) {
-        // Undo and Redo show the cell they changed
-        if (sheet != m_sheet) setActiveSheet(sheet);
-        m_view->selectCell(cells.front().row, cells.front().col);
-        m_view->ensureVisible(cells.front().row, cells.front().col);
-    }
+    // (the grid's part: wider columns for formulas that show, the values drawn again, and the cell Undo or Redo changed shown)
+    if (m_ctl.cellsChanged(sheet, m_sheet, cells, [this](int other) { setActiveSheet(other); })) updateBars();
 }
 
 void CrunchWindow::clearSelection()

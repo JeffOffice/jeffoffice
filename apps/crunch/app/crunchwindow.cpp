@@ -451,6 +451,8 @@ void CrunchWindow::buildCentral()
     m_formulaBar->installEventFilter(this);
     m_cellEditor->installEventFilter(this);   // (the keys of pointing)
     m_view->installEventFilter(this);   // (Tab and Enter on the grid)
+    m_ctl.attach({m_view, m_cellEditor, m_formulaBar, m_nameBox, m_tabs}, &m_values);
+    m_ctl.setPlacer([this] { placeEditor(); });
     createFormulaHelper();
 }
 
@@ -1071,29 +1073,8 @@ void CrunchWindow::updateBars()
     showNameInBox();
     if (m_edit.active) return;   // (the formula bar holds what is being typed)
     if (m_linkBarId >= 0 && m_linkBarId == pickedObject()) return;   // (the bar shows the picked shape's link)
-    // The formula bar takes about 20 milliseconds to be given 32,000 characters, whenever the cursor moves on to a cell that has them: it is given a part of a long text (with "…"
-    // after it) until it is clicked into or tabbed to, and the whole of it then.
-    constexpr int kShown = 2000;
-    m_formulaFull = m_view->activeCellText();
-    if (m_session && m_loaded) m_formulaFull = m_session->barText(m_sheet, quint32(std::max<qint64>(0, m_view->selection().activeRow)), quint32(std::max<qint64>(0, m_view->selection().activeCol)), m_formulaFull);
-    const QString barText = m_formulaFull.size() <= kShown || m_formulaBar->hasFocus() ? m_formulaFull : m_formulaFull.left(kShown) + QChar(0x2026);
-    // (the same text with the cursor at its start and nothing selected, as an edit that moved the cell leaves it: the bar is not drawn again for it)
-    if (m_formulaBar->text() != barText || m_formulaBar->cursorPosition() != 0 || m_formulaBar->hasSelectedText()) {
-        m_formulaBar->setText(barText);
-        m_formulaBar->setCursorPosition(0);
-    }
-    // (the bar shows the formula of the cell that fills a cell a spill fills, greyed: it is not that cell's own)
-    bool filled = false;
-    if (m_session && m_loaded) {
-        if (const auto *calc = m_session->calculation())
-            filled = calc->isSpillMember(m_sheet, quint32(std::max<qint64>(0, m_view->selection().activeRow)), quint32(std::max<qint64>(0, m_view->selection().activeCol)));
-    }
-    if (filled != m_formulaBarGreyed) {
-        QPalette grey = m_formulaBar->palette();
-        grey.setColor(QPalette::Text, grey.color(QPalette::Disabled, QPalette::Text));
-        m_formulaBar->setPalette(filled ? grey : QPalette());
-        m_formulaBarGreyed = filled;
-    }
+    // (what the cell holds, in the formula bar: a part of a long text until it is clicked into; greyed for a cell a spill fills)
+    m_formulaFull = m_ctl.refreshBar(m_sheet);
     updateFormatState(false);
 }
 
