@@ -276,38 +276,15 @@ void CrunchWindow::fillDragged(const grid::GridRange &source, const grid::GridRa
 {
     if (m_edit.active) commitEdit(CellEditor::Way::Stay);
     if (m_edit.active || !editingAllowed()) return;
-    using Dir = crunch::EditSession::FillDirection;
-    Dir direction = Dir::Down;
-    qint64 count = 0;
-    if (extent.row2 > source.row2) {
-        direction = Dir::Down;
-        count = extent.row2 - source.row2;
-    } else if (extent.row1 < source.row1) {
-        direction = Dir::Up;
-        count = source.row1 - extent.row1;
-    } else if (extent.col2 > source.col2) {
-        direction = Dir::Right;
-        count = extent.col2 - source.col2;
-    } else if (extent.col1 < source.col1) {
-        direction = Dir::Left;
-        count = source.col1 - extent.col1;
-    }
-    if (count <= 0) return;
-    CellRange from;
-    from.valid = true;
-    from.row1 = quint32(source.row1);
-    from.col1 = quint32(source.col1);
-    from.row2 = quint32(source.row2);
-    from.col2 = quint32(source.col2);
-    crunch::EditSession::FillOptions options;
-    if (ctrl) {
-        const bool single = source.rows() == 1 && source.cols() == 1;
-        const bool number = single && m_session->valueAt(m_sheet, from.row1, from.col1).isNumber();
-        options.kind = number ? crunch::EditSession::FillKind::Linear : crunch::EditSession::FillKind::Copy;
-    }
     const qint64 before = m_loader.changesMade();
     const int stepsBefore = m_session->undoStack()->index();
-    const crunch::EditSession::Outcome o = m_session->fill(m_sheet, from, direction, quint32(std::min<qint64>(count, 0x7FFFFFFF)), options);
+    const crunch::SheetController::Filled f = m_ctl.fillBlock(m_sheet, source, extent, ctrl);
+    if (!f.done) return;
+    const CellRange from = f.from;
+    const auto direction = f.direction;
+    const crunch::EditSession::FillOptions options = f.options;
+    const quint32 count = f.count;
+    const crunch::EditSession::Outcome o = f.outcome;
     if (!o.ok) {
         notice(tr("Fill"), o.problem);
         return;
@@ -323,7 +300,7 @@ void CrunchWindow::fillDragged(const grid::GridRange &source, const grid::GridRa
         m_lastFill.index = m_session->undoStack()->index();
         m_lastFill.from = from;
         m_lastFill.direction = direction;
-        m_lastFill.count = quint32(std::min<qint64>(count, 0x7FFFFFFF));
+        m_lastFill.count = count;
         m_lastFill.kind = options.kind;
         m_lastFill.extent = extent;
         m_lastFill.single = source.rows() == 1 && source.cols() == 1;
