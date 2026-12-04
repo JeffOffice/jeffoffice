@@ -125,8 +125,10 @@ xargs -P "$jobs" -L 1 bash -c 'id=$1; prog=$2; shard=$3; shift 3; started=$(date
     rm -f "$id.done"; export JP_DONE_FILE="$PWD/$id.done"
     "build/$prog'"$ext"'" "$@" -v1 -o "$id-results.txt,txt" -o -,txt > "$id.log" 2>&1 &
     pid=$!
+    # (the real status of the program is collected with wait on every path where it is gone, and is the code of the part; 97 = given up at exit, with a zero status. Many test programs
+    # (QTEST_MAIN) never write a done file, so a missing one with status 0 is no failure, Dec 4 2026)
     if bash tools/ci_wait_exit.sh "$pid" "$id" > "$id.stuck" 2>&1; then wait "$pid"; echo $? > "$id.code"
-    else cat "$id.stuck" >> "$id.log"; c=$(cat "$id.done"); echo $(( c == 0 ? 97 : c )) > "$id.code"; fi
+    else cat "$id.stuck" >> "$id.log"; c=$(cat "$id.done" 2>/dev/null); echo $(( ${c:-0} == 0 ? 97 : c )) > "$id.code"; fi
     echo "$id finished in $(( $(date +%s) - started )) s"' _ < "$parts"
 
 # (macOS has no timeout command; Homebrew's coreutils name it gtimeout; without either, the debugger runs unbounded under the step's own time limit)

@@ -10,8 +10,11 @@ os=$(uname -s)
 
 alive() {
     kill -0 "$pid" 2>/dev/null || return 1
-    # (a program that has ended and is not yet collected shows as a zombie on Linux)
-    if [ "$os" = Linux ]; then [ "$(awk '{print $3}' /proc/"$pid"/stat 2>/dev/null)" != Z ] || return 1; fi
+    # (a program that has ended and is not yet collected shows as a zombie on Linux; one collected between the kill and this read has no stat at all: an unreadable stat means ended, Dec 4 2026)
+    if [ "$os" = Linux ]; then
+        st=$(sed 's/^.*) //' /proc/"$pid"/stat 2>/dev/null | awk '{print $1}')
+        [ -n "$st" ] && [ "$st" != Z ] || return 1
+    fi
     return 0
 }
 
@@ -46,19 +49,20 @@ evidence() {
     esac
 }
 
-last=""; same=0; n=0; reason=""
+last=""; same=0; n=0; reason=""; gaveup=0
 while alive; do
     if [ -f "$id.done" ]; then
         n=$((n + 1))
         c=$(cpu)
         if [ -n "$c" ] && [ "$c" = "$last" ]; then same=$((same + 1)); else same=0; fi
         last=$c
-        if [ "$same" -ge "$idle_limit" ]; then reason="used no CPU for $same polls in a row (${poll} s each)"; break; fi
-        if [ "$n" -ge "$cap" ]; then reason="still there $n polls (${poll} s each) after its run ended"; break; fi
+        if [ "$same" -ge "$idle_limit" ]; then reason="used no CPU for $same polls in a row (${poll} s each)"; gaveup=1; break; fi
+        if [ "$n" -ge "$cap" ]; then reason="still there $n polls (${poll} s each) after its run ended"; gaveup=1; break; fi
     fi
     sleep "$poll"
 done
-alive || exit 0
+# (only a program given up on is stuck: one that left the loop because it ended is never asked about again)
+[ "$gaveup" = 1 ] || exit 0
 evidence
 echo "$id: STUCK AT EXIT: the run finished (exit code $(cat "$id.done")) and process $pid $reason"
 exit 1
