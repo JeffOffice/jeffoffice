@@ -76,12 +76,15 @@ bool EditSession::purgeSliceHeld(Calculation *calc, qint64 budget, bool *dropped
 
 bool EditSession::purgeSome(qint64 budget)
 {
-    std::unique_ptr<WorkbookLoader::Hold> hold = m_loader->hold();
-    if (!hold) return false;
-    letGoOfLines(hold->calculation());   // (the records of the steps that were forgotten since)
-    bool dropped = false;
-    const bool more = purgeSliceHeld(hold->calculation(), budget, &dropped);
-    if (dropped) hold->changed();   // (nodes were dropped: the worker goes on from where it was)
+    bool dropped = false, more = false;
+    {
+        std::unique_ptr<WorkbookLoader::Hold> hold = m_loader->hold();
+        if (!hold) return false;
+        letGoOfLines(hold->calculation());   // (the records of the steps that were forgotten since)
+        more = purgeSliceHeld(hold->calculation(), budget, &dropped);
+        if (dropped) hold->changed();   // (nodes were dropped: the worker goes on from where it was)
+    }
+    if (dropped) m_loader->settle();   // (in the in-thread mode what that made is worked out and told before this returns, as after any change; nothing with a worker)
     return more;
 }
 

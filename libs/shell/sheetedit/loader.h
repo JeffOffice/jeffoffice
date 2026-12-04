@@ -90,11 +90,19 @@ constexpr qint64 kInThreadMaxFormulas = 5000;         // the formulas of all its
 constexpr qint64 kInThreadMaxBytes = qint64(4) << 20;       // the bytes of the package it is given
 constexpr qint64 kInThreadMaxInflated = qint64(32) << 20;   // and what all its parts may come to once inflated (a package that inflates to more is refused as it is read)
 constexpr int kInThreadMaxSheets = 32;
-// The work of one pass in this mode: slices of this many steps; at most this many slices, which ends the pass as a recalculation that took the steps it may does (CalcBatch::overBudget);
-// the steps all the slices of one recalculation may take together; and the passes one call runs (a batch handler that changes something starts another).
+// The work of one pass in this mode, all counted in steps (Evaluator::charge), none by a clock. A workbook inside the limits above is worked out whole unless its formulas need more than the steps below
+// in all: then every formula not worked out has the error (#VALUE!) and not the file's value, the batch says overBudget in this pass and in every later one that leaves any (see refusedCount), and
+// the next change that touches such a formula, or Recalculate, works it out again.
+//   kInThreadFormulaSteps: the most one formula may take (the engine's own limit is 50,000,000): a formula past it has the error, in the step it goes past, so none holds the calling thread.
+//   kInThreadRecalcSteps: the most the formulas of one recalculation take together; the check is made before each formula starts, so a pass takes at most kInThreadRecalcSteps + kInThreadFormulaSteps
+//   steps (50,500,000: at the 15 to 30 nanoseconds a step takes, about 1.5 seconds at the very worst; the 5,000 formulas the workbook may have take 100,000 steps each on average). A call runs one
+//   pass, or more only when a batch handler changes something itself, and ends at the first that took the steps it may.
+//   kInThreadSliceSteps: a pass is made in slices of this many steps (a slice ends after the formula that passes it), so it takes at most kInThreadRecalcSteps / kInThreadSliceSteps + 1 slices (501), and
+//   kInThreadMaxSlices (above that, with room for the passes that start again) ends a pass that is somehow still going as one that took the steps it may.
 constexpr qint64 kInThreadSliceSteps = 100000;
-constexpr int kInThreadMaxSlices = 200;
-constexpr qint64 kInThreadRecalcSteps = 2000000;
+constexpr int kInThreadMaxSlices = 700;
+constexpr qint64 kInThreadFormulaSteps = 500000;
+constexpr qint64 kInThreadRecalcSteps = 50000000;
 constexpr int kInThreadMaxPasses = 8;
 
 // The sheet to show first: the one the file says was open if it is a worksheet that is shown, else the first that is; -1 for none.
@@ -162,6 +170,9 @@ public:
     // For tests: the steps of a slice and the most slices of a pass in the in-thread mode (before the workbook is opened), and the slices the last pass took.
     void setSlicesForTest(qint64 steps, int maxSlices);
     int lastPassSlicesForTest() const { return m_state ? m_state->lastSlices : 0; }
+    qint64 lastPassStepsForTest() const { return m_state ? m_state->lastSteps : 0; }   // (the steps the formulas of the last pass took: what kInThreadRecalcSteps and kInThreadFormulaSteps bound)
+    // In the in-thread mode: whether every formula is worked out as of the last pass (false while any has the error for want of steps: the last batch said overBudget). Always true with a worker, which says it in its batches.
+    bool calculationComplete() const { return !m_state || !m_state->inThread || !m_state->book.lastOver; }
     // For tests: the waits of 10 milliseconds that the session makes when a hold is refused for the moment (sheetedit), counted since the program began; the in-thread mode makes none.
     static void noteHoldWait();
     static qint64 holdWaitsForTest();
@@ -172,13 +183,14 @@ public:
     bool recalculate();
     // Works out the formulas of one sheet (and whatever else was waiting: what they read may be among it); for a workbook that is worked out by hand.
     bool recalculateSheet(int sheet);
-    // Whether the workbook is worked out by hand: the worker does nothing at an edit, and works out only what recalculate and recalculateSheet ask for. The last batch of each change says
+    // Whether the workbook is worked out by hand (refused, with no change, in the in-thread mode): the worker does nothing at an edit, and works out only what recalculate and recalculateSheet ask for. The last batch of each change says
     // that formulas are waiting (CalcBatch::due). Going back to automatic works out what waits.
     void setManual(bool manual);
     // Whether the what-if (data) tables are worked out with the formulas (true), or only when the whole workbook is (false: a workbook set to leave tables by hand, or by hand altogether).
     void setTablesAutomatic(bool automatic);
     // Before start(): whether a workbook that its file sets to be worked out by hand is (true, the default); the tools that compare every formula with the file's result say false.
-    void setManualAllowed(bool allowed) { m_manualAllowed = allowed; }
+    // (in the in-thread mode a workbook is never worked out by hand: its file's setting is ignored for calculating and kept for the save, and this does nothing)
+    void setManualAllowed(bool allowed) { m_manualAllowed = allowed && !m_inThread; }
 
     // ---- changing the cells, on the window's thread
     // The calculation and the cells are the worker's while it works the formulas out. The window reads cells and Calculation::content directly beside it, which is a KNOWN DATA RACE (the worker's
@@ -244,7 +256,8 @@ private:
     struct PassBook {
         bool everCircular = false, lastDue = false;
         qint64 lastCircular = 0;
-        bool lastOver = false, passOver = false;   // (a pass took the steps it may: said once, in the last batch)
+        bool lastOver = false, passOver = false;   // (a pass took the steps it may, or formulas still have the error for want of them: said in the last batch of every pass that leaves any)
+        bool lastTook = false;                      // (the last pass itself took the steps it may)
         std::vector<jp::office::sheet::Calculation::CircularCell> lastCells;
         bool first = true;   // (the first pass is made even when nothing is to be worked out, so that the window is told it is over)
         qint64 toldEpoch = -1, lastCalcEpoch = -1, circles = 0;   // (by hand: the changes the window has been told of; and the formulas found in circles since the pass began)
@@ -273,6 +286,7 @@ private:
         bool inThread = false;                // no worker: see setInThread
         qint64 sliceSteps = kInThreadSliceSteps;   // (the in-thread pass: the steps of a slice, and the slices it may take; set for the read, a test changes them)
         int maxSlices = kInThreadMaxSlices;
+        qint64 lastSteps = 0;
         int lastSlices = 0;                   // the slices the last in-thread pass took
         PassBook book;                        // what the passes remember of each other (both ways of working share it)
         void updateHalt() { halt.store(stopCalc.load() || holds.load() > 0 || cancel.load()); }

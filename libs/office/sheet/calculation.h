@@ -64,6 +64,7 @@ struct CalcOptions {
     bool lazyGraph = true;            // load() tells the dependency graph what the formulas read when it is first needed (an edit, a recalculation that marks from it, a question), not while the workbook is read
     qint64 workLimit = 0;             // steps for one formula; 0: the engine's own
     qint64 recalcWorkLimit = 0;       // the most steps a recalculation takes in all its slices; 0: kMaxRecalcWork
+    bool errorWhenRefused = false;    // with keepApart: a formula that is not worked out for want of steps or room, or that goes past its steps, has the error (#VALUE!) and is counted (refusedCount), not the file's value
     qint64 maxHeldBytes = 0;          // the most bytes the texts and arrays that formulas gave may take together; 0: kMaxHeldBytes
     qint64 maxGraphBytes = jp::calc::DependencyGraph::kDefaultBytes;   // what the graph may take; the formulas past it are not tracked and are worked out in every recalculation
     double now = 0;                   // 0: the clock is read at each recalculation; else the day number NOW and TODAY give
@@ -269,6 +270,7 @@ public:
     // What the indexes did (for the tests and the bench); `useLookupIndexes(false)` reads every lookup's range from the cells, as before the indexes.
     jp::calc::LookupStats lookupStats() const { return m_lookupCache.stats(); }
     // The formulas the graph has not been told about yet (see CalcOptions::lazyGraph); 0 once something has used the graph.
+    qint64 refusedCount() const;   // (errorWhenRefused) the formulas that have the error for want of steps or room, and have not been worked out since
     qint64 workUsed() const { return m_workUsed; }   // the steps the last recalculation took
     qint64 graphPendingCount() const { return qint64(m_graphPending.size()); }
     // For tests: says that lines of the sheets were put in or taken out since the formulas were left, as the graph is told them.
@@ -1388,6 +1390,7 @@ private:
     static qint64 heldByValue(const jp::calc::Value &v);
     jp::calc::Value fitToRange(const Node &n, const jp::calc::Value &v) const;
     qint64 m_registrations = 0;
+    std::set<quint32> m_refusedIds;   // (errorWhenRefused) the formulas that have that error
     std::vector<quint32> m_deferred;   // the formulas left for want of steps, which keep the results they have until the next recalculation works them out
     qint64 m_workUsed = 0, m_workLimit = kMaxRecalcWork;   // the steps this recalculation has taken in all its slices, and the most it may
     qint64 m_heldBytes = 0, m_heldLimit = kMaxHeldBytes;

@@ -108,7 +108,10 @@ EditSession::Outcome EditSession::pushSheetEdit(SheetEdit edit, const QString &t
     step.sheets.push_back(std::move(edit));
     step.tables = std::move(tables);
     step.cells = std::move(cells);
-    pushStep(std::move(step), text);
+    if (!pushStep(std::move(step), text)) {
+        out.ok = false;
+        out.problem = m_growthRefusal;
+    }
     return out;
 }
 

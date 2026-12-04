@@ -1370,6 +1370,12 @@ public:
     // from the web (WEBSERVICE, STOCKHISTORY, IMAGE, RTD) is not accepted when typed: no function of the engine does fetch, and this keeps it so.
     void setNeverFollowLinks(bool on);
     bool neverFollowLinks() const { return m_neverFollowLinks; }
+    // In the in-thread mode a macro (beginMacro ... endMacro) is worked out and told when it ends, not at each step in it: the values are final at endMacro (call loader.settle() to force them sooner),
+    // as they are at the return of every edit made outside one. The same for a step made while a Hold is taken or from a calcBatch handler: settle() does nothing there, and the next edit's settle does it.
+    // Whether every formula is worked out as of the last pass (false while some have the error for want of steps: see kInThreadRecalcSteps), and the sentence that says so for the person (empty when
+    // all are): the page that hosts the sheet shows these words, it does not make its own. Recalculate (the loader's) tries the formulas again.
+    bool calculationComplete() const { return !m_loader || m_loader->calculationComplete(); }
+    QString calculationNote() const;
     void setNoFetchFunctions(bool on) { m_noFetch = on; }
     bool noFetchFunctions() const { return m_noFetch; }
     QString linkTypedReferences(const QString &typed);
@@ -1527,6 +1533,8 @@ Q_SIGNALS:
     void sizesChanged(int sheet);
     // A step of the undo stack could not be undone or done again (the workbook could not be held, or the edit was refused): Undo and Redo of every step are given up, and this says so.
     void stepFailed(const QString &what);
+    // The in-thread mode refused a change that would take the workbook past its cells or formulas (nothing was changed); the words are the same as the refused call's `problem`.
+    void stepRefused(const QString &words);
     // A fill that was put in slice by slice is all in (startFill).
     void fillFinished();
     // The tables of a sheet changed (made, taken out, resized, restyled, or renamed, by a step, Undo, or Redo): the window draws the sheet again.
@@ -1599,7 +1607,13 @@ private:
     void forgetDeletesInFile();
     // Puts a step on the undo stack (done, as pushed) and keeps the stack within its bytes.
     // `alreadyDone`: the step was put in a slice at a time already (see SlicedPush): it is put on the stack and not done again.
-    void pushStep(Step step, const QString &text, bool alreadyDone = false);
+    // False when the loader's in-thread mode refuses the step for what it would add to the workbook (see refuseGrowth): nothing is done, and m_growthRefusal says why.
+    bool pushStep(Step step, const QString &text, bool alreadyDone = false);
+    // In the in-thread mode: whether `cells` more cells or `formulas` more formulas would take the workbook past kInThreadMaxCells or kInThreadMaxFormulas (the numbers are what the change adds
+    // at the most, counted before it is made); true, with m_growthRefusal and `stepRefused` told, if they would. Always false with a worker.
+    bool refuseGrowth(qint64 cells, qint64 formulas);
+    bool refuseGrowthOf(const Step &step);
+    QString m_growthRefusal;
     bool amendTopStep(std::vector<ObjectEdit> edits);
     // A text typed in a cell of a table's header row: the column is renamed (the formulas that name it follow, and the table's part when the workbook is saved).
     Outcome typeInHeader(int sheet, quint32 row, quint32 col, int table, int column, const QString &typed);

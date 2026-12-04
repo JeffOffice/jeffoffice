@@ -13,6 +13,7 @@
 #include <QFile>
 #include <QElapsedTimer>
 #include <QFileInfo>
+#include <QLocale>
 #include <QMetaObject>
 #include <QRegularExpression>
 #include <QThread>
@@ -201,6 +202,7 @@ bool WorkbookLoader::setInThread(bool on)
 {
     if (m_state) return m_inThread == on;   // (not switched in the middle of a session)
     m_inThread = on;
+    if (on) m_manualAllowed = false;   // (a hosted sheet is always automatic: a file's setting to be worked out by hand is kept for the save and ignored for calculating)
     return true;
 }
 
@@ -231,7 +233,7 @@ bool WorkbookLoader::startBytes(const QByteArray &bytes, QString *why)
             Q_EMIT finished(false, text);
             return false;
         };
-        if (bytes.size() > kInThreadMaxBytes) return refuse(QCoreApplication::translate("jp::crunch::Loader", "This worksheet is too large to edit here."));
+        if (bytes.size() > kInThreadMaxBytes) return refuse(QCoreApplication::translate("jp::crunch::Loader", "This workbook is too large to edit here."));
         if (!loadFirstScreen(QString(), result.get(), cancelled, &problem, nullptr, bytes, QString(), true)) return refuse(problem);
         Q_EMIT firstScreen();
         if (!loadWhole(result.get(), cancelled, nullptr, &state->cancel, &state->pace, true, &problem)) return refuse(problem);
@@ -312,6 +314,7 @@ bool WorkbookLoader::recalculateSheet(int sheet)
 void WorkbookLoader::setManual(bool manual)
 {
     if (!m_state) return;
+    if (m_state->inThread && manual) return;
     m_state->manual = manual;
     m_state->wake.notify_all();
     if (m_state->inThread && !manual) settle();   // (going back to automatic works out what waits)
@@ -467,7 +470,11 @@ bool loadWhole(LoadedBook *out, const std::function<bool()> &cancelled, const st
     options.goRoundCircles = true;             // and a circle is gone round when the workbook is set to
     options.workOutTables = true;              // and the columns of tables are worked out (a formula that names them is no longer kept as the file has it)
     options.workOutDataTables = true;          // and so are the cells of what-if tables (the yardstick of the tools leaves them as the file has them)
-    if (inThread) options.recalcWorkLimit = kInThreadRecalcSteps;   // (a recalculation that takes this many steps leaves the formulas it has not worked out, as one that takes the most it may does)
+    if (inThread) {
+        options.recalcWorkLimit = kInThreadRecalcSteps;   // (a recalculation that takes this many steps gives the formulas it has not worked out the error: see kInThreadRecalcSteps)
+        options.workLimit = kInThreadFormulaSteps;         // (and a formula that goes past its own bound has it)
+        options.errorWhenRefused = true;
+    }
     // (the links to other workbooks of an .xlsx file: its formulas that read them are kept as the file stored them until the person updates the links, and are worked out from the stored values or the source after)
     // (a workbook read from the older binary form or an OpenDocument file has its links listed the same way, in the numbers its formulas use, so a link a person adds comes after them)
     out->externals = jp::office::sheet::ExternalBooks::read(*out->book, out->path.isEmpty() ? QString() : QFileInfo(out->path).absolutePath(), out->path.isEmpty() ? QDateTime() : QFileInfo(out->path).lastModified());
@@ -517,9 +524,12 @@ bool loadWhole(LoadedBook *out, const std::function<bool()> &cancelled, const st
         };
         qint64 cellsAll = 0;
         for (int i = 0; i < calc->sheetCount(); ++i) cellsAll += qint64(calc->sheet(i).cells.cellCount());
-        if (tooMany || cellsAll > kInThreadMaxCells) return refuse(QCoreApplication::translate("jp::crunch::Loader", "This worksheet has more than %1 cells, which is more than can be edited here.").arg(kInThreadMaxCells));
-        if (!whole) return refuse(QCoreApplication::translate("jp::crunch::Loader", "This worksheet could not be read whole, so it can't be edited here."));
-        if (calc->formulaCount() > kInThreadMaxFormulas) return refuse(QCoreApplication::translate("jp::crunch::Loader", "This worksheet has more than %1 formulas, which is more than can be edited here.").arg(kInThreadMaxFormulas));
+        if (tooMany || cellsAll > kInThreadMaxCells) return refuse(QCoreApplication::translate("jp::crunch::Loader", "This workbook has more than %1 cells in all its sheets, which is too many to edit here.").arg(QLocale().toString(kInThreadMaxCells)));
+        if (!whole) return refuse(QCoreApplication::translate("jp::crunch::Loader", "This workbook could not be read completely, so it can't be edited here."));
+        if (calc->formulaCount() > kInThreadMaxFormulas) return refuse(QCoreApplication::translate("jp::crunch::Loader", "This workbook has more than %1 formulas in all its sheets, which is too many to edit here.").arg(QLocale().toString(kInThreadMaxFormulas)));
+        // (a table declared over more rows than a sheet may hold cells is refused as the cells are: a formula typed in one of its columns would fill all of them)
+        for (const jp::office::sheet::Table &t : out->book->tables())
+            if (qint64(t.dataLast()) - qint64(t.row1) + 1 > kInThreadMaxCells) return refuse(QCoreApplication::translate("jp::crunch::Loader", "This workbook has a table with more than %1 rows, which is too many to edit here.").arg(QLocale().toString(kInThreadMaxCells)));
     }
     if (!whole) out->problem = QCoreApplication::translate("jp::crunch::Loader", "Some of the workbook could not be read whole: %1.").arg(calc->notWhole().join(QStringLiteral(", ")));
     // the grid's geometry of each sheet
@@ -586,7 +596,8 @@ void WorkbookLoader::endPass(State &state, Calculation *calc, PassBook &book, bo
     book.lastDue = state.manual.load() && state.changes.load() > book.lastCalcEpoch && !(asked && !askedAll && !calc->isDirty());
     book.lastCells.clear();
     book.lastCircular = book.everCircular && !stopped ? calc->circularCells(&book.lastCells, 10000) : 0;
-    book.lastOver = book.passOver && !stopped;
+    book.lastTook = book.passOver && !stopped;
+    book.lastOver = (book.passOver || calc->refusedCount() > 0) && !stopped;   // (formulas with the error for want of steps keep saying so until they are worked out)
     book.passOver = false;
 }
 
@@ -750,7 +761,7 @@ bool WorkbookLoader::settle()
     bool any = false;
     for (int passes = 0; passes < kInThreadMaxPasses && runPassHere(); ++passes) {
         any = true;
-        if (m_state->book.lastOver) break;   // (a pass that took the steps it may is the end of this call: the batch said so, and what it left waits for the next change)
+        if (m_state->book.lastTook) break;   // (a pass that took the steps it may is the end of this call: the batch said so, and what it left waits for the next change)
     }
     m_settling = false;
     return any;
@@ -768,6 +779,7 @@ bool WorkbookLoader::runPassHere()
     qint64 epoch = 0;
     std::unique_lock<std::mutex> lock(state->model);
     int slices = 0;
+    qint64 steps = 0;
     // (a pass that is still going after this many slices ends as one that took the steps it may: the formulas it has not worked out keep their results, and the batch says so)
     auto tooLong = [&] {
         if (slices < state->maxSlices) return false;
@@ -781,6 +793,7 @@ bool WorkbookLoader::runPassHere()
         for (;;) {
             const Calculation::Progress p = calc->recalculateFresh(state->sliceSteps, nullptr, 0);
             ++slices;
+            steps += p.work;
             if (p.finished || state->cancel.load()) break;
             if (p.cancelled) calc->settle();
             if (tooLong()) break;
@@ -788,6 +801,7 @@ bool WorkbookLoader::runPassHere()
     } else for (;;) {
         const Calculation::Progress p = calc->recalculate(state->sliceSteps, nullptr, 0);
         ++slices;
+        steps += p.work;
         book.circles += p.circular;
         if (p.overBudget) book.passOver = true;
         if (p.cancelled) {
@@ -811,6 +825,7 @@ bool WorkbookLoader::runPassHere()
         }
     }
     state->lastSlices = slices;
+    state->lastSteps = steps;
     if (state->cancel.load()) return false;
     endPass(*state, calc, book, paused, asked, askedAll, stopped, epoch);
     const qint64 total = std::max<qint64>(1, calc->formulaCount());

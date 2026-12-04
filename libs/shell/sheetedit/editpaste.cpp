@@ -261,7 +261,10 @@ EditSession::Outcome EditSession::pasteChanges(int sheet, const CellRange &targe
     out.range.row2 = sheetRow(totalRows - 1);
     out.range.col2 = target.col1 + quint32(totalCols) - 1;
     if (step.cells.empty() && step.merges.empty()) return out;
-    pushStep(std::move(step), text);
+    if (!pushStep(std::move(step), text)) {
+        out.ok = false;
+        out.problem = m_growthRefusal;
+    }
     return out;
 }
 
@@ -467,6 +470,11 @@ EditSession::Outcome EditSession::pasteText(int sheet, const CellRange &target, 
     quint32 width = 0;
     for (const QStringList &row : table) width = std::max<quint32>(width, quint32(row.size()));
     const quint32 blockRows = o.transpose ? width : quint32(table.size()), blockCols = o.transpose ? quint32(table.size()) : width;
+    if (qint64(blockRows) * blockCols > kInThreadMaxCells && refuseGrowth(qint64(blockRows) * blockCols, 0)) {   // (in the in-thread mode: a block bigger than the workbook may be is refused before the step is built; what a smaller one adds is counted in pushStep)
+        out.ok = false;
+        out.problem = m_growthRefusal;
+        return out;
+    }
     using Op = PasteOptions::Operation;
     struct FileForm {
         bool &flag;

@@ -957,6 +957,7 @@ void ExternalBooks::setTarget(int index, const QString &target)
 
 ExternalBooks::State ExternalBooks::state(int index) const
 {
+    if (d->neverRead.load()) return State::Unreadable;   // (links are not followed: no file is asked about, and none can be read)
     QString path;
     bool unreadable = false;
     QDateTime ref;

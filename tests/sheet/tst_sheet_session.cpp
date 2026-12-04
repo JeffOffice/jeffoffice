@@ -138,6 +138,59 @@ QByteArray ringBook(int n, bool iterate)
     return sheettest::buildXlsx({sheettest::worksheet(rows)}, QByteArray(), QString(), iterate ? QStringLiteral("iterate=\"1\" iterateCount=\"32767\" iterateDelta=\"0\"") : QString());
 }
 
+// `nums` numbers in A1:A<nums> and `count` formulas in column C that all read column A (and so every edit of A1 makes them all be worked out again).
+QByteArray readersBook(int nums, int count, const QString &formula, const QString &calcPr = QString())
+{
+    QString rows;
+    for (int r = 1; r <= std::max(nums, count); ++r) {
+        rows += QStringLiteral("<row r=\"%1\">").arg(r);
+        if (r <= nums) rows += QStringLiteral("<c r=\"A%1\"><v>%1</v></c>").arg(r);
+        if (r <= count) rows += QStringLiteral("<c r=\"C%1\"><f>%2</f><v>0</v></c>").arg(r).arg(formula);
+        rows += QStringLiteral("</row>");
+    }
+    return sheettest::buildXlsx({sheettest::worksheet(rows)}, QByteArray(), QString(), calcPr);
+}
+
+// A workbook with a table over A1:C<n> of which only the header and one row are in the file.
+QByteArray tableBook(int n)
+{
+    const QString ns = QStringLiteral("http://schemas.openxmlformats.org/spreadsheetml/2006/main");
+    const QString ref = QStringLiteral("A1:C%1").arg(n);
+    const QString tbl = QStringLiteral("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<table xmlns=\"%1\" id=\"1\" name=\"T\" displayName=\"T\" ref=\"%2\" totalsRowShown=\"0\"><autoFilter ref=\"%2\"/>"
+                                       "<tableColumns count=\"3\"><tableColumn id=\"1\" name=\"Region\"/><tableColumn id=\"2\" name=\"Q1\"/><tableColumn id=\"3\" name=\"Total\"/></tableColumns><tableStyleInfo name=\"TableStyleMedium2\" showRowStripes=\"1\"/></table>")
+                            .arg(ns, ref);
+    const QString rows = QStringLiteral("<row r=\"1\"><c r=\"A1\" t=\"inlineStr\"><is><t>Region</t></is></c><c r=\"B1\" t=\"inlineStr\"><is><t>Q1</t></is></c><c r=\"C1\" t=\"inlineStr\"><is><t>Total</t></is></c></row>"
+                                        "<row r=\"2\"><c r=\"A2\"><v>1</v></c><c r=\"B2\"><v>5</v></c><c r=\"C2\"><v>10</v></c></row>");
+    return sheettest::withTables(sheettest::buildXlsx({sheettest::worksheet(rows)}), {tbl});
+}
+
+// A formula that takes a lot of steps: `terms` of `piece` joined by `joiner`, inside `outer`.
+QString heavy(const QString &outer, const QString &piece, const QString &joiner, int terms)
+{
+    QStringList parts;
+    for (int i = 0; i < terms; ++i) parts << piece;
+    return QStringLiteral("%1(%2)").arg(outer, parts.join(joiner));
+}
+
+// A workbook whose cell A1 reads the first cell of an external link (the file stores 42 for it); the source file the link names is `source`.
+QByteArray linkedBook(const QString &source)
+{
+    QMap<QString, QByteArray> parts;
+    if (!jp::readZip(sheettest::buildXlsx({sheettest::worksheet(QStringLiteral("<row r=\"1\"><c r=\"A1\"><f>[1]Sheet1!A1</f><v>42</v></c></row>"))}), parts)) return QByteArray();
+    parts[QStringLiteral("xl/externalLinks/externalLink1.xml")] =
+        QByteArrayLiteral("<externalLink xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\"><externalBook r:id=\"rId1\">"
+                          "<sheetNames><sheetName val=\"Sheet1\"/></sheetNames><sheetDataSet><sheetData sheetId=\"0\"><row r=\"1\"><cell r=\"A1\"><v>42</v></cell></row></sheetData></sheetDataSet></externalBook></externalLink>");
+    parts[QStringLiteral("xl/externalLinks/_rels/externalLink1.xml.rels")] =
+        ("<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/externalLinkPath\" Target=\""
+         + source.toHtmlEscaped() + "\" TargetMode=\"External\"/></Relationships>").toUtf8();
+    parts[QStringLiteral("[Content_Types].xml")].replace("</Types>", "<Override PartName=\"/xl/externalLinks/externalLink1.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.externalLink+xml\"/></Types>");
+    parts[QStringLiteral("xl/_rels/workbook.xml.rels")].replace("</Relationships>", "<Relationship Id=\"rIdEx\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/externalLink\" Target=\"externalLinks/externalLink1.xml\"/></Relationships>");
+    parts[QStringLiteral("xl/workbook.xml")].replace("</sheets>", "</sheets><externalReferences><externalReference r:id=\"rIdEx\"/></externalReferences>");
+    jp::ZipWriter z;
+    for (auto it = parts.begin(); it != parts.end(); ++it) z.add(it.key(), it.value(), true);
+    return z.finish();
+}
+
 } // namespace
 
 class SheetSessionTests : public QObject {
@@ -287,19 +340,19 @@ private Q_SLOTS:
         {   // 25,000 cells
             Host h;
             QVERIFY(!h.openBytes(bigBook(1000, 25, false), true));
-            QVERIFY2(h.error.contains(QStringLiteral("20000")), qPrintable(h.error));
+            QVERIFY2(h.error.contains(QLocale().toString(jp::crunch::kInThreadMaxCells)), qPrintable(h.error));
         }
         {   // a million formulas: the read ends a few thousand cells after the number, not at the end
             Host h;
             QVERIFY(!h.openBytes(deflated(bigBook(40000, 25, true)), true));
-            QVERIFY2(h.error.contains(QStringLiteral("20000")), qPrintable(h.error));
+            QVERIFY2(h.error.contains(QLocale().toString(jp::crunch::kInThreadMaxCells)), qPrintable(h.error));
             QVERIFY(h.loader.result()->cellsRead.load() <= jp::crunch::kInThreadMaxCells);
             QVERIFY(h.loader.result()->cellsRead.load() > 0);
         }
         {   // more formulas than may, in fewer cells than may
             Host h;
             QVERIFY(!h.openBytes(bigBook(300, 20, true), true));   // (6,000 formulas)
-            QVERIFY2(h.error.contains(QStringLiteral("5000")), qPrintable(h.error));
+            QVERIFY2(h.error.contains(QLocale().toString(jp::crunch::kInThreadMaxFormulas)), qPrintable(h.error));
             QVERIFY(!h.error.contains(QStringLiteral("cells")));
         }
         {   // bytes over the size (data that does not compress)
@@ -395,6 +448,288 @@ private Q_SLOTS:
             QVERIFY(h.session->type(0, 250, 0, QStringLiteral("4")).ok);
             QCOMPARE(h.loader.lastPassSlicesForTest(), 3);
             QVERIFY(h.settled());
+        }
+    }
+
+
+    // THE BUDGET. A workbook inside the caps whose formulas each take about 6,600 steps (SUM over a whole column): 5,000 of them are worked out whole at the open and after an edit that makes them all be
+    // worked out again, and are what the background gets; the session says it is complete. (With the old limit of two million steps 301 of the 5,000 were, and the rest showed the file's numbers as final.)
+    // fails when off: yes (kInThreadRecalcSteps put back to 2,000,000)
+    void aWorkbookInsideTheCapsIsWorkedOutWhole()
+    {
+        const QByteArray book = readersBook(100, 5000, QStringLiteral("SUM(A:A)"));
+        Host h;
+        QVERIFY2(h.openBytes(book, true), qPrintable(h.error));
+        QVERIFY(!h.lastOver);
+        QVERIFY(h.session->calculationComplete());
+        QVERIFY(h.session->calculationNote().isEmpty());
+        int right = 0;
+        for (quint32 q = 0; q < 5000; ++q) right += h.session->valueAt(0, q, 2).number() == 5050.0;
+        QCOMPARE(right, 5000);
+        QVERIFY(h.loader.lastPassStepsForTest() > 5000 * 1000);   // (the work was done: not a pass over nothing)
+        QVERIFY(h.session->type(0, 0, 0, QStringLiteral("1000")).ok);
+        QVERIFY(h.settled());
+        right = 0;
+        for (quint32 q = 0; q < 5000; ++q) right += h.session->valueAt(0, q, 2).number() == 6049.0;
+        QCOMPARE(right, 5000);
+        QVERIFY(!h.lastOver);
+        // the background's values for the same workbook once it has settled are the same
+        Host background;
+        QVERIFY(background.openBytes(book));
+        QVERIFY(background.session->type(0, 0, 0, QStringLiteral("1000")).ok);
+        QVERIFY(background.settle());
+        for (quint32 q = 0; q < 5000; q += 499) QCOMPARE(background.session->valueAt(0, q, 2).number(), h.session->valueAt(0, q, 2).number());
+    }
+
+    // A formula that would take seconds is stopped inside its own work: it has the error, its pass takes at most the bound of one formula and a little more, and the cell is never the number the file stored.
+    // The formulas are forty arrays of a million numbers multiplied, forty million-long texts joined, and forty million square roots added (each takes more than a second with no bound).
+    // fails when off: yes (options.workLimit not set: the cells have numbers, after seconds)
+    void aFormulaPastItsBoundHasTheErrorAndTheCostIsCounted()
+    {
+        const QString seq = QStringLiteral("_xlfn.SEQUENCE(1000,1000)");
+        QString rows;
+        const QStringList formulas = {heavy(QStringLiteral("SUM"), seq, QStringLiteral("*"), 40), heavy(QStringLiteral("LEN"), seq, QStringLiteral("&amp;"), 40), heavy(QStringLiteral("SUM"), QStringLiteral("SQRT(") + seq + QStringLiteral(")"), QStringLiteral("+"), 49)};
+        for (int i = 0; i < formulas.size(); ++i) rows += QStringLiteral("<row r=\"%1\"><c r=\"A%1\"><f>%2</f><v>7</v></c></row>").arg(i + 1).arg(formulas[i]);
+        rows += QStringLiteral("<row r=\"4\"><c r=\"A4\"><v>1</v></c><c r=\"B4\"><f>A4+1</f><v>0</v></c></row>");
+        Host h;
+        QVERIFY2(h.openBytes(sheettest::buildXlsx({sheettest::worksheet(rows)}), true), qPrintable(h.error));
+        for (quint32 r = 0; r < 3; ++r) QVERIFY2(h.session->valueAt(0, r, 0).isError(), qPrintable(h.session->valueAt(0, r, 0).debug()));
+        QCOMPARE(h.session->valueAt(0, 3, 1).number(), 2.0);   // (the formula beside them is worked out)
+        // (three formulas that each stop at the bound: the pass took three bounds and a little more, not the tens of millions each would)
+        QVERIFY2(h.loader.lastPassStepsForTest() <= 3 * (jp::crunch::kInThreadFormulaSteps + 2000000) + 1000, qPrintable(QString::number(h.loader.lastPassStepsForTest())));
+        QVERIFY(h.loader.lastPassStepsForTest() <= jp::crunch::kInThreadRecalcSteps + jp::crunch::kInThreadFormulaSteps);
+        QVERIFY(h.settled());
+        QVERIFY(h.session->type(0, 3, 0, QStringLiteral("5")).ok);   // (an edit is worked out: the cell beside it)
+        QCOMPARE(h.session->valueAt(0, 3, 1).number(), 6.0);
+    }
+
+    // The steps of one recalculation are bounded: formulas that together need more than the budget are worked out until it is used, and each one after has the error, never the file's number; the
+    // batch says overBudget in this pass and in every later one that leaves any, even one that an unrelated edit starts; the session says so in words; and settled() is true (the pass is over).
+    // fails when off: yes (the persistence removed from lastOver: the pass after the unrelated edit says false)
+    void aRecalculationPastItsBudgetSaysSoOnEveryPass()
+    {
+        const QString formula = QStringLiteral("SUM(_xlfn.SEQUENCE(400,100))+A1");
+        Host probe;
+        QVERIFY(probe.openBytes(readersBook(10, 1, formula), true));
+        const qint64 one = probe.loader.lastPassStepsForTest();
+        QVERIFY2(one > 1000 && one < jp::crunch::kInThreadFormulaSteps, qPrintable(QString::number(one)));
+        const int count = int(std::min<qint64>(5000, jp::crunch::kInThreadRecalcSteps / one + 40));
+        QVERIFY(qint64(count) * one > jp::crunch::kInThreadRecalcSteps);
+        Host h;
+        QVERIFY2(h.openBytes(readersBook(10, count, formula), true), qPrintable(h.error));
+        auto errors = [&] {
+            int n = 0;
+            for (int q = 0; q < count; ++q) n += h.session->valueAt(0, quint32(q), 2).isError();
+            return n;
+        };
+        QVERIFY(h.lastOver);
+        QVERIFY(!h.session->calculationComplete());
+        QVERIFY(!h.session->calculationNote().isEmpty());
+        QVERIFY(h.settled());
+        const int firstErrors = errors();
+        QVERIFY(firstErrors > 0 && firstErrors < count);
+        QVERIFY(h.session->valueAt(0, 0, 2).number() > 1000.0);
+        QVERIFY(h.loader.lastPassStepsForTest() <= jp::crunch::kInThreadRecalcSteps + jp::crunch::kInThreadFormulaSteps);
+        QVERIFY(h.loader.lastPassSlicesForTest() <= jp::crunch::kInThreadMaxSlices);
+        // an edit that makes them all be worked out again: over again; and one that makes none: the formulas still have the error, and the pass says so
+        QVERIFY(h.session->type(0, 0, 0, QStringLiteral("5")).ok);
+        QVERIFY(h.lastOver);
+        QVERIFY(errors() > 0);
+        const qint64 before = h.batches;
+        QVERIFY(h.session->type(0, 0, 25, QStringLiteral("1")).ok);   // (a cell nothing reads)
+        QVERIFY(h.batches > before);
+        QVERIFY(h.lastOver);
+        QVERIFY(!h.session->calculationComplete());
+        QVERIFY(h.settled());
+    }
+
+    // The caps hold for the whole session. A table over a million rows is refused at the open; one over fewer rows than a sheet may hold cells but more than formulas may be typed in is not filled (the
+    // formula typed in it is refused, in words, and nothing is changed); a fill, a paste, and a copy of a sheet that would pass the caps are refused the same way; a change inside them is made.
+    // fails when off: yes (the check in pushStep and in type removed: 9,999 formulas appear)
+    void theCapsHoldForTheWholeSession()
+    {
+        {
+            Host h;
+            QVERIFY(!h.openBytes(tableBook(1000000), true));
+            QVERIFY2(h.error.contains(QLocale().toString(jp::crunch::kInThreadMaxCells)) && h.error.contains(QStringLiteral("table")), qPrintable(h.error));
+        }
+        Host h;
+        QVERIFY2(h.openBytes(tableBook(10000), true), qPrintable(h.error));
+        QSignalSpy refused(h.session.get(), &EditSession::stepRefused);
+        const qint64 changes = h.loader.changesMade();
+        const int steps = h.session->undoStack()->count();
+        const qint64 formulas = h.loader.result()->calc->formulaCount();
+        const EditSession::Outcome typed = h.session->type(0, 1, 2, QStringLiteral("=B2*2"));
+        QVERIFY(!typed.ok);
+        QVERIFY2(typed.problem.contains(QLocale().toString(jp::crunch::kInThreadMaxCells)) && typed.problem.contains(QLocale().toString(jp::crunch::kInThreadMaxFormulas)), qPrintable(typed.problem));
+        QCOMPARE(refused.count(), 1);
+        QCOMPARE(refused.at(0).at(0).toString(), typed.problem);
+        QCOMPARE(h.loader.changesMade(), changes);
+        QCOMPARE(h.session->undoStack()->count(), steps);
+        QCOMPARE(h.loader.result()->calc->formulaCount(), formulas);
+        QVERIFY(h.session->type(0, 1, 2, QStringLiteral("5")).ok);   // (a number is not a formula: the column is not filled)
+        // a fill past the formulas that may be, and a paste past the cells that may be, are refused; a fill inside them is made
+        jp::office::sheet::CellRange source;
+        source.valid = true;
+        source.row1 = 0;
+        source.col1 = 4;
+        source.row2 = 0;
+        source.col2 = 4;
+        QVERIFY(h.session->type(0, 0, 4, QStringLiteral("=1+1")).ok);
+        const qint64 changesBefore = h.loader.changesMade();
+        const EditSession::Outcome tooMany = h.session->fill(0, source, EditSession::FillDirection::Down, 6000);
+        QVERIFY(!tooMany.ok);
+        QCOMPARE(tooMany.problem, typed.problem);
+        QCOMPARE(h.loader.changesMade(), changesBefore);
+        QCOMPARE(h.loader.result()->calc->formulaCount(), qint64(1));
+        QVERIFY(h.session->fill(0, source, EditSession::FillDirection::Down, 3000).ok);
+        QCOMPARE(h.loader.result()->calc->formulaCount(), qint64(3001));
+        QVector<QStringList> block(200, QStringList(120, QStringLiteral("1")));
+        jp::office::sheet::CellRange target;
+        target.valid = true;
+        target.row1 = 10;
+        target.col1 = 10;
+        target.row2 = 209;
+        target.col2 = 129;
+        const qint64 changesAfterFill = h.loader.changesMade();
+        const EditSession::Outcome pasted = h.session->pasteText(0, target, block, EditSession::PasteOptions());
+        QVERIFY(!pasted.ok);
+        QCOMPARE(h.loader.changesMade(), changesAfterFill);
+        QVERIFY(h.loader.result()->calc->sheet(0).cells.cellCount() < jp::crunch::kInThreadMaxCells);
+        // a sheet is not copied when its cells would take the workbook past the cells it may have
+        {
+            Host big;
+            QVERIFY(big.openBytes(bigBook(500, 25, false), true));   // (12,500 cells)
+            const int sheets = big.loader.result()->calc->sheetCount();
+            int made = -1;
+            const EditSession::Outcome copy = big.session->copySheet(0, sheets, QStringLiteral("Copy"), &made);
+            QVERIFY(!copy.ok);
+            QCOMPARE(big.loader.result()->calc->sheetCount(), sheets);
+            Host small;
+            QVERIFY(small.openBytes(bigBook(300, 25, false), true));   // (7,500 cells)
+            QVERIFY(small.session->copySheet(0, 1, QStringLiteral("Copy"), &made).ok);
+            QCOMPARE(small.loader.result()->calc->sheetCount(), 2);
+        }
+    }
+
+    // A hosted sheet is never worked out by hand, whatever its file says and whatever the loader was told: the edit is worked out when the call returns; Manual is refused; the file's setting is kept
+    // for the save. fails when off: yes (manualAllowed left true: the cell keeps its old value)
+    void aHostedSheetIsNeverWorkedOutByHand()
+    {
+        const QByteArray book = readersBook(5, 5, QStringLiteral("A1*2"), QStringLiteral("calcMode=\"manual\""));
+        for (const bool allowedAfter : {false, true}) {
+            Host h;
+            h.loader.setManualAllowed(true);   // (what a loader has by default; the host only turns it off)
+            if (!allowedAfter) QVERIFY(h.loader.setInThread(true));
+            QVERIFY2(h.openBytes(book, true), qPrintable(h.error));
+            if (allowedAfter) h.loader.setManualAllowed(true);   // (and once the mode is set, asking for it again does nothing)
+            QCOMPARE(h.session->valueAt(0, 0, 2).number(), 2.0);
+            h.loader.setManual(true);   // (refused)
+            QVERIFY(h.session->type(0, 0, 0, QStringLiteral("100")).ok);
+            QCOMPARE(h.session->valueAt(0, 0, 2).number(), 200.0);
+            QVERIFY(h.settled());
+            QVERIFY(h.loader.calculationComplete());
+            QVERIFY(savedParts(h).value(QStringLiteral("xl/workbook.xml")).contains("calcMode=\"manual\""));   // (the file's own setting is kept)
+        }
+    }
+
+    // purgeSome (the session's timer calls it when the loop is idle) works out what dropping the cells of forgotten steps made, and tells it, as every edit does: settled() is true when it returns.
+    // fails when off: yes (the settle in purgeSome removed: settled() is false until the next edit)
+    void purgeSomeSettlesLikeAnEdit()
+    {
+        Host h;
+        QVERIFY(h.openBytes(smallBook(), true));
+        h.session->undoStack()->setUndoLimit(1);
+        QVERIFY(h.session->deleteRows(0, 0, 8).ok);
+        QVERIFY(h.session->insertRows(0, 0, 3).ok);
+        QVERIFY(h.session->type(0, 30, 0, QStringLiteral("1")).ok);
+        QVERIFY(h.session->purgeWaiting() > 0);
+        QVERIFY(h.settled());
+        const qint64 told = h.lastEpoch;
+        int rounds = 0;
+        while (h.session->purgeSome(8) && ++rounds < 1000) QVERIFY(h.settled());
+        QVERIFY(rounds < 1000);
+        QCOMPARE(h.session->purgeWaiting(), qint64(0));
+        QVERIFY(h.settled());
+        QVERIFY(h.lastEpoch > told);   // (it did tell: what dropping made was a change)
+    }
+
+    // Inside a macro of the host's (beginMacro ... endMacro) the values are final at its end: after the two edits of it the cells they make are right, and the session is settled; the same macro
+    // leaves the values the same as the two edits made one by one. fails when off: yes (the indexChanged connection of the session removed: nothing is worked out)
+    void aMacroOfTwoEditsIsFinalAtItsEnd()
+    {
+        Host h;
+        QVERIFY(h.openBytes(smallBook(), true));
+        h.session->undoStack()->beginMacro(QStringLiteral("two"));
+        QVERIFY(h.session->type(0, 0, 0, QStringLiteral("100")).ok);
+        QVERIFY(h.session->type(0, 1, 0, QStringLiteral("200")).ok);
+        h.session->undoStack()->endMacro();
+        QVERIFY(h.settled());
+        QCOMPARE(h.session->valueAt(0, 0, 2).number(), 102.0);   // C1 = A1 + B1
+        QCOMPARE(h.session->valueAt(0, 1, 2).number(), 204.0);   // C2
+        QCOMPARE(h.session->valueAt(0, 1, 3).number(), 408.0);   // D2 = C2 * 2
+        h.session->undoStack()->undo();   // (the macro is one step)
+        QCOMPARE(h.session->valueAt(0, 0, 2).number(), 3.0);
+        QCOMPARE(h.session->valueAt(0, 1, 2).number(), 6.0);
+        QVERIFY(h.settled());
+    }
+
+    // The values of the in-thread session are the right ones, not only those the background has (both come from the same engine): the saved workbook, opened again from scratch in a new session, shows
+    // the same cells; and when every step is undone, the cells are those the file had. fails when off: yes (the settle at the end of an edit removed)
+    void inThreadValuesAreWhatAFreshCalculationGivesAndUndoRestores()
+    {
+        for (int k = 0; k < 5; ++k) {
+            Host original;
+            QVERIFY(original.openBytes(variantBook(k), true));
+            const QStringList atOpen = shown(original);
+            Host h;
+            QVERIFY(h.openBytes(variantBook(k), true));
+            quint32 state = 900 + quint32(k);
+            for (int i = 0; i < 200; ++i) mixedEdit(h, &state, i);
+            QVERIFY(h.settled());
+            const QByteArray saved = h.save();
+            QVERIFY(!saved.isEmpty());
+            Host fresh;
+            QVERIFY2(fresh.openBytes(saved, true), qPrintable(fresh.error));
+            // (a cell that was cleared is empty in the session and a stored 0 when the file is read again: that is the file's form, not a calculation, so cells that are empty here are not compared)
+            const QStringList fromFile = shown(fresh), live = shown(h);
+            for (int q = 0; q < live.size(); ++q)
+                if (live[q] != QLatin1String("-")) QVERIFY2(fromFile[q] == live[q], qPrintable(QStringLiteral("book %1 cell %2: fresh %3, session %4").arg(k).arg(q).arg(fromFile[q], live[q])));
+            while (h.session->undoStack()->canUndo() && h.session->canUndo()) h.session->undoStack()->undo();
+            QVERIFY(h.settled());
+            QVERIFY2(shown(h) == atOpen, qPrintable(QStringLiteral("book %1 after undoing every step").arg(k)));
+        }
+    }
+
+    // A session that has links and the switch on never reads a file for them, through its own Update Values as well: the cell keeps what the file stored; with the switch off the same call reads the
+    // source (the control). fails when off: yes (the switch off: the cell is 1000)
+    void updateValuesWithTheSwitchOnReadsNoFile()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString source = dir.path() + QStringLiteral("/source.xlsx");
+        {
+            QFile f(source);
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            f.write(sheettest::buildXlsx({sheettest::worksheet(QStringLiteral("<row r=\"1\"><c r=\"A1\"><v>1000</v></c></row>"))}));
+        }
+        for (const bool never : {true, false}) {
+            Host h;
+            QVERIFY(h.openBytes(linkedBook(source), true));
+            h.session->setNeverFollowLinks(never);
+            QCOMPARE(h.session->valueAt(0, 0, 0).number(), 42.0);
+            const int touchesBefore = h.loader.result()->externals->fileTouches();
+            EditSession::ExternalUpdate done;
+            const EditSession::Outcome updated = h.session->updateExternalValues(1, source, &done);
+            QCOMPARE(updated.ok, !never);   // (with the switch on the source is not opened, and the call says so)
+            QVERIFY(h.settled());
+            if (never) {
+                QCOMPARE(h.loader.result()->externals->fileTouches(), touchesBefore);   // (no file was asked about or read for it)
+                QCOMPARE(h.session->valueAt(0, 0, 0).number(), 42.0);
+            } else {
+                QVERIFY(h.loader.result()->externals->fileTouches() > touchesBefore);
+                QCOMPARE(h.session->valueAt(0, 0, 0).number(), 1000.0);
+            }
         }
     }
 

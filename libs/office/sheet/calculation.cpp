@@ -2688,6 +2688,9 @@ bool Calculation::finishNode(Node &n, quint32 id, const Value &v)
         n.flags |= Kept | NodeTainted;
         n.kept = (unsupported & 1) ? 'E' : (unsupported & 2) ? 'T' : 'U';
         keepStored(n, n.kept);
+    } else if (m_options.keepApart && m_options.errorWhenRefused && status != EvalStatus::Ok) {
+        giveError(n, id);
+        refused = true;
     } else if (m_options.keepApart && status != EvalStatus::Ok) {
         n.flags |= Kept | NodeTainted;
         n.kept = 'L';
@@ -2698,6 +2701,7 @@ bool Calculation::finishNode(Node &n, quint32 id, const Value &v)
         refused = true;
     } else {
         storeResult(n, id, spilled);
+        if (!m_refusedIds.empty()) m_refusedIds.erase(id);
         if ((n.flags & Kept) && n.kept == 'E') {
             n.flags &= quint16(~Kept);
             n.kept = 0;
@@ -2721,14 +2725,23 @@ bool Calculation::finishNode(Node &n, quint32 id, const Value &v)
 // The error a formula has that is not worked out for want of steps or room: #VALUE! (kept apart, the file's value, of the class L).
 void Calculation::giveError(Node &n, quint32 id)
 {
-    if (m_options.keepApart) {
+    if (m_options.keepApart && !m_options.errorWhenRefused) {
         n.flags |= Kept | NodeTainted;
         n.kept = 'L';
         keepStored(n, 'L');
     } else {
         storeResult(n, id, (n.flags & Array) ? applySpill(n, id, Value::error(ErrorKind::Value)) : Value::error(ErrorKind::Value));
         n.flags &= quint16(~(Circular | NodeTainted | Mismatch | Cascade));
+        if (m_options.errorWhenRefused) m_refusedIds.insert(id);
     }
+}
+
+qint64 Calculation::refusedCount() const
+{
+    qint64 n = 0;
+    for (const quint32 id : m_refusedIds)
+        if (id < m_nodes.size() && !(m_nodes[id].flags & Dead)) ++n;
+    return n;
 }
 
 // A formula that is not worked out for want of steps: it keeps its result (kept apart, the file's value) and is done for this recalculation.

@@ -949,6 +949,19 @@ EditSession::Outcome EditSession::type(int sheet, quint32 row, quint32 col, cons
         if (inTable < 0) inTable = growthByTyping(sheet, row, col).table;   // (a cell that makes the table grow is in it)
         ch.after.formula = fileFormOfStructuredRefs(ch.after.formula, inTable >= 0 ? m_book->book->tables()[inTable].name : QString());
     }
+    // (in the in-thread mode a formula typed in a table's column fills the column: the rows it makes are counted before anything is done)
+    if (m_loader && m_loader->inThread() && ch.after.exists && ch.after.isFormula) {
+        const int inTable = tableAt(sheet, row, col);
+        if (inTable >= 0 && m_book->book->tables()[inTable].hasData()) {
+            const Table &t = m_book->book->tables()[inTable];
+            const qint64 rows = qint64(t.dataLast()) - qint64(t.dataFirst()) + 1;
+            if (refuseGrowth(rows, rows)) {
+                out.ok = false;
+                out.problem = m_growthRefusal;
+                return out;
+            }
+        }
+    }
     const CellChange entry = ch;
     Step step;
     if (rich && !rich->isEmpty() && !ch.after.isFormula && ch.after.value.isText() && ch.after.value.text() == rich->text && rich->runs.size() <= 10000 && rich->fonts.size() <= 10000) {
@@ -1034,12 +1047,57 @@ EditSession::Outcome EditSession::typeInto(int sheet, qint64 row1, qint64 col1, 
     }
     if (step.cells.empty()) return out;
     commitLinkPlan();
-    pushStep(std::move(step), tr("Typing in %1").arg(rangeName(jp::office::sheet::CellRange{quint32(row1), quint32(col1), quint32(row2), quint32(col2), true})));
+    if (!pushStep(std::move(step), tr("Typing in %1").arg(rangeName(jp::office::sheet::CellRange{quint32(row1), quint32(col1), quint32(row2), quint32(col2), true})))) {
+        out.ok = false;
+        out.problem = m_growthRefusal;
+    }
     return out;
 }
 
-void EditSession::pushStep(Step step, const QString &text, bool alreadyDone)
+QString EditSession::calculationNote() const
 {
+    return calculationComplete() ? QString() : tr("This workbook has formulas that take too much work to calculate here, so some cells show an error instead of a value.");
+}
+
+bool EditSession::refuseGrowth(qint64 cells, qint64 formulas)
+{
+    if (!m_loader || !m_loader->inThread() || !m_book || !m_book->calc || (cells <= 0 && formulas <= 0)) return false;
+    qint64 have = 0;
+    for (int i = 0; i < m_book->calc->sheetCount(); ++i) have += qint64(m_book->calc->sheet(i).cells.cellCount());
+    if (have + cells <= kInThreadMaxCells && m_book->calc->formulaCount() + formulas <= kInThreadMaxFormulas) return false;
+    m_growthRefusal = tr("This change would make the workbook bigger than it can be here (up to %1 cells and %2 formulas), so nothing was changed.").arg(QLocale().toString(kInThreadMaxCells), QLocale().toString(kInThreadMaxFormulas));
+    Q_EMIT stepRefused(m_growthRefusal);
+    return true;
+}
+
+// What a step adds to the workbook at the most: the cells and formulas it puts where there were none, a column filled, a sheet copied.
+bool EditSession::refuseGrowthOf(const Step &step)
+{
+    qint64 cells = 0, formulas = 0;
+    for (const CellChange &c : step.cells) {
+        cells += (c.after.exists ? 1 : 0) - (c.before.exists ? 1 : 0);
+        formulas += (c.after.exists && c.after.isFormula ? 1 : 0) - (c.before.exists && c.before.isFormula ? 1 : 0);
+    }
+    for (const FillEdit &f : step.fills) {
+        qint64 rows = qint64(f.row2) - f.row1 + 1;
+        for (const auto &run : f.oldRuns) rows -= qint64(run.second) - run.first + 1;
+        cells += rows;
+        formulas += rows;
+    }
+    for (const SheetEdit &e : step.sheets) {
+        if (e.kind != SheetEdit::Kind::Copy || e.copyOf < 0 || e.copyOf >= m_book->calc->sheetCount()) continue;
+        const jp::office::sheet::Sheet &from = m_book->calc->sheet(e.copyOf);
+        cells += qint64(from.cells.cellCount());
+        from.cells.forEachReal([&](quint32, quint32, const Cell &c) {
+            if (c.hasFormula()) ++formulas;
+        });
+    }
+    return refuseGrowth(cells, formulas);
+}
+
+bool EditSession::pushStep(Step step, const QString &text, bool alreadyDone)
+{
+    if (!alreadyDone && refuseGrowthOf(step)) return false;
     m_lastCalculated = false;
     auto *command = new ChangeCells(this, std::move(step), text, m_undoBytes);
     if (alreadyDone) command->markDone();
@@ -1053,6 +1111,7 @@ void EditSession::pushStep(Step step, const QString &text, bool alreadyDone)
     }
     if (dropped)
         if (std::unique_ptr<WorkbookLoader::Hold> hold = m_loader->hold()) letGoOfLines(hold->calculation());
+    return true;
 }
 
 bool EditSession::amendTopStep(std::vector<ObjectEdit> edits)
@@ -1158,7 +1217,10 @@ EditSession::Outcome EditSession::typeInHeader(int sheet, quint32 row, quint32 c
             step.tables.push_back(std::move(e));
         }
     }
-    pushStep(std::move(step), tr("Typing in %1").arg(cellName(row, col)));
+    if (!pushStep(std::move(step), tr("Typing in %1").arg(cellName(row, col)))) {
+        out.ok = false;
+        out.problem = m_growthRefusal;
+    }
     return out;
 }
 
@@ -1272,7 +1334,10 @@ EditSession::Outcome EditSession::typeArray(int sheet, qint64 row1, qint64 col1,
     commitLinkPlan();
     Step step;
     step.cells = std::move(changes);
-    pushStep(std::move(step), tr("Array formula in %1").arg(rangeName(CellRange{quint32(row1), quint32(col1), quint32(row2), quint32(col2), true})));
+    if (!pushStep(std::move(step), tr("Array formula in %1").arg(rangeName(CellRange{quint32(row1), quint32(col1), quint32(row2), quint32(col2), true})))) {
+        out.ok = false;
+        out.problem = m_growthRefusal;
+    }
     return out;
 }
 
@@ -1377,7 +1442,10 @@ EditSession::Outcome EditSession::clearRanges(int sheet, const std::vector<CellR
                                              : QCoreApplication::translate("jp::crunch::EditSession", "Clearing %n cell(s)", nullptr, int(changes.size()));
     Step step;
     step.cells = std::move(changes);
-    pushStep(std::move(step), what);
+    if (!pushStep(std::move(step), what)) {
+        out.ok = false;
+        out.problem = m_growthRefusal;
+    }
     return out;
 }
 

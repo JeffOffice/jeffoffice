@@ -306,6 +306,11 @@ EditSession::Outcome EditSession::fill(int sheet, const CellRange &source, FillD
     const quint64 room = forward ? quint64((vertical ? jp::calc::kGridRows : jp::calc::kGridCols) - 1 - sourceEdge) : quint64(sourceEdge);
     count = quint32(std::min<quint64>(count, room));
     if (count == 0) return out;
+    if (qint64(lines) * count > kInThreadMaxCells && refuseGrowth(qint64(lines) * count, 0)) {   // (in the in-thread mode: a fill bigger than the workbook may be is refused before the step is built; what a smaller one adds is counted in pushStep)
+        out.ok = false;
+        out.problem = m_growthRefusal;
+        return out;
+    }
     if (qint64(lines) * count > kMaxCellsPerEdit) {
         out.ok = false;
         out.problem = tr("That is more cells than JeffCrunch changes at once (%1). Select fewer cells.").arg(QLocale().toString(kMaxCellsPerEdit));
@@ -639,7 +644,10 @@ EditSession::Outcome EditSession::fill(int sheet, const CellRange &source, FillD
     }
     held.reset();
     if (step.empty()) return out;
-    pushStep(std::move(step), tr("Fill"));
+    if (!pushStep(std::move(step), tr("Fill"))) {
+        out.ok = false;
+        out.problem = m_growthRefusal;
+    }
     return out;
 }
 
@@ -739,7 +747,10 @@ EditSession::Outcome EditSession::justify(int sheet, const CellRange &range, dou
         if (!sameMeaning(ch.before, ch.after)) step.cells.push_back(std::move(ch));
     }
     if (step.empty()) return out;
-    pushStep(std::move(step), tr("Justify"));
+    if (!pushStep(std::move(step), tr("Justify"))) {
+        out.ok = false;
+        out.problem = m_growthRefusal;
+    }
     return out;
 }
 
@@ -840,7 +851,10 @@ EditSession::Outcome EditSession::fillAcrossSheets(int sheet, const CellRange &r
         }
     }
     if (step.empty()) return out;
-    pushStep(std::move(step), tr("Fill across sheets"));
+    if (!pushStep(std::move(step), tr("Fill across sheets"))) {
+        out.ok = false;
+        out.problem = m_growthRefusal;
+    }
     return out;
 }
 
