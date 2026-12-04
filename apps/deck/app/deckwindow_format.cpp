@@ -5,6 +5,7 @@
 
 #include "app/deckcanvas.h"
 #include "app/editor.h"
+#include "app/pagesheetvisit.h"
 #include "app/filedialogs.h"
 #include "app/formatops.h"
 #include "app/formatpresets.h"
@@ -354,6 +355,7 @@ void DeckWindow::formatSelection(FormatPane::Tab tab)
 // Save as Picture: the selected objects as they look on the slide (output quality, twice the size they have), as a .png or .jpg file.
 void DeckWindow::saveSelectionAsPicture()
 {
+    if (m_sheetVisit) m_sheetVisit->end();   // (a worksheet being edited is in the slide, with its new picture, before the picture is taken)
     bool reduced = false;
     const QImage image = m_ed->selectionPicture(2.0, &reduced);
     if (image.isNull()) {

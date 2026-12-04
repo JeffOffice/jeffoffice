@@ -106,7 +106,7 @@ bool WriteWindow::activateObjectAt(int position)
 {
     if (!m_doc) return false;
     if (m_sheetEdit && m_sheetEdit->isOpen()) {
-        statusBar()->showMessage(tr("A worksheet is already being edited."), 8000);
+        statusBar()->showMessage(tr("A worksheet is already being edited. Press Esc to finish with it first."), 8000);
         return false;
     }
     const auto object = write::objectAt(*m_doc, position);
@@ -115,32 +115,25 @@ bool WriteWindow::activateObjectAt(int position)
         statusBar()->showMessage(words, 8000);
         return false;
     };
-    if (m_view->editsBlocked()) return refuse(tr("This document is read-only, so the worksheet can't be edited."));
+    if (m_view->editsBlocked()) return refuse(tr("This document is read-only, so the worksheet can't be edited. Save a copy of the document to edit it."));
     // (an object in the text is inline: it cannot be turned, flipped, or cropped, so there is nothing of those to refuse)
     QRectF rect;
-    if (!m_view->objectRect(position, &rect)) return refuse(tr("This worksheet can't be edited here."));
+    if (!m_view->objectRect(position, &rect)) return refuse(tr("This worksheet can't be edited here. Go to it in the body of the document, with its page showing, and try again."));
     if (!m_sheetEdit) {
         m_sheetEdit = new PageSheetEdit(this);
         connect(m_sheetEdit, &PageSheetEdit::said, this, [this](const QString &words) { statusBar()->showMessage(words, 8000); });
-        connect(m_sheetEdit, &PageSheetEdit::finished, this, [this](const PageSheetEdit::Result &r) {
-            const int at = m_sheetEditAt;
-            m_sheetEditAt = -1;
-            if (!r.changed) {
-                if (!r.why.isEmpty()) statusBar()->showMessage(r.why, 8000);
-                return;
-            }
-            auto current = m_doc ? write::objectAt(*m_doc, at) : std::nullopt;
-            if (!current || current->origin != m_sheetEditOrigin) {
-                statusBar()->showMessage(tr("The changes to the worksheet could not be put in the document."), 8000);
-                return;
-            }
+        // (what the visit did goes into the document before the visit ends, as one step of its undo; if it cannot, the visit stays open or says why)
+        m_sheetEdit->setKeeper([this](const PageSheetEdit::Result &r) -> QString {
+            auto current = m_doc ? write::objectAt(*m_doc, m_sheetEditAt) : std::nullopt;
+            if (!current || current->origin != m_sheetEditOrigin) return tr("The worksheet is no longer in the document, so the changes to it could not be kept.");
             office::ole::SavedObject saved;
             saved.partBytes = r.bytes;
             saved.previewPng = r.png;
             office::ole::applySave(*current, saved);
-            // (one step of the document's undo: the bytes and the picture together)
-            if (!m_view->replaceObject(at, *current)) statusBar()->showMessage(tr("The changes to the worksheet could not be put in the document."), 8000);
+            if (!m_view->replaceObject(m_sheetEditAt, *current)) return tr("The worksheet, with the changes, is too large for this document to hold.");
+            return QString();
         });
+        connect(m_sheetEdit, &PageSheetEdit::finished, this, [this] { m_sheetEditAt = -1; });
         connect(m_view, &write::PageView::zoomChanged, m_sheetEdit, [this] { m_sheetEdit->relocate(); });
     }
     m_sheetEditAt = position;
@@ -167,7 +160,7 @@ bool WriteWindow::activateObjectAt(int position)
 
 void WriteWindow::endSheetEdit()
 {
-    if (m_sheetEdit) m_sheetEdit->end();
+    if (m_sheetEdit) m_sheetEdit->endNow();
 }
 
 bool WriteWindow::editObjectAt(int position)

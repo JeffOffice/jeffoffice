@@ -324,6 +324,7 @@ void WriteWindow::reflectShapeEditor()
 // The words being typed in a shape are put in the document (the edit ends); false when the box refuses them.
 bool WriteWindow::commitShapeText()
 {
+    endSheetEdit();   // (the document is whole before a save, an export, a print: a worksheet being edited on the page is in it)
     if (m_view) m_view->finishFormEntry(true);   // (the field being typed in is finished before a save, an export, or a print)
     return !m_view || m_view->commitShapeText(true);
 }
@@ -904,6 +905,7 @@ void WriteWindow::updateWords()
 
 void WriteWindow::showFileScreen(const QString &page)
 {
+    endSheetEdit();   // (Print, its preview, and every export are made from the document: a worksheet being edited is in it first)
     m_view->setFocus();
     m_fileScreen->setGeometry(rect());
     m_fileScreen->showPage(page.isEmpty() ? QStringLiteral("open") : page);
@@ -980,6 +982,7 @@ bool WriteWindow::eventFilter(QObject *o, QEvent *e)
 
 bool WriteWindow::maybeSave()
 {
+    endSheetEdit();   // (a worksheet being edited on the page is put in the document first, so that it is asked about and saved)
     if (!isModified()) return true;
     const QMessageBox::StandardButton answer = jp::askSaveChanges(this, displayName());
     if (answer == QMessageBox::Save) return save();

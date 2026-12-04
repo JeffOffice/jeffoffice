@@ -500,6 +500,7 @@ bool WriteWindow::exportPdfPages(const WriteOutputOptions &options)
 
 bool WriteWindow::exportEmail(EmailWhat what, const jp::PdfProtection &protect)
 {
+    endSheetEdit();
     if (!m_doc) return false;
     constexpr int kMostPages = 30;   // (the pages of a message are pictures: a long document would make a message no mail program takes)
     const QString name = displayName();
@@ -576,6 +577,7 @@ bool WriteWindow::exportEmail(EmailWhat what, const jp::PdfProtection &protect)
 
 bool WriteWindow::exportText(const QString &path, write::TextEncoding encoding, write::LineEnds ends, int codePage)
 {
+    endSheetEdit();
     if (!m_doc || path.isEmpty()) return false;
     int lost = 0;
     const QByteArray bytes = write::plainTextFile(*m_doc, encoding, ends, &lost, codePage);
@@ -594,6 +596,7 @@ bool WriteWindow::exportText(const QString &path, write::TextEncoding encoding, 
 
 bool WriteWindow::exportWeb(const QString &path, bool singleFile)
 {
+    endSheetEdit();
     if (!m_doc || path.isEmpty()) return false;
     const QString what = singleFile ? tr("Save as Web Page") : tr("Save as Filtered Web Page");
     const office::PackageProps props = m_doc->packageProps();

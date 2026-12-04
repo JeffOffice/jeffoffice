@@ -947,6 +947,15 @@ void PageView::typeKey(int key, Qt::KeyboardModifiers m)
     const int runEnd = m_typedEnd;
     QTextDocument *runStory = m_typedStory;
     endTypedRun();
+    // Enter with an object of another app selected edits it (what a double click does).
+    if (m_doc && (key == Qt::Key_Return || key == Qt::Key_Enter) && !(m & (Qt::ShiftModifier | Qt::ControlModifier | Qt::AltModifier)) && !m_hf.active && !m_note.active) {
+        // (an object of another app is one character of the text: selected when that character, alone, is)
+        const int selected = m_cursor.hasSelection() && m_cursor.document() == m_doc->story() && m_cursor.selectionEnd() == m_cursor.selectionStart() + 1 ? m_cursor.selectionStart() : -1;
+        if (selected >= 0 && objectAt(*m_doc, selected)) {
+            Q_EMIT editObjectWanted(selected);
+            return;
+        }
+    }
     if (keyEditsBlocked(key, m)) {   // (only the keys that move the caret)
         switch (key) {
         case Qt::Key_Left: case Qt::Key_Right: case Qt::Key_Up: case Qt::Key_Down: case Qt::Key_Home: case Qt::Key_End: case Qt::Key_PageUp: case Qt::Key_PageDown: break;

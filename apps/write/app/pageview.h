@@ -559,7 +559,7 @@ Q_SIGNALS:
     void contextMenuWanted(const QPoint &globalPos);
     // A barcode picture was double-clicked (and selected): the barcode dialog edits it.
     void editBarcodeWanted();
-    void editObjectWanted(int position);   // a double click on an object of another app (its position in the text)
+    void editObjectWanted(int position);   // a double click on an object of another app, or Enter with it selected (its position in the text)
     void editBarcodeFieldWanted(int begin);   // a double click on a barcode field
     void grammarStopped();                  // the document is past the limit of work grammar checking may do: it has stopped (said once)
     void headerFooterModeChanged();         // a header or footer is edited now, or none is any more

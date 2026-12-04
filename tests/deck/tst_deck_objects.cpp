@@ -19,6 +19,8 @@
 #include <QClipboard>
 #include <QMimeData>
 #include <QPushButton>
+#include <QMessageBox>
+#include <QScopeGuard>
 #include <QScrollBar>
 #include <QSignalSpy>
 #include <QStatusBar>
@@ -491,8 +493,8 @@ private Q_SLOTS:
         // typed and then undone inside the visit: still nothing
         doubleClick(w, item);
         pagesheet::work(w.sheetVisit()->edit());
-        QTest::keyClick(w.sheetVisit()->edit()->pane()->view(), Qt::Key_Z, Qt::ControlModifier);
-        QTest::keyClick(w.sheetVisit()->edit()->pane()->view(), Qt::Key_Z, Qt::ControlModifier);
+        pagesheet::pressUndo(w.sheetVisit()->edit()->pane()->view());
+        pagesheet::pressUndo(w.sheetVisit()->edit()->pane()->view());
         QVERIFY(!w.sheetVisit()->edit()->changed());
         w.sheetVisit()->end();
         QCOMPARE(w.editor()->undoStack()->count(), steps);
@@ -696,6 +698,153 @@ private Q_SLOTS:
         doubleClick(w, item);
         QVERIFY(w.sheetVisit()->isOpen());
         QVERIFY(pagesheet::shoot(&w, QStringLiteral("deck-visit-tight")));
+        w.sheetVisit()->end();
+    }
+
+    // ---- after the review (Dec 4)
+
+    // Closing the window with a visit open puts the work in the presentation first and asks about it (Cancel keeps the window, the work, and one undo step): the work is not thrown away without a question.
+    void closingTheWindowWithAVisitOpenAsksAboutTheWork()
+    {
+        QTemporaryDir dir;
+        DeckWindow w;
+        const QString item = windowWithSheet(w, dir);
+        const auto old = objectOnSlide(*w.editor()->doc(), 0, item);
+        const int steps = w.editor()->undoStack()->count();
+        doubleClick(w, item);
+        pagesheet::work(w.sheetVisit()->edit());
+        QVERIFY(!w.editor()->isModified());   // (the work is in the grid only)
+        pagesheet::BoxAnswerer answer(QMessageBox::Cancel);
+        QVERIFY(!w.close());
+        QCOMPARE(answer.answered(), 1);
+        QVERIFY(!w.sheetVisit()->isOpen());
+        QVERIFY(w.editor()->isModified());
+        QCOMPARE(w.editor()->undoStack()->count(), steps + 1);
+        QVERIFY(objectOnSlide(*w.editor()->doc(), 0, item)->partBytes != old->partBytes);
+    }
+
+    // Save As with a visit open keeps the work in the file: the saved file, opened again by the program, has the new cells.
+    void saveAsDuringAVisitSavesTheWork()
+    {
+        QTemporaryDir dir;
+        DeckWindow w;
+        const QString item = windowWithSheet(w, dir);
+        const auto old = objectOnSlide(*w.editor()->doc(), 0, item);
+        doubleClick(w, item);
+        pagesheet::work(w.sheetVisit()->edit());
+        const QString path = dir.filePath(QStringLiteral("saved.pptx"));
+        QVERIFY(w.saveTo(path));
+        QVERIFY(!w.sheetVisit()->isOpen());
+        const auto kept = objectOnSlide(*w.editor()->doc(), 0, item);
+        QVERIFY(kept->partBytes != old->partBytes);
+        DeckWindow other;
+        QVERIFY(other.openFile(path));
+        const QVector<QString> items = objectItems(*other.editor()->doc());
+        QCOMPARE(items.size(), 1);
+        QCOMPARE(objectOnSlide(*other.editor()->doc(), 0, items.first())->partBytes, kept->partBytes);
+    }
+
+    // A picture of the selection, and the slides as pictures, are made after the visit ends (the work is in the slide, and the picture of the object is the new one).
+    void outputsEndAVisitFirst()
+    {
+        QTemporaryDir dir;
+        DeckWindow w;
+        const QString item = windowWithSheet(w, dir);
+        const int steps = w.editor()->undoStack()->count();
+        QString where;
+        w.setSavePathChooser([&](const QString &, const QString &) { return where; });
+        where = dir.filePath(QStringLiteral("before.png"));
+        w.saveSelectionAsPicture();
+        QVERIFY(QFileInfo::exists(where));
+        const QImage before(where);
+        doubleClick(w, item);
+        pagesheet::work(w.sheetVisit()->edit());
+        where = dir.filePath(QStringLiteral("after.png"));
+        w.saveSelectionAsPicture();
+        QVERIFY(!w.sheetVisit()->isOpen());
+        QCOMPARE(w.editor()->undoStack()->count(), steps + 1);
+        const QImage after(where);
+        QVERIFY(!after.isNull());
+        QVERIFY(after != before);   // (the picture the file got is of the new cells)
+        w.editor()->select(item);
+        doubleClick(w, item);
+        pagesheet::moreWork(w.sheetVisit()->edit());
+        deck::SlidePicturesOptions o;
+        o.folder = dir.filePath(QStringLiteral("pictures"));
+        QDir().mkpath(o.folder);
+        QVERIFY(w.exportSlidePictures(o) > 0);
+        QVERIFY(!w.sheetVisit()->isOpen());
+        QCOMPARE(w.editor()->undoStack()->count(), steps + 2);
+    }
+
+    // Starting the slide show with a visit open ends it and keeps the work.
+    void startingTheShowEndsAVisitAndKeepsTheWork()
+    {
+        QTemporaryDir dir;
+        DeckWindow w;
+        const QString item = windowWithSheet(w, dir);
+        const int steps = w.editor()->undoStack()->count();
+        doubleClick(w, item);
+        pagesheet::work(w.sheetVisit()->edit());
+        w.startShow(0);
+        QVERIFY(!w.sheetVisit()->isOpen());
+        QCOMPARE(w.editor()->undoStack()->count(), steps + 1);
+        if (w.slideShow()) w.slideShow()->close();
+    }
+
+    // When the changes cannot be put on the slide (the file's caps), the visit stays open and says why; keeping editing works, and a visit that must end says it and ends without them.
+    void aKeepThatTheFileCannotHoldLeavesTheVisitOpen()
+    {
+        QTemporaryDir dir;
+        DeckWindow w;
+        const QString item = windowWithSheet(w, dir);
+        const auto old = objectOnSlide(*w.editor()->doc(), 0, item);
+        const int steps = w.editor()->undoStack()->count();
+        doubleClick(w, item);
+        PageSheetEdit *visit = w.sheetVisit()->edit();
+        QString big;
+        for (int i = 0; i < 3000; ++i) big += QString::number(i * 7919) + QLatin1Char(' ');
+        QVERIFY(visit->pane()->session()->type(0, 0, 3, big).ok);
+        QStringList asked;
+        visit->setFailureAsker([&](const QString &why, bool must) {
+            asked << why + (must ? QStringLiteral("|must") : QStringLiteral("|ask"));
+            return false;   // (keep editing)
+        });
+        ole::Limits tight = ole::limits();
+        tight.objectBytes = old->partBytes.size();
+        ole::setLimits(tight);
+        const auto reset = qScopeGuard([] { ole::resetLimits(); });
+        visit->end();
+        QCOMPARE(asked.size(), 1);
+        QVERIFY2(asked.first().contains(QStringLiteral("too large")), qPrintable(asked.first()));
+        QVERIFY(visit->isOpen());
+        QCOMPARE(w.editor()->undoStack()->count(), steps);
+        QVERIFY(!w.editor()->isModified());
+        QCOMPARE(objectOnSlide(*w.editor()->doc(), 0, item)->partBytes, old->partBytes);
+        // (the window closing: the words are said, and the visit ends without the changes)
+        w.sheetVisit()->end();
+        QCOMPARE(asked.size(), 2);
+        QVERIFY(asked.last().endsWith(QStringLiteral("|must")));
+        QVERIFY(!visit->isOpen());
+        QCOMPARE(w.editor()->undoStack()->count(), steps);
+        QCOMPARE(objectOnSlide(*w.editor()->doc(), 0, item)->partBytes, old->partBytes);
+    }
+
+    // A worksheet with formulas shows their results in the live grid; a worksheet made from a copied range holds the words that were shown, so a formula there is text.
+    void theGridShowsResultsOfFormulas()
+    {
+        QTemporaryDir dir;
+        DeckWindow w;
+        const QString item = windowWithSheet(w, dir);
+        auto formulas = objectOnSlide(*w.editor()->doc(), 0, item);
+        QVERIFY(formulas);
+        *formulas = pagesheet::withFormulas(*formulas);
+        QVERIFY(deck::setPageObject(*w.editor()->doc(), *w.editor()->doc()->pages[0], item, *formulas));
+        doubleClick(w, item);
+        PageSheetEdit *visit = w.sheetVisit()->edit();
+        QVERIFY(visit->isOpen());
+        QCOMPARE(pagesheet::shown(visit->pane(), QStringLiteral("D2")), QStringLiteral("24"));
+        QCOMPARE(pagesheet::shown(visit->pane(), QStringLiteral("D3")), QStringLiteral("21"));
         w.sheetVisit()->end();
     }
 

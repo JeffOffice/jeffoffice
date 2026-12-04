@@ -3,6 +3,7 @@
 #include "app/keymap.h"
 #include "app/ribboncustom.h"
 #include "app/deckwindow.h"
+#include "app/pagesheetvisit.h"
 #include "canvas/editorminitoolbar.h"
 #include "core/startuptrace.h"
 
@@ -756,6 +757,7 @@ void DeckWindow::startShow(int slide) { playShow(slide, deck::ShowPlan(), false)
 
 bool DeckWindow::maybeSave()
 {
+    if (m_sheetVisit) m_sheetVisit->end();   // (a worksheet being edited on the slide is put in the presentation first, so that it is asked about and saved)
     m_ed->flushTyping();
     m_ed->endCrop(true);   // a crop in progress is a change to ask about, and to save
     m_ed->endRemoveBackground(true);   // (and so is Remove Background)

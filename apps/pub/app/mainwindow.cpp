@@ -786,7 +786,8 @@ bool MainWindow::editSheetObject(const QString &itemId)
         return true;
     case PageSheetVisit::Start::OtherWay:
         if (tooLarge) {
-            statusBar()->showMessage(tr("This worksheet is too large to be edited on the page."), 8000);
+            // (the workbook's own sentence says which: over the limits of a page, or one that cannot be read)
+            statusBar()->showMessage(why.isEmpty() ? tr("This worksheet can't be edited here.") : why, 8000);
             return true;
         }
         return false;
@@ -946,6 +947,7 @@ bool MainWindow::saveAs(const QString &format)
 
 bool MainWindow::maybeSave()
 {
+    if (m_sheetVisit) m_sheetVisit->end();   // (a worksheet being edited on the page is put in the publication first, so that it is asked about and saved)
     m_ed->flushTyping();
     m_ed->endRemoveBackground(true);   // (Remove Background is a change to ask about, and to save)
     if (!m_ed->isModified()) return true;
@@ -1103,6 +1105,7 @@ QImage MainWindow::pageThumbnail(int page, int maxSide)
 
 void MainWindow::exportPdf(const QString &pathIn, bool merged, bool archival)
 {
+    m_ed->endTextEdit();
     QString path = pathIn;
     if (path.isEmpty()) {
         path = askSavePath(this, archival ? tr("Export PDF/A") : tr("Export PDF"),
@@ -1745,6 +1748,7 @@ std::function<bool(const QString &)> MainWindow::openFileHook = [](const QString
 
 void MainWindow::exportImages()
 {
+    m_ed->endTextEdit();
     const QString base = m_ed->filePath().isEmpty() ? QStandardPaths::writableLocation(QStandardPaths::PicturesLocation) + "/" + m_ed->displayName()
                                                     : QFileInfo(m_ed->filePath()).absolutePath() + "/" + QFileInfo(m_ed->filePath()).completeBaseName();
     QString selected;
@@ -1783,6 +1787,7 @@ void MainWindow::exportImages()
 
 bool MainWindow::exportSvgTo(const QString &path, QString *error)
 {
+    m_ed->endTextEdit();
     const QFileInfo fi(path);
     PaintContext ctx;
     ctx.doc = m_ed->doc();
@@ -1800,6 +1805,7 @@ bool MainWindow::exportSvgTo(const QString &path, QString *error)
 
 void MainWindow::exportEpub()
 {
+    m_ed->endTextEdit();
     Document *d = m_ed->doc();
     QDialog dlg(this);
     dlg.setWindowTitle(tr("Save as E-book"));
@@ -1848,6 +1854,7 @@ void MainWindow::exportEpub()
 
 bool MainWindow::exportEpubTo(const QString &path, const QString &title, const QString &author, bool cover, QString *error)
 {
+    m_ed->endTextEdit();
     EpubOptions opt;
     opt.title = title;
     opt.author = author;
@@ -1864,6 +1871,7 @@ bool MainWindow::exportEpubTo(const QString &path, const QString &title, const Q
 
 bool MainWindow::exportFixedEpubTo(const QString &path, const QString &title, const QString &author, QString *error)
 {
+    m_ed->endTextEdit();
     Document *d = m_ed->doc();
     FixedEpubOptions opt;
     opt.title = title;
@@ -1918,6 +1926,7 @@ bool MainWindow::exportFixedEpubTo(const QString &path, const QString &title, co
 
 void MainWindow::exportHtml()
 {
+    m_ed->endTextEdit();
     const QString path = askSavePath(this, tr("Save as Web Page"),
                                                       QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation) + "/" + m_ed->displayName() + ".html",
                                                       tr("Web Page (*.html)"));
@@ -1927,6 +1936,7 @@ void MainWindow::exportHtml()
 
 bool MainWindow::exportHtmlTo(const QString &path)
 {
+    m_ed->endTextEdit();
     // Single-file page: each publication page as an embedded image with its text in alt text.
     PaintContext ctx;
     ctx.doc = m_ed->doc();

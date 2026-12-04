@@ -7,10 +7,13 @@
 #include "app/pagesheetvisit.h"
 #include "canvas/canvas.h"
 #include "core/pageobject.h"
+#include "io/zip.h"
 
 #include <QClipboard>
 #include <QJsonArray>
 #include <QJsonObject>
+#include <QMessageBox>
+#include <QScopeGuard>
 #include <QSignalSpy>
 #include <QStatusBar>
 #include <QTemporaryDir>
@@ -149,8 +152,8 @@ private Q_SLOTS:
         QVERIFY(!w.editor()->isModified());
         doubleClick(w, item);
         pagesheet::work(w.sheetVisit()->edit());
-        QTest::keyClick(w.sheetVisit()->edit()->pane()->view(), Qt::Key_Z, Qt::ControlModifier);
-        QTest::keyClick(w.sheetVisit()->edit()->pane()->view(), Qt::Key_Z, Qt::ControlModifier);
+        pagesheet::pressUndo(w.sheetVisit()->edit()->pane()->view());
+        pagesheet::pressUndo(w.sheetVisit()->edit()->pane()->view());
         QVERIFY(!w.sheetVisit()->edit()->changed());
         w.sheetVisit()->end();
         QCOMPARE(w.editor()->undoStack()->count(), steps);
@@ -272,6 +275,138 @@ private Q_SLOTS:
         doubleClick(w, item);
         QVERIFY(w.sheetVisit()->isOpen());
         QVERIFY(pagesheet::shoot(&w, QStringLiteral("pub-visit-tight")));
+        w.sheetVisit()->end();
+    }
+
+    // ---- after the review (Dec 4)
+
+    void closingTheWindowWithAVisitOpenAsksAboutTheWork()
+    {
+        jp::MainWindow w;
+        const QString item = windowWithSheet(w);
+        const auto old = objectOf(w, item);
+        const int steps = w.editor()->undoStack()->count();
+        doubleClick(w, item);
+        pagesheet::work(w.sheetVisit()->edit());
+        QVERIFY(!w.editor()->isModified());
+        pagesheet::BoxAnswerer answer(QMessageBox::Cancel);
+        QVERIFY(!w.close());
+        QCOMPARE(answer.answered(), 1);
+        QVERIFY(!w.sheetVisit()->isOpen());
+        QVERIFY(w.editor()->isModified());
+        QCOMPARE(w.editor()->undoStack()->count(), steps + 1);
+        QVERIFY(objectOf(w, item)->partBytes != old->partBytes);
+    }
+
+    // Every way of making a file or a printout from the page (a web page, pictures as SVG, an e-book, a PDF) ends a visit first and keeps the work.
+    void everyOutputEndsAVisitFirst()
+    {
+        QTemporaryDir dir;
+        jp::MainWindow w;
+        const QString item = windowWithSheet(w);
+        const int expected = w.editor()->undoStack()->index();
+        const QStringList kinds = {QStringLiteral("html"), QStringLiteral("svg"), QStringLiteral("pdf"), QStringLiteral("epub")};
+        for (const QString &kind : kinds) {
+            w.editor()->select(item);
+            doubleClick(w, item);
+            QVERIFY2(w.sheetVisit()->isOpen(), qPrintable(kind));
+            pagesheet::work(w.sheetVisit()->edit());
+            const QString path = dir.filePath(QStringLiteral("out.") + kind);
+            QString error;
+            if (kind == QLatin1String("html")) QVERIFY(w.exportHtmlTo(path));
+            else if (kind == QLatin1String("svg")) QVERIFY2(w.exportSvgTo(path, &error), qPrintable(error));
+            else if (kind == QLatin1String("pdf")) QVERIFY(w.exportPdfTo(path, jp::MainWindow::PdfSettings()));
+            else QVERIFY2(w.exportEpubTo(path, QStringLiteral("t"), QStringLiteral("a"), false, &error), qPrintable(error));
+            QVERIFY2(!w.sheetVisit()->isOpen(), qPrintable(kind));
+            QCOMPARE(w.editor()->undoStack()->index(), expected + 1);   // (one step for the visit)
+            w.editor()->undoStack()->undo();   // (so that the next visit has something to change again)
+            QCOMPARE(w.editor()->undoStack()->index(), expected);
+        }
+    }
+
+    void saveAsDuringAVisitSavesTheWork()
+    {
+        QTemporaryDir dir;
+        jp::MainWindow w;
+        const QString item = windowWithSheet(w);
+        const auto old = objectOf(w, item);
+        doubleClick(w, item);
+        pagesheet::work(w.sheetVisit()->edit());
+        const QString path = dir.filePath(QStringLiteral("saved.jpub"));
+        QVERIFY(w.saveTo(path));
+        QVERIFY(!w.sheetVisit()->isOpen());
+        const auto kept = objectOf(w, item);
+        QVERIFY(kept->partBytes != old->partBytes);
+        jp::MainWindow other;
+        other.openFile(path);
+        const auto reopened = jp::pageobject::of(*other.editor()->doc(), *other.editor()->doc()->pages[0], item);
+        QVERIFY(reopened);
+        QCOMPARE(reopened->partBytes, kept->partBytes);
+    }
+
+    void aKeepThatTheFileCannotHoldLeavesTheVisitOpen()
+    {
+        jp::MainWindow w;
+        const QString item = windowWithSheet(w);
+        const auto old = objectOf(w, item);
+        const int steps = w.editor()->undoStack()->count();
+        doubleClick(w, item);
+        jp::PageSheetEdit *visit = w.sheetVisit()->edit();
+        QString big;
+        for (int i = 0; i < 3000; ++i) big += QString::number(i * 7919) + QLatin1Char(' ');
+        QVERIFY(visit->pane()->session()->type(0, 0, 3, big).ok);
+        QStringList asked;
+        visit->setFailureAsker([&](const QString &why, bool must) {
+            asked << why + (must ? QStringLiteral("|must") : QStringLiteral("|ask"));
+            return false;
+        });
+        ole::Limits tight = ole::limits();
+        tight.objectBytes = old->partBytes.size();
+        ole::setLimits(tight);
+        const auto reset = qScopeGuard([] { ole::resetLimits(); });
+        visit->end();
+        QCOMPARE(asked.size(), 1);
+        QVERIFY2(asked.first().contains(QStringLiteral("too large")), qPrintable(asked.first()));
+        QVERIFY(visit->isOpen());
+        QCOMPARE(w.editor()->undoStack()->count(), steps);
+        QCOMPARE(objectOf(w, item)->partBytes, old->partBytes);
+        w.sheetVisit()->end();
+        QCOMPARE(asked.size(), 2);
+        QVERIFY(asked.last().endsWith(QStringLiteral("|must")));
+        QVERIFY(!visit->isOpen());
+        QCOMPARE(objectOf(w, item)->partBytes, old->partBytes);
+    }
+
+    // A workbook over the limits says so in the workbook's own words (which name the limit); a damaged one says it cannot be read: not "too large".
+    void aRefusedWorkbookSaysWhyAndADamagedOneIsNotCalledLarge()
+    {
+        jp::MainWindow w;
+        const QString item = windowWithSheet(w);
+        auto damaged = objectOf(w, item);
+        jp::ZipWriter z;   // (a package, but not a workbook)
+        z.add(QStringLiteral("note.txt"), QByteArray("hello"), true);
+        damaged->partBytes = z.finish();
+        QVERIFY(jp::pageobject::set(*w.editor()->doc(), *w.editor()->doc()->pages[0], item, *damaged));
+        w.statusBar()->clearMessage();
+        w.editSheetObject(item);
+        const QString said = w.statusBar()->currentMessage();
+        QVERIFY(!w.sheetVisit()->isOpen());
+        QVERIFY2(!said.isEmpty(), "a refusal is said");
+        QVERIFY2(!said.contains(QStringLiteral("too large")), qPrintable(said));
+    }
+
+    void theGridShowsResultsOfFormulas()
+    {
+        jp::MainWindow w;
+        const QString item = windowWithSheet(w);
+        auto formulas = objectOf(w, item);
+        *formulas = pagesheet::withFormulas(*formulas);
+        QVERIFY(jp::pageobject::set(*w.editor()->doc(), *w.editor()->doc()->pages[0], item, *formulas));
+        doubleClick(w, item);
+        jp::PageSheetEdit *visit = w.sheetVisit()->edit();
+        QVERIFY(visit->isOpen());
+        QCOMPARE(pagesheet::shown(visit->pane(), QStringLiteral("D2")), QStringLiteral("24"));
+        QCOMPARE(pagesheet::shown(visit->pane(), QStringLiteral("D3")), QStringLiteral("21"));
         w.sheetVisit()->end();
     }
 };

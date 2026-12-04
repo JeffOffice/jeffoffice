@@ -18,6 +18,7 @@
 #include "core/pictureops.h"
 #include "core/writeprops.h"
 #include "core/tableops.h"
+#include "core/textexport.h"
 #include "io/zip.h"
 #include "office/chart.h"
 #include "office/chart_write.h"
@@ -29,6 +30,8 @@
 #include <QClipboard>
 #include <QCryptographicHash>
 #include <QMenu>
+#include <QMessageBox>
+#include <QScopeGuard>
 #include <QMimeData>
 #include <QPushButton>
 #include <QSettings>
@@ -1078,8 +1081,8 @@ private Q_SLOTS:
         doubleClick(win, r);
         QVERIFY(win.w.sheetEdit()->isOpen());
         pagesheet::work(win.w.sheetEdit());
-        QTest::keyClick(win.w.sheetEdit()->pane()->view(), Qt::Key_Z, Qt::ControlModifier);
-        QTest::keyClick(win.w.sheetEdit()->pane()->view(), Qt::Key_Z, Qt::ControlModifier);
+        pagesheet::pressUndo(win.w.sheetEdit()->pane()->view());
+        pagesheet::pressUndo(win.w.sheetEdit()->pane()->view());
         QVERIFY(!win.w.sheetEdit()->changed());
         win.w.sheetEdit()->end();
         QVERIFY(!win.w.sheetEdit()->isOpen());
@@ -1208,6 +1211,135 @@ private Q_SLOTS:
         pagesheet::work(win.w.sheetEdit());
         QVERIFY(pagesheet::shoot(&win.w, QStringLiteral("write-visit")));
         win.w.sheetEdit()->end();
+    }
+
+    // ---- after the review (Dec 4)
+
+    // Enter with the object selected (the way a person selects it with the keyboard: Shift+Right over it) edits it, as a double click does.
+    void enterWithTheObjectSelectedEditsIt()
+    {
+        QTemporaryDir dir;
+        Win win;
+        QRectF r;
+        const int at = windowWithSheet(win, dir, &r);
+        QVERIFY(at >= 0);
+        QTextCursor c(win.w.document()->story());
+        c.setPosition(at);
+        win.w.view()->setCursor(c);
+        win.w.view()->setFocus();
+        QTest::keyClick(win.w.view(), Qt::Key_Right, Qt::ShiftModifier);
+        QCOMPARE(win.w.view()->cursor().selectionStart(), at);
+        QCOMPARE(win.w.view()->cursor().selectionEnd(), at + 1);
+        QTest::keyClick(win.w.view(), Qt::Key_Return);
+        QVERIFY(win.w.sheetEdit() && win.w.sheetEdit()->isOpen());
+        win.w.sheetEdit()->end();
+        // (Enter with nothing selected is still a paragraph)
+        QTextCursor d(win.w.document()->story());
+        d.setPosition(0);
+        win.w.view()->setCursor(d);
+        const int paragraphs = win.w.document()->story()->blockCount();
+        QTest::keyClick(win.w.view(), Qt::Key_Return);
+        QCOMPARE(win.w.document()->story()->blockCount(), paragraphs + 1);
+    }
+
+    void closingTheWindowWithAVisitOpenAsksAboutTheWork()
+    {
+        QTemporaryDir dir;
+        Win win;
+        QRectF r;
+        const int at = windowWithSheet(win, dir, &r);
+        QVERIFY(at >= 0);
+        const auto old = objectAt(*win.w.document(), at);
+        const bool modified = win.w.isModified();
+        doubleClick(win, r);
+        pagesheet::work(win.w.sheetEdit());
+        QCOMPARE(win.w.isModified(), modified);
+        pagesheet::BoxAnswerer answer(QMessageBox::Cancel);
+        QVERIFY(!win.w.close());
+        QCOMPARE(answer.answered(), 1);
+        QVERIFY(!win.w.sheetEdit()->isOpen());
+        QVERIFY(win.w.isModified());
+        QVERIFY(objectAt(*win.w.document(), at)->partBytes != old->partBytes);
+    }
+
+    // Saving, a text or web export, and the File screen (Print, its preview, the exports) end a visit first and keep the work.
+    void everyOutputEndsAVisitFirst()
+    {
+        QTemporaryDir dir, out;
+        Win win;
+        QRectF r;
+        const int at = windowWithSheet(win, dir, &r);
+        QVERIFY(at >= 0);
+        auto visitAndDo = [&](const QString &what, const std::function<void()> &output) {
+            win.w.view()->refresh();
+            QRectF now;
+            QVERIFY2(win.w.view()->objectRect(at, &now), qPrintable(what));
+            doubleClick(win, now);
+            QVERIFY2(win.w.sheetEdit() && win.w.sheetEdit()->isOpen(), qPrintable(what));
+            const auto before = objectAt(*win.w.document(), at)->partBytes;
+            pagesheet::work(win.w.sheetEdit());
+            output();
+            QVERIFY2(!win.w.sheetEdit()->isOpen(), qPrintable(what));
+            QVERIFY2(objectAt(*win.w.document(), at)->partBytes != before, qPrintable(what));
+            win.w.view()->undo();
+        };
+        visitAndDo(QStringLiteral("text"), [&] { QVERIFY(win.w.exportText(out.filePath(QStringLiteral("a.txt")), write::TextEncoding::Utf8, write::LineEnds::Unix)); });
+        visitAndDo(QStringLiteral("web"), [&] { QVERIFY(win.w.exportWeb(out.filePath(QStringLiteral("a.html")), true)); });
+        visitAndDo(QStringLiteral("print screen"), [&] { win.w.showFileScreen(QStringLiteral("print")); });
+        visitAndDo(QStringLiteral("save"), [&] { QVERIFY(win.w.saveTo(out.filePath(QStringLiteral("a.docx")))); });
+    }
+
+    void aKeepThatTheDocumentCannotHoldLeavesTheVisitOpen()
+    {
+        QTemporaryDir dir;
+        Win win;
+        QRectF r;
+        const int at = windowWithSheet(win, dir, &r);
+        QVERIFY(at >= 0);
+        const auto old = objectAt(*win.w.document(), at);
+        doubleClick(win, r);
+        PageSheetEdit *visit = win.w.sheetEdit();
+        QString big;
+        for (int i = 0; i < 3000; ++i) big += QString::number(i * 7919) + QLatin1Char(' ');
+        QVERIFY(visit->pane()->session()->type(0, 0, 3, big).ok);
+        QStringList asked;
+        visit->setFailureAsker([&](const QString &why, bool must) {
+            asked << why + (must ? QStringLiteral("|must") : QStringLiteral("|ask"));
+            return false;
+        });
+        ole::Limits tight = ole::limits();
+        tight.objectBytes = old->partBytes.size();
+        ole::setLimits(tight);
+        const auto reset = qScopeGuard([] { ole::resetLimits(); });
+        visit->end();
+        QCOMPARE(asked.size(), 1);
+        QVERIFY(visit->isOpen());
+        QCOMPARE(objectAt(*win.w.document(), at)->partBytes, old->partBytes);
+        win.w.endSheetEdit();
+        QCOMPARE(asked.size(), 2);
+        QVERIFY(asked.last().endsWith(QStringLiteral("|must")));
+        QVERIFY(!visit->isOpen());
+        QCOMPARE(objectAt(*win.w.document(), at)->partBytes, old->partBytes);
+    }
+
+    void theGridShowsResultsOfFormulas()
+    {
+        QTemporaryDir dir;
+        Win win;
+        QRectF r;
+        const int at = windowWithSheet(win, dir, &r);
+        QVERIFY(at >= 0);
+        auto formulas = objectAt(*win.w.document(), at);
+        *formulas = pagesheet::withFormulas(*formulas);
+        QVERIFY(win.w.view()->replaceObject(at, *formulas));
+        win.w.view()->refresh();
+        QVERIFY(win.w.view()->objectRect(at, &r));
+        doubleClick(win, r);
+        PageSheetEdit *visit = win.w.sheetEdit();
+        QVERIFY(visit && visit->isOpen());
+        QCOMPARE(pagesheet::shown(visit->pane(), QStringLiteral("D2")), QStringLiteral("24"));
+        QCOMPARE(pagesheet::shown(visit->pane(), QStringLiteral("D3")), QStringLiteral("21"));
+        visit->end();
     }
 
     void screenshotsOfTheInsertMenuAndTheList()
