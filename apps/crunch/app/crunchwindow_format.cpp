@@ -87,7 +87,6 @@ QIcon borderIconOf(int kind)
     });
 }
 
-const double kSizes[] = {8, 9, 10, 11, 12, 14, 16, 18, 20, 22, 24, 26, 28, 36, 48, 72};
 
 QIcon styleIconOf(const crunch::StyleSample &s)
 {
@@ -117,75 +116,60 @@ void CrunchWindow::createFormatActions()
         mk(id, text, QString::fromLatin1(iconName), key, fn, checkable, true);
         m_formatActions << id;
     };
-    add(QStringLiteral("fmt.bold"), tr("Bold"), "bold", QKeySequence(Qt::CTRL | Qt::Key_B), [this] { toggleFont(0); }, true);
-    add(QStringLiteral("fmt.italic"), tr("Italic"), "italic", QKeySequence(Qt::CTRL | Qt::Key_I), [this] { toggleFont(1); }, true);
-    add(QStringLiteral("fmt.underline"), tr("Underline"), "underline", QKeySequence(Qt::CTRL | Qt::Key_U), [this] { toggleFont(2); }, true);
-    add(QStringLiteral("fmt.underline.single"), tr("Underline"), "underline", QKeySequence(), [this] { toggleFont(2); });
-    add(QStringLiteral("fmt.underline.double"), tr("Double Underline"), "underline", QKeySequence(), [this] { toggleFont(3); });
-    add(QStringLiteral("fmt.strike"), tr("Strikethrough"), "strikethrough", QKeySequence(Qt::CTRL | Qt::Key_5), [this] { toggleFont(4); }, true);
-    add(QStringLiteral("fmt.growFont"), tr("Increase Font Size"), "a-arrow-up", QKeySequence(), [this] { growFont(1); });
-    add(QStringLiteral("fmt.shrinkFont"), tr("Decrease Font Size"), "a-arrow-down", QKeySequence(), [this] { growFont(-1); });
+    // (the text, icon, key, and checkable state of the commands the hosted grid has too are those of the shared table)
+    auto addShared = [this](const char *id, const std::function<void()> &fn) {
+        mkShared(id, fn);
+        m_formatActions << QString::fromLatin1(id);
+    };
+    addShared("fmt.bold", [this] { toggleFont(0); });
+    addShared("fmt.italic", [this] { toggleFont(1); });
+    addShared("fmt.underline", [this] { toggleFont(2); });
+    addShared("fmt.underline.single", [this] { toggleFont(2); });
+    addShared("fmt.underline.double", [this] { toggleFont(3); });
+    addShared("fmt.strike", [this] { toggleFont(4); });
+    addShared("fmt.growFont", [this] { growFont(1); });
+    addShared("fmt.shrinkFont", [this] { growFont(-1); });
     // alignment
-    add(QStringLiteral("fmt.alignLeft"), tr("Align Left"), "align-left", QKeySequence(), [this] { alignCommand(0); }, true);
-    add(QStringLiteral("fmt.alignCenter"), tr("Center"), "align-center", QKeySequence(), [this] { alignCommand(1); }, true);
-    add(QStringLiteral("fmt.alignRight"), tr("Align Right"), "align-right", QKeySequence(), [this] { alignCommand(2); }, true);
-    add(QStringLiteral("fmt.alignTop"), tr("Top Align"), "align-vertical-justify-start", QKeySequence(), [this] { alignCommand(3); }, true);
-    add(QStringLiteral("fmt.alignMiddle"), tr("Middle Align"), "align-vertical-justify-center", QKeySequence(), [this] { alignCommand(4); }, true);
-    add(QStringLiteral("fmt.alignBottom"), tr("Bottom Align"), "align-vertical-justify-end", QKeySequence(), [this] { alignCommand(5); }, true);
-    add(QStringLiteral("fmt.wrap"), tr("Wrap Text"), "wrap-text", QKeySequence(), [this] { alignCommand(6); }, true);
-    add(QStringLiteral("fmt.indentInc"), tr("Increase Indent"), "indent-increase", QKeySequence(), [this] { indentCommand(1); });
-    add(QStringLiteral("fmt.indentDec"), tr("Decrease Indent"), "indent-decrease", QKeySequence(), [this] { indentCommand(-1); });
-    add(QStringLiteral("fmt.merge"), tr("Merge and Center"), "table-cells-merge", QKeySequence(), [this] { mergeCommand(MergeKind::MergeAndCenter); }, true);
-    add(QStringLiteral("fmt.merge.center"), tr("Merge and Center"), "table-cells-merge", QKeySequence(), [this] { mergeCommand(MergeKind::MergeAndCenter); });
-    add(QStringLiteral("fmt.merge.across"), tr("Merge Across"), "table-cells-merge", QKeySequence(), [this] { mergeCommand(MergeKind::Across); });
-    add(QStringLiteral("fmt.merge.cells"), tr("Merge Cells"), "table-cells-merge", QKeySequence(), [this] { mergeCommand(MergeKind::Merge); });
-    add(QStringLiteral("fmt.merge.unmerge"), tr("Unmerge Cells"), "table-cells-split", QKeySequence(), [this] { mergeCommand(MergeKind::Unmerge); });
+    addShared("fmt.alignLeft", [this] { alignCommand(0); });
+    addShared("fmt.alignCenter", [this] { alignCommand(1); });
+    addShared("fmt.alignRight", [this] { alignCommand(2); });
+    addShared("fmt.alignTop", [this] { alignCommand(3); });
+    addShared("fmt.alignMiddle", [this] { alignCommand(4); });
+    addShared("fmt.alignBottom", [this] { alignCommand(5); });
+    addShared("fmt.wrap", [this] { alignCommand(6); });
+    addShared("fmt.indentInc", [this] { indentCommand(1); });
+    addShared("fmt.indentDec", [this] { indentCommand(-1); });
+    addShared("fmt.merge", [this] { mergeCommand(MergeKind::MergeAndCenter); });
+    addShared("fmt.merge.center", [this] { mergeCommand(MergeKind::MergeAndCenter); });
+    addShared("fmt.merge.across", [this] { mergeCommand(MergeKind::Across); });
+    addShared("fmt.merge.cells", [this] { mergeCommand(MergeKind::Merge); });
+    addShared("fmt.merge.unmerge", [this] { mergeCommand(MergeKind::Unmerge); });
     // number
-    add(QStringLiteral("fmt.currency"), tr("Currency"), "dollar-sign", QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_Dollar), [this] { numberFormatCommand(2); });
-    add(QStringLiteral("fmt.percent"), tr("Percent Style"), "percent", QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_Percent), [this] { numberFormatCommand(7); });
+    addShared("fmt.currency", [this] { numberFormatCommand(2); });
+    addShared("fmt.percent", [this] { numberFormatCommand(7); });
     add(QStringLiteral("style.new"), tr("New Cell Style…"), "palette", QKeySequence(), [this] { newCellStyleCommand(); });
     add(QStringLiteral("style.delete"), tr("Delete Cell Style…"), "trash", QKeySequence(), [this] { deleteCellStyleCommand(); });
     add(QStringLiteral("style.modify"), tr("Modify Cell Style…"), "palette", QKeySequence(), [this] { modifyCellStyleCommand(); });
     add(QStringLiteral("style.merge"), tr("Merge Styles…"), "palette", QKeySequence(), [this] { mergeStylesCommand(); });
-    add(QStringLiteral("fmt.comma"), tr("Comma Style"), "hash", QKeySequence(), [this] { numberFormatCommand(13); });
+    addShared("fmt.comma", [this] { numberFormatCommand(13); });
     // the Accounting Number Format with a currency from the list
-    struct Money {
-        const char *id;
-        const char *text;
-        const char *symbol;
-        bool first;
-        int decimals;
-    };
-    static const Money moneys[] = {{"usd", QT_TR_NOOP("US dollar"), "$", true, 2},   {"gbp", QT_TR_NOOP("British pound"), "\u00a3", true, 2},
-                                   {"eur", QT_TR_NOOP("Euro (after the number)"), "\u20ac", false, 2}, {"jpy", QT_TR_NOOP("Japanese yen"), "\u00a5", true, 0},
-                                   {"cny", QT_TR_NOOP("Chinese yuan"), "\u00a5", true, 2}, {"chf", QT_TR_NOOP("Swiss franc"), "Fr.", true, 2}};
-    for (const Money &m : moneys)
-        add(QStringLiteral("fmt.accounting.") + QString::fromLatin1(m.id), tr(m.text), "dollar-sign", QKeySequence(),
-            [this, m] { accountingCommand(QString::fromUtf8(m.symbol), m.first, m.decimals); });
-    add(QStringLiteral("fmt.decimalInc"), tr("Increase Decimal"), "arrow-up-0-1", QKeySequence(), [this] { decimalsCommand(1); });
-    add(QStringLiteral("fmt.decimalDec"), tr("Decrease Decimal"), "arrow-down-1-0", QKeySequence(), [this] { decimalsCommand(-1); });
-    add(QStringLiteral("fmt.numberGeneral"), tr("General"), "", QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_AsciiTilde), [this] { numberFormatCommand(0); });
+    for (const char *id : {"fmt.accounting.usd", "fmt.accounting.gbp", "fmt.accounting.eur", "fmt.accounting.jpy", "fmt.accounting.cny", "fmt.accounting.chf"}) addShared(id, [this, id] { sharedFormat(id); });
+    addShared("fmt.decimalInc", [this] { decimalsCommand(1); });
+    addShared("fmt.decimalDec", [this] { decimalsCommand(-1); });
+    addShared("fmt.numberGeneral", [this] { numberFormatCommand(0); });
     // the borders, one command each
-    const struct {
-        const char *id;
-        const char *text;
-    } borders[] = {{"fmt.border.bottom", QT_TR_NOOP("Bottom Border")},          {"fmt.border.top", QT_TR_NOOP("Top Border")},
-                   {"fmt.border.left", QT_TR_NOOP("Left Border")},              {"fmt.border.right", QT_TR_NOOP("Right Border")},
-                   {"fmt.border.none", QT_TR_NOOP("No Border")},                {"fmt.border.all", QT_TR_NOOP("All Borders")},
-                   {"fmt.border.outside", QT_TR_NOOP("Outside Borders")},       {"fmt.border.thickOutside", QT_TR_NOOP("Thick Outside Borders")},
-                   {"fmt.border.bottomDouble", QT_TR_NOOP("Bottom Double Border")}, {"fmt.border.thickBottom", QT_TR_NOOP("Thick Bottom Border")},
-                   {"fmt.border.topBottom", QT_TR_NOOP("Top and Bottom Border")}, {"fmt.border.topThickBottom", QT_TR_NOOP("Top and Thick Bottom Border")},
-                   {"fmt.border.topDoubleBottom", QT_TR_NOOP("Top and Double Bottom Border")}, {"fmt.border.insideH", QT_TR_NOOP("Inside Horizontal Border")},
-                   {"fmt.border.insideV", QT_TR_NOOP("Inside Vertical Border")}, {"fmt.border.inside", QT_TR_NOOP("Inside Borders")}};
-    for (int i = 0; i < int(sizeof(borders) / sizeof(borders[0])); ++i) add(QString::fromLatin1(borders[i].id), tr(borders[i].text), "", QKeySequence(), [this, i] { borderCommand(i); });
-    for (int i = 0; i < int(sizeof(borders) / sizeof(borders[0])); ++i) act(QString::fromLatin1(borders[i].id))->setIcon(borderIconOf(i));
-    add(QStringLiteral("fmt.borders"), tr("Borders"), "", QKeySequence(), [this] { borderCommand(m_lastBorder); });
+    static const char *const borderIds[] = {"fmt.border.bottom", "fmt.border.top", "fmt.border.left", "fmt.border.right", "fmt.border.none", "fmt.border.all", "fmt.border.outside", "fmt.border.thickOutside",
+                                            "fmt.border.bottomDouble", "fmt.border.thickBottom", "fmt.border.topBottom", "fmt.border.topThickBottom", "fmt.border.topDoubleBottom", "fmt.border.insideH",
+                                            "fmt.border.insideV", "fmt.border.inside"};
+    for (int i = 0; i < int(sizeof(borderIds) / sizeof(borderIds[0])); ++i) addShared(borderIds[i], [this, i] { borderCommand(i); });
+    for (int i = 0; i < int(sizeof(borderIds) / sizeof(borderIds[0])); ++i) act(QString::fromLatin1(borderIds[i]))->setIcon(borderIconOf(i));
+    addShared("fmt.borders", [this] { borderCommand(m_lastBorder); });
     act(QStringLiteral("fmt.borders"))->setIcon(borderIconOf(m_lastBorder));
     // Clear
-    add(QStringLiteral("edit.clear.all"), tr("Clear All"), "eraser", QKeySequence(), [this] { clearCommand(0); });
-    add(QStringLiteral("edit.clear.formats"), tr("Clear Formats"), "eraser", QKeySequence(), [this] { clearCommand(1); });
-    add(QStringLiteral("edit.clear.contents"), tr("Clear Contents"), "eraser", QKeySequence(), [this] { clearCommand(2); });
-    add(QStringLiteral("edit.clear"), tr("Clear"), "eraser", QKeySequence(), [this] { clearCommand(0); });
+    addShared("edit.clear.all", [this] { clearCommand(0); });
+    addShared("edit.clear.formats", [this] { clearCommand(1); });
+    addShared("edit.clear.contents", [this] { clearCommand(2); });
+    addShared("edit.clear", [this] { clearCommand(0); });
     // the dialog, styles, the painter
     add(QStringLiteral("format.cells"), tr("Format Cells…"), "", QKeySequence(Qt::CTRL | Qt::Key_1), [this] { formatCellsDialog(0); });
     add(QStringLiteral("fmt.painter"), tr("Copy Formatting"), "paintbrush", QKeySequence(), [this] { formatPainterCommand(); }, true);
@@ -194,17 +178,7 @@ void CrunchWindow::createFormatActions()
     add(QStringLiteral("fmt.alignDialog"), tr("Format Cells: Alignment"), "", QKeySequence(), [this] { formatCellsDialog(1); });
     add(QStringLiteral("fmt.numberDialog"), tr("More Number Formats…"), "", QKeySequence(), [this] { formatCellsDialog(0); });
     // the orientation commands
-    const struct {
-        const char *id;
-        const char *text;
-        int degrees;
-    } turns[] = {{"fmt.turn.none", QT_TR_NOOP("Horizontal Text"), 0},       {"fmt.turn.ccw", QT_TR_NOOP("Angle Counterclockwise"), 45},
-                 {"fmt.turn.cw", QT_TR_NOOP("Angle Clockwise"), -45},      {"fmt.turn.vertical", QT_TR_NOOP("Vertical Text"), 1000},
-                 {"fmt.turn.up", QT_TR_NOOP("Rotate Text Up"), 90},         {"fmt.turn.down", QT_TR_NOOP("Rotate Text Down"), -90}};
-    for (const auto &t : turns) {
-        const int degrees = t.degrees;
-        add(QString::fromLatin1(t.id), tr(t.text), "rotate-ccw", QKeySequence(), [this, degrees] { orientationCommand(degrees); });
-    }
+    for (const char *id : {"fmt.turn.none", "fmt.turn.ccw", "fmt.turn.cw", "fmt.turn.vertical", "fmt.turn.up", "fmt.turn.down"}) addShared(id, [this, id] { sharedFormat(id); });
     connect(m_view, &grid::GridView::selectionSettled, this, [this] { paintFormats(); });
 }
 
@@ -457,19 +431,17 @@ void CrunchWindow::toggleFont(int what)
         else if (what == 2 || what == 3) m_shapeEditor->toggleUnderline();
         return;
     }
-    const FormatView v = viewOfActiveCell();
-    FormatChange c;
-    QString text;
-    switch (what) {
-    case 0: c.bold = !v.bold; text = tr("Bold"); break;
-    case 1: c.italic = !v.italic; text = tr("Italic"); break;
-    case 2: c.underline = (v.underline == Underline::Single || v.underline == Underline::SingleAccounting) ? Underline::None : Underline::Single; text = tr("Underline"); break;
-    case 3: c.underline = (v.underline == Underline::Double || v.underline == Underline::DoubleAccounting) ? Underline::None : Underline::Double; text = tr("Double Underline"); break;
-    case 4: c.strike = !v.strike; text = tr("Strikethrough"); break;
-    default: return;
-    }
-    formatSelection(c, text);
+    static const char *const ids[] = {"fmt.bold", "fmt.italic", "fmt.underline", "fmt.underline.double", "fmt.strike"};
+    if (what < 0 || what > 4) return;
+    sharedFormat(ids[what]);
     updateFormatState();
+}
+
+// A format command of the shared table (libs/shell/sheetedit/sheetcommands.cpp) for the selected cells, as one step of Undo (an entry in progress is finished first).
+void CrunchWindow::sharedFormat(const char *id)
+{
+    const std::optional<crunch::SheetCommands::FormatPlan> plan = m_ctl.commands()->formatPlan(QString::fromLatin1(id));
+    if (plan) formatSelection(plan->change, plan->text);
 }
 
 void CrunchWindow::setFontSize(double size)
@@ -490,25 +462,7 @@ void CrunchWindow::growFont(int steps)
         m_shapeEditor->growFont(steps);
         return;
     }
-    double size = viewOfActiveCell().fontSize;
-    if (steps > 0) {
-        double next = size + 1;
-        for (double s : kSizes)
-            if (s > size) {
-                next = s;
-                break;
-            }
-        size = next;
-    } else {
-        double next = std::max(1.0, size - 1);
-        for (int i = int(sizeof(kSizes) / sizeof(kSizes[0])) - 1; i >= 0; --i)
-            if (kSizes[i] < size) {
-                next = kSizes[i];
-                break;
-            }
-        size = next;
-    }
-    setFontSize(size);
+    sharedFormat(steps > 0 ? "fmt.growFont" : "fmt.shrinkFont");
 }
 
 void CrunchWindow::chooseFillColor(const ColorRef &c)
@@ -547,47 +501,22 @@ void CrunchWindow::alignCommand(int kind)
         else if (kind == 2) m_shapeEditor->setAlign(Qt::AlignRight);
         return;
     }
-    const FormatView v = viewOfActiveCell();
-    FormatChange c;
-    QString text = tr("Alignment");
-    switch (kind) {
-    case 0: c.horizontal = v.horizontal == HAlign::Left ? HAlign::General : HAlign::Left; break;
-    case 1: c.horizontal = (v.horizontal == HAlign::Center) ? HAlign::General : HAlign::Center; break;
-    case 2: c.horizontal = v.horizontal == HAlign::Right ? HAlign::General : HAlign::Right; break;
-    case 3: c.vertical = v.vertical == VAlign::Top ? VAlign::Bottom : VAlign::Top; break;
-    case 4: c.vertical = v.vertical == VAlign::Center ? VAlign::Bottom : VAlign::Center; break;
-    case 5: c.vertical = VAlign::Bottom; break;
-    case 6:
-        c.wrap = !v.wrap;
-        if (*c.wrap) c.shrink = false;
-        text = tr("Wrap Text");
-        break;
-    default: return;
-    }
-    formatSelection(c, text);
+    static const char *const ids[] = {"fmt.alignLeft", "fmt.alignCenter", "fmt.alignRight", "fmt.alignTop", "fmt.alignMiddle", "fmt.alignBottom", "fmt.wrap"};
+    if (kind < 0 || kind > 6) return;
+    sharedFormat(ids[kind]);
     updateFormatState();
 }
 
 // Increase and Decrease Indent: a place more or less; text with the general alignment (or centered) is aligned to the left to be indented.
 void CrunchWindow::indentCommand(int delta)
 {
-    const FormatView v = viewOfActiveCell();
-    FormatChange c;
-    const int indent = std::max(0, std::min(250, v.indent + delta));
-    if (indent == v.indent) return;
-    c.indent = indent;
-    if (delta > 0 && (v.horizontal == HAlign::General || v.horizontal == HAlign::Center || v.horizontal == HAlign::Fill || v.horizontal == HAlign::Justify || v.horizontal == HAlign::CenterContinuous))
-        c.horizontal = HAlign::Left;
-    if (indent == 0 && v.horizontal == HAlign::Left) c.horizontal = HAlign::General;
-    formatSelection(c, delta > 0 ? tr("Increase Indent") : tr("Decrease Indent"));
+    sharedFormat(delta > 0 ? "fmt.indentInc" : "fmt.indentDec");
 }
 
-// The orientation menu: degrees counterclockwise (-90 to 90), or 1000 for the letters one under another.
-void CrunchWindow::orientationCommand(int degrees)
+// The orientation menu: the shared command of the id.
+void CrunchWindow::orientationCommand(const char *id)
 {
-    FormatChange c;
-    c.rotation = degrees == 1000 ? 255 : degrees >= 0 ? degrees : 90 - degrees;
-    formatSelection(c, tr("Orientation"));
+    sharedFormat(id);
 }
 
 void CrunchWindow::mergeCommand(MergeKind kind)
@@ -595,14 +524,9 @@ void CrunchWindow::mergeCommand(MergeKind kind)
     if (m_edit.active && !commitEdit(CellEditor::Way::Stay)) return;
     if (!editingAllowed()) return;
     if (refuseSeveralRanges(tr("Merge Cells"))) return;
-    const CellRange range = selectedRange();
-    if (kind == MergeKind::MergeAndCenter && viewOfActiveCell().merged) kind = MergeKind::Unmerge;   // (the button turns off what it did)
-    crunch::EditSession::Outcome o = m_session->mergeCells(m_sheet, range, kind, false);
-    if (o.ok == false && o.confirm) {
-        if (!confirm(tr("Merge Cells"), o.problem)) return;
-        o = m_session->mergeCells(m_sheet, range, kind, true);
-    }
-    if (!o.ok) notice(tr("Merge Cells"), o.problem);
+    const crunch::SheetCommands::Result r = m_ctl.commands()->merge(kind);
+    if (!r.outcome.ok && r.outcome.problem.isEmpty()) return;   // (a question was answered with no)
+    if (!r.outcome.ok) notice(r.title, r.outcome.problem);
     updateFormatState();
 }
 
@@ -611,12 +535,18 @@ void CrunchWindow::mergeCommand(MergeKind kind)
 // 0 General, 1 Number, 2 Currency, 3 Accounting, 4 Short Date, 5 Long Date, 6 Time, 7 Percentage, 8 Fraction, 9 Scientific, 10 Text; 13 Comma Style.
 void CrunchWindow::numberFormatCommand(int kind)
 {
+    // (General, Currency, Percent, and Comma are commands of the shared table)
+    switch (kind) {
+    case 0: sharedFormat("fmt.numberGeneral"); return;
+    case 2: sharedFormat("fmt.currency"); return;
+    case 7: sharedFormat("fmt.percent"); return;
+    case 13: sharedFormat("fmt.comma"); return;
+    default: break;
+    }
     const QLocale locale = m_session ? m_session->locale() : QLocale();
     QString code;
     switch (kind) {
-    case 0: code = QStringLiteral("General"); break;
     case 1: code = QStringLiteral("0.00"); break;
-    case 2: code = jp::crunch::currencyCode(locale); break;
     case 3: {
         NumberOptions o;
         o.decimals = 2;
@@ -628,11 +558,9 @@ void CrunchWindow::numberFormatCommand(int kind)
     case 4: code = jp::calc::shortDateFormatCode(locale); break;
     case 5: code = QStringLiteral("dddd, mmmm d, yyyy"); break;
     case 6: code = QStringLiteral("h:mm:ss"); break;
-    case 7: code = kind == 7 && viewOfActiveCell().numberFormat == jp::crunch::percentCode() ? QStringLiteral("General") : jp::crunch::percentCode(); break;
     case 8: code = QStringLiteral("# ?/?"); break;
     case 9: code = QStringLiteral("0.00E+00"); break;
     case 10: code = QStringLiteral("@"); break;
-    case 13: code = jp::crunch::commaCode(); break;
     default: return;
     }
     FormatChange c;
@@ -640,27 +568,9 @@ void CrunchWindow::numberFormatCommand(int kind)
     formatSelection(c, tr("Number Format"));
 }
 
-// The Accounting Number Format with a chosen currency symbol: in front of the number or after it, and that many decimals.
-void CrunchWindow::accountingCommand(const QString &symbol, bool symbolFirst, int decimals)
-{
-    NumberOptions o;
-    o.decimals = decimals;
-    o.thousands = true;
-    o.symbol = symbol;
-    o.symbolFirst = symbolFirst;
-    FormatChange c;
-    c.numberFormat = jp::crunch::codeFor(NumberCategory::Accounting, o);
-    formatSelection(c, tr("Number Format"));
-}
-
 void CrunchWindow::decimalsCommand(int delta)
 {
-    const QString code = viewOfActiveCell().numberFormat;
-    const QString now = jp::crunch::withDecimals(code, delta);
-    if (now == code) return;
-    FormatChange c;
-    c.numberFormat = now;
-    formatSelection(c, delta > 0 ? tr("Increase Decimal") : tr("Decrease Decimal"));
+    sharedFormat(delta > 0 ? "fmt.decimalInc" : "fmt.decimalDec");
 }
 
 // ---------------------------------------------------------------- borders
@@ -671,51 +581,10 @@ void CrunchWindow::borderCommand(int kind)
     if (m_edit.active && !commitEdit(CellEditor::Way::Stay)) return;
     if (!editingAllowed()) return;
     if (refuseSeveralRanges(tr("Borders"))) return;
-    using E = crunch::EditSession;
-    BorderSide line;
-    line.style = m_lineStyle;
-    line.color = m_lineColor;
-    BorderSide thick = line, dbl = line, none;
-    thick.style = BorderStyle::Thick;
-    dbl.style = BorderStyle::Double;
-    const int outside = E::EdgeLeft | E::EdgeRight | E::EdgeTop | E::EdgeBottom;
-    struct Op {
-        int edges;
-        BorderSide side;
-    };
-    QVector<Op> ops;
-    switch (kind) {
-    case BottomBorder: ops = {{E::EdgeBottom, line}}; break;
-    case TopBorder: ops = {{E::EdgeTop, line}}; break;
-    case LeftBorder: ops = {{E::EdgeLeft, line}}; break;
-    case RightBorder: ops = {{E::EdgeRight, line}}; break;
-    case NoBorder: ops = {{outside | E::EdgeInsideHorizontal | E::EdgeInsideVertical | E::EdgeDiagonalUp | E::EdgeDiagonalDown, none}}; break;
-    case AllBorders: ops = {{outside | E::EdgeInsideHorizontal | E::EdgeInsideVertical, line}}; break;
-    case OutsideBorders: ops = {{outside, line}}; break;
-    case ThickOutside: ops = {{outside, thick}}; break;
-    case BottomDouble: ops = {{E::EdgeBottom, dbl}}; break;
-    case ThickBottom: ops = {{E::EdgeBottom, thick}}; break;
-    case TopBottom: ops = {{E::EdgeTop | E::EdgeBottom, line}}; break;
-    case TopThickBottom: ops = {{E::EdgeTop, line}, {E::EdgeBottom, thick}}; break;
-    case TopDoubleBottom: ops = {{E::EdgeTop, line}, {E::EdgeBottom, dbl}}; break;
-    case InsideHorizontal: ops = {{E::EdgeInsideHorizontal, line}}; break;
-    case InsideVertical: ops = {{E::EdgeInsideVertical, line}}; break;
-    case InsideBorders: ops = {{E::EdgeInsideHorizontal | E::EdgeInsideVertical, line}}; break;
-    }
     m_lastBorder = kind;
     act(QStringLiteral("fmt.borders"))->setIcon(borderIconOf(kind));
-    const CellRange range = selectedRange();
-    QUndoStack *u = m_session->undoStack();
-    const QString text = kind == NoBorder ? tr("Remove Borders") : tr("Borders");
-    if (ops.size() > 1) u->beginMacro(text);
-    for (const Op &op : ops) {
-        const crunch::EditSession::Outcome o = m_session->setBorders(m_sheet, range, op.edges, op.side, text);
-        if (!o.ok) {
-            notice(tr("Borders"), o.problem);
-            break;
-        }
-    }
-    if (ops.size() > 1) u->endMacro();
+    const crunch::SheetCommands::Result r = m_ctl.commands()->borders(kind, m_lineStyle, m_lineColor);
+    if (!r.outcome.ok) notice(r.title, r.outcome.problem);
     updateFormatState();
 }
 
@@ -783,11 +652,9 @@ void CrunchWindow::clearCommand(int what)
 {
     if (m_edit.active && !commitEdit(CellEditor::Way::Stay)) return;
     if (!editingAllowed()) return;
-    const CellRange range = selectedRange();
     crunch::EditSession::Outcome o;
     const qint64 before = m_loader.changesMade();
-    if (what == 0) o = m_session->clearAll(m_sheet, range);
-    else if (what == 1) o = m_session->clearFormats(m_sheet, range);
+    if (what == 0 || what == 1) o = m_ctl.commands()->perform(what == 0 ? QStringLiteral("edit.clear.all") : QStringLiteral("edit.clear.formats")).outcome;
     else {
         clearSelection();
         return;

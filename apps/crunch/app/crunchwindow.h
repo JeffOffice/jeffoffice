@@ -1543,9 +1543,9 @@ private:
     void chooseFontColor(const ColorRef &c);
     void alignCommand(int kind);
     void indentCommand(int delta);
-    void orientationCommand(int degrees);
+    void orientationCommand(const char *id);
+    void sharedFormat(const char *id);
     void numberFormatCommand(int kind);
-    void accountingCommand(const QString &symbol, bool symbolFirst, int decimals);
     void decimalsCommand(int delta);
     void borderCommand(int kind);
     void mergeCommand(crunch::EditSession::MergeKind kind);
