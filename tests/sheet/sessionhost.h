@@ -17,10 +17,14 @@
 #include <QTimer>
 #include <QUndoStack>
 
+#include <atomic>
 #include <functional>
 #include <memory>
 
 namespace sessiontest {
+
+// (how many blocked turns ended by the backstop in this program: the session test prints it)
+inline std::atomic<int> g_backstopFires{0};
 
 // Thirty numbers (A1:A15 and B1:B15), ten formulas that add them (C1:C10), and ten that double those (D1:D10): fifty cells, twenty formulas.
 inline QByteArray smallBook()
@@ -54,11 +58,12 @@ struct Host {
     bool finished = false, ok = false, lastSeen = false;
     QString error;   // (what the last open could not do: the step, and the loader's own words)
     bool lastOver = false;       // the last batch said the calculation took the steps it may
-    qint64 lastEpoch = 0, batches = 0, lastCircular = 0;   // (lastCircular: and how many formulas it found in circles)
+    qint64 lastEpoch = 0, batches = 0, lastCircular = 0, deliveries = 0;   // (lastCircular: and how many formulas it found in circles)
     Host()
     {
         loader.setManualAllowed(false);
         QObject::connect(&loader, &jp::crunch::WorkbookLoader::finished, &loader, [this](bool good, const QString &why) {
+            ++deliveries;
             finished = true;
             ok = good;
             if (!good) error = QStringLiteral("the loader refused the file: %1").arg(why.isEmpty() ? QStringLiteral("(no reason given)") : why);
@@ -71,6 +76,7 @@ struct Host {
             if (session) session->noteResults(b->items);
             values.apply(b->items);
             ++batches;
+            ++deliveries;
             if (b->last && !b->stopped) {
                 lastSeen = true;
                 lastEpoch = b->epoch;
@@ -80,22 +86,26 @@ struct Host {
         });
     }
     ~Host() { loader.cancelAndWait(); }
-    // Waits for `done`, turning the event loop for at most `turns` turns (the loop is what hands the worker's batches over). A turn takes what is there and, when that is not enough, blocks until the next
-    // event is delivered: the worker's batch is one, so no turn is a fixed wait, and a system whose empty turn returns at once does not use the count up. The one timer is only a backstop, restarted
-    // at each turn and stopped when the wait ends: on Windows a blocked turn was seen to miss the wake of an event posted at the moment the turn began (a precheck waited 25 minutes), and the timer
-    // ends such a turn after two seconds; where no wake is missed it never goes off.
-    bool wait(const std::function<bool()> &done, int turns = 20000)
+    // Waits for `done`, turning the event loop. The worker's batch (calcBatch, the signal the JeffCrunch window takes its values from too) and the end of the read (finished) are the events waited for: a turn
+    // takes what is there and, when that is not enough, blocks until the next event is delivered, so no turn is a fixed wait. `deliveries` counts them; the wait ends in failure after `idleTurns` turns in a
+    // row in which none came, so it can never hang. The one timer is a backstop for a wake the system's event loop misses (macOS and Windows were seen to leave an event posted while the loop was running
+    // unnoticed by the next blocked turn: a precheck on Windows waited 25 minutes; on the Mac 87 turns of a run went to the full backstop); it only shortens such a turn, and changes nothing else.
+    bool wait(const std::function<bool()> &done, int idleTurns = 300)
     {
         QTimer backstop;
         backstop.setSingleShot(true);
-        QObject::connect(&backstop, &QTimer::timeout, &backstop, [] {});
-        for (int i = 0; i < turns && !done(); ++i) {
+        QObject::connect(&backstop, &QTimer::timeout, &backstop, [] { ++g_backstopFires; });
+        int idle = 0;
+        for (;;) {
             QCoreApplication::processEvents(QEventLoop::AllEvents);
-            if (done()) break;
-            backstop.start(2000);
+            if (done()) return true;
+            if (idle >= idleTurns) return false;
+            const qint64 seen = deliveries;
+            backstop.start(100);
             QCoreApplication::processEvents(QEventLoop::WaitForMoreEvents);
+            backstop.stop();
+            idle = deliveries != seen ? 0 : idle + 1;
         }
-        return done();
     }
     // Reads `bytes` (written to a file of `dir`), makes the session, and waits until every formula has its value.
     bool open(const QByteArray &bytes, const QString &dir, const QString &name = QStringLiteral("book.xlsx"))
@@ -110,7 +120,7 @@ struct Host {
         f.close();
         loader.start(path);
         if (!wait([&] { return finished; })) {
-            error = QStringLiteral("the loader did not finish in the turns allowed");
+            error = QStringLiteral("the loader did not finish in the idle turns allowed");
             return false;
         }
         if (!ok) return false;
@@ -135,7 +145,7 @@ struct Host {
             return false;
         }
         if (!wait([&] { return finished; })) {
-            error = QStringLiteral("the loader did not finish in the turns allowed");
+            error = QStringLiteral("the loader did not finish in the idle turns allowed");
             return false;
         }
         if (!ok) return false;
@@ -150,7 +160,7 @@ struct Host {
     bool settle()
     {
         if (wait([&] { return settled(); })) return true;
-        error = QStringLiteral("not settled after the turns allowed: first batch %1, last batch seen %2, epoch told %3 of %4 changes made")
+        error = QStringLiteral("not settled after the idle turns allowed: first batch %1, last batch seen %2, epoch told %3 of %4 changes made")
                     .arg(batches > 0 ? QStringLiteral("came") : QStringLiteral("never came"), lastSeen ? QStringLiteral("yes") : QStringLiteral("no")).arg(lastEpoch).arg(loader.changesMade());
         return false;
     }
