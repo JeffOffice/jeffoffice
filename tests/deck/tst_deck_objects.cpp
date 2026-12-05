@@ -564,6 +564,23 @@ private Q_SLOTS:
         sheetvisittabs::checkRefusalShowsInTheStatusBar(w.ribbon(), w.sheetVisit()->edit(), w.statusBar(), pagesheet::shotDir().isEmpty() ? QString() : QStringLiteral("deck-refusal"));
     }
 
+    void picturesOfTheWorksheetsTabs()
+    {
+        if (pagesheet::shotDir().isEmpty()) QSKIP("PAGESHEET_SHOT_DIR is not set");
+        QTemporaryDir dir;
+        DeckWindow w;
+        const QString item = windowWithSheet(w, dir, {"Name", "Total", "North", "12", "South", "30"});
+        doubleClick(w, item);
+        QVERIFY(w.sheetVisit()->isOpen());
+        QVERIFY(pagesheet::shoot(&w, QStringLiteral("deck-tabs-wide")));
+        const QSize wide = w.size();
+        w.resize(w.minimumSizeHint().width(), wide.height());
+        QCoreApplication::processEvents();
+        QVERIFY(pagesheet::shoot(&w, QStringLiteral("deck-tabs-min")));
+        w.resize(wide);
+        w.sheetVisit()->end();
+    }
+
     void theCollapsedStateAChangeDuringAVisitIsKept()
     {
         QTemporaryDir dir;

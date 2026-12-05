@@ -1152,6 +1152,24 @@ private Q_SLOTS:
         sheetvisittabs::checkRefusalShowsInTheStatusBar(win.w.ribbon(), beginVisit(win, r), win.w.statusBar(), pagesheet::shotDir().isEmpty() ? QString() : QStringLiteral("write-refusal"));
     }
 
+    void picturesOfTheWorksheetsTabs()
+    {
+        if (pagesheet::shotDir().isEmpty()) QSKIP("PAGESHEET_SHOT_DIR is not set");
+        QTemporaryDir dir;
+        Win win;
+        QRectF r;
+        QVERIFY(windowWithSheet(win, dir, &r) >= 0);
+        PageSheetEdit *visit = beginVisit(win, r);
+        QVERIFY(visit && visit->isOpen());
+        QVERIFY(pagesheet::shoot(&win.w, QStringLiteral("write-tabs-wide")));
+        const QSize wide = win.w.size();
+        win.w.resize(320, wide.height());
+        QCoreApplication::processEvents();
+        QVERIFY(pagesheet::shoot(&win.w, QStringLiteral("write-tabs-min")));
+        win.w.resize(wide);
+        if (win.w.sheetEdit()) win.w.sheetEdit()->end();
+    }
+
     void theCollapsedStateAChangeDuringAVisitIsKept()
     {
         QTemporaryDir dir;

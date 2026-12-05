@@ -330,6 +330,9 @@ private Q_SLOTS:
         w.resize(w.minimumSizeHint().expandedTo(QSize(640, 600)));
         QCoreApplication::processEvents();
         QVERIFY(pagesheet::shoot(&w, QStringLiteral("pub-tabs-narrow")));
+        w.resize(w.minimumSizeHint().width(), wide.height());
+        QCoreApplication::processEvents();
+        QVERIFY(pagesheet::shoot(&w, QStringLiteral("pub-tabs-min")));
         w.resize(wide);
         w.sheetVisit()->end();
         QVERIFY(pagesheet::shoot(&w, QStringLiteral("pub-tabs-after")));
