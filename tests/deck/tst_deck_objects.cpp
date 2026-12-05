@@ -1137,7 +1137,7 @@ private Q_SLOTS:
         QTest::keyClick(grid, Qt::Key_Down);
         QCOMPARE(grid->columns(), 2);
         QCOMPARE(grid->rows(), 2);
-        QVERIFY(grid->accessibleName().contains(QLatin1String("2 columns by 2 rows")));
+        QVERIFY(grid->accessibleName().startsWith(QLatin1String("Worksheet size: 2 column")) && grid->accessibleName().contains(QLatin1String(" by 2 row")));
         QTest::keyClick(grid, Qt::Key_Return);
         QCOMPARE(objectItems(*w.editor()->doc()).size(), 1);
         QVERIFY(w.sheetVisit()->edit()->isOpen());
@@ -1190,6 +1190,97 @@ private Q_SLOTS:
         QCOMPARE(objectItems(*w.editor()->doc()).size(), 1);
         QVERIFY(w.statusBar()->currentMessage().contains(QLatin1String("as many objects")));
         QVERIFY(!w.insertWorksheet(objects::kMostBlankColumns + 1, 2));
+    }
+
+    // The same refusal when what a file may hold in all is the reason, not the count of objects.
+    void aWorksheetOverTheFileBytesIsRefusedInWords()
+    {
+        DeckWindow w;
+        w.resize(1200, 800);
+        w.show();
+        w.editor()->setDocument(sample());
+        const auto sheet = objects::blankSheetObject(2, 2);
+        QVERIFY(sheet);
+        ole::Limits tight = ole::limits();
+        tight.totalBytes = sheet->partBytes.size() + sheet->previewPng.size() + 1;
+        ole::setLimits(tight);
+        const auto restore = qScopeGuard([] { ole::resetLimits(); });
+        QVERIFY(w.insertWorksheet(2, 2));
+        w.sheetVisit()->end();
+        const int steps = w.editor()->undoStack()->count();
+        QVERIFY(!w.insertWorksheet(2, 2));
+        QCOMPARE(w.editor()->undoStack()->count(), steps);
+        QCOMPARE(objectItems(*w.editor()->doc()).size(), 1);
+        QVERIFY(w.statusBar()->currentMessage().contains(QLatin1String("as much object data")));
+    }
+
+    // A read-only presentation takes no worksheet from the picker or From Clipboard, and says so in the words every refused change uses.
+    void aReadOnlyPresentationTakesNoWorksheetAndSaysSo()
+    {
+        DeckWindow w;
+        w.resize(1200, 800);
+        w.show();
+        w.editor()->setDocument(sample());
+        const auto made = objects::blankSheetObject(2, 2);
+        QApplication::clipboard()->setMimeData(objects::withObject(new QMimeData, [made] { return made; }));
+        w.setReadOnly(true);
+        w.refuseReadOnlyChange();
+        const QString words = w.statusBar()->currentMessage();
+        QVERIFY(!words.isEmpty());
+        const int steps = w.editor()->undoStack()->count();
+        w.statusBar()->clearMessage();
+        QVERIFY(!w.insertWorksheet(3, 3));
+        QCOMPARE(w.statusBar()->currentMessage(), words);
+        QCOMPARE(w.editor()->undoStack()->count(), steps);
+        QCOMPARE(objectItems(*w.editor()->doc()).size(), 0);
+        w.setReadOnly(false);
+        QApplication::clipboard()->clear();
+    }
+
+    // While a slide master or layout is edited nothing is put on it (a worksheet there could not be edited): the picker and From Clipboard refuse in words and add nothing.
+    void noWorksheetIsPutOnAMasterOrLayout()
+    {
+        DeckWindow w;
+        w.resize(1200, 800);
+        w.show();
+        w.editor()->setDocument(sample());
+        const auto made = objects::blankSheetObject(2, 2);
+        QApplication::clipboard()->setMimeData(objects::withObject(new QMimeData, [made] { return made; }));
+        QVERIFY(!w.editor()->doc()->masters.isEmpty());
+        w.editor()->setMasterView(w.editor()->doc()->masters.first()->id);
+        const int steps = w.editor()->undoStack()->count();
+        const int onMaster = w.editor()->doc()->masters.first()->items.size();
+        QVERIFY(!w.insertWorksheet(3, 3));
+        QVERIFY(w.statusBar()->currentMessage().contains(QLatin1String("master or layout")));
+        w.statusBar()->clearMessage();
+        w.act(QStringLiteral("insert.worksheet.clipboard"))->trigger();
+        QVERIFY(w.statusBar()->currentMessage().contains(QLatin1String("master or layout")));
+        QCOMPARE(w.editor()->undoStack()->count(), steps);
+        QCOMPARE(w.editor()->doc()->masters.first()->props.value(QStringLiteral("charts")).toArray().size(), 0);
+        QCOMPARE(w.editor()->doc()->masters.first()->items.size(), onMaster);
+        w.editor()->setMasterView(QString());
+        QCOMPARE(objectItems(*w.editor()->doc()).size(), 0);
+        QApplication::clipboard()->clear();
+    }
+
+    // Blank Worksheet puts in 7 columns by 10 rows at the size its cells have (never scaled up to the slide).
+    void aBlankWorksheetHasItsSizeAndNotTheSlides()
+    {
+        DeckWindow w;
+        w.resize(1200, 800);
+        w.show();
+        w.editor()->setDocument(sample());
+        w.act(QStringLiteral("insert.worksheet"))->trigger();
+        const QVector<QString> items = objectItems(*w.editor()->doc());
+        QCOMPARE(items.size(), 1);
+        const auto object = objectOnSlide(*w.editor()->doc(), 0, items.first());
+        QVERIFY(object);
+        QCOMPARE(object->widthEmu, qint64(objects::kBlankWorksheetColumns * 48) * ole::kEmuPerPoint);
+        QCOMPARE(object->heightEmu, qint64(objects::kBlankWorksheetRows * 15) * ole::kEmuPerPoint);
+        QCOMPARE(objects::kBlankWorksheetColumns, 7);
+        QCOMPARE(objects::kBlankWorksheetRows, 10);
+        QCOMPARE(w.editor()->doc()->pages[0]->items.back()->rect.size(), QSizeF(7 * 48, 10 * 15));
+        w.sheetVisit()->end();
     }
 
     void screenshotsAfterTheReview()

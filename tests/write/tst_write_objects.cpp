@@ -1452,6 +1452,43 @@ private Q_SLOTS:
         QVERIFY(!win.w.insertWorksheet(objects::kMostBlankColumns + 1, 2));
     }
 
+    // A read-only document takes no worksheet from the picker or From Clipboard, and says so in the words every refused change uses.
+    void aReadOnlyDocumentTakesNoWorksheetAndSaysSo()
+    {
+        Win win;
+        const auto made = objects::blankSheetObject(2, 2);
+        QApplication::clipboard()->setMimeData(objects::withObject(new QMimeData, [made] { return made; }));
+        win.w.setReadOnly(true);
+        win.w.refuseReadOnlyChange();
+        const QString words = win.w.statusBar()->currentMessage();
+        QVERIFY(!words.isEmpty());
+        win.w.statusBar()->clearMessage();
+        QVERIFY(!win.w.insertWorksheet(3, 3));
+        QCOMPARE(win.w.statusBar()->currentMessage(), words);
+        win.w.statusBar()->clearMessage();
+        win.w.act(QStringLiteral("insert.worksheet.clipboard"))->trigger();
+        QCOMPARE(win.w.statusBar()->currentMessage(), words);
+        QCOMPARE(win.objectsNow().size(), 0);
+        win.w.setReadOnly(false);
+        QApplication::clipboard()->clear();
+    }
+
+    // Blank Worksheet puts in 7 columns by 10 rows at the size its cells have.
+    void aBlankWorksheetHasItsSize()
+    {
+        Win win;
+        win.w.act(QStringLiteral("insert.worksheet"))->trigger();
+        const QVector<int> now = win.objectsNow();
+        QCOMPARE(now.size(), 1);
+        const auto object = objectAt(*win.w.document(), now.first());
+        QVERIFY(object);
+        QCOMPARE(object->widthEmu, qint64(objects::kBlankWorksheetColumns * 48) * office::ole::kEmuPerPoint);
+        QCOMPARE(object->heightEmu, qint64(objects::kBlankWorksheetRows * 15) * office::ole::kEmuPerPoint);
+        QCOMPARE(objects::kBlankWorksheetColumns, 7);
+        QCOMPARE(objects::kBlankWorksheetRows, 10);
+        win.w.endSheetEdit();
+    }
+
     // Pictures for the review (and the reference file): the Insert tab with the picker open, a worksheet just inserted, and the page after the work. Skipped unless the folders are given.
     void picturesOfInsertWorksheet()
     {

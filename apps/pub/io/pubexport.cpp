@@ -3271,7 +3271,7 @@ QStringList publisherLosses(const Document &doc)
     };
     for (const auto &p : doc.pages) objectsOn(*p);
     for (const auto &m : doc.masters) objectsOn(*m);
-    if (anyWorksheet) phrases << QCoreApplication::translate("jp::PubExport", "worksheets and other objects made in other programs (the .pub format keeps the picture each one shows, not the worksheet, so it can't be edited there)");
+    if (anyWorksheet) phrases << QCoreApplication::translate("jp::PubExport", "worksheets and other embedded objects (the .pub format keeps the picture each one shows, not the object, so it can't be edited there)");
     if (anyAlt) phrases << QCoreApplication::translate("jp::PubExport", "the alternative text of objects, and which objects are marked as decoration");
     if (anyObjectLink) phrases << QCoreApplication::translate("jp::PubExport", "links on objects and on mouse-over (links in text are kept)");
     if (anyHidden) phrases << QCoreApplication::translate("jp::PubExport", "hidden objects (the .pub format can't keep them hidden, so they are visible the next time it opens)");

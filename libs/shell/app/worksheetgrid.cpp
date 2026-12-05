@@ -28,7 +28,9 @@ WorksheetGrid::WorksheetGrid(QWidget *parent)
 QString WorksheetGrid::description() const
 {
     if (!m_rows || !m_cols) return QCoreApplication::translate("jp::WorksheetGrid", "Worksheet size");
-    return QCoreApplication::translate("jp::WorksheetGrid", "Worksheet size: %1 columns by %2 rows").arg(m_cols).arg(m_rows);
+    const QString columns = QCoreApplication::translate("jp::WorksheetGrid", "%n column", nullptr, m_cols);
+    const QString rows = QCoreApplication::translate("jp::WorksheetGrid", "%n row", nullptr, m_rows);
+    return QCoreApplication::translate("jp::WorksheetGrid", "Worksheet size: %1 by %2").arg(columns, rows);
 }
 
 void WorksheetGrid::choose(int columns, int rows)

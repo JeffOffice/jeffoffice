@@ -8,6 +8,7 @@
 #include "io/importers.h"
 #include "app/appfuncs.h"
 #include "app/clipboardpane.h"
+#include "app/objects.h"
 #include "app/pagegoto.h"
 #include "app/pagenumbers.h"
 #include "translate/translator.h"
@@ -417,8 +418,11 @@ void MainWindow::createActions()
             statusBar()->showMessage(tr("This publication has no table of contents yet: Insert > References > Table of Contents adds one."), 6000);
     });
     mk("ins.datetime", tr("Date & Time"), "calendar-clock", QKeySequence(), [this] { dateTimeDialog(this, m_ed); });
-    mk("ins.worksheet", tr("Blank Worksheet"), "sheet", QKeySequence(), [this] { insertWorksheet(5, 4); });
+    mk("ins.worksheet", tr("Blank Worksheet"), "sheet", QKeySequence(), [this] { insertWorksheet(objects::kBlankWorksheetColumns, objects::kBlankWorksheetRows); });
     mk("ins.worksheetClipboard", tr("From Clipboard"), "clipboard-paste", QKeySequence(), [this] { insertWorksheetFromClipboard(); });
+    // (enabled only while a worksheet is on the clipboard, as the other apps' command is)
+    connect(QApplication::clipboard(), &QClipboard::dataChanged, this, [this] { refreshWorksheetClipboard(); });
+    refreshWorksheetClipboard();
     mk("ins.object", tr("Object"), "paperclip", QKeySequence(), [this] {
         // Embedded objects become pictures of their content where JeffPub can render it.
         insertPictureFromFile();

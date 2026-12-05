@@ -377,6 +377,10 @@ private Q_SLOTS:
         m_app.prepare = [](AppWindow *w, const QString &id, bool) {
             asDeck(w)->showFormatPane(false);   // (the pane is open or shut as the person left it, in the next window too)
             if (id == QLatin1String("edit.paste") || id == QLatin1String("edit.pasteText") || id == QLatin1String("edit.pasteKeep") || id == QLatin1String("edit.pasteSpecial")) QGuiApplication::clipboard()->setText(QStringLiteral("Pasted words"));
+            if (id == QLatin1String("insert.worksheet.clipboard")) {
+                const auto sheet = objects::blankSheetObject(2, 2);
+                QGuiApplication::clipboard()->setMimeData(objects::withObject(new QMimeData, [sheet] { return sheet; }));
+            }
             if (id == QLatin1String("edit.pasteObject")) {
                 objects::Grid grid;
                 objects::CellValue v;

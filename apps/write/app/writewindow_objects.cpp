@@ -28,7 +28,7 @@ void WriteWindow::createObjectActions()
     mk("insert.object.range", tr("From JeffCrunch Range…"), "table", QKeySequence(), [this] { insertObjectFromAsk(objects::Source::Range); });
     mk("insert.object.chart", tr("From JeffCrunch Chart…"), "chart-column", QKeySequence(), [this] { insertObjectFromAsk(objects::Source::Chart); });
     mk("insert.object.page", tr("From JeffWrite Page…"), "file-text", QKeySequence(), [this] { insertObjectFromAsk(objects::Source::Page); });
-    mk("insert.worksheet", tr("Blank Worksheet"), "sheet", QKeySequence(), [this] { insertWorksheet(5, 4); });
+    mk("insert.worksheet", tr("Blank Worksheet"), "sheet", QKeySequence(), [this] { insertWorksheet(objects::kBlankWorksheetColumns, objects::kBlankWorksheetRows); });
     mk("insert.worksheet.clipboard", tr("From Clipboard"), "clipboard-paste", QKeySequence(), [this] {
         if (!m_doc || refuseIfReadOnly()) return;
         endSheetEdit();

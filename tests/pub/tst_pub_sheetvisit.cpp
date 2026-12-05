@@ -372,7 +372,7 @@ private Q_SLOTS:
         const QStringList lost = jp::publisherLosses(*w.editor()->doc());
         int said = 0;
         for (const QString &line : lost)
-            if (line.contains(QLatin1String("orksheets and other objects"))) ++said;
+            if (line.contains(QLatin1String("orksheets and other embedded objects"))) ++said;
         QCOMPARE(said, 1);
         QTemporaryDir dir;
         QString error;
@@ -395,6 +395,105 @@ private Q_SLOTS:
         QCOMPARE(w.editor()->doc()->pages[0]->props.value(QStringLiteral("charts")).toArray().size(), 1);
         QVERIFY(w.statusBar()->currentMessage().contains(QLatin1String("as many objects")));
         QVERIFY(!w.insertWorksheet(jp::objects::kMostBlankColumns + 1, 2));
+    }
+
+    // The same refusal when what a file may hold in all is the reason, not the count of objects.
+    void aWorksheetOverTheFileBytesIsRefusedInWords()
+    {
+        jp::MainWindow w;
+        w.resize(1280, 800);
+        w.show();
+        const auto sheet = jp::objects::blankSheetObject(2, 2);
+        QVERIFY(sheet);
+        ole::Limits tight = ole::limits();
+        tight.totalBytes = sheet->partBytes.size() + sheet->previewPng.size() + 1;
+        ole::setLimits(tight);
+        const auto restore = qScopeGuard([] { ole::resetLimits(); });
+        QVERIFY(w.insertWorksheet(2, 2));
+        w.sheetVisit()->end();
+        const int steps = w.editor()->undoStack()->count();
+        QVERIFY(!w.insertWorksheet(2, 2));
+        QCOMPARE(w.editor()->undoStack()->count(), steps);
+        QCOMPARE(w.editor()->doc()->pages[0]->props.value(QStringLiteral("charts")).toArray().size(), 1);
+        QVERIFY(w.statusBar()->currentMessage().contains(QLatin1String("as much object data")));
+    }
+
+    // A read-only publication takes no worksheet, from either command, and says so in the words every refused change uses.
+    void aReadOnlyPublicationTakesNoWorksheetAndSaysSo()
+    {
+        jp::MainWindow w;
+        w.resize(1280, 800);
+        w.show();
+        const auto made = jp::objects::blankSheetObject(2, 2);
+        QApplication::clipboard()->setMimeData(jp::objects::withObject(new QMimeData, [made] { return made; }));
+        w.setReadOnly(true);
+        w.refuseReadOnlyChange();
+        const QString words = w.statusBar()->currentMessage();
+        QVERIFY(!words.isEmpty());
+        const int steps = w.editor()->undoStack()->count();
+        w.statusBar()->clearMessage();
+        QVERIFY(!w.insertWorksheet(3, 3));
+        QCOMPARE(w.statusBar()->currentMessage(), words);
+        w.statusBar()->clearMessage();
+        QVERIFY(!w.insertWorksheetFromClipboard());
+        QCOMPARE(w.statusBar()->currentMessage(), words);
+        QCOMPARE(w.editor()->undoStack()->count(), steps);
+        QCOMPARE(w.editor()->doc()->pages[0]->props.value(QStringLiteral("charts")).toArray().size(), 0);
+        w.setReadOnly(false);
+        QApplication::clipboard()->clear();
+    }
+
+    // While a master page is edited nothing is put on it (a worksheet there could not be edited): both commands refuse in words and add nothing.
+    void noWorksheetIsPutOnAMasterPage()
+    {
+        jp::MainWindow w;
+        w.resize(1280, 800);
+        w.show();
+        const auto made = jp::objects::blankSheetObject(2, 2);
+        QApplication::clipboard()->setMimeData(jp::objects::withObject(new QMimeData, [made] { return made; }));
+        QVERIFY(!w.editor()->doc()->masters.isEmpty());
+        w.editor()->setMasterView(w.editor()->doc()->masters.first()->id);
+        const int steps = w.editor()->undoStack()->count();
+        QVERIFY(!w.insertWorksheet(3, 3));
+        QVERIFY(w.statusBar()->currentMessage().contains(QLatin1String("master page")));
+        w.statusBar()->clearMessage();
+        QVERIFY(!w.insertWorksheetFromClipboard());
+        QVERIFY(w.statusBar()->currentMessage().contains(QLatin1String("master page")));
+        QCOMPARE(w.editor()->undoStack()->count(), steps);
+        QCOMPARE(w.editor()->doc()->masters.first()->props.value(QStringLiteral("charts")).toArray().size(), 0);
+        w.editor()->setMasterView(QString());
+        QVERIFY(w.insertWorksheet(3, 3));
+        w.sheetVisit()->end();
+        QApplication::clipboard()->clear();
+    }
+
+    // From Clipboard is on only while a worksheet is on the clipboard; Blank Worksheet puts in 7 columns by 10 rows at the size its cells have.
+    void fromClipboardFollowsTheClipboardAndABlankWorksheetHasItsSize()
+    {
+        jp::MainWindow w;
+        w.resize(1280, 800);
+        w.show();
+        QApplication::clipboard()->clear();
+        w.refreshWorksheetClipboard();
+        QVERIFY(!w.act(QStringLiteral("ins.worksheetClipboard"))->isEnabled());
+        QApplication::clipboard()->setText(QStringLiteral("words"));
+        w.refreshWorksheetClipboard();
+        QVERIFY(!w.act(QStringLiteral("ins.worksheetClipboard"))->isEnabled());
+        const auto made = jp::objects::blankSheetObject(2, 2);
+        QApplication::clipboard()->setMimeData(jp::objects::withObject(new QMimeData, [made] { return made; }));
+        QVERIFY(w.act(QStringLiteral("ins.worksheetClipboard"))->isEnabled());   // (the clipboard's own signal turned it on)
+        QApplication::clipboard()->clear();
+        w.act(QStringLiteral("ins.worksheet"))->trigger();
+        const QJsonArray charts = w.editor()->doc()->pages[0]->props.value(QStringLiteral("charts")).toArray();
+        QCOMPARE(charts.size(), 1);
+        const auto object = objectOf(w, charts[0].toObject().value(QStringLiteral("item")).toString());
+        QVERIFY(object);
+        QCOMPARE(object->widthEmu, qint64(jp::objects::kBlankWorksheetColumns * 48) * ole::kEmuPerPoint);
+        QCOMPARE(object->heightEmu, qint64(jp::objects::kBlankWorksheetRows * 15) * ole::kEmuPerPoint);
+        QCOMPARE(jp::objects::kBlankWorksheetColumns, 7);
+        QCOMPARE(jp::objects::kBlankWorksheetRows, 10);
+        QCOMPARE(w.editor()->doc()->pages[0]->items.back()->rect.size(), QSizeF(7 * 48, 10 * 15));
+        w.sheetVisit()->end();
     }
 
     // Pictures for the review: the Insert tab with the picker open, a worksheet just inserted, and the page after the work. Skipped unless the folder is given.

@@ -30,6 +30,9 @@ constexpr int kMostCellText = 200;
 // A new worksheet on a page: no more columns and rows than this (a person can type past it, to the page limits of a worksheet).
 constexpr int kMostBlankColumns = 26;
 constexpr int kMostBlankRows = 100;
+// What the Blank Worksheet command makes (the picker's grid chooses any size up to 10 by 8): cells at their own size, not scaled to the page.
+constexpr int kBlankWorksheetColumns = 7;
+constexpr int kBlankWorksheetRows = 10;
 // The pages a document is looked at for (a document of more is shown up to this).
 constexpr int kMostPages = 500;
 

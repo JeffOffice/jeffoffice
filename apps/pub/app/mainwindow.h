@@ -120,6 +120,10 @@ public:
     bool insertWorksheet(int columns, int rows);
     // The worksheet another app (or this one) copied, put in the middle of the page, with the visit begun.
     bool insertWorksheetFromClipboard();
+    // The From Clipboard command is on while the clipboard holds a worksheet (not one with a chart) and the document can be changed.
+    void refreshWorksheetClipboard();
+    // True, after saying why, while a master page is being edited: a worksheet put there could not be edited (see PageSheetVisit).
+    bool refuseOnMaster();
     bool maybeSave();
     // The Info page of the File screen (mainwindow_info.cpp): the publication's properties, Mark as Final, a password (for a .jpub file only), Inspect Publication, and Version History.
     // The properties are kept in the publication, and undone with it.

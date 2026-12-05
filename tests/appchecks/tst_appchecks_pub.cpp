@@ -5,6 +5,7 @@
 #include "app/chartedit.h"
 #include "app/commentspane.h"
 #include "app/mainwindow.h"
+#include "app/objects.h"
 #include "app/pubinfo.h"
 #include "app/ribbon.h"
 #include "app/settings.h"
@@ -19,6 +20,7 @@
 #include "text/textprops.h"
 #include "testrunner.h"
 
+#include <QMimeData>
 #include <QClipboard>
 #include <QCryptographicHash>
 #include <QFileInfo>
@@ -207,6 +209,10 @@ private Q_SLOTS:
             w->showFormatPane(false);   // (the pane is open or shut as the person left it, in the next window too: a window made after Format Pane ran would open with it, and its page narrower)
             if (id == QLatin1String("edit.paste") || id == QLatin1String("edit.pasteText")) QGuiApplication::clipboard()->setText(QStringLiteral("Pasted words"));
             if (id == QLatin1String("edit.pasteCells")) QGuiApplication::clipboard()->setText(QStringLiteral("a\tb\nc\td\n"));
+            if (id == QLatin1String("ins.worksheetClipboard")) {
+                const auto sheet = objects::blankSheetObject(2, 2);
+                QGuiApplication::clipboard()->setMimeData(objects::withObject(new QMimeData, [sheet] { return sheet; }));
+            }
             if (id == QLatin1String("file.save")) m_app.type(w);   // (Save has something to save once something was changed)
             if (id == QLatin1String("zoom.page") || id == QLatin1String("zoom.width")) w->canvas()->setZoom(0.9);
             if (id == QLatin1String("page.prev") || id == QLatin1String("page.moveUp")) {   // (the first page has no page before it)

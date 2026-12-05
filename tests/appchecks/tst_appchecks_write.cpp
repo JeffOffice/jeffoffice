@@ -189,6 +189,10 @@ private Q_SLOTS:
                 mime->setHtml(QStringLiteral("<p><b>Pasted</b> words</p>"));
                 QGuiApplication::clipboard()->setMimeData(mime);
             }
+            if (id == QLatin1String("insert.worksheet.clipboard")) {
+                const auto sheet = objects::blankSheetObject(2, 2);
+                QGuiApplication::clipboard()->setMimeData(objects::withObject(new QMimeData, [sheet] { return sheet; }));
+            }
             if (id == QLatin1String("edit.pasteObject")) {
                 objects::Grid grid;
                 objects::CellValue v;

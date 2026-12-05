@@ -59,8 +59,9 @@ void DeckWindow::createObjectActions()
     mk("insert.object.range", tr("From JeffCrunch Range…"), "table", QKeySequence(), [this] { insertObjectFromAsk(objects::Source::Range); });
     mk("insert.object.chart", tr("From JeffCrunch Chart…"), "chart-column", QKeySequence(), [this] { insertObjectFromAsk(objects::Source::Chart); });
     mk("insert.object.page", tr("From JeffWrite Page…"), "file-text", QKeySequence(), [this] { insertObjectFromAsk(objects::Source::Page); });
-    mk("insert.worksheet", tr("Blank Worksheet"), "sheet", QKeySequence(), [this] { insertWorksheet(5, 4); });
+    mk("insert.worksheet", tr("Blank Worksheet"), "sheet", QKeySequence(), [this] { insertWorksheet(objects::kBlankWorksheetColumns, objects::kBlankWorksheetRows); });
     mk("insert.worksheet.clipboard", tr("From Clipboard"), "clipboard-paste", QKeySequence(), [this] {
+        if (refuseWorksheetHere()) return;
         if (!insertObjectFromCopy()) statusBar()->showMessage(tr("There is no worksheet on the clipboard."), 6000);
         else if (Item *one = m_ed->single()) activateObject(one->id);
     });
@@ -128,8 +129,17 @@ bool DeckWindow::insertObjectFrom(objects::Source source, const QString &path, c
     return true;
 }
 
+bool DeckWindow::refuseWorksheetHere()
+{
+    if (refuseIfReadOnly()) return true;
+    if (m_ed->masterView().isEmpty()) return false;
+    statusBar()->showMessage(tr("A worksheet can't be added while a slide master or layout is being edited. Go back to a slide to add one."), 8000);
+    return true;
+}
+
 bool DeckWindow::insertWorksheet(int columns, int rows)
 {
+    if (refuseWorksheetHere()) return false;
     QString why;
     const auto object = objects::blankSheetObject(columns, rows, &why);
     if (!object) {
@@ -146,9 +156,10 @@ bool DeckWindow::insertWorksheet(int columns, int rows)
     m_ed->endTextEdit();
     m_ed->beginChange(tr("Insert Worksheet"));
     const ItemPtr put = deck::addPageObject(*d, *m_ed->surface(), *object, QRectF(QPointF((ps.width() - size.width()) / 2, (ps.height() - size.height()) / 2), size));
-    m_ed->endChange();
+    if (put) m_ed->endChange();
+    else m_ed->cancelChange();
     if (!put) {
-        statusBar()->showMessage(tr("This worksheet can't be put in the presentation: it already holds as many objects as a file keeps."), 8000);
+        statusBar()->showMessage(tr("The presentation already holds as many objects, or as much object data, as a file can keep."), 8000);
         return false;
     }
     m_ed->select(put->id);

@@ -25,7 +25,7 @@ public:
     // The size now chosen (0 by 0 until the pointer or a key chooses one).
     int columns() const { return m_cols; }
     int rows() const { return m_rows; }
-    // What the grid says of itself to a person who cannot see it ("Worksheet size: 3 columns by 2 rows").
+    // What the grid says of itself to a person who cannot see it ("Worksheet size: 3 columns by 2 rows", and "1 column by 1 row").
     QString description() const;
 
 Q_SIGNALS:

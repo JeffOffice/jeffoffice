@@ -317,6 +317,8 @@ public:
     bool insertObjectFromCopy();
     // Insert > Worksheet: a new blank worksheet that shows this many columns and rows, in the middle of the slide, and the visit that lets the person type in it begins at once (two steps of Undo: the insert, then the visit).
     bool insertWorksheet(int columns, int rows);
+    // True, after saying why, when a worksheet can't be put in now: the document is read-only, or a slide master or layout is being edited (a worksheet on one could not be edited).
+    bool refuseWorksheetHere();
     void insertObjectFromAsk(objects::Source source);
     // Opens the object that is the picture `itemId` in its own app; each save there comes back as one step.
     bool editObject(const QString &itemId);

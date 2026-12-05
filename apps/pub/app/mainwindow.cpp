@@ -815,7 +815,7 @@ static bool putWorksheet(MainWindow *window, Editor *ed, const office::ole::Embe
     if (put) ed->endChange();
     else ed->cancelChange();
     if (!put) {
-        say(QCoreApplication::translate("jp::MainWindow", "This worksheet can't be put in the publication: it already holds as many objects as a file keeps."));
+        say(QCoreApplication::translate("jp::MainWindow", "The publication already holds as many objects, or as much object data, as a file can keep."));
         return false;
     }
     ed->select(put->id);
@@ -823,9 +823,22 @@ static bool putWorksheet(MainWindow *window, Editor *ed, const office::ole::Embe
     return true;
 }
 
+bool MainWindow::refuseOnMaster()
+{
+    if (m_ed->masterView().isEmpty()) return false;
+    statusBar()->showMessage(tr("A worksheet can't be added while a master page is being edited. Go back to a page to add one."), 8000);
+    return true;
+}
+
+void MainWindow::refreshWorksheetClipboard()
+{
+    const auto copied = objects::objectOf(QApplication::clipboard()->mimeData());
+    act(QStringLiteral("ins.worksheetClipboard"))->setEnabled(copied && copied->kind() == office::ole::Kind::Sheet && !objects::packageHasChart(copied->partBytes));
+}
+
 bool MainWindow::insertWorksheet(int columns, int rows)
 {
-    if (isReadOnly()) return false;
+    if (refuseIfReadOnly() || refuseOnMaster()) return false;
     QString why;
     const auto object = objects::blankSheetObject(columns, rows, &why);
     if (!object) {
@@ -837,7 +850,7 @@ bool MainWindow::insertWorksheet(int columns, int rows)
 
 bool MainWindow::insertWorksheetFromClipboard()
 {
-    if (isReadOnly()) return false;
+    if (refuseIfReadOnly() || refuseOnMaster()) return false;
     const auto object = objects::objectOf(QApplication::clipboard()->mimeData());
     if (!object || object->kind() != office::ole::Kind::Sheet || objects::packageHasChart(object->partBytes)) {
         statusBar()->showMessage(tr("There is no worksheet on the clipboard."), 6000);
