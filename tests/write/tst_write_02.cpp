@@ -3330,7 +3330,7 @@ void WriteTests::addingAWordThatCantBeSavedDoesNotCountAndIsSaidOnce()
 void WriteTests::theNamesOfTheSuiteAreNeverFlaggedInAnyLanguage()
 {
     const QStringList names = {QStringLiteral("JeffWrite"), QStringLiteral("JeffPub"),    QStringLiteral("JeffDeck"), QStringLiteral("JeffOffice"),
-                               QStringLiteral("JeffCrunch"), QStringLiteral("JeffMail"), QStringLiteral("JeffBase"), QStringLiteral("LLC")};
+                               QStringLiteral("JeffCrunch"), QStringLiteral("JeffDrive"), QStringLiteral("JeffMail"), QStringLiteral("JeffBase"), QStringLiteral("LLC")};
     QVERIFY(dict::languages().size() >= 12);
     for (const dict::Language &l : dict::languages()) {
         for (const bool upper : {false, true}) {

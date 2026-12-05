@@ -5,7 +5,7 @@ JeffWrite checks your spelling as you type. A word that is not in the dictionary
 
 ## While you type
 
-- A red wavy line means the dictionary does not have the word. The word may still be right. Names and new words are often missing. The names of the JeffOffice apps (JeffWrite, JeffPub, JeffDeck, JeffOffice, JeffCrunch, JeffMail, and JeffBase) and LLC are never marked, in any language, with or without an 's.
+- A red wavy line means the dictionary does not have the word. The word may still be right. Names and new words are often missing. The names of the JeffOffice apps (JeffWrite, JeffPub, JeffDeck, JeffOffice, JeffCrunch, JeffDrive, JeffMail, and JeffBase) and LLC are never marked, in any language, with or without an 's.
 - The word you are typing is left alone until you move on, so a half-typed word does not flicker.
 - The lines show on the screen only. They never print, and they never go into a PDF.
 

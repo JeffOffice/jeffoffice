@@ -51,7 +51,7 @@ bool isOwnName(QString w)
 {
     static const QSet<QString> names = [] {
         QSet<QString> set;
-        for (const char *n : {"JeffWrite", "JeffPub", "JeffDeck", "JeffOffice", "JeffCrunch", "JeffMail", "JeffBase", "LLC"}) {
+        for (const char *n : {"JeffWrite", "JeffPub", "JeffDeck", "JeffOffice", "JeffCrunch", "JeffDrive", "JeffMail", "JeffBase", "LLC"}) {
             set.insert(QString::fromLatin1(n));
             set.insert(QString::fromLatin1(n).toUpper());
         }
