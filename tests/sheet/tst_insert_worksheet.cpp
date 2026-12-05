@@ -23,6 +23,7 @@
 
 #include <cmath>
 #include <QApplication>
+#include <QDir>
 #include <QRegularExpression>
 #include <QSignalSpy>
 #include <QTest>
@@ -477,6 +478,23 @@ private Q_SLOTS:
         const auto text = objects::rangeObject(objects::gridFromText(QStringLiteral("a\t1\nb\t2\nc\t3")));
         QVERIFY(text);
         QVERIFY(pagesheet::frameIsExactly(text->partBytes, text->widthEmu, text->heightEmu, 2, 3));
+    }
+
+    // Pictures for the review: the copied range and a blank worksheet as the page draws them in their frames. Skipped unless the folder is given.
+    void picturesOfTheFrames()
+    {
+        const QString dir = pagesheet::shotDir();
+        if (dir.isEmpty()) QSKIP("PAGESHEET_SHOT_DIR is not set");
+        QDir().mkpath(dir);
+        const auto copied = pagesheet::wideTallRangeObject();
+        const auto blank = objects::blankSheetObject(7, 10);
+        QVERIFY(copied && blank);
+        int n = 0;
+        for (const auto &object : {*copied, *blank}) {
+            QImage image = objects::sheetPicture(object.partBytes, object.widthEmu, object.heightEmu, office::ole::kPictureScale);
+            QVERIFY(!image.isNull());
+            QVERIFY(image.save(QDir(dir).filePath(QStringLiteral("frame-%1.png").arg(n++ == 0 ? QStringLiteral("copied") : QStringLiteral("blank")))));
+        }
     }
 
     // A worksheet object names the cells its frame shows in its workbook part (the entry after the calculation settings, where the format puts it): the cells picked for a blank one, the range copied,
