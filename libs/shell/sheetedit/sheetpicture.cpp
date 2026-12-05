@@ -47,12 +47,10 @@ SheetPictureResult paintSheetPicture(const LoadedBook &book, const SheetPictureR
     const jp::office::sheet::CellRange &named = book.book->info().visibleArea;
     const bool fromFile = request.visibleArea && named.valid;
     if (fromFile) {
-        // (the cells the workbook names, and the cells in use if they reach further)
-        quint32 rows = 0, cols = 0;
-        grid.usedExtent(&rows, &cols);
+        // (the cells the workbook names, and no others: cells kept out of sight stay out of the picture)
         range.row1 = range.col1 = 0;
-        range.row2 = std::max<qint64>(named.row2, qint64(rows) - 1);
-        range.col2 = std::max<qint64>(named.col2, qint64(cols) - 1);
+        range.row2 = named.row2;
+        range.col2 = named.col2;
     } else if (request.wholeSheetRange) {
         range.row1 = range.col1 = 0;
         quint32 rows = 0, cols = 0;
@@ -72,10 +70,20 @@ SheetPictureResult paintSheetPicture(const LoadedBook &book, const SheetPictureR
     const double fit = std::min(roomW / std::max(unitsW, 1.0), roomH / std::max(unitsH, 1.0));
     layout.setFrozen(0, 0);
     layout.setSplit(0, 0);
-    layout.setZoom(std::clamp(fromFile ? fit : std::min(fit, 1.0), GridLayout::kMinZoom, GridLayout::kMaxZoom));   // (never larger than natural size, but for cells the workbook names: they fill the frame)
+    // (never larger than natural size, but for cells the workbook names: they fill the frame, stretched when the frame's shape is not the range's, at the zoom that fits their width, as the grid of a visit has)
+    const bool stretch = fromFile && !request.headers;
+    layout.setZoom(std::clamp(stretch ? roomW / std::max(unitsW, 1.0) : fromFile ? fit : std::min(fit, 1.0), GridLayout::kMinZoom, GridLayout::kMaxZoom));
     layout.setHeaders(request.headers, headerW, headerH);
     layout.setViewport(request.size);
     layout.setScroll(layout.cols.position(range.col1), layout.rows.position(range.row1));
+    QSize rangeSize = request.size;
+    if (stretch) {
+        // (the viewport is exactly the range's cells, so no cell of the next row or column is in it; the painter's transform stretches them to the picture)
+        const QRect natural = layout.rangeRect(range.row1, range.col1, range.row2, range.col2);
+        rangeSize = QSize(std::max(1, natural.width()), std::max(1, natural.height()));
+        layout.setViewport(rangeSize);
+        layout.setScroll(layout.cols.position(range.col1), layout.rows.position(range.row1));
+    }
 
     SheetPictureResult out;
     out.image = QImage((QSizeF(request.size) * request.ratio).toSize(), QImage::Format_ARGB32_Premultiplied);
@@ -90,7 +98,8 @@ SheetPictureResult paintSheetPicture(const LoadedBook &book, const SheetPictureR
     GridPainter painter(&grid);
     QPainter p(&out.image);
     p.setRenderHint(QPainter::TextAntialiasing);
-    const QRect view(QPoint(0, 0), request.size);
+    const QRect view(QPoint(0, 0), rangeSize);
+    if (stretch) p.scale(double(request.size.width()) / rangeSize.width(), double(request.size.height()) / rangeSize.height());
     QRect shown = layout.rangeRect(range.row1, range.col1, range.row2, range.col2).intersected(view);
     // (a sheet that is smaller than the frame is drawn at its natural size from the top left, and the rest of the frame shows the sheet's own empty cells)
     if (request.headers || request.wholeSheetRange || fromFile) shown = view;

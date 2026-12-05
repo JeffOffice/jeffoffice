@@ -243,7 +243,7 @@ void PageSheetEdit::applyLook()
         const double scale = office::ole::kPictureScale;
         request.size = QSize(int(std::ceil(double(m_widthEmu) / office::ole::kEmuPerPoint * scale)), int(std::ceil(double(m_heightEmu) / office::ole::kEmuPerPoint * scale)));
         request.sheet = m_pane->controller()->sheet();
-        request.visibleArea = true;   // (the cells the workbook names fill the frame, as the picture draws them)
+        request.visibleArea = true;   // (the cells the workbook names fill the frame, as the picture draws them; the grid has the zoom that fits their width)
         const crunch::SheetPictureResult drawn = crunch::paintSheetPicture(*book, request);
         if (!drawn.image.isNull()) m_fit = drawn.zoom;
     }
@@ -337,7 +337,7 @@ PageSheetEdit::Result PageSheetEdit::make()
     crunch::EditSession::Snapshot snapshot;
     QString why;
     if (!session->takeSnapshot(&snapshot, &why)) return fail(why);
-    // (the cells the frame shows are kept in the workbook, for the programs that draw it by them: those it showed before, taken in with the cells now in use, as the picture draws them)
+    // (the cells the frame shows are kept in the workbook, for the programs that draw it by them: those it showed before, as the picture draws them: the file's own entry is kept as it is, whatever was typed)
     if (office::ole::pictureSizeIsSane(m_widthEmu, m_heightEmu)) {
         crunch::SheetPictureRequest request;
         const double scale = office::ole::kPictureScale;
