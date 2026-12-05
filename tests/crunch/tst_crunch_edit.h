@@ -64,6 +64,7 @@ private Q_SLOTS:
     void helpShowsThePlatformsKeysAndSaysWhatTypingDoes();
     void theHelpTabHasHelpShortcutsWhatsNewAndFeedback();
     void typingOverACellPutsWhatWasTypedInIt();
+    void aCharacterOfTheSecondLevelStartsAndContinuesAnEntry();
     void theSymbolDialogPutsACharacterInTheEntry();
     void aSymbolFromAChosenFontIsARunInThatFont();
     void theSymbolDialogHasSpecialCharacters();

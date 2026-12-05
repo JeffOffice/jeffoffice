@@ -17,6 +17,7 @@
 #include <QApplication>
 #include <QFile>
 #include <QTemporaryDir>
+#include <QKeyEvent>
 #include <QKeySequence>
 #include <QLineEdit>
 #include <QScrollBar>
@@ -254,6 +255,30 @@ private Q_SLOTS:
         QTest::keyClick(e.pane()->view(), Qt::Key_Escape);
         QCOMPARE(done.count(), 1);
         QVERIFY(!resultOf(done).changed);
+    }
+
+    // A character of the second level (@, a euro sign) comes with Ctrl and Alt together (AltGr on Windows and Linux), or Option alone on a Mac: in a visit it starts an entry and goes into one that is open.
+    void aCharacterOfTheSecondLevelTypesInAVisit()
+    {
+#ifdef Q_OS_MACOS
+        const Qt::KeyboardModifiers second = Qt::AltModifier;
+#else
+        const Qt::KeyboardModifiers second = Qt::ControlModifier | Qt::AltModifier;
+#endif
+        Host h;
+        PageSheetEdit e;
+        QVERIFY(e.begin(&h.w, smallBook(), kW, kH, frameAt(QRect(100, 150, 300, 200))));
+        select(e.pane(), QStringLiteral("D1"));
+        QVERIFY(!e.pane()->controller()->isEditing());
+        QKeyEvent at(QEvent::KeyPress, Qt::Key_Q, second, QStringLiteral("@"));
+        QApplication::sendEvent(e.pane()->view(), &at);
+        QVERIFY(e.pane()->controller()->isEditing());
+        QCOMPARE(e.pane()->editor()->text(), QStringLiteral("@"));
+        QKeyEvent euro(QEvent::KeyPress, Qt::Key_E, second, QStringLiteral("\u20ac"));
+        QApplication::sendEvent(e.pane()->editor(), &euro);
+        QCOMPARE(e.pane()->editor()->text(), QStringLiteral("@\u20ac"));
+        QTest::keyClick(e.pane()->editor(), Qt::Key_Escape);
+        QVERIFY(!e.pane()->controller()->isEditing());
     }
 
     // A visit in which nothing was done, or what was done was undone, gives no result: the page makes no step.

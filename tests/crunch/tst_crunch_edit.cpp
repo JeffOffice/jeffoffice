@@ -117,6 +117,57 @@ void CrunchEditTests::typingOverACellPutsWhatWasTypedInIt()
 
 
 namespace {
+// A key press as the key for characters of the second level sends it on a system where that key is Ctrl and Alt together (or Option alone on a Mac): its code is the key's own, its text the character.
+void pressWithText(QWidget *to, Qt::Key key, Qt::KeyboardModifiers mods, const QString &text)
+{
+    QKeyEvent press(QEvent::KeyPress, key, mods, text);
+    QApplication::sendEvent(to, &press);
+    QKeyEvent release(QEvent::KeyRelease, key, mods, text);
+    QApplication::sendEvent(to, &release);
+}
+} // namespace
+
+// The key for the characters of the second level (@, a euro sign, brackets, a backslash on many keyboards) sends Ctrl and Alt with the character on Windows and Linux, and Option alone on a
+// Mac: with a cell selected it starts an entry holding the character, and with an entry open it adds it.
+void CrunchEditTests::aCharacterOfTheSecondLevelStartsAndContinuesAnEntry()
+{
+#ifdef Q_OS_MACOS
+    const Qt::KeyboardModifiers second = Qt::AltModifier;
+#else
+    const Qt::KeyboardModifiers second = Qt::ControlModifier | Qt::AltModifier;
+#endif
+    EditWindow e;
+    QVERIFY(e.open(editBook()));
+    for (const QString &c : {QStringLiteral("@"), QStringLiteral("\u20ac"), QStringLiteral("{"), QStringLiteral("]"), QStringLiteral("\\")}) {
+        e.select(QStringLiteral("A5"));
+        QVERIFY(!e.win.w.isEditing());
+        pressWithText(e.view(), Qt::Key_Q, second, c);
+        QVERIFY(e.win.w.isEditing());
+        CellEditor *editor = e.win.w.cellEditor();
+        QCOMPARE(editor->text(), c);
+        pressWithText(editor, Qt::Key_Q, second, c);
+        QCOMPARE(editor->text(), c + c);
+        e.key(Qt::Key_Escape);
+        QVERIFY(!e.win.w.isEditing());
+    }
+    // a key with a character and a code Qt does not know
+    e.select(QStringLiteral("A5"));
+    pressWithText(e.view(), Qt::Key_unknown, second, QStringLiteral("@"));
+    QVERIFY(e.win.w.isEditing());
+    QCOMPARE(e.win.w.cellEditor()->text(), QStringLiteral("@"));
+    e.key(Qt::Key_Escape);
+    // Ctrl alone, Alt alone (off a Mac), and Ctrl, Alt, and Meta together with a character are shortcuts, and type nothing
+    e.select(QStringLiteral("A5"));
+    pressWithText(e.view(), Qt::Key_Q, Qt::ControlModifier, QStringLiteral("q"));
+#ifndef Q_OS_MACOS
+    pressWithText(e.view(), Qt::Key_Q, Qt::AltModifier, QStringLiteral("q"));
+#endif
+    pressWithText(e.view(), Qt::Key_Q, Qt::ControlModifier | Qt::AltModifier | Qt::MetaModifier, QStringLiteral("q"));
+    QVERIFY(!e.win.w.isEditing());
+}
+
+
+namespace {
 // The grid of the symbols of the subset chosen (16 characters to a row), not the table of special characters.
 QTableWidget *symbolGrid(QDialog *dlg)
 {

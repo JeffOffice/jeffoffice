@@ -8,6 +8,7 @@
 
 #include <QApplication>
 #include <QGuiApplication>
+#include <QKeyEvent>
 #include <QScrollBar>
 #include <QStyle>
 #include <QSignalSpy>
@@ -150,6 +151,48 @@ private Q_SLOTS:
         QVERIFY(GridView::keyBeginsAnEntry(alt | shift, QStringLiteral("\u00b6"), true));
         QVERIFY(!GridView::keyBeginsAnEntry(ctrl | alt, QStringLiteral("\u2206"), true));
         QVERIFY(!GridView::keyBeginsAnEntry(ctrl | alt | shift, QStringLiteral("v"), true));
+    }
+
+    // The key press itself, not only the rule: a character of the second level (@, a euro sign, brackets) starts an entry, with Ctrl and Alt together (AltGr on Windows and Linux), or Option alone on a Mac.
+    // The shortcuts with Ctrl and Alt (their keys send no character, or a control character), Ctrl alone, and Alt alone (off a Mac) start nothing, and the grid leaves them unhandled.
+    void aCharacterOfTheSecondLevelStartsAnEntryAndAShortcutDoesNot()
+    {
+#ifdef Q_OS_MACOS
+        const Qt::KeyboardModifiers second = Qt::AltModifier;
+#else
+        const Qt::KeyboardModifiers second = Qt::ControlModifier | Qt::AltModifier;
+#endif
+        Book b;
+        b.number(0, 0, 1);
+        b.show();
+        QSignalSpy typed(b.view.get(), &GridView::typingStarted);
+        auto press = [&](Qt::Key k, Qt::KeyboardModifiers m, const QString &text) {
+            QKeyEvent e(QEvent::KeyPress, k, m, text);
+            QApplication::sendEvent(b.view.get(), &e);
+            return e.isAccepted();
+        };
+        for (const QString &c : {QStringLiteral("@"), QStringLiteral("\u20ac"), QStringLiteral("{"), QStringLiteral("]"), QStringLiteral("\\")}) {
+            typed.clear();
+            QVERIFY(press(Qt::Key_Q, second, c));
+            QCOMPARE(typed.count(), 1);
+            QCOMPARE(typed.at(0).at(0).toString(), c);
+        }
+        typed.clear();
+        QVERIFY(press(Qt::Key_unknown, second, QStringLiteral("@")));   // (a key code Qt does not know)
+        QCOMPARE(typed.count(), 1);
+        // Ctrl+Alt+V and Ctrl+Alt+F9 as the program has them: no character, or the control character of the letter
+        for (const QString &text : {QString(), QString(QChar(0x16))}) {
+            QVERIFY(!press(Qt::Key_V, Qt::ControlModifier | Qt::AltModifier, text));
+            QVERIFY(!press(Qt::Key_F9, Qt::ControlModifier | Qt::AltModifier, QString()));
+        }
+        QVERIFY(!press(Qt::Key_V, Qt::ControlModifier | Qt::AltModifier, QStringLiteral("v")));   // (a test or a program that presses the shortcut with its letter as the text)
+        QVERIFY(!press(Qt::Key_5, Qt::ControlModifier | Qt::AltModifier, QStringLiteral("5")));
+        QVERIFY(!press(Qt::Key_Q, Qt::ControlModifier, QStringLiteral("q")));
+        QVERIFY(!press(Qt::Key_Q, Qt::ControlModifier | Qt::AltModifier | Qt::MetaModifier, QStringLiteral("q")));
+#ifndef Q_OS_MACOS
+        QVERIFY(!press(Qt::Key_Q, Qt::AltModifier, QStringLiteral("q")));
+#endif
+        QCOMPARE(typed.count(), 1);
     }
 
     // A wheel turn scrolls three rows; at 100% the pixels already drawn are moved and only the strip it uncovers is drawn, a few rows of cells, not the screen.

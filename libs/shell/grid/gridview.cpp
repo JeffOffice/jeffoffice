@@ -2023,7 +2023,12 @@ void GridView::keyPressEvent(QKeyEvent *e)
         return;
     }
     if (!plain) {
-        QAbstractScrollArea::keyPressEvent(e);
+        // (AltGr is Ctrl and Alt together, and Option alone on a Mac: a character of the second level starts an entry; the other keys with Alt or Meta are shortcuts)
+        // (with Ctrl and Alt, the key's own letter or digit as the text is a shortcut pressed as keys, not the character of the second level, which is another one)
+        const QString text = e->text();
+        const int k = e->key();
+        const bool ownCharacter = ctrl && (e->modifiers() & Qt::AltModifier) && text.size() == 1 && ((k >= Qt::Key_A && k <= Qt::Key_Z) || (k >= Qt::Key_0 && k <= Qt::Key_9)) && text.front().toUpper() == QChar(k);
+        if (ownCharacter || !typed()) QAbstractScrollArea::keyPressEvent(e);
         return;
     }
     switch (e->key()) {
