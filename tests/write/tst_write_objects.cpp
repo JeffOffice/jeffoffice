@@ -1082,6 +1082,84 @@ private Q_SLOTS:
         sheetvisittabs::checkNothingLeaks(&win.w, win.w.ribbon(), [&]() -> PageSheetEdit * { return beginVisit(win, r); });
     }
 
+    // ---- after the first review of the tabs (Dec 5)
+
+    void noTextOfTheWorksheetsTabsIsNew()
+    {
+        QTemporaryDir dir;
+        Win win;
+        QRectF r;
+        QVERIFY(windowWithSheet(win, dir, &r) >= 0);
+        sheetvisittabs::checkNoNewTexts(QStringLiteral(JW_SOURCE_DIR "/translations/jeffoffice.ts"), win.w.ribbon(), [&]() -> PageSheetEdit * { return beginVisit(win, r); });
+    }
+
+    void everyShortcutOfTheWindowIsTheSheetsOrEndsTheVisitFirst()
+    {
+        QTemporaryDir dir;
+        Win win;
+        QRectF r;
+        QVERIFY(windowWithSheet(win, dir, &r) >= 0);
+        int toTheSheet = 0;
+        QStringList ends, windows;
+        sheetvisittabs::checkEveryWindowShortcut(
+            &win.w, [&]() -> PageSheetEdit * { return beginVisit(win, r); },
+            [&] { return QStringLiteral("%1;%2;%3").arg(win.w.isModified()).arg(qHash(win.w.document()->toDocx())).arg(win.objectsNow().size()); }, &toTheSheet, &ends, &windows);
+        QVERIFY(toTheSheet > 30);
+    }
+
+    void theClipboardButtonsOfTheWindowAreOffWhileTheVisitIsOpen()
+    {
+        QTemporaryDir dir;
+        Win win;
+        QRectF r;
+        QVERIFY(windowWithSheet(win, dir, &r) >= 0);
+        sheetvisittabs::checkClipboardButtonsAreOff(
+            &win.w, win.w.ribbon(), [&]() -> PageSheetEdit * { return beginVisit(win, r); },
+            [&] { return QStringLiteral("%1;%2;%3").arg(win.w.isModified()).arg(qHash(win.w.document()->toDocx())).arg(win.objectsNow().size()); });
+    }
+
+    void theWorksheetsTabsCutNothingShortAtTheNarrowestWindow()
+    {
+        QTemporaryDir dir;
+        Win win;
+        QRectF r;
+        QVERIFY(windowWithSheet(win, dir, &r) >= 0);
+        sheetvisittabs::checkNothingIsCutShortAtTheNarrowest(&win.w, win.w.ribbon(), [&]() -> PageSheetEdit * { return beginVisit(win, r); }, 320);
+    }
+
+    void tenFormatCommandsWorkThroughTheirButtonsOnAWorkbookThatKeepsFormats()
+    {
+        QTemporaryDir dir;
+        Win win;
+        QRectF r;
+        const int at = windowWithSheet(win, dir, &r);
+        QVERIFY(at >= 0);
+        auto styled = objectAt(*win.w.document(), at);
+        *styled = pagesheet::withStyles(*styled);
+        QVERIFY(win.w.view()->replaceObject(at, *styled));
+        win.w.view()->refresh();
+        QVERIFY(win.w.view()->objectRect(at, &r));
+        sheetvisittabs::checkFormatButtonsWork(win.w.ribbon(), beginVisit(win, r), [&] { return int(qHash(win.w.document()->toDocx())); });
+    }
+
+    void aFormatRefusalIsToldInTheStatusBar()
+    {
+        QTemporaryDir dir;
+        Win win;
+        QRectF r;
+        QVERIFY(windowWithSheet(win, dir, &r) >= 0);
+        sheetvisittabs::checkRefusalShowsInTheStatusBar(win.w.ribbon(), beginVisit(win, r), win.w.statusBar(), pagesheet::shotDir().isEmpty() ? QString() : QStringLiteral("write-refusal"));
+    }
+
+    void theCollapsedStateAChangeDuringAVisitIsKept()
+    {
+        QTemporaryDir dir;
+        Win win;
+        QRectF r;
+        QVERIFY(windowWithSheet(win, dir, &r) >= 0);
+        sheetvisittabs::checkCollapsedStateIsKept(win.w.ribbon(), [&]() -> PageSheetEdit * { return beginVisit(win, r); });
+    }
+
     void aDoubleClickEditsTheWorksheetInPlaceAsOneStep()
     {
         QTemporaryDir dir;
@@ -1152,6 +1230,7 @@ private Q_SLOTS:
         pagesheet::work(win.w.sheetEdit());
         QTest::mouseClick(win.w.view()->viewport(), Qt::LeftButton, Qt::NoModifier, QPoint(5, 5));
         QVERIFY(!win.w.sheetEdit()->isOpen());
+        QVERIFY(sheetvisittabs::tabsAreBack(win.w.ribbon()));
         QVERIFY(objectAt(*win.w.document(), at)->partBytes != old->partBytes);
         win.w.view()->undo();
         doubleClick(win, r);
@@ -1308,6 +1387,7 @@ private Q_SLOTS:
         QVERIFY(!win.w.close());
         QCOMPARE(answer.answered(), 1);
         QVERIFY(!win.w.sheetEdit()->isOpen());
+        QVERIFY(sheetvisittabs::tabsAreBack(win.w.ribbon()));
         QVERIFY(win.w.isModified());
         QVERIFY(objectAt(*win.w.document(), at)->partBytes != old->partBytes);
     }
@@ -1330,6 +1410,7 @@ private Q_SLOTS:
             pagesheet::work(win.w.sheetEdit());
             output();
             QVERIFY2(!win.w.sheetEdit()->isOpen(), qPrintable(what));
+            QVERIFY(sheetvisittabs::tabsAreBack(win.w.ribbon()));
             QVERIFY2(objectAt(*win.w.document(), at)->partBytes != before, qPrintable(what));
             win.w.view()->undo();
         };
@@ -1364,11 +1445,13 @@ private Q_SLOTS:
         visit->end();
         QCOMPARE(asked.size(), 1);
         QVERIFY(visit->isOpen());
+        QVERIFY(sheetvisittabs::swapped(win.w.ribbon()));   // (a keep that failed leaves the visit open, and the worksheet's tabs are still the ribbon's)
         QCOMPARE(objectAt(*win.w.document(), at)->partBytes, old->partBytes);
         win.w.endSheetEdit();
         QCOMPARE(asked.size(), 2);
         QVERIFY(asked.last().endsWith(QStringLiteral("|must")));
         QVERIFY(!visit->isOpen());
+        QVERIFY(sheetvisittabs::tabsAreBack(win.w.ribbon()));   // (after Discard, the window's own)
         QCOMPARE(objectAt(*win.w.document(), at)->partBytes, old->partBytes);
     }
 

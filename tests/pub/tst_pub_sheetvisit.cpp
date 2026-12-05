@@ -171,6 +171,7 @@ private Q_SLOTS:
         const QRect frame = frameOf(w, item);
         QTest::mouseClick(w.canvas()->viewport(), Qt::LeftButton, Qt::NoModifier, QPoint(frame.right() + 60, frame.bottom() + 60));
         QVERIFY(!w.sheetVisit()->isOpen());
+        QVERIFY(sheetvisittabs::tabsAreBack(w.ribbon()));
         QCOMPARE(w.editor()->undoStack()->count(), steps + 1);
         w.editor()->select(item);
         doubleClick(w, item);
@@ -345,6 +346,92 @@ private Q_SLOTS:
         });
     }
 
+    // ---- after the first review of the tabs (Dec 5)
+
+    void noTextOfTheWorksheetsTabsIsNew()
+    {
+        jp::MainWindow w;
+        const QString item = windowWithSheet(w);
+        sheetvisittabs::checkNoNewTexts(QStringLiteral(JP_TEST_DATA "/../../translations/jeffoffice.ts"), w.ribbon(), [&]() -> jp::PageSheetEdit * {
+            w.editor()->select(item);
+            doubleClick(w, item);
+            return w.sheetVisit()->edit();
+        });
+    }
+
+    void everyShortcutOfTheWindowIsTheSheetsOrEndsTheVisitFirst()
+    {
+        jp::MainWindow w;
+        const QString item = windowWithSheet(w);
+        int toTheSheet = 0;
+        QStringList ends, windows;
+        sheetvisittabs::checkEveryWindowShortcut(
+            &w,
+            [&]() -> jp::PageSheetEdit * {
+                w.editor()->select(item);
+                doubleClick(w, item);
+                return w.sheetVisit()->edit();
+            },
+            [&] { return QStringLiteral("%1;%2;%3").arg(w.editor()->isModified()).arg(w.editor()->undoStack()->index()).arg(objectOf(w, item).has_value()); }, &toTheSheet, &ends, &windows);
+        QVERIFY(toTheSheet > 30);
+        QVERIFY2(ends.contains(QStringLiteral("F12")), "Save As (F12) ends the visit first");
+    }
+
+    void theClipboardButtonsOfTheWindowAreOffWhileTheVisitIsOpen()
+    {
+        jp::MainWindow w;
+        const QString item = windowWithSheet(w);
+        sheetvisittabs::checkClipboardButtonsAreOff(
+            &w, w.ribbon(),
+            [&]() -> jp::PageSheetEdit * {
+                w.editor()->select(item);
+                doubleClick(w, item);
+                return w.sheetVisit()->edit();
+            },
+            [&] { return QStringLiteral("%1;%2;%3").arg(w.editor()->isModified()).arg(w.editor()->undoStack()->index()).arg(objectOf(w, item).has_value()); });
+    }
+
+    void theWorksheetsTabsCutNothingShortAtTheNarrowestWindow()
+    {
+        jp::MainWindow w;
+        const QString item = windowWithSheet(w);
+        sheetvisittabs::checkNothingIsCutShortAtTheNarrowest(&w, w.ribbon(), [&]() -> jp::PageSheetEdit * {
+            w.editor()->select(item);
+            doubleClick(w, item);
+            return w.sheetVisit()->edit();
+        });
+    }
+
+    void tenFormatCommandsWorkThroughTheirButtonsOnAWorkbookThatKeepsFormats()
+    {
+        jp::MainWindow w;
+        const QString item = windowWithSheet(w);
+        auto styled = objectOf(w, item);
+        *styled = pagesheet::withStyles(*styled);
+        QVERIFY(jp::pageobject::set(*w.editor()->doc(), *w.editor()->doc()->pages[0], item, *styled));
+        doubleClick(w, item);
+        sheetvisittabs::checkFormatButtonsWork(w.ribbon(), w.sheetVisit()->edit(), [&] { return w.editor()->undoStack()->count(); });
+    }
+
+    void aFormatRefusalIsToldInTheStatusBar()
+    {
+        jp::MainWindow w;
+        const QString item = windowWithSheet(w);
+        doubleClick(w, item);
+        sheetvisittabs::checkRefusalShowsInTheStatusBar(w.ribbon(), w.sheetVisit()->edit(), w.statusBar(), pagesheet::shotDir().isEmpty() ? QString() : QStringLiteral("pub-refusal"));
+    }
+
+    void theCollapsedStateAChangeDuringAVisitIsKept()
+    {
+        jp::MainWindow w;
+        const QString item = windowWithSheet(w);
+        sheetvisittabs::checkCollapsedStateIsKept(w.ribbon(), [&]() -> jp::PageSheetEdit * {
+            w.editor()->select(item);
+            doubleClick(w, item);
+            return w.sheetVisit()->edit();
+        });
+    }
+
     // ---- after the review (Dec 4)
 
     void closingTheWindowWithAVisitOpenAsksAboutTheWork()
@@ -360,6 +447,7 @@ private Q_SLOTS:
         QVERIFY(!w.close());
         QCOMPARE(answer.answered(), 1);
         QVERIFY(!w.sheetVisit()->isOpen());
+        QVERIFY(sheetvisittabs::tabsAreBack(w.ribbon()));
         QVERIFY(w.editor()->isModified());
         QCOMPARE(w.editor()->undoStack()->count(), steps + 1);
         QVERIFY(objectOf(w, item)->partBytes != old->partBytes);
@@ -385,6 +473,7 @@ private Q_SLOTS:
             else if (kind == QLatin1String("pdf")) QVERIFY(w.exportPdfTo(path, jp::MainWindow::PdfSettings()));
             else QVERIFY2(w.exportEpubTo(path, QStringLiteral("t"), QStringLiteral("a"), false, &error), qPrintable(error));
             QVERIFY2(!w.sheetVisit()->isOpen(), qPrintable(kind));
+            QVERIFY(sheetvisittabs::tabsAreBack(w.ribbon()));
             QCOMPARE(w.editor()->undoStack()->index(), expected + 1);   // (one step for the visit)
             w.editor()->undoStack()->undo();   // (so that the next visit has something to change again)
             QCOMPARE(w.editor()->undoStack()->index(), expected);
@@ -402,6 +491,7 @@ private Q_SLOTS:
         const QString path = dir.filePath(QStringLiteral("saved.jpub"));
         QVERIFY(w.saveTo(path));
         QVERIFY(!w.sheetVisit()->isOpen());
+        QVERIFY(sheetvisittabs::tabsAreBack(w.ribbon()));
         const auto kept = objectOf(w, item);
         QVERIFY(kept->partBytes != old->partBytes);
         jp::MainWindow other;
@@ -435,12 +525,14 @@ private Q_SLOTS:
         QCOMPARE(asked.size(), 1);
         QVERIFY2(asked.first().contains(QStringLiteral("too large")), qPrintable(asked.first()));
         QVERIFY(visit->isOpen());
+        QVERIFY(sheetvisittabs::swapped(w.ribbon()));   // (a keep that failed leaves the visit open, and the worksheet's tabs are still the ribbon's)
         QCOMPARE(w.editor()->undoStack()->count(), steps);
         QCOMPARE(objectOf(w, item)->partBytes, old->partBytes);
         w.sheetVisit()->end();
         QCOMPARE(asked.size(), 2);
         QVERIFY(asked.last().endsWith(QStringLiteral("|must")));
         QVERIFY(!visit->isOpen());
+        QVERIFY(sheetvisittabs::tabsAreBack(w.ribbon()));   // (after Discard, the window's own)
         QCOMPARE(objectOf(w, item)->partBytes, old->partBytes);
     }
 

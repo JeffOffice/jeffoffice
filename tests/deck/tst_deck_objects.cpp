@@ -482,6 +482,99 @@ private Q_SLOTS:
         });
     }
 
+    // ---- after the first review of the tabs (Dec 5)
+
+    void noTextOfTheWorksheetsTabsIsNew()
+    {
+        QTemporaryDir dir;
+        DeckWindow w;
+        const QString item = windowWithSheet(w, dir);
+        sheetvisittabs::checkNoNewTexts(QStringLiteral(JD_SOURCE_DIR "/translations/jeffoffice.ts"), w.ribbon(), [&]() -> PageSheetEdit * {
+            w.editor()->select(item);
+            doubleClick(w, item);
+            return w.sheetVisit()->edit();
+        });
+    }
+
+    void everyShortcutOfTheWindowIsTheSheetsOrEndsTheVisitFirst()
+    {
+        QTemporaryDir dir;
+        DeckWindow w;
+        const QString item = windowWithSheet(w, dir);
+        int toTheSheet = 0;
+        QStringList ends, windows;
+        sheetvisittabs::checkEveryWindowShortcut(
+            &w,
+            [&]() -> PageSheetEdit * {
+                w.editor()->select(item);
+                doubleClick(w, item);
+                return w.sheetVisit()->edit();
+            },
+            [&] { return QStringLiteral("%1;%2;%3").arg(w.editor()->isModified()).arg(w.editor()->undoStack()->index()).arg(w.editor()->doc()->item(item) != nullptr); }, &toTheSheet, &ends, &windows);
+        QVERIFY(toTheSheet > 30);
+    }
+
+    void theClipboardButtonsOfTheWindowAreOffWhileTheVisitIsOpen()
+    {
+        QTemporaryDir dir;
+        DeckWindow w;
+        const QString item = windowWithSheet(w, dir);
+        sheetvisittabs::checkClipboardButtonsAreOff(
+            &w, w.ribbon(),
+            [&]() -> PageSheetEdit * {
+                w.editor()->select(item);
+                doubleClick(w, item);
+                return w.sheetVisit()->edit();
+            },
+            [&] { return QStringLiteral("%1;%2;%3").arg(w.editor()->isModified()).arg(w.editor()->undoStack()->index()).arg(w.editor()->doc()->item(item) != nullptr); });
+    }
+
+    void theWorksheetsTabsCutNothingShortAtTheNarrowestWindow()
+    {
+        QTemporaryDir dir;
+        DeckWindow w;
+        const QString item = windowWithSheet(w, dir);
+        sheetvisittabs::checkNothingIsCutShortAtTheNarrowest(&w, w.ribbon(), [&]() -> PageSheetEdit * {
+            w.editor()->select(item);
+            doubleClick(w, item);
+            return w.sheetVisit()->edit();
+        });
+    }
+
+    void tenFormatCommandsWorkThroughTheirButtonsOnAWorkbookThatKeepsFormats()
+    {
+        QTemporaryDir dir;
+        DeckWindow w;
+        const QString item = windowWithSheet(w, dir);
+        auto styled = objectOnSlide(*w.editor()->doc(), 0, item);
+        QVERIFY(styled);
+        *styled = pagesheet::withStyles(*styled);
+        QVERIFY(deck::setPageObject(*w.editor()->doc(), *w.editor()->doc()->pages[0], item, *styled));
+        doubleClick(w, item);
+        sheetvisittabs::checkFormatButtonsWork(w.ribbon(), w.sheetVisit()->edit(), [&] { return w.editor()->undoStack()->count(); });
+    }
+
+    void aFormatRefusalIsToldInTheStatusBar()
+    {
+        QTemporaryDir dir;
+        DeckWindow w;
+        const QString item = windowWithSheet(w, dir);
+        doubleClick(w, item);
+        sheetvisittabs::checkRefusalShowsInTheStatusBar(w.ribbon(), w.sheetVisit()->edit(), w.statusBar(), pagesheet::shotDir().isEmpty() ? QString() : QStringLiteral("deck-refusal"));
+    }
+
+    void theCollapsedStateAChangeDuringAVisitIsKept()
+    {
+        QTemporaryDir dir;
+        DeckWindow w;
+        const QString item = windowWithSheet(w, dir);
+        sheetvisittabs::checkCollapsedStateIsKept(w.ribbon(), [&]() -> PageSheetEdit * {
+            w.editor()->select(item);
+            doubleClick(w, item);
+            return w.sheetVisit()->edit();
+        });
+    }
+
     void aDoubleClickEditsTheWorksheetInPlaceAsOneStep()
     {
         QTemporaryDir dir;
@@ -566,6 +659,7 @@ private Q_SLOTS:
         const QRect frame = frameOf(w, item);
         QTest::mouseClick(w.canvas()->viewport(), Qt::LeftButton, Qt::NoModifier, QPoint(frame.right() + 40, frame.bottom() + 40));
         QVERIFY(!w.sheetVisit()->isOpen());
+        QVERIFY(sheetvisittabs::tabsAreBack(w.ribbon()));
         QCOMPARE(w.editor()->undoStack()->count(), steps + 1);
         w.editor()->select(item);
         doubleClick(w, item);
@@ -726,6 +820,7 @@ private Q_SLOTS:
         const QString file = dir.filePath(QStringLiteral("mid.pptx"));
         QVERIFY(w.saveTo(file));
         QVERIFY(!w.sheetVisit()->isOpen());
+        QVERIFY(sheetvisittabs::tabsAreBack(w.ribbon()));
         DeckWindow again;
         QVERIFY(again.openFile(file));
         const auto saved = objectOnSlide(*again.editor()->doc(), 0, objectItems(*again.editor()->doc()).first());
@@ -772,6 +867,7 @@ private Q_SLOTS:
         QVERIFY(!w.close());
         QCOMPARE(answer.answered(), 1);
         QVERIFY(!w.sheetVisit()->isOpen());
+        QVERIFY(sheetvisittabs::tabsAreBack(w.ribbon()));
         QVERIFY(w.editor()->isModified());
         QCOMPARE(w.editor()->undoStack()->count(), steps + 1);
         QVERIFY(objectOnSlide(*w.editor()->doc(), 0, item)->partBytes != old->partBytes);
@@ -789,6 +885,7 @@ private Q_SLOTS:
         const QString path = dir.filePath(QStringLiteral("saved.pptx"));
         QVERIFY(w.saveTo(path));
         QVERIFY(!w.sheetVisit()->isOpen());
+        QVERIFY(sheetvisittabs::tabsAreBack(w.ribbon()));
         const auto kept = objectOnSlide(*w.editor()->doc(), 0, item);
         QVERIFY(kept->partBytes != old->partBytes);
         DeckWindow other;
@@ -816,6 +913,7 @@ private Q_SLOTS:
         where = dir.filePath(QStringLiteral("after.png"));
         w.saveSelectionAsPicture();
         QVERIFY(!w.sheetVisit()->isOpen());
+        QVERIFY(sheetvisittabs::tabsAreBack(w.ribbon()));
         QCOMPARE(w.editor()->undoStack()->count(), steps + 1);
         const QImage after(where);
         QVERIFY(!after.isNull());
@@ -828,6 +926,7 @@ private Q_SLOTS:
         QDir().mkpath(o.folder);
         QVERIFY(w.exportSlidePictures(o) > 0);
         QVERIFY(!w.sheetVisit()->isOpen());
+        QVERIFY(sheetvisittabs::tabsAreBack(w.ribbon()));
         QCOMPARE(w.editor()->undoStack()->count(), steps + 2);
     }
 
@@ -842,6 +941,7 @@ private Q_SLOTS:
         pagesheet::work(w.sheetVisit()->edit());
         w.startShow(0);
         QVERIFY(!w.sheetVisit()->isOpen());
+        QVERIFY(sheetvisittabs::tabsAreBack(w.ribbon()));
         QCOMPARE(w.editor()->undoStack()->count(), steps + 1);
         if (w.slideShow()) w.slideShow()->close();
     }
@@ -872,6 +972,7 @@ private Q_SLOTS:
         QCOMPARE(asked.size(), 1);
         QVERIFY2(asked.first().contains(QStringLiteral("too large")), qPrintable(asked.first()));
         QVERIFY(visit->isOpen());
+        QVERIFY(sheetvisittabs::swapped(w.ribbon()));   // (a keep that failed leaves the visit open, and the worksheet's tabs are still the ribbon's)
         QCOMPARE(w.editor()->undoStack()->count(), steps);
         QVERIFY(!w.editor()->isModified());
         QCOMPARE(objectOnSlide(*w.editor()->doc(), 0, item)->partBytes, old->partBytes);
@@ -880,6 +981,7 @@ private Q_SLOTS:
         QCOMPARE(asked.size(), 2);
         QVERIFY(asked.last().endsWith(QStringLiteral("|must")));
         QVERIFY(!visit->isOpen());
+        QVERIFY(sheetvisittabs::tabsAreBack(w.ribbon()));   // (after Discard, the window's own)
         QCOMPARE(w.editor()->undoStack()->count(), steps);
         QCOMPARE(objectOnSlide(*w.editor()->doc(), 0, item)->partBytes, old->partBytes);
     }

@@ -6,6 +6,7 @@
 #include "io/zip.h"
 #include "ole/embedobj.h"
 #include "app/theme.h"
+#include "chartembedhelpers.h"
 #include "grid/gridview.h"
 #include "sheet/cellref.h"
 #include "sheetedit/sheetpane.h"
@@ -81,6 +82,16 @@ inline jp::office::ole::EmbeddedObject withFormulas(jp::office::ole::EmbeddedObj
     jp::ZipWriter z;
     for (auto it = parts.begin(); it != parts.end(); ++it) z.add(it.key(), it.value(), true);
     object.partBytes = z.finish();
+    object.previewPng = jp::office::ole::pngOf(jp::objects::sheetPicture(object.partBytes, object.widthEmu, object.heightEmu, jp::office::ole::kPictureScale));
+    return object;
+}
+
+// The same object with a workbook that keeps a list of cell formats (the styles part of the tests' richBook): Item, Qty, and two rows of numbers, as the formats of a real workbook are kept, and the picture of it.
+inline jp::office::ole::EmbeddedObject withStyles(jp::office::ole::EmbeddedObject object)
+{
+    using namespace jp::testing;
+    object.partBytes = richBook(bookRow(1, {bookText(QStringLiteral("A1"), QStringLiteral("Item")), bookText(QStringLiteral("B1"), QStringLiteral("Qty"))}) + bookRow(2, {bookText(QStringLiteral("A2"), QStringLiteral("North")), bookNumber(QStringLiteral("B2"), 4)})
+                                + bookRow(3, {bookText(QStringLiteral("A3"), QStringLiteral("South")), bookNumber(QStringLiteral("B3"), 3)}));
     object.previewPng = jp::office::ole::pngOf(jp::objects::sheetPicture(object.partBytes, object.widthEmu, object.heightEmu, jp::office::ole::kPictureScale));
     return object;
 }
