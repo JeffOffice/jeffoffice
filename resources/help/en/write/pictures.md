@@ -131,9 +131,9 @@ Every change is one step you can undo. When you save as a .docx file, the graphi
 
 A worksheet is a small grid of cells, with numbers, text, and formulas, that sits in the text. To add one, click **Insert > Illustrations > Worksheet**, then point at the grid to choose how many columns and rows it shows, and click. You can also use the arrow keys to choose and press **Enter**. The worksheet is put in the text at the caret, and it opens at once, so you can start typing. The most the grid offers is 10 columns by 8 rows; you can type past that once the worksheet is in.
 
-The other choices in the **Worksheet** menu are **Blank Worksheet**, which makes one 5 columns by 4 rows, and **From Clipboard**, which puts in a worksheet copied from JeffDeck, JeffPub, or JeffCrunch. **From JeffCrunch Range…** under **Insert > Illustrations > Object** puts in a range of a workbook file. The insert and the typing that follows are two steps in the undo list: undo once to take back the typing, and again to take the worksheet out.
+The other choices in the **Worksheet** menu are **Blank Worksheet**, which makes one 7 columns by 10 rows, and **From Clipboard**, which puts in a worksheet copied from JeffDeck, JeffPub, or JeffCrunch. **From JeffCrunch Range…** under **Insert > Illustrations > Object** puts in a range of a workbook file. The insert and the typing that follows are two steps in the undo list: undo once to take back the typing, and again to take the worksheet out.
 
-To keep a worksheet's look, copy a range in JeffCrunch and use **From Clipboard**: fonts, colors, borders, number formats, column widths, row heights, and merged cells come along. A worksheet keeps what you type and the formats you apply to it when you save the file. A file type that cannot keep a worksheet keeps only its picture, and **Check Compatibility** says so.
+To keep a worksheet's look, copy a range in JeffCrunch and use **From Clipboard**: fonts, colors, borders, number formats, column widths, row heights, and merged cells come along. Formulas are pasted as their values. A worksheet keeps what you type and the formats you apply to it when you save the file. A file type that cannot keep a worksheet keeps only its picture, and **Check Compatibility** says so.
 
 ## Edit a worksheet in the text
 
