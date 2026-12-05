@@ -155,7 +155,7 @@ qint64 StructChange::bytes() const
     n += qint64(touchedGone.size() + touchedAdded.size()) * 8 + qint64(tables.size()) * qint64(sizeof(TablePlace));
     for (const TablePlace &p : tables)
         if (p.whole) n += tableBytes(*p.whole);
-    n += qint64(resultsGone.size() + engineGone.size() + fileGone.size()) * qint64(sizeof(std::pair<quint64, Value>));
+    n += qint64(resultsGone.size() + engineGone.size() + fileGone.size() + keptGone.size()) * qint64(sizeof(std::pair<quint64, Value>));
     if (anchors) n += anchors->bytes();   // (the notes and links it moved or took away)
     return n;
 }
@@ -416,7 +416,23 @@ bool EditSession::placeOfMark(quint64 key, int *sheet, quint32 *row, quint32 *co
 void EditSession::markTouched(int sheet, quint32 row, quint32 col)
 {
     const quint64 key = markOf(sheet, row, col);
-    if (key != kNoKey) m_touched.insert(key);
+    if (key == kNoKey) return;
+    m_touched.insert(key);
+    m_formatKept.erase(key);   // (the cell is changed by more than its format: what the engine has for it is what is saved)
+}
+
+void EditSession::markFormatted(int sheet, quint32 row, quint32 col)
+{
+    const quint64 key = markOf(sheet, row, col);
+    if (key == kNoKey) return;
+    if (!m_touched.count(key) && m_formatKept.find(key) == m_formatKept.end()) {
+        // (a formula the person has not touched keeps what the file holds for it; the format is written with that result, never with the error of a formula that was not worked out)
+        Value file;
+        const auto saved = m_fileResults.find(key);
+        if (saved != m_fileResults.end()) m_formatKept.set(key, saved->second);
+        else if (storedOf(sheet, quint32((key >> 16) & 0xFFFFFF), quint32(key & 0xFFFF), &file)) m_formatKept.set(key, file);
+    }
+    m_touched.insert(key);
 }
 
 void EditSession::sweepMarks(int sheet, bool rows, const std::vector<jp::calc::IdRun> &released)
@@ -439,7 +455,7 @@ void EditSession::sweepMarks(int sheet, bool rows, const std::vector<jp::calc::I
         if (gone(key, true, true)) dead.push_back(key);
     });
     for (const quint64 key : dead) m_touched.erase(key);
-    for (auto *map : {&m_results, &m_engineAtStart, &m_fileResults})
+    for (auto *map : {&m_results, &m_engineAtStart, &m_fileResults, &m_formatKept})
         for (auto it = map->begin(); it != map->end();) it = gone(it->first, true, true) ? map->erase(it) : std::next(it);
     for (auto it = m_columnsResized.begin(); it != m_columnsResized.end();) it = gone(*it, false, true) ? m_columnsResized.erase(it) : std::next(it);
     for (auto it = m_rowsResized.begin(); it != m_rowsResized.end();) it = gone(*it, true, false) ? m_rowsResized.erase(it) : std::next(it);
@@ -473,7 +489,7 @@ void EditSession::renumberMarks(int sheet, bool rows, const std::vector<jp::calc
         }
         m_touched.swap(kept);
     }
-    for (auto *map : {&m_results, &m_engineAtStart, &m_fileResults}) {
+    for (auto *map : {&m_results, &m_engineAtStart, &m_fileResults, &m_formatKept}) {
         ResultMap kept;
         for (const auto entry : *map) {
             quint64 now;
@@ -523,7 +539,7 @@ void EditSession::renumberMarks(int sheet, bool rows, const std::vector<jp::calc
                 }
                 list->swap(kept);
             }
-            for (std::vector<std::pair<quint64, Value>> *list : {&sc->resultsGone, &sc->engineGone, &sc->fileGone}) {
+            for (std::vector<std::pair<quint64, Value>> *list : {&sc->resultsGone, &sc->engineGone, &sc->fileGone, &sc->keptGone}) {
                 std::vector<std::pair<quint64, Value>> kept;
                 for (auto &entry : *list) {
                     quint64 now;
@@ -604,6 +620,7 @@ void EditSession::followEdit(const StructEdit &edit, StructChange *sc, bool forw
         sc->resultsGone.clear();
         sc->engineGone.clear();
         sc->fileGone.clear();
+        sc->keptGone.clear();
         sc->touchedAdded.clear();
         // (whole rows and columns move no mark: they are by the ids of rows and columns, which an edit of them does not change; the marks of cells shifted or moved are followed)
         if (!lines) {
@@ -614,6 +631,7 @@ void EditSession::followEdit(const StructEdit &edit, StructChange *sc, bool forw
                 followMap(calc, &m_results, edit, &sc->resultsGone);
                 followMap(calc, &m_engineAtStart, edit, &sc->engineGone);
                 followMap(calc, &m_fileResults, edit, &sc->fileGone);
+                followMap(calc, &m_formatKept, edit, &sc->keptGone);
             }
         }
         auto mark = [&](quint64 key) {
@@ -654,6 +672,7 @@ void EditSession::followEdit(const StructEdit &edit, StructChange *sc, bool forw
                 followMap(calc, &m_results, back, nullptr);
                 followMap(calc, &m_engineAtStart, back, nullptr);
                 followMap(calc, &m_fileResults, back, nullptr);
+                followMap(calc, &m_formatKept, back, nullptr);
             }
         }
         // (the places of the record are those of the edit done: the order is as it was then once the edit is undone, so the places and their cells are the same)
@@ -698,11 +717,13 @@ void EditSession::followEdit(const StructEdit &edit, StructChange *sc, bool forw
             followMap(calc, &m_results, back, nullptr);
             followMap(calc, &m_engineAtStart, back, nullptr);
             followMap(calc, &m_fileResults, back, nullptr);
+            followMap(calc, &m_formatKept, back, nullptr);
         }
         for (const quint64 key : sc->touchedGone) m_touched.insert(key);
         for (auto &entry : sc->resultsGone) m_results.set(entry.first, entry.second);
         for (auto &entry : sc->engineGone) m_engineAtStart.set(entry.first, entry.second);
         for (auto &entry : sc->fileGone) m_fileResults.set(entry.first, entry.second);
+        for (auto &entry : sc->keptGone) m_formatKept.set(entry.first, entry.second);
         if (!m_edits.empty() && m_edits.back().kind == edit.kind && m_edits.back().sheet == edit.sheet) m_edits.pop_back();
         forgetNotes();
     }

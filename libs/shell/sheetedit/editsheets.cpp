@@ -782,7 +782,7 @@ void EditSession::forgetSheet(int sheet)
     auto of = [sheet](quint64 key) { return int(key >> 40) == sheet; };
     for (const quint64 key : m_touched.keys())
         if (of(key)) m_touched.erase(key);
-    for (auto *map : {&m_results, &m_engineAtStart, &m_fileResults})
+    for (auto *map : {&m_results, &m_engineAtStart, &m_fileResults, &m_formatKept})
         for (auto it = map->begin(); it != map->end();) it = of(it->first) ? map->erase(it) : std::next(it);
 }
 

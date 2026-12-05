@@ -489,6 +489,7 @@ void EditSession::cleanChanged(bool clean)
     // the workbook is as the file has it: what the file lacks is nothing. What the engine had for a formula before the first change is kept: the results that follow an Undo are still to
     // come, and they are compared with it (not with the values the store has, which are the edit's); it is let go when the worker has caught up (calculationFinished), or on a save.
     m_touched.clear();
+    m_formatKept.clear();
     m_results.clear();
     m_columnsResized.clear();
     m_rowsResized.clear();
@@ -1595,7 +1596,7 @@ bool EditSession::apply(Step *step, bool forward)
             if (ch.styleOnly) {
                 // only the cell's format changes: its value, its formula, and the array it may be part of are not touched
                 calc->setStyle(ch.sheet, ch.row, ch.col, c.style);
-                markTouched(ch.sheet, ch.row, ch.col);
+                markFormatted(ch.sheet, ch.row, ch.col);
                 ValueStore::Item styled;
                 styled.sheet = ch.sheet;
                 styled.row = ch.row;
@@ -1638,7 +1639,7 @@ bool EditSession::apply(Step *step, bool forward)
         std::set<int> sheetsStyled;
         for (const StyleCell &sc : step->styles) {
             calc->setStyle(sc.sheet, sc.row, sc.col, forward ? sc.after : sc.before);
-            markTouched(sc.sheet, sc.row, sc.col);
+            markFormatted(sc.sheet, sc.row, sc.col);
             sheetsStyled.insert(sc.sheet);
             if (many) continue;
             ValueStore::Item styled;
@@ -1887,6 +1888,24 @@ qint64 EditSession::changedResults() const
     return n;
 }
 
+bool EditSession::storedOf(int sheet, quint32 rowId, quint32 colId, Value *out) const
+{
+    const Sheet &s = m_book->calc->sheet(sheet);
+    const std::optional<Cell> c = s.cells.findById(rowId, colId);
+    if (!c || !c->hasFormula() || (c->flags & (SpillMember | ArrayMember | DataTable))) return false;
+    switch (c->type) {
+    case CellType::Empty: return false;
+    case CellType::Number:
+    case CellType::Date: *out = Value::number(c->number); return true;
+    case CellType::SharedString: *out = Value::text(m_book->book->sharedStrings().at(c->textIndex())); return true;
+    case CellType::InlineString:
+    case CellType::FormulaString: *out = Value::text(s.texts.value(c->textIndex())); return true;
+    case CellType::Bool: *out = Value::boolean(c->number != 0); return true;
+    case CellType::Error: *out = Value::error(jp::calc::ErrorKind(std::max(0, std::min(int(jp::calc::ErrorKind::Unknown), int(c->number))))); return true;
+    }
+    return false;
+}
+
 bool EditSession::storedEquals(int sheet, quint32 rowId, quint32 colId, const Value &value) const
 {
     const Sheet &s = m_book->calc->sheet(sheet);
@@ -1910,7 +1929,12 @@ void EditSession::noteResults(const std::vector<ValueStore::Item> &items)
     if (!m_tracking || !m_book || !m_book->calc) return;
     for (const ValueStore::Item &it : items) {
         const quint64 key = keyOf(it.sheet, it.row, it.col);
-        if (m_touched.count(key)) continue;
+        if (m_touched.count(key)) {
+            // (a formula only formatted: a result that is not the one the engine had is its new result, and is saved; the same again, as the error of a formula past the steps, leaves the file's)
+            Value was;
+            if (m_formatKept.find(key) != m_formatKept.end() && !(m_values->find(it.sheet, it.row, it.col, &was) && sameValue(was, it.value))) m_formatKept.erase(key);
+            continue;
+        }
         const Sheet &s = m_book->calc->sheet(it.sheet);
         const std::optional<Cell> c = s.cells.findById(it.row, it.col);
         if (it.value.isEmpty() && (!c || !(c->hasFormula() || (c->flags & (ArrayMember | Tainted))))) {
@@ -2056,7 +2080,11 @@ bool EditSession::takeSnapshot(Snapshot *out, QString *why, bool pivotParts, con
                 if (c.arrayRange.valid) cell.arrayRef = c.arrayRange.cellCount() > 1 ? rangeName(c.arrayRange) : cellName(c.arrayRange.row1, c.arrayRange.col1);
                 Value v;
                 // (a formula the engine keeps apart has the result it had, which the worker does not tell)
-                const bool known = (key != kNoKey && m_values->find(sheet, quint32((key >> 16) & 0xFFFFFF), quint32(key & 0xFFFF), &v)) || (c.hasStored && ((v = c.stored), true));
+                bool known = (key != kNoKey && m_values->find(sheet, quint32((key >> 16) & 0xFFFFFF), quint32(key & 0xFFFF), &v)) || (c.hasStored && ((v = c.stored), true));
+                if (const auto kept = key != kNoKey ? m_formatKept.find(key) : m_formatKept.end(); kept != m_formatKept.end()) {
+                    v = kept->second;   // (only its format changed: the result the file holds)
+                    known = true;
+                }
                 if (known) {
                     cell.value = savedValue(v, -1);
                     out->touchedFormulas.push_back(key);
@@ -2537,6 +2565,7 @@ void EditSession::saved(const Snapshot &snapshot, const Package &package)
         m_book->calc->forgetResizedSpills(snapshot.resizedSpills);
     }
     m_touched.clear();
+    m_formatKept.clear();
     m_columnsResized.clear();
     m_rowsResized.clear();
     m_mergesChanged.clear();

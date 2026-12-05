@@ -608,7 +608,7 @@ private Q_SLOTS:
         QVERIFY(errorsAt(0));
         jp::office::sheet::FormatChange bold;
         bold.bold = true;
-        QVERIFY(!h.session->formatCells(0, jp::office::sheet::CellRange{0, 2, 1, 3, true}, bold, QStringLiteral("Bold")).ok);   // (this workbook has no list of cell formats: a session in its own thread says so and writes nothing)
+        QVERIFY(h.session->formatCells(0, jp::office::sheet::CellRange{0, 2, 1, 3, true}, bold, QStringLiteral("Bold")).ok);   // (this workbook has no list of cell formats: it is given one)
         say("format");
         QVERIFY(errorsAt(0));
         QVERIFY(h.session->insertRows(0, 0, 2).ok);
@@ -616,7 +616,7 @@ private Q_SLOTS:
         QVERIFY(errorsAt(2));
         const QByteArray sheet = savedParts(h).value(QStringLiteral("xl/worksheets/sheet1.xml"));
         QVERIFY(!sheet.isEmpty());
-        QVERIFY2(!sheet.contains("t=\"e\""), "an error value was written");
+        QVERIFY2(!sheet.contains("t=\"e\""), sheet.left(1500).constData());
         QVERIFY(!sheet.contains("#VALUE!"));
         // (the results the file stored: 107 and 207 for C and 108 and 208 for D, in whatever order)
         QSet<int> stored;

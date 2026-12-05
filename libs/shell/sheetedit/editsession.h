@@ -255,7 +255,7 @@ struct StructChange {
     std::vector<jp::office::sheet::TablePlace> tables;                   // the tables it moved, where they were
     std::vector<jp::office::sheet::PivotBook::SourcePlace> pivotSources;   // the pivot caches whose source it moved, where each was
     std::vector<quint64> touchedGone, touchedAdded;                     // cells marked as changed that it deleted (cells shifted one by one: whole rows and columns are marked by ids, which they do not change), and those it marked
-    std::vector<std::pair<quint64, jp::calc::Value>> resultsGone, engineGone, fileGone;   // the results kept by cell that it deleted (the same)
+    std::vector<std::pair<quint64, jp::calc::Value>> resultsGone, engineGone, fileGone, keptGone;   // the results kept by cell that it deleted (the same)
     qint64 bytes() const;
     std::shared_ptr<AnchorDelta> anchors;                                // what the edit moved or took away of the notes and links
     int savedGen = 0;                                                    // how many saves had been made when it was done (an Undo after a later save is made against the saved file)
@@ -1508,6 +1508,8 @@ public:
     static constexpr quint64 kNoKey = ~quint64(0);
     // The key of the cell at a place (kNoKey if the place is off the sheet), and the place a key is at now (false if its row or column is deleted: the cell is not in the file as it is saved).
     quint64 markOf(int sheet, quint32 row, quint32 col) const;
+    void markFormatted(int sheet, quint32 row, quint32 col);   // as markTouched for a cell whose format only changed (see m_formatKept)
+    bool storedOf(int sheet, quint32 rowId, quint32 colId, jp::calc::Value *out) const;   // what the file holds for a formula's cell, as the model has read it
     void markTouched(int sheet, quint32 row, quint32 col);   // the cell at the place is marked as changed (written whole when the file is made)
     void markColumnResized(int sheet, quint32 col);
     void markRowResized(int sheet, quint32 row);
@@ -1742,6 +1744,7 @@ private:
     void forgetSheet(int sheet);                     // what is kept by cell for a sheet taken away is let go of
     KeySet m_touched;                                // cells changed by the person (written whole), by sheet, row id, column id
     ResultMap m_results;      // formulas whose value is not the file's
+    ResultMap m_formatKept;   // formulas whose cell only had its format changed (nothing they read): the result the file holds, which is what is saved for them whatever the engine has (the error of a formula not worked out for want of steps is not a result)
     ResultMap m_engineAtStart;  // for a formula whose result has changed: the engine's value before its first change since the file was read or saved
     qint64 m_token;
     mutable qint64 m_outlinesBuilt = 0;

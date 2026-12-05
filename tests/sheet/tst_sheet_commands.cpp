@@ -738,9 +738,9 @@ private Q_SLOTS:
         QVERIFY(h.merged(QStringLiteral("C3")));
     }
 
-    // A workbook with no list of cell formats cannot be formatted here: every format command says so, once, and makes no step (it never answers ok and does nothing).
-    // fails when off: yes
-    void aWorkbookWithNoStylesIsNotFormattedInSilence()
+    // A workbook with no list of cell formats is given one by the first format: the command says ok, makes a step, and the cells keep the format (nothing is refused or done in silence).
+    // fails when off: yes (with the list not made, the format was refused or lost)
+    void aWorkbookWithNoStylesIsGivenOneByTheFirstFormat()
     {
         PinnedLocale locale;
         QString rows;
@@ -748,19 +748,16 @@ private Q_SLOTS:
         Host h;
         QVERIFY(h.open(sheettest::buildXlsx({sheettest::worksheet(rows)})));
         QVERIFY(h.pane.controller()->loaded()->book->stylesPart().isEmpty());
-        QStringList silent;
-        int formats = 0;
-        for (const QString &id : allIds()) {
-            if (!id.startsWith(QLatin1String("fmt.")) || id.startsWith(QLatin1String("fmt.merge")) || id == QLatin1String("fmt.border.none") || id == QLatin1String("fmt.indentDec") || id == QLatin1String("fmt.decimalDec")) continue;
-            h.select(QStringLiteral("A1:B2"));
-            const int steps = h.session()->undoStack()->count();
-            QSignalSpy refused(h.pane.controller(), &crunch::SheetController::refused);
-            const crunch::EditSession::Outcome o = h.commands->run(id);
-            ++formats;
-            if (o.ok || refused.count() != 1 || h.session()->undoStack()->count() != steps) silent << QStringLiteral("%1(ok=%2,refused=%3,steps=%4)").arg(id).arg(o.ok).arg(refused.count()).arg(h.session()->undoStack()->count() - steps);
-        }
-        QVERIFY2(silent.isEmpty(), qPrintable(silent.join(QLatin1Char(' '))));
-        QVERIFY(formats > 30);
+        h.select(QStringLiteral("A1:B2"));
+        const int steps = h.session()->undoStack()->count();
+        QSignalSpy refused(h.pane.controller(), &crunch::SheetController::refused);
+        const crunch::EditSession::Outcome o = h.commands->run(QStringLiteral("fmt.bold"));
+        QVERIFY2(o.ok, qPrintable(o.problem));
+        QCOMPARE(refused.count(), 0);
+        QCOMPARE(h.session()->undoStack()->count(), steps + 1);
+        const QMap<QString, QByteArray> saved = h.savedParts();
+        QVERIFY(saved.contains(QStringLiteral("xl/styles.xml")));
+        QVERIFY(saved.value(QStringLiteral("xl/styles.xml")).contains("<b/>"));
     }
 
     // Rows grow for wrapped text and larger fonts as the window's do, are saved, and go back with Undo.
