@@ -557,7 +557,7 @@ void ChartDesign::editData()
         return;
     }
     QString notice;
-    if (!askChartData(m_host->chartParent(), &data, &notice, inWorkbook)) {
+    if (!askChartData(m_host->chartParent(), &data, &notice, inWorkbook, chartGridReadOnlyReason(m_host->chartWorkbook()))) {
         if (!notice.isEmpty()) m_host->chartNotice(tr("Edit Data"), notice, false);
         return;
     }

@@ -245,7 +245,8 @@ void ChartActions::editData()
     }
     office::sheet::ChartData data = info.data;
     QString notice;
-    if (!askChartData(m_window, &data, &notice)) {
+    const PictureItem *shown = selectedChart(m_ed);
+    if (!askChartData(m_window, &data, &notice, false, shown ? chartGridReadOnlyReason(chartWorkbookOf(*m_ed->doc(), *shown)) : QString())) {
         if (!notice.isEmpty() && m_hooks.notice) m_hooks.notice(notice);
         return;
     }

@@ -717,7 +717,7 @@ void WriteWindow::editChartData()
     }
     write::ChartData data = info.data;
     QString notice;
-    if (!askChartData(this, &data, &notice)) {
+    if (!askChartData(this, &data, &notice, false, chartGridReadOnlyReason(write::chartWorkbookAt(*m_doc, at)))) {
         if (!notice.isEmpty()) statusBar()->showMessage(notice, 8000);
         return;
     }

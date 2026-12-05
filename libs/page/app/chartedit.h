@@ -32,6 +32,10 @@ bool askChartAxisTitle(QWidget *parent, bool values, QString *text);
 // The data editor: a table with the words under the points in its first column, the names of the series in its first row, and numbers in the rest. False when cancelled; when it is
 // accepted with a cell that is not a number, `notice` says so and the data is left as it was (false too).
 // `fixedShape` is for numbers that are cells of a workbook kept with the chart: no row or column can be added or taken away.
-bool askChartData(QWidget *parent, office::sheet::ChartData *data, QString *notice, bool fixedShape = false);
+// `readOnlyBecause` (the sentence chartGridReadOnlyReason gives) shows the numbers and changes none of them: nothing can be typed, and the only button is Close.
+bool askChartData(QWidget *parent, office::sheet::ChartData *data, QString *notice, bool fixedShape = false, const QString &readOnlyBecause = QString());
+// The sentence for a chart whose numbers come from formulas of its workbook (`workbook`: its bytes) and that can't be opened in the sheet; empty when the workbook holds no formula. The grid of numbers
+// would write the formulas' results over them, so it is shown read-only with this sentence.
+QString chartGridReadOnlyReason(const QByteArray &workbook);
 
 } // namespace jp

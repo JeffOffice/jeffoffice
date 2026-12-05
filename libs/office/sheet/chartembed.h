@@ -35,6 +35,9 @@ QString embeddedChartProblem(const Chart &chart, const QByteArray &workbook, Cha
 // empty when they can, else the sentence. The chart given is the one that names the workbook (externalDataId), not the one chartWithoutBook makes of it.
 QString embeddedChartSheetProblem(const Chart &chart);
 
+// Whether any sheet of the workbook holds a formula (a cell that is worked out, not typed): its numbers are then not all the person's own, and a grid of numbers must not write them over.
+bool embeddedBookHasFormulas(const QByteArray &workbook);
+
 // The block layout of a chart made here: the points run down one column (or along one row) for each series, the series' columns are side by side (the rows, for the other way), each series' name is
 // the cell just over (before) its numbers, and the words under the points (a scatter's x numbers) are the column just before the first series (the row over it). A chart that reads that layout
 // is one whose numbers a person can rearrange (Select Data, Swap Rows and Columns) whatever its cells now hold.

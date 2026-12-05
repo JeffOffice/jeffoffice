@@ -406,6 +406,18 @@ QString embeddedChartProblem(const Chart &chart, const QByteArray &workbook, Cha
     return made.problem;
 }
 
+bool embeddedBookHasFormulas(const QByteArray &workbook)
+{
+    office::Package package;
+    if (workbook.isEmpty() || !package.readLazy(workbook, nullptr, kMostEmbeddedInflatedBytes)) return false;
+    for (const QString &name : package.partNames()) {
+        if (!name.startsWith(QLatin1String("/xl/worksheets/"), Qt::CaseInsensitive) || !name.endsWith(QLatin1String(".xml"), Qt::CaseInsensitive)) continue;
+        const QByteArray sheet = package.part(name);
+        if (sheet.contains("<f>") || sheet.contains("<f ") || sheet.contains("<f/>")) return true;
+    }
+    return false;
+}
+
 QString embeddedChartSheetProblem(const Chart &chart)
 {
     if (chart.externalDataId.isEmpty()) return QCoreApplication::translate("jp::ChartData", "The numbers of this chart are in a workbook that is kept with it, so they can't be changed here.");

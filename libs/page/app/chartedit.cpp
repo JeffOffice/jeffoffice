@@ -11,6 +11,7 @@
 #include <QTableWidget>
 #include <QVBoxLayout>
 #include "app/plaintext.h"
+#include "sheet/chartembed.h"
 
 namespace jp {
 
@@ -115,7 +116,13 @@ bool askChartAxisTitle(QWidget *parent, bool values, QString *text)
                    values ? QCoreApplication::translate("jp::ChartDialogs", "Title of the Axis of Values") : QCoreApplication::translate("jp::ChartDialogs", "Title of the Axis of Categories"), QCoreApplication::translate("jp::ChartDialogs", "Words for the title of the axis (leave empty for none):"), text);
 }
 
-bool askChartData(QWidget *parent, office::sheet::ChartData *data, QString *notice, bool fixedShape)
+QString chartGridReadOnlyReason(const QByteArray &workbook)
+{
+    if (!office::sheet::embeddedBookHasFormulas(workbook)) return QString();
+    return QCoreApplication::translate("jp::ChartDialogs", "This chart has parts that can't be edited here without losing them, and its numbers come from formulas, so they are shown but can't be changed.");
+}
+
+bool askChartData(QWidget *parent, office::sheet::ChartData *data, QString *notice, bool fixedShape, const QString &readOnlyBecause)
 {
     using namespace office::sheet;
     QDialog dlg(parent);
@@ -146,6 +153,14 @@ bool askChartData(QWidget *parent, office::sheet::ChartData *data, QString *noti
         for (QPushButton *b : {addRow, addColumn, removeRow, removeColumn}) b->hide();
         help->setText(QCoreApplication::translate("jp::ChartDialogs", "These are the cells of the workbook kept with the chart. The first column holds the words under the points. The first row holds the names of the series. The other cells are numbers."));
     }
+    if (!readOnlyBecause.isEmpty()) {
+        for (QPushButton *b : {addRow, addColumn, removeRow, removeColumn}) b->hide();
+        help->setText(readOnlyBecause);
+        table->setEditTriggers(QAbstractItemView::NoEditTriggers);
+        for (int r = 0; r < table->rowCount(); ++r)
+            for (int c = 0; c < table->columnCount(); ++c)
+                if (QTableWidgetItem *item = table->item(r, c)) item->setFlags(item->flags() & ~Qt::ItemIsEditable);
+    }
     layout->addLayout(row);
     QObject::connect(addRow, &QPushButton::clicked, table, [table] {
         if (table->rowCount() <= kMostChartCategories) table->setRowCount(table->rowCount() + 1);
@@ -159,11 +174,11 @@ bool askChartData(QWidget *parent, office::sheet::ChartData *data, QString *noti
     QObject::connect(removeColumn, &QPushButton::clicked, table, [table] {
         if (table->columnCount() > 2) table->setColumnCount(table->columnCount() - 1);
     });
-    auto *buttons = new jp::ButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dlg);
+    auto *buttons = new jp::ButtonBox(readOnlyBecause.isEmpty() ? QDialogButtonBox::StandardButtons(QDialogButtonBox::Ok | QDialogButtonBox::Cancel) : QDialogButtonBox::StandardButtons(QDialogButtonBox::Close), &dlg);
     QObject::connect(buttons, &QDialogButtonBox::accepted, &dlg, &QDialog::accept);
     QObject::connect(buttons, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
     layout->addWidget(buttons);
-    if (dlg.exec() != QDialog::Accepted) return false;
+    if (dlg.exec() != QDialog::Accepted || !readOnlyBecause.isEmpty()) return false;
     ChartData made;
     for (int c = 1; c < table->columnCount(); ++c) made.seriesNames << (table->item(0, c) ? table->item(0, c)->text() : QString());
     made.values.resize(table->columnCount() - 1);
