@@ -175,6 +175,7 @@ private Q_SLOTS:
         QCOMPARE(drawn.size(), size);
         crunch::SheetPictureRequest asked;
         asked.size = size;
+        asked.visibleArea = true;   // (the workbook names the cells of its frame, which the picture draws)
         const crunch::SheetPictureResult painted = crunch::paintSheetPicture(made, asked);
         QVERIFY(!painted.image.isNull());
         QVERIFY(drawn == painted.image);
