@@ -131,7 +131,7 @@ void SheetVisitRibbon::guardClipboard()
             g.wanted = a->isEnabled();
             g.tip = a->toolTip();
             m_guarded << g;
-            a->setToolTip(reason);
+            a->setToolTip(reason);   // plain: reviewed: this file's own sentence
             a->setEnabled(false);
             connect(a, &QAction::changed, this, [this, a] {
                 if (m_forcing) return;
@@ -155,7 +155,7 @@ void SheetVisitRibbon::unguardClipboard()
     for (const Guarded &g : guarded) {
         if (!g.action) continue;
         disconnect(g.action, &QAction::changed, this, nullptr);
-        g.action->setToolTip(g.tip);
+        g.action->setToolTip(g.tip);   // plain: reviewed: what the program had put there
         g.action->setEnabled(g.wanted);
     }
     m_forcing = false;
