@@ -7,6 +7,7 @@
 #include "ole/embedobj.h"
 #include "app/theme.h"
 #include "chartembedhelpers.h"
+#include "grid/gridsheet.h"
 #include "grid/gridview.h"
 #include "sheet/cellref.h"
 #include "sheet/rangebook.h"
@@ -20,7 +21,9 @@
 #include <QAbstractButton>
 #include <QApplication>
 #include <QDir>
+#include <QImage>
 #include <QKeySequence>
+#include <QMap>
 #include <QMessageBox>
 #include <QObject>
 #include <QStringList>
@@ -56,15 +59,15 @@ inline QString shown(jp::crunch::SheetPane *p, const QString &ref)
     return cell ? p->view()->sheet().textOf(r, c, *cell) : QString();
 }
 
-// The work of a visit: a number and a formula that reads it.
+// The work of a visit: a number and a formula that reads it (in cells the object shows, a worksheet of two columns and two rows or more: what is typed outside them is kept, but not shown).
 inline void work(jp::PageSheetEdit *e)
 {
-    typeCell(e->pane(), QStringLiteral("D1"), QStringLiteral("40"));
-    typeCell(e->pane(), QStringLiteral("D2"), QStringLiteral("=D1+2"));
+    typeCell(e->pane(), QStringLiteral("B1"), QStringLiteral("40"));
+    typeCell(e->pane(), QStringLiteral("B2"), QStringLiteral("=B1+2"));
 }
 
-// More work, in cells the first did not touch.
-inline void moreWork(jp::PageSheetEdit *e) { typeCell(e->pane(), QStringLiteral("D3"), QStringLiteral("7")); }
+// More work, in a cell the first did not touch.
+inline void moreWork(jp::PageSheetEdit *e) { typeCell(e->pane(), QStringLiteral("A2"), QStringLiteral("7")); }
 
 // Esc in the grid (not in an entry): leaves the visit.
 inline void leaveWithEsc(jp::PageSheetEdit *e) { QTest::keyClick(e->pane()->view(), Qt::Key_Escape); }
@@ -238,12 +241,95 @@ inline std::optional<jp::office::ole::EmbeddedObject> wideTallRangeObject()
     return jp::objects::rangeObjectFromBook(book);
 }
 
-// Whether a frame of this size (in the points the page keeps, drawn at kPictureScale pixels to a point) is exactly the size of the cells from A1 over `columns` by `rows`, drawn the way the page draws
-// the picture: the cells fill it at natural size (zoom 1), and a frame one pixel narrower, or one pixel lower, draws them smaller.
+// The package with its workbook part's visible-area entry replaced.
+inline QByteArray withEntry(const QByteArray &bytes, const QString &ref)
+{
+    QMap<QString, QByteArray> parts;
+    jp::readZip(bytes, parts);
+    QByteArray workbook = parts.value(QStringLiteral("xl/workbook.xml"));
+    const qsizetype at = workbook.indexOf("<oleSize");
+    if (at >= 0) workbook.remove(at, workbook.indexOf("/>", at) + 2 - at);
+    workbook.replace("</workbook>", "<oleSize ref=\"" + ref.toUtf8() + "\"/></workbook>");
+    parts[QStringLiteral("xl/workbook.xml")] = workbook;
+    jp::ZipWriter z;
+    for (auto it = parts.begin(); it != parts.end(); ++it) z.add(it.key(), it.value(), true);
+    return z.finish();
+}
+
+constexpr QRgb kInsideColor = 0xFF00C800, kOutsideColor = 0xFFFF00FF;
+
+// Five rows of five numbers, filled flat: A1:C3 green and the rest (beside and under them) violet.
+inline jp::office::sheet::RangeBook bookWithCellsOutsideItsEntry()
+{
+    jp::office::sheet::RangeBook book;
+    for (quint32 r = 0; r < 5; ++r)
+        for (quint16 c = 0; c < 5; ++c) {
+            jp::office::sheet::RangeCell cell;
+            cell.row = r;
+            cell.col = c;
+            cell.kind = jp::office::sheet::RangeCell::Kind::Number;
+            cell.number = 10 * r + c;
+            cell.styled = true;
+            cell.font.name = QStringLiteral("Calibri");
+            cell.fill.pattern = jp::office::sheet::PatternKind::Solid;
+            cell.fill.fg = jp::office::sheet::ColorSpec::fromRgb(r < 3 && c < 3 ? 0x00C800 : 0xFF00FF);
+            book.cells.push_back(cell);
+        }
+    return book;
+}
+
+// An object that names A1:C3 in a workbook that uses A1:E5, framed exactly as those 3 by 3 cells are at natural size.
+inline std::optional<jp::office::ole::EmbeddedObject> objectWithCellsOutsideItsEntry()
+{
+    auto object = jp::objects::rangeObjectFromBook(bookWithCellsOutsideItsEntry());
+    if (!object) return std::nullopt;
+    object->partBytes = withEntry(object->partBytes, QStringLiteral("A1:C3"));
+    object->widthEmu = 3 * 64 * 9525;
+    object->heightEmu = 3 * 20 * 9525;
+    object->previewPng = jp::office::ole::pngOf(jp::objects::sheetPicture(object->partBytes, object->widthEmu, object->heightEmu, jp::office::ole::kPictureScale));
+    return object;
+}
+
+inline bool hasColor(const QImage &image, QRgb color)
+{
+    for (int y = 0; y < image.height(); ++y)
+        for (int x = 0; x < image.width(); ++x)
+            if (image.pixel(x, y) == color) return true;
+    return false;
+}
+
+// What a visit that changed a cell of objectWithCellsOutsideItsEntry leaves: the entry as it was, the cells outside it still in the saved workbook, and a picture that shows the green cells and none of the violet ones
+// (and, so that the check can fail, the same workbook with an entry that takes in the violet cells does show them). Caller checks QTest::currentTestFailed().
+inline void checkTheEntryHidesTheRest(const QByteArray &bytes, const QByteArray &png, qint64 widthEmu, qint64 heightEmu)
+{
+    QMap<QString, QByteArray> parts;
+    QVERIFY(jp::readZip(bytes, parts));
+    QVERIFY2(parts.value(QStringLiteral("xl/workbook.xml")).contains("<oleSize ref=\"A1:C3\"/>"), parts.value(QStringLiteral("xl/workbook.xml")).constData());
+    QVERIFY(parts.value(QStringLiteral("xl/worksheets/sheet1.xml")).contains("r=\"E5\""));
+    QVERIFY(parts.value(QStringLiteral("xl/worksheets/sheet1.xml")).contains("r=\"A4\""));
+    QImage shown;
+    QVERIFY(shown.loadFromData(png, "PNG"));
+    QVERIFY(hasColor(shown, kInsideColor));
+    QVERIFY(!hasColor(shown, kOutsideColor));
+    jp::crunch::SheetPictureRequest request;
+    request.size = QSize(int(std::ceil(double(widthEmu) / jp::office::ole::kEmuPerPoint * jp::office::ole::kPictureScale)), int(std::ceil(double(heightEmu) / jp::office::ole::kEmuPerPoint * jp::office::ole::kPictureScale)));
+    request.visibleArea = true;
+    const jp::crunch::SheetPictureResult same = jp::crunch::paintSheetPicture(bytes, request);
+    QVERIFY(!same.image.isNull());
+    QVERIFY(!hasColor(same.image, kOutsideColor));
+    const jp::crunch::SheetPictureResult wider = jp::crunch::paintSheetPicture(withEntry(bytes, QStringLiteral("A1:E5")), request);
+    QVERIFY(!wider.image.isNull());
+    QVERIFY(hasColor(wider.image, kOutsideColor));
+}
+
+// The dots (96 to the inch, 0.75 point each) of a size in EMU.
+inline int dotsOfEmu(qint64 emu) { return int((emu + 4762) / 9525); }
+
+// Whether a frame of this size (in the points the page keeps) is exactly the size of the cells from A1 over `columns` by `rows` at natural size and 96 dots to the inch: they fill it at natural size (zoom 1), and a frame
+// one dot narrower, or one dot lower, draws them smaller.
 inline bool frameIsExactly(const QByteArray &package, qint64 widthEmu, qint64 heightEmu, int columns, int rows)
 {
-    const double scale = jp::office::ole::kPictureScale;
-    const QSize frame(int(std::ceil(double(widthEmu) / jp::office::ole::kEmuPerPoint * scale)), int(std::ceil(double(heightEmu) / jp::office::ole::kEmuPerPoint * scale)));
+    const QSize frame(dotsOfEmu(widthEmu), dotsOfEmu(heightEmu));
     auto zoomAt = [&](QSize size) {
         jp::crunch::SheetPictureRequest request;
         request.size = size;
@@ -253,6 +339,15 @@ inline bool frameIsExactly(const QByteArray &package, qint64 widthEmu, qint64 he
         return drawn.image.isNull() ? -1.0 : drawn.zoom;
     };
     return zoomAt(frame) == 1.0 && zoomAt(QSize(frame.width() - 1, frame.height())) < 1.0 && zoomAt(QSize(frame.width(), frame.height() - 1)) < 1.0;
+}
+
+// The frame, in EMU, the wide and tall range of wideTallRangeObject has to have: the sum of its column widths and of its row heights as the grid makes them in dots, at 0.75 point to a dot.
+inline QSize wideTallFrameEmu()
+{
+    int width = 0, height = 0;
+    for (double w : {30.0, 20.0, 12.0}) width += jp::grid::GridSheet::columnPixels(w, 7);
+    for (double h : {40.0, 15.0, 60.0, 15.0}) height += jp::grid::GridSheet::rowPixels(h);
+    return QSize(width * 9525, height * 9525);
 }
 
 } // namespace pagesheet

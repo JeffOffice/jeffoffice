@@ -116,7 +116,7 @@ private Q_SLOTS:
         QVERIFY(visit->isOpen());
         QCOMPARE(visit->gridRect(), frameOf(w, item));   // (the grid's cell area is the object's frame)
         pagesheet::work(visit);
-        QCOMPARE(pagesheet::shown(visit->pane(), QStringLiteral("D2")), QStringLiteral("42"));
+        QCOMPARE(pagesheet::shown(visit->pane(), QStringLiteral("B2")), QStringLiteral("42"));
         QCOMPARE(w.editor()->undoStack()->count(), steps);
         pagesheet::leaveWithEsc(visit);
         QVERIFY(!visit->isOpen());
@@ -331,8 +331,8 @@ private Q_SLOTS:
         QCOMPARE(charts.size(), 1);
         const auto object = objectOf(w, charts[0].toObject().value(QStringLiteral("item")).toString());
         QVERIFY(object);
-        QCOMPARE(object->widthEmu, qint64(2 * 32) * ole::kEmuPerPoint);
-        QCOMPARE(object->heightEmu, qint64(2 * 10) * ole::kEmuPerPoint);
+        QCOMPARE(object->widthEmu, qint64(2 * 48) * ole::kEmuPerPoint);
+        QCOMPARE(object->heightEmu, qint64(2 * 15) * ole::kEmuPerPoint);
         w.sheetVisit()->end();
         delete menu;
     }
@@ -467,6 +467,29 @@ private Q_SLOTS:
         QApplication::clipboard()->clear();
     }
 
+    // A visit that changes one cell of an object whose entry names fewer cells than the workbook uses keeps the entry and the cells outside it, and the picture and the saved entry are those cells and no others.
+    // fails when off: yes (the picture drawn from every cell in use: the violet cells show)
+    void aVisitNeverChangesTheCellsAnObjectShows()
+    {
+        jp::MainWindow w;
+        w.resize(1280, 800);
+        w.show();
+        const auto made = pagesheet::objectWithCellsOutsideItsEntry();
+        QVERIFY(made);
+        QApplication::clipboard()->setMimeData(jp::objects::withObject(new QMimeData, [made] { return made; }));
+        w.act(QStringLiteral("ins.worksheetClipboard"))->trigger();
+        QVERIFY(w.sheetVisit()->edit()->isOpen());
+        pagesheet::typeCell(w.sheetVisit()->edit()->pane(), QStringLiteral("A1"), QStringLiteral("5"));
+        pagesheet::leaveWithEsc(w.sheetVisit()->edit());
+        const QJsonArray charts = w.editor()->doc()->pages[0]->props.value(QStringLiteral("charts")).toArray();
+        QCOMPARE(charts.size(), 1);
+        const auto object = objectOf(w, charts[0].toObject().value(QStringLiteral("item")).toString());
+        QVERIFY(object);
+        pagesheet::checkTheEntryHidesTheRest(object->partBytes, object->previewPng, object->widthEmu, object->heightEmu);
+        QApplication::clipboard()->clear();
+    }
+
+
     // A range copied in JeffCrunch (a wide column and a tall row) is put in by From Clipboard with a frame as large as its cells are drawn, not larger.
     // fails when off: yes (the frame measured in 48 by 15 points to a cell: 1.5 times too large each way)
     void aCopiedRangeHasAFrameExactlyItsSize()
@@ -483,11 +506,13 @@ private Q_SLOTS:
         const auto object = objectOf(w, charts[0].toObject().value(QStringLiteral("item")).toString());
         QVERIFY(object);
         QVERIFY(pagesheet::frameIsExactly(object->partBytes, object->widthEmu, object->heightEmu, 3, 4));
+        QCOMPARE(object->widthEmu, qint64(pagesheet::wideTallFrameEmu().width()));
+        QCOMPARE(object->heightEmu, qint64(pagesheet::wideTallFrameEmu().height()));
         w.sheetVisit()->end();
         QApplication::clipboard()->clear();
     }
 
-    // From Clipboard is on only while a worksheet is on the clipboard; Blank Worksheet puts in 7 columns by 10 rows, a frame as large as those cells are drawn (32 by 10 points each: 64 by 20 pixels at 2 pixels to a point).
+    // From Clipboard is on only while a worksheet is on the clipboard; Blank Worksheet puts in 7 columns by 10 rows, a frame as large as those cells are drawn (48 by 15 points each: 64 by 20 dots at 96 to the inch).
     void fromClipboardFollowsTheClipboardAndABlankWorksheetHasItsSize()
     {
         jp::MainWindow w;
@@ -508,11 +533,11 @@ private Q_SLOTS:
         QCOMPARE(charts.size(), 1);
         const auto object = objectOf(w, charts[0].toObject().value(QStringLiteral("item")).toString());
         QVERIFY(object);
-        QCOMPARE(object->widthEmu, qint64(jp::objects::kBlankWorksheetColumns * 32) * ole::kEmuPerPoint);
-        QCOMPARE(object->heightEmu, qint64(jp::objects::kBlankWorksheetRows * 10) * ole::kEmuPerPoint);
+        QCOMPARE(object->widthEmu, qint64(jp::objects::kBlankWorksheetColumns * 48) * ole::kEmuPerPoint);
+        QCOMPARE(object->heightEmu, qint64(jp::objects::kBlankWorksheetRows * 15) * ole::kEmuPerPoint);
         QCOMPARE(jp::objects::kBlankWorksheetColumns, 7);
         QCOMPARE(jp::objects::kBlankWorksheetRows, 10);
-        QCOMPARE(w.editor()->doc()->pages[0]->items.back()->rect.size(), QSizeF(7 * 32, 10 * 10));
+        QCOMPARE(w.editor()->doc()->pages[0]->items.back()->rect.size(), QSizeF(7 * 48, 10 * 15));
         w.sheetVisit()->end();
     }
 

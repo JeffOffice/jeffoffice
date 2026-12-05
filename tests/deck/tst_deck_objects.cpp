@@ -612,7 +612,7 @@ private Q_SLOTS:
         QCOMPARE(visit->gridRect(), frameOf(w, item));   // (the grid's cell area is the object's frame)
         QCOMPARE(w.sheetVisit()->edit()->pane()->session()->noFetchFunctions(), true);
         pagesheet::work(visit);
-        QCOMPARE(pagesheet::shown(visit->pane(), QStringLiteral("D2")), QStringLiteral("42"));
+        QCOMPARE(pagesheet::shown(visit->pane(), QStringLiteral("B2")), QStringLiteral("42"));
         QCOMPARE(w.editor()->undoStack()->count(), steps);   // (nothing reaches the slide's undo while the grid is open)
         pagesheet::leaveWithEsc(visit);
         QVERIFY(!visit->isOpen());
@@ -1152,8 +1152,8 @@ private Q_SLOTS:
         QVERIFY(w.sheetVisit()->edit()->isOpen());
         const auto object = objectOnSlide(*w.editor()->doc(), 0, objectItems(*w.editor()->doc()).first());
         QVERIFY(object);
-        QCOMPARE(object->widthEmu, qint64(2 * 32) * ole::kEmuPerPoint);
-        QCOMPARE(object->heightEmu, qint64(2 * 10) * ole::kEmuPerPoint);
+        QCOMPARE(object->widthEmu, qint64(2 * 48) * ole::kEmuPerPoint);
+        QCOMPARE(object->heightEmu, qint64(2 * 15) * ole::kEmuPerPoint);
         w.sheetVisit()->end();
         delete menu;
     }
@@ -1272,6 +1272,30 @@ private Q_SLOTS:
         QApplication::clipboard()->clear();
     }
 
+    // A visit that changes one cell of an object whose entry names fewer cells than the workbook uses keeps the entry and the cells outside it, and the picture and the saved entry are those cells and no others.
+    // fails when off: yes (the picture drawn from every cell in use: the violet cells show)
+    void aVisitNeverChangesTheCellsAnObjectShows()
+    {
+        DeckWindow w;
+        w.resize(1200, 800);
+        w.show();
+        w.editor()->setDocument(sample());
+        const auto made = pagesheet::objectWithCellsOutsideItsEntry();
+        QVERIFY(made);
+        QApplication::clipboard()->setMimeData(objects::withObject(new QMimeData, [made] { return made; }));
+        w.act(QStringLiteral("insert.worksheet.clipboard"))->trigger();
+        QVERIFY(w.sheetVisit()->edit()->isOpen());
+        pagesheet::typeCell(w.sheetVisit()->edit()->pane(), QStringLiteral("A1"), QStringLiteral("5"));
+        pagesheet::leaveWithEsc(w.sheetVisit()->edit());
+        const QVector<QString> items = objectItems(*w.editor()->doc());
+        QCOMPARE(items.size(), 1);
+        const auto object = objectOnSlide(*w.editor()->doc(), 0, items.first());
+        QVERIFY(object);
+        pagesheet::checkTheEntryHidesTheRest(object->partBytes, object->previewPng, object->widthEmu, object->heightEmu);
+        QApplication::clipboard()->clear();
+    }
+
+
     // A range copied in JeffCrunch (a wide column and a tall row) is put in by From Clipboard with a frame as large as its cells are drawn, not larger: they fill it at natural size and a pixel less does not hold them.
     // fails when off: yes (the frame measured in 48 by 15 points to a cell: 1.5 times too large each way)
     void aCopiedRangeHasAFrameExactlyItsSize()
@@ -1289,11 +1313,13 @@ private Q_SLOTS:
         const auto object = objectOnSlide(*w.editor()->doc(), 0, items.first());
         QVERIFY(object);
         QVERIFY(pagesheet::frameIsExactly(object->partBytes, object->widthEmu, object->heightEmu, 3, 4));
+        QCOMPARE(object->widthEmu, qint64(pagesheet::wideTallFrameEmu().width()));
+        QCOMPARE(object->heightEmu, qint64(pagesheet::wideTallFrameEmu().height()));
         w.sheetVisit()->end();
         QApplication::clipboard()->clear();
     }
 
-    // Blank Worksheet puts in 7 columns by 10 rows, a frame as large as those cells are drawn (32 by 10 points each: 64 by 20 pixels at 2 pixels to a point) (never scaled up to the slide).
+    // Blank Worksheet puts in 7 columns by 10 rows, a frame as large as those cells are drawn (48 by 15 points each: 64 by 20 dots at 96 to the inch) (never scaled up to the slide).
     void aBlankWorksheetHasItsSizeAndNotTheSlides()
     {
         DeckWindow w;
@@ -1305,11 +1331,11 @@ private Q_SLOTS:
         QCOMPARE(items.size(), 1);
         const auto object = objectOnSlide(*w.editor()->doc(), 0, items.first());
         QVERIFY(object);
-        QCOMPARE(object->widthEmu, qint64(objects::kBlankWorksheetColumns * 32) * ole::kEmuPerPoint);
-        QCOMPARE(object->heightEmu, qint64(objects::kBlankWorksheetRows * 10) * ole::kEmuPerPoint);
+        QCOMPARE(object->widthEmu, qint64(objects::kBlankWorksheetColumns * 48) * ole::kEmuPerPoint);
+        QCOMPARE(object->heightEmu, qint64(objects::kBlankWorksheetRows * 15) * ole::kEmuPerPoint);
         QCOMPARE(objects::kBlankWorksheetColumns, 7);
         QCOMPARE(objects::kBlankWorksheetRows, 10);
-        QCOMPARE(w.editor()->doc()->pages[0]->items.back()->rect.size(), QSizeF(7 * 32, 10 * 10));
+        QCOMPARE(w.editor()->doc()->pages[0]->items.back()->rect.size(), QSizeF(7 * 48, 10 * 15));
         w.sheetVisit()->end();
     }
 

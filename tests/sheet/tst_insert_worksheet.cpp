@@ -25,6 +25,7 @@
 #include <QApplication>
 #include <QDir>
 #include <QRegularExpression>
+#include <QSet>
 #include <QSignalSpy>
 #include <QTest>
 
@@ -212,8 +213,8 @@ private Q_SLOTS:
         QCOMPARE(object->kind(), office::ole::Kind::Sheet);
         QVERIFY(object->isOurs);
         QVERIFY(!object->previewPng.isEmpty());
-        QCOMPARE(object->widthEmu, qint64(4 * 32) * office::ole::kEmuPerPoint);
-        QCOMPARE(object->heightEmu, qint64(3 * 10) * office::ole::kEmuPerPoint);
+        QCOMPARE(object->widthEmu, qint64(4 * 48) * office::ole::kEmuPerPoint);
+        QCOMPARE(object->heightEmu, qint64(3 * 15) * office::ole::kEmuPerPoint);
         const QMap<QString, QByteArray> parts = partsOf(object->partBytes);
         QVERIFY(parts.contains(QStringLiteral("xl/styles.xml")));
         QVERIFY(parts.contains(QStringLiteral("xl/workbook.xml")));
@@ -270,7 +271,7 @@ private Q_SLOTS:
         QVERIFY(again.percent);
     }
 
-    // The frame of a worksheet shows exactly the cells picked: drawn as the page draws it (kPictureScale pixels to a point), the picked cells fill it at natural size, and one more column or row does not fit.
+    // The frame of a worksheet shows exactly the cells picked: drawn at 96 dots to the inch, the picked cells fill it at natural size, and one more column or row does not fit.
     // fails when off: yes (with the frame sized 48 by 15 points to a cell, the picked cells are drawn smaller than natural size and more of the sheet shows)
     void theFrameShowsExactlyTheCellsPicked()
     {
@@ -279,8 +280,9 @@ private Q_SLOTS:
             const auto object = jp::objects::blankSheetObject(size[0], size[1]);
             QVERIFY(object);
             jp::crunch::SheetPictureRequest request;
-            request.size = QSize(int(std::ceil(double(object->widthEmu) / jp::office::ole::kEmuPerPoint * jp::office::ole::kPictureScale)),
-                                 int(std::ceil(double(object->heightEmu) / jp::office::ole::kEmuPerPoint * jp::office::ole::kPictureScale)));
+            request.size = QSize(pagesheet::dotsOfEmu(object->widthEmu), pagesheet::dotsOfEmu(object->heightEmu));
+            QCOMPARE(object->widthEmu, qint64(size[0]) * 64 * 9525);   // (0.75 point to a dot)
+            QCOMPARE(object->heightEmu, qint64(size[1]) * 20 * 9525);
             request.wholeSheetRange = false;
             request.range = jp::grid::GridRange{0, 0, size[1] - 1, size[0] - 1};
             const jp::crunch::SheetPictureResult exact = jp::crunch::paintSheetPicture(object->partBytes, request);
@@ -466,13 +468,15 @@ private Q_SLOTS:
         const auto copied = pagesheet::wideTallRangeObject();
         QVERIFY(copied);
         QVERIFY(pagesheet::frameIsExactly(copied->partBytes, copied->widthEmu, copied->heightEmu, 3, 4));
+        QCOMPARE(copied->widthEmu, qint64(pagesheet::wideTallFrameEmu().width()));
+        QCOMPARE(copied->heightEmu, qint64(pagesheet::wideTallFrameEmu().height()));
         // (and the whole picture the page draws of it is that range: the last row and column are the range's own)
         crunch::SheetPictureRequest request;
         request.size = QSize(int(std::ceil(double(copied->widthEmu) / office::ole::kEmuPerPoint * office::ole::kPictureScale)), int(std::ceil(double(copied->heightEmu) / office::ole::kEmuPerPoint * office::ole::kPictureScale)));
         request.visibleArea = true;
         const crunch::SheetPictureResult drawn = crunch::paintSheetPicture(copied->partBytes, request);
         QVERIFY(drawn.visibleFromFile);
-        QCOMPARE(drawn.zoom, 1.0);
+        QCOMPARE(drawn.zoom, 1.5);   // (the picture has 2 dots to a point; the cells are 0.75 point to a dot)
         QCOMPARE(drawn.visible.row2, qint64(3));
         QCOMPARE(drawn.visible.col2, qint64(2));
         const auto text = objects::rangeObject(objects::gridFromText(QStringLiteral("a\t1\nb\t2\nc\t3")));
@@ -494,6 +498,30 @@ private Q_SLOTS:
             QImage image = objects::sheetPicture(object.partBytes, object.widthEmu, object.heightEmu, office::ole::kPictureScale);
             QVERIFY(!image.isNull());
             QVERIFY(image.save(QDir(dir).filePath(QStringLiteral("frame-%1.png").arg(n++ == 0 ? QStringLiteral("copied") : QStringLiteral("blank")))));
+        }
+    }
+
+    // Pictures for the review of a frame of another shape than its cells: the grid of a visit over a frame 10 percent taller and over one 10 percent lower (the cells beside and under the range are violet), and the
+    // picture the page keeps. Skipped unless the folder is given.
+    void picturesOfAFrameOfAnotherShape()
+    {
+        const QString dir = pagesheet::shotDir();
+        if (dir.isEmpty()) QSKIP("PAGESHEET_SHOT_DIR is not set");
+        QDir().mkpath(dir);
+        const auto made = pagesheet::objectWithCellsOutsideItsEntry();
+        QVERIFY(made);
+        int n = 0;
+        for (const double tall : {1.1, 0.9}) {
+            const qint64 heightEmu = qint64(double(made->heightEmu) * tall);
+            Host host;
+            PageSheetEdit e;
+            const double zoom = 2;   // (pixels on the screen to a point of the page)
+            QVERIFY(e.begin(&host.w, made->partBytes, made->widthEmu, heightEmu, {QRect(10, 60, int(double(made->widthEmu) / 12700 * zoom), int(double(heightEmu) / 12700 * zoom)), zoom}));
+            QVERIFY(host.w.grab().save(QDir(dir).filePath(QStringLiteral("shape-visit-%1.png").arg(n))));
+            e.endNow();
+            QImage picture = objects::sheetPicture(made->partBytes, made->widthEmu, heightEmu, office::ole::kPictureScale);
+            QVERIFY(!picture.isNull());
+            QVERIFY(picture.save(QDir(dir).filePath(QStringLiteral("shape-picture-%1.png").arg(n++))));
         }
     }
 
@@ -532,8 +560,13 @@ private Q_SLOTS:
         QVERIFY(base);
         QVERIFY(visibleAreaOf(withVisibleRef(base->partBytes, QStringLiteral("A1:F10"))).valid);
         QVERIFY(visibleAreaOf(withVisibleRef(base->partBytes, QStringLiteral("$A$1:$F$10"))).valid);
+        // (the longest entry that can be read at all is 26 characters, "$AAA$0000001:$AAA$1048576": a reference longer than the reader's 32-character cap cannot be parsed whether the cap is there or not, so the cap is a second guard
+        // and the long ones below are refused by the parser; an entry with leading zeros is read, and read as the same cells)
+        QVERIFY(visibleAreaOf(withVisibleRef(base->partBytes, QStringLiteral("$A$0000001:$F$0000010"))).valid);
+        QCOMPARE(visibleAreaOf(withVisibleRef(base->partBytes, QStringLiteral("$A$0000001:$F$0000010"))).row2, quint32(9));
         const QStringList hostile = {QString(), QStringLiteral(""), QStringLiteral("garbage"), QStringLiteral("B2:G10"), QStringLiteral("A1:XFD1048576"), QStringLiteral("A1:A5000"), QStringLiteral("A1:IW5"),
-                                     QStringLiteral("A1:G10:H12"), QStringLiteral("A0:G10"), QStringLiteral("A1:XFE5"), QStringLiteral("A1:A1048577"), QString(100000, QLatin1Char('A')), QStringLiteral("A1:G-3")};
+                                     QStringLiteral("A1:G10:H12"), QStringLiteral("A0:G10"), QStringLiteral("A1:XFE5"), QStringLiteral("A1:A1048577"), QString(100000, QLatin1Char('A')), QStringLiteral("A1:G-3"),
+                                     QStringLiteral("A1:A") + QString(30, QLatin1Char('0')) + QLatin1Char('5'), QStringLiteral("A1:C") + QString(40, QLatin1Char('0')) + QLatin1Char('3')};
         for (const QString &ref : hostile) {
             const QByteArray bytes = withVisibleRef(base->partBytes, ref);
             QVERIFY2(!visibleAreaOf(bytes).valid, qPrintable(ref.left(40)));
@@ -547,6 +580,80 @@ private Q_SLOTS:
         QVERIFY(!plain.image.isNull());
         QVERIFY(!plain.visibleFromFile);
         QCOMPARE(plain.zoom, 1.0);
+    }
+
+    // A frame whose shape is not the range's draws the range stretched to fill the frame exactly: every dot column and row of the picture belongs to the range (no blank strip, no part of the next column or row).
+    // The cells are flat colors (the text of each is its own color) and the cells beside and under the range are violet.
+    // fails when off: yes (one zoom for both sides: a strip of the next column or row, or a blank one)
+    void aFrameOfAnotherShapeIsFilledByTheRangeStretched()
+    {
+        RangeBook book;
+        const QRgb violet = 0xFFFF00FF;
+        auto colorOf = [&](quint32 r, quint16 c) { return QColor(40 + 80 * int(r), 40 + 80 * int(c), 200).rgb(); };
+        for (quint32 r = 0; r < 5; ++r)
+            for (quint16 c = 0; c < 5; ++c) {
+                RangeCell cell;
+                cell.row = r;
+                cell.col = c;
+                cell.kind = RangeCell::Kind::Number;
+                cell.number = 1;
+                cell.styled = true;
+                cell.font.name = QStringLiteral("Calibri");
+                const bool inside = r < 3 && c < 3;
+                const QRgb color = inside ? colorOf(r, c) : violet;
+                cell.font.color = ColorSpec::fromRgb(color & 0xFFFFFF);
+                cell.fill.pattern = PatternKind::Solid;
+                cell.fill.fg = ColorSpec::fromRgb(color & 0xFFFFFF);
+                book.cells.push_back(cell);
+            }
+        const QByteArray bytes = withVisibleRef(rangeBookBytes(book), QStringLiteral("A1:C3"));
+        QVERIFY(visibleAreaOf(bytes).valid);
+        // (the range is 192 by 60 dots at natural size: a frame 10 percent wider, and one 10 percent taller)
+        const QSize shapes[] = {QSize(211, 60), QSize(192, 66), QSize(192, 60)};
+        for (const QSize &size : shapes) {
+            crunch::SheetPictureRequest request;
+            request.size = size;
+            request.visibleArea = true;
+            const crunch::SheetPictureResult drawn = crunch::paintSheetPicture(bytes, request);
+            QVERIFY(!drawn.image.isNull());
+            QCOMPARE(drawn.image.size(), size);
+            QVERIFY(drawn.visibleFromFile);
+            QCOMPARE(drawn.visible.row2, qint64(2));
+            QCOMPARE(drawn.visible.col2, qint64(2));
+            QSet<QRgb> found;
+            for (int y = 0; y < size.height(); ++y)
+                for (int x = 0; x < size.width(); ++x) found.insert(drawn.image.pixel(x, y));
+            QSet<QRgb> allowed;
+            for (quint32 r = 0; r < 3; ++r)
+                for (quint16 c = 0; c < 3; ++c) allowed.insert(colorOf(r, c) | 0xFF000000);
+            for (QRgb color : found) QVERIFY2(allowed.contains(color), qPrintable(QStringLiteral("%1x%2: %3").arg(size.width()).arg(size.height()).arg(color, 8, 16)));
+            // (each cell is where the range puts it: the dot at the middle of its share of the picture, and the corners)
+            for (quint32 r = 0; r < 3; ++r)
+                for (quint16 c = 0; c < 3; ++c)
+                    QCOMPARE(drawn.image.pixel(int((c + 0.5) * size.width() / 3), int((r + 0.5) * size.height() / 3)), colorOf(r, c) | 0xFF000000);
+            QCOMPARE(drawn.image.pixel(0, 0), colorOf(0, 0) | 0xFF000000);
+            QCOMPARE(drawn.image.pixel(size.width() - 1, size.height() - 1), colorOf(2, 2) | 0xFF000000);
+            QCOMPARE(drawn.image.pixel(size.width() - 1, 0), colorOf(0, 2) | 0xFF000000);
+            QCOMPARE(drawn.image.pixel(0, size.height() - 1), colorOf(2, 0) | 0xFF000000);
+        }
+    }
+
+    // A visit that changes nothing writes nothing: no new bytes, no new picture, and so no change to the cells the object shows.
+    // fails when off: yes (the visit's end writes a workbook whenever it is told to)
+    void aVisitThatChangesNothingWritesNothing()
+    {
+        const auto made = pagesheet::objectWithCellsOutsideItsEntry();
+        QVERIFY(made);
+        Host host;
+        PageSheetEdit e;
+        QVERIFY(e.begin(&host.w, made->partBytes, made->widthEmu, made->heightEmu, {QRect(10, 60, 450, 250), 1}));
+        QSignalSpy done(&e, &PageSheetEdit::finished);
+        e.end();
+        QCOMPARE(done.size(), 1);
+        const PageSheetEdit::Result r = done.at(0).at(0).value<PageSheetEdit::Result>();
+        QVERIFY(!r.changed);
+        QVERIFY(r.bytes.isEmpty());
+        QVERIFY(r.png.isEmpty());
     }
 
     // After a visit in this program, the picture of an object that names its cells (as an object made in another program does, with a frame of its own size) shows the same cells at the same scale as before,
@@ -567,7 +674,7 @@ private Q_SLOTS:
         const crunch::SheetPictureResult before = crunch::paintSheetPicture(made->partBytes, request());
         QVERIFY(!before.image.isNull());
         QVERIFY(before.visibleFromFile);
-        QVERIFY2(before.zoom > 1.49 && before.zoom < 1.51, qPrintable(QString::number(before.zoom)));
+        QVERIFY2(before.zoom > 2.24 && before.zoom < 2.26, qPrintable(QString::number(before.zoom)));
         const PageSheetEdit::Result r = visitAndFormat(made->partBytes, nullptr, widthEmu, heightEmu);
         QVERIFY(r.changed);
         const crunch::SheetPictureResult after = crunch::paintSheetPicture(r.bytes, request());

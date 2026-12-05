@@ -177,7 +177,7 @@ inline void checkFormatButtonsWork(jp::Ribbon *r, jp::PageSheetEdit *visit, cons
     }
 }
 
-// A format command on a workbook that keeps no list of formats is refused in words, and the words show in the window's status bar (the same place as every other sentence of the visit), the visit stays open, and
+// A format command on a protected sheet that does not allow formatting is refused in words, and the words show in the window's status bar (the same place as every other sentence of the visit), the visit stays open, and
 // nothing is done.
 inline void checkRefusalShowsInTheStatusBar(jp::Ribbon *r, jp::PageSheetEdit *visit, QStatusBar *bar, const QString &shot = QString())
 {
@@ -185,6 +185,9 @@ inline void checkRefusalShowsInTheStatusBar(jp::Ribbon *r, jp::PageSheetEdit *vi
     jp::crunch::SheetPane *pane = visit->pane();
     pagesheet::selectCell(pane, QStringLiteral("B2"));
     QUndoStack *undo = pane->session()->undoStack();
+    jp::office::sheet::SheetProtection protection;
+    protection.enabled = true;
+    QVERIFY(pane->session()->setSheetProtection(pane->controller()->sheet(), protection, QStringLiteral("Protect")).ok);
     const int steps = undo->count();
     bar->clearMessage();
     QToolButton *button = buttonOf(r, QStringLiteral("fmt.bold"));
@@ -192,7 +195,7 @@ inline void checkRefusalShowsInTheStatusBar(jp::Ribbon *r, jp::PageSheetEdit *vi
     QTest::mouseClick(button, Qt::LeftButton);
     QVERIFY(visit->isOpen());
     QCOMPARE(undo->count(), steps);
-    QTRY_VERIFY2(bar->currentMessage().contains(QStringLiteral("does not keep any cell formats")), qPrintable(bar->currentMessage()));
+    QTRY_VERIFY2(bar->currentMessage().contains(QStringLiteral("doesn't allow formatting cells")), qPrintable(bar->currentMessage()));
     QVERIFY(bar->isVisible());
     if (!shot.isEmpty()) QVERIFY(pagesheet::shoot(bar->window(), shot));
 }
