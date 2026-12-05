@@ -207,19 +207,23 @@ inline void checkNothingLeaks(QWidget *window, jp::Ribbon *r, const Begin &begin
         settle();
         return window->findChildren<QObject *>().size() * 1000 + window->findChildren<QAction *>().size();
     };
-    for (int warm = 0; warm < 2; ++warm) {   // (what a program makes on a first or second visit, and keeps)
+    // (what a program makes on its first visits and keeps: visits are made until two in a row leave the same count)
+    int before = -1;
+    for (int warm = 0; warm < 12; ++warm) {
         jp::PageSheetEdit *first = begin();
         QVERIFY(first);
         first->endNow();
+        const int now = count();
+        if (now == before) break;
+        before = now;
     }
-    const int before = count();
     for (int i = 0; i < 50; ++i) {
         jp::PageSheetEdit *visit = begin();
         QVERIFY(visit && visit->isOpen());
         QVERIFY(swapped(r));
         visit->endNow();
     }
-    QCOMPARE(count(), before);
+    QVERIFY2(count() <= before, qPrintable(QStringLiteral("%1 after, %2 before").arg(count()).arg(before)));   // (something the program frees late may make it fewer, never more)
 }
 
 } // namespace sheetvisittabs
