@@ -1713,7 +1713,7 @@ Artikel auf der Rückseite	4</translation>
         <translation type="unfinished">Verschieben</translation>
     </message>
     <message>
-        <location line="+163"/>
+        <location line="+164"/>
         <source>Place Extra Content</source>
         <translation type="unfinished">Zusätzlichen Inhalt platzieren</translation>
     </message>
@@ -6063,8 +6063,8 @@ Artikel auf der Rückseite	4</translation>
     </message>
     <message>
         <location filename="../libs/page/app/saveoptions.cpp" line="-15"/>
-        <location filename="../apps/pub/app/mainwindow.cpp" line="+466"/>
-        <location filename="../apps/write/app/writewindow.cpp" line="+920"/>
+        <location filename="../apps/pub/app/mainwindow.cpp" line="+473"/>
+        <location filename="../apps/write/app/writewindow.cpp" line="+922"/>
         <source>Save</source>
         <translation type="unfinished">Speichern</translation>
     </message>
@@ -9636,7 +9636,7 @@ Open them with your email program to send.</source>
 <context>
     <name>MainWindow</name>
     <message>
-        <location filename="../apps/pub/app/mainwindow.cpp" line="+632"/>
+        <location filename="../apps/pub/app/mainwindow.cpp" line="+668"/>
         <source>A picture on page %1 has low resolution (%2 ppi; printers ask for 300).</source>
         <translation type="unfinished">Ein Bild auf Seite %1 hat eine niedrige Auflösung (%2 ppi; Druckereien verlangen 300).</translation>
     </message>
@@ -9690,7 +9690,7 @@ Jetzt von %2 herunterladen? (%3, einmalig.)</translation>
         <translation type="unfinished">der Download wurde nicht abgeschlossen (%1)</translation>
     </message>
     <message>
-        <location line="+645"/>
+        <location line="+652"/>
         <source>All Pictures (*.png *.jpg *.jpeg *.gif *.bmp *.tif *.tiff *.webp *.svg *.wmf *.emf *.ico *.pdf)</source>
         <translation type="unfinished">Alle Bilder (*.png *.jpg *.jpeg *.gif *.bmp *.tif *.tiff *.webp *.svg *.wmf *.emf *.ico *.pdf)</translation>
     </message>
@@ -17009,7 +17009,7 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">Ein Blattname ist länger als in jeder echten Datei.</translation>
     </message>
     <message>
-        <location line="+1963"/>
+        <location line="+1967"/>
         <source>This file is a web page that was saved with an .%1 name. This program can&apos;t open that kind of file yet.</source>
         <translation type="unfinished">Diese Datei ist eine Webseite, die mit der Endung .%1 gespeichert wurde. Dieses Programm kann diese Art von Datei noch nicht öffnen.</translation>
     </message>
@@ -17020,7 +17020,7 @@ Open it in your email program, add recipients and send.</source>
     </message>
     <message>
         <location filename="../libs/office/sheet/chartembed.cpp" line="+118"/>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="-1895"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="-1899"/>
         <source>The sheet would take more memory to hold than any real file&apos;s does.</source>
         <translation type="unfinished">Das Blatt würde mehr Arbeitsspeicher benötigen als in jeder echten Datei.</translation>
     </message>
@@ -17122,7 +17122,7 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">Zwei Blätter der Arbeitsmappe teilen sich einen Teil, was bei keiner echten Datei vorkommt.</translation>
     </message>
     <message>
-        <location line="+252"/>
+        <location line="+256"/>
         <source>The file is empty.</source>
         <translation type="unfinished">Die Datei ist leer.</translation>
     </message>
@@ -18226,7 +18226,7 @@ Open it in your email program, add recipients and send.</source>
     <message>
         <location filename="../libs/page/app/tableedit.cpp" line="+221"/>
         <location line="+354"/>
-        <location filename="../libs/page/canvas/canvas.cpp" line="-551"/>
+        <location filename="../libs/page/canvas/canvas.cpp" line="-552"/>
         <source>A table has at most %1 rows.</source>
         <translation type="unfinished">Eine Tabelle hat höchstens %1 Zeilen.</translation>
     </message>
@@ -25605,7 +25605,7 @@ Quelle: %3</translation>
     <message>
         <location line="+24"/>
         <location filename="../apps/pub/app/mainwindow_actions.cpp" line="+158"/>
-        <location filename="../apps/deck/app/deckwindow.cpp" line="+350"/>
+        <location filename="../apps/deck/app/deckwindow.cpp" line="+351"/>
         <location filename="../apps/crunch/app/crunchwindow_clip.cpp" line="+55"/>
         <source>Paste All</source>
         <translation type="unfinished">Alles einfügen</translation>
@@ -39794,8 +39794,8 @@ Die Datei kann nicht gelesen werden.</translation>
     </message>
     <message>
         <location line="+11"/>
-        <location filename="../apps/deck/app/deckwindow_format.cpp" line="+278"/>
-        <location line="+213"/>
+        <location filename="../apps/deck/app/deckwindow_format.cpp" line="+279"/>
+        <location line="+214"/>
         <source>Shadow</source>
         <translation type="unfinished">Schatten</translation>
     </message>
@@ -41266,7 +41266,7 @@ Die Datei kann nicht gelesen werden.</translation>
         <translation type="unfinished">Automatisch</translation>
     </message>
     <message>
-        <location filename="../apps/deck/app/deckwindow_format.cpp" line="-301"/>
+        <location filename="../apps/deck/app/deckwindow_format.cpp" line="-302"/>
         <source>Format Shape</source>
         <translation type="unfinished">Form formatieren</translation>
     </message>
@@ -41298,13 +41298,13 @@ Die Datei kann nicht gelesen werden.</translation>
     </message>
     <message>
         <location line="+20"/>
-        <location line="+428"/>
+        <location line="+429"/>
         <location line="+2"/>
         <source>Change Shape</source>
         <translation type="unfinished">Form ändern</translation>
     </message>
     <message>
-        <location line="-359"/>
+        <location line="-360"/>
         <source>Shape Style</source>
         <translation type="unfinished">Formenart</translation>
     </message>
@@ -41318,18 +41318,18 @@ Die Datei kann nicht gelesen werden.</translation>
     </message>
     <message>
         <location line="-10"/>
-        <location line="+194"/>
+        <location line="+195"/>
         <source>More Fill Colors…</source>
         <translation type="unfinished">Weitere Füllfarben…</translation>
     </message>
     <message>
-        <location line="-187"/>
-        <location line="+193"/>
+        <location line="-188"/>
+        <location line="+194"/>
         <source>Gradient</source>
         <translation type="unfinished">Farbverlauf</translation>
     </message>
     <message>
-        <location line="-179"/>
+        <location line="-180"/>
         <location line="+4"/>
         <location line="+6"/>
         <location line="+6"/>
@@ -41338,54 +41338,54 @@ Die Datei kann nicht gelesen werden.</translation>
     </message>
     <message>
         <location line="-10"/>
-        <location line="+197"/>
+        <location line="+198"/>
         <source>More Outline Colors…</source>
         <translation type="unfinished">Weitere Konturfarben…</translation>
     </message>
     <message>
-        <location line="-190"/>
-        <location line="+203"/>
+        <location line="-191"/>
+        <location line="+204"/>
         <source>Weight</source>
         <translation>Stärke</translation>
     </message>
     <message>
-        <location line="-189"/>
+        <location line="-190"/>
         <location line="+30"/>
         <source>Text Effects</source>
         <translation type="unfinished">Texteffekte</translation>
     </message>
     <message>
         <location line="-27"/>
-        <location line="+213"/>
+        <location line="+214"/>
         <source>No Shadow</source>
         <translation type="unfinished">Kein Schatten</translation>
     </message>
     <message>
-        <location line="-209"/>
-        <location line="+213"/>
+        <location line="-210"/>
+        <location line="+214"/>
         <source>Reflection</source>
         <translation type="unfinished">Spiegelung</translation>
     </message>
     <message>
-        <location line="-212"/>
-        <location line="+213"/>
+        <location line="-213"/>
+        <location line="+214"/>
         <source>No Reflection</source>
         <translation type="unfinished">Keine Spiegelung</translation>
     </message>
     <message>
-        <location line="-209"/>
-        <location line="+213"/>
+        <location line="-210"/>
+        <location line="+214"/>
         <source>Glow</source>
         <translation type="unfinished">Leuchten</translation>
     </message>
     <message>
-        <location line="-212"/>
-        <location line="+213"/>
+        <location line="-213"/>
+        <location line="+214"/>
         <source>No Glow</source>
         <translation type="unfinished">Kein Leuchten</translation>
     </message>
     <message>
-        <location line="-202"/>
+        <location line="-203"/>
         <source>Transform</source>
         <translation type="unfinished">Transformieren</translation>
     </message>
@@ -41395,7 +41395,7 @@ Die Datei kann nicht gelesen werden.</translation>
         <translation type="unfinished">Textkunst-Formatvorlage</translation>
     </message>
     <message>
-        <location line="+36"/>
+        <location line="+37"/>
         <source>Select an object to save as a picture.</source>
         <translation type="unfinished">Wählen Sie ein Objekt aus, das als Bild gespeichert werden soll.</translation>
     </message>
@@ -41507,8 +41507,8 @@ Die Datei kann nicht gelesen werden.</translation>
         <translation>Größe</translation>
     </message>
     <message>
-        <location line="-385"/>
-        <location line="+196"/>
+        <location line="-386"/>
+        <location line="+197"/>
         <location filename="../apps/deck/app/deckwindow_ribbon.cpp" line="-3"/>
         <location filename="../apps/deck/app/deckwindow_table.cpp" line="+161"/>
         <source>No Fill</source>
@@ -41799,8 +41799,8 @@ Die Datei kann nicht gelesen werden.</translation>
         <translation type="unfinished">Formkontur</translation>
     </message>
     <message>
-        <location line="-227"/>
-        <location line="+199"/>
+        <location line="-228"/>
+        <location line="+200"/>
         <location filename="../apps/deck/app/deckwindow_ribbon.cpp" line="-6"/>
         <source>No Outline</source>
         <translation type="unfinished">Keine Kontur</translation>
@@ -43940,8 +43940,8 @@ Die Datei kann nicht gelesen werden.</translation>
         <translation type="unfinished">Stiftfarbe</translation>
     </message>
     <message>
-        <location filename="../apps/deck/app/deckwindow_format.cpp" line="-187"/>
-        <location line="+203"/>
+        <location filename="../apps/deck/app/deckwindow_format.cpp" line="-188"/>
+        <location line="+204"/>
         <location filename="../apps/deck/app/deckwindow_table.cpp" line="+10"/>
         <source>%1 pt</source>
         <translation type="unfinished">%1 pt</translation>
@@ -44418,7 +44418,7 @@ Die Datei kann nicht gelesen werden.</translation>
         <translation type="unfinished">Die Makros in dieser Präsentation werden nicht gespeichert, da eine .pptx-Datei sie nicht enthalten kann.</translation>
     </message>
     <message>
-        <location filename="../apps/deck/app/deckwindow_objects.cpp" line="+57"/>
+        <location filename="../apps/deck/app/deckwindow_objects.cpp" line="+58"/>
         <source>From JeffCrunch Range…</source>
         <translation type="unfinished">Aus JeffCrunch-Bereich…</translation>
     </message>
@@ -44448,7 +44448,7 @@ Die Datei kann nicht gelesen werden.</translation>
         <translation type="unfinished">Objekte…</translation>
     </message>
     <message>
-        <location line="+45"/>
+        <location line="+48"/>
         <location line="+23"/>
         <source>Insert Object</source>
         <translation type="unfinished">Objekt einfügen</translation>
@@ -44459,7 +44459,7 @@ Die Datei kann nicht gelesen werden.</translation>
         <translation type="unfinished">Das kann nicht als Objekt in die Präsentation eingefügt werden.</translation>
     </message>
     <message>
-        <location line="+53"/>
+        <location line="+78"/>
         <source>This object was made in another program, so it can&apos;t be edited here.</source>
         <translation type="unfinished">Dieses Objekt wurde in einem anderen Programm erstellt und kann hier nicht bearbeitet werden.</translation>
     </message>
@@ -44999,7 +44999,7 @@ Die Datei kann nicht gelesen werden.</translation>
         <translation type="unfinished">Text hinzufügen</translation>
     </message>
     <message>
-        <location line="+158"/>
+        <location line="+159"/>
         <source>Crop</source>
         <translation type="unfinished">Zuschneiden</translation>
     </message>
@@ -51599,7 +51599,7 @@ Quelle: %3</translation>
 <context>
     <name>jp::MainWindow</name>
     <message>
-        <location filename="../apps/pub/app/mainwindow.cpp" line="-1701"/>
+        <location filename="../apps/pub/app/mainwindow.cpp" line="-1744"/>
         <location filename="../apps/pub/app/mainwindow_actions.cpp" line="+511"/>
         <source>%1 (%2)</source>
         <translation type="unfinished">%1 (%2)</translation>
@@ -51634,13 +51634,13 @@ Quelle: %3</translation>
         <location line="+1"/>
         <location line="+4"/>
         <location line="+1"/>
-        <location line="+251"/>
+        <location line="+286"/>
         <location filename="../apps/pub/app/mainwindow_actions.cpp" line="-538"/>
         <source>Open</source>
         <translation type="unfinished">Öffnen</translation>
     </message>
     <message>
-        <location line="-367"/>
+        <location line="-402"/>
         <location line="+18"/>
         <location line="+34"/>
         <source>JeffPub can&apos;t open &quot;%1&quot;.
@@ -51654,7 +51654,7 @@ Quelle: %3</translation>
         <translation type="unfinished">.pub-Datei geöffnet. %1</translation>
     </message>
     <message>
-        <location line="+26"/>
+        <location line="+60"/>
         <location line="+1"/>
         <location line="+35"/>
         <location line="+20"/>
@@ -51676,25 +51676,25 @@ Quelle: %3</translation>
     </message>
     <message>
         <location line="+29"/>
-        <location line="+1092"/>
+        <location line="+1101"/>
         <source>Saved %1</source>
         <translation type="unfinished">%1 gespeichert</translation>
     </message>
     <message>
-        <location line="-1081"/>
+        <location line="-1090"/>
         <location line="+18"/>
         <source>JeffPub Publication (*.jpub)</source>
         <translation type="unfinished">JeffPub-Publikation (*.jpub)</translation>
     </message>
     <message>
-        <location line="-307"/>
-        <location line="+289"/>
+        <location line="-341"/>
+        <location line="+323"/>
         <location line="+18"/>
         <source>.pub Publication Files (*.pub)</source>
         <translation type="unfinished">.pub-Publikationsdateien (*.pub)</translation>
     </message>
     <message>
-        <location line="-527"/>
+        <location line="-561"/>
         <source> (Read-Only)</source>
         <translation type="unfinished"> (Schreibgeschützt)</translation>
     </message>
@@ -51776,6 +51776,11 @@ Quelle: %3</translation>
         <translation type="unfinished">Diese Publikation wird nur zum Lesen geöffnet, daher wird sie unter einem neuen Namen gespeichert.</translation>
     </message>
     <message>
+        <location line="+34"/>
+        <source>This worksheet can&apos;t be edited here.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <location line="+15"/>
         <source>A copy can&apos;t be saved over &quot;%1&quot;. Choose another name.</source>
         <translation type="unfinished">Eine Kopie kann nicht über &quot;%1&quot; gespeichert werden. Wählen Sie einen anderen Namen.</translation>
@@ -51808,13 +51813,13 @@ Quelle: %3</translation>
     </message>
     <message>
         <location line="+17"/>
-        <location line="+191"/>
+        <location line="+193"/>
         <location line="+192"/>
         <source>PDF (*.pdf)</source>
         <translation type="unfinished">PDF (*.pdf)</translation>
     </message>
     <message>
-        <location line="-383"/>
+        <location line="-385"/>
         <source>JeffPub Template (*.jpub)</source>
         <translation type="unfinished">JeffPub-Vorlage (*.jpub)</translation>
     </message>
@@ -51835,7 +51840,7 @@ Quelle: %3</translation>
         <translation type="unfinished">In „Meine Vorlagen“ gespeichert.</translation>
     </message>
     <message>
-        <location line="+38"/>
+        <location line="+39"/>
         <source>This publication is protected with a password, so no recovery copy is kept of it. Save it to keep your work.</source>
         <translation type="unfinished">Diese Publikation ist mit einem Kennwort geschützt, daher wird keine Wiederherstellungskopie davon gespeichert. Speichern Sie sie, um Ihre Arbeit zu sichern.</translation>
     </message>
@@ -51899,7 +51904,7 @@ Quelle: %3</translation>
 %2</translation>
     </message>
     <message>
-        <location line="+57"/>
+        <location line="+58"/>
         <source>Export PDF/A</source>
         <translation type="unfinished">PDF/A exportieren</translation>
     </message>
@@ -51956,7 +51961,7 @@ Quelle: %3</translation>
         <translation type="unfinished">Seiten %1 und %2</translation>
     </message>
     <message>
-        <location line="+183"/>
+        <location line="+186"/>
         <source>Title</source>
         <translation>Titel</translation>
     </message>
@@ -51966,7 +51971,7 @@ Quelle: %3</translation>
         <translation>Autor</translation>
     </message>
     <message>
-        <location line="-653"/>
+        <location line="-656"/>
         <source>All pages</source>
         <translation type="unfinished">Alle Seiten</translation>
     </message>
@@ -52036,14 +52041,14 @@ Quelle: %3</translation>
         <translation type="unfinished">Farbprofile (*.icc *.icm)</translation>
     </message>
     <message>
-        <location line="-603"/>
-        <location line="+603"/>
+        <location line="-639"/>
+        <location line="+639"/>
         <location filename="../apps/pub/app/mainwindow_actions.cpp" line="+622"/>
         <source>All Files (*)</source>
         <translation type="unfinished">Alle Dateien (*)</translation>
     </message>
     <message>
-        <location line="-397"/>
+        <location line="-399"/>
         <location filename="../apps/pub/app/mainwindow_info.cpp" line="+356"/>
         <source>publication</source>
         <translation type="unfinished">Publikation</translation>
@@ -52059,7 +52064,7 @@ Quelle: %3</translation>
         <translation type="unfinished">%1 gespeichert. Weggelassen, da diese Dateiart es nicht speichern kann: %2</translation>
     </message>
     <message>
-        <location line="+279"/>
+        <location line="+281"/>
         <source>Optimize for</source>
         <translation>Optimieren für</translation>
     </message>
@@ -52174,7 +52179,7 @@ Quelle: %3</translation>
         <translation type="unfinished">Einige verknüpfte Bilder wurden nicht aktualisiert, daher werden ihre Vorschauen im PDF verwendet. Verwenden Sie zuerst „Verknüpfung aktualisieren“ für die vollständigen Bilder.</translation>
     </message>
     <message>
-        <location line="+19"/>
+        <location line="+20"/>
         <location line="+8"/>
         <location line="+4"/>
         <location filename="../apps/pub/app/mainwindow_actions.cpp" line="-1447"/>
@@ -52236,17 +52241,17 @@ Quelle: %3</translation>
         <translation type="unfinished">Die Zeichnung konnte nicht gespeichert werden: %1</translation>
     </message>
     <message>
-        <location line="-505"/>
+        <location line="-506"/>
         <source>Printing condition</source>
         <translation>Druckbedingung</translation>
     </message>
     <message>
-        <location line="+509"/>
+        <location line="+510"/>
         <source>Resolution (dots per inch):</source>
         <translation type="unfinished">Auflösung (dpi):</translation>
     </message>
     <message>
-        <location line="+42"/>
+        <location line="+44"/>
         <location line="+32"/>
         <location line="+9"/>
         <source>Save as E-book</source>
@@ -52288,7 +52293,7 @@ Quelle: %3</translation>
         <translation type="unfinished">Das E-Book konnte nicht gespeichert werden: %1</translation>
     </message>
     <message>
-        <location line="+75"/>
+        <location line="+78"/>
         <location filename="../apps/pub/app/mainwindow_actions.cpp" line="-1319"/>
         <source>Save as Web Page</source>
         <translation type="unfinished">Als Webseite speichern</translation>
@@ -52299,7 +52304,7 @@ Quelle: %3</translation>
         <translation type="unfinished">Webseite (*.html)</translation>
     </message>
     <message>
-        <location line="+66"/>
+        <location line="+67"/>
         <source>Some linked pictures were not updated, so their previews are printed. Use Update Link first for the whole pictures.</source>
         <translation type="unfinished">Einige verknüpfte Bilder wurden nicht aktualisiert, daher werden ihre Vorschauen gedruckt. Verwenden Sie zuerst „Verknüpfung aktualisieren“ für die vollständigen Bilder.</translation>
     </message>
@@ -52384,7 +52389,7 @@ Quelle: %3</translation>
         <translation type="unfinished">Neue leere Publikation</translation>
     </message>
     <message>
-        <location filename="../apps/pub/app/mainwindow.cpp" line="-1712"/>
+        <location filename="../apps/pub/app/mainwindow.cpp" line="-1755"/>
         <location filename="../apps/pub/app/mainwindow_actions.cpp" line="+204"/>
         <source>Publications (*.jpub *.pub)</source>
         <translation type="unfinished">Publikationen (*.jpub *.pub)</translation>
@@ -52888,7 +52893,7 @@ Quelle: %3</translation>
         <translation type="unfinished">Unternehmensinformationen bearbeiten…</translation>
     </message>
     <message>
-        <location filename="../apps/pub/app/mainwindow.cpp" line="+1585"/>
+        <location filename="../apps/pub/app/mainwindow.cpp" line="+1628"/>
         <location line="+1"/>
         <location line="+7"/>
         <location line="+1"/>
@@ -55315,7 +55320,7 @@ Ihr Webbrowser öffnet LibreTranslate, einen kostenlosen Open-Source-Übersetzun
         <translation type="unfinished">Automatisch</translation>
     </message>
     <message>
-        <location filename="../apps/pub/app/mainwindow.cpp" line="-1974"/>
+        <location filename="../apps/pub/app/mainwindow.cpp" line="-2022"/>
         <location filename="../apps/pub/app/mainwindow_ribbon.cpp" line="+2"/>
         <source>Tints…</source>
         <translation type="unfinished">Farbtöne…</translation>
@@ -55725,7 +55730,7 @@ Ihr Webbrowser öffnet LibreTranslate, einen kostenlosen Open-Source-Übersetzun
         <translation type="unfinished">%1 × %2</translation>
     </message>
     <message>
-        <location filename="../apps/pub/app/mainwindow.cpp" line="+951"/>
+        <location filename="../apps/pub/app/mainwindow.cpp" line="+992"/>
         <location filename="../apps/pub/app/mainwindow_info.cpp" line="-31"/>
         <source>Pages</source>
         <translation>Seiten</translation>
@@ -55936,7 +55941,7 @@ Ihr Webbrowser öffnet LibreTranslate, einen kostenlosen Open-Source-Übersetzun
         <translation type="unfinished">Kompatibilität prüfen</translation>
     </message>
     <message>
-        <location filename="../apps/pub/app/mainwindow.cpp" line="-305"/>
+        <location filename="../apps/pub/app/mainwindow.cpp" line="-307"/>
         <location filename="../apps/pub/app/mainwindow_info.cpp" line="+9"/>
         <location line="+12"/>
         <location line="+17"/>
@@ -58303,6 +58308,130 @@ Ihr Webbrowser öffnet LibreTranslate, einen kostenlosen Open-Source-Übersetzun
         <location line="+0"/>
         <source>&quot;%1&quot; is not a run of columns. Write it as A:B, or a single column as C.</source>
         <translation type="unfinished">„%1“ ist kein Spaltenbereich. Schreiben Sie ihn als A:B oder eine einzelne Spalte als C.</translation>
+    </message>
+</context>
+<context>
+    <name>jp::PageSheetEdit</name>
+    <message>
+        <location filename="../libs/shell/app/pagesheetedit.cpp" line="+87"/>
+        <source>A worksheet is already being edited.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>This worksheet is out of sight, so it can&apos;t be edited here.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <location line="+6"/>
+        <source>This workbook can&apos;t be opened here.</source>
+        <translation type="unfinished">Diese Arbeitsmappe kann hier nicht geöffnet werden.</translation>
+    </message>
+    <message>
+        <location line="+22"/>
+        <location line="+243"/>
+        <source>Worksheet</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-65"/>
+        <source>The changes to the worksheet could not be kept.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>The worksheet, with the changes, is too large to be kept in this file.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>The picture of the worksheet could not be made.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+47"/>
+        <source>The changes to the worksheet will be lost.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>You can keep editing to try again, or end without keeping the changes.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Discard Changes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Keep Editing</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>jp::PageSheetVisit</name>
+    <message>
+        <location filename="../libs/page/app/pagesheetvisit.cpp" line="+50"/>
+        <location line="+29"/>
+        <source>This worksheet can&apos;t be edited here.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-28"/>
+        <source>A worksheet is already being edited. Press Esc to finish with it first.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>This document is read-only, so the worksheet can&apos;t be edited. Save a copy of the document to edit it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>A worksheet on a master can&apos;t be edited here. Copy it out of the master, and edit the copy.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>A worksheet in a group can&apos;t be edited here. Ungroup it first.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>A worksheet off the edge of the page can&apos;t be edited here. Drag it onto the page first.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>This worksheet is not on the page in view, so it can&apos;t be edited here. Go to its page first.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>A turned or flipped worksheet can&apos;t be edited here. Set it upright first.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>A cropped worksheet can&apos;t be edited here. Remove the crop first.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+28"/>
+        <source>The worksheet is no longer on the page, so the changes to it could not be kept.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>Edit Worksheet</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>The worksheet, with the changes, is too large for this file to hold along with everything else in it.</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -61343,7 +61472,7 @@ Ihr Webbrowser öffnet LibreTranslate, einen kostenlosen Open-Source-Übersetzun
     </message>
     <message>
         <location line="-45"/>
-        <location line="+77"/>
+        <location line="+78"/>
         <location line="+9"/>
         <location line="+1"/>
         <location line="+2"/>
@@ -61351,7 +61480,7 @@ Ihr Webbrowser öffnet LibreTranslate, einen kostenlosen Open-Source-Übersetzun
         <translation type="unfinished">Dies ist keine Arbeitsmappe, die gelesen werden kann.</translation>
     </message>
     <message>
-        <location line="-86"/>
+        <location line="-87"/>
         <source>The workbook has no worksheet to show.</source>
         <translation type="unfinished">Die Arbeitsmappe enthält kein Arbeitsblatt zum Anzeigen.</translation>
     </message>
@@ -66057,7 +66186,7 @@ Ihr Webbrowser öffnet LibreTranslate, einen kostenlosen Open-Source-Übersetzun
 <context>
     <name>jp::WriteWindow</name>
     <message>
-        <location filename="../apps/write/app/writewindow.cpp" line="-827"/>
+        <location filename="../apps/write/app/writewindow.cpp" line="-829"/>
         <source>Document%1</source>
         <translation type="unfinished">Dokument%1</translation>
     </message>
@@ -66088,7 +66217,7 @@ Ihr Webbrowser öffnet LibreTranslate, einen kostenlosen Open-Source-Übersetzun
         <translation type="unfinished">%1 (%2)</translation>
     </message>
     <message>
-        <location line="+166"/>
+        <location line="+167"/>
         <source> (Protected)</source>
         <translation type="unfinished"> (Geschützt)</translation>
     </message>
@@ -67405,7 +67534,7 @@ Ihr Webbrowser öffnet LibreTranslate, einen kostenlosen Open-Source-Übersetzun
         <translation type="unfinished">Der Text der anderen Formen wurde entfernt.</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writewindow_objects.cpp" line="+25"/>
+        <location filename="../apps/write/app/writewindow_objects.cpp" line="+26"/>
         <source>From JeffCrunch Range…</source>
         <translation type="unfinished">Aus JeffCrunch-Bereich…</translation>
     </message>
@@ -67435,7 +67564,32 @@ Ihr Webbrowser öffnet LibreTranslate, einen kostenlosen Open-Source-Übersetzun
         <translation type="unfinished">Objekte…</translation>
     </message>
     <message>
-        <location line="+76"/>
+        <location line="+74"/>
+        <source>A worksheet is already being edited. Press Esc to finish with it first.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>This document is read-only, so the worksheet can&apos;t be edited. Save a copy of the document to edit it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>This worksheet can&apos;t be edited here. Go to it in the body of the document, with its page showing, and try again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>The worksheet is no longer in the document, so the changes to it could not be kept.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>The worksheet, with the changes, is too large for this document to hold.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+39"/>
         <source>This object was made in another program, so it can&apos;t be edited here.</source>
         <translation type="unfinished">Dieses Objekt wurde in einem anderen Programm erstellt und kann hier nicht bearbeitet werden.</translation>
     </message>
@@ -67980,13 +68134,13 @@ Ihr Webbrowser öffnet LibreTranslate, einen kostenlosen Open-Source-Übersetzun
         <location line="+5"/>
         <location line="+137"/>
         <location line="+52"/>
-        <location line="+447"/>
+        <location line="+448"/>
         <location filename="../apps/write/core/designops.cpp" line="+27"/>
         <source>Open</source>
         <translation type="unfinished">Öffnen</translation>
     </message>
     <message>
-        <location line="-606"/>
+        <location line="-607"/>
         <location filename="../apps/write/app/writewindow_graphics.cpp" line="+88"/>
         <location filename="../apps/write/app/writewindow_insert.cpp" line="+285"/>
         <location filename="../apps/write/app/writewindow_pictures.cpp" line="+163"/>
@@ -68025,7 +68179,7 @@ Ihr Webbrowser öffnet LibreTranslate, einen kostenlosen Open-Source-Übersetzun
         <location line="+3"/>
         <location line="+1"/>
         <location line="+1"/>
-        <location line="+89"/>
+        <location line="+90"/>
         <location line="+5"/>
         <location line="+12"/>
         <location line="+10"/>
@@ -68043,7 +68197,7 @@ Ihr Webbrowser öffnet LibreTranslate, einen kostenlosen Open-Source-Übersetzun
         <translation type="unfinished">Speichern</translation>
     </message>
     <message>
-        <location line="-447"/>
+        <location line="-448"/>
         <location line="+236"/>
         <source>Save As</source>
         <translation type="unfinished">Speichern unter</translation>
@@ -68055,7 +68209,7 @@ Ihr Webbrowser öffnet LibreTranslate, einen kostenlosen Open-Source-Übersetzun
     </message>
     <message>
         <location line="+1"/>
-        <location filename="../apps/write/app/writewindow_output.cpp" line="+869"/>
+        <location filename="../apps/write/app/writewindow_output.cpp" line="+872"/>
         <source>Shrink by One Page</source>
         <translation type="unfinished">Um eine Seite verkürzen</translation>
     </message>
@@ -68141,12 +68295,12 @@ Ihr Webbrowser öffnet LibreTranslate, einen kostenlosen Open-Source-Übersetzun
     </message>
     <message>
         <location line="+5"/>
-        <location line="+99"/>
+        <location line="+100"/>
         <source>Part of this file couldn&apos;t be opened, so saving it here would lose that part: choose a new name for the copy.</source>
         <translation type="unfinished">Ein Teil dieser Datei konnte nicht geöffnet werden. Beim Speichern an dieser Stelle ginge dieser Teil verloren: Wählen Sie einen neuen Namen für die Kopie.</translation>
     </message>
     <message>
-        <location line="-96"/>
+        <location line="-97"/>
         <source>This document came from an older .doc file, which %1 doesn&apos;t write, so it is saved as a new .docx file.</source>
         <translation type="unfinished">Dieses Dokument stammt aus einer älteren .doc-Datei, die %1 nicht schreiben kann. Es wird daher als neue .docx-Datei gespeichert.</translation>
     </message>
@@ -68202,7 +68356,7 @@ Ihr Webbrowser öffnet LibreTranslate, einen kostenlosen Open-Source-Übersetzun
         <translation type="unfinished">„%1“ in Meine Vorlagen gespeichert.</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+10"/>
         <source>A copy can&apos;t be saved over &quot;%1&quot;. Choose another name.</source>
         <translation type="unfinished">Eine Kopie kann nicht über „%1“ gespeichert werden. Wählen Sie einen anderen Namen.</translation>
     </message>
@@ -68230,17 +68384,17 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Dokument</translation>
     </message>
     <message>
-        <location line="-197"/>
-        <location line="+122"/>
-        <location filename="../apps/write/app/writewindow_output.cpp" line="-300"/>
-        <location line="+517"/>
+        <location line="-198"/>
+        <location line="+123"/>
+        <location filename="../apps/write/app/writewindow_output.cpp" line="-302"/>
+        <location line="+519"/>
         <source>%1 couldn&apos;t save &quot;%2&quot;.
 %3%4</source>
         <translation type="unfinished">%1 konnte &quot;%2&quot; nicht speichern.
 %3%4</translation>
     </message>
     <message>
-        <location line="-375"/>
+        <location line="-376"/>
         <source>Documents (*.docx *.docm *.dotx *.dotm *.doc *.dot *.rtf *.odt *.fodt *.ott *.txt *.html *.htm)</source>
         <translation type="unfinished">Dokumente (*.docx *.docm *.dotx *.dotm *.doc *.dot *.rtf *.odt *.fodt *.ott *.txt *.html *.htm)</translation>
     </message>
@@ -68268,7 +68422,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Nur-Text (*.txt)</translation>
     </message>
     <message>
-        <location line="+72"/>
+        <location line="+73"/>
         <source>This document is marked as final, and a .odt file can&apos;t hold that mark. The file is saved without it.</source>
         <translation type="unfinished">Dieses Dokument ist als final markiert, und eine .odt-Datei kann diese Markierung nicht speichern. Die Datei wird ohne sie gespeichert.</translation>
     </message>
@@ -68408,7 +68562,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Feedback</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writewindow_output.cpp" line="-816"/>
+        <location filename="../apps/write/app/writewindow_output.cpp" line="-819"/>
         <source>PDF (*.pdf)</source>
         <translation type="unfinished">PDF (*.pdf)</translation>
     </message>
@@ -68423,12 +68577,12 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
     <message>
         <location line="-202"/>
         <location line="+32"/>
-        <location line="+229"/>
+        <location line="+230"/>
         <source>The pages can&apos;t be made.</source>
         <translation type="unfinished">Die Seiten können nicht erstellt werden.</translation>
     </message>
     <message>
-        <location line="-154"/>
+        <location line="-155"/>
         <source>All pages</source>
         <translation type="unfinished">Alle Seiten</translation>
     </message>
@@ -68464,8 +68618,8 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
     </message>
     <message>
         <location line="+35"/>
-        <location line="+94"/>
-        <location line="+19"/>
+        <location line="+96"/>
+        <location line="+20"/>
         <location line="+54"/>
         <source>%1 couldn&apos;t export &quot;%2&quot;.
 %3%4</source>
@@ -68473,30 +68627,30 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
 %3%4</translation>
     </message>
     <message>
-        <location line="-164"/>
-        <location line="+95"/>
-        <location line="+18"/>
+        <location line="-167"/>
+        <location line="+97"/>
+        <location line="+19"/>
         <location line="+54"/>
         <source>Exported %1</source>
         <translation type="unfinished">%1 exportiert</translation>
     </message>
     <message>
         <location filename="../apps/write/app/writewindow_file.cpp" line="-302"/>
-        <location filename="../apps/write/app/writewindow_output.cpp" line="-76"/>
+        <location filename="../apps/write/app/writewindow_output.cpp" line="-77"/>
         <location line="+3"/>
-        <location line="+230"/>
+        <location line="+231"/>
         <location line="+7"/>
         <source>Save as Plain Text</source>
         <translation type="unfinished">Als Nur-Text speichern</translation>
     </message>
     <message>
         <location line="+62"/>
-        <location filename="../apps/write/app/writewindow_output.cpp" line="-237"/>
+        <location filename="../apps/write/app/writewindow_output.cpp" line="-238"/>
         <source>Some characters couldn&apos;t be saved in this encoding (%1 in all). They were saved as question marks.</source>
         <translation type="unfinished">Einige Zeichen konnten in dieser Codierung nicht gespeichert werden (%1 insgesamt). Sie wurden als Fragezeichen gespeichert.</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writewindow_output.cpp" line="+167"/>
+        <location filename="../apps/write/app/writewindow_output.cpp" line="+168"/>
         <source>Unicode (UTF-8)</source>
         <translation type="unfinished">Unicode (UTF-8)</translation>
     </message>
@@ -68557,7 +68711,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation>Drucken</translation>
     </message>
     <message>
-        <location line="-680"/>
+        <location line="-683"/>
         <source>Pages to include</source>
         <translation>Einzuschließende Seiten</translation>
     </message>
@@ -68577,7 +68731,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">PDF/A ist deaktiviert, da eine PDF-Datei mit Kennwort keine PDF/A-Datei sein kann.</translation>
     </message>
     <message>
-        <location line="+73"/>
+        <location line="+74"/>
         <source>The document &quot;%1&quot; is attached.</source>
         <translation type="unfinished">Das Dokument &quot;%1&quot; ist angehängt.</translation>
     </message>
@@ -68605,7 +68759,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">E-Mail</translation>
     </message>
     <message>
-        <location line="-235"/>
+        <location line="-236"/>
         <source>page %1</source>
         <translation type="unfinished">Seite %1</translation>
     </message>
@@ -68660,7 +68814,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">(nicht für Screenreader gekennzeichnet: %1)</translation>
     </message>
     <message>
-        <location line="+60"/>
+        <location line="+61"/>
         <source>%1 couldn&apos;t make the message.
 %2</source>
         <translation type="unfinished">%1 konnte die Nachricht nicht erstellen.
@@ -68687,7 +68841,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">%1 gespeichert. Öffnen Sie sie in Ihrem E-Mail-Programm, fügen Sie die Empfänger hinzu und senden Sie sie.</translation>
     </message>
     <message>
-        <location line="+25"/>
+        <location line="+27"/>
         <location line="+20"/>
         <source>Save as Web Page</source>
         <translation type="unfinished">Als Webseite speichern</translation>
@@ -79971,7 +80125,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
 <context>
     <name>jp::crunch::Loader</name>
     <message>
-        <location filename="../libs/shell/sheetedit/loader.cpp" line="+236"/>
+        <location filename="../libs/shell/sheetedit/loader.cpp" line="+237"/>
         <source>This workbook is too large to edit here.</source>
         <translation type="unfinished">Diese Arbeitsmappe ist zu groß, um sie hier zu bearbeiten.</translation>
     </message>
@@ -79986,7 +80140,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Die Arbeitsmappe enthält keine Blätter.</translation>
     </message>
     <message>
-        <location line="+79"/>
+        <location line="+80"/>
         <source>This workbook has more than %1 cells in all its sheets, which is too many to edit here.</source>
         <translation type="unfinished">Diese Arbeitsmappe enthält in allen ihren Blättern mehr als %1 Zellen, was hier zu viele sind, um sie zu bearbeiten.</translation>
     </message>
@@ -83088,8 +83242,8 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <location filename="../libs/office/sheet/xlsxbase.cpp" line="+1072"/>
         <location line="+96"/>
         <location line="+25"/>
-        <location filename="../libs/office/sheet/xlsxsave.cpp" line="+2753"/>
-        <location line="+1742"/>
+        <location filename="../libs/office/sheet/xlsxsave.cpp" line="+2767"/>
+        <location line="+1749"/>
         <location line="+63"/>
         <source>The save was stopped.</source>
         <translation type="unfinished">Das Speichern wurde abgebrochen.</translation>
@@ -83123,7 +83277,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Das Tabellenblatt konnte nicht gespeichert werden.</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/xlsxsave.cpp" line="-4335"/>
+        <location filename="../libs/office/sheet/xlsxsave.cpp" line="-4356"/>
         <location line="+21"/>
         <source>The shared strings part is not in the form this program changes.</source>
         <translation type="unfinished">Der Teil mit den gemeinsamen Zeichenfolgen liegt nicht in der Form vor, die dieses Programm ändert.</translation>
@@ -83135,8 +83289,8 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
     </message>
     <message>
         <location line="+401"/>
-        <location line="+120"/>
-        <location line="+3144"/>
+        <location line="+145"/>
+        <location line="+3140"/>
         <location line="+5"/>
         <location line="+5"/>
         <location line="+5"/>
@@ -83145,18 +83299,18 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Der Arbeitsmappenteil liegt nicht in der Form vor, die dieses Programm ändert.</translation>
     </message>
     <message>
-        <location line="-2495"/>
+        <location line="-2502"/>
         <source>The workbook was not opened from a file this program can save over.</source>
         <translation type="unfinished">Die Arbeitsmappe wurde nicht aus einer Datei geöffnet, die dieses Programm überschreiben kann.</translation>
     </message>
     <message>
         <location line="+799"/>
-        <location line="+1850"/>
+        <location line="+1857"/>
         <source>The file this workbook was opened from is damaged.</source>
         <translation type="unfinished">Die Datei, aus der diese Arbeitsmappe geöffnet wurde, ist beschädigt.</translation>
     </message>
     <message>
-        <location line="-2639"/>
+        <location line="-2646"/>
         <location line="+461"/>
         <location line="+277"/>
         <location line="+71"/>
@@ -83187,12 +83341,12 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <location line="-1275"/>
         <location line="+6"/>
         <location line="+7"/>
-        <location line="+1768"/>
+        <location line="+1775"/>
         <source>A sheet of the file could not be read to be saved.</source>
         <translation type="unfinished">Ein Tabellenblatt der Datei konnte zum Speichern nicht gelesen werden.</translation>
     </message>
     <message>
-        <location line="-2627"/>
+        <location line="-2634"/>
         <source>Objects were put on a sheet this program can&apos;t put them on.</source>
         <translation type="unfinished">Objekte wurden auf einem Tabellenblatt platziert, auf dem dieses Programm sie nicht platzieren kann.</translation>
     </message>
@@ -83367,7 +83521,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Die Beziehungen der Arbeitsmappe liegen nicht in der Form vor, die dieses Programm ändern kann.</translation>
     </message>
     <message>
-        <location line="+71"/>
+        <location line="+78"/>
         <source>The workbook&apos;s protection could not be saved.</source>
         <translation type="unfinished">Der Schutz der Arbeitsmappe konnte nicht gespeichert werden.</translation>
     </message>
@@ -88837,7 +88991,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Eingabe</translation>
     </message>
     <message>
-        <location line="+210"/>
+        <location line="+219"/>
         <source>Control</source>
         <translation type="unfinished">Strg</translation>
     </message>
@@ -90289,7 +90443,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Diese Änderung wurde nicht vorgenommen: Die Zeilen enthalten zu viele Tabellen, um sie als gelöscht zu markieren.</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/pageview_input.cpp" line="-1053"/>
+        <location filename="../apps/write/app/pageview_input.cpp" line="-1062"/>
         <location filename="../apps/write/core/homeops.cpp" line="-62"/>
         <location line="+35"/>
         <source>To paste cells as new columns, click in a table that has room for them.</source>

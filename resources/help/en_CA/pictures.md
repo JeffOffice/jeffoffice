@@ -93,6 +93,10 @@ Each is one step to undo.
 - **Picture Format > Insert > Change Picture** puts another file in the same frame. The frame keeps its size, its place, and its look: the border, the shape, the effects, and the colour changes. If the new picture is the same shape as the old one, the crop stays too. If it is a different shape, it fills the frame.
 - To trade two pictures, drag one onto the other. When the tip says **Release to swap the pictures**, let go: the pictures change frames, and the frame you dragged goes back where it was. Or hold Shift, click both, and click **Swap**. Hold Ctrl while you drag to copy a picture instead. A copy you let go over another picture stays where you put it, and nothing swaps.
 
+## Edit a worksheet on the page
+
+A worksheet that was pasted onto the page as an object (from JeffDeck or JeffWrite) opens right where it is. Double-click it, or select it and press **Enter**, and its cells appear over the page, with the name box and the formula bar above them. Click a cell and type. To finish, press **Esc**, click anywhere outside the worksheet, or choose another command: the page keeps what you did, as one step you can undo. While you are typing in a cell, **Esc** gives that entry up and leaves the worksheet open, and every other way of finishing keeps the entry. If the changes can't be kept (the file would be too large), JeffPub says so and lets you keep editing or finish without them. A worksheet that is turned, flipped, or cropped, one on a master page, and one in a group can't be edited this way, and JeffPub says which. JeffPub has no Insert Object command for worksheets yet, and a .pub file keeps only the worksheet's picture.
+
 ## See every picture
 
 Click **View > Show > Graphics Manager** to list every picture in the **Graphics Manager** pane. Select one, then click **Go to** to jump to it, **Save As…** to save a copy, or **Replace…** to choose another file. For linked pictures it also has **Update Link**, **Change Link…**, and **Embed Picture**. See [Graphics Manager](graphics-manager).
