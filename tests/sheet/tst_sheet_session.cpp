@@ -632,6 +632,34 @@ private Q_SLOTS:
         QCOMPARE(stored, QSet<int>({107, 207, 108, 208}));
     }
 
+    // An edit that does not change what a formula reads (a format, a column width, a value in a cell no formula reads) leaves the formula's saved result the file's own, in a workbook past its budget.
+    // fails when off: yes for the format (the cells kept as the engine has them: the error is written), no for the width and the value (nothing writes those cells; they guard the same promise)
+    void anEditOutsideAFormulasInputsKeepsItsSavedResult()
+    {
+        for (int kind = 0; kind < 3; ++kind) {
+            QString rows = QStringLiteral("<row r=\"1\"><c r=\"A1\"><v>1</v></c><c r=\"C1\"><f>SUM(_xlfn.SEQUENCE(1000,1000))+A1</f><v>%1</v></c><c r=\"D1\"><f>C1+1</f><v>%2</v></c></row>").arg(1007).arg(1008);
+            Host h;
+            QVERIFY2(h.openBytes(sheettest::buildXlsx({sheettest::worksheet(rows)}), true), qPrintable(h.error));
+            QVERIFY(h.settled());
+            if (kind == 0) {
+                jp::office::sheet::FormatChange bold;
+                bold.bold = true;
+                QVERIFY(h.session->formatCells(0, jp::office::sheet::CellRange{0, 2, 0, 3, true}, bold, QStringLiteral("Bold")).ok);
+            } else if (kind == 1) {
+                EditSession::SizeChange wide;
+                wide.setSize = true;
+                wide.size = 30;
+                QVERIFY(h.session->resizeColumns(0, 2, 3, wide, QStringLiteral("Width")).ok);
+            } else {
+                QVERIFY(h.session->type(0, 0, 25, QStringLiteral("1")).ok);   // (Z1: nothing reads it)
+            }
+            QVERIFY(h.settled());
+            const QByteArray sheet = savedParts(h).value(QStringLiteral("xl/worksheets/sheet1.xml"));
+            QVERIFY2(!sheet.contains("t=\"e\""), sheet.constData());
+            QVERIFY2(sheet.contains("<v>1007</v>") && sheet.contains("<v>1008</v>"), sheet.constData());
+        }
+    }
+
     // A cell that is cleared is not in the saved file, and what the file is read back as is empty: in both modes. A formula that is in a circle has no value in the session and a stored 0 in the file, which is
     // what the writer of the window does too (both modes make the same bytes), so a cell that reads as 0 after a save and open was a circle, never a cleared cell.
     // fails when off: yes (the cleared cell written with a 0: its cell is in the saved part)

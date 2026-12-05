@@ -1804,6 +1804,44 @@ private Q_SLOTS:
         }
     }
 
+    // An edit that does not change what a formula reads (a format, a column width, a value in a cell nothing reads) saves the formula's result as the file has it, through the window's session, for a
+    // formula the engine keeps apart (the file's result, 0, stays: never the error).
+    // fails when off: yes for the format (the cell is written whole with the engine's value), no for the width and the value (those do not write the cell)
+    void anEditOutsideAKeptFormulasInputsSavesTheFilesOwnResult()
+    {
+        for (int kind = 0; kind < 3; ++kind) {
+            EditWindow e;
+            QVERIFY(e.open(sheetOf({"A1=1", "B1==NOSUCHFUNCTION(A1)", "C1==A1+1"})));
+            QVERIFY(e.settle());
+            crunch::EditSession *s = e.win.w.session();
+            QVERIFY(s->calculation()->keptCount() > 0);
+            if (kind == 0) {
+                jp::office::sheet::FormatChange bold;
+                bold.bold = true;
+                QVERIFY(s->formatCells(0, rangeOf(QStringLiteral("B1:C1")), bold, QStringLiteral("Bold")).ok);
+            } else if (kind == 1) {
+                crunch::EditSession::SizeChange wide;
+                wide.setSize = true;
+                wide.size = 30;
+                QVERIFY(s->resizeColumns(0, 1, 2, wide, QStringLiteral("Width")).ok);
+            } else {
+                QVERIFY(s->type(0, 0, 25, QStringLiteral("1")).ok);
+            }
+            QVERIFY(e.settle());
+            crunch::EditSession::Snapshot snap;
+            QString why;
+            QVERIFY2(s->takeSnapshot(&snap, &why), qPrintable(why));
+            int formulas = 0;
+            if (snap.changes.sheets.count(0))
+                for (const auto &c : snap.changes.sheets[0].cells)
+                    if (c.isFormula && c.col == 1) {
+                        ++formulas;
+                        QVERIFY2(c.value.kind == jp::office::sheet::SavedValue::Kind::Number && c.value.number == 0, qPrintable(QStringLiteral("kind %1: B1 is not the file's 0").arg(kind)));
+                    }
+            QCOMPARE(formulas, kind == 0 ? 1 : 0);
+        }
+    }
+
     // The saver gives the formulas that read what moved their new text; the file is asked to be worked out when a formula written whole has no result to give (not for a row put in below everything,
     // and for one above it, with a formula the engine keeps apart in the sheet): a row inserted below everything, and one above it.
     void theSaverAsksForNoMoreCalculationThanItNeeds()
