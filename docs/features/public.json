@@ -3104,7 +3104,7 @@
         },
         {
          "status": "partly",
-         "text": "7abba168a8cca12fb31b62020f4817ded9b3c4a3748b66fbfd4f5602820818f6"
+         "text": "c1aa0b544b3ba4a495f6237aeb573c14729c7e8efd8f7369338c2bd67c35dfb2"
         }
        ]
       },
@@ -3833,7 +3833,7 @@
         },
         {
          "status": "partly",
-         "text": "3d21c0d10aab13bdada490f83d012d8d1edae924a0883bd1d62b778bc5833eb3"
+         "text": "f3ffbaa32c17cd38798f2c4efdd6985db1efedcf8e1a301c59f4de177a64d240"
         },
         {
          "status": "partly",
@@ -4933,7 +4933,7 @@
       },
       {
        "status": "partly",
-       "text": "acfc66de655b1eedbbbe224a84e3ad7f28dd66fb840161bb5ed6e39b2c78d32b"
+       "text": "9feaa9f3fe5ccee91caf6f5c12b5ba9a1a2866266c9f99ff39b17f674fbce4e4"
       },
       {
        "hide_soon": true,
@@ -7403,7 +7403,7 @@
        "items": [
         {
          "status": "partly",
-         "text": "866bc94f4c9dbff2e8a87cb71aa3bd12d582f24f218446ac02ffb61ef7dbed90"
+         "text": "a2321ef745ca4af1ba54c9ee001c4284dfe6a9156edf0097a1a0ad98ffc579d5"
         },
         {
          "hide_soon": true,
@@ -12837,18 +12837,6 @@
     "fr": ""
    }
   },
-  "3d21c0d10aab13bdada490f83d012d8d1edae924a0883bd1d62b778bc5833eb3": {
-   "drop": false,
-   "en": "Edit Data opens the chart's data table, Select Data lists the series to check, rename, and reorder, and Switch Row/Column swaps the series and the labels under the points. Each is one step of Undo.",
-   "es": "Editar datos abre la tabla de datos del gráfico, Seleccionar datos muestra las series para marcarlas, cambiarles el nombre y ordenarlas, y Cambiar fila/columna intercambia las series y las etiquetas bajo los puntos. Cada acción es un paso de deshacer.",
-   "fr": "Modifier les données ouvre le tableau de données du graphique, Sélectionner les données liste les séries à cocher, renommer et réordonner, et Basculer ligne/colonne échange les séries et les libellés sous les points. Chaque action est une étape d’annulation.",
-   "soon": {
-    "drop": false,
-    "en": "Chart data editing in place on the slide",
-    "es": "Edición de los datos del gráfico directamente en la diapositiva",
-    "fr": "Modification des données du graphique directement sur la diapositive"
-   }
-  },
   "3d632696d55f53f92d6e1b2e68e9ac4cd28e6d5f4ba8f98625aa94a16f9a1ff3": {
    "drop": false,
    "en": "External references to cells or defined names in another workbook (`[Prices.xlsx]Sheet1!$A$1`) show the values the file stored, without opening the other workbook. The app reads the source from an `.xlsx`, `.xls`, `.ods`, or `.csv` file in the background, and formulas that do more with it, such as sums, lookups, and arithmetic, are worked out when the values are updated. If the source is missing, too big, or too slow, the stored values stay.",
@@ -17649,18 +17637,6 @@
     "fr": "Accessibilité aux lecteurs d’écran : adresse, valeur, formule et format de la cellule lus au fil de la sélection"
    }
   },
-  "7abba168a8cca12fb31b62020f4817ded9b3c4a3748b66fbfd4f5602820818f6": {
-   "drop": false,
-   "en": "Insert a chart in one of 12 kinds with sample numbers, edit its data in a grid, and move, resize, rotate, and undo it like other objects. A `.pptx` file keeps the chart as an editable chart, and a chart can be inserted from a `.pptx`, `.docx`, or `.xlsx` file.",
-   "es": "Inserte un gráfico de uno de 12 tipos con números de ejemplo, edite sus datos en una cuadrícula y muévalo, cambie su tamaño, gírelo y deshaga los cambios como con otros objetos. Un archivo `.pptx` conserva el gráfico como gráfico editable, y se puede insertar un gráfico desde un archivo `.pptx`, `.docx` o `.xlsx`.",
-   "fr": "Insérez un graphique parmi 12 types avec des chiffres d’exemple, modifiez ses données dans une grille, puis déplacez-le, redimensionnez-le, faites-le pivoter et annulez les changements comme pour les autres objets. Un fichier `.pptx` conserve le graphique sous forme de graphique modifiable, et vous pouvez insérer un graphique depuis un fichier `.pptx`, `.docx` ou `.xlsx`.",
-   "soon": {
-    "drop": false,
-    "en": "Formulas in a chart’s workbook",
-    "es": "Fórmulas en el libro de un gráfico",
-    "fr": "Formules dans le classeur d’un graphique"
-   }
-  },
   "7aea90d6d9c19a07b07ae9517628abbfd92ee206310ca8d503057b8ee25cd2d5": {
    "drop": false,
    "en": "Scenario Manager adds, edits, deletes, and shows scenarios of up to 32 changing cells each, with a comment. Summary puts them side by side on a new sheet with the result cells worked out under each. Scenarios in a file are kept.",
@@ -18367,18 +18343,6 @@
     "en": "",
     "es": "",
     "fr": ""
-   }
-  },
-  "866bc94f4c9dbff2e8a87cb71aa3bd12d582f24f218446ac02ffb61ef7dbed90": {
-   "drop": false,
-   "en": "Add chart elements (axes, titles, data labels, data table, gridlines, legend, error bars, lines, and trendline), apply quick layouts, colors, and styles, switch rows and columns, select and edit data, change the chart type, and format chart parts and axes.",
-   "es": "Agregue elementos al gráfico (ejes, títulos, etiquetas de datos, tabla de datos, líneas de cuadrícula, leyenda, barras de error, líneas y línea de tendencia), aplique diseños rápidos, colores y estilos, cambie filas y columnas, seleccione y edite datos, cambie el tipo de gráfico y dé formato a las partes y a los ejes.",
-   "fr": "Ajoutez des éléments au graphique (axes, titres, étiquettes de données, tableau de données, quadrillage, légende, barres d’erreur, lignes et courbe de tendance), appliquez des dispositions rapides, des couleurs et des styles, inversez lignes et colonnes, sélectionnez et modifiez les données, changez le type de graphique et mettez en forme les parties et les axes.",
-   "soon": {
-    "drop": false,
-    "en": "Text styles of chart elements",
-    "es": "Estilos de texto de los elementos del gráfico",
-    "fr": "Styles de texte des éléments du graphique"
    }
   },
   "86d4fd2ebc486f01f2f4cfbc972259f19ec4329da39f67f7bb1bca4b5971681d": {
@@ -20193,6 +20157,18 @@
     "fr": "Paragraphes des en-têtes, pieds de page et notes : suivi immédiat des changements de style"
    }
   },
+  "9feaa9f3fe5ccee91caf6f5c12b5ba9a1a2866266c9f99ff39b17f674fbce4e4": {
+   "drop": false,
+   "en": "Insert a chart in one of 12 kinds, edit its data in a grid where a number may be a formula, and change its type. Move, size, turn, and undo it like other objects, and set the title, legend, axes, gridlines, styles, and data labels.",
+   "es": "Inserte un gráfico de uno de 12 tipos, edite sus datos en una cuadrícula donde un número puede ser una fórmula, y cambie su tipo. Muévalo, cambie su tamaño, gírelo y deshaga los cambios como con otros objetos, y ajuste el título, la leyenda, los ejes, las líneas de cuadrícula, los estilos y las etiquetas de datos.",
+   "fr": "Insérez un graphique parmi 12 types, modifiez ses données dans une grille où un nombre peut être une formule, et changez son type. Déplacez-le, redimensionnez-le, faites-le pivoter et annulez les modifications comme pour les autres objets, et réglez le titre, la légende, les axes, le quadrillage, les styles et les étiquettes de données.",
+   "soon": {
+    "drop": false,
+    "en": "Formulas in the workbook behind a chart",
+    "es": "Fórmulas en el libro que respalda un gráfico",
+    "fr": "Formules dans le classeur associé à un graphique"
+   }
+  },
   "a01cee174c33518608ce6de980cfdc7faf82668718c3c4d9bf8034872de00f31": {
    "drop": true,
    "en": "",
@@ -20263,6 +20239,18 @@
     "en": "",
     "es": "",
     "fr": ""
+   }
+  },
+  "a2321ef745ca4af1ba54c9ee001c4284dfe6a9156edf0097a1a0ad98ffc579d5": {
+   "drop": false,
+   "en": "Add or remove chart elements (axes, titles, data labels, data table, error bars, gridlines, legend, lines, and trendline), and use quick layouts, colors, styles, switch row and column, select and edit data, change chart type, and format chart parts and axes. Edit Data opens the chart's workbook, where a number may be a formula, and the file keeps all of it.",
+   "es": "Agregue o quite elementos del gráfico (ejes, títulos, etiquetas de datos, tabla de datos, barras de error, líneas de cuadrícula, leyenda, líneas y línea de tendencia), y use diseños rápidos, colores, estilos, el intercambio de filas y columnas, la selección y edición de datos, el cambio de tipo de gráfico y el formato de partes y ejes. Edit Data abre el libro del gráfico, donde un número puede ser una fórmula, y el archivo conserva todo.",
+   "fr": "Ajoutez ou retirez des éléments du graphique (axes, titres, étiquettes de données, table de données, barres d’erreur, quadrillage, légende, lignes et courbe de tendance), et utilisez les dispositions rapides, les couleurs, les styles, l’inversion des lignes et colonnes, la sélection et la modification des données, le changement de type de graphique et la mise en forme des parties et des axes. Edit Data ouvre le classeur du graphique, où un nombre peut être une formule, et le fichier conserve tout.",
+   "soon": {
+    "drop": false,
+    "en": "Text look of each chart element",
+    "es": "Aspecto del texto de cada elemento del gráfico",
+    "fr": "Apparence du texte de chaque élément du graphique"
    }
   },
   "a271f6ffec96d951b2a6f61809a1231909b90c708b64365cec92e95bf19f593e": {
@@ -20959,18 +20947,6 @@
     "en": "Notes pane in Draft view",
     "es": "Panel de notas en la vista Borrador",
     "fr": "Volet des notes en mode Brouillon"
-   }
-  },
-  "acfc66de655b1eedbbbe224a84e3ad7f28dd66fb840161bb5ed6e39b2c78d32b": {
-   "drop": false,
-   "en": "Insert a chart in one of 12 kinds, edit its data in a grid, and change its type, title, legend, axes, gridlines, styles, colors, and data labels. Charts move, resize, rotate, copy, and undo like other objects, and a `.jpub` file keeps the chart as an editable chart.",
-   "es": "Inserte un gráfico de uno de 12 tipos, edite sus datos en una cuadrícula y cambie su tipo, título, leyenda, ejes, líneas de cuadrícula, estilos, colores y etiquetas de datos. Los gráficos se mueven, cambian de tamaño, giran, se copian y se deshacen como otros objetos, y un archivo `.jpub` conserva el gráfico como gráfico editable.",
-   "fr": "Insérez un graphique parmi 12 types, modifiez ses données dans une grille et changez son type, son titre, sa légende, ses axes, son quadrillage, ses styles, ses couleurs et ses étiquettes de données. Les graphiques se déplacent, se redimensionnent, pivotent, se copient et s’annulent comme les autres objets, et un fichier `.jpub` conserve le graphique sous forme de graphique modifiable.",
-   "soon": {
-    "drop": false,
-    "en": "Formulas in a chart’s workbook",
-    "es": "Fórmulas en el libro de un gráfico",
-    "fr": "Formules dans le classeur d’un graphique"
    }
   },
   "ad1cc906d980c0d316d4f49ba5ed44fbbbc17dd9211cc0e1c443927b9533a917": {
@@ -22291,6 +22267,18 @@
     "en": "",
     "es": "",
     "fr": ""
+   }
+  },
+  "c1aa0b544b3ba4a495f6237aeb573c14729c7e8efd8f7369338c2bd67c35dfb2": {
+   "drop": false,
+   "en": "Insert a chart in one of 12 kinds with sample numbers, and move, size, turn, and undo it like other objects. Edit Data opens the chart's workbook in a sheet panel, where a number may be a formula, and charts are saved in `.pptx` files and opened again as charts that can be changed.",
+   "es": "Inserte un gráfico de uno de 12 tipos con números de muestra, y muévalo, cambie su tamaño, gírelo y deshaga los cambios como con otros objetos. Edit Data abre el libro del gráfico en un panel de hoja, donde un número puede ser una fórmula, y los gráficos se guardan en archivos `.pptx` y se vuelven a abrir como gráficos que se pueden modificar.",
+   "fr": "Insérez un graphique parmi 12 types avec des nombres d’exemple, puis déplacez-le, redimensionnez-le, faites-le pivoter et annulez les modifications comme pour les autres objets. Edit Data ouvre le classeur du graphique dans un volet de feuille, où un nombre peut être une formule, et les graphiques sont enregistrés dans des fichiers `.pptx` et rouverts comme graphiques modifiables.",
+   "soon": {
+    "drop": false,
+    "en": "Formulas in the workbook behind a chart",
+    "es": "Fórmulas en el libro que respalda un gráfico",
+    "fr": "Formules dans le classeur associé à un graphique"
    }
   },
   "c1b15c59bc897098a1280bdd3473b101cd38965c4e9af9f96eef051854da5ce5": {
@@ -26287,6 +26275,18 @@
     "en": "",
     "es": "",
     "fr": ""
+   }
+  },
+  "f3ffbaa32c17cd38798f2c4efdd6985db1efedcf8e1a301c59f4de177a64d240": {
+   "drop": false,
+   "en": "Edit Data opens the data table, Select Data lists the series to check, rename, and reorder, and Switch Row/Column turns the series and the words under the points around. Each is one Undo step and is kept in the `.pptx` file.",
+   "es": "Edit Data abre la tabla de datos, Select Data enumera las series para marcarlas, cambiarles el nombre y ordenarlas, y Switch Row/Column intercambia las series y las palabras bajo los puntos. Cada acción es un paso de deshacer y se conserva en el archivo `.pptx`.",
+   "fr": "Edit Data ouvre la table de données, Select Data liste les séries pour les cocher, les renommer et les réordonner, et Switch Row/Column inverse les séries et les mots sous les points. Chaque action est une étape d’annulation et est conservée dans le fichier `.pptx`.",
+   "soon": {
+    "drop": false,
+    "en": "Chart data editing in place on the slide",
+    "es": "Edición de los datos del gráfico directamente en la diapositiva",
+    "fr": "Modification des données du graphique directement sur la diapositive"
    }
   },
   "f4142346e6da7bc65a210f477423c5417dda0af542fc564dbd1c6cb30b2e16c5": {
