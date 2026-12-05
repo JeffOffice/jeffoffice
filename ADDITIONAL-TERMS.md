@@ -2,7 +2,7 @@
 
 Copyright (c) 2026 JeffOffice LLC.
 
-JeffOffice (JeffPub, JeffDeck, JeffWrite, JeffCrunch, and any later app of the suite, including JeffMail and JeffBase) is free software under the GNU General Public License, version 3 (the "License"). These Additional Terms are added under section 7 of the License. They apply to material in JeffOffice for which JeffOffice LLC holds the copyright, or for which the copyright holders have authorized JeffOffice LLC to add them.
+JeffOffice (JeffPub, JeffDeck, JeffWrite, JeffCrunch, JeffDrive, and any later app of the suite, including JeffMail and JeffBase) is free software under the GNU General Public License, version 3 (the "License"). These Additional Terms are added under section 7 of the License. They apply to material in JeffOffice for which JeffOffice LLC holds the copyright, or for which the copyright holders have authorized JeffOffice LLC to add them.
 
 ## What section 7 allows
 
@@ -33,7 +33,7 @@ The License allows "prohibiting misrepresentation of the origin of that material
 The License allows "limiting the use for publicity purposes of names of licensors or authors of the material." Under this term, you must not use the name of JeffOffice LLC, or the names of the authors and contributors, to promote or endorse your product, or to suggest that they approve of it, without written permission. Truthful statements, such as stating who wrote the original code in a notice you must keep, are allowed.
 
 **4. No trademark rights (section 7(e)).**
-The License allows "declining to grant rights under trademark law for use of some trade names, trademarks, or service marks." JeffOffice LLC grants no rights under trademark law in the names JeffOffice, JeffPub, JeffDeck, JeffWrite, JeffCrunch, JeffMail, and JeffBase, or in the JeffOffice logo and icons in resources/brand. The License gives you the right to copy, change, and share the code. It does not give you the right to use these names or the logo as your own product's name or brand. The Trademark Policy says what you may do without asking.
+The License allows "declining to grant rights under trademark law for use of some trade names, trademarks, or service marks." JeffOffice LLC grants no rights under trademark law in the names JeffOffice, JeffPub, JeffDeck, JeffWrite, JeffCrunch, JeffDrive, JeffMail, and JeffBase, or in the JeffOffice logo and icons in resources/brand. The License gives you the right to copy, change, and share the code. It does not give you the right to use these names or the logo as your own product's name or brand. The Trademark Policy says what you may do without asking.
 
 **5. Indemnification (section 7(f)).**
 The License allows "requiring indemnification of licensors and authors of that material by anyone who conveys the material (or modified versions of it) with contractual assumptions of liability to the recipient, for any liability that these contractual assumptions directly impose on those licensors and authors." Under this term, if you convey JeffOffice or a modified version and you give the recipient a contract that assumes liability (for example a warranty, a support promise, or a guarantee), you must indemnify JeffOffice LLC and the authors for any liability that your contract directly imposes on them. This term does not apply to anyone who conveys the software without such a contract.

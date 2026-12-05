@@ -136,7 +136,7 @@ Copyright © 2026 JeffOffice LLC.
 
 JeffOffice, with JeffPub, JeffDeck, JeffWrite, and JeffCrunch, is free software under the [GNU General Public License v3.0](LICENSE), with the [Additional Terms](ADDITIONAL-TERMS.md) that section 7 of the license allows. You may use, study, change, and share it. If you distribute a modified version, you must share its source under the same license, mark it as modified, and give it your own name.
 
-JeffOffice, JeffPub, JeffDeck, JeffWrite, JeffCrunch, JeffMail, JeffBase, and the JeffOffice logo are trademarks of JeffOffice LLC; the [trademark policy](https://www.jeffoffice.com/trademarks) says how you may use them. Contributions are welcome under the [contribution guide](CONTRIBUTING.md); report security problems as [SECURITY.md](SECURITY.md) says.
+JeffOffice, JeffPub, JeffDeck, JeffWrite, JeffCrunch, JeffDrive, JeffMail, JeffBase, and the JeffOffice logo are trademarks of JeffOffice LLC; the [trademark policy](https://www.jeffoffice.com/trademarks) says how you may use them. Contributions are welcome under the [contribution guide](CONTRIBUTING.md); report security problems as [SECURITY.md](SECURITY.md) says.
 
 ## Legal notices
 
