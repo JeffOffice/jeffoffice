@@ -25328,7 +25328,7 @@ Source : %3</translation>
     <message>
         <location line="+6"/>
         <source>This chart has parts that can&apos;t be edited here without losing them, and its numbers come from formulas, so they are shown but can&apos;t be changed.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ce graphique contient des éléments qui ne peuvent pas être modifiés ici sans être perdus, et ses valeurs proviennent de formules : elles sont affichées, mais ne peuvent pas être modifiées.</translation>
     </message>
     <message>
         <location line="+8"/>
@@ -25585,56 +25585,56 @@ Source : %3</translation>
     <message>
         <location line="+5"/>
         <source>The cells the chart reads are marked in color, and a number may be a formula, such as =SUM(B2:B5). To add a series, fill the column just right of the last one, with its name on top. To add a point, fill the row just below the last one. Choose Done to see the chart change.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Les cellules lues par le graphique sont signalées en couleur, et une valeur peut être une formule, comme =SOMME(B2:B5). Pour ajouter une série, remplissez la colonne située juste à droite de la dernière, avec son nom en haut. Pour ajouter un point, remplissez la ligne située juste sous la dernière. Choisissez Terminer pour voir le graphique changer.</translation>
     </message>
     <message>
         <location line="+18"/>
         <source>Done</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Terminer</translation>
     </message>
     <message>
         <location line="+29"/>
         <location line="+9"/>
         <source>The workbook kept with this chart can&apos;t be opened here, so its numbers can&apos;t be changed here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Le classeur associé à ce graphique ne peut pas être ouvert ici ; ses valeurs ne peuvent donc pas être modifiées ici.</translation>
     </message>
     <message>
         <location line="+80"/>
         <source>The chart reads %1.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Le graphique lit %1.</translation>
     </message>
     <message>
         <location line="+42"/>
         <location line="+71"/>
         <source>The workbook can&apos;t be read now, so nothing was changed.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Le classeur ne peut pas être lu pour le moment ; rien n&apos;a été modifié.</translation>
     </message>
     <message>
         <location line="-67"/>
         <source>A sheet was added, taken away, renamed, or moved, and the chart would read the wrong cells. Undo it, or choose Cancel.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Une feuille a été ajoutée, supprimée, renommée ou déplacée, et le graphique lirait les mauvaises cellules. Annulez cette action ou choisissez Annuler.</translation>
     </message>
     <message>
         <location line="+29"/>
         <source>The cells the chart reads are no longer in rows and columns side by side, so Select Data and Swap Rows and Columns will not work for this chart. Choose Done again to keep it that way, or choose Cancel, or Undo, to go back.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Les cellules lues par le graphique ne sont plus organisées en lignes et colonnes contiguës ; Sélectionner les données et Permuter les lignes et les colonnes ne fonctionneront donc pas pour ce graphique. Choisissez à nouveau Terminer pour conserver cet état, ou choisissez Annuler, ou Annuler l&apos;action, pour revenir en arrière.</translation>
     </message>
     <message>
         <location line="+6"/>
         <location line="+13"/>
         <source>The workbook can&apos;t be saved, so nothing was changed.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Le classeur ne peut pas être enregistré ; rien n&apos;a été modifié.</translation>
     </message>
     <message>
         <location line="+46"/>
         <source>A row or column that the chart reads was taken away, so the chart can&apos;t read its numbers from these cells. Undo it, or choose Cancel.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Une ligne ou une colonne lue par le graphique a été supprimée ; le graphique ne peut donc plus lire ses valeurs dans ces cellules. Annulez cette action ou choisissez Annuler.</translation>
     </message>
     <message>
         <location line="+11"/>
         <location line="+5"/>
         <source>The chart can&apos;t read its numbers from these cells, so nothing was changed.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Le graphique ne peut pas lire ses valeurs dans ces cellules ; rien n&apos;a été modifié.</translation>
     </message>
 </context>
 <context>
@@ -51858,7 +51858,7 @@ Source : %3</translation>
     <message>
         <location line="+34"/>
         <source>This worksheet can&apos;t be edited here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Cette feuille de calcul ne peut pas être modifiée ici.</translation>
     </message>
     <message>
         <location line="+15"/>
@@ -58395,12 +58395,12 @@ Votre navigateur web ouvrira LibreTranslate, un service de traduction gratuit et
     <message>
         <location filename="../libs/shell/app/pagesheetedit.cpp" line="+110"/>
         <source>A worksheet is already being edited.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Une feuille de calcul est déjà en cours de modification.</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>This worksheet is out of sight, so it can&apos;t be edited here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Cette feuille de calcul est hors de vue ; elle ne peut donc pas être modifiée ici.</translation>
     </message>
     <message>
         <location line="+9"/>
@@ -58412,42 +58412,42 @@ Votre navigateur web ouvrira LibreTranslate, un service de traduction gratuit et
         <location line="+22"/>
         <location line="+248"/>
         <source>Worksheet</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Feuille de calcul</translation>
     </message>
     <message>
         <location line="-66"/>
         <source>The changes to the worksheet could not be kept.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Les modifications apportées à la feuille de calcul n&apos;ont pas pu être conservées.</translation>
     </message>
     <message>
         <location line="+10"/>
         <source>The worksheet, with the changes, is too large to be kept in this file.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">La feuille de calcul, avec les modifications, est trop volumineuse pour être conservée dans ce fichier.</translation>
     </message>
     <message>
         <location line="+12"/>
         <source>The picture of the worksheet could not be made.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">L&apos;image de la feuille de calcul n&apos;a pas pu être créée.</translation>
     </message>
     <message>
         <location line="+48"/>
         <source>The changes to the worksheet will be lost.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Les modifications apportées à la feuille de calcul seront perdues.</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>You can keep editing to try again, or end without keeping the changes.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Vous pouvez continuer la modification pour réessayer, ou quitter sans conserver les modifications.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Discard Changes</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Abandonner les modifications</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Keep Editing</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Continuer la modification</translation>
     </message>
 </context>
 <context>
@@ -58456,62 +58456,62 @@ Votre navigateur web ouvrira LibreTranslate, un service de traduction gratuit et
         <location filename="../libs/page/app/pagesheetvisit.cpp" line="+50"/>
         <location line="+29"/>
         <source>This worksheet can&apos;t be edited here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Cette feuille de calcul ne peut pas être modifiée ici.</translation>
     </message>
     <message>
         <location line="-28"/>
         <source>A worksheet is already being edited. Press Esc to finish with it first.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Une feuille de calcul est déjà en cours de modification. Appuyez sur Échap pour la terminer d&apos;abord.</translation>
     </message>
     <message>
         <location line="+7"/>
         <source>This document is read-only, so the worksheet can&apos;t be edited. Save a copy of the document to edit it.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ce document est en lecture seule ; la feuille de calcul ne peut donc pas être modifiée. Enregistrez une copie du document pour la modifier.</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>A worksheet on a master can&apos;t be edited here. Copy it out of the master, and edit the copy.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Une feuille de calcul située sur un masque ne peut pas être modifiée ici. Copiez-la hors du masque, puis modifiez la copie.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>A worksheet in a group can&apos;t be edited here. Ungroup it first.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Une feuille de calcul faisant partie d&apos;un groupe ne peut pas être modifiée ici. Dissociez-la d&apos;abord.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>A worksheet off the edge of the page can&apos;t be edited here. Drag it onto the page first.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Une feuille de calcul située en dehors de la page ne peut pas être modifiée ici. Faites-la glisser sur la page d&apos;abord.</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>This worksheet is not on the page in view, so it can&apos;t be edited here. Go to its page first.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Cette feuille de calcul ne se trouve pas sur la page affichée ; elle ne peut donc pas être modifiée ici. Atteignez d&apos;abord sa page.</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>A turned or flipped worksheet can&apos;t be edited here. Set it upright first.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Redressez-la d&apos;abord.</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>A cropped worksheet can&apos;t be edited here. Remove the crop first.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Une feuille de calcul rognée ne peut pas être modifiée ici. Supprimez d&apos;abord le rognage.</translation>
     </message>
     <message>
         <location line="+28"/>
         <source>The worksheet is no longer on the page, so the changes to it could not be kept.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">La feuille de calcul ne se trouve plus sur la page ; les modifications qui lui ont été apportées n&apos;ont donc pas pu être conservées.</translation>
     </message>
     <message>
         <location line="+14"/>
         <source>Edit Worksheet</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Modifier la feuille de calcul</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>The worksheet, with the changes, is too large for this file to hold along with everything else in it.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">La feuille de calcul, avec les modifications, est trop volumineuse pour que ce fichier la contienne avec le reste de son contenu.</translation>
     </message>
 </context>
 <context>
@@ -61570,7 +61570,7 @@ Votre navigateur web ouvrira LibreTranslate, un service de traduction gratuit et
     <message>
         <location filename="../libs/shell/app/sheetvisitribbon.cpp" line="+126"/>
         <source>Not available while the worksheet is open. Press Esc to go back to the page.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Non disponible pendant que la feuille de calcul est ouverte. Appuyez sur Échap pour revenir à la page.</translation>
     </message>
 </context>
 <context>
@@ -67654,27 +67654,27 @@ Votre navigateur web ouvrira LibreTranslate, un service de traduction gratuit et
     <message>
         <location line="+74"/>
         <source>A worksheet is already being edited. Press Esc to finish with it first.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Une feuille de calcul est déjà en cours de modification. Appuyez sur Échap pour la terminer d&apos;abord.</translation>
     </message>
     <message>
         <location line="+9"/>
         <source>This document is read-only, so the worksheet can&apos;t be edited. Save a copy of the document to edit it.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ce document est en lecture seule ; la feuille de calcul ne peut donc pas être modifiée. Enregistrez une copie du document pour la modifier.</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>This worksheet can&apos;t be edited here. Go to it in the body of the document, with its page showing, and try again.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Cette feuille de calcul ne peut pas être modifiée ici. Allez-y dans le corps du document, avec sa page affichée, puis réessayez.</translation>
     </message>
     <message>
         <location line="+7"/>
         <source>The worksheet is no longer in the document, so the changes to it could not be kept.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">La feuille de calcul ne figure plus dans le document ; les modifications qui lui ont été apportées n&apos;ont donc pas pu être conservées.</translation>
     </message>
     <message>
         <location line="+5"/>
         <source>The worksheet, with the changes, is too large for this document to hold.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">La feuille de calcul, avec les modifications, est trop volumineuse pour que ce document la contienne.</translation>
     </message>
     <message>
         <location line="+39"/>
@@ -73072,7 +73072,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
     <message>
         <location filename="../libs/shell/sheetedit/editformat.cpp" line="-1565"/>
         <source>This workbook does not keep any cell formats, so the format of its cells can&apos;t be changed here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ce classeur ne conserve aucun format de cellule ; le format de ses cellules ne peut donc pas être modifié ici.</translation>
     </message>
     <message>
         <location line="+66"/>
@@ -80759,7 +80759,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
     <message>
         <location filename="../libs/shell/sheetedit/sheetcommands.cpp" line="+535"/>
         <source>Merging these cells keeps only the top-left cell&apos;s contents. Clear the other cells first, and then merge them.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">La fusion de ces cellules ne conserve que le contenu de la cellule en haut à gauche. Effacez d&apos;abord les autres cellules, puis fusionnez-les.</translation>
     </message>
 </context>
 <context>
@@ -89398,13 +89398,13 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
     <message>
         <location filename="../apps/write/core/editops.cpp" line="+2370"/>
         <source>Nothing is pasted, because the clipboard history let go of a picture, chart, or object in this copy to stay small. Copy it again.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Rien n&apos;est collé, car l&apos;historique du presse-papiers a abandonné une image, un graphique ou un objet de cette copie afin de rester léger. Copiez-le à nouveau.</translation>
     </message>
     <message>
         <location line="+2"/>
         <location filename="../apps/write/core/pictureops.cpp" line="+3858"/>
         <source>Nothing is pasted, because a chart in this copy refers to a part that is not in the document it came from.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Rien n&apos;est collé, car un graphique de cette copie fait référence à un composant absent du document d&apos;origine.</translation>
     </message>
     <message>
         <location line="+159"/>
@@ -89467,12 +89467,12 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
     <message>
         <location line="+3403"/>
         <source>Nothing is pasted, because this document already holds as many charts with data as JeffWrite keeps, or a chart&apos;s data is too large.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Rien n&apos;est collé, car ce document contient déjà autant de graphiques avec données que JeffWrite en conserve, ou les données de ce graphique sont trop volumineuses.</translation>
     </message>
     <message>
         <location line="+256"/>
         <source>Nothing is pasted, because this document already holds as many objects as JeffWrite keeps, or an object is too large.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Rien n&apos;est collé, car ce document contient déjà autant d&apos;objets que JeffWrite en conserve, ou un objet est trop volumineux.</translation>
     </message>
     <message>
         <location line="+290"/>

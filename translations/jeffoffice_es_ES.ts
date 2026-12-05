@@ -2459,6 +2459,20 @@ No se encontraron los ficheros de la Ayuda junto al programa. Volver a instalar 
     </message>
 </context>
 <context>
+    <name>jp::PageSheetEdit</name>
+    <message>
+        <source>The worksheet, with the changes, is too large to be kept in this file.</source>
+        <translation type="unfinished">La hoja de cálculo, con los cambios, es demasiado grande para guardarse en este fichero.</translation>
+    </message>
+</context>
+<context>
+    <name>jp::PageSheetVisit</name>
+    <message>
+        <source>The worksheet, with the changes, is too large for this file to hold along with everything else in it.</source>
+        <translation type="unfinished">La hoja de cálculo, con los cambios, es demasiado grande para que este fichero la contenga junto con todo lo demás.</translation>
+    </message>
+</context>
+<context>
     <name>jp::PaneSection</name>
     <message>
         <source>Expanded. Press Space to fold it up.</source>

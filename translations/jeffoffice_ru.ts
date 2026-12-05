@@ -25361,7 +25361,7 @@ Source: %3</source>
     <message>
         <location line="+6"/>
         <source>This chart has parts that can&apos;t be edited here without losing them, and its numbers come from formulas, so they are shown but can&apos;t be changed.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Эта диаграмма содержит части, которые нельзя изменить здесь без их потери, а её числа берутся из формул, поэтому они показаны, но не могут быть изменены.</translation>
     </message>
     <message>
         <location line="+8"/>
@@ -25629,56 +25629,56 @@ Source: %3</source>
     <message>
         <location line="+5"/>
         <source>The cells the chart reads are marked in color, and a number may be a formula, such as =SUM(B2:B5). To add a series, fill the column just right of the last one, with its name on top. To add a point, fill the row just below the last one. Choose Done to see the chart change.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ячейки, из которых читает диаграмма, выделены цветом, а число может быть формулой, например =СУММ(B2:B5). Чтобы добавить ряд, заполните столбец справа от последнего, с его названием наверху. Чтобы добавить точку, заполните строку под последней. Выберите «Готово», чтобы увидеть изменения диаграммы.</translation>
     </message>
     <message>
         <location line="+18"/>
         <source>Done</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Готово</translation>
     </message>
     <message>
         <location line="+29"/>
         <location line="+9"/>
         <source>The workbook kept with this chart can&apos;t be opened here, so its numbers can&apos;t be changed here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Книга, хранящаяся с этой диаграммой, не может быть открыта здесь, поэтому её числа нельзя изменить здесь.</translation>
     </message>
     <message>
         <location line="+80"/>
         <source>The chart reads %1.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Диаграмма читает %1.</translation>
     </message>
     <message>
         <location line="+42"/>
         <location line="+71"/>
         <source>The workbook can&apos;t be read now, so nothing was changed.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Книгу сейчас невозможно прочитать, поэтому ничего не было изменено.</translation>
     </message>
     <message>
         <location line="-67"/>
         <source>A sheet was added, taken away, renamed, or moved, and the chart would read the wrong cells. Undo it, or choose Cancel.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Лист был добавлен, удалён, переименован или перемещён, и диаграмма будет читать неверные ячейки. Отмените действие или выберите «Отмена».</translation>
     </message>
     <message>
         <location line="+29"/>
         <source>The cells the chart reads are no longer in rows and columns side by side, so Select Data and Swap Rows and Columns will not work for this chart. Choose Done again to keep it that way, or choose Cancel, or Undo, to go back.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ячейки, из которых читает диаграмма, больше не расположены в строках и столбцах рядом, поэтому «Выбрать данные» и «Поменять строки и столбцы» не будут работать для этой диаграммы. Выберите «Готово» ещё раз, чтобы оставить так, или выберите «Отмена» либо «Отменить», чтобы вернуться.</translation>
     </message>
     <message>
         <location line="+6"/>
         <location line="+13"/>
         <source>The workbook can&apos;t be saved, so nothing was changed.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Книгу невозможно сохранить, поэтому ничего не было изменено.</translation>
     </message>
     <message>
         <location line="+46"/>
         <source>A row or column that the chart reads was taken away, so the chart can&apos;t read its numbers from these cells. Undo it, or choose Cancel.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Строка или столбец, из которых читает диаграмма, были удалены, поэтому диаграмма не может прочитать из этих ячеек свои числа. Отмените действие или выберите «Отмена».</translation>
     </message>
     <message>
         <location line="+11"/>
         <location line="+5"/>
         <source>The chart can&apos;t read its numbers from these cells, so nothing was changed.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Диаграмма не может прочитать свои числа из этих ячеек, поэтому ничего не было изменено.</translation>
     </message>
 </context>
 <context>
@@ -52258,7 +52258,7 @@ Source: %3</source>
     <message>
         <location line="+49"/>
         <source>This worksheet can&apos;t be edited here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Этот лист нельзя редактировать здесь.</translation>
     </message>
     <message>
         <location line="+29"/>
@@ -58482,59 +58482,59 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
     <message>
         <location filename="../libs/shell/app/pagesheetedit.cpp" line="+110"/>
         <source>A worksheet is already being edited.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Лист уже редактируется.</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>This worksheet is out of sight, so it can&apos;t be edited here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Этот лист находится вне видимой области, поэтому его нельзя редактировать здесь.</translation>
     </message>
     <message>
         <location line="+9"/>
         <location line="+6"/>
         <source>This workbook can&apos;t be opened here.</source>
-        <translation type="unfinished">Эту книгу невозможно открыть здесь.</translation>
+        <translation type="unfinished">Эту книгу нельзя открыть здесь.</translation>
     </message>
     <message>
         <location line="+22"/>
         <location line="+248"/>
         <source>Worksheet</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Лист</translation>
     </message>
     <message>
         <location line="-66"/>
         <source>The changes to the worksheet could not be kept.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Изменения листа не удалось сохранить.</translation>
     </message>
     <message>
         <location line="+10"/>
         <source>The worksheet, with the changes, is too large to be kept in this file.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Лист с изменениями слишком большой, чтобы его можно было сохранить в этом файле.</translation>
     </message>
     <message>
         <location line="+12"/>
         <source>The picture of the worksheet could not be made.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Не удалось создать рисунок листа.</translation>
     </message>
     <message>
         <location line="+48"/>
         <source>The changes to the worksheet will be lost.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Изменения листа будут потеряны.</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>You can keep editing to try again, or end without keeping the changes.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Вы можете продолжить редактирование и попробовать снова или завершить работу без сохранения изменений.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Discard Changes</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Отклонить изменения</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Keep Editing</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Продолжить редактирование</translation>
     </message>
 </context>
 <context>
@@ -58543,62 +58543,62 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
         <location filename="../libs/page/app/pagesheetvisit.cpp" line="+50"/>
         <location line="+29"/>
         <source>This worksheet can&apos;t be edited here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Этот лист нельзя редактировать здесь.</translation>
     </message>
     <message>
         <location line="-28"/>
         <source>A worksheet is already being edited. Press Esc to finish with it first.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Лист уже редактируется. Нажмите Esc, чтобы сначала завершить работу с ним.</translation>
     </message>
     <message>
         <location line="+7"/>
         <source>This document is read-only, so the worksheet can&apos;t be edited. Save a copy of the document to edit it.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Этот документ доступен только для чтения, поэтому лист нельзя редактировать. Сохраните копию документа, чтобы его редактировать.</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>A worksheet on a master can&apos;t be edited here. Copy it out of the master, and edit the copy.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Лист на образце нельзя редактировать здесь. Скопируйте его из образца и редактируйте копию.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>A worksheet in a group can&apos;t be edited here. Ungroup it first.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Лист в группе нельзя редактировать здесь. Сначала разгруппируйте его.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>A worksheet off the edge of the page can&apos;t be edited here. Drag it onto the page first.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Лист за краем страницы нельзя редактировать здесь. Сначала перетащите его на страницу.</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>This worksheet is not on the page in view, so it can&apos;t be edited here. Go to its page first.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Этот лист не находится на текущей странице, поэтому его нельзя редактировать здесь. Сначала перейдите к его странице.</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>A turned or flipped worksheet can&apos;t be edited here. Set it upright first.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Повёрнутый или отражённый лист нельзя редактировать здесь. Сначала верните его в исходное положение.</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>A cropped worksheet can&apos;t be edited here. Remove the crop first.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Обрезанный лист нельзя редактировать здесь. Сначала уберите обрезку.</translation>
     </message>
     <message>
         <location line="+28"/>
         <source>The worksheet is no longer on the page, so the changes to it could not be kept.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Лист больше не находится на странице, поэтому изменения в нём не удалось сохранить.</translation>
     </message>
     <message>
         <location line="+14"/>
         <source>Edit Worksheet</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Редактировать лист</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>The worksheet, with the changes, is too large for this file to hold along with everything else in it.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Лист с изменениями слишком большой, чтобы этот файл мог вместить его вместе со всем остальным содержимым.</translation>
     </message>
 </context>
 <context>
@@ -61662,7 +61662,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
     <message>
         <location filename="../libs/shell/app/sheetvisitribbon.cpp" line="+126"/>
         <source>Not available while the worksheet is open. Press Esc to go back to the page.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Недоступно, пока открыт лист. Нажмите Esc, чтобы вернуться на страницу.</translation>
     </message>
 </context>
 <context>
@@ -71275,27 +71275,27 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="+74"/>
         <source>A worksheet is already being edited. Press Esc to finish with it first.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Лист уже редактируется. Нажмите Esc, чтобы сначала завершить работу с ним.</translation>
     </message>
     <message>
         <location line="+9"/>
         <source>This document is read-only, so the worksheet can&apos;t be edited. Save a copy of the document to edit it.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Этот документ доступен только для чтения, поэтому лист нельзя редактировать. Сохраните копию документа, чтобы его редактировать.</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>This worksheet can&apos;t be edited here. Go to it in the body of the document, with its page showing, and try again.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Этот лист нельзя редактировать здесь. Перейдите к нему в основном тексте документа, при открытой странице, и повторите попытку.</translation>
     </message>
     <message>
         <location line="+7"/>
         <source>The worksheet is no longer in the document, so the changes to it could not be kept.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Лист больше не находится в документе, поэтому изменения в нём не удалось сохранить.</translation>
     </message>
     <message>
         <location line="+5"/>
         <source>The worksheet, with the changes, is too large for this document to hold.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Лист с изменениями слишком большой, чтобы этот документ мог его вместить.</translation>
     </message>
     <message>
         <location line="+39"/>
@@ -73579,7 +73579,7 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location filename="../libs/shell/sheetedit/editformat.cpp" line="-1565"/>
         <source>This workbook does not keep any cell formats, so the format of its cells can&apos;t be changed here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Эта книга не сохраняет форматы ячеек, поэтому формат её ячеек нельзя изменить здесь.</translation>
     </message>
     <message>
         <location line="+10"/>
@@ -80878,7 +80878,7 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location filename="../libs/shell/sheetedit/sheetcommands.cpp" line="+535"/>
         <source>Merging these cells keeps only the top-left cell&apos;s contents. Clear the other cells first, and then merge them.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">При объединении этих ячеек сохраняется только содержимое верхней левой ячейки. Сначала очистите остальные ячейки, а затем объедините их.</translation>
     </message>
 </context>
 <context>
@@ -89540,13 +89540,13 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location filename="../apps/write/core/editops.cpp" line="+2370"/>
         <source>Nothing is pasted, because the clipboard history let go of a picture, chart, or object in this copy to stay small. Copy it again.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ничего не вставлено, так как буфер обмена не сохранил рисунок, диаграмму или объект в этой копии, чтобы не занимать много места. Скопируйте его снова.</translation>
     </message>
     <message>
         <location line="+2"/>
         <location filename="../apps/write/core/pictureops.cpp" line="+3858"/>
         <source>Nothing is pasted, because a chart in this copy refers to a part that is not in the document it came from.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ничего не вставлено, так как диаграмма в этой копии ссылается на часть, которой нет в документе, из которого она взята.</translation>
     </message>
     <message>
         <location line="+159"/>
@@ -89609,12 +89609,12 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="+3403"/>
         <source>Nothing is pasted, because this document already holds as many charts with data as JeffWrite keeps, or a chart&apos;s data is too large.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ничего не вставлено, так как этот документ уже содержит столько диаграмм с данными, сколько может хранить JeffWrite, или данные диаграммы слишком большие.</translation>
     </message>
     <message>
         <location line="+256"/>
         <source>Nothing is pasted, because this document already holds as many objects as JeffWrite keeps, or an object is too large.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ничего не вставлено, так как этот документ уже содержит столько объектов, сколько может хранить JeffWrite, или объект слишком большой.</translation>
     </message>
     <message>
         <location line="+290"/>

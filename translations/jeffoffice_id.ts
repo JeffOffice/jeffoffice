@@ -25273,7 +25273,7 @@ Sumber: %3</translation>
     <message>
         <location line="+6"/>
         <source>This chart has parts that can&apos;t be edited here without losing them, and its numbers come from formulas, so they are shown but can&apos;t be changed.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Bagan ini memiliki bagian yang tidak dapat diedit di sini tanpa menghilangkannya, dan angkanya berasal dari rumus, sehingga ditampilkan tetapi tidak dapat diubah.</translation>
     </message>
     <message>
         <location line="+8"/>
@@ -25541,56 +25541,56 @@ Sumber: %3</translation>
     <message>
         <location line="+5"/>
         <source>The cells the chart reads are marked in color, and a number may be a formula, such as =SUM(B2:B5). To add a series, fill the column just right of the last one, with its name on top. To add a point, fill the row just below the last one. Choose Done to see the chart change.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Sel yang dibaca bagan ditandai dengan warna, dan angka dapat berupa rumus, misalnya =SUM(B2:B5). Untuk menambahkan seri, isi kolom tepat di sebelah kanan kolom terakhir, dengan namanya di bagian atas. Untuk menambahkan titik, isi baris tepat di bawah baris terakhir. Pilih Selesai untuk melihat perubahan bagan.</translation>
     </message>
     <message>
         <location line="+18"/>
         <source>Done</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Selesai</translation>
     </message>
     <message>
         <location line="+29"/>
         <location line="+9"/>
         <source>The workbook kept with this chart can&apos;t be opened here, so its numbers can&apos;t be changed here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Buku kerja yang disimpan bersama bagan ini tidak dapat dibuka di sini, sehingga angkanya tidak dapat diubah di sini.</translation>
     </message>
     <message>
         <location line="+80"/>
         <source>The chart reads %1.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Bagan membaca %1.</translation>
     </message>
     <message>
         <location line="+42"/>
         <location line="+71"/>
         <source>The workbook can&apos;t be read now, so nothing was changed.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Buku kerja tidak dapat dibaca sekarang, sehingga tidak ada yang diubah.</translation>
     </message>
     <message>
         <location line="-67"/>
         <source>A sheet was added, taken away, renamed, or moved, and the chart would read the wrong cells. Undo it, or choose Cancel.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Sebuah lembar ditambahkan, dihapus, diganti nama, atau dipindahkan, dan bagan akan membaca sel yang salah. Urungkan, atau pilih Batal.</translation>
     </message>
     <message>
         <location line="+29"/>
         <source>The cells the chart reads are no longer in rows and columns side by side, so Select Data and Swap Rows and Columns will not work for this chart. Choose Done again to keep it that way, or choose Cancel, or Undo, to go back.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Sel yang dibaca bagan tidak lagi berada dalam baris dan kolom yang berdampingan, sehingga Pilih Data dan Tukar Baris dan Kolom tidak akan berfungsi untuk bagan ini. Pilih Selesai lagi untuk mempertahankannya, atau pilih Batal, atau Urungkan, untuk kembali.</translation>
     </message>
     <message>
         <location line="+6"/>
         <location line="+13"/>
         <source>The workbook can&apos;t be saved, so nothing was changed.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Buku kerja tidak dapat disimpan, sehingga tidak ada yang diubah.</translation>
     </message>
     <message>
         <location line="+46"/>
         <source>A row or column that the chart reads was taken away, so the chart can&apos;t read its numbers from these cells. Undo it, or choose Cancel.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Sebuah baris atau kolom yang dibaca bagan telah dihapus, sehingga bagan tidak dapat membaca angkanya dari sel-sel ini. Urungkan, atau pilih Batal.</translation>
     </message>
     <message>
         <location line="+11"/>
         <location line="+5"/>
         <source>The chart can&apos;t read its numbers from these cells, so nothing was changed.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Bagan tidak dapat membaca angkanya dari sel-sel ini, sehingga tidak ada yang diubah.</translation>
     </message>
 </context>
 <context>
@@ -52092,7 +52092,7 @@ Sumber: %3</translation>
     <message>
         <location line="+49"/>
         <source>This worksheet can&apos;t be edited here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Lembar kerja ini tidak dapat diedit di sini.</translation>
     </message>
     <message>
         <location line="+29"/>
@@ -58308,12 +58308,12 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
     <message>
         <location filename="../libs/shell/app/pagesheetedit.cpp" line="+110"/>
         <source>A worksheet is already being edited.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Sebuah lembar kerja sudah sedang diedit.</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>This worksheet is out of sight, so it can&apos;t be edited here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Lembar kerja ini berada di luar pandangan, sehingga tidak dapat diedit di sini.</translation>
     </message>
     <message>
         <location line="+9"/>
@@ -58325,42 +58325,42 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
         <location line="+22"/>
         <location line="+248"/>
         <source>Worksheet</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Lembar Kerja</translation>
     </message>
     <message>
         <location line="-66"/>
         <source>The changes to the worksheet could not be kept.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Perubahan pada lembar kerja tidak dapat disimpan.</translation>
     </message>
     <message>
         <location line="+10"/>
         <source>The worksheet, with the changes, is too large to be kept in this file.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Lembar kerja, beserta perubahannya, terlalu besar untuk disimpan dalam berkas ini.</translation>
     </message>
     <message>
         <location line="+12"/>
         <source>The picture of the worksheet could not be made.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Gambar lembar kerja tidak dapat dibuat.</translation>
     </message>
     <message>
         <location line="+48"/>
         <source>The changes to the worksheet will be lost.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Perubahan pada lembar kerja akan hilang.</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>You can keep editing to try again, or end without keeping the changes.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Anda dapat melanjutkan pengeditan untuk mencoba lagi, atau mengakhiri tanpa menyimpan perubahan.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Discard Changes</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Buang Perubahan</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Keep Editing</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Lanjutkan Pengeditan</translation>
     </message>
 </context>
 <context>
@@ -58369,62 +58369,62 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
         <location filename="../libs/page/app/pagesheetvisit.cpp" line="+50"/>
         <location line="+29"/>
         <source>This worksheet can&apos;t be edited here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Lembar kerja ini tidak dapat diedit di sini.</translation>
     </message>
     <message>
         <location line="-28"/>
         <source>A worksheet is already being edited. Press Esc to finish with it first.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Sebuah lembar kerja sudah sedang diedit. Tekan Esc untuk menyelesaikannya terlebih dahulu.</translation>
     </message>
     <message>
         <location line="+7"/>
         <source>This document is read-only, so the worksheet can&apos;t be edited. Save a copy of the document to edit it.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Dokumen ini hanya dapat dibaca, sehingga lembar kerja tidak dapat diedit. Simpan salinan dokumen untuk mengeditnya.</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>A worksheet on a master can&apos;t be edited here. Copy it out of the master, and edit the copy.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Lembar kerja pada master tidak dapat diedit di sini. Salin keluar dari master, lalu edit salinannya.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>A worksheet in a group can&apos;t be edited here. Ungroup it first.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Lembar kerja dalam kelompok tidak dapat diedit di sini. Pisahkan kelompok terlebih dahulu.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>A worksheet off the edge of the page can&apos;t be edited here. Drag it onto the page first.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Lembar kerja di luar tepi halaman tidak dapat diedit di sini. Seret ke halaman terlebih dahulu.</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>This worksheet is not on the page in view, so it can&apos;t be edited here. Go to its page first.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Lembar kerja ini tidak berada pada halaman yang sedang ditampilkan, sehingga tidak dapat diedit di sini. Buka halamannya terlebih dahulu.</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>A turned or flipped worksheet can&apos;t be edited here. Set it upright first.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Lembar kerja yang diputar atau dibalik tidak dapat diedit di sini. Luruskan terlebih dahulu.</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>A cropped worksheet can&apos;t be edited here. Remove the crop first.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Lembar kerja yang dipotong tidak dapat diedit di sini. Hapus pemotongan terlebih dahulu.</translation>
     </message>
     <message>
         <location line="+28"/>
         <source>The worksheet is no longer on the page, so the changes to it could not be kept.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Lembar kerja tidak lagi berada pada halaman, sehingga perubahan padanya tidak dapat disimpan.</translation>
     </message>
     <message>
         <location line="+14"/>
         <source>Edit Worksheet</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Edit Lembar Kerja</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>The worksheet, with the changes, is too large for this file to hold along with everything else in it.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Lembar kerja, beserta perubahannya, terlalu besar untuk ditampung berkas ini bersama semua isi lainnya.</translation>
     </message>
 </context>
 <context>
@@ -61478,7 +61478,7 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
     <message>
         <location filename="../libs/shell/app/sheetvisitribbon.cpp" line="+126"/>
         <source>Not available while the worksheet is open. Press Esc to go back to the page.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Tidak tersedia saat lembar kerja terbuka. Tekan Esc untuk kembali ke halaman.</translation>
     </message>
 </context>
 <context>
@@ -71053,27 +71053,27 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     <message>
         <location line="+74"/>
         <source>A worksheet is already being edited. Press Esc to finish with it first.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Sebuah lembar kerja sudah sedang diedit. Tekan Esc untuk menyelesaikannya terlebih dahulu.</translation>
     </message>
     <message>
         <location line="+9"/>
         <source>This document is read-only, so the worksheet can&apos;t be edited. Save a copy of the document to edit it.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Dokumen ini hanya dapat dibaca, sehingga lembar kerja tidak dapat diedit. Simpan salinan dokumen untuk mengeditnya.</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>This worksheet can&apos;t be edited here. Go to it in the body of the document, with its page showing, and try again.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Lembar kerja ini tidak dapat diedit di sini. Buka lembar kerja di badan dokumen, dengan halamannya ditampilkan, lalu coba lagi.</translation>
     </message>
     <message>
         <location line="+7"/>
         <source>The worksheet is no longer in the document, so the changes to it could not be kept.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Lembar kerja tidak lagi berada dalam dokumen, sehingga perubahan padanya tidak dapat disimpan.</translation>
     </message>
     <message>
         <location line="+5"/>
         <source>The worksheet, with the changes, is too large for this document to hold.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Lembar kerja, beserta perubahannya, terlalu besar untuk ditampung dokumen ini.</translation>
     </message>
     <message>
         <location line="+39"/>
@@ -73349,7 +73349,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     <message>
         <location filename="../libs/shell/sheetedit/editformat.cpp" line="-1565"/>
         <source>This workbook does not keep any cell formats, so the format of its cells can&apos;t be changed here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Buku kerja ini tidak menyimpan format sel apa pun, sehingga format selnya tidak dapat diubah di sini.</translation>
     </message>
     <message>
         <location line="+10"/>
@@ -80640,7 +80640,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     <message>
         <location filename="../libs/shell/sheetedit/sheetcommands.cpp" line="+535"/>
         <source>Merging these cells keeps only the top-left cell&apos;s contents. Clear the other cells first, and then merge them.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Menggabungkan sel-sel ini hanya mempertahankan isi sel kiri atas. Hapus isi sel lainnya terlebih dahulu, lalu gabungkan.</translation>
     </message>
 </context>
 <context>
@@ -89256,13 +89256,13 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     <message>
         <location filename="../apps/write/core/editops.cpp" line="+2370"/>
         <source>Nothing is pasted, because the clipboard history let go of a picture, chart, or object in this copy to stay small. Copy it again.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Tidak ada yang ditempel, karena riwayat papan klip tidak menyimpan gambar, bagan, atau objek dalam salinan ini agar tetap kecil. Salin kembali.</translation>
     </message>
     <message>
         <location line="+2"/>
         <location filename="../apps/write/core/pictureops.cpp" line="+3858"/>
         <source>Nothing is pasted, because a chart in this copy refers to a part that is not in the document it came from.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Tidak ada yang ditempel, karena sebuah bagan dalam salinan ini merujuk ke bagian yang tidak ada dalam dokumen asalnya.</translation>
     </message>
     <message>
         <location line="+159"/>
@@ -89325,12 +89325,12 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     <message>
         <location line="+3403"/>
         <source>Nothing is pasted, because this document already holds as many charts with data as JeffWrite keeps, or a chart&apos;s data is too large.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Tidak ada yang ditempel, karena dokumen ini sudah memuat sebanyak bagan berdata yang dapat disimpan JeffWrite, atau data bagan terlalu besar.</translation>
     </message>
     <message>
         <location line="+256"/>
         <source>Nothing is pasted, because this document already holds as many objects as JeffWrite keeps, or an object is too large.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Tidak ada yang ditempel, karena dokumen ini sudah memuat sebanyak objek yang dapat disimpan JeffWrite, atau sebuah objek terlalu besar.</translation>
     </message>
     <message>
         <location line="+290"/>
