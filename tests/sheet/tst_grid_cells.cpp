@@ -740,7 +740,9 @@ private Q_SLOTS:
         sheet.cells.add(numberCell(0, 0, 12345678901234.0));
         sheet.cells.finish();
         Styles styles;
-        styles.fonts = {FontSpec()};
+        FontSpec named;
+        named.name = QStringLiteral("Some Font Nobody Has");   // (a font with no name measures as the usual: this test is of a font that has its own digits)
+        styles.fonts = {named};
         styles.formats = {CellFormat()};
         styles.cellXfs = {0};
         GridData data;

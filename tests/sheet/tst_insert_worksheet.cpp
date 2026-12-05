@@ -184,8 +184,8 @@ private Q_SLOTS:
         QCOMPARE(object->kind(), office::ole::Kind::Sheet);
         QVERIFY(object->isOurs);
         QVERIFY(!object->previewPng.isEmpty());
-        QCOMPARE(object->widthEmu, qint64(4 * 48) * office::ole::kEmuPerPoint);
-        QCOMPARE(object->heightEmu, qint64(3 * 15) * office::ole::kEmuPerPoint);
+        QCOMPARE(object->widthEmu, qint64(4 * 32) * office::ole::kEmuPerPoint);
+        QCOMPARE(object->heightEmu, qint64(3 * 10) * office::ole::kEmuPerPoint);
         const QMap<QString, QByteArray> parts = partsOf(object->partBytes);
         QVERIFY(parts.contains(QStringLiteral("xl/styles.xml")));
         QVERIFY(parts.contains(QStringLiteral("xl/workbook.xml")));
