@@ -23,6 +23,7 @@
 #include <QDialogButtonBox>
 #include <QLabel>
 #include <QLayout>
+#include <QTableWidget>
 #include <QStatusBar>
 #include <QTemporaryDir>
 #include <functional>
@@ -63,6 +64,28 @@ inline QByteArray paddedBook(const QByteArray &book, qint64 extra)
     for (const QString &source : std::as_const(sources))
         for (const office::Relationship &r : in.relationships(source)) w.addRelationshipWithId(source, r.id, r.type, r.target, r.external);
     return w.finish();
+}
+
+// The file `in` written to `out` with each chart part (a part named .../charts/chartN.xml) put through `change`: the file as another program that opens and saves it writes it.
+inline bool saveWithChartsChanged(const QString &in, const QString &out, const std::function<QByteArray(const QByteArray &)> &change)
+{
+    QFile file(in);
+    if (!file.open(QIODevice::ReadOnly)) return false;
+    office::Package p;
+    if (!p.readLazy(file.readAll())) return false;
+    office::PackageWriter w;
+    QStringList sources{QStringLiteral("/")};
+    for (const QString &name : p.partNames()) {
+        QByteArray bytes = p.part(name);
+        if (name.contains(QStringLiteral("/charts/chart")) && name.endsWith(QStringLiteral(".xml")) && bytes.contains("chartSpace")) bytes = change(bytes);
+        w.addPart(name, bytes, p.contentType(name));
+        sources << name;
+    }
+    for (const QString &source : std::as_const(sources))
+        for (const office::Relationship &r : p.relationships(source)) w.addRelationshipWithId(source, r.id, r.type, r.target, r.external);
+    QFile made(out);
+    if (!made.open(QIODevice::WriteOnly | QIODevice::Truncate)) return false;
+    return made.write(w.finish()) > 0;
 }
 
 // The side of JeffDeck and JeffPub (the window type W: editor(), chartActions(), act(), saveTo(), openFile()), whose chart objects are the page code's.
@@ -153,6 +176,27 @@ struct PageChartSide {
     QByteArray book() { return jp::chartWorkbookOf(*ed()->doc(), *jp::selectedChart(ed())); }
     QString ending() const { return E::ext(); }
     bool saveTo(const QString &path) { return win->saveTo(path); }
+    // Saved, the chart parts put through `change` (as another program writes them), and opened again in a new window.
+    void reopenChanged(const std::function<QByteArray(const QByteArray &)> &change)
+    {
+        const QString file = dir.filePath(QStringLiteral("saved%1").arg(++opened) + E::ext()), other = dir.filePath(QStringLiteral("other%1").arg(opened) + E::ext());
+        QVERIFY(win->saveTo(file));
+        if (E::ext() == QLatin1String(".pptx")) {
+            QVERIFY(saveWithChartsChanged(file, other, change));
+        } else {
+            // (a file of JeffPub's own kind keeps the part of a chart as the file it came from wrote it: the part is put through `change` in the document, and saved again)
+            for (const jp::ItemPtr &it : win->editor()->doc()->pages[0]->items)
+                if (it->type() == jp::ItemType::Picture && !static_cast<jp::PictureItem *>(it.get())->chartXml.isEmpty()) {
+                    auto *pic = static_cast<jp::PictureItem *>(it.get());
+                    pic->chartXml = change(pic->chartXml);
+                }
+            QVERIFY(win->saveTo(other));
+        }
+        std::unique_ptr<W> back(new W);
+        QVERIFY(back->openFile(other));
+        win = std::move(back);
+        select();
+    }
     void reopen()
     {
         const QString file = dir.filePath(QStringLiteral("again%1").arg(++opened) + E::ext());
@@ -211,6 +255,139 @@ struct ChartSheetScenarios {
         QCOMPARE(chartSeriesCount(a.chart()), chartSeriesCount(before));
         QCOMPARE(chartSeriesAt(a.chart(), 0).values, chartSeriesAt(before, 0).values);
     }
+
+    // A chart with data labels, a number that is a formula, and a series added in the sheet, saved by another program (an empty effect list in the labels' shape properties, which says nothing): Edit Data
+    // opens the sheet with the formula, as before, and so does it after our own save (Dec 5: it fell back to the grid of numbers).
+    static void aChartWithLabelsSavedByAnotherProgramStillOpensTheSheet(A &a)
+    {
+        a.made();
+        if (!a.info().dataLabels) {
+            a.act("chart.dataLabels")->trigger();
+            a.refresh();
+        }
+        QVERIFY(a.info().dataLabels);
+        QString result;
+        a.visit([&](const Cells &t) {
+            type(t, 3, 1, QStringLiteral("=SUM(B2:B3)*10"));
+            type(t, 0, 3, QStringLiteral("Extra"));
+            type(t, 1, 3, QStringLiteral("9"));
+            type(t, 2, 3, QStringLiteral("8"));
+            type(t, 3, 3, QStringLiteral("7"));
+            result = t.text(3, 1);
+        });
+        QCOMPARE(chartSeriesCount(a.chart()), 3);
+        QVERIFY(a.info().dataInSheet && a.info().dataLabels);
+        int labelsSet = 0;
+        a.reopenChanged([&labelsSet](const QByteArray &part) {
+            QByteArray out = part;
+            labelsSet += int(out.count("<c:dLbls>"));
+            return out.replace("<c:dLbls>", "<c:dLbls><c:spPr><a:noFill/><a:ln><a:noFill/></a:ln><a:effectLst/></c:spPr>");
+        });
+        QVERIFY(labelsSet > 0);
+        QVERIFY(a.info().dataInSheet && a.info().dataLabels);
+        QVERIFY(a.enabled("chartdesign.editData", true));
+        int shown = 0;
+        a.visit([&](const Cells &t) {
+            ++shown;
+            QCOMPARE(t.text(3, 1), result);
+            QCOMPARE(t.text(0, 3), QStringLiteral("Extra"));
+            type(t, 1, 1, QStringLiteral("6"));
+        });
+        QCOMPARE(shown, 1);
+        QCOMPARE(chartSeriesAt(a.chart(), 0).values.value(0), 6.0);
+        QVERIFY(bookPart(a.sheetBook()).contains("SUM(B2:B3)*10"));
+        a.reopen();
+        QVERIFY(a.info().dataInSheet && a.info().dataLabels);
+        QCOMPARE(chartSeriesCount(a.chart()), 3);
+        QVERIFY(bookPart(a.sheetBook()).contains("SUM(B2:B3)*10"));
+    }
+
+    // The pair of files for the lead's last check: a chart made here with data labels on, one number a formula, grown by one series, saved through the program's own path into `folder` as chart-labels<ending>;
+    // what the chart then holds is written in values.txt there (one line for each kind of file).
+    static void referenceFileOfAChartWithLabels(A &a, const QString &folder)
+    {
+        a.made();
+        if (!a.info().dataLabels) {
+            a.act("chart.dataLabels")->trigger();
+            a.refresh();
+        }
+        a.visit([](const Cells &t) {
+            type(t, 3, 1, QStringLiteral("=SUM(B2:B3)*10"));
+            type(t, 0, 3, QStringLiteral("Extra"));
+            type(t, 1, 3, QStringLiteral("9"));
+            type(t, 2, 3, QStringLiteral("8"));
+            type(t, 3, 3, QStringLiteral("7"));
+        });
+        QVERIFY(a.info().dataInSheet && a.info().dataLabels);
+        QCOMPARE(chartSeriesCount(a.chart()), 3);
+        QVERIFY(QDir().mkpath(folder));
+        QVERIFY(a.saveTo(QDir(folder).filePath(QStringLiteral("chart-labels") + a.ending())));
+        QStringList lines;
+        const office::Chart c = a.chart();
+        const QString mine = a.ending().mid(1) + QLatin1Char(':');
+        QFile f(QDir(folder).filePath(QStringLiteral("values.txt")));
+        if (f.open(QIODevice::ReadOnly | QIODevice::Text))
+            while (!f.atEnd()) {
+                const QString line = QString::fromUtf8(f.readLine()).trimmed();
+                if (!line.isEmpty() && !line.startsWith(mine)) lines << line;
+            }
+        f.close();
+        QStringList per;
+        for (int i = 0; i < chartSeriesCount(c); ++i) {
+            QStringList v;
+            for (double n : chartSeriesAt(c, i).values) v << QString::number(n, 'g', 15);
+            per << chartSeriesAt(c, i).name + QStringLiteral(" = ") + v.join(QLatin1Char(','));
+        }
+        lines << mine + QStringLiteral(" data labels on; B4 is =SUM(B2:B3)*10; series: ") + per.join(QStringLiteral("; "));
+        QVERIFY(f.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text));
+        f.write(lines.join(QLatin1Char('\n')).toUtf8() + "\n");
+    }
+
+    // A chart whose numbers are formulas and that has a part we would lose (a shadow on the labels, saved by another program) can't open in the sheet: Edit Data shows the grid of numbers read-only, with one
+    // sentence saying why and only a Close button, and nothing of the chart, its workbook, or Undo changes (the grid used to take numbers it could not keep).
+    static void aChartWhoseNumbersAreFormulasAndCannotOpenInTheSheetShowsTheGridReadOnly(A &a)
+    {
+        a.made();
+        if (!a.info().dataLabels) {
+            a.act("chart.dataLabels")->trigger();
+            a.refresh();
+        }
+        a.visit([](const Cells &t) { type(t, 3, 1, QStringLiteral("=SUM(B2:B3)*10")); });
+        a.reopenChanged([](const QByteArray &part) {
+            return QByteArray(part).replace("<c:dLbls>", "<c:dLbls><c:spPr><a:effectLst><a:outerShdw blurRad=\"50800\"/></a:effectLst></c:spPr>");
+        });
+        QVERIFY(!a.info().dataInSheet);
+        const QByteArray book = a.book();
+        QVERIFY(bookPart(book).contains("SUM(B2:B3)*10"));
+        const office::Chart chart = a.chart();
+        const int steps = a.steps();
+        QVERIFY(a.enabled("chartdesign.editData", true));
+        int seen = 0;
+        withDialog([&] { a.act("chartdesign.editData")->trigger(); }, QStringLiteral("chartDataDialog"), [&](QDialog *d) {
+            ++seen;
+            auto *table = d->findChild<QTableWidget *>(QStringLiteral("chartDataTable"));
+            QVERIFY(table);
+            QCOMPARE(table->editTriggers(), QAbstractItemView::NoEditTriggers);
+            int cells = 0;
+            for (int r = 0; r < table->rowCount(); ++r)
+                for (int c = 0; c < table->columnCount(); ++c)
+                    if (QTableWidgetItem *item = table->item(r, c)) {
+                        QVERIFY(!(item->flags() & Qt::ItemIsEditable));
+                        ++cells;
+                    }
+            QVERIFY(cells > 6);
+            bool said = false;
+            for (const QLabel *l : d->findChildren<QLabel *>()) said = said || l->text().contains(QStringLiteral("its numbers come from formulas"));
+            QVERIFY(said);
+            const auto *buttons = d->findChild<QDialogButtonBox *>();
+            QVERIFY(buttons && buttons->button(QDialogButtonBox::Close) && !buttons->button(QDialogButtonBox::Ok));
+        });
+        QCOMPARE(seen, 1);
+        QCOMPARE(a.steps(), steps);
+        QCOMPARE(a.book(), book);
+        QCOMPARE(chartSeriesAt(a.chart(), 0).values, chartSeriesAt(chart, 0).values);
+    }
+
 
     // A number that is a formula reading another sheet of the chart's workbook: the chart takes its value, a change in that other sheet (made while the sheet is open) moves it, the formula is kept in the
     // saved file, and Edit Data opens the sheet again with the formula and its value.

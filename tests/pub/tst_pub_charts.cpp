@@ -417,6 +417,17 @@ private Q_SLOTS:
         PubSide a;
         PubScenarios::aWorkbookOverTheInflatedLimitIsRefusedInWords(a);
     }
+    // A chart with data labels saved by another program opens the sheet, and one that can't open it shows its formula numbers read-only (see tests/chartgrowthhelpers.h).
+    void aChartWithLabelsSavedByAnotherProgramStillOpensTheSheetInPub()
+    {
+        PubSide a;
+        PubScenarios::aChartWithLabelsSavedByAnotherProgramStillOpensTheSheet(a);
+    }
+    void aChartWhoseNumbersAreFormulasAndCannotOpenInTheSheetShowsTheGridReadOnlyInPub()
+    {
+        PubSide a;
+        PubScenarios::aChartWhoseNumbersAreFormulasAndCannotOpenInTheSheetShowsTheGridReadOnly(a);
+    }
     void aFormulaThatReadsAnotherSheetOfTheWorkbookWorksInPub()
     {
         PubSide a;

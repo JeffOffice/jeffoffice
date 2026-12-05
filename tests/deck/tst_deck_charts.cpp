@@ -1716,6 +1716,25 @@ private Q_SLOTS:
         DeckSide a;
         DeckScenarios::aWorkbookOverTheInflatedLimitIsRefusedInWords(a);
     }
+    // A chart with data labels saved by another program opens the sheet, and one that can't open it shows its formula numbers read-only (see tests/chartgrowthhelpers.h).
+    // The file for the lead's check of a chart with data labels, a formula, and a series added (only when JO_REF_DIR names the folder).
+    void referenceFileOfAChartWithLabelsInDeck()
+    {
+        const QString ref = qEnvironmentVariable("JO_REF_DIR");
+        if (ref.isEmpty()) QSKIP("JO_REF_DIR is not set");
+        DeckSide a;
+        DeckScenarios::referenceFileOfAChartWithLabels(a, ref);
+    }
+    void aChartWithLabelsSavedByAnotherProgramStillOpensTheSheetInDeck()
+    {
+        DeckSide a;
+        DeckScenarios::aChartWithLabelsSavedByAnotherProgramStillOpensTheSheet(a);
+    }
+    void aChartWhoseNumbersAreFormulasAndCannotOpenInTheSheetShowsTheGridReadOnlyInDeck()
+    {
+        DeckSide a;
+        DeckScenarios::aChartWhoseNumbersAreFormulasAndCannotOpenInTheSheetShowsTheGridReadOnly(a);
+    }
     void aFormulaThatReadsAnotherSheetOfTheWorkbookWorksInDeck()
     {
         DeckSide a;

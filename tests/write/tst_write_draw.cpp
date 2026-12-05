@@ -1169,6 +1169,17 @@ struct WriteSide {
     QString ending() const { return QStringLiteral(".docx"); }
     bool saveTo(const QString &path) { return win->w.saveTo(path); }
     QByteArray book() { return write::chartWorkbookAt(*w().document(), at); }
+    void reopenChanged(const std::function<QByteArray(const QByteArray &)> &change)
+    {
+        const QString file = dir.filePath(QStringLiteral("saved%1.docx").arg(++opened)), other = dir.filePath(QStringLiteral("other%1.docx").arg(opened));
+        QVERIFY(w().saveTo(file));
+        QVERIFY(jp::testing::saveWithChartsChanged(file, other, change));
+        std::unique_ptr<Win> back(new Win);
+        QVERIFY(back->w.openFile(other));
+        win = std::move(back);
+        w().view()->refresh();
+        refresh();
+    }
     void reopen()
     {
         const QString file = dir.filePath(QStringLiteral("again%1.docx").arg(++opened));
@@ -11440,6 +11451,25 @@ private Q_SLOTS:
     {
         WriteSide a;
         WriteScenarios::aFormulaThatReadsAnotherSheetOfTheWorkbookWorks(a);
+    }
+    // A chart with data labels saved by another program opens the sheet, and one that can't open it shows its formula numbers read-only (see tests/chartgrowthhelpers.h).
+    // The file for the lead's check of a chart with data labels, a formula, and a series added (only when JO_REF_DIR names the folder).
+    void referenceFileOfAChartWithLabelsInWrite()
+    {
+        const QString ref = qEnvironmentVariable("JO_REF_DIR");
+        if (ref.isEmpty()) QSKIP("JO_REF_DIR is not set");
+        WriteSide a;
+        WriteScenarios::referenceFileOfAChartWithLabels(a, ref);
+    }
+    void aChartWithLabelsSavedByAnotherProgramStillOpensTheSheetInWrite()
+    {
+        WriteSide a;
+        WriteScenarios::aChartWithLabelsSavedByAnotherProgramStillOpensTheSheet(a);
+    }
+    void aChartWhoseNumbersAreFormulasAndCannotOpenInTheSheetShowsTheGridReadOnlyInWrite()
+    {
+        WriteSide a;
+        WriteScenarios::aChartWhoseNumbersAreFormulasAndCannotOpenInTheSheetShowsTheGridReadOnly(a);
     }
     void thePanelAtItsLeastSizeShowsEverythingItNeedsInWrite()
     {
