@@ -512,6 +512,7 @@ private Q_SLOTS:
             },
             [&] { return QStringLiteral("%1;%2;%3").arg(w.editor()->isModified()).arg(w.editor()->undoStack()->index()).arg(w.editor()->doc()->item(item) != nullptr); }, &toTheSheet, &ends, &windows);
         QVERIFY(toTheSheet > 30);
+        QVERIFY2(ends.contains(QStringLiteral("F12")), "Save As (F12) ends the visit first");
     }
 
     void theClipboardButtonsOfTheWindowAreOffWhileTheVisitIsOpen()

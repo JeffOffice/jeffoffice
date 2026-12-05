@@ -169,7 +169,7 @@ inline void checkFormatButtonsWork(jp::Ribbon *r, jp::PageSheetEdit *visit, cons
         QVERIFY2(undo->index() == steps + 1, c.id);   // (one step of the sheet's undo)
         if (c.changesWords) QVERIFY2(pagesheet::shown(pane, QStringLiteral("B2")) != was, c.id);
         else QVERIFY2(action->isChecked() != lit, c.id);   // (lit on a cell that has it, off on one that has not)
-        QTRY_VERIFY2(pane->view()->hasFocus(), c.id);
+        QTRY_VERIFY2(visit->isOpen() && visit->pane() && visit->pane()->view()->hasFocus(), c.id);
         QCOMPARE(pageSteps(), pageBefore);   // (nothing reaches the page's undo while the grid is open)
         undo->undo();
         QCOMPARE(pagesheet::shown(pane, QStringLiteral("B2")), was);

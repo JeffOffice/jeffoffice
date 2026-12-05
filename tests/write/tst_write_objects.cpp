@@ -1105,6 +1105,7 @@ private Q_SLOTS:
             &win.w, [&]() -> PageSheetEdit * { return beginVisit(win, r); },
             [&] { return QStringLiteral("%1;%2;%3").arg(win.w.isModified()).arg(qHash(win.w.document()->toDocx())).arg(win.objectsNow().size()); }, &toTheSheet, &ends, &windows);
         QVERIFY(toTheSheet > 30);
+        QVERIFY2(ends.contains(QStringLiteral("F12")), "Save As (F12) ends the visit first");
     }
 
     void theClipboardButtonsOfTheWindowAreOffWhileTheVisitIsOpen()
