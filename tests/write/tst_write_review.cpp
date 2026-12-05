@@ -7775,7 +7775,7 @@ private Q_SLOTS:
                 }
                 // (An object put in the text goes in a paragraph of its own, and that paragraph's break is recorded as it was before: the object is not. In a table's cell nothing is.)
                 const bool objectInText = scenario == 0 && (id.startsWith(QLatin1String("insert.chart.")) || id.startsWith(QLatin1String("insert.equation")) || id.startsWith(QLatin1String("insert.textBox.")) ||
-                                                           id == QLatin1String("insert.drawingCanvas") || id.startsWith(QLatin1String("mail.rule.")));
+                                                           id == QLatin1String("insert.drawingCanvas") || id.startsWith(QLatin1String("insert.worksheet")) || id.startsWith(QLatin1String("mail.rule.")));
                 if (const QByteArray a = strictForm(on.after, objectInText), b = strictForm(off.after, false); a != b) {
                     int at = 0;
                     while (at < a.size() && at < b.size() && a[at] == b[at]) ++at;
