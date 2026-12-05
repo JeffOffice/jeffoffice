@@ -953,7 +953,15 @@ struct Shape {
 bool isUsualValue(const QString &name, const QString &value)
 {
     return (name == QLatin1String("strike") && value == QLatin1String("noStrike")) || (name == QLatin1String("u") && value == QLatin1String("none")) || (name == QLatin1String("baseline") && value == QLatin1String("0")) ||
-           (name == QLatin1String("cap") && value == QLatin1String("none")) || (name == QLatin1String("vert") && value == QLatin1String("horz"));
+           (name == QLatin1String("cap") && (value == QLatin1String("none") || value == QLatin1String("flat"))) || (name == QLatin1String("vert") && value == QLatin1String("horz")) ||
+           (name == QLatin1String("rot") && value == QLatin1String("-60000000"));   // (a flat end of a line; the turn that stands for "as the chart sees fit": the model keeps neither)
+}
+
+// An element with nothing in it that says nothing: an effect list with no effect (not a shadow the style would give, but there is none drawn of it), and the end of a paragraph with no properties.
+bool isEmptyNothing(const QDomElement &e)
+{
+    const QString name = e.localName();
+    return (name == QLatin1String("effectLst") || name == QLatin1String("endParaRPr")) && !e.hasChildNodes() && e.attributes().isEmpty();
 }
 
 // An element that is a flag, and false.
@@ -984,6 +992,7 @@ void collect(const QDomElement &e, Shape *out, int depth, QStringList &path)
     }
     const QString name = e.localName();
     if (name == QLatin1String("printSettings")) return;   // (how it is printed: not kept, not a chart's look)
+    if (isEmptyNothing(e)) return;   // (kept where the model holds it, else left out when the part is written: no look is in it)
     if (name == QLatin1String("extLst") && (path.contains(QStringLiteral("dLbl")) || path.contains(QStringLiteral("dLbls")))) return;   // (a label of a point is kept as the file wrote it, extensions and all)
     if (name == QLatin1String("extLst")) {
         // extensions: only those that hold nothing but an identifier of the chart or of a series, or the series a filter leaves out (which are looked through like the others)

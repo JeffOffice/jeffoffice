@@ -241,6 +241,66 @@ private Q_SLOTS:
         QVERIFY(!chartSvg(comboChart(), QSizeF(480, 288)).contains("alpha"));
     }
 
+    // What another program writes that says nothing is no loss (Dec 5, a document saved by another program: an empty effect list in the shape properties of the data labels made Edit Data fall back to the
+    // grid of numbers): an empty effect list, the end of a paragraph with no properties, the turn that stands for "as the chart sees fit", and a flat line end. What says something stays one.
+    // Each is also read and written again: it is dropped by the writer (the model has no place for it) or kept as it was (the series' own effect list), and the part written is still fully modeled.
+    void anElementThatIsEmptyAndSaysNothingIsNoLoss()
+    {
+        Chart c = comboChart();
+        c.plots[0].series[0].labels.value = true;
+        const QByteArray plain = writeChartPart(c);
+        QVERIFY(chartIsFullyModeled(plain, nullptr));
+        QVERIFY(plain.contains("<a:ln w=") && plain.contains("<a:bodyPr/>") && plain.contains("</a:p>"));
+        auto put = [&](const QByteArray &from, const QByteArray &to, int after = 0) {
+            QByteArray out = plain;
+            int at = out.indexOf(from, after);
+            // (a line that has an end of its own already is not the one: a line end is said once)
+            while (from == "<a:ln w=" && at >= 0 && out.mid(at, int(out.indexOf('>', at)) - at).contains("cap=")) at = int(out.indexOf(from, at + 1));
+            Q_ASSERT(at >= 0);
+            return out.replace(at, from.size(), to);
+        };
+        const int ser = int(plain.indexOf("<c:ser>"));
+        const int seriesShape = int(plain.indexOf("</c:spPr>", ser));
+        QVERIFY(ser >= 0 && seriesShape > ser);
+        struct Case {
+            const char *what;
+            QByteArray xml;
+            bool kept;   // the empty element is in the part written again
+            QByteArray element;
+        };
+        const QVector<Case> cases{
+            {"an empty effect list in the labels' shape properties", put("<c:dLbls>", "<c:dLbls><c:spPr><a:noFill/><a:ln><a:noFill/></a:ln><a:effectLst/></c:spPr>"), false, "<a:effectLst/>"},
+            {"an empty effect list in a series' shape properties", put("</c:spPr>", "<a:effectLst/></c:spPr>", ser), true, "<a:effectLst/>"},
+            {"the end of a paragraph with no properties", put("</a:p>", "<a:endParaRPr/></a:p>"), false, "<a:endParaRPr/>"},
+            {"the turn that means as the chart sees fit", put("<a:bodyPr/>", "<a:bodyPr rot=\"-60000000\" vert=\"horz\"/>"), false, "-60000000"},
+            {"a flat line end", put("<a:ln w=", "<a:ln cap=\"flat\" w="), false, "cap=\"flat\""},
+        };
+        for (const Case &k : cases) {
+            QString why;
+            QVERIFY2(chartLosses(k.xml, false).isEmpty(), qPrintable(QLatin1String(k.what) + QLatin1String(": ") + chartLosses(k.xml, false).join(QLatin1Char('|'))));
+            QVERIFY2(chartIsFullyModeled(k.xml, &why), qPrintable(QLatin1String(k.what) + QLatin1String(": ") + why));
+            Chart r;
+            QString err;
+            QVERIFY2(readChart(k.xml, defaultTheme(), ColorMap(), &r, &err), qPrintable(err));
+            const QByteArray again = writeChartPart(r);
+            QVERIFY2(chartIsFullyModeled(again, nullptr), k.what);
+            QVERIFY2(again.contains(k.element) == k.kept, k.what);
+            QCOMPARE(again.contains("<a:effectLst/>"), k.kept && k.element == "<a:effectLst/>");
+            QCOMPARE(r.plots[0].series[0].values, (QVector<double>{10, 20, 30}));
+        }
+        // an effect list with an effect in it, and an end of a paragraph that has a size, are not nothing
+        const QByteArray shadow = put("<c:dLbls>", "<c:dLbls><c:spPr><a:effectLst><a:outerShdw blurRad=\"50800\"/></a:effectLst></c:spPr>");
+        QString why;
+        QVERIFY(!chartIsFullyModeled(shadow, &why));
+        QCOMPARE(why, QStringLiteral("effectLst"));
+        const QByteArray sized = put("</a:p>", "<a:endParaRPr sz=\"2000\"/></a:p>");
+        QVERIFY(!chartIsFullyModeled(sized, &why));
+        QVERIFY2(why.startsWith(QStringLiteral("endParaRPr")), qPrintable(why));
+        // a turn that is a real one is the model's (kept), so it is no loss either, and it is written back
+        const QByteArray turned = put("<a:bodyPr/>", "<a:bodyPr rot=\"-2700000\" vert=\"horz\"/>");
+        QVERIFY(chartIsFullyModeled(turned, nullptr));
+    }
+
     // Display units of a value axis (c:dispUnits): written after the axis' units, read back, and the labels drawn divided by the unit.
     void displayUnitsAreKeptAndDrawn()
     {
