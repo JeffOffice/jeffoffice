@@ -5,10 +5,12 @@
 
 #include "app/objects.h"
 #include "app/pagesheetedit.h"
+#include "app/worksheetgrid.h"
 #include "core/fonts.h"
 #include "grid/gridview.h"
 #include "io/zip.h"
 #include "ole/embedobj.h"
+#include "office/package.h"
 #include "sheet/blankbook.h"
 #include "sheet/cellref.h"
 #include "sheet/rangebook.h"
@@ -188,6 +190,23 @@ private Q_SLOTS:
         QVERIFY(parts.contains(QStringLiteral("xl/workbook.xml")));
     }
 
+    // What the picker says of its size is counted in words: "1 column by 1 row", never "1 columns by 1 rows".
+    void thePickerSaysItsSizeInCountedWords()
+    {
+        WorksheetGrid grid;
+        QCOMPARE(grid.description(), QStringLiteral("Worksheet size"));
+        QTest::keyClick(&grid, Qt::Key_Right);   // (the first arrow chooses 1 by 1)
+        QCOMPARE(grid.description(), QStringLiteral("Worksheet size: 1 column by 1 row"));
+        // (the plural wording is the translation's: here the counts and the singular rows are what is checked)
+        QTest::keyClick(&grid, Qt::Key_Right);
+        QVERIFY(grid.description().startsWith(QLatin1String("Worksheet size: 2 column")));
+        QVERIFY(grid.description().endsWith(QLatin1String(" by 1 row")));
+        QTest::keyClick(&grid, Qt::Key_Down);
+        QVERIFY(grid.description().startsWith(QLatin1String("Worksheet size: 2 column")));
+        QVERIFY(grid.description().endsWith(QLatin1String(" by 2 row")) || grid.description().endsWith(QLatin1String(" by 2 rows")));
+        QCOMPARE(grid.accessibleName(), grid.description());
+    }
+
     void aBlankWorksheetHasLimits()
     {
         QString why;
@@ -239,6 +258,47 @@ private Q_SLOTS:
         QCOMPARE(again.b1, QStringLiteral("big"));
         QVERIFY(again.bold);
         QVERIFY(again.percent);
+    }
+
+    // A workbook with no styles part is read and drawn exactly as it always was (the lists a look is taken from are empty, so the usual font and column width are the ones drawn), and the cells keep a plain look.
+    void aWorkbookWithNoStylesPartIsReadAsItAlwaysWas()
+    {
+        office::Package package;
+        Workbook book;
+        QString why;
+        QVERIFY2(package.readLazy(bookWithoutStyles(), &why) && book.open(package, &why), qPrintable(why));
+        QVERIFY(book.stylesPart().isEmpty());
+        QVERIFY(book.stylesMissing());
+        const Styles &styles = book.styles();
+        QVERIFY(styles.fonts.isEmpty());
+        QVERIFY(styles.fills.isEmpty());
+        QVERIFY(styles.borders.isEmpty());
+        QVERIFY(styles.formats.isEmpty());
+        QVERIFY(styles.fontNameOf(styles.font(0)) == styles.minorFont);
+    }
+
+    // When a format is first needed the part is made with a plain first entry in each list: the font has no name (what was drawn before), cells that were plain stay plain, and the part is the one the file now has.
+    void theMadeStylesPartKeepsThePlainLookOfEveryCell()
+    {
+        const PageSheetEdit::Result r = visitAndFormat(bookWithoutStyles());
+        QVERIFY(r.changed);
+        const QMap<QString, QByteArray> parts = partsOf(r.bytes);
+        const QString styles = QString::fromUtf8(parts.value(QStringLiteral("xl/styles.xml")));
+        QVERIFY(!styles.isEmpty());
+        const int fonts = styles.indexOf(QLatin1String("<fonts"));
+        const QString firstFont = styles.mid(fonts, styles.indexOf(QLatin1String("</font>"), fonts) - fonts);
+        QVERIFY2(!firstFont.contains(QLatin1String("<name")), qPrintable(firstFont));
+        QVERIFY(styles.contains(QLatin1String("gray125")));   // (the second fill every reader reserves)
+        Host host;
+        PageSheetEdit e;
+        QVERIFY(e.begin(&host.w, r.bytes, kW, kH, {QRect(10, 60, 450, 250), 1}));
+        FormatChange bold;
+        bold.bold = true;
+        QVERIFY(matches(e.pane(), QStringLiteral("B1"), bold));
+        QVERIFY(!matches(e.pane(), QStringLiteral("A1"), bold));   // (typed, with no format: the plain look)
+        QVERIFY(!matches(e.pane(), QStringLiteral("C1"), bold));   // (the number the file had)
+        QCOMPARE(shownAt(*e.pane(), QStringLiteral("C1")), QStringLiteral("5"));
+        e.endNow();
     }
 
     // The same bytes with no format asked for are left as they were: no styles part is made for nothing.

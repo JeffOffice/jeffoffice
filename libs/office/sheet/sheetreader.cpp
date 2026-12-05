@@ -10,7 +10,6 @@
 #include "sheet/xmlscan.h"
 #include "sheet/customviews.h"
 #include "sheet/builtinstyles.h"
-#include "sheet/blankbook.h"
 
 #include "calc/numfmt.h"
 #include "sheet/rowskip.h"
@@ -31,7 +30,6 @@
 #include "sheet/pagesetup.h"
 #include "sheet/sparkline.h"
 
-#include <QBuffer>
 #include <QCoreApplication>
 #include <QCryptographicHash>
 #include <QFile>
@@ -2564,25 +2562,8 @@ bool Workbook::open(const Package &package, QString *error, const Limits &limits
         m_dxfFileCount = qint32(m_dxfsInFile);
         break;
     }
-    // A file with no styles part (a workbook another program wrote with none, or an older one of ours) is read as having the minimal one, which a save then writes when a format needs a place to go.
-    if (m_stylesPart.isEmpty()) {
-        QByteArray minimal = minimalStylesXml();
-        QBuffer device(&minimal);
-        device.open(QIODevice::ReadOnly);
-        if (readStyles(&device, limits, &m_styles, nullptr)) {
-            m_stylesPart = baseStylesPart();
-            m_stylesMade = true;
-            m_formatsInFile = m_styles.formats.size();
-            m_fontsInFile = m_styles.fonts.size();
-            m_fillsInFile = m_styles.fills.size();
-            m_bordersInFile = m_styles.borders.size();
-            m_styleXfsInFile = m_styles.styleXfs.size();
-            m_dxfsInFile = m_styles.dxfs.size();
-            m_dxfFileCount = qint32(m_dxfsInFile);
-        } else {
-            m_styles = Styles();
-        }
-    }
+    // A file with no styles part (a workbook another program wrote with none, or an older one of ours) is read and drawn exactly as it always was; a save writes the part, from nothing, only when a format is added.
+    m_stylesMissing = m_stylesPart.isEmpty();
     // The theme: the colors the styles name by place. A part that is missing or can't be read leaves the usual ones.
     const QVector<Relationship> themes = package.relationshipsOfType(main, QStringLiteral("/theme"));
     for (const Relationship &rel : themes) {
@@ -3263,8 +3244,35 @@ int firstEqual(const QVector<T> &list, std::unordered_multimap<quint64, quint32>
 
 } // namespace
 
+// A workbook that came with no styles part is drawn with the lists empty, as it always was. The first format added to it gives each list its first entries, the ones the part that a save then
+// writes (emptyStylesXml) holds, so that what is added goes after them and a cell with no format of its own keeps the plain look.
+void Workbook::seedMissingStyles()
+{
+    if (!m_stylesMissing || !m_stylesPart.isEmpty() || m_stylesSeeded) return;
+    m_stylesSeeded = true;
+    FillSpec reserved;
+    reserved.pattern = PatternKind::Gray125;
+    m_styles.fonts = {FontSpec()};
+    m_styles.fills = {FillSpec(), reserved};
+    m_styles.borders = {BorderSpec()};
+    m_styles.formats = {CellFormat()};
+    m_styles.cellXfs = {0};
+    m_styles.styleXfs = {CellFormat()};
+    CellStyleName normal;
+    normal.name = QStringLiteral("Normal");
+    normal.builtin = 0;
+    m_styles.cellStyles = {normal};
+    m_fontsInFile = 1;
+    m_fillsInFile = 2;
+    m_bordersInFile = 1;
+    m_formatsInFile = 1;
+    m_styleXfsInFile = 1;
+    m_fontIndexMade = m_fillIndexMade = m_borderIndexMade = m_formatIndexMade = false;
+}
+
 quint32 Workbook::fontPlace(const FontSpec &font)
 {
+    seedMissingStyles();
     const int found = firstEqual(m_styles.fonts, &m_fontIndex, &m_fontIndexMade, font, &m_placeComparisons);
     if (found >= 0) return quint32(found);
     if (m_styles.fonts.size() >= kMaxFontsMade) {
@@ -3660,6 +3668,7 @@ qint32 Workbook::dxfForColor(const ColorSpec &color, bool font)
 
 quint32 Workbook::fillPlace(const FillSpec &fill)
 {
+    seedMissingStyles();
     const int found = firstEqual(m_styles.fills, &m_fillIndex, &m_fillIndexMade, fill, &m_placeComparisons);
     if (found >= 0) return quint32(found);
     if (m_styles.fills.size() >= kMaxFillsMade) {
@@ -3679,6 +3688,7 @@ quint32 Workbook::fillPlace(const FillSpec &fill)
 
 quint32 Workbook::borderPlace(const BorderSpec &border)
 {
+    seedMissingStyles();
     const int found = firstEqual(m_styles.borders, &m_borderIndex, &m_borderIndexMade, border, &m_placeComparisons);
     if (found >= 0) return quint32(found);
     if (m_styles.borders.size() >= kMaxBordersMade) {
@@ -3698,6 +3708,7 @@ quint32 Workbook::borderPlace(const BorderSpec &border)
 
 quint32 Workbook::findOrAddFormat(quint32 base, const CellFormat &format)
 {
+    seedMissingStyles();
     if (!m_formatIndexMade) {
         m_formatIndex.clear();
         m_formatIndex.reserve(size_t(m_styles.formats.size()) * 2);
@@ -3724,6 +3735,7 @@ quint32 Workbook::findOrAddFormat(quint32 base, const CellFormat &format)
 
 quint32 Workbook::formatWithNumberFormat(quint32 base, int numFmtId)
 {
+    seedMissingStyles();
     if (m_styles.formats.isEmpty()) return base;
     if (base >= quint32(m_styles.formats.size())) base = 0;
     if (m_styles.formats[int(base)].numFmtId == numFmtId) return base;
@@ -3802,6 +3814,7 @@ CellFormat Workbook::changedFormat(CellFormat f, const FormatChange &c)
 
 quint32 Workbook::formatWith(quint32 base, const FormatChange &c)
 {
+    seedMissingStyles();
     if (m_styles.formats.isEmpty()) return base;
     if (base >= quint32(m_styles.formats.size())) base = 0;
     const CellFormat f = changedFormat(m_styles.formats[int(base)], c);

@@ -16,7 +16,10 @@ struct BlankDefaults {
 };
 // (a font name with a character a name can't have, a size outside 1 to 409, or a count outside 1 to 255 is the usual one)
 QByteArray blankWorkbookBytes(const BlankDefaults &defaults = BlankDefaults());
-// The styles part of that package alone: what a workbook that came with none is read as having, so that a format added to it has a place to go (the part is made when it is saved).
+// The styles part of that package alone.
 QByteArray minimalStylesXml(const BlankDefaults &defaults = BlankDefaults());
+// A styles part that holds only the first of each list a format goes into (a font with no name, as a workbook with no styles is drawn; the two fills every reader reserves; a border, a
+// cell format, and the Normal style with nothing in them): what a save writes for a workbook that came with none, when a format is first added, so that the formats have a place to go.
+QByteArray emptyStylesXml();
 
 } // namespace jp::office::sheet

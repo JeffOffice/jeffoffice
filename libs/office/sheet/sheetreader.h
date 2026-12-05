@@ -339,8 +339,8 @@ public:
     bool hasMetadataPart() const;
     QString sharedStringsPart() const { return m_sharedPart; }
     QString stylesPart() const { return m_stylesPart; }
-    // The file had no styles part and is read as having the minimal one (minimalStylesXml): a save that changes a format writes it, with its relationship and type.
-    bool stylesMade() const { return m_stylesMade; }
+    // The file had no styles part (it is read and drawn as it always was): a save that adds a format writes one, with its relationship and type, and puts the formats in it (see emptyStylesXml).
+    bool stylesMissing() const { return m_stylesMissing; }
     // The number of strings in the shared strings part and of cell formats in the styles part when the workbook was opened (or last saved): what is added to either afterwards goes at the end.
     qint64 sharedStringsInFile() const { return m_sharedInFile; }
     qint64 cellFormatsInFile() const { return m_formatsInFile; }
@@ -581,7 +581,7 @@ private:
     std::shared_ptr<const Package> m_objectPackage;
     std::shared_ptr<const std::vector<std::vector<HeldObject>>> m_heldObjects;
     QString m_mainPart, m_sharedPart, m_stylesPart;
-    bool m_stylesMade = false;
+    bool m_stylesMissing = false, m_stylesSeeded = false;
     qint64 m_sharedInFile = 0, m_formatsInFile = 0;
     QStringList m_sharedAdded;
     QHash<QString, qint32> m_sharedAddedAt;
@@ -604,6 +604,7 @@ private:
     qint64 m_fontsInFile = 0, m_fillsInFile = 0, m_bordersInFile = 0, m_styleXfsInFile = 0;
     std::unordered_multimap<quint64, quint32> m_formatIndex;   // the cell formats by a hash of what they are, to find an equal one (made when first needed)
     bool m_formatIndexMade = false;
+    void seedMissingStyles();
     quint32 fontPlace(const FontSpec &font);
     quint32 fillPlace(const FillSpec &fill);
     quint32 borderPlace(const BorderSpec &border);

@@ -22,6 +22,18 @@ QByteArray minimalStylesXml(const BlankDefaults &defaults)
                      "<cellStyles count=\"1\"><cellStyle name=\"Normal\" xfId=\"0\" builtinId=\"0\"/></cellStyles></styleSheet>";
 }
 
+QByteArray emptyStylesXml()
+{
+    const QString main = QStringLiteral("http://schemas.openxmlformats.org/spreadsheetml/2006/main");
+    const QByteArray head = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n";
+    return head + "<styleSheet xmlns=\"" + main.toUtf8() + "\"><fonts count=\"1\"><font><sz val=\"11\"/></font></fonts>"
+                  "<fills count=\"2\"><fill><patternFill patternType=\"none\"/></fill><fill><patternFill patternType=\"gray125\"/></fill></fills>"
+                  "<borders count=\"1\"><border><left/><right/><top/><bottom/><diagonal/></border></borders>"
+                  "<cellStyleXfs count=\"1\"><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\"/></cellStyleXfs>"
+                  "<cellXfs count=\"1\"><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\"/></cellXfs>"
+                  "<cellStyles count=\"1\"><cellStyle name=\"Normal\" xfId=\"0\" builtinId=\"0\"/></cellStyles></styleSheet>";
+}
+
 QByteArray blankWorkbookBytes(const BlankDefaults &defaults)
 {
     using office::PackageWriter;

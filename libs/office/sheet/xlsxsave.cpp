@@ -4039,9 +4039,19 @@ bool saveXlsx(const Workbook &book, const SaveChanges &requested, QByteArray *ou
     if (!changes.newCellFormats.isEmpty() || !changes.newNumberFormats.isEmpty() || !changes.newFonts.isEmpty() || !changes.renamedFonts.empty() || !changes.newFills.isEmpty() || !changes.newBorders.isEmpty() || !changes.newStyles.isEmpty() || !changes.changedStyles.isEmpty() || !changes.styleVisibility.isEmpty() || !changes.newDxfs.isEmpty() || !changes.newTableStyles.isEmpty()) {
         const int index = entryOfPart(book.stylesPart());
         QByteArray xml, patched;
-        if (index < 0 && book.stylesMade()) {
-            // (a file that came with no styles part: the minimal one the workbook was read as having is written, with the workbook's link to it and its type, and the formats go into that)
-            if (!patchStyles(minimalStylesXml(), changes, &patched, &why)) return fail(why);
+        if (index < 0 && book.stylesMissing()) {
+            // (a file that came with no styles part: a part holding only the default of each list is written, with the workbook's link to it and its type, and the formats go into that)
+            if (!patchStyles(emptyStylesXml(), changes, &patched, &why)) return fail(why);
+            QString madePart;
+            {
+                const QString mainName = book.mainPart().startsWith(QLatin1Char('/')) ? book.mainPart() : QLatin1Char('/') + book.mainPart();
+                const QString folder = mainName.left(mainName.lastIndexOf(QLatin1Char('/')) + 1);
+                for (int n = 0; n < 100 && madePart.isEmpty(); ++n) {
+                    const QString candidate = folder + (n == 0 ? QStringLiteral("styles.xml") : QStringLiteral("styles%1.xml").arg(n));
+                    if (!entryAt.contains(plain(candidate.mid(1)))) madePart = candidate;
+                }
+                if (madePart.isEmpty()) return fail(QCoreApplication::translate("jp::office::sheet::Save", "The styles part is not in the file."));
+            }
             int typesEntry = -1;
             for (int i = 0; i < directory.size(); ++i)
                 if (plain(directory[i].name) == QLatin1String("[content_types].xml")) {
@@ -4055,14 +4065,14 @@ bool saveXlsx(const Workbook &book, const SaveChanges &requested, QByteArray *ou
             QByteArray types, rels, newTypes, newRels;
             const bool haveTypes = typesEntry >= 0 && (replaced.contains(typesEntry) ? (types = replaced.value(typesEntry), true) : inflate(typesEntry, &types));
             const bool haveRels = relsEntry >= 0 && (replaced.contains(relsEntry) ? (rels = replaced.value(relsEntry), true) : inflate(relsEntry, &rels));
-            const QString target = relativeTarget(book.mainPart(), book.stylesPart());
+            const QString target = relativeTarget(book.mainPart(), madePart);
             if (!haveTypes || !haveRels
-                || !addContentOverride(types, book.stylesPart(), QStringLiteral("application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"), &newTypes)
+                || !addContentOverride(types, madePart, QStringLiteral("application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"), &newTypes)
                 || !addRelationship(rels, QStringLiteral("rIdMadeStyles"), QStringLiteral("styles"), target, &newRels))
                 return fail(QCoreApplication::translate("jp::office::sheet::Save", "The styles part is not in the file."));
             replaced.insert(typesEntry, newTypes);
             replaced.insert(relsEntry, newRels);
-            newEntries.emplace_back(book.stylesPart().startsWith(QLatin1Char('/')) ? book.stylesPart().mid(1) : book.stylesPart(), patched);
+            newEntries.emplace_back(madePart.mid(1), patched);
         } else {
             if (index < 0 || !inflate(index, &xml)) return fail(QCoreApplication::translate("jp::office::sheet::Save", "The styles part is not in the file."));
             if (!patchStyles(xml, changes, &patched, &why)) return fail(why);

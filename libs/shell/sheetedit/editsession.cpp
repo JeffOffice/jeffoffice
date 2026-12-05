@@ -1969,7 +1969,7 @@ bool EditSession::takeSnapshot(Snapshot *out, QString *why, bool pivotParts, con
     book.beginDxfSave();   // (the places in the file that an earlier try gave are given again)
     SaveChanges &changes = out->changes;
     const bool hasShared = !book.sharedStringsPart().isEmpty();
-    const bool hasStyles = !book.stylesPart().isEmpty();
+    const bool hasStyles = !book.stylesPart().isEmpty() || book.stylesMissing();
     bool resultMissing = false;
     // the cells marked as changed are named by the ids of their rows and columns; the file wants places, in order (a cell in a row or column that is deleted is not in the file as it is saved)
     struct Marked {
