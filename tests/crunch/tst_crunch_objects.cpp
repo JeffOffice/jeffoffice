@@ -7,6 +7,7 @@
 #include "../withdialog.h"
 #include "app/crunchwindow.h"
 #include "app/objects.h"
+#include "sheet/rangebook.h"
 #include "app/objectsdialog.h"
 #include "app/theme.h"
 #include "core/fonts.h"
@@ -348,6 +349,83 @@ private Q_SLOTS:
         QCOMPARE(made->kind(), ole::Kind::Sheet);
         QCOMPARE(objects::kindWords(*made), QStringLiteral("Spreadsheet range"));
         QVERIFY(QImage::fromData(made->previewPng, "PNG").width() > 0);
+    }
+
+    // A copy with more cells than a page's worksheet holds is told, once, that it goes to a page as text only; a copy that fits says nothing of the kind.
+    void aCopyTooLargeToKeepItsLookSaysSo()
+    {
+        EditWindow e;
+        QVERIFY(e.open(sheetOf({"A1=1", "B1=2"})));
+        QVERIFY(e.settle());
+        const qint64 most = jp::office::sheet::kMostRangeCells;
+        e.view()->selectRange(0, 0, 9, 9);
+        e.win.w.act(QStringLiteral("edit.copy"))->trigger();
+        QTRY_COMPARE(e.win.w.statusText(), QStringLiteral("Ready"));
+        e.view()->selectRange(0, 0, quint32(most / 25), 24);   // (25 columns of most/25 + 1 rows: over the most)
+        e.win.w.act(QStringLiteral("edit.copy"))->trigger();
+        QTRY_VERIFY(e.win.w.statusText().contains(QLatin1String("text only")));
+        QApplication::clipboard()->clear();
+    }
+
+    // A range copied in the window comes to a page as a worksheet that keeps its look: fills, bold, a border, number formats (a number stays a number), a column's width, a row's height, and a merge.
+    void aCopiedRangeBringsItsLookAsAWorksheet()
+    {
+        using namespace jp::office::sheet;
+        EditWindow e;
+        QVERIFY(e.open(sheetOf({"A1=Region", "B1=Sales", "C1=Rate", "A2=North", "B2=1200", "C2=%0.25", "A3=Total"})));
+        QVERIFY(e.settle());
+        crunch::EditSession *s = e.win.w.session();
+        FormatChange head;
+        head.bold = true;
+        head.fontColor = ColorSpec::fromRgb(0xFFFFFF);
+        FillSpec shade;
+        shade.pattern = PatternKind::Solid;
+        shade.fg = ColorSpec::fromRgb(0xC80000);
+        head.fill = shade;
+        QVERIFY(s->formatCells(0, rangeOf(QStringLiteral("A1:C1")), head, QStringLiteral("Format")).ok);
+        FormatChange money;
+        money.numberFormat = QStringLiteral("$#,##0.00");
+        QVERIFY(s->formatCells(0, rangeOf(QStringLiteral("B2")), money, QStringLiteral("Format")).ok);
+        FormatChange boxed;
+        BorderSide thick;
+        thick.style = BorderStyle::Thick;
+        thick.color = ColorSpec::fromRgb(0x0000FF);
+        boxed.bottom = thick;
+        QVERIFY(s->formatCells(0, rangeOf(QStringLiteral("A2")), boxed, QStringLiteral("Format")).ok);
+        crunch::EditSession::SizeChange wide;
+        wide.setSize = true;
+        wide.size = 30;
+        QVERIFY(s->resizeColumns(0, 0, 0, wide, QStringLiteral("Width")).ok);
+        crunch::EditSession::SizeChange tall;
+        tall.setSize = true;
+        tall.size = 40;
+        QVERIFY(s->resizeRows(0, 1, 1, tall, QStringLiteral("Height")).ok);
+        QVERIFY(s->mergeCells(0, rangeOf(QStringLiteral("A3:C3")), crunch::EditSession::MergeKind::Merge).ok);
+        QVERIFY(e.settle());
+        e.view()->selectRange(0, 0, 2, 2);
+        QApplication::clipboard()->clear();
+        e.win.w.act(QStringLiteral("edit.copy"))->trigger();
+        QTRY_VERIFY(objects::hasObject(QApplication::clipboard()->mimeData()));
+        const auto made = objects::objectOf(QApplication::clipboard()->mimeData());
+        QVERIFY(made);
+        QCOMPARE(made->kind(), ole::Kind::Sheet);
+        QMap<QString, QByteArray> parts;
+        QVERIFY(jp::readZip(made->partBytes, parts));
+        const QString sheet = QString::fromUtf8(parts.value(QStringLiteral("xl/worksheets/sheet1.xml")));
+        const QString styles = QString::fromUtf8(parts.value(QStringLiteral("xl/styles.xml")));
+        QVERIFY2(sheet.contains(QLatin1String("<mergeCell ref=\"A3:C3\"")), qPrintable(sheet.left(1500)));
+        QVERIFY(sheet.contains(QRegularExpression(QStringLiteral("<col [^>]*width=\"30(\\.0*)?\""))));
+        QVERIFY(sheet.contains(QRegularExpression(QStringLiteral("<row r=\"2\"[^>]*ht=\"40(\\.0*)?\""))));
+        QVERIFY(styles.contains(QLatin1String("<b/>")));
+        QVERIFY(styles.contains(QLatin1String("FFC80000")));
+        QVERIFY(styles.contains(QLatin1String("FFFFFFFF")));
+        QVERIFY(styles.contains(QLatin1String("thick")));
+        QVERIFY(styles.contains(QLatin1String("FF0000FF")));
+        QVERIFY(styles.contains(QLatin1String("$#,##0.00")));
+        // (numbers stay numbers: a value with no text type)
+        QVERIFY2(sheet.contains(QRegularExpression(QStringLiteral("<c r=\"B2\"(?![^>]*t=\")[^>]*><v>1200</v>"))), qPrintable(sheet.left(1500)));
+        QVERIFY2(sheet.contains(QRegularExpression(QStringLiteral("<c r=\"C2\"(?![^>]*t=\")[^>]*><v>0\\.25</v>"))), qPrintable(sheet.left(1500)));
+        QApplication::clipboard()->clear();
     }
 
     void copyingAChartOffersAChartObject()

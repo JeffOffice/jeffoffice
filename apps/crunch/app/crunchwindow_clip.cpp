@@ -321,6 +321,9 @@ void CrunchWindow::copyStep()
     publishClipboard(m_copy->text());
     m_copy.reset();
     if (!m_calculating && !m_loading) setStatus(tr("Ready"));
+    // (said once, as the copy is made: a range with more cells than a page's worksheet holds goes onto a page as its text, with no look)
+    if (m_pendingBorder.rows() * m_pendingBorder.cols() > office::sheet::kMostRangeCells)
+        setStatus(tr("This range has more cells than a worksheet on a page holds, so it goes onto a page as text only, with no look, and no more than %1 rows and %2 columns.").arg(objects::kMostRows).arg(objects::kMostColumns));
 }
 
 void CrunchWindow::publishClipboard(const QString &text)
