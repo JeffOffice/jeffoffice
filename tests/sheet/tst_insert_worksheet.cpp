@@ -18,9 +18,12 @@
 #include "sheetedit/loader.h"
 #include "sheetedit/sheetpane.h"
 #include "sheetedit/sheetpicture.h"
+#include "sheet/xlsxsave.h"
+#include "../pagesheethelpers.h"
 
 #include <cmath>
 #include <QApplication>
+#include <QRegularExpression>
 #include <QSignalSpy>
 #include <QTest>
 
@@ -89,12 +92,12 @@ bool matches(SheetPane *p, const QString &ref, const FormatChange &want)
 }
 
 // Does the visit's work on a workbook (a number, a formula, a percent, and bold) and gives back what the save kept.
-PageSheetEdit::Result visitAndFormat(const QByteArray &book, bool *started = nullptr)
+PageSheetEdit::Result visitAndFormat(const QByteArray &book, bool *started = nullptr, qint64 widthEmu = kW, qint64 heightEmu = kH)
 {
     Host host;
     PageSheetEdit e;
     QString why;
-    const bool began = e.begin(&host.w, book, kW, kH, {QRect(10, 60, 450, 250), 1}, &why);
+    const bool began = e.begin(&host.w, book, widthEmu, heightEmu, {QRect(10, 60, 450, 250), 1}, &why);
     if (started) *started = began;
     if (!began) return {};
     QSignalSpy done(&e, &PageSheetEdit::finished);
@@ -157,6 +160,30 @@ QByteArray bookWithoutStyles()
         rels.remove(start, end - start);
     }
     parts[QStringLiteral("xl/_rels/workbook.xml.rels")] = rels;
+    jp::ZipWriter z;
+    for (auto it = parts.begin(); it != parts.end(); ++it) z.add(it.key(), it.value(), true);
+    return z.finish();
+}
+
+// The cells a package's workbook says its frame shows (invalid when it names none that can be used).
+CellRange visibleAreaOf(const QByteArray &bytes)
+{
+    office::Package package;
+    Workbook book;
+    QString why;
+    if (!package.readLazy(bytes, &why) || !book.open(package, &why)) return CellRange();
+    return book.info().visibleArea;
+}
+
+// The package with its workbook part's visible-area entry replaced (a null `ref` takes it out).
+QByteArray withVisibleRef(const QByteArray &bytes, const QString &ref)
+{
+    QMap<QString, QByteArray> parts = partsOf(bytes);
+    QByteArray workbook = parts.value(QStringLiteral("xl/workbook.xml"));
+    const qsizetype at = workbook.indexOf("<oleSize");
+    if (at >= 0) workbook.remove(at, workbook.indexOf("/>", at) + 2 - at);
+    if (!ref.isNull()) workbook.replace("</workbook>", "<oleSize ref=\"" + ref.toUtf8() + "\"/></workbook>");
+    parts[QStringLiteral("xl/workbook.xml")] = workbook;
     jp::ZipWriter z;
     for (auto it = parts.begin(); it != parts.end(); ++it) z.add(it.key(), it.value(), true);
     return z.finish();
@@ -428,6 +455,162 @@ private Q_SLOTS:
         for (int y = 0; y < picture.image.height() && !found; ++y)
             for (int x = 0; x < picture.image.width() && !found; ++x) found = picture.image.pixelColor(x, y) == QColor(0xFF, 0xC8, 0x00);
         QVERIFY(found);
+    }
+
+    // A range copied in JeffCrunch with a wide column and a tall row (30, 20, and 12 characters; 40, 15, 60, and 15 points) has a frame as large as its cells are drawn: they fill it at natural size, and a frame
+    // one pixel narrower or lower is too small (the frame was 1.5 times too large each way). The text of a pasted range (the old way) is the same.
+    // fails when off: yes (the frame measured in 48 by 15 points to a cell)
+    void aCopiedRangeHasAFrameExactlyItsSize()
+    {
+        const auto copied = pagesheet::wideTallRangeObject();
+        QVERIFY(copied);
+        QVERIFY(pagesheet::frameIsExactly(copied->partBytes, copied->widthEmu, copied->heightEmu, 3, 4));
+        // (and the whole picture the page draws of it is that range: the last row and column are the range's own)
+        crunch::SheetPictureRequest request;
+        request.size = QSize(int(std::ceil(double(copied->widthEmu) / office::ole::kEmuPerPoint * office::ole::kPictureScale)), int(std::ceil(double(copied->heightEmu) / office::ole::kEmuPerPoint * office::ole::kPictureScale)));
+        request.visibleArea = true;
+        const crunch::SheetPictureResult drawn = crunch::paintSheetPicture(copied->partBytes, request);
+        QVERIFY(drawn.visibleFromFile);
+        QCOMPARE(drawn.zoom, 1.0);
+        QCOMPARE(drawn.visible.row2, qint64(3));
+        QCOMPARE(drawn.visible.col2, qint64(2));
+        const auto text = objects::rangeObject(objects::gridFromText(QStringLiteral("a\t1\nb\t2\nc\t3")));
+        QVERIFY(text);
+        QVERIFY(pagesheet::frameIsExactly(text->partBytes, text->widthEmu, text->heightEmu, 2, 3));
+    }
+
+    // A worksheet object names the cells its frame shows in its workbook part (the entry after the calculation settings, where the format puts it): the cells picked for a blank one, the range copied,
+    // and the text of a pasted range; JeffCrunch's own new workbook names none.
+    // fails when off: yes (no entry is written: the other programs draw their own window, and the cells show to row 10 and column G)
+    void aWorksheetObjectNamesTheCellsItShows()
+    {
+        auto named = [](const QByteArray &bytes) {
+            const QByteArray workbook = partsOf(bytes).value(QStringLiteral("xl/workbook.xml"));
+            const qsizetype calc = workbook.indexOf("<calcPr"), ole = workbook.indexOf("<oleSize");
+            return std::pair<bool, bool>(ole >= 0, calc >= 0 && ole > calc && workbook.indexOf("<oleSize", ole + 1) < 0);
+        };
+        const auto blank = objects::blankSheetObject(7, 10);
+        QVERIFY(blank);
+        QCOMPARE(named(blank->partBytes), (std::pair<bool, bool>(true, true)));
+        const CellRange seven = visibleAreaOf(blank->partBytes);
+        QVERIFY(seven.valid);
+        QCOMPARE(seven, [] { CellRange r; r.row1 = 0; r.col1 = 0; r.row2 = 9; r.col2 = 6; r.valid = true; return r; }());
+        QVERIFY(partsOf(blank->partBytes).value(QStringLiteral("xl/workbook.xml")).contains("<oleSize ref=\"A1:G10\"/>"));
+        const auto copied = pagesheet::wideTallRangeObject();
+        QVERIFY(copied);
+        QVERIFY(partsOf(copied->partBytes).value(QStringLiteral("xl/workbook.xml")).contains("<oleSize ref=\"A1:C4\"/>"));
+        QCOMPARE(named(copied->partBytes), (std::pair<bool, bool>(true, true)));
+        const auto text = objects::rangeObject(objects::gridFromText(QStringLiteral("a\t1\nb\t2\nc\t3")));
+        QVERIFY(text);
+        QVERIFY(partsOf(text->partBytes).value(QStringLiteral("xl/workbook.xml")).contains("<oleSize ref=\"A1:B3\"/>"));
+        QVERIFY(!partsOf(blankWorkbookBytes()).value(QStringLiteral("xl/workbook.xml")).contains("oleSize"));
+    }
+
+    // An entry that is missing, damaged, not from A1, outside the grid, or larger than any frame's cells is not used (the workbook is drawn as it always was), and no size is made from its numbers.
+    // fails when off: yes (the entry's limits removed: the huge ones are valid)
+    void aVisibleAreaThatCannotBeUsedIsLeftAlone()
+    {
+        const auto base = objects::blankSheetObject(3, 3);
+        QVERIFY(base);
+        QVERIFY(visibleAreaOf(withVisibleRef(base->partBytes, QStringLiteral("A1:F10"))).valid);
+        QVERIFY(visibleAreaOf(withVisibleRef(base->partBytes, QStringLiteral("$A$1:$F$10"))).valid);
+        const QStringList hostile = {QString(), QStringLiteral(""), QStringLiteral("garbage"), QStringLiteral("B2:G10"), QStringLiteral("A1:XFD1048576"), QStringLiteral("A1:A5000"), QStringLiteral("A1:IW5"),
+                                     QStringLiteral("A1:G10:H12"), QStringLiteral("A0:G10"), QStringLiteral("A1:XFE5"), QStringLiteral("A1:A1048577"), QString(100000, QLatin1Char('A')), QStringLiteral("A1:G-3")};
+        for (const QString &ref : hostile) {
+            const QByteArray bytes = withVisibleRef(base->partBytes, ref);
+            QVERIFY2(!visibleAreaOf(bytes).valid, qPrintable(ref.left(40)));
+            QVERIFY2(!crunch::visibleAreaPixels(bytes).isValid(), qPrintable(ref.left(40)));
+        }
+        // (and the picture of such a workbook is the one it always had: the cells in use from the top left, at no more than natural size)
+        crunch::SheetPictureRequest request;
+        request.size = QSize(192, 100);
+        request.visibleArea = true;
+        const crunch::SheetPictureResult plain = crunch::paintSheetPicture(withVisibleRef(base->partBytes, QStringLiteral("A1:XFD1048576")), request);
+        QVERIFY(!plain.image.isNull());
+        QVERIFY(!plain.visibleFromFile);
+        QCOMPARE(plain.zoom, 1.0);
+    }
+
+    // After a visit in this program, the picture of an object that names its cells (as an object made in another program does, with a frame of its own size) shows the same cells at the same scale as before,
+    // and the workbook still names them: the text is not drawn smaller, and nothing past the named cells is added.
+    // fails when off: yes (the picture drawn without the named cells: the frame shows more cells, at a smaller scale)
+    void aVisitKeepsTheCellsAndTheScaleOfAnObjectThatNamesThem()
+    {
+        const auto made = objects::blankSheetObject(6, 10);
+        QVERIFY(made);
+        // (a frame one and a half times the cells' own size, as another program's own window gives them)
+        const qint64 widthEmu = made->widthEmu * 3 / 2, heightEmu = made->heightEmu * 3 / 2;
+        auto request = [&] {
+            crunch::SheetPictureRequest r;
+            r.size = QSize(int(std::ceil(double(widthEmu) / office::ole::kEmuPerPoint * office::ole::kPictureScale)), int(std::ceil(double(heightEmu) / office::ole::kEmuPerPoint * office::ole::kPictureScale)));
+            r.visibleArea = true;
+            return r;
+        };
+        const crunch::SheetPictureResult before = crunch::paintSheetPicture(made->partBytes, request());
+        QVERIFY(!before.image.isNull());
+        QVERIFY(before.visibleFromFile);
+        QVERIFY2(before.zoom > 1.49 && before.zoom < 1.51, qPrintable(QString::number(before.zoom)));
+        const PageSheetEdit::Result r = visitAndFormat(made->partBytes, nullptr, widthEmu, heightEmu);
+        QVERIFY(r.changed);
+        const crunch::SheetPictureResult after = crunch::paintSheetPicture(r.bytes, request());
+        QVERIFY(after.visibleFromFile);
+        QCOMPARE(after.zoom, before.zoom);
+        QCOMPARE(after.visible.row2, qint64(9));
+        QCOMPARE(after.visible.col2, qint64(5));
+        QVERIFY(partsOf(r.bytes).value(QStringLiteral("xl/workbook.xml")).contains("<oleSize ref=\"A1:F10\"/>"));
+        // (the picture the visit kept is that one)
+        QImage kept;
+        kept.loadFromData(r.png, "PNG");
+        QCOMPARE(kept.size(), after.image.size());
+    }
+
+    // An object that names no cells is given the ones its frame showed when it is changed here (whole cells, from the top left), so that the programs that draw by them show those; typed cells that reach past
+    // them are taken in, and the picture is drawn by the entry it now has.
+    // fails when off: yes (no entry is written)
+    void aVisitNamesTheCellsAnObjectShowedWhenItNamedNone()
+    {
+        const QByteArray old = bookWithoutStyles();
+        QVERIFY(!visibleAreaOf(old).valid);
+        const PageSheetEdit::Result r = visitAndFormat(old);
+        QVERIFY(r.changed);
+        const CellRange named = visibleAreaOf(r.bytes);
+        QVERIFY(named.valid);
+        // (the frame is 216 by 144 points: at two pixels to a point, 432 by 288 pixels, which are 6 whole cells of 64 across and 14 whole cells of 20 down)
+        QCOMPARE(named.col2, quint32(5));
+        QCOMPARE(named.row2, quint32(13));
+        crunch::SheetPictureRequest request;
+        request.size = QSize(432, 288);
+        request.visibleArea = true;
+        const crunch::SheetPictureResult after = crunch::paintSheetPicture(r.bytes, request);
+        QVERIFY(after.visibleFromFile);
+        QVERIFY2(after.zoom >= 1.0 && after.zoom < 1.2, qPrintable(QString::number(after.zoom)));
+    }
+
+    // JeffCrunch's own save of an ordinary workbook writes no visible-area entry, and leaves the one a file has exactly as it is.
+    // fails when off: yes (the saver writes the entry without being asked, or drops the file's)
+    void aSaveOfAnOrdinaryWorkbookKeepsItsOwnVisibleArea()
+    {
+        for (const QString &ref : {QString(), QStringLiteral("A1:H12")}) {
+            const QByteArray bytes = ref.isNull() ? sheettest::buildXlsx({sheettest::worksheet(QStringLiteral("<row r=\"1\"><c r=\"A1\"><v>5</v></c></row>"))})
+                                                  : withVisibleRef(sheettest::buildXlsx({sheettest::worksheet(QStringLiteral("<row r=\"1\"><c r=\"A1\"><v>5</v></c></row>"))}), ref);
+            office::Package package;
+            Workbook book;
+            QString why;
+            QVERIFY2(package.readLazy(bytes, &why) && book.open(package, &why), qPrintable(why));
+            SaveChanges changes;
+            SavedCell cell;
+            cell.row = 0;
+            cell.col = 1;
+            cell.value.kind = SavedValue::Kind::Number;
+            cell.value.number = 7;
+            changes.sheets[0].cells.push_back(cell);
+            changes.fullCalcOnLoad = true;
+            QByteArray saved;
+            QVERIFY2(saveXlsx(book, changes, &saved, &why), qPrintable(why));
+            const QByteArray workbook = partsOf(saved).value(QStringLiteral("xl/workbook.xml"));
+            if (ref.isNull()) QVERIFY2(!workbook.contains("oleSize"), workbook.constData());
+            else QVERIFY2(workbook.contains("<oleSize ref=\"A1:H12\"/>"), workbook.constData());
+        }
     }
 
     // A range of text only (the old way a range was put in) is a whole workbook too.

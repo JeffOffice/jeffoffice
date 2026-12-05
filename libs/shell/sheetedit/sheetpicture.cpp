@@ -44,7 +44,16 @@ SheetPictureResult paintSheetPicture(const LoadedBook &book, const SheetPictureR
     GridLayout &layout = grid.layout();
 
     GridRange range = request.range;
-    if (request.wholeSheetRange) {
+    const jp::office::sheet::CellRange &named = book.book->info().visibleArea;
+    const bool fromFile = request.visibleArea && named.valid;
+    if (fromFile) {
+        // (the cells the workbook names, and the cells in use if they reach further)
+        quint32 rows = 0, cols = 0;
+        grid.usedExtent(&rows, &cols);
+        range.row1 = range.col1 = 0;
+        range.row2 = std::max<qint64>(named.row2, qint64(rows) - 1);
+        range.col2 = std::max<qint64>(named.col2, qint64(cols) - 1);
+    } else if (request.wholeSheetRange) {
         range.row1 = range.col1 = 0;
         quint32 rows = 0, cols = 0;
         grid.usedExtent(&rows, &cols);
@@ -63,7 +72,7 @@ SheetPictureResult paintSheetPicture(const LoadedBook &book, const SheetPictureR
     const double fit = std::min(roomW / std::max(unitsW, 1.0), roomH / std::max(unitsH, 1.0));
     layout.setFrozen(0, 0);
     layout.setSplit(0, 0);
-    layout.setZoom(std::clamp(std::min(fit, 1.0), GridLayout::kMinZoom, GridLayout::kMaxZoom));   // (never larger than natural size)
+    layout.setZoom(std::clamp(fromFile ? fit : std::min(fit, 1.0), GridLayout::kMinZoom, GridLayout::kMaxZoom));   // (never larger than natural size, but for cells the workbook names: they fill the frame)
     layout.setHeaders(request.headers, headerW, headerH);
     layout.setViewport(request.size);
     layout.setScroll(layout.cols.position(range.col1), layout.rows.position(range.row1));
@@ -84,7 +93,7 @@ SheetPictureResult paintSheetPicture(const LoadedBook &book, const SheetPictureR
     const QRect view(QPoint(0, 0), request.size);
     QRect shown = layout.rangeRect(range.row1, range.col1, range.row2, range.col2).intersected(view);
     // (a sheet that is smaller than the frame is drawn at its natural size from the top left, and the rest of the frame shows the sheet's own empty cells)
-    if (request.headers || request.wholeSheetRange) shown = view;
+    if (request.headers || request.wholeSheetRange || fromFile) shown = view;
     p.setClipRect(shown);
     painter.paint(&p, shown, options);
     p.end();
@@ -97,7 +106,56 @@ SheetPictureResult paintSheetPicture(const LoadedBook &book, const SheetPictureR
         out.drawn.row2 = std::min(range.row2, body.lastRow);
         out.drawn.col2 = std::min(range.col2, body.lastCol);
     }
+    if (request.visibleArea) {
+        out.visibleFromFile = fromFile;
+        out.visible = range;
+        if (!fromFile && !body.isEmpty()) {
+            // (the cells that fit whole in the picture: the last row and column are taken off when they are cut)
+            const double zoom = layout.zoom();
+            qint64 lastRow = body.lastRow, lastCol = body.lastCol;
+            const double toRow = double(layout.rows.position(lastRow + 1) - layout.rows.position(range.row1)) * zoom;
+            const double toCol = double(layout.cols.position(lastCol + 1) - layout.cols.position(range.col1)) * zoom;
+            if (toRow > roomH + 0.5 && lastRow > range.row1) --lastRow;
+            if (toCol > roomW + 0.5 && lastCol > range.col1) --lastCol;
+            out.visible.row2 = std::max(lastRow, range.row1);
+            out.visible.col2 = std::max(lastCol, range.col1);
+        }
+        out.visible.row2 = std::min<qint64>(out.visible.row2, jp::office::sheet::kMostVisibleRows - 1);
+        out.visible.col2 = std::min<qint64>(out.visible.col2, jp::office::sheet::kMostVisibleColumns - 1);
+    }
     return out;
+}
+
+QSize visibleAreaPixels(const QByteArray &bytes)
+{
+    using namespace jp::grid;
+    WorkbookLoader loader;
+    if (!loader.setInThread(true)) return QSize();
+    bool finished = false, ok = false;
+    QObject::connect(&loader, &WorkbookLoader::finished, &loader, [&](bool good, const QString &) {
+        finished = true;
+        ok = good;
+    });
+    QString why;
+    if (!loader.startBytes(bytes, &why) || !finished || !ok) return QSize();
+    const std::shared_ptr<LoadedBook> book = loader.result();
+    if (!book || !book->book || !book->calc) return QSize();
+    const jp::office::sheet::CellRange &named = book->book->info().visibleArea;
+    const int sheet = firstSheetToShow(book->book->info());
+    if (!named.valid || sheet < 0 || sheet >= int(book->book->info().sheets.size()) || size_t(sheet) >= book->geometry.size() || !book->geometry[size_t(sheet)]) return QSize();
+    GridData data;
+    data.styles = &book->book->styles();
+    data.strings = &book->book->sharedStrings();
+    data.dateSystem = book->book->info().dateSystem;
+    data.sheetIndex = sheet;
+    data.sheet = &book->calc->sheet(sheet);
+    data.calc = book->calc.get();
+    data.geometry = book->geometry[size_t(sheet)];
+    GridSheet grid;
+    grid.setData(data);
+    const GridLayout &layout = grid.layout();
+    if (named.row2 >= layout.rows.count() || named.col2 >= layout.cols.count()) return QSize();
+    return QSize(int(layout.cols.position(named.col2 + 1) - layout.cols.position(0)), int(layout.rows.position(named.row2 + 1) - layout.rows.position(0)));
 }
 
 SheetPictureResult paintSheetPicture(const QByteArray &bytes, const SheetPictureRequest &request)

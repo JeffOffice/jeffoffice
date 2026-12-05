@@ -427,6 +427,8 @@ struct SaveChanges {
     std::map<QString, std::function<QByteArray()>> producedParts;
     // Ask the program that opens the file to work every formula out again (a result that could not be worked out here is stale).
     bool fullCalcOnLoad = false;
+    // The cells an embedded workbook shows in its frame (the workbook part's oleSize ref, "A1:G10"): written when not empty, in its place after calcPr, over the one the file has. Empty leaves the file's own.
+    QString oleSizeRef;
     // The links to other workbooks are taken out: their parts, the workbook's list of them, its relationships to them, and their types. (The cells and names that read them are changed first.)
     bool dropExternalLinks = false;
     // Links to other workbooks pointed at another file (Change Source): for each link's part (by its name), the address its relationship of the kind externalLinkPath gets as its Target.
@@ -513,6 +515,8 @@ bool removeRelationshipOfType(const QByteArray &xml, const QString &typeSuffix, 
 bool removeRelationshipsById(const QByteArray &xml, const QStringList &ids, QByteArray *out);
 // The workbook part with fullCalcOnLoad="1" on its calcPr (made if there is none).
 bool setFullCalcOnLoad(const QByteArray &xml, QByteArray *out);
+// The workbook part with oleSize ref="..." (made if there is none: after calcPr, else after the last of the elements the format puts before it, else not made: false).
+bool setOleSize(const QByteArray &xml, const QString &ref, QByteArray *out);
 // The workbook part with the defined names changed as the list says (names not in it are left byte for byte as they are). `order` is the places of the sheets in the order of the tabs, which the
 // file's `localSheetId` counts by (the part is as patchWorkbookSheets left it). False (nothing changed) if the part is not in a form this changes.
 bool patchDefinedNames(const QByteArray &xml, const std::vector<NameChange> &changes, const QVector<int> &order, QByteArray *out);

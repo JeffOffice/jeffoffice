@@ -204,7 +204,12 @@ struct WorkbookInfo {
     int openSheet = -1;     // the sheet a host that edits the workbook shows (setOpenSheet): the one open when it is saved, over `activeTab`; -1 for none
     WorkbookProtection protection;   // the protection of the workbook's structure (workbookProtection)
     QVector<CustomView> customViews; // the named views (customWorkbookViews)
+    // The cells an embedded workbook shows in its frame (oleSize): from A1, at most kMostVisibleColumns by kMostVisibleRows; not valid when the entry is missing, damaged, outside the grid, or larger.
+    CellRange visibleArea;
 };
+constexpr quint32 kMostVisibleColumns = 256, kMostVisibleRows = 2048;
+// The text of a visible area (oleSize ref) for a range from A1 of this many columns and rows ("A1:G10"); empty for none or too many.
+QString visibleAreaRef(quint32 columns, quint32 rows);
 
 // Reads the workbook part. Each sheet has its name, id, state, and the Id of
 // its relationship (which Workbook::open turns into a part). False, with a

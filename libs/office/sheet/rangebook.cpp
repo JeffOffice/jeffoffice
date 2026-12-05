@@ -53,6 +53,15 @@ QByteArray rangeBookBytes(const RangeBook &book, QString *why)
     QVector<BorderSpec> borders = blank.styles().borders;
     QVector<CellFormat> formats = blank.styles().formats;
     QHash<QString, int> numberIds;
+    {
+        // (what the frame shows: from A1 over every column and row the range has, as the sizes and the cells say)
+        quint32 columns = quint32(book.columnWidths.size()), rows = quint32(book.rowHeights.size());
+        for (const RangeCell &c : book.cells) {
+            columns = std::max<quint32>(columns, quint32(c.col) + 1);
+            rows = std::max<quint32>(rows, c.row + 1);
+        }
+        changes.oleSizeRef = visibleAreaRef(columns, rows);
+    }
     SheetChanges &sheet = changes.sheets[0];
     std::vector<const RangeCell *> order;
     order.reserve(book.cells.size());

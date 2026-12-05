@@ -899,7 +899,7 @@ private Q_SLOTS:
         QVERIFY(pagesheet::shoot(&w, QStringLiteral("deck-after-the-work")));
     }
 
-    // The reference file: a presentation saved by the app with a worksheet inserted by the command (a number, a formula, a percent, and a bold cell).
+    // The reference file: a presentation saved by the app with a worksheet inserted by the command (a number, a formula, a percent, and a bold cell) and a copied range put in by From Clipboard.
     void makeTheReferencePresentation()
     {
         const QString dir = qEnvironmentVariable("PAGESHEET_REF_DIR");
@@ -908,9 +908,17 @@ private Q_SLOTS:
         w.resize(1200, 800);
         w.show();
         w.editor()->setDocument(sample());
-        QVERIFY(w.insertWorksheet(5, 4));
+        QVERIFY(w.insertWorksheet(7, 10));
         pagesheet::insertWork(w.sheetVisit()->edit());
         pagesheet::leaveWithEsc(w.sheetVisit()->edit());
+        // (and a range copied in JeffCrunch, with a wide column and a tall row, put in by From Clipboard)
+        const auto copied = pagesheet::wideTallRangeObject();
+        QVERIFY(copied);
+        QApplication::clipboard()->setMimeData(objects::withObject(new QMimeData, [copied] { return copied; }));
+        w.act(QStringLiteral("insert.worksheet.clipboard"))->trigger();
+        QVERIFY(w.sheetVisit()->edit()->isOpen());
+        pagesheet::leaveWithEsc(w.sheetVisit()->edit());
+        QApplication::clipboard()->clear();
         QVERIFY(w.saveTo(QDir(dir).filePath(QStringLiteral("inserted.pptx"))));
     }
 
@@ -1261,6 +1269,27 @@ private Q_SLOTS:
         QCOMPARE(w.editor()->doc()->masters.first()->items.size(), onMaster);
         w.editor()->setMasterView(QString());
         QCOMPARE(objectItems(*w.editor()->doc()).size(), 0);
+        QApplication::clipboard()->clear();
+    }
+
+    // A range copied in JeffCrunch (a wide column and a tall row) is put in by From Clipboard with a frame as large as its cells are drawn, not larger: they fill it at natural size and a pixel less does not hold them.
+    // fails when off: yes (the frame measured in 48 by 15 points to a cell: 1.5 times too large each way)
+    void aCopiedRangeHasAFrameExactlyItsSize()
+    {
+        DeckWindow w;
+        w.resize(1200, 800);
+        w.show();
+        w.editor()->setDocument(sample());
+        const auto made = pagesheet::wideTallRangeObject();
+        QVERIFY(made);
+        QApplication::clipboard()->setMimeData(objects::withObject(new QMimeData, [made] { return made; }));
+        w.act(QStringLiteral("insert.worksheet.clipboard"))->trigger();
+        const QVector<QString> items = objectItems(*w.editor()->doc());
+        QCOMPARE(items.size(), 1);
+        const auto object = objectOnSlide(*w.editor()->doc(), 0, items.first());
+        QVERIFY(object);
+        QVERIFY(pagesheet::frameIsExactly(object->partBytes, object->widthEmu, object->heightEmu, 3, 4));
+        w.sheetVisit()->end();
         QApplication::clipboard()->clear();
     }
 

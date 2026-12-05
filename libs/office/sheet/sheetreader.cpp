@@ -692,6 +692,12 @@ bool readStyles(QIODevice *in, const Limits &limits, Styles *out, QString *error
 
 // ---- the workbook part
 
+QString visibleAreaRef(quint32 columns, quint32 rows)
+{
+    if (columns < 1 || rows < 1 || columns > kMostVisibleColumns || rows > kMostVisibleRows) return QString();
+    return QStringLiteral("A1:") + columnName(columns - 1) + QString::number(rows);
+}
+
 bool readWorkbookPart(QIODevice *in, const Limits &limits, WorkbookInfo *out, QString *error)
 {
     *out = WorkbookInfo();
@@ -725,6 +731,11 @@ bool readWorkbookPart(QIODevice *in, const Limits &limits, WorkbookInfo *out, QS
                 out->dateSystem = parseBool(attribute(r, "date1904").toString()) ? DateSystem::Date1904 : DateSystem::Date1900;
                 const QStringView links = attribute(r, "updateLinks");
                 out->updateLinks = links == QLatin1String("always") ? WorkbookInfo::UpdateLinks::Always : links == QLatin1String("never") ? WorkbookInfo::UpdateLinks::Never : WorkbookInfo::UpdateLinks::Ask;
+            } else if (depth == 2 && isElement(r, "oleSize")) {
+                // (a short reference to cells from A1 inside the sizes a frame's cells may have: anything else is as if there were none, and nothing is made from its size)
+                const QString ref = attribute(r, "ref").toString();
+                CellRange area;
+                if (ref.size() <= 32 && parseRangeRef(ref, &area) && area.row1 == 0 && area.col1 == 0 && area.col2 < kMostVisibleColumns && area.row2 < kMostVisibleRows) out->visibleArea = area;
             } else if (depth == 2 && isElement(r, "calcPr")) {
                 const QStringView mode = attribute(r, "calcMode");
                 out->calcMode = mode == QLatin1String("manual") ? CalcMode::Manual : mode == QLatin1String("autoNoTable") ? CalcMode::AutoNoTable : CalcMode::Auto;

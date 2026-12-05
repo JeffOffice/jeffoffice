@@ -467,6 +467,26 @@ private Q_SLOTS:
         QApplication::clipboard()->clear();
     }
 
+    // A range copied in JeffCrunch (a wide column and a tall row) is put in by From Clipboard with a frame as large as its cells are drawn, not larger.
+    // fails when off: yes (the frame measured in 48 by 15 points to a cell: 1.5 times too large each way)
+    void aCopiedRangeHasAFrameExactlyItsSize()
+    {
+        jp::MainWindow w;
+        w.resize(1280, 800);
+        w.show();
+        const auto made = pagesheet::wideTallRangeObject();
+        QVERIFY(made);
+        QApplication::clipboard()->setMimeData(jp::objects::withObject(new QMimeData, [made] { return made; }));
+        w.act(QStringLiteral("ins.worksheetClipboard"))->trigger();
+        const QJsonArray charts = w.editor()->doc()->pages[0]->props.value(QStringLiteral("charts")).toArray();
+        QCOMPARE(charts.size(), 1);
+        const auto object = objectOf(w, charts[0].toObject().value(QStringLiteral("item")).toString());
+        QVERIFY(object);
+        QVERIFY(pagesheet::frameIsExactly(object->partBytes, object->widthEmu, object->heightEmu, 3, 4));
+        w.sheetVisit()->end();
+        QApplication::clipboard()->clear();
+    }
+
     // From Clipboard is on only while a worksheet is on the clipboard; Blank Worksheet puts in 7 columns by 10 rows, a frame as large as those cells are drawn (32 by 10 points each: 64 by 20 pixels at 2 pixels to a point).
     void fromClipboardFollowsTheClipboardAndABlankWorksheetHasItsSize()
     {

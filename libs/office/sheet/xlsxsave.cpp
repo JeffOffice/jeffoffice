@@ -1090,6 +1090,37 @@ bool setFullCalcOnLoad(const QByteArray &xml, QByteArray *out)
     return true;
 }
 
+bool setOleSize(const QByteArray &xml, const QString &ref, QByteArray *out)
+{
+    const QByteArray p = prefixOfRoot(xml);
+    const QByteArray element = "<" + p + "oleSize ref=\"" + xmlscan::escapeAttribute(ref) + "\"/>";
+    Tag ole;
+    if (findStart(xml, "oleSize", &ole)) {
+        Tag close;
+        const qsizetype end = ole.selfClosing ? ole.end : findEnd(xml, ole, &close) ? close.end : -1;
+        if (end < 0) return false;
+        *out = xml.left(ole.start) + element + xml.mid(end);
+        return true;
+    }
+    // (after calcPr; without one, after the last of the elements the format puts before it)
+    Tag calc;
+    qsizetype at = -1;
+    if (findStart(xml, "calcPr", &calc)) {
+        at = calc.end;
+    } else {
+        Tag t;
+        qsizetype pos = 0;
+        while (xmlscan::nextTag(xml, pos, &t)) {
+            pos = t.end;
+            const bool before = t.local == "sheets" || t.local == "functionGroups" || t.local == "externalReferences" || t.local == "definedNames";
+            if (before && (t.closing || t.selfClosing)) at = t.end;
+        }
+    }
+    if (at < 0) return false;
+    *out = xml.left(at) + element + xml.mid(at);
+    return true;
+}
+
 bool patchFilterNames(const QByteArray &xml, const std::vector<FilterName> &names, QByteArray *out, QString *error)
 {
     if (names.empty()) {
@@ -4390,7 +4421,7 @@ bool saveXlsx(const Workbook &book, const SaveChanges &requested, QByteArray *ou
         filterNames.push_back(name);
     }
     const bool slicersLeaveWorkbook = !slicerPlan.workbookEntries.isEmpty() || !slicerPlan.definedNames.isEmpty();
-    if (slicersLeaveWorkbook || !newPivotCaches.empty() || changes.dropExternalLinks || changes.fullCalcOnLoad || moves || changes.sheetsChanged || !changes.printNames.empty() || !filterNames.empty() || !changes.nameChanges.empty() || changes.calcChanged || changes.updateLinks >= 0 || !newExternalRefs.empty() || changes.setWorkbookProtection || changes.setCustomViews || book.info().openSheet >= 0) {
+    if (slicersLeaveWorkbook || !newPivotCaches.empty() || changes.dropExternalLinks || changes.fullCalcOnLoad || !changes.oleSizeRef.isEmpty() || moves || changes.sheetsChanged || !changes.printNames.empty() || !filterNames.empty() || !changes.nameChanges.empty() || changes.calcChanged || changes.updateLinks >= 0 || !newExternalRefs.empty() || changes.setWorkbookProtection || changes.setCustomViews || book.info().openSheet >= 0) {
         const int index = entryOfPart(book.mainPart());
         QByteArray xml, patched;
         if (index >= 0 && inflate(index, &xml)) {
@@ -4457,6 +4488,10 @@ bool saveXlsx(const Workbook &book, const SaveChanges &requested, QByteArray *ou
                 changed = true;
             }
             if (changes.fullCalcOnLoad && setFullCalcOnLoad(xml, &patched)) {
+                xml = patched;
+                changed = true;
+            }
+            if (!changes.oleSizeRef.isEmpty() && setOleSize(xml, changes.oleSizeRef, &patched) && patched != xml) {
                 xml = patched;
                 changed = true;
             }

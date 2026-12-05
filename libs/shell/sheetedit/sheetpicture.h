@@ -23,6 +23,9 @@ struct SheetPictureRequest {
     jp::grid::GridRange range;      // (counted from 0)
     bool headers = false;           // the row numbers and column letters
     int sheet = -1;                 // the sheet's place in the workbook; -1 for the one the file says is shown
+    // The cells the workbook says its frame shows (oleSize) are drawn, whole, filling the picture (at more or less than natural size), grown to take in the cells in use; a workbook that says none, or an
+    // entry that is damaged, outside the grid, or larger than a frame's cells, is drawn as it always was.
+    bool visibleArea = false;
 };
 
 struct SheetPictureResult {
@@ -31,8 +34,13 @@ struct SheetPictureResult {
     jp::grid::PaintStats stats;     // what the painter did
     jp::grid::GridRange drawn;      // the range the picture shows (the part that fits, when the range is larger than the zoom allows)
     double zoom = 1;                // the grid's zoom it was drawn at (1 is natural size): a grid that edits the same sheet in place is shown at this zoom, so that nothing moves
+    jp::grid::GridRange visible;    // (with visibleArea) the cells the picture shows from A1: the workbook's, grown to the cells in use; else the cells that fit whole at the zoom the picture was drawn at
+    bool visibleFromFile = false;   // (with visibleArea) the workbook said which cells
 };
 
+// The size, in pixels at natural size, of the cells a workbook's oleSize names on its shown sheet; an invalid size for a workbook that names none or cannot be read. A frame for it is this many pixels
+// divided by the pixels to a point a page draws pictures at.
+JO_COMMON_EXPORT QSize visibleAreaPixels(const QByteArray &bytes);
 // From a workbook's bytes (a package of the XML form).
 JO_COMMON_EXPORT SheetPictureResult paintSheetPicture(const QByteArray &bytes, const SheetPictureRequest &request);
 // From a workbook already open with its calculation (a LoadedBook whose `finished` was told).

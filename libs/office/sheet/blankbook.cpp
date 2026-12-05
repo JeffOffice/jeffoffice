@@ -64,7 +64,7 @@ QByteArray blankWorkbookBytes(const BlankDefaults &defaults)
     w.addRelationship(QStringLiteral("/xl/workbook.xml"), rel + QStringLiteral("theme"), QStringLiteral("/xl/theme/theme1.xml"));
     w.addPart(QStringLiteral("/xl/workbook.xml"),
               head + "<workbook xmlns=\"" + main.toUtf8() + "\" xmlns:r=\"" + rel.chopped(1).toUtf8() + "\"><bookViews><workbookView/></bookViews><sheets>"
-                     + sheetList.toUtf8() + "</sheets><calcPr calcId=\"191029\"/></workbook>",
+                     + sheetList.toUtf8() + "</sheets><calcPr calcId=\"191029\"/>" + (defaults.visibleRef.isEmpty() ? QByteArray() : "<oleSize ref=\"" + defaults.visibleRef.toUtf8() + "\"/>") + "</workbook>",
               QStringLiteral("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"));
     return w.finish();
 }

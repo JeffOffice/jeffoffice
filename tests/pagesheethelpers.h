@@ -9,8 +9,13 @@
 #include "chartembedhelpers.h"
 #include "grid/gridview.h"
 #include "sheet/cellref.h"
+#include "sheet/rangebook.h"
+#include "sheetedit/sheetpicture.h"
 #include "sheetedit/editsession.h"
 #include "sheetedit/sheetpane.h"
+
+#include <cmath>
+#include <optional>
 
 #include <QAbstractButton>
 #include <QApplication>
@@ -213,6 +218,41 @@ inline bool shoot(QWidget *w, const QString &stem)
     }
     jp::applyUiTheme(0);
     return ok;
+}
+
+// A worksheet object made as JeffCrunch's copy of a range makes it, with a wide column and a tall row (columns of 30, 20, and 12 characters; rows of 40, 15, 60, and 15 points; a number in every cell).
+inline std::optional<jp::office::ole::EmbeddedObject> wideTallRangeObject()
+{
+    jp::office::sheet::RangeBook book;
+    book.columnWidths = {30, 20, 12};
+    book.rowHeights = {40, 15, 60, 15};
+    for (quint32 r = 0; r < 4; ++r)
+        for (quint16 c = 0; c < 3; ++c) {
+            jp::office::sheet::RangeCell cell;
+            cell.row = r;
+            cell.col = c;
+            cell.kind = jp::office::sheet::RangeCell::Kind::Number;
+            cell.number = 100 * r + c;
+            book.cells.push_back(cell);
+        }
+    return jp::objects::rangeObjectFromBook(book);
+}
+
+// Whether a frame of this size (in the points the page keeps, drawn at kPictureScale pixels to a point) is exactly the size of the cells from A1 over `columns` by `rows`, drawn the way the page draws
+// the picture: the cells fill it at natural size (zoom 1), and a frame one pixel narrower, or one pixel lower, draws them smaller.
+inline bool frameIsExactly(const QByteArray &package, qint64 widthEmu, qint64 heightEmu, int columns, int rows)
+{
+    const double scale = jp::office::ole::kPictureScale;
+    const QSize frame(int(std::ceil(double(widthEmu) / jp::office::ole::kEmuPerPoint * scale)), int(std::ceil(double(heightEmu) / jp::office::ole::kEmuPerPoint * scale)));
+    auto zoomAt = [&](QSize size) {
+        jp::crunch::SheetPictureRequest request;
+        request.size = size;
+        request.wholeSheetRange = false;
+        request.range = jp::grid::GridRange{0, 0, rows - 1, columns - 1};
+        const jp::crunch::SheetPictureResult drawn = jp::crunch::paintSheetPicture(package, request);
+        return drawn.image.isNull() ? -1.0 : drawn.zoom;
+    };
+    return zoomAt(frame) == 1.0 && zoomAt(QSize(frame.width() - 1, frame.height())) < 1.0 && zoomAt(QSize(frame.width(), frame.height() - 1)) < 1.0;
 }
 
 } // namespace pagesheet

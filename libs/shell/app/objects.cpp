@@ -1,6 +1,7 @@
 #include "app/objects.h"
 #include "wml/htmlguard.h"
 
+#include "grid/gridsheet.h"
 #include "io/zip.h"
 #include "office/chart.h"
 #include "office/package.h"
@@ -296,6 +297,7 @@ QImage sheetPicture(const QByteArray &package, qint64 widthEmu, qint64 heightEmu
     if (pictureSizeIsSane(widthEmu, heightEmu) && scale >= 1 && points.width() >= 1 && points.height() >= 1) {
         crunch::SheetPictureRequest request;
         request.size = QSize(int(std::ceil(points.width() * scale)), int(std::ceil(points.height() * scale)));
+        request.visibleArea = true;   // (the cells the workbook says its frame shows, as the program that made it drew them)
         const crunch::SheetPictureResult drawn = crunch::paintSheetPicture(package, request);
         if (!drawn.image.isNull()) return drawn.image;
     }
@@ -468,9 +470,18 @@ QByteArray rangePackage(const Grid &grid)
     return office::sheet::rangeBookBytes(book);
 }
 
+// The size a frame has to hold the cells of a workbook that names them (oleSize), as they are drawn at natural size and at the pixels to a point a page draws pictures at; `fallback` for one that names none.
+static QSizeF frameOfVisibleArea(const QByteArray &package, const QSizeF &fallback)
+{
+    const QSize pixels = crunch::visibleAreaPixels(package);
+    if (pixels.width() < 1 || pixels.height() < 1) return fallback;
+    return QSizeF(double(pixels.width()) / office::ole::kPictureScale, double(pixels.height()) / office::ole::kPictureScale);
+}
+
+// (the size of the range's cells at natural size: a column of w characters is as many pixels as the grid makes of it, a row of h points the pixels of 96 to the inch, a cell of no size given 64 by 20)
 static QSizeF bookSize(const office::sheet::RangeBook &book)
 {
-    constexpr double kUsualColumn = 48, kUsualRow = 15;
+    constexpr double kUsualColumn = 64, kUsualRow = 20;
     double width = 0, height = 0;
     qsizetype columns = 0, rows = 0;
     for (const auto &c : book.cells) {
@@ -479,9 +490,9 @@ static QSizeF bookSize(const office::sheet::RangeBook &book)
     }
     columns = std::max<qsizetype>(columns, qsizetype(book.columnWidths.size()));
     rows = std::max<qsizetype>(rows, qsizetype(book.rowHeights.size()));
-    for (qsizetype i = 0; i < columns; ++i) width += i < qsizetype(book.columnWidths.size()) && book.columnWidths[i] >= 0 ? (book.columnWidths[i] * 7 + 5) * 0.75 : kUsualColumn;
-    for (qsizetype i = 0; i < rows; ++i) height += i < qsizetype(book.rowHeights.size()) && book.rowHeights[i] >= 0 ? book.rowHeights[i] : kUsualRow;
-    return QSizeF(std::max(width, 48.0), std::max(height, kUsualRow));
+    for (qsizetype i = 0; i < columns; ++i) width += i < qsizetype(book.columnWidths.size()) && book.columnWidths[i] >= 0 ? grid::GridSheet::columnPixels(book.columnWidths[i], 7) : kUsualColumn;
+    for (qsizetype i = 0; i < rows; ++i) height += i < qsizetype(book.rowHeights.size()) && book.rowHeights[i] >= 0 ? grid::GridSheet::rowPixels(book.rowHeights[i]) : kUsualRow;
+    return QSizeF(std::max(width, kUsualColumn) / office::ole::kPictureScale, std::max(height, kUsualRow) / office::ole::kPictureScale);
 }
 
 std::optional<EmbeddedObject> rangeObjectFromBook(const office::sheet::RangeBook &book, QString *why)
@@ -496,7 +507,7 @@ std::optional<EmbeddedObject> rangeObjectFromBook(const office::sheet::RangeBook
         say(why, problem);
         return std::nullopt;
     }
-    return make(Kind::Sheet, package, bookSize(book), why);
+    return make(Kind::Sheet, package, frameOfVisibleArea(package, bookSize(book)), why);
 }
 
 std::optional<EmbeddedObject> blankSheetObject(int columns, int rows, QString *why)
@@ -506,7 +517,10 @@ std::optional<EmbeddedObject> blankSheetObject(int columns, int rows, QString *w
         return std::nullopt;
     }
     // (the frame is as large as the cells picked are drawn: the page draws the picture at kPictureScale pixels to a point, and a cell of the grid is 64 by 20 pixels at its natural size)
-    return make(Kind::Sheet, office::sheet::blankWorkbookBytes(), QSizeF(columns * 64.0 / office::ole::kPictureScale, rows * 20.0 / office::ole::kPictureScale), why);
+    office::sheet::BlankDefaults defaults;
+    defaults.visibleRef = office::sheet::visibleAreaRef(quint32(columns), quint32(rows));
+    const QByteArray package = office::sheet::blankWorkbookBytes(defaults);
+    return make(Kind::Sheet, package, frameOfVisibleArea(package, QSizeF(columns * 64.0 / office::ole::kPictureScale, rows * 20.0 / office::ole::kPictureScale)), why);
 }
 
 std::optional<EmbeddedObject> rangeObject(const Grid &grid, QString *why)
@@ -515,7 +529,8 @@ std::optional<EmbeddedObject> rangeObject(const Grid &grid, QString *why)
         say(why, QCoreApplication::translate("jp::Objects", "The range holds nothing."));
         return std::nullopt;
     }
-    return make(Kind::Sheet, rangePackage(grid), rangeSize(grid), why);
+    const QByteArray package = rangePackage(grid);
+    return make(Kind::Sheet, package, frameOfVisibleArea(package, rangeSize(grid)), why);
 }
 
 std::optional<EmbeddedObject> rangeObjectFromFile(const QString &path, const QString &range, QString *why)

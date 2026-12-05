@@ -243,6 +243,7 @@ void PageSheetEdit::applyLook()
         const double scale = office::ole::kPictureScale;
         request.size = QSize(int(std::ceil(double(m_widthEmu) / office::ole::kEmuPerPoint * scale)), int(std::ceil(double(m_heightEmu) / office::ole::kEmuPerPoint * scale)));
         request.sheet = m_pane->controller()->sheet();
+        request.visibleArea = true;   // (the cells the workbook names fill the frame, as the picture draws them)
         const crunch::SheetPictureResult drawn = crunch::paintSheetPicture(*book, request);
         if (!drawn.image.isNull()) m_fit = drawn.zoom;
     }
@@ -336,6 +337,17 @@ PageSheetEdit::Result PageSheetEdit::make()
     crunch::EditSession::Snapshot snapshot;
     QString why;
     if (!session->takeSnapshot(&snapshot, &why)) return fail(why);
+    // (the cells the frame shows are kept in the workbook, for the programs that draw it by them: those it showed before, taken in with the cells now in use, as the picture draws them)
+    if (office::ole::pictureSizeIsSane(m_widthEmu, m_heightEmu)) {
+        crunch::SheetPictureRequest request;
+        const double scale = office::ole::kPictureScale;
+        request.size = QSize(int(std::ceil(double(m_widthEmu) / office::ole::kEmuPerPoint * scale)), int(std::ceil(double(m_heightEmu) / office::ole::kEmuPerPoint * scale)));
+        request.sheet = controller->sheet();
+        request.visibleArea = true;
+        const crunch::SheetPictureResult drawn = crunch::paintSheetPicture(*book, request);
+        if (!drawn.image.isNull() && drawn.visible.row1 == 0 && drawn.visible.col1 == 0)
+            snapshot.changes.oleSizeRef = office::sheet::visibleAreaRef(quint32(drawn.visible.col2 + 1), quint32(drawn.visible.row2 + 1));
+    }
     QByteArray bytes;
     if (!office::sheet::saveXlsx(*book->book, snapshot.changes, &bytes, &why) || bytes.isEmpty()) return fail(why);
     if (!office::ole::packageWithinLimits(bytes)) return fail(QCoreApplication::translate("jp::PageSheetEdit", "The worksheet, with the changes, is too large to be kept in this file."));
@@ -346,6 +358,7 @@ PageSheetEdit::Result PageSheetEdit::make()
         const double scale = office::ole::kPictureScale;
         request.size = QSize(int(std::ceil(double(m_widthEmu) / office::ole::kEmuPerPoint * scale)), int(std::ceil(double(m_heightEmu) / office::ole::kEmuPerPoint * scale)));
         request.sheet = controller->sheet();
+        request.visibleArea = true;
         image = crunch::paintSheetPicture(bytes, request).image;
     }
     if (image.isNull()) image = objects::sheetPicture(bytes, m_widthEmu, m_heightEmu, office::ole::kPictureScale);

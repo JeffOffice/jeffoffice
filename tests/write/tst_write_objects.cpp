@@ -1473,6 +1473,24 @@ private Q_SLOTS:
         QApplication::clipboard()->clear();
     }
 
+    // A range copied in JeffCrunch (a wide column and a tall row) is put in by From Clipboard with a frame as large as its cells are drawn, not larger.
+    // fails when off: yes (the frame measured in 48 by 15 points to a cell: 1.5 times too large each way)
+    void aCopiedRangeHasAFrameExactlyItsSize()
+    {
+        Win win;
+        const auto made = pagesheet::wideTallRangeObject();
+        QVERIFY(made);
+        QApplication::clipboard()->setMimeData(objects::withObject(new QMimeData, [made] { return made; }));
+        win.w.act(QStringLiteral("insert.worksheet.clipboard"))->trigger();
+        const QVector<int> now = win.objectsNow();
+        QCOMPARE(now.size(), 1);
+        const auto object = objectAt(*win.w.document(), now.first());
+        QVERIFY(object);
+        QVERIFY(pagesheet::frameIsExactly(object->partBytes, object->widthEmu, object->heightEmu, 3, 4));
+        win.w.endSheetEdit();
+        QApplication::clipboard()->clear();
+    }
+
     // Blank Worksheet puts in 7 columns by 10 rows, a frame as large as those cells are drawn (32 by 10 points each: 64 by 20 pixels at 2 pixels to a point).
     void aBlankWorksheetHasItsSize()
     {
@@ -1513,15 +1531,23 @@ private Q_SLOTS:
         QVERIFY(pagesheet::shoot(&win.w, QStringLiteral("write-after-the-work")));
     }
 
-    // The reference file: a document saved by the app with a worksheet inserted by the command (a number, a formula, a percent, and a bold cell).
+    // The reference file: a document saved by the app with a worksheet inserted by the command (a number, a formula, a percent, and a bold cell) and a copied range put in by From Clipboard.
     void makeTheReferenceDocument()
     {
         const QString dir = qEnvironmentVariable("PAGESHEET_REF_DIR");
         if (dir.isEmpty()) QSKIP("PAGESHEET_REF_DIR is not set");
         Win win;
-        QVERIFY(win.w.insertWorksheet(5, 4));
+        QVERIFY(win.w.insertWorksheet(7, 10));
         pagesheet::insertWork(win.w.sheetEdit());
         pagesheet::leaveWithEsc(win.w.sheetEdit());
+        // (and a range copied in JeffCrunch, with a wide column and a tall row, put in by From Clipboard)
+        const auto copied = pagesheet::wideTallRangeObject();
+        QVERIFY(copied);
+        QApplication::clipboard()->setMimeData(objects::withObject(new QMimeData, [copied] { return copied; }));
+        win.w.act(QStringLiteral("insert.worksheet.clipboard"))->trigger();
+        QVERIFY(win.w.sheetEdit() && win.w.sheetEdit()->isOpen());
+        pagesheet::leaveWithEsc(win.w.sheetEdit());
+        QApplication::clipboard()->clear();
         QVERIFY(win.w.saveTo(QDir(dir).filePath(QStringLiteral("inserted.docx"))));
     }
 
