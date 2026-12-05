@@ -15303,7 +15303,7 @@ Nu downloaden van %2? (%3, eenmalig.)</translation>
     </message>
     <message>
         <location filename="../libs/shell/app/commandsearch.cpp" line="-20"/>
-        <location filename="../libs/shell/app/ribbon.cpp" line="+775"/>
+        <location filename="../libs/shell/app/ribbon.cpp" line="+796"/>
         <source>File</source>
         <translation type="unfinished">Bestand</translation>
     </message>
@@ -15375,12 +15375,12 @@ Nu downloaden van %2? (%3, eenmalig.)</translation>
     </message>
     <message>
         <location line="+0"/>
-        <location line="+614"/>
+        <location line="+647"/>
         <source>Collapse the Ribbon</source>
         <translation type="unfinished">Het lint samenvouwen</translation>
     </message>
     <message>
-        <location line="-613"/>
+        <location line="-646"/>
         <source>Shows the ribbon&apos;s commands again.</source>
         <translation type="unfinished">Hiermee worden de opdrachten van het lint weer weergegeven.</translation>
     </message>
@@ -15390,7 +15390,7 @@ Nu downloaden van %2? (%3, eenmalig.)</translation>
         <translation type="unfinished">Hiermee worden alleen de tabbladnamen weergegeven, zodat er meer ruimte is voor de pagina.</translation>
     </message>
     <message>
-        <location line="+580"/>
+        <location line="+613"/>
         <source>Remove from Quick Toolbar</source>
         <translation type="unfinished">Verwijderen uit snelle werkbalk</translation>
     </message>
@@ -58393,7 +58393,7 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
 <context>
     <name>jp::PageSheetEdit</name>
     <message>
-        <location filename="../libs/shell/app/pagesheetedit.cpp" line="+87"/>
+        <location filename="../libs/shell/app/pagesheetedit.cpp" line="+110"/>
         <source>A worksheet is already being edited.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -58410,12 +58410,12 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
     </message>
     <message>
         <location line="+22"/>
-        <location line="+243"/>
+        <location line="+248"/>
         <source>Worksheet</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-65"/>
+        <location line="-66"/>
         <source>The changes to the worksheet could not be kept.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -58430,7 +58430,7 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+47"/>
+        <location line="+48"/>
         <source>The changes to the worksheet will be lost.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -60670,7 +60670,7 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
 <context>
     <name>jp::Ribbon</name>
     <message>
-        <location filename="../libs/shell/app/ribbon.cpp" line="-498"/>
+        <location filename="../libs/shell/app/ribbon.cpp" line="-531"/>
         <source>Ribbon</source>
         <translation type="unfinished">Lint</translation>
     </message>
@@ -60678,7 +60678,7 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
 <context>
     <name>jp::RibbonGroup</name>
     <message>
-        <location line="-914"/>
+        <location line="-935"/>
         <source>%1 Settings</source>
         <translation type="unfinished">Instellingen voor %1</translation>
     </message>
@@ -61563,6 +61563,14 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
         <location line="-87"/>
         <source>The workbook has no worksheet to show.</source>
         <translation type="unfinished">De werkmap heeft geen werkblad om te tonen.</translation>
+    </message>
+</context>
+<context>
+    <name>jp::SheetVisitRibbon</name>
+    <message>
+        <location filename="../libs/shell/app/sheetvisitribbon.cpp" line="+126"/>
+        <source>Not available while the worksheet is open. Press Esc to go back to the page.</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>

@@ -15250,7 +15250,7 @@ Download it from %2 now? (%3, once.)</source>
     </message>
     <message>
         <location filename="../libs/shell/app/commandsearch.cpp" line="-20"/>
-        <location filename="../libs/shell/app/ribbon.cpp" line="+775"/>
+        <location filename="../libs/shell/app/ribbon.cpp" line="+796"/>
         <source>File</source>
         <translation type="unfinished"></translation>
     </message>
@@ -15322,12 +15322,12 @@ Download it from %2 now? (%3, once.)</source>
     </message>
     <message>
         <location line="+0"/>
-        <location line="+614"/>
+        <location line="+647"/>
         <source>Collapse the Ribbon</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-613"/>
+        <location line="-646"/>
         <source>Shows the ribbon&apos;s commands again.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -15337,7 +15337,7 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+580"/>
+        <location line="+613"/>
         <source>Remove from Quick Toolbar</source>
         <translation type="unfinished"></translation>
     </message>
@@ -58179,7 +58179,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
 <context>
     <name>jp::PageSheetEdit</name>
     <message>
-        <location filename="../libs/shell/app/pagesheetedit.cpp" line="+87"/>
+        <location filename="../libs/shell/app/pagesheetedit.cpp" line="+110"/>
         <source>A worksheet is already being edited.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -58196,12 +58196,12 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
     </message>
     <message>
         <location line="+22"/>
-        <location line="+243"/>
+        <location line="+248"/>
         <source>Worksheet</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-65"/>
+        <location line="-66"/>
         <source>The changes to the worksheet could not be kept.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -58216,7 +58216,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+47"/>
+        <location line="+48"/>
         <source>The changes to the worksheet will be lost.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -60452,7 +60452,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
 <context>
     <name>jp::Ribbon</name>
     <message>
-        <location filename="../libs/shell/app/ribbon.cpp" line="-498"/>
+        <location filename="../libs/shell/app/ribbon.cpp" line="-531"/>
         <source>Ribbon</source>
         <translation type="unfinished"></translation>
     </message>
@@ -60460,7 +60460,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
 <context>
     <name>jp::RibbonGroup</name>
     <message>
-        <location line="-914"/>
+        <location line="-935"/>
         <source>%1 Settings</source>
         <translation type="unfinished"></translation>
     </message>
@@ -61343,6 +61343,14 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
     <message>
         <location line="-87"/>
         <source>The workbook has no worksheet to show.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>jp::SheetVisitRibbon</name>
+    <message>
+        <location filename="../libs/shell/app/sheetvisitribbon.cpp" line="+126"/>
+        <source>Not available while the worksheet is open. Press Esc to go back to the page.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
