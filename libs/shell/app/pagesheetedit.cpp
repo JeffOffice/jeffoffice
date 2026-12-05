@@ -19,6 +19,7 @@
 #include <QKeySequence>
 #include <QLayout>
 #include <QLineEdit>
+#include <QAction>
 #include <QMessageBox>
 #include <QPainter>
 #include <QPalette>
@@ -55,20 +56,32 @@ namespace {
 
 constexpr int kMinBarWidth = 280;
 
-// The keys of the window's own file commands: while the keyboard is in the cells they reach the window, which ends the visit first (as a click on its buttons does).
-bool fileKey(const QKeyEvent *k)
+// The keys of the window's own file commands: while the keyboard is in the cells they reach the window, which ends the visit first (as a click on its buttons does). F12 is one when the window has a
+// command on it (JeffPub's Save As).
+bool fileKey(const QKeyEvent *k, const QWidget *window)
 {
-    return k->matches(QKeySequence::Save) || k->matches(QKeySequence::Open) || k->matches(QKeySequence::New) || k->matches(QKeySequence::Close) || k->matches(QKeySequence::Quit)
-        || k->matches(QKeySequence::Print) || k->matches(QKeySequence::SaveAs);
+    if (k->matches(QKeySequence::Save) || k->matches(QKeySequence::Open) || k->matches(QKeySequence::New) || k->matches(QKeySequence::Close) || k->matches(QKeySequence::Quit)
+        || k->matches(QKeySequence::Print) || k->matches(QKeySequence::SaveAs))
+        return true;
+    if (k->key() != Qt::Key_F12 || (k->modifiers() & ~Qt::KeypadModifier) || !window) return false;
+    for (const QAction *a : window->findChildren<QAction *>())
+        if (a->shortcuts().contains(QKeySequence(Qt::Key_F12))) return true;
+    return false;
 }
 
 // The keys the grid and its lines use, which a window's own shortcuts must not take while the keyboard is in them (Undo and Redo are the session's; Delete clears cells, not the page's object). Help,
-// the file keys, and the keys that reach the ribbon (Alt, F6) are the window's; every other function key is the grid's or nobody's, never a command of the page behind it.
-bool grabsShortcut(const QKeyEvent *k)
+// the file keys, and the keys that reach the ribbon (a tapped Alt, F6, F10) are the window's; every other key, an Alt chord and a function key among them, is the grid's or nobody's, never a command
+// of the page behind it.
+bool grabsShortcut(const QKeyEvent *k, const QWidget *window)
 {
-    if (k->modifiers() & Qt::AltModifier) return false;
-    if (fileKey(k) || k->matches(QKeySequence::HelpContents)) return false;
-    if (k->key() >= Qt::Key_F1 && k->key() <= Qt::Key_F35) return k->key() != Qt::Key_F1 && k->key() != Qt::Key_F6 && k->key() != Qt::Key_F10;
+    switch (k->key()) {
+    case Qt::Key_Alt: case Qt::Key_AltGr: case Qt::Key_Control: case Qt::Key_Shift: case Qt::Key_Meta: return false;   // (a modifier by itself is no shortcut: a tapped Alt shows the key tips)
+    default: break;
+    }
+    if (fileKey(k, window) || k->matches(QKeySequence::HelpContents)) return false;
+    const Qt::KeyboardModifiers mods = k->modifiers() & ~Qt::KeypadModifier;
+    if (k->key() == Qt::Key_F6 && (mods == Qt::NoModifier || mods == Qt::ShiftModifier)) return false;
+    if (k->key() == Qt::Key_F10 && mods == Qt::NoModifier) return false;
     return true;
 }
 
@@ -453,11 +466,11 @@ bool PageSheetEdit::eventFilter(QObject *watched, QEvent *event)
         break;
     case QEvent::ShortcutOverride: {
         auto *k = static_cast<QKeyEvent *>(event);
-        if (w && owns(w) && grabsShortcut(k)) {
+        if (w && owns(w) && grabsShortcut(k, m_host->window())) {
             event->accept();
             return true;
         }
-        if (w && owns(w) && fileKey(k)) {
+        if (w && owns(w) && fileKey(k, m_host->window())) {
             end();   // (the window's command then runs on the page as it is with the visit's step in it; a keep that failed and was kept open holds the command back)
             if (m_open) {
                 event->accept();
@@ -468,6 +481,14 @@ bool PageSheetEdit::eventFilter(QObject *watched, QEvent *event)
     }
     case QEvent::KeyPress: {
         auto *k = static_cast<QKeyEvent *>(event);
+        // (a key that the grid or a line of the visit did not take goes up to the page's own widgets, which would run it on the page: it is nobody's)
+        if (w && !owns(w)) {
+            const QWidget *focus = QApplication::focusWidget();
+            if (focus && owns(focus) && w->isAncestorOf(focus)) {
+                event->accept();
+                return true;
+            }
+        }
         if (w && owns(w) && k->key() == Qt::Key_Escape && !(k->modifiers() & (Qt::ControlModifier | Qt::ShiftModifier | Qt::AltModifier)) && !m_pane->controller()->isEditing()) {
             end();
             return true;
@@ -476,7 +497,7 @@ bool PageSheetEdit::eventFilter(QObject *watched, QEvent *event)
     }
     case QEvent::MouseButtonPress:
         // (before the click is handled: what it does to the page comes after the visit's step)
-        if (w && !owns(w) && w->window() == m_host->window()) end();
+        if (w && !owns(w) && !(m_ribbon && m_ribbon->guards(w)) && w->window() == m_host->window()) end();   // (a button that the visit has turned off does nothing, and is no reason to end it)
         break;
     default: break;
     }

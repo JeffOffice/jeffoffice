@@ -822,6 +822,7 @@ set_tests_properties(writerefstests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offs
 qt_add_executable(writeobjecttests tests/write/tst_write_objects.cpp)
 target_include_directories(writeobjecttests PRIVATE ${CMAKE_SOURCE_DIR}/tests)
 target_link_libraries(writeobjecttests PRIVATE jwcore Qt6::Test)
+target_compile_definitions(writeobjecttests PRIVATE JW_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 set_target_properties(writeobjecttests PROPERTIES WIN32_EXECUTABLE OFF)
 add_test(NAME writeobjecttests COMMAND writeobjecttests)
 set_tests_properties(writeobjecttests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")

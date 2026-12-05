@@ -648,7 +648,28 @@ void RibbonTab::finish()
     }
 }
 
-QSize RibbonTab::minimumSizeHint() const { return QSize(120, QWidget::minimumSizeHint().height()); }
+QSize RibbonTab::minimumSizeHint() const
+{
+    int width = 120;
+    if (m_foldedMinimum && m_layout) {
+        const QMargins mg = m_layout->contentsMargins();
+        int folded = mg.left() + mg.right();
+        int shown = 0;
+        for (int i = 0; i < m_groups.size(); ++i) {
+            if (m_groups[i]->userHidden() || i >= m_buttons.size()) continue;
+            folded += m_buttons[i]->sizeHint().width() + 8;
+            ++shown;
+        }
+        width = std::max(width, folded + m_layout->spacing() * std::max(0, shown - 1));
+    }
+    return QSize(width, QWidget::minimumSizeHint().height());
+}
+
+void RibbonTab::setFoldedMinimum(bool on)
+{
+    m_foldedMinimum = on;
+    updateGeometry();
+}
 
 int RibbonTab::collapsedCount() const { return int(std::count(m_collapsed.begin(), m_collapsed.end(), true)); }
 
@@ -1602,7 +1623,6 @@ void Ribbon::holdTabsExcept(const QStringList &keep)
     if (m_held) releaseHeldTabs();
     m_held = true;
     m_heldKeep = keep;
-    m_heldMinimized = m_minimized;
     m_heldCurrent = current();
     for (Tab &t : m_tabs) t.held = !keep.contains(t.name);
     for (const QString &name : keep)
@@ -1628,7 +1648,6 @@ void Ribbon::releaseHeldTabs()
     }
     if (at < 0) at = home;
     if (at >= 0) showTab(m_tabs[at].page);
-    if (m_minimized != m_heldMinimized) setMinimized(m_heldMinimized);
     m_header->layoutButtons();
 }
 

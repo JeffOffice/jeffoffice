@@ -102,6 +102,8 @@ public:
     void settle();
     QSize minimumSizeHint() const override;
     int collapsedCount() const;
+    // The page is never narrower than its groups folded into buttons need (a narrower window scrolls it), so that no button's words are cut short; made for a tab that is added to a window whose own minimum is below that.
+    void setFoldedMinimum(bool on);
     // The single button each group shows when there's no room.
     QToolButton *collapsedButton(int i) const { return m_buttons.value(i); }
     bool isCollapsed(int i) const { return m_collapsed.value(i); }
@@ -119,6 +121,7 @@ private:
     void relayout();
     QHBoxLayout *m_layout;
     bool m_finished = false;
+    bool m_foldedMinimum = false;
     std::function<void(RibbonTab *)> m_builder;
     std::function<void()> m_attach;   // (a deferred tab's place in the ribbon, made with its controls)
     friend class Ribbon;
@@ -199,9 +202,9 @@ public:
     QString tabKeytip(int i) const { return m_tabs.value(i).keytip; }
     bool tabVisible(int i) const { return m_tabs.value(i).shown(); }
     // Another set of tabs shown in place of the window's own (a worksheet being edited on a page): every tab but those named in `keep` is held, which is not shown, while nothing else about it changes
-    // (what the program says to setTabVisible and setContextVisible is still kept, and shows when the tabs are released). The first of `keep` becomes the current tab; the collapsed state is the person's own.
+    // (what the program says to setTabVisible and setContextVisible is still kept, and shows when the tabs are released). The first of `keep` becomes the current tab; the collapsed state is the person's own, and what they do with it meanwhile stays.
     void holdTabsExcept(const QStringList &keep);
-    // The held tabs show again, the tab that was current is current again (the Home tab when it is gone), and the ribbon is collapsed or not as it was.
+    // The held tabs show again, the tab that was current is current again (the Home tab when it is gone), and the ribbon is collapsed or not as the person has it (a change made meanwhile is kept).
     void releaseHeldTabs();
     bool tabsHeld() const { return m_held; }
     RibbonTab *tabPage(int i) const { return m_tabs.value(i).page; }
@@ -280,7 +283,7 @@ private:
     QList<QAction *> m_qat;
     QString m_fileKeytip;
     bool m_minimized = false;
-    bool m_held = false, m_heldMinimized = false;
+    bool m_held = false;
     QStringList m_heldKeep;
     QPointer<RibbonTab> m_heldCurrent;
     QPointer<QMenu> m_contextMenu;

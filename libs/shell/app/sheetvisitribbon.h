@@ -5,11 +5,13 @@
 // the worksheet's tabs and controls are gone.
 #include "core/export.h"
 
+#include <QList>
 #include <QObject>
 #include <QPointer>
 #include <QString>
 #include <QStringList>
 
+class QAction;
 class QWidget;
 
 namespace jp {
@@ -29,18 +31,30 @@ public:
     QStringList tabNames() const { return m_names; }
     // Whether a widget is a part of the worksheet's tabs (its buttons, groups, pages, and tab buttons): a click on it is a click in the visit.
     bool owns(const QWidget *w) const;
+    // Whether a widget is a button of the window that the visit has turned off (Cut, Copy, and Paste of the window act on the page, and the worksheet has none of its own): a click on it does not end the visit.
+    bool guards(const QWidget *w) const;
     // The ids of the commands that the tabs hold (every id of SheetCommands: tests compare).
     static QStringList placedIds();
+    // Every text the tabs' file asks the ribbon's own translations for (its tabs, groups, menu sections, and inline commands): each is a source that JeffCrunch's file has, so no text is new (tests compare).
+    static QStringList translatedTexts();
 
     void begin();
     void end();
 
 private:
+    struct Guarded {
+        QPointer<QAction> action;
+        bool wanted = false;   // (what the program last asked of it)
+        QString tip;
+    };
+    void guardClipboard();
+    void unguardClipboard();
     QPointer<Ribbon> m_ribbon;
     QPointer<PageSheetEdit> m_edit;
     QPointer<QWidget> m_holder;
     QStringList m_names;
-    bool m_active = false;
+    bool m_active = false, m_forcing = false;
+    QList<Guarded> m_guarded;
 };
 
 } // namespace jp
