@@ -1406,8 +1406,8 @@ private Q_SLOTS:
         QCOMPARE(win.objectsNow().size(), 1);
         const auto object = objectAt(*win.w.document(), win.objectsNow().first());
         QVERIFY(object);
-        QCOMPARE(object->widthEmu, qint64(2 * 48) * office::ole::kEmuPerPoint);
-        QCOMPARE(object->heightEmu, qint64(2 * 15) * office::ole::kEmuPerPoint);
+        QCOMPARE(object->widthEmu, qint64(2 * 32) * office::ole::kEmuPerPoint);
+        QCOMPARE(object->heightEmu, qint64(2 * 10) * office::ole::kEmuPerPoint);
         win.w.endSheetEdit();
         delete menu;
     }
@@ -1473,7 +1473,7 @@ private Q_SLOTS:
         QApplication::clipboard()->clear();
     }
 
-    // Blank Worksheet puts in 7 columns by 10 rows at the size its cells have.
+    // Blank Worksheet puts in 7 columns by 10 rows, a frame as large as those cells are drawn (32 by 10 points each: 64 by 20 pixels at 2 pixels to a point).
     void aBlankWorksheetHasItsSize()
     {
         Win win;
@@ -1482,8 +1482,8 @@ private Q_SLOTS:
         QCOMPARE(now.size(), 1);
         const auto object = objectAt(*win.w.document(), now.first());
         QVERIFY(object);
-        QCOMPARE(object->widthEmu, qint64(objects::kBlankWorksheetColumns * 48) * office::ole::kEmuPerPoint);
-        QCOMPARE(object->heightEmu, qint64(objects::kBlankWorksheetRows * 15) * office::ole::kEmuPerPoint);
+        QCOMPARE(object->widthEmu, qint64(objects::kBlankWorksheetColumns * 32) * office::ole::kEmuPerPoint);
+        QCOMPARE(object->heightEmu, qint64(objects::kBlankWorksheetRows * 10) * office::ole::kEmuPerPoint);
         QCOMPARE(objects::kBlankWorksheetColumns, 7);
         QCOMPARE(objects::kBlankWorksheetRows, 10);
         win.w.endSheetEdit();

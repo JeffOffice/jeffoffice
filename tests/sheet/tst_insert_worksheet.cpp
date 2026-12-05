@@ -19,6 +19,7 @@
 #include "sheetedit/sheetpane.h"
 #include "sheetedit/sheetpicture.h"
 
+#include <cmath>
 #include <QApplication>
 #include <QSignalSpy>
 #include <QTest>
@@ -239,6 +240,29 @@ private Q_SLOTS:
         QCOMPARE(again.b1, QStringLiteral("big"));
         QVERIFY(again.bold);
         QVERIFY(again.percent);
+    }
+
+    // The frame of a worksheet shows exactly the cells picked: drawn as the page draws it (kPictureScale pixels to a point), the picked cells fill it at natural size, and one more column or row does not fit.
+    // fails when off: yes (with the frame sized 48 by 15 points to a cell, the picked cells are drawn smaller than natural size and more of the sheet shows)
+    void theFrameShowsExactlyTheCellsPicked()
+    {
+        const int sizes[][2] = {{7, 10}, {3, 5}, {10, 8}, {1, 1}};
+        for (const auto &size : sizes) {
+            const auto object = jp::objects::blankSheetObject(size[0], size[1]);
+            QVERIFY(object);
+            jp::crunch::SheetPictureRequest request;
+            request.size = QSize(int(std::ceil(double(object->widthEmu) / jp::office::ole::kEmuPerPoint * jp::office::ole::kPictureScale)),
+                                 int(std::ceil(double(object->heightEmu) / jp::office::ole::kEmuPerPoint * jp::office::ole::kPictureScale)));
+            request.wholeSheetRange = false;
+            request.range = jp::grid::GridRange{0, 0, size[1] - 1, size[0] - 1};
+            const jp::crunch::SheetPictureResult exact = jp::crunch::paintSheetPicture(object->partBytes, request);
+            QVERIFY(!exact.image.isNull());
+            QCOMPARE(exact.zoom, 1.0);   // (natural size: the cells fill the frame, none cut and none left over)
+            QCOMPARE(request.size.width(), size[0] * 64);
+            QCOMPARE(request.size.height(), size[1] * 20);
+            request.range = jp::grid::GridRange{0, 0, size[1], size[0]};
+            QVERIFY(jp::crunch::paintSheetPicture(object->partBytes, request).zoom < 1.0);
+        }
     }
 
     // A workbook with no styles part (from another program, or an older file) gets one when a visit first needs a format: nothing is "cannot be formatted", and nothing is dropped.

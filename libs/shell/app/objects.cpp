@@ -505,7 +505,8 @@ std::optional<EmbeddedObject> blankSheetObject(int columns, int rows, QString *w
         say(why, QCoreApplication::translate("jp::Objects", "A worksheet on a page can have no more than %1 columns and %2 rows.").arg(kMostBlankColumns).arg(kMostBlankRows));
         return std::nullopt;
     }
-    return make(Kind::Sheet, office::sheet::blankWorkbookBytes(), QSizeF(columns * 48.0, rows * 15.0), why);
+    // (the frame is as large as the cells picked are drawn: the page draws the picture at kPictureScale pixels to a point, and a cell of the grid is 64 by 20 pixels at its natural size)
+    return make(Kind::Sheet, office::sheet::blankWorkbookBytes(), QSizeF(columns * 64.0 / office::ole::kPictureScale, rows * 20.0 / office::ole::kPictureScale), why);
 }
 
 std::optional<EmbeddedObject> rangeObject(const Grid &grid, QString *why)

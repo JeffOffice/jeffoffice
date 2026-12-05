@@ -331,8 +331,8 @@ private Q_SLOTS:
         QCOMPARE(charts.size(), 1);
         const auto object = objectOf(w, charts[0].toObject().value(QStringLiteral("item")).toString());
         QVERIFY(object);
-        QCOMPARE(object->widthEmu, qint64(2 * 48) * ole::kEmuPerPoint);
-        QCOMPARE(object->heightEmu, qint64(2 * 15) * ole::kEmuPerPoint);
+        QCOMPARE(object->widthEmu, qint64(2 * 32) * ole::kEmuPerPoint);
+        QCOMPARE(object->heightEmu, qint64(2 * 10) * ole::kEmuPerPoint);
         w.sheetVisit()->end();
         delete menu;
     }
@@ -467,7 +467,7 @@ private Q_SLOTS:
         QApplication::clipboard()->clear();
     }
 
-    // From Clipboard is on only while a worksheet is on the clipboard; Blank Worksheet puts in 7 columns by 10 rows at the size its cells have.
+    // From Clipboard is on only while a worksheet is on the clipboard; Blank Worksheet puts in 7 columns by 10 rows, a frame as large as those cells are drawn (32 by 10 points each: 64 by 20 pixels at 2 pixels to a point).
     void fromClipboardFollowsTheClipboardAndABlankWorksheetHasItsSize()
     {
         jp::MainWindow w;
@@ -488,11 +488,11 @@ private Q_SLOTS:
         QCOMPARE(charts.size(), 1);
         const auto object = objectOf(w, charts[0].toObject().value(QStringLiteral("item")).toString());
         QVERIFY(object);
-        QCOMPARE(object->widthEmu, qint64(jp::objects::kBlankWorksheetColumns * 48) * ole::kEmuPerPoint);
-        QCOMPARE(object->heightEmu, qint64(jp::objects::kBlankWorksheetRows * 15) * ole::kEmuPerPoint);
+        QCOMPARE(object->widthEmu, qint64(jp::objects::kBlankWorksheetColumns * 32) * ole::kEmuPerPoint);
+        QCOMPARE(object->heightEmu, qint64(jp::objects::kBlankWorksheetRows * 10) * ole::kEmuPerPoint);
         QCOMPARE(jp::objects::kBlankWorksheetColumns, 7);
         QCOMPARE(jp::objects::kBlankWorksheetRows, 10);
-        QCOMPARE(w.editor()->doc()->pages[0]->items.back()->rect.size(), QSizeF(7 * 48, 10 * 15));
+        QCOMPARE(w.editor()->doc()->pages[0]->items.back()->rect.size(), QSizeF(7 * 32, 10 * 10));
         w.sheetVisit()->end();
     }
 

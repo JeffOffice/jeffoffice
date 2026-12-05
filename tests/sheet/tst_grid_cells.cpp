@@ -7,9 +7,11 @@
 #include "grid/gridsheet.h"
 #include "grid/look.h"
 #include "grid/text.h"
+#include "sheet/blankbook.h"
 #include "sheet/calculation.h"
 #include "calchelpers.h"
 
+#include <QBuffer>
 #include <cmath>
 
 using namespace jp::grid;
@@ -245,6 +247,16 @@ private Q_SLOTS:
         QCOMPARE(widthFor("Calibri", 12), 8);
         QCOMPARE(widthFor("Some Font Nobody Has", 11), 8);
         QCOMPARE(LookTable().maxDigitWidth(), 7);   // (no styles: the usual)
+        // the styles part a first format makes for a workbook that had none measures as the workbook did before it (no list of fonts: 7), so the columns keep their widths
+        {
+            QByteArray xml = jp::office::sheet::emptyStylesXml();
+            QBuffer buffer(&xml);
+            QVERIFY(buffer.open(QIODevice::ReadOnly));
+            Styles made;
+            QString why;
+            QVERIFY2(jp::office::sheet::readStyles(&buffer, jp::office::sheet::Limits(), &made, &why), qPrintable(why));
+            QCOMPARE(LookTable(&made).maxDigitWidth(), LookTable().maxDigitWidth());
+        }
         QVERIFY(widthFor("Arial", 400) <= 255);
         QVERIFY(widthFor("Arial", 1) >= 1);
     }

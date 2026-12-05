@@ -117,6 +117,8 @@ int LookTable::maxDigitWidth() const
     if (!m_styles || m_styles->fonts.isEmpty()) return 7;
     const jp::office::sheet::FontSpec &f = m_styles->fonts[0];
     const double em = f.size * 96.0 / 72.0;
+    // (a first font with no name is the one a workbook made without styles is given by its first format: it measures as the usual, as the workbook did before)
+    if (f.name.isEmpty() && f.scheme.isEmpty()) return int(std::min(64L, std::max(3L, std::lround(em * 0.507))));
     return int(std::min(64L, std::max(3L, std::lround(em * digitWidthFactor(f.name)))));
 }
 
