@@ -65,7 +65,7 @@ TrackPolicy trackPolicyOf(const QString &id, bool *known)
                                                 QStringLiteral("hf."), QStringLiteral("mail."), QStringLiteral("fields."), QStringLiteral("outline."), QStringLiteral("para.")};
     static const QSet<QString> untracked = setOf({"insert.field", "insert.bookmark", "insert.hyperlink", "insert.removeHyperlink", "insert.dateTime",
         "insert.barcode", "insert.icons", "insert.onlinePicture", "insert.picture", "insert.pictureClipboard", "insert.drawingCanvas", "insert.expandShortcut", "insert.textFromFile",
-        "edit.pastePicture", "edit.pasteObject", "edit.replaceFonts"});
+        "edit.pastePicture", "edit.pasteObject", "edit.replaceFonts", "insert.worksheet", "insert.worksheet.clipboard"});
     // (A section moves as it is with Track Changes off, and says so.)
     if (id == QLatin1String("view.moveSectionUp") || id == QLatin1String("view.moveSectionDown")) return TrackPolicy::Untracked;
     if (tracked.contains(id) || startsWithAny(id, trackedPrefixes)) return TrackPolicy::Tracked;

@@ -169,6 +169,7 @@
     QT_TRANSLATE_NOOP("Ribbon", "Weight, dashes and arrows"),
     QT_TRANSLATE_NOOP("Ribbon", "Width"),
     QT_TRANSLATE_NOOP("Ribbon", "Window"),
+    QT_TRANSLATE_NOOP("Ribbon", "Worksheet"),
     QT_TRANSLATE_NOOP("Ribbon", "Wrap Text"),
     QT_TRANSLATE_NOOP("Ribbon", "Write & Insert Fields"),
     QT_TRANSLATE_NOOP("Ribbon", "Zoom"),

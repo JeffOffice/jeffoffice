@@ -4,6 +4,8 @@
 #include "core/fonts.h"
 #include "io/zip.h"
 #include "office/package.h"
+#include "sheet/blankbook.h"
+#include "sheet/cellref.h"
 #include "sheetedit/sheetpicture.h"
 #include "../testrunner.h"
 
@@ -58,6 +60,26 @@ QByteArray withPart(const QByteArray &zip, const QString &name, const QByteArray
     for (auto it = parts.cbegin(); it != parts.cend(); ++it)
         if (it.key() != QLatin1String("[Content_Types].xml")) zw.add(it.key(), it.value(), true);
     zw.add(name, bytes, compress);
+    return zw.finish();
+}
+
+// A workbook of `rows` by `columns` cells that each hold the number 1, as a file would have it (the blank workbook with its first sheet replaced).
+QByteArray workbookOfNumbers(int rows, int columns)
+{
+    QMap<QString, QByteArray> parts;
+    readZip(office::sheet::blankWorkbookBytes(), parts);
+    QByteArray sheet = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData>";
+    for (int r = 0; r < rows; ++r) {
+        sheet += "<row r=\"" + QByteArray::number(r + 1) + "\">";
+        for (int c = 0; c < columns; ++c) sheet += "<c r=\"" + office::sheet::cellName(quint32(r), quint32(c)).toUtf8() + "\"><v>1</v></c>";
+        sheet += "</row>";
+    }
+    sheet += "</sheetData></worksheet>";
+    parts[QStringLiteral("xl/worksheets/sheet1.xml")] = sheet;
+    ZipWriter zw;
+    if (parts.contains(QStringLiteral("[Content_Types].xml"))) zw.add(QStringLiteral("[Content_Types].xml"), parts.value(QStringLiteral("[Content_Types].xml")), true);
+    for (auto it = parts.cbegin(); it != parts.cend(); ++it)
+        if (it.key() != QLatin1String("[Content_Types].xml")) zw.add(it.key(), it.value(), true);
     return zw.finish();
 }
 
@@ -160,19 +182,8 @@ private Q_SLOTS:
         QVERIFY(readRange(made, QString(), &madeGrid, nullptr));
         QVERIFY(drawn != plainSheetPicture(madeGrid, w, h, 2));
         // A workbook over the caps of a page (more than 20,000 cells) has the plain stand-in of its first rows, never nothing and never a hang.
-        objects::Grid big;
-        for (int r = 0; r < 150; ++r) {
-            QVector<objects::CellValue> row;
-            for (int c = 0; c < 140; ++c) {
-                objects::CellValue v;
-                v.number = true;
-                v.value = 1;
-                v.text = QStringLiteral("1");
-                row.push_back(v);
-            }
-            big.push_back(row);
-        }
-        const QByteArray bigPackage = rangePackage(big);
+        // (a workbook made as a file can be: a range of the page's own makers is held to the cells a page holds)
+        const QByteArray bigPackage = workbookOfNumbers(150, 140);
         QVERIFY(crunch::paintSheetPicture(bigPackage, asked).image.isNull());
         const QImage plain = sheetPicture(bigPackage, w, h, 2);
         QVERIFY(!plain.isNull());

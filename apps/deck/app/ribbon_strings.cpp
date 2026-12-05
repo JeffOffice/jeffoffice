@@ -172,5 +172,6 @@
     QT_TRANSLATE_NOOP("Ribbon", "Volume:"),
     QT_TRANSLATE_NOOP("Ribbon", "Width:"),
     QT_TRANSLATE_NOOP("Ribbon", "Window"),
+    QT_TRANSLATE_NOOP("Ribbon", "Worksheet"),
     QT_TRANSLATE_NOOP("Ribbon", "Zoom"),
 };
