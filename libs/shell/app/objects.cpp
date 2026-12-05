@@ -5,7 +5,9 @@
 #include "office/chart.h"
 #include "office/package.h"
 #include "office/theme.h"
+#include "sheet/blankbook.h"
 #include "sheet/cellref.h"
+#include "sheet/rangebook.h"
 #include "sheetedit/sheetpicture.h"
 #include "sheet/sheetmodel.h"
 #include "sheet/sheetreader.h"
@@ -446,39 +448,64 @@ QSizeF rangeSize(const Grid &grid)
 
 QByteArray rangePackage(const Grid &grid)
 {
-    QString rows;
-    for (int r = 0; r < grid.size(); ++r) {
-        rows += QStringLiteral("<row r=\"%1\">").arg(r + 1);
+    // (a whole workbook, with its styles: the text a range shows in its cells, in columns as wide as the picture shows them)
+    office::sheet::RangeBook book;
+    const QVector<double> widths = columnWidths(grid);
+    for (double w : widths) book.columnWidths.push_back(std::max(1.0, (w / 0.75 - 5) / 7));
+    book.rowHeights.assign(size_t(grid.size()), kRowHeight);
+    for (int r = 0; r < grid.size(); ++r)
         for (int c = 0; c < grid[r].size(); ++c) {
             const CellValue &v = grid[r][c];
             if (v.text.isEmpty()) continue;
-            const QString ref = office::sheet::cellName(quint32(r), quint32(c));
-            if (v.number) rows += QStringLiteral("<c r=\"%1\"><v>%2</v></c>").arg(ref, QString::number(v.value, 'g', 17));
-            else rows += QStringLiteral("<c r=\"%1\" t=\"inlineStr\"><is><t xml:space=\"preserve\">%2</t></is></c>").arg(ref, xmlEscape(v.text));
+            office::sheet::RangeCell cell;
+            cell.row = quint32(r);
+            cell.col = quint16(c);
+            cell.kind = v.number ? office::sheet::RangeCell::Kind::Number : office::sheet::RangeCell::Kind::Text;
+            cell.number = v.value;
+            cell.text = v.text;
+            book.cells.push_back(cell);
         }
-        rows += QStringLiteral("</row>");
+    return office::sheet::rangeBookBytes(book);
+}
+
+static QSizeF bookSize(const office::sheet::RangeBook &book)
+{
+    constexpr double kUsualColumn = 48, kUsualRow = 15;
+    double width = 0, height = 0;
+    qsizetype columns = 0, rows = 0;
+    for (const auto &c : book.cells) {
+        columns = std::max<qsizetype>(columns, c.col + 1);
+        rows = std::max<qsizetype>(rows, c.row + 1);
     }
-    const QString main = QStringLiteral("http://schemas.openxmlformats.org/spreadsheetml/2006/main");
-    const QString rel = QStringLiteral("http://schemas.openxmlformats.org/officeDocument/2006/relationships");
-    ZipWriter zw;
-    zw.add(QStringLiteral("[Content_Types].xml"),
-           QByteArrayLiteral("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\">"
-                             "<Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/><Default Extension=\"xml\" ContentType=\"application/xml\"/>"
-                             "<Override PartName=\"/xl/workbook.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml\"/>"
-                             "<Override PartName=\"/xl/worksheets/sheet1.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml\"/></Types>"),
-           true);
-    zw.add(QStringLiteral("_rels/.rels"),
-           QStringLiteral("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">"
-                          "<Relationship Id=\"rId1\" Type=\"%1/officeDocument\" Target=\"xl/workbook.xml\"/></Relationships>").arg(rel).toUtf8(), true);
-    zw.add(QStringLiteral("xl/workbook.xml"),
-           QStringLiteral("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><workbook xmlns=\"%1\" xmlns:r=\"%2\"><sheets><sheet name=\"Sheet1\" sheetId=\"1\" r:id=\"rId1\"/></sheets></workbook>")
-               .arg(main, rel).toUtf8(), true);
-    zw.add(QStringLiteral("xl/_rels/workbook.xml.rels"),
-           QStringLiteral("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">"
-                          "<Relationship Id=\"rId1\" Type=\"%1/worksheet\" Target=\"worksheets/sheet1.xml\"/></Relationships>").arg(rel).toUtf8(), true);
-    zw.add(QStringLiteral("xl/worksheets/sheet1.xml"),
-           QStringLiteral("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><worksheet xmlns=\"%1\"><sheetData>%2</sheetData></worksheet>").arg(main, rows).toUtf8(), true);
-    return zw.finish();
+    columns = std::max<qsizetype>(columns, qsizetype(book.columnWidths.size()));
+    rows = std::max<qsizetype>(rows, qsizetype(book.rowHeights.size()));
+    for (qsizetype i = 0; i < columns; ++i) width += i < qsizetype(book.columnWidths.size()) && book.columnWidths[i] >= 0 ? (book.columnWidths[i] * 7 + 5) * 0.75 : kUsualColumn;
+    for (qsizetype i = 0; i < rows; ++i) height += i < qsizetype(book.rowHeights.size()) && book.rowHeights[i] >= 0 ? book.rowHeights[i] : kUsualRow;
+    return QSizeF(std::max(width, 48.0), std::max(height, kUsualRow));
+}
+
+std::optional<EmbeddedObject> rangeObjectFromBook(const office::sheet::RangeBook &book, QString *why)
+{
+    if (book.cells.empty()) {
+        say(why, QCoreApplication::translate("jp::Objects", "The range holds nothing."));
+        return std::nullopt;
+    }
+    QString problem;
+    const QByteArray package = office::sheet::rangeBookBytes(book, &problem);
+    if (package.isEmpty()) {
+        say(why, problem);
+        return std::nullopt;
+    }
+    return make(Kind::Sheet, package, bookSize(book), why);
+}
+
+std::optional<EmbeddedObject> blankSheetObject(int columns, int rows, QString *why)
+{
+    if (columns < 1 || rows < 1 || columns > kMostBlankColumns || rows > kMostBlankRows) {
+        say(why, QCoreApplication::translate("jp::Objects", "A worksheet on a page can have no more than %1 columns and %2 rows.").arg(kMostBlankColumns).arg(kMostBlankRows));
+        return std::nullopt;
+    }
+    return make(Kind::Sheet, office::sheet::blankWorkbookBytes(), QSizeF(columns * 48.0, rows * 15.0), why);
 }
 
 std::optional<EmbeddedObject> rangeObject(const Grid &grid, QString *why)

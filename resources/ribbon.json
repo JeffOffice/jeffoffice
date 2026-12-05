@@ -103,7 +103,8 @@
         {"large": {"id": "ribbon.section", "text": "Section", "icon": "section"}, "keytip": "SC", "menu": ["page.sectionStart", "page.sectionMerge"]}
       ]},
       {"name": "Tables", "keytip": "ZT", "items": [
-        {"widget": "tableButtonPlain", "keytip": "TB"}
+        {"widget": "tableButtonPlain", "keytip": "TB"},
+        {"large": {"id": "ribbon.worksheet", "text": "Worksheet", "icon": "sheet"}, "keytip": "WS", "menu": "@worksheetGrid"}
       ]},
       {"name": "Illustrations", "keytip": "ZI", "items": [
         {"large": "ins.picture", "keytip": "PC"},

@@ -2,6 +2,7 @@
 // with the cursor (the work on the document is core/tableops.h).
 
 #include "app/writewindow.h"
+#include "app/worksheetgrid.h"
 
 #include "app/icons.h"
 #include "app/pageview.h"
@@ -353,6 +354,10 @@ void WriteWindow::tableRibbonParts(RibbonParts &parts)
             insertTableNow(table);
         });
         return m;
+    };
+    // Insert > Worksheet: the grid to point at, then the blank one, the one on the clipboard, and a range from JeffCrunch's file (the same command as Insert > Object has).
+    parts.menus[QStringLiteral("worksheetGrid")] = [this](QWidget *owner) {
+        return makeWorksheetMenu(owner, {act("insert.worksheet"), act("insert.worksheet.clipboard"), act("insert.object.range")}, [this](int columns, int rows) { insertWorksheet(columns, rows); });
     };
     // (the ids are copied out of the list: an initializer_list's items live only as long as the call that made it, and the menu is built later)
     auto menuOf = [this](std::initializer_list<const char *> list) {

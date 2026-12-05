@@ -6,7 +6,9 @@
 #include "../sheetvisittabs.h"
 #include "app/pagesheetvisit.h"
 #include "app/objects.h"
+#include "app/ribbon.h"
 #include "app/objectsdialog.h"
+#include "app/worksheetgrid.h"
 #include "app/theme.h"
 #include "deckhelpers.h"
 #include "io/pptxexport.h"
@@ -19,6 +21,8 @@
 #include <QApplication>
 #include <QClipboard>
 #include <QMimeData>
+#include <QWidgetAction>
+#include <QMenu>
 #include <QPushButton>
 #include <QMessageBox>
 #include <QScopeGuard>
@@ -868,6 +872,47 @@ private Q_SLOTS:
         w.sheetVisit()->end();
     }
 
+    // Pictures for the review (and the reference file): the Insert tab with the picker open, a worksheet just inserted, and the page after the work. Skipped unless the folders are given.
+    void picturesOfInsertWorksheet()
+    {
+        if (pagesheet::shotDir().isEmpty()) QSKIP("PAGESHEET_SHOT_DIR is not set");
+        DeckWindow w;
+        w.resize(1200, 800);
+        w.show();
+        w.editor()->setDocument(sample());
+        w.ribbon()->showTab(w.ribbon()->tab(QStringLiteral("Insert")));
+        QVERIFY(pagesheet::shoot(&w, QStringLiteral("deck-insert-tab")));
+        QMenu *menu = jp::makeWorksheetMenu(&w, {w.act(QStringLiteral("insert.worksheet")), w.act(QStringLiteral("insert.worksheet.clipboard")), w.act(QStringLiteral("insert.object.range"))}, [](int, int) {});
+        auto *grid = qobject_cast<jp::WorksheetGrid *>(menu->findChild<QWidgetAction *>()->defaultWidget());
+        QTest::keyClick(grid, Qt::Key_Right);
+        for (int i = 0; i < 3; ++i) QTest::keyClick(grid, Qt::Key_Right);
+        QTest::keyClick(grid, Qt::Key_Down);
+        QTest::keyClick(grid, Qt::Key_Down);
+        menu->show();
+        QVERIFY(pagesheet::shoot(menu, QStringLiteral("deck-insert-picker")));
+        delete menu;
+        QVERIFY(w.insertWorksheet(5, 4));
+        QVERIFY(pagesheet::shoot(&w, QStringLiteral("deck-inserted-visit")));
+        pagesheet::insertWork(w.sheetVisit()->edit());
+        pagesheet::leaveWithEsc(w.sheetVisit()->edit());
+        QVERIFY(pagesheet::shoot(&w, QStringLiteral("deck-after-the-work")));
+    }
+
+    // The reference file: a presentation saved by the app with a worksheet inserted by the command (a number, a formula, a percent, and a bold cell).
+    void makeTheReferencePresentation()
+    {
+        const QString dir = qEnvironmentVariable("PAGESHEET_REF_DIR");
+        if (dir.isEmpty()) QSKIP("PAGESHEET_REF_DIR is not set");
+        DeckWindow w;
+        w.resize(1200, 800);
+        w.show();
+        w.editor()->setDocument(sample());
+        QVERIFY(w.insertWorksheet(5, 4));
+        pagesheet::insertWork(w.sheetVisit()->edit());
+        pagesheet::leaveWithEsc(w.sheetVisit()->edit());
+        QVERIFY(w.saveTo(QDir(dir).filePath(QStringLiteral("inserted.pptx"))));
+    }
+
     // ---- after the review (Dec 4)
 
     // Closing the window with a visit open puts the work in the presentation first and asks about it (Cancel keeps the window, the work, and one undo step): the work is not thrown away without a question.
@@ -1023,6 +1068,130 @@ private Q_SLOTS:
     }
 
     // The pictures of the review fixes: a formula column showing results, the active cell at the far edge of the frame, at 100% and at 200% of the slide, and the message of a keep that failed.
+    // ---- Insert > Worksheet
+
+    // The command puts a new blank worksheet on the slide, its picture is not empty, the visit begins at once, the work is kept by the app's own save, and Undo and Redo go step by step.
+    void insertWorksheetStartsAVisitAndTheWorkIsKept()
+    {
+        QTemporaryDir dir;
+        DeckWindow w;
+        w.resize(1200, 800);
+        w.show();
+        w.editor()->setDocument(sample());
+        w.editor()->markSaved();
+        const int steps = w.editor()->undoStack()->count();
+        QVERIFY(w.insertWorksheet(4, 3));
+        const QVector<QString> items = objectItems(*w.editor()->doc());
+        QCOMPARE(items.size(), 1);
+        const QString item = items.first();
+        const auto first = objectOnSlide(*w.editor()->doc(), 0, item);
+        QVERIFY(first && first->isOurs);
+        QVERIFY(!first->previewPng.isEmpty());
+        QVERIFY(!QImage::fromData(first->previewPng).isNull());
+        PageSheetEdit *visit = w.sheetVisit()->edit();
+        QVERIFY(visit->isOpen());
+        QCOMPARE(w.editor()->undoStack()->count(), steps + 1);   // (the insert is one step; the visit is a step of its own)
+        pagesheet::insertWork(visit);
+        pagesheet::leaveWithEsc(visit);
+        QVERIFY(!visit->isOpen());
+        QCOMPARE(w.editor()->undoStack()->count(), steps + 2);
+        const auto edited = objectOnSlide(*w.editor()->doc(), 0, item);
+        QVERIFY(edited && edited->previewPng != first->previewPng);
+        QVERIFY(pagesheet::allKept(pagesheet::inspect(edited->partBytes)));
+        const QString file = dir.filePath(QStringLiteral("inserted.pptx"));
+        QVERIFY(w.saveTo(file));
+        DeckWindow again;
+        QVERIFY(again.openFile(file));
+        const QVector<QString> reopenedItems = objectItems(*again.editor()->doc());
+        QCOMPARE(reopenedItems.size(), 1);
+        const auto reopened = objectOnSlide(*again.editor()->doc(), 0, reopenedItems.first());
+        QVERIFY(reopened && reopened->isOurs);
+        QVERIFY(pagesheet::allKept(pagesheet::inspect(reopened->partBytes)));
+        QCOMPARE(reopened->previewPng, edited->previewPng);
+        // Undo twice takes the work out and then the worksheet; Redo twice puts them back
+        w.editor()->undoStack()->undo();
+        QCOMPARE(objectOnSlide(*w.editor()->doc(), 0, item)->partBytes, first->partBytes);
+        w.editor()->undoStack()->undo();
+        QCOMPARE(objectItems(*w.editor()->doc()).size(), 0);
+        w.editor()->undoStack()->redo();
+        w.editor()->undoStack()->redo();
+        QCOMPARE(objectOnSlide(*w.editor()->doc(), 0, item)->partBytes, edited->partBytes);
+    }
+
+    // The command is in the ribbon (Insert > Illustrations) and the search; a pick of the grid inserts that many columns and rows.
+    void theWorksheetCommandIsReachable()
+    {
+        DeckWindow w;
+        w.resize(1200, 800);
+        w.show();
+        w.editor()->setDocument(sample());
+        QVERIFY(w.act(QStringLiteral("insert.worksheet")));
+        QMenu *menu = jp::makeWorksheetMenu(&w, {}, [&w](int columns, int rows) { w.insertWorksheet(columns, rows); });
+        auto *wa = menu->findChild<QWidgetAction *>();
+        QVERIFY(wa);
+        auto *grid = qobject_cast<jp::WorksheetGrid *>(wa->defaultWidget());
+        QVERIFY(grid);
+        QCOMPARE(grid->accessibleName(), QStringLiteral("Worksheet size"));
+        QTest::keyClick(grid, Qt::Key_Right);   // (the first arrow chooses 1 by 1; the next ones grow it)
+        QTest::keyClick(grid, Qt::Key_Right);
+        QTest::keyClick(grid, Qt::Key_Down);
+        QCOMPARE(grid->columns(), 2);
+        QCOMPARE(grid->rows(), 2);
+        QVERIFY(grid->accessibleName().contains(QLatin1String("2 columns by 2 rows")));
+        QTest::keyClick(grid, Qt::Key_Return);
+        QCOMPARE(objectItems(*w.editor()->doc()).size(), 1);
+        QVERIFY(w.sheetVisit()->edit()->isOpen());
+        const auto object = objectOnSlide(*w.editor()->doc(), 0, objectItems(*w.editor()->doc()).first());
+        QVERIFY(object);
+        QCOMPARE(object->widthEmu, qint64(2 * 48) * ole::kEmuPerPoint);
+        QCOMPARE(object->heightEmu, qint64(2 * 15) * ole::kEmuPerPoint);
+        w.sheetVisit()->end();
+        delete menu;
+    }
+
+    // A worksheet from the clipboard (what the other apps copy) is put in and visited; the app's own copy of one puts the object on the clipboard for the others.
+    void aWorksheetTravelsThroughTheClipboard()
+    {
+        DeckWindow w;
+        w.resize(1200, 800);
+        w.show();
+        w.editor()->setDocument(sample());
+        const auto made = objects::blankSheetObject(3, 3);
+        QVERIFY(made);
+        QApplication::clipboard()->setMimeData(objects::withObject(new QMimeData, [made] { return made; }));
+        QVERIFY(w.act(QStringLiteral("insert.worksheet.clipboard"))->isEnabled());
+        w.act(QStringLiteral("insert.worksheet.clipboard"))->trigger();
+        QVERIFY(w.sheetVisit()->edit()->isOpen());
+        pagesheet::insertWork(w.sheetVisit()->edit());
+        pagesheet::leaveWithEsc(w.sheetVisit()->edit());
+        const QString item = objectItems(*w.editor()->doc()).first();
+        w.editor()->select(item);
+        w.editor()->copy();
+        const auto copied = objects::objectOf(QApplication::clipboard()->mimeData());
+        QVERIFY(copied && copied->kind() == ole::Kind::Sheet);
+        QVERIFY(pagesheet::allKept(pagesheet::inspect(copied->partBytes)));
+        QApplication::clipboard()->clear();
+    }
+
+    // The object caps of a file refuse one more worksheet in words and change nothing.
+    void aWorksheetOverTheFileCapsIsRefusedInWords()
+    {
+        DeckWindow w;
+        w.resize(1200, 800);
+        w.show();
+        w.editor()->setDocument(sample());
+        ole::Limits tight = ole::limits();
+        tight.objects = 1;
+        ole::setLimits(tight);
+        const auto restore = qScopeGuard([] { ole::resetLimits(); });
+        QVERIFY(w.insertWorksheet(2, 2));
+        w.sheetVisit()->end();
+        QVERIFY(!w.insertWorksheet(2, 2));
+        QCOMPARE(objectItems(*w.editor()->doc()).size(), 1);
+        QVERIFY(w.statusBar()->currentMessage().contains(QLatin1String("as many objects")));
+        QVERIFY(!w.insertWorksheet(objects::kMostBlankColumns + 1, 2));
+    }
+
     void screenshotsAfterTheReview()
     {
         if (pagesheet::shotDir().isEmpty()) QSKIP("PAGESHEET_SHOT_DIR is not set");

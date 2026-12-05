@@ -7,6 +7,8 @@
 #include "app/ribboncustom.h"
 #include "app/mainwindow.h"
 #include "app/pagesheetvisit.h"
+#include "app/objects.h"
+#include "app/worksheetgrid.h"
 #include "core/pageobject.h"
 #include "canvas/editorminitoolbar.h"
 #include "app/picturetools.h"
@@ -18,6 +20,8 @@
 #include "app/lossywarning.h"
 #include "app/recovery.h"
 #include "app/keytips.h"
+#include <QApplication>
+#include <QClipboard>
 #include <QComboBox>
 #include <QLineEdit>
 #include <QLocale>
@@ -793,6 +797,53 @@ bool MainWindow::editSheetObject(const QString &itemId)
         return false;
     }
     return false;
+}
+
+// A worksheet object put in the middle of the page, at the size its cells have (no more than 90 of 100 of the page either way), selected, with the visit begun.
+static bool putWorksheet(MainWindow *window, Editor *ed, const office::ole::EmbeddedObject &object, const std::function<void(const QString &)> &say, const std::function<bool(const QString &)> &visit)
+{
+    Q_UNUSED(window)
+    Document *d = ed->doc();
+    if (!d || !ed->surface()) return false;
+    const QSizeF ps = d->pageSize();
+    const double w = double(object.widthEmu) / office::ole::kEmuPerPoint, h = double(object.heightEmu) / office::ole::kEmuPerPoint;
+    const double fit = std::min({1.0, ps.width() * 0.9 / std::max(w, 1.0), ps.height() * 0.9 / std::max(h, 1.0)});
+    const QSizeF size(w * fit, h * fit);
+    ed->endTextEdit();
+    ed->beginChange(QCoreApplication::translate("jp::MainWindow", "Insert Worksheet"));
+    const ItemPtr put = pageobject::add(*d, *ed->surface(), object, QRectF(QPointF((ps.width() - size.width()) / 2, (ps.height() - size.height()) / 2), size));
+    if (put) ed->endChange();
+    else ed->cancelChange();
+    if (!put) {
+        say(QCoreApplication::translate("jp::MainWindow", "This worksheet can't be put in the publication: it already holds as many objects as a file keeps."));
+        return false;
+    }
+    ed->select(put->id);
+    visit(put->id);
+    return true;
+}
+
+bool MainWindow::insertWorksheet(int columns, int rows)
+{
+    if (isReadOnly()) return false;
+    QString why;
+    const auto object = objects::blankSheetObject(columns, rows, &why);
+    if (!object) {
+        statusBar()->showMessage(why, 8000);
+        return false;
+    }
+    return putWorksheet(this, m_ed, *object, [this](const QString &words) { statusBar()->showMessage(words, 8000); }, [this](const QString &id) { return editSheetObject(id); });
+}
+
+bool MainWindow::insertWorksheetFromClipboard()
+{
+    if (isReadOnly()) return false;
+    const auto object = objects::objectOf(QApplication::clipboard()->mimeData());
+    if (!object || object->kind() != office::ole::Kind::Sheet || objects::packageHasChart(object->partBytes)) {
+        statusBar()->showMessage(tr("There is no worksheet on the clipboard."), 6000);
+        return false;
+    }
+    return putWorksheet(this, m_ed, *object, [this](const QString &words) { statusBar()->showMessage(words, 8000); }, [this](const QString &id) { return editSheetObject(id); });
 }
 
 bool MainWindow::saveTo(const QString &pathIn, bool asCopy)

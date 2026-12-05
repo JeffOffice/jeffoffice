@@ -9,6 +9,7 @@
 #include "chartembedhelpers.h"
 #include "grid/gridview.h"
 #include "sheet/cellref.h"
+#include "sheetedit/editsession.h"
 #include "sheetedit/sheetpane.h"
 
 #include <QAbstractButton>
@@ -95,6 +96,60 @@ inline jp::office::ole::EmbeddedObject withStyles(jp::office::ole::EmbeddedObjec
     object.previewPng = jp::office::ole::pngOf(jp::objects::sheetPicture(object.partBytes, object.widthEmu, object.heightEmu, jp::office::ole::kPictureScale));
     return object;
 }
+
+// The work of an Insert > Worksheet test: a number, a formula, a percent, and a bold cell with a word in it.
+inline jp::office::sheet::CellRange oneCell(const QString &ref)
+{
+    jp::office::sheet::CellRange r;
+    jp::office::sheet::parseCellRef(ref, &r.row1, &r.col1);
+    r.row2 = r.row1;
+    r.col2 = r.col1;
+    r.valid = true;
+    return r;
+}
+
+inline void insertWork(jp::PageSheetEdit *e)
+{
+    typeCell(e->pane(), QStringLiteral("A1"), QStringLiteral("40"));
+    typeCell(e->pane(), QStringLiteral("A2"), QStringLiteral("=A1+2"));
+    typeCell(e->pane(), QStringLiteral("A3"), QStringLiteral("50%"));
+    jp::office::sheet::FormatChange bold;
+    bold.bold = true;
+    e->pane()->session()->formatCells(e->pane()->controller()->sheet(), oneCell(QStringLiteral("B1")), bold, QStringLiteral("Bold"));
+    typeCell(e->pane(), QStringLiteral("B1"), QStringLiteral("big"));
+}
+
+// What a workbook's bytes show when visited again (in a bare window): the values as shown, whether B1 is bold and A3 a percent.
+struct Kept {
+    bool opened = false, bold = false, percent = false;
+    QString a1, a2, a3, b1;
+};
+
+inline Kept inspect(const QByteArray &bytes)
+{
+    Kept k;
+    QWidget host;
+    host.resize(900, 700);
+    host.show();
+    jp::PageSheetEdit e;
+    k.opened = e.begin(&host, bytes, 3 * 914400, 2 * 914400, {QRect(10, 60, 450, 250), 1});
+    if (!k.opened) return k;
+    k.a1 = shown(e.pane(), QStringLiteral("A1"));
+    k.a2 = shown(e.pane(), QStringLiteral("A2"));
+    k.a3 = shown(e.pane(), QStringLiteral("A3"));
+    k.b1 = shown(e.pane(), QStringLiteral("B1"));
+    jp::office::sheet::CellRange b = oneCell(QStringLiteral("B1")), a = oneCell(QStringLiteral("A3"));
+    jp::office::sheet::FormatChange bold, pct;
+    bold.bold = true;
+    pct.numberFormat = QStringLiteral("0%");
+    k.bold = e.pane()->session()->cellFormatMatches(e.pane()->controller()->sheet(), b.row1, b.col1, bold);
+    k.percent = e.pane()->session()->cellFormatMatches(e.pane()->controller()->sheet(), a.row1, a.col1, pct);
+    e.endNow();
+    return k;
+}
+
+// Whether what a kept object holds is all the work: 40, the formula's 42, the percent, the word, and its look.
+inline bool allKept(const Kept &k) { return k.opened && k.a1 == QLatin1String("40") && k.a2 == QLatin1String("42") && k.a3 == QLatin1String("50%") && k.b1 == QLatin1String("big") && k.bold && k.percent; }
 
 // Undo as the system names it (Ctrl+Z is not Undo on every system).
 inline void pressUndo(QWidget *w)

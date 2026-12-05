@@ -53,7 +53,7 @@ bool WriteWindow::formsAllows(const QString &id) const
     static const char *const refused[] = {"fmt.fontDialog", "fmt.stopHighlighting", "para.dialog", "style.inspector", "style.inspectorPane", "style.manage", "style.modify", "style.new", "style.pane",
                                           "style.update", "list.define", "list.setValue", "outline.moveUp", "outline.moveDown", "outline.collapse", "outline.expand", "outline.close", "outline.level",
                                           "outline.firstLineOnly", "outline.showFormatting", "insert.cover.", "insert.control.", "insert.header", "insert.footer", "insert.manageBlocks", "insert.saveBlock",
-                                          "insert.ready.save", "insert.textBox.save", "insert.object.page", "insert.object.range", "layout.sectionBreak"};
+                                          "insert.ready.save", "insert.textBox.save", "insert.object.page", "insert.object.range", "insert.worksheet", "layout.sectionBreak"};
     for (const char *prefix : refused)
         if (id.startsWith(QLatin1String(prefix))) return false;
     static const char *const prefixes[] = {"picture.", "shape.", "table.", "arrange.", "insert.picture", "insert.icons", "insert.table", "insert.ready.", "insert.textBox", "insert.shape",

@@ -6,11 +6,13 @@
 
 #include "app/pageview.h"
 #include "app/pagesheetedit.h"
+#include "app/worksheetgrid.h"
 
 #include <QApplication>
 #include <QClipboard>
 #include <QFileInfo>
 #include <QMimeData>
+#include <QSet>
 #include <QStatusBar>
 
 namespace jp {
@@ -26,6 +28,23 @@ void WriteWindow::createObjectActions()
     mk("insert.object.range", tr("From JeffCrunch Range…"), "table", QKeySequence(), [this] { insertObjectFromAsk(objects::Source::Range); });
     mk("insert.object.chart", tr("From JeffCrunch Chart…"), "chart-column", QKeySequence(), [this] { insertObjectFromAsk(objects::Source::Chart); });
     mk("insert.object.page", tr("From JeffWrite Page…"), "file-text", QKeySequence(), [this] { insertObjectFromAsk(objects::Source::Page); });
+    mk("insert.worksheet", tr("Blank Worksheet"), "sheet", QKeySequence(), [this] { insertWorksheet(5, 4); });
+    mk("insert.worksheet.clipboard", tr("From Clipboard"), "clipboard-paste", QKeySequence(), [this] {
+        if (!m_doc || refuseIfReadOnly()) return;
+        endSheetEdit();
+        QSet<QString> before;
+        for (const int position : m_view->objectPositions())
+            if (const auto kept = write::objectAt(*m_doc, position)) before.insert(kept->origin);
+        if (!insertObjectFromCopy()) statusBar()->showMessage(tr("There is no worksheet on the clipboard."), 6000);
+        else {
+            m_view->refresh();
+            for (const int position : m_view->objectPositions())
+                if (const auto made = write::objectAt(*m_doc, position); made && !before.contains(made->origin)) {
+                    activateObjectAt(position);
+                    break;
+                }
+        }
+    });
     mk("edit.pasteObject", tr("As Object"), "box", QKeySequence(), [this] {
         if (!m_doc || refuseIfReadOnly()) return;
         if (!insertObjectFromCopy()) statusBar()->showMessage(tr("What was copied can't be put in as an object."), 6000);
@@ -44,6 +63,9 @@ void WriteWindow::refreshObjectUi()
     act("insert.object.range")->setEnabled(can);
     act("insert.object.chart")->setEnabled(can);
     act("insert.object.page")->setEnabled(can);
+    act("insert.worksheet")->setEnabled(can);
+    const auto copied = objects::objectOf(QApplication::clipboard()->mimeData());
+    act("insert.worksheet.clipboard")->setEnabled(can && copied && copied->kind() == office::ole::Kind::Sheet && !objects::packageHasChart(copied->partBytes));
     act("edit.pasteObject")->setEnabled(can && objects::hasObject(QApplication::clipboard()->mimeData()));
 }
 
@@ -73,6 +95,31 @@ bool WriteWindow::insertObjectFrom(objects::Source source, const QString &path, 
     const bool put = m_view->insertObjectAtCaret(*object);
     m_view->setFocus(Qt::OtherFocusReason);
     return put;
+}
+
+bool WriteWindow::insertWorksheet(int columns, int rows)
+{
+    if (!m_doc || refuseIfReadOnly()) return false;
+    QString why;
+    const auto object = objects::blankSheetObject(columns, rows, &why);
+    if (!object) {
+        statusBar()->showMessage(why, 8000);
+        return false;
+    }
+    endSheetEdit();
+    QSet<QString> before;
+    for (const int position : m_view->objectPositions())
+        if (const auto kept = write::objectAt(*m_doc, position)) before.insert(kept->origin);
+    if (!m_view->insertObjectAtCaret(*object)) return false;
+    m_view->setFocus(Qt::OtherFocusReason);
+    // (the visit begins where the worksheet is: the page shows it first, so that the grid is put over its frame)
+    m_view->refresh();
+    for (const int position : m_view->objectPositions())
+        if (const auto made = write::objectAt(*m_doc, position); made && !before.contains(made->origin)) {
+            activateObjectAt(position);
+            break;
+        }
+    return true;
 }
 
 bool WriteWindow::insertObjectFromCopy()

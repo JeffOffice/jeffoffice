@@ -417,6 +417,8 @@ void MainWindow::createActions()
             statusBar()->showMessage(tr("This publication has no table of contents yet: Insert > References > Table of Contents adds one."), 6000);
     });
     mk("ins.datetime", tr("Date & Time"), "calendar-clock", QKeySequence(), [this] { dateTimeDialog(this, m_ed); });
+    mk("ins.worksheet", tr("Blank Worksheet"), "sheet", QKeySequence(), [this] { insertWorksheet(5, 4); });
+    mk("ins.worksheetClipboard", tr("From Clipboard"), "clipboard-paste", QKeySequence(), [this] { insertWorksheetFromClipboard(); });
     mk("ins.object", tr("Object"), "paperclip", QKeySequence(), [this] {
         // Embedded objects become pictures of their content where JeffPub can render it.
         insertPictureFromFile();

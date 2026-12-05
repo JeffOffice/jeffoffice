@@ -1,6 +1,7 @@
 // JeffDeck's ribbon (its layout is resources/ribbon.json, built by
 // ribbonbuilder.cpp): the controls and menus the file names, and the status bar.
 
+#include "app/worksheetgrid.h"
 #include "app/deckwindow.h"
 
 #include "app/deckcanvas.h"
@@ -141,6 +142,10 @@ void DeckWindow::ribbonControlParts(RibbonParts &parts)
     parts.widgets[QStringLiteral("gridlinesCheck")] = [check]() -> QWidget * { return check(QStringLiteral("view.gridlines")); };
     parts.widgets[QStringLiteral("guidesCheck")] = [check]() -> QWidget * { return check(QStringLiteral("view.guides")); };
 
+    // Insert > Worksheet: a hover grid, then the blank one, the one on the clipboard, and a range from JeffCrunch's file (the same command as Insert > Object has).
+    parts.menus[QStringLiteral("worksheetGrid")] = [this](QWidget *owner) {
+        return makeWorksheetMenu(owner, {act("insert.worksheet"), act("insert.worksheet.clipboard"), act("insert.object.range")}, [this](int columns, int rows) { insertWorksheet(columns, rows); });
+    };
     // Insert > Table: a hover grid, then the dialog.
     parts.widgets[QStringLiteral("tableButton")] = [this]() -> QWidget * {
         auto *tableBtn = ribbonButton(new QAction(icon("table"), tr("Table"), this), true, nullptr);

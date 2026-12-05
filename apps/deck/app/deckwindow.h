@@ -315,6 +315,8 @@ public:
     void setObjectSourceAsker(const std::function<bool(objects::Source, bool, objects::SourceChoice *)> &asker) { m_objectAsker = asker; }
     bool insertObjectFrom(objects::Source source, const QString &path, const QString &detail);
     bool insertObjectFromCopy();
+    // Insert > Worksheet: a new blank worksheet that shows this many columns and rows, in the middle of the slide, and the visit that lets the person type in it begins at once (two steps of Undo: the insert, then the visit).
+    bool insertWorksheet(int columns, int rows);
     void insertObjectFromAsk(objects::Source source);
     // Opens the object that is the picture `itemId` in its own app; each save there comes back as one step.
     bool editObject(const QString &itemId);

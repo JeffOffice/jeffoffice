@@ -116,6 +116,10 @@ public:
     // A worksheet that is an object on the page is edited in place (see libs/page/app/pagesheetvisit.h); the visit is one undo step.
     PageSheetVisit *sheetVisit();
     bool editSheetObject(const QString &itemId);
+    // Insert > Worksheet: a new blank worksheet that shows this many columns and rows, in the middle of the page, and the visit that lets the person type in it begins at once (two steps of Undo: the insert, then the visit).
+    bool insertWorksheet(int columns, int rows);
+    // The worksheet another app (or this one) copied, put in the middle of the page, with the visit begun.
+    bool insertWorksheetFromClipboard();
     bool maybeSave();
     // The Info page of the File screen (mainwindow_info.cpp): the publication's properties, Mark as Final, a password (for a .jpub file only), Inspect Publication, and Version History.
     // The properties are kept in the publication, and undone with it.

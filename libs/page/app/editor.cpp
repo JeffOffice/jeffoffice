@@ -1,3 +1,5 @@
+#include "app/objects.h"
+#include "core/pageobject.h"
 #include "app/editor.h"
 #include "render/pictureguard.h"
 
@@ -2082,6 +2084,14 @@ void Editor::copy()
     }
     md->setImageData(selectionImage);
     stampPasteOrigin(md, m_originId);
+    // (one worksheet or other object of ours selected goes to the other apps as the object it is: they put it in with their From Clipboard and As Object)
+    if (ids.size() == 1) {
+        const QString only = ids.first();
+        if (auto object = pageobject::of(*m_doc, *surface(), only); object && object->isOurs) {
+            const auto kept = std::make_shared<office::ole::EmbeddedObject>(*object);
+            md = objects::withObject(md, [kept]() -> std::optional<office::ole::EmbeddedObject> { return *kept; });
+        }
+    }
     QApplication::clipboard()->setMimeData(md);
 }
 

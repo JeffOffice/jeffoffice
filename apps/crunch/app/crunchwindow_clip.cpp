@@ -334,7 +334,14 @@ void CrunchWindow::publishClipboard(const QString &text)
     // (What was copied can also be put in another program as an object: made only when that is asked for.)
     {
         const auto shown = std::make_shared<QString>(text.left(1 << 20));
-        md = static_cast<QMimeData *>(objects::withObject(md, [shown]() -> std::optional<office::ole::EmbeddedObject> { return objects::rangeObject(objects::gridFromText(*shown)); }));
+        // (with the look of its cells: the book is made now, from the cells copied, as the sheet is when it is copied; one too large for a page's worksheet is the text of its cells)
+        const auto book = std::make_shared<office::sheet::RangeBook>(m_pendingClip.valid() && m_session ? m_session->rangeBookOf(m_pendingClip) : office::sheet::RangeBook());
+        md = static_cast<QMimeData *>(objects::withObject(md, [shown, book]() -> std::optional<office::ole::EmbeddedObject> {
+            if (!book->cells.empty()) {
+                if (auto object = objects::rangeObjectFromBook(*book)) return object;
+            }
+            return objects::rangeObject(objects::gridFromText(*shown));
+        }));
     }
     m_settingClipboard = true;
     QApplication::clipboard()->setMimeData(md);

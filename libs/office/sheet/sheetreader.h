@@ -339,6 +339,8 @@ public:
     bool hasMetadataPart() const;
     QString sharedStringsPart() const { return m_sharedPart; }
     QString stylesPart() const { return m_stylesPart; }
+    // The file had no styles part and is read as having the minimal one (minimalStylesXml): a save that changes a format writes it, with its relationship and type.
+    bool stylesMade() const { return m_stylesMade; }
     // The number of strings in the shared strings part and of cell formats in the styles part when the workbook was opened (or last saved): what is added to either afterwards goes at the end.
     qint64 sharedStringsInFile() const { return m_sharedInFile; }
     qint64 cellFormatsInFile() const { return m_formatsInFile; }
@@ -579,6 +581,7 @@ private:
     std::shared_ptr<const Package> m_objectPackage;
     std::shared_ptr<const std::vector<std::vector<HeldObject>>> m_heldObjects;
     QString m_mainPart, m_sharedPart, m_stylesPart;
+    bool m_stylesMade = false;
     qint64 m_sharedInFile = 0, m_formatsInFile = 0;
     QStringList m_sharedAdded;
     QHash<QString, qint32> m_sharedAddedAt;

@@ -1,5 +1,6 @@
 // The keyboard, the mouse, the input method, and the clipboard in the page view.
 
+#include "app/objects.h"
 #include "render/pictureguard.h"
 #include "app/clipboardhistory.h"
 #include "app/pageview.h"
@@ -142,6 +143,13 @@ bool PageView::copyToClipboard()
     mime->setHtml(f.toHtml());
     mime->setData(QStringLiteral("application/x-jeffwrite-fragment"), text.toUtf8());
     stampPasteOrigin(mime, m_originId);
+    // (one object of ours selected goes to the other apps as the object it is: they put it in with their From Clipboard and As Object)
+    if (std::abs(m_cursor.position() - m_cursor.anchor()) == 1) {
+        if (auto object = objectAt(*m_doc, std::min(m_cursor.position(), m_cursor.anchor())); object && object->isOurs) {
+            const auto kept = std::make_shared<office::ole::EmbeddedObject>(*object);
+            mime = objects::withObject(mime, [kept]() -> std::optional<office::ole::EmbeddedObject> { return *kept; });
+        }
+    }
     s_copied = clip;
     s_copiedText = text;
     s_copiedWhole = selectionIsWholeWords(m_cursor);

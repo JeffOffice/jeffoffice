@@ -9,6 +9,7 @@
 #include "app/embeddededit.h"
 #include "core/export.h"
 #include "ole/embedobj.h"
+#include "sheet/rangebook.h"
 
 #include <QByteArray>
 #include <QImage>
@@ -26,6 +27,9 @@ namespace jp::objects {
 constexpr int kMostRows = 100;
 constexpr int kMostColumns = 26;
 constexpr int kMostCellText = 200;
+// A new worksheet on a page: no more columns and rows than this (a person can type past it, to the page limits of a worksheet).
+constexpr int kMostBlankColumns = 26;
+constexpr int kMostBlankRows = 100;
 // The pages a document is looked at for (a document of more is shown up to this).
 constexpr int kMostPages = 500;
 
@@ -62,6 +66,10 @@ JO_COMMON_EXPORT bool readRange(const QByteArray &workbook, const QString &range
 JO_COMMON_EXPORT bool readRangeFile(const QString &path, const QString &range, Grid *grid, QString *why);
 JO_COMMON_EXPORT std::optional<office::ole::EmbeddedObject> rangeObject(const Grid &grid, QString *why = nullptr);
 JO_COMMON_EXPORT std::optional<office::ole::EmbeddedObject> rangeObjectFromFile(const QString &path, const QString &range, QString *why = nullptr);
+// A range with its formats (see sheet/rangebook.h), as the object the range of a workbook window is when it is copied.
+JO_COMMON_EXPORT std::optional<office::ole::EmbeddedObject> rangeObjectFromBook(const office::sheet::RangeBook &book, QString *why = nullptr);
+// A new, empty worksheet that shows this many columns and rows; none (with `why` saying so) for a size outside 1 to kMostBlankColumns and 1 to kMostBlankRows.
+JO_COMMON_EXPORT std::optional<office::ole::EmbeddedObject> blankSheetObject(int columns, int rows, QString *why = nullptr);
 // The first chart of a workbook, with the workbook that holds it.
 JO_COMMON_EXPORT std::optional<office::ole::EmbeddedObject> chartObjectFromFile(const QString &path, QString *why = nullptr);
 JO_COMMON_EXPORT std::optional<office::ole::EmbeddedObject> chartObject(const QByteArray &workbook, QString *why = nullptr);

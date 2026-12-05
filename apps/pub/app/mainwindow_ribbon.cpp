@@ -30,6 +30,7 @@
 #include "app/equationedit.h"
 #include "wml/wmlmathedit.h"
 #include "app/widgets.h"
+#include "app/worksheetgrid.h"
 #include "canvas/canvas.h"
 #include "core/fonts.h"
 #include "render/shapes.h"
@@ -361,6 +362,10 @@ void MainWindow::ribbonControlParts(RibbonParts &parts)
         return zoomBox;
     };
 
+    // Insert > Worksheet: a hover grid, then the blank one and the one on the clipboard.
+    parts.menus[QStringLiteral("worksheetGrid")] = [this](QWidget *owner) {
+        return makeWorksheetMenu(owner, {act("ins.worksheet"), act("ins.worksheetClipboard")}, [this](int columns, int rows) { insertWorksheet(columns, rows); });
+    };
     // Insert > Table: a hover grid, then the dialog (and, on Home, drawing).
     auto tableButton = [this](bool withDraw) -> QWidget * {
         auto *tableBtn = ribbonButton(new QAction(icon("table"), tr("Table"), this), true, nullptr);

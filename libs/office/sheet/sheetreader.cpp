@@ -10,6 +10,7 @@
 #include "sheet/xmlscan.h"
 #include "sheet/customviews.h"
 #include "sheet/builtinstyles.h"
+#include "sheet/blankbook.h"
 
 #include "calc/numfmt.h"
 #include "sheet/rowskip.h"
@@ -30,6 +31,7 @@
 #include "sheet/pagesetup.h"
 #include "sheet/sparkline.h"
 
+#include <QBuffer>
 #include <QCoreApplication>
 #include <QCryptographicHash>
 #include <QFile>
@@ -2561,6 +2563,25 @@ bool Workbook::open(const Package &package, QString *error, const Limits &limits
         m_dxfsInFile = m_styles.dxfs.size();
         m_dxfFileCount = qint32(m_dxfsInFile);
         break;
+    }
+    // A file with no styles part (a workbook another program wrote with none, or an older one of ours) is read as having the minimal one, which a save then writes when a format needs a place to go.
+    if (m_stylesPart.isEmpty()) {
+        QByteArray minimal = minimalStylesXml();
+        QBuffer device(&minimal);
+        device.open(QIODevice::ReadOnly);
+        if (readStyles(&device, limits, &m_styles, nullptr)) {
+            m_stylesPart = baseStylesPart();
+            m_stylesMade = true;
+            m_formatsInFile = m_styles.formats.size();
+            m_fontsInFile = m_styles.fonts.size();
+            m_fillsInFile = m_styles.fills.size();
+            m_bordersInFile = m_styles.borders.size();
+            m_styleXfsInFile = m_styles.styleXfs.size();
+            m_dxfsInFile = m_styles.dxfs.size();
+            m_dxfFileCount = qint32(m_dxfsInFile);
+        } else {
+            m_styles = Styles();
+        }
     }
     // The theme: the colors the styles name by place. A part that is missing or can't be read leaves the usual ones.
     const QVector<Relationship> themes = package.relationshipsOfType(main, QStringLiteral("/theme"));

@@ -22,6 +22,7 @@
 
 #include <QCoreApplication>
 #include <QJsonDocument>
+#include <QJsonArray>
 #include <QJsonObject>
 #include <QFile>
 #include <QFileInfo>
@@ -3263,6 +3264,14 @@ QStringList publisherLosses(const Document &doc)
         anyAlt = anyAlt || !it->altText.isEmpty() || !it->altTitle.isEmpty() || it->decorative;
         anyObjectLink = anyObjectLink || !it->hyperlink.isEmpty() || !it->hoverLink.isEmpty();
     });
+    bool anyWorksheet = false;
+    auto objectsOn = [&](const PageBase &page) {
+        for (const QJsonValue &v : page.props.value(QStringLiteral("charts")).toArray())
+            if (v.toObject().value(QStringLiteral("kind")).toString() == QLatin1String("object")) anyWorksheet = true;
+    };
+    for (const auto &p : doc.pages) objectsOn(*p);
+    for (const auto &m : doc.masters) objectsOn(*m);
+    if (anyWorksheet) phrases << QCoreApplication::translate("jp::PubExport", "worksheets and other objects made in other programs (the .pub format keeps the picture each one shows, not the worksheet, so it can't be edited there)");
     if (anyAlt) phrases << QCoreApplication::translate("jp::PubExport", "the alternative text of objects, and which objects are marked as decoration");
     if (anyObjectLink) phrases << QCoreApplication::translate("jp::PubExport", "links on objects and on mouse-over (links in text are kept)");
     if (anyHidden) phrases << QCoreApplication::translate("jp::PubExport", "hidden objects (the .pub format can't keep them hidden, so they are visible the next time it opens)");

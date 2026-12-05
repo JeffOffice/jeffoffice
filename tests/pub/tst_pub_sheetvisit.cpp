@@ -5,13 +5,20 @@
 #include "../sheetvisittabs.h"
 #include "app/mainwindow.h"
 #include "app/objects.h"
+#include "app/ribbon.h"
 #include "app/pagesheetvisit.h"
+#include "app/worksheetgrid.h"
+#include "io/importers.h"
 #include "canvas/canvas.h"
 #include "core/pageobject.h"
 #include "io/zip.h"
 
 #include <QClipboard>
 #include <QJsonArray>
+#include <QWidgetAction>
+#include <QMimeData>
+#include <QMenu>
+#include <QImage>
 #include <QJsonObject>
 #include <QMessageBox>
 #include <QScopeGuard>
@@ -259,6 +266,160 @@ private Q_SLOTS:
         QVERIFY(reopened && reopened->isOurs);
         QCOMPARE(reopened->partBytes, edited->partBytes);
         QCOMPARE(reopened->previewPng, edited->previewPng);
+    }
+
+    // ---- Insert > Worksheet
+
+    // The command puts a new blank worksheet on the page, with a picture, begins the visit, keeps the work through the app's own save and open (.jpub), and goes through Undo and Redo step by step.
+    void insertWorksheetStartsAVisitAndTheWorkIsKept()
+    {
+        QTemporaryDir dir;
+        jp::MainWindow w;
+        w.resize(1280, 800);
+        w.show();
+        w.editor()->markSaved();
+        const int steps = w.editor()->undoStack()->count();
+        QVERIFY(w.insertWorksheet(4, 3));
+        const QJsonArray charts = w.editor()->doc()->pages[0]->props.value(QStringLiteral("charts")).toArray();
+        QCOMPARE(charts.size(), 1);
+        const QString item = charts[0].toObject().value(QStringLiteral("item")).toString();
+        const auto first = objectOf(w, item);
+        QVERIFY(first && first->isOurs);
+        QVERIFY(!QImage::fromData(first->previewPng).isNull());
+        jp::PageSheetEdit *visit = w.sheetVisit()->edit();
+        QVERIFY(visit->isOpen());
+        QCOMPARE(w.editor()->undoStack()->count(), steps + 1);
+        pagesheet::insertWork(visit);
+        pagesheet::leaveWithEsc(visit);
+        QCOMPARE(w.editor()->undoStack()->count(), steps + 2);
+        const auto edited = objectOf(w, item);
+        QVERIFY(edited && edited->previewPng != first->previewPng);
+        QVERIFY(pagesheet::allKept(pagesheet::inspect(edited->partBytes)));
+        const QString file = dir.filePath(QStringLiteral("inserted.jpub"));
+        QVERIFY(w.saveTo(file));
+        jp::MainWindow again;
+        QVERIFY(again.openFile(file));
+        const QJsonArray kept = again.editor()->doc()->pages[0]->props.value(QStringLiteral("charts")).toArray();
+        QCOMPARE(kept.size(), 1);
+        const auto reopened = jp::pageobject::of(*again.editor()->doc(), *again.editor()->doc()->pages[0], kept[0].toObject().value(QStringLiteral("item")).toString());
+        QVERIFY(reopened && reopened->isOurs);
+        QVERIFY(pagesheet::allKept(pagesheet::inspect(reopened->partBytes)));
+        QCOMPARE(reopened->previewPng, edited->previewPng);
+        w.editor()->undoStack()->undo();
+        QCOMPARE(objectOf(w, item)->partBytes, first->partBytes);
+        w.editor()->undoStack()->undo();
+        QCOMPARE(w.editor()->doc()->pages[0]->props.value(QStringLiteral("charts")).toArray().size(), 0);
+        w.editor()->undoStack()->redo();
+        w.editor()->undoStack()->redo();
+        QCOMPARE(objectOf(w, item)->partBytes, edited->partBytes);
+    }
+
+    // The grid of the picker is used by the keyboard; a pick inserts that many columns and rows.
+    void theWorksheetPickerWorksByKeyboard()
+    {
+        jp::MainWindow w;
+        w.resize(1280, 800);
+        w.show();
+        QMenu *menu = jp::makeWorksheetMenu(&w, {}, [&w](int columns, int rows) { w.insertWorksheet(columns, rows); });
+        auto *grid = qobject_cast<jp::WorksheetGrid *>(menu->findChild<QWidgetAction *>()->defaultWidget());
+        QVERIFY(grid);
+        QTest::keyClick(grid, Qt::Key_Right);
+        QTest::keyClick(grid, Qt::Key_Right);
+        QTest::keyClick(grid, Qt::Key_Down);
+        QTest::keyClick(grid, Qt::Key_Return);
+        const QJsonArray charts = w.editor()->doc()->pages[0]->props.value(QStringLiteral("charts")).toArray();
+        QCOMPARE(charts.size(), 1);
+        const auto object = objectOf(w, charts[0].toObject().value(QStringLiteral("item")).toString());
+        QVERIFY(object);
+        QCOMPARE(object->widthEmu, qint64(2 * 48) * ole::kEmuPerPoint);
+        QCOMPARE(object->heightEmu, qint64(2 * 15) * ole::kEmuPerPoint);
+        w.sheetVisit()->end();
+        delete menu;
+    }
+
+    // From Clipboard puts in what another app copied; Copy puts the object on the clipboard for the others.
+    void aWorksheetTravelsThroughTheClipboard()
+    {
+        jp::MainWindow w;
+        w.resize(1280, 800);
+        w.show();
+        const auto made = jp::objects::blankSheetObject(3, 3);
+        QVERIFY(made);
+        QApplication::clipboard()->setMimeData(jp::objects::withObject(new QMimeData, [made] { return made; }));
+        w.act(QStringLiteral("ins.worksheetClipboard"))->trigger();
+        QVERIFY(w.sheetVisit()->edit()->isOpen());
+        pagesheet::insertWork(w.sheetVisit()->edit());
+        pagesheet::leaveWithEsc(w.sheetVisit()->edit());
+        const QString item = w.editor()->doc()->pages[0]->props.value(QStringLiteral("charts")).toArray()[0].toObject().value(QStringLiteral("item")).toString();
+        w.editor()->select(item);
+        w.editor()->copy();
+        const auto copied = jp::objects::objectOf(QApplication::clipboard()->mimeData());
+        QVERIFY(copied && copied->kind() == ole::Kind::Sheet);
+        QVERIFY(pagesheet::allKept(pagesheet::inspect(copied->partBytes)));
+        QApplication::clipboard()->clear();
+    }
+
+    // The other formats: a .pub file keeps the picture and the Check Compatibility list says so, once; a publication with no worksheet says nothing of it.
+    void aPubFileKeepsThePictureAndTheListSaysSo()
+    {
+        jp::MainWindow w;
+        w.resize(1280, 800);
+        w.show();
+        const auto none = jp::publisherLosses(*w.editor()->doc());
+        for (const QString &line : none) QVERIFY(!line.contains(QLatin1String("worksheets")));
+        QVERIFY(w.insertWorksheet(3, 3));
+        w.sheetVisit()->end();
+        const QStringList lost = jp::publisherLosses(*w.editor()->doc());
+        int said = 0;
+        for (const QString &line : lost)
+            if (line.contains(QLatin1String("orksheets and other objects"))) ++said;
+        QCOMPARE(said, 1);
+        QTemporaryDir dir;
+        QString error;
+        QVERIFY2(jp::exportPublisher(*w.editor()->doc(), dir.filePath(QStringLiteral("out.pub")), &error, QImage()), qPrintable(error));
+    }
+
+    // The caps of a file refuse one more worksheet in words and change nothing.
+    void aWorksheetOverTheFileCapsIsRefusedInWords()
+    {
+        jp::MainWindow w;
+        w.resize(1280, 800);
+        w.show();
+        ole::Limits tight = ole::limits();
+        tight.objects = 1;
+        ole::setLimits(tight);
+        const auto restore = qScopeGuard([] { ole::resetLimits(); });
+        QVERIFY(w.insertWorksheet(2, 2));
+        w.sheetVisit()->end();
+        QVERIFY(!w.insertWorksheet(2, 2));
+        QCOMPARE(w.editor()->doc()->pages[0]->props.value(QStringLiteral("charts")).toArray().size(), 1);
+        QVERIFY(w.statusBar()->currentMessage().contains(QLatin1String("as many objects")));
+        QVERIFY(!w.insertWorksheet(jp::objects::kMostBlankColumns + 1, 2));
+    }
+
+    // Pictures for the review: the Insert tab with the picker open, a worksheet just inserted, and the page after the work. Skipped unless the folder is given.
+    void picturesOfInsertWorksheet()
+    {
+        if (pagesheet::shotDir().isEmpty()) QSKIP("PAGESHEET_SHOT_DIR is not set");
+        jp::MainWindow w;
+        w.resize(1280, 800);
+        w.show();
+        w.ribbon()->showTab(w.ribbon()->tab(QStringLiteral("Insert")));
+        QVERIFY(pagesheet::shoot(&w, QStringLiteral("pub-insert-tab")));
+        QMenu *menu = jp::makeWorksheetMenu(&w, {w.act(QStringLiteral("ins.worksheet")), w.act(QStringLiteral("ins.worksheetClipboard"))}, [](int, int) {});
+        auto *grid = qobject_cast<jp::WorksheetGrid *>(menu->findChild<QWidgetAction *>()->defaultWidget());
+        QTest::keyClick(grid, Qt::Key_Right);
+        for (int i = 0; i < 3; ++i) QTest::keyClick(grid, Qt::Key_Right);
+        QTest::keyClick(grid, Qt::Key_Down);
+        QTest::keyClick(grid, Qt::Key_Down);
+        menu->show();
+        QVERIFY(pagesheet::shoot(menu, QStringLiteral("pub-insert-picker")));
+        delete menu;
+        QVERIFY(w.insertWorksheet(5, 4));
+        QVERIFY(pagesheet::shoot(&w, QStringLiteral("pub-inserted-visit")));
+        pagesheet::insertWork(w.sheetVisit()->edit());
+        pagesheet::leaveWithEsc(w.sheetVisit()->edit());
+        QVERIFY(pagesheet::shoot(&w, QStringLiteral("pub-after-the-work")));
     }
 
     void picturesOfAVisit()

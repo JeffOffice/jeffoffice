@@ -216,6 +216,8 @@ public:
     void setObjectSourceAsker(const std::function<bool(objects::Source, bool, objects::SourceChoice *)> &asker) { m_objectAsker = asker; }
     bool insertObjectFrom(objects::Source source, const QString &path, const QString &detail);
     bool insertObjectFromCopy();
+    // Insert > Worksheet: a new blank worksheet that shows this many columns and rows, put at the caret, and the visit that lets the person type in it begins at once (two steps of Undo: the insert, then the visit).
+    bool insertWorksheet(int columns, int rows);
     void insertObjectFromAsk(objects::Source source);
     // Opens the object at the position in its own app; the edit's saves come back as one step each.
     bool editObjectAt(int position);

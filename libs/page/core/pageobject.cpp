@@ -83,6 +83,25 @@ QJsonObject newObjectEntry(const QString &itemId, const office::ole::EmbeddedObj
 
 } // namespace
 
+ItemPtr add(Document &doc, PageBase &page, const office::ole::EmbeddedObject &object, const QRectF &rect)
+{
+    if (!object.isOurs || object.previewPng.isEmpty() || object.partBytes.isEmpty() || rect.isEmpty()) return nullptr;
+    office::ole::ObjectBudget budget;
+    if (!budgetOf(doc, QString(), &budget) || !budget.admit(object.partBytes.size(), object.previewPng.size())) return nullptr;
+    const QString image = doc.addImage(object.previewPng, QStringLiteral("png"));
+    if (image.isEmpty()) return nullptr;
+    auto pic = std::make_shared<PictureItem>();
+    pic->rect = rect;
+    pic->imgRect = QRectF(QPointF(0, 0), rect.size());
+    pic->wrap.mode = Wrap::None;
+    pic->imageId = image;
+    page.items.push_back(pic);
+    QJsonArray charts = page.props.value(QStringLiteral("charts")).toArray();
+    charts.append(newObjectEntry(pic->id, object));
+    page.props[QStringLiteral("charts")] = charts;
+    return pic;
+}
+
 std::optional<office::ole::EmbeddedObject> of(const Document &doc, const PageBase &page, const QString &itemId)
 {
     const int at = objectEntryOf(page, itemId);

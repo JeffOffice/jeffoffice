@@ -7,6 +7,7 @@
 // of the formulas that depend (they are worked out again), so the memory it takes is what the edits changed. A cell typed into is one step. The session also keeps what saving needs: the
 // cells that changed, and the formulas whose result is not what the file has (known from the batches the worker sends).
 
+#include "sheet/rangebook.h"
 #include "core/export.h"
 #include "sheetedit/pivotadvice.h"
 #include "sheetedit/resultmap.h"
@@ -981,6 +982,8 @@ public:
     // The cells of a range as the clipboard holds them (the block less the rows and columns past the last the sheet has cells in; invalid, with no cells, past kMaxCellsPerEdit). Reads the
     // sheet, holds nothing.
     ClipData copyCells(int sheet, const jp::office::sheet::CellRange &range, bool cut) const;
+    // What a copy took, as a small workbook with the look of its cells, its column widths and row heights, and merges (the range as an object on a page).
+    jp::office::sheet::RangeBook rangeBookOf(const ClipData &clip) const;
     // Pastes at the first cell of `target` (or, if `target` is a whole number of times the block, over all of it): one step. Not ok, and nothing changed, if a cell it would change is part of
     // an array or a table's header or locked, or there are too many.
     Outcome paste(int sheet, const jp::office::sheet::CellRange &target, const ClipData &clip, const PasteOptions &options);

@@ -17,6 +17,8 @@
 #include "sheet/pivot.h"
 #include "sheet/structsave.h"
 #include "sheet/xlsxbase.h"
+#include "sheet/blankbook.h"
+#include "sheet/drawingadd.h"
 #include "sheet/xmlscan.h"
 
 #include <QCoreApplication>
@@ -4037,9 +4039,35 @@ bool saveXlsx(const Workbook &book, const SaveChanges &requested, QByteArray *ou
     if (!changes.newCellFormats.isEmpty() || !changes.newNumberFormats.isEmpty() || !changes.newFonts.isEmpty() || !changes.renamedFonts.empty() || !changes.newFills.isEmpty() || !changes.newBorders.isEmpty() || !changes.newStyles.isEmpty() || !changes.changedStyles.isEmpty() || !changes.styleVisibility.isEmpty() || !changes.newDxfs.isEmpty() || !changes.newTableStyles.isEmpty()) {
         const int index = entryOfPart(book.stylesPart());
         QByteArray xml, patched;
-        if (index < 0 || !inflate(index, &xml)) return fail(QCoreApplication::translate("jp::office::sheet::Save", "The styles part is not in the file."));
-        if (!patchStyles(xml, changes, &patched, &why)) return fail(why);
-        replaced.insert(index, patched);
+        if (index < 0 && book.stylesMade()) {
+            // (a file that came with no styles part: the minimal one the workbook was read as having is written, with the workbook's link to it and its type, and the formats go into that)
+            if (!patchStyles(minimalStylesXml(), changes, &patched, &why)) return fail(why);
+            int typesEntry = -1;
+            for (int i = 0; i < directory.size(); ++i)
+                if (plain(directory[i].name) == QLatin1String("[content_types].xml")) {
+                    typesEntry = i;
+                    break;
+                }
+            const QString mainEntryName = package.entryName(book.mainPart());
+            const int slash = mainEntryName.lastIndexOf(QLatin1Char('/'));
+            const QString relsName = (slash < 0 ? QString() : mainEntryName.left(slash + 1)) + QStringLiteral("_rels/") + (slash < 0 ? mainEntryName : mainEntryName.mid(slash + 1)) + QStringLiteral(".rels");
+            const int relsEntry = entryAt.value(plain(relsName), -1);
+            QByteArray types, rels, newTypes, newRels;
+            const bool haveTypes = typesEntry >= 0 && (replaced.contains(typesEntry) ? (types = replaced.value(typesEntry), true) : inflate(typesEntry, &types));
+            const bool haveRels = relsEntry >= 0 && (replaced.contains(relsEntry) ? (rels = replaced.value(relsEntry), true) : inflate(relsEntry, &rels));
+            const QString target = relativeTarget(book.mainPart(), book.stylesPart());
+            if (!haveTypes || !haveRels
+                || !addContentOverride(types, book.stylesPart(), QStringLiteral("application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"), &newTypes)
+                || !addRelationship(rels, QStringLiteral("rIdMadeStyles"), QStringLiteral("styles"), target, &newRels))
+                return fail(QCoreApplication::translate("jp::office::sheet::Save", "The styles part is not in the file."));
+            replaced.insert(typesEntry, newTypes);
+            replaced.insert(relsEntry, newRels);
+            newEntries.emplace_back(book.stylesPart().startsWith(QLatin1Char('/')) ? book.stylesPart().mid(1) : book.stylesPart(), patched);
+        } else {
+            if (index < 0 || !inflate(index, &xml)) return fail(QCoreApplication::translate("jp::office::sheet::Save", "The styles part is not in the file."));
+            if (!patchStyles(xml, changes, &patched, &why)) return fail(why);
+            replaced.insert(index, patched);
+        }
     }
     // ---- the table parts whose columns were renamed
     for (const auto &[part, data] : changes.replacedParts) {

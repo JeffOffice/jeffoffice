@@ -5,9 +5,11 @@
 #include "../pagesheethelpers.h"
 #include "../sheetvisittabs.h"
 #include "app/objects.h"
+#include "app/ribbon.h"
 #include "app/objectsdialog.h"
 #include "app/clipboardhistory.h"
 #include "app/pageview.h"
+#include "app/worksheetgrid.h"
 #include "app/theme.h"
 #include "app/writeinfo.h"
 #include "app/writewindow.h"
@@ -31,6 +33,8 @@
 #include <QClipboard>
 #include <QCryptographicHash>
 #include <QMenu>
+#include <QWidgetAction>
+#include <QImage>
 #include <QMessageBox>
 #include <QScopeGuard>
 #include <QMimeData>
@@ -1345,6 +1349,142 @@ private Q_SLOTS:
         QVERIFY(reopened && reopened->isOurs);
         QCOMPARE(reopened->partBytes, edited->partBytes);
         QCOMPARE(reopened->previewPng, edited->previewPng);
+    }
+
+    // ---- Insert > Worksheet
+
+    // The command puts a new blank worksheet in the text, with a picture, begins the visit, keeps the work through the app's own save and open (.docx), and goes through Undo and Redo.
+    void insertWorksheetStartsAVisitAndTheWorkIsKept()
+    {
+        QTemporaryDir dir;
+        Win win;
+        QVERIFY(win.w.insertWorksheet(4, 3));
+        QCOMPARE(win.objectsNow().size(), 1);
+        const int at = win.objectsNow().first();
+        const auto first = objectAt(*win.w.document(), at);
+        QVERIFY(first && first->isOurs);
+        QVERIFY(!QImage::fromData(first->previewPng).isNull());
+        PageSheetEdit *visit = win.w.sheetEdit();
+        QVERIFY2(visit && visit->isOpen(), qPrintable(QStringLiteral("selected=%1 at=%2 status=%3").arg(win.w.view()->selectedPicture()).arg(at).arg(win.w.statusBar()->currentMessage())));
+        pagesheet::insertWork(visit);
+        pagesheet::leaveWithEsc(visit);
+        QVERIFY(!visit->isOpen());
+        const auto edited = objectAt(*win.w.document(), at);
+        QVERIFY(edited && edited->previewPng != first->previewPng);
+        QVERIFY(pagesheet::allKept(pagesheet::inspect(edited->partBytes)));
+        const QString file = dir.filePath(QStringLiteral("inserted.docx"));
+        QVERIFY(win.w.saveTo(file));
+        Win other;
+        QVERIFY(other.w.openFile(file));
+        QCOMPARE(other.objectsNow().size(), 1);
+        const auto reopened = objectAt(*other.w.document(), other.objectsNow().first());
+        QVERIFY(reopened && reopened->isOurs);
+        QVERIFY(pagesheet::allKept(pagesheet::inspect(reopened->partBytes)));
+        QCOMPARE(reopened->previewPng, edited->previewPng);
+        // one Undo takes the work back, a second takes the worksheet out; Redo puts both back
+        win.w.view()->undo();
+        QCOMPARE(objectAt(*win.w.document(), at)->partBytes, first->partBytes);
+        win.w.view()->undo();
+        QCOMPARE(win.objectsNow().size(), 0);
+        win.w.view()->redo();
+        win.w.view()->redo();
+        QCOMPARE(objectAt(*win.w.document(), at)->partBytes, edited->partBytes);
+    }
+
+    // The grid of the picker is used by the keyboard; a pick inserts that many columns and rows.
+    void theWorksheetPickerWorksByKeyboard()
+    {
+        Win win;
+        QVERIFY(win.w.act(QStringLiteral("insert.worksheet")));
+        QMenu *menu = jp::makeWorksheetMenu(&win.w, {}, [&win](int columns, int rows) { win.w.insertWorksheet(columns, rows); });
+        auto *grid = qobject_cast<jp::WorksheetGrid *>(menu->findChild<QWidgetAction *>()->defaultWidget());
+        QVERIFY(grid);
+        QTest::keyClick(grid, Qt::Key_Right);
+        QTest::keyClick(grid, Qt::Key_Right);
+        QTest::keyClick(grid, Qt::Key_Down);
+        QTest::keyClick(grid, Qt::Key_Return);
+        QCOMPARE(win.objectsNow().size(), 1);
+        const auto object = objectAt(*win.w.document(), win.objectsNow().first());
+        QVERIFY(object);
+        QCOMPARE(object->widthEmu, qint64(2 * 48) * office::ole::kEmuPerPoint);
+        QCOMPARE(object->heightEmu, qint64(2 * 15) * office::ole::kEmuPerPoint);
+        win.w.endSheetEdit();
+        delete menu;
+    }
+
+    // From Clipboard puts in what another app copied; Copy puts the object on the clipboard for the others.
+    void aWorksheetTravelsThroughTheClipboard()
+    {
+        Win win;
+        const auto made = objects::blankSheetObject(3, 3);
+        QVERIFY(made);
+        QApplication::clipboard()->setMimeData(objects::withObject(new QMimeData, [made] { return made; }));
+        QVERIFY(win.w.act(QStringLiteral("insert.worksheet.clipboard"))->isEnabled());
+        win.w.act(QStringLiteral("insert.worksheet.clipboard"))->trigger();
+        QVERIFY(win.w.sheetEdit() && win.w.sheetEdit()->isOpen());
+        pagesheet::insertWork(win.w.sheetEdit());
+        pagesheet::leaveWithEsc(win.w.sheetEdit());
+        QCOMPARE(win.objectsNow().size(), 1);
+        const int at = win.objectsNow().first();
+        QTextCursor c(win.w.document()->story());
+        c.setPosition(at);
+        c.setPosition(at + 1, QTextCursor::KeepAnchor);
+        win.w.view()->setCursor(c);
+        win.w.view()->copy();
+        const auto copied = objects::objectOf(QApplication::clipboard()->mimeData());
+        QVERIFY(copied && copied->kind() == office::ole::Kind::Sheet);
+        QVERIFY(pagesheet::allKept(pagesheet::inspect(copied->partBytes)));
+        QApplication::clipboard()->clear();
+    }
+
+    // The caps of a file refuse one more worksheet in words and change nothing.
+    void aWorksheetOverTheFileCapsIsRefusedInWords()
+    {
+        Win win;
+        office::ole::Limits tight = office::ole::limits();
+        tight.objects = 1;
+        office::ole::setLimits(tight);
+        const auto restore = qScopeGuard([] { office::ole::resetLimits(); });
+        QVERIFY(win.w.insertWorksheet(2, 2));
+        win.w.endSheetEdit();
+        QVERIFY(!win.w.insertWorksheet(2, 2));
+        QCOMPARE(win.objectsNow().size(), 1);
+        QVERIFY(!win.w.insertWorksheet(objects::kMostBlankColumns + 1, 2));
+    }
+
+    // Pictures for the review (and the reference file): the Insert tab with the picker open, a worksheet just inserted, and the page after the work. Skipped unless the folders are given.
+    void picturesOfInsertWorksheet()
+    {
+        if (pagesheet::shotDir().isEmpty()) QSKIP("PAGESHEET_SHOT_DIR is not set");
+        Win win;
+        win.w.ribbon()->showTab(win.w.ribbon()->tab(QStringLiteral("Insert")));
+        QVERIFY(pagesheet::shoot(&win.w, QStringLiteral("write-insert-tab")));
+        QMenu *menu = jp::makeWorksheetMenu(&win.w, {win.w.act(QStringLiteral("insert.worksheet")), win.w.act(QStringLiteral("insert.worksheet.clipboard")), win.w.act(QStringLiteral("insert.object.range"))}, [](int, int) {});
+        auto *grid = qobject_cast<jp::WorksheetGrid *>(menu->findChild<QWidgetAction *>()->defaultWidget());
+        QTest::keyClick(grid, Qt::Key_Right);
+        for (int i = 0; i < 3; ++i) QTest::keyClick(grid, Qt::Key_Right);
+        QTest::keyClick(grid, Qt::Key_Down);
+        QTest::keyClick(grid, Qt::Key_Down);
+        menu->show();
+        QVERIFY(pagesheet::shoot(menu, QStringLiteral("write-insert-picker")));
+        delete menu;
+        QVERIFY(win.w.insertWorksheet(5, 4));
+        QVERIFY(pagesheet::shoot(&win.w, QStringLiteral("write-inserted-visit")));
+        pagesheet::insertWork(win.w.sheetEdit());
+        pagesheet::leaveWithEsc(win.w.sheetEdit());
+        QVERIFY(pagesheet::shoot(&win.w, QStringLiteral("write-after-the-work")));
+    }
+
+    // The reference file: a document saved by the app with a worksheet inserted by the command (a number, a formula, a percent, and a bold cell).
+    void makeTheReferenceDocument()
+    {
+        const QString dir = qEnvironmentVariable("PAGESHEET_REF_DIR");
+        if (dir.isEmpty()) QSKIP("PAGESHEET_REF_DIR is not set");
+        Win win;
+        QVERIFY(win.w.insertWorksheet(5, 4));
+        pagesheet::insertWork(win.w.sheetEdit());
+        pagesheet::leaveWithEsc(win.w.sheetEdit());
+        QVERIFY(win.w.saveTo(QDir(dir).filePath(QStringLiteral("inserted.docx"))));
     }
 
     void picturesOfAVisit()

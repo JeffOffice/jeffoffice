@@ -1,5 +1,10 @@
 {
  "commands": {
+  "insert.worksheet": [
+   "spreadsheet",
+   "cells",
+   "numbers and formulas"
+  ],
   "ribbon.slideSize": [
    "page size",
    "aspect ratio",

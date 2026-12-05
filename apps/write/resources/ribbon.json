@@ -373,6 +373,15 @@
             },
             {
               "large": {
+                "id": "ribbon.worksheet",
+                "text": "Worksheet",
+                "icon": "sheet"
+              },
+              "keytip": "WS",
+              "menu": "@worksheetGrid"
+            },
+            {
+              "large": {
                 "id": "ribbon.object",
                 "text": "Object",
                 "icon": "box"

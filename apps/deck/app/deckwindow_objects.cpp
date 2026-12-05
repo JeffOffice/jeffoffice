@@ -7,6 +7,7 @@
 #include "app/deckcanvas.h"
 #include "app/editor.h"
 #include "app/pagesheetvisit.h"
+#include "app/worksheetgrid.h"
 #include "canvas/canvas.h"
 #include "io/pptxexport.h"
 
@@ -58,6 +59,11 @@ void DeckWindow::createObjectActions()
     mk("insert.object.range", tr("From JeffCrunch Range…"), "table", QKeySequence(), [this] { insertObjectFromAsk(objects::Source::Range); });
     mk("insert.object.chart", tr("From JeffCrunch Chart…"), "chart-column", QKeySequence(), [this] { insertObjectFromAsk(objects::Source::Chart); });
     mk("insert.object.page", tr("From JeffWrite Page…"), "file-text", QKeySequence(), [this] { insertObjectFromAsk(objects::Source::Page); });
+    mk("insert.worksheet", tr("Blank Worksheet"), "sheet", QKeySequence(), [this] { insertWorksheet(5, 4); });
+    mk("insert.worksheet.clipboard", tr("From Clipboard"), "clipboard-paste", QKeySequence(), [this] {
+        if (!insertObjectFromCopy()) statusBar()->showMessage(tr("There is no worksheet on the clipboard."), 6000);
+        else if (Item *one = m_ed->single()) activateObject(one->id);
+    });
     mk("edit.pasteObject", tr("As Object"), "box", QKeySequence(), [this] {
         if (!insertObjectFromCopy()) statusBar()->showMessage(tr("What was copied can't be put in as an object."), 6000);
     });
@@ -76,6 +82,8 @@ void DeckWindow::refreshObjectUi()
 {
     if (!m_ed || !m_ed->doc() || !m_actions.contains(QStringLiteral("edit.pasteObject"))) return;
     act("edit.pasteObject")->setEnabled(objects::hasObject(QApplication::clipboard()->mimeData()));
+    const auto copied = objects::objectOf(QApplication::clipboard()->mimeData());
+    act("insert.worksheet.clipboard")->setEnabled(copied && copied->kind() == office::ole::Kind::Sheet && !objects::packageHasChart(copied->partBytes));
 }
 
 EmbeddedEdit *DeckWindow::objectEditor()
@@ -117,6 +125,34 @@ bool DeckWindow::insertObjectFrom(objects::Source source, const QString &path, c
         return false;
     }
     m_ed->select(put->id);
+    return true;
+}
+
+bool DeckWindow::insertWorksheet(int columns, int rows)
+{
+    QString why;
+    const auto object = objects::blankSheetObject(columns, rows, &why);
+    if (!object) {
+        statusBar()->showMessage(why, 8000);
+        return false;
+    }
+    Document *d = m_ed->doc();
+    if (!d || !m_ed->surface()) return false;
+    // In the middle of the slide, at the size its cells have, and no more than 90 of 100 of the slide either way.
+    const QSizeF ps = d->pageSize();
+    const double w = double(object->widthEmu) / office::ole::kEmuPerPoint, h = double(object->heightEmu) / office::ole::kEmuPerPoint;
+    const double fit = std::min({1.0, ps.width() * 0.9 / std::max(w, 1.0), ps.height() * 0.9 / std::max(h, 1.0)});
+    const QSizeF size(w * fit, h * fit);
+    m_ed->endTextEdit();
+    m_ed->beginChange(tr("Insert Worksheet"));
+    const ItemPtr put = deck::addPageObject(*d, *m_ed->surface(), *object, QRectF(QPointF((ps.width() - size.width()) / 2, (ps.height() - size.height()) / 2), size));
+    m_ed->endChange();
+    if (!put) {
+        statusBar()->showMessage(tr("This worksheet can't be put in the presentation: it already holds as many objects as a file keeps."), 8000);
+        return false;
+    }
+    m_ed->select(put->id);
+    activateObject(put->id);
     return true;
 }
 

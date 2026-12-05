@@ -6,6 +6,7 @@
 #include "core/export.h"
 #include "ole/embedobj.h"
 
+#include <QRectF>
 #include <QString>
 
 #include <optional>
@@ -17,6 +18,8 @@ struct PageBase;
 
 namespace pageobject {
 
+// Puts a new object of ours on the page as a picture that shows it, in `rect`, with its entry in the page's objects. Nothing (and nothing changed) when the object is not ours, has no picture, or the caps of a file do not take it in.
+JO_COMMON_EXPORT ItemPtr add(Document &doc, PageBase &page, const office::ole::EmbeddedObject &object, const QRectF &rect);
 // The object of the picture `itemId` of `page` (its package and the picture the item shows); nothing for a picture that is not an object's.
 JO_COMMON_EXPORT std::optional<office::ole::EmbeddedObject> of(const Document &doc, const PageBase &page, const QString &itemId);
 // Gives the object of the picture its new bytes and picture. False, with nothing changed, when the picture has no object of ours or the caps of a file do not take the new one in.
