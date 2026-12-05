@@ -21,6 +21,8 @@ class QWidget;
 
 namespace jp {
 
+class SheetVisitRibbon;
+
 class JO_COMMON_EXPORT PageSheetEdit : public QObject {
     Q_OBJECT
 public:
@@ -95,6 +97,7 @@ private:
     QPointer<crunch::SheetPane> m_pane;
     QPointer<QWidget> m_bar, m_tabRow;
     QPointer<Outline> m_outline;
+    QPointer<SheetVisitRibbon> m_ribbon;   // (the window's ribbon while the worksheet's tabs are in it)
     Frame m_frame;
     qint64 m_widthEmu = 0, m_heightEmu = 0;
     double m_fit = 1;   // the zoom the picture is drawn at (1: natural size)

@@ -2,6 +2,7 @@
 #include "pubhelpers.h"
 #include "../isolatesettings.h"
 #include "../pagesheethelpers.h"
+#include "../sheetvisittabs.h"
 #include "app/mainwindow.h"
 #include "app/objects.h"
 #include "app/pagesheetvisit.h"
@@ -276,6 +277,72 @@ private Q_SLOTS:
         QVERIFY(w.sheetVisit()->isOpen());
         QVERIFY(pagesheet::shoot(&w, QStringLiteral("pub-visit-tight")));
         w.sheetVisit()->end();
+    }
+
+    // ---- the window's ribbon while a worksheet is edited in place (Dec 5): the worksheet's tabs in place of its own, and its own back when the visit ends
+
+    void theWorksheetsTabsShowWhileTheVisitIsOpen()
+    {
+        jp::MainWindow w;
+        const QString item = windowWithSheet(w);
+        w.editor()->select(item);
+        doubleClick(w, item);
+        sheetvisittabs::checkSwap(w.ribbon(), w.sheetVisit()->edit());
+        sheetvisittabs::checkCommandsWork(w.ribbon(), w.sheetVisit()->edit());
+        sheetvisittabs::checkKeys(w.sheetVisit()->edit());
+    }
+
+    void everyEndOfAVisitGivesTheTabsBackAsTheyWere()
+    {
+        jp::MainWindow w;
+        const QString item = windowWithSheet(w);
+        sheetvisittabs::checkEveryEndGivesTheTabsBack(
+            w.ribbon(),
+            [&]() -> jp::PageSheetEdit * {
+                w.editor()->select(item);
+                doubleClick(w, item);
+                return w.sheetVisit()->edit();
+            },
+            [&] { QTest::mouseClick(w.canvas()->viewport(), Qt::LeftButton, Qt::NoModifier, QPoint(2, 2)); });
+    }
+
+    void theProgramsContextTabsWaitBehindTheWorksheetsTabs()
+    {
+        jp::MainWindow w;
+        const QString item = windowWithSheet(w);
+        sheetvisittabs::checkWhatTheProgramAsksForWaits(w.ribbon(), [&]() -> jp::PageSheetEdit * {
+            w.editor()->select(item);
+            doubleClick(w, item);
+            return w.sheetVisit()->edit();
+        });
+    }
+
+    void picturesOfTheWorksheetsTabs()
+    {
+        if (pagesheet::shotDir().isEmpty()) QSKIP("PAGESHEET_SHOT_DIR is not set");
+        jp::MainWindow w;
+        const QString item = windowWithSheet(w, {"Name", "Total", "North", "12", "South", "30"});
+        doubleClick(w, item);
+        QVERIFY(w.sheetVisit()->isOpen());
+        QVERIFY(pagesheet::shoot(&w, QStringLiteral("pub-tabs-wide")));
+        const QSize wide = w.size();
+        w.resize(w.minimumSizeHint().expandedTo(QSize(640, 600)));
+        QCoreApplication::processEvents();
+        QVERIFY(pagesheet::shoot(&w, QStringLiteral("pub-tabs-narrow")));
+        w.resize(wide);
+        w.sheetVisit()->end();
+        QVERIFY(pagesheet::shoot(&w, QStringLiteral("pub-tabs-after")));
+    }
+
+    void manyVisitsLeaveNothingBehind()
+    {
+        jp::MainWindow w;
+        const QString item = windowWithSheet(w);
+        sheetvisittabs::checkNothingLeaks(&w, w.ribbon(), [&]() -> jp::PageSheetEdit * {
+            w.editor()->select(item);
+            doubleClick(w, item);
+            return w.sheetVisit()->edit();
+        });
     }
 
     // ---- after the review (Dec 4)

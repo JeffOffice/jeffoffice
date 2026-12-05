@@ -3,6 +3,7 @@
 #include "../isolatesettings.h"
 #include "../withdialog.h"
 #include "../pagesheethelpers.h"
+#include "../sheetvisittabs.h"
 #include "app/pagesheetvisit.h"
 #include "app/objects.h"
 #include "app/objectsdialog.h"
@@ -426,6 +427,59 @@ private Q_SLOTS:
         const QPoint at = frameOf(w, item).center();
         QTest::mouseDClick(w.canvas()->viewport(), Qt::LeftButton, Qt::NoModifier, at);
         if (QGuiApplication::mouseButtons() & Qt::LeftButton) QTest::mouseRelease(w.canvas()->viewport(), Qt::LeftButton, Qt::NoModifier, at);   // (the double click can leave the button down in the program's own record)
+    }
+
+    // ---- the window's ribbon while a worksheet is edited in place (Dec 5): the worksheet's tabs in place of its own, and its own back when the visit ends
+
+    void theWorksheetsTabsShowWhileTheVisitIsOpen()
+    {
+        QTemporaryDir dir;
+        DeckWindow w;
+        const QString item = windowWithSheet(w, dir);
+        w.editor()->select(item);
+        doubleClick(w, item);
+        sheetvisittabs::checkSwap(w.ribbon(), w.sheetVisit()->edit());
+        sheetvisittabs::checkCommandsWork(w.ribbon(), w.sheetVisit()->edit());
+        sheetvisittabs::checkKeys(w.sheetVisit()->edit());
+    }
+
+    void everyEndOfAVisitGivesTheTabsBackAsTheyWere()
+    {
+        QTemporaryDir dir;
+        DeckWindow w;
+        const QString item = windowWithSheet(w, dir);
+        sheetvisittabs::checkEveryEndGivesTheTabsBack(
+            w.ribbon(),
+            [&]() -> PageSheetEdit * {
+                w.editor()->select(item);
+                doubleClick(w, item);
+                return w.sheetVisit()->edit();
+            },
+            [&] { QTest::mouseClick(w.canvas()->viewport(), Qt::LeftButton, Qt::NoModifier, QPoint(2, 2)); });
+    }
+
+    void theProgramsContextTabsWaitBehindTheWorksheetsTabs()
+    {
+        QTemporaryDir dir;
+        DeckWindow w;
+        const QString item = windowWithSheet(w, dir);
+        sheetvisittabs::checkWhatTheProgramAsksForWaits(w.ribbon(), [&]() -> PageSheetEdit * {
+            w.editor()->select(item);
+            doubleClick(w, item);
+            return w.sheetVisit()->edit();
+        });
+    }
+
+    void manyVisitsLeaveNothingBehind()
+    {
+        QTemporaryDir dir;
+        DeckWindow w;
+        const QString item = windowWithSheet(w, dir);
+        sheetvisittabs::checkNothingLeaks(&w, w.ribbon(), [&]() -> PageSheetEdit * {
+            w.editor()->select(item);
+            doubleClick(w, item);
+            return w.sheetVisit()->edit();
+        });
     }
 
     void aDoubleClickEditsTheWorksheetInPlaceAsOneStep()

@@ -40,15 +40,23 @@ public:
         if (!m_menuParent) m_menuParent = r->window();
     }
 
+    // Tabs added to a ribbon that already holds others: the names get `prefix` in front (the header shows the name without it), and the file's KeyTip, quick toolbar, and menu tabs stay the ribbon's own.
+    void addOnlyWithPrefix(const QString &prefix)
+    {
+        m_addOnly = true;
+        m_prefix = prefix;
+    }
+
     void build(const QJsonObject &root)
     {
         allow(root, {"fileKeytip", "quickAccess", "templates", "tabs"}, QStringLiteral("the file"));
-        m_r->setFileKeytip(keytipOf(root, "fileKeytip"));
+        if (!m_addOnly) m_r->setFileKeytip(keytipOf(root, "fileKeytip"));
         m_templates = root.value(QLatin1String("templates")).toObject();
-        m_lazy = lazyRibbonTabs();
-        noteMenuCommands(root.value(QLatin1String("tabs")).toArray());
+        m_lazy = lazyRibbonTabs() && !m_addOnly;
+        if (!m_addOnly) noteMenuCommands(root.value(QLatin1String("tabs")).toArray());
         if (m_lazy) collectDefinitions(root.value(QLatin1String("tabs")));
-        for (const QJsonValue &v : root.value(QLatin1String("quickAccess")).toArray()) quickAccess(v);
+        if (!m_addOnly)
+            for (const QJsonValue &v : root.value(QLatin1String("quickAccess")).toArray()) quickAccess(v);
         const QJsonArray tabs = root.value(QLatin1String("tabs")).toArray();
         if (tabs.isEmpty()) problem(QStringLiteral("the file has no tabs"));
         for (const QJsonValue &v : tabs) tab(v.toObject());
@@ -303,13 +311,13 @@ private:
             return;
         }
         m_where = name;
-        if (m_r->tab(name)) problem(QStringLiteral("two tabs are named \"%1\"").arg(name));
+        if (m_r->tab(m_prefix + name)) problem(QStringLiteral("two tabs are named \"%1\"").arg(name));
         QColor color;
         if (!context.isEmpty()) {
             color = m_p.colors.value(colorName);
             if (!color.isValid()) problem(QStringLiteral("unknown color \"%1\"").arg(colorName));
         }
-        RibbonTab *t = m_r->addTab(name, context, color, tr(name), m_lazy && m_r->tabCount() > 0);   // (the first tab is the one showing at the start)
+        RibbonTab *t = m_r->addTab(m_prefix + name, context, color, tr(name), m_lazy && m_r->tabCount() > 0);   // (the first tab is the one showing at the start)
         m_r->setTabKeytip(t, keytipOf(o));
         const QJsonArray groups = o.value(QLatin1String("groups")).toArray();
         if (groups.isEmpty()) problem(QStringLiteral("a tab needs groups"));
@@ -484,7 +492,8 @@ private:
     QObject *m_owner;
     QWidget *m_menuParent = nullptr;
     QJsonObject m_templates;
-    bool m_lazy = false;
+    bool m_lazy = false, m_addOnly = false;
+    QString m_prefix;
     QHash<QString, QJsonObject> m_defined;   // the file's inline commands, by id (with tabs made late)
     QHash<QString, QAction *> m_inline;   // commands the file made, by id
     QStringList m_problems;
@@ -560,6 +569,24 @@ bool buildRibbon(Ribbon *r, const QByteArray &json, const RibbonParts &parts, QO
     const auto b = std::make_shared<Builder>(r, parts, actionOwner);
     b->build(doc.object());
     nameUnnamedControls(r);
+    if (b->problems().isEmpty()) return true;
+    if (error) *error = b->problems().join(QLatin1Char('\n'));
+    return false;
+}
+
+bool addRibbonTabs(Ribbon *r, const QByteArray &json, const RibbonParts &parts, QObject *actionOwner, const QString &namePrefix, QString *error)
+{
+    QJsonParseError pe;
+    const QJsonDocument doc = QJsonDocument::fromJson(json, &pe);
+    if (doc.isNull() || !doc.isObject()) {
+        if (error) *error = QStringLiteral("ribbon file isn't valid JSON: %1 (at byte %2)").arg(pe.errorString()).arg(pe.offset);
+        return false;
+    }
+    const auto b = std::make_shared<Builder>(r, parts, actionOwner);
+    b->addOnlyWithPrefix(namePrefix);
+    b->build(doc.object());
+    for (int i = 0; i < r->tabCount(); ++i)
+        if (r->tabName(i).startsWith(namePrefix)) nameUnnamedControls(r->tabPage(i));
     if (b->problems().isEmpty()) return true;
     if (error) *error = b->problems().join(QLatin1Char('\n'));
     return false;

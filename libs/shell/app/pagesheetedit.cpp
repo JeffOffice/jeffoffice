@@ -1,5 +1,9 @@
 #include "app/pagesheetedit.h"
 
+#include "app/appwindow.h"
+#include "app/ribbon.h"
+#include "app/sheetvisitribbon.h"
+
 #include "app/objects.h"
 #include "app/sheettabs.h"
 #include "app/uistyle.h"
@@ -51,14 +55,20 @@ namespace {
 
 constexpr int kMinBarWidth = 280;
 
-// The keys the grid and its lines use, which a window's own shortcuts must not take while the keyboard is in them (Undo and Redo are the session's; Delete clears cells, not the page's object).
+// The keys of the window's own file commands: while the keyboard is in the cells they reach the window, which ends the visit first (as a click on its buttons does).
+bool fileKey(const QKeyEvent *k)
+{
+    return k->matches(QKeySequence::Save) || k->matches(QKeySequence::Open) || k->matches(QKeySequence::New) || k->matches(QKeySequence::Close) || k->matches(QKeySequence::Quit)
+        || k->matches(QKeySequence::Print) || k->matches(QKeySequence::SaveAs);
+}
+
+// The keys the grid and its lines use, which a window's own shortcuts must not take while the keyboard is in them (Undo and Redo are the session's; Delete clears cells, not the page's object). Help,
+// the file keys, and the keys that reach the ribbon (Alt, F6) are the window's; every other function key is the grid's or nobody's, never a command of the page behind it.
 bool grabsShortcut(const QKeyEvent *k)
 {
     if (k->modifiers() & Qt::AltModifier) return false;
-    if (k->matches(QKeySequence::Save) || k->matches(QKeySequence::Open) || k->matches(QKeySequence::New) || k->matches(QKeySequence::Close) || k->matches(QKeySequence::Quit)
-        || k->matches(QKeySequence::Print) || k->matches(QKeySequence::HelpContents) || k->matches(QKeySequence::SaveAs))
-        return false;
-    if (k->key() >= Qt::Key_F1 && k->key() <= Qt::Key_F35) return k->key() == Qt::Key_F2 || k->key() == Qt::Key_F4;
+    if (fileKey(k) || k->matches(QKeySequence::HelpContents)) return false;
+    if (k->key() >= Qt::Key_F1 && k->key() <= Qt::Key_F35) return k->key() != Qt::Key_F1 && k->key() != Qt::Key_F6 && k->key() != Qt::Key_F10;
     return true;
 }
 
@@ -155,6 +165,10 @@ bool PageSheetEdit::begin(QWidget *host, const QByteArray &workbook, qint64 widt
         if (at > 0) pane->tabs()->setCurrentIndex(at);
     }
     m_open = true;
+    if (auto *window = qobject_cast<AppWindow *>(host->window()); window && window->ribbon()) {
+        if (!m_ribbon) m_ribbon = new SheetVisitRibbon(window->ribbon(), this);
+        m_ribbon->begin();
+    }
     applyLook();
     grid::GridView::ViewState top = view->viewState();   // (shown from the first cell, as the picture is)
     top.scrollX = top.scrollY = 0;
@@ -182,7 +196,7 @@ bool PageSheetEdit::owns(const QWidget *w) const
     if (!w) return false;
     for (const QWidget *p = w; p; p = p->parentWidget())
         if (p == m_pane || p == m_bar || p == m_tabRow) return true;
-    return false;
+    return m_ribbon && m_ribbon->owns(w);   // (the tabs of the worksheet that the window's ribbon shows)
 }
 
 QRect PageSheetEdit::gridRect() const
@@ -342,6 +356,7 @@ void PageSheetEdit::tearDown()
     }
     if (hadFocus && m_host && m_host->parentWidget()) m_host->parentWidget()->setFocus(Qt::OtherFocusReason);
     m_open = false;
+    if (m_ribbon) m_ribbon->end();
 }
 
 void PageSheetEdit::end() { finish(false); }
@@ -441,6 +456,13 @@ bool PageSheetEdit::eventFilter(QObject *watched, QEvent *event)
         if (w && owns(w) && grabsShortcut(k)) {
             event->accept();
             return true;
+        }
+        if (w && owns(w) && fileKey(k)) {
+            end();   // (the window's command then runs on the page as it is with the visit's step in it; a keep that failed and was kept open holds the command back)
+            if (m_open) {
+                event->accept();
+                return true;
+            }
         }
         break;
     }

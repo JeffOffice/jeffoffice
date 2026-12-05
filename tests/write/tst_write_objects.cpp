@@ -3,6 +3,7 @@
 #include "../isolatesettings.h"
 #include "../withdialog.h"
 #include "../pagesheethelpers.h"
+#include "../sheetvisittabs.h"
 #include "app/objects.h"
 #include "app/objectsdialog.h"
 #include "app/clipboardhistory.h"
@@ -1030,6 +1031,55 @@ private Q_SLOTS:
     {
         QTest::mouseDClick(win.w.view()->viewport(), Qt::LeftButton, Qt::NoModifier, r.center().toPoint());
         if (QGuiApplication::mouseButtons() & Qt::LeftButton) QTest::mouseRelease(win.w.view()->viewport(), Qt::LeftButton, Qt::NoModifier, r.center().toPoint());
+    }
+
+    // ---- the window's ribbon while a worksheet is edited in place (Dec 5): the worksheet's tabs in place of its own, and its own back when the visit ends
+
+    PageSheetEdit *beginVisit(Win &win, const QRectF &r)
+    {
+        doubleClick(win, r);
+        return win.w.sheetEdit();
+    }
+
+    void theWorksheetsTabsShowWhileTheVisitIsOpen()
+    {
+        QTemporaryDir dir;
+        Win win;
+        QRectF r;
+        QVERIFY(windowWithSheet(win, dir, &r) >= 0);
+        PageSheetEdit *visit = beginVisit(win, r);
+        sheetvisittabs::checkSwap(win.w.ribbon(), visit);
+        sheetvisittabs::checkCommandsWork(win.w.ribbon(), visit);
+        sheetvisittabs::checkKeys(visit);
+    }
+
+    void everyEndOfAVisitGivesTheTabsBackAsTheyWere()
+    {
+        QTemporaryDir dir;
+        Win win;
+        QRectF r;
+        QVERIFY(windowWithSheet(win, dir, &r) >= 0);
+        sheetvisittabs::checkEveryEndGivesTheTabsBack(
+            win.w.ribbon(), [&]() -> PageSheetEdit * { return beginVisit(win, r); },
+            [&] { QTest::mouseClick(win.w.view()->viewport(), Qt::LeftButton, Qt::NoModifier, QPoint(2, 2)); });
+    }
+
+    void theProgramsContextTabsWaitBehindTheWorksheetsTabs()
+    {
+        QTemporaryDir dir;
+        Win win;
+        QRectF r;
+        QVERIFY(windowWithSheet(win, dir, &r) >= 0);
+        sheetvisittabs::checkWhatTheProgramAsksForWaits(win.w.ribbon(), [&]() -> PageSheetEdit * { return beginVisit(win, r); });
+    }
+
+    void manyVisitsLeaveNothingBehind()
+    {
+        QTemporaryDir dir;
+        Win win;
+        QRectF r;
+        QVERIFY(windowWithSheet(win, dir, &r) >= 0);
+        sheetvisittabs::checkNothingLeaks(&win.w, win.w.ribbon(), [&]() -> PageSheetEdit * { return beginVisit(win, r); });
     }
 
     void aDoubleClickEditsTheWorksheetInPlaceAsOneStep()

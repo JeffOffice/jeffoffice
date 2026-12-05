@@ -908,7 +908,7 @@ protected:
         case Qt::Key_Right: {
             const int dir = e->key() == Qt::Key_Right ? 1 : -1;
             for (int i = m_tab + dir; i >= 0 && i < m_r->m_tabs.size(); i += dir)
-                if (m_r->m_tabs[i].visible && !m_r->m_tabs[i].userHidden) {
+                if (m_r->m_tabs[i].shown()) {
                     m_r->showTab(m_r->m_tabs[i].page);
                     if (QWidget *b = m_r->tabButton(i)) b->setFocus(Qt::TabFocusReason);
                     return;
@@ -1167,7 +1167,7 @@ public:
         menu->clear();
         for (HeaderButton *b : tabButtons) {
             const auto &t = m_r->m_tabs[b->tab()];
-            if (!t.visible || t.userHidden || !m_moreShown.contains(QString::number(reinterpret_cast<quintptr>(t.page)))) continue;
+            if (!t.shown() || !m_moreShown.contains(QString::number(reinterpret_cast<quintptr>(t.page)))) continue;
             QString title = t.title;
             menu->addAction(title.replace(QLatin1Char('&'), QStringLiteral("&&")), m_r, [r = m_r, page = t.page] { r->showTab(page); });   // (no mnemonic: the & is the word's)
         }
@@ -1200,7 +1200,7 @@ public:
                 b->setAccessibleName(t.title);
             }
             b->setFocusPolicy(b->tab() == m_r->m_current ? Qt::TabFocus : Qt::NoFocus);
-            if (!t.visible || t.userHidden) continue;
+            if (!t.shown()) continue;
             shown << b;
             text += fm.horizontalAdvance(t.title) + (t.group.isEmpty() ? 0 : 12) + 4;
         }
@@ -1317,7 +1317,7 @@ protected:
         const int n = m_r->m_tabs.size();
         for (int k = 0; k < n; ++k) {
             i = (i + (e->angleDelta().y() < 0 ? 1 : n - 1)) % n;
-            if (m_r->m_tabs[i].visible && !m_r->m_tabs[i].userHidden) break;
+            if (m_r->m_tabs[i].shown()) break;
         }
         m_r->showTab(m_r->m_tabs[i].page);
     }
@@ -1501,7 +1501,7 @@ RibbonTab *Ribbon::addTab(const QString &name, const QString &contextGroup, cons
     });
     int place = 0;   // (after every place there is, so that a tab made after others were taken away never shares one)
     for (const Tab &t : std::as_const(m_tabs)) place = std::max(place, std::max(t.base, t.home) + 1);
-    m_tabs.push_back(Tab{name, contextGroup, color, page, scroll, contextGroup.isEmpty(), title.isEmpty() ? name : title, QString(), place, false, false, place});
+    m_tabs.push_back(Tab{name, contextGroup, color, page, scroll, contextGroup.isEmpty(), title.isEmpty() ? name : title, QString(), place, false, false, m_held && !m_heldKeep.contains(name), place});
     m_header->addTabButton(int(m_tabs.size()) - 1);
     return page;
 }
@@ -1517,7 +1517,7 @@ void Ribbon::setTabVisible(const QString &name, bool visible)
     for (int i = 0; i < m_tabs.size(); ++i)
         if (m_tabs[i].name == name && m_tabs[i].visible != visible) {
             m_tabs[i].visible = visible;
-            if (!visible && i == m_current)
+            if (!visible && i == m_current && !m_held)
                 for (int k = 0; k < m_tabs.size(); ++k)
                     if (m_tabs[k].name == QLatin1String("Home")) { showTab(m_tabs[k].page); break; }
             m_header->layoutButtons();
@@ -1597,6 +1597,41 @@ void Ribbon::removeTab(const QString &name)
     }
 }
 
+void Ribbon::holdTabsExcept(const QStringList &keep)
+{
+    if (m_held) releaseHeldTabs();
+    m_held = true;
+    m_heldKeep = keep;
+    m_heldMinimized = m_minimized;
+    m_heldCurrent = current();
+    for (Tab &t : m_tabs) t.held = !keep.contains(t.name);
+    for (const QString &name : keep)
+        if (RibbonTab *page = tab(name)) {
+            showTab(page);
+            break;
+        }
+    m_header->layoutButtons();
+}
+
+void Ribbon::releaseHeldTabs()
+{
+    if (!m_held) return;
+    m_held = false;
+    m_heldKeep.clear();
+    for (Tab &t : m_tabs) t.held = false;
+    RibbonTab *back = m_heldCurrent;
+    m_heldCurrent = nullptr;
+    int at = -1, home = -1;
+    for (int i = 0; i < m_tabs.size(); ++i) {
+        if (m_tabs[i].page == back && m_tabs[i].shown()) at = i;
+        if (m_tabs[i].name == QLatin1String("Home")) home = i;
+    }
+    if (at < 0) at = home;
+    if (at >= 0) showTab(m_tabs[at].page);
+    if (m_minimized != m_heldMinimized) setMinimized(m_heldMinimized);
+    m_header->layoutButtons();
+}
+
 void Ribbon::setContextVisible(const QString &group, bool visible, bool first)
 {
     bool changed = false, currentHidden = false, reorder = false;
@@ -1610,8 +1645,8 @@ void Ribbon::setContextVisible(const QString &group, bool visible, bool first)
             reorder = true;
         }
         changed = true;
-        if (!visible && i == m_current) currentHidden = true;
-        if (t.first && !appeared) appeared = t.page;
+        if (!visible && i == m_current && !m_held) currentHidden = true;
+        if (t.first && !appeared && !t.held) appeared = t.page;
     }
     if (reorder) sortTabs();
     if (currentHidden) {

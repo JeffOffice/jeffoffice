@@ -197,7 +197,13 @@ public:
     QString tabTitle(int i) const { return m_tabs.value(i).title; }
     QString tabContextGroup(int i) const { return m_tabs.value(i).group; }   // empty for a tab that is always there
     QString tabKeytip(int i) const { return m_tabs.value(i).keytip; }
-    bool tabVisible(int i) const { return m_tabs.value(i).visible && !m_tabs.value(i).userHidden; }
+    bool tabVisible(int i) const { return m_tabs.value(i).shown(); }
+    // Another set of tabs shown in place of the window's own (a worksheet being edited on a page): every tab but those named in `keep` is held, which is not shown, while nothing else about it changes
+    // (what the program says to setTabVisible and setContextVisible is still kept, and shows when the tabs are released). The first of `keep` becomes the current tab; the collapsed state is the person's own.
+    void holdTabsExcept(const QStringList &keep);
+    // The held tabs show again, the tab that was current is current again (the Home tab when it is gone), and the ribbon is collapsed or not as it was.
+    void releaseHeldTabs();
+    bool tabsHeld() const { return m_held; }
     RibbonTab *tabPage(int i) const { return m_tabs.value(i).page; }
     QWidget *tabButton(int i) const;   // the tab's control in the top row
     QWidget *fileButton() const;
@@ -249,7 +255,9 @@ private:
         int home = 0;         // its place as built, or as the person arranged it
         bool first = false;   // placed before the rest
         bool userHidden = false;
+        bool held = false;    // another set of tabs is shown in its place (holdTabsExcept)
         int base = 0;         // its place as built
+        bool shown() const { return visible && !userHidden && !held; }
     };
     void sortTabs();
     QScrollArea *makeScroll(RibbonTab *page);
@@ -272,6 +280,9 @@ private:
     QList<QAction *> m_qat;
     QString m_fileKeytip;
     bool m_minimized = false;
+    bool m_held = false, m_heldMinimized = false;
+    QStringList m_heldKeep;
+    QPointer<RibbonTab> m_heldCurrent;
     QPointer<QMenu> m_contextMenu;
     bool m_builtQueued = false;
     bool m_closing = false;   // (its parts are being taken down: nothing is laid out)

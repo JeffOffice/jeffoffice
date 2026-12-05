@@ -92,4 +92,8 @@ bool lazyRibbonTabs();
 
 bool buildRibbon(Ribbon *r, const QByteArray &json, const RibbonParts &parts, QObject *actionOwner, QString *error);
 
+// The same for tabs added to a ribbon that is already built (the file has only "tabs", and "templates" they use): each tab's name is `namePrefix` and its name in the file, so that it never meets a tab of the
+// ribbon; the header shows it without the prefix. The ribbon's File KeyTip, quick toolbar, and menu tabs are left as they are. Every tab is made at once.
+bool addRibbonTabs(Ribbon *r, const QByteArray &json, const RibbonParts &parts, QObject *actionOwner, const QString &namePrefix, QString *error);
+
 } // namespace jp
