@@ -1505,7 +1505,8 @@ private Q_SLOTS:
         menu->show();
         QVERIFY(pagesheet::shoot(menu, QStringLiteral("write-insert-picker")));
         delete menu;
-        QVERIFY(win.w.insertWorksheet(5, 4));
+        win.w.act(QStringLiteral("insert.worksheet"))->trigger();   // (the Blank Worksheet command, as a person uses it)
+        QVERIFY(win.w.sheetEdit()->isOpen());
         QVERIFY(pagesheet::shoot(&win.w, QStringLiteral("write-inserted-visit")));
         pagesheet::insertWork(win.w.sheetEdit());
         pagesheet::leaveWithEsc(win.w.sheetEdit());

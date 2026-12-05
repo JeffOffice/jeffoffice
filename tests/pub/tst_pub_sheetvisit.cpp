@@ -514,7 +514,8 @@ private Q_SLOTS:
         menu->show();
         QVERIFY(pagesheet::shoot(menu, QStringLiteral("pub-insert-picker")));
         delete menu;
-        QVERIFY(w.insertWorksheet(5, 4));
+        w.act(QStringLiteral("ins.worksheet"))->trigger();   // (the Blank Worksheet command, as a person uses it)
+        QVERIFY(w.sheetVisit()->edit()->isOpen());
         QVERIFY(pagesheet::shoot(&w, QStringLiteral("pub-inserted-visit")));
         pagesheet::insertWork(w.sheetVisit()->edit());
         pagesheet::leaveWithEsc(w.sheetVisit()->edit());
