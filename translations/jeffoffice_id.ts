@@ -13051,7 +13051,7 @@ Unduh dari %2 sekarang? (%3, sekali saja.)</translation>
 <context>
     <name>QCoreApplication</name>
     <message>
-        <location filename="../apps/write/app/writewindow_shapes.cpp" line="+1274"/>
+        <location filename="../apps/write/app/writewindow_shapes.cpp" line="+1290"/>
         <source>Some of the shapes have text. Merging removes the text of every shape but the first one you selected. Merge anyway?</source>
         <translation type="unfinished">Beberapa bentuk memiliki teks. Penggabungan akan menghapus teks setiap bentuk kecuali bentuk pertama yang Anda pilih. Tetap gabungkan?</translation>
     </message>
@@ -17272,7 +17272,7 @@ Buka di program email Anda, tambahkan penerima, lalu kirim.</translation>
         <translation type="unfinished">Berkas ini adalah lembar kerja yang ditulis sebagai teks biasa dan disimpan dengan nama .%1. Program ini belum dapat membuka jenis berkas tersebut.</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/chartembed.cpp" line="+118"/>
+        <location filename="../libs/office/sheet/chartembed.cpp" line="+119"/>
         <location filename="../libs/office/sheet/sheetreader.cpp" line="-1899"/>
         <source>The sheet would take more memory to hold than any real file&apos;s does.</source>
         <translation type="unfinished">Lembar ini akan membutuhkan lebih banyak memori untuk disimpan daripada file nyata mana pun.</translation>
@@ -18125,7 +18125,7 @@ Buka di program email Anda, tambahkan penerima, lalu kirim.</translation>
 <context>
     <name>SheetController</name>
     <message>
-        <location filename="../libs/shell/sheetedit/sheetcontroller.cpp" line="+654"/>
+        <location filename="../libs/shell/sheetedit/sheetcontroller.cpp" line="+657"/>
         <source>That sheet is hidden.</source>
         <translation type="unfinished">Lembar itu disembunyikan.</translation>
     </message>
@@ -24312,8 +24312,8 @@ Sumber: %3</translation>
         <translation type="unfinished">Bagan ini memiliki bagian yang dibiarkan apa adanya, sehingga tidak dapat diubah di sini.</translation>
     </message>
     <message>
-        <location line="+68"/>
-        <location filename="../apps/write/app/writewindow_shapes.cpp" line="-863"/>
+        <location line="+79"/>
+        <location filename="../apps/write/app/writewindow_shapes.cpp" line="-879"/>
         <source>From File…</source>
         <translation type="unfinished">Dari Berkas…</translation>
     </message>
@@ -24379,7 +24379,7 @@ Sumber: %3</translation>
         <translation type="unfinished">Label Data</translation>
     </message>
     <message>
-        <location line="-151"/>
+        <location line="-162"/>
         <source>No Legend</source>
         <translation type="unfinished">Tanpa Keterangan</translation>
     </message>
@@ -24404,14 +24404,14 @@ Sumber: %3</translation>
         <translation type="unfinished">Keterangan di Bawah</translation>
     </message>
     <message>
-        <location line="+86"/>
-        <location line="+109"/>
+        <location line="+97"/>
+        <location line="+110"/>
         <location line="+10"/>
         <source>Change Chart</source>
         <translation type="unfinished">Ubah Bagan</translation>
     </message>
     <message>
-        <location line="-50"/>
+        <location line="-51"/>
         <source>Chart Data…</source>
         <translation type="unfinished">Data Bagan…</translation>
     </message>
@@ -24451,13 +24451,13 @@ Sumber: %3</translation>
         <translation type="unfinished">Format Sumbu Vertikal…</translation>
     </message>
     <message>
-        <location filename="../libs/page/app/chartdesign.cpp" line="+509"/>
+        <location filename="../libs/page/app/chartdesign.cpp" line="+510"/>
         <location filename="../libs/page/core/chartimport.cpp" line="-350"/>
         <source>This chart has parts that are kept as they are, so its numbers can&apos;t be changed here.</source>
         <translation type="unfinished">Bagan ini memiliki bagian yang dibiarkan apa adanya, sehingga angkanya tidak dapat diubah di sini.</translation>
     </message>
     <message>
-        <location filename="../libs/page/app/chartactions.cpp" line="+24"/>
+        <location filename="../libs/page/app/chartactions.cpp" line="+25"/>
         <source>Change Chart Data</source>
         <translation type="unfinished">Ubah Data Bagan</translation>
     </message>
@@ -24473,7 +24473,7 @@ Sumber: %3</translation>
 <context>
     <name>jp::ChartButtons</name>
     <message>
-        <location filename="../libs/page/app/chartdesign.cpp" line="+300"/>
+        <location filename="../libs/page/app/chartdesign.cpp" line="+322"/>
         <source>Chart Elements</source>
         <translation type="unfinished">Elemen Bagan</translation>
     </message>
@@ -24523,12 +24523,12 @@ Sumber: %3</translation>
     </message>
     <message>
         <location line="+76"/>
-        <location filename="../libs/office/sheet/chartops.cpp" line="+204"/>
+        <location filename="../libs/office/sheet/chartops.cpp" line="+205"/>
         <source>This chart has no series.</source>
         <translation type="unfinished">Bagan ini tidak memiliki seri.</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/chartops.cpp" line="-206"/>
+        <location filename="../libs/office/sheet/chartops.cpp" line="-207"/>
         <source>The file stores no numbers for this chart, so it is shown empty, and its numbers can&apos;t be typed in here.</source>
         <translation type="unfinished">Berkas tidak menyimpan angka untuk bagan ini, sehingga bagan ditampilkan kosong dan angkanya tidak dapat diketik di sini.</translation>
     </message>
@@ -24543,13 +24543,15 @@ Sumber: %3</translation>
         <translation type="unfinished">Beberapa nilai pada bagan ini bukan angka, atau lebih besar dari 1.000.000.000.000.000, sehingga angkanya tidak dapat diubah di sini.</translation>
     </message>
     <message>
-        <location line="+202"/>
+        <location filename="../libs/office/sheet/chartembed.cpp" line="+270"/>
+        <location filename="../libs/office/sheet/chartops.cpp" line="+203"/>
         <source>This chart follows a pivot table, so its numbers are the table&apos;s.</source>
         <translation type="unfinished">Bagan ini mengikuti tabel pivot, sehingga angkanya milik tabel tersebut.</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/chartembed.cpp" line="-68"/>
+        <location line="-338"/>
         <location line="+304"/>
+        <location line="+33"/>
         <location filename="../libs/office/sheet/chartops.cpp" line="+2"/>
         <source>The numbers of this chart are in a workbook that is kept with it, so they can&apos;t be changed here.</source>
         <translation type="unfinished">Angka bagan ini berada dalam buku kerja yang disimpan bersamanya, sehingga tidak dapat diubah di sini.</translation>
@@ -24563,7 +24565,7 @@ Sumber: %3</translation>
 <context>
     <name>jp::ChartDesign</name>
     <message>
-        <location filename="../libs/page/app/chartdesign.cpp" line="-741"/>
+        <location filename="../libs/page/app/chartdesign.cpp" line="-763"/>
         <source>The words, or = and a cell such as =Sheet1!A1 to show what that cell holds:</source>
         <translation type="unfinished">Kata-kata, atau = dan sel seperti =Lembar1!A1 untuk menampilkan isi sel tersebut:</translation>
     </message>
@@ -25171,7 +25173,10 @@ Sumber: %3</translation>
         <translation type="unfinished">Angka pada bagan ini merupakan sel dari buku kerja yang disimpan bersamanya, sehingga baris atau kolom tidak dapat ditambahkan, dihapus, atau ditukar di sini. Edit Data mengubah angka dan nama.</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+15"/>
+        <location line="+5"/>
+        <location line="+0"/>
+        <location line="+12"/>
         <location line="+5"/>
         <location line="+4"/>
         <location line="+4"/>
@@ -25241,7 +25246,7 @@ Sumber: %3</translation>
 <context>
     <name>jp::ChartDialogs</name>
     <message>
-        <location filename="../libs/page/app/chartedit.cpp" line="+99"/>
+        <location filename="../libs/page/app/chartedit.cpp" line="+110"/>
         <source>Chart Title</source>
         <translation type="unfinished">Judul Bagan</translation>
     </message>
@@ -25264,6 +25269,11 @@ Sumber: %3</translation>
         <location line="+0"/>
         <source>Words for the title of the axis (leave empty for none):</source>
         <translation type="unfinished">Kata untuk judul sumbu (kosongkan jika tidak ada):</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>This chart has parts that can&apos;t be edited here without losing them, and its numbers come from formulas, so they are shown but can&apos;t be changed.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+8"/>
@@ -25296,17 +25306,17 @@ Sumber: %3</translation>
         <translation type="unfinished">Ini adalah sel dari buku kerja yang disimpan bersama bagan. Kolom pertama berisi kata-kata di bawah titik. Baris pertama berisi nama seri. Sel lainnya berisi angka.</translation>
     </message>
     <message>
-        <location line="+29"/>
+        <location line="+37"/>
         <source>Row %1 has a cell that is not a number, so the data was not changed.</source>
         <translation type="unfinished">Baris %1 memiliki sel yang bukan angka, sehingga data tidak diubah.</translation>
     </message>
     <message>
-        <location line="-51"/>
+        <location line="-59"/>
         <source>The first column holds the words under the points. The first row holds the names of the series. The other cells are numbers.</source>
         <translation type="unfinished">Kolom pertama berisi kata-kata di bawah titik. Baris pertama berisi nama seri. Sel lainnya berupa angka.</translation>
     </message>
     <message>
-        <location line="-94"/>
+        <location line="-110"/>
         <location filename="../libs/page/app/chartfromfile.cpp" line="+113"/>
         <source>This file already holds the most charts it can (%1), so no chart was added.</source>
         <translation type="unfinished">Berkas ini sudah memuat bagan paling banyak yang dapat ditampung (%1), sehingga bagan tidak ditambahkan.</translation>
@@ -25519,6 +25529,68 @@ Sumber: %3</translation>
         <location line="+3"/>
         <source>A volume-open-high-low-close chart needs exactly five series, in this order: volume, open, high, low, and close. Select the cells again, with one column or row for each, in that order.</source>
         <translation type="unfinished">Bagan volume-buka-tinggi-rendah-tutup memerlukan tepat lima seri, dalam urutan ini: volume, buka, tinggi, rendah, dan tutup. Pilih kembali sel-selnya, dengan satu kolom atau baris untuk masing-masing, sesuai urutan tersebut.</translation>
+    </message>
+</context>
+<context>
+    <name>jp::ChartSheetEdit</name>
+    <message>
+        <location filename="../libs/page/app/chartsheetedit.cpp" line="+26"/>
+        <source>Edit Data</source>
+        <translation type="unfinished">Edit Data</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>The cells the chart reads are marked in color, and a number may be a formula, such as =SUM(B2:B5). To add a series, fill the column just right of the last one, with its name on top. To add a point, fill the row just below the last one. Choose Done to see the chart change.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+18"/>
+        <source>Done</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+29"/>
+        <location line="+9"/>
+        <source>The workbook kept with this chart can&apos;t be opened here, so its numbers can&apos;t be changed here.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+80"/>
+        <source>The chart reads %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+42"/>
+        <location line="+71"/>
+        <source>The workbook can&apos;t be read now, so nothing was changed.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-67"/>
+        <source>A sheet was added, taken away, renamed, or moved, and the chart would read the wrong cells. Undo it, or choose Cancel.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+29"/>
+        <source>The cells the chart reads are no longer in rows and columns side by side, so Select Data and Swap Rows and Columns will not work for this chart. Choose Done again to keep it that way, or choose Cancel, or Undo, to go back.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <location line="+13"/>
+        <source>The workbook can&apos;t be saved, so nothing was changed.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+46"/>
+        <source>A row or column that the chart reads was taken away, so the chart can&apos;t read its numbers from these cells. Undo it, or choose Cancel.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <location line="+5"/>
+        <source>The chart can&apos;t read its numbers from these cells, so nothing was changed.</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -44996,7 +45068,7 @@ Berkas tidak dapat dibaca.</translation>
         <location line="+15"/>
         <location filename="../apps/write/app/pageview_pictures.cpp" line="+1244"/>
         <location line="+32"/>
-        <location filename="../apps/write/core/pictureops.cpp" line="+6132"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="+6194"/>
         <location filename="../apps/write/core/writedoc.cpp" line="+447"/>
         <source>%n chart(s) could not keep their workbook, so only the numbers the chart shows are kept.</source>
         <translation type="unfinished">
@@ -61314,7 +61386,7 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
     <message>
         <location line="-93"/>
         <location line="+105"/>
-        <location filename="../apps/write/app/writewindow_shapes.cpp" line="+862"/>
+        <location filename="../apps/write/app/writewindow_shapes.cpp" line="+878"/>
         <source>Merge Shapes</source>
         <translation type="unfinished">Gabungkan Bentuk</translation>
     </message>
@@ -61325,7 +61397,7 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
     </message>
     <message>
         <location line="+88"/>
-        <location filename="../apps/write/app/writewindow_shapes.cpp" line="-1049"/>
+        <location filename="../apps/write/app/writewindow_shapes.cpp" line="-1065"/>
         <source>Union</source>
         <translation type="unfinished">Gabungan</translation>
     </message>
@@ -61360,7 +61432,7 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
     </message>
     <message>
         <location line="+4"/>
-        <location filename="../apps/write/app/writewindow_shapes.cpp" line="+1053"/>
+        <location filename="../apps/write/app/writewindow_shapes.cpp" line="+1069"/>
         <source>Merge</source>
         <translation type="unfinished">Gabungkan</translation>
     </message>
@@ -66257,7 +66329,7 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
     </message>
     <message>
         <location line="+2"/>
-        <location filename="../apps/write/app/writewindow_shapes.cpp" line="-1028"/>
+        <location filename="../apps/write/app/writewindow_shapes.cpp" line="-1044"/>
         <source>Align Left</source>
         <translation type="unfinished">Rata Kiri</translation>
     </message>
@@ -66776,7 +66848,7 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
         <location filename="../apps/write/app/writewindow_graphics.cpp" line="+170"/>
         <location filename="../apps/write/app/writewindow_insert.cpp" line="+285"/>
         <location filename="../apps/write/app/writewindow_pictures.cpp" line="+267"/>
-        <location filename="../apps/write/app/writewindow_shapes.cpp" line="+658"/>
+        <location filename="../apps/write/app/writewindow_shapes.cpp" line="+674"/>
         <location line="+59"/>
         <location filename="../apps/write/app/writewindow_themes.cpp" line="+44"/>
         <source>All Files (*)</source>
@@ -68043,7 +68115,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location filename="../apps/write/app/writewindow_shapes.cpp" line="-823"/>
+        <location filename="../apps/write/app/writewindow_shapes.cpp" line="-839"/>
         <source>Plain</source>
         <translation type="unfinished">Polos</translation>
     </message>
@@ -69151,7 +69223,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     </message>
     <message>
         <location line="+32"/>
-        <location filename="../apps/write/app/writewindow_shapes.cpp" line="+545"/>
+        <location filename="../apps/write/app/writewindow_shapes.cpp" line="+561"/>
         <location line="+59"/>
         <source>Pictures (*.png *.jpg *.jpeg *.gif *.bmp *.tif *.tiff *.webp *.svg)</source>
         <translation type="unfinished">Gambar (*.png *.jpg *.jpeg *.gif *.bmp *.tif *.tiff *.webp *.svg)</translation>
@@ -70288,7 +70360,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Pindahkan Tabel</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writewindow_shapes.cpp" line="-904"/>
+        <location filename="../apps/write/app/writewindow_shapes.cpp" line="-920"/>
         <location line="+295"/>
         <source>Line</source>
         <translation type="unfinished">Garis</translation>
@@ -70451,12 +70523,12 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     </message>
     <message>
         <location line="+10"/>
-        <location line="+1160"/>
+        <location line="+1176"/>
         <source>Edit Points</source>
         <translation type="unfinished">Edit Titik</translation>
     </message>
     <message>
-        <location line="-1157"/>
+        <location line="-1173"/>
         <source>Drag a point to reshape. Ctrl+click a point to delete it, or the outline to add one. Press Esc when done.</source>
         <translation type="unfinished">Seret titik untuk mengubah bentuk. Ctrl+klik titik untuk menghapusnya, atau garis tepi untuk menambahkan titik. Tekan Esc jika sudah selesai.</translation>
     </message>
@@ -70904,7 +70976,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Format Sumbu Vertikal…</translation>
     </message>
     <message>
-        <location line="+299"/>
+        <location line="+315"/>
         <source>Reset Picture &amp; Size</source>
         <translation type="unfinished">Atur Ulang Gambar &amp; Ukuran</translation>
     </message>
@@ -71669,7 +71741,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     </message>
     <message>
         <location filename="../apps/write/app/writewindow_outline.cpp" line="+25"/>
-        <location filename="../apps/write/app/writewindow_shapes.cpp" line="-1096"/>
+        <location filename="../apps/write/app/writewindow_shapes.cpp" line="-1112"/>
         <source>Outline</source>
         <translation type="unfinished">Garis Besar</translation>
     </message>
@@ -80020,7 +80092,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
 <context>
     <name>jp::crunch::Loader</name>
     <message>
-        <location filename="../libs/shell/sheetedit/loader.cpp" line="+237"/>
+        <location filename="../libs/shell/sheetedit/loader.cpp" line="+238"/>
         <source>This workbook is too large to edit here.</source>
         <translation type="unfinished">Buku kerja ini terlalu besar untuk diedit di sini.</translation>
     </message>
@@ -80030,7 +80102,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Berkas ini terlalu besar untuk dibuka.</translation>
     </message>
     <message>
-        <location line="+185"/>
+        <location line="+186"/>
         <source>The workbook has no sheets.</source>
         <translation type="unfinished">Buku kerja tidak memiliki lembar.</translation>
     </message>
@@ -89132,7 +89204,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     <message>
         <location filename="../apps/write/app/pageview_input.cpp" line="-692"/>
         <location filename="../apps/write/app/pageview_pictures.cpp" line="+18"/>
-        <location filename="../apps/write/core/pictureops.cpp" line="-3863"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="-3925"/>
         <source>That shape can&apos;t be put here.</source>
         <translation type="unfinished">Bentuk itu tidak dapat disisipkan di sini.</translation>
     </message>
@@ -89180,42 +89252,42 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     </message>
     <message>
         <location line="+2"/>
-        <location filename="../apps/write/core/pictureops.cpp" line="+3796"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="+3858"/>
         <source>Nothing is pasted, because a chart in this copy refers to a part that is not in the document it came from.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+159"/>
-        <location filename="../apps/write/core/pictureops.cpp" line="-5370"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="-5432"/>
         <location line="+362"/>
         <location line="+2066"/>
         <location line="+1716"/>
         <location line="+162"/>
-        <location line="+1631"/>
+        <location line="+1693"/>
         <source>The pictures in this document are as large together as JeffWrite puts in one, so this one is not added.</source>
         <translation type="unfinished">Gambar dalam dokumen ini jika digabungkan sudah sebesar yang dapat ditampung JeffWrite dalam satu gambar, sehingga gambar ini tidak ditambahkan.</translation>
     </message>
     <message>
-        <location filename="../apps/write/core/pictureops.cpp" line="-5949"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="-6011"/>
         <location line="+388"/>
         <location line="+825"/>
-        <location line="+4000"/>
+        <location line="+4062"/>
         <location line="+215"/>
         <location line="+266"/>
         <source>A picture can&apos;t be put in a header, a footer, or a note yet.</source>
         <translation type="unfinished">Gambar belum dapat disisipkan di header, footer, atau catatan.</translation>
     </message>
     <message>
-        <location line="-5642"/>
+        <location line="-5704"/>
         <location line="+361"/>
         <location line="+823"/>
-        <location line="+3966"/>
+        <location line="+4028"/>
         <location line="+515"/>
         <source>A picture can&apos;t be put here, or this document holds as many pictures and drawn objects as JeffWrite can show.</source>
         <translation type="unfinished">Gambar tidak dapat disisipkan di sini, atau dokumen ini sudah memuat gambar dan objek gambar sebanyak yang dapat ditampilkan JeffWrite.</translation>
     </message>
     <message>
-        <location line="-5619"/>
+        <location line="-5681"/>
         <source>This document holds as many pictures and drawn objects as JeffWrite can show. Save it, and open it again, to change more.</source>
         <translation type="unfinished">Dokumen ini memuat gambar dan objek gambar sebanyak yang dapat ditampilkan JeffWrite. Simpan, lalu buka kembali, untuk mengubah lebih banyak.</translation>
     </message>
@@ -89243,7 +89315,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Kotak teks ini berisi lebih dari sekadar kata-kata (tabel, gambar, bidang, atau daftar), sehingga kata-katanya tidak dapat diedit di sini.</translation>
     </message>
     <message>
-        <location line="+3341"/>
+        <location line="+3403"/>
         <source>Nothing is pasted, because this document already holds as many charts with data as JeffWrite keeps, or a chart&apos;s data is too large.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -89304,20 +89376,21 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Gambar ini tidak dapat diubah menjadi bentuk di sini.</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/chartops.cpp" line="-327"/>
+        <location filename="../libs/office/sheet/chartops.cpp" line="-328"/>
         <location line="+79"/>
         <location line="+0"/>
         <source>Series %1</source>
         <translation type="unfinished">Seri %1</translation>
     </message>
     <message>
-        <location filename="../apps/write/core/pictureops.cpp" line="-1237"/>
-        <location line="+57"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="-1295"/>
+        <location line="+85"/>
+        <location line="+30"/>
         <source>This chart has parts that JeffWrite does not change, so it is kept as it is.</source>
         <translation type="unfinished">Bagan ini memiliki bagian yang tidak diubah JeffWrite, sehingga tetap dibiarkan apa adanya.</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/chartembed.cpp" line="-70"/>
+        <location filename="../libs/office/sheet/chartembed.cpp" line="-103"/>
         <location filename="../libs/office/sheet/chartops.cpp" line="-54"/>
         <location line="+56"/>
         <location line="+0"/>
@@ -89395,7 +89468,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Tutup</translation>
     </message>
     <message>
-        <location line="+156"/>
+        <location line="+157"/>
         <source>Chart Title</source>
         <translation type="unfinished">Judul Bagan</translation>
     </message>

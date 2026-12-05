@@ -660,7 +660,7 @@
         <location filename="../libs/page/app/editor.cpp" line="+1251"/>
         <location filename="../apps/write/app/pageview_pictures.cpp" line="+1244"/>
         <location line="+32"/>
-        <location filename="../apps/write/core/pictureops.cpp" line="+6132"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="+6194"/>
         <location filename="../apps/write/core/writedoc.cpp" line="+447"/>
         <source>%n chart(s) could not keep their workbook, so only the numbers the chart shows are kept.</source>
         <translation>
@@ -842,7 +842,7 @@
     <name>jp::ShapeTools</name>
     <message numerus="yes">
         <location filename="../libs/page/app/shapetools.cpp" line="+142"/>
-        <location filename="../apps/write/app/writewindow_shapes.cpp" line="+1285"/>
+        <location filename="../apps/write/app/writewindow_shapes.cpp" line="+1301"/>
         <source>Made %n shapes.</source>
         <translation>
             <numerusform>Made %n shape.</numerusform>

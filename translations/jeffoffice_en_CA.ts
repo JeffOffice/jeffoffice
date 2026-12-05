@@ -641,6 +641,13 @@ Download it from %2 now? (%3, once.)</translation>
     </message>
 </context>
 <context>
+    <name>jp::ChartSheetEdit</name>
+    <message>
+        <source>The cells the chart reads are marked in color, and a number may be a formula, such as =SUM(B2:B5). To add a series, fill the column just right of the last one, with its name on top. To add a point, fill the row just below the last one. Choose Done to see the chart change.</source>
+        <translation>The cells the chart reads are marked in colour, and a number may be a formula, such as =SUM(B2:B5). To add a series, fill the column just right of the last one, with its name on top. To add a point, fill the row just below the last one. Choose Done to see the chart change.</translation>
+    </message>
+</context>
+<context>
     <name>jp::ColorButton</name>
     <message>
         <source>Applies the color shown; Down arrow or F4 opens more colors.</source>

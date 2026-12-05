@@ -13109,7 +13109,7 @@ Download it from %2 now? (%3, once.)</source>
 <context>
     <name>QCoreApplication</name>
     <message>
-        <location filename="../apps/write/app/writewindow_shapes.cpp" line="+1274"/>
+        <location filename="../apps/write/app/writewindow_shapes.cpp" line="+1290"/>
         <source>Some of the shapes have text. Merging removes the text of every shape but the first one you selected. Merge anyway?</source>
         <translation type="unfinished">Некоторые фигуры содержат текст. Объединение удалит текст всех фигур, кроме первой выбранной. Всё равно объединить?</translation>
     </message>
@@ -17336,7 +17336,7 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">Этот файл является таблицей, записанной как обычный текст и сохранённой с расширением .%1. Эта программа пока не может открыть такой файл.</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/chartembed.cpp" line="+118"/>
+        <location filename="../libs/office/sheet/chartembed.cpp" line="+119"/>
         <location filename="../libs/office/sheet/sheetreader.cpp" line="-1899"/>
         <source>The sheet would take more memory to hold than any real file&apos;s does.</source>
         <translation type="unfinished">Для хранения листа потребовалось бы больше памяти, чем в любом реальном файле.</translation>
@@ -18201,7 +18201,7 @@ Open it in your email program, add recipients and send.</source>
 <context>
     <name>SheetController</name>
     <message>
-        <location filename="../libs/shell/sheetedit/sheetcontroller.cpp" line="+654"/>
+        <location filename="../libs/shell/sheetedit/sheetcontroller.cpp" line="+657"/>
         <source>That sheet is hidden.</source>
         <translation type="unfinished">Этот лист скрыт.</translation>
     </message>
@@ -24400,8 +24400,8 @@ Source: %3</source>
         <translation type="unfinished">Эта диаграмма содержит части, которые сохраняются без изменений, поэтому её нельзя изменить здесь.</translation>
     </message>
     <message>
-        <location line="+68"/>
-        <location filename="../apps/write/app/writewindow_shapes.cpp" line="-863"/>
+        <location line="+79"/>
+        <location filename="../apps/write/app/writewindow_shapes.cpp" line="-879"/>
         <source>From File…</source>
         <translation type="unfinished">Из файла…</translation>
     </message>
@@ -24467,7 +24467,7 @@ Source: %3</source>
         <translation type="unfinished">Подписи данных</translation>
     </message>
     <message>
-        <location line="-151"/>
+        <location line="-162"/>
         <source>No Legend</source>
         <translation type="unfinished">Без легенды</translation>
     </message>
@@ -24492,14 +24492,14 @@ Source: %3</source>
         <translation type="unfinished">Легенда снизу</translation>
     </message>
     <message>
-        <location line="+86"/>
-        <location line="+109"/>
+        <location line="+97"/>
+        <location line="+110"/>
         <location line="+10"/>
         <source>Change Chart</source>
         <translation type="unfinished">Изменить диаграмму</translation>
     </message>
     <message>
-        <location line="-50"/>
+        <location line="-51"/>
         <source>Chart Data…</source>
         <translation type="unfinished">Данные диаграммы…</translation>
     </message>
@@ -24539,13 +24539,13 @@ Source: %3</source>
         <translation type="unfinished">Формат вертикальной оси…</translation>
     </message>
     <message>
-        <location filename="../libs/page/app/chartdesign.cpp" line="+509"/>
+        <location filename="../libs/page/app/chartdesign.cpp" line="+510"/>
         <location filename="../libs/page/core/chartimport.cpp" line="-350"/>
         <source>This chart has parts that are kept as they are, so its numbers can&apos;t be changed here.</source>
         <translation type="unfinished">Эта диаграмма содержит части, которые сохраняются без изменений, поэтому её числа нельзя изменить здесь.</translation>
     </message>
     <message>
-        <location filename="../libs/page/app/chartactions.cpp" line="+24"/>
+        <location filename="../libs/page/app/chartactions.cpp" line="+25"/>
         <source>Change Chart Data</source>
         <translation type="unfinished">Изменить данные диаграммы</translation>
     </message>
@@ -24561,7 +24561,7 @@ Source: %3</source>
 <context>
     <name>jp::ChartButtons</name>
     <message>
-        <location filename="../libs/page/app/chartdesign.cpp" line="+300"/>
+        <location filename="../libs/page/app/chartdesign.cpp" line="+322"/>
         <source>Chart Elements</source>
         <translation type="unfinished">Элементы диаграммы</translation>
     </message>
@@ -24611,12 +24611,12 @@ Source: %3</source>
     </message>
     <message>
         <location line="+76"/>
-        <location filename="../libs/office/sheet/chartops.cpp" line="+204"/>
+        <location filename="../libs/office/sheet/chartops.cpp" line="+205"/>
         <source>This chart has no series.</source>
         <translation type="unfinished">В этой диаграмме нет рядов.</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/chartops.cpp" line="-206"/>
+        <location filename="../libs/office/sheet/chartops.cpp" line="-207"/>
         <source>The file stores no numbers for this chart, so it is shown empty, and its numbers can&apos;t be typed in here.</source>
         <translation type="unfinished">Файл не содержит значений для этой диаграммы, поэтому она показана пустой, и ввести её значения здесь нельзя.</translation>
     </message>
@@ -24631,13 +24631,15 @@ Source: %3</source>
         <translation type="unfinished">Некоторые значения этой диаграммы не являются числами или превышают 1 000 000 000 000 000, поэтому её значения нельзя изменить здесь.</translation>
     </message>
     <message>
-        <location line="+202"/>
+        <location filename="../libs/office/sheet/chartembed.cpp" line="+270"/>
+        <location filename="../libs/office/sheet/chartops.cpp" line="+203"/>
         <source>This chart follows a pivot table, so its numbers are the table&apos;s.</source>
         <translation type="unfinished">Эта диаграмма построена по сводной таблице, поэтому её числа берутся из таблицы.</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/chartembed.cpp" line="-68"/>
+        <location line="-338"/>
         <location line="+304"/>
+        <location line="+33"/>
         <location filename="../libs/office/sheet/chartops.cpp" line="+2"/>
         <source>The numbers of this chart are in a workbook that is kept with it, so they can&apos;t be changed here.</source>
         <translation type="unfinished">Числа этой диаграммы находятся в книге, сохранённой вместе с ней, поэтому их нельзя изменить здесь.</translation>
@@ -24651,7 +24653,7 @@ Source: %3</source>
 <context>
     <name>jp::ChartDesign</name>
     <message>
-        <location filename="../libs/page/app/chartdesign.cpp" line="-741"/>
+        <location filename="../libs/page/app/chartdesign.cpp" line="-763"/>
         <source>The words, or = and a cell such as =Sheet1!A1 to show what that cell holds:</source>
         <translation type="unfinished">Текст, или = и ячейка, например =Лист1!A1, чтобы показать, что в ней содержится:</translation>
     </message>
@@ -25259,7 +25261,10 @@ Source: %3</source>
         <translation type="unfinished">Числа этой диаграммы являются ячейками книги, которая хранится вместе с ней, поэтому строку или столбец здесь нельзя добавить, удалить или поменять местами. Изменить данные меняет числа и названия.</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+15"/>
+        <location line="+5"/>
+        <location line="+0"/>
+        <location line="+12"/>
         <location line="+5"/>
         <location line="+4"/>
         <location line="+4"/>
@@ -25329,7 +25334,7 @@ Source: %3</source>
 <context>
     <name>jp::ChartDialogs</name>
     <message>
-        <location filename="../libs/page/app/chartedit.cpp" line="+99"/>
+        <location filename="../libs/page/app/chartedit.cpp" line="+110"/>
         <source>Chart Title</source>
         <translation type="unfinished">Заголовок диаграммы</translation>
     </message>
@@ -25352,6 +25357,11 @@ Source: %3</source>
         <location line="+0"/>
         <source>Words for the title of the axis (leave empty for none):</source>
         <translation type="unfinished">Текст заголовка оси (оставьте пустым, если заголовок не нужен):</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>This chart has parts that can&apos;t be edited here without losing them, and its numbers come from formulas, so they are shown but can&apos;t be changed.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+8"/>
@@ -25384,17 +25394,17 @@ Source: %3</source>
         <translation type="unfinished">Это ячейки книги, сохранённой вместе с диаграммой. В первом столбце находятся подписи под точками. В первой строке находятся названия рядов. Остальные ячейки содержат числа.</translation>
     </message>
     <message>
-        <location line="+29"/>
+        <location line="+37"/>
         <source>Row %1 has a cell that is not a number, so the data was not changed.</source>
         <translation type="unfinished">Строка %1 содержит ячейку, которая не является числом, поэтому данные не изменены.</translation>
     </message>
     <message>
-        <location line="-51"/>
+        <location line="-59"/>
         <source>The first column holds the words under the points. The first row holds the names of the series. The other cells are numbers.</source>
         <translation type="unfinished">В первом столбце находятся подписи к точкам. В первой строке находятся названия рядов. Остальные ячейки содержат числа.</translation>
     </message>
     <message>
-        <location line="-94"/>
+        <location line="-110"/>
         <location filename="../libs/page/app/chartfromfile.cpp" line="+113"/>
         <source>This file already holds the most charts it can (%1), so no chart was added.</source>
         <translation type="unfinished">Этот файл уже содержит максимально допустимое количество диаграмм (%1), поэтому диаграмма не добавлена.</translation>
@@ -25607,6 +25617,68 @@ Source: %3</source>
         <location line="+3"/>
         <source>A volume-open-high-low-close chart needs exactly five series, in this order: volume, open, high, low, and close. Select the cells again, with one column or row for each, in that order.</source>
         <translation type="unfinished">Для диаграммы «объём-открытие-максимум-минимум-закрытие» нужны ровно пять рядов в таком порядке: объём, открытие, максимум, минимум и закрытие. Выделите ячейки снова, по одному столбцу или строке на каждый ряд, в этом порядке.</translation>
+    </message>
+</context>
+<context>
+    <name>jp::ChartSheetEdit</name>
+    <message>
+        <location filename="../libs/page/app/chartsheetedit.cpp" line="+26"/>
+        <source>Edit Data</source>
+        <translation type="unfinished">Изменить данные</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>The cells the chart reads are marked in color, and a number may be a formula, such as =SUM(B2:B5). To add a series, fill the column just right of the last one, with its name on top. To add a point, fill the row just below the last one. Choose Done to see the chart change.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+18"/>
+        <source>Done</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+29"/>
+        <location line="+9"/>
+        <source>The workbook kept with this chart can&apos;t be opened here, so its numbers can&apos;t be changed here.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+80"/>
+        <source>The chart reads %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+42"/>
+        <location line="+71"/>
+        <source>The workbook can&apos;t be read now, so nothing was changed.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-67"/>
+        <source>A sheet was added, taken away, renamed, or moved, and the chart would read the wrong cells. Undo it, or choose Cancel.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+29"/>
+        <source>The cells the chart reads are no longer in rows and columns side by side, so Select Data and Swap Rows and Columns will not work for this chart. Choose Done again to keep it that way, or choose Cancel, or Undo, to go back.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <location line="+13"/>
+        <source>The workbook can&apos;t be saved, so nothing was changed.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+46"/>
+        <source>A row or column that the chart reads was taken away, so the chart can&apos;t read its numbers from these cells. Undo it, or choose Cancel.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <location line="+5"/>
+        <source>The chart can&apos;t read its numbers from these cells, so nothing was changed.</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -45142,7 +45214,7 @@ The file can&apos;t be read.</source>
         <location line="+15"/>
         <location filename="../apps/write/app/pageview_pictures.cpp" line="+1244"/>
         <location line="+32"/>
-        <location filename="../apps/write/core/pictureops.cpp" line="+6132"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="+6194"/>
         <location filename="../apps/write/core/writedoc.cpp" line="+447"/>
         <source>%n chart(s) could not keep their workbook, so only the numbers the chart shows are kept.</source>
         <translation type="unfinished">
@@ -61496,7 +61568,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
     <message>
         <location line="-93"/>
         <location line="+105"/>
-        <location filename="../apps/write/app/writewindow_shapes.cpp" line="+862"/>
+        <location filename="../apps/write/app/writewindow_shapes.cpp" line="+878"/>
         <source>Merge Shapes</source>
         <translation type="unfinished">Объединить фигуры</translation>
     </message>
@@ -61507,7 +61579,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
     </message>
     <message>
         <location line="+88"/>
-        <location filename="../apps/write/app/writewindow_shapes.cpp" line="-1049"/>
+        <location filename="../apps/write/app/writewindow_shapes.cpp" line="-1065"/>
         <source>Union</source>
         <translation type="unfinished">Объединение</translation>
     </message>
@@ -61542,7 +61614,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
     </message>
     <message>
         <location line="+4"/>
-        <location filename="../apps/write/app/writewindow_shapes.cpp" line="+1053"/>
+        <location filename="../apps/write/app/writewindow_shapes.cpp" line="+1069"/>
         <source>Merge</source>
         <translation>Слияние</translation>
     </message>
@@ -66449,7 +66521,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
     </message>
     <message>
         <location line="+2"/>
-        <location filename="../apps/write/app/writewindow_shapes.cpp" line="-1028"/>
+        <location filename="../apps/write/app/writewindow_shapes.cpp" line="-1044"/>
         <source>Align Left</source>
         <translation type="unfinished">По левому краю</translation>
     </message>
@@ -66972,7 +67044,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
         <location filename="../apps/write/app/writewindow_graphics.cpp" line="+170"/>
         <location filename="../apps/write/app/writewindow_insert.cpp" line="+285"/>
         <location filename="../apps/write/app/writewindow_pictures.cpp" line="+267"/>
-        <location filename="../apps/write/app/writewindow_shapes.cpp" line="+658"/>
+        <location filename="../apps/write/app/writewindow_shapes.cpp" line="+674"/>
         <location line="+59"/>
         <location filename="../apps/write/app/writewindow_themes.cpp" line="+44"/>
         <source>All Files (*)</source>
@@ -68259,7 +68331,7 @@ The password couldn&apos;t be put on the file.</source>
     </message>
     <message>
         <location line="+1"/>
-        <location filename="../apps/write/app/writewindow_shapes.cpp" line="-823"/>
+        <location filename="../apps/write/app/writewindow_shapes.cpp" line="-839"/>
         <source>Plain</source>
         <translation type="unfinished">Простая</translation>
     </message>
@@ -69367,7 +69439,7 @@ The password couldn&apos;t be put on the file.</source>
     </message>
     <message>
         <location line="+32"/>
-        <location filename="../apps/write/app/writewindow_shapes.cpp" line="+545"/>
+        <location filename="../apps/write/app/writewindow_shapes.cpp" line="+561"/>
         <location line="+59"/>
         <source>Pictures (*.png *.jpg *.jpeg *.gif *.bmp *.tif *.tiff *.webp *.svg)</source>
         <translation type="unfinished">Рисунки (*.png *.jpg *.jpeg *.gif *.bmp *.tif *.tiff *.webp *.svg)</translation>
@@ -70508,7 +70580,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Переместить таблицу</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writewindow_shapes.cpp" line="-904"/>
+        <location filename="../apps/write/app/writewindow_shapes.cpp" line="-920"/>
         <location line="+295"/>
         <source>Line</source>
         <translation type="unfinished">Линия</translation>
@@ -70671,12 +70743,12 @@ The password couldn&apos;t be put on the file.</source>
     </message>
     <message>
         <location line="+10"/>
-        <location line="+1160"/>
+        <location line="+1176"/>
         <source>Edit Points</source>
         <translation type="unfinished">Изменить узлы</translation>
     </message>
     <message>
-        <location line="-1157"/>
+        <location line="-1173"/>
         <source>Drag a point to reshape. Ctrl+click a point to delete it, or the outline to add one. Press Esc when done.</source>
         <translation type="unfinished">Перетащите узел, чтобы изменить форму. Ctrl+щелчок по узлу удаляет его, а щелчок по контуру добавляет новый. Нажмите Esc, когда закончите.</translation>
     </message>
@@ -71124,7 +71196,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Формат вертикальной оси…</translation>
     </message>
     <message>
-        <location line="+299"/>
+        <location line="+315"/>
         <source>Reset Picture &amp; Size</source>
         <translation type="unfinished">Сбросить рисунок и размер</translation>
     </message>
@@ -71891,7 +71963,7 @@ The password couldn&apos;t be put on the file.</source>
     </message>
     <message>
         <location filename="../apps/write/app/writewindow_outline.cpp" line="+25"/>
-        <location filename="../apps/write/app/writewindow_shapes.cpp" line="-1096"/>
+        <location filename="../apps/write/app/writewindow_shapes.cpp" line="-1112"/>
         <source>Outline</source>
         <translation type="unfinished">Структура</translation>
     </message>
@@ -80256,7 +80328,7 @@ The password couldn&apos;t be put on the file.</source>
 <context>
     <name>jp::crunch::Loader</name>
     <message>
-        <location filename="../libs/shell/sheetedit/loader.cpp" line="+237"/>
+        <location filename="../libs/shell/sheetedit/loader.cpp" line="+238"/>
         <source>This workbook is too large to edit here.</source>
         <translation type="unfinished">Эта книга слишком большая для редактирования здесь.</translation>
     </message>
@@ -80266,7 +80338,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Этот файл слишком большой для открытия.</translation>
     </message>
     <message>
-        <location line="+185"/>
+        <location line="+186"/>
         <source>The workbook has no sheets.</source>
         <translation type="unfinished">В книге нет листов.</translation>
     </message>
@@ -89416,7 +89488,7 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location filename="../apps/write/app/pageview_input.cpp" line="-692"/>
         <location filename="../apps/write/app/pageview_pictures.cpp" line="+18"/>
-        <location filename="../apps/write/core/pictureops.cpp" line="-3863"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="-3925"/>
         <source>That shape can&apos;t be put here.</source>
         <translation type="unfinished">Эту фигуру нельзя вставить сюда.</translation>
     </message>
@@ -89464,42 +89536,42 @@ The password couldn&apos;t be put on the file.</source>
     </message>
     <message>
         <location line="+2"/>
-        <location filename="../apps/write/core/pictureops.cpp" line="+3796"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="+3858"/>
         <source>Nothing is pasted, because a chart in this copy refers to a part that is not in the document it came from.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+159"/>
-        <location filename="../apps/write/core/pictureops.cpp" line="-5370"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="-5432"/>
         <location line="+362"/>
         <location line="+2066"/>
         <location line="+1716"/>
         <location line="+162"/>
-        <location line="+1631"/>
+        <location line="+1693"/>
         <source>The pictures in this document are as large together as JeffWrite puts in one, so this one is not added.</source>
         <translation type="unfinished">Рисунки в этом документе вместе занимают столько же места, сколько JeffWrite может вставить за раз, поэтому этот рисунок не добавлен.</translation>
     </message>
     <message>
-        <location filename="../apps/write/core/pictureops.cpp" line="-5949"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="-6011"/>
         <location line="+388"/>
         <location line="+825"/>
-        <location line="+4000"/>
+        <location line="+4062"/>
         <location line="+215"/>
         <location line="+266"/>
         <source>A picture can&apos;t be put in a header, a footer, or a note yet.</source>
         <translation type="unfinished">Пока нельзя вставить рисунок в верхний или нижний колонтитул либо в примечание.</translation>
     </message>
     <message>
-        <location line="-5642"/>
+        <location line="-5704"/>
         <location line="+361"/>
         <location line="+823"/>
-        <location line="+3966"/>
+        <location line="+4028"/>
         <location line="+515"/>
         <source>A picture can&apos;t be put here, or this document holds as many pictures and drawn objects as JeffWrite can show.</source>
         <translation type="unfinished">Рисунок нельзя вставить сюда, или в этом документе уже столько рисунков и рисованных объектов, сколько JeffWrite может показать.</translation>
     </message>
     <message>
-        <location line="-5619"/>
+        <location line="-5681"/>
         <source>This document holds as many pictures and drawn objects as JeffWrite can show. Save it, and open it again, to change more.</source>
         <translation type="unfinished">В этом документе уже столько рисунков и рисованных объектов, сколько JeffWrite может показать. Сохраните его и откройте снова, чтобы изменить больше.</translation>
     </message>
@@ -89527,7 +89599,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Это текстовое поле содержит больше, чем текст (таблицу, рисунок, поле или список), поэтому его текст нельзя изменить здесь.</translation>
     </message>
     <message>
-        <location line="+3341"/>
+        <location line="+3403"/>
         <source>Nothing is pasted, because this document already holds as many charts with data as JeffWrite keeps, or a chart&apos;s data is too large.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -89588,20 +89660,21 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Этот рисунок здесь нельзя преобразовать в фигуры.</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/chartops.cpp" line="-327"/>
+        <location filename="../libs/office/sheet/chartops.cpp" line="-328"/>
         <location line="+79"/>
         <location line="+0"/>
         <source>Series %1</source>
         <translation type="unfinished">Ряд %1</translation>
     </message>
     <message>
-        <location filename="../apps/write/core/pictureops.cpp" line="-1237"/>
-        <location line="+57"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="-1295"/>
+        <location line="+85"/>
+        <location line="+30"/>
         <source>This chart has parts that JeffWrite does not change, so it is kept as it is.</source>
         <translation type="unfinished">Эта диаграмма содержит части, которые JeffWrite не изменяет, поэтому она сохранена без изменений.</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/chartembed.cpp" line="-70"/>
+        <location filename="../libs/office/sheet/chartembed.cpp" line="-103"/>
         <location filename="../libs/office/sheet/chartops.cpp" line="-54"/>
         <location line="+56"/>
         <location line="+0"/>
@@ -89679,7 +89752,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Закрыть</translation>
     </message>
     <message>
-        <location line="+156"/>
+        <location line="+157"/>
         <source>Chart Title</source>
         <translation type="unfinished">Название диаграммы</translation>
     </message>
