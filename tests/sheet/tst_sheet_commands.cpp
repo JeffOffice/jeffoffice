@@ -708,7 +708,7 @@ private Q_SLOTS:
         QCOMPARE(h.text(QStringLiteral("B2")) + h.text(QStringLiteral("B3")), QString());   // (B held 4 and 6; D held nothing)
     }
 
-    // Merge over cells that hold values, with no one to ask: refused once, in one sentence that says what is lost and what to do; nothing changes. With only empty cells it is done.
+    // Merge over cells that hold values, with no one to ask: refused once, in one sentence that says what is kept and what to do; nothing changes. With only empty cells it is done.
     // fails when off: yes (the answer "no" was given with nothing said)
     void aMergeThatWouldLoseValuesIsRefusedInWords()
     {
@@ -724,7 +724,7 @@ private Q_SLOTS:
             QVERIFY2(!o.ok, id);
             QCOMPARE(refused.count(), 1);
             const QString words = refused.first().at(1).toString();
-            QVERIFY2(words.contains(QStringLiteral("lost")) && words.contains(QStringLiteral("Clear the other cells first")), qPrintable(words));
+            QVERIFY2(words.contains(QStringLiteral("keeps only the top-left cell")) && words.contains(QStringLiteral("Clear the other cells first")), qPrintable(words));
             QCOMPARE(h.session()->undoStack()->count(), steps);
             QCOMPARE(h.signature(), signature);
         }

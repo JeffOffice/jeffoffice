@@ -664,7 +664,7 @@ SheetCommands::Result SheetCommands::merge(MergeKind kind)
         if (!m_asker) {
             // (a host with no question to ask: the merge is refused, and the sentence says what to do instead)
             res.outcome.confirm = false;
-            res.outcome.problem = QCoreApplication::translate("jp::crunch::SheetCommands", "Merging these cells would keep only what the cell at the top left holds, and what the others hold would be lost. Clear the other cells first, and then merge them.");
+            res.outcome.problem = QCoreApplication::translate("jp::crunch::SheetCommands", "Merging these cells keeps only the top-left cell's contents. Clear the other cells first, and then merge them.");
             return res;
         }
         if (!m_asker(res.title, res.outcome.problem)) {
