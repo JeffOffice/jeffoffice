@@ -1510,6 +1510,7 @@ private Q_SLOTS:
                 crunch::SheetPane pane;
                 QVERIFY(pane.openBytes(c.book, true));
                 pane.resize(900, 500);
+                pane.show();   // (a pane on a page is shown: its view has the size the rows in view are counted by)
                 for (const Step &st : c.steps) {
                     select(pane.view(), QString::fromLatin1(st.first));
                     QAction *a = pane.controller()->commands()->action(QString::fromLatin1(st.second));

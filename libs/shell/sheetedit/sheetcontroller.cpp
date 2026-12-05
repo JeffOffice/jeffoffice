@@ -62,6 +62,8 @@ void SheetController::attach(const Parts &parts, grid::ValueStore *values)
 {
     m_p = parts;
     m_values = values;
+    // (a pane scrolled, or a sheet drawn from another top row, has rows in view that were not when the last edit ended: they are measured as the window's are)
+    if (m_p.view) connect(m_p.view, &grid::GridView::viewChanged, this, [this] { settleHeights(); });
 }
 
 void SheetController::setSession(EditSession *session, WorkbookLoader *loader, bool takeBatches)

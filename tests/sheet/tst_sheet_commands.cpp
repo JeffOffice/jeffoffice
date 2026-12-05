@@ -13,6 +13,7 @@
 #include "sheetedit/sheetcommands.h"
 #include "sheetedit/sheetpane.h"
 
+#include <QScrollBar>
 #include <QAction>
 #include <QRegularExpression>
 #include <QHash>
@@ -32,10 +33,10 @@ using namespace jp::office::sheet;
 namespace {
 
 // Eight rows of numbers: A is the row, B twice it, C ten times it; D1 holds a long text so that Fit has something to hold; E and F are empty.
-QByteArray eightRows()
+QByteArray eightRows(int count = 8)
 {
     QString rows;
-    for (int r = 1; r <= 8; ++r) {
+    for (int r = 1; r <= count; ++r) {
         rows += QStringLiteral("<row r=\"%1\"><c r=\"A%1\"><v>%1</v></c><c r=\"B%1\"><v>%2</v></c><c r=\"C%1\"><v>%3</v></c>").arg(r).arg(r * 2).arg(r * 10);
         if (r == 1) rows += QStringLiteral("<c r=\"D1\" t=\"inlineStr\"><is><t>a text that is much longer than the usual width of a column of the sheet</t></is></c>");
         rows += QStringLiteral("</row>");
@@ -791,6 +792,25 @@ private Q_SLOTS:
         Host::turns();
         QVERIFY(h.rowHeight(1) > plain + 8);
         QCOMPARE(h.rowHeight(7), plain);
+    }
+
+    // Rows brought into view by a scroll are measured as the window's are (rows with a height of their own that an edit left out of view wait for the view).
+    // fails when off: yes (with the scroll no longer taking a pass, the row was saved with no height)
+    void rowsScrolledIntoViewAreMeasuredAndSaved()
+    {
+        PinnedLocale locale;
+        Host h;
+        QVERIFY(h.open(eightRows(80)));
+        h.pane.show();   // (a pane on a page is shown: its view has the size the rows in view are counted by)
+        h.select(QStringLiteral("r1:2"));
+        h.trigger("format.hideRows");
+        h.pane.view()->verticalScrollBar()->setValue(2 * 20);
+        h.select(QStringLiteral("r1:3"));
+        h.trigger("format.unhideRows");
+        h.pane.view()->verticalScrollBar()->setValue(0);
+        Host::turns();
+        const QMap<QString, QByteArray> saved = h.savedParts();
+        QVERIFY(QString::fromUtf8(saved.value(QStringLiteral("xl/worksheets/sheet1.xml"))).contains(QLatin1String("<row r=\"1\" ht=\"")));
     }
 
     // The sheet shown after Undo of an inserted sheet is one that is there.
