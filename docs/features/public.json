@@ -6589,7 +6589,7 @@
         },
         {
          "status": "partly",
-         "text": "a8813114c1f70681167cbf32c023c24472836872a7a927b18a95c9b21679f010"
+         "text": "69c657d5fe4e996e50f8f21c1963a9c12346b9b19a405b033341ae3e4c84c6dd"
         }
        ]
       },
@@ -16461,6 +16461,18 @@
     "fr": ""
    }
   },
+  "69c657d5fe4e996e50f8f21c1963a9c12346b9b19a405b033341ae3e4c84c6dd": {
+   "drop": false,
+   "en": "Insert a range or chart from a saved JeffCrunch workbook into the text as an object, and edit a worksheet object in place with a double click or `Enter`.",
+   "es": "Inserte en el texto, como objeto, un rango o un gráfico de un libro de JeffCrunch guardado, y edite un objeto de hoja en su lugar con doble clic o con `Enter`.",
+   "fr": "Insérez dans le texte, comme objet, une plage ou un graphique d’un classeur JeffCrunch enregistré, et modifiez un objet de feuille sur place par double-clic ou avec `Entrée`.",
+   "soon": {
+    "drop": false,
+    "en": "Spreadsheet under Tables: create a new blank worksheet",
+    "es": "Hoja de cálculo en Tablas: crear una hoja nueva en blanco",
+    "fr": "Feuille de calcul sous Tableaux : créer une nouvelle feuille vierge"
+   }
+  },
   "69cb156d7a8423c5acdfe36ad6f884bbb3ef3590f20f97b6cf6b80b4718cd922": {
    "drop": false,
    "en": "Read Aloud speaks the selected cells row by row with the system’s voices, and highlights the cell being read. With one cell selected, it reads to the end of the sheet, stopping after 20,000 cells. An edit or a sheet switch stops it.",
@@ -20611,18 +20623,6 @@
     "en": "",
     "es": "",
     "fr": ""
-   }
-  },
-  "a8813114c1f70681167cbf32c023c24472836872a7a927b18a95c9b21679f010": {
-   "drop": false,
-   "en": "Insert a range or chart from a saved JeffCrunch workbook into the text as an object, shown as its picture. Double-click it, or press `Enter` with it selected, to edit a worksheet object in place in a grid over its frame, with the name box and formula bar above it; the whole visit is one Undo step.",
-   "es": "Inserte en el texto un rango o un gráfico de un libro guardado de JeffCrunch como objeto, mostrado como imagen. Haga doble clic en él, o pulse `Enter` con el objeto seleccionado, para editar un objeto de hoja de cálculo directamente en una cuadrícula sobre su marco, con el cuadro de nombres y la barra de fórmulas encima; toda la edición es un único paso de deshacer.",
-   "fr": "Insérez dans le texte une plage ou un graphique d’un classeur JeffCrunch enregistré, sous forme d’objet affiché comme une image. Double-cliquez dessus, ou appuyez sur `Entrée` quand il est sélectionné, pour modifier un objet de feuille de calcul sur place dans une grille placée sur son cadre, avec la zone de nom et la barre de formule au-dessus ; toute la modification forme une seule étape d’annulation.",
-   "soon": {
-    "drop": false,
-    "en": "Blank embedded worksheet under Tables",
-    "es": "Hoja de cálculo incrustada en blanco en Tablas",
-    "fr": "Feuille de calcul vierge incorporée sous Tableaux"
    }
   },
   "a8855cf270452d623feb94e202d0f513e8a3ccc79a1318135ea8a491d4eeb316": {
