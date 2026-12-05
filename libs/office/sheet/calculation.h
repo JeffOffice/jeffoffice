@@ -270,6 +270,7 @@ public:
     // What the indexes did (for the tests and the bench); `useLookupIndexes(false)` reads every lookup's range from the cells, as before the indexes.
     jp::calc::LookupStats lookupStats() const { return m_lookupCache.stats(); }
     // The formulas the graph has not been told about yet (see CalcOptions::lazyGraph); 0 once something has used the graph.
+    bool refusedAt(int sheet, quint32 row, quint32 col) const;   // (errorWhenRefused) the cell at the place has a formula that has that error now, or one worked out from such (what it has is not its own result)
     qint64 refusedCount() const;   // (errorWhenRefused) the formulas that have the error for want of steps or room, and have not been worked out since
     qint64 workUsed() const { return m_workUsed; }   // the steps the last recalculation took
     qint64 graphPendingCount() const { return qint64(m_graphPending.size()); }
@@ -1391,6 +1392,7 @@ private:
     jp::calc::Value fitToRange(const Node &n, const jp::calc::Value &v) const;
     qint64 m_registrations = 0;
     std::set<quint32> m_refusedIds;   // (errorWhenRefused) the formulas that have that error
+    std::set<quint32> m_refusedReaders;   // (errorWhenRefused) the formulas worked out from one of those, or from another of these: their error, if any, is not their own
     std::vector<quint32> m_deferred;   // the formulas left for want of steps, which keep the results they have until the next recalculation works them out
     qint64 m_workUsed = 0, m_workLimit = kMaxRecalcWork;   // the steps this recalculation has taken in all its slices, and the most it may
     qint64 m_heldBytes = 0, m_heldLimit = kMaxHeldBytes;
@@ -1415,7 +1417,7 @@ private:
     int m_overflowRuns = 0;
     void staleReadSettled(quint32 id);   // a round of a circle is being worked out: a formula outside it that is not worked out yet is read as it is (what it last gave, else what the file stored), not as empty
     mutable std::vector<quint32> m_pending;   // formulas it read that were not worked out yet
-    mutable bool m_readTaint = false, m_readCascade = false;
+    mutable bool m_readTaint = false, m_readCascade = false, m_readRefused = false;   // (the last: the formula being worked out read one that has the error for want of steps, or one that read such)
     std::vector<jp::calc::CellArea> m_touched, m_areas;
     qint64 m_formulasRebased = 0;
     quint64 m_structStamp = 1;   // (last, so that the members the edits and the worker read keep the places they had)

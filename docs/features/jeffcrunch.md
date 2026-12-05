@@ -747,6 +747,7 @@ Asked for by Jeff on November 5, 2026: people who are sent these files, or move 
 - [ ] **later** Save as `.numbers` that Numbers opens without a repair message. The format is not published, so writing comes after reading is solid, and a save warns about what the copy can't hold
 - [ ] **later** Safety: sizes, counts, nesting, and decompressed size in what the file holds are limited, as for every other format, and a damaged part is skipped with a message rather than stopping the open
 - [ ] **later** On macOS, the app is offered for these files in Open With, and a file shared as a package folder opens as one document
+- [ ] **later** A worksheet on a page of JeffWrite, JeffDeck, or JeffPub whose calculation passed its step budget: a formula that was not worked out is saved with the result the file had for it, and when a cell it reads was changed in the same visit that old result is saved with no word to the person *(December 5, 2026: a format, a width, or a value somewhere else keeps the file's results, and a formula that reads a deleted cell is saved with its reference error; the person is told only that the calculation is not complete, not which saved results are the old ones; `tests/sheet/tst_sheet_session.cpp` theSavedResultOfAFormulaFollowsOneRule)*
 
 ## Shared with other JeffOffice apps
 

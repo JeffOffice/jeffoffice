@@ -1185,6 +1185,7 @@ bool Calculation::formulaValue(int sheet, quint32 row, quint32 col, const Cell &
     }
     if (n.flags & NodeTainted) m_readTaint = true;
     if (n.flags & (Mismatch | Cascade)) m_readCascade = true;
+    if (!m_refusedIds.empty() && (m_refusedIds.count(id) || m_refusedReaders.count(id))) m_readRefused = true;
     if (c.flags & ArrayMember) {
         const Value array = m_arrays.value(id);
         *out = array.isArray() ? memberOfArray(array, c, int(row - rowOf(n)), int(col - colOf(n))) : nodeValue(n, id);
@@ -2647,6 +2648,7 @@ Value Calculation::runFormula(quint32 id, qint64 *work)
     m_pending.clear();
     m_readTaint = false;
     m_readCascade = false;
+    m_readRefused = false;
     m_evaluating = true;
     const Value v = m_evaluator.evaluate(*slot.program, m_ctx);
     m_evaluating = false;
@@ -2701,7 +2703,7 @@ bool Calculation::finishNode(Node &n, quint32 id, const Value &v)
         refused = true;
     } else {
         storeResult(n, id, spilled);
-        if (!m_refusedIds.empty()) m_refusedIds.erase(id);
+        if (!m_refusedIds.empty() && m_refusedIds.erase(id) && m_refusedIds.empty()) m_refusedReaders.clear();
         if ((n.flags & Kept) && n.kept == 'E') {
             n.flags &= quint16(~Kept);
             n.kept = 0;
@@ -2712,6 +2714,8 @@ bool Calculation::finishNode(Node &n, quint32 id, const Value &v)
         else n.flags &= quint16(~NodeTainted);
         n.flags &= quint16(~(Mismatch | Cascade));
         if (m_readCascade) n.flags |= Cascade;
+        if (m_readRefused) m_refusedReaders.insert(id);
+        else if (!m_refusedReaders.empty()) m_refusedReaders.erase(id);
         if (m_options.verify) {
             const Sheet &sh = m_sheets[size_t(n.sheet)];
             const std::optional<Cell> stored = cellOf(n);
@@ -2734,6 +2738,13 @@ void Calculation::giveError(Node &n, quint32 id)
         n.flags &= quint16(~(Circular | NodeTainted | Mismatch | Cascade));
         if (m_options.errorWhenRefused) m_refusedIds.insert(id);
     }
+}
+
+bool Calculation::refusedAt(int sheet, quint32 row, quint32 col) const
+{
+    if (m_refusedIds.empty()) return false;
+    const quint32 id = nodeOfCell(sheet, row, col);
+    return id != kNone && id < m_nodes.size() && !(m_nodes[id].flags & Dead) && (m_refusedIds.count(id) > 0 || m_refusedReaders.count(id) > 0);
 }
 
 qint64 Calculation::refusedCount() const

@@ -1929,12 +1929,7 @@ void EditSession::noteResults(const std::vector<ValueStore::Item> &items)
     if (!m_tracking || !m_book || !m_book->calc) return;
     for (const ValueStore::Item &it : items) {
         const quint64 key = keyOf(it.sheet, it.row, it.col);
-        if (m_touched.count(key)) {
-            // (a formula only formatted: a result that is not the one the engine had is its new result, and is saved; the same again, as the error of a formula past the steps, leaves the file's)
-            Value was;
-            if (m_formatKept.find(key) != m_formatKept.end() && !(m_values->find(it.sheet, it.row, it.col, &was) && sameValue(was, it.value))) m_formatKept.erase(key);
-            continue;
-        }
+        if (m_touched.count(key)) continue;
         const Sheet &s = m_book->calc->sheet(it.sheet);
         const std::optional<Cell> c = s.cells.findById(it.row, it.col);
         if (it.value.isEmpty() && (!c || !(c->hasFormula() || (c->flags & (ArrayMember | Tainted))))) {
@@ -2081,9 +2076,17 @@ bool EditSession::takeSnapshot(Snapshot *out, QString *why, bool pivotParts, con
                 Value v;
                 // (a formula the engine keeps apart has the result it had, which the worker does not tell)
                 bool known = (key != kNoKey && m_values->find(sheet, quint32((key >> 16) & 0xFFFFFF), quint32(key & 0xFFFF), &v)) || (c.hasStored && ((v = c.stored), true));
-                if (const auto kept = key != kNoKey ? m_formatKept.find(key) : m_formatKept.end(); kept != m_formatKept.end()) {
-                    v = kept->second;   // (only its format changed: the result the file holds)
-                    known = true;
+                // The one rule for a formula's result: the engine's, whenever it worked the cell out. A formula the engine left unworked for want of steps (it has the error) is written with its reference error
+                // when it now reads a cell that was deleted, else with the result the file holds when the person changed nothing of it but its format. (What it reads may have changed: the file's result is then the old one.)
+                if (calc->refusedAt(sheet, row, col)) {
+                    const auto kept = key != kNoKey ? m_formatKept.find(key) : m_formatKept.end();
+                    if (c.formula.contains(QLatin1String("#REF!"))) {
+                        v = Value::error(jp::calc::ErrorKind::Ref);
+                        known = true;
+                    } else if (kept != m_formatKept.end()) {
+                        v = kept->second;
+                        known = true;
+                    }
                 }
                 if (known) {
                     cell.value = savedValue(v, -1);

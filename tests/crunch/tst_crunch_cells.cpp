@@ -8,6 +8,8 @@
 #include "core/fonts.h"
 #include "crunchbooks.h"
 #include "../sheet/richbook.h"
+#include "../sheet/sheethelpers.h"
+#include "io/zipindex.h"
 #include "crunchwindowhelpers.h"
 #include "editwindow.h"
 #include "grid/gridview.h"
@@ -1804,9 +1806,9 @@ private Q_SLOTS:
         }
     }
 
-    // An edit that does not change what a formula reads (a format, a column width, a value in a cell nothing reads) saves the formula's result as the file has it, through the window's session, for a
-    // formula the engine keeps apart (the file's result, 0, stays: never the error).
-    // fails when off: yes for the format (the cell is written whole with the engine's value), no for the width and the value (those do not write the cell)
+    // A formula the engine keeps apart (a function it lacks) saves the result the file stored for it, through the window's session, after a format (the cell is written whole), a width, or a value in a
+    // cell nothing reads: the file's result, 0, stays, never an error. This guards the kept-apart path of the saver's one rule (the next test has the rule's other cases, which fail without it); the
+    // width and value edits write no cell, so they cannot fail from the saver and are here for the promise only.
     void anEditOutsideAKeptFormulasInputsSavesTheFilesOwnResult()
     {
         for (int kind = 0; kind < 3; ++kind) {
@@ -1839,6 +1841,50 @@ private Q_SLOTS:
                         QVERIFY2(c.value.kind == jp::office::sheet::SavedValue::Kind::Number && c.value.number == 0, qPrintable(QStringLiteral("kind %1: B1 is not the file's 0").arg(kind)));
                     }
             QCOMPARE(formulas, kind == 0 ? 1 : 0);
+        }
+    }
+
+    // The result a formula is saved with, through the window (which has no budget: every formula is worked out): the engine's, whatever the person did before or after formatting the cell. A value typed
+    // into an input BEFORE the formula is formatted must not save the file's old result (107 where 1007 is right), and neither must one typed after; a format of a formula that now reads a deleted column
+    // saves its reference error, as the same edit without the format does.
+    // fails when off: yes (the old rule, which kept the file's result of every formatted formula: the first case saves 107)
+    void theWindowSavesTheEnginesResultOfAFormattedFormula()
+    {
+        const QByteArray styles = sheettest::stylesXml(QString(), QStringLiteral("<xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\"/>"),
+            QStringLiteral("<fonts count=\"1\"><font><sz val=\"11\"/><name val=\"Calibri\"/></font></fonts><fills count=\"2\"><fill><patternFill patternType=\"none\"/></fill><fill><patternFill patternType=\"gray125\"/></fill></fills><borders count=\"1\"><border><left/><right/><top/><bottom/><diagonal/></border></borders>"));
+        const QStringList want = {QStringLiteral("C1=1007 D1=1008"), QStringLiteral("C1=1007 D1=1008"), QStringLiteral("B1!ERR=#REF! C1!ERR=#REF!"), QStringLiteral("C1=107 D1=108")};
+        for (int kind = 0; kind < want.size(); ++kind) {
+            const QString rows = QStringLiteral("<row r=\"1\"><c r=\"A1\"><v>1</v></c><c r=\"C1\"><f>A1*100+7</f><v>107</v></c><c r=\"D1\"><f>C1+1</f><v>108</v></c></row>");
+            EditWindow e;
+            QVERIFY(e.open(sheettest::buildXlsx({sheettest::worksheet(rows)}, QByteArray(), QString(), QString(), styles)));
+            QVERIFY(e.settle());
+            crunch::EditSession *s = e.win.w.session();
+            jp::office::sheet::FormatChange bold;
+            bold.bold = true;
+            auto format = [&] { return s->formatCells(0, rangeOf(QStringLiteral("C1:D1")), bold, QStringLiteral("Bold")).ok; };
+            if (kind == 0) QVERIFY(s->type(0, 0, 0, QStringLiteral("10")).ok && format());   // (the input, then the format)
+            else if (kind == 1) QVERIFY(format() && s->type(0, 0, 0, QStringLiteral("10")).ok);
+            else if (kind == 2) QVERIFY(format() && s->deleteColumns(0, 0, 1).ok);
+            else QVERIFY(format());
+            QVERIFY(e.settle());
+            QVERIFY(e.win.w.save());
+            QFile f(e.copyOfFile());
+            QVERIFY(f.open(QIODevice::ReadOnly));
+            QByteArray sheet;
+            const QByteArray zip = f.readAll();
+            QVector<jp::ZipEntry> directory;
+            QVERIFY(jp::readZipDirectory(zip, &directory));
+            for (const jp::ZipEntry &entry : directory)
+                if (entry.name == QLatin1String("xl/worksheets/sheet1.xml")) QVERIFY(jp::inflateZipEntry(zip, entry, &sheet));
+            QStringList cells;
+            QRegularExpression re(QStringLiteral("<c r=\"([A-Z]+[0-9]+)\"([^>]*)>(<f[^>]*>[^<]*</f>|<f[^>]*/>)?(?:<v>([^<]*)</v>)?"));
+            auto it = re.globalMatch(QString::fromUtf8(sheet));
+            while (it.hasNext()) {
+                const auto m = it.next();
+                if (m.captured(3).isEmpty()) continue;
+                cells << m.captured(1) + (m.captured(2).contains(QLatin1String("t=\"e\"")) ? QStringLiteral("!ERR") : QString()) + QLatin1Char('=') + m.captured(4);
+            }
+            QCOMPARE(cells.join(QLatin1Char(' ')), want[kind]);
         }
     }
 

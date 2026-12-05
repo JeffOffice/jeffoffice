@@ -1744,7 +1744,7 @@ private:
     void forgetSheet(int sheet);                     // what is kept by cell for a sheet taken away is let go of
     KeySet m_touched;                                // cells changed by the person (written whole), by sheet, row id, column id
     ResultMap m_results;      // formulas whose value is not the file's
-    ResultMap m_formatKept;   // formulas whose cell only had its format changed (nothing they read): the result the file holds, which is what is saved for them whatever the engine has (the error of a formula not worked out for want of steps is not a result)
+    ResultMap m_formatKept;   // formulas whose cell only had its format changed: the result the file holds, which the saver writes for one that the engine left unworked for want of steps (takeSnapshot has the whole rule); a result the engine worked out is always what is saved
     ResultMap m_engineAtStart;  // for a formula whose result has changed: the engine's value before its first change since the file was read or saved
     qint64 m_token;
     mutable qint64 m_outlinesBuilt = 0;

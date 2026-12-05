@@ -632,31 +632,118 @@ private Q_SLOTS:
         QCOMPARE(stored, QSet<int>({107, 207, 108, 208}));
     }
 
-    // An edit that does not change what a formula reads (a format, a column width, a value in a cell no formula reads) leaves the formula's saved result the file's own, in a workbook past its budget.
-    // fails when off: yes for the format (the cells kept as the engine has them: the error is written), no for the width and the value (nothing writes those cells; they guard the same promise)
-    void anEditOutsideAFormulasInputsKeepsItsSavedResult()
+    // The result a saved formula has follows ONE rule (the saver's): the engine's, whenever it worked the cell out since what it reads last changed; the file's own result only for a formula the engine
+    // left unworked for want of steps that nothing but its format changed; its reference error when it now reads a deleted cell. A format, a width, or a value somewhere else never changes which applies.
+    // Every scenario is run within the budget (the results must be the ones the program saved before the format was kept apart: the engine's) and past it (heavy formulas). Each line is the saved cells.
+    // fails when off: yes (the old rule, which wrote the file's result for any formatted formula: A1=10 then a format saves 107 for 1007; run with the saver's refusedAt test removed)
+    void theSavedResultOfAFormulaFollowsOneRule()
     {
-        for (int kind = 0; kind < 3; ++kind) {
-            QString rows = QStringLiteral("<row r=\"1\"><c r=\"A1\"><v>1</v></c><c r=\"C1\"><f>SUM(_xlfn.SEQUENCE(1000,1000))+A1</f><v>%1</v></c><c r=\"D1\"><f>C1+1</f><v>%2</v></c></row>").arg(1007).arg(1008);
-            Host h;
-            QVERIFY2(h.openBytes(sheettest::buildXlsx({sheettest::worksheet(rows)}), true), qPrintable(h.error));
-            QVERIFY(h.settled());
-            if (kind == 0) {
+        struct Case { const char *name; const char *within; const char *over; };
+        const Case cases[] = {
+            {"fmt", "C1=107 D1=108 F1=2 C2=207 D2=208 F2=4", "C1=107 D1=108 F1=2 C2=207 D2=208 F2=4"},
+            {"fmt+A1=10", "C1=1007 D1=1008 F1=20 C2=207 D2=208 F2=4", "C1=107 D1=108 F1=20 C2=207 D2=208 F2=4"},
+            {"A1=10+fmt", "C1=1007 D1=1008 F1=20 C2=207 D2=208 F2=4", "C1=107 D1=108 F1=20 C2=207 D2=208 F2=4"},
+            {"fmt+editC1", "C1=105 D1=106 F1=2 C2=207 D2=208 F2=4", "C1=105 D1=106 F1=2 C2=207 D2=208 F2=4"},
+            {"fmt+clearC1", "D1=1 F1=2 C2=207 D2=208 F2=4", "D1=1 F1=2 C2=207 D2=208 F2=4"},
+            {"fmt+undo", "C1=107 D1=108 F1=2 C2=207 D2=208 F2=4", "C1=107 D1=108 F1=2 C2=207 D2=208 F2=4"},
+            {"fmt+undo+redo", "C1=107 D1=108 F1=2 C2=207 D2=208 F2=4", "C1=107 D1=108 F1=2 C2=207 D2=208 F2=4"},
+            {"fmt+A1=10+undo+redo", "C1=1007 D1=1008 F1=20 C2=207 D2=208 F2=4", "C1=107 D1=108 F1=20 C2=207 D2=208 F2=4"},
+            {"fmt+insertRow0", "C2=107 D2=108 F2=2 C3=207 D3=208 F3=4", "C2=107 D2=108 F2=2 C3=207 D3=208 F3=4"},
+            {"fmt+deleteRow0", "C1=207 D1=208 F1=4", "C1=207 D1=208 F1=4"},
+            {"fmt+insertCol0", "D1=107 E1=108 G1=2 D2=207 E2=208 G2=4", "D1=107 E1=108 G1=2 D2=207 E2=208 G2=4"},
+            {"fmt+deleteColA", "B1!ERR=#REF! C1!ERR=#REF! E1!ERR=#REF! B2!ERR=#REF! C2!ERR=#REF! E2!ERR=#REF!", "B1!ERR=#REF! C1=108 E1!ERR=#REF! B2!ERR=#REF! C2=208 E2!ERR=#REF!"},
+            {"fmt+sortDesc", "C2=207 D2=208 F2=4 C3=107 D3=108 F3=2", "C2=207 D2=208 F2=4 C3!ERR=#VALUE! D3!ERR=#VALUE! F3=2"},
+            {"fmt+fillDownC1", "C1=107 D1=108 F1=2 C2=207 D2=208 F2=4", "C1=107 D1=108 F1=2 C2=207 D2=208 F2=4"},
+            {"fmt+moveC1D1", "F1=2 C2=207 D2=208 F2=4 C5=107 D5=108", "F1=2 C2=207 D2=208 F2=4 C5!ERR=#VALUE! D5!ERR=#VALUE!"},
+            {"fmt+C1=5(D1 input)", "D1=6 F1=2 C2=207 D2=208 F2=4", "D1=6 F1=2 C2=207 D2=208 F2=4"},
+            {"fmtF1+A1=10", "C1=1007 D1=1008 F1=20 C2=207 D2=208 F2=4", "C1=107 D1=108 F1=20 C2=207 D2=208 F2=4"},
+            {"fmtF1only", "C1=107 D1=108 F1=2 C2=207 D2=208 F2=4", "C1=107 D1=108 F1=2 C2=207 D2=208 F2=4"},
+            {"fmt+A1=10+recalc", "C1=1007 D1=1008 F1=20 C2=207 D2=208 F2=4", "C1=107 D1=108 F1=20 C2=207 D2=208 F2=4"},
+            {"fmt+A1=10+save+A1=11", "C1=1107 D1=1108 F1=22 C2=207 D2=208 F2=4", "C1=107 D1=108 F1=22 C2=207 D2=208 F2=4"},
+            {"fmtCol(C:C)+A1=10", "C1=1007 D1=1008 F1=20 C2=207 D2=208 F2=4", "C1=107 D1=108 F1=20 C2=207 D2=208 F2=4"},
+            {"fmtAll+A1=10", "C1=1007 D1=1008 F1=20 C2=207 D2=208 F2=4", "C1=107 D1=108 F1=20 C2=207 D2=208 F2=4"},
+            {"fmt+A1=10+save+undo", "C1=107 D1=108 F1=2 C2=207 D2=208 F2=4", "C1=107 D1=108 F1=2 C2=207 D2=208 F2=4"},
+            {"fmt+save+A1=10", "C1=1007 D1=1008 F1=20 C2=207 D2=208 F2=4", "C1=107 D1=108 F1=20 C2=207 D2=208 F2=4"},
+            {"width+fmt", "C1=107 D1=108 F1=2 C2=207 D2=208 F2=4", "C1=107 D1=108 F1=2 C2=207 D2=208 F2=4"},
+            {"Z1+fmt", "C1=107 D1=108 F1=2 C2=207 D2=208 F2=4", "C1=107 D1=108 F1=2 C2=207 D2=208 F2=4"}
+        };
+        const QByteArray styles = stylesXml(QString(), QStringLiteral("<xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\"/>"),
+            QStringLiteral("<fonts count=\"1\"><font><sz val=\"11\"/><name val=\"Calibri\"/></font></fonts><fills count=\"2\"><fill><patternFill patternType=\"none\"/></fill><fill><patternFill patternType=\"gray125\"/></fill></fills><borders count=\"1\"><border><left/><right/><top/><bottom/><diagonal/></border></borders>"));
+        int index = 0;
+        for (const Case &one : cases) {
+            for (int heavy = 0; heavy < 2; ++heavy) {
+                QString rows;
+                for (int r = 1; r <= 3; ++r)
+                    rows += r == 3 ? QStringLiteral("<row r=\"3\"><c r=\"A3\"><v>3</v></c></row>")
+                                   : QStringLiteral("<row r=\"%1\"><c r=\"A%1\"><v>%1</v></c><c r=\"C%1\"><f>%5</f><v>%2</v></c><c r=\"D%1\"><f>C%1+1</f><v>%3</v></c><c r=\"F%1\"><f>A%1*2</f><v>%4</v></c></row>")
+                                         .arg(r).arg(100 * r + 7).arg(100 * r + 8).arg(2 * r).arg(heavy ? QStringLiteral("SUM(_xlfn.SEQUENCE(1000,1000))+A%1").arg(r) : QStringLiteral("A%1*100+7").arg(r));
+                Host h;
+                QVERIFY2(h.openBytes(sheettest::buildXlsx({sheettest::worksheet(rows)}, QByteArray(), QString(), QString(), styles), true), qPrintable(h.error));
+                QVERIFY(h.settled());
                 jp::office::sheet::FormatChange bold;
                 bold.bold = true;
-                QVERIFY(h.session->formatCells(0, jp::office::sheet::CellRange{0, 2, 0, 3, true}, bold, QStringLiteral("Bold")).ok);
-            } else if (kind == 1) {
-                EditSession::SizeChange wide;
-                wide.setSize = true;
-                wide.size = 30;
-                QVERIFY(h.session->resizeColumns(0, 2, 3, wide, QStringLiteral("Width")).ok);
-            } else {
-                QVERIFY(h.session->type(0, 0, 25, QStringLiteral("1")).ok);   // (Z1: nothing reads it)
+                auto fmt = [&](quint32 c1, quint32 c2, bool whole = false) {
+                    jp::office::sheet::CellRange rg{0, c1, whole ? 1048575u : 1u, c2, true};
+                    return h.session->formatCells(0, rg, bold, QStringLiteral("Bold")).ok;
+                };
+                auto typeIn = [&](quint32 row, quint32 col, const char *text) { return h.session->type(0, row, col, QString::fromLatin1(text)).ok; };
+                bool ok = true;
+                switch (index) {
+                case 0: ok = fmt(2, 3); break;
+                case 1: ok = fmt(2, 3) && typeIn(0, 0, "10"); break;
+                case 2: ok = typeIn(0, 0, "10") && fmt(2, 3); break;
+                case 3: ok = fmt(2, 3) && typeIn(0, 2, "=A1*100+5"); break;
+                case 4: ok = fmt(2, 3) && h.session->clear(0, 0, 2, 0, 2).ok; break;
+                case 5: ok = fmt(2, 3); h.session->undoStack()->undo(); break;
+                case 6: ok = fmt(2, 3); h.session->undoStack()->undo(); h.session->undoStack()->redo(); break;
+                case 7: ok = fmt(2, 3) && typeIn(0, 0, "10"); h.session->undoStack()->undo(); h.session->undoStack()->redo(); break;
+                case 8: ok = fmt(2, 3) && h.session->insertRows(0, 0, 1).ok; break;
+                case 9: ok = fmt(2, 3) && h.session->deleteRows(0, 0, 1).ok; break;
+                case 10: ok = fmt(2, 3) && h.session->insertColumns(0, 0, 1).ok; break;
+                case 11: ok = fmt(2, 3) && h.session->deleteColumns(0, 0, 1).ok; break;
+                case 12: {
+                    jp::crunch::SortSpec spec;
+                    jp::crunch::SortLevel level;
+                    level.key = 0;
+                    level.descending = true;
+                    spec.levels.push_back(level);
+                    ok = fmt(2, 3) && h.session->sortRange(0, jp::office::sheet::CellRange{0, 0, 2, 5, true}, spec).ok;
+                    break;
+                }
+                case 13: ok = fmt(2, 3) && h.session->fill(0, jp::office::sheet::CellRange{0, 2, 0, 2, true}, EditSession::FillDirection::Down, 1).ok; break;
+                case 14: ok = fmt(2, 3) && h.session->moveCells(0, jp::office::sheet::CellRange{0, 2, 0, 3, true}, 0, 4, 2).ok; break;
+                case 15: ok = fmt(2, 3) && typeIn(0, 2, "5"); break;
+                case 16: ok = fmt(5, 5) && typeIn(0, 0, "10"); break;
+                case 17: ok = fmt(5, 5); break;
+                case 18: ok = fmt(2, 3) && typeIn(0, 0, "10") && h.loader.recalculate(); break;
+                case 19: ok = fmt(2, 3); h.settled(); h.save(); ok = ok && typeIn(0, 0, "11"); break;
+                case 20: ok = fmt(2, 2, true) && typeIn(0, 0, "10"); break;
+                case 21: ok = fmt(0, 16383, true) && typeIn(0, 0, "10"); break;
+                case 22: ok = fmt(2, 3) && typeIn(0, 0, "10"); h.settled(); h.save(); h.session->undoStack()->undo(); break;
+                case 23: ok = fmt(2, 3); h.settled(); h.save(); ok = ok && typeIn(0, 0, "10"); break;
+                case 24: {
+                    EditSession::SizeChange wide;
+                    wide.setSize = true;
+                    wide.size = 30;
+                    ok = h.session->resizeColumns(0, 2, 3, wide, QStringLiteral("Width")).ok && fmt(2, 3);
+                    break;
+                }
+                case 25: ok = typeIn(0, 25, "1") && fmt(2, 3); break;
+                }
+                QVERIFY2(ok, one.name);
+                h.settled();
+                const QByteArray sheet = savedParts(h).value(QStringLiteral("xl/worksheets/sheet1.xml"));
+                QStringList cells;
+                QRegularExpression re(QStringLiteral("<c r=\"([A-Z]+[0-9]+)\"([^>]*)>(<f[^>]*>[^<]*</f>|<f[^>]*/>)?(?:<v>([^<]*)</v>)?"));
+                auto it = re.globalMatch(QString::fromUtf8(sheet));
+                while (it.hasNext()) {
+                    const auto m = it.next();
+                    if (m.captured(3).isEmpty()) continue;
+                    cells << m.captured(1) + (m.captured(2).contains(QLatin1String("t=\"e\"")) ? QStringLiteral("!ERR") : QString()) + QLatin1Char('=') + m.captured(4);
+                }
+                QCOMPARE(cells.join(QLatin1Char(' ')), QString::fromLatin1(heavy ? one.over : one.within));
             }
-            QVERIFY(h.settled());
-            const QByteArray sheet = savedParts(h).value(QStringLiteral("xl/worksheets/sheet1.xml"));
-            QVERIFY2(!sheet.contains("t=\"e\""), sheet.constData());
-            QVERIFY2(sheet.contains("<v>1007</v>") && sheet.contains("<v>1008</v>"), sheet.constData());
+            ++index;
         }
     }
 
