@@ -5,13 +5,25 @@ JeffOffice is an independent project. Each app aims to work with Office files an
 | App | What it does | State | Done | Partly | Not yet | List |
 |---|---|---|---:|---:|---:|---|
 | JeffPub | Desktop publishing for flyers, newsletters, brochures, cards, and other print pieces; opens and saves Publisher's `.pub` files | beta (0.54.0) | 261 | 15 | 47 | [jeffpub.md](jeffpub.md) |
-| JeffDeck | Presentations and slide shows; saves `.pptx` and `.odp`, and opens `.ppt` too | beta (0.54.0) | 323 | 47 | 136 | [jeffdeck.md](jeffdeck.md) |
-| JeffWrite | Documents and reports; saves `.docx` and `.rtf`, and opens `.doc` and `.odt` too | beta (0.54.0) | 206 | 144 | 90 | [jeffwrite.md](jeffwrite.md) |
-| JeffCrunch | Spreadsheets and calculation; saves `.xlsx` (and `.xls` and `.ods` copies), and opens `.xls`, `.ods`, and `.csv` | beta (0.54.0) | 274 | 157 | 91 | [jeffcrunch.md](jeffcrunch.md) |
+| JeffDeck | Presentations and slide shows; saves `.pptx` and `.odp`, and opens `.ppt` too | beta (0.54.0) | 323 | 47 | 138 | [jeffdeck.md](jeffdeck.md) |
+| JeffWrite | Documents and reports; saves `.docx` and `.rtf`, and opens `.doc` and `.odt` too | beta (0.54.0) | 206 | 144 | 91 | [jeffwrite.md](jeffwrite.md) |
+| JeffCrunch | Spreadsheets and calculation; saves `.xlsx` (and `.xls` and `.ods` copies), and opens `.xls`, `.ods`, and `.csv` | beta (0.54.0) | 274 | 157 | 92 | [jeffcrunch.md](jeffcrunch.md) |
 | JeffMail | Email, calendars, contacts, and tasks, kept where the provider keeps them | not built yet | 2 | 31 | 374 | [jeffmail.md](jeffmail.md) |
 | JeffBase | Databases for lists and records; keeps its data in SQLite, and opens `.accdb` and `.mdb` | not built yet | 2 | 31 | 299 | [jeffbase.md](jeffbase.md) |
 
 The counts are tallies of each file's checklist lines (`[x]`, `[~]`, and `[ ]`), so they move whenever a list is edited.
+
+## What is in version 1.0, and what waits (December 2026)
+
+The tier of a feature follows one rule:
+
+1. Every feature a file can hold is kept when the file is opened and saved, whatever its tier. A feature that waits is never dropped from a file.
+2. A feature is needed for 1.0 when 5% or more of recent files use it, or when people use it in an everyday job.
+3. A feature is wanted when 1% to 5% of files use it. It is not blocking 1.0, so its line says `later` and a note says it is wanted.
+4. A feature comes after 1.0 when under 1% of files use it and no everyday job needs it. Only the commands to edit it wait.
+5. Comments, tracked changes, password-protected files, and basic pivot tables stay in 1.0.
+
+For example, a chart that uses an unusual kind of trendline is still drawn and still saved back with its trendline. What waits until after 1.0 is the command that adds or changes that trendline, so that line says `later` with a note.
 
 ## How the lists were ranked, and kept current
 
