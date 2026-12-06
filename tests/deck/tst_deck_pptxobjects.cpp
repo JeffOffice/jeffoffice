@@ -965,6 +965,240 @@ private Q_SLOTS:
         }
     }
 
+    // Text art and equations are read with no shape with text, paragraph, run, or letter of the reader's budget, so a save takes none of it for them either: past the limits of the text boxes
+    // they stand with, none is left out, and every one is read again.
+    void aSaveCountsNothingForTextArtAndEquations()
+    {
+        struct Reset { ~Reset() { deck::resetPptxLimits(); } } reset;
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        auto make = [&](int boxes, int arts, int equations, const QString &artText) {
+            auto d = deck::newPresentation();
+            while (int(d->pages.size()) < 2) deck::addSlide(*d, *deck::layoutOfType(*d, QStringLiteral("blank")));
+            for (auto &page : d->pages) page->items.clear();
+            Page &page = *d->pages[1];
+            for (int i = 0; i < boxes; ++i) {
+                auto t = std::make_shared<TextItem>();
+                t->rect = QRectF(10, 10 + 30 * i, 200, 20);
+                t->storyId = d->createStory(QStringLiteral("x"));
+                page.items.push_back(t);
+            }
+            for (int i = 0; i < arts; ++i) {
+                auto a = std::make_shared<TextArtItem>();
+                a->rect = QRectF(250, 10 + 30 * i, 200, 20);
+                a->text = artText;
+                page.items.push_back(a);
+            }
+            for (int i = 0; i < equations; ++i) {
+                auto e = std::make_shared<EquationItem>();
+                e->rect = QRectF(500, 10 + 30 * i, 60, 30);
+                e->linear = QStringLiteral("x");
+                e->markup = "<m:oMath xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><m:r><m:t>x</m:t></m:r></m:oMath>";
+                page.items.push_back(e);
+            }
+            return d;
+        };
+        struct Case {
+            const char *name;
+            qint64 deck::PptxLimits::*limit;
+            qint64 value;
+            QString artText;
+        };
+        // (text boxes at the limit of their own kind, with text art and equations beside them that the reader takes nothing for)
+        const Case cases[] = {{"pageStories", &deck::PptxLimits::pageStories, 3, QStringLiteral("ab")},
+                              {"stories", &deck::PptxLimits::stories, 60, QStringLiteral("ab")},
+                              {"pageParagraphs", &deck::PptxLimits::pageParagraphs, 5, QStringLiteral("a\nb\nc\nd")},
+                              {"pageRuns", &deck::PptxLimits::pageRuns, 5, QStringLiteral("a\nb\nc\nd")},
+                              {"pageLetters", &deck::PptxLimits::pageLetters, 5, QString(5000, QLatin1Char('w'))}};
+        for (const Case &c : cases) {
+            // (the file-wide limits also take what the layouts and the masters hold: the box count is the slide's own, found from what the reader reads of a save with no text art at all)
+            const auto d = make(3, 2, 2, c.artText);
+            deck::PptxLimits lim;
+            lim.*c.limit = c.value;
+            if (QLatin1String(c.name) == QLatin1String("stories")) {
+                // (the lowest the reader reads three boxes of the slide under, found by the reader)
+                lim.stories = 1;
+                QString err;
+                const QString probe = dir.filePath(QStringLiteral("probe.pptx"));
+                deck::resetPptxLimits();
+                QVERIFY2(deck::savePresentationFile(*make(3, 0, 0, QString()), probe, &err), qPrintable(err));
+                for (qint64 v = 1; v < 1000; ++v) {
+                    lim.stories = v;
+                    deck::setPptxLimits(lim);
+                    const auto back = deck::importPresentationFile(probe, &err);
+                    int n = 0;
+                    if (back) for (const ItemPtr &it : back->pages[1]->items) n += it->type() == ItemType::Text;
+                    if (n == 3) break;
+                }
+            }
+            deck::setPptxLimits(lim);
+            const QString path = dir.filePath(QStringLiteral("art.pptx"));
+            QString err;
+            QStringList told;
+            QVERIFY2(deck::savePresentationFile(*d, path, &err, &told), qPrintable(err));
+            QVERIFY2(told.isEmpty(), qPrintable(QLatin1String(c.name) + QLatin1String(": ") + told.join(QLatin1Char('|'))));
+            const auto back = deck::importPresentationFile(path, &err);
+            QVERIFY2(back, qPrintable(err));
+            int texts = 0, arts = 0, others = 0;
+            qint64 artLetters = 0;
+            for (const ItemPtr &it : back->pages[1]->items) {
+                texts += it->type() == ItemType::Text;
+                arts += it->type() == ItemType::TextArt;
+                if (it->type() == ItemType::TextArt) artLetters += static_cast<const TextArtItem &>(*it).text.size();
+                others += it->type() != ItemType::Text && it->type() != ItemType::TextArt;
+            }
+            QVERIFY2(texts == 3 && arts == 2 && others == 2, qPrintable(QStringLiteral("%1: %2 boxes, %3 text art, %4 others").arg(QLatin1String(c.name)).arg(texts).arg(arts).arg(others)));
+            QCOMPARE(artLetters, qint64(2 * c.artText.size()));
+        }
+    }
+
+    // The notes of a slide are read from the file's budget after the slide's own text, before the next slide's: a save counts them so, and notes that would take the text of a later slide
+    // with them are left out (and told) rather than cutting it. The lowest the reader reads everything whole is the limit; at it, nothing is said; under it, what is said is what is missing.
+    void aSaveCountsTheNotesOfASlideAgainstTheFile()
+    {
+        struct Reset { ~Reset() { deck::resetPptxLimits(); } } reset;
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        auto make = [&] {
+            auto d = deck::newPresentation();
+            while (int(d->pages.size()) < 2) deck::addSlide(*d, *deck::layoutOfType(*d, QStringLiteral("blank")));
+            for (int i = 0; i < 2; ++i) {
+                d->pages[i]->items.clear();
+                auto t = std::make_shared<TextItem>();
+                t->rect = QRectF(10, 10, 200, 20);
+                t->storyId = d->createStory(QStringLiteral("xxxx"));
+                d->pages[i]->items.push_back(t);
+            }
+            d->storyDoc(d->pages[0]->notesStoryId)->setPlainText(QStringLiteral("yyyyyyyy"));
+            return d;
+        };
+        // (the letters of the boxes of both slides and of the notes, as the file read again has them)
+        auto lettersOf = [&](const QString &path, qint64 *notes, int *boxes) {
+            QString err;
+            const auto back = deck::importPresentationFile(path, &err);
+            qint64 n = -1;
+            *boxes = -1;
+            *notes = -1;
+            if (back && back->pages.size() == 2) {
+                n = 0;
+                *boxes = 0;
+                for (int i = 0; i < 2; ++i)
+                    for (const ItemPtr &it : back->pages[i]->items)
+                        if (it->type() == ItemType::Text) {
+                            ++*boxes;
+                            n += back->storyDoc(static_cast<const TextItem &>(*it).storyId)->toPlainText().size();
+                        }
+                *notes = back->storyDoc(back->pages[0]->notesStoryId)->toPlainText().size();
+            }
+            return n;
+        };
+        const auto d = make();
+        const QString path = dir.filePath(QStringLiteral("notes.pptx"));
+        QString err;
+        deck::resetPptxLimits();
+        QStringList told;
+        QVERIFY2(deck::savePresentationFile(*d, path, &err, &told), qPrintable(err));
+        QVERIFY2(told.isEmpty(), qPrintable(told.join(QLatin1Char('|'))));
+        auto readsWhole = [&](qint64 value) {
+            deck::PptxLimits lim;
+            lim.letters = value;
+            deck::setPptxLimits(lim);
+            qint64 notes = 0;
+            int boxes = 0;
+            return lettersOf(path, &notes, &boxes) == 8 && notes == 8 && boxes == 2;
+        };
+        qint64 low = 0, high = 100000;
+        QVERIFY(readsWhole(high));
+        while (high - low > 1) {
+            const qint64 mid = (low + high) / 2;
+            (readsWhole(mid) ? high : low) = mid;
+        }
+        const qint64 limit = high;
+        QVERIFY2(limit > 16 && limit < 100000, qPrintable(QString::number(limit)));
+        bool notesLeftOut = false;
+        for (qint64 value = limit; value >= limit - 12; --value) {
+            deck::PptxLimits lim;
+            lim.letters = value;
+            deck::setPptxLimits(lim);
+            QStringList said;
+            QVERIFY2(deck::savePresentationFile(*d, path, &err, &said), qPrintable(err));
+            qint64 notes = 0;
+            int boxes = 0;
+            const qint64 letters = lettersOf(path, &notes, &boxes);
+            const QString all = said.join(QLatin1Char('|'));
+            if (value == limit) {
+                QVERIFY2(said.isEmpty(), qPrintable(all));
+                QCOMPARE(letters, qint64(8));
+                QCOMPARE(notes, qint64(8));
+                continue;
+            }
+            QVERIFY2(!said.isEmpty(), qPrintable(QStringLiteral("limit %1 said nothing, the reader read %2 letters and %3 of the notes").arg(value).arg(letters).arg(notes)));
+            if (all.contains(QLatin1String("The notes of slide 1 are saved without their text"))) {
+                // (the notes are out, and what they would have taken is left to the text after them, which is read whole)
+                notesLeftOut = true;
+                QCOMPARE(notes, qint64(0));
+                if (!all.contains(QLatin1String("Objects left out"))) QCOMPARE(letters, qint64(8));
+            } else {
+                // (what is said is what is missing: a box)
+                QVERIFY2(all.contains(QLatin1String("Objects left out")), qPrintable(all));
+                QCOMPARE(int(boxes), 1);
+            }
+        }
+        QVERIFY(notesLeftOut);
+    }
+
+    // A shape the reader keeps whatever its text (it cuts only the text) is kept by the save, written without its text, and the save says so; a save at the limit says nothing.
+    void aSaveKeepsAShapeWhoseTextIsPastTheLimit()
+    {
+        struct Reset { ~Reset() { deck::resetPptxLimits(); } } reset;
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        auto make = [&](int shapes) {
+            auto d = deck::newPresentation();
+            while (int(d->pages.size()) < 2) deck::addSlide(*d, *deck::layoutOfType(*d, QStringLiteral("blank")));
+            for (auto &page : d->pages) page->items.clear();
+            for (int i = 0; i < shapes; ++i) {
+                auto sh = std::make_shared<ShapeItem>();
+                sh->shape = QStringLiteral("ellipse");
+                sh->rect = QRectF(10, 10 + 30 * i, 100, 20);
+                sh->fill = Fill::solid(ColorRef::rgb(QColor(200, 30, 30)));
+                sh->storyId = d->createStory(QStringLiteral("xy"));
+                d->pages[1]->items.push_back(sh);
+            }
+            return d;
+        };
+        for (const qint64 value : {qint64(4), qint64(3)}) {
+            deck::PptxLimits lim;
+            lim.pageStories = value;
+            deck::setPptxLimits(lim);
+            const auto d = make(4);
+            const QString path = dir.filePath(QStringLiteral("shapes.pptx"));
+            QString err;
+            QStringList told;
+            QVERIFY2(deck::savePresentationFile(*d, path, &err, &told), qPrintable(err));
+            const auto back = deck::importPresentationFile(path, &err);
+            QVERIFY2(back, qPrintable(err));
+            int shapes = 0, texted = 0;
+            for (const ItemPtr &it : back->pages[1]->items)
+                if (it->type() == ItemType::Shape) {
+                    ++shapes;
+                    const auto &sh = static_cast<const ShapeItem &>(*it);
+                    texted += !sh.storyId.isEmpty() && !back->storyDoc(sh.storyId)->toPlainText().isEmpty();
+                }
+            QCOMPARE(shapes, 4);
+            if (value == 4) {
+                QVERIFY2(told.isEmpty(), qPrintable(told.join(QLatin1Char('|'))));
+                QCOMPARE(texted, 4);
+            } else {
+                QCOMPARE(told.size(), 1);
+                QVERIFY2(told.first().contains(QLatin1String("Slide 2 holds more text")) && told.first().contains(QLatin1String("Shapes saved without their text: 1.")), qPrintable(told.first()));
+                QCOMPARE(texted, 3);
+                // (the presentation in memory is as it was)
+                QCOMPARE(d->storyDoc(static_cast<const ShapeItem &>(*d->pages[1]->items[3]).storyId)->toPlainText(), QStringLiteral("xy"));
+            }
+        }
+    }
+
     // A file may have a thousand diagrams drawn: past that the frames are kept as they are, and the notes say so (each drawing is read, set, and
     // kept as an SVG, and a package may name thousands of parts that each hold one).
     void importLimitsTheDiagramsItDraws()

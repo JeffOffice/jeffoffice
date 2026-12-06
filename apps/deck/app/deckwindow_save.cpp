@@ -192,6 +192,7 @@ bool DeckWindow::saveAsTemplate()
     if (!namesProblems.isEmpty()) notice(tr("Save as Template"), privacy::notTakenOutMessage(namesProblems));
     saveTemplateThumbnail(path, deck::slideImage(*m_ed->doc(), &m_ed->cache(), 0, 320));
     statusBar()->showMessage(tr("Saved \"%1\" in My Templates.").arg(QFileInfo(path).completeBaseName()), 5000);
+    if (deck::formatOfFileName(path) != deck::FileFormat::Odp) tellOfLeftOut(tr("Save as Template"), QFileInfo(path).fileName(), skipped);
     return true;
 }
 
@@ -311,6 +312,7 @@ bool DeckWindow::saveTo(const QString &path, bool asCopy)
         Settings::get().addRecentFile(path);
         telemetry::count(QStringLiteral("file.save.") + fileKind(path));
         statusBar()->showMessage(tr("Saved a copy as %1").arg(QFileInfo(path).fileName()), 4000);
+        if (deck::formatOfFileName(path) != deck::FileFormat::Odp) tellOfLeftOut(tr("Save a Copy"), QFileInfo(path).fileName(), skipped);
         return true;
     }
     keepsPath = true;
@@ -329,6 +331,7 @@ bool DeckWindow::saveTo(const QString &path, bool asCopy)
     if (skipped.isEmpty()) statusBar()->showMessage(tr("Saved %1").arg(QFileInfo(path).fileName()), 4000);
     else if (deck::formatOfFileName(path) == deck::FileFormat::Odp) statusBar()->showMessage(tr("Saved %1. Left out, as this kind of file can't hold it: %2").arg(QFileInfo(path).fileName(), skipped.join(QLatin1Char(' '))), 15000);
     else statusBar()->showMessage(tr("Saved %1, but %n object(s) can't be saved in this kind of file yet.", nullptr, int(skipped.size())).arg(QFileInfo(path).fileName()), 8000);
+    if (deck::formatOfFileName(path) != deck::FileFormat::Odp) tellOfLeftOut(tr("Save"), QFileInfo(path).fileName(), skipped);
     return true;
 }
 

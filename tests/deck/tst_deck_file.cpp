@@ -15,6 +15,7 @@
 #include "app/slidespane.h"
 #include "app/widgets.h"
 #include "app/filetasks.h"
+#include "app/packandgo.h"
 #include "app/filedialogs.h"
 #include "app/printpage.h"
 #include "app/printsides.h"
@@ -2230,6 +2231,8 @@ private Q_SLOTS:
         deck::setPptxLimits(lim);
         for (const int boxes : {3, 4}) {
             DeckWindow w;
+            QStringList told;
+            w.setNotifier([&](const QString &title, const QString &text) { told << title + QStringLiteral(": ") + text; });
             w.editor()->change(QStringLiteral("boxes"), [&] {
                 Document *d = w.editor()->doc();
                 d->pages[0]->items.clear();
@@ -2245,6 +2248,9 @@ private Q_SLOTS:
             const QString said = w.statusBar()->currentMessage();
             if (boxes == 3) QVERIFY2(!said.contains(QLatin1String("can't be saved")), qPrintable(said));
             else QVERIFY2(said.contains(QLatin1String("but 1 object")), qPrintable(said));
+            // (and the slide and the count are in the notice)
+            QCOMPARE(told.size(), boxes == 3 ? 0 : 1);
+            if (boxes == 4) QVERIFY2(told.first().contains(QLatin1String("Slide 1 holds more text")) && told.first().contains(QLatin1String("Objects left out of it: 1.")), qPrintable(told.first()));
             QString err;
             const auto back = deck::importPresentationFile(path, &err);
             QVERIFY2(back, qPrintable(err));
@@ -2253,6 +2259,56 @@ private Q_SLOTS:
             QCOMPARE(n, 3);
             w.editor()->markSaved();
         }
+    }
+
+    // Every way a window writes a .pptx tells which slide had text left out and what: Save, Save a Copy, Save as Template, Version History, and Pack and Go, each through the one notice.
+    void everyWayOfSavingAPptxSaysWhichSlideLostText()
+    {
+        jptest::TestModeGuard testMode;
+        struct Reset { ~Reset() { deck::resetPptxLimits(); } } reset;
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        deck::PptxLimits lim;
+        lim.pageStories = 3;
+        deck::setPptxLimits(lim);
+        DeckWindow w;
+        QStringList told;
+        w.setNotifier([&](const QString &title, const QString &text) { told << title + QStringLiteral(": ") + text; });
+        w.editor()->change(QStringLiteral("boxes"), [&] {
+            Document *d = w.editor()->doc();
+            d->pages[0]->items.clear();
+            for (int i = 0; i < 4; ++i) {
+                auto t = std::make_shared<TextItem>();
+                t->rect = QRectF(10, 10 + 30 * i, 200, 20);
+                t->storyId = d->createStory(QStringLiteral("x"));
+                d->pages[0]->items.push_back(t);
+            }
+        });
+        auto says = [&](const QString &title) {
+            for (const QString &t : told)
+                if (t.startsWith(title + QStringLiteral(": ")) && t.contains(QLatin1String("Slide 1 holds more text than this kind of file keeps")) && t.contains(QLatin1String("Objects left out of it: 1."))) return true;
+            return false;
+        };
+        QVERIFY(w.saveTo(dir.filePath(QStringLiteral("a.pptx"))));
+        QVERIFY2(says(QStringLiteral("Save")), qPrintable(told.join(QLatin1Char('\n'))));
+        told.clear();
+        QVERIFY(w.saveTo(dir.filePath(QStringLiteral("b.pptx")), true));
+        QVERIFY2(says(QStringLiteral("Save a Copy")), qPrintable(told.join(QLatin1Char('\n'))));
+        told.clear();
+        QVERIFY(w.saveVersion(QStringLiteral("One")));
+        QVERIFY2(says(QStringLiteral("Version History")), qPrintable(told.join(QLatin1Char('\n'))));
+        told.clear();
+        setTemplateNameStandIn([](const QString &) { return QStringLiteral("Limits"); });
+        const bool templated = w.saveAsTemplate();
+        setTemplateNameStandIn({});
+        QVERIFY(templated);
+        QVERIFY2(says(QStringLiteral("Save as Template")), qPrintable(told.join(QLatin1Char('\n'))));
+        const jp::PackReport report = w.packAndGoTo(dir.filePath(QStringLiteral("pack.zip")), jp::PackMode::Zip);
+        QVERIFY2(report.ok, qPrintable(report.error));
+        QVERIFY2(report.notes.join(QLatin1Char('\n')).contains(QLatin1String("Slide 1 holds more text than this kind of file keeps")), qPrintable(report.notes.join(QLatin1Char('\n'))));
+        // (the presentation the window holds still has all four boxes)
+        QCOMPARE(int(w.editor()->doc()->pages[0]->items.size()), 4);
+        w.editor()->markSaved();
     }
 
     // The copy is made on a worker thread: the window's thread only takes the snapshot, a second tick while one is being made is skipped, and what is written opens and matches the presentation.

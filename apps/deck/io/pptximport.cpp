@@ -850,7 +850,7 @@ void Importer::sayWhatRanOut()
     if (m_budget.ranOut[B::Stories]) note(QCoreApplication::translate("PptxImport", "The file holds more than %1 shapes with text in all; the text of the rest is left out.").arg(pptxLimits().stories));
     if (m_budget.ranOut[B::Cells]) note(QCoreApplication::translate("PptxImport", "The file holds more than %1 table cells in all; the tables past them are kept as written, not shown.").arg(pptxLimits().cells));
     if (m_budget.ranOut[B::Paragraphs]) note(QCoreApplication::translate("PptxImport", "The file holds more than %1 paragraphs of text in all; the rest are left out.").arg(pptxLimits().paragraphs));
-    if (m_budget.ranOut[B::Runs]) note(QCoreApplication::translate("PptxImport", "The file holds more than %1 runs of text in all; the rest are left out.").arg(pptxLimits().runs));
+    if (m_budget.ranOut[B::Runs]) note(QCoreApplication::translate("PptxImport", "The file holds more than %1 pieces of text in all; the rest are left out.").arg(pptxLimits().runs));
     if (m_budget.ranOut[B::Letters]) note(QCoreApplication::translate("PptxImport", "The file holds more than %1 letters of text in all; the rest are left out.").arg(pptxLimits().letters));
     if (m_budget.longBody) note(QCoreApplication::translate("PptxImport", "Some text is longer than a text box is read to, so the rest of it is left out."));
     if (m_keptRanOut)

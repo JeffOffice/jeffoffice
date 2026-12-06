@@ -42,7 +42,7 @@ bool DeckWindow::exportEmail(EmailWhat what, const PdfProtection &protect)
     if (what != EmailWhat::Presentation && !jp::askGrayBoxes(this, m_ed->doc()->tooComplexPictureCount(), jp::GrayBoxJob::Export)) return false;
     QString err;
     QByteArray bytes;
-    QStringList namesProblems;
+    QStringList namesProblems, skipped;
     {
         // A folder of its own, so that nothing is left in the shared temporary folder (and, with a password, the only file made is the protected one).
         QTemporaryDir dir;
@@ -50,7 +50,6 @@ bool DeckWindow::exportEmail(EmailWhat what, const PdfProtection &protect)
         if (dir.isValid() && what == EmailWhat::Presentation) {
             const QString path = dir.filePath(QStringLiteral("presentation.pptx"));
             noteMacrosLeftOut(path);
-            QStringList skipped;
             // (a presentation with a password stays locked with it; the password is never in the message)
             if (deck::saveAnyPresentationFile(*m_ed->doc(), path, &err, &skipped, Settings::get().value(QStringLiteral("save/embedFonts"), true).toBool(), m_fileProtected ? m_filePassword : QString(),
                                            privacy::removeOnSave(), &namesProblems)) {
@@ -66,6 +65,7 @@ bool DeckWindow::exportEmail(EmailWhat what, const PdfProtection &protect)
         }
         QApplication::restoreOverrideCursor();
         if (!namesProblems.isEmpty()) notice(tr("Email"), privacy::notTakenOutMessage(namesProblems));
+        tellOfLeftOut(tr("Email"), name + QStringLiteral(".pptx"), skipped);
     }
     if (bytes.isEmpty()) {
         jp::plainWarning(this, tr("Email"), tr("%1 couldn't make the message.\n%2").arg(appInfo().name, err));

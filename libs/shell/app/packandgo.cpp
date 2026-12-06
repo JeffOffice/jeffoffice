@@ -763,7 +763,6 @@ PackReport packAndGo(PackAndGoSource &source, const QString &destination, PackMo
     PackReport report;
     const QString documentPath = source.documentPath();
     const QString baseFolder = documentPath.isEmpty() ? QString() : QFileInfo(documentPath).absolutePath();
-    report.notes = source.notes();
 
     // The links, each file once.
     QHash<QString, QString> moved;
@@ -774,6 +773,8 @@ PackReport packAndGo(PackAndGoSource &source, const QString &destination, PackMo
     qint64 totalBytes = 0;
     int skippedForLimit = 0;
     const QVector<PackLink> links = source.links();
+    // (a source that makes its copy when asked for its links has its notes after that)
+    report.notes = source.notes();
     for (const PackLink &link : links) {
         PackItem item;
         item.target = link.target;

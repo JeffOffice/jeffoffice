@@ -36,6 +36,7 @@ PackReport DeckWindow::packAndGoTo(const QString &destination, PackMode mode, co
             if (f.open(QIODevice::ReadOnly)) bytes = f.readAll();
         }
         if (!namesProblems.isEmpty()) notes->push_back(privacy::notTakenOutMessage(namesProblems));
+        if (!skipped.isEmpty()) notes->push_back(tr("Left out of the presentation, as this kind of file can't hold it:\n%1").arg(skipped.join(QLatin1Char('\n'))));
         if (hasMacros()) notes->push_back(tr("The macros in this presentation aren't saved, because a .pptx file can't hold them."));
         return bytes;
     });

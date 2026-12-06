@@ -49,6 +49,12 @@ void DeckWindow::notice(const QString &title, const QString &text, bool warning)
     else jp::plainInformation(this, title, text);
 }
 
+void DeckWindow::tellOfLeftOut(const QString &title, const QString &fileName, const QStringList &skipped)
+{
+    if (skipped.isEmpty()) return;
+    notice(title, tr("Left out of %1, as this kind of file can't hold it:\n%2").arg(fileName, skipped.join(QLatin1Char('\n'))));
+}
+
 office::PackageProps DeckWindow::properties() const
 {
     const Document *d = m_ed->doc();
@@ -434,7 +440,8 @@ bool DeckWindow::saveVersion(const QString &name)
     m_notes->commit();
     m_ed->endTextEdit();
     QString err;
-    QByteArray bytes = deck::exportPresentation(*d, &err);
+    QStringList skipped;
+    QByteArray bytes = deck::exportPresentation(*d, &err, &skipped);
     // (a version of a presentation that asks for a password asks for it too)
     const QString kept = m_versions.forNew(m_fileProtected ? m_filePassword : QString());
     if (!bytes.isEmpty() && !kept.isEmpty()) bytes = office::encryptPackage(bytes, kept);
@@ -448,6 +455,7 @@ bool DeckWindow::saveVersion(const QString &name)
         return false;
     }
     statusBar()->showMessage(tr("Kept a version of %1.").arg(m_ed->displayName()), 4000);
+    tellOfLeftOut(tr("Version History"), tr("the version"), skipped);
     return true;
 }
 

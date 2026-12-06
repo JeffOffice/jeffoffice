@@ -2498,7 +2498,9 @@ static void spend(TextLeft &from, const TextLeft &before, const TextLeft &after)
 
 // Takes what the reader reads of the text of an item (and of the items a group holds) from `left`, in the reader's order: false at the first thing it would leave out.
 // A text box is a shape with text whatever its text is; a shape is when it is a placeholder or has a letter or a field; the cells of a table are not (they are counted as cells).
-static bool takeItemText(const Document &doc, const Item &it, TextLeft &left)
+// A shape the reader keeps whatever its text (it only cuts the text) never fails: its story's id is put in `bare`, to be written empty, and it takes nothing from `left` but the room an empty body takes.
+// Text art and equations are read with no story, paragraph, run, or letter of the budget, so they take nothing.
+static bool takeItemText(const Document &doc, const Item &it, TextLeft &left, QStringList *bare = nullptr)
 {
     // (a picture placeholder is read as a picture, and has no text)
     if ((it.type() == ItemType::Text || it.type() == ItemType::Shape) && (it.role == QLatin1String("ph:pic") || it.role.startsWith(QLatin1String("ph:pic:")))) return true;
@@ -2521,32 +2523,23 @@ static bool takeItemText(const Document &doc, const Item &it, TextLeft &left)
             office::WrittenTextLeft all = {std::numeric_limits<qint64>::max(), std::numeric_limits<qint64>::max(), std::numeric_limits<qint64>::max()};
             office::takeWrittenText(sd, all, &has);
         }
-        if (!has && !it.role.startsWith(QLatin1String("ph:"))) return true;
-        if (left.stories <= 0) return false;
-        trial.stories = left.stories - 1;
-        left = trial;
-        return fits;
-    }
-    case ItemType::TextArt: {
-        // (each line is a paragraph with one run)
-        const auto &art = static_cast<const TextArtItem &>(it);
-        if (left.stories <= 0) return false;
-        --left.stories;
-        for (const QString &line : art.text.split(QLatin1Char('\n'))) {
-            if (left.body.paragraphs <= 0 || left.body.runs <= 0 || left.body.letters <= 0) return false;
-            --left.body.paragraphs;
-            if (line.isEmpty()) continue;
-            --left.body.runs;
-            if (line.size() > left.body.letters) return false;
-            left.body.letters -= line.size();
+        const bool placeholder = it.role.startsWith(QLatin1String("ph:"));
+        if (!has && !placeholder) return true;
+        if (fits && left.stories > 0) {
+            trial.stories = left.stories - 1;
+            left = trial;
+            return true;
+        }
+        if (!bare) return false;
+        // (the shape stays, as the reader keeps it, and its text is left out: a placeholder written empty still has its story and a paragraph)
+        bare->push_back(sh.storyId);
+        if (placeholder && left.stories > 0) {
+            TextLeft empty = left;
+            --empty.stories;
+            if (office::takeWrittenText(nullptr, empty.body)) left = empty;
         }
         return true;
     }
-    case ItemType::Equation:
-        if (left.stories <= 0 || left.body.paragraphs <= 0 || left.body.runs <= 0 || left.body.letters <= 0) return false;
-        --left.stories;
-        --left.body.paragraphs;
-        return true;
     case ItemType::Table: {
         const auto &t = static_cast<const TableItem &>(it);
         for (int r = 0; r < t.rows; ++r)
@@ -2561,7 +2554,7 @@ static bool takeItemText(const Document &doc, const Item &it, TextLeft &left)
     }
     case ItemType::Group:
         for (const ItemPtr &child : static_cast<const GroupItem &>(it).children)
-            if (!takeItemText(doc, *child, left)) return false;
+            if (!takeItemText(doc, *child, left, bare)) return false;
         return true;
     default:
         return true;
@@ -2602,18 +2595,27 @@ static bool textMayReachReader(const Document &doc, const PptxLimits &lim)
         });
     };
     qint64 fileStories = 0, fileBlocks = 0, fileChars = 0;
-    auto page = [&](const ItemList &list) {
+    auto page = [&](const ItemList &list, const Page *pg = nullptr) {
         stories = blocks = chars = 0;
         count(list);
         fileStories += stories;
         fileBlocks += blocks;
         fileChars += chars;
-        return stories >= lim.pageStories || blocks >= lim.pageParagraphs || chars >= std::min(lim.pageRuns, lim.pageLetters);
+        const bool over = stories >= lim.pageStories || blocks >= lim.pageParagraphs || chars >= std::min(lim.pageRuns, lim.pageLetters);
+        // (the notes of a slide are read from the file's budget too)
+        if (pg) {
+            const QTextDocument *notes = doc.storyDoc(pg->notesStoryId);
+            if (notes) {
+                fileBlocks += notes->blockCount();
+                fileChars += notes->characterCount();
+            }
+        }
+        return over;
     };
     for (const auto &master : doc.masters)
         if (page(master->items)) return true;
     for (const auto &p : doc.pages)
-        if (page(p->items)) return true;
+        if (page(p->items, p.get())) return true;
     return fileStories >= lim.stories || fileBlocks >= lim.paragraphs || fileChars >= std::min(lim.runs, lim.letters);
 }
 
@@ -2640,7 +2642,7 @@ static QStringList holdToReader(Document &doc, const PptxLimits &lim, const QSet
         Page &page = *doc.pages[i];
         const qint64 pageObjects = std::min(lim.pageObjects, objectsLeft), pageCells = std::min(lim.pageCells, cellsLeft);
         qint64 objects = 0, cells = 0;
-        qint64 leftOutObjects = 0, leftOutTables = 0, leftOutBig = 0, leftOutPageText = 0, leftOutFileText = 0;
+        qint64 leftOutObjects = 0, leftOutTables = 0, leftOutBig = 0, leftOutPageText = 0, leftOutFileText = 0, barePageText = 0, bareFileText = 0, leftOutNotes = 0;
         TextLeft pageText = pageTextCaps(lim);
         // (the weight of an item: what the reader draws for it, what a group holds, and the cells of its tables; and how many objects it is to the person)
         bool big = false;
@@ -2663,7 +2665,16 @@ static QStringList holdToReader(Document &doc, const PptxLimits &lim, const QSet
                 // (the text it holds, from what the slide and the file have left: both at once, as the reader's budget is the smaller)
                 TextLeft both = smaller(pageText, textLeft);
                 const TextLeft before = both;
-                if (takeItemText(doc, *it, both)) {
+                QStringList bare;
+                if (takeItemText(doc, *it, both, &bare)) {
+                    // (a shape the reader keeps without its text is kept, and written with none: told by the limit it passed, the slide's before the file's)
+                    for (const QString &id : bare) {
+                        TextLeft alone = pageText;
+                        const QTextDocument *sd = doc.storyDoc(id);
+                        const bool fitsSlide = alone.stories > 0 && office::takeWrittenText(sd, alone.body);
+                        ++(fitsSlide ? bareFileText : barePageText);
+                        if (QTextDocument *own = doc.storyDoc(id)) own->clear();
+                    }
                     spend(pageText, before, both);
                     spend(textLeft, before, both);
                     objects += o;
@@ -2678,7 +2689,17 @@ static QStringList holdToReader(Document &doc, const PptxLimits &lim, const QSet
                 else leftOutObjects += own;
             }
         }
-        if (leftOutObjects > 0 || leftOutTables > 0 || leftOutBig > 0 || leftOutPageText > 0 || leftOutFileText > 0) {
+        // (the notes are read after the slide, from the file's budget alone: whole, or left out, which takes none of it from the slides after)
+        if (QTextDocument *notes = doc.storyDoc(page.notesStoryId); notes && !notes->isEmpty() && !notes->toPlainText().isEmpty()) {
+            TextLeft trial = textLeft;
+            if (office::takeWrittenText(notes, trial.body)) {
+                textLeft = trial;
+            } else {
+                notes->clear();
+                leftOutNotes = 1;
+            }
+        }
+        if (leftOutObjects > 0 || leftOutTables > 0 || leftOutBig > 0 || leftOutPageText > 0 || leftOutFileText > 0 || barePageText > 0 || bareFileText > 0 || leftOutNotes > 0) {
             page.items = kept;
             if (leftOutObjects > 0)
                 told << QCoreApplication::translate("PptxExport", "Slide %1 holds more objects than this kind of file keeps (%2 on a slide, %3 in all). Objects left out of it: %4.")
@@ -2695,6 +2716,15 @@ static QStringList holdToReader(Document &doc, const PptxLimits &lim, const QSet
             if (leftOutFileText > 0)
                 told << QCoreApplication::translate("PptxExport", "The presentation holds more text than this kind of file keeps (%1 shapes with text, %2 paragraphs, %3 pieces of text, and %4 letters in all). Objects left out of slide %5: %6.")
                             .arg(countText(lim.stories), countText(lim.paragraphs), countText(lim.runs), countText(lim.letters)).arg(i + 1).arg(countText(leftOutFileText));
+            if (barePageText > 0)
+                told << QCoreApplication::translate("PptxExport", "Slide %1 holds more text than this kind of file keeps (%2 shapes with text, %3 paragraphs, %4 pieces of text, and %5 letters on a slide). Shapes saved without their text: %6.")
+                            .arg(i + 1).arg(countText(lim.pageStories), countText(lim.pageParagraphs), countText(lim.pageRuns), countText(lim.pageLetters), countText(barePageText));
+            if (bareFileText > 0)
+                told << QCoreApplication::translate("PptxExport", "The presentation holds more text than this kind of file keeps (%1 shapes with text, %2 paragraphs, %3 pieces of text, and %4 letters in all). Shapes saved without their text on slide %5: %6.")
+                            .arg(countText(lim.stories), countText(lim.paragraphs), countText(lim.runs), countText(lim.letters)).arg(i + 1).arg(countText(bareFileText));
+            if (leftOutNotes > 0)
+                told << QCoreApplication::translate("PptxExport", "The presentation holds more text than this kind of file keeps (%1 shapes with text, %2 paragraphs, %3 pieces of text, and %4 letters in all). The notes of slide %5 are saved without their text.")
+                            .arg(countText(lim.stories), countText(lim.paragraphs), countText(lim.runs), countText(lim.letters)).arg(i + 1);
         }
         objectsLeft -= objects;
         cellsLeft -= cells;

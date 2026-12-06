@@ -774,6 +774,8 @@ private:
     bool m_personalInfoRemoved = false;   // Inspect took the names out of the properties: they stay out until the presentation is closed
     bool m_protectionNoted = false;       // a note was made that no recovery copy is kept
     void notice(const QString &title, const QString &text, bool warning = false);
+    // What a save to a .pptx left out (the slide, and what), said in full: the status bar only counts it.
+    void tellOfLeftOut(const QString &title, const QString &fileName, const QStringList &skipped);
 };
 
 } // namespace jp
