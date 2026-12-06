@@ -49,6 +49,13 @@ QString CrunchWindow::saveKind() const
     return crunch::workbookKindOfType(p.contentType(m_loaded->book->mainPart()));
 }
 
+QStringList CrunchWindow::savedAsKinds() const
+{
+    QStringList kinds = crunch::workbookKindsSavedAs(saveKind());
+    if (m_loaded && m_loaded->book && m_loaded->book->isBinary() && m_loaded->book->oldKept() && m_loaded->book->oldKept()->hasProject()) kinds << QStringLiteral("xlsm");
+    return kinds;
+}
+
 bool CrunchWindow::save()
 {
     if (!m_session || !m_loaded) return false;
@@ -102,7 +109,7 @@ bool CrunchWindow::saveAs(const QString &pathIn, bool asCopy)
     const QString kind = saveKind();
     const QString ending = QFileInfo(path).suffix().toLower();
     if (ending.isEmpty()) path += QLatin1Char('.') + kind;
-    else if (!crunch::workbookKindsSavedAs(kind).contains(ending)) {
+    else if (!savedAsKinds().contains(ending)) {
         notice(tr("Save"), crunch::workbookKindNotice(kind, appInfo().name));
         return false;
     } else if (crunch::workbookKindHoldsMacros(kind) && !crunch::workbookKindHoldsMacros(ending)
@@ -243,7 +250,7 @@ bool CrunchWindow::startSave(const QString &path)
     // (the kind of the file follows the ending chosen: a template may be saved as a workbook, and an add-in or a macro template as a workbook with macros)
     {
         const QString ending = QFileInfo(path).suffix().toLower();
-        if (ending != saveKind() && crunch::workbookKindsSavedAs(saveKind()).contains(ending)) snapshot->changes.targetKind = ending;
+        if (ending != saveKind() && savedAsKinds().contains(ending)) snapshot->changes.targetKind = ending;
     }
     if (m_objects) m_objects->addToSave(&snapshot->changes);
     // the properties a person edited on the Info page

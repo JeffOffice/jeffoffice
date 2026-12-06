@@ -17,6 +17,10 @@
 #include "grid/gridview.h"
 
 #include "office/odfcrypt.h"
+#include "office/macroparts.h"
+#include "office/package.h"
+#include "ole/embedobj.h"
+#include "sheet/oldkept.h"
 #include <QApplication>
 #include <QDir>
 #include <QFile>
@@ -115,13 +119,18 @@ struct OldWindow {
     QString path;
     QByteArray original;
     QString answer;
-    QStringList asked, filters;
+    QStringList asked, filters, lossQuestions;
     OldWindow()
     {
         win.w.setSavePicker([this](const QString &start, const QString &filter) {
             asked << start;
             filters << filter;
             return answer;
+        });
+        // (what a copy would leave out is asked about before it is made: the question is remembered and answered Continue, as a person who goes on would)
+        win.w.setLossAsker([this](const QString &, const QString &text) {
+            lossQuestions << text;
+            return CrunchWindow::LossAnswer::Continue;
         });
         // (a question about a file another program changed is never asked of these: if it were, the test would wait for a person)
         win.w.setChangedAsker([this](const QString &name) {
@@ -173,6 +182,86 @@ QByteArray oldBook()
     b.after(xlstest::sst({QStringLiteral("hello")}));
     b.sheet(QStringLiteral("S"), xlstest::number(0, 0, 2) + xlstest::labelSst(0, 1, 0) + xlstest::number(1, 0, 3) + xlstest::formulaNumber(2, 0, xlstest::tArea(0, 0, 1, 0) + xlstest::tFuncVar(4, 1, 0x40), 99));
     return b.file();
+}
+
+
+// Bytes that are not alike from one stream to the next and are not compressible by a lazy rule: a stream's bytes are told apart from another's in a comparison.
+QByteArray bytesOf(int seed, int size)
+{
+    QByteArray out(size, '\0');
+    quint32 x = quint32(seed) * 2654435761u + 12345u;
+    for (int i = 0; i < size; ++i) {
+        x = x * 1664525u + 1013904223u;
+        out[i] = char(x >> 24);
+    }
+    return out;
+}
+
+int addEntry(jp::cfb::File *f, int parent, const QString &name, bool storage, const QByteArray &data = QByteArray())
+{
+    jp::cfb::Entry e;
+    e.name = name;
+    e.type = storage ? jp::cfb::Entry::Storage : jp::cfb::Entry::Stream;
+    if (storage) e.clsid = bytesOf(int(qHash(name)), 16);
+    else e.data = data;
+    f->entries << e;
+    const int index = int(f->entries.size()) - 1;
+    f->entries[parent].children << index;
+    return index;
+}
+
+// The compound file of an old workbook that holds a macro project (a storage with modules, one stream of them long enough to lie in whole sectors and one short enough for the small-stream area)
+// and `objects` embedded objects (a storage each, with a nested storage), and one other storage that is not kept.
+QByteArray oldBookWithKept(int objects = 2, bool project = true)
+{
+    jp::cfb::File f;
+    if (!jp::cfb::read(oldBook(), &f)) return QByteArray();
+    if (project) {
+        const int p = addEntry(&f, 0, QStringLiteral("_VBA_PROJECT_CUR"), true);
+        addEntry(&f, p, QStringLiteral("PROJECT"), false, bytesOf(1, 300));
+        addEntry(&f, p, QStringLiteral("PROJECTwm"), false, bytesOf(2, 40));
+        const int v = addEntry(&f, p, QStringLiteral("VBA"), true);
+        addEntry(&f, v, QStringLiteral("dir"), false, bytesOf(3, 9000));
+        addEntry(&f, v, QStringLiteral("_VBA_PROJECT"), false, bytesOf(4, 7));
+        addEntry(&f, v, QStringLiteral("Module1"), false, bytesOf(5, 20000));
+    }
+    for (int i = 0; i < objects; ++i) {
+        const int o = addEntry(&f, 0, QStringLiteral("MBD%1").arg(quint32(0x1000 + i), 8, 16, QLatin1Char('0')), true);
+        addEntry(&f, o, QStringLiteral("\x01Ole10Native"), false, bytesOf(10 + i, 5000 + 700 * i));
+        addEntry(&f, o, QStringLiteral("\x01" "CompObj"), false, bytesOf(20 + i, 100));
+        const int n = addEntry(&f, o, QStringLiteral("Inner"), true);
+        addEntry(&f, n, QStringLiteral("Data"), false, bytesOf(30 + i, 64));
+    }
+    const int other = addEntry(&f, 0, QStringLiteral("Other"), true);
+    addEntry(&f, other, QStringLiteral("Stuff"), false, bytesOf(99, 50));
+    return jp::cfb::write(f);
+}
+
+// Every stream under the kept storages of a compound file, by its path, as bytes (the storages that are not kept are not in it).
+QMap<QString, QByteArray> keptStreamsOf(const QByteArray &file)
+{
+    QMap<QString, QByteArray> out;
+    jp::cfb::File f;
+    if (!jp::cfb::read(file, &f)) return out;
+    for (const QString &path : f.streamPaths())
+        if (jp::office::sheet::isKeptStorageName(path.section(QLatin1Char('/'), 0, 0))) out.insert(path, f.stream(path));
+    return out;
+}
+
+QByteArray readAll(const QString &path)
+{
+    QFile f(path);
+    return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
+}
+
+// The same streams as a compound file of a macro project holds them (its root is the project's storage).
+QMap<QString, QByteArray> projectStreamsOf(const QMap<QString, QByteArray> &kept)
+{
+    QMap<QString, QByteArray> out;
+    const QString prefix = QStringLiteral("_VBA_PROJECT_CUR/");
+    for (auto it = kept.begin(); it != kept.end(); ++it)
+        if (it.key().startsWith(prefix)) out.insert(it.key().mid(prefix.size()), it.value());
+    return out;
 }
 
 } // namespace
@@ -752,12 +841,225 @@ private Q_SLOTS:
         QVERIFY(text.contains(QLatin1String("not be changed")));
         QVERIFY(!text.contains(QLatin1String("macros")));
         const QString withMacros = crunch::saveAsExplanation(QStringLiteral("Plan.xls"), {QStringLiteral("macros"), QStringLiteral("charts")});
-        QVERIFY2(withMacros.contains(QLatin1String("macros, charts")) && withMacros.contains(QLatin1String("will not be in")), qPrintable(withMacros));
+        QVERIFY2(withMacros.contains(QLatin1String("charts")) && withMacros.contains(QLatin1String("will not be in")), qPrintable(withMacros));
+        // (the macros are kept, as bytes, by a copy saved as .xls or .xlsm, and the words say so and not that they are lost)
+        QVERIFY2(withMacros.contains(QLatin1String("macros are kept")) && withMacros.contains(QLatin1String(".xlsm")) && !withMacros.contains(QLatin1String("macros, charts")), qPrintable(withMacros));
+        const QString objects = crunch::notReadNotice({QStringLiteral("macros"), QStringLiteral("embedded objects")}, {}, true);
+        QVERIFY2(objects.contains(QLatin1String("embedded objects")) && objects.contains(QLatin1String("kept as they are")), qPrintable(objects));
+        // (a file that is not an old binary one says what it said)
+        QVERIFY(crunch::notReadNotice({QStringLiteral("macros")}, {}, false).contains(QLatin1String("will not have them")));
         for (const QString &word : {QStringLiteral("Excel"), QStringLiteral("Microsoft"), QStringLiteral("Office")}) QVERIFY(!text.contains(word));  // (no other program is named)
         QVERIFY(crunch::notReadNotice({}).isEmpty());
         const QString notice = crunch::notReadNotice({QStringLiteral("charts"), QStringLiteral("comments")});
         QVERIFY(notice.contains(QLatin1String("charts, comments")));
         QVERIFY(!notice.contains(QLatin1String("Excel")));
+    }
+
+    // ---- the macro project and embedded objects of an old workbook are kept (v1 round 1)
+
+    // Saved as an .xls copy through the window, every stream of the project's storage and of each object's storage comes back as it was; a storage that is not kept is not there.
+    void anXlsCopyKeepsTheMacroProjectAndTheObjectsByteForByte()
+    {
+        const QByteArray old = oldBookWithKept(3);
+        const QMap<QString, QByteArray> before = keptStreamsOf(old);
+        QCOMPARE(before.size(), 5 + 3 * 3);
+        OldWindow o;
+        QVERIFY(o.open(old));
+        const QString copy = o.folder.dir.filePath(QStringLiteral("copy.xls"));
+        QVERIFY(o.win.w.saveAs(copy, true));
+        QTRY_VERIFY_WITH_TIMEOUT(!o.win.w.isSaving(), 60000);
+        const QMap<QString, QByteArray> after = keptStreamsOf(readAll(copy));
+        QCOMPARE(after.keys(), before.keys());
+        for (auto it = before.begin(); it != before.end(); ++it) QVERIFY2(after.value(it.key()) == it.value(), qPrintable(it.key()));
+        jp::cfb::File written;
+        QVERIFY(jp::cfb::read(readAll(copy), &written));
+        QVERIFY(written.find(QStringLiteral("Other")) < 0);
+        QVERIFY(written.find(QStringLiteral("Workbook")) > 0);
+        // (the copy is a workbook as before: it opens, and it keeps them again when it is saved on)
+        jp::office::sheet::Workbook again;
+        QString why;
+        QVERIFY2(again.openFile(copy, &why), qPrintable(why));
+        QVERIFY(again.oldKept() && again.oldKept()->hasProject() && again.oldKept()->objectCount() == 3);
+        QVERIFY(o.originalIsUntouched());
+    }
+
+    // The same through the .xlsx-from-old Save: the project is not in an .xlsx, and the person was told so in words before, with what a copy keeps.
+    void anXlsxSaveDropsTheMacrosAndObjectsAndSaysSo()
+    {
+        OldWindow o;
+        QVERIFY(o.open(oldBookWithKept(2)));
+        o.answer = o.folder.dir.filePath(QStringLiteral("copy.xlsx"));
+        QSignalSpy saved(&o.win.w, &CrunchWindow::saved);
+        pressStandard(&o.win.w, QKeySequence::Save);
+        QVERIFY2(savedOk(saved), "the save failed");
+        const QString said = o.told.join(QLatin1Char('\n'));
+        QVERIFY2(said.contains(QLatin1String("macros")) && said.contains(QLatin1String("embedded objects")) && said.contains(QLatin1String("A copy saved as .xlsx or .ods will not have them")), qPrintable(said));
+        jp::office::Package package;
+        QString why;
+        QVERIFY2(package.readLazy(readAll(o.answer), &why), qPrintable(why));
+        QVERIFY(package.relationshipsOfType(package.mainPart(), QStringLiteral("/vbaProject")).isEmpty());
+        QVERIFY(package.relationshipsOfType(package.mainPart(), QStringLiteral("/oldStorages")).isEmpty());
+        for (const QString &part : package.partNames()) QVERIFY2(!part.toLower().contains(QLatin1String("vba")) && !part.toLower().contains(QLatin1String("oldstorages")), qPrintable(part));
+        QVERIFY(!jp::office::isMacroMainType(package.contentType(package.mainPart())));
+    }
+
+    // Saved as .xlsm through the window's own Save: the project is the project part of a macro-enabled workbook, whose streams are the project's storage's, and the kind is the macro-enabled one.
+    void anXlsmSaveKeepsTheMacroProject()
+    {
+        const QByteArray old = oldBookWithKept(2);
+        const QMap<QString, QByteArray> project = projectStreamsOf(keptStreamsOf(old));
+        QCOMPARE(project.size(), 5);
+        OldWindow o;
+        QVERIFY(o.open(old));
+        o.answer = o.folder.dir.filePath(QStringLiteral("copy.xlsm"));
+        QSignalSpy saved(&o.win.w, &CrunchWindow::saved);
+        pressStandard(&o.win.w, QKeySequence::Save);
+        QVERIFY2(savedOk(saved), "the save failed");
+        QVERIFY2(o.filters.first().contains(QLatin1String("*.xlsm")), qPrintable(o.filters.first()));
+        QCOMPARE(saved.first().at(0).toString(), o.answer);
+        jp::office::Package package;
+        QString why;
+        QVERIFY2(package.readLazy(readAll(o.answer), &why), qPrintable(why));
+        QVERIFY(jp::office::isMacroMainType(package.contentType(package.mainPart())));
+        const QVector<jp::office::Relationship> projects = package.relationshipsOfType(package.mainPart(), QStringLiteral("/vbaProject"));
+        QCOMPARE(projects.size(), 1);
+        QCOMPARE(package.contentType(projects.first().target), QStringLiteral("application/vnd.ms-office.vbaProject"));
+        jp::cfb::File inside;
+        QVERIFY(jp::cfb::read(package.part(projects.first().target), &inside));
+        QMap<QString, QByteArray> held;
+        for (const QString &path : inside.streamPaths()) held.insert(path, inside.stream(path));
+        QCOMPARE(held.keys(), project.keys());
+        for (auto it = project.begin(); it != project.end(); ++it) QVERIFY2(held.value(it.key()) == it.value(), qPrintable(it.key()));
+        // (and no part of ours is in a file other programs read)
+        QVERIFY(package.relationshipsOfType(package.mainPart(), QStringLiteral("/oldStorages")).isEmpty());
+        // (the workbook is the same one: its cells)
+        QCOMPARE(valueOf(o.answer, QString()), QStringLiteral("n:2"));
+        QVERIFY(o.originalIsUntouched());
+    }
+
+    // A workbook with no macro project is not offered .xlsm, and a name with that ending is refused with the words every other workbook gets.
+    void aWorkbookWithoutAProjectIsNotOfferedXlsm()
+    {
+        OldWindow o;
+        QVERIFY(o.open(oldBookWithKept(1, false)));
+        o.answer = o.folder.dir.filePath(QStringLiteral("copy.xlsm"));
+        QSignalSpy saved(&o.win.w, &CrunchWindow::saved);
+        pressStandard(&o.win.w, QKeySequence::Save);
+        QVERIFY2(savedOk(saved), "the save failed");
+        QVERIFY2(!o.filters.first().section(QLatin1String(";;"), 0, 1).contains(QLatin1String("*.xlsm")), qPrintable(o.filters.first()));
+        QCOMPARE(saved.first().at(0).toString(), o.folder.dir.filePath(QStringLiteral("copy.xlsx")));
+        jp::office::Package package;
+        QString why;
+        QVERIFY2(package.readLazy(readAll(o.folder.dir.filePath(QStringLiteral("copy.xlsx"))), &why), qPrintable(why));
+        QVERIFY(package.relationshipsOfType(package.mainPart(), QStringLiteral("/vbaProject")).isEmpty());
+    }
+
+    // An .ods copy has no place for either, and the copy's own list of what it left out names them.
+    void anOdsCopyNamesTheMacrosAndObjectsItLeavesOut()
+    {
+        OldWindow o;
+        QVERIFY(o.open(oldBookWithKept(1)));
+        o.told.clear();   // (what the open said of them is not what the copy says)
+        QSignalSpy made(&o.win.w, &CrunchWindow::copyExported);
+        QVERIFY(o.win.w.saveAs(o.folder.dir.filePath(QStringLiteral("copy.ods")), true));
+        QVERIFY(made.wait(60000) || made.count() > 0);
+        QVERIFY(made.last().at(1).toBool());
+        const QString all = o.told.join(QLatin1Char('\n')) + o.lossQuestions.join(QLatin1Char('\n'));
+        QVERIFY2(all.contains(QLatin1String("macros")) && all.contains(QLatin1String("embedded objects")), qPrintable(all));
+    }
+
+    // Each limit leaves the thing out whole and says so; nothing of it is half kept. (The objects' limits are the ones every embedded object has: the library's own, made small here.)
+    void keptContentIsHeldToTheLimitsOfKeptContent()
+    {
+        struct Reset {
+            ~Reset() { jp::office::ole::resetLimits(); }
+        } reset;
+        // the number of objects: the first ones that fit are kept whole, and the rest are not
+        jp::office::ole::Limits small = jp::office::ole::limits();
+        small.objects = 2;
+        jp::office::ole::setLimits(small);
+        {
+            jp::cfb::File f;
+            QVERIFY(jp::cfb::read(oldBookWithKept(5), &f));
+            QStringList said;
+            const auto kept = jp::office::sheet::keepOldStorages(f, &said);
+            QVERIFY(kept);
+            QCOMPARE(kept->objectCount(), 2);
+            QCOMPARE(said.size(), 3);
+            QVERIFY(kept->hasProject());
+            // (each kept object has all its streams)
+            const QMap<QString, QByteArray> have = keptStreamsOf(jp::office::sheet::oldKeptToBytes(*kept));
+            QCOMPARE(have.size(), 5 + 2 * 3);
+        }
+        // one object's size: an object past it is left out whole
+        small = jp::office::ole::limits();
+        small.objectBytes = 6000;
+        jp::office::ole::setLimits(small);
+        {
+            jp::cfb::File f;
+            QVERIFY(jp::cfb::read(oldBookWithKept(4), &f));
+            QStringList said;
+            const auto kept = jp::office::sheet::keepOldStorages(f, &said);
+            QVERIFY(kept);
+            QCOMPARE(kept->objectCount(), 2);   // (an object holds 5,164 bytes of data, then 5,864, then 6,564, then 7,264)
+            QCOMPARE(said.size(), 2);
+        }
+        // the entries of one storage
+        small = jp::office::ole::limits();
+        small.packageEntries = 3;
+        jp::office::ole::setLimits(small);
+        {
+            jp::cfb::File f;
+            QVERIFY(jp::cfb::read(oldBookWithKept(2), &f));
+            QStringList said;
+            const auto kept = jp::office::sheet::keepOldStorages(f, &said);
+            QVERIFY(!kept);
+            QCOMPARE(said.size(), 2);   // (the objects have five entries each; the project has seven, and is told by the workbook's note of its macros)
+        }
+    }
+
+    // A project over its bound is left out whole, the workbook's note of its macros says it is not kept, and the .xls copy has none of it (not a part of it).
+    void aProjectPastItsBoundIsNotKeptAndTheCopyHasNoneOfIt()
+    {
+        jp::cfb::File f;
+        QVERIFY(jp::cfb::read(oldBookWithKept(1, false), &f));
+        const int p = addEntry(&f, 0, QStringLiteral("_VBA_PROJECT_CUR"), true);
+        addEntry(&f, addEntry(&f, p, QStringLiteral("VBA"), true), QStringLiteral("dir"), false, bytesOf(3, 100));   // (the stream the open looks for to know a project is there)
+        addEntry(&f, p, QStringLiteral("big"), false, QByteArray(int(jp::office::kMaxMacroPartBytes) + 1, 'a'));
+        const QByteArray big = jp::cfb::write(f);
+        jp::office::sheet::Workbook book;
+        QString why;
+        QVERIFY2(book.openBinary(big, &why), qPrintable(why));
+        QVERIFY(book.oldKept());
+        QVERIFY(!book.oldKept()->hasProject());
+        QCOMPARE(book.oldKept()->objectCount(), 1);
+        const QStringList notRead = book.skippedFeatures();
+        QVERIFY2(notRead.join(QLatin1Char('|')).contains(QLatin1String("macros (not kept")), qPrintable(notRead.join(QLatin1Char('|'))));
+        QVERIFY(!notRead.contains(QStringLiteral("macros")));
+    }
+
+    // A file with many storages named as objects keeps a counted number, not all, and the copy is no larger than what was kept (work and memory do not multiply).
+    void manyObjectsAreKeptUpToTheNumberAndNoMore()
+    {
+        jp::cfb::File f;
+        QVERIFY(jp::cfb::read(oldBook(), &f));
+        const int most = jp::office::ole::limits().objects;
+        for (int i = 0; i < most + 50; ++i) {
+            const int o = addEntry(&f, 0, QStringLiteral("MBD%1").arg(quint32(i), 8, 16, QLatin1Char('0')), true);
+            addEntry(&f, o, QStringLiteral("d"), false, QByteArray(10, 'z'));
+        }
+        const QByteArray hostile = jp::cfb::write(f);
+        OldWindow o;
+        QVERIFY(o.open(hostile));
+        const QString copy = o.folder.dir.filePath(QStringLiteral("copy.xls"));
+        QVERIFY(o.win.w.saveAs(copy, true));
+        QTRY_VERIFY_WITH_TIMEOUT(!o.win.w.isSaving(), 120000);
+        jp::cfb::File written;
+        QVERIFY(jp::cfb::read(readAll(copy), &written));
+        int objects = 0;
+        for (int c : written.entries[0].children)
+            if (written.entries[c].name.startsWith(QLatin1String("MBD"))) ++objects;
+        QCOMPARE(objects, most);
     }
 };
 

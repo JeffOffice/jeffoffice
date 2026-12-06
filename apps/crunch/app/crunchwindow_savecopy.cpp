@@ -98,7 +98,7 @@ bool CrunchWindow::startCopy(const QString &path)
         const QString ending = QFileInfo(path).suffix().toLower();
         const QString forced = std::exchange(m_copyAsKind, QString());
         if (!forced.isEmpty() && forced != saveKind()) snapshot->changes.targetKind = forced;
-        else if (ending != saveKind() && crunch::workbookKindsSavedAs(saveKind()).contains(ending)) snapshot->changes.targetKind = ending;
+        else if (ending != saveKind() && savedAsKinds().contains(ending)) snapshot->changes.targetKind = ending;
     }
     if (m_objects) m_objects->addToSave(&snapshot->changes);
     if (!backupBeforeSave(this, path, hasUserPassword() ? m_filePassword : QString())) return false;

@@ -29,6 +29,19 @@
 
 namespace jp {
 
+namespace {
+
+// What an old binary workbook holds as kept bytes that an .ods copy has no place for: it is told, as everything a copy leaves out is.
+void addOldKeptLosses(const office::sheet::Workbook &book, office::sheet::CopyReport *report)
+{
+    const auto kept = book.oldKept();
+    if (!kept) return;
+    if (kept->hasProject()) report->notKept << QCoreApplication::translate("Sheet", "macros");
+    if (kept->objectCount() > 0) report->notKept << QCoreApplication::translate("Sheet", "embedded objects");
+}
+
+} // namespace
+
 bool CrunchWindow::exportCopy(const QString &path)
 {
     if (!m_session || !m_loaded || !m_loaded->book || m_saving) return false;
@@ -62,6 +75,7 @@ bool CrunchWindow::exportCopy(const QString &path)
     const bool xls = crunch::copyKindOf(path) == QLatin1String("xls"), ots = crunch::copyKindOf(path) == QLatin1String("ots");
     // (an .ods or .ots copy keeps the embedded objects of other kinds the file held; an .xls has no place for them)
     snapshot->changes.keepOdfObjects = !xls;
+    snapshot->changes.keepOldStorages = xls;   // (the macro project and the embedded objects of an old workbook go into an .xls copy as they were)
     snapshot->changes.keepOdfNotes = true;   // (what an .xlsx cannot hold of a note goes through it: the .ods copy has the date and the box as the file had them, and the .xls copy says which dates it loses)
     m_saving = true;
     m_session->setBusy(true);
@@ -83,6 +97,7 @@ bool CrunchWindow::exportCopy(const QString &path)
             office::sheet::Workbook made;
             ok = package.readLazy(xlsx, &message) && made.open(package, &message);
             if (ok) ok = xls ? office::sheet::saveXls(made, &copy, &copyReport, &message, nullptr, *secret) : office::sheet::saveOds(made, &copy, &copyReport, &message);
+            if (ok && !xls) addOldKeptLosses(*book, &copyReport);
             if (ok && ots) copy = office::odt::odfAsTemplate(copy);
             if (ok && !xls && !secret->isEmpty()) {
                 copy = office::encryptOdf(copy, *secret, office::kMaxOpenFileBytes);
@@ -123,6 +138,7 @@ void CrunchWindow::findCopyLosses(bool xls, const CompatDone &done)
     }
     if (m_objects) m_objects->addToSave(&snapshot->changes);
     snapshot->changes.keepOdfObjects = !xls;
+    snapshot->changes.keepOldStorages = xls;   // (the macro project and the embedded objects of an old workbook go into an .xls copy as they were)
     snapshot->changes.keepOdfNotes = true;
     setStatus(xls ? tr("Checking what an .xls file can hold…") : tr("Checking what an .ods file can hold…"));
     const std::shared_ptr<office::sheet::Workbook> book = m_loaded->book;
@@ -151,6 +167,7 @@ void CrunchWindow::findCopyLosses(bool xls, const CompatDone &done)
             office::sheet::Workbook made;
             ok = package.readLazy(xlsx, &message) && made.open(package, &message);
             if (ok) ok = xls ? office::sheet::saveXls(made, &copy, &copyReport, &message, stopped) : office::sheet::saveOds(made, &copy, &copyReport, &message, stopped);
+            if (ok && !xls) addOldKeptLosses(*book, &copyReport);
         }
         QMetaObject::invokeMethod(qApp, [self, ok, message, copyReport, done, cancel, naturalSortUsed] {
             if (!self || cancel->load()) return;   // (a check that was stopped has no answer to give)

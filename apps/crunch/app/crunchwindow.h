@@ -1017,6 +1017,8 @@ private:
     void onSaved(bool ok, const QString &message, const QString &path, const QByteArray &bytes, const std::shared_ptr<crunch::EditSession::Snapshot> &snapshot);
     bool askAboutChanges();
     QString saveKind() const;
+    // The endings the workbook may be saved as: those of its kind, and .xlsm for a workbook read from the older binary form that has a macro project (kept as it was, never run).
+    QStringList savedAsKinds() const;
     // The name from the file dialog (or what stands in for it), with the ending the kind of file picked in it asks for.
     QString askForSavePath(const QString &caption, const QString &start, const QString &filter);
     // Whether `path` is the file this workbook was read from, if that was a file of another form (.xls, .ods, .csv, ...): that file is never written, for the whole session.
