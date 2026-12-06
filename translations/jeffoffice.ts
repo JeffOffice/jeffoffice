@@ -10745,12 +10745,12 @@ Download it from %2 now? (%3, once.)</source>
     </message>
     <message>
         <location line="+100"/>
-        <location line="+289"/>
+        <location line="+290"/>
         <source>The copy couldn&apos;t be made.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-237"/>
+        <location line="-238"/>
         <source>The copy couldn&apos;t be locked with its password.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -10853,7 +10853,7 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+61"/>
+        <location line="+62"/>
         <source>Pack and Go does not take more than this many files or this much in all.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -11959,7 +11959,7 @@ Download it from %2 now? (%3, once.)</source>
 <context>
     <name>PptxExport</name>
     <message>
-        <location filename="../apps/deck/io/pptxexport.cpp" line="+843"/>
+        <location filename="../apps/deck/io/pptxexport.cpp" line="+844"/>
         <source>%1: a table, chart, or other frame that can&apos;t be read was left out.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -12091,14 +12091,14 @@ Download it from %2 now? (%3, once.)</source>
     </message>
     <message>
         <location line="+9"/>
-        <location line="+233"/>
+        <location line="+426"/>
         <location line="+8"/>
         <location line="+11"/>
         <source>The presentation file could not be put together.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-134"/>
+        <location line="-149"/>
         <source>Slide %1 holds more objects than this kind of file keeps (%2 on a slide, %3 in all). Objects left out of it: %4.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -12110,6 +12110,31 @@ Download it from %2 now? (%3, once.)</source>
     <message>
         <location line="+3"/>
         <source>Slide %1 holds more table cells than this kind of file keeps (%2 on a slide, %3 in all). Tables left out of it: %4.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Slide %1 holds more text than this kind of file keeps (%2 shapes with text, %3 paragraphs, %4 pieces of text, and %5 letters on a slide). Objects left out of it: %6.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>The presentation holds more text than this kind of file keeps (%1 shapes with text, %2 paragraphs, %3 pieces of text, and %4 letters in all). Objects left out of slide %5: %6.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Slide %1 holds more text than this kind of file keeps (%2 shapes with text, %3 paragraphs, %4 pieces of text, and %5 letters on a slide). Shapes saved without their text: %6.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>The presentation holds more text than this kind of file keeps (%1 shapes with text, %2 paragraphs, %3 pieces of text, and %4 letters in all). Shapes saved without their text on slide %5: %6.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>The presentation holds more text than this kind of file keeps (%1 shapes with text, %2 paragraphs, %3 pieces of text, and %4 letters in all). The notes of slide %5 are saved without their text.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -12208,7 +12233,7 @@ Download it from %2 now? (%3, once.)</source>
 <context>
     <name>PptxImport</name>
     <message>
-        <location filename="../apps/deck/io/pptximport.cpp" line="+378"/>
+        <location filename="../apps/deck/io/pptximport.cpp" line="+376"/>
         <source>Only the first %1 comments and replies of the file are read.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -12285,7 +12310,7 @@ Download it from %2 now? (%3, once.)</source>
     </message>
     <message>
         <location line="+1"/>
-        <source>The file holds more than %1 runs of text in all; the rest are left out.</source>
+        <source>The file holds more than %1 pieces of text in all; the rest are left out.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -39327,7 +39352,7 @@ The file can&apos;t be read.</source>
     <message>
         <location line="+1"/>
         <location line="+22"/>
-        <location filename="../apps/deck/app/deckwindow_info.cpp" line="+140"/>
+        <location filename="../apps/deck/app/deckwindow_info.cpp" line="+146"/>
         <location filename="../apps/deck/app/deckwindow_output.cpp" line="+1"/>
         <location line="+22"/>
         <source>Slides</source>
@@ -39474,7 +39499,7 @@ The file can&apos;t be read.</source>
         <location line="+1"/>
         <location line="+25"/>
         <location line="+1"/>
-        <location filename="../apps/deck/app/deckwindow_save.cpp" line="+424"/>
+        <location filename="../apps/deck/app/deckwindow_save.cpp" line="+427"/>
         <source>Open</source>
         <translation type="unfinished"></translation>
     </message>
@@ -40519,7 +40544,7 @@ The file can&apos;t be read.</source>
         <location line="+2"/>
         <location line="+4"/>
         <location line="+251"/>
-        <location filename="../apps/deck/app/deckwindow_info.cpp" line="+385"/>
+        <location filename="../apps/deck/app/deckwindow_info.cpp" line="+387"/>
         <source>Compare</source>
         <translation type="unfinished"></translation>
     </message>
@@ -40949,7 +40974,8 @@ The file can&apos;t be read.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../apps/deck/app/deckwindow_email.cpp" line="+68"/>
+        <location filename="../apps/deck/app/deckwindow_email.cpp" line="+67"/>
+        <location line="+1"/>
         <location line="+3"/>
         <location line="+25"/>
         <source>Email</source>
@@ -40985,8 +41011,8 @@ The file can&apos;t be read.</source>
         <location line="+7"/>
         <location filename="../apps/deck/app/deckwindow_output.cpp" line="-93"/>
         <location line="+216"/>
-        <location filename="../apps/deck/app/deckwindow_save.cpp" line="-243"/>
-        <location line="+117"/>
+        <location filename="../apps/deck/app/deckwindow_save.cpp" line="-246"/>
+        <location line="+118"/>
         <source>%1 couldn&apos;t save &quot;%2&quot;.
 %3%4</source>
         <translation type="unfinished"></translation>
@@ -41960,17 +41986,18 @@ The file can&apos;t be read.</source>
     <message>
         <location filename="../apps/deck/app/deckwindow.cpp" line="+0"/>
         <location filename="../apps/deck/app/deckwindow_outline.cpp" line="+9"/>
-        <location filename="../apps/deck/app/deckwindow_save.cpp" line="-247"/>
+        <location filename="../apps/deck/app/deckwindow_save.cpp" line="-248"/>
         <location line="+113"/>
-        <location line="+80"/>
+        <location line="+81"/>
         <location line="+1"/>
         <location line="+53"/>
         <location line="+3"/>
+        <location line="+24"/>
         <source>Save</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../apps/deck/app/deckwindow_save.cpp" line="-249"/>
+        <location filename="../apps/deck/app/deckwindow_save.cpp" line="-274"/>
         <location line="+73"/>
         <source>Save As</source>
         <translation type="unfinished"></translation>
@@ -42074,6 +42101,7 @@ The file can&apos;t be read.</source>
         <location line="+56"/>
         <location line="+3"/>
         <location filename="../apps/deck/app/deckwindow_save.cpp" line="+8"/>
+        <location line="+159"/>
         <source>Save a Copy</source>
         <translation type="unfinished"></translation>
     </message>
@@ -42090,24 +42118,25 @@ The file can&apos;t be read.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../apps/deck/app/deckwindow_save.cpp" line="+16"/>
+        <location filename="../apps/deck/app/deckwindow_save.cpp" line="-143"/>
         <source>The macros in this presentation aren&apos;t saved, because a .%1 file can&apos;t hold them.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+17"/>
         <location line="+3"/>
+        <location line="+3"/>
         <source>Save as Template</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="-1"/>
         <source>Saved &quot;%1&quot; in My Templates.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../apps/deck/app/deckwindow_outline.cpp" line="-13"/>
-        <location filename="../apps/deck/app/deckwindow_save.cpp" line="+57"/>
+        <location filename="../apps/deck/app/deckwindow_save.cpp" line="+58"/>
         <source>A copy can&apos;t be saved over &quot;%1&quot;. Choose another name.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -42123,22 +42152,22 @@ The file can&apos;t be read.</source>
     </message>
     <message>
         <location filename="../apps/deck/app/deckwindow_output.cpp" line="-74"/>
-        <location filename="../apps/deck/app/deckwindow_save.cpp" line="+16"/>
+        <location filename="../apps/deck/app/deckwindow_save.cpp" line="+17"/>
         <source>Saved %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../apps/deck/app/deckwindow_save.cpp" line="-182"/>
+        <location filename="../apps/deck/app/deckwindow_save.cpp" line="-184"/>
         <source>Markdown Outline (*.md)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+77"/>
+        <location line="+78"/>
         <source>some animations (motion paths, effects that wait for a click on an object, and effects on single paragraphs: the file has them, but they are lost when it is opened here again)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+106"/>
+        <location line="+107"/>
         <source>Saved %1. Left out, as this kind of file can&apos;t hold it: %2</source>
         <translation type="unfinished"></translation>
     </message>
@@ -42150,7 +42179,7 @@ The file can&apos;t be read.</source>
         </translation>
     </message>
     <message>
-        <location line="+22"/>
+        <location line="+23"/>
         <source>This presentation is protected with a password, so no recovery copy is kept of it. Save it to keep your work.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -42468,7 +42497,7 @@ The file can&apos;t be read.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../apps/deck/app/deckwindow_info.cpp" line="-365"/>
+        <location filename="../apps/deck/app/deckwindow_info.cpp" line="-367"/>
         <location filename="../apps/deck/app/deckwindow_show.cpp" line="+10"/>
         <source>Objects</source>
         <translation type="unfinished"></translation>
@@ -44028,10 +44057,11 @@ The file can&apos;t be read.</source>
     </message>
     <message>
         <location line="+189"/>
-        <location line="+11"/>
+        <location line="+12"/>
         <location line="+5"/>
-        <location line="+17"/>
-        <location filename="../apps/deck/app/deckwindow_save.cpp" line="-126"/>
+        <location line="+4"/>
+        <location line="+14"/>
+        <location filename="../apps/deck/app/deckwindow_save.cpp" line="-127"/>
         <source>Version History</source>
         <translation type="unfinished"></translation>
     </message>
@@ -44041,7 +44071,13 @@ The file can&apos;t be read.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../apps/deck/app/deckwindow_info.cpp" line="-207"/>
+        <location filename="../apps/deck/app/deckwindow_info.cpp" line="-417"/>
+        <source>Left out of %1, as this kind of file can&apos;t hold it:
+%2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+208"/>
         <source>Comments</source>
         <translation type="unfinished"></translation>
     </message>
@@ -44158,7 +44194,7 @@ The file can&apos;t be read.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+30"/>
+        <location line="+31"/>
         <location line="+5"/>
         <source>The version couldn&apos;t be kept.
 %1</source>
@@ -44172,6 +44208,11 @@ The file can&apos;t be read.</source>
     <message>
         <location line="+4"/>
         <source>Kept a version of %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>the version</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -44223,7 +44264,7 @@ The file can&apos;t be read.</source>
     </message>
     <message>
         <location line="-3"/>
-        <location filename="../apps/deck/app/deckwindow_save.cpp" line="-85"/>
+        <location filename="../apps/deck/app/deckwindow_save.cpp" line="-86"/>
         <location line="+30"/>
         <source>presentation</source>
         <translation type="unfinished"></translation>
@@ -44335,6 +44376,12 @@ The file can&apos;t be read.</source>
     </message>
     <message>
         <location line="+18"/>
+        <source>Left out of the presentation, as this kind of file can&apos;t hold it:
+%1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
         <source>The macros in this presentation aren&apos;t saved, because a .pptx file can&apos;t hold them.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -59801,7 +59848,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+20"/>
+        <location line="+24"/>
         <source>worksheets and other embedded objects (the .pub format keeps the picture each one shows, not the object, so it can&apos;t be edited there)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -59818,6 +59865,11 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
     <message>
         <location line="+1"/>
         <source>hidden objects (the .pub format can&apos;t keep them hidden, so they are visible the next time it opens)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>the text fit of linked text boxes (the .pub format can&apos;t keep it for boxes that are linked, and the text itself is kept)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

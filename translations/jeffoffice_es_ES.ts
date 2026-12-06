@@ -864,10 +864,6 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">El fichero contiene más de %1 párrafos de texto en total; el resto se ha omitido.</translation>
     </message>
     <message>
-        <source>The file holds more than %1 runs of text in all; the rest are left out.</source>
-        <translation type="unfinished">El fichero contiene más de %1 fragmentos de texto en total; el resto se ha omitido.</translation>
-    </message>
-    <message>
         <source>The file holds more than %1 letters of text in all; the rest are left out.</source>
         <translation type="unfinished">El fichero contiene más de %1 caracteres de texto en total; el resto se ha omitido.</translation>
     </message>

@@ -246,7 +246,7 @@
 <context>
     <name>PptxImport</name>
     <message numerus="yes">
-        <location filename="../apps/deck/io/pptximport.cpp" line="+2206"/>
+        <location filename="../apps/deck/io/pptximport.cpp" line="+2204"/>
         <source>This file has more chart workbooks than %1 keeps (%2 in all, or %3 MB of them), so %n chart(s) past that keep only the numbers they show.</source>
         <translation>
             <numerusform>This file has more chart workbooks than %1 keeps (%2 in all, or %3 MB of them), so %n chart past that keeps only the numbers it shows.</numerusform>
@@ -630,7 +630,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../apps/deck/app/deckwindow_save.cpp" line="+331"/>
+        <location filename="../apps/deck/app/deckwindow_save.cpp" line="+333"/>
         <source>Saved %1, but %n object(s) can&apos;t be saved in this kind of file yet.</source>
         <translation>
             <numerusform>Saved %1, but %n object can&apos;t be saved in this kind of file yet.</numerusform>
@@ -638,7 +638,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../apps/deck/app/deckwindow_info.cpp" line="+318"/>
+        <location filename="../apps/deck/app/deckwindow_info.cpp" line="+324"/>
         <source>Author field on %n slide(s)</source>
         <translation>
             <numerusform>Author field on %n slide</numerusform>
