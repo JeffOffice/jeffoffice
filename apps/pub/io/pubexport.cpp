@@ -852,7 +852,7 @@ private:
     QVector<int> m_tableTextIds;
     QSet<int> m_notHyphenated;   // stories without automatic hyphenation
     QHash<int, quint32> m_hyphenZone;   // story -> hyphenation zone (EMU) when not the default 0.25 in
-    QHash<int, int> m_autofit;    // story -> text fit (TextItem::Autofit) of its first box
+    QHash<int, int> m_autofit;    // story -> text fit (TextItem::Autofit) of a lone box
     QVector<QByteArray> m_cellFormats;
 
     // Pictures: one drawing-store entry per image (numbered from 1), its
@@ -1723,7 +1723,7 @@ QByteArray PubWriter::write(QStringList *skipped)
             addStory(tid, sd);
             if (!t->hyphenate) m_notHyphenated << tid;
             if (const quint32 zone = quint32(emu(std::clamp(t->hyphenZone, 0.0, 720.0))); zone != 228600) m_hyphenZone[tid] = zone;
-            if (t->autofit != TextItem::NoAutofit) m_autofit[tid] = t->autofit;
+            if (t->autofit != TextItem::NoAutofit && t->nextId.isEmpty()) m_autofit[tid] = t->autofit;
             QVector<Frame> frames;
             QSet<QString> seen;
             for (const TextItem *box = t; box && !seen.contains(box->id);) {
@@ -3258,11 +3258,15 @@ QStringList publisherFileLosses(const Document &doc, const QString &kind)
 QStringList publisherLosses(const Document &doc)
 {
     QStringList phrases;
-    bool anyHidden = false, anyAlt = false, anyObjectLink = false;
+    bool anyHidden = false, anyAlt = false, anyObjectLink = false, anyChainFit = false;
     doc.forEachItem([&](Item *it, int, const QString &) {
         anyHidden = anyHidden || it->hidden;
         anyAlt = anyAlt || !it->altText.isEmpty() || !it->altTitle.isEmpty() || it->decorative;
         anyObjectLink = anyObjectLink || !it->hyperlink.isEmpty() || !it->hoverLink.isEmpty();
+        if (!anyChainFit && it->type() == ItemType::Text) {
+            auto *t = static_cast<const TextItem *>(it);
+            anyChainFit = t->autofit != TextItem::NoAutofit && (!t->nextId.isEmpty() || doc.prevFrame(t->id));
+        }
     });
     bool anyWorksheet = false;
     auto objectsOn = [&](const PageBase &page) {
@@ -3275,6 +3279,7 @@ QStringList publisherLosses(const Document &doc)
     if (anyAlt) phrases << QCoreApplication::translate("jp::PubExport", "the alternative text of objects, and which objects are marked as decoration");
     if (anyObjectLink) phrases << QCoreApplication::translate("jp::PubExport", "links on objects and on mouse-over (links in text are kept)");
     if (anyHidden) phrases << QCoreApplication::translate("jp::PubExport", "hidden objects (the .pub format can't keep them hidden, so they are visible the next time it opens)");
+    if (anyChainFit) phrases << QCoreApplication::translate("jp::PubExport", "the text fit of linked text boxes (the .pub format can't keep it for boxes that are linked, and the text itself is kept)");
     phrases << publisherListLosses(doc);
     phrases << publisherFileLosses(doc, QStringLiteral(".pub"));
     if (!doc.merge.isEmpty()) phrases << QCoreApplication::translate("jp::PubExport", "the mail merge list, and which of its recipients are left out");

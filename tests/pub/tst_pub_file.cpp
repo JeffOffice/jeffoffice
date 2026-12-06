@@ -3,6 +3,7 @@
 #include "../withdialog.h"
 #include "doc/doc.h"
 #include "core/mergeextras.h"
+#include "app/lossywarning.h"
 #include "io/importers.h"
 #include "odt/odt.h"
 #include <QJsonArray>
@@ -2032,43 +2033,71 @@ void PubFileTests::pubAutofitSetting()
 }
 
 
-// The fit is the story's in a .pub file, and a chain of linked boxes is one story: saving and opening through the window keeps Best Fit (and the other fits) on every box
-// of the chain, as it does for a lone box, and nothing is left out that the compatibility notice would have to say.
-void PubFileTests::aLinkedChainKeepsItsTextFitInAPubFile()
+// A .pub file has no text fit for a chain of linked boxes (the other program applies one to the whole story and gathers the text into the first box), so the fit of a linked
+// box is not written, the text still flows through every box, and the loss is told in the save dialog, the status bar, and Check Compatibility; a chain with no fit says nothing.
+void PubFileTests::aLinkedChainsTextFitIsToldNotKeptInAPubFile()
 {
     using namespace jp;
-    const TextItem::Autofit fits[] = {TextItem::BestFit, TextItem::ShrinkOnOverflow, TextItem::GrowBox};
-    for (const TextItem::Autofit fit : fits) {
+    const QString word = QStringLiteral("A chain of linked boxes. ");
+    // fits for the three boxes: all set, only the middle one, none
+    const QVector<QVector<int>> cases{{TextItem::BestFit, TextItem::BestFit, TextItem::BestFit}, {TextItem::NoAutofit, TextItem::ShrinkOnOverflow, TextItem::NoAutofit},
+                                      {TextItem::NoAutofit, TextItem::NoAutofit, TextItem::NoAutofit}};
+    for (const QVector<int> &fits : cases) {
+        const bool told = fits[1] != TextItem::NoAutofit;
         auto doc = Document::blank(QSizeF(612, 792));
-        const QString story = doc->createStory(QStringLiteral("A chain of linked boxes. ").repeated(40));
+        const QString story = doc->createStory(word.repeated(60));
         QVector<std::shared_ptr<TextItem>> boxes;
         for (int i = 0; i < 3; ++i) {
             auto t = std::make_shared<TextItem>();
             t->rect = QRectF(72, 72 + 200 * i, 220, 150);
             t->storyId = story;
-            t->autofit = fit;
+            t->autofit = TextItem::Autofit(fits[i]);
             if (i) boxes.last()->nextId = t->id;
             boxes << t;
             doc->pages[0]->items.push_back(t);
         }
+        auto has = [](const QStringList &lost) {
+            for (const QString &l : lost)
+                if (l.contains(QLatin1String("ext fit of linked"))) return true;
+            return false;
+        };
+        QCOMPARE(has(publisherLosses(*doc)), told);
         QTemporaryDir dir;
         const QString path = dir.filePath(QStringLiteral("chain.pub"));
         {
             MainWindow w;
             w.editor()->setDocument(std::move(doc));
-            QVERIFY(w.saveTo(path));
-            for (const QString &l : publisherLosses(*w.editor()->doc())) QVERIFY2(!l.contains(QLatin1String("fit")), qPrintable(l));
+            QCOMPARE(has(publisherLosses(*w.editor()->doc())), told);
+            bool dialogSaid = false;
+            setLossyStandIn([&](const LossyAsk &ask, bool *) {
+                dialogSaid = has(ask.lost);
+                return LossyChoice::SaveAnyway;
+            });
+            const bool saved = w.saveTo(path);
+            setLossyStandIn({});
+            QVERIFY(saved);
+            QCOMPARE(dialogSaid, told);
+            QCOMPARE(w.statusBar()->currentMessage().contains(QLatin1String("ext fit of linked")), told);
         }
         MainWindow back;
         QVERIFY(back.openFile(path));
+        QCOMPARE(has(publisherLosses(*back.editor()->doc())), false);
         int linked = 0, fitted = 0;
-        for (const auto &it : back.editor()->doc()->pages[0]->items)
+        const jp::Document &d = *back.editor()->doc();
+        const TextItem *head = nullptr;
+        for (const auto &it : d.pages[0]->items)
             if (auto *t = dynamic_cast<TextItem *>(it.get())) {
                 linked += !t->nextId.isEmpty();
-                fitted += t->autofit == fit;
+                fitted += t->autofit != TextItem::NoAutofit;
+                if (!d.prevFrame(t->id)) head = t;
             }
         QCOMPARE(linked, 2);
-        QCOMPARE(fitted, 3);
+        QCOMPARE(fitted, 0);
+        QVERIFY(head);
+        LayoutCache cache;
+        const auto fl = cache.textFrame(d, *head, 1, RenderOptions());
+        QVERIFY(fl.layout);
+        for (int box = 0; box < 3; ++box) QVERIFY2(!fl.layout->lineInfo(box).isEmpty(), qPrintable(QString::number(box)));
     }
 }
 
