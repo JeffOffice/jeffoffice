@@ -119,6 +119,7 @@ private Q_SLOTS:
     void pubTextIndexChains();
     void pub2000ScratchIsNotAPage();
     void pubAutofitSetting();
+    void aLinkedChainKeepsItsTextFitInAPubFile();
     void pubWriterRoundTrip();
     void pubWriterTextArt();
     void pubTextArtPatternFill();

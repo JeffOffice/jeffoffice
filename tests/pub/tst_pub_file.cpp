@@ -2032,6 +2032,47 @@ void PubFileTests::pubAutofitSetting()
 }
 
 
+// The fit is the story's in a .pub file, and a chain of linked boxes is one story: saving and opening through the window keeps Best Fit (and the other fits) on every box
+// of the chain, as it does for a lone box, and nothing is left out that the compatibility notice would have to say.
+void PubFileTests::aLinkedChainKeepsItsTextFitInAPubFile()
+{
+    using namespace jp;
+    const TextItem::Autofit fits[] = {TextItem::BestFit, TextItem::ShrinkOnOverflow, TextItem::GrowBox};
+    for (const TextItem::Autofit fit : fits) {
+        auto doc = Document::blank(QSizeF(612, 792));
+        const QString story = doc->createStory(QStringLiteral("A chain of linked boxes. ").repeated(40));
+        QVector<std::shared_ptr<TextItem>> boxes;
+        for (int i = 0; i < 3; ++i) {
+            auto t = std::make_shared<TextItem>();
+            t->rect = QRectF(72, 72 + 200 * i, 220, 150);
+            t->storyId = story;
+            t->autofit = fit;
+            if (i) boxes.last()->nextId = t->id;
+            boxes << t;
+            doc->pages[0]->items.push_back(t);
+        }
+        QTemporaryDir dir;
+        const QString path = dir.filePath(QStringLiteral("chain.pub"));
+        {
+            MainWindow w;
+            w.editor()->setDocument(std::move(doc));
+            QVERIFY(w.saveTo(path));
+            for (const QString &l : publisherLosses(*w.editor()->doc())) QVERIFY2(!l.contains(QLatin1String("fit")), qPrintable(l));
+        }
+        MainWindow back;
+        QVERIFY(back.openFile(path));
+        int linked = 0, fitted = 0;
+        for (const auto &it : back.editor()->doc()->pages[0]->items)
+            if (auto *t = dynamic_cast<TextItem *>(it.get())) {
+                linked += !t->nextId.isEmpty();
+                fitted += t->autofit == fit;
+            }
+        QCOMPARE(linked, 2);
+        QCOMPARE(fitted, 3);
+    }
+}
+
+
 // Saving as .pub: pages, formatted text boxes, rectangles and ovals
 // come back through the independent .pub reader (libmspub).
 void PubFileTests::pubWriterRoundTrip()

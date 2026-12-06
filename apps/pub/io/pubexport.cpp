@@ -852,7 +852,7 @@ private:
     QVector<int> m_tableTextIds;
     QSet<int> m_notHyphenated;   // stories without automatic hyphenation
     QHash<int, quint32> m_hyphenZone;   // story -> hyphenation zone (EMU) when not the default 0.25 in
-    QHash<int, int> m_autofit;    // story -> text fit (TextItem::Autofit) of a lone box
+    QHash<int, int> m_autofit;    // story -> text fit (TextItem::Autofit) of its first box
     QVector<QByteArray> m_cellFormats;
 
     // Pictures: one drawing-store entry per image (numbered from 1), its
@@ -1723,7 +1723,7 @@ QByteArray PubWriter::write(QStringList *skipped)
             addStory(tid, sd);
             if (!t->hyphenate) m_notHyphenated << tid;
             if (const quint32 zone = quint32(emu(std::clamp(t->hyphenZone, 0.0, 720.0))); zone != 228600) m_hyphenZone[tid] = zone;
-            if (t->autofit != TextItem::NoAutofit && t->nextId.isEmpty()) m_autofit[tid] = t->autofit;
+            if (t->autofit != TextItem::NoAutofit) m_autofit[tid] = t->autofit;
             QVector<Frame> frames;
             QSet<QString> seen;
             for (const TextItem *box = t; box && !seen.contains(box->id);) {
