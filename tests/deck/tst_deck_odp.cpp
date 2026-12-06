@@ -3895,6 +3895,7 @@ private Q_SLOTS:
         f.write(objectDeck(objectFrame(QStringLiteral("Object 1"), true, 0) + objectFrame(QStringLiteral("Object 2"), false, 1), parts, types));
         f.close();
         DeckWindow w;
+        w.setNotifier([](const QString &, const QString &) {});   // (a save that leaves something out says so in a notice)
         QVERIFY(w.openFile(odp));
         QVERIFY(w.saveTo(pptx, true));
         QMap<QString, QByteArray> zip;

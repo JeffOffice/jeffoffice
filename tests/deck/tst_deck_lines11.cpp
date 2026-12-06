@@ -2021,6 +2021,7 @@ private Q_SLOTS:
         QTemporaryDir dir;
         QVERIFY(dir.isValid());
         DeckWindow w;
+        w.setNotifier([](const QString &, const QString &) {});   // (a save that leaves something out says so in a notice)
         w.resize(1200, 800);
         w.show();
         w.editor()->setDocument(Document::blank(QSizeF(960, 540)));
@@ -2094,6 +2095,7 @@ private Q_SLOTS:
             for (const char *which : {"object", "target"}) {
                 const QString label = QString::fromLatin1(merge ? "merge " : "delete ") + QLatin1String(which);
                 DeckWindow w;
+                w.setNotifier([](const QString &, const QString &) {});   // (a save that leaves something out says so in a notice)
                 w.resize(1200, 800);
                 w.show();
                 w.editor()->setDocument(Document::blank(QSizeF(960, 540)));
