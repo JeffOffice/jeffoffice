@@ -3070,7 +3070,7 @@
         },
         {
          "status": "partly",
-         "text": "822b42ba14744d836796758434b90b25f62c4d9a73056f4936728429defd355b"
+         "text": "b0400ca47fbc30057f61debfdb396911882e1e103f98bb4717959d1bba2d362c"
         }
        ]
       },
@@ -6589,7 +6589,7 @@
         },
         {
          "status": "partly",
-         "text": "69c657d5fe4e996e50f8f21c1963a9c12346b9b19a405b033341ae3e4c84c6dd"
+         "text": "76d1eada359ea2f3f2295536bc09ad72ae54eed1e514fee9029a0d6e9c18ee5e"
         }
        ]
       },
@@ -16461,18 +16461,6 @@
     "fr": ""
    }
   },
-  "69c657d5fe4e996e50f8f21c1963a9c12346b9b19a405b033341ae3e4c84c6dd": {
-   "drop": false,
-   "en": "Insert a range or chart from a saved JeffCrunch workbook into the text as an object, and edit a worksheet object in place with a double click or `Enter`.",
-   "es": "Inserte en el texto, como objeto, un rango o un gráfico de un libro de JeffCrunch guardado, y edite un objeto de hoja en su lugar con doble clic o con `Enter`.",
-   "fr": "Insérez dans le texte, comme objet, une plage ou un graphique d’un classeur JeffCrunch enregistré, et modifiez un objet de feuille sur place par double-clic ou avec `Entrée`.",
-   "soon": {
-    "drop": false,
-    "en": "Spreadsheet under Tables: create a new blank worksheet",
-    "es": "Hoja de cálculo en Tablas: crear una hoja nueva en blanco",
-    "fr": "Feuille de calcul sous Tableaux : créer une nouvelle feuille vierge"
-   }
-  },
   "69cb156d7a8423c5acdfe36ad6f884bbb3ef3590f20f97b6cf6b80b4718cd922": {
    "drop": false,
    "en": "Read Aloud speaks the selected cells row by row with the system’s voices, and highlights the cell being read. With one cell selected, it reads to the end of the sheet, stopping after 20,000 cells. An edit or a sheet switch stops it.",
@@ -17361,6 +17349,18 @@
     "fr": ""
    }
   },
+  "76d1eada359ea2f3f2295536bc09ad72ae54eed1e514fee9029a0d6e9c18ee5e": {
+   "drop": false,
+   "en": "Insert a new blank worksheet in the text by picking its columns and rows on a grid up to 10 by 8, and edit it in place with the name box and formula bar. Insert a worksheet from the clipboard, or a range or chart of a saved JeffCrunch workbook, which opens in JeffCrunch by a double click.",
+   "es": "Inserte en el texto una hoja de cálculo nueva y en blanco eligiendo sus columnas y filas en una cuadrícula de hasta 10 por 8, y edítela en el mismo lugar con el cuadro de nombres y la barra de fórmulas. Inserte una hoja de cálculo desde el portapapeles, o un rango o gráfico de un libro guardado de JeffCrunch, que se abre en JeffCrunch con un doble clic.",
+   "fr": "Insérez dans le texte une nouvelle feuille de calcul vide en choisissant ses colonnes et ses lignes sur une grille allant jusqu’à 10 sur 8, et modifiez-la sur place avec la zone de nom et la barre de formule. Insérez une feuille de calcul depuis le presse-papiers, ou une plage ou un graphique d’un classeur JeffCrunch enregistré, qui s’ouvre dans JeffCrunch par un double-clic.",
+   "soon": {
+    "drop": false,
+    "en": "Worksheet formatting commands: font, color, and number format",
+    "es": "Comandos de formato de hoja de cálculo: fuente, color y formato de número",
+    "fr": "Commandes de mise en forme de feuille de calcul : police, couleur et format de nombre"
+   }
+  },
   "7719cbc962fdbf2063b9f162258a409339f5b63b694b5f978553f614d3c534fe": {
    "drop": false,
    "en": "Paragraph shading and borders from a file are drawn.",
@@ -18139,18 +18139,6 @@
     "en": "",
     "es": "",
     "fr": ""
-   }
-  },
-  "822b42ba14744d836796758434b90b25f62c4d9a73056f4936728429defd355b": {
-   "drop": false,
-   "en": "Put a range or chart of a saved JeffCrunch workbook on a slide as an object, shown as its picture and opened in JeffCrunch by a double-click.",
-   "es": "Coloque un rango o un gráfico de un libro de JeffCrunch guardado en una diapositiva como objeto, mostrado como su imagen y abierto en JeffCrunch con doble clic.",
-   "fr": "Placez une plage ou un graphique d’un classeur JeffCrunch enregistré sur une diapositive comme objet, affiché sous forme d’image et ouvert dans JeffCrunch par un double-clic.",
-   "soon": {
-    "drop": false,
-    "en": "New blank worksheet",
-    "es": "Hoja de cálculo nueva en blanco",
-    "fr": "Nouvelle feuille de calcul vierge"
    }
   },
   "824a6c6244a02f75b540ed28e995e97662cb86384740711a85d3b2a3c90244ab": {
@@ -21170,6 +21158,18 @@
    "en": "Set the header, date, page number, and footer for notes and handouts in the Notes and Handouts tab of the Header and Footer window.",
    "es": "Defina el encabezado, la fecha, el número de página y el pie de página de las notas y los folletos en la pestaña Notas y folletos de la ventana Encabezado y pie de página.",
    "fr": "Définissez l’en-tête, la date, le numéro de page et le pied de page des notes et des documents dans l’onglet Notes et documents de la fenêtre En-tête et pied de page.",
+   "soon": {
+    "drop": true,
+    "en": "",
+    "es": "",
+    "fr": ""
+   }
+  },
+  "b0400ca47fbc30057f61debfdb396911882e1e103f98bb4717959d1bba2d362c": {
+   "drop": false,
+   "en": "Insert a new blank worksheet on a slide by picking its columns and rows on a grid up to 10 by 8, then type in it right away. Insert a worksheet from the clipboard, or a range or chart of a saved JeffCrunch workbook, which opens in JeffCrunch by a double click.",
+   "es": "Inserte en una diapositiva una hoja de cálculo nueva y en blanco eligiendo sus columnas y filas en una cuadrícula de hasta 10 por 8, y escriba en ella de inmediato. Inserte una hoja de cálculo desde el portapapeles, o un rango o gráfico de un libro guardado de JeffCrunch, que se abre en JeffCrunch con un doble clic.",
+   "fr": "Insérez sur une diapositive une nouvelle feuille de calcul vide en choisissant ses colonnes et ses lignes sur une grille allant jusqu’à 10 sur 8, puis saisissez-y des données aussitôt. Insérez une feuille de calcul depuis le presse-papiers, ou une plage ou un graphique d’un classeur JeffCrunch enregistré, qui s’ouvre dans JeffCrunch par un double-clic.",
    "soon": {
     "drop": true,
     "en": "",
