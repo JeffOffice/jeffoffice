@@ -115,6 +115,13 @@ void writeShape(QXmlStreamWriter &w, const Item &item, DrawingWriteContext &ctx,
 // A story as a:p paragraphs with their a:pPr and runs with their a:rPr
 // (inside a p:txBody or a:txBody the caller starts, after its a:bodyPr).
 void writeParagraphs(QXmlStreamWriter &w, const QTextDocument *doc, DrawingWriteContext &ctx);
+// What a reader of what writeParagraphs writes has left to take (the paragraphs, runs, and letters of its budget: office/drawingml.h). takeWrittenText takes from it what writeParagraphs
+// writes for `doc` (one empty paragraph for none), as the reader does, in the same order; false at the first thing the reader would leave out (what was taken before it stays taken).
+// `hasText` is set when the text has a letter or a field in a run, which makes the body a story of its own for the reader.
+struct WrittenTextLeft {
+    qint64 paragraphs = 0, runs = 0, letters = 0;
+};
+bool takeWrittenText(const QTextDocument *doc, WrittenTextLeft &left, bool *hasText = nullptr);
 void writeFill(QXmlStreamWriter &w, const Fill &fill, DrawingWriteContext &ctx);
 void writeLine(QXmlStreamWriter &w, const Stroke &stroke, DrawingWriteContext &ctx);
 // The preset geometry name for a shape id of the shape library, the

@@ -36,8 +36,8 @@ namespace {
 
 // A stranger's file: no more than this many paragraphs, runs, or letters in a body. The most of any body in the sample decks are 26 paragraphs, 78 runs,
 // and 1,258 letters; these are 385, 256, and 1,590 times that. (All the bodies of an import together are held to its DrawingBudget as well.)
-constexpr int kMaxParagraphs = 10000, kMaxRuns = 20000;
-constexpr qsizetype kMaxText = 2000000;
+constexpr int kMaxParagraphs = kMostBodyParagraphs, kMaxRuns = kMostBodyRuns;
+constexpr qsizetype kMaxText = kMostBodyLetters;
 constexpr int kLevels = 9;
 // Qt adds a block to a list in time proportional to the list's length (every block of the list is marked changed), so a run of one bullet or
 // numbering longer than this goes on in another list of the same kind, numbered on from where the one before ended. The longest list in the

@@ -563,4 +563,60 @@ void writeParagraphs(QXmlStreamWriter &w, const QTextDocument *doc, DrawingWrite
     for (QTextBlock b = doc->begin(); b.isValid(); b = b.next()) writeParagraph(w, b, ctx);
 }
 
+// Whether writeField writes a field of this code as a field (and not as nothing).
+static bool fieldIsWritten(const QString &code)
+{
+    if (code == QLatin1String("page")) return true;
+    if (code.startsWith(QLatin1String("fld:"))) return !engineFieldType(code).isEmpty();
+    const QString kind = splitDateFieldCode(code).kind;
+    return kind == QLatin1String("date") || kind == QLatin1String("time") || kind == QLatin1String("datetime");
+}
+
+bool takeWrittenText(const QTextDocument *doc, WrittenTextLeft &left, bool *hasText)
+{
+    // (the reader asks for room before each paragraph: a paragraph that comes when the runs or the letters are used up is not read, empty or not)
+    auto paragraph = [&] {
+        if (left.paragraphs <= 0 || left.runs <= 0 || left.letters <= 0) return false;
+        --left.paragraphs;
+        return true;
+    };
+    // (a run, a line break, or a field: the reader takes one run for each, and keeps as many letters as are left)
+    auto unit = [&](qint64 letters, bool text) {
+        if (left.runs <= 0) return false;
+        --left.runs;
+        if (text && hasText) *hasText = true;
+        if (letters > left.letters) return false;
+        left.letters -= letters;
+        return true;
+    };
+    if (!doc) return paragraph();
+    for (QTextBlock b = doc->begin(); b.isValid(); b = b.next()) {
+        if (!paragraph()) return false;
+        for (auto it = b.begin(); !it.atEnd(); ++it) {
+            const QTextFragment f = it.fragment();
+            if (!f.isValid()) continue;
+            const QString field = f.charFormat().stringProperty(tp::Field);
+            QString pending;
+            // (as writeFragment: text between breaks and fields is one run, written when it is not empty once cleaned)
+            auto flush = [&] {
+                const QString t = clean(pending);
+                pending.clear();
+                return t.isEmpty() || unit(t.size(), true);
+            };
+            for (const QChar c : f.text()) {
+                if (c == QChar(QChar::LineSeparator)) {
+                    if (!flush() || !unit(1, false)) return false;
+                } else if (c == QChar(QChar::ObjectReplacementCharacter)) {
+                    if (!flush()) return false;
+                    if (!field.isEmpty() && fieldIsWritten(field) && !unit(1, true)) return false;
+                } else {
+                    pending += c;
+                }
+            }
+            if (!flush()) return false;
+        }
+    }
+    return true;
+}
+
 } // namespace jp::office

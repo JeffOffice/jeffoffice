@@ -23,6 +23,14 @@ class QTextDocument;
 
 namespace jp::office {
 
+// What the reader of a presentation takes of text, in one place so that the writer holds a save to the same numbers. The sample decks' largest hold 397 shapes with text, 790
+// paragraphs, 666 runs, and 18,542 letters in all, and their fullest slides 49 shapes with text and 2,056 letters: the file's are 76, 380, 750, and 1,080 times as many, a page's
+// (a slide, a layout, or a master) 20 and 49 times as many. A text body (one shape's) keeps at most kMostBodyParagraphs, kMostBodyRuns, and kMostBodyLetters.
+constexpr qint64 kMostFileStories = 30000, kMostFileParagraphs = 300000, kMostFileRuns = 500000, kMostFileLetters = 20000000;
+constexpr qint64 kMostPageStories = 1000, kMostPageParagraphs = 10000, kMostPageRuns = 20000, kMostPageLetters = 100000;
+constexpr int kMostBodyParagraphs = 10000, kMostBodyRuns = 20000;
+constexpr qsizetype kMostBodyLetters = 2000000;
+
 // What a whole import may keep of each kind of thing, shared by every read of
 // it (DrawingContext::budget), however the file spreads them over parts it
 // lists, or lists again: a read takes what it keeps, and leaves out what is

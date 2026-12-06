@@ -16,6 +16,7 @@
 // table becomes a table (TableItem).
 
 #include "core/document.h"
+#include "office/drawingml.h"
 #include "office/drawingml_table.h"
 #include "office/package.h"
 
@@ -42,10 +43,13 @@ std::unique_ptr<Document> importPresentationPackage(const office::Package &pkg, 
 // Counted since the program began on this thread, for tests of cost: the placeholders of layouts and masters looked at to match the placeholders of slides to them (each once
 // to be indexed, and a few lookups for each placeholder asked about; a list gone through for each would count its length each time).
 // What a file of the open presentation format is read to, and what a save of one is held to (so that a file the program writes is read again whole): the objects and
-// table cells of the whole file and of one slide, and the parts of a package. A test lowers them (setPptxLimits) and puts them back (resetPptxLimits).
+// table cells and text of the whole file and of one slide, and the parts of a package. A test lowers them (setPptxLimits) and puts them back (resetPptxLimits).
 struct PptxLimits {
     qint64 objects = 200000, cells = 50000, pageObjects = 20000, pageCells = office::kMostTableCells + office::kTableCellsCost;
     int parts = office::kMostPartsRead;
+    // The text of the whole file and of one slide: shapes with text, paragraphs, runs (pieces of text with a look of their own, line breaks, and fields), and letters (office/drawingml.h).
+    qint64 stories = office::kMostFileStories, paragraphs = office::kMostFileParagraphs, runs = office::kMostFileRuns, letters = office::kMostFileLetters;
+    qint64 pageStories = office::kMostPageStories, pageParagraphs = office::kMostPageParagraphs, pageRuns = office::kMostPageRuns, pageLetters = office::kMostPageLetters;
 };
 PptxLimits pptxLimits();
 void setPptxLimits(const PptxLimits &limits);

@@ -2219,6 +2219,42 @@ private Q_SLOTS:
         recovery::setRoot(QString());
     }
 
+    // A save through the window tells of the text a slide has more of than its reader takes (limit lowered here), and writes what it said: three shapes with text fit, a fourth is left out and counted.
+    void aWindowsSaveTellsOfTextPastWhatTheReaderTakes()
+    {
+        struct Reset { ~Reset() { deck::resetPptxLimits(); } } reset;
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        deck::PptxLimits lim;
+        lim.pageStories = 3;
+        deck::setPptxLimits(lim);
+        for (const int boxes : {3, 4}) {
+            DeckWindow w;
+            w.editor()->change(QStringLiteral("boxes"), [&] {
+                Document *d = w.editor()->doc();
+                d->pages[0]->items.clear();
+                for (int i = 0; i < boxes; ++i) {
+                    auto t = std::make_shared<TextItem>();
+                    t->rect = QRectF(10, 10 + 30 * i, 200, 20);
+                    t->storyId = d->createStory(QStringLiteral("x"));
+                    d->pages[0]->items.push_back(t);
+                }
+            });
+            const QString path = dir.filePath(QStringLiteral("boxes%1.pptx").arg(boxes));
+            QVERIFY(w.saveTo(path));
+            const QString said = w.statusBar()->currentMessage();
+            if (boxes == 3) QVERIFY2(!said.contains(QLatin1String("can't be saved")), qPrintable(said));
+            else QVERIFY2(said.contains(QLatin1String("but 1 object")), qPrintable(said));
+            QString err;
+            const auto back = deck::importPresentationFile(path, &err);
+            QVERIFY2(back, qPrintable(err));
+            int n = 0;
+            for (const ItemPtr &it : back->pages[0]->items) n += it->type() == ItemType::Text;
+            QCOMPARE(n, 3);
+            w.editor()->markSaved();
+        }
+    }
+
     // The copy is made on a worker thread: the window's thread only takes the snapshot, a second tick while one is being made is skipped, and what is written opens and matches the presentation.
     void aRecoveryCopyIsMadeOffTheWindowsThread()
     {

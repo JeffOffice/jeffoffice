@@ -2,6 +2,8 @@
 #include "deckhelpers.h"
 #include "../localepin.h"
 
+#include <iterator>
+
 namespace {
 
 // A package of the shape the object checks read (a zip's signature, a body, an empty central directory): what an object of ours holds, built here from plain bytes.
@@ -856,6 +858,110 @@ private Q_SLOTS:
             QCOMPARE(parts, QStringLiteral("This kind of file keeps up to %1 parts (slides, notes, pictures, and the like), so the slides after slide %2 are left out.").arg(most).arg(back->pages.size()));
             if (most == oneSlide + 8) QCOMPARE(int(back->pages.size()), 1);
             else QVERIFY(int(back->pages.size()) >= 2);
+        }
+    }
+
+    // The text of a slide and of a file is held to what the reader takes, for each limit of it (a table of them: a limit added to PptxLimits without a line here fails the size check). For each,
+    // the reader itself says where its limit is (the lowest it reads the whole deck under: the layouts' and masters' text counts too), and a save at that limit says nothing and is read whole,
+    // while one a step under it says what it leaves out, and the file read again has exactly what was said.
+    void aSaveHoldsTheTextOfASlideAndTheFileToWhatItsReaderTakes()
+    {
+        struct Reset { ~Reset() { deck::resetPptxLimits(); } } reset;
+        PinnedLocale us;
+        struct Kind {
+            const char *name;
+            qint64 deck::PptxLimits::*limit;
+            int words;   // 0: five one-letter boxes; 1: boxes of two paragraphs; 2: boxes of two runs and a break; 3: boxes of four letters
+        };
+        const Kind kinds[] = {{"stories", &deck::PptxLimits::stories, 0},         {"paragraphs", &deck::PptxLimits::paragraphs, 1},
+                              {"runs", &deck::PptxLimits::runs, 2},               {"letters", &deck::PptxLimits::letters, 3},
+                              {"pageStories", &deck::PptxLimits::pageStories, 0}, {"pageParagraphs", &deck::PptxLimits::pageParagraphs, 1},
+                              {"pageRuns", &deck::PptxLimits::pageRuns, 2},       {"pageLetters", &deck::PptxLimits::pageLetters, 3}};
+        // (the four counts of objects, cells, and parts are held and tested elsewhere: a field more than these 8 and the 4 counts and the parts is a limit with no line here)
+        static_assert(sizeof(deck::PptxLimits) == (std::size(kinds) + 5) * sizeof(qint64), "every limit of PptxLimits has a line in this test");
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const int boxes = 5;
+        auto make = [&](int words) {
+            auto d = deck::newPresentation();
+            while (int(d->pages.size()) < 1) deck::addSlide(*d, *deck::layoutOfType(*d, QStringLiteral("blank")));
+            d->pages[0]->items.clear();
+            for (int i = 0; i < boxes; ++i) {
+                auto t = std::make_shared<TextItem>();
+                t->rect = QRectF(10, 10 + 30 * i, 200, 20);
+                const QString text[] = {QStringLiteral("x"), QStringLiteral("x\ny"), QStringLiteral("a") + QChar(QChar::LineSeparator) + QStringLiteral("b"), QStringLiteral("xxxx")};
+                t->storyId = d->createStory(text[words]);
+                d->pages[0]->items.push_back(t);
+            }
+            return d;
+        };
+        // (the boxes the file has again, and the text they have: a reader past its limit of paragraphs, runs, or letters keeps the box and cuts its text)
+        auto boxesOf = [&](const QString &path, QString *err, qint64 *letters = nullptr) {
+            const auto back = deck::importPresentationFile(path, err);
+            int n = -1;
+            if (letters) *letters = 0;
+            if (back) {
+                n = 0;
+                for (const ItemPtr &it : back->pages[0]->items)
+                    if (it->type() == ItemType::Text) {
+                        ++n;
+                        if (letters) *letters += back->storyDoc(static_cast<const TextItem &>(*it).storyId)->toPlainText().size();
+                    }
+            }
+            return n;
+        };
+        for (const Kind &kind : kinds) {
+            const auto d = make(kind.words);
+            const QString path = dir.filePath(QStringLiteral("text.pptx"));
+            QString err;
+            {
+                // (under the usual limits it is whole, and says nothing)
+                deck::resetPptxLimits();
+                QStringList told;
+                QVERIFY2(deck::savePresentationFile(*d, path, &err, &told), qPrintable(err));
+                QVERIFY2(told.isEmpty(), kind.name);
+            }
+            qint64 whole = 0;
+            for (const ItemPtr &it : d->pages[0]->items) whole += d->storyDoc(static_cast<const TextItem &>(*it).storyId)->toPlainText().size();
+            // The lowest the reader reads the whole under.
+            auto readsWhole = [&](qint64 value) {
+                deck::PptxLimits lim;
+                lim.*kind.limit = value;
+                deck::setPptxLimits(lim);
+                QString e;
+                qint64 letters = 0;
+                // (a layout or master that is past a slide's limit is cut and noted, and is not what is asked here: the slide's own boxes are)
+                return boxesOf(path, &e, &letters) == boxes && letters == whole;
+            };
+            qint64 low = 0, high = 100000;
+            QVERIFY2(readsWhole(high), kind.name);
+            while (high - low > 1) {
+                const qint64 mid = (low + high) / 2;
+                (readsWhole(mid) ? high : low) = mid;
+            }
+            const qint64 limit = high;
+            QVERIFY2(limit > 1 && limit < 100000, qPrintable(QStringLiteral("%1 %2").arg(QLatin1String(kind.name)).arg(limit)));
+            for (const qint64 value : {limit, limit - 1}) {
+                deck::PptxLimits lim;
+                lim.*kind.limit = value;
+                deck::setPptxLimits(lim);
+                QStringList told;
+                QVERIFY2(deck::savePresentationFile(*d, path, &err, &told), qPrintable(err));
+                QString readErr;
+                const int back = boxesOf(path, &readErr);
+                const QString said = told.join(QLatin1Char('|'));
+                if (value == limit) {
+                    QVERIFY2(told.isEmpty(), qPrintable(QStringLiteral("%1 at its limit %2: %3").arg(QLatin1String(kind.name)).arg(value).arg(said)));
+                    QCOMPARE(back, boxes);
+                } else {
+                    QVERIFY2(told.size() == 1, qPrintable(QStringLiteral("%1 under its limit %2 told %3, the reader read %4 of %5").arg(QLatin1String(kind.name)).arg(value).arg(told.size()).arg(back).arg(boxes)));
+                    QVERIFY2(said.contains(QLatin1String("more text than this kind of file keeps")), qPrintable(said));
+                    // (the number it says it left out is the number that is not there, and the reader has nothing of its own to cut)
+                    QVERIFY2(back > 0 && back < boxes, kind.name);
+                    const int gone = boxes - back;
+                    QVERIFY2(said.contains(QStringLiteral("Objects left out of it: %1.").arg(gone)) || said.contains(QStringLiteral("Objects left out of slide 1: %1.").arg(gone)), qPrintable(said));
+                }
+            }
         }
     }
 
