@@ -4294,7 +4294,7 @@
         },
         {
          "status": "todo",
-         "text": "0833bc747a5eee8e34af4603c1c4a35a10b0014a8e7fc385d1e54c96d4030a19"
+         "text": "dfc1ef2a640d586bc2559b18e5cebce5de88e6ad4301d6e8074d89617c5cd9b8"
         }
        ]
       },
@@ -4965,7 +4965,7 @@
       },
       {
        "status": "partly",
-       "text": "23c44b98b5c8c32d6ad8b3c341a779bce3a35396c1947a81db0de0adaf12744c"
+       "text": "d83bf0fa77000503f08be8411453c137227e2cf29c2be5e54a2ac076ab755388"
       }
      ]
     },
@@ -8633,18 +8633,6 @@
     "fr": ""
    }
   },
-  "0833bc747a5eee8e34af4603c1c4a35a10b0014a8e7fc385d1e54c96d4030a19": {
-   "drop": true,
-   "en": "",
-   "es": "",
-   "fr": "",
-   "soon": {
-    "drop": false,
-    "en": "Notice at save when slide text over the `.pptx` limits is lost",
-    "es": "Aviso al guardar cuando se pierde texto de diapositiva que supera los límites de `.pptx`",
-    "fr": "Avertissement à l’enregistrement lorsque le texte de diapositive dépassant les limites de `.pptx` est perdu"
-   }
-  },
   "084710052cd10d86ba11c6549d0363c2d6fab700165880d0249cc02f9e602232": {
    "drop": false,
    "en": "A Watch Window lists cells with sheet, cell, value, and formula, stays in view across sheets, and updates as the sheet is calculated.",
@@ -10875,18 +10863,6 @@
     "en": "Form controls from `.xls` and `.ods` files",
     "es": "Controles de formulario de archivos `.xls` y `.ods`",
     "fr": "Contrôles de formulaire des fichiers `.xls` et `.ods`"
-   }
-  },
-  "23c44b98b5c8c32d6ad8b3c341a779bce3a35396c1947a81db0de0adaf12744c": {
-   "drop": false,
-   "en": "Insert sections to restart page numbering at a chosen page, merge a section with the previous one, and set a page number format for each section. The Pages list follows the sections.",
-   "es": "Inserte secciones para reiniciar la numeración de páginas en una página elegida, combine una sección con la anterior y defina un formato de número de página para cada sección. La lista de páginas sigue las secciones.",
-   "fr": "Insérez des sections pour redémarrer la numérotation des pages à une page choisie, fusionnez une section avec la précédente et définissez un format de numéro de page pour chaque section. La liste des pages suit les sections.",
-   "soon": {
-    "drop": false,
-    "en": "Section page numbering in `.pub` files: open and save",
-    "es": "Numeración de páginas por sección en archivos `.pub`: abrir y guardar",
-    "fr": "Numérotation des pages par section dans les fichiers `.pub` : ouverture et enregistrement"
    }
   },
   "24091501f543cf265e34fb32c802bd5215db872383735a81131b12e9fa59e27a": {
@@ -24173,6 +24149,18 @@
     "fr": ""
    }
   },
+  "d83bf0fa77000503f08be8411453c137227e2cf29c2be5e54a2ac076ab755388": {
+   "drop": false,
+   "en": "Restart page numbering at a chosen page with Insert Section, merge a section with the previous one, and set a page number format for each section. The Pages list shows the sections, and `.pub` files keep each section’s numbering.",
+   "es": "Reinicie la numeración de páginas en una página elegida con Insertar sección, combine una sección con la anterior y defina un formato de número de página para cada sección. La lista de páginas muestra las secciones, y los archivos `.pub` conservan la numeración de cada sección.",
+   "fr": "Redémarrez la numérotation des pages à une page choisie avec Insérer une section, fusionnez une section avec la précédente et définissez un format de numéro de page pour chaque section. La liste des pages affiche les sections, et les fichiers `.pub` conservent la numérotation de chaque section.",
+   "soon": {
+    "drop": true,
+    "en": "",
+    "es": "",
+    "fr": ""
+   }
+  },
   "d84ccfb1e9547c314306b53a68e55e40ef5c05953cdbfb7f87aee05419584ed8": {
    "drop": false,
    "en": "Move the selected objects from a page onto its master page, and back from the master page onto the page. Objects that cannot be moved stay, and the status bar gives the reason.",
@@ -24831,6 +24819,18 @@
     "en": "",
     "es": "",
     "fr": ""
+   }
+  },
+  "dfc1ef2a640d586bc2559b18e5cebce5de88e6ad4301d6e8074d89617c5cd9b8": {
+   "drop": true,
+   "en": "",
+   "es": "",
+   "fr": "",
+   "soon": {
+    "drop": false,
+    "en": "Slide text limits in `.pptx` saves: shapes with text, paragraphs, runs, and letters",
+    "es": "Límites del texto de las diapositivas al guardar en `.pptx`: formas con texto, párrafos, fragmentos y letras",
+    "fr": "Limites du texte des diapositives dans les enregistrements `.pptx` : formes avec texte, paragraphes, segments et lettres"
    }
   },
   "dfd1f09d255d29171974f5271ab08c89a677c21bf1a490e734c9dba5888e8d1e": {
