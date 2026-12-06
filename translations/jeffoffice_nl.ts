@@ -15286,7 +15286,7 @@ Nu downloaden van %2? (%3, eenmalig.)</translation>
         <location filename="../apps/deck/app/ribbon_strings.cpp" line="+1"/>
         <location filename="../apps/write/app/ribbon_strings.cpp" line="+1"/>
         <source>Worksheet</source>
-        <translation type="unfinished">Werkblad</translation>
+        <translation type="unfinished">Rekenblad</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -31441,7 +31441,7 @@ Bron: %3</translation>
     <message>
         <location line="+9"/>
         <source>This range has more cells than a worksheet on a page holds, so it goes onto a page as text only, with no look, and no more than %1 rows and %2 columns.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Dit bereik heeft meer cellen dan een rekenblad op een pagina kan bevatten, dus het wordt als alleen tekst op een pagina geplaatst, zonder opmaak, en met niet meer dan %1 rijen en %2 kolommen.</translation>
     </message>
     <message>
         <location line="+41"/>
@@ -44527,17 +44527,17 @@ Het bestand kan niet worden gelezen.</translation>
     <message>
         <location line="+1"/>
         <source>Blank Worksheet</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Leeg rekenblad</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>From Clipboard</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Vanuit klembord</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>There is no worksheet on the clipboard.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Er staat geen rekenblad op het klembord.</translation>
     </message>
     <message>
         <location line="+3"/>
@@ -44568,17 +44568,17 @@ Het bestand kan niet worden gelezen.</translation>
     <message>
         <location line="+11"/>
         <source>A worksheet can&apos;t be added while a slide master or layout is being edited. Go back to a slide to add one.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Er kan geen rekenblad worden toegevoegd terwijl een diamodel of indeling wordt bewerkt. Ga terug naar een dia om er een toe te voegen.</translation>
     </message>
     <message>
         <location line="+21"/>
         <source>Insert Worksheet</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Rekenblad invoegen</translation>
     </message>
     <message>
         <location line="+5"/>
         <source>The presentation already holds as many objects, or as much object data, as a file can keep.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">De presentatie bevat al zoveel objecten, of zoveel objectgegevens, als een bestand kan bevatten.</translation>
     </message>
     <message>
         <location line="+79"/>
@@ -51905,22 +51905,22 @@ Bron: %3</translation>
     <message>
         <location line="+19"/>
         <source>Insert Worksheet</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Rekenblad invoegen</translation>
     </message>
     <message>
         <location line="+5"/>
         <source>The publication already holds as many objects, or as much object data, as a file can keep.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">De publicatie bevat al zoveel objecten, of zoveel objectgegevens, als een bestand kan bevatten.</translation>
     </message>
     <message>
         <location line="+11"/>
         <source>A worksheet can&apos;t be added while a master page is being edited. Go back to a page to add one.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Er kan geen rekenblad worden toegevoegd terwijl een basispagina wordt bewerkt. Ga terug naar een pagina om er een toe te voegen.</translation>
     </message>
     <message>
         <location line="+27"/>
         <source>There is no worksheet on the clipboard.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Er staat geen rekenblad op het klembord.</translation>
     </message>
     <message>
         <location line="+13"/>
@@ -53792,12 +53792,12 @@ Bron: %3</translation>
     <message>
         <location line="+22"/>
         <source>Blank Worksheet</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Leeg rekenblad</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>From Clipboard</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Vanuit klembord</translation>
     </message>
     <message>
         <location line="+40"/>
@@ -57215,7 +57215,7 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
     <message>
         <location line="-13"/>
         <source>A worksheet on a page can have no more than %1 columns and %2 rows.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Een rekenblad op een pagina kan niet meer dan %1 kolommen en %2 rijen hebben.</translation>
     </message>
     <message>
         <location line="+30"/>
@@ -60019,7 +60019,7 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
     <message>
         <location line="+20"/>
         <source>worksheets and other embedded objects (the .pub format keeps the picture each one shows, not the object, so it can&apos;t be edited there)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">rekenbladen en andere ingesloten objecten (het .pub-formaat bewaart de afbeelding die elk object toont, niet het object zelf, dus het kan daar niet worden bewerkt)</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -64962,43 +64962,43 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
     <message>
         <location filename="../libs/shell/app/worksheetgrid.cpp" line="+25"/>
         <source>Arrow keys choose columns and rows; Enter inserts the worksheet.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Met de pijltjestoetsen kies je kolommen en rijen; Enter voegt het rekenblad in.</translation>
     </message>
     <message>
         <location line="+5"/>
         <source>Worksheet size</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Grootte rekenblad</translation>
     </message>
     <message numerus="yes">
         <location line="+1"/>
         <source>%n column</source>
         <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+            <numerusform>%n kolom</numerusform>
+            <numerusform>%n kolommen</numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <location line="+1"/>
         <source>%n row</source>
         <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+            <numerusform>%n rij</numerusform>
+            <numerusform>%n rijen</numerusform>
         </translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Worksheet size: %1 by %2</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Grootte rekenblad: %1 bij %2</translation>
     </message>
     <message>
         <location line="+38"/>
         <source>%1 × %2 Worksheet</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">%1 × %2 rekenblad</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Insert Worksheet</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Rekenblad invoegen</translation>
     </message>
 </context>
 <context>
@@ -67766,17 +67766,17 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
     <message>
         <location line="+1"/>
         <source>Blank Worksheet</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Leeg rekenblad</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>From Clipboard</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Vanuit klembord</translation>
     </message>
     <message>
         <location line="+6"/>
         <source>There is no worksheet on the clipboard.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Er staat geen rekenblad op het klembord.</translation>
     </message>
     <message>
         <location line="+10"/>
@@ -83455,14 +83455,14 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
     <message>
         <location filename="../libs/office/sheet/rangebook.cpp" line="+38"/>
         <source>That is more cells than a worksheet on a page holds.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Dat zijn meer cellen dan een rekenblad op een pagina kan bevatten.</translation>
     </message>
     <message>
         <location line="+2"/>
         <location line="+3"/>
         <location line="+90"/>
         <source>The worksheet could not be made.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Het rekenblad kon niet worden gemaakt.</translation>
     </message>
 </context>
 <context>

@@ -31441,7 +31441,7 @@ Origine: %3</translation>
     <message>
         <location line="+9"/>
         <source>This range has more cells than a worksheet on a page holds, so it goes onto a page as text only, with no look, and no more than %1 rows and %2 columns.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Questo intervallo contiene più celle di quante ne possa contenere un foglio di lavoro su una pagina, quindi viene inserito nella pagina solo come testo, senza formattazione, e con non più di %1 righe e %2 colonne.</translation>
     </message>
     <message>
         <location line="+41"/>
@@ -44527,17 +44527,17 @@ Impossibile leggere il file.</translation>
     <message>
         <location line="+1"/>
         <source>Blank Worksheet</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Foglio di lavoro vuoto</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>From Clipboard</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Da Appunti</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>There is no worksheet on the clipboard.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Non c&apos;è alcun foglio di lavoro negli Appunti.</translation>
     </message>
     <message>
         <location line="+3"/>
@@ -44568,17 +44568,17 @@ Impossibile leggere il file.</translation>
     <message>
         <location line="+11"/>
         <source>A worksheet can&apos;t be added while a slide master or layout is being edited. Go back to a slide to add one.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Non è possibile aggiungere un foglio di lavoro mentre si modifica uno schema diapositiva o un layout. Torna a una diapositiva per aggiungerne uno.</translation>
     </message>
     <message>
         <location line="+21"/>
         <source>Insert Worksheet</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Inserisci foglio di lavoro</translation>
     </message>
     <message>
         <location line="+5"/>
         <source>The presentation already holds as many objects, or as much object data, as a file can keep.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">La presentazione contiene già tanti oggetti, o tanti dati degli oggetti, quanti un file ne può contenere.</translation>
     </message>
     <message>
         <location line="+79"/>
@@ -51905,22 +51905,22 @@ Origine: %3</translation>
     <message>
         <location line="+19"/>
         <source>Insert Worksheet</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Inserisci foglio di lavoro</translation>
     </message>
     <message>
         <location line="+5"/>
         <source>The publication already holds as many objects, or as much object data, as a file can keep.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">La pubblicazione contiene già tanti oggetti, o tanti dati degli oggetti, quanti un file ne può contenere.</translation>
     </message>
     <message>
         <location line="+11"/>
         <source>A worksheet can&apos;t be added while a master page is being edited. Go back to a page to add one.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Non è possibile aggiungere un foglio di lavoro mentre si modifica una pagina master. Torna a una pagina per aggiungerne uno.</translation>
     </message>
     <message>
         <location line="+27"/>
         <source>There is no worksheet on the clipboard.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Non c&apos;è alcun foglio di lavoro negli Appunti.</translation>
     </message>
     <message>
         <location line="+13"/>
@@ -53792,12 +53792,12 @@ Origine: %3</translation>
     <message>
         <location line="+22"/>
         <source>Blank Worksheet</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Foglio di lavoro vuoto</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>From Clipboard</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Da Appunti</translation>
     </message>
     <message>
         <location line="+40"/>
@@ -57215,7 +57215,7 @@ Il browser web aprirà LibreTranslate, un servizio di traduzione gratuito e open
     <message>
         <location line="-13"/>
         <source>A worksheet on a page can have no more than %1 columns and %2 rows.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Un foglio di lavoro su una pagina può avere non più di %1 colonne e %2 righe.</translation>
     </message>
     <message>
         <location line="+30"/>
@@ -60019,7 +60019,7 @@ Il browser web aprirà LibreTranslate, un servizio di traduzione gratuito e open
     <message>
         <location line="+20"/>
         <source>worksheets and other embedded objects (the .pub format keeps the picture each one shows, not the object, so it can&apos;t be edited there)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">fogli di lavoro e altri oggetti incorporati (il formato .pub conserva l&apos;immagine che ciascuno mostra, non l&apos;oggetto, quindi non può essere modificato lì)</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -64962,43 +64962,43 @@ Il browser web aprirà LibreTranslate, un servizio di traduzione gratuito e open
     <message>
         <location filename="../libs/shell/app/worksheetgrid.cpp" line="+25"/>
         <source>Arrow keys choose columns and rows; Enter inserts the worksheet.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">I tasti freccia scelgono colonne e righe; Invio inserisce il foglio di lavoro.</translation>
     </message>
     <message>
         <location line="+5"/>
         <source>Worksheet size</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Dimensioni foglio di lavoro</translation>
     </message>
     <message numerus="yes">
         <location line="+1"/>
         <source>%n column</source>
         <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+            <numerusform>%n colonna</numerusform>
+            <numerusform>%n colonne</numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <location line="+1"/>
         <source>%n row</source>
         <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+            <numerusform>%n riga</numerusform>
+            <numerusform>%n righe</numerusform>
         </translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Worksheet size: %1 by %2</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Dimensioni foglio di lavoro: %1 per %2</translation>
     </message>
     <message>
         <location line="+38"/>
         <source>%1 × %2 Worksheet</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Foglio di lavoro %1 × %2</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Insert Worksheet</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Inserisci foglio di lavoro</translation>
     </message>
 </context>
 <context>
@@ -67766,17 +67766,17 @@ Il browser web aprirà LibreTranslate, un servizio di traduzione gratuito e open
     <message>
         <location line="+1"/>
         <source>Blank Worksheet</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Foglio di lavoro vuoto</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>From Clipboard</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Da Appunti</translation>
     </message>
     <message>
         <location line="+6"/>
         <source>There is no worksheet on the clipboard.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Non c&apos;è alcun foglio di lavoro negli Appunti.</translation>
     </message>
     <message>
         <location line="+10"/>
@@ -83455,14 +83455,14 @@ Impossibile applicare la password al file.</translation>
     <message>
         <location filename="../libs/office/sheet/rangebook.cpp" line="+38"/>
         <source>That is more cells than a worksheet on a page holds.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Sono presenti più celle di quante ne possa contenere un foglio di lavoro su una pagina.</translation>
     </message>
     <message>
         <location line="+2"/>
         <location line="+3"/>
         <location line="+90"/>
         <source>The worksheet could not be made.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Non è stato possibile creare il foglio di lavoro.</translation>
     </message>
 </context>
 <context>

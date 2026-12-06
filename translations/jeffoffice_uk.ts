@@ -15525,7 +15525,7 @@ Download it from %2 now? (%3, once.)</source>
         <location filename="../apps/deck/app/ribbon_strings.cpp" line="+1"/>
         <location filename="../apps/write/app/ribbon_strings.cpp" line="+1"/>
         <source>Worksheet</source>
-        <translation type="unfinished">Робочий аркуш</translation>
+        <translation type="unfinished">Таблиця</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -29803,7 +29803,7 @@ Source: %3</source>
     <message>
         <location line="+9"/>
         <source>This range has more cells than a worksheet on a page holds, so it goes onto a page as text only, with no look, and no more than %1 rows and %2 columns.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Цей діапазон містить більше комірок, ніж таблиця може вміститися на сторінці, тому він буде вставлений на сторінку лише як текст, без оформлення, і не більше ніж %1 рядків та %2 стовпців.</translation>
     </message>
     <message>
         <location line="+41"/>
@@ -44600,17 +44600,17 @@ The file can&apos;t be read.</source>
     <message>
         <location line="+1"/>
         <source>Blank Worksheet</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Порожня таблиця</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>From Clipboard</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">З буфера обміну</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>There is no worksheet on the clipboard.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">У буфері обміну немає таблиці.</translation>
     </message>
     <message>
         <location line="+3"/>
@@ -44641,17 +44641,17 @@ The file can&apos;t be read.</source>
     <message>
         <location line="+11"/>
         <source>A worksheet can&apos;t be added while a slide master or layout is being edited. Go back to a slide to add one.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Таблицю не можна додати, поки редагується зразок слайдів або макет. Поверніться до слайда, щоб її додати.</translation>
     </message>
     <message>
         <location line="+21"/>
         <source>Insert Worksheet</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Вставити таблицю</translation>
     </message>
     <message>
         <location line="+5"/>
         <source>The presentation already holds as many objects, or as much object data, as a file can keep.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Презентація вже містить стільки об&apos;єктів або стільки даних об&apos;єктів, скільки може зберегти файл.</translation>
     </message>
     <message>
         <location line="+79"/>
@@ -52373,22 +52373,22 @@ Source: %3</source>
     <message>
         <location line="+19"/>
         <source>Insert Worksheet</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Вставити таблицю</translation>
     </message>
     <message>
         <location line="+5"/>
         <source>The publication already holds as many objects, or as much object data, as a file can keep.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Публікація вже містить стільки об&apos;єктів або стільки даних об&apos;єктів, скільки може зберегти файл.</translation>
     </message>
     <message>
         <location line="+11"/>
         <source>A worksheet can&apos;t be added while a master page is being edited. Go back to a page to add one.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Таблицю не можна додати, поки редагується головна сторінка. Поверніться до сторінки, щоб її додати.</translation>
     </message>
     <message>
         <location line="+27"/>
         <source>There is no worksheet on the clipboard.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">У буфері обміну немає таблиці.</translation>
     </message>
     <message>
         <location line="+850"/>
@@ -53294,12 +53294,12 @@ Source: %3</source>
     <message>
         <location line="+1"/>
         <source>Blank Worksheet</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Порожня таблиця</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>From Clipboard</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">З буфера обміну</translation>
     </message>
     <message>
         <location line="+4"/>
@@ -57300,7 +57300,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
     <message>
         <location line="-13"/>
         <source>A worksheet on a page can have no more than %1 columns and %2 rows.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Таблиця на сторінці може мати не більше ніж %1 стовпців і %2 рядків.</translation>
     </message>
     <message>
         <location line="+30"/>
@@ -60108,7 +60108,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
     <message>
         <location line="+20"/>
         <source>worksheets and other embedded objects (the .pub format keeps the picture each one shows, not the object, so it can&apos;t be edited there)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">таблиці та інші вбудовані об&apos;єкти (формат .pub зберігає малюнок, який показує кожен із них, а не сам об&apos;єкт, тому редагувати його там не можна)</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -65056,45 +65056,45 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
     <message>
         <location filename="../libs/shell/app/worksheetgrid.cpp" line="+25"/>
         <source>Arrow keys choose columns and rows; Enter inserts the worksheet.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Клавіші зі стрілками вибирають стовпці й рядки; Enter вставляє таблицю.</translation>
     </message>
     <message>
         <location line="+5"/>
         <source>Worksheet size</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Розмір таблиці</translation>
     </message>
     <message numerus="yes">
         <location line="+1"/>
         <source>%n column</source>
         <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+            <numerusform>%n стовпець</numerusform>
+            <numerusform>%n стовпці</numerusform>
+            <numerusform>%n стовпців</numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <location line="+1"/>
         <source>%n row</source>
         <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+            <numerusform>%n рядок</numerusform>
+            <numerusform>%n рядки</numerusform>
+            <numerusform>%n рядків</numerusform>
         </translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Worksheet size: %1 by %2</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Розмір таблиці: %1 на %2</translation>
     </message>
     <message>
         <location line="+38"/>
         <source>%1 × %2 Worksheet</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Таблиця %1 × %2</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Insert Worksheet</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Вставити таблицю</translation>
     </message>
 </context>
 <context>
@@ -71448,17 +71448,17 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="+1"/>
         <source>Blank Worksheet</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Порожня таблиця</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>From Clipboard</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">З буфера обміну</translation>
     </message>
     <message>
         <location line="+6"/>
         <source>There is no worksheet on the clipboard.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">У буфері обміну немає таблиці.</translation>
     </message>
     <message>
         <location line="+10"/>
@@ -83589,14 +83589,14 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location filename="../libs/office/sheet/rangebook.cpp" line="+38"/>
         <source>That is more cells than a worksheet on a page holds.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Це більше комірок, ніж може вмістити таблиця на сторінці.</translation>
     </message>
     <message>
         <location line="+2"/>
         <location line="+3"/>
         <location line="+90"/>
         <source>The worksheet could not be made.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Не вдалося створити таблицю.</translation>
     </message>
 </context>
 <context>

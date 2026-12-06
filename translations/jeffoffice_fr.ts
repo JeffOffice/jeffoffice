@@ -31441,7 +31441,7 @@ Source : %3</translation>
     <message>
         <location line="+9"/>
         <source>This range has more cells than a worksheet on a page holds, so it goes onto a page as text only, with no look, and no more than %1 rows and %2 columns.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Cette plage contient plus de cellules qu&apos;une feuille de calcul sur une page n&apos;en peut contenir ; elle est donc placée sur une page en texte seul, sans mise en forme, et n&apos;excède pas %1 lignes ni %2 colonnes.</translation>
     </message>
     <message>
         <location line="+41"/>
@@ -44527,17 +44527,17 @@ Le fichier est illisible.</translation>
     <message>
         <location line="+1"/>
         <source>Blank Worksheet</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Feuille de calcul vierge</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>From Clipboard</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Depuis le presse-papiers</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>There is no worksheet on the clipboard.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Il n&apos;y a aucune feuille de calcul dans le presse-papiers.</translation>
     </message>
     <message>
         <location line="+3"/>
@@ -44568,17 +44568,17 @@ Le fichier est illisible.</translation>
     <message>
         <location line="+11"/>
         <source>A worksheet can&apos;t be added while a slide master or layout is being edited. Go back to a slide to add one.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Une feuille de calcul ne peut pas être ajoutée pendant la modification d&apos;un masque des diapositives ou d&apos;une disposition. Revenez à une diapositive pour en ajouter une.</translation>
     </message>
     <message>
         <location line="+21"/>
         <source>Insert Worksheet</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Insérer une feuille de calcul</translation>
     </message>
     <message>
         <location line="+5"/>
         <source>The presentation already holds as many objects, or as much object data, as a file can keep.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">La présentation contient déjà autant d&apos;objets, ou autant de données d&apos;objets, qu&apos;un fichier peut en conserver.</translation>
     </message>
     <message>
         <location line="+79"/>
@@ -51905,22 +51905,22 @@ Source : %3</translation>
     <message>
         <location line="+19"/>
         <source>Insert Worksheet</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Insérer une feuille de calcul</translation>
     </message>
     <message>
         <location line="+5"/>
         <source>The publication already holds as many objects, or as much object data, as a file can keep.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">La composition contient déjà autant d&apos;objets, ou autant de données d&apos;objets, qu&apos;un fichier peut en conserver.</translation>
     </message>
     <message>
         <location line="+11"/>
         <source>A worksheet can&apos;t be added while a master page is being edited. Go back to a page to add one.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Une feuille de calcul ne peut pas être ajoutée pendant la modification d&apos;une page maître. Revenez à une page pour en ajouter une.</translation>
     </message>
     <message>
         <location line="+27"/>
         <source>There is no worksheet on the clipboard.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Il n&apos;y a aucune feuille de calcul dans le presse-papiers.</translation>
     </message>
     <message>
         <location line="+13"/>
@@ -53792,12 +53792,12 @@ Source : %3</translation>
     <message>
         <location line="+22"/>
         <source>Blank Worksheet</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Feuille de calcul vierge</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>From Clipboard</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Depuis le presse-papiers</translation>
     </message>
     <message>
         <location line="+40"/>
@@ -57215,7 +57215,7 @@ Votre navigateur web ouvrira LibreTranslate, un service de traduction gratuit et
     <message>
         <location line="-13"/>
         <source>A worksheet on a page can have no more than %1 columns and %2 rows.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Une feuille de calcul sur une page ne peut pas comporter plus de %1 colonnes et %2 lignes.</translation>
     </message>
     <message>
         <location line="+30"/>
@@ -60019,7 +60019,7 @@ Votre navigateur web ouvrira LibreTranslate, un service de traduction gratuit et
     <message>
         <location line="+20"/>
         <source>worksheets and other embedded objects (the .pub format keeps the picture each one shows, not the object, so it can&apos;t be edited there)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">feuilles de calcul et autres objets incorporés (le format .pub conserve l&apos;image affichée par chacun, et non l&apos;objet, si bien qu&apos;il ne peut pas y être modifié)</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -64962,43 +64962,43 @@ Votre navigateur web ouvrira LibreTranslate, un service de traduction gratuit et
     <message>
         <location filename="../libs/shell/app/worksheetgrid.cpp" line="+25"/>
         <source>Arrow keys choose columns and rows; Enter inserts the worksheet.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Les touches fléchées choisissent les colonnes et les lignes ; Entrée insère la feuille de calcul.</translation>
     </message>
     <message>
         <location line="+5"/>
         <source>Worksheet size</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Taille de la feuille de calcul</translation>
     </message>
     <message numerus="yes">
         <location line="+1"/>
         <source>%n column</source>
         <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+            <numerusform>%n colonne</numerusform>
+            <numerusform>%n colonnes</numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <location line="+1"/>
         <source>%n row</source>
         <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+            <numerusform>%n ligne</numerusform>
+            <numerusform>%n lignes</numerusform>
         </translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Worksheet size: %1 by %2</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Taille de la feuille de calcul : %1 × %2</translation>
     </message>
     <message>
         <location line="+38"/>
         <source>%1 × %2 Worksheet</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Feuille de calcul %1 × %2</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Insert Worksheet</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Insérer une feuille de calcul</translation>
     </message>
 </context>
 <context>
@@ -67766,17 +67766,17 @@ Votre navigateur web ouvrira LibreTranslate, un service de traduction gratuit et
     <message>
         <location line="+1"/>
         <source>Blank Worksheet</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Feuille de calcul vierge</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>From Clipboard</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Depuis le presse-papiers</translation>
     </message>
     <message>
         <location line="+6"/>
         <source>There is no worksheet on the clipboard.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Il n&apos;y a aucune feuille de calcul dans le presse-papiers.</translation>
     </message>
     <message>
         <location line="+10"/>
@@ -83455,14 +83455,14 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
     <message>
         <location filename="../libs/office/sheet/rangebook.cpp" line="+38"/>
         <source>That is more cells than a worksheet on a page holds.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Il y a plus de cellules qu&apos;une feuille de calcul sur une page n&apos;en peut contenir.</translation>
     </message>
     <message>
         <location line="+2"/>
         <location line="+3"/>
         <location line="+90"/>
         <source>The worksheet could not be made.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">La feuille de calcul n&apos;a pas pu être créée.</translation>
     </message>
 </context>
 <context>

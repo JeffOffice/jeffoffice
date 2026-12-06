@@ -29639,7 +29639,7 @@ Source: %3</source>
     <message>
         <location line="+9"/>
         <source>This range has more cells than a worksheet on a page holds, so it goes onto a page as text only, with no look, and no more than %1 rows and %2 columns.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Этот диапазон содержит больше ячеек, чем помещается на листе страницы, поэтому он будет помещён на страницу только как текст, без оформления, и не более %1 строк и %2 столбцов.</translation>
     </message>
     <message>
         <location line="+41"/>
@@ -44600,17 +44600,17 @@ The file can&apos;t be read.</source>
     <message>
         <location line="+1"/>
         <source>Blank Worksheet</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Пустой лист</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>From Clipboard</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Из буфера обмена</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>There is no worksheet on the clipboard.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">В буфере обмена нет листа.</translation>
     </message>
     <message>
         <location line="+3"/>
@@ -44641,17 +44641,17 @@ The file can&apos;t be read.</source>
     <message>
         <location line="+11"/>
         <source>A worksheet can&apos;t be added while a slide master or layout is being edited. Go back to a slide to add one.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Лист нельзя добавить во время редактирования образца слайдов или макета. Вернитесь к слайду, чтобы добавить его.</translation>
     </message>
     <message>
         <location line="+21"/>
         <source>Insert Worksheet</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Вставить лист</translation>
     </message>
     <message>
         <location line="+5"/>
         <source>The presentation already holds as many objects, or as much object data, as a file can keep.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Презентация уже содержит столько объектов или такой объём данных об объектах, сколько может сохранить файл.</translation>
     </message>
     <message>
         <location line="+79"/>
@@ -52305,22 +52305,22 @@ Source: %3</source>
     <message>
         <location line="+19"/>
         <source>Insert Worksheet</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Вставить лист</translation>
     </message>
     <message>
         <location line="+5"/>
         <source>The publication already holds as many objects, or as much object data, as a file can keep.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Публикация уже содержит столько объектов или такой объём данных об объектах, сколько может сохранить файл.</translation>
     </message>
     <message>
         <location line="+11"/>
         <source>A worksheet can&apos;t be added while a master page is being edited. Go back to a page to add one.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Лист нельзя добавить во время редактирования главной страницы. Вернитесь на страницу, чтобы добавить его.</translation>
     </message>
     <message>
         <location line="+27"/>
         <source>There is no worksheet on the clipboard.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">В буфере обмена нет листа.</translation>
     </message>
     <message>
         <location line="+27"/>
@@ -53970,12 +53970,12 @@ Source: %3</source>
     <message>
         <location line="+22"/>
         <source>Blank Worksheet</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Пустой лист</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>From Clipboard</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Из буфера обмена</translation>
     </message>
     <message>
         <location line="+40"/>
@@ -57300,7 +57300,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
     <message>
         <location line="-13"/>
         <source>A worksheet on a page can have no more than %1 columns and %2 rows.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Лист на странице может содержать не более %1 столбцов и %2 строк.</translation>
     </message>
     <message>
         <location line="+30"/>
@@ -60108,7 +60108,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
     <message>
         <location line="+20"/>
         <source>worksheets and other embedded objects (the .pub format keeps the picture each one shows, not the object, so it can&apos;t be edited there)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">листы и другие внедрённые объекты (формат .pub сохраняет рисунок, который показывает каждый объект, но не сам объект, поэтому редактировать его там нельзя)</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -65056,45 +65056,45 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
     <message>
         <location filename="../libs/shell/app/worksheetgrid.cpp" line="+25"/>
         <source>Arrow keys choose columns and rows; Enter inserts the worksheet.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Стрелки выбирают столбцы и строки; Enter вставляет лист.</translation>
     </message>
     <message>
         <location line="+5"/>
         <source>Worksheet size</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Размер листа</translation>
     </message>
     <message numerus="yes">
         <location line="+1"/>
         <source>%n column</source>
         <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+            <numerusform>%n столбец</numerusform>
+            <numerusform>%n столбца</numerusform>
+            <numerusform>%n столбцов</numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <location line="+1"/>
         <source>%n row</source>
         <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+            <numerusform>%n строка</numerusform>
+            <numerusform>%n строки</numerusform>
+            <numerusform>%n строк</numerusform>
         </translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Worksheet size: %1 by %2</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Размер листа: %1 на %2</translation>
     </message>
     <message>
         <location line="+38"/>
         <source>%1 × %2 Worksheet</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Лист %1 × %2</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Insert Worksheet</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Вставить лист</translation>
     </message>
 </context>
 <context>
@@ -71389,17 +71389,17 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="+1"/>
         <source>Blank Worksheet</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Пустой лист</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>From Clipboard</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Из буфера обмена</translation>
     </message>
     <message>
         <location line="+6"/>
         <source>There is no worksheet on the clipboard.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">В буфере обмена нет листа.</translation>
     </message>
     <message>
         <location line="+10"/>
@@ -83589,14 +83589,14 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location filename="../libs/office/sheet/rangebook.cpp" line="+38"/>
         <source>That is more cells than a worksheet on a page holds.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Это больше ячеек, чем помещается на листе страницы.</translation>
     </message>
     <message>
         <location line="+2"/>
         <location line="+3"/>
         <location line="+90"/>
         <source>The worksheet could not be made.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Не удалось создать лист.</translation>
     </message>
 </context>
 <context>

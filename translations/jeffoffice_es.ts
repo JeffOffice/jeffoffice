@@ -31441,7 +31441,7 @@ Origen: %3</translation>
     <message>
         <location line="+9"/>
         <source>This range has more cells than a worksheet on a page holds, so it goes onto a page as text only, with no look, and no more than %1 rows and %2 columns.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Este rango tiene más celdas de las que cabe en una hoja de cálculo en una página, así que se coloca en una página solo como texto, sin formato y con no más de %1 filas y %2 columnas.</translation>
     </message>
     <message>
         <location line="+41"/>
@@ -44527,17 +44527,17 @@ No se puede leer el archivo.</translation>
     <message>
         <location line="+1"/>
         <source>Blank Worksheet</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Hoja de cálculo en blanco</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>From Clipboard</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Desde el Portapapeles</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>There is no worksheet on the clipboard.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">No hay ninguna hoja de cálculo en el Portapapeles.</translation>
     </message>
     <message>
         <location line="+3"/>
@@ -44568,17 +44568,17 @@ No se puede leer el archivo.</translation>
     <message>
         <location line="+11"/>
         <source>A worksheet can&apos;t be added while a slide master or layout is being edited. Go back to a slide to add one.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">No se puede agregar una hoja de cálculo mientras se edita un patrón de diapositivas o un diseño. Vuelva a una diapositiva para agregar una.</translation>
     </message>
     <message>
         <location line="+21"/>
         <source>Insert Worksheet</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Insertar hoja de cálculo</translation>
     </message>
     <message>
         <location line="+5"/>
         <source>The presentation already holds as many objects, or as much object data, as a file can keep.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">La presentación ya contiene tantos objetos, o tantos datos de objetos, como puede guardar un archivo.</translation>
     </message>
     <message>
         <location line="+79"/>
@@ -51905,22 +51905,22 @@ Origen: %3</translation>
     <message>
         <location line="+19"/>
         <source>Insert Worksheet</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Insertar hoja de cálculo</translation>
     </message>
     <message>
         <location line="+5"/>
         <source>The publication already holds as many objects, or as much object data, as a file can keep.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">La publicación ya contiene tantos objetos, o tantos datos de objetos, como puede guardar un archivo.</translation>
     </message>
     <message>
         <location line="+11"/>
         <source>A worksheet can&apos;t be added while a master page is being edited. Go back to a page to add one.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">No se puede agregar una hoja de cálculo mientras se edita una página maestra. Vuelva a una página para agregar una.</translation>
     </message>
     <message>
         <location line="+27"/>
         <source>There is no worksheet on the clipboard.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">No hay ninguna hoja de cálculo en el Portapapeles.</translation>
     </message>
     <message>
         <location line="+13"/>
@@ -53792,12 +53792,12 @@ Origen: %3</translation>
     <message>
         <location line="+22"/>
         <source>Blank Worksheet</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Hoja de cálculo en blanco</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>From Clipboard</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Desde el Portapapeles</translation>
     </message>
     <message>
         <location line="+40"/>
@@ -57215,7 +57215,7 @@ Su explorador web abrirá LibreTranslate, un servicio de traducción gratuito y 
     <message>
         <location line="-13"/>
         <source>A worksheet on a page can have no more than %1 columns and %2 rows.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Una hoja de cálculo en una página puede tener no más de %1 columnas y %2 filas.</translation>
     </message>
     <message>
         <location line="+30"/>
@@ -60019,7 +60019,7 @@ Su explorador web abrirá LibreTranslate, un servicio de traducción gratuito y 
     <message>
         <location line="+20"/>
         <source>worksheets and other embedded objects (the .pub format keeps the picture each one shows, not the object, so it can&apos;t be edited there)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">hojas de cálculo y otros objetos incrustados (el formato .pub conserva la imagen que muestra cada uno, no el objeto, por lo que no se puede editar allí)</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -64962,43 +64962,43 @@ Su explorador web abrirá LibreTranslate, un servicio de traducción gratuito y 
     <message>
         <location filename="../libs/shell/app/worksheetgrid.cpp" line="+25"/>
         <source>Arrow keys choose columns and rows; Enter inserts the worksheet.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Las teclas de flecha eligen columnas y filas; Intro inserta la hoja de cálculo.</translation>
     </message>
     <message>
         <location line="+5"/>
         <source>Worksheet size</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Tamaño de la hoja de cálculo</translation>
     </message>
     <message numerus="yes">
         <location line="+1"/>
         <source>%n column</source>
         <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+            <numerusform>%n columna</numerusform>
+            <numerusform>%n columnas</numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <location line="+1"/>
         <source>%n row</source>
         <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+            <numerusform>%n fila</numerusform>
+            <numerusform>%n filas</numerusform>
         </translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Worksheet size: %1 by %2</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Tamaño de la hoja de cálculo: %1 por %2</translation>
     </message>
     <message>
         <location line="+38"/>
         <source>%1 × %2 Worksheet</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Hoja de cálculo de %1 × %2</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Insert Worksheet</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Insertar hoja de cálculo</translation>
     </message>
 </context>
 <context>
@@ -67766,17 +67766,17 @@ Su explorador web abrirá LibreTranslate, un servicio de traducción gratuito y 
     <message>
         <location line="+1"/>
         <source>Blank Worksheet</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Hoja de cálculo en blanco</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>From Clipboard</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Desde el Portapapeles</translation>
     </message>
     <message>
         <location line="+6"/>
         <source>There is no worksheet on the clipboard.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">No hay ninguna hoja de cálculo en el Portapapeles.</translation>
     </message>
     <message>
         <location line="+10"/>
@@ -83455,14 +83455,14 @@ No se pudo aplicar la contraseña al archivo.</translation>
     <message>
         <location filename="../libs/office/sheet/rangebook.cpp" line="+38"/>
         <source>That is more cells than a worksheet on a page holds.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Eso son más celdas de las que caben en una hoja de cálculo en una página.</translation>
     </message>
     <message>
         <location line="+2"/>
         <location line="+3"/>
         <location line="+90"/>
         <source>The worksheet could not be made.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">No se pudo crear la hoja de cálculo.</translation>
     </message>
 </context>
 <context>

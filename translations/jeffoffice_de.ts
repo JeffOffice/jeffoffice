@@ -31441,7 +31441,7 @@ Quelle: %3</translation>
     <message>
         <location line="+9"/>
         <source>This range has more cells than a worksheet on a page holds, so it goes onto a page as text only, with no look, and no more than %1 rows and %2 columns.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Dieser Bereich enthält mehr Zellen, als ein Arbeitsblatt auf einer Seite aufnehmen kann. Er wird daher nur als Text ohne Gestaltung auf eine Seite gesetzt, mit höchstens %1 Zeilen und %2 Spalten.</translation>
     </message>
     <message>
         <location line="+41"/>
@@ -44527,17 +44527,17 @@ Die Datei kann nicht gelesen werden.</translation>
     <message>
         <location line="+1"/>
         <source>Blank Worksheet</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Leeres Arbeitsblatt</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>From Clipboard</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Aus Zwischenablage</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>There is no worksheet on the clipboard.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Die Zwischenablage enthält kein Arbeitsblatt.</translation>
     </message>
     <message>
         <location line="+3"/>
@@ -44568,17 +44568,17 @@ Die Datei kann nicht gelesen werden.</translation>
     <message>
         <location line="+11"/>
         <source>A worksheet can&apos;t be added while a slide master or layout is being edited. Go back to a slide to add one.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ein Arbeitsblatt kann nicht hinzugefügt werden, während ein Folienmaster oder Layout bearbeitet wird. Wechseln Sie zu einer Folie, um eines hinzuzufügen.</translation>
     </message>
     <message>
         <location line="+21"/>
         <source>Insert Worksheet</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Arbeitsblatt einfügen</translation>
     </message>
     <message>
         <location line="+5"/>
         <source>The presentation already holds as many objects, or as much object data, as a file can keep.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Die Präsentation enthält bereits so viele Objekte oder so viele Objektdaten, wie eine Datei speichern kann.</translation>
     </message>
     <message>
         <location line="+79"/>
@@ -51905,22 +51905,22 @@ Quelle: %3</translation>
     <message>
         <location line="+19"/>
         <source>Insert Worksheet</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Arbeitsblatt einfügen</translation>
     </message>
     <message>
         <location line="+5"/>
         <source>The publication already holds as many objects, or as much object data, as a file can keep.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Die Publikation enthält bereits so viele Objekte oder so viele Objektdaten, wie eine Datei speichern kann.</translation>
     </message>
     <message>
         <location line="+11"/>
         <source>A worksheet can&apos;t be added while a master page is being edited. Go back to a page to add one.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ein Arbeitsblatt kann nicht hinzugefügt werden, während eine Masterseite bearbeitet wird. Wechseln Sie zu einer Seite, um eines hinzuzufügen.</translation>
     </message>
     <message>
         <location line="+27"/>
         <source>There is no worksheet on the clipboard.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Die Zwischenablage enthält kein Arbeitsblatt.</translation>
     </message>
     <message>
         <location line="+13"/>
@@ -53792,12 +53792,12 @@ Quelle: %3</translation>
     <message>
         <location line="+22"/>
         <source>Blank Worksheet</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Leeres Arbeitsblatt</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>From Clipboard</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Aus Zwischenablage</translation>
     </message>
     <message>
         <location line="+40"/>
@@ -57215,7 +57215,7 @@ Ihr Webbrowser öffnet LibreTranslate, einen kostenlosen Open-Source-Übersetzun
     <message>
         <location line="-13"/>
         <source>A worksheet on a page can have no more than %1 columns and %2 rows.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ein Arbeitsblatt auf einer Seite kann nicht mehr als %1 Spalten und %2 Zeilen haben.</translation>
     </message>
     <message>
         <location line="+30"/>
@@ -60019,7 +60019,7 @@ Ihr Webbrowser öffnet LibreTranslate, einen kostenlosen Open-Source-Übersetzun
     <message>
         <location line="+20"/>
         <source>worksheets and other embedded objects (the .pub format keeps the picture each one shows, not the object, so it can&apos;t be edited there)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Arbeitsblätter und andere eingebettete Objekte (das .pub-Format speichert das Bild, das jedes anzeigt, nicht das Objekt, daher kann es dort nicht bearbeitet werden)</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -64962,43 +64962,43 @@ Ihr Webbrowser öffnet LibreTranslate, einen kostenlosen Open-Source-Übersetzun
     <message>
         <location filename="../libs/shell/app/worksheetgrid.cpp" line="+25"/>
         <source>Arrow keys choose columns and rows; Enter inserts the worksheet.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Mit den Pfeiltasten Spalten und Zeilen wählen; mit der Eingabetaste das Arbeitsblatt einfügen.</translation>
     </message>
     <message>
         <location line="+5"/>
         <source>Worksheet size</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Arbeitsblattgröße</translation>
     </message>
     <message numerus="yes">
         <location line="+1"/>
         <source>%n column</source>
         <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+            <numerusform>%n Spalte</numerusform>
+            <numerusform>%n Spalten</numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <location line="+1"/>
         <source>%n row</source>
         <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+            <numerusform>%n Zeile</numerusform>
+            <numerusform>%n Zeilen</numerusform>
         </translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Worksheet size: %1 by %2</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Arbeitsblattgröße: %1 mal %2</translation>
     </message>
     <message>
         <location line="+38"/>
         <source>%1 × %2 Worksheet</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">%1 × %2 Arbeitsblatt</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Insert Worksheet</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Arbeitsblatt einfügen</translation>
     </message>
 </context>
 <context>
@@ -67766,17 +67766,17 @@ Ihr Webbrowser öffnet LibreTranslate, einen kostenlosen Open-Source-Übersetzun
     <message>
         <location line="+1"/>
         <source>Blank Worksheet</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Leeres Arbeitsblatt</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>From Clipboard</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Aus Zwischenablage</translation>
     </message>
     <message>
         <location line="+6"/>
         <source>There is no worksheet on the clipboard.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Die Zwischenablage enthält kein Arbeitsblatt.</translation>
     </message>
     <message>
         <location line="+10"/>
@@ -83455,14 +83455,14 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
     <message>
         <location filename="../libs/office/sheet/rangebook.cpp" line="+38"/>
         <source>That is more cells than a worksheet on a page holds.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Das sind mehr Zellen, als ein Arbeitsblatt auf einer Seite aufnehmen kann.</translation>
     </message>
     <message>
         <location line="+2"/>
         <location line="+3"/>
         <location line="+90"/>
         <source>The worksheet could not be made.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Das Arbeitsblatt konnte nicht erstellt werden.</translation>
     </message>
 </context>
 <context>

@@ -2064,6 +2064,10 @@ No se puede leer el fichero.</translation>
         <source>The macros in this presentation aren't saved, because a .pptx file can't hold them.</source>
         <translation type="unfinished">Las macros de esta presentación no se guardarán, porque un fichero .pptx no puede contenerlas.</translation>
     </message>
+    <message>
+        <source>The presentation already holds as many objects, or as much object data, as a file can keep.</source>
+        <translation type="unfinished">La presentación ya contiene tantos objetos, o tantos datos de objetos, como puede guardar un fichero.</translation>
+    </message>
 </context>
 <context>
     <name>jp::DiagramDrawing</name>
@@ -2328,6 +2332,10 @@ No se encontraron los ficheros de la Ayuda junto al programa. Volver a instalar 
     <message>
         <source>A file holds only so many charts that can be changed, so the charts past them (%1 in all) are kept as pictures only.</source>
         <translation type="unfinished">Un fichero solo admite cierta cantidad de gráficos modificables, así que los gráficos que superan ese límite (%1 en total) se conservan solo como imágenes.</translation>
+    </message>
+    <message>
+        <source>The publication already holds as many objects, or as much object data, as a file can keep.</source>
+        <translation type="unfinished">La publicación ya contiene tantos objetos, o tantos datos de objetos, como puede guardar un fichero.</translation>
     </message>
     <message>
         <source>All Files (*)</source>

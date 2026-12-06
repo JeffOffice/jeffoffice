@@ -29533,7 +29533,7 @@ Sumber: %3</translation>
     <message>
         <location line="+9"/>
         <source>This range has more cells than a worksheet on a page holds, so it goes onto a page as text only, with no look, and no more than %1 rows and %2 columns.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Rentang ini memiliki lebih banyak sel daripada lembar kerja pada halaman, sehingga hanya ditempatkan di halaman sebagai teks tanpa tampilan, dan tidak lebih dari %1 baris dan %2 kolom.</translation>
     </message>
     <message>
         <location line="+41"/>
@@ -44454,17 +44454,17 @@ Berkas tidak dapat dibaca.</translation>
     <message>
         <location line="+1"/>
         <source>Blank Worksheet</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Lembar Kerja Kosong</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>From Clipboard</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Dari Papan Klip</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>There is no worksheet on the clipboard.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Tidak ada lembar kerja di papan klip.</translation>
     </message>
     <message>
         <location line="+3"/>
@@ -44495,17 +44495,17 @@ Berkas tidak dapat dibaca.</translation>
     <message>
         <location line="+11"/>
         <source>A worksheet can&apos;t be added while a slide master or layout is being edited. Go back to a slide to add one.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Lembar kerja tidak dapat ditambahkan saat master slaid atau tata letak sedang diedit. Kembali ke slaid untuk menambahkannya.</translation>
     </message>
     <message>
         <location line="+21"/>
         <source>Insert Worksheet</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Sisipkan Lembar Kerja</translation>
     </message>
     <message>
         <location line="+5"/>
         <source>The presentation already holds as many objects, or as much object data, as a file can keep.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Presentasi sudah memuat objek atau data objek sebanyak yang dapat disimpan oleh sebuah berkas.</translation>
     </message>
     <message>
         <location line="+79"/>
@@ -52139,22 +52139,22 @@ Sumber: %3</translation>
     <message>
         <location line="+19"/>
         <source>Insert Worksheet</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Sisipkan Lembar Kerja</translation>
     </message>
     <message>
         <location line="+5"/>
         <source>The publication already holds as many objects, or as much object data, as a file can keep.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Publikasi sudah memuat objek atau data objek sebanyak yang dapat disimpan oleh sebuah berkas.</translation>
     </message>
     <message>
         <location line="+11"/>
         <source>A worksheet can&apos;t be added while a master page is being edited. Go back to a page to add one.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Lembar kerja tidak dapat ditambahkan saat halaman master sedang diedit. Kembali ke halaman untuk menambahkannya.</translation>
     </message>
     <message>
         <location line="+27"/>
         <source>There is no worksheet on the clipboard.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Tidak ada lembar kerja di papan klip.</translation>
     </message>
     <message>
         <location line="+27"/>
@@ -53802,12 +53802,12 @@ Sumber: %3</translation>
     <message>
         <location line="+22"/>
         <source>Blank Worksheet</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Lembar Kerja Kosong</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>From Clipboard</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Dari Papan Klip</translation>
     </message>
     <message>
         <location line="+40"/>
@@ -57130,7 +57130,7 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
     <message>
         <location line="-13"/>
         <source>A worksheet on a page can have no more than %1 columns and %2 rows.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Lembar kerja pada halaman tidak boleh memiliki lebih dari %1 baris dan %2 kolom.</translation>
     </message>
     <message>
         <location line="+30"/>
@@ -59930,7 +59930,7 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
     <message>
         <location line="+20"/>
         <source>worksheets and other embedded objects (the .pub format keeps the picture each one shows, not the object, so it can&apos;t be edited there)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">lembar kerja dan objek tersemat lainnya (format .pub menyimpan gambar yang ditampilkan masing-masing, bukan objek, sehingga tidak dapat diedit di sana)</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -64868,41 +64868,41 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
     <message>
         <location filename="../libs/shell/app/worksheetgrid.cpp" line="+25"/>
         <source>Arrow keys choose columns and rows; Enter inserts the worksheet.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Tombol panah memilih kolom dan baris; Enter menyisipkan lembar kerja.</translation>
     </message>
     <message>
         <location line="+5"/>
         <source>Worksheet size</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ukuran Lembar Kerja</translation>
     </message>
     <message numerus="yes">
         <location line="+1"/>
         <source>%n column</source>
         <translation type="unfinished">
-            <numerusform></numerusform>
+            <numerusform>%n kolom</numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <location line="+1"/>
         <source>%n row</source>
         <translation type="unfinished">
-            <numerusform></numerusform>
+            <numerusform>%n baris</numerusform>
         </translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Worksheet size: %1 by %2</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ukuran lembar kerja: %1 x %2</translation>
     </message>
     <message>
         <location line="+38"/>
         <source>%1 × %2 Worksheet</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">%1 × %2 Lembar Kerja</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Insert Worksheet</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Sisipkan Lembar Kerja</translation>
     </message>
 </context>
 <context>
@@ -71163,17 +71163,17 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     <message>
         <location line="+1"/>
         <source>Blank Worksheet</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Lembar Kerja Kosong</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>From Clipboard</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Dari Papan Klip</translation>
     </message>
     <message>
         <location line="+6"/>
         <source>There is no worksheet on the clipboard.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Tidak ada lembar kerja di papan klip.</translation>
     </message>
     <message>
         <location line="+10"/>
@@ -83321,14 +83321,14 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     <message>
         <location filename="../libs/office/sheet/rangebook.cpp" line="+38"/>
         <source>That is more cells than a worksheet on a page holds.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Itu lebih banyak sel daripada yang dapat ditampung lembar kerja pada halaman.</translation>
     </message>
     <message>
         <location line="+2"/>
         <location line="+3"/>
         <location line="+90"/>
         <source>The worksheet could not be made.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Lembar kerja tidak dapat dibuat.</translation>
     </message>
 </context>
 <context>
