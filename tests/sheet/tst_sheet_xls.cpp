@@ -1405,8 +1405,12 @@ private Q_SLOTS:
             QString why;
             QVERIFY2(fromPath.openFile(path, &why), qPrintable(why));
             QVERIFY2(fromBytes.openBinary(file, &why), qPrintable(why));
-            QCOMPARE(fromPath.skippedFeatures().contains(QStringLiteral("macros")), expected[i]);
-            QCOMPARE(fromBytes.skippedFeatures().contains(QStringLiteral("macros")), expected[i]);
+            // (a project in the storage that is kept is "macros"; one a copy does not carry, at the root, is told as macros that are not kept)
+            const auto told = [](const Workbook &w) { return !w.skippedFeatures().filter(QStringLiteral("macros")).isEmpty(); };
+            QCOMPARE(told(fromPath), expected[i]);
+            QCOMPARE(told(fromBytes), expected[i]);
+            QCOMPARE(fromPath.skippedFeatures().contains(QStringLiteral("macros")), i == 1 || i == 2);
+            QCOMPARE(fromBytes.skippedFeatures().contains(QStringLiteral("macros")), i == 1 || i == 2);
         }
     }
 
