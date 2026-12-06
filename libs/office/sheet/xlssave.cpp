@@ -228,6 +228,8 @@ public:
         wbs.name = QStringLiteral("Workbook");
         wbs.data = stream;
         file.entries = {root, wbs};
+        // (what the file the workbook was read from held that is not read, kept as it was: see oldkept.h)
+        if (const auto kept = m_book.oldKept()) appendOldKept(&file, *kept);
         *out = jp::cfb::write(file);
         if (m_report) {
             m_report->notKept = m_features.result();

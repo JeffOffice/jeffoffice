@@ -5,6 +5,7 @@
 
 #include <QByteArray>
 #include <QString>
+#include <QStringList>
 #include <QVector>
 
 namespace jp::cfb {
@@ -38,6 +39,9 @@ qint64 chainWorkForTest();
 QByteArray readStream(const QString &filePath, const QString &streamPath, QString *error = nullptr);
 // The same for a compound file already in memory: only the tables and the stream's own sectors are looked at, and nothing of the rest is copied.
 QByteArray readStream(const QByteArray &bytes, const QString &streamPath, QString *error = nullptr);
+// The names of the entries directly under the root of a compound file, read from its directory alone (none for a file that is not one).
+QStringList rootNames(const QString &filePath);
+
 QByteArray write(const File &f);   // version 3 (512-byte sectors)
 
 } // namespace jp::cfb

@@ -281,6 +281,10 @@ struct SaveChanges {
     // For a workbook read from an OpenDocument file: the embedded objects of other kinds it holds are kept whole when the file written goes on to be an OpenDocument one; else (the default) they are
     // written as their pictures alone.
     bool keepOdfObjects = false;
+    // For a workbook read from the older binary form: the file is made to be read back and saved on as an .xls, and carries what that form holds that this program does not read (the macro project and the
+    // embedded objects, Workbook::oldKept) in a part of our own that no other program is given (a plain save writes none). Without it, the macro project is written as the project part when `targetKind`
+    // is a macro-enabled kind, and nothing of the old storages is written for any other.
+    bool keepOldStorages = false;
     // The file is made to be read back and saved on as an OpenDocument or an .xls one: what an .xlsx cannot hold of a note (its date, and that it has no box of its own) is carried in the comments and
     // the drawing, in a form of our own that no other program is given (a plain save writes neither).
     bool keepOdfNotes = false;

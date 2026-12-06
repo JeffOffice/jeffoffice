@@ -329,6 +329,33 @@ QByteArray readStream(const QByteArray &bytes, const QString &streamPath, QStrin
     return streamFrom(bytes.left(512), bytes.size(), [&bytes](qint64 at, qint64 n) { return at >= 0 && at <= bytes.size() ? bytes.mid(at, n) : QByteArray(); }, streamPath, error);
 }
 
+namespace {
+
+// The names of the entries directly under the root, over whatever gives the file's bytes (only the tables and the directory are read, no stream).
+template <class Read>
+QStringList rootNamesFrom(const QByteArray &header, qint64 size, const Read &readAt)
+{
+    const qsizetype ss = header.size() >= 32 ? qsizetype(1) << std::clamp(int(u16(header, 30)), 9, 12) : 512;
+    Reader rd;
+    rd.sector = [&readAt, ss](quint32 n) { return readAt((qint64(n) + 1) * ss, ss); };
+    if (!rd.open(header, (size - ss + ss - 1) / ss, nullptr)) return {};
+    rd.budget = 2 * size + (1 << 20);
+    QVector<bool> seen(rd.raw.size(), false);
+    QStringList names;
+    for (quint32 k : rd.children(0, seen)) names << rd.raw[k].name;
+    return names;
+}
+
+} // namespace
+
+QStringList rootNames(const QString &filePath)
+{
+    QFile file(filePath);
+    if (!file.open(QIODevice::ReadOnly)) return {};
+    const QByteArray header = file.read(512);
+    return rootNamesFrom(header, file.size(), [&file](qint64 at, qint64 n) { return file.seek(at) ? file.read(n) : QByteArray(); });
+}
+
 // ---------------- write ----------------
 QByteArray write(const File &f)
 {

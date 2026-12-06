@@ -11,6 +11,7 @@
 #include "sheet/foreignbook.h"
 #include "sheet/odsdraw.h"
 #include "ole/embedobj.h"
+#include "office/macroparts.h"
 
 #include "io/zip.h"
 #include "sheet/xmlscan.h"
@@ -1011,7 +1012,7 @@ void Workbook::makeStyleTables()
     m_styleXfsInFile = m_styles.styleXfs.size();
 }
 
-bool writeBaseXlsx(const Workbook &book, QByteArray *out, QString *error, const std::atomic<bool> *cancel, QStringList *notes, bool keepOdfObjects, int extraLinks, bool dropLinks, bool keepOdfNotes)
+bool writeBaseXlsx(const Workbook &book, QByteArray *out, QString *error, const std::atomic<bool> *cancel, QStringList *notes, bool keepOdfObjects, int extraLinks, bool dropLinks, bool keepOdfNotes, int oldKept)
 {
     auto fail = [&](const QString &why) {
         if (error) *error = why;
@@ -1118,12 +1119,21 @@ bool writeBaseXlsx(const Workbook &book, QByteArray *out, QString *error, const 
                         + " TargetMode=\"External\"/></Relationships>",
                     true);
     }
+    // the old storages: the macro project as the part a macro-enabled workbook has, and/or all of them as the part of ours (see oldkept.h)
+    QByteArray projectBytes, storageBytes;
+    if (const auto kept = book.oldKept()) {
+        if (oldKept & kBaseKeepProject) projectBytes = oldKeptProjectFile(*kept);
+        if (oldKept & kBaseKeepStorages) storageBytes = oldKeptToBytes(*kept);
+    }
+    const bool project = !projectBytes.isEmpty(), storages = !storageBytes.isEmpty();
+    if (project) zip.add(QStringLiteral("xl/vbaProject.bin"), projectBytes, true);
+    if (storages) zip.add(QStringLiteral("xl/oldStorages.bin"), storageBytes, true);
     // [Content_Types].xml and the relationships
     {
         QByteArray types = kXmlHead;
         types += "<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\">"
                  "<Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/><Default Extension=\"xml\" ContentType=\"application/xml\"/>"
-                 "<Override PartName=\"/xl/workbook.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml\"/>";
+                 "<Override PartName=\"/xl/workbook.xml\" ContentType=\"" + (project ? macroMainType(MacroProgram::Workbook, MacroKind::Plain, true).toLatin1() : QByteArray("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml")) + "\"/>";
         for (int i = 0; i < info.sheets.size(); ++i)
             types += "<Override PartName=\"" + baseSheetPart(i).toLatin1() + "\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml\"/>";
         types += "<Override PartName=\"/xl/styles.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml\"/>"
@@ -1141,6 +1151,8 @@ bool writeBaseXlsx(const Workbook &book, QByteArray *out, QString *error, const 
             }
         if (anyNotes) types += "<Default Extension=\"vml\" ContentType=\"application/vnd.openxmlformats-officedocument.vmlDrawing\"/>";
         for (int c = 1; c <= charts; ++c) types += "<Override PartName=\"/xl/charts/chart" + num(c) + ".xml\" ContentType=\"application/vnd.openxmlformats-officedocument.drawingml.chart+xml\"/>";
+        if (project) types += "<Override PartName=\"/xl/vbaProject.bin\" ContentType=\"application/vnd.ms-office.vbaProject\"/>";
+        if (storages) types += "<Override PartName=\"/xl/oldStorages.bin\" ContentType=\"" + QByteArray(kOldKeptContentType) + "\"/>";
         types += "</Types>";
         zip.add(QStringLiteral("[Content_Types].xml"), types, true);
         zip.add(QStringLiteral("_rels/.rels"),
@@ -1154,6 +1166,8 @@ bool writeBaseXlsx(const Workbook &book, QByteArray *out, QString *error, const 
         rels += "<Relationship Id=\"rId" + num(info.sheets.size() + 1) + "\" Type=\"" + kRelNs + "/styles\" Target=\"styles.xml\"/>";
         rels += "<Relationship Id=\"rId" + num(info.sheets.size() + 2) + "\" Type=\"" + kRelNs + "/sharedStrings\" Target=\"sharedStrings.xml\"/>";
         for (int k = 1; k <= links; ++k) rels += "<Relationship Id=\"rIdExt" + num(k) + "\" Type=\"" + kRelNs + "/externalLink\" Target=\"externalLinks/externalLink" + num(k) + ".xml\"/>";
+        if (project) rels += "<Relationship Id=\"rIdVba\" Type=\"http://schemas.microsoft.com/office/2006/relationships/vbaProject\" Target=\"vbaProject.bin\"/>";
+        if (storages) rels += "<Relationship Id=\"rIdOld\" Type=\"" + QByteArray(kOldKeptRelationship) + "\" Target=\"oldStorages.bin\"/>";
         rels += "</Relationships>";
         zip.add(QStringLiteral("xl/_rels/workbook.xml.rels"), rels, true);
     }

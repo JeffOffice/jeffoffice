@@ -9,6 +9,7 @@
 #include "office/theme.h"
 #include "calc/dates.h"
 #include "sheet/csvimport.h"
+#include "sheet/oldkept.h"
 #include "sheet/pivotbook.h"
 #include "sheet/slicer.h"
 #include "sheet/customviews.h"
@@ -305,6 +306,9 @@ public:
     const ForeignBook *foreignBook() const { return m_foreign.get(); }
     QStringList skippedFeatures() const;
     QStringList changedFeatures() const;
+    // The macro project and the embedded objects of a workbook read from the older binary form, kept as bytes (oldkept.h); null if it had none, or if the workbook is of another kind. A workbook
+    // made from the XML form that a copy in the older form goes through has them again, from the part the copy puts them in.
+    std::shared_ptr<const OldKept> oldKept() const { return m_oldKept; }
     const WorkbookInfo &info() const { return m_info; }
     const SharedStrings &sharedStrings() const { return m_shared; }
     QString sharedStringsError() const { return m_sharedError; }
@@ -582,6 +586,8 @@ private:
     void nameBaseParts();
     Package m_package;
     std::shared_ptr<const XlsBook> m_xls;
+    std::shared_ptr<const OldKept> m_oldKept;
+    QStringList m_oldKeptNotes;   // what could not be kept of them, in words
     std::shared_ptr<const ForeignBook> m_foreign;
     std::shared_ptr<const Package> m_objectPackage;
     std::shared_ptr<const std::vector<std::vector<HeldObject>>> m_heldObjects;

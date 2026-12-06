@@ -4,6 +4,9 @@
 #include "sheet/htmlbook.h"
 #include "wml/wmlhtmlread.h"
 #include "sheet/sheetreader.h"
+
+#include "office/macroparts.h"
+#include "ole/embedobj.h"
 #include "sheet/fonttext.h"
 #include "sheet/rowfast.h"
 #include "sheet/tablestyle.h"
@@ -2548,6 +2551,14 @@ bool Workbook::open(const Package &package, QString *error, const Limits &limits
     m_package = package;
     m_mainPart = main;
     prepareSheetList();
+    for (const Relationship &rel : package.relationshipsOfType(main, QStringLiteral("/oldStorages"))) {
+        if (rel.external || !package.hasPart(rel.target)) continue;
+        // (a part past the bound is not inflated; what it holds is held to the bounds of kept content again)
+        const qint64 declared = package.partSize(rel.target);
+        if (declared < 0 || declared > ole::limits().totalBytes + kMaxMacroPartBytes) break;
+        m_oldKept = oldKeptFromBytes(package.part(rel.target), &m_oldKeptNotes);
+        break;
+    }
     const QVector<Relationship> strings = package.relationshipsOfType(main, QStringLiteral("/sharedStrings"));
     for (const Relationship &rel : strings) {
         if (rel.external || !package.hasPart(rel.target)) continue;
@@ -2900,7 +2911,9 @@ bool Workbook::openBinaryWith(const QByteArray &file, QString *error, const Limi
         return false;
     }
     const bool macros = holdsMacroProject([&](const QString &path) { return !container.stream(path).isEmpty(); });
-    return openStream(stream, macros, error, limits);
+    if (!openStream(stream, macros, error, limits)) return false;
+    m_oldKept = keepOldStorages(container, &m_oldKeptNotes);
+    return true;
 }
 
 bool Workbook::openProtectedPackage(const QByteArray &info, const QByteArray &package, QString *error, const Limits &limits)
@@ -3031,7 +3044,16 @@ bool Workbook::openFileWith(const QString &path, QString *error, const Limits &l
         }
         if (biffEncrypted(stream)) return openProtectedFile(path, error, limits);
         const bool macros = holdsMacroProject([&](const QString &stream) { return !jp::cfb::readStream(path, stream).isEmpty(); });
-        return openStream(stream, macros, error, limits);
+        if (!openStream(stream, macros, error, limits)) return false;
+        // (the container is read whole only when its directory names a storage that is kept)
+        const QStringList names = jp::cfb::rootNames(path);
+        if (std::any_of(names.begin(), names.end(), isKeptStorageName)) {
+            QFile whole(path);
+            QByteArray bytes;
+            jp::cfb::File container;
+            if (whole.open(QIODevice::ReadOnly) && (bytes = whole.readAll()).size() <= limits.fileBytes && jp::cfb::read(bytes, &container, nullptr)) m_oldKept = keepOldStorages(container, &m_oldKeptNotes);
+        }
+        return true;
     }
     if (raw) {
         QByteArray whole;
@@ -3101,7 +3123,18 @@ bool Workbook::openPackageBytes(const QByteArray &bytes, QString *error, const L
     return true;
 }
 
-QStringList Workbook::skippedFeatures() const { return m_xls ? m_xls->skipped() : m_foreign ? m_foreign->skipped() : m_tableNotes; }
+QStringList Workbook::skippedFeatures() const
+{
+    if (!m_xls) return m_foreign ? m_foreign->skipped() : m_tableNotes;
+    QStringList out = m_xls->skipped();
+    // (the macros are kept as bytes unless the project is over a bound or is not the storage a copy carries; then they are said not to be)
+    if (!m_oldKept || !m_oldKept->hasProject())
+        for (QString &item : out)
+            if (item == QCoreApplication::translate("Sheet", "macros")) item = QCoreApplication::translate("Sheet", "macros (not kept: too large, or not in the form that is kept)");
+    if (m_oldKept && m_oldKept->objectCount() > 0) out << QCoreApplication::translate("Sheet", "embedded objects");
+    out << m_oldKeptNotes;
+    return out;
+}
 
 QStringList Workbook::changedFeatures() const { return m_foreign ? m_foreign->changed() : QStringList(); }
 

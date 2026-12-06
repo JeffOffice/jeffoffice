@@ -1936,7 +1936,8 @@ bool saveXlsx(const Workbook &book, const SaveChanges &requested, QByteArray *ou
     const Package *base = &book.package();
     if (!base->isLazy() && book.isConverted()) {
         QByteArray bytes;
-        if (!writeBaseXlsx(book, &bytes, &why, cancel, &rep.notes, requested.keepOdfObjects, int(requested.newExternalLinks.size()), requested.dropExternalLinks, requested.keepOdfNotes)) return fail(why);
+        if (!writeBaseXlsx(book, &bytes, &why, cancel, &rep.notes, requested.keepOdfObjects, int(requested.newExternalLinks.size()), requested.dropExternalLinks, requested.keepOdfNotes,
+                           requested.keepOldStorages ? kBaseKeepStorages : (requested.targetKind == QLatin1String("xlsm") || requested.targetKind == QLatin1String("xltm") || requested.targetKind == QLatin1String("xlam") ? kBaseKeepProject : 0))) return fail(why);
         if (!baseFile.readLazy(bytes, &why)) return fail(why);
         base = &baseFile;
     }
