@@ -6711,12 +6711,12 @@ Back page story	4</source>
     <message>
         <location line="+12"/>
         <source>Detect the language as you type</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Визначати мову під час введення</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>When sentences you type are in a language other than the document&apos;s, they are marked as that language, so their spelling is checked in it. Undo takes the mark back. Text that already has a language is left alone, and nothing is marked while changes are tracked.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Коли речення, які ви вводите, написані мовою, відмінною від мови документа, їх позначають цією мовою, щоб правопис перевірявся саме нею. Цю позначку можна скасувати. Текст, який уже має мову, не змінюється, а за ввімкненого відстеження змін нічого не позначається.</translation>
     </message>
     <message>
         <location line="+7"/>
@@ -12199,27 +12199,27 @@ Download it from %2 now? (%3, once.)</source>
     <message>
         <location line="+3"/>
         <source>Slide %1 holds more text than this kind of file keeps (%2 shapes with text, %3 paragraphs, %4 pieces of text, and %5 letters on a slide). Objects left out of it: %6.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Слайд %1 містить більше тексту, ніж цей тип файлів може зберегти (%2 фігур із текстом, %3 абзаців, %4 текстових фрагментів і %5 літер на слайді). Об&apos;єкти, які не збережено: %6.</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>The presentation holds more text than this kind of file keeps (%1 shapes with text, %2 paragraphs, %3 pieces of text, and %4 letters in all). Objects left out of slide %5: %6.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Презентація містить більше тексту, ніж цей тип файлів може зберегти (%1 фігур із текстом, %2 абзаців, %3 текстових фрагментів і %4 літер загалом). Об&apos;єкти, які не збережено на слайді %5: %6.</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>Slide %1 holds more text than this kind of file keeps (%2 shapes with text, %3 paragraphs, %4 pieces of text, and %5 letters on a slide). Shapes saved without their text: %6.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Слайд %1 містить більше тексту, ніж цей тип файлів може зберегти (%2 фігур із текстом, %3 абзаців, %4 текстових фрагментів і %5 літер на слайді). Фігури збережено без тексту: %6.</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>The presentation holds more text than this kind of file keeps (%1 shapes with text, %2 paragraphs, %3 pieces of text, and %4 letters in all). Shapes saved without their text on slide %5: %6.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Презентація містить більше тексту, ніж цей тип файлів може зберегти (%1 фігур із текстом, %2 абзаців, %3 текстових фрагментів і %4 літер загалом). Фігури на слайді %5 збережено без тексту: %6.</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>The presentation holds more text than this kind of file keeps (%1 shapes with text, %2 paragraphs, %3 pieces of text, and %4 letters in all). The notes of slide %5 are saved without their text.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Презентація містить більше тексту, ніж цей тип файлів може зберегти (%1 фігур із текстом, %2 абзаців, %3 текстових фрагментів і %4 літер загалом). Примітки до слайда %5 збережено без тексту.</translation>
     </message>
     <message>
         <location line="+24"/>
@@ -12397,7 +12397,7 @@ Download it from %2 now? (%3, once.)</source>
     <message>
         <location line="+1"/>
         <source>The file holds more than %1 pieces of text in all; the rest are left out.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Файл містить понад %1 текстових фрагментів загалом; решту пропущено.</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -17201,32 +17201,32 @@ Open it in your email program, add recipients and send.</source>
     <message>
         <location line="+107"/>
         <source>conditional formats of a kind this file cannot say (a rule of standard deviations, or a kind of date it has no name for)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">умовні формати такого типу, які цей файл не може зберегти (правило відхилень від середнього або тип дати, для якого немає назви)</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>conditional formats whose formula this kind of file cannot write</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">умовні формати, формулу яких цей тип файлів не може записати</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>conditional formats set on whole columns or whole rows</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">умовні формати, задані для цілих стовпців або цілих рядків</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>number formats in the look of a conditional format</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">формати чисел у вигляді умовного формату</translation>
     </message>
     <message>
         <location line="+88"/>
         <source>data validation rules that use a cell reference this kind of file cannot write</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">правила перевірки даних, які використовують посилання на комірку, що цей тип файлів не може записати</translation>
     </message>
     <message>
         <location line="+23"/>
         <source>data validation on cells past the most a copy can hold</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">перевірка даних у комірках понад максимальну кількість, яку може містити копія</translation>
     </message>
     <message>
         <location line="+162"/>
@@ -17241,7 +17241,7 @@ Open it in your email program, add recipients and send.</source>
     <message>
         <location line="+97"/>
         <source>data validation from row %1 down (the file would be too big for other programs to open)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">перевірка даних, починаючи з рядка %1 (файл був би завеликим для відкриття іншими програмами)</translation>
     </message>
     <message>
         <location line="+20"/>
@@ -17452,7 +17452,7 @@ Open it in your email program, add recipients and send.</source>
     <message>
         <location line="+5"/>
         <source>the language the text is checked in, and the &quot;do not check spelling&quot; marks</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">мова, якою перевіряється правопис тексту, і позначки «не перевіряти правопис»</translation>
     </message>
     <message>
         <location line="+4"/>
@@ -18266,7 +18266,7 @@ Open it in your email program, add recipients and send.</source>
     <message>
         <location filename="../libs/office/sheet/oldkept.cpp" line="+65"/>
         <source>macros (they could not be kept)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">макроси (їх не вдалося зберегти)</translation>
     </message>
 </context>
 <context>
@@ -24729,12 +24729,12 @@ Source: %3</source>
     <message>
         <location line="+33"/>
         <source>This is longer than %1 characters, so only the first %1 are kept.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Це довше за %1 символів, тому зберігаються лише перші %1.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>This has a line break, so it is kept as one line.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Це містить розрив рядка, тому зберігається як один рядок.</translation>
     </message>
     <message>
         <location filename="../libs/office/sheet/chartembed.cpp" line="+270"/>
@@ -25518,7 +25518,7 @@ Source: %3</source>
     <message>
         <location line="+22"/>
         <source>A name or word in this grid is longer than %1 characters or has a line break, so it is kept as one line of at most %1 characters.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ім&apos;я або слово в цій таблиці довше за %1 символів або містить розрив рядка, тому воно збережеться як один рядок не більш ніж із %1 символами.</translation>
     </message>
     <message>
         <location line="+30"/>
@@ -25772,7 +25772,7 @@ Source: %3</source>
     <message>
         <location line="+30"/>
         <source>A name or word the chart reads from these cells is longer than %1 characters or has a line break. The chart shows it as one line of at most %1 characters; the cells keep what you typed. Choose Done again to go on.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ім&apos;я або слово, які діаграма бере з цих комірок, довше за %1 символів або містить розрив рядка. Діаграма показує його як один рядок не більш ніж із %1 символами; комірки зберігають те, що ви ввели. Щоб продовжити, знову натисніть «Готово».</translation>
     </message>
     <message>
         <location line="+6"/>
@@ -30772,12 +30772,12 @@ Source: %3</source>
     <message>
         <location line="-107"/>
         <source>%1, and others</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">%1 та інші</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Newer functions: %1. A program older than a function can&apos;t work it out, so it shows an error or the value the file keeps.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Новіші функції: %1. Програма, старіша за функцію, не може її обчислити, тому показує помилку або значення, яке зберігається у файлі.</translation>
     </message>
     <message>
         <location line="+92"/>
@@ -32790,27 +32790,27 @@ This file is protected with a password. Password:</source>
     <message>
         <location line="+12"/>
         <source>Rows hidden by a filter</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Рядки, приховані фільтром</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Rows that a filter hides: they do not show on the sheet, but they are in the file. Show them to see what they hold. The filter stays, with no conditions.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Рядки, які приховує фільтр: вони не відображаються на аркуші, але є у файлі. Покажіть їх, щоб побачити вміст. Фільтр залишиться без умов.</translation>
     </message>
     <message>
         <location line="+13"/>
         <source>Show Rows Hidden by a Filter</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Показати рядки, приховані фільтром</translation>
     </message>
     <message>
         <location line="+36"/>
         <source>Show All can&apos;t change the sheet %1. %2</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Функція «Показати все» не може змінити аркуш %1. %2</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>Other sheets could not be changed either.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Інші аркуші також не вдалося змінити.</translation>
     </message>
     <message>
         <location line="+4"/>
@@ -37459,7 +37459,7 @@ This file is protected with a password. Password:</source>
     <message>
         <location line="+6"/>
         <source>Use for the whole workbook</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Використовувати для всієї книги</translation>
     </message>
     <message>
         <location line="+5"/>
@@ -37470,7 +37470,7 @@ This file is protected with a password. Password:</source>
     <message>
         <location line="-6"/>
         <source>The workbook is checked in %1. A cell with a language of its own keeps it.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Книга перевіряється мовою %1. Комірка з власною мовою зберігає її.</translation>
     </message>
     <message>
         <location line="+8"/>
@@ -41848,7 +41848,8 @@ The file can&apos;t be read.</source>
         <location filename="../apps/deck/app/deckwindow_info.cpp" line="-478"/>
         <source>Left out of %1, as this kind of file can&apos;t hold it:
 %2</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Пропущено у %1, оскільки цей тип файлів не може його зберегти:
+%2</translation>
     </message>
     <message>
         <location line="+25"/>
@@ -42086,7 +42087,7 @@ The file can&apos;t be read.</source>
     <message>
         <location line="+1"/>
         <source>the version</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">версію</translation>
     </message>
     <message>
         <location line="+14"/>
@@ -43623,7 +43624,7 @@ The file can&apos;t be read.</source>
     <message>
         <location line="+82"/>
         <source>some animations (the file keeps them, but they are lost when it is opened here again)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">деякі анімації (файл їх зберігає, але вони втрачаються під час повторного відкриття тут)</translation>
     </message>
     <message>
         <location line="+27"/>
@@ -44744,7 +44745,8 @@ The file can&apos;t be read.</source>
         <location line="+18"/>
         <source>Left out of the presentation, as this kind of file can&apos;t hold it:
 %1</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Пропущено в презентації, оскільки цей тип файлів не може її зберегти:
+%1</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -60297,7 +60299,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
     <message>
         <location line="+1"/>
         <source>the text fit of linked text boxes (the .pub format can&apos;t keep it for boxes that are linked, and the text itself is kept)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">підгонка тексту пов&apos;язаних текстових полів (формат .pub не може її зберегти для пов&apos;язаних полів, але сам текст зберігається)</translation>
     </message>
     <message>
         <location line="+3"/>
@@ -72855,7 +72857,7 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="+32"/>
         <source>This text is now checked as %1. Undo takes it back.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Тепер цей текст перевіряється мовою %1. Скасувати можна.</translation>
     </message>
     <message>
         <location filename="../apps/write/app/writewindow_grid.cpp" line="+62"/>
@@ -75304,7 +75306,7 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="+86"/>
         <source>Workbook language</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Мова книги</translation>
     </message>
     <message>
         <location filename="../libs/shell/sheetedit/editrecommend.cpp" line="-35"/>
@@ -80842,7 +80844,7 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location filename="../apps/crunch/app/oldformat.cpp" line="+7"/>
         <source>The macros are kept in a copy saved as .xls or .xlsm, without being run or shown. A copy saved as .xlsx or .ods will not have them.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Макроси зберігаються в копії, збереженій як .xls або .xlsm, без запуску й показу. Копія, збережена як .xlsx або .ods, їх не матиме.</translation>
     </message>
     <message>
         <location line="+5"/>
@@ -80867,12 +80869,12 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="+3"/>
         <source>This workbook has parts this program doesn&apos;t read yet: %1. They are not shown.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ця книга містить частини, які програма ще не читає: %1. Їх не показано.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>A copy saved from here will not have these: %1.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Копія, збережена звідси, не матиме таких частин: %1.</translation>
     </message>
     <message>
         <location line="+3"/>
@@ -83579,27 +83581,27 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="+1456"/>
         <source>data validation rules this program cannot keep (for example a limit with no number, or a typed list with a comma in an item), which are left out</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">правила перевірки даних, які ця програма не може зберегти (наприклад, обмеження без числа або список із комою в елементі), їх буде пропущено</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>data validation rules after the first %1 on a sheet, or on cells past the most a sheet keeps, which are left out</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">правила перевірки даних після перших %1 на аркуші або в комірках понад максимальну кількість, яку може містити аркуш, їх буде пропущено</translation>
     </message>
     <message>
         <location line="+8"/>
         <source>conditional format rules this program cannot keep (for example a kind of rule it does not have, a style it cannot find, or a formula it cannot convert), which are left out</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">правила умовного форматування, які ця програма не може зберегти (наприклад, тип правила, якого немає, стиль, який не вдається знайти, або формулу, яку не вдається перетворити), їх буде пропущено</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>conditional formats beyond the number a sheet can hold, which are left out</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">умовні формати понад кількість, яку може містити аркуш, їх буде пропущено</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>data validation rules with a message longer than a rule keeps (a title keeps its first %1 characters, a message its first %2), which are cut</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">правила перевірки даних із повідомленням довшим за те, що може зберегти правило (назва зберігає перші %1 символів, повідомлення перші %2), їх буде обрізано</translation>
     </message>
     <message>
         <location line="-992"/>
@@ -83609,7 +83611,7 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="-476"/>
         <source>conditional formats saved the older way (inside each cell&apos;s style)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">умовні формати, збережені у старішому способі (всередині стилю кожної комірки)</translation>
     </message>
     <message>
         <location line="+709"/>
@@ -91587,7 +91589,7 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="+1"/>
         <source>the language text is checked in, and the &quot;do not check spelling&quot; marks (the text is saved without them)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">мова, якою перевіряється правопис тексту, і позначки «не перевіряти правопис» (текст зберігається без них)</translation>
     </message>
 </context>
 </TS>

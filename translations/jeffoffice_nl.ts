@@ -6709,12 +6709,12 @@ Artikel achterpagina	4</translation>
     <message>
         <location line="+12"/>
         <source>Detect the language as you type</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Taal herkennen tijdens het typen</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>When sentences you type are in a language other than the document&apos;s, they are marked as that language, so their spelling is checked in it. Undo takes the mark back. Text that already has a language is left alone, and nothing is marked while changes are tracked.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Wanneer zinnen die u typt in een andere taal zijn dan die van het document, worden ze als die taal gemarkeerd, zodat de spelling in die taal wordt gecontroleerd. Ongedaan maken haalt de markering weer weg. Tekst die al een taal heeft, blijft ongewijzigd, en er wordt niets gemarkeerd terwijl wijzigingen worden bijgehouden.</translation>
     </message>
     <message>
         <location line="+7"/>
@@ -12173,27 +12173,27 @@ Nu downloaden van %2? (%3, eenmalig.)</translation>
     <message>
         <location line="+3"/>
         <source>Slide %1 holds more text than this kind of file keeps (%2 shapes with text, %3 paragraphs, %4 pieces of text, and %5 letters on a slide). Objects left out of it: %6.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Dia %1 bevat meer tekst dan dit type bestand bewaart (%2 vormen met tekst, %3 alinea&apos;s, %4 tekstfragmenten en %5 letters op een dia). Objecten die hierin zijn weggelaten: %6.</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>The presentation holds more text than this kind of file keeps (%1 shapes with text, %2 paragraphs, %3 pieces of text, and %4 letters in all). Objects left out of slide %5: %6.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">De presentatie bevat meer tekst dan dit type bestand bewaart (%1 vormen met tekst, %2 alinea&apos;s, %3 tekstfragmenten en %4 letters in totaal). Objecten die bij dia %5 zijn weggelaten: %6.</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>Slide %1 holds more text than this kind of file keeps (%2 shapes with text, %3 paragraphs, %4 pieces of text, and %5 letters on a slide). Shapes saved without their text: %6.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Dia %1 bevat meer tekst dan dit type bestand bewaart (%2 vormen met tekst, %3 alinea&apos;s, %4 tekstfragmenten en %5 letters op een dia). Vormen die zijn opgeslagen zonder hun tekst: %6.</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>The presentation holds more text than this kind of file keeps (%1 shapes with text, %2 paragraphs, %3 pieces of text, and %4 letters in all). Shapes saved without their text on slide %5: %6.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">De presentatie bevat meer tekst dan dit type bestand bewaart (%1 vormen met tekst, %2 alinea&apos;s, %3 tekstfragmenten en %4 letters in totaal). Vormen die op dia %5 zijn opgeslagen zonder hun tekst: %6.</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>The presentation holds more text than this kind of file keeps (%1 shapes with text, %2 paragraphs, %3 pieces of text, and %4 letters in all). The notes of slide %5 are saved without their text.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">De presentatie bevat meer tekst dan dit type bestand bewaart (%1 vormen met tekst, %2 alinea&apos;s, %3 tekstfragmenten en %4 letters in totaal). De notities van dia %5 worden opgeslagen zonder hun tekst.</translation>
     </message>
     <message>
         <location line="+24"/>
@@ -12370,7 +12370,7 @@ Nu downloaden van %2? (%3, eenmalig.)</translation>
     <message>
         <location line="+1"/>
         <source>The file holds more than %1 pieces of text in all; the rest are left out.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Het bestand bevat in totaal meer dan %1 tekstfragmenten; de rest wordt weggelaten.</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -17450,7 +17450,7 @@ Open het bestand in uw e-mailprogramma, voeg geadresseerden toe en verzend het.<
     <message>
         <location line="+24"/>
         <source>the language the text is checked in, and the &quot;do not check spelling&quot; marks</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">de taal waarin de tekst wordt gecontroleerd, en de markeringen &quot;spelling niet controleren&quot;</translation>
     </message>
     <message>
         <location line="+4"/>
@@ -17655,32 +17655,32 @@ Open het bestand in uw e-mailprogramma, voeg geadresseerden toe en verzend het.<
     <message>
         <location line="+107"/>
         <source>conditional formats of a kind this file cannot say (a rule of standard deviations, or a kind of date it has no name for)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">voorwaardelijke opmaak van een soort die dit bestand niet kan weergeven (een regel met standaarddeviaties, of een soort datum waarvoor het geen naam heeft)</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>conditional formats whose formula this kind of file cannot write</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">voorwaardelijke opmaak waarvan de formule dit type bestand niet kan wegschrijven</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>conditional formats set on whole columns or whole rows</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">voorwaardelijke opmaak die op hele kolommen of hele rijen is ingesteld</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>number formats in the look of a conditional format</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">getalnotaties in de weergave van een voorwaardelijke opmaak</translation>
     </message>
     <message>
         <location line="+88"/>
         <source>data validation rules that use a cell reference this kind of file cannot write</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">regels voor gegevensvalidatie die een celverwijzing gebruiken die dit type bestand niet kan wegschrijven</translation>
     </message>
     <message>
         <location line="+23"/>
         <source>data validation on cells past the most a copy can hold</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">gegevensvalidatie op cellen voorbij het maximum dat een kopie kan bevatten</translation>
     </message>
     <message>
         <location line="+162"/>
@@ -17695,7 +17695,7 @@ Open het bestand in uw e-mailprogramma, voeg geadresseerden toe en verzend het.<
     <message>
         <location line="+97"/>
         <source>data validation from row %1 down (the file would be too big for other programs to open)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">gegevensvalidatie vanaf rij %1 naar beneden (het bestand zou te groot worden om door andere programma&apos;s te openen)</translation>
     </message>
     <message>
         <location line="+20"/>
@@ -18228,7 +18228,7 @@ Open het bestand in uw e-mailprogramma, voeg geadresseerden toe en verzend het.<
     <message>
         <location filename="../libs/office/sheet/oldkept.cpp" line="+65"/>
         <source>macros (they could not be kept)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">macro&apos;s (die konden niet worden bewaard)</translation>
     </message>
 </context>
 <context>
@@ -24685,12 +24685,12 @@ Bron: %3</translation>
     <message>
         <location line="+33"/>
         <source>This is longer than %1 characters, so only the first %1 are kept.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Dit is langer dan %1 tekens, dus alleen de eerste %1 worden bewaard.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>This has a line break, so it is kept as one line.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Dit bevat een regeleinde, dus het wordt bewaard als één regel.</translation>
     </message>
     <message>
         <location filename="../libs/office/sheet/chartembed.cpp" line="+270"/>
@@ -25469,7 +25469,7 @@ Bron: %3</translation>
     <message>
         <location line="+22"/>
         <source>A name or word in this grid is longer than %1 characters or has a line break, so it is kept as one line of at most %1 characters.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Een naam of woord in dit raster is langer dan %1 tekens of bevat een regeleinde, dus het wordt bewaard als één regel van maximaal %1 tekens.</translation>
     </message>
     <message>
         <location line="+30"/>
@@ -25728,7 +25728,7 @@ Bron: %3</translation>
     <message>
         <location line="+30"/>
         <source>A name or word the chart reads from these cells is longer than %1 characters or has a line break. The chart shows it as one line of at most %1 characters; the cells keep what you typed. Choose Done again to go on.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Een naam of woord dat de grafiek uit deze cellen leest, is langer dan %1 tekens of bevat een regeleinde. De grafiek toont het als één regel van maximaal %1 tekens; de cellen behouden wat u hebt getypt. Kies opnieuw Gereed om verder te gaan.</translation>
     </message>
     <message>
         <location line="+6"/>
@@ -31959,12 +31959,12 @@ Het bestand bestaat niet.</translation>
     <message>
         <location line="-107"/>
         <source>%1, and others</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">%1 en andere</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Newer functions: %1. A program older than a function can&apos;t work it out, so it shows an error or the value the file keeps.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Nieuwere functies: %1. Een programma dat ouder is dan een functie kan deze niet berekenen, dus het toont een fout of de waarde die het bestand bewaart.</translation>
     </message>
     <message>
         <location line="+92"/>
@@ -34979,7 +34979,7 @@ Het bestand kan niet worden gelezen.</translation>
     <message>
         <location line="+6"/>
         <source>Use for the whole workbook</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Gebruiken voor de hele werkmap</translation>
     </message>
     <message>
         <location line="+5"/>
@@ -34990,7 +34990,7 @@ Het bestand kan niet worden gelezen.</translation>
     <message>
         <location line="-6"/>
         <source>The workbook is checked in %1. A cell with a language of its own keeps it.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">De werkmap wordt gecontroleerd in %1. Een cel met een eigen taal behoudt die taal.</translation>
     </message>
     <message>
         <location line="+8"/>
@@ -35376,27 +35376,27 @@ Het bestand kan niet worden gelezen.</translation>
     <message>
         <location line="+12"/>
         <source>Rows hidden by a filter</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Rijen verborgen door een filter</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Rows that a filter hides: they do not show on the sheet, but they are in the file. Show them to see what they hold. The filter stays, with no conditions.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Rijen die door een filter worden verborgen: ze worden niet op het werkblad getoond, maar ze staan wel in het bestand. Toon ze om te zien wat ze bevatten. Het filter blijft behouden, zonder voorwaarden.</translation>
     </message>
     <message>
         <location line="+13"/>
         <source>Show Rows Hidden by a Filter</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Rijen tonen die door een filter zijn verborgen</translation>
     </message>
     <message>
         <location line="+36"/>
         <source>Show All can&apos;t change the sheet %1. %2</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Alles tonen kan het werkblad %1 niet wijzigen. %2</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>Other sheets could not be changed either.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Andere werkbladen konden ook niet worden gewijzigd.</translation>
     </message>
     <message>
         <location line="+4"/>
@@ -42444,7 +42444,7 @@ Het bestand kan niet worden gelezen.</translation>
     <message>
         <location line="+82"/>
         <source>some animations (the file keeps them, but they are lost when it is opened here again)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">sommige animaties (het bestand bewaart ze, maar ze gaan verloren wanneer het hier opnieuw wordt geopend)</translation>
     </message>
     <message>
         <location line="+107"/>
@@ -44365,7 +44365,8 @@ Het bestand kan niet worden gelezen.</translation>
         <location filename="../apps/deck/app/deckwindow_info.cpp" line="-417"/>
         <source>Left out of %1, as this kind of file can&apos;t hold it:
 %2</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Weggelaten uit %1, omdat dit type bestand dit niet kan bevatten:
+%2</translation>
     </message>
     <message>
         <location line="+208"/>
@@ -44506,7 +44507,7 @@ Het bestand kan niet worden gelezen.</translation>
     <message>
         <location line="+1"/>
         <source>the version</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">de versie</translation>
     </message>
     <message>
         <location line="+14"/>
@@ -44672,7 +44673,8 @@ Het bestand kan niet worden gelezen.</translation>
         <location line="+18"/>
         <source>Left out of the presentation, as this kind of file can&apos;t hold it:
 %1</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Weggelaten uit de presentatie, omdat dit type bestand dit niet kan bevatten:
+%1</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -60209,7 +60211,7 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
     <message>
         <location line="+1"/>
         <source>the text fit of linked text boxes (the .pub format can&apos;t keep it for boxes that are linked, and the text itself is kept)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">de tekstaanpassing van gekoppelde tekstvakken (het .pub-formaat kan dit niet bewaren voor vakken die gekoppeld zijn, maar de tekst zelf wordt wel bewaard)</translation>
     </message>
     <message>
         <location line="+3"/>
@@ -72740,7 +72742,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
     <message>
         <location line="+32"/>
         <source>This text is now checked as %1. Undo takes it back.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Deze tekst wordt nu gecontroleerd als %1. Ongedaan maken haalt dit weer terug.</translation>
     </message>
     <message>
         <location filename="../apps/write/app/writewindow_grid.cpp" line="+62"/>
@@ -74946,7 +74948,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
     <message>
         <location line="+86"/>
         <source>Workbook language</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Taal van werkmap</translation>
     </message>
     <message>
         <location filename="../libs/shell/sheetedit/editsort.cpp" line="+97"/>
@@ -80723,7 +80725,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
     <message>
         <location filename="../apps/crunch/app/oldformat.cpp" line="+7"/>
         <source>The macros are kept in a copy saved as .xls or .xlsm, without being run or shown. A copy saved as .xlsx or .ods will not have them.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">De macro&apos;s worden bewaard in een kopie opgeslagen als .xls of .xlsm, zonder dat ze worden uitgevoerd of getoond. Een kopie opgeslagen als .xlsx of .ods bevat ze niet.</translation>
     </message>
     <message>
         <location line="+5"/>
@@ -80748,12 +80750,12 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
     <message>
         <location line="+3"/>
         <source>This workbook has parts this program doesn&apos;t read yet: %1. They are not shown.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Deze werkmap bevat onderdelen die dit programma nog niet kan lezen: %1. Ze worden niet getoond.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>A copy saved from here will not have these: %1.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Een kopie die vanaf hier wordt opgeslagen, bevat deze niet: %1.</translation>
     </message>
     <message>
         <location line="+3"/>
@@ -83453,27 +83455,27 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
     <message>
         <location line="+1456"/>
         <source>data validation rules this program cannot keep (for example a limit with no number, or a typed list with a comma in an item), which are left out</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">regels voor gegevensvalidatie die dit programma niet kan bewaren (bijvoorbeeld een limiet zonder getal, of een getypte lijst met een komma in een item), die worden weggelaten</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>data validation rules after the first %1 on a sheet, or on cells past the most a sheet keeps, which are left out</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">regels voor gegevensvalidatie na de eerste %1 op een werkblad, of op cellen voorbij het maximum dat een werkblad bewaart, die worden weggelaten</translation>
     </message>
     <message>
         <location line="+8"/>
         <source>conditional format rules this program cannot keep (for example a kind of rule it does not have, a style it cannot find, or a formula it cannot convert), which are left out</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">regels voor voorwaardelijke opmaak die dit programma niet kan bewaren (bijvoorbeeld een soort regel die het niet kent, een stijl die het niet kan vinden, of een formule die het niet kan omzetten), die worden weggelaten</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>conditional formats beyond the number a sheet can hold, which are left out</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">voorwaardelijke opmaak boven het aantal dat een werkblad kan bevatten, die wordt weggelaten</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>data validation rules with a message longer than a rule keeps (a title keeps its first %1 characters, a message its first %2), which are cut</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">regels voor gegevensvalidatie met een bericht dat langer is dan een regel bewaart (een titel behoudt de eerste %1 tekens, een bericht de eerste %2), die worden afgekapt</translation>
     </message>
     <message>
         <location line="-992"/>
@@ -83483,7 +83485,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
     <message>
         <location line="-476"/>
         <source>conditional formats saved the older way (inside each cell&apos;s style)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">voorwaardelijke opmaak die op de oudere manier is opgeslagen (in de stijl van elke cel)</translation>
     </message>
     <message>
         <location line="+709"/>
@@ -91442,7 +91444,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
     <message>
         <location line="+1"/>
         <source>the language text is checked in, and the &quot;do not check spelling&quot; marks (the text is saved without them)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">de taal waarin de tekst wordt gecontroleerd, en de markeringen &quot;spelling niet controleren&quot; (de tekst wordt zonder deze opgeslagen)</translation>
     </message>
 </context>
 </TS>

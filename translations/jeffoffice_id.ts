@@ -6707,12 +6707,12 @@ Berita halaman belakang	4</translation>
     <message>
         <location line="+12"/>
         <source>Detect the language as you type</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Deteksi bahasa saat Anda mengetik</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>When sentences you type are in a language other than the document&apos;s, they are marked as that language, so their spelling is checked in it. Undo takes the mark back. Text that already has a language is left alone, and nothing is marked while changes are tracked.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Saat kalimat yang Anda ketik menggunakan bahasa selain bahasa dokumen, kalimat itu ditandai sebagai bahasa tersebut, sehingga ejaannya diperiksa dalam bahasa itu. Urungkan akan membatalkan penandaan. Teks yang sudah memiliki bahasa dibiarkan, dan tidak ada yang ditandai saat perubahan dilacak.</translation>
     </message>
     <message>
         <location line="+7"/>
@@ -12147,27 +12147,27 @@ Unduh dari %2 sekarang? (%3, sekali saja.)</translation>
     <message>
         <location line="+3"/>
         <source>Slide %1 holds more text than this kind of file keeps (%2 shapes with text, %3 paragraphs, %4 pieces of text, and %5 letters on a slide). Objects left out of it: %6.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Slaid %1 memuat teks lebih banyak daripada yang dapat disimpan jenis berkas ini (%2 bentuk berisi teks, %3 paragraf, %4 potongan teks, dan %5 huruf pada satu slaid). Objek yang tidak disertakan: %6.</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>The presentation holds more text than this kind of file keeps (%1 shapes with text, %2 paragraphs, %3 pieces of text, and %4 letters in all). Objects left out of slide %5: %6.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Presentasi memuat teks lebih banyak daripada yang dapat disimpan jenis berkas ini (%1 bentuk berisi teks, %2 paragraf, %3 potongan teks, dan %4 huruf secara keseluruhan). Objek yang tidak disertakan pada slaid %5: %6.</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>Slide %1 holds more text than this kind of file keeps (%2 shapes with text, %3 paragraphs, %4 pieces of text, and %5 letters on a slide). Shapes saved without their text: %6.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Slaid %1 memuat teks lebih banyak daripada yang dapat disimpan jenis berkas ini (%2 bentuk berisi teks, %3 paragraf, %4 potongan teks, dan %5 huruf pada satu slaid). Bentuk disimpan tanpa teksnya: %6.</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>The presentation holds more text than this kind of file keeps (%1 shapes with text, %2 paragraphs, %3 pieces of text, and %4 letters in all). Shapes saved without their text on slide %5: %6.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Presentasi memuat teks lebih banyak daripada yang dapat disimpan jenis berkas ini (%1 bentuk berisi teks, %2 paragraf, %3 potongan teks, dan %4 huruf secara keseluruhan). Bentuk pada slaid %5 disimpan tanpa teksnya: %6.</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>The presentation holds more text than this kind of file keeps (%1 shapes with text, %2 paragraphs, %3 pieces of text, and %4 letters in all). The notes of slide %5 are saved without their text.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Presentasi memuat teks lebih banyak daripada yang dapat disimpan jenis berkas ini (%1 bentuk berisi teks, %2 paragraf, %3 potongan teks, dan %4 huruf secara keseluruhan). Catatan slaid %5 disimpan tanpa teksnya.</translation>
     </message>
     <message>
         <location line="+24"/>
@@ -12343,7 +12343,7 @@ Unduh dari %2 sekarang? (%3, sekali saja.)</translation>
     <message>
         <location line="+1"/>
         <source>The file holds more than %1 pieces of text in all; the rest are left out.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Berkas memuat lebih dari %1 potongan teks secara keseluruhan; sisanya tidak disertakan.</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -16907,32 +16907,32 @@ Buka di program email Anda, tambahkan penerima, lalu kirim.</translation>
     <message>
         <location line="+107"/>
         <source>conditional formats of a kind this file cannot say (a rule of standard deviations, or a kind of date it has no name for)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">format bersyarat dengan jenis yang tidak dapat ditulis berkas ini (aturan deviasi standar, atau jenis tanggal yang tidak memiliki nama di sini)</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>conditional formats whose formula this kind of file cannot write</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">format bersyarat yang rumusnya tidak dapat ditulis jenis berkas ini</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>conditional formats set on whole columns or whole rows</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">format bersyarat yang diterapkan pada seluruh kolom atau seluruh baris</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>number formats in the look of a conditional format</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">format angka dalam tampilan format bersyarat</translation>
     </message>
     <message>
         <location line="+88"/>
         <source>data validation rules that use a cell reference this kind of file cannot write</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">aturan validasi data yang menggunakan referensi sel yang tidak dapat ditulis jenis berkas ini</translation>
     </message>
     <message>
         <location line="+23"/>
         <source>data validation on cells past the most a copy can hold</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">validasi data pada sel melebihi jumlah maksimum yang dapat dimuat salinan</translation>
     </message>
     <message>
         <location line="+162"/>
@@ -16947,7 +16947,7 @@ Buka di program email Anda, tambahkan penerima, lalu kirim.</translation>
     <message>
         <location line="+97"/>
         <source>data validation from row %1 down (the file would be too big for other programs to open)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">validasi data mulai dari baris %1 ke bawah (berkas akan terlalu besar untuk dibuka program lain)</translation>
     </message>
     <message>
         <location line="+20"/>
@@ -17158,7 +17158,7 @@ Buka di program email Anda, tambahkan penerima, lalu kirim.</translation>
     <message>
         <location line="+5"/>
         <source>the language the text is checked in, and the &quot;do not check spelling&quot; marks</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">bahasa tempat teks diperiksa, dan penanda &quot;jangan periksa ejaan&quot;</translation>
     </message>
     <message>
         <location line="+4"/>
@@ -18190,7 +18190,7 @@ Buka di program email Anda, tambahkan penerima, lalu kirim.</translation>
     <message>
         <location filename="../libs/office/sheet/oldkept.cpp" line="+65"/>
         <source>macros (they could not be kept)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">makro (tidak dapat disimpan)</translation>
     </message>
 </context>
 <context>
@@ -24641,12 +24641,12 @@ Sumber: %3</translation>
     <message>
         <location line="+33"/>
         <source>This is longer than %1 characters, so only the first %1 are kept.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Teks ini lebih panjang dari %1 karakter, sehingga hanya %1 karakter pertama yang disimpan.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>This has a line break, so it is kept as one line.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Teks ini memiliki pemisah baris, sehingga disimpan sebagai satu baris.</translation>
     </message>
     <message>
         <location filename="../libs/office/sheet/chartembed.cpp" line="+270"/>
@@ -25414,7 +25414,7 @@ Sumber: %3</translation>
     <message>
         <location line="+22"/>
         <source>A name or word in this grid is longer than %1 characters or has a line break, so it is kept as one line of at most %1 characters.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Nama atau kata dalam kisi ini lebih panjang dari %1 karakter atau memiliki pemisah baris, sehingga disimpan sebagai satu baris berisi paling banyak %1 karakter.</translation>
     </message>
     <message>
         <location line="+30"/>
@@ -25684,7 +25684,7 @@ Sumber: %3</translation>
     <message>
         <location line="+30"/>
         <source>A name or word the chart reads from these cells is longer than %1 characters or has a line break. The chart shows it as one line of at most %1 characters; the cells keep what you typed. Choose Done again to go on.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Nama atau kata yang dibaca bagan dari sel-sel ini lebih panjang dari %1 karakter atau memiliki pemisah baris. Bagan menampilkannya sebagai satu baris berisi paling banyak %1 karakter; sel tetap menyimpan apa yang Anda ketik. Pilih Selesai lagi untuk melanjutkan.</translation>
     </message>
     <message>
         <location line="+6"/>
@@ -30371,12 +30371,12 @@ Sumber: %3</translation>
     <message>
         <location line="-107"/>
         <source>%1, and others</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">%1, dan lainnya</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Newer functions: %1. A program older than a function can&apos;t work it out, so it shows an error or the value the file keeps.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Fungsi yang lebih baru: %1. Program yang lebih lama daripada suatu fungsi tidak dapat menghitungnya, sehingga menampilkan kesalahan atau nilai yang disimpan berkas.</translation>
     </message>
     <message>
         <location line="+92"/>
@@ -32327,7 +32327,7 @@ Berkas ini dilindungi kata sandi. Kata sandi:</translation>
     <message>
         <location line="+6"/>
         <source>Use for the whole workbook</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Gunakan untuk seluruh buku kerja</translation>
     </message>
     <message>
         <location line="+5"/>
@@ -32338,7 +32338,7 @@ Berkas ini dilindungi kata sandi. Kata sandi:</translation>
     <message>
         <location line="-6"/>
         <source>The workbook is checked in %1. A cell with a language of its own keeps it.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Buku kerja diperiksa dalam %1. Sel yang memiliki bahasa sendiri tetap menggunakannya.</translation>
     </message>
     <message>
         <location line="+8"/>
@@ -32951,27 +32951,27 @@ Berkas ini dilindungi kata sandi. Kata sandi:</translation>
     <message>
         <location line="+12"/>
         <source>Rows hidden by a filter</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Baris disembunyikan oleh filter</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Rows that a filter hides: they do not show on the sheet, but they are in the file. Show them to see what they hold. The filter stays, with no conditions.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Baris yang disembunyikan filter: baris itu tidak tampil di lembar, tetapi tetap ada di berkas. Tampilkan untuk melihat isinya. Filter tetap ada tanpa kondisi.</translation>
     </message>
     <message>
         <location line="+13"/>
         <source>Show Rows Hidden by a Filter</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Tampilkan Baris yang Disembunyikan oleh Filter</translation>
     </message>
     <message>
         <location line="+36"/>
         <source>Show All can&apos;t change the sheet %1. %2</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Tampilkan Semua tidak dapat mengubah lembar %1. %2</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>Other sheets could not be changed either.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Lembar lain juga tidak dapat diubah.</translation>
     </message>
     <message>
         <location line="+4"/>
@@ -42381,7 +42381,7 @@ Berkas tidak dapat dibaca.</translation>
     <message>
         <location line="+82"/>
         <source>some animations (the file keeps them, but they are lost when it is opened here again)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">beberapa animasi (berkas menyimpannya, tetapi hilang saat dibuka kembali di sini)</translation>
     </message>
     <message>
         <location line="+107"/>
@@ -44294,7 +44294,8 @@ Berkas tidak dapat dibaca.</translation>
         <location filename="../apps/deck/app/deckwindow_info.cpp" line="-417"/>
         <source>Left out of %1, as this kind of file can&apos;t hold it:
 %2</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Tidak disertakan dalam %1, karena jenis berkas ini tidak dapat menyimpannya:
+%2</translation>
     </message>
     <message>
         <location line="+208"/>
@@ -44434,7 +44435,7 @@ Berkas tidak dapat dibaca.</translation>
     <message>
         <location line="+1"/>
         <source>the version</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">versi</translation>
     </message>
     <message>
         <location line="+14"/>
@@ -44600,7 +44601,8 @@ Berkas tidak dapat dibaca.</translation>
         <location line="+18"/>
         <source>Left out of the presentation, as this kind of file can&apos;t hold it:
 %1</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Tidak disertakan dalam presentasi, karena jenis berkas ini tidak dapat menyimpannya:
+%1</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -60121,7 +60123,7 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
     <message>
         <location line="+1"/>
         <source>the text fit of linked text boxes (the .pub format can&apos;t keep it for boxes that are linked, and the text itself is kept)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">pengaturan pas teks dari kotak teks tertaut (format .pub tidak dapat menyimpannya untuk kotak yang ditautkan, tetapi teksnya sendiri tetap disimpan)</translation>
     </message>
     <message>
         <location line="+3"/>
@@ -72625,7 +72627,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     <message>
         <location line="+32"/>
         <source>This text is now checked as %1. Undo takes it back.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Teks ini sekarang diperiksa sebagai %1. Urungkan akan membatalkannya.</translation>
     </message>
     <message>
         <location filename="../apps/write/app/writewindow_grid.cpp" line="+62"/>
@@ -75224,7 +75226,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     <message>
         <location line="+86"/>
         <source>Workbook language</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Bahasa buku kerja</translation>
     </message>
     <message>
         <location filename="../libs/shell/sheetedit/editsheets.cpp" line="-480"/>
@@ -80604,7 +80606,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     <message>
         <location filename="../apps/crunch/app/oldformat.cpp" line="+7"/>
         <source>The macros are kept in a copy saved as .xls or .xlsm, without being run or shown. A copy saved as .xlsx or .ods will not have them.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Makro disimpan dalam salinan berformat .xls atau .xlsm, tanpa dijalankan atau ditampilkan. Salinan yang disimpan sebagai .xlsx atau .ods tidak akan memilikinya.</translation>
     </message>
     <message>
         <location line="+5"/>
@@ -80629,12 +80631,12 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     <message>
         <location line="+3"/>
         <source>This workbook has parts this program doesn&apos;t read yet: %1. They are not shown.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Buku kerja ini memiliki bagian yang belum dapat dibaca program ini: %1. Bagian tersebut tidak ditampilkan.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>A copy saved from here will not have these: %1.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Salinan yang disimpan dari sini tidak akan memiliki bagian berikut: %1.</translation>
     </message>
     <message>
         <location line="+3"/>
@@ -83327,27 +83329,27 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     <message>
         <location line="+1456"/>
         <source>data validation rules this program cannot keep (for example a limit with no number, or a typed list with a comma in an item), which are left out</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">aturan validasi data yang tidak dapat disimpan program ini (misalnya batas tanpa angka, atau daftar yang diketik dengan koma di dalam itemnya), dan dibuang</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>data validation rules after the first %1 on a sheet, or on cells past the most a sheet keeps, which are left out</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">aturan validasi data setelah yang pertama %1 pada satu lembar, atau pada sel melebihi jumlah maksimum yang dapat disimpan lembar, dan dibuang</translation>
     </message>
     <message>
         <location line="+8"/>
         <source>conditional format rules this program cannot keep (for example a kind of rule it does not have, a style it cannot find, or a formula it cannot convert), which are left out</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">aturan format bersyarat yang tidak dapat disimpan program ini (misalnya jenis aturan yang tidak dimiliki, gaya yang tidak ditemukan, atau rumus yang tidak dapat dikonversi), dan dibuang</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>conditional formats beyond the number a sheet can hold, which are left out</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">format bersyarat melebihi jumlah yang dapat ditampung lembar, dan dibuang</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>data validation rules with a message longer than a rule keeps (a title keeps its first %1 characters, a message its first %2), which are cut</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">aturan validasi data dengan pesan lebih panjang daripada yang dapat disimpan aturan (judul menyimpan %1 karakter pertamanya, pesan menyimpan %2 karakter pertamanya), dan dipotong</translation>
     </message>
     <message>
         <location line="-992"/>
@@ -83357,7 +83359,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     <message>
         <location line="-476"/>
         <source>conditional formats saved the older way (inside each cell&apos;s style)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">format bersyarat yang disimpan dengan cara lama (di dalam gaya setiap sel)</translation>
     </message>
     <message>
         <location line="+709"/>
@@ -91297,7 +91299,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     <message>
         <location line="+1"/>
         <source>the language text is checked in, and the &quot;do not check spelling&quot; marks (the text is saved without them)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">bahasa tempat teks diperiksa, dan penanda &quot;jangan periksa ejaan&quot; (teks disimpan tanpa penanda tersebut)</translation>
     </message>
 </context>
 </TS>

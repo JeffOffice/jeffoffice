@@ -803,6 +803,26 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">La diapositiva %1 contiene más celdas de tabla de las que admite este tipo de fichero (%2 por diapositiva, %3 en total). Tablas omitidas: %4.</translation>
     </message>
     <message>
+        <source>Slide %1 holds more text than this kind of file keeps (%2 shapes with text, %3 paragraphs, %4 pieces of text, and %5 letters on a slide). Objects left out of it: %6.</source>
+        <translation type="unfinished">La diapositiva %1 contiene más texto del que admite este tipo de fichero (%2 formas con texto, %3 párrafos, %4 fragmentos de texto y %5 letras en una diapositiva). Objetos omitidos: %6.</translation>
+    </message>
+    <message>
+        <source>The presentation holds more text than this kind of file keeps (%1 shapes with text, %2 paragraphs, %3 pieces of text, and %4 letters in all). Objects left out of slide %5: %6.</source>
+        <translation type="unfinished">La presentación contiene más texto del que admite este tipo de fichero (%1 formas con texto, %2 párrafos, %3 fragmentos de texto y %4 letras en total). Objetos omitidos de la diapositiva %5: %6.</translation>
+    </message>
+    <message>
+        <source>Slide %1 holds more text than this kind of file keeps (%2 shapes with text, %3 paragraphs, %4 pieces of text, and %5 letters on a slide). Shapes saved without their text: %6.</source>
+        <translation type="unfinished">La diapositiva %1 contiene más texto del que admite este tipo de fichero (%2 formas con texto, %3 párrafos, %4 fragmentos de texto y %5 letras en una diapositiva). Formas guardadas sin su texto: %6.</translation>
+    </message>
+    <message>
+        <source>The presentation holds more text than this kind of file keeps (%1 shapes with text, %2 paragraphs, %3 pieces of text, and %4 letters in all). Shapes saved without their text on slide %5: %6.</source>
+        <translation type="unfinished">La presentación contiene más texto del que admite este tipo de fichero (%1 formas con texto, %2 párrafos, %3 fragmentos de texto y %4 letras en total). Formas guardadas sin su texto en la diapositiva %5: %6.</translation>
+    </message>
+    <message>
+        <source>The presentation holds more text than this kind of file keeps (%1 shapes with text, %2 paragraphs, %3 pieces of text, and %4 letters in all). The notes of slide %5 are saved without their text.</source>
+        <translation type="unfinished">La presentación contiene más texto del que admite este tipo de fichero (%1 formas con texto, %2 párrafos, %3 fragmentos de texto y %4 letras en total). Las notas de la diapositiva %5 se guardan sin su texto.</translation>
+    </message>
+    <message>
         <source>This kind of file keeps up to %1 parts (slides, notes, pictures, and the like), so the slides after slide %2 are left out.</source>
         <translation type="unfinished">Este tipo de fichero admite hasta %1 partes (diapositivas, notas, imágenes y similares), así que se omiten las diapositivas posteriores a la diapositiva %2.</translation>
     </message>
@@ -862,6 +882,10 @@ Download it from %2 now? (%3, once.)</source>
     <message>
         <source>The file holds more than %1 paragraphs of text in all; the rest are left out.</source>
         <translation type="unfinished">El fichero contiene más de %1 párrafos de texto en total; el resto se ha omitido.</translation>
+    </message>
+    <message>
+        <source>The file holds more than %1 pieces of text in all; the rest are left out.</source>
+        <translation type="unfinished">El fichero contiene más de %1 fragmentos de texto en total; los demás se omiten.</translation>
     </message>
     <message>
         <source>The file holds more than %1 letters of text in all; the rest are left out.</source>
@@ -1291,6 +1315,22 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">La hoja tiene más rangos de columnas que cualquier fichero real.</translation>
     </message>
     <message>
+        <source>conditional formats of a kind this file cannot say (a rule of standard deviations, or a kind of date it has no name for)</source>
+        <translation type="unfinished">formatos condicionales de un tipo que este fichero no puede describir (una regla de desviaciones estándar o un tipo de fecha que no tiene nombre)</translation>
+    </message>
+    <message>
+        <source>conditional formats whose formula this kind of file cannot write</source>
+        <translation type="unfinished">formatos condicionales cuya fórmula este tipo de fichero no puede escribir</translation>
+    </message>
+    <message>
+        <source>data validation rules that use a cell reference this kind of file cannot write</source>
+        <translation type="unfinished">reglas de validación de datos que usan una referencia de celda que este tipo de fichero no puede escribir</translation>
+    </message>
+    <message>
+        <source>data validation from row %1 down (the file would be too big for other programs to open)</source>
+        <translation type="unfinished">validación de datos desde la fila %1 en adelante (el fichero sería demasiado grande para que otros programas lo abran)</translation>
+    </message>
+    <message>
         <source>This file needs a password: it is protected with a password, and none was given.</source>
         <translation type="unfinished">Este fichero necesita una contraseña: está protegido con contraseña y no se proporcionó ninguna.</translation>
     </message>
@@ -1654,6 +1694,10 @@ El fichero no existe.</translation>
         <translation type="unfinished">Comprobando lo que puede contener un fichero .xls…</translation>
     </message>
     <message>
+        <source>Newer functions: %1. A program older than a function can't work it out, so it shows an error or the value the file keeps.</source>
+        <translation type="unfinished">Funciones más recientes: %1. Un programa anterior a una función no puede calcularla, así que muestra un error o el valor que guarda el fichero.</translation>
+    </message>
+    <message>
         <source>Checking what an .ods file can hold…</source>
         <translation type="unfinished">Comprobando lo que puede contener un fichero .ods…</translation>
     </message>
@@ -1816,6 +1860,10 @@ No se puede leer el fichero.</translation>
         <translation type="unfinished">Filas y columnas configuradas como ocultas: no se muestran en la hoja, pero están en el fichero. Muéstrelas para ver su contenido.</translation>
     </message>
     <message>
+        <source>Rows that a filter hides: they do not show on the sheet, but they are in the file. Show them to see what they hold. The filter stays, with no conditions.</source>
+        <translation type="unfinished">Filas que oculta un filtro: no se ven en la hoja, pero están en el fichero. Muéstrelas para ver su contenido. El filtro se mantiene, sin condiciones.</translation>
+    </message>
+    <message>
         <source>Names that are set to be hidden: they are not offered in lists of names, but they are in the file. Show them to see what they stand for.</source>
         <translation type="unfinished">Nombres configurados como ocultos: no se ofrecen en las listas de nombres, pero sí están en el fichero. Muéstrelos para ver a qué se refieren.</translation>
     </message>
@@ -1954,6 +2002,10 @@ No se puede leer el fichero.</translation>
         <translation type="unfinished">No se guardan las macros de esta presentación, porque un fichero .%1 no puede contenerlas.</translation>
     </message>
     <message>
+        <source>some animations (the file keeps them, but they are lost when it is opened here again)</source>
+        <translation type="unfinished">algunas animaciones (el fichero las conserva, pero se pierden al volver a abrirlo aquí)</translation>
+    </message>
+    <message>
         <source>Saved %1. Left out, as this kind of file can't hold it: %2</source>
         <translation type="unfinished">Se guardó %1. Se omitió lo siguiente, porque este tipo de fichero no lo admite: %2</translation>
     </message>
@@ -2037,6 +2089,12 @@ No se puede leer el fichero.</translation>
         <translation type="unfinished">El fichero guardado no puede contener la marca, así que la presentación no está marcada como final.</translation>
     </message>
     <message>
+        <source>Left out of %1, as this kind of file can't hold it:
+%2</source>
+        <translation type="unfinished">Omitido de %1, porque este tipo de fichero no puede contenerlo:
+%2</translation>
+    </message>
+    <message>
         <source>The notes you wrote for the person who gives the talk. They are in the file, and anyone who gets it can read them.</source>
         <translation type="unfinished">Las notas que escribió para la persona que hace la presentación. Están en el fichero, y cualquiera que lo reciba puede leerlas.</translation>
     </message>
@@ -2051,6 +2109,12 @@ No se puede leer el fichero.</translation>
     <message>
         <source>Data that other programs added to the file. It is not kept when you save.</source>
         <translation type="unfinished">Datos que otros programas agregaron al fichero. No se conservan al guardar.</translation>
+    </message>
+    <message>
+        <source>Left out of the presentation, as this kind of file can't hold it:
+%1</source>
+        <translation type="unfinished">Omitido de la presentación, porque este tipo de fichero no puede contenerlo:
+%1</translation>
     </message>
     <message>
         <source>The macros in this presentation aren't saved, because a .pptx file can't hold them.</source>

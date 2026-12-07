@@ -10,61 +10,62 @@ En la parte superior, la página muestra dónde está guardado el fichero. Haga 
 
 ## Propiedades
 
-Las propiedades son datos del libro, como su título o quién lo escribió. La página tiene un cuadro para cada una: **Título**, **Autor**, **Asunto**, **Palabras clave**, **Categorías**, **Comentarios**, **Empresa** y **Administrador**. Escriba en un cuadro y pulse **Tab** o **Entrar**. JeffCrunch conserva el cambio y lo escribe en el fichero la próxima vez que guarde el libro. La página también muestra cuándo se creó, se guardó y se imprimió el libro.
+Las propiedades son datos del libro, como su título y quién lo escribió. La página tiene un cuadro para cada una: **Título**, **Autor**, **Asunto**, **Palabras clave**, **Categorías**, **Comentarios**, **Empresa** y **Administrador**. Escriba en un cuadro y pulse **Tab** o **Intro**. JeffCrunch conserva el cambio y lo escribe en el fichero la próxima vez que guarde el libro. La página también muestra cuándo se creó, se guardó y se imprimió el libro.
 
 Haga clic en **Propiedades personalizadas** para crear propiedades propias, como **Proyecto** o **Cliente**. Haga clic en **Agregar**, escriba un nombre, elija el tipo de valor (texto, número entero, número, sí o no, o fecha) y escriba el valor. JeffCrunch las guarda tal como las escribió.
 
 ## Marcar como final
 
-Haga clic en **Marcar como final** para indicar a los lectores que el libro está terminado. JeffCrunch guarda el libro y lo deja solo para lectura. Cuando alguien lo abre, la barra de título indica que es de solo lectura. Es una forma suave de decir «por favor, no cambie esto». No es un bloqueo, porque cualquiera puede elegir de nuevo **Marcado como final** para editarlo.
+Haga clic en **Marcar como final** para indicar a los lectores que el libro está terminado. JeffCrunch guarda el libro y después lo deja solo para lectura. Cuando alguien lo abre, la barra de título indica que es de solo lectura. Es una forma suave de decir «por favor, no cambie esto». No es un bloqueo, porque cualquiera puede elegir de nuevo **Marcado como final** para editarlo.
 
 ## Abrir siempre como solo lectura
 
-Haga clic en **Abrir siempre como solo lectura** para que el libro se abra solo para lectura cada vez, de modo que nadie lo cambie por error. La opción se guarda con el fichero al guardarlo. La próxima vez que alguien abra el fichero, la barra de estado indicará que está abierto solo para lectura. Para editarlo, abra **Archivo > Información** y haga clic en **Se abre siempre como solo lectura**. Es un solo clic, así que es un recordatorio y no un bloqueo. Otros programas no leen esta opción. Un fichero de texto, un fichero .xls y un fichero .ods no pueden contenerla, así que guarde primero el libro como fichero .xlsx.
+Haga clic en **Abrir siempre como solo lectura** para que el libro se abra cada vez solo para lectura, de modo que nadie lo cambie por error. La opción se guarda con el fichero al guardarlo. La próxima vez que alguien abra el fichero, la barra de estado indicará que se abre solo para lectura. Para editarlo, abra **Archivo > Información** y haga clic en **Se abre siempre como solo lectura**. Basta un clic, así que es un recordatorio y no un bloqueo. Otros programas no leen esta opción. Un fichero de texto, un fichero .xls y un fichero .ods no pueden conservarla, así que guarde primero el libro como fichero .xlsx.
 
 ## Cifrar con contraseña
 
-Haga clic en **Cifrar con contraseña** para pedir una contraseña cada vez que se abra el fichero. Es lo mismo que **Proteger con contraseña**. Consulte [Abrir libros protegidos con contraseña](open-password). Una contraseña protege un fichero **.xlsx** con una protección sólida. Si olvida la contraseña, **no se puede recuperar**. Las versiones que guardó y la copia de seguridad siguen la contraseña.
+Haga clic en **Cifrar con contraseña** para que se pida una contraseña cada vez que se abra el fichero. Es lo mismo que **Proteger con contraseña**. Consulte [Abrir libros protegidos con contraseña](open-password). Una contraseña protege un fichero **.xlsx** con una protección fuerte. Si olvida la contraseña, **no se puede recuperar**. Las versiones que guardó y la copia de seguridad también siguen la contraseña.
 
 Para impedir cambios en una hoja o en su diseño, consulte [Proteger una hoja o el libro](protect).
 
 ## Proteger la hoja o las hojas
 
-**Proteger hoja actual** le permite elegir qué pueden cambiar las personas en la hoja en la que está, con una contraseña si lo desea. **Proteger estructura del libro** impide agregar, eliminar, mover, ocultar o cambiar el nombre de las hojas. Ambas opciones también están en la pestaña **Revisar**.
+**Proteger hoja actual** le permite elegir qué pueden cambiar las personas en la hoja en la que está, con una contraseña si lo desea. **Proteger estructura del libro** impide que se agreguen, eliminen, muevan, oculten o cambien de nombre las hojas. Ambas opciones también están en la ficha **Revisar**.
 
 ## Historial de versiones
 
-**Historial de versiones** guarda copias del libro en este equipo. No se envía nada a ningún lugar. Una copia se llama versión. Guarde una antes de un cambio importante.
+**Historial de versiones** guarda copias del libro en este equipo. No se envía nada a ningún sitio. Cada copia se llama versión. Guarde una antes de un cambio importante.
 
-- **Guardar una versión** guarda el libro tal como está ahora, con un nombre que usted elige.
-- **Abrir una copia** abre una versión en una ventana propia, para poder mirarla junto al libro.
-- **Volver a esta versión** restaura una versión como su libro. El libro tal como está ahora se guarda primero como versión, así que no se pierde nada.
+- **Guardar una versión** guarda el libro tal como está ahora, con un nombre que usted elija.
+- **Abrir una copia** abre una versión en una ventana propia, para que pueda verla junto al libro.
+- **Volver a esta versión** convierte una versión en su libro. El libro tal como está ahora se guarda antes como versión, así que no se pierde nada.
 - **Eliminar** descarta una versión.
 
-El libro debe estar guardado antes, porque las versiones pertenecen a un fichero. Volver a una versión funciona con un fichero .xlsx.
+El libro debe guardarse primero, porque las versiones pertenecen a un fichero. Volver a una versión funciona con un fichero .xlsx.
 
 ## Inspeccionar libro
 
-Haga clic en **Inspeccionar libro** antes de enviar un libro a alguien. Muestra lo que contiene el fichero que quizá no desee compartir, y cuántos elementos de cada tipo encontró:
+Haga clic en **Inspeccionar libro** antes de enviar un libro a alguien. Muestra lo que contiene el fichero que quizá no quiera compartir, y cuántos elementos de cada tipo ha encontrado:
 
-- **Notas** son las notas que alguien dejó en las celdas. **Quitar todo** las elimina.
-- **Propiedades del documento e información personal** son el autor, la persona que lo guardó por última vez, la empresa y el administrador. **Quitar todo** las borra.
-- **Hojas ocultas** son hojas que no aparecen como pestañas. **Mostrar todo** las muestra para que vea su contenido, y puede eliminar las que no quiera.
-- **Filas y columnas ocultas** son líneas que ocultó manualmente. Las filas ocultas por un filtro no se cuentan aquí, y la línea indica cuántas hay: borre el filtro para mostrarlas. **Mostrar todo** muestra el resto, para que vea su contenido.
-- **Nombres ocultos** son nombres configurados como ocultos, por lo que las listas de nombres no los ofrecen. **Mostrar todo** los muestra todos de una vez, y la acción se puede deshacer, para que vea a qué se refieren. Permanecen en el libro, porque una fórmula podría usar alguno.
-- **Objetos ocultos** son gráficos, imágenes, formas y cuadros de texto configurados como ocultos, de modo que no se ven ni se imprimen. **Quitar todo** los elimina del fichero al guardar, junto con las imágenes y los datos del gráfico que solo ellos usaban. Esta acción no se puede deshacer. Incluye una forma oculta dentro de un grupo visible. Si una línea bajo el recuento indica que algunos dibujos son demasiado grandes para revisarlos por completo, o que hay formas de un tipo antiguo que no se pueden leer, el recuento no está completo y la fila dice «No revisado por completo» en lugar de «No se encontró ninguno».
+- **Notas** son las notas que otras personas dejaron en las celdas. **Quitar todo** las elimina.
+- **Propiedades del documento e información personal** son el autor, la persona que lo guardó por última vez, la empresa y el administrador. **Quitar todo** los borra.
+- **Hojas ocultas** son hojas que no aparecen como pestañas. **Mostrar todo** las muestra para que vea su contenido, y podrá eliminar las que no necesite.
+- **Filas y columnas ocultas** son líneas que ocultó a mano. Las filas ocultas por un filtro no se cuentan aquí. **Mostrar todo** muestra el resto, para que vea su contenido.
+- **Filas ocultas por un filtro** son las filas que oculta un filtro de una hoja o de una tabla. **Mostrar todo** quita las condiciones de esos filtros, de modo que se vean todas las filas. El filtro y sus botones se mantienen, y un solo Deshacer vuelve a ocultar las filas en todas las hojas. Una hoja protegida no se puede cambiar: la línea indica qué hoja es, y sus filas siguen ocultas hasta que quite la protección.
+- **Nombres ocultos** son nombres configurados como ocultos, de modo que las listas de nombres no los ofrecen. **Mostrar todo** los muestra todos de una vez, y se puede deshacer, para que vea a qué hacen referencia. Permanecen en el libro, porque una fórmula puede usar alguno.
+- **Objetos ocultos** son gráficos, imágenes, formas y cuadros de texto configurados como ocultos, de modo que no se ven ni se imprimen. **Quitar todo** los elimina del fichero al guardarlo, junto con las imágenes y los datos de gráfico que solo ellos usaban. Esta acción no se puede deshacer. Incluye una forma oculta dentro de un grupo que sí se muestra. Si una línea bajo el recuento indica que algunos dibujos son demasiado grandes para comprobarlos por completo, o que no se pueden leer formas de un tipo antiguo, el recuento no está completo y la fila dice «No revisado por completo» en lugar de «No se encontró ninguno».
 - **Encabezados y pies de página** son el texto que se imprime en la parte superior e inferior de cada página. **Quitar todo** los borra en todas las hojas.
-- **Vínculos externos** son vínculos a valores de otros libros. **Quitar todo** convierte cada celda que lee uno en el número o texto que muestra ahora, y omite los vínculos al guardar. Un nombre que representaba un lugar de otro libro pasa a ser **#¡REF!**, un error que indica que el lugar ya no existe. Esta acción no se puede deshacer, así que guarde antes una copia si quizá necesite los vínculos.
+- **Vínculos externos** son vínculos a valores de otros libros. **Quitar todo** convierte cada celda que lee uno en el número o texto que muestra ahora, y omite los vínculos al guardar. Un nombre que hacía referencia a un lugar de otro libro pasa a ser **#¡REF!**, un error que indica que el lugar ya no existe. Esta acción no se puede deshacer, así que guarde antes una copia si puede necesitar los vínculos.
 - **Datos XML personalizados** son datos que otros programas añadieron al fichero y que no se ven en una hoja. **Quitar todo** los omite al guardar.
 
 Guarde el libro después para conservar la copia limpia.
 
-**Quitar información personal de este fichero al guardarlo**, debajo de las tarjetas, lo hace cada vez que guarda, para cualquier fichero, sin modificar el documento abierto. Es la misma casilla que en **Opciones**, y es igual en todas las aplicaciones de JeffOffice.
+**Quitar información personal de este fichero al guardarlo**, debajo de las tarjetas, hace esto cada vez que guarda, en cualquier fichero, sin cambiar el documento que tiene abierto. Es la misma casilla que en **Opciones**, y es igual en todas las aplicaciones de JeffOffice.
 
-## Comprobar compatibilidad con .csv
+## Comprobar compatibilidad para .csv
 
-Elija **.csv** en **Comprobar compatibilidad** para ver qué se perdería de su libro en un fichero .csv. Un fichero .csv contiene solo los valores de una hoja. La lista indica las otras hojas, las fórmulas (el fichero guarda sus resultados), las imágenes, los gráficos, las notas, las tablas dinámicas y el resto de elementos del libro, los nombres definidos y las tablas, y siempre todo lo que no sea un valor, como formatos de número, fuentes, colores, bordes, anchos de columna, celdas combinadas, paneles inmovilizados, filtros, formato condicional, validación de datos, vínculos y opciones de impresión. También enumera las opciones guardadas en las propiedades del fichero, como Marcar como final y Abrir siempre como solo lectura. No guarda nada. Elija **Guardar como .xlsx** al guardar para conservarlo todo.
+Elija **.csv** en **Comprobar compatibilidad** para ver qué dejaría fuera un fichero .csv de su libro. Un fichero .csv contiene solo los valores de una hoja. La lista indica las otras hojas, las fórmulas (el fichero guarda sus resultados), las imágenes, los gráficos, las notas, las tablas dinámicas y lo demás que tenga el libro, los nombres definidos y las tablas, y siempre todo lo que no sea un valor, como formatos de número, fuentes, colores, bordes, anchos de columna, celdas combinadas, paneles inmovilizados, filtros, formato condicional, validación de datos, vínculos y opciones de impresión. También enumera las opciones guardadas en las propiedades del fichero, como Marcar como final y Abrir siempre como solo lectura. No guarda nada. Elija **Guardar como .xlsx** al guardar para conservarlo todo.
 
 ## Comprobar compatibilidad
 
-Haga clic en **Comprobar compatibilidad** y elija **.xls**, **.ods** o **.csv** para ver qué no conservaría ese tipo de fichero. Enumera las partes del libro que se omitirían o se recortarían para ajustarse, como gráficos, notas o filas que superan el límite antiguo, y las opciones guardadas en el propio fichero, Marcar como final y Abrir siempre como solo lectura, cuando están activadas. No guarda nada y su libro permanece como está.
+Haga clic en **Comprobar compatibilidad** y elija **.xls**, **.ods** o **.csv** para ver lo que ese tipo de fichero no podría conservar. Muestra las partes del libro que se quedarían fuera o se recortarían para encajar, como gráficos, notas o filas por encima del límite antiguo, y las opciones guardadas en el propio fichero, Marcar como final y Abrir siempre como solo lectura, cuando estén activadas. También indica las funciones más recientes que usan sus fórmulas (en celdas, nombres, formatos condicionales, reglas de validación, columnas de tabla y gráficos), porque un programa más antiguo que la función no podría calcularlas, y las segmentaciones de datos y escalas de tiempo que un fichero .ods no admite. No guarda nada, y su libro permanece como está.

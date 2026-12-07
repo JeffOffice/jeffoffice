@@ -6709,12 +6709,12 @@ Artikel auf der Rückseite	4</translation>
     <message>
         <location line="+12"/>
         <source>Detect the language as you type</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Sprache beim Tippen erkennen</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>When sentences you type are in a language other than the document&apos;s, they are marked as that language, so their spelling is checked in it. Undo takes the mark back. Text that already has a language is left alone, and nothing is marked while changes are tracked.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Wenn Sätze, die Sie eingeben, in einer anderen Sprache als der des Dokuments sind, werden sie als diese Sprache markiert, damit ihre Rechtschreibung in dieser Sprache geprüft wird. Rückgängig hebt die Markierung wieder auf. Text, der bereits eine Sprache hat, bleibt unverändert, und während Änderungen nachverfolgt werden, wird nichts markiert.</translation>
     </message>
     <message>
         <location line="+7"/>
@@ -12173,27 +12173,27 @@ Jetzt von %2 herunterladen? (%3, einmalig.)</translation>
     <message>
         <location line="+3"/>
         <source>Slide %1 holds more text than this kind of file keeps (%2 shapes with text, %3 paragraphs, %4 pieces of text, and %5 letters on a slide). Objects left out of it: %6.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Folie %1 enthält mehr Text, als diese Dateiart speichern kann (%2 Formen mit Text, %3 Absätze, %4 Textteile und %5 Zeichen auf einer Folie). Ausgelassene Objekte: %6.</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>The presentation holds more text than this kind of file keeps (%1 shapes with text, %2 paragraphs, %3 pieces of text, and %4 letters in all). Objects left out of slide %5: %6.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Die Präsentation enthält mehr Text, als diese Dateiart speichern kann (%1 Formen mit Text, %2 Absätze, %3 Textteile und %4 Zeichen insgesamt). Ausgelassene Objekte auf Folie %5: %6.</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>Slide %1 holds more text than this kind of file keeps (%2 shapes with text, %3 paragraphs, %4 pieces of text, and %5 letters on a slide). Shapes saved without their text: %6.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Folie %1 enthält mehr Text, als diese Dateiart speichern kann (%2 Formen mit Text, %3 Absätze, %4 Textteile und %5 Zeichen auf einer Folie). Formen ohne ihren Text gespeichert: %6.</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>The presentation holds more text than this kind of file keeps (%1 shapes with text, %2 paragraphs, %3 pieces of text, and %4 letters in all). Shapes saved without their text on slide %5: %6.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Die Präsentation enthält mehr Text, als diese Dateiart speichern kann (%1 Formen mit Text, %2 Absätze, %3 Textteile und %4 Zeichen insgesamt). Formen ohne ihren Text auf Folie %5 gespeichert: %6.</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>The presentation holds more text than this kind of file keeps (%1 shapes with text, %2 paragraphs, %3 pieces of text, and %4 letters in all). The notes of slide %5 are saved without their text.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Die Präsentation enthält mehr Text, als diese Dateiart speichern kann (%1 Formen mit Text, %2 Absätze, %3 Textteile und %4 Zeichen insgesamt). Die Notizen von Folie %5 werden ohne ihren Text gespeichert.</translation>
     </message>
     <message>
         <location line="+24"/>
@@ -12370,7 +12370,7 @@ Jetzt von %2 herunterladen? (%3, einmalig.)</translation>
     <message>
         <location line="+1"/>
         <source>The file holds more than %1 pieces of text in all; the rest are left out.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Die Datei enthält insgesamt mehr als %1 Textteile; die übrigen werden ausgelassen.</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -17450,7 +17450,7 @@ Open it in your email program, add recipients and send.</source>
     <message>
         <location line="+24"/>
         <source>the language the text is checked in, and the &quot;do not check spelling&quot; marks</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">die Sprache, in der der Text geprüft wird, sowie die Markierungen „Rechtschreibung nicht prüfen“</translation>
     </message>
     <message>
         <location line="+4"/>
@@ -17655,32 +17655,32 @@ Open it in your email program, add recipients and send.</source>
     <message>
         <location line="+107"/>
         <source>conditional formats of a kind this file cannot say (a rule of standard deviations, or a kind of date it has no name for)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">bedingte Formatierungen einer Art, die diese Datei nicht darstellen kann (eine Regel mit Standardabweichungen oder eine Datumsart ohne bekannten Namen)</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>conditional formats whose formula this kind of file cannot write</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">bedingte Formatierungen, deren Formel diese Dateiart nicht schreiben kann</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>conditional formats set on whole columns or whole rows</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">bedingte Formatierungen, die auf ganze Spalten oder ganze Zeilen angewendet sind</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>number formats in the look of a conditional format</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Zahlenformate im Erscheinungsbild einer bedingten Formatierung</translation>
     </message>
     <message>
         <location line="+88"/>
         <source>data validation rules that use a cell reference this kind of file cannot write</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Datenüberprüfungsregeln, die einen Zellbezug verwenden, den diese Dateiart nicht schreiben kann</translation>
     </message>
     <message>
         <location line="+23"/>
         <source>data validation on cells past the most a copy can hold</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Datenüberprüfung in Zellen jenseits der Höchstzahl, die eine Kopie aufnehmen kann</translation>
     </message>
     <message>
         <location line="+162"/>
@@ -17695,7 +17695,7 @@ Open it in your email program, add recipients and send.</source>
     <message>
         <location line="+97"/>
         <source>data validation from row %1 down (the file would be too big for other programs to open)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Datenüberprüfung ab Zeile %1 abwärts (die Datei wäre zu groß für das Öffnen in anderen Programmen)</translation>
     </message>
     <message>
         <location line="+20"/>
@@ -18228,7 +18228,7 @@ Open it in your email program, add recipients and send.</source>
     <message>
         <location filename="../libs/office/sheet/oldkept.cpp" line="+65"/>
         <source>macros (they could not be kept)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Makros (sie konnten nicht beibehalten werden)</translation>
     </message>
 </context>
 <context>
@@ -24685,12 +24685,12 @@ Quelle: %3</translation>
     <message>
         <location line="+33"/>
         <source>This is longer than %1 characters, so only the first %1 are kept.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Dieser Text ist länger als %1 Zeichen, daher werden nur die ersten %1 beibehalten.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>This has a line break, so it is kept as one line.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Dieser Text enthält einen Zeilenumbruch und wird daher als eine Zeile beibehalten.</translation>
     </message>
     <message>
         <location filename="../libs/office/sheet/chartembed.cpp" line="+270"/>
@@ -25469,7 +25469,7 @@ Quelle: %3</translation>
     <message>
         <location line="+22"/>
         <source>A name or word in this grid is longer than %1 characters or has a line break, so it is kept as one line of at most %1 characters.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ein Name oder Wort in diesem Raster ist länger als %1 Zeichen oder enthält einen Zeilenumbruch und wird daher als eine Zeile mit höchstens %1 Zeichen beibehalten.</translation>
     </message>
     <message>
         <location line="+30"/>
@@ -25728,7 +25728,7 @@ Quelle: %3</translation>
     <message>
         <location line="+30"/>
         <source>A name or word the chart reads from these cells is longer than %1 characters or has a line break. The chart shows it as one line of at most %1 characters; the cells keep what you typed. Choose Done again to go on.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ein Name oder Wort, das das Diagramm aus diesen Zellen liest, ist länger als %1 Zeichen oder enthält einen Zeilenumbruch. Das Diagramm zeigt es als eine Zeile mit höchstens %1 Zeichen; in den Zellen bleibt erhalten, was Sie eingegeben haben. Wählen Sie erneut Fertig, um fortzufahren.</translation>
     </message>
     <message>
         <location line="+6"/>
@@ -31959,12 +31959,12 @@ Die Datei ist nicht vorhanden.</translation>
     <message>
         <location line="-107"/>
         <source>%1, and others</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">%1 und weitere</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Newer functions: %1. A program older than a function can&apos;t work it out, so it shows an error or the value the file keeps.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Neuere Funktionen: %1. Ein Programm, das älter als eine Funktion ist, kann sie nicht berechnen und zeigt daher einen Fehler oder den Wert an, den die Datei speichert.</translation>
     </message>
     <message>
         <location line="+92"/>
@@ -34979,7 +34979,7 @@ Die Datei kann nicht gelesen werden.</translation>
     <message>
         <location line="+6"/>
         <source>Use for the whole workbook</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Für die gesamte Arbeitsmappe verwenden</translation>
     </message>
     <message>
         <location line="+5"/>
@@ -34990,7 +34990,7 @@ Die Datei kann nicht gelesen werden.</translation>
     <message>
         <location line="-6"/>
         <source>The workbook is checked in %1. A cell with a language of its own keeps it.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Die Arbeitsmappe wird in %1 geprüft. Eine Zelle mit einer eigenen Sprache behält diese bei.</translation>
     </message>
     <message>
         <location line="+8"/>
@@ -35376,27 +35376,27 @@ Die Datei kann nicht gelesen werden.</translation>
     <message>
         <location line="+12"/>
         <source>Rows hidden by a filter</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Durch einen Filter ausgeblendete Zeilen</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Rows that a filter hides: they do not show on the sheet, but they are in the file. Show them to see what they hold. The filter stays, with no conditions.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Zeilen, die ein Filter ausblendet: Sie werden auf dem Blatt nicht angezeigt, sind aber in der Datei enthalten. Blenden Sie sie ein, um ihren Inhalt zu sehen. Der Filter bleibt bestehen, ohne Bedingungen.</translation>
     </message>
     <message>
         <location line="+13"/>
         <source>Show Rows Hidden by a Filter</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Durch einen Filter ausgeblendete Zeilen anzeigen</translation>
     </message>
     <message>
         <location line="+36"/>
         <source>Show All can&apos;t change the sheet %1. %2</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Alle anzeigen kann das Blatt %1 nicht ändern. %2</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>Other sheets could not be changed either.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Andere Blätter konnten ebenfalls nicht geändert werden.</translation>
     </message>
     <message>
         <location line="+4"/>
@@ -42444,7 +42444,7 @@ Die Datei kann nicht gelesen werden.</translation>
     <message>
         <location line="+82"/>
         <source>some animations (the file keeps them, but they are lost when it is opened here again)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">einige Animationen (die Datei behält sie, sie gehen jedoch verloren, wenn sie hier erneut geöffnet wird)</translation>
     </message>
     <message>
         <location line="+107"/>
@@ -44365,7 +44365,8 @@ Die Datei kann nicht gelesen werden.</translation>
         <location filename="../apps/deck/app/deckwindow_info.cpp" line="-417"/>
         <source>Left out of %1, as this kind of file can&apos;t hold it:
 %2</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Aus %1 ausgelassen, da diese Dateiart es nicht speichern kann:
+%2</translation>
     </message>
     <message>
         <location line="+208"/>
@@ -44506,7 +44507,7 @@ Die Datei kann nicht gelesen werden.</translation>
     <message>
         <location line="+1"/>
         <source>the version</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">die Version</translation>
     </message>
     <message>
         <location line="+14"/>
@@ -44672,7 +44673,8 @@ Die Datei kann nicht gelesen werden.</translation>
         <location line="+18"/>
         <source>Left out of the presentation, as this kind of file can&apos;t hold it:
 %1</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Aus der Präsentation ausgelassen, da diese Dateiart es nicht speichern kann:
+%1</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -60209,7 +60211,7 @@ Ihr Webbrowser öffnet LibreTranslate, einen kostenlosen Open-Source-Übersetzun
     <message>
         <location line="+1"/>
         <source>the text fit of linked text boxes (the .pub format can&apos;t keep it for boxes that are linked, and the text itself is kept)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">die Textanpassung verknüpfter Textfelder (das .pub-Format kann sie für verknüpfte Felder nicht beibehalten; der Text selbst bleibt erhalten)</translation>
     </message>
     <message>
         <location line="+3"/>
@@ -72740,7 +72742,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
     <message>
         <location line="+32"/>
         <source>This text is now checked as %1. Undo takes it back.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Dieser Text wird nun als %1 geprüft. Rückgängig nimmt dies zurück.</translation>
     </message>
     <message>
         <location filename="../apps/write/app/writewindow_grid.cpp" line="+62"/>
@@ -74946,7 +74948,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
     <message>
         <location line="+86"/>
         <source>Workbook language</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Sprache der Arbeitsmappe</translation>
     </message>
     <message>
         <location filename="../libs/shell/sheetedit/editsort.cpp" line="+97"/>
@@ -80723,7 +80725,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
     <message>
         <location filename="../apps/crunch/app/oldformat.cpp" line="+7"/>
         <source>The macros are kept in a copy saved as .xls or .xlsm, without being run or shown. A copy saved as .xlsx or .ods will not have them.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Die Makros werden in einer als .xls oder .xlsm gespeicherten Kopie beibehalten, ohne ausgeführt oder angezeigt zu werden. Eine als .xlsx oder .ods gespeicherte Kopie enthält sie nicht.</translation>
     </message>
     <message>
         <location line="+5"/>
@@ -80748,12 +80750,12 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
     <message>
         <location line="+3"/>
         <source>This workbook has parts this program doesn&apos;t read yet: %1. They are not shown.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Diese Arbeitsmappe enthält Teile, die dieses Programm noch nicht lesen kann: %1. Sie werden nicht angezeigt.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>A copy saved from here will not have these: %1.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Eine von hier aus gespeicherte Kopie enthält diese nicht: %1.</translation>
     </message>
     <message>
         <location line="+3"/>
@@ -83453,27 +83455,27 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
     <message>
         <location line="+1456"/>
         <source>data validation rules this program cannot keep (for example a limit with no number, or a typed list with a comma in an item), which are left out</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Datenüberprüfungsregeln, die dieses Programm nicht beibehalten kann (zum Beispiel ein Grenzwert ohne Zahl oder eine eingegebene Liste, deren Einträge ein Komma enthalten), werden ausgelassen</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>data validation rules after the first %1 on a sheet, or on cells past the most a sheet keeps, which are left out</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Datenüberprüfungsregeln nach der ersten %1 auf einem Blatt oder in Zellen jenseits der Höchstzahl, die ein Blatt aufnimmt, werden ausgelassen</translation>
     </message>
     <message>
         <location line="+8"/>
         <source>conditional format rules this program cannot keep (for example a kind of rule it does not have, a style it cannot find, or a formula it cannot convert), which are left out</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Regeln für bedingte Formatierungen, die dieses Programm nicht beibehalten kann (zum Beispiel eine Regelart, die es nicht gibt, ein Format, das nicht gefunden wird, oder eine Formel, die nicht umgewandelt werden kann), werden ausgelassen</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>conditional formats beyond the number a sheet can hold, which are left out</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">bedingte Formatierungen über die Anzahl hinaus, die ein Blatt aufnehmen kann, werden ausgelassen</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>data validation rules with a message longer than a rule keeps (a title keeps its first %1 characters, a message its first %2), which are cut</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Datenüberprüfungsregeln mit einer Meldung, die länger ist, als eine Regel speichert (ein Titel behält seine ersten %1 Zeichen, eine Meldung ihre ersten %2), werden gekürzt</translation>
     </message>
     <message>
         <location line="-992"/>
@@ -83483,7 +83485,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
     <message>
         <location line="-476"/>
         <source>conditional formats saved the older way (inside each cell&apos;s style)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">bedingte Formatierungen, die auf die ältere Weise gespeichert wurden (innerhalb der Formatvorlage jeder Zelle)</translation>
     </message>
     <message>
         <location line="+709"/>
@@ -91442,7 +91444,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
     <message>
         <location line="+1"/>
         <source>the language text is checked in, and the &quot;do not check spelling&quot; marks (the text is saved without them)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">die Sprache, in der der Text geprüft wird, sowie die Markierungen „Rechtschreibung nicht prüfen“ (der Text wird ohne sie gespeichert)</translation>
     </message>
 </context>
 </TS>
