@@ -132,7 +132,7 @@ void Features::noteDatesLost()
 void Features::note(const Sheet &sheet)
 {
     auto add = [&](const char *what) { m_found.insert(QCoreApplication::translate("Sheet", what)); };
-    if (!sheet.validations.isEmpty()) add(QT_TRANSLATE_NOOP("Sheet", "data validation"));
+    if (!sheet.validations.isEmpty() && m_kind != CopyKind::Ods) add(QT_TRANSLATE_NOOP("Sheet", "data validation"));
     if (!sheet.scenarios.isEmpty()) add(QT_TRANSLATE_NOOP("Sheet", "scenarios"));
     if (!sheet.conditionalFormats.isEmpty()) add(QT_TRANSLATE_NOOP("Sheet", "conditional formatting"));
     for (const CondRule &rule : sheet.conditionalFormats)

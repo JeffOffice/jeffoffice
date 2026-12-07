@@ -272,6 +272,15 @@ QByteArray conditionalFormatsXml(const QVector<CondRule> &rules, QByteArray *ext
     return out;
 }
 
+// A title or a message of a rule: a line break or a tab in an attribute is a character reference (a reader takes the raw ones for spaces).
+static QByteArray messageAttr(const char *name, const QString &value)
+{
+    QByteArray v = escapeAttribute(value);
+    v.replace('\t', "&#9;");
+    v.replace('\n', "&#10;");
+    return attr(name, v);
+}
+
 QByteArray validationsXml(const QVector<Validation> &rules)
 {
     using V = Validation;
@@ -311,10 +320,10 @@ QByteArray validationsXml(const QVector<Validation> &rules)
         if (!v.dropDown) e += attr("showDropDown", "1");
         if (v.showInput) e += attr("showInputMessage", "1");
         if (v.showError) e += attr("showErrorMessage", "1");
-        if (!v.errorTitle.isEmpty()) e += textAttr("errorTitle", v.errorTitle);
-        if (!v.error.isEmpty()) e += textAttr("error", v.error);
-        if (!v.promptTitle.isEmpty()) e += textAttr("promptTitle", v.promptTitle);
-        if (!v.prompt.isEmpty()) e += textAttr("prompt", v.prompt);
+        if (!v.errorTitle.isEmpty()) e += messageAttr("errorTitle", v.errorTitle);
+        if (!v.error.isEmpty()) e += messageAttr("error", v.error);
+        if (!v.promptTitle.isEmpty()) e += messageAttr("promptTitle", v.promptTitle);
+        if (!v.prompt.isEmpty()) e += messageAttr("prompt", v.prompt);
         e += attr("sqref", where) + ">";
         if (!v.formula1.isEmpty()) e += "<formula1>" + escapeText(v.formula1) + "</formula1>";
         if (!v.formula2.isEmpty()) e += "<formula2>" + escapeText(v.formula2) + "</formula2>";

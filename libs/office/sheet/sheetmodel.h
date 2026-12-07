@@ -1552,6 +1552,11 @@ struct Validation {
     QVector<CellRange> ranges;     // the cells it is for (sqref)
     QString formula1, formula2;    // as the file writes them (the limits, the choices, or the formula), relative to the first cell of the first range
 };
+// What a sheet keeps of rules of validation, read by the .xlsx and the .ods readers alike: the rules, the ranges of one rule, and the characters of a title and of a message.
+constexpr qsizetype kMaxValidations = 20000;
+constexpr qsizetype kMaxValidationRanges = 64;
+constexpr qsizetype kMaxValidationTitle = 32;
+constexpr qsizetype kMaxValidationMessage = 255;
 
 // An `ignoredError`: the checks (the bits of `kinds`) that a person chose to leave out for the cells, so that the cells are not marked with a green corner for them.
 struct IgnoredError {

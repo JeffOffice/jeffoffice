@@ -15,6 +15,8 @@
 #include "sheet/odsnotes.h"
 #include "sheet/notes.h"
 #include "sheet/odsstyles.h"
+#include "sheet/odsvalidation.h"
+#include "sheet/refshift.h"
 #include "sheet/xmlscan.h"
 #include "core/syslocale.h"
 
@@ -113,6 +115,8 @@ struct Found {
     QMap<int, QString> externalLinks;                    // the workbooks the formulas read, by their numbers (the settings of a file of ours keep them)
     QHash<QString, QString> viewItems;                    // the view's own (ActiveTable, ShowGrid)
     qint64 oleObjectCount = 0;   // the draw:object-ole elements of the document
+    QHash<QString, OdsRule> validations;   // the rules of data validation, by name (at most kMaxValidations)
+    qint64 validationsOver = 0;           // the rules past that
     bool charts = false, oleObjects = false, drawings = false, comments = false, pivots = false, macros = false, conditional = false, validation = false, hyperlinks = false;
     QString nullDate = QStringLiteral("1899-12-30");
     bool iterate = false;
@@ -146,6 +150,7 @@ public:
                 break;
             case QXmlStreamReader::Characters:
                 if (m_capture && m_text.size() < 65536) m_text += xml.text();
+                if (m_message && m_messageText.size() < 65536) m_messageText += xml.text();
                 break;
             case QXmlStreamReader::DTD:
             case QXmlStreamReader::EntityReference: return fail(error, QCoreApplication::translate("jp::office::sheet::Ods", "The file begins with instructions that this program does not allow, so it can't be read."));
@@ -168,6 +173,7 @@ private:
     {
         const QStringView ns = x.namespaceUri(), name = x.name();
         if (ns == NS_TEXT) {
+            if (m_message && name == QLatin1String("p") && m_messageParagraphs++ > 0 && m_messageText.size() < 65536) m_messageText += QLatin1Char('\n');
             // (a link in a cell: the model has no place for the address, so what the cell shows is kept and the links are said to be left out)
             if (name == QLatin1String("a") && m_spreadsheetDepth > 0) m_f.hyperlinks = true;
             return true;
@@ -241,8 +247,40 @@ private:
             const double difference = attr(a, NS_TABLE, QLatin1String("maximum-difference")).toDouble(&okDelta);
             if (okCount) m_f.iterateCount = std::clamp(steps, 1, 32767);
             if (okDelta && difference >= 0 && difference < 1e300) m_f.iterateDelta = difference;
-        } else if (name == QLatin1String("content-validation") || name == QLatin1String("content-validations")) {
+        } else if (name == QLatin1String("content-validations")) {
             m_f.validation = true;
+        } else if (name == QLatin1String("content-validation")) {
+            m_f.validation = true;
+            m_inRule = false;
+            if (m_spreadsheetDepth > 0 && !attr(a, NS_TABLE, QLatin1String("name")).isEmpty()) {
+                if (qint64(m_f.validations.size()) >= kMaxValidations) {
+                    ++m_f.validationsOver;
+                } else {
+                    m_rule = OdsRule();
+                    m_rule.name = attr(a, NS_TABLE, QLatin1String("name"));
+                    m_rule.condition = attr(a, NS_TABLE, QLatin1String("condition"));
+                    m_rule.baseCell = attr(a, NS_TABLE, QLatin1String("base-cell-address"));
+                    m_rule.allowEmpty = attr(a, NS_TABLE, QLatin1String("allow-empty-cell")) != QLatin1String("false");
+                    m_rule.listButton = attr(a, NS_TABLE, QLatin1String("display-list")) != QLatin1String("none");
+                    m_inRule = true;
+                }
+            }
+        } else if (m_inRule && (name == QLatin1String("help-message") || name == QLatin1String("error-message"))) {
+            const bool help = name == QLatin1String("help-message");
+            const bool shown = attr(a, NS_TABLE, QLatin1String("display")) != QLatin1String("false");
+            if (help) {
+                m_rule.hasHelp = true;
+                m_rule.helpShown = shown;
+                m_rule.helpTitle = attr(a, NS_TABLE, QLatin1String("title"));
+            } else {
+                m_rule.hasError = true;
+                m_rule.errorShown = shown;
+                m_rule.errorTitle = attr(a, NS_TABLE, QLatin1String("title"));
+                m_rule.errorKind = attr(a, NS_TABLE, QLatin1String("message-type"));
+            }
+            m_message = help ? 1 : 2;
+            m_messageText.clear();
+            m_messageParagraphs = 0;
         } else if (name == QLatin1String("data-pilot-table") || name == QLatin1String("data-pilot-tables")) {
             m_f.pivots = true;
         } else if (name == QLatin1String("conditional-format") || name == QLatin1String("conditional-formats")) {
@@ -536,6 +574,13 @@ private:
             }
         } else if (ns == NS_TABLE) {
             if (name == QLatin1String("table") && m_inTable && m_depth == m_spreadsheetDepth + 1) m_inTable = false;
+            else if (m_message && (name == QLatin1String("help-message") || name == QLatin1String("error-message"))) {
+                (m_message == 1 ? m_rule.helpText : m_rule.errorText) = m_messageText;
+                m_message = 0;
+            } else if (m_inRule && name == QLatin1String("content-validation")) {
+                m_f.validations.insert(m_rule.name, m_rule);
+                m_inRule = false;
+            }
         } else if (ns == NS_OFFICE) {
             if (name == QLatin1String("scripts")) m_inScripts = 0;
             else if (name == QLatin1String("spreadsheet")) m_spreadsheetDepth = 0;
@@ -550,6 +595,10 @@ private:
     int m_inScripts = 0;
     bool m_inTable = false;
     bool m_capture = false;
+    OdsRule m_rule;   // the rule of data validation being read
+    bool m_inRule = false;
+    int m_message = 0, m_messageParagraphs = 0;   // inside a help (1) or an error (2) message, and the paragraphs it has had
+    QString m_messageText;
     QString m_text;
     // a style being read
     ods::StyleDef m_style;
@@ -1135,7 +1184,6 @@ std::shared_ptr<const OdsBook> OdsBook::open(const QByteArray &file, bool flat, 
     if (m.found.hyperlinks) book->m_skipped << QCoreApplication::translate("jp::office::sheet::Ods", "hyperlinks");
     if (m.found.macros) book->m_skipped << QCoreApplication::translate("jp::office::sheet::Ods", "macros");
     if (m.found.conditional) book->m_skipped << QCoreApplication::translate("jp::office::sheet::Ods", "conditional formats");
-    if (m.found.validation) book->m_skipped << QCoreApplication::translate("jp::office::sheet::Ods", "data validation");
     return book;
 }
 
@@ -1157,6 +1205,7 @@ struct Proto {
     quint32 colSpan = 1, rowSpan = 1;
     quint32 matrixCols = 0, matrixRows = 0;
     bool covered = false;
+    QString validation;   // the rule of data validation the cell names
     qint32 textIndex = -1;       // once its text is in the sheet
     qint32 formulaTextIndex = -1;
     bool hasValue() const { return type != CellType::Empty || hasFormula; }
@@ -1477,6 +1526,7 @@ private:
                 m_cellBeyond = col >= kMaxColumns;
                 if (!cell(name == QLatin1String("covered-table-cell"), col, &p)) return false;
                 const quint32 here = col;
+                if (!p.validation.isEmpty() && !m_cellBeyond) addValidated(p.validation, quint32(rowIndex), quint32(rowIndex + repeat - 1), here, std::min<quint32>(here + p.repeat - 1, kMaxColumns - 1));
                 col = quint32(std::min<quint64>(quint64(col) + p.repeat, quint64(kMaxColumns) + 1));   // (a row of more cells than a sheet has stops counting at its edge)
                 if (here < kMaxColumns) m_row.push_back(std::move(p));
             } else if (!skipElementCounted()) {
@@ -1561,6 +1611,8 @@ private:
         if (!ok || repeat < 1) repeat = 1;
         p.repeat = quint32(std::min<qint64>(repeat, 1 << 20));
         const QString styleName = attr(a, NS_TABLE, QLatin1String("style-name"));
+        p.validation = attr(a, NS_TABLE, QLatin1String("content-validation-name"));
+        if (!p.validation.isEmpty() && !m_m.found.validations.contains(p.validation)) p.validation.clear();
         const quint32 colDefault = m_colXf[int(std::min<quint32>(col, kMaxColumns - 1))];
         p.styled = !styleName.isEmpty();
         p.xf = p.styled ? m_m.xfOf.value(styleName, m_m.xfOf.value(QString())) : colDefault;
@@ -1965,6 +2017,7 @@ private:
         m_s.view.rightToLeft = m_m.shapes[m_index].rightToLeft;
         view();
         notes();
+        validations();
         drawing();
         m_s.stats.heldBytes = m_held;
         m_s.stats.xmlBytes = 0;
@@ -1985,6 +2038,102 @@ private:
             rows.append({r.first, r.first + r.count - 1, r.hidden ? 0.0 : (h > 0 ? h : defaultRow)});
         }
         return odsdraw::Grid(cols, defaultCol, rows, defaultRow);
+    }
+
+    // The cells that name a rule of data validation, as ranges: one that goes on in the next row with the same columns, or in the next columns of the same rows, is one range.
+    struct ValidatedRanges {
+        QString name;
+        QVector<CellRange> ranges;
+        QHash<quint64, qsizetype> byColumns;   // the latest range of each pair of first and last column
+        qsizetype last = -1;
+    };
+    void addValidated(const QString &name, quint32 row1, quint32 row2, quint32 col1, quint32 col2)
+    {
+        auto at = m_validatedAt.constFind(name);
+        if (at == m_validatedAt.cend()) {
+            at = m_validatedAt.insert(name, m_validated.size());
+            m_validated.push_back(ValidatedRanges());
+            m_validated.back().name = name;
+        }
+        ValidatedRanges &v = m_validated[*at];
+        const quint64 key = (quint64(col1) << 32) | col2;
+        const auto above = v.byColumns.constFind(key);
+        if (above != v.byColumns.cend() && v.ranges[*above].row2 + 1 == row1) {
+            v.ranges[*above].row2 = row2;
+            return;
+        }
+        if (v.last >= 0) {
+            CellRange &r = v.ranges[v.last];
+            if (r.row1 == row1 && r.row2 == row2 && r.col2 + 1 == col1) {
+                v.byColumns.remove((quint64(r.col1) << 32) | r.col2);
+                r.col2 = col2;
+                v.byColumns.insert((quint64(r.col1) << 32) | r.col2, v.last);
+                return;
+            }
+        }
+        if (qint64(v.ranges.size()) >= qint64(kMaxValidations) * kMaxValidationRanges) {
+            m_validationsOver = true;
+            return;
+        }
+        CellRange r;
+        r.row1 = row1;
+        r.row2 = row2;
+        r.col1 = col1;
+        r.col2 = col2;
+        r.valid = true;
+        v.ranges.push_back(r);
+        v.last = v.ranges.size() - 1;
+        v.byColumns.insert(key, v.last);
+    }
+
+    // The rules of the sheet: each rule the cells name, with the ranges they make (at most as many to a rule as the .xlsx reader keeps; a rule with more is made again for the rest), what the
+    // model cannot hold left out, and said.
+    void validations()
+    {
+        bool unholdable = false, cut = false;
+        const std::function<int(const QString &)> links = [this](const QString &address) { return m_m.linkNumber(address); };
+        const OdsFormulaIn convert = [&](const QString &text, QString *out) {
+            bool good = false;
+            const QString converted = odfFormulaToText(text, &good, &m_m.renames, &links);
+            if (!good || qint64(converted.size()) > m_limits.formulaChars) return false;
+            *out = converted;
+            return true;
+        };
+        for (const ValidatedRanges &v : std::as_const(m_validated)) {
+            const OdsRule &rule = m_m.found.validations.value(v.name);
+            Validation model;
+            if (!odsRuleToValidation(rule, convert, &model, &cut)) {
+                unholdable = true;
+                continue;
+            }
+            // (the references of the condition are counted from the rule's base cell; the model counts them from the first cell of the first range)
+            quint32 baseRow = 0, baseCol = 0;
+            bool hasBase = false;
+            {
+                const qsizetype dot = rule.baseCell.lastIndexOf(QLatin1Char('.'));
+                hasBase = odfCellOf(dot >= 0 ? rule.baseCell.mid(dot + 1) : rule.baseCell, &baseRow, &baseCol);
+            }
+            for (qsizetype from = 0; from < v.ranges.size(); from += kMaxValidationRanges) {
+                if (m_s.validations.size() >= kMaxValidations) {
+                    m_validationsOver = true;
+                    break;
+                }
+                Validation one = model;
+                one.ranges = v.ranges.mid(from, kMaxValidationRanges);
+                if (hasBase && (one.ranges[0].row1 != baseRow || one.ranges[0].col1 != baseCol) && one.type != Validation::Type::Any && !(one.type == Validation::Type::List && one.formula1.startsWith(QLatin1Char('"')))) {
+                    const qint32 dRow = qint32(one.ranges[0].row1) - qint32(baseRow), dCol = qint32(one.ranges[0].col1) - qint32(baseCol);
+                    one.formula1 = offsetFormula(one.formula1, dRow, dCol);
+                    if (!one.formula2.isEmpty()) one.formula2 = offsetFormula(one.formula2, dRow, dCol);
+                }
+                m_s.validations.append(one);
+            }
+        }
+        if (unholdable) m_s.notKept << QCoreApplication::translate("jp::office::sheet::Ods", "data validation rules of a kind this program cannot hold");
+        if (m_validationsOver || m_m.found.validationsOver > 0)
+            m_s.notKept << QCoreApplication::translate("jp::office::sheet::Ods", "data validation rules past the %1 a sheet may have").arg(jp::systemLocale().toString(qint64(kMaxValidations)));
+        if (cut)
+            m_s.notKept << QCoreApplication::translate("jp::office::sheet::Ods", "the words of data validation messages past %1 characters for a title and %2 for a message")
+                               .arg(jp::systemLocale().toString(qint64(kMaxValidationTitle)), jp::systemLocale().toString(qint64(kMaxValidationMessage)));
     }
 
     // The boxes of the notes read, now that the sizes of the columns and rows are known, and what was left out of them said.
@@ -2202,6 +2351,9 @@ private:
     std::vector<NoteRaw> m_noteRaw;   // the lengths of each note of m_s.importedNotes
     qint64 m_noteChars = 0, m_notesCut = 0;
     bool m_notesOver = false;
+    std::vector<ValidatedRanges> m_validated;   // by rule, in the order the cells first named them
+    QHash<QString, qsizetype> m_validatedAt;
+    bool m_validationsOver = false;
     quint32 m_cellRow = 0, m_cellCol = 0;
     bool m_cellBeyond = false;   // the cell being read is past the last column a sheet has
 };

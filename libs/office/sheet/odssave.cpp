@@ -7,6 +7,7 @@
 #include "core/lossnotes.h"
 #include "sheet/notes.h"
 #include "sheet/odsnotes.h"
+#include "sheet/odsvalidation.h"
 
 #include "calc/formula.h"
 #include "calc/numfmt.h"
@@ -32,6 +33,7 @@
 #include <atomic>
 #include <cmath>
 #include <map>
+#include <set>
 #include <optional>
 #include <unordered_map>
 
@@ -204,6 +206,7 @@ public:
             if (m_book.info().iterate)
                 h += QStringLiteral("<table:iteration table:status=\"enable\" table:steps=\"%1\" table:maximum-difference=\"%2\"/>").arg(m_book.info().iterateCount).arg(QString::number(m_book.info().iterateDelta, 'g', QLocale::FloatingPointShortest));
             h += QStringLiteral("</table:calculation-settings>");
+            if (!m_validationDefs.isEmpty()) h += QStringLiteral("<table:content-validations>") + m_validationDefs + QStringLiteral("</table:content-validations>");
             head = h.toUtf8();
         }
         QByteArray tail = globalNames.toUtf8() + "</office:spreadsheet></office:body></office:document-content>";
@@ -278,6 +281,9 @@ private:
     OleReadState m_oleRead;                              // the embedded objects of the sheets read from the sheets' own XML so far, against one budget
     quint32 m_lastObjectRow = 0;   // the last row an object of the sheet being written reaches
     QStringList m_drawingNotes;
+    QString m_validationDefs;                 // the rules of data validation of every sheet written, as the standard's content-validations
+    QHash<QString, QString> m_validationNames; // a rule's text (without its name) to the name it was given: a rule that is the same on several ranges or sheets is written once
+    qint64 m_validationRules = 0;
     std::vector<oldsave::Written> m_written;
     QHash<int, int> m_placeToWritten;
     QStringList m_sheetNames;
@@ -1016,6 +1022,170 @@ private:
         return true;
     }
 
+    // ---- data validation
+
+    // The cells a rule is for: runs of columns (with the rule's name), for each band of rows that has the same ones.
+    struct ValidatedRun {
+        quint32 col1, col2;
+        QString name;
+        bool operator==(const ValidatedRun &o) const { return col1 == o.col1 && col2 == o.col2 && name == o.name; }
+    };
+    struct ValidatedBand {
+        quint32 row1, row2;
+        std::vector<ValidatedRun> runs;
+    };
+
+    // The standard's rule of the model's, written once to the definitions (the name it has there); an empty name for one that cannot be said, or has nothing to say.
+    QString validationName(const Validation &v, const QString &sheetName, bool *lost)
+    {
+        if (v.type == Validation::Type::Any && !v.showInput && !v.showError) return QString();
+        CellRange first;
+        for (const CellRange &r : v.ranges)
+            if (r.valid && r.row2 <= 1048575 && r.col2 <= 16383) {
+                first = r;
+                break;
+            }
+        if (!first.valid) return QString();
+        QString condition;
+        const OdsFormulaOut say = [&](const QString &text, QString *out) {
+            QString f;
+            if (text.isEmpty() || !toOpenFormula(text, &f)) return false;
+            if (f.startsWith(QLatin1String("of:="))) f.remove(0, 4);
+            else if (f.startsWith(QLatin1String("of:"))) f.remove(0, 3);
+            *out = f;
+            return true;
+        };
+        if (!odsConditionOf(v, say, &condition)) {
+            *lost = true;
+            return QString();
+        }
+        QString body;
+        if (!condition.isEmpty()) body += QStringLiteral(" table:condition=\"%1\"").arg(esc(condition));
+        body += QStringLiteral(" table:allow-empty-cell=\"%1\"").arg(v.allowBlank ? QStringLiteral("true") : QStringLiteral("false"));
+        if (!v.dropDown) body += QStringLiteral(" table:display-list=\"none\"");
+        body += QStringLiteral(" table:base-cell-address=\"%1.%2\"").arg(quoteSheet(sheetName), cellName(first.row1, first.col1));
+        body += QLatin1Char('>');
+        if (v.showInput || !v.prompt.isEmpty() || !v.promptTitle.isEmpty()) {
+            body += QStringLiteral("<table:help-message") + (v.promptTitle.isEmpty() ? QString() : QStringLiteral(" table:title=\"%1\"").arg(esc(v.promptTitle)))
+                    + QStringLiteral(" table:display=\"%1\"").arg(v.showInput ? QStringLiteral("true") : QStringLiteral("false"));
+            body += v.prompt.isEmpty() ? QStringLiteral("/>") : QLatin1Char('>') + textParagraphs(v.prompt) + QStringLiteral("</table:help-message>");
+        }
+        if (v.showError || !v.error.isEmpty() || !v.errorTitle.isEmpty()) {
+            const QString kind = v.style == Validation::Style::Warning ? QStringLiteral("warning") : v.style == Validation::Style::Information ? QStringLiteral("information") : QStringLiteral("stop");
+            body += QStringLiteral("<table:error-message table:message-type=\"%1\"").arg(kind) + (v.errorTitle.isEmpty() ? QString() : QStringLiteral(" table:title=\"%1\"").arg(esc(v.errorTitle)))
+                    + QStringLiteral(" table:display=\"%1\"").arg(v.showError ? QStringLiteral("true") : QStringLiteral("false"));
+            body += v.error.isEmpty() ? QStringLiteral("/>") : QLatin1Char('>') + textParagraphs(v.error) + QStringLiteral("</table:error-message>");
+        }
+        body += QStringLiteral("</table:content-validation>");
+        auto at = m_validationNames.constFind(body);
+        if (at != m_validationNames.cend()) return *at;
+        const QString name = QStringLiteral("val%1").arg(++m_validationRules);
+        m_validationDefs += QStringLiteral("<table:content-validation table:name=\"%1\"").arg(name) + body;
+        m_validationNames.insert(body, name);
+        return name;
+    }
+
+    // The bands of rows of a sheet and the runs of columns in each that a rule is for (a cell two rules cover has the first's), found by sweeping down the rows: the work is counted against the
+    // cells a copy may write, and a whole column is one band.
+    std::vector<ValidatedBand> validatedBands(const Sheet &sheet, const QString &sheetName)
+    {
+        struct Entry {
+            quint32 row1, row2, col1, col2;
+            int rule;
+        };
+        std::vector<Entry> entries;
+        std::vector<QString> names;
+        bool lost = false;
+        for (const Validation &v : sheet.validations) {
+            const QString name = validationName(v, sheetName, &lost);
+            if (name.isEmpty()) continue;
+            names.push_back(name);
+            for (const CellRange &r : v.ranges)
+                if (r.valid && r.row2 <= 1048575 && r.col2 <= 16383) entries.push_back({r.row1, r.row2, r.col1, r.col2, int(names.size()) - 1});
+        }
+        if (lost) m_drawingNotes << QCoreApplication::translate("Sheet", "data validation rules that use a reference the format cannot say");
+        std::vector<ValidatedBand> bands;
+        if (entries.empty()) return bands;
+        std::vector<qint64> points;
+        for (const Entry &e : entries) {
+            points.push_back(e.row1);
+            points.push_back(qint64(e.row2) + 1);
+        }
+        std::sort(points.begin(), points.end());
+        points.erase(std::unique(points.begin(), points.end()), points.end());
+        std::vector<size_t> starting(entries.size());
+        for (size_t i = 0; i < entries.size(); ++i) starting[i] = i;
+        std::stable_sort(starting.begin(), starting.end(), [&](size_t a, size_t b) { return entries[a].row1 < entries[b].row1; });
+        std::set<size_t> active;
+        size_t nextStart = 0;
+        qint64 work = 0;
+        for (size_t p = 0; p + 1 < points.size(); ++p) {
+            const qint64 at = points[p];
+            for (auto it = active.begin(); it != active.end();) it = entries[*it].row2 < at ? active.erase(it) : std::next(it);
+            while (nextStart < starting.size() && entries[starting[nextStart]].row1 <= at) active.insert(starting[nextStart++]);
+            if (active.empty()) continue;
+            work += qint64(active.size());
+            if (work > kMaxCopyCells) {
+                m_drawingNotes << QCoreApplication::translate("Sheet", "data validation of more cells than a copy writes");
+                break;
+            }
+            std::map<quint32, std::pair<quint32, int>> painted;   // first column -> last column and rule
+            for (const size_t k : active) {
+                const Entry &e = entries[k];
+                quint64 cur = e.col1;
+                while (cur <= e.col2) {
+                    const auto it = painted.upper_bound(quint32(cur));
+                    if (it != painted.begin() && std::prev(it)->second.first >= cur) {
+                        cur = quint64(std::prev(it)->second.first) + 1;
+                        continue;
+                    }
+                    const quint64 stop = it == painted.end() ? quint64(e.col2) : std::min<quint64>(e.col2, quint64(it->first) - 1);
+                    painted[quint32(cur)] = {quint32(stop), e.rule};
+                    cur = stop + 1;
+                }
+            }
+            ValidatedBand band;
+            band.row1 = quint32(at);
+            band.row2 = quint32(points[p + 1] - 1);
+            for (const auto &[c1, rest] : painted) {
+                if (!band.runs.empty() && band.runs.back().col2 + 1 == c1 && band.runs.back().name == names[size_t(rest.second)]) band.runs.back().col2 = rest.first;
+                else band.runs.push_back({c1, rest.first, names[size_t(rest.second)]});
+            }
+            if (!bands.empty() && bands.back().row2 + 1 == band.row1 && bands.back().runs == band.runs) bands.back().row2 = band.row2;
+            else bands.push_back(std::move(band));
+        }
+        return bands;
+    }
+
+    // The cells from column `from` up to (not including) `to`: empty ones, with the rule's name where a run covers them.
+    static QString validatedCells(const std::vector<ValidatedRun> &runs, quint32 from, quint32 to)
+    {
+        QString out;
+        auto plain = [&](quint32 n) {
+            if (n == 1) out += QStringLiteral("<table:table-cell/>");
+            else if (n > 1) out += QStringLiteral("<table:table-cell table:number-columns-repeated=\"%1\"/>").arg(n);
+        };
+        quint32 col = from;
+        for (const ValidatedRun &r : runs) {
+            if (r.col2 < col) continue;
+            if (r.col1 >= to) break;
+            const quint32 a = std::max(r.col1, col), b = std::min<quint32>(r.col2 + 1, to);
+            plain(a - col);
+            out += QStringLiteral("<table:table-cell table:number-columns-repeated=\"%1\" table:content-validation-name=\"%2\"/>").arg(b - a).arg(r.name);
+            col = b;
+        }
+        plain(to - col);
+        return out;
+    }
+
+    static QString validationOf(const std::vector<ValidatedRun> *runs, quint32 col)
+    {
+        if (!runs) return QString();
+        for (const ValidatedRun &r : *runs)
+            if (r.col1 <= col && col <= r.col2) return r.name;
+        return QString();
+    }
+
     bool writeSheet(int index, Spool *spool, QString *error)
     {
         const oldsave::Written &w = m_written[size_t(index)];
@@ -1177,6 +1347,13 @@ private:
             for (quint32 rr = r.row1; rr <= r.row2; ++rr)
                 for (quint32 cc = r.col1; cc <= r.col2; ++cc) regionOf[(quint64(rr) << 16) | cc] = int(regions.size()) - 1;
         }
+        // the cells a rule of data validation is for, by band of rows
+        const std::vector<ValidatedBand> vBands = w.place >= 0 && !sheet.validations.isEmpty() ? validatedBands(sheet, w.name) : std::vector<ValidatedBand>();
+        auto runsAt = [&](quint32 row) -> const std::vector<ValidatedRun> * {
+            const auto it = std::lower_bound(vBands.begin(), vBands.end(), row, [](const ValidatedBand &b, quint32 r) { return b.row2 < r; });
+            return it != vBands.end() && it->row1 <= row ? &it->runs : nullptr;
+        };
+        bool validationBytesOver = false;
         // the rows
         QString rowsXml;
         bool wroteRow = false;
@@ -1238,10 +1415,28 @@ private:
             size_t mergeStart = 0;   // the merges that begin at or before the row being written, in order
             std::vector<size_t> active;
             auto emptyRows = [&](quint32 until) {
-                if (until > nextRow) {
+                while (until > nextRow) {
                     wroteRow = true;
-                    rowsXml += QStringLiteral("<table:table-row table:style-name=\"%1\" table:number-rows-repeated=\"%2\"><table:table-cell/></table:table-row>").arg(rowStyleFor(defaultHeight, false)).arg(until - nextRow);
-                    nextRow = until;
+                    const auto band = std::lower_bound(vBands.begin(), vBands.end(), nextRow, [](const ValidatedBand &b, quint32 r) { return b.row2 < r; });
+                    if (validationBytesOver || band == vBands.end() || band->row1 >= until) {
+                        rowsXml += QStringLiteral("<table:table-row table:style-name=\"%1\" table:number-rows-repeated=\"%2\"><table:table-cell/></table:table-row>").arg(rowStyleFor(defaultHeight, false)).arg(until - nextRow);
+                        nextRow = until;
+                        break;
+                    }
+                    if (band->row1 > nextRow) {
+                        rowsXml += QStringLiteral("<table:table-row table:style-name=\"%1\" table:number-rows-repeated=\"%2\"><table:table-cell/></table:table-row>").arg(rowStyleFor(defaultHeight, false)).arg(band->row1 - nextRow);
+                        nextRow = band->row1;
+                    }
+                    const quint32 end = std::min<quint32>(until, band->row2 + 1);
+                    if (spool->size() + rowsXml.size() > kMaxContentBytes) {
+                        validationBytesOver = true;
+                        trim(oldsave::sheetNote(w.name, QCoreApplication::translate("Sheet", "the data validation from row %1 on (the document would be larger than any program reads)").arg(nextRow + 1)));
+                        continue;
+                    }
+                    const quint32 n = end - nextRow;
+                    rowsXml += QStringLiteral("<table:table-row table:style-name=\"%1\"").arg(rowStyleFor(defaultHeight, false)) + (n > 1 ? QStringLiteral(" table:number-rows-repeated=\"%1\"").arg(n) : QString())
+                               + QLatin1Char('>') + validatedCells(band->runs, 0, band->runs.back().col2 + 1) + QStringLiteral("</table:table-row>");
+                    nextRow = end;
                 }
             };
             for (qsizetype ri = 0; ri < rowList.size(); ++ri) {
@@ -1361,10 +1556,11 @@ private:
                 }
                 rx += QStringLiteral(">");
                 quint32 col = 0;
+                const std::vector<ValidatedRun> *rowRuns = runsAt(row);
                 for (const Item &it : items) {
                     if (it.col < col) continue;
                     if (it.col > col) {
-                        rx += it.col - col == 1 ? QStringLiteral("<table:table-cell/>") : QStringLiteral("<table:table-cell table:number-columns-repeated=\"%1\"/>").arg(it.col - col);
+                        rx += rowRuns ? validatedCells(*rowRuns, col, it.col) : it.col - col == 1 ? QStringLiteral("<table:table-cell/>") : QStringLiteral("<table:table-cell table:number-columns-repeated=\"%1\"/>").arg(it.col - col);
                         col = it.col;
                     }
                     if (!it.cell && it.span == 0 && it.note) {
@@ -1384,14 +1580,18 @@ private:
                         if (!noteGrid) noteGrid.emplace(gridOf(sheet));
                         noteXml = annotationXml(*it.note, row, it.col, *noteGrid);
                     }
-                    rx += cellXml(sheet, it.cell, it.rowSpan, it.colSpan, it.member, noteXml);
+                    const QString validation = validationOf(rowRuns, it.col);
+                    rx += cellXml(sheet, it.cell, it.rowSpan, it.colSpan, it.member, noteXml, validation);
                     col += 1;
                 }
+                if (rowRuns && rowRuns->back().col2 >= col) rx += validatedCells(*rowRuns, col, rowRuns->back().col2 + 1);
                 rx += QStringLiteral("</table:table-row>");
                 wroteRow = true;
                 rowsXml += rx;
                 nextRow = row + 1;
             }
+            // (the rows of validation after the last row that has anything else)
+            if (!vBands.empty()) emptyRows(vBands.back().row2 + 1);
         }
         // (a table has at least one row in the standard: a sheet with no cell gets an empty one)
         if (!wroteRow) rowsXml += QStringLiteral("<table:table-row><table:table-cell/></table:table-row>");
@@ -1478,9 +1678,10 @@ private:
         return x + textParagraphs(note.text) + QStringLiteral("</office:annotation>");
     }
 
-    QString cellXml(const Sheet &sheet, const PlacedCell *pc, quint32 rowSpan, quint32 colSpan, bool covered, const QString &noteXml = QString())
+    QString cellXml(const Sheet &sheet, const PlacedCell *pc, quint32 rowSpan, quint32 colSpan, bool covered, const QString &noteXml = QString(), const QString &validation = QString())
     {
         QString x = covered ? QStringLiteral("<table:covered-table-cell") : QStringLiteral("<table:table-cell");
+        if (!validation.isEmpty()) x += QStringLiteral(" table:content-validation-name=\"%1\"").arg(validation);
         if (!pc) {
             if (rowSpan > 1) x += QStringLiteral(" table:number-rows-spanned=\"%1\"").arg(rowSpan);
             if (colSpan > 1) x += QStringLiteral(" table:number-columns-spanned=\"%1\"").arg(colSpan);

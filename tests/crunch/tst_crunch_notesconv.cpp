@@ -487,6 +487,63 @@ private Q_SLOTS:
         }
     }
 
+    // The data validation of an .ods (read with its comments in the same file) is kept by the window's own saves: as an .xlsx and as an .ods (a rule is on its cells after each).
+    void theDataValidationOfAnOdsSurvivesTheWindowsOwnSaves()
+    {
+        const QString list = QStringLiteral("<table:content-validation table:name=\"val1\" table:condition=\"of:cell-content-is-in-list(&quot;red&quot;;&quot;green&quot;)\" table:allow-empty-cell=\"false\" table:base-cell-address=\"S.A1\">"
+                                            "<table:help-message table:title=\"Pick\" table:display=\"true\"><text:p>One color.</text:p></table:help-message>"
+                                            "<table:error-message table:message-type=\"warning\" table:display=\"true\"><text:p>Not a color.</text:p></table:error-message></table:content-validation>");
+        const QString whole = QStringLiteral("<table:content-validation table:name=\"val2\" table:condition=\"of:cell-content-is-whole-number() and cell-content-is-between(1;10)\" table:base-cell-address=\"S.B1\"/>");
+        const QString rows = row(cell(QStringLiteral("table:content-validation-name=\"val1\""), QString()) + cell(QStringLiteral("table:content-validation-name=\"val2\""), QString()))
+                             + row(cell(QStringLiteral("table:content-validation-name=\"val1\""), QString()) + cell(QStringLiteral("table:content-validation-name=\"val2\""), QString()))
+                             + row(cell(QStringLiteral("table:content-validation-name=\"val1\" table:number-columns-repeated=\"2\""), QString()));
+        const QByteArray ods = buildOds(contentXml(table(QStringLiteral("S"), columns(2) + rows), QString(), QStringLiteral("<table:content-validations>") + list + whole + QStringLiteral("</table:content-validations>")));
+        auto check = [](const QString &file, const char *what) {
+            jp::office::sheet::Workbook back;
+            QString why;
+            QVERIFY2(back.openFile(file, &why), qPrintable(why));
+            jp::office::sheet::Sheet sheet;
+            QVERIFY(back.readSheet(0, &sheet));
+            QVERIFY2(sheet.validations.size() == 2, qPrintable(QStringLiteral("%1: %2 rules").arg(QLatin1String(what)).arg(sheet.validations.size())));   // (the list on A1:A2 and A3:B3, and the whole numbers on B1:B2)
+            int lists = 0, wholes = 0;
+            for (const jp::office::sheet::Validation &v : std::as_const(sheet.validations)) {
+                if (v.type == jp::office::sheet::Validation::Type::List) {
+                    ++lists;
+                    QCOMPARE(v.formula1, QStringLiteral("\"red,green\""));
+                    QCOMPARE(v.prompt, QStringLiteral("One color."));
+                    QCOMPARE(v.error, QStringLiteral("Not a color."));
+                    QVERIFY(!v.allowBlank);
+                    QCOMPARE(v.ranges.size(), qsizetype(2));
+                } else if (v.type == jp::office::sheet::Validation::Type::Whole) {
+                    ++wholes;
+                    QCOMPARE(v.formula1, QStringLiteral("1"));
+                    QCOMPARE(v.formula2, QStringLiteral("10"));
+                    QCOMPARE(v.ranges.size(), qsizetype(1));
+                    QCOMPARE(v.ranges[0].row2, quint32(1));
+                }
+            }
+            QVERIFY2(lists == 1 && wholes == 1, what);
+        };
+        {
+            Win o;
+            QVERIFY(o.open(ods, QStringLiteral("book.ods")));
+            const QString file = savedAsOds(&o, QStringLiteral("out.ods"));
+            QVERIFY2(!file.isEmpty(), qPrintable(o.told.join(QLatin1Char('|'))));
+            check(file, "saved as .ods");
+            QVERIFY2(!o.told.join(QLatin1Char('|')).contains(QLatin1String("data validation")), qPrintable(o.told.join(QLatin1Char('|'))));
+        }
+        {
+            Win o;
+            QVERIFY(o.open(ods, QStringLiteral("book.ods")));
+            QVERIFY(!o.told.join(QLatin1Char('|')).contains(QLatin1String("validation")));
+            o.answer = o.dir.filePath(QStringLiteral("out.xlsx"));
+            QSignalSpy saved(&o.w, &CrunchWindow::saved);
+            QVERIFY(o.w.save());
+            QVERIFY2(savedOk(saved), qPrintable(o.told.join(QLatin1Char('|'))));
+            check(o.dir.filePath(QStringLiteral("out.xlsx")), "saved as .xlsx");
+        }
+    }
+
     // Find looks in the notes of every converted workbook whose notes are loaded (.ods and .xls); only a workbook from a text file is refused, and the reason is true.
     void findLooksInTheNotesOfOdsAndXlsWorkbooksAndRefusesOnlyTextFiles()
     {

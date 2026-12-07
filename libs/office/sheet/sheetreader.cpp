@@ -886,7 +886,6 @@ private:
     static constexpr qint64 kCellBytes = 32, kFormulaBytes = 24, kRangeBytes = 24, kMasterBytes = 48, kWaitingBytes = 128, kWaitingCellBytes = 16, kSlotBytes = 32;
     // a run of columns, a row kept as not the default, and a merged range (each rounded up from what the structure holds)
     static constexpr qint64 kColumnSpanBytes = 48, kRowSpecBytes = 48, kMergeBytes = 32;
-    static constexpr qsizetype kMaxValidations = 20000;
     static constexpr qsizetype kMaxCondRules = 50000;
     static constexpr qint64 kMaxFilterValues = 200000;
     static qint64 stringBytes(qint64 chars) { return kSlotBytes + std::max<qint64>(32, (24 + 2 * chars + 2 + 8 + 15) / 16 * 16); }
@@ -1065,13 +1064,13 @@ Validation SheetReader::readRule(const QXmlStreamReader &r) const
     v.dropDown = !parseBool(attribute(r, "showDropDown").toString());
     v.showError = parseBool(attribute(r, "showErrorMessage").toString());
     v.showInput = parseBool(attribute(r, "showInputMessage").toString());
-    v.errorTitle = attribute(r, "errorTitle").toString().left(32);
-    v.error = attribute(r, "error").toString().left(255);
-    v.promptTitle = attribute(r, "promptTitle").toString().left(32);
-    v.prompt = attribute(r, "prompt").toString().left(255);
+    v.errorTitle = attribute(r, "errorTitle").toString().left(kMaxValidationTitle);
+    v.error = attribute(r, "error").toString().left(kMaxValidationMessage);
+    v.promptTitle = attribute(r, "promptTitle").toString().left(kMaxValidationTitle);
+    v.prompt = attribute(r, "prompt").toString().left(kMaxValidationMessage);
     for (const QString &part : attribute(r, "sqref").toString().split(QLatin1Char(' '), Qt::SkipEmptyParts)) {
         CellRange range;
-        if (parseRangeRef(part, &range) && v.ranges.size() < 64) v.ranges.append(range);
+        if (parseRangeRef(part, &range) && v.ranges.size() < kMaxValidationRanges) v.ranges.append(range);
     }
     return v;
 }
