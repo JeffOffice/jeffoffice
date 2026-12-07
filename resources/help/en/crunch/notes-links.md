@@ -73,11 +73,15 @@ While you type in a cell, a word that is not in the dictionary gets a red wavy l
 
 ## Set the language of some cells
 
-Spelling checks each cell in its own language. To change it, select the cells and click **Set Proofing Language** in the **Language** group of the **Review** tab. Pick the language in the list, then click **OK**. A cell you have not marked is checked in the language set in **File > Options**. An OpenDocument spreadsheet (.ods) keeps the language of each cell. A .xlsx workbook has no place for it, so the language is kept only while the workbook is open.
+Spelling checks each cell in its own language. To change it, select the cells and click **Set Proofing Language** in the **Language** group of the **Review** tab. Pick the language in the list, then click **OK**. A cell you have not marked is checked in the language of the whole workbook, if you set one, and otherwise in the language set in **File > Options**.
+
+To set the language of the whole workbook at once, select **Use for the whole workbook** in that box before you click **OK**. A cell that has a language of its own keeps it. **Undo** takes the choice back. **Do not check spelling** is not offered with it, because that mark is for the selected cells.
+
+An OpenDocument spreadsheet (.ods) keeps the language of each cell and of the workbook. A .xlsx workbook keeps them too, in a place that other programs ignore. An .xls file has no place for them, and a .csv file holds no formats, so a copy in either of those does not keep the language. The save question and **Check Compatibility** tell you so.
 
 ## Do not check some cells
 
-Some text is not meant to be checked: a code, a name, or a line in a made-up language. Select the cells and click **Do Not Check Spelling** in the **Language** group. **Spelling** and the red wavy lines in the cell skip them. Click it again to check the cells once more. An .ods file keeps this mark, and a .xlsx workbook keeps it only while the workbook is open.
+Some text is not meant to be checked: a code, a name, or a line in a made-up language. Select the cells and click **Do Not Check Spelling** in the **Language** group. **Spelling** and the red wavy lines in the cell skip them. Click it again to check the cells once more. An .ods file and a .xlsx workbook keep this mark. An .xls file does not.
 
 ## Translate text
 

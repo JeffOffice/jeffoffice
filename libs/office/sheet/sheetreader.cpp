@@ -735,6 +735,9 @@ bool readWorkbookPart(QIODevice *in, const Limits &limits, WorkbookInfo *out, QS
                 if (isCodeName(attribute(r, "codeName").toString())) out->codeName = attribute(r, "codeName").toString();
                 const QStringView links = attribute(r, "updateLinks");
                 out->updateLinks = links == QLatin1String("always") ? WorkbookInfo::UpdateLinks::Always : links == QLatin1String("never") ? WorkbookInfo::UpdateLinks::Never : WorkbookInfo::UpdateLinks::Ask;
+            } else if (depth == 4 && isElement(r, "proofing") && r.namespaceUri() == QLatin1String(proofingExtensionNamespace())) {
+                // (this program's extension of the workbook: the language the text of cells that state none is checked in)
+                out->proofingLanguage = attribute(r, "lang").left(35).toString();
             } else if (depth == 2 && isElement(r, "oleSize")) {
                 // (a short reference to cells from A1 inside the sizes a frame's cells may have: anything else is as if there were none, and nothing is made from its size)
                 const QString ref = attribute(r, "ref").toString();

@@ -207,6 +207,9 @@ struct WorkbookInfo {
     int openSheet = -1;     // the sheet a host that edits the workbook shows (setOpenSheet): the one open when it is saved, over `activeTab`; -1 for none
     WorkbookProtection protection;   // the protection of the workbook's structure (workbookProtection)
     QVector<CustomView> customViews; // the named views (customWorkbookViews)
+    // The language the text of cells that state none is checked in ("fr-FR"; empty: the program's own). An .ods keeps it as the language of its default cell style; an .xlsx in an extension of the
+    // workbook part that no other program reads (see proofingext.h), as the form has no place for it; the old binary forms have none, so a copy in them leaves it out.
+    QString proofingLanguage;
     // The cells an embedded workbook shows in its frame (oleSize): from A1, at most kMostVisibleColumns by kMostVisibleRows; not valid when the entry is missing, damaged, outside the grid, or larger.
     CellRange visibleArea;
 };
@@ -521,6 +524,7 @@ public:
     void setSheetOrder(const QVector<int> &order) { m_info.order = order; }
     void setWorkbookProtection(const WorkbookProtection &protection) { m_info.protection = protection; }
     void setCustomViews(const QVector<CustomView> &views) { m_info.customViews = views; }
+    void setProofingLanguage(const QString &tag) { m_info.proofingLanguage = tag.left(35); }
     // The tab that is open in the file, by its place in the order the tabs are in now: where the sheet the file says is open is (or, if it was deleted or is hidden, the first that is shown).
     int activeTabNow() const;
     // The sheet (a number as `order` holds) the person has open: what the tab that is open becomes in the saved file, where the file said another one (-1: the file's own stands).

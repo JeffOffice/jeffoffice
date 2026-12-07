@@ -90,6 +90,9 @@ public:
     // The number format code a data style stands for ("General" for one that is not there).
     QString dataStyleCode(const QString &name) const;
 
+    // The language the default cell style gives text ("fr-FR"); empty when it names none, names US English (the program's own), or marks text as not checked.
+    QString defaultLanguage() const;
+
     // The font of a text's properties (cell or span).
     FontSpec fontOf(const Props &props) const;
 

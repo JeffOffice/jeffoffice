@@ -338,6 +338,7 @@ EditSession::EditSession(WorkbookLoader *loader, const std::shared_ptr<LoadedBoo
         for (int i = 0; i < m_book->calc->sheetCount(); ++i) m_fileProtection.push_back(m_book->calc->sheet(i).protection);
         if (m_book->book) m_fileBookProtection = m_book->book->info().protection;
         if (m_book->book) m_fileCustomViews = m_book->book->info().customViews;
+        if (m_book->book) m_fileProofingLanguage = m_book->book->info().proofingLanguage;
     }
     if (m_book && m_book->book) {
         const jp::office::sheet::WorkbookInfo &info = m_book->book->info();
@@ -688,7 +689,15 @@ QString EditSession::proofingLanguageOfStyle(quint32 style, bool *noProof) const
     if (!m_book || !m_book->book) return {};
     const jp::office::sheet::CellFormat &f = m_book->book->styles().format(style);
     if (noProof) *noProof = f.noProof;
-    return f.language;
+    // (a cell that states none follows the workbook's language)
+    return f.language.isEmpty() && !f.noProof ? m_book->book->info().proofingLanguage : f.language;
+}
+
+QString EditSession::workbookProofingLanguage() const { return m_book && m_book->book ? m_book->book->info().proofingLanguage : QString(); }
+
+void EditSession::setWorkbookProofingLanguageValue(const QString &tag)
+{
+    if (m_book && m_book->book) m_book->book->setProofingLanguage(tag);
 }
 
 // Whether the formula of a cell of that format is not shown: the sheet is protected and the cell's format hides its formula.
@@ -2440,6 +2449,10 @@ bool EditSession::takeSnapshot(Snapshot *out, QString *why, bool pivotParts, con
             changes.setWorkbookProtection = true;
             changes.workbookProtection = book.info().protection;
         }
+        if (book.info().proofingLanguage != m_fileProofingLanguage) {
+            changes.setProofingLanguage = true;
+            changes.proofingLanguage = book.info().proofingLanguage;
+        }
         if (book.info().customViews != m_fileCustomViews) {
             changes.setCustomViews = true;
             changes.customViews = book.info().customViews;
@@ -2617,6 +2630,7 @@ void EditSession::saved(const Snapshot &snapshot, const Package &package)
     for (int i = 0; i < m_book->calc->sheetCount(); ++i) m_fileProtection.push_back(m_book->calc->sheet(i).protection);
     m_fileBookProtection = m_book->book->info().protection;
     m_fileCustomViews = m_book->book->info().customViews;
+    m_fileProofingLanguage = m_book->book->info().proofingLanguage;
     for (const auto &[sheet, rel] : snapshot.headerDrawings) m_pages.setHeaderDrawing(sheet, rel);
     for (const auto &[sheet, rel] : snapshot.backgroundRels) m_pages.setBackgroundRel(sheet, rel);
     forgetDeletesInFile();

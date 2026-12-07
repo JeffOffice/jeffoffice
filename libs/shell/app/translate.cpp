@@ -59,7 +59,7 @@ TranslateRequest translateRequest(const QString &server, const QString &target, 
 QString translateUrl(const QString &server, const QString &target, const QString &text) { return translateRequest(server, target, text).url; }
 
 // (The dialogs and messages keep the context of JeffWrite, where they began, so that their translations are kept.)
-bool languageDialog(QWidget *parent, const QString &current, bool noProof, QString *tag, bool *noProofOut)
+bool languageDialog(QWidget *parent, const QString &current, bool noProof, QString *tag, bool *noProofOut, const QString &wholeLabel, bool *wholeOut)
 {
     QDialog dlg(parent);
     dlg.setObjectName(QStringLiteral("languageDialog"));
@@ -83,6 +83,16 @@ bool languageDialog(QWidget *parent, const QString &current, bool noProof, QStri
     skip->setObjectName(QStringLiteral("doNotCheck"));
     skip->setChecked(noProof);
     v->addWidget(skip);
+    QCheckBox *whole = nullptr;
+    if (wholeOut && !wholeLabel.isEmpty()) {
+        whole = new QCheckBox(wholeLabel, &dlg);
+        whole->setObjectName(QStringLiteral("wholeLanguage"));
+        v->addWidget(whole);
+        QObject::connect(whole, &QCheckBox::toggled, &dlg, [skip](bool on) {
+            skip->setEnabled(!on);
+            if (on) skip->setChecked(false);
+        });
+    }
     auto *bb = new jp::ButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dlg);
     QObject::connect(bb, &QDialogButtonBox::accepted, &dlg, &QDialog::accept);
     QObject::connect(bb, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
@@ -91,6 +101,7 @@ bool languageDialog(QWidget *parent, const QString &current, bool noProof, QStri
     if (dlg.exec() != QDialog::Accepted || !list->currentItem()) return false;
     *tag = list->currentItem()->data(Qt::UserRole).toString();
     *noProofOut = skip->isChecked();
+    if (wholeOut) *wholeOut = whole && whole->isChecked();
     return true;
 }
 

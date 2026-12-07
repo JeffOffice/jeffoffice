@@ -85,6 +85,17 @@ Props StyleStore::resolve(const QString &family, const QString &name) const
     return out;
 }
 
+QString StyleStore::defaultLanguage() const
+{
+    const Props p = m_defaults.value(QStringLiteral("table-cell"));
+    QString lang = p.value(QStringLiteral("text:fo:language"));
+    const QString country = p.value(QStringLiteral("text:fo:country"));
+    if (lang.isEmpty() || lang == QLatin1String("none") || lang == QLatin1String("zxx")) return {};
+    if (!country.isEmpty() && country != QLatin1String("none")) lang += QLatin1Char('-') + country;
+    lang = lang.left(35);
+    return lang == QLatin1String("en-US") ? QString() : lang;
+}
+
 QString StyleStore::dataStyleOf(const QString &family, const QString &name) const
 {
     QSet<QString> seen;
@@ -596,7 +607,7 @@ bool StyleStore::buildCellFormats(const Limits &limits, Styles *styles, QHash<QS
         };
         const QString language = languageOf(p);
         if (language == QLatin1String("zxx")) f.noProof = true;
-        else if (language != QLatin1String("en-US")) f.language = language;   // (a cell that states none follows the document's default; US English, which this program writes as the default, is the program's own)
+        else if (language == QLatin1String("en-US") ? !defaultLanguage().isEmpty() : language != defaultLanguage()) f.language = language;   // (the default's own language is the workbook's: see WorkbookInfo::proofingLanguage)   // (a cell that states none follows the document's default; US English, which this program writes as the default, is the program's own)
         return b.formatIndex(f);
     };
     // the default look first: the document's default style, or the style named Default that cells with no style of their own follow

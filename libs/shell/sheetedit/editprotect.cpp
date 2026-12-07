@@ -137,4 +137,34 @@ void EditSession::setCustomViews(const QVector<jp::office::sheet::CustomView> &v
     if (m_book && m_book->book) m_book->book->setCustomViews(views);
 }
 
+namespace {
+
+// What the choice of the workbook's proofing language does and Undo takes back.
+class ProofingLanguageChanged : public QUndoCommand {
+public:
+    ProofingLanguageChanged(EditSession *session, const QString &before, const QString &after, const QString &text) : QUndoCommand(text), m_session(session), m_before(before), m_after(after) {}
+    void redo() override { m_session->setWorkbookProofingLanguageValue(m_after); }
+    void undo() override { m_session->setWorkbookProofingLanguageValue(m_before); }
+
+private:
+    EditSession *m_session;
+    QString m_before, m_after;
+};
+
+} // namespace
+
+EditSession::Outcome EditSession::setWorkbookProofingLanguage(const QString &tag)
+{
+    Outcome out;
+    QString why;
+    if (!canEdit(&why)) {
+        out.ok = false;
+        out.problem = why;
+        return out;
+    }
+    if (!m_book || !m_book->book || workbookProofingLanguage() == tag) return out;
+    m_undo.push(new ProofingLanguageChanged(this, workbookProofingLanguage(), tag.left(35), tr("Language")));
+    return out;
+}
+
 } // namespace jp::crunch

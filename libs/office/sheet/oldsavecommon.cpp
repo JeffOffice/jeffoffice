@@ -231,6 +231,12 @@ QStringList Features::result() const
     if (!m_book.sharedStrings().rich.isEmpty()) add(QT_TRANSLATE_NOOP("Sheet", "formatting inside a text"));
     if (m_book.info().protection.lockStructure) add(QT_TRANSLATE_NOOP("Sheet", "workbook protection"));
     if (!m_book.info().customViews.isEmpty()) add(QT_TRANSLATE_NOOP("Sheet", "custom views"));
+    // (an .ods copy keeps the languages and the "do not check spelling" marks; the old binary form has no place for them)
+    if (m_kind == CopyKind::Xls) {
+        bool proofing = !m_book.info().proofingLanguage.isEmpty();
+        for (const CellFormat &f : m_book.styles().formats) proofing = proofing || !f.language.isEmpty() || f.noProof;
+        if (proofing) add(QT_TRANSLATE_NOOP("Sheet", "the language the text is checked in, and the \"do not check spelling\" marks"));
+    }
     for (const Table &t : m_book.tables())
         if (!t.dataSource.isEmpty()) {
             add(QT_TRANSLATE_NOOP("Sheet", "the links from tables to the files their rows were loaded from (Refresh needs them)"));

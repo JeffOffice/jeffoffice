@@ -567,6 +567,15 @@ private:
         return name;
     }
 
+    // The language and country of a tag as attributes of text properties ("fr-FR": fo:language="fr" fo:country="FR"); US English for none.
+    static QString languageAttributes(const QString &tag)
+    {
+        if (tag.isEmpty()) return QStringLiteral(" fo:language=\"en\" fo:country=\"US\"");
+        QString text = QStringLiteral(" fo:language=\"%1\"").arg(esc(tag.section(QLatin1Char('-'), 0, 0)));
+        if (tag.contains(QLatin1Char('-'))) text += QStringLiteral(" fo:country=\"%1\"").arg(esc(tag.section(QLatin1Char('-'), 1, 1)));
+        return text;
+    }
+
     QString stylesXml()
     {
         const Styles &st = m_book.styles();
@@ -576,7 +585,7 @@ private:
         QString x = QStringLiteral("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<office:document-styles") + QLatin1String(kNamespaces) + QStringLiteral(" office:version=\"1.2\">");
         x += QStringLiteral("<office:font-face-decls><style:font-face style:name=\"%1\" svg:font-family=\"%1\"/></office:font-face-decls>").arg(esc(fn));
         x += QStringLiteral("<office:styles><style:default-style style:family=\"table-cell\"><style:table-cell-properties style:decimal-places=\"2\"/><style:paragraph-properties style:tab-stop-distance=\"36pt\"/>"
-                            "<style:text-properties style:font-name=\"%1\" fo:font-size=\"%2pt\" fo:language=\"en\" fo:country=\"US\"/></style:default-style><style:style style:name=\"Default\" style:family=\"table-cell\"/>").arg(esc(fn)).arg(font.size);
+                            "<style:text-properties style:font-name=\"%1\" fo:font-size=\"%2pt\"%3/></style:default-style><style:style style:name=\"Default\" style:family=\"table-cell\"/>").arg(esc(fn)).arg(font.size).arg(languageAttributes(m_book.info().proofingLanguage));
         x += m_commonStyles + QStringLiteral("</office:styles><office:automatic-styles>") + m_pageLayouts + QStringLiteral("</office:automatic-styles><office:master-styles>") + m_masterPages + QStringLiteral("</office:master-styles></office:document-styles>");
         return x;
     }

@@ -360,7 +360,11 @@ QByteArray workbookPart(const WorkbookInfo &fileInfo, int links, bool codeName)
     if (info.precisionAsShown) o += attr("fullPrecision", "0");
     if (info.iterate) o += attr("iterate", "1") + attr("iterateCount", num(info.iterateCount)) + attr("iterateDelta", QByteArray::number(info.iterateDelta, 'g', QLocale::FloatingPointShortest));
     if (info.fullCalcOnLoad) o += attr("fullCalcOnLoad", "1");
-    return o + "/></workbook>";
+    o += "/>";
+    // (the language of the cells that state none, in an extension of the workbook that no other program reads)
+    CellFormat proofing;
+    proofing.language = info.proofingLanguage;
+    return o + proofingExtensionXml(proofing) + "</workbook>";
 }
 
 // ---- a sheet

@@ -386,6 +386,9 @@ struct SaveChanges {
     CalcMode calcMode = CalcMode::Auto;
     // What happens to the links to other workbooks when the file opens (workbookPr updateLinks): 0 ask, 1 update, 2 leave; -1 leaves what the file has.
     int updateLinks = -1;
+    // The language the text of cells that state none is checked in, when a person changed it (written into an extension of the workbook part, proofingext.h); empty for none.
+    bool setProofingLanguage = false;
+    QString proofingLanguage;
     bool calcOnSave = true;
     bool precisionAsShown = false;   // calcPr fullPrecision="0"
     bool iterate = false;

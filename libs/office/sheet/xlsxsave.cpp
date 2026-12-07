@@ -1586,6 +1586,47 @@ bool patchCalcPr(const QByteArray &xml, CalcMode mode, bool iterate, int iterate
     return true;
 }
 
+// The workbook part with this program's proofing extension (the language of the cells that state none) as `language` says, in the workbook's own extension list (made when the file has
+// none; the list and the extension are taken out when the language is empty). Only the list that is a child of the root is looked in: a list inside another element is not ours.
+bool patchProofingLanguage(const QByteArray &xml, const QString &language, QByteArray *out)
+{
+    const QByteArray prefix = prefixOfRoot(xml);
+    CellFormat f;
+    f.language = language;
+    const QByteArray extension = proofingExtensionXml(f, prefix);
+    int depth = 0;
+    qsizetype listStart = -1, listEnd = -1, rootClose = -1;
+    bool listSelfClosing = false;
+    Tag t;
+    qsizetype pos = 0;
+    while (xmlscan::nextTag(xml, pos, &t)) {
+        pos = t.end;
+        if (t.closing) {
+            if (depth == 2 && t.local == "extLst" && listStart >= 0 && listEnd < 0) listEnd = t.end;
+            if (depth == 1 && t.local == "workbook") rootClose = t.start;
+            --depth;
+            continue;
+        }
+        ++depth;
+        if (depth == 2 && t.local == "extLst" && listStart < 0) {
+            listStart = t.start;
+            if (t.selfClosing) {
+                listEnd = t.end;
+                listSelfClosing = true;
+            }
+        }
+        if (t.selfClosing) --depth;
+    }
+    if (listStart >= 0 && listEnd > listStart) {
+        const QByteArray list = listSelfClosing ? QByteArray() : withProofingExtension(xml.mid(listStart, listEnd - listStart), extension, prefix);
+        *out = xml.left(listStart) + (listSelfClosing ? extension : list) + xml.mid(listEnd);
+        return true;
+    }
+    if (rootClose < 0) return false;
+    *out = xml.left(rootClose) + extension + xml.mid(rootClose);
+    return true;
+}
+
 // The workbookPr element with its updateLinks attribute as the choice says (0 ask: userSet, 1 always, 2 never); the element is made when the file has none and the choice is not to ask.
 bool patchUpdateLinks(const QByteArray &xml, int mode, QByteArray *out)
 {
@@ -4423,7 +4464,7 @@ bool saveXlsx(const Workbook &book, const SaveChanges &requested, QByteArray *ou
         filterNames.push_back(name);
     }
     const bool slicersLeaveWorkbook = !slicerPlan.workbookEntries.isEmpty() || !slicerPlan.definedNames.isEmpty();
-    if (slicersLeaveWorkbook || !newPivotCaches.empty() || changes.dropExternalLinks || changes.fullCalcOnLoad || !changes.oleSizeRef.isEmpty() || moves || changes.sheetsChanged || !changes.printNames.empty() || !filterNames.empty() || !changes.nameChanges.empty() || changes.calcChanged || changes.updateLinks >= 0 || !newExternalRefs.empty() || changes.setWorkbookProtection || changes.setCustomViews || book.info().openSheet >= 0) {
+    if (slicersLeaveWorkbook || !newPivotCaches.empty() || changes.dropExternalLinks || changes.fullCalcOnLoad || !changes.oleSizeRef.isEmpty() || moves || changes.sheetsChanged || !changes.printNames.empty() || !filterNames.empty() || !changes.nameChanges.empty() || changes.calcChanged || changes.updateLinks >= 0 || changes.setProofingLanguage || !newExternalRefs.empty() || changes.setWorkbookProtection || changes.setCustomViews || book.info().openSheet >= 0) {
         const int index = entryOfPart(book.mainPart());
         QByteArray xml, patched;
         if (index >= 0 && inflate(index, &xml)) {
@@ -4467,6 +4508,11 @@ bool saveXlsx(const Workbook &book, const SaveChanges &requested, QByteArray *ou
             }
             if (changes.updateLinks >= 0) {
                 if (!patchUpdateLinks(xml, changes.updateLinks, &patched)) return fail(QCoreApplication::translate("jp::office::sheet::Save", "The workbook part is not in the form this program changes."));
+                changed = changed || patched != xml;
+                xml = patched;
+            }
+            if (changes.setProofingLanguage) {
+                if (!patchProofingLanguage(xml, changes.proofingLanguage, &patched)) return fail(QCoreApplication::translate("jp::office::sheet::Save", "The workbook part is not in the form this program changes."));
                 changed = changed || patched != xml;
                 xml = patched;
             }

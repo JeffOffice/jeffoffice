@@ -30,7 +30,9 @@ QString translateUrl(const QString &server, const QString &target, const QString
 QString cutAtLetters(const QString &text, int most);
 
 // Language: the languages that can be checked, with the one the text is in chosen, and "Do not check spelling". False if canceled; else `tag` and `noProof` are the choice.
-bool languageDialog(QWidget *parent, const QString &current, bool noProof, QString *tag, bool *noProofOut);
+// With `wholeLabel` (and `wholeOut`) there is one more choice, a box with that label: the language is the one of the whole document, and "Do not check spelling" (which marks the selection)
+// is not offered with it; `*wholeOut` says whether it was ticked.
+bool languageDialog(QWidget *parent, const QString &current, bool noProof, QString *tag, bool *noProofOut, const QString &wholeLabel = QString(), bool *wholeOut = nullptr);
 // Translate: (it says when the text, `textLength` letters, is longer than what is sent) the language to translate into (its LibreTranslate code, remembered) and the address of the service (changeable, remembered). False if canceled.
 bool translateDialog(QWidget *parent, bool wholeDocument, QString *targetCode, QString *server, int textLength = 0);
 

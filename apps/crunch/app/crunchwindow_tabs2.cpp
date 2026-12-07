@@ -8,6 +8,7 @@
 #include "grid/pagelayoutview.h"
 #include "app/spellingdialog.h"
 #include "app/translate.h"
+#include "text/dictionaries.h"
 #include "core/richadjust.h"
 
 #include "app/advancedfilterdialog.h"
@@ -86,8 +87,17 @@ void CrunchWindow::createTabs2Actions()
         if (!m_session || m_sheet < 0) return;
         const FormatView v = viewOfActiveCell();
         QString tag;
-        bool noProof = false;
-        if (!jp::languageDialog(this, v.language.isEmpty() ? crunch::proofingLanguage() : v.language, v.noProof, &tag, &noProof)) return;
+        bool noProof = false, whole = false;
+        if (!jp::languageDialog(this, v.language.isEmpty() ? (m_session->workbookProofingLanguage().isEmpty() ? crunch::proofingLanguage() : m_session->workbookProofingLanguage()) : v.language, v.noProof, &tag, &noProof,
+                                tr("Use for the whole workbook"), &whole))
+            return;
+        if (whole) {
+            // (every cell that states no language of its own follows it; a cell that has one keeps it)
+            const crunch::EditSession::Outcome o = m_session->setWorkbookProofingLanguage(tag);
+            if (!o.ok) notice(tr("Language"), o.problem);
+            else setStatus(tr("The workbook is checked in %1. A cell with a language of its own keeps it.").arg(jp::dict::languageName(tag)));
+            return;
+        }
         jp::office::sheet::FormatChange change;
         change.language = tag;
         change.noProof = noProof;

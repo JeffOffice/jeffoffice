@@ -1127,6 +1127,7 @@ std::shared_ptr<const OdsBook> OdsBook::open(const QByteArray &file, bool flat, 
     info->iterateCount = m.found.iterateCount;
     info->iterateDelta = m.found.iterateDelta;
     info->precisionAsShown = m.found.precisionAsShown;
+    info->proofingLanguage = store.defaultLanguage();
     QSet<QString> usedNames;
     for (int i = 0; i < m.found.tables.size(); ++i) {
         const TableInfo &t = m.found.tables[i];

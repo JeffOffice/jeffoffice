@@ -1363,7 +1363,13 @@ public:
     UpdateLinks openingChoice() const;     // what happens when it opens: the file's "update" is a question; only the person's own choice here updates without asking
     bool updateLinksChosen() const { return m_updateLinks >= 0; }   // the person set the Startup prompt in this session (it then decides, over Options > Security)
     Outcome setUpdateLinksMode(UpdateLinks mode);
-    void setUpdateLinksValue(int mode);   // (the step of Undo that the choice makes: -1 for what the file has)
+    void setUpdateLinksValue(int mode);
+    // The language the text of cells that state none is checked in, for the whole workbook ("fr-FR"; empty: the program's own). Kept in the file (an .ods in its default cell style, an .xlsx in
+    // an extension of the workbook part); the old binary forms have no place for it, and a copy in them says so. One step of Undo. A cell with a language of its own keeps it.
+    QString workbookProofingLanguage() const;
+    Outcome setWorkbookProofingLanguage(const QString &tag);
+    void setWorkbookProofingLanguageValue(const QString &tag);   // (the step of Undo that the choice makes)
+   // (the step of Undo that the choice makes: -1 for what the file has)
     // Updates every link whose file is on this computer (the choice "update" at open); `updated` counts the cells given values.
     Outcome updateAllExternalLinks(int *updated = nullptr);
     // A formula typed with the name of another open workbook (`'[Book2.xlsx]Sheet1'!A1`, or `[Book2.xlsx]Sheet1!A1`) reads it through a link made then: the finder (set by the window) gives the file
@@ -1838,6 +1844,7 @@ private:
     std::vector<jp::office::sheet::SheetProtection> m_fileProtection;   // the protection of each sheet as the file has it now (read, or last saved)
     jp::office::sheet::WorkbookProtection m_fileBookProtection;
     QVector<jp::office::sheet::CustomView> m_fileCustomViews;   // the custom views as the file has them now
+    QString m_fileProofingLanguage;   // the workbook's language as the file has it now
     std::vector<jp::office::sheet::ColumnRename> m_renames;   // and the table columns renamed, for the names, validations, rules, and charts that name them
     std::vector<jp::office::sheet::TableRewrite> m_tableRewrites;   // and the tables renamed or made plain cells, for the same
     std::shared_ptr<SlicedPush> m_fill;

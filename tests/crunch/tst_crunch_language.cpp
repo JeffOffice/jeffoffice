@@ -19,6 +19,7 @@
 #include "sheet/styles.h"
 
 #include <QAction>
+#include <QCheckBox>
 #include <QComboBox>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -80,7 +81,7 @@ Proofing proofingOfFile(const QString &path, quint32 row, quint32 col)
     if (!wb.openFile(path, &why) || !wb.readSheet(0, &s)) return p;
     if (const std::optional<Cell> cell = s.cells.find(row, col)) {
         const auto &f = wb.styles().format(cell->style);
-        p.language = f.language;
+        p.language = f.language.isEmpty() && !f.noProof ? wb.info().proofingLanguage : f.language;   // (a cell that states none has the workbook's)
         p.noProof = f.noProof;
     }
     return p;
@@ -94,6 +95,25 @@ void chooseLanguage(EditWindow &e, const QString &tag)
             if (list->item(i)->data(Qt::UserRole).toString() == tag) list->setCurrentRow(i);
         QCOMPARE(list->currentItem()->data(Qt::UserRole).toString(), tag);
     });
+}
+
+// The language box with the whole-workbook choice ticked (or not) and the language chosen; what the box offered with it is returned: whether "Do not check spelling" could still be ticked.
+bool chooseWholeLanguage(EditWindow &e, const QString &tag, bool whole = true)
+{
+    bool skipOffered = true;
+    withDialog([&] { e.win.w.act(QStringLiteral("review.language"))->trigger(); }, QStringLiteral("languageDialog"), [&](QDialog *d) {
+        auto *list = d->findChild<QListWidget *>(QStringLiteral("languages"));
+        for (int i = 0; i < list->count(); ++i)
+            if (list->item(i)->data(Qt::UserRole).toString() == tag) list->setCurrentRow(i);
+        auto *box = d->findChild<QCheckBox *>(QStringLiteral("wholeLanguage"));
+        QVERIFY(box);
+        auto *skip = d->findChild<QCheckBox *>(QStringLiteral("doNotCheck"));
+        skip->setChecked(true);
+        box->setChecked(whole);
+        skipOffered = skip->isEnabled();
+        if (whole) QVERIFY(!skip->isChecked());
+    });
+    return skipOffered;
 }
 
 bool savedCopy(EditWindow &e, const QString &path)
@@ -523,6 +543,152 @@ private Q_SLOTS:
             QVERIFY(e.win.w.session()->formatCells(0, jp::office::sheet::CellRange{4, 4, 4, 4, true}, change, QStringLiteral("t")).ok);
             QCOMPARE(chosen(), QStringLiteral("fr-FR"));
         }
+    }
+
+
+    // The language of the whole workbook: the box's "Use for the whole workbook" sets it once, a cell that states none follows it in the spelling walk and the cell editor, a cell with a
+    // language of its own keeps it, "Do not check spelling" is not offered with it, and one Undo takes it back.
+    void theWholeWorkbookHasALanguageAndCellsThatStateNoneFollowIt()
+    {
+        EditWindow e;
+        QVERIFY(e.open(editBook()));
+        e.select("E5");
+        e.enter("bonjour monde");
+        e.select("E6");
+        e.enter("bonjour monde");
+        QVERIFY(e.settle());
+        e.select("E6");
+        chooseLanguage(e, QStringLiteral("de-DE"));
+        QCOMPARE(wordsOf(e, 4, 4, 4, 4).size(), 2);
+        const int steps = e.win.w.undoStack()->count();
+        e.select("E5");
+        QVERIFY(!chooseWholeLanguage(e, QStringLiteral("fr-FR")));
+        QCOMPARE(e.win.w.session()->workbookProofingLanguage(), QStringLiteral("fr-FR"));
+        QCOMPARE(e.win.w.undoStack()->count(), steps + 1);
+        QCOMPARE(proofingOf(e, 4, 4).language, QStringLiteral("fr-FR"));   // (the cell states none)
+        QCOMPARE(proofingOf(e, 5, 4).language, QStringLiteral("de-DE"));   // (this one keeps its own)
+        QVERIFY(!proofingOf(e, 4, 4).noProof);
+        QVERIFY(wordsOf(e, 4, 4, 4, 4).isEmpty());
+        QCOMPARE(wordsOf(e, 5, 4, 5, 4).size(), 2);
+        // a cell nobody has formatted, typed after, follows it too
+        e.select("E7");
+        e.type("bonjour monde speling ");
+        QTRY_COMPARE(e.win.w.cellEditor()->misspellings().size(), 1);
+        e.key(Qt::Key_Escape);
+        e.win.w.session()->undoStack()->undo();
+        QCOMPARE(e.win.w.session()->workbookProofingLanguage(), QString());
+        QCOMPARE(wordsOf(e, 4, 4, 4, 4).size(), 2);
+    }
+
+    // The language is kept by the file: an .xlsx keeps it in an extension of the workbook part that is replaced (never doubled), taken away with the language, and leaves another program's
+    // extension and a list inside another element alone; an .ods keeps it as the language of its default cell style, and a cell in US English keeps that against it.
+    void theWorkbookLanguageIsKeptByAnXlsxAndAnOds()
+    {
+        EditWindow e;
+        QVERIFY(e.open(editBook()));
+        e.select("E5");
+        e.enter("bonjour");
+        QVERIFY(e.settle());
+        e.select("E5");
+        chooseWholeLanguage(e, QStringLiteral("fr-FR"));
+        const QString path = e.folder.dir.filePath(QStringLiteral("saved.xlsx"));
+        QSignalSpy saved(&e.win.w, &CrunchWindow::saved);
+        QVERIFY(e.win.w.saveAs(path));
+        QVERIFY(saved.count() > 0 || saved.wait(20000));
+        QVERIFY(saved.last().value(1).toBool());
+        auto workbookPart = [](const QString &file) {
+            QFile f(file);
+            return f.open(QIODevice::ReadOnly) ? partsOf(f.readAll()).value(QStringLiteral("xl/workbook.xml")) : QByteArray();
+        };
+        QVERIFY2(workbookPart(path).contains("lang=\"fr-FR\""), workbookPart(path).constData());
+        QCOMPARE(workbookPart(path).count("<jo:proofing"), 1);
+        QCOMPARE(proofingOfFile(path, 4, 4).language, QStringLiteral("fr-FR"));
+        // read again: the same; a change replaces it
+        EditWindow again;
+        QFile written(path);
+        QVERIFY(written.open(QIODevice::ReadOnly));
+        const QByteArray bytes = written.readAll();
+        written.close();
+        QVERIFY(again.open(bytes, QStringLiteral("again.xlsx")));
+        QCOMPARE(again.win.w.session()->workbookProofingLanguage(), QStringLiteral("fr-FR"));
+        again.select("E5");
+        chooseWholeLanguage(again, QStringLiteral("de-DE"));
+        QSignalSpy savedAgain(&again.win.w, &CrunchWindow::saved);
+        QVERIFY(again.win.w.save());
+        QVERIFY(savedAgain.count() > 0 || savedAgain.wait(20000));
+        QVERIFY2(workbookPart(again.path).contains("lang=\"de-DE\"") && !workbookPart(again.path).contains("fr-FR"), workbookPart(again.path).constData());
+        QCOMPARE(workbookPart(again.path).count("<jo:proofing"), 1);
+        // taken away with the language
+        QVERIFY(again.win.w.session()->setWorkbookProofingLanguage(QString()).ok);
+        QSignalSpy savedLast(&again.win.w, &CrunchWindow::saved);
+        QVERIFY(again.win.w.save());
+        QVERIFY(savedLast.count() > 0 || savedLast.wait(20000));
+        QVERIFY(!workbookPart(again.path).contains("proofing"));
+        QVERIFY(!workbookPart(again.path).contains("extLst"));
+        // another program's extension list stays, and a list inside another element is not taken for the workbook's
+        QMap<QString, QByteArray> parts = partsOf(bytes);
+        QByteArray wb = parts.value(QStringLiteral("xl/workbook.xml"));
+        // (the list the file has, ours in it from the first save, gets another program's extension; and a list inside the sheet's entry, as a program may write one)
+        QVERIFY(wb.contains("</ext></extLst></workbook>"));
+        wb.replace("</ext></extLst></workbook>", "</ext><ext uri=\"{00000000-1111-2222-3333-444444444444}\"><other/></ext></extLst></workbook>");
+        QVERIFY(wb.contains("/></sheets>"));
+        wb.replace("/></sheets>", "><extLst><ext uri=\"{AAAAAAAA-1111-2222-3333-444444444444}\"><inner/></ext></extLst></sheet></sheets>");
+        parts.insert(QStringLiteral("xl/workbook.xml"), wb);
+        EditWindow foreign;
+        QVERIFY(foreign.open(zipOf(parts), QStringLiteral("foreign.xlsx")));
+        foreign.select("E5");
+        chooseWholeLanguage(foreign, QStringLiteral("it-IT"));
+        QSignalSpy savedForeign(&foreign.win.w, &CrunchWindow::saved);
+        QVERIFY(foreign.win.w.save());
+        QVERIFY(savedForeign.count() > 0 || savedForeign.wait(20000));
+        const QByteArray out = workbookPart(foreign.path);
+        QVERIFY2(out.contains("<other/>") && out.contains("<inner/>") && out.contains("lang=\"it-IT\""), out.constData());
+        QCOMPARE(out.count("<jo:proofing"), 1);
+        QCOMPARE(out.count("<extLst>"), 2);   // (the sheet entry's and the workbook's: ours went into the workbook's, not into another)
+        QVERIFY(out.indexOf("<inner/>") < out.indexOf("<jo:proofing") && out.indexOf("<other/>") < out.indexOf("</workbook>") && out.indexOf("<jo:proofing") < out.indexOf("</workbook>"));
+        // an .ods
+        EditWindow ods;
+        QVERIFY(ods.open(odsWords(), QStringLiteral("book.ods")));
+        ods.select("A1");
+        chooseWholeLanguage(ods, QStringLiteral("fr-FR"));
+        ods.select("A3");
+        chooseLanguage(ods, QStringLiteral("en-US"));
+        const QString copy = ods.folder.dir.filePath(QStringLiteral("copy.ods"));
+        QVERIFY(savedCopy(ods, copy));
+        QFile odsFile(copy);
+        QVERIFY(odsFile.open(QIODevice::ReadOnly));
+        const QByteArray odsBytes = odsFile.readAll();
+        QVERIFY2(partsOf(odsBytes).value(QStringLiteral("styles.xml")).contains("fo:language=\"fr\" fo:country=\"FR\""), partsOf(odsBytes).value(QStringLiteral("styles.xml")).constData());
+        EditWindow odsAgain;
+        QVERIFY(odsAgain.open(odsBytes, QStringLiteral("again.ods")));
+        QCOMPARE(odsAgain.win.w.session()->workbookProofingLanguage(), QStringLiteral("fr-FR"));
+        QCOMPARE(proofingOf(odsAgain, 0, 0).language, QStringLiteral("fr-FR"));
+        QCOMPARE(proofingOf(odsAgain, 2, 0).language, QStringLiteral("en-US"));   // (a cell in US English keeps it against the workbook's)
+    }
+
+    // An .xls file has no place for it, and Check Compatibility says so for a workbook with one.
+    void anXlsCopyIsToldItCannotHoldTheLanguage()
+    {
+        EditWindow e;
+        QVERIFY(e.open(editBook()));
+        e.select("E5");
+        chooseWholeLanguage(e, QStringLiteral("fr-FR"));
+        const QString path = e.folder.dir.filePath(QStringLiteral("lang.xlsx"));
+        QSignalSpy saved(&e.win.w, &CrunchWindow::saved);
+        QVERIFY(e.win.w.saveAs(path));
+        QVERIFY(saved.count() > 0 || saved.wait(20000));
+        QFile f(path);
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        EditWindow second;
+        QVERIFY(second.open(f.readAll(), QStringLiteral("lang.xlsx")));
+        second.win.w.checkCompatibility();
+        QVERIFY(QTest::qWaitFor([&] { return !second.win.told.isEmpty(); }, 20000));
+        QVERIFY2(second.win.told.last().contains(QLatin1String("the language the text is checked in")), qPrintable(second.win.told.last()));
+        EditWindow plain;
+        QVERIFY(plain.open(editBook()));
+        plain.win.w.checkCompatibility();
+        QVERIFY(QTest::qWaitFor([&] { return !plain.win.told.isEmpty(); }, 20000));
+        QVERIFY2(!plain.win.told.last().contains(QLatin1String("the language the text is checked in")), qPrintable(plain.win.told.last()));
     }
 
     // A named style, the Format Cells result, and a change of another look keep the language and the mark; Clear Formats takes them away with the rest of the format.
