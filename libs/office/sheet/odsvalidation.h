@@ -14,7 +14,8 @@ namespace jp::office::sheet {
 struct OdsRule {
     QString name, condition, baseCell;   // baseCell: the cell the references of the condition are relative to ("Sheet1.B2"), as written
     bool allowEmpty = true;
-    bool listButton = true;   // display-list is not "none"
+    bool listButton = true;   // display-list is not "none" (nor "no", which another program writes)
+    bool unreadable = false;  // the condition was longer than any formula may be, and is not kept
     bool hasHelp = false, helpShown = true;
     QString helpTitle, helpText;
     bool hasError = false, errorShown = true;
@@ -28,7 +29,7 @@ using OdsFormulaIn = std::function<bool(const QString &, QString *)>;
 using OdsFormulaOut = std::function<bool(const QString &, QString *)>;
 
 // The model's rule for `rule`, without its ranges. False when the model cannot hold the condition (a kind of value with no limit, a comparison with no kind of value, a list with an item that
-// has a comma in it, a formula that cannot be converted). `cut` is set when a title or a message was longer than the .xlsx form's.
+// has a comma in it or one longer than a typed list may be, a formula that cannot be converted). `cut` is set when a title or a message was longer than the .xlsx form's.
 bool odsRuleToValidation(const OdsRule &rule, const OdsFormulaIn &convert, Validation *out, bool *cut);
 
 // The condition and the messages of the model's rule as the standard's. False when a formula cannot be said. The text of a rule that has no condition is empty (a rule of any value).

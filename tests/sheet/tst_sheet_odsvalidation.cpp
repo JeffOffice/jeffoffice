@@ -36,6 +36,13 @@ Sheet sheetOf(const Workbook &wb, int index = 0)
     return s;
 }
 
+// What the person is told when the workbook is opened (the sheets read first: the counts are those of the sheets read whole).
+QString toldOf(const Workbook &wb)
+{
+    for (int i = 0; i < wb.info().sheets.size(); ++i) sheetOf(wb, i);
+    return (wb.foreignBook()->skipped() + wb.foreignBook()->changed()).join(QLatin1Char('|'));
+}
+
 QString rangesOf(const Validation &v)
 {
     QStringList out;
@@ -184,7 +191,7 @@ private Q_SLOTS:
         QCOMPARE(int(s.validations[0].compare), compare);
         QCOMPARE(s.validations[0].formula1, f1);
         QCOMPARE(s.validations[0].formula2, f2);
-        QVERIFY2(s.notKept.isEmpty(), qPrintable(s.notKept.join(QLatin1Char('|'))));
+        QVERIFY2(!toldOf(wb).contains(QLatin1String("validation")), qPrintable(toldOf(wb)));
     }
 
     // A rule with no condition (messages only) is a rule of any value. A relative reference is counted from the rule's base cell, the model from the first cell of its first range.
@@ -216,11 +223,12 @@ private Q_SLOTS:
         const Sheet s = sheetOf(wb);
         QCOMPARE(s.validations.size(), qsizetype(1));
         QCOMPARE(rangesOf(s.validations[0]), QStringLiteral("D1"));
-        QVERIFY2(s.notKept.join(QLatin1Char('|')).contains(QLatin1String("data validation")), qPrintable(s.notKept.join(QLatin1Char('|'))));
+        QVERIFY2(toldOf(wb).contains(QLatin1String("data validation rules this program cannot keep")), qPrintable(toldOf(wb)));
+        QVERIFY(s.notKept.isEmpty());   // (it is told at open, once: not by each sheet)
         // a sheet with nothing left out says nothing
         Workbook plain;
         QVERIFY2(openIt(bookOf(rule(QStringLiteral("d"), QStringLiteral("of:cell-content-is-whole-number() and cell-content()>5")), row(checked(QStringLiteral("d")))), &plain, &why), qPrintable(why));
-        QVERIFY(sheetOf(plain).notKept.isEmpty());
+        QVERIFY(toldOf(plain).isEmpty());
     }
 
     // A cell repeated a million columns and rows is one range, not a million cells; scattered cells make ranges, at most the .xlsx reader's 64 to a rule, the rest a rule of the same kind.
@@ -261,7 +269,7 @@ private Q_SLOTS:
         QVERIFY2(openIt(bookOf(defs, row(cells), 1000), &wb, &why), qPrintable(why));
         const Sheet s = sheetOf(wb);
         QCOMPARE(s.validations.size(), kMaxValidations);
-        QVERIFY2(s.notKept.join(QLatin1Char('|')).contains(QLatin1String("data validation")), qPrintable(s.notKept.join(QLatin1Char('|'))));
+        QVERIFY2(toldOf(wb).contains(QLatin1String("data validation rules after the first")), qPrintable(toldOf(wb)));
     }
 
     // The lengths of titles and messages are the .xlsx reader's; a longer one is cut and the sheet says so.
@@ -277,7 +285,159 @@ private Q_SLOTS:
         QCOMPARE(s.validations.size(), qsizetype(1));
         QCOMPARE(s.validations[0].errorTitle.size(), kMaxValidationTitle);
         QCOMPARE(s.validations[0].error.size(), kMaxValidationMessage);
-        QVERIFY2(s.notKept.join(QLatin1Char('|')).contains(QLatin1String("data validation")), qPrintable(s.notKept.join(QLatin1Char('|'))));
+        QVERIFY2(toldOf(wb).contains(QLatin1String("data validation rules with a message longer")), qPrintable(toldOf(wb)));
+    }
+
+    // The other spreadsheet program reads the comma in cell-content-is-between(1,10), and not the semicolon the standard's text shows: a copy writes the comma (a list keeps its semicolons).
+    void aBetweenRuleIsWrittenWithTheCommaTheOtherProgramReads()
+    {
+        Workbook wb;
+        QString why;
+        const QString a = rule(QStringLiteral("a"), QStringLiteral("of:cell-content-is-whole-number() and cell-content-is-between(1;10)"));
+        const QString b = rule(QStringLiteral("b"), QStringLiteral("of:cell-content-text-length-is-not-between(2;4)"));
+        const QString c = rule(QStringLiteral("c"), QStringLiteral("of:cell-content-is-in-list(\"x\";\"y\")"));
+        QVERIFY2(openIt(bookOf(a + b + c, row(checked(QStringLiteral("a")) + checked(QStringLiteral("b")) + checked(QStringLiteral("c")))), &wb, &why), qPrintable(why));
+        const QByteArray ods = odsOf(wb, nullptr, &why);
+        QVERIFY2(!ods.isEmpty(), qPrintable(why));
+        const QByteArray content = contentOf(ods);
+        QVERIFY2(content.contains("cell-content-is-between(1,10)"), content.constData());
+        QVERIFY2(content.contains("cell-content-text-length-is-not-between(2,4)"), content.constData());
+        QVERIFY(content.contains("cell-content-is-in-list(&quot;x&quot;;&quot;y&quot;)"));
+        Workbook back;
+        QVERIFY2(openIt(ods, &back, &why), qPrintable(why));
+        const Sheet s = sheetOf(back);
+        QCOMPARE(s.validations.size(), qsizetype(3));
+        QVERIFY2(toldOf(back).isEmpty(), qPrintable(toldOf(back)));
+    }
+
+    // A rule on a merged range keeps its name on the cells the merge covers, as the other program writes them; the range comes back whole.
+    void aRuleOnAMergedRangeKeepsTheCoveredCells()
+    {
+        Workbook wb;
+        QString why;
+        const QString v = rule(QStringLiteral("v"), QStringLiteral("of:cell-content-is-whole-number() and cell-content()>0"));
+        const QString merged = cell(QStringLiteral("table:number-columns-spanned=\"3\" table:content-validation-name=\"v\""))
+                               + QStringLiteral("<table:covered-table-cell table:number-columns-repeated=\"2\" table:content-validation-name=\"v\"/>");
+        QVERIFY2(openIt(bookOf(v, row(emptyCell()) + row(merged), 4), &wb, &why), qPrintable(why));
+        QCOMPARE(rangesOf(sheetOf(wb).validations.value(0)), QStringLiteral("A2:C2"));
+        const QByteArray ods = odsOf(wb, nullptr, &why);
+        QVERIFY2(!ods.isEmpty(), qPrintable(why));
+        QVERIFY2(contentOf(ods).contains("<table:covered-table-cell table:number-columns-repeated=\"2\" table:content-validation-name=\"val1\"/>"), contentOf(ods).constData());
+        Workbook back;
+        QVERIFY2(openIt(ods, &back, &why), qPrintable(why));
+        const Sheet s = sheetOf(back);
+        QCOMPARE(s.validations.size(), qsizetype(1));
+        QCOMPARE(rangesOf(s.validations[0]), QStringLiteral("A2:C2"));
+    }
+
+    // A document that is indented (every .fods the other program writes) has white space between the paragraphs of a message, and line breaks, tabs, and runs of spaces inside them.
+    void aMessageIsTheWordsOfItsParagraphsOnly()
+    {
+        Workbook wb;
+        QString why;
+        const QString v = rule(QStringLiteral("v"), QStringLiteral("of:cell-content-is-whole-number() and cell-content()>0"),
+                               QStringLiteral("\n      <table:help-message table:title=\"T\" table:display=\"true\">\n        <text:p>one</text:p>\n        <text:p>a<text:s text:c=\"3\"/>b<text:line-break/>c<text:span>d</text:span><text:tab/>e</text:p>\n      </table:help-message>\n"));
+        QVERIFY2(openIt(bookOf(v, row(checked(QStringLiteral("v")))), &wb, &why), qPrintable(why));
+        const Sheet s = sheetOf(wb);
+        QCOMPARE(s.validations.size(), qsizetype(1));
+        QCOMPARE(s.validations[0].prompt, QStringLiteral("one\na   b\ncd\te"));
+    }
+
+    // The other program writes display-list="no" for a drop-down that is off (the standard says "none"): both are read, and a copy writes the one that program reads.
+    void theDropDownOffIsReadAsNoAndNone()
+    {
+        const QString no = rule(QStringLiteral("n"), QStringLiteral("of:cell-content-is-in-list(\"a\";\"b\")"), QString(), QStringLiteral("table:display-list=\"no\""));
+        const QString none = rule(QStringLiteral("o"), QStringLiteral("of:cell-content-is-in-list(\"a\";\"b\")"), QString(), QStringLiteral("table:display-list=\"none\""));
+        const QString on = rule(QStringLiteral("y"), QStringLiteral("of:cell-content-is-in-list(\"a\";\"b\")"), QString(), QStringLiteral("table:display-list=\"unsorted\""));
+        Workbook wb;
+        QString why;
+        QVERIFY2(openIt(bookOf(no + none + on, row(checked(QStringLiteral("n")) + checked(QStringLiteral("o")) + checked(QStringLiteral("y")))), &wb, &why), qPrintable(why));
+        const Sheet s = sheetOf(wb);
+        QCOMPARE(s.validations.size(), qsizetype(3));
+        QVERIFY(!s.validations[0].dropDown);
+        QVERIFY(!s.validations[1].dropDown);
+        QVERIFY(s.validations[2].dropDown);
+        const QByteArray ods = odsOf(wb, nullptr, &why);
+        QVERIFY2(contentOf(ods).contains("table:display-list=\"no\""), contentOf(ods).constData());
+        QVERIFY(!contentOf(ods).contains("table:display-list=\"none\""));
+    }
+
+    // The older programs' "oooc:" in front of a condition is read as the standard's "of:".
+    void anOldStylePrefixIsRead()
+    {
+        Workbook wb;
+        QString why;
+        const QString a = rule(QStringLiteral("a"), QStringLiteral("oooc:cell-content-is-whole-number() and cell-content-is-between(1;10)"));
+        const QString b = rule(QStringLiteral("b"), QStringLiteral("oooc:cell-content-is-in-list(\"x\";\"y\")"));
+        QVERIFY2(openIt(bookOf(a + b, row(checked(QStringLiteral("a")) + checked(QStringLiteral("b")))), &wb, &why), qPrintable(why));
+        const Sheet s = sheetOf(wb);
+        QCOMPARE(s.validations.size(), qsizetype(2));
+        QCOMPARE(s.validations[0].formula2, QStringLiteral("10"));
+        QCOMPARE(s.validations[1].formula1, QStringLiteral("\"x,y\""));
+        QVERIFY2(toldOf(wb).isEmpty(), qPrintable(toldOf(wb)));
+    }
+
+    // A typed list of more than a typed list may hold (the .xlsx form's 255 characters) is not held, and told once.
+    void aTypedListThatIsTooLongIsLeftOutAndTold()
+    {
+        QString items;
+        for (int i = 0; i < 100; ++i) items += (i ? QStringLiteral(";") : QString()) + QStringLiteral("&quot;item%1&quot;").arg(i);
+        const QString v = QStringLiteral("<table:content-validation table:name=\"long\" table:condition=\"of:cell-content-is-in-list(%1)\" table:base-cell-address=\"S.A1\"/>").arg(items);
+        Workbook wb;
+        QString why;
+        QVERIFY2(openIt(bookOf(v, row(checked(QStringLiteral("long")))), &wb, &why), qPrintable(why));
+        QCOMPARE(sheetOf(wb).validations.size(), qsizetype(0));
+        QVERIFY2(toldOf(wb).contains(QLatin1String("data validation rules this program cannot keep")), qPrintable(toldOf(wb)));
+    }
+
+    // The formula-length guard of the reader: a condition with a formula past the limit is not held, and told.
+    void aFormulaPastTheLimitIsLeftOutAndTold()
+    {
+        const QString formula = QStringLiteral("AND(") + QString(300, QLatin1Char('1')) + QStringLiteral(">0)");
+        const QString v = rule(QStringLiteral("v"), QStringLiteral("of:is-true-formula(%1)").arg(formula));
+        Limits limits;
+        limits.formulaChars = 100;
+        Workbook wb;
+        QString why;
+        QVERIFY2(openIt(bookOf(v, row(checked(QStringLiteral("v")))), &wb, &why, limits), qPrintable(why));
+        QCOMPARE(sheetOf(wb).validations.size(), qsizetype(0));
+        QVERIFY2(toldOf(wb).contains(QLatin1String("this program cannot keep")), qPrintable(toldOf(wb)));
+        Workbook fine;
+        QVERIFY2(openIt(bookOf(v, row(checked(QStringLiteral("v")))), &fine, &why), qPrintable(why));
+        QCOMPARE(sheetOf(fine).validations.size(), qsizetype(1));
+    }
+
+    // One rule that cannot be held, named on two sheets, is told once and counted once; the ranges of all the rules together are bounded by the limit on them.
+    void whatIsLeftOutIsToldOnceForTheWorkbook()
+    {
+        const QString bad = rule(QStringLiteral("bad"), QStringLiteral("of:cell-content-is-whole-number()"));
+        const QString tables = table(QStringLiteral("S"), columns(4) + row(checked(QStringLiteral("bad")))) + table(QStringLiteral("T"), columns(4) + row(checked(QStringLiteral("bad"))));
+        Workbook wb;
+        QString why;
+        QVERIFY2(openIt(buildOds(contentXml(tables, QString(), rules(bad))), &wb, &why), qPrintable(why));
+        QCOMPARE(sheetOf(wb, 0).validations.size(), qsizetype(0));
+        QCOMPARE(sheetOf(wb, 1).validations.size(), qsizetype(0));
+        const QString told = toldOf(wb);
+        QCOMPARE(told.count(QLatin1String("this program cannot keep")), 1);
+        QVERIFY2(told.startsWith(QLatin1String("data validation rules this program cannot keep")), qPrintable(told));
+    }
+
+    void theRangesOfAllTheRulesAreBoundedTogether()
+    {
+        const QString a = rule(QStringLiteral("a"), QStringLiteral("of:cell-content-is-whole-number() and cell-content()>0"));
+        const QString b = rule(QStringLiteral("b"), QStringLiteral("of:cell-content-is-whole-number() and cell-content()>1"));
+        QString cells;
+        for (int i = 0; i < 8; ++i) cells += checked(i % 2 ? QStringLiteral("a") : QStringLiteral("b")) + emptyCell();
+        Limits limits;
+        limits.validationRanges = 6;
+        Workbook wb;
+        QString why;
+        QVERIFY2(openIt(bookOf(a + b, row(cells), 16), &wb, &why, limits), qPrintable(why));
+        const Sheet s = sheetOf(wb);
+        qsizetype ranges = 0;
+        for (const Validation &v : s.validations) ranges += v.ranges.size();
+        QCOMPARE(ranges, qsizetype(6));
+        QVERIFY2(toldOf(wb).contains(QLatin1String("data validation rules after the first")), qPrintable(toldOf(wb)));
     }
 
     // .ods -> .ods: the rules are written as the standard's own, before the tables, on the cells they cover (an empty cell and a whole column too), and read back the same.

@@ -99,7 +99,9 @@ bool compareOf(const QString &rest, Validation::Compare *compare, QString *opera
 bool onePart(QString part, Condition *c)
 {
     part = part.trimmed();
+    // ("of:" is the standard's prefix; "oooc:" is the one the older programs wrote, and a condition may have none)
     if (part.startsWith(QLatin1String("of:"))) part = part.mid(3);
+    else if (part.startsWith(QLatin1String("oooc:"))) part = part.mid(5);
     const qsizetype open = part.indexOf(QLatin1Char('('));
     if (open <= 0) return false;
     const QString name = part.left(open);
@@ -136,7 +138,7 @@ bool onePart(QString part, Condition *c)
     auto between = [&](Validation::Compare cmp) {
         if (!rest.trimmed().isEmpty()) return false;
         QStringList args = splitTop(inner, QLatin1Char(';'));
-        if (args.size() == 1) args = splitTop(inner, QLatin1Char(','));   // (one program writes the comma where the standard has a semicolon)
+        if (args.size() == 1) args = splitTop(inner, QLatin1Char(','));   // (the other spreadsheet program writes, and reads, the comma where the standard's text has a semicolon)
         if (args.size() != 2 || args[0].trimmed().isEmpty() || args[1].trimmed().isEmpty()) return false;
         return setCompare(cmp, args[0].trimmed(), args[1].trimmed());
     };
@@ -190,6 +192,7 @@ QString paragraphsCut(QString text, qsizetype most, bool *cut)
 bool odsRuleToValidation(const OdsRule &rule, const OdsFormulaIn &convert, Validation *out, bool *cut)
 {
     Validation v;
+    if (rule.unreadable) return false;
     const QString text = rule.condition.trimmed();
     Condition c;
     if (!text.isEmpty()) {
@@ -238,6 +241,7 @@ bool odsRuleToValidation(const OdsRule &rule, const OdsFormulaIn &convert, Valid
                 items << item;
             }
             QString joined = items.join(QLatin1Char(','));
+            if (joined.size() > kMaxValidationList) return false;   // (a typed list that long is one the other spreadsheet program asks to repair)
             joined.replace(QLatin1String("\""), QLatin1String("\"\""));
             v.formula1 = QLatin1Char('"') + joined + QLatin1Char('"');
         } else if (c.items.size() == 1) {
@@ -297,7 +301,7 @@ bool odsConditionOf(const Validation &v, const OdsFormulaOut &say, QString *cond
     const bool length = v.type == T::TextLength;
     QString part;
     if (two) {
-        part = QStringLiteral("%1(%2;%3)").arg(length ? (v.compare == C::Between ? "cell-content-text-length-is-between" : "cell-content-text-length-is-not-between")
+        part = QStringLiteral("%1(%2,%3)").arg(length ? (v.compare == C::Between ? "cell-content-text-length-is-between" : "cell-content-text-length-is-not-between")
                                                       : (v.compare == C::Between ? "cell-content-is-between" : "cell-content-is-not-between"), a, b);
     } else {
         const char *op = v.compare == C::Equal ? "=" : v.compare == C::NotEqual ? "!=" : v.compare == C::Greater ? ">" : v.compare == C::Less ? "<" : v.compare == C::GreaterEqual ? ">=" : "<=";

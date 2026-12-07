@@ -121,6 +121,7 @@ struct Limits {
     qint64 sheetBytes = kMaxSheetBytes;
     qint64 stringChars = kMaxStringChars;
     qint64 formulaChars = kMaxFormulaChars;
+    qint64 validationRanges = qint64(kMaxValidations) * kMaxValidationRanges;   // the ranges of all the data validation rules of a sheet read from an .ods file (as many as the rules a sheet keeps could have)
     qint64 sharedFormulas = kMaxSharedFormulas;
     qint64 sharedRangeCells = kMaxSharedRangeCells;
     qint64 expandedFormulaChars = kMaxExpandedFormulaChars;

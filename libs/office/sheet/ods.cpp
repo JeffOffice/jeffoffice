@@ -150,7 +150,7 @@ public:
                 break;
             case QXmlStreamReader::Characters:
                 if (m_capture && m_text.size() < 65536) m_text += xml.text();
-                if (m_message && m_messageText.size() < 65536) m_messageText += xml.text();
+                if (m_message && m_messageParagraph > 0) addMessageText(xml.text());
                 break;
             case QXmlStreamReader::DTD:
             case QXmlStreamReader::EntityReference: return fail(error, QCoreApplication::translate("jp::office::sheet::Ods", "The file begins with instructions that this program does not allow, so it can't be read."));
@@ -169,11 +169,32 @@ private:
         return false;
     }
 
+    // The words of a message of a rule, up to one more than a message keeps (the one more says it was cut).
+    void addMessageText(QStringView text)
+    {
+        const qsizetype room = kMaxValidationMessage + 1 - m_messageText.size();
+        if (room > 0) m_messageText += text.left(room);
+    }
+
     bool start(const QXmlStreamReader &x, QString *error)
     {
         const QStringView ns = x.namespaceUri(), name = x.name();
         if (ns == NS_TEXT) {
-            if (m_message && name == QLatin1String("p") && m_messageParagraphs++ > 0 && m_messageText.size() < 65536) m_messageText += QLatin1Char('\n');
+            if (m_message) {
+                // (only the words inside a paragraph are the message's: the white space a pretty-printed document puts between them is not)
+                if (name == QLatin1String("p") || name == QLatin1String("h")) {
+                    if (m_messageParagraphs++ > 0) addMessageText(QStringLiteral("\n"));
+                    m_messageParagraph = m_depth;
+                } else if (m_messageParagraph > 0 && name == QLatin1String("s")) {
+                    bool good = false;
+                    const int count = attr(x.attributes(), NS_TEXT, QLatin1String("c")).toInt(&good);
+                    addMessageText(QString(good ? std::clamp<qsizetype>(count, 1, kMaxValidationMessage + 1) : 1, QLatin1Char(' ')));
+                } else if (m_messageParagraph > 0 && name == QLatin1String("tab")) {
+                    addMessageText(QStringLiteral("\t"));
+                } else if (m_messageParagraph > 0 && name == QLatin1String("line-break")) {
+                    addMessageText(QStringLiteral("\n"));
+                }
+            }
             // (a link in a cell: the model has no place for the address, so what the cell shows is kept and the links are said to be left out)
             if (name == QLatin1String("a") && m_spreadsheetDepth > 0) m_f.hyperlinks = true;
             return true;
@@ -258,10 +279,15 @@ private:
                 } else {
                     m_rule = OdsRule();
                     m_rule.name = attr(a, NS_TABLE, QLatin1String("name"));
-                    m_rule.condition = attr(a, NS_TABLE, QLatin1String("condition"));
-                    m_rule.baseCell = attr(a, NS_TABLE, QLatin1String("base-cell-address"));
+                    const QString condition = attr(a, NS_TABLE, QLatin1String("condition"));
+                    // (a condition longer than two formulas of the most characters a formula may have, and a little more, cannot be one the model holds: it is not kept, so that rules do not take the memory of the file)
+                    if (qint64(condition.size()) > 2 * m_limits.formulaChars + 1024) m_rule.unreadable = true;
+                    else m_rule.condition = condition;
+                    m_rule.baseCell = attr(a, NS_TABLE, QLatin1String("base-cell-address")).left(256);
                     m_rule.allowEmpty = attr(a, NS_TABLE, QLatin1String("allow-empty-cell")) != QLatin1String("false");
-                    m_rule.listButton = attr(a, NS_TABLE, QLatin1String("display-list")) != QLatin1String("none");
+                    // (the standard says "none"; another program writes "no")
+                    const QString list = attr(a, NS_TABLE, QLatin1String("display-list"));
+                    m_rule.listButton = list != QLatin1String("none") && list != QLatin1String("no");
                     m_inRule = true;
                 }
             }
@@ -271,16 +297,17 @@ private:
             if (help) {
                 m_rule.hasHelp = true;
                 m_rule.helpShown = shown;
-                m_rule.helpTitle = attr(a, NS_TABLE, QLatin1String("title"));
+                m_rule.helpTitle = attr(a, NS_TABLE, QLatin1String("title")).left(kMaxValidationTitle + 1);
             } else {
                 m_rule.hasError = true;
                 m_rule.errorShown = shown;
-                m_rule.errorTitle = attr(a, NS_TABLE, QLatin1String("title"));
+                m_rule.errorTitle = attr(a, NS_TABLE, QLatin1String("title")).left(kMaxValidationTitle + 1);
                 m_rule.errorKind = attr(a, NS_TABLE, QLatin1String("message-type"));
             }
             m_message = help ? 1 : 2;
             m_messageText.clear();
             m_messageParagraphs = 0;
+            m_messageParagraph = 0;
         } else if (name == QLatin1String("data-pilot-table") || name == QLatin1String("data-pilot-tables")) {
             m_f.pivots = true;
         } else if (name == QLatin1String("conditional-format") || name == QLatin1String("conditional-formats")) {
@@ -524,7 +551,9 @@ private:
     void end(const QXmlStreamReader &x)
     {
         const QStringView ns = x.namespaceUri(), name = x.name();
-        if (ns == NS_STYLE) {
+        if (ns == NS_TEXT) {
+            if (m_messageParagraph > 0 && m_messageParagraph == m_depth) m_messageParagraph = 0;
+        } else if (ns == NS_STYLE) {
             if ((name == QLatin1String("style") || name == QLatin1String("default-style")) && m_inStyle) {
                 if (m_isDefaultStyle) {
                     ods::Props p = m_style.props;
@@ -598,6 +627,7 @@ private:
     OdsRule m_rule;   // the rule of data validation being read
     bool m_inRule = false;
     int m_message = 0, m_messageParagraphs = 0;   // inside a help (1) or an error (2) message, and the paragraphs it has had
+    int m_messageParagraph = 0;                   // the depth of the paragraph of the message being read, or 0 when none is open
     QString m_messageText;
     QString m_text;
     // a style being read
@@ -886,6 +916,8 @@ struct OdsBook::Impl {
     mutable QMutex lock;                       // (the count below is set by whatever thread reads a sheet)
     mutable QVector<qint64> unconverted;       // by sheet: the formulas that could not be converted, when the sheet has been read whole (else -1)
     mutable QVector<qint64> mergesLeftOut;     // by sheet: the merged ranges past the most a sheet keeps, when the sheet has been read whole (else 0)
+    mutable QSet<QString> validationsUnheld, validationsCut;   // the rules (by name) the sheets read could not keep, and the ones whose words were cut
+    mutable bool validationsOver = false;      // a sheet had more rules, or more cells that name them, than it keeps
     mutable QVector<signed char> hasNotes;     // by sheet: 1 if the sheet read whole has a note, 0 if it has none, -1 if it is not known (not read whole yet)
     mutable QVector<qint64> drawnObjects, drawnBytes, drawnCharts, drawnFormulas, drawnFormulaBytes, drawnOle, drawnOleBytes, drawnOleBinary;   // by sheet: the drawing objects and the picture bytes it holds, when it has been read whole (a sheet read again is counted once)
     std::shared_ptr<Package> package;          // (the pictures of the sheets' drawings are in it)
@@ -2071,10 +2103,11 @@ private:
                 return;
             }
         }
-        if (qint64(v.ranges.size()) >= qint64(kMaxValidations) * kMaxValidationRanges) {
+        if (m_validatedRanges >= m_limits.validationRanges) {   // (across all the rules: the most the rules a sheet keeps could have)
             m_validationsOver = true;
             return;
         }
+        ++m_validatedRanges;
         CellRange r;
         r.row1 = row1;
         r.row2 = row2;
@@ -2090,7 +2123,6 @@ private:
     // model cannot hold left out, and said.
     void validations()
     {
-        bool unholdable = false, cut = false;
         const std::function<int(const QString &)> links = [this](const QString &address) { return m_m.linkNumber(address); };
         const OdsFormulaIn convert = [&](const QString &text, QString *out) {
             bool good = false;
@@ -2102,10 +2134,14 @@ private:
         for (const ValidatedRanges &v : std::as_const(m_validated)) {
             const OdsRule &rule = m_m.found.validations.value(v.name);
             Validation model;
-            if (!odsRuleToValidation(rule, convert, &model, &cut)) {
-                unholdable = true;
-                continue;
+            bool cut = false;
+            const bool held = odsRuleToValidation(rule, convert, &model, &cut);
+            {
+                QMutexLocker locker(&m_m.lock);
+                if (!held) m_m.validationsUnheld.insert(v.name);
+                else if (cut) m_m.validationsCut.insert(v.name);
             }
+            if (!held) continue;
             // (the references of the condition are counted from the rule's base cell; the model counts them from the first cell of the first range)
             quint32 baseRow = 0, baseCol = 0;
             bool hasBase = false;
@@ -2114,7 +2150,9 @@ private:
                 hasBase = odfCellOf(dot >= 0 ? rule.baseCell.mid(dot + 1) : rule.baseCell, &baseRow, &baseCol);
             }
             for (qsizetype from = 0; from < v.ranges.size(); from += kMaxValidationRanges) {
-                if (m_s.validations.size() >= kMaxValidations) {
+                // (what the rules hold counts against the sheet's bytes, as its cells do)
+                m_held += 64 + 2 * (model.formula1.size() + model.formula2.size() + model.prompt.size() + model.error.size() + model.promptTitle.size() + model.errorTitle.size()) + 32 * qint64(std::min<qsizetype>(kMaxValidationRanges, v.ranges.size() - from));
+                if (m_s.validations.size() >= kMaxValidations || m_held > m_limits.sheetBytes) {
                     m_validationsOver = true;
                     break;
                 }
@@ -2128,12 +2166,11 @@ private:
                 m_s.validations.append(one);
             }
         }
-        if (unholdable) m_s.notKept << QCoreApplication::translate("jp::office::sheet::Ods", "data validation rules of a kind this program cannot hold");
-        if (m_validationsOver || m_m.found.validationsOver > 0)
-            m_s.notKept << QCoreApplication::translate("jp::office::sheet::Ods", "data validation rules past the %1 a sheet may have").arg(jp::systemLocale().toString(qint64(kMaxValidations)));
-        if (cut)
-            m_s.notKept << QCoreApplication::translate("jp::office::sheet::Ods", "the words of data validation messages past %1 characters for a title and %2 for a message")
-                               .arg(jp::systemLocale().toString(qint64(kMaxValidationTitle)), jp::systemLocale().toString(qint64(kMaxValidationMessage)));
+        // (what was left out is told at open, once for the workbook: OdsBook::changed)
+        if (m_validationsOver || m_m.found.validationsOver > 0) {
+            QMutexLocker locker(&m_m.lock);
+            m_m.validationsOver = true;
+        }
     }
 
     // The boxes of the notes read, now that the sizes of the columns and rows are known, and what was left out of them said.
@@ -2354,6 +2391,7 @@ private:
     std::vector<ValidatedRanges> m_validated;   // by rule, in the order the cells first named them
     QHash<QString, qsizetype> m_validatedAt;
     bool m_validationsOver = false;
+    qint64 m_validatedRanges = 0;   // the ranges of all the rules so far
     quint32 m_cellRow = 0, m_cellCol = 0;
     bool m_cellBeyond = false;   // the cell being read is past the last column a sheet has
 };
@@ -2437,6 +2475,20 @@ QStringList OdsBook::changed() const
         out << QCoreApplication::translate("jp::office::sheet::Ods", "%n setting(s) of cell styles, past the most one style keeps, which are left out", nullptr, settingCount);
     if (m->found.dataPartsLeftOut > 0)
         out << QCoreApplication::translate("jp::office::sheet::Ods", "%n part(s) of number formats, past the most one format keeps, which are left out", nullptr, partCount);
+    bool unheld = false, cut = false, over = false;
+    {
+        QMutexLocker locker(&m->lock);
+        unheld = !m->validationsUnheld.isEmpty();
+        cut = !m->validationsCut.isEmpty();
+        over = m->validationsOver || m->found.validationsOver > 0;
+    }
+    if (unheld)
+        out << QCoreApplication::translate("jp::office::sheet::Ods", "data validation rules this program cannot keep (for example a limit with no number, or a typed list with a comma in an item), which are left out");
+    if (over)
+        out << QCoreApplication::translate("jp::office::sheet::Ods", "data validation rules after the first %1 on a sheet, or on cells past the most a sheet keeps, which are left out").arg(jp::systemLocale().toString(qint64(kMaxValidations)));
+    if (cut)
+        out << QCoreApplication::translate("jp::office::sheet::Ods", "data validation rules with a message longer than a rule keeps (a title keeps its first %1 characters, a message its first %2), which are cut")
+                   .arg(jp::systemLocale().toString(qint64(kMaxValidationTitle)), jp::systemLocale().toString(qint64(kMaxValidationMessage)));
     return out;
 }
 

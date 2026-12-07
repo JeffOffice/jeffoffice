@@ -1557,6 +1557,7 @@ constexpr qsizetype kMaxValidations = 20000;
 constexpr qsizetype kMaxValidationRanges = 64;
 constexpr qsizetype kMaxValidationTitle = 32;
 constexpr qsizetype kMaxValidationMessage = 255;
+constexpr qsizetype kMaxValidationList = 255;   // the characters of a typed list (the .xlsx form's own limit; real lists are a few dozen)
 
 // An `ignoredError`: the checks (the bits of `kinds`) that a person chose to leave out for the cells, so that the cells are not marked with a green corner for them.
 struct IgnoredError {

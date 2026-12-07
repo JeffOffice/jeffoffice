@@ -1062,7 +1062,7 @@ private:
         QString body;
         if (!condition.isEmpty()) body += QStringLiteral(" table:condition=\"%1\"").arg(esc(condition));
         body += QStringLiteral(" table:allow-empty-cell=\"%1\"").arg(v.allowBlank ? QStringLiteral("true") : QStringLiteral("false"));
-        if (!v.dropDown) body += QStringLiteral(" table:display-list=\"none\"");
+        if (!v.dropDown) body += QStringLiteral(" table:display-list=\"no\"");   // (the standard says "none", and the other spreadsheet program does not read it: it reads the "no" it writes)
         body += QStringLiteral(" table:base-cell-address=\"%1.%2\"").arg(quoteSheet(sheetName), cellName(first.row1, first.col1));
         body += QLatin1Char('>');
         if (v.showInput || !v.prompt.isEmpty() || !v.promptTitle.isEmpty()) {
@@ -1103,7 +1103,7 @@ private:
             for (const CellRange &r : v.ranges)
                 if (r.valid && r.row2 <= 1048575 && r.col2 <= 16383) entries.push_back({r.row1, r.row2, r.col1, r.col2, int(names.size()) - 1});
         }
-        if (lost) m_drawingNotes << QCoreApplication::translate("Sheet", "data validation rules that use a reference the format cannot say");
+        if (lost) m_drawingNotes << QCoreApplication::translate("Sheet", "data validation rules that use a cell reference this kind of file cannot write");
         std::vector<ValidatedBand> bands;
         if (entries.empty()) return bands;
         std::vector<qint64> points;
@@ -1126,7 +1126,7 @@ private:
             if (active.empty()) continue;
             work += qint64(active.size());
             if (work > kMaxCopyCells) {
-                m_drawingNotes << QCoreApplication::translate("Sheet", "data validation of more cells than a copy writes");
+                m_drawingNotes << QCoreApplication::translate("Sheet", "data validation on cells past the most a copy can hold");
                 break;
             }
             std::map<quint32, std::pair<quint32, int>> painted;   // first column -> last column and rule
@@ -1175,6 +1175,34 @@ private:
             col = b;
         }
         plain(to - col);
+        return out;
+    }
+
+    // `count` covered cells from column `from`: split where the rule changes, as the other spreadsheet program writes them (a covered cell keeps the name of its rule).
+    static QString coveredRunXml(const std::vector<ValidatedRun> *runs, quint32 from, quint32 count)
+    {
+        QString out;
+        auto piece = [&](quint32 n, const QString &name) {
+            out += QStringLiteral("<table:covered-table-cell");
+            if (n > 1) out += QStringLiteral(" table:number-columns-repeated=\"%1\"").arg(n);
+            if (!name.isEmpty()) out += QStringLiteral(" table:content-validation-name=\"%1\"").arg(name);
+            out += QStringLiteral("/>");
+        };
+        if (!runs) {
+            piece(count, QString());
+            return out;
+        }
+        quint32 col = from;
+        const quint32 end = from + count;
+        for (const ValidatedRun &r : *runs) {
+            if (r.col2 < col) continue;
+            if (r.col1 >= end) break;
+            const quint32 a = std::max(r.col1, col), b = std::min<quint32>(r.col2 + 1, end);
+            if (a > col) piece(a - col, QString());
+            piece(b - a, r.name);
+            col = b;
+        }
+        if (col < end) piece(end - col, QString());
         return out;
     }
 
@@ -1430,7 +1458,7 @@ private:
                     const quint32 end = std::min<quint32>(until, band->row2 + 1);
                     if (spool->size() + rowsXml.size() > kMaxContentBytes) {
                         validationBytesOver = true;
-                        trim(oldsave::sheetNote(w.name, QCoreApplication::translate("Sheet", "the data validation from row %1 on (the document would be larger than any program reads)").arg(nextRow + 1)));
+                        trim(oldsave::sheetNote(w.name, QCoreApplication::translate("Sheet", "data validation from row %1 down (the file would be too big for other programs to open)").arg(nextRow + 1)));
                         continue;
                     }
                     const quint32 n = end - nextRow;
@@ -1566,12 +1594,14 @@ private:
                     if (!it.cell && it.span == 0 && it.note) {
                         // (a covered cell with a note)
                         if (!noteGrid) noteGrid.emplace(gridOf(sheet));
-                        rx += QStringLiteral("<table:covered-table-cell>") + annotationXml(*it.note, row, it.col, *noteGrid) + QStringLiteral("</table:covered-table-cell>");
+                        const QString name = validationOf(rowRuns, it.col);
+                        rx += QStringLiteral("<table:covered-table-cell") + (name.isEmpty() ? QString() : QStringLiteral(" table:content-validation-name=\"%1\"").arg(name)) + QLatin1Char('>')
+                              + annotationXml(*it.note, row, it.col, *noteGrid) + QStringLiteral("</table:covered-table-cell>");
                         col += 1;
                         continue;
                     }
                     if (!it.cell && it.span == 0) {
-                        rx += it.colSpan == 1 ? QStringLiteral("<table:covered-table-cell/>") : QStringLiteral("<table:covered-table-cell table:number-columns-repeated=\"%1\"/>").arg(it.colSpan);
+                        rx += coveredRunXml(rowRuns, it.col, it.colSpan);
                         col += it.colSpan;
                         continue;
                     }

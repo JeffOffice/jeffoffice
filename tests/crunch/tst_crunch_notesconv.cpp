@@ -544,6 +544,28 @@ private Q_SLOTS:
         }
     }
 
+    // A rule the model cannot hold is told when the workbook is opened (the notice for the parts of a file that are not kept), and the rule beside it is kept through the window's saves.
+    void aRuleThatCannotBeKeptIsToldAtOpen()
+    {
+        const QString good = QStringLiteral("<table:content-validation table:name=\"good\" table:condition=\"of:cell-content-is-whole-number() and cell-content-is-between(1;10)\" table:base-cell-address=\"S.A1\"/>");
+        const QString bad = QStringLiteral("<table:content-validation table:name=\"bad\" table:condition=\"of:cell-content-is-whole-number()\" table:base-cell-address=\"S.B1\"/>");
+        const QString rows = row(cell(QStringLiteral("table:content-validation-name=\"good\""), QString()) + cell(QStringLiteral("table:content-validation-name=\"bad\""), QString()));
+        const QByteArray ods = buildOds(contentXml(table(QStringLiteral("S"), columns(2) + rows), QString(), QStringLiteral("<table:content-validations>") + good + bad + QStringLiteral("</table:content-validations>")));
+        Win o;
+        QVERIFY(o.open(ods, QStringLiteral("book.ods")));
+        const QString told = o.told.join(QLatin1Char('|'));
+        QVERIFY2(told.contains(QLatin1String("data validation rules this program cannot keep")), qPrintable(told));
+        QVERIFY2(told.startsWith(QLatin1String("Open: ")), qPrintable(told));
+        const QString file = savedAsOds(&o, QStringLiteral("out.ods"));
+        QVERIFY2(!file.isEmpty(), qPrintable(o.told.join(QLatin1Char('|'))));
+        jp::office::sheet::Workbook back;
+        QString why;
+        QVERIFY2(back.openFile(file, &why), qPrintable(why));
+        jp::office::sheet::Sheet sheet;
+        QVERIFY(back.readSheet(0, &sheet));
+        QCOMPARE(sheet.validations.size(), qsizetype(1));
+    }
+
     // Find looks in the notes of every converted workbook whose notes are loaded (.ods and .xls); only a workbook from a text file is refused, and the reason is true.
     void findLooksInTheNotesOfOdsAndXlsWorkbooksAndRefusesOnlyTextFiles()
     {
