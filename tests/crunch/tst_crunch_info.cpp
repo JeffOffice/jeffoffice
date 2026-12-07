@@ -936,6 +936,56 @@ private Q_SLOTS:
         QVERIFY(e.win.w.session()->hiddenRowsIn(0, 0, 100, true).empty());
     }
 
+    // Show All on rows hidden by filters on several sheets (and a table's on one of them) is ONE step of Undo, and one Undo shows the filters' hiding again on every sheet.
+    void inspectShowsTheRowsOfEveryFilterInOneStep()
+    {
+        const QString rows = QStringLiteral("<row r=\"1\"><c r=\"A1\"><v>7</v></c></row><row r=\"2\"><c r=\"A2\"><v>200</v></c></row><row r=\"3\"><c r=\"A3\"><v>2</v></c></row>"
+                                            "<row r=\"4\"><c r=\"A4\"><v>3</v></c></row>");
+        EditWindow e;
+        QVERIFY(e.open(buildXlsx({worksheet(rows), worksheet(rows), worksheet(rows)})));
+        QVERIFY(e.settle());
+        jp::office::sheet::AutoFilter filter;
+        filter.ref = jp::office::sheet::CellRange{0, 0, 3, 0, true};
+        jp::office::sheet::FilterColumn condition;
+        condition.kind = jp::office::sheet::FilterColumn::Kind::Custom;
+        condition.column = 0;
+        condition.conditions.append({jp::office::sheet::FilterColumn::Op::Greater, QStringLiteral("100")});
+        filter.columns.append(condition);
+        for (int sheet = 0; sheet < 3; ++sheet) QVERIFY(e.win.w.session()->setFilter(sheet, filter, QStringLiteral("Filtering")).ok);
+        QVERIFY(e.settle());
+        const InspectItem item = inspectItemOf(e, "Rows hidden by a filter");
+        QCOMPARE(item.count(), 6);
+        const int steps = e.win.w.undoStack()->count();
+        QCOMPARE(item.remove(), 6);
+        QVERIFY(e.settle());
+        QCOMPARE(e.win.w.undoStack()->count(), steps + 1);
+        QCOMPARE(item.count(), 0);
+        e.win.w.undoStack()->undo();
+        QVERIFY(e.settle());
+        QCOMPARE(item.count(), 6);
+    }
+
+    // Show All on a protected sheet cannot change it: the row says which sheet and why, the rows stay in the count, and nothing is put on the Undo stack; a sheet that is not protected is still done.
+    void inspectSaysWhyShowAllLeftAProtectedSheet()
+    {
+        const QString rows = QStringLiteral("<row r=\"1\"><c r=\"A1\"><v>7</v></c></row><row r=\"2\" hidden=\"1\"><c r=\"A2\"><v>200</v></c></row><row r=\"3\" hidden=\"1\"><c r=\"A3\"><v>2</v></c></row>");
+        const QString filter = QStringLiteral("<autoFilter ref=\"A1:A3\"><filterColumn colId=\"0\"><customFilters><customFilter operator=\"greaterThan\" val=\"100\"/></customFilters></filterColumn></autoFilter>");
+        EditWindow e;
+        QVERIFY(e.open(buildXlsx({worksheet(rows, QStringLiteral("<sheetProtection sheet=\"1\"/>") + filter)})));
+        QVERIFY(e.settle());
+        const InspectItem item = inspectItemOf(e, "Rows hidden by a filter");
+        QCOMPARE(item.count(), 2);
+        QVERIFY(item.unread);
+        QVERIFY(item.unread().isEmpty());   // (nothing is said before Show All is pressed)
+        const int steps = e.win.w.undoStack()->count();
+        QCOMPARE(item.remove(), 0);
+        QCOMPARE(e.win.w.undoStack()->count(), steps);
+        QCOMPARE(item.count(), 2);
+        const QString said = item.unread();
+        QVERIFY2(said.contains(QLatin1String("Show All can't change the sheet Sheet1")), qPrintable(said));
+        QVERIFY2(said.contains(QLatin1String("protected")), qPrintable(said));
+    }
+
     // Show All on the names a file hides is one step of Undo for all of them, however many (5,000 here), and each is shown after it and hidden again by that one step.
     void inspectShowsThousandsOfHiddenNamesInOneStep()
     {

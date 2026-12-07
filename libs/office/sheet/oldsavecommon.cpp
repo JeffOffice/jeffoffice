@@ -4,6 +4,12 @@
 #include "sheet/notes.h"
 #include "sheet/tables.h"
 
+#include "calc/functions.h"
+#include "sheet/entry.h"
+#include "sheet/odsformula.h"
+#include "sheet/oldsave.h"
+#include "sheet/xlscompile.h"
+
 #include <QCoreApplication>
 
 #include <algorithm>
@@ -169,8 +175,8 @@ void Features::note(const Sheet &sheet)
     });
     if (spills) add(QT_TRANSLATE_NOOP("Sheet", "formulas that fill the cells beside them (each is saved with the values it gave)"));
     for (const QString &text : sheet.formulaTexts)
-        if (text.contains(QLatin1String("LET("), Qt::CaseInsensitive)) {
-            add(QT_TRANSLATE_NOOP("Sheet", "the LET function (the formula keeps the value it gave)"));
+        if (calledFunctionNames(text).contains(QLatin1String("LET"))) {
+            m_found.insert(letLossText());
             break;
         }
 }
@@ -262,6 +268,74 @@ QStringList featuresNotInCopy(const Workbook &book, CopyKind kind)
         features.note(sheet);
     }
     return features.result();
+}
+
+} // namespace jp::office::sheet
+
+namespace jp::office::sheet {
+
+QSet<QString> calledFunctionNames(const QString &formula)
+{
+    QSet<QString> out;
+    const int size = formula.size();
+    int depth = 0;   // inside a table's brackets: Sales[[#This Row],[Q1]] (a ' puts the next character in as it is)
+    for (int i = 0; i < size;) {
+        const QChar c = formula[i];
+        if (depth > 0) {
+            if (c == QLatin1Char('\'')) i += 2;
+            else {
+                if (c == QLatin1Char('[')) ++depth;
+                else if (c == QLatin1Char(']')) --depth;
+                ++i;
+            }
+        } else if (c == QLatin1Char('"') || c == QLatin1Char('\'')) {
+            // (a text, or a sheet's name: the same mark inside is doubled)
+            ++i;
+            while (i < size) {
+                if (formula[i] == c) {
+                    if (i + 1 < size && formula[i + 1] == c) i += 2;
+                    else break;
+                } else {
+                    ++i;
+                }
+            }
+            ++i;
+        } else if (c == QLatin1Char('[')) {
+            depth = 1;
+            ++i;
+        } else if (c.isLetter() || c == QLatin1Char('_') || c == QLatin1Char('\\')) {
+            int end = i + 1;
+            while (end < size && (formula[end].isLetterOrNumber() || formula[end] == QLatin1Char('_') || formula[end] == QLatin1Char('.'))) ++end;
+            if (end < size && formula[end] == QLatin1Char('(')) {
+                QString name = formula.mid(i, end - i).toUpper();
+                while (name.startsWith(QLatin1String("_XLFN.")) || name.startsWith(QLatin1String("_XLWS."))) name.remove(0, 6);
+                if (!name.isEmpty()) out.insert(name);
+            }
+            i = end;
+        } else if (c.isDigit()) {
+            // (a number such as 1E5 or 2.5: its letters are not a name)
+            while (i < size && (formula[i].isLetterOrNumber() || formula[i] == QLatin1Char('.'))) ++i;
+        } else {
+            ++i;
+        }
+    }
+    return out;
+}
+
+bool copyCannotSayFunction(CopyKind kind, const QString &name)
+{
+    // (SINGLE is the form a file writes for the mark @, which a copy drops: the formula works as it is)
+    if (name == QLatin1String("SINGLE")) return false;
+    if (!calc::findFunction(name) && !prefixedFunctionNames().contains(name)) return false;   // (a name of someone's own)
+    if (kind == CopyKind::Xls) return xlsFunctionNumber(name) < 0 && !xlsIsAddInFunction(name);
+    // (CEILING and FLOOR have the form of the .xlsx format with a suffix, and are as old as any function)
+    const QString odf = odfFunctionName(name);
+    return odf.startsWith(QLatin1String("COM.MICROSOFT.")) && !odf.endsWith(QLatin1String(".XCL"));
+}
+
+QString letLossText()
+{
+    return QCoreApplication::translate("Sheet", "the LET function (the formula keeps the value it gave)");
 }
 
 } // namespace jp::office::sheet

@@ -2,6 +2,9 @@
 // (and may give it up or save an .xlsx instead), the file the workbook came from is never written, and the workbook in the window is left as it was. Every file is built here, in a
 // temporary folder.
 #include "../sheet/odshelpers.h"
+#include "../sheet/drawinghelpers.h"
+#include "sheet/odsformula.h"
+#include "sheet/xlscompile.h"
 #include "app/crunchwindow.h"
 #include "app/otherformats.h"
 #include "app/recovery.h"
@@ -338,29 +341,96 @@ private Q_SLOTS:
         }
     }
 
-    // Check Compatibility names the newer functions the workbook calls (those the file format added after its first edition), for an .xls and an .ods file, once each and with how many formulas call
-    // them; a function every edition has, and the name of one inside a text, is not named.
+    // What Check Compatibility says for a workbook, as an .xls (kind 0) or an .ods (kind 1) file.
+    static QString compatSaid(const QByteArray &book, int kind)
+    {
+        Win o;
+        if (!o.open(book, QStringLiteral("newer.xlsx"))) return QStringLiteral("(not opened)");
+        o.w.checkCompatibility(kind);
+        if (!spin([&] { return !o.told.isEmpty(); })) return QStringLiteral("(no answer)");
+        return o.told.last();
+    }
+
+    // Check Compatibility names the functions the format's own writer cannot say, one list per format: for an .xls file a function with no number of its own that is not in the old form's add-in
+    // set, for an .ods file one that is written with the prefix of the .xlsx form. Each is named once; a function every edition has, and the name of one inside a text, is not named.
     void checkCompatibilityNamesTheNewerFunctions()
     {
+        const QStringList kinds = {QStringLiteral("xls"), QStringLiteral("ods")};
         const QString cells = QStringLiteral("<row r=\"1\"><c r=\"A1\"><f>_xlfn.XLOOKUP(2,B1:B2,C1:C2)</f><v>3</v></c><c r=\"B1\"><v>2</v></c><c r=\"C1\"><v>3</v></c></row>"
                                              "<row r=\"2\"><c r=\"A2\"><f>_xlfn.XLOOKUP(2,B1:B2,C1:C2)+_xlfn.STDEV.S(B1:C1)</f><v>3</v></c><c r=\"B2\"><v>2</v></c><c r=\"C2\"><v>4</v></c></row>"
-                                             "<row r=\"3\"><c r=\"A3\"><f>SUM(B1:B2)&amp;\"XLOOKUP(\"</f><v>4</v></c></row>");
+                                             "<row r=\"3\"><c r=\"A3\"><f>SUM(B1:B2)&amp;\"XLOOKUP(\"</f><v>4</v></c></row>"
+                                             "<row r=\"4\"><c r=\"A4\"><f>_xlfn.BYROW(B1:C2,_xlfn.LAMBDA(_xlpm.r,SUM(_xlpm.r)))</f><v>3</v></c></row>"
+                                             "<row r=\"5\"><c r=\"A5\"><f>IFERROR(1/0,0)+SUMIFS(B1:B2,C1:C2,\"&gt;1\")</f><v>0</v></c></row>");
         for (const int kind : {0, 1}) {
-            Win o;
-            QVERIFY(o.open(buildXlsx({worksheet(cells)}), QStringLiteral("newer.xlsx")));
-            o.w.checkCompatibility(kind);
-            QVERIFY(spin([&] { return !o.told.isEmpty(); }));
-            const QString said = o.told.last();
-            QVERIFY2(said.contains(QLatin1String("XLOOKUP")) && said.contains(QLatin1String("STDEV.S")), qPrintable(said));
-            QVERIFY2(!said.contains(QLatin1String("SUM")), qPrintable(said));
-            QVERIFY(!o.w.isModified());
+            const QString said = compatSaid(buildXlsx({worksheet(cells)}), kind);
+            QVERIFY2(said.contains(QLatin1String("XLOOKUP")) && said.contains(QLatin1String("BYROW")) && said.contains(QLatin1String("LAMBDA")), qPrintable(kinds[kind] + QLatin1Char(' ') + said));
+            QVERIFY2(!said.contains(QLatin1String("SUM,")) && !said.contains(QLatin1String(" SUM.")), qPrintable(said));
+            // (the others are as the writer says: the number the old form gives a function, and the name the OpenDocument form writes it by)
+            for (const QString &name : {QStringLiteral("IFERROR"), QStringLiteral("SUMIFS"), QStringLiteral("STDEV.S")}) {
+                const bool cannot = kind == 0 ? jp::office::sheet::xlsFunctionNumber(name) < 0 && !jp::office::sheet::xlsIsAddInFunction(name)
+                                              : jp::office::sheet::odfFunctionName(name).startsWith(QLatin1String("COM.MICROSOFT."));
+                QVERIFY2(said.contains(name) == cannot, qPrintable(kinds[kind] + QLatin1Char(' ') + name + QLatin1Char(' ') + said));
+            }
         }
+        // (the writers do differ: .xls has no word for the functions of 2007, and .ods has one)
+        QVERIFY(jp::office::sheet::xlsFunctionNumber(QStringLiteral("IFERROR")) < 0 && !jp::office::sheet::odfFunctionName(QStringLiteral("IFERROR")).startsWith(QLatin1String("COM.MICROSOFT.")));
         {
             Win o;
             QVERIFY(o.open(buildXlsx({worksheet(QStringLiteral("<row r=\"1\"><c r=\"A1\"><f>SUM(B1:B2)&amp;\"XLOOKUP(\"</f><v>0</v></c></row>"))}), QStringLiteral("plain.xlsx")));
             o.w.checkCompatibility(1);
             QVERIFY(spin([&] { return !o.told.isEmpty(); }));
             QVERIFY2(!o.told.last().contains(QLatin1String("unctions")), qPrintable(o.told.last()));
+            QVERIFY(!o.w.isModified());
+        }
+    }
+
+    // A newer function is found wherever a workbook has a formula: a defined name, a rule of conditional formatting, a rule of validation, the calculated column of a table, and the series of a chart.
+    void checkCompatibilityFindsNewerFunctionsInEveryPlace()
+    {
+        const QString cell = QStringLiteral("<row r=\"1\"><c r=\"A1\"><v>1</v></c><c r=\"B1\"><v>2</v></c></row><row r=\"2\"><c r=\"A2\" t=\"inlineStr\"><is><t>x</t></is></c></row>");
+        const QString xl = QStringLiteral("_xlfn.XLOOKUP(1,A1:A2,B1:B2)");
+        struct Place {
+            const char *what;
+            QByteArray book;
+        };
+        QVector<Place> places;
+        places.append({"defined name", buildXlsx({worksheet(cell)}, QByteArray(), QString(), QString(), QByteArray(), QStringList({"Sheet1"}), QStringLiteral("<definedName name=\"Nx\">%1</definedName>").arg(xl))});
+        places.append({"conditional format", buildXlsx({worksheet(cell, QStringLiteral("<conditionalFormatting sqref=\"A1\"><cfRule type=\"expression\" dxfId=\"0\" priority=\"1\"><formula>%1&gt;0</formula></cfRule></conditionalFormatting>").arg(xl))})});
+        places.append({"validation", buildXlsx({worksheet(cell, QStringLiteral("<dataValidations count=\"1\"><dataValidation type=\"custom\" sqref=\"A1\"><formula1>%1&gt;0</formula1></dataValidation></dataValidations>").arg(xl))})});
+        places.append({"table column", withTables(buildXlsx({worksheet(QStringLiteral("<row r=\"1\"><c r=\"A1\" t=\"inlineStr\"><is><t>Key</t></is></c><c r=\"B1\" t=\"inlineStr\"><is><t>Calc</t></is></c></row>"
+                                                                                  "<row r=\"2\"><c r=\"A2\"><v>1</v></c><c r=\"B2\"><v>1</v></c></row>"))}),
+                                                  {QStringLiteral("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<table xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" id=\"1\" name=\"T\" displayName=\"T\" ref=\"A1:B2\">"
+                                                                  "<tableColumns count=\"2\"><tableColumn id=\"1\" name=\"Key\"/><tableColumn id=\"2\" name=\"Calc\"><calculatedColumnFormula>%1</calculatedColumnFormula></tableColumn></tableColumns></table>").arg(xl)})});
+        {
+            drawtest::SeriesSpec series;
+            series.name = QStringLiteral("East");
+            series.nameRef = QStringLiteral("Sheet1!$B$1");
+            series.valRef = xl;
+            series.values = {10, 20};
+            const QString anchor = drawtest::twoCell(4, 1, 11, 13, drawtest::chartFrame(2, QStringLiteral("rIdC"), QStringLiteral("Sales")));
+            places.append({"chart series", drawtest::bookWithDrawing({drawtest::dataSheet()}, drawtest::drawingPart(anchor), {drawtest::chartTarget(QStringLiteral("rIdC"), 1, drawtest::chartPart(QStringLiteral("barChart"), {series}))})});
+        }
+        QStringList missed;
+        for (const Place &place : places)
+            for (const int kind : {0, 1})
+                if (!compatSaid(place.book, kind).contains(QLatin1String("Newer functions: XLOOKUP"))) missed << QStringLiteral("%1 (%2)").arg(QLatin1String(place.what), kind == 0 ? QStringLiteral("xls") : QStringLiteral("ods"));
+        QVERIFY2(missed.isEmpty(), qPrintable(QStringLiteral("not found in: ") + missed.join(QStringLiteral(", "))));
+    }
+
+    // LET is told once, from the formula's own call: "LET(" in a text or in the name of a sheet is not a LET, and a formula that has a real one is said to have it once.
+    void checkCompatibilityNamesLetOnceAndOnlyWhenCalled()
+    {
+        const QString inText = QStringLiteral("<row r=\"1\"><c r=\"A1\"><f>\"LET(\"&amp;DELETE(1)</f><v>0</v></c></row>");
+        const QString inSheetName = QStringLiteral("<row r=\"1\"><c r=\"A1\"><f>'Sheet LET('!B1+1</f><v>0</v></c></row>");
+        const QString real = QStringLiteral("<row r=\"1\"><c r=\"A1\"><f>_xlfn.LET(_xlpm.x,2,_xlpm.x*3)</f><v>6</v></c></row>");
+        for (const int kind : {0, 1}) {
+            QString said = compatSaid(buildXlsx({worksheet(inText)}), kind);
+            QVERIFY2(!said.contains(QLatin1String("LET")), qPrintable(said));
+            said = compatSaid(buildXlsx({worksheet(inSheetName), worksheet(QStringLiteral("<row r=\"1\"><c r=\"B1\"><v>1</v></c></row>"))}, QByteArray(), QString(), QString(), QByteArray(), QStringList({"Sheet1", "Sheet LET("})), kind);
+            QVERIFY2(!said.contains(QLatin1String("LET")), qPrintable(said));
+            said = compatSaid(buildXlsx({worksheet(real)}), kind);
+            QCOMPARE(said.count(QLatin1String("LET")), 1);
+            QVERIFY2(said.contains(QLatin1String("Newer functions: LET")), qPrintable(said));
         }
     }
 

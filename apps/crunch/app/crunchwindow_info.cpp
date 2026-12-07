@@ -294,6 +294,8 @@ QVector<InspectItem> CrunchWindow::inspectItems()
     // Rows a filter hides: they are in the file and show on no sheet until the filter is cleared. Show All clears the conditions of the sheet's filter and of its tables' (the buttons stay), as one step
     // of Undo for each, so that the rows show; the rows a person hid are the item above's, and stay.
     const auto filteredRows = [session](int sheet) { return int(session->hiddenRowsIn(sheet, 0, jp::office::sheet::kMaxRows - 1, false).size()); };
+    // (a sheet that Show All could not change, with the reason: the row says so while the rows are still hidden, so that a button that did nothing is not left unexplained)
+    const auto refused = std::make_shared<QMap<int, QString>>();
     items.push_back({tr("Rows hidden by a filter"), tr("Rows that a filter hides: they do not show on the sheet, but they are in the file. Show them to see what they hold. The filter stays, with no conditions."),
                      [session, book, filteredRows] {
                          int n = 0;
@@ -301,21 +303,54 @@ QVector<InspectItem> CrunchWindow::inspectItems()
                              if (!book->info().sheets[i].deleted) n += filteredRows(i);
                          return n;
                      },
-                     [this, session, book, filteredRows] {
+                     [this, session, book, filteredRows, refused] {
                          int n = 0;
+                         refused->clear();
+                         QUndoStack *stack = session->undoStack();
+                         bool open = false;
+                         // (one step of Undo for all of them, however many sheets and tables have a filter on)
+                         const QString step = tr("Show Rows Hidden by a Filter");
                          for (int i = 0; i < book->info().sheets.size(); ++i) {
                              if (book->info().sheets[i].deleted) continue;
                              const int before = filteredRows(i);
                              if (before == 0) continue;
+                             QString why;
+                             if (!session->canEdit(&why) || !session->canEditSheet(i, &why) || !session->allows(i, crunch::EditSession::Allow::Filter, &why)) {
+                                 refused->insert(i, why);
+                                 continue;
+                             }
+                             if (!open) {
+                                 stack->beginMacro(step);
+                                 open = true;
+                             }
                              for (int t = 0; t < book->tables().size(); ++t)
-                                 if (book->tables()[t].sheet == i && session->tableFilter(t).ref.valid) session->setFilter(i, session->filterCleared(i, t), tr("Show Rows Hidden by a Filter"), t);
-                             if (session->filterCleared(i).ref.valid) session->setFilter(i, session->filterCleared(i), tr("Show Rows Hidden by a Filter"));
+                                 if (book->tables()[t].sheet == i && session->tableFilter(t).ref.valid) {
+                                     const auto done = session->setFilter(i, session->filterCleared(i, t), step, t);
+                                     if (!done.ok) refused->insert(i, done.problem);
+                                 }
+                             if (session->filterCleared(i).ref.valid) {
+                                 const auto done = session->setFilter(i, session->filterCleared(i), step);
+                                 if (!done.ok) refused->insert(i, done.problem);
+                             }
                              n += before - filteredRows(i);
                          }
+                         if (open) endEditStep(stack);
                          updateEditActions();
                          return n;
                      },
-                     true, tr("Show All")});
+                     true, tr("Show All"),
+                     [this, book, filteredRows, refused] {
+                         constexpr int kNamed = 3;   // the most sheets told of (a workbook rarely has more than one that is protected)
+                         QStringList lines;
+                         int more = 0;
+                         for (auto it = refused->cbegin(); it != refused->cend(); ++it) {
+                             if (it.key() >= book->info().sheets.size() || book->info().sheets[it.key()].deleted || filteredRows(it.key()) == 0) continue;
+                             if (lines.size() < kNamed) lines << tr("Show All can't change the sheet %1. %2").arg(book->info().sheets[it.key()].name, it.value());
+                             else ++more;
+                         }
+                         if (more > 0) lines << tr("Other sheets could not be changed either.");
+                         return lines.join(QLatin1Char('\n'));
+                     }});
     // Hidden names: names that are set to be hidden (they are not in the Names list of other programs, and a formula may read one). They are shown, not taken out: a formula that reads one would break.
     items.push_back({tr("Hidden names"), tr("Names that are set to be hidden: they are not offered in lists of names, but they are in the file. Show them to see what they stand for."),
                      [session] {

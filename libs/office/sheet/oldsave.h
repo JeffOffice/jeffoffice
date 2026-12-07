@@ -9,6 +9,7 @@
 #include "sheet/sheetreader.h"
 
 #include <QByteArray>
+#include <QSet>
 #include <QString>
 #include <QStringList>
 
@@ -45,6 +46,15 @@ enum class CopyKind { Xls, Ods };
 
 // What the workbook has that a copy in that format would not have, in words, for the person to be told before the copy is written. It reads the package and the sheets' models.
 QStringList featuresNotInCopy(const Workbook &book, CopyKind kind);
+
+// The names (in capitals, with no "_xlfn." in front) of the functions a formula calls: a name followed by "(". Texts in quotes, names of sheets in single quotes, and the parts of a table's
+// name in brackets are skipped, so "LET(" in a text is no call. The work is as long as the formula.
+QSet<QString> calledFunctionNames(const QString &formula);
+// Whether a copy in that format cannot say the function (a name in capitals): the function is one this program or the .xlsx form knows, and the format's own writer has no word for it that an older
+// program works out (.xls: no number of its own and not one of the old form's add-in set; .ods: written with the prefix COM.MICROSOFT.). One test per format, the writer's own.
+bool copyCannotSayFunction(CopyKind kind, const QString &name);
+// The sentence a copy says of the LET function (its formula keeps the value it gave).
+QString letLossText();
 
 // Writes the workbook as an .xls (BIFF8) or an .ods. False, with `error`, if it could not be made (or `cancelled` said stop). `report` may be null.
 // An .xls with a `password` (not empty; the first 255 letters count) is enciphered as the format has it: see xlscrypt.h.

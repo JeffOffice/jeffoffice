@@ -19,6 +19,7 @@
 #include "office/odfcrypt.h"
 #include "calc/functions.h"
 #include "sheet/oldsave.h"
+#include "sheet/tables.h"
 #include "sheet/xlsxsave.h"
 
 #include <memory>
@@ -45,41 +46,55 @@ void addOldKeptLosses(const office::sheet::Workbook &book, office::sheet::CopyRe
     if (book.hasOldObjects()) report->notKept << QCoreApplication::translate("Sheet", "embedded objects");
 }
 
-// The formulas that call functions the file format added after its first edition (the functions the registry marks kFnFuture), and which: an older program, or one that does not know them, can
-// not work them out. The answer is as small as the registry's list of them however many formulas there are; a name inside a text in quotes is not a call.
-struct NewerFunctions {
-    QMap<QString, qint64> formulasBy;   // by function (upper case): how many formulas call it
-    qint64 formulas = 0;                // how many formulas call any
-};
+// The functions the workbook's formulas call that the copy's format cannot say (office::sheet::copyCannotSayFunction: the format's own writer is the judge, one test per format). Every place a
+// workbook holds a formula is read: the cells, the defined names, the rules of conditional formats and of validation, the columns of tables, and the series of charts. The work is as long as
+// the formulas are (a formula text a workbook shares among cells is read once), and the answer is as small as the list of functions however many formulas there are. A name inside a text in
+// quotes or a sheet's name is not a call.
+using NewerFunctions = QSet<QString>;
 
-NewerFunctions newerFunctionsIn(office::sheet::Workbook &book, const std::function<bool()> &stopped)
+constexpr qint64 kMaxChartPartBytes = 64 * 1024 * 1024;   // a chart part that is larger is not read (real ones are a few kilobytes; a part this large is not a chart)
+
+void addCalledFunctions(NewerFunctions *found, const QString &formula, office::sheet::CopyKind kind)
 {
-    static const QRegularExpression call(QStringLiteral("(?:_xl(?:fn|ws)\\.)*([A-Za-z][A-Za-z0-9_.]*)\\("));
+    if (!formula.contains(QLatin1Char('('))) return;
+    for (const QString &name : office::sheet::calledFunctionNames(formula))
+        if (!found->contains(name) && office::sheet::copyCannotSayFunction(kind, name)) found->insert(name);
+}
+
+NewerFunctions newerFunctionsIn(office::sheet::Workbook &book, office::sheet::CopyKind kind, const std::function<bool()> &stopped)
+{
     NewerFunctions found;
+    for (const office::sheet::DefinedName &name : book.info().definedNames) addCalledFunctions(&found, name.ref, kind);
+    for (const office::sheet::Table &table : book.tables())
+        for (const office::sheet::TableColumnInfo &column : table.info) {
+            addCalledFunctions(&found, column.calcFormula, kind);
+            addCalledFunctions(&found, column.totalsFormula, kind);
+        }
     for (int i = 0; i < book.info().sheets.size() && !stopped(); ++i) {
         if (book.info().sheets[i].deleted) continue;
         office::sheet::Sheet sheet;
         if (!book.readSheet(i, &sheet)) continue;
-        sheet.cells.forEach([&](quint32, quint32, const office::sheet::Cell &c) {
-            if (!c.hasFormula()) return;
-            QString text = sheet.formulaText(c);
-            if (!text.contains(QLatin1Char('('))) return;
-            // (texts in quotes are taken out first)
-            for (int q = text.indexOf(QLatin1Char('"')); q >= 0; q = text.indexOf(QLatin1Char('"'), q + 1)) {
-                int end = q + 1;
-                while (end < text.size() && !(text[end] == QLatin1Char('"') && (end + 1 >= text.size() || text[end + 1] != QLatin1Char('"')))) end += (text[end] == QLatin1Char('"')) ? 2 : 1;
-                text.remove(q, end - q + 1);
-            }
-            QSet<QString> here;
-            for (auto it = call.globalMatch(text); it.hasNext();) {
-                const QString name = it.next().captured(1).toUpper();
-                const calc::FunctionInfo *fn = calc::findFunction(name);
-                if (fn && (fn->flags & calc::kFnFuture) && name != QLatin1String("SINGLE")) here.insert(name);   // (SINGLE is the form a file writes for the mark @)
-            }
-            if (here.isEmpty()) return;
-            ++found.formulas;
-            for (const QString &name : std::as_const(here)) ++found.formulasBy[name];
-        });
+        for (const QString &text : std::as_const(sheet.formulaTexts)) addCalledFunctions(&found, text, kind);
+        for (const office::sheet::CondRule &rule : std::as_const(sheet.conditionalFormats)) {
+            addCalledFunctions(&found, rule.formula1, kind);
+            addCalledFunctions(&found, rule.formula2, kind);
+        }
+        for (const office::sheet::Validation &rule : std::as_const(sheet.validations)) {
+            addCalledFunctions(&found, rule.formula1, kind);
+            addCalledFunctions(&found, rule.formula2, kind);
+        }
+    }
+    static const QRegularExpression series(QStringLiteral("<(?:\\w+:)?f>([^<]*)</(?:\\w+:)?f>"));
+    const office::Package &package = book.package();
+    for (const QString &part : package.partNames()) {
+        if (stopped()) break;
+        if (!part.contains(QLatin1String("/charts/chart"), Qt::CaseInsensitive) || package.partSize(part) > kMaxChartPartBytes) continue;
+        const QString xml = QString::fromUtf8(package.part(part));
+        for (auto it = series.globalMatch(xml); it.hasNext();) {
+            QString text = it.next().captured(1);
+            text.replace(QLatin1String("&quot;"), QLatin1String("\"")).replace(QLatin1String("&apos;"), QLatin1String("'")).replace(QLatin1String("&lt;"), QLatin1String("<")).replace(QLatin1String("&gt;"), QLatin1String(">")).replace(QLatin1String("&amp;"), QLatin1String("&"));
+            addCalledFunctions(&found, text, kind);
+        }
     }
     return found;
 }
@@ -87,7 +102,8 @@ NewerFunctions newerFunctionsIn(office::sheet::Workbook &book, const std::functi
 QString newerFunctionsLine(const NewerFunctions &found)
 {
     constexpr int kNamed = 8;   // the most names the line gives (the list above holds about 200 and a workbook rarely calls five)
-    QStringList names = found.formulasBy.keys();
+    QStringList names = found.values();
+    names.sort();
     const bool more = names.size() > kNamed;
     if (more) names = names.mid(0, kNamed);
     QString list = names.join(QStringLiteral(", "));
@@ -229,14 +245,18 @@ void CrunchWindow::findCopyLosses(bool xls, const CompatDone &done)
             ok = package.readLazy(xlsx, &message) && made.open(package, &message);
             if (ok) ok = xls ? office::sheet::saveXls(made, &copy, &copyReport, &message, stopped) : office::sheet::saveOds(made, &copy, &copyReport, &message, stopped);
             if (ok) addOldKeptLosses(*book, &copyReport, xls);
-            if (ok) newer = newerFunctionsIn(made, stopped);
+            if (ok) newer = newerFunctionsIn(made, xls ? office::sheet::CopyKind::Xls : office::sheet::CopyKind::Ods, stopped);
         }
         QMetaObject::invokeMethod(qApp, [self, ok, message, copyReport, newer, done, cancel, naturalSortUsed] {
             if (!self || cancel->load()) return;   // (a check that was stopped has no answer to give)
             self->setStatus(tr("Ready"));
             if (!ok) return done(CompatAnswer::failed(message));
             QStringList lost = copyReport.notKept;
-            if (newer.formulas > 0) lost << newerFunctionsLine(newer);
+            if (!newer.isEmpty()) {
+                // (a LET is said here with the rest, once: the writer's own line for it goes)
+                if (newer.contains(QStringLiteral("LET"))) lost.removeAll(office::sheet::letLossText());
+                lost << newerFunctionsLine(newer);
+            }
             if (naturalSortUsed) lost << tr("The sort choice \"Numbers in text count by value\": the cells stay in the order they were sorted into, but the file does not remember the choice, so the next Sort starts without it.");
             for (const QString &what : std::as_const(copyReport.trimmed)) lost << tr("Cut or changed to fit: %1").arg(what);
             CompatAnswer answer(lost);
