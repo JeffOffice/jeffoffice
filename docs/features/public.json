@@ -1216,7 +1216,7 @@
         },
         {
          "status": "partly",
-         "text": "77bdd17125770ccb126ddd4d1d8cee1131785992650ab6eb317345800cfb8508"
+         "text": "9cbdc69a36ef5b56d6eacd61aee21a8925e3fcb5cc15123bc7825aade11afa80"
         }
        ]
       },
@@ -6507,7 +6507,7 @@
         },
         {
          "status": "partly",
-         "text": "9fc3e91385d73642a6c31def8f920cdb3104ae4074cc659282070fec934c6f79"
+         "text": "ce048d540cea98e78016b76effe1dfda89c40ed78785d91f01ae5d90edb34f56"
         },
         {
          "status": "partly",
@@ -6987,7 +6987,7 @@
       },
       {
        "status": "partly",
-       "text": "ec60e3febf580f312cf977138016fd69b19186eee8d24e2b98281056928e9d88"
+       "text": "42d7a81a377750c4052d305b63e1504a41f34e54349e652269f77f436485099f"
       },
       {
        "hide_soon": true,
@@ -7036,7 +7036,7 @@
         },
         {
          "status": "partly",
-         "text": "6709273a6da660f91bca9610d32c46125a45d77df3c2c46abce4fde337062f8c"
+         "text": "9c27c17fd70db978264ee6ebeb886bc03a9da939c3f66eef51e090e4c02543f4"
         },
         {
          "hide_soon": true,
@@ -13433,6 +13433,18 @@
     "fr": ""
    }
   },
+  "42d7a81a377750c4052d305b63e1504a41f34e54349e652269f77f436485099f": {
+   "drop": true,
+   "en": "",
+   "es": "",
+   "fr": "",
+   "soon": {
+    "drop": false,
+    "en": "Edit Recipient List: sort, filter, find duplicates, validate addresses, and include or exclude records",
+    "es": "Editar lista de destinatarios: ordenar, filtrar, buscar duplicados, validar direcciones e incluir o excluir registros",
+    "fr": "Modifier la liste des destinataires : trier, filtrer, rechercher les doublons, valider les adresses et inclure ou exclure des enregistrements"
+   }
+  },
   "42e16a362873451980ee00318229adfaf2315e394f4e27b7f766b58c16a51330": {
    "drop": false,
    "en": "Formulas, defined names, rules, hyperlinks, and chart series follow a renamed or moved sheet, and anything that read a deleted sheet shows `#REF!`.",
@@ -16301,18 +16313,6 @@
     "fr": ""
    }
   },
-  "6709273a6da660f91bca9610d32c46125a45d77df3c2c46abce4fde337062f8c": {
-   "drop": false,
-   "en": "Set the proofing language of selected text, mark text as `Do Not Check Spelling`, and see the language at the caret in the status bar. Spelling follows the language and the no-check setting stored in the file.",
-   "es": "Establezca el idioma de revisión del texto seleccionado, marque el texto como `Do Not Check Spelling` y vea el idioma en el cursor en la barra de estado. La revisión ortográfica sigue el idioma y el ajuste de no revisar guardados en el documento.",
-   "fr": "Définissez la langue de vérification du texte sélectionné, marquez le texte avec `Do Not Check Spelling` et voyez la langue au curseur dans la barre d’état. La vérification orthographique suit la langue et le réglage de non-vérification enregistrés dans le fichier.",
-   "soon": {
-    "drop": false,
-    "en": "Language detection as you type",
-    "es": "Detección del idioma mientras escribe",
-    "fr": "Détection de la langue pendant la saisie"
-   }
-  },
   "6717cea7aba852fa14684c07cbf024acc2b2bb020ba359f7ad5492625c30ef33": {
    "drop": false,
    "en": "Saving to `.odp` stores charts, diagrams, and equations as pictures.",
@@ -17559,18 +17559,6 @@
     "en": "",
     "es": "",
     "fr": ""
-   }
-  },
-  "77bdd17125770ccb126ddd4d1d8cee1131785992650ab6eb317345800cfb8508": {
-   "drop": false,
-   "en": "Set the proofing language for the selected cells, or mark them as not to be spell-checked. The Spelling command and the cell editor follow the setting. It is saved in `.ods` and `.xlsx` files.",
-   "es": "Establezca el idioma de corrección para las celdas seleccionadas, o márquelas para que no se revise su ortografía. El comando de ortografía y el editor de celdas siguen esta configuración. Se guarda en archivos `.ods` y `.xlsx`.",
-   "fr": "Définissez la langue de correction pour les cellules sélectionnées, ou marquez-les pour qu’elles ne soient pas vérifiées. La commande d’orthographe et l’éditeur de cellule suivent ce réglage. Il est enregistré dans les fichiers `.ods` et `.xlsx`.",
-   "soon": {
-    "drop": false,
-    "en": "Proofing language: set for the whole workbook at once",
-    "es": "Idioma de corrección: establecer para todo el libro a la vez",
-    "fr": "Langue de correction : définir pour tout le classeur en une seule fois"
    }
   },
   "77c56c28460ae0aa3e00639b099ac92fb18cfb93ed7b25ee7a7e6bdc63c131ee": {
@@ -20033,6 +20021,18 @@
     "fr": ""
    }
   },
+  "9c27c17fd70db978264ee6ebeb886bc03a9da939c3f66eef51e090e4c02543f4": {
+   "drop": false,
+   "en": "Set the proofing language of selected text, including from the status bar, and mark text \"do not check spelling.\" Spelling follows these settings, and the status bar shows the language at the caret. Text typed in another language is detected as you type.",
+   "es": "Establezca el idioma de revisión del texto seleccionado, también desde la barra de estado, y marque texto como «no revisar ortografía». La revisión ortográfica sigue estos ajustes, y la barra de estado muestra el idioma en la posición del cursor. El texto escrito en otro idioma se detecta mientras escribe.",
+   "fr": "Définissez la langue de vérification du texte sélectionné, y compris depuis la barre d’état, et marquez du texte « ne pas vérifier l’orthographe ». La vérification orthographique suit ces réglages, et la barre d’état affiche la langue à la position du curseur. Le texte saisi dans une autre langue est détecté pendant la frappe.",
+   "soon": {
+    "drop": true,
+    "en": "",
+    "es": "",
+    "fr": ""
+   }
+  },
   "9c325bc184488d0e431383b677b24623ba813170982adedfcd11494750fdc3d9": {
    "drop": false,
    "en": "Remove Duplicates: choose the columns that must match. The header row is kept, capitals do not matter, formulas count as their values, and rows below move up with their formats and formulas. The dialog says how many rows were removed and how many remain, as one step of Undo.",
@@ -20163,6 +20163,18 @@
     "en": "",
     "es": "",
     "fr": ""
+   }
+  },
+  "9cbdc69a36ef5b56d6eacd61aee21a8925e3fcb5cc15123bc7825aade11afa80": {
+   "drop": false,
+   "en": "Set the proofing language for selected cells or for the whole workbook, and mark cells \"do not check spelling.\" The Spelling command and the cell editor follow these settings. Cells with their own language keep it.",
+   "es": "Establezca el idioma de revisión de las celdas seleccionadas o de todo el libro, y marque celdas como «no revisar ortografía». El comando de ortografía y el editor de celdas siguen estos ajustes. Las celdas con idioma propio lo conservan.",
+   "fr": "Définissez la langue de vérification des cellules sélectionnées ou de tout le classeur, et marquez des cellules « ne pas vérifier l’orthographe ». La commande d’orthographe et l’éditeur de cellule suivent ces réglages. Les cellules ayant leur propre langue la conservent.",
+   "soon": {
+    "drop": false,
+    "en": "Workbook proofing language in `.xls` files",
+    "es": "Idioma de revisión del libro en archivos `.xls`",
+    "fr": "Langue de vérification du classeur dans les fichiers `.xls`"
    }
   },
   "9d0b6477bdb4b3a244be799016c47df8a491a58d014a971895129af355ecd2a4": {
@@ -20319,18 +20331,6 @@
     "en": "",
     "es": "",
     "fr": ""
-   }
-  },
-  "9fc3e91385d73642a6c31def8f920cdb3104ae4074cc659282070fec934c6f79": {
-   "drop": false,
-   "en": "Create a style from a selection and change it in one dialog: name, based on, next style, font, paragraph look, gallery, and automatic update. Paragraph, character, linked, table, and list style types are available, and available-in options include new documents.",
-   "es": "Cree un estilo a partir de una selección y modifíquelo en un solo cuadro de diálogo: nombre, basado en, estilo siguiente, fuente, aspecto del párrafo, galería y actualización automática. Están disponibles los tipos de estilo de párrafo, carácter, vinculado, tabla y lista, y las opciones de disponibilidad incluyen documentos nuevos.",
-   "fr": "Créez un style à partir d’une sélection et modifiez-le dans une seule boîte de dialogue : nom, basé sur, style suivant, police, aspect du paragraphe, galerie et mise à jour automatique. Les types de style paragraphe, caractère, lié, tableau et liste sont disponibles, et les options de disponibilité incluent les nouveaux documents.",
-   "soon": {
-    "drop": false,
-    "en": "Paragraphs in headers, footers, and notes: follow style changes immediately",
-    "es": "Párrafos de encabezados, pies de página y notas: seguir los cambios de estilo de inmediato",
-    "fr": "Paragraphes des en-têtes, pieds de page et notes : suivi immédiat des changements de style"
    }
   },
   "9feaa9f3fe5ccee91caf6f5c12b5ba9a1a2866266c9f99ff39b17f674fbce4e4": {
@@ -23369,6 +23369,18 @@
     "fr": "Options d’impression pour les propriétés du document, les codes de champ, les dessins, la liste des marques de révision, les champs mis à jour et les images d’arrière-plan"
    }
   },
+  "ce048d540cea98e78016b76effe1dfda89c40ed78785d91f01ae5d90edb34f56": {
+   "drop": false,
+   "en": "Create a style from a selection and modify it in one dialog: name, type (paragraph, character, linked, table, or list), based on, style for the following paragraph, font, paragraph formatting, gallery, and automatic updates. Text with the style follows the change in one step, and headers, footers, and notes follow too.",
+   "es": "Cree un estilo a partir de una selección y modifíquelo en un solo cuadro de diálogo: nombre, tipo (párrafo, carácter, vinculado, tabla o lista), basado en, estilo del párrafo siguiente, fuente, formato de párrafo, galería y actualización automática. El texto con el estilo sigue el cambio en un solo paso, y los encabezados, pies de página y notas también.",
+   "fr": "Créez un style à partir d’une sélection et modifiez-le dans une seule boîte de dialogue : nom, type (paragraphe, caractère, lié, tableau ou liste), basé sur, style du paragraphe suivant, police, mise en forme du paragraphe, galerie et mise à jour automatique. Le texte qui porte le style suit la modification en une seule étape, tout comme les en-têtes, les pieds de page et les notes.",
+   "soon": {
+    "drop": false,
+    "en": "Text boxes that follow a modified style without reopening the file",
+    "es": "Cuadros de texto que siguen un estilo modificado sin volver a abrir el documento",
+    "fr": "Zones de texte qui suivent un style modifié sans rouvrir le document"
+   }
+  },
   "ce30db5db371901c1dbbcd571377340dd7bd78a0e16307ee20e97fbdaaa9d7f7": {
    "drop": false,
    "en": "Protect Sheet with an optional password, choosing what stays allowed: selecting cells, formatting, inserting or deleting rows and columns, sorting, filters, pivot tables, and editing objects and scenarios. Unprotect Sheet removes the protection.",
@@ -25779,18 +25791,6 @@
     "en": "",
     "es": "",
     "fr": ""
-   }
-  },
-  "ec60e3febf580f312cf977138016fd69b19186eee8d24e2b98281056928e9d88": {
-   "drop": true,
-   "en": "",
-   "es": "",
-   "fr": "",
-   "soon": {
-    "drop": false,
-    "en": "Edit Recipient List: sort, filter, find duplicates, validate addresses, and include or exclude records",
-    "es": "Editar lista de destinatarios: ordenar, filtrar, buscar duplicados, validar direcciones e incluir o excluir registros",
-    "fr": "Modification de la liste de destinataires : trier, filtrer, trouver les doublons, valider les adresses et inclure ou exclure des enregistrements"
    }
   },
   "eca3f6af7c24d5ad068714876ae3af6e0a606ee21d84daadaa5010189ccc1acd": {
