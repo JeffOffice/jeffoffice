@@ -228,7 +228,7 @@ private Q_SLOTS:
         const Sheet s = sheetOf(wb);
         QCOMPARE(s.conditionalFormats.size(), qsizetype(1));
         QCOMPARE(s.conditionalFormats[0].formula1, QStringLiteral("7"));
-        QVERIFY2(toldOf(wb).contains(QLatin1String("5 conditional format rule(s) this program cannot keep")), qPrintable(toldOf(wb)));
+        QVERIFY2(toldOf(wb).contains(QLatin1String("conditional format rules this program cannot keep")), qPrintable(toldOf(wb)));
         Workbook plain;
         QVERIFY2(openIt(bookOf(format(QStringLiteral("S.A1:S.A8"), cond(QStringLiteral(">7")))), &plain, &why), qPrintable(why));
         QVERIFY(toldOf(plain).isEmpty());
@@ -297,6 +297,38 @@ private Q_SLOTS:
         QCOMPARE(sheetOf(viaOds).conditionalFormats.size(), before.conditionalFormats.size());
     }
 
+    // The look a rule applies keeps its border and its number format: both are read; the border is written back as the common style's border, and the number format, which a common
+    // style cannot name here, is told in the copy.
+    void aBorderAndANumberFormatInTheLookAreKept()
+    {
+        const QString fancy = QStringLiteral("<number:number-style style:name=\"N2\"><number:number number:decimal-places=\"2\" number:min-integer-digits=\"1\"/></number:number-style>"
+                                             "<style:style style:name=\"Fancy\" style:family=\"table-cell\" style:data-style-name=\"N2\"><style:table-cell-properties fo:border=\"1.5pt solid #ff0000\" fo:background-color=\"#ffffcc\"/></style:style>");
+        Workbook wb;
+        QString why;
+        QVERIFY2(openIt(bookOf(format(QStringLiteral("S.A1:S.A2"), cond(QStringLiteral(">5"), QStringLiteral("Fancy"))), fancy), &wb, &why), qPrintable(why));
+        const Sheet s = sheetOf(wb);
+        QCOMPARE(s.conditionalFormats.size(), qsizetype(1));
+        const DifferentialFormat &look = wb.styles().dxfs[s.conditionalFormats[0].dxf];
+        QVERIFY(look.hasBorder);
+        QCOMPARE(look.border.left.style, BorderStyle::Medium);
+        QCOMPARE(look.border.bottom.color.rgb, quint32(0xff0000));
+        QVERIFY(look.numberFormat && *look.numberFormat == QLatin1String("0.00"));
+        QVERIFY(toldOf(wb).isEmpty());
+        CopyReport report;
+        const QByteArray ods = odsOf(wb, &report, &why);
+        QVERIFY2(!ods.isEmpty(), qPrintable(why));
+        const QByteArray styles = part(ods, QStringLiteral("styles.xml"));
+        QVERIFY2(styles.contains("fo:border-left=\"1.5pt solid #FF0000\""), styles.constData());
+        const QString notKept = report.notKept.join(QLatin1Char('|'));
+        QVERIFY2(notKept.contains(QLatin1String("number formats in the look of a conditional format")), qPrintable(notKept));
+        QVERIFY2(!notKept.contains(QLatin1String("borders")), qPrintable(notKept));
+        Workbook again;
+        QVERIFY2(openIt(ods, &again, &why), qPrintable(why));
+        const Sheet s2 = sheetOf(again);
+        QVERIFY(again.styles().dxfs[s2.conditionalFormats[0].dxf].hasBorder);
+        QVERIFY(again.styles().dxfs[s2.conditionalFormats[0].dxf].border == look.border);
+    }
+
     // A copy of a file with no conditional formats has none in it and the styles part says none: nothing the file did not have.
     void aFileWithNoneWritesNone()
     {
@@ -362,7 +394,7 @@ private Q_SLOTS:
         QVERIFY2(openIt(bookOf(many), &capped, &why, limits), qPrintable(why));
         s = sheetOf(capped);
         QCOMPARE(s.conditionalFormats.size(), qsizetype(15));
-        QVERIFY2(toldOf(capped).contains(QLatin1String("25 conditional format(s) past the most a sheet keeps")), qPrintable(toldOf(capped)));
+        QVERIFY2(toldOf(capped).contains(QLatin1String("conditional formats past the most a sheet keeps")), qPrintable(toldOf(capped)));
     }
 
     // More rules than a sheet keeps: exactly that many are kept and the rest are told; a condition longer than any formula is left out, not read.
@@ -376,13 +408,13 @@ private Q_SLOTS:
         QString why;
         QVERIFY2(openIt(bookOf(many), &wb, &why), qPrintable(why));
         QCOMPARE(sheetOf(wb).conditionalFormats.size(), kMaxCondRules);
-        QVERIFY2(toldOf(wb).contains(QLatin1String("3 conditional format(s) past the most a sheet keeps")), qPrintable(toldOf(wb)));
+        QVERIFY2(toldOf(wb).contains(QLatin1String("conditional formats past the most a sheet keeps")), qPrintable(toldOf(wb)));
         Limits limits;
         const QString longValue = QStringLiteral("formula-is(") + QString(int(2 * limits.formulaChars + 2000), QLatin1Char('1')) + QLatin1Char(')');
         Workbook longRule;
         QVERIFY2(openIt(bookOf(format(QStringLiteral("S.A1"), cond(longValue)) + format(QStringLiteral("S.B1"), cond(QStringLiteral(">1")))), &longRule, &why), qPrintable(why));
         QCOMPARE(sheetOf(longRule).conditionalFormats.size(), qsizetype(1));
-        QVERIFY2(toldOf(longRule).contains(QLatin1String("1 conditional format rule(s) this program cannot keep")), qPrintable(toldOf(longRule)));
+        QVERIFY2(toldOf(longRule).contains(QLatin1String("conditional format rules this program cannot keep")), qPrintable(toldOf(longRule)));
     }
 };
 

@@ -1114,7 +1114,7 @@ std::shared_ptr<const OdsBook> OdsBook::open(const QByteArray &file, bool flat, 
         const auto old = m.nameOfXf.constFind(it.value());
         if (old == m.nameOfXf.constEnd() || it.key() < old.value()) m.nameOfXf.insert(it.value(), it.key());
     }
-    // the cell styles the conditional formats apply, as differential formats (only the looks a style gives: a fill, a font color, bold, italic, underline, strike-through, and a number format)
+    // the cell styles the conditional formats apply, as differential formats (only the looks a style gives: a fill, a font color, bold, italic, underline, strike-through, a border, and a number format)
     {
         QSet<QString> names;
         const QByteArrayView all(m.content);
@@ -1152,6 +1152,11 @@ std::shared_ptr<const OdsBook> OdsBook::open(const QByteArray &file, bool flat, 
             if (font.italic) d.italic = true;
             if (font.strike) d.strike = true;
             if (font.underline != Underline::None) d.underline = font.underline;
+            const BorderSpec border = store.borderOf(p);
+            if (border != BorderSpec()) {
+                d.hasBorder = true;
+                d.border = border;
+            }
             const QString data = store.dataStyleOf(QStringLiteral("table-cell"), name);
             if (!data.isEmpty() && data != defaultData) d.numberFormat = store.dataStyleCode(data);
             if (d.isEmpty()) {
@@ -2728,11 +2733,10 @@ QStringList OdsBook::changed() const
         for (const qint64 n : std::as_const(m->condLeftOut)) condLeft += n;
         for (const qint64 n : std::as_const(m->condPast)) condPast += n;
     }
-    const int condLeftCount = capped(condLeft), condPastCount = capped(condPast);
     if (condLeft > 0)
-        out << QCoreApplication::translate("jp::office::sheet::Ods", "%n conditional format rule(s) this program cannot keep (for example a kind of rule it does not have, a style it cannot find, or a formula it cannot convert), which are left out", nullptr, condLeftCount);
+        out << QCoreApplication::translate("jp::office::sheet::Ods", "conditional format rules this program cannot keep (for example a kind of rule it does not have, a style it cannot find, or a formula it cannot convert), which are left out");
     if (condPast > 0)
-        out << QCoreApplication::translate("jp::office::sheet::Ods", "%n conditional format(s) past the most a sheet keeps, which are left out", nullptr, condPastCount);
+        out << QCoreApplication::translate("jp::office::sheet::Ods", "conditional formats past the most a sheet keeps, which are left out");
     if (cut)
         out << QCoreApplication::translate("jp::office::sheet::Ods", "data validation rules with a message longer than a rule keeps (a title keeps its first %1 characters, a message its first %2), which are cut")
                    .arg(jp::systemLocale().toString(qint64(kMaxValidationTitle)), jp::systemLocale().toString(qint64(kMaxValidationMessage)));

@@ -526,6 +526,31 @@ struct Builder {
 
 } // namespace
 
+BorderSpec StyleStore::borderOf(const Props &p) const
+{
+    BorderSpec border;
+    const QString all = p.value(QStringLiteral("cell:fo:border"));
+    auto side = [&](const char *name) {
+        const QString key = QStringLiteral("cell:fo:border-") + QLatin1String(name);
+        return borderSideOf(p.contains(key) ? p.value(key) : all);
+    };
+    border.left = side("left");
+    border.right = side("right");
+    border.top = side("top");
+    border.bottom = side("bottom");
+    const BorderSide up = borderSideOf(p.value(QStringLiteral("cell:style:diagonal-bl-tr")));
+    const BorderSide down = borderSideOf(p.value(QStringLiteral("cell:style:diagonal-tl-br")));
+    if (up.style != BorderStyle::None) {
+        border.diagonal = up;
+        border.diagonalUp = true;
+    }
+    if (down.style != BorderStyle::None) {
+        if (border.diagonal.style == BorderStyle::None) border.diagonal = down;
+        border.diagonalDown = true;
+    }
+    return border;
+}
+
 bool StyleStore::buildCellFormats(const Limits &limits, Styles *styles, QHash<QString, quint32> *xfOf, QString *error) const
 {
     Builder b;
@@ -555,26 +580,7 @@ bool StyleStore::buildCellFormats(const Limits &limits, Styles *styles, QHash<QS
         }
         f.fill = b.fillIndex(fill);
         // border
-        BorderSpec border;
-        const QString all = p.value(QStringLiteral("cell:fo:border"));
-        auto side = [&](const char *name) {
-            const QString key = QStringLiteral("cell:fo:border-") + QLatin1String(name);
-            return borderSideOf(p.contains(key) ? p.value(key) : all);
-        };
-        border.left = side("left");
-        border.right = side("right");
-        border.top = side("top");
-        border.bottom = side("bottom");
-        const BorderSide up = borderSideOf(p.value(QStringLiteral("cell:style:diagonal-bl-tr")));
-        const BorderSide down = borderSideOf(p.value(QStringLiteral("cell:style:diagonal-tl-br")));
-        if (up.style != BorderStyle::None) {
-            border.diagonal = up;
-            border.diagonalUp = true;
-        }
-        if (down.style != BorderStyle::None) {
-            if (border.diagonal.style == BorderStyle::None) border.diagonal = down;
-            border.diagonalDown = true;
-        }
+        const BorderSpec border = borderOf(p);
         f.border = b.borderIndex(border);
         // alignment
         const QString align = p.value(QStringLiteral("para:fo:text-align"));

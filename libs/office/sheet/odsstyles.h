@@ -95,6 +95,8 @@ public:
 
     // The font of a text's properties (cell or span).
     FontSpec fontOf(const Props &props) const;
+    // The border of a cell style's properties (each side, and the diagonal).
+    BorderSpec borderOf(const Props &props) const;
 
     // Makes the model's cell formats: the first is the document's default look, then one for each cell style in the document (the same look is one format). `xfOf` is told the format
     // of each style by name ("" for the default). False, with a message, if there are more formats than the limit.

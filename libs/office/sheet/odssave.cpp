@@ -1041,7 +1041,6 @@ private:
         const Styles &st = m_book.styles();
         if (dxf < 0 || dxf >= st.dxfs.size()) return QStringLiteral("Default");
         const DifferentialFormat &d = st.dxfs[dxf];
-        if (d.numberFormat || d.hasBorder) *lostLook = true;
         const QString name = QStringLiteral("ConditionalStyle_%1").arg(dxf + 1);
         if (m_conditionalStyles.contains(dxf)) return name;
         m_conditionalStyles.insert(dxf);
@@ -1049,6 +1048,21 @@ private:
         if (d.hasFill) {
             const ColorSpec &c = d.fill.bg.isSet() ? d.fill.bg : d.fill.fg;
             if (c.isSet()) cell = QStringLiteral(" fo:background-color=\"#%1\"").arg(QString::number(st.resolve(c, 0xFFFFFF) & 0xFFFFFF, 16).rightJustified(6, QLatin1Char('0')));
+        }
+        if (d.hasBorder) {
+            const BorderSpec &b = d.border;
+            auto color = [&](const BorderSide &side) { return rgbText(side.color.isSet() ? st.resolve(side.color, 0) : 0); };
+            auto side = [&](const char *name, const BorderSide &sd) {
+                if (sd.style != BorderStyle::None) cell += QStringLiteral(" fo:border-%1=\"%2\"").arg(QLatin1String(name), borderText(sd, color(sd)));
+            };
+            side("left", b.left);
+            side("right", b.right);
+            side("top", b.top);
+            side("bottom", b.bottom);
+            if (b.diagonal.style != BorderStyle::None) {
+                if (b.diagonalUp) cell += QStringLiteral(" style:diagonal-bl-tr=\"%1\"").arg(borderText(b.diagonal, color(b.diagonal)));
+                if (b.diagonalDown) cell += QStringLiteral(" style:diagonal-tl-br=\"%1\"").arg(borderText(b.diagonal, color(b.diagonal)));
+            }
         }
         if (d.fontColor.isSet()) text += QStringLiteral(" fo:color=\"#%1\"").arg(QString::number(st.resolve(d.fontColor, 0) & 0xFFFFFF, 16).rightJustified(6, QLatin1Char('0')));
         if (d.bold) text += QStringLiteral(" fo:font-weight=\"%1\"").arg(*d.bold ? QStringLiteral("bold") : QStringLiteral("normal"));
@@ -1059,6 +1073,7 @@ private:
             text += QStringLiteral(" style:text-underline-style=\"%1\"").arg(none ? QStringLiteral("none") : QStringLiteral("solid"));
             if (!none) text += QStringLiteral(" style:text-underline-type=\"%1\" style:text-underline-width=\"auto\" style:text-underline-color=\"font-color\"").arg(dbl ? QStringLiteral("double") : QStringLiteral("single"));
         }
+        if (d.numberFormat) *lostLook = true;
         m_commonStyles += QStringLiteral("<style:style style:name=\"%1\" style:family=\"table-cell\" style:parent-style-name=\"Default\">").arg(name);
         if (!cell.isEmpty()) m_commonStyles += QStringLiteral("<style:table-cell-properties%1/>").arg(cell);
         if (!text.isEmpty()) m_commonStyles += QStringLiteral("<style:text-properties%1/>").arg(text);
@@ -1116,7 +1131,7 @@ private:
         }
         if (lostKind) m_drawingNotes << QCoreApplication::translate("Sheet", "conditional formats of a kind this file cannot say (a rule of standard deviations, or a kind of date it has no name for)");
         if (lostFormula) m_drawingNotes << QCoreApplication::translate("Sheet", "conditional formats whose formula this kind of file cannot write");
-        if (lostLook) m_drawingNotes << QCoreApplication::translate("Sheet", "number formats and borders in the look of a conditional format");
+        if (lostLook) m_drawingNotes << QCoreApplication::translate("Sheet", "number formats in the look of a conditional format");
         if (groups.empty()) return QString();
         QString out = QStringLiteral("<calcext:conditional-formats>");
         for (const Group &g : groups) out += QStringLiteral("<calcext:conditional-format calcext:target-range-address=\"%1\">%2</calcext:conditional-format>").arg(esc(g.target), g.entries);
