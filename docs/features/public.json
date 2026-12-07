@@ -6530,11 +6530,11 @@
         {
          "hide_soon": true,
          "status": "done",
-         "text": "8c8b9ec62b666885eb5cd2e3c4d44b56b34b451d4a240d0caa08d1e396f46b3e"
+         "text": "2ca36347f66b8943f45e5d7c0efd4de38a07dfab4ca1b5e756eb0092167a826b"
         },
         {
          "status": "partly",
-         "text": "647057993cfdc0df834d5cc1d3135c6aa835715d709e1dcd60ed91d6702ab886"
+         "text": "224d6b6389eebae9885adb3fdbb259b5a23ca1f4f37d0d52766ca3278ad52451"
         },
         {
          "hide_soon": true,
@@ -10697,6 +10697,18 @@
     "fr": ""
    }
   },
+  "224d6b6389eebae9885adb3fdbb259b5a23ca1f4f37d0d52766ca3278ad52451": {
+   "drop": false,
+   "en": "Replace and Replace All with `Ctrl+H`, with match case, whole words, and search direction, across the body, tables, headers, footers, notes, text boxes, and shapes. Replace All is one step that reports how many changes it made and can be undone.",
+   "es": "Reemplace y reemplace todo con `Ctrl+H`, con distinción de mayúsculas y minúsculas, palabras completas y dirección de búsqueda, en el cuerpo, las tablas, los encabezados, los pies de página, las notas, los cuadros de texto y las formas. Reemplazar todo es un solo paso que indica cuántos cambios hizo y se puede deshacer.",
+   "fr": "Remplacez et remplacez tout avec `Ctrl+H`, avec la casse, les mots entiers et le sens de la recherche, dans le corps du texte, les tableaux, les en-têtes, les pieds de page, les notes, les zones de texte et les formes. Remplacer tout est une seule étape qui indique le nombre de modifications et qui peut être annulée.",
+   "soon": {
+    "drop": false,
+    "en": "Replace in text inside grouped shapes, linked boxes, and tables in text boxes",
+    "es": "Reemplazo en el texto de formas agrupadas, cuadros vinculados y tablas dentro de cuadros de texto",
+    "fr": "Remplacement dans le texte des formes groupées, des zones liées et des tableaux dans les zones de texte"
+   }
+  },
   "228866671ffd3ba78890aac32980e7f442469fcfb811ee699d992d4eea3514cb": {
    "drop": false,
    "en": "Review tab",
@@ -11686,6 +11698,18 @@
    "en": "Merge and split table cells; merged cells are saved in `.pptx` and `.odp` files.",
    "es": "Combine y divida celdas de tabla; las celdas combinadas se guardan en archivos `.pptx` y `.odp`.",
    "fr": "Fusionnez et fractionnez les cellules d’un tableau ; les cellules fusionnées sont enregistrées dans les fichiers `.pptx` et `.odp`.",
+   "soon": {
+    "drop": true,
+    "en": "",
+    "es": "",
+    "fr": ""
+   }
+  },
+  "2ca36347f66b8943f45e5d7c0efd4de38a07dfab4ca1b5e756eb0092167a826b": {
+   "drop": false,
+   "en": "Find text with `Ctrl+F`, with a match count, every match highlighted on the pages, and results listed by heading, by page, or as text in the Navigation pane. Options include match case and whole words, and `Find Next` steps through matches in the text, tables, headers, footers, notes, text boxes, and shapes.",
+   "es": "Busque texto con `Ctrl+F`, con recuento de coincidencias, todas las coincidencias resaltadas en las páginas y resultados en el panel de navegación por título, por página o como texto. Las opciones incluyen distinguir mayúsculas y minúsculas y palabras completas, y `Find Next` recorre las coincidencias en el texto, las tablas, los encabezados, los pies de página, las notas, los cuadros de texto y las formas.",
+   "fr": "Recherchez du texte avec `Ctrl+F`, avec le nombre de correspondances, toutes les correspondances surlignées sur les pages et des résultats listés dans le volet de navigation par titre, par page ou sous forme de texte. Les options incluent la casse et les mots entiers, et `Find Next` parcourt les correspondances dans le texte, les tableaux, les en-têtes, les pieds de page, les notes, les zones de texte et les formes.",
    "soon": {
     "drop": true,
     "en": "",
@@ -16097,18 +16121,6 @@
     "fr": "Notes pour le texte d’une zone de texte et d’autres dispositions en colonnes"
    }
   },
-  "647057993cfdc0df834d5cc1d3135c6aa835715d709e1dcd60ed91d6702ab886": {
-   "drop": false,
-   "en": "Replace and Replace All with `Ctrl+H`, with match case, whole words, and direction. Replace reaches the body, tables, headers, footers, and footnotes, and Replace All also reaches text boxes and shapes, as one step that can be undone.",
-   "es": "Reemplace y Reemplazar todo con `Ctrl+H`, con distinción de mayúsculas, palabras completas y dirección. Reemplazar alcanza el cuerpo, las tablas, los encabezados, los pies de página y las notas al pie, y Reemplazar todo también alcanza cuadros de texto y formas, en un solo paso que se puede deshacer.",
-   "fr": "Remplacez et Remplacer tout avec `Ctrl+H`, avec respect de la casse, mots entiers et sens de recherche. Remplacer atteint le corps, les tableaux, les en-têtes, les pieds de page et les notes de bas de page, et Remplacer tout atteint aussi les zones de texte et les formes, en une seule étape annulable.",
-   "soon": {
-    "drop": false,
-    "en": "Find Next and Replace: stop at a match in a text box",
-    "es": "Buscar siguiente y Reemplazar: detenerse en una coincidencia en un cuadro de texto",
-    "fr": "Suivant et Remplacer : s’arrêter sur une occurrence dans une zone de texte"
-   }
-  },
   "64844237ef1ec2240322d611b54fd5903ebc5031bd0753f286e468f26ebf323a": {
    "drop": false,
    "en": "A diagram in a file is drawn from the drawing it saved and treated as one object: select, move, resize, copy, and delete it as a whole. It prints as vectors and is saved whole with all its parts.",
@@ -18910,18 +18922,6 @@
    "en": "Show accounting and currency formats: symbol at the left edge, numbers aligned on the decimal, negatives in parentheses or red, the symbol per currency and country, and the euro with either order.",
    "es": "Muestre formatos contables y de moneda: símbolo en el borde izquierdo, números alineados por el decimal, negativos entre paréntesis o en rojo, el símbolo según la moneda y el país, y el euro con cualquiera de los dos órdenes.",
    "fr": "Affichez des formats comptables et monétaires : symbole au bord gauche, nombres alignés sur la virgule décimale, négatifs entre parenthèses ou en rouge, symbole selon la devise et le pays, et euro dans l’un ou l’autre ordre.",
-   "soon": {
-    "drop": true,
-    "en": "",
-    "es": "",
-    "fr": ""
-   }
-  },
-  "8c8b9ec62b666885eb5cd2e3c4d44b56b34b451d4a240d0caa08d1e396f46b3e": {
-   "drop": false,
-   "en": "Find text with the Find and Replace pane (`Ctrl+F`): see the match count, step through matches with Find Next, and have every match highlighted on the pages, in tables, headers, footers, and notes. Results can be listed as text, by heading, or by page in the Navigation pane, with match case and whole words options.",
-   "es": "Busque texto con el panel Buscar y reemplazar (`Ctrl+F`): vea el número de coincidencias, recorra las coincidencias con Buscar siguiente y resalte todas las coincidencias en las páginas, las tablas, los encabezados, los pies de página y las notas. Los resultados pueden mostrarse en el panel de navegación como texto, por título o por página, con las opciones de coincidir mayúsculas y minúsculas y palabras completas.",
-   "fr": "Recherchez du texte avec le volet Rechercher et remplacer (`Ctrl+F`) : consultez le nombre de résultats, parcourez-les avec Suivant et faites surligner chaque résultat dans les pages, les tableaux, les en-têtes, les pieds de page et les notes. Les résultats peuvent être listés dans le volet Navigation sous forme de texte, par titre ou par page, avec les options de respect de la casse et de mots entiers.",
    "soon": {
     "drop": true,
     "en": "",
