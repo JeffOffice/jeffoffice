@@ -1,5 +1,6 @@
 // JeffDeck's tests of open document presentations: reading, writing, and saving from the window.
 #include <QScopeGuard>
+#include "office/xml.h"
 #include "core/fonts.h"
 #include "deckhelpers.h"
 #include "text/storyio.h"
@@ -2480,6 +2481,19 @@ private Q_SLOTS:
             change(s);
             deck::setShowSettings(doc, s);
         };
+        // A path of its own (drawn), alone, or with a turn beside it, as another program's file can hold.
+        auto drawnPath = [](Document &d, Page &p, int n, bool turns) {
+            const deck::EffectKind *kind = nullptr;
+            for (const deck::EffectKind &k : deck::effectKinds())
+                if (k.cls == deck::EffectClass::MotionPath && !kind) kind = &k;
+            deck::Anim a = deck::withDrawnPath(deck::makeAnim(*kind, n), QStringLiteral("M 0 0 L 0.1 0.2"));
+            if (turns)
+                a.xml.replace(QStringLiteral("</p:animMotion>"), QStringLiteral("</p:animMotion><p:animRot by=\"21600000\"><p:cBhvr><p:cTn id=\"99\" dur=\"500\" fill=\"hold\"/><p:tgtEl><p:spTgt spid=\"%1\"/></p:tgtEl>"
+                                                                                  "<p:attrNameLst><p:attrName>r</p:attrName></p:attrNameLst></p:cBhvr></p:animRot>").arg(n));
+            deck::AnimSequence seq;
+            seq.add(a);
+            deck::setAnimations(d, p, seq);
+        };
         const QStringList sentences = {QStringLiteral("some animations"), QStringLiteral("color of the pen"), QStringLiteral("laser pointer"), QStringLiteral("play narration"), QStringLiteral("scroll bar"),
                                        QStringLiteral("Sections can't be saved"), QStringLiteral("last slide of the range")};
         struct Case {
@@ -2494,6 +2508,13 @@ private Q_SLOTS:
                  QString timing = animTiming(animSteps({animFadeIn(n, 500, "clickEffect", 0, -1)}));
                  timing.replace(QStringLiteral("presetID=\"10\""), QStringLiteral("presetID=\"999\""));
                  p.props[QStringLiteral("timingXml")] = timing;
+             }},
+            {QStringLiteral("a path of its own that only moves"), QString(), [&](Document &d, Page &p, int n) { drawnPath(d, p, n, false); }},
+            {QStringLiteral("a path of its own that also turns"), sentences[0], [&](Document &d, Page &p, int n) { drawnPath(d, p, n, true); }},
+            {QStringLiteral("a custom effect among those a click on an object starts"), sentences[0], [&](Document &d, Page &p, int n) {
+                 QString fade = animFadeIn(n, 500);
+                 fade.replace(QStringLiteral("presetID=\"10\""), QStringLiteral("presetID=\"999\""));
+                 p.props[QStringLiteral("timingXml")] = animTriggerTiming(animSteps({}), {{n, fade}});
              }},
             {QStringLiteral("an effect on one paragraph"), QString(), [&](Document &d, Page &p, int n) {
                  auto &shape = static_cast<ShapeItem &>(*p.items.back());
@@ -2519,6 +2540,190 @@ private Q_SLOTS:
             const QString list = listOf(c.setup);
             for (const QString &sentence : sentences) QVERIFY2(list.contains(sentence) == (sentence == c.sentence), qPrintable(c.what + QStringLiteral(" / ") + sentence + QStringLiteral(" in: ") + list));
         }
+    }
+
+    // What the other suite's file holds of an effect that has no match here is counted and told at opening, never read as a plain effect: an effect by word, one with a sound, and a click on an object that is not on the slide
+    // (each effect it starts counts). What has a match is read: hiding the object after the effect, and at the next click.
+    void effectsByWordWithASoundAndOnAMissingObjectAreToldAtOpening()
+    {
+        const QString shapes = QStringLiteral("<draw:custom-shape draw:id=\"id1\" svg:x=\"1cm\" svg:y=\"1cm\" svg:width=\"2cm\" svg:height=\"2cm\"><draw:enhanced-geometry draw:type=\"rectangle\"/></draw:custom-shape>");
+        const QString show = QStringLiteral("<anim:set smil:begin=\"0s\" smil:dur=\"0.001s\" smil:fill=\"hold\" smil:targetElement=\"id1\" smil:attributeName=\"visibility\" smil:to=\"visible\"/>"
+                                            "<anim:transitionFilter smil:dur=\"0.5s\" smil:targetElement=\"id1\" smil:type=\"fade\" smil:subtype=\"crossfade\"/>");
+        const QString hidden = QStringLiteral("<anim:set %1 smil:dur=\"1s\" smil:fill=\"hold\" smil:targetElement=\"id1\" smil:attributeName=\"visibility\" smil:to=\"hidden\"/>");
+        auto fade = [&](const QString &inner) {
+            return QStringLiteral("<anim:par smil:begin=\"0s\" smil:fill=\"hold\" presentation:node-type=\"on-click\" presentation:preset-class=\"entrance\" presentation:preset-id=\"ooo-entrance-fade-in\">") + inner + QStringLiteral("</anim:par>");
+        };
+        const QString byWord = fade(QStringLiteral("<anim:iterate smil:targetElement=\"id1\" anim:iterate-type=\"by-word\" anim:iterate-interval=\"0.1s\">") + show + QStringLiteral("</anim:iterate>"));
+        const QString sound = fade(show + QStringLiteral("<anim:audio smil:begin=\"0s\" xlink:href=\"Bell.wav\" anim:audio-level=\"1\"/>"));
+        const QString plain = fade(show), hideAfter = fade(show + hidden.arg(QStringLiteral("smil:begin=\"1s\""))), hideOnClick = fade(show + hidden.arg(QString()));
+        const QString main = QStringLiteral("<anim:par presentation:node-type=\"timing-root\"><anim:seq presentation:node-type=\"main-sequence\"><anim:par smil:begin=\"next\"><anim:par smil:begin=\"0s\">");
+        const QString close = QStringLiteral("</anim:par></anim:par></anim:seq>");
+        const QString page = QStringLiteral("<draw:page draw:name=\"p\" draw:style-name=\"dp1\" draw:master-page-name=\"Default\">");
+        auto open = [&](const QString &body, QStringList *notes) {
+            QString err;
+            auto d = deck::importOdp(odptest::odpZip(odptest::odpContent(odptest::sampleAutomaticStyles(), page + shapes + body + QStringLiteral("</draw:page>"))), &err, notes);
+            return d;
+        };
+        QStringList notes;
+        auto d = open(main + byWord + sound + plain + hideAfter + hideOnClick + close + QStringLiteral("</anim:par>"), &notes);
+        QVERIFY(d);
+        const deck::AnimSequence seq = deck::readAnimations(*d->pages[0], d.get());
+        QCOMPARE(int(seq.effects.size()), 3);
+        QVERIFY2(notes.join(QLatin1Char('\n')).contains(QStringLiteral("2 animation effect")), qPrintable(notes.join(QLatin1Char('\n'))));
+        QCOMPARE(int(seq.effects[0].after), int(deck::AfterEffect::None));
+        QCOMPARE(int(seq.effects[1].after), int(deck::AfterEffect::Hide));
+        QCOMPARE(int(seq.effects[2].after), int(deck::AfterEffect::HideOnNextClick));
+        // Three effects started by a click on an object the slide does not have: three are left out.
+        notes.clear();
+        auto d2 = open(main + plain + close + QStringLiteral("<anim:seq smil:begin=\"id9.click\" presentation:node-type=\"interactive-sequence\"><anim:par smil:begin=\"0s\"><anim:par smil:begin=\"0s\">") + plain + plain + plain +
+                           QStringLiteral("</anim:par></anim:par></anim:seq></anim:par>"),
+                       &notes);
+        QVERIFY(d2);
+        QCOMPARE(int(deck::readAnimations(*d2->pages[0], d2.get()).effects.size()), 1);
+        QVERIFY2(notes.join(QLatin1Char('\n')).contains(QStringLiteral("3 animation effect")), qPrintable(notes.join(QLatin1Char('\n'))));
+    }
+
+    // Hiding the object after its effect, or at the next click, is saved in an .odp and comes back, for a standard effect and a path.
+    void hidingAfterAnEffectComesBackThroughTheWindow()
+    {
+        jp::lossyForgetAll();
+        const auto reset = qScopeGuard([] {
+            jp::setLossyStandIn(nullptr);
+            jp::lossyForgetAll();
+        });
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        DeckWindow w;
+        Document &doc = *w.editor()->doc();
+        auto shape = std::make_shared<ShapeItem>();
+        shape->rect = QRectF(20, 20, 60, 40);
+        w.editor()->change(QStringLiteral("Add"), [&] { doc.pages[0]->items.push_back(shape); });
+        const int number = deck::shapeNumber(*doc.pages[0], shape->id);
+        const deck::EffectKind *pathKind = nullptr;
+        for (const deck::EffectKind &k : deck::effectKinds())
+            if (k.cls == deck::EffectClass::MotionPath && !pathKind) pathKind = &k;
+        QVERIFY(pathKind);
+        deck::AnimSequence seq;
+        for (deck::AfterEffect after : {deck::AfterEffect::Hide, deck::AfterEffect::HideOnNextClick}) {
+            deck::Anim fade = deck::makeAnim(QStringLiteral("entr.fade"), number);
+            fade.after = after;
+            seq.add(fade);
+            deck::Anim path = deck::makeAnim(*pathKind, number);
+            path.after = after;
+            seq.add(path);
+            deck::Anim own = deck::makeAnim(*pathKind, number);
+            own.after = after;
+            seq.add(deck::withDrawnPath(own, QStringLiteral("M 0 0 L 0.1 0.2")));
+        }
+        w.editor()->change(QStringLiteral("Animate"), [&] { deck::setAnimations(doc, *doc.pages[0], seq); });
+        // What each effect does to its object when it is over, as the show would play it (a path of its own keeps its hiding in the timing).
+        auto model = [](const Document &d) {
+            QStringList m;
+            for (const deck::Anim &a : deck::readAnimations(*d.pages[0], &d).effects) m << QStringLiteral("%1|%2|custom %3|after %4").arg(a.kind, a.variant).arg(a.custom()).arg(int(a.after));
+            const deck::Timeline tl = deck::timelineOf(*d.pages[0]);
+            for (const deck::Step &st : tl.steps)
+                for (const deck::Effect &e : st.effects) {
+                    int hides = 0;
+                    for (const deck::Behavior &b : e.behaviors) hides += b.afterwards;
+                    m << QStringLiteral("hide next %1|hides when over %2").arg(e.hideOnNextClick).arg(hides);
+                }
+            return m;
+        };
+        const QStringList before = model(doc);
+        QVERIFY2(before.join(QLatin1Char('\n')).contains(QStringLiteral("hide next 1|hides when over 0")) && before.join(QLatin1Char('\n')).contains(QStringLiteral("hide next 0|hides when over 1")), qPrintable(before.join(QLatin1Char('\n'))));
+        QStringList seenLost;
+        jp::setLossyStandIn([&](const jp::LossyAsk &a, bool *) {
+            seenLost = a.lost;
+            return jp::LossyChoice::SaveAnyway;
+        });
+        const QString path = dir.filePath(QStringLiteral("hide.odp"));
+        QVERIFY(w.saveTo(path));
+        QVERIFY2(!seenLost.join(QLatin1Char('\n')).contains(QStringLiteral("animation")), qPrintable(seenLost.join(QLatin1Char('\n'))));
+        QString err;
+        QStringList notes;
+        auto back = deck::importOdp(fileBytes(path), &err, &notes);
+        QVERIFY2(back, qPrintable(err));
+        QVERIFY2(!notes.join(QLatin1Char('\n')).contains(QStringLiteral("animation effect")), qPrintable(notes.join(QLatin1Char('\n'))));
+        QCOMPARE(model(*back), before);
+    }
+
+    // An effect that starts after, with, or on a click, with a delay, after an effect that appears or disappears at once: each way to start and each delay comes back as it was (the 1 ms the instant effect lasts is not a wait).
+    void aDelayAfterAnInstantEffectComesBackExactlyInTheOpenFormat()
+    {
+        auto d = deck::newPresentation();
+        Page &slide = *d->pages[0];
+        auto s = std::make_shared<ShapeItem>();
+        s->rect = QRectF(20, 20, 60, 40);
+        slide.items.push_back(s);
+        const int number = deck::shapeNumber(slide, s->id);
+        for (const char *instant : {"entr.appear", "exit.disappear"})
+            for (deck::EffectStart start : {deck::EffectStart::OnClick, deck::EffectStart::WithPrevious, deck::EffectStart::AfterPrevious})
+                for (int delay : {1, 100, 250, 5000}) {
+                    deck::AnimSequence seq;
+                    seq.add(deck::makeAnim(QString::fromLatin1(instant), number));
+                    deck::Anim a = deck::makeAnim(QStringLiteral("entr.fade"), number);
+                    a.start = start;
+                    a.delay = delay;
+                    seq.add(a);
+                    deck::setAnimations(*d, slide, seq);
+                    QString err;
+                    const QByteArray bytes = deck::exportOdp(*d, false, &err);
+                    QVERIFY2(!bytes.isEmpty(), qPrintable(err));
+                    auto back = deck::importOdp(bytes, &err);
+                    QVERIFY2(back, qPrintable(err));
+                    const deck::AnimSequence got = deck::readAnimations(*back->pages[0], back.get());
+                    const QString what = QStringLiteral("%1, start %2, delay %3").arg(QLatin1String(instant)).arg(int(start)).arg(delay);
+                    QVERIFY2(got.effects.size() == 2, qPrintable(what));
+                    QVERIFY2(int(got.effects[1].start) == int(start), qPrintable(what));
+                    QVERIFY2(got.effects[1].delay == delay, qPrintable(what + QStringLiteral(" came back as ") + QString::number(got.effects[1].delay)));
+                }
+    }
+
+    // Numbers after a close with no letter in front of them are not a path this reads: the effect is left out and counted. A path that ends with a close is read.
+    void aMotionPathWithNumbersAfterACloseIsLeftOutAndCounted()
+    {
+        const QString shapes = QStringLiteral("<draw:custom-shape draw:id=\"id1\" svg:x=\"1cm\" svg:y=\"1cm\" svg:width=\"2cm\" svg:height=\"2cm\"><draw:enhanced-geometry draw:type=\"rectangle\"/></draw:custom-shape>");
+        auto open = [&](const QString &path, QStringList *notes) {
+            const QString effect = QStringLiteral("<anim:par smil:begin=\"0s\" smil:fill=\"hold\" presentation:node-type=\"on-click\" presentation:preset-class=\"motion-path\"><anim:animateMotion smil:dur=\"2s\" smil:fill=\"hold\" "
+                                                  "smil:targetElement=\"id1\" svg:path=\"%1\"/></anim:par>").arg(path);
+            const QString body = QStringLiteral("<anim:par presentation:node-type=\"timing-root\"><anim:seq presentation:node-type=\"main-sequence\"><anim:par smil:begin=\"next\"><anim:par smil:begin=\"0s\">") + effect +
+                                 QStringLiteral("</anim:par></anim:par></anim:seq></anim:par>");
+            QString err;
+            auto d = deck::importOdp(odptest::odpZip(odptest::odpContent(odptest::sampleAutomaticStyles(), QStringLiteral("<draw:page draw:name=\"p\" draw:style-name=\"dp1\" draw:master-page-name=\"Default\">") + shapes + body +
+                                                                          QStringLiteral("</draw:page>"))), &err, notes);
+            return d ? int(deck::readAnimations(*d->pages[0], d.get()).effects.size()) : -1;
+        };
+        QStringList notes;
+        QCOMPARE(open(QStringLiteral("M 0 0 L 0.1 0.2 Z"), &notes), 1);
+        QVERIFY2(notes.isEmpty(), qPrintable(notes.join(QLatin1Char('\n'))));
+        QCOMPARE(open(QStringLiteral("M 0 0 L 0.1 0.2 Z 0.5 0.5 0.6 0.6"), &notes), 0);
+        QVERIFY2(notes.join(QLatin1Char('\n')).contains(QStringLiteral("1 animation effect")), qPrintable(notes.join(QLatin1Char('\n'))));
+    }
+
+    // A motion path of its own is made once from what the file says: the work counted is the XML the DOM parser was handed (each path used to be written as XML and parsed again, a few thousand bytes for each).
+    void theMotionPathsOfASlideAreNotEachParsedAgain()
+    {
+        const QString shapes = QStringLiteral("<draw:custom-shape draw:id=\"id1\" svg:x=\"1cm\" svg:y=\"1cm\" svg:width=\"2cm\" svg:height=\"2cm\"><draw:enhanced-geometry draw:type=\"rectangle\"/></draw:custom-shape>");
+        QString effects;
+        for (int i = 1; i <= 1500; ++i)
+            effects += QStringLiteral("<anim:par smil:begin=\"0s\" smil:fill=\"hold\" presentation:node-type=\"with-previous\" presentation:preset-class=\"motion-path\"><anim:animateMotion smil:dur=\"2s\" smil:fill=\"hold\" "
+                                      "smil:targetElement=\"id1\" svg:path=\"M 0 0 L 0.%1 0.2\"/></anim:par>").arg(i + 1000);
+        const QString body = QStringLiteral("<anim:par presentation:node-type=\"timing-root\"><anim:seq presentation:node-type=\"main-sequence\"><anim:par smil:begin=\"next\"><anim:par smil:begin=\"0s\">") + effects +
+                             QStringLiteral("</anim:par></anim:par></anim:seq></anim:par>");
+        const QString content = odptest::odpContent(odptest::sampleAutomaticStyles(), QStringLiteral("<draw:page draw:name=\"p\" draw:style-name=\"dp1\" draw:master-page-name=\"Default\">") + shapes + body + QStringLiteral("</draw:page>"));
+        const QByteArray zip = odptest::odpZip(content);
+        QString err;
+        const qint64 handed = jp::office::xmlBytesParsedByTheDomForTest();
+        auto d = deck::importOdp(zip, &err);
+        QVERIFY2(d, qPrintable(err));
+        const qint64 parsed = jp::office::xmlBytesParsedByTheDomForTest() - handed;
+        const deck::AnimSequence got = deck::readAnimations(*d->pages[0], d.get());
+        QCOMPARE(int(got.effects.size()), 1500);
+        // Each path is a kept effect, whose time nodes are numbered afresh when it is put in the slide (one parse of its XML); making it from the file's words took a second parse of the same size.
+        qint64 kept = 0;
+        for (const deck::Anim &a : got.effects) kept += a.xml.toUtf8().size();
+        QVERIFY(kept > 100000);
+        QVERIFY2(parsed < content.toUtf8().size() + kept * 3 / 2 + 50000, qPrintable(QStringLiteral("%1 bytes parsed, content %2, the effects %3").arg(parsed).arg(content.toUtf8().size()).arg(kept)));
     }
 
     // One comment, then replies past what a thread keeps, then comments the slide's limit cuts off: the work stops at the 4,000th annotation.
