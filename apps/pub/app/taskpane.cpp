@@ -534,6 +534,7 @@ public:
             auto *l = new QVBoxLayout(w);
             l->addWidget(new QLabel(tr("Click in a text box, then click a field to insert it"), w));
             m_fields = new QListWidget(w);
+            m_fields->setAccessibleName(tr("Click in a text box, then click a field to insert it"));
             l->addWidget(m_fields, 1);
             connect(m_fields, &QListWidget::itemDoubleClicked, this, [this](QListWidgetItem *it) {
                 Editor *ed = m_win->editor();

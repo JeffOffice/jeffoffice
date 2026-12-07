@@ -755,6 +755,10 @@ void formatObjectDialog(QWidget *p, Editor *ed, int tab)
         return m;
     };
     auto *cellLeft = cellMargin("cellMarginLeft"), *cellRight = cellMargin("cellMarginRight"), *cellTop = cellMargin("cellMarginTop"), *cellBottom = cellMargin("cellMarginBottom");
+    cellLeft->setAccessibleName(QCoreApplication::translate("Dialogs", "Left margin"));
+    cellRight->setAccessibleName(QCoreApplication::translate("Dialogs", "Right margin"));
+    cellTop->setAccessibleName(QCoreApplication::translate("Dialogs", "Top margin"));
+    cellBottom->setAccessibleName(QCoreApplication::translate("Dialogs", "Bottom margin"));
     auto *cellRotate = new QCheckBox(QCoreApplication::translate("Dialogs", "Rotate text by 90°"), &dlg.d);
     cellRotate->setObjectName(QStringLiteral("cellRotate"));
     QMarginsF cellMargins0;

@@ -43,6 +43,7 @@ bool duplicateStepsDialog(QWidget *p, Editor *ed)
     step->setObjectName(QStringLiteral("duplicateStepColor"));
     auto *last = new ColorButton(QStringLiteral("square"), QString(), false, QString(), &d);
     last->setObjectName(QStringLiteral("duplicateLastColor"));
+    last->setAccessibleName(QCoreApplication::translate("Dialogs", "Step the fill color to"));
     last->setScheme(ed->doc()->colors);
     last->setCurrent(ColorRef::rgb(Qt::black));
     last->setPopupMode(QToolButton::InstantPopup);
