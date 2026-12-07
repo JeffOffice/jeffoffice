@@ -31,6 +31,13 @@ WordStats countWordsIn(const QTextDocument *story, int from = 0, int to = -1, bo
 QString proofingLanguageAt(WriteDoc &doc, const QTextCursor &c);
 // Gives the selected text (the text typed next, with none) the language `tag`; an empty tag takes the language the run states away, so the document's holds. The file keeps it as w:lang. One step.
 void setProofingLanguage(WriteDoc &doc, QTextCursor &c, const QString &tag);
+// The same, as the program's own guess (the language as the text is typed): the text also carries a mark, never written to a file, that says the person did not choose it, so that a paragraph typed
+// next is not given it and the program may take it back. A language chosen by hand (setProofingLanguage) takes the mark away. One step.
+void setAutomaticLanguage(WriteDoc &doc, QTextCursor &c, const QString &tag);
+// Whether the format's language is the program's own guess.
+bool automaticLanguage(const QTextCharFormat &f);
+// After Enter: the text typed next (the new paragraph's, when it is empty) is given no language the program guessed (a language the person chose goes on, as it always did). Part of Enter's step.
+void forgetAutomaticLanguage(WriteDoc &doc, QTextCursor &c);
 // Marks the selected text (the text typed next) "do not check spelling or grammar" (w:noProof), or takes the mark away. One step.
 void setNoProof(WriteDoc &doc, QTextCursor &c, bool noProof);
 // Whether all the selected text (the text typed next, with none) has the mark.

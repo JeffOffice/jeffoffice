@@ -125,6 +125,7 @@ QString proofingLanguageAt(WriteDoc &doc, const QTextCursor &c)
 QTextCharFormat withProofingLanguage(QTextCharFormat f, const QString &tag)
 {
     using office::wml::RawChild;
+    f.clearProperty(tp::AutoLanguage);   // (a language set here is the person's; the program's own guess sets the mark again, setAutomaticLanguage)
     QVector<RawChild> extra = f.hasProperty(prop::RawRPr) ? unpackRaw(storedBytes(f, prop::RawRPr)) : QVector<RawChild>();
     QByteArray element;
     for (int i = 0; i < extra.size(); ++i) {
@@ -163,6 +164,26 @@ QTextCharFormat withProofingLanguage(QTextCharFormat f, const QString &tag)
 void setProofingLanguage(WriteDoc &doc, QTextCursor &c, const QString &tag)
 {
     changeCharFormat(doc, c, [&](QTextCharFormat &f) { f = withProofingLanguage(f, tag); });
+}
+
+void setAutomaticLanguage(WriteDoc &doc, QTextCursor &c, const QString &tag)
+{
+    changeCharFormat(doc, c, [&](QTextCharFormat &f) {
+        f = withProofingLanguage(f, tag);
+        if (!tag.isEmpty()) f.setProperty(tp::AutoLanguage, true);
+    });
+}
+
+bool automaticLanguage(const QTextCharFormat &f) { return f.boolProperty(tp::AutoLanguage) && !f.stringProperty(tp::Language).isEmpty(); }
+
+void forgetAutomaticLanguage(WriteDoc &doc, QTextCursor &c)
+{
+    if (c.hasSelection() || !automaticLanguage(c.charFormat())) return;
+    c.joinPreviousEditBlock();   // (part of Enter's own step)
+    changeCharFormat(doc, c, [](QTextCharFormat &f) { f = withProofingLanguage(f, QString()); });
+    // (an empty paragraph's own character format is what the status bar and the next typed letter read)
+    if (c.block().length() <= 1 && automaticLanguage(c.blockCharFormat())) c.setBlockCharFormat(withProofingLanguage(c.blockCharFormat(), QString()));
+    c.endEditBlock();
 }
 
 void setNoProof(WriteDoc &doc, QTextCursor &c, bool noProof)

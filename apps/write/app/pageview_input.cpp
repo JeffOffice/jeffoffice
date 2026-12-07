@@ -10,6 +10,7 @@
 
 #include "core/fieldops.h"
 #include "core/autoops.h"
+#include "core/proofops.h"
 #include "core/contentcontrolops.h"
 #include "core/editops.h"
 #include "core/fieldops.h"
@@ -1071,7 +1072,10 @@ void PageView::typeKey(int key, Qt::KeyboardModifiers m)
         else {
             write::AutoOptions auto_;
             auto_.format = Settings::get().value(QStringLiteral("proof/autoformat"), true).toBool();
-            if (!write::enterAfterRule(*m_doc, m_cursor, auto_)) insertParagraph(*m_doc, m_cursor);
+            if (!write::enterAfterRule(*m_doc, m_cursor, auto_)) {
+                insertParagraph(*m_doc, m_cursor);
+                write::forgetAutomaticLanguage(*m_doc, m_cursor);   // (a paragraph made by Enter is not given a language the program guessed)
+            }
         }
         caretMoved();
         break;

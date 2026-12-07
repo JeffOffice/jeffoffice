@@ -8,11 +8,13 @@
 #include "core/spellcheck.h"
 #include "app/settings.h"
 #include "core/writedoc.h"
+#include "text/dictionaries.h"
 
 #include <QEvent>
 #include <QHideEvent>
 #include <QLabel>
 #include <QShowEvent>
+#include <QStatusBar>
 #include <QTextCursor>
 #include <QToolButton>
 
@@ -102,7 +104,10 @@ void WriteWindow::watchProofing()
     // the language of a paragraph typed in another language than the document's (Options > Proofing's choice, not while changes are tracked or the window cannot edit)
     m_langWatch = new write::LanguageWatch(m_doc.get(), this);
     m_langWatch->allowed = [this] { return m_doc && detectLanguageAsYouType() && mayEdit() && !m_doc->trackChanges(); };
-    connect(m_langWatch, &write::LanguageWatch::marked, this, [this] { updateLanguage(); });
+    connect(m_langWatch, &write::LanguageWatch::marked, this, [this](const QString &tag) {
+        statusBar()->showMessage(tr("This text is now checked as %1. Undo takes it back.").arg(dict::languageName(tag)), 6000);
+    });
+    connect(m_langWatch, &write::LanguageWatch::changed, this, [this] { updateLanguage(); });
     updateProofingPause();
     if (GrammarCheck *grammar = m_view->grammar()) connect(grammar, &GrammarCheck::changed, this, [this] { startProofTimer(); });
     m_proofTimer.start();

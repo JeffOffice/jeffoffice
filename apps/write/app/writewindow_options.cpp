@@ -223,8 +223,8 @@ QVector<OptionsPage> WriteWindow::optionsPages()
         form->addRow(f->smart);
         f->detectLanguage = new QCheckBox(QCoreApplication::translate("Dialogs", "Detect the language as you type"), page);
         f->detectLanguage->setObjectName(QStringLiteral("detectLanguage"));
-        const QString detectAbout = QCoreApplication::translate("Dialogs", "When a paragraph you type is in another language than the document's, it is marked as that language, so its spelling is checked in it. "
-                                                                           "Undo takes the mark back. Paragraphs that already have a language are left alone, and nothing is marked while changes are tracked.");
+        const QString detectAbout = QCoreApplication::translate("Dialogs", "When sentences you type are in a language other than the document's, they are marked as that language, so their spelling is checked in it. "
+                                                                           "Undo takes the mark back. Text that already has a language is left alone, and nothing is marked while changes are tracked.");
         f->detectLanguage->setToolTip(jp::plainToolTip(detectAbout));
         f->detectLanguage->setWhatsThis(jp::plainToolTip(detectAbout));
         f->detectLanguage->setAccessibleDescription(detectAbout);

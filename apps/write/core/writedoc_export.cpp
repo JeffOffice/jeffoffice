@@ -416,6 +416,17 @@ bool aTableHasItsOwnStyle(WriteDoc &doc)
     return false;
 }
 
+// Whether some text states the language it is checked in, or is marked "do not check spelling": the .rtf the program writes holds neither.
+bool aRunHasALanguageOrNoProof(WriteDoc &doc)
+{
+    for (QTextBlock b = doc.story()->begin(); b.isValid(); b = b.next())
+        for (QTextBlock::iterator it = b.begin(); !it.atEnd(); ++it) {
+            const QTextCharFormat f = it.fragment().charFormat();
+            if (!f.stringProperty(tp::Language).isEmpty() || f.boolProperty(tp::NoProof)) return true;
+        }
+    return false;
+}
+
 } // namespace
 
 QByteArray WriteDoc::toOdt(QString *error, QStringList *notes)
@@ -591,6 +602,7 @@ QByteArray WriteDoc::toRtf(QString *error, QStringList *notes)
     if (notes && !rtf.isEmpty()) {
         if (aTableHasItsOwnStyle(*this)) *notes << QCoreApplication::translate("rtf", "table styles (the tables are saved without their style)");
         if (!listStyleEntries().isEmpty()) *notes << QCoreApplication::translate("rtf", "list styles (the lists are saved without their style)");
+        if (aRunHasALanguageOrNoProof(*this)) *notes << QCoreApplication::translate("rtf", "the language text is checked in, and the \"do not check spelling\" marks (the text is saved without them)");
     }
     return rtf;
 }

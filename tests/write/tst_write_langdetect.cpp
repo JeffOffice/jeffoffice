@@ -2,11 +2,13 @@
 // caret. Every document is built here; the words are checked by the dictionaries that come with the program.
 #include "../isolatesettings.h"
 #include "app/settings.h"
+#include "app/theme.h"
 #include "app/pageview.h"
 #include "app/writeinfo.h"
 #include "app/writewindow.h"
 #include "core/appinfo.h"
 #include "core/fonts.h"
+#include "core/workthread.h"
 #include "core/langwatch.h"
 #include "core/proofops.h"
 #include "core/writedoc.h"
@@ -15,7 +17,9 @@
 #include "text/langdetect.h"
 #include "text/textprops.h"
 
+#include <QLocale>
 #include <QSignalSpy>
+#include <QStatusBar>
 #include <QTest>
 #include <QTextBlock>
 #include <QTextCursor>
@@ -70,6 +74,29 @@ QString ownLanguageOf(WriteDoc &doc, int paragraph)
     return b.isValid() && !b.begin().atEnd() ? b.begin().fragment().charFormat().stringProperty(tp::Language) : QString();
 }
 
+// The language of the character `offset` letters into the paragraph (empty: none of its own).
+QString languageAtOffset(WriteDoc &doc, int paragraph, int offset)
+{
+    QTextBlock b = doc.story()->begin();
+    for (int i = 0; i < paragraph && b.isValid(); ++i) b = b.next();
+    if (!b.isValid()) return QString();
+    QTextCursor c(doc.story());
+    c.setPosition(b.position() + offset + 1);
+    return c.charFormat().stringProperty(tp::Language);
+}
+
+// What a look finds with the dictionaries it asked for loaded (here, on this thread, as the window's own thread of the same work does).
+jp::dict::Detection detectReady(jp::dict::LanguageDetector &detector, const QString &text, const QString &current)
+{
+    using jp::dict::LanguageDetector;
+    jp::dict::Detection found = detector.detect(LanguageDetector::wordsOf(text), current);
+    for (int round = 0; round < 3 && found.more; ++round) {
+        for (const QString &code : found.wanted) jp::dict::preload(code);
+        found = detector.detect(LanguageDetector::wordsOf(text), current);
+    }
+    return found;
+}
+
 // A window with the document, quick to look (a look after 20 ms of quiet), and the caret in its last paragraph.
 struct Typing {
     WriteWindow w;
@@ -108,7 +135,12 @@ private Q_SLOTS:
         initCore();
     }
     void cleanupTestCase() { QVERIFY(jptest::settingsStayInTheRunsFolder()); }
-    void init() { setDetectLanguageAsYouType(true); }
+    void init()
+    {
+        setDetectLanguageAsYouType(true);
+        QLocale::setDefault(QLocale(QLocale::English, QLocale::UnitedKingdom));   // (the person's region is none that a language here has, so the document's decides: the same on every machine)
+    }
+    void cleanup() { QLocale::setDefault(QLocale::system()); }
 
     // The words that count: letters only, two or more, none beside a digit, the last 24 different ones.
     void theWordsThatCount()
@@ -127,33 +159,100 @@ private Q_SLOTS:
         using namespace jp::dict;
         LanguageDetector detector;
         struct Case { QString text, expected; };
-        for (const Case &c : {Case{kFrench, QStringLiteral("fr-FR")}, Case{kSpanish, QStringLiteral("es-MX")}, Case{kGerman, QStringLiteral("de-DE")}}) {
-            // (a look loads at most two dictionaries not yet loaded, so the text is looked at until each has had its turn)
-            Detection found;
-            for (int look = 0; look < 8 && found.code.isEmpty(); ++look) found = detector.detect(LanguageDetector::wordsOf(c.text), QStringLiteral("en-US"));
+        for (const Case &c : {Case{kFrench, QStringLiteral("fr-FR")}, Case{kSpanish, QStringLiteral("es-US")}, Case{kGerman, QStringLiteral("de-DE")}}) {
+            const Detection found = detectReady(detector, c.text, QStringLiteral("en-US"));
             QCOMPARE(found.code, c.expected);
             QVERIFY(found.checks <= kMostDetectChecks);
-            QVERIFY(found.loads <= kMostDetectLoads);
+            QVERIFY(found.loads <= kMostDetectLoads + 1);
         }
-        // English: the language it is in knows the words, so no other dictionary is asked (the checks are the words, once)
-        const QStringList english = LanguageDetector::wordsOf(kEnglish);
-        const Detection same = detector.detect(english, QStringLiteral("en-US"));
+        // English: no other language's little words are there, so no dictionary is asked at all (no check is made, nothing is wanted)
+        const Detection same = detector.detect(LanguageDetector::wordsOf(kEnglish), QStringLiteral("en-US"));
         QVERIFY(same.code.isEmpty());
-        QCOMPARE(same.checks, int(english.size()) + 1);   // (and the made-up word that proves the dictionary strict)
+        QCOMPARE(same.checks, 0);
+        QVERIFY(same.wanted.isEmpty());
         // a regional spelling is not another language
-        const Detection british = detector.detect(LanguageDetector::wordsOf(QStringLiteral("The colour of the neighbour's favourite theatre centre was grey today")), QStringLiteral("en-US"));
-        QVERIFY(british.code.isEmpty());
+        QVERIFY(detectReady(detector, QStringLiteral("The colour of the neighbour's favourite theatre centre was grey today"), QStringLiteral("en-US")).code.isEmpty());
         // and the other way round: American spellings in a document that is in British English stay British English
-        const Detection american = detector.detect(LanguageDetector::wordsOf(QStringLiteral("The color of the neighbor's favorite theater center was gray today")), QStringLiteral("en-GB"));
-        QVERIFY(american.code.isEmpty());
+        QVERIFY(detectReady(detector, QStringLiteral("The color of the neighbor's favorite theater center was gray today"), QStringLiteral("en-GB")).code.isEmpty());
         // fewer than six different words are never guessed from
-        QVERIFY(detector.detect(LanguageDetector::wordsOf(QStringLiteral("Bonjour tout le monde")), QStringLiteral("en-US")).code.isEmpty());
+        QVERIFY(detectReady(detector, QStringLiteral("Bonjour tout le monde"), QStringLiteral("en-US")).code.isEmpty());
         // French text in a French document stays French; French text called English by the document is French
-        QVERIFY(detector.detect(LanguageDetector::wordsOf(kFrench), QStringLiteral("fr-FR")).code.isEmpty());
+        QVERIFY(detectReady(detector, kFrench, QStringLiteral("fr-FR")).code.isEmpty());
     }
 
-    // A French paragraph typed in an English document is marked French when typing pauses: the text says it, the status bar shows it, the file keeps it as w:lang, and one Undo takes it back.
-    void aFrenchParagraphIsMarkedAndShownInTheStatusBar()
+    // A look loads no dictionary: with none loaded, a French text names the ones it wants and the count of dictionaries held does not move; the ones asked for, loaded on another thread, give the answer.
+    void aLookLoadsNothingAndNamesWhatItWants()
+    {
+        using namespace jp::dict;
+        setRootOverride(root());   // (forgets every dictionary loaded: the same start in any order of tests)
+        QCOMPARE(loadedCount(), 0);
+        LanguageDetector detector;
+        const Detection first = detector.detect(LanguageDetector::wordsOf(kFrench), QStringLiteral("en-US"));
+        QVERIFY(first.more);
+        QVERIFY(first.code.isEmpty());
+        QVERIFY(first.wanted.contains(QStringLiteral("fr-FR")));
+        QVERIFY(first.wanted.size() <= kMostDetectLoads + 1);   // (the document's own language and at most two others)
+        QCOMPARE(first.checks, 0);
+        QCOMPARE(loadedCount(), 0);
+        jp::WorkThread loader([codes = first.wanted] {
+            for (const QString &code : codes) preload(code);
+        });
+        loader.join();
+        QVERIFY(isLoaded(QStringLiteral("fr-FR")));
+        const Detection second = detector.detect(LanguageDetector::wordsOf(kFrench), QStringLiteral("en-US"));
+        QVERIFY(!second.more);
+        QCOMPARE(second.code, QStringLiteral("fr-FR"));
+    }
+
+    // The cheap first test: a paragraph with no other language's little words asks for no dictionary, whatever its words (names, places, code); one with them does.
+    void aParagraphOfNamesAsksForNoDictionary()
+    {
+        using namespace jp::dict;
+        const QString names = QStringLiteral("Anna Pierre Hans Maria Giovanni Sven Olga Ivan Carlos Hugo Marta Lena Nina Pablo Jean Luc Heinz Gerd Klaus Paris Berlin Madrid Roma");
+        LanguageDetector detector;
+        const Detection found = detector.detect(LanguageDetector::wordsOf(names), QStringLiteral("en-US"));
+        QVERIFY(found.code.isEmpty());
+        QVERIFY(!found.more);
+        QVERIFY(found.wanted.isEmpty());
+        QCOMPARE(found.checks, 0);
+        QCOMPARE(LanguageDetector::littleWordsOf(QStringLiteral("fr"), LanguageDetector::wordsOf(names)), 0);
+        QVERIFY(LanguageDetector::littleWordsOf(QStringLiteral("fr"), LanguageDetector::wordsOf(kFrench)) >= kLeastLittleWords);
+        // typed in the window: nothing is asked for and nothing loaded
+        spell(QStringLiteral("en-US"), QStringLiteral("hello"));   // (the document's own is held, as the spelling check holds it)
+        const int held = loadedCount();
+        Typing t;
+        t.type(names);
+        t.settle();
+        QVERIFY(t.w.languageWatch()->looks() >= 1);
+        QCOMPARE(t.w.languageWatch()->loadsAsked(), qint64(0));
+        QCOMPARE(loadedCount(), held);
+        QCOMPARE(t.w.languageWatch()->markedCount(), 0);
+    }
+
+    // A bare language is given the person's region when it has one, else the document's, else its usual one.
+    void aBareLanguageTakesThePersonsRegion()
+    {
+        using jp::dict::LanguageDetector;
+        QLocale::setDefault(QLocale(QLocale::Spanish, QLocale::Spain));
+        QCOMPARE(LanguageDetector::dictionaryFor(QStringLiteral("es"), QStringLiteral("en-US")), QStringLiteral("es-ES"));
+        QLocale::setDefault(QLocale(QLocale::Portuguese, QLocale::Portugal));
+        QCOMPARE(LanguageDetector::dictionaryFor(QStringLiteral("pt"), QStringLiteral("en-US")), QStringLiteral("pt-PT"));
+        QLocale::setDefault(QLocale(QLocale::Spanish, QLocale::Mexico));
+        QCOMPARE(LanguageDetector::dictionaryFor(QStringLiteral("es"), QStringLiteral("en-US")), QStringLiteral("es-MX"));
+        // no region of the person's that the language has: the document's
+        QLocale::setDefault(QLocale(QLocale::English, QLocale::UnitedKingdom));
+        QCOMPARE(LanguageDetector::dictionaryFor(QStringLiteral("es"), QStringLiteral("es-AR")), QStringLiteral("es-AR"));
+        // neither: the usual one
+        QCOMPARE(LanguageDetector::dictionaryFor(QStringLiteral("es"), QStringLiteral("en-GB")), QStringLiteral("es-MX"));
+        // and Spanish typed by a person in Spain is marked as the Spanish of Spain
+        QLocale::setDefault(QLocale(QLocale::Spanish, QLocale::Spain));
+        jp::dict::LanguageDetector detector;
+        QCOMPARE(detectReady(detector, kSpanish, QStringLiteral("en-US")).code, QStringLiteral("es-ES"));
+    }
+
+    // French typed after an English sentence is marked French when typing pauses, and only the French: the sentence before keeps the document's language. The text says it, the status bar
+    // shows it and says how to take it back, the file keeps it as w:lang, and one Undo takes it back.
+    void aFrenchSentenceIsMarkedAndShownInTheStatusBar()
     {
         Typing t;
         auto *status = t.w.findChild<QToolButton *>(QStringLiteral("languageStatus"));
@@ -163,18 +262,120 @@ private Q_SLOTS:
         QCOMPARE(ownLanguageOf(*t.w.document(), 0), QString());
         QCOMPARE(status->text(), jp::dict::languageName(QStringLiteral("en-US")));
         t.type(kFrench);
-        QTRY_COMPARE_WITH_TIMEOUT(ownLanguageOf(*t.w.document(), 0), QStringLiteral("fr-FR"), 10000);
+        QTRY_COMPARE_WITH_TIMEOUT(languageAtOffset(*t.w.document(), 0, 20), QStringLiteral("fr-FR"), 10000);
         QTRY_COMPARE(status->text(), jp::dict::languageName(QStringLiteral("fr-FR")));
         QCOMPARE(t.w.languageWatch()->markedCount(), 1);
-        QVERIFY(part(t.w.document()->toDocx(), QStringLiteral("/word/document.xml")).contains("<w:lang w:val=\"fr-FR\"/>"));
+        // (the sentence before it is the document's: "there" has no language of its own)
+        QCOMPARE(languageAtOffset(*t.w.document(), 0, 0), QString());
+        QCOMPARE(languageAtOffset(*t.w.document(), 0, 8), QString());
+        QCOMPARE(languageAtOffset(*t.w.document(), 0, 12), QString());
+        QCOMPARE(languageAtOffset(*t.w.document(), 0, 13), QStringLiteral("fr-FR"));
+        QCOMPARE(t.w.statusBar()->currentMessage(), QStringLiteral("This text is now checked as French. Undo takes it back."));
+        const QByteArray xml = part(t.w.document()->toDocx(), QStringLiteral("/word/document.xml"));
+        QVERIFY(xml.contains("<w:lang w:val=\"fr-FR\"/>"));
+        QCOMPARE(xml.count("<w:lang"), 1);
         // one step takes it back, and what is typed after is not marked again
         QVERIFY(t.w.document()->undo());
-        QCOMPARE(ownLanguageOf(*t.w.document(), 0), QString());
+        QCOMPARE(languageAtOffset(*t.w.document(), 0, 20), QString());
         const qint64 looks = t.w.languageWatch()->looks();
         t.type(QStringLiteral(" et puis nous allons dormir dans la chambre de ma soeur"));
         QTRY_VERIFY_WITH_TIMEOUT(t.w.languageWatch()->looks() > looks && !t.w.languageWatch()->pending(), 10000);
+        QCOMPARE(languageAtOffset(*t.w.document(), 0, 20), QString());
+        QCOMPARE(t.w.languageWatch()->markedCount(), 1);
+    }
+
+    // Undo's refusal holds for the paragraph for the rest of the session, however it grows or is split; the paragraph made after it is its own.
+    void anUndoneMarkHoldsHoweverTheParagraphGrows()
+    {
+        Typing t;
+        t.type(kFrench);
+        QTRY_COMPARE_WITH_TIMEOUT(t.w.languageWatch()->markedCount(), 1, 10000);
+        QVERIFY(t.w.document()->undo());
+        QCOMPARE(ownLanguageOf(*t.w.document(), 0), QString());
+        // three more sentences (the paragraph's first words come again in them: a key made of the first words changed with them)
+        t.type(QStringLiteral(" Bonjour tout le monde, nous allons manger. Ensuite nous allons dormir dans la chambre de ma soeur. Elle aime beaucoup la maison de nos parents."));
+        t.settle();
         QCOMPARE(ownLanguageOf(*t.w.document(), 0), QString());
         QCOMPARE(t.w.languageWatch()->markedCount(), 1);
+        // split in the middle: both halves keep the refusal
+        QTextCursor mid(t.w.document()->story());
+        mid.setPosition(20);
+        t.w.view()->setCursor(mid);
+        QTest::keyClick(t.w.view(), Qt::Key_Return);
+        QTextCursor end(t.w.document()->story());
+        end.movePosition(QTextCursor::End);
+        t.w.view()->setCursor(end);
+        t.type(QStringLiteral(" Nous mangeons ensemble ce soir avec toute la famille dans la maison de mes parents."));
+        t.settle();
+        QCOMPARE(ownLanguageOf(*t.w.document(), 1), QString());
+        QCOMPARE(t.w.languageWatch()->markedCount(), 1);
+        // a paragraph after it is not that paragraph: German typed there is marked
+        QTest::keyClick(t.w.view(), Qt::Key_Return);
+        t.type(kGerman);
+        QTRY_COMPARE_WITH_TIMEOUT(t.w.languageWatch()->markedCount(), 2, 10000);
+        QCOMPARE(ownLanguageOf(*t.w.document(), 2), QStringLiteral("de-DE"));
+    }
+
+    // A paragraph made by Enter in marked text does not take the program's guess with it, and English typed on after French in the same paragraph takes the mark off the English.
+    void theNextParagraphAndTheEnglishAfterAreNotMarked()
+    {
+        Typing t;
+        auto *status = t.w.findChild<QToolButton *>(QStringLiteral("languageStatus"));
+        t.type(kFrench);
+        QTRY_COMPARE_WITH_TIMEOUT(t.w.languageWatch()->markedCount(), 1, 10000);
+        QTest::keyClick(t.w.view(), Qt::Key_Return);
+        QCOMPARE(proofingLanguageAt(*t.w.document(), t.w.view()->cursor()), QStringLiteral("en-US"));
+        QTRY_COMPARE(status->text(), jp::dict::languageName(QStringLiteral("en-US")));   // (the new paragraph is in the document's language)
+        t.type(kEnglish);
+        t.settle();
+        QCOMPARE(ownLanguageOf(*t.w.document(), 0), QStringLiteral("fr-FR"));
+        QCOMPARE(ownLanguageOf(*t.w.document(), 1), QString());
+        QCOMPARE(languageAtOffset(*t.w.document(), 1, 20), QString());
+        QCOMPARE(t.w.languageWatch()->markedCount(), 1);
+        // English typed on in the same paragraph after the French: the mark comes off it
+        Typing u;
+        u.type(kFrench);
+        QTRY_COMPARE_WITH_TIMEOUT(u.w.languageWatch()->markedCount(), 1, 10000);
+        u.type(QStringLiteral(" Now we are going to eat together tonight in the house of my parents."));
+        QTRY_COMPARE_WITH_TIMEOUT(languageAtOffset(*u.w.document(), 0, int(kFrench.size()) + 20), QString(), 10000);
+        QCOMPARE(languageAtOffset(*u.w.document(), 0, 10), QStringLiteral("fr-FR"));   // (the French stays marked)
+        QVERIFY(!u.w.languageWatch()->pending());
+    }
+
+    // A language the person chose is never the program's to take back: French set by hand, English typed after it, stays as it is.
+    void aLanguageSetByHandIsNotTakenBack()
+    {
+        Typing t;
+        t.type(kFrench);
+        QTRY_COMPARE_WITH_TIMEOUT(t.w.languageWatch()->markedCount(), 1, 10000);
+        // (the person chooses the same language over all of it: it is theirs now)
+        QTextCursor all(t.w.document()->story());
+        all.select(QTextCursor::Document);
+        setProofingLanguage(*t.w.document(), all, QStringLiteral("fr-FR"));
+        QTextCursor end(t.w.document()->story());
+        end.movePosition(QTextCursor::End);
+        t.w.view()->setCursor(end);
+        t.type(QStringLiteral(" Now we are going to eat together tonight in the house of my parents."));
+        t.settle();
+        QCOMPARE(languageAtOffset(*t.w.document(), 0, int(kFrench.size()) + 20), QStringLiteral("fr-FR"));
+    }
+
+    // .rtf keeps no language: a save in it says so when text has one (marked by the program or the person), and says nothing when none has.
+    void anRtfCopyIsToldItLeavesTheLanguageOut()
+    {
+        Typing t;
+        t.type(kFrench);
+        QTRY_COMPARE_WITH_TIMEOUT(t.w.languageWatch()->markedCount(), 1, 10000);
+        QString err;
+        QStringList notes;
+        QVERIFY(!t.w.document()->toRtf(&err, &notes).isEmpty());
+        QVERIFY2(notes.join(QLatin1Char('\n')).contains(QStringLiteral("language")), qPrintable(notes.join(QLatin1Char('|'))));
+        Typing plain;
+        plain.type(kEnglish);
+        plain.settle();
+        QStringList none;
+        QVERIFY(!plain.w.document()->toRtf(&err, &none).isEmpty());
+        QVERIFY(!none.join(QLatin1Char('\n')).contains(QStringLiteral("language")));
     }
 
     // What is in the document's own language, short, or a regional spelling is left alone, and so is a paragraph that already says its language, or is marked not to be checked.
@@ -261,6 +462,47 @@ private Q_SLOTS:
         QTRY_VERIFY_WITH_TIMEOUT(french.w.languageWatch()->markedCount() == 1, 10000);
         QVERIFY(french.w.languageWatch()->mostChecks() <= jp::dict::kMostDetectChecks);
         QVERIFY(french.w.languageWatch()->mostChecks() > jp::dict::kMostDetectWords);   // (it did look at other languages)
+        // a long paragraph is read at its end, no further than the limit, and a paragraph of many sentences is judged by its last ones
+        QCOMPARE(t.w.languageWatch()->mostCharsRead(), LanguageWatch::kMostChars);
+        QString many;
+        const QStringList nouns = {QStringLiteral("chat"), QStringLiteral("chien"), QStringLiteral("jardin"), QStringLiteral("livre"), QStringLiteral("soleil"), QStringLiteral("village"), QStringLiteral("cheval"), QStringLiteral("fromage")};
+        for (int i = 0; i < 30; ++i) many += QStringLiteral("Nous allons manger avec le %1 dans la maison. ").arg(nouns.at(i % nouns.size()));
+        Typing sentences;
+        QTextCursor in(sentences.w.document()->story());
+        in.insertText(many.trimmed());
+        QTRY_COMPARE_WITH_TIMEOUT(sentences.w.languageWatch()->markedCount(), 1, 10000);
+        QCOMPARE(sentences.w.languageWatch()->mostSentencesJudged(), LanguageWatch::kMostSentences);
+    }
+
+    // The window before and after French is typed after an English sentence, when JO_SHOT_DIR names a folder.
+    void thePicture()
+    {
+        if (qEnvironmentVariableIsEmpty("JO_SHOT_DIR")) QSKIP("JO_SHOT_DIR is not set");
+        jp::applyUiTheme(1);
+        Typing t;
+        t.type(QStringLiteral("Hello there. "));
+        t.settle();
+        QTest::qWait(300);
+        const QString dir = qEnvironmentVariable("JO_SHOT_DIR");
+        t.w.grab().save(dir + QStringLiteral("/before.png"));
+        t.type(kFrench);
+        QTRY_COMPARE_WITH_TIMEOUT(t.w.languageWatch()->markedCount(), 1, 10000);
+        QTest::qWait(500);
+        t.w.grab().save(dir + QStringLiteral("/after.png"));
+    }
+
+    // A paragraph of more pieces than the limit says too much of its own to be looked at.
+    void aParagraphOfManyPiecesIsNotLooked()
+    {
+        QByteArray runs;
+        for (int i = 0; i < LanguageWatch::kMostPieces + 50; ++i)
+            runs += run(i % 2 ? "Bonjour tout le monde, nous allons manger ensemble ce soir dans la maison de mes parents. " : "Nous mangeons ensemble ce soir avec toute la famille dans la maison de mes parents. ", i % 2 ? "<w:b/>" : "");
+        Typing t(makeDocx(para(runs)));
+        t.type(QStringLiteral("x"));
+        t.settle();
+        QCOMPARE(t.w.languageWatch()->markedCount(), 0);
+        QVERIFY(t.w.languageWatch()->looks() >= 1);
+        QCOMPARE(t.w.languageWatch()->mostChecks(), 0);
     }
 };
 
