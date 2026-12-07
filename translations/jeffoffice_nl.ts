@@ -16919,12 +16919,12 @@ Open het bestand in uw e-mailprogramma, voeg geadresseerden toe en verzend het.<
         <location line="+139"/>
         <location line="+226"/>
         <location line="+286"/>
-        <location line="+1197"/>
+        <location line="+1196"/>
         <source>The file begins with instructions that this program does not allow, so it can&apos;t be read.</source>
         <translation type="unfinished">Het bestand begint met instructies die dit programma niet toestaat. Het kan daarom niet worden gelezen.</translation>
     </message>
     <message>
-        <location line="-1847"/>
+        <location line="-1846"/>
         <source>The file is damaged: it is not written as a spreadsheet file should be.</source>
         <translation type="unfinished">Het bestand is beschadigd: het is niet opgebouwd zoals een spreadsheetbestand hoort te zijn.</translation>
     </message>
@@ -16952,12 +16952,12 @@ Open het bestand in uw e-mailprogramma, voeg geadresseerden toe en verzend het.<
         <location line="+132"/>
         <location line="+226"/>
         <location line="+286"/>
-        <location line="+1218"/>
+        <location line="+1217"/>
         <source>The file has items inside items more deeply than any real file has.</source>
         <translation type="unfinished">Het bestand bevat items die dieper in elkaar zijn genest dan in een echt bestand.</translation>
     </message>
     <message>
-        <location line="-1728"/>
+        <location line="-1727"/>
         <location line="+84"/>
         <source>The part is not a list of shared strings.</source>
         <translation type="unfinished">Het onderdeel is geen lijst met gedeelde tekenreeksen.</translation>
@@ -16974,14 +16974,14 @@ Open het bestand in uw e-mailprogramma, voeg geadresseerden toe en verzend het.<
     </message>
     <message>
         <location line="+10"/>
-        <location line="+1570"/>
+        <location line="+1569"/>
         <location line="+578"/>
         <location line="+3"/>
         <source>A string is longer than any real file has.</source>
         <translation type="unfinished">Een tekenreeks is langer dan in een echt bestand.</translation>
     </message>
     <message>
-        <location line="-2000"/>
+        <location line="-1999"/>
         <location line="+247"/>
         <source>The part is not a list of styles.</source>
         <translation type="unfinished">Het onderdeel is geen lijst met stijlen.</translation>
@@ -17051,7 +17051,7 @@ Open het bestand in uw e-mailprogramma, voeg geadresseerden toe en verzend het.<
         <translation type="unfinished">De naam van een blad is langer dan in een echt bestand.</translation>
     </message>
     <message>
-        <location line="+1982"/>
+        <location line="+1981"/>
         <source>This file is a web page that was saved with an .%1 name. This program can&apos;t open that kind of file yet.</source>
         <translation type="unfinished">Dit bestand is een webpagina die is opgeslagen met de naam .%1. Dit programma kan dat soort bestanden nog niet openen.</translation>
     </message>
@@ -17068,12 +17068,12 @@ Open het bestand in uw e-mailprogramma, voeg geadresseerden toe en verzend het.<
     </message>
     <message>
         <location filename="../libs/office/sheet/chartembed.cpp" line="+119"/>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="-2267"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="-2266"/>
         <source>The sheet would take more memory to hold than any real file&apos;s does.</source>
         <translation type="unfinished">Het blad zou meer geheugen vergen dan een blad van een echt bestand.</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="+113"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="+112"/>
         <location line="+4"/>
         <source>A row is outside the sheet.</source>
         <translation type="unfinished">Een rij valt buiten het blad.</translation>
@@ -17377,7 +17377,7 @@ Open het bestand in uw e-mailprogramma, voeg geadresseerden toe en verzend het.<
         <translation type="unfinished">scenario&apos;s</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+2"/>
         <source>conditional formatting</source>
         <translation type="unfinished">voorwaardelijke opmaak</translation>
     </message>
@@ -17465,7 +17465,7 @@ Open het bestand in uw e-mailprogramma, voeg geadresseerden toe en verzend het.<
         <translation type="unfinished">grafieken</translation>
     </message>
     <message>
-        <location line="-141"/>
+        <location line="-142"/>
         <source>chart sheets (%1): this format has no sheet that is a chart, so the chart on each is left out; move it onto a worksheet to keep it</source>
         <translation type="unfinished">grafiekbladen (%1): deze indeling heeft geen blad dat een grafiek is, dus de grafiek op elk blad wordt weggelaten; verplaats de grafiek naar een werkblad om hem te behouden</translation>
     </message>
@@ -17475,7 +17475,7 @@ Open het bestand in uw e-mailprogramma, voeg geadresseerden toe en verzend het.<
         <translation type="unfinished">bladen die dialoogvensters of macro&apos;s zijn (%1)</translation>
     </message>
     <message>
-        <location line="+101"/>
+        <location line="+102"/>
         <source>formulas that fill the cells beside them (each is saved with the values it gave)</source>
         <translation type="unfinished">formules die de cellen ernaast vullen (elk wordt opgeslagen met de waarden die het heeft opgeleverd)</translation>
     </message>
@@ -17616,7 +17616,7 @@ Open het bestand in uw e-mailprogramma, voeg geadresseerden toe en verzend het.<
         <translation type="unfinished">Een formule wordt gedeeld door andere cellen en wordt gelezen waar die cellen staan.</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/odssave.cpp" line="+236"/>
+        <location filename="../libs/office/sheet/odssave.cpp" line="+238"/>
         <location filename="../libs/office/sheet/xlssave.cpp" line="+237"/>
         <source>%1 formulas the format cannot hold (they keep the value they came to)</source>
         <translation type="unfinished">%1 formules die de indeling niet kan bevatten (ze behouden hun berekende waarde)</translation>
@@ -17627,8 +17627,8 @@ Open het bestand in uw e-mailprogramma, voeg geadresseerden toe en verzend het.<
         <translation type="unfinished">wat-als-gegevenstabellen (de cellen behouden hun getallen)</translation>
     </message>
     <message>
-        <location line="+783"/>
-        <location line="+461"/>
+        <location line="+784"/>
+        <location line="+574"/>
         <location line="+44"/>
         <location filename="../libs/office/sheet/xlssave.cpp" line="-38"/>
         <location line="+830"/>
@@ -17637,7 +17637,7 @@ Open het bestand in uw e-mailprogramma, voeg geadresseerden toe en verzend het.<
         <translation type="unfinished">Het opslaan is gestopt.</translation>
     </message>
     <message>
-        <location line="-500"/>
+        <location line="-613"/>
         <source>the sheets after %1 (the document would be larger than any program reads)</source>
         <translation type="unfinished">de bladen na %1 (het document zou groter worden dan enig programma kan lezen)</translation>
     </message>
@@ -17653,7 +17653,27 @@ Open het bestand in uw e-mailprogramma, voeg geadresseerden toe en verzend het.<
         <translation type="unfinished">%1 cellen boven de limiet voor cellen in een kopie</translation>
     </message>
     <message>
-        <location line="+85"/>
+        <location line="+107"/>
+        <source>conditional formats of a kind this file cannot say (a rule of standard deviations, or a kind of date it has no name for)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>conditional formats whose formula this kind of file cannot write</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>conditional formats set on whole columns or whole rows</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>number formats in the look of a conditional format</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+88"/>
         <source>data validation rules that use a cell reference this kind of file cannot write</source>
         <translation type="unfinished"></translation>
     </message>
@@ -83188,7 +83208,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
 <context>
     <name>jp::office::sheet::Ods</name>
     <message>
-        <location filename="../libs/office/sheet/ods.cpp" line="+85"/>
+        <location filename="../libs/office/sheet/ods.cpp" line="+86"/>
         <source>Part of the file has more settings on one item than any real file has, so it can&apos;t be read.</source>
         <translation type="unfinished">Een deel van het bestand heeft meer instellingen voor één item dan in een echt bestand mogelijk is en kan daarom niet worden gelezen.</translation>
     </message>
@@ -83205,37 +83225,39 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
     <message>
         <location line="+1"/>
         <location line="+68"/>
-        <location line="+1170"/>
-        <location line="+43"/>
+        <location line="+1237"/>
+        <location line="+48"/>
+        <location line="+177"/>
         <location line="+105"/>
         <location line="+268"/>
         <source>The file begins with instructions that this program does not allow, so it can&apos;t be read.</source>
         <translation type="unfinished">Het bestand begint met instructies die dit programma niet toestaat en kan daarom niet worden gelezen.</translation>
     </message>
     <message>
-        <location line="-1653"/>
+        <location line="-1902"/>
         <source>The file is damaged: it is not written as a spreadsheet file should be.</source>
         <translation type="unfinished">Het bestand is beschadigd: het is niet opgebouwd zoals een spreadsheetbestand hoort te zijn.</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+943"/>
+        <location line="+951"/>
         <location line="+22"/>
         <source>The file is damaged, or its parts come to more than this program reads.</source>
         <translation type="unfinished">Het bestand is beschadigd of de onderdelen ervan zijn groter dan dit programma kan lezen.</translation>
     </message>
     <message>
-        <location line="-914"/>
-        <location line="+1691"/>
-        <location filename="../libs/office/sheet/odsstyles.cpp" line="+625"/>
+        <location line="-922"/>
+        <location line="+1940"/>
+        <location filename="../libs/office/sheet/odsstyles.cpp" line="+682"/>
         <source>The read was stopped.</source>
         <translation type="unfinished">Het lezen is gestopt.</translation>
     </message>
     <message>
-        <location line="-1688"/>
-        <location line="+1162"/>
+        <location line="-1937"/>
+        <location line="+1229"/>
         <location line="+22"/>
-        <location line="+43"/>
+        <location line="+61"/>
+        <location line="+164"/>
         <location line="+67"/>
         <location line="+115"/>
         <location line="+138"/>
@@ -83243,21 +83265,21 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">Het bestand bevat items die dieper in elkaar zijn genest dan in een echt bestand.</translation>
     </message>
     <message>
-        <location line="-1530"/>
-        <location line="+1122"/>
+        <location line="-1779"/>
+        <location line="+1189"/>
         <location line="+12"/>
         <source>The file is damaged.</source>
         <translation type="unfinished">Het bestand is beschadigd.</translation>
     </message>
     <message>
-        <location line="-1088"/>
-        <location line="+161"/>
-        <location line="+25"/>
+        <location line="-1155"/>
+        <location line="+162"/>
+        <location line="+26"/>
         <source>The file has more styles than any real file has.</source>
         <translation type="unfinished">Het bestand bevat meer stijlen dan een echt bestand.</translation>
     </message>
     <message>
-        <location line="-185"/>
+        <location line="-187"/>
         <source>The file has number formats made of more parts than any real file has.</source>
         <translation type="unfinished">Het bestand bevat getalnotaties met meer onderdelen dan in een echt bestand.</translation>
     </message>
@@ -83272,12 +83294,12 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">De werkmap bevat meer namen dan een echt bestand.</translation>
     </message>
     <message>
-        <location line="+123"/>
+        <location line="+124"/>
         <source>The file names more fonts than any real file does.</source>
         <translation type="unfinished">Het bestand noemt meer lettertypen dan een echt bestand.</translation>
     </message>
     <message>
-        <location line="+644"/>
+        <location line="+651"/>
         <source>The spreadsheet is larger than this program reads.</source>
         <translation type="unfinished">De spreadsheet is groter dan dit programma kan lezen.</translation>
     </message>
@@ -83329,7 +83351,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">Het bestand is beschadigd: de bladen zijn niet van elkaar te onderscheiden.</translation>
     </message>
     <message>
-        <location line="+119"/>
+        <location line="+177"/>
         <source>charts</source>
         <translation type="unfinished">grafieken</translation>
     </message>
@@ -83354,12 +83376,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">macro&apos;s</translation>
     </message>
     <message>
-        <location line="+1"/>
-        <source>conditional formats</source>
-        <translation type="unfinished">voorwaardelijke opmaak</translation>
-    </message>
-    <message>
-        <location line="+1268"/>
+        <location line="+1456"/>
         <source>data validation rules this program cannot keep (for example a limit with no number, or a typed list with a comma in an item), which are left out</source>
         <translation type="unfinished"></translation>
     </message>
@@ -83369,17 +83386,32 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <location line="+8"/>
+        <source>conditional format rules this program cannot keep (for example a kind of rule it does not have, a style it cannot find, or a formula it cannot convert), which are left out</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>conditional formats beyond the number a sheet can hold, which are left out</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <location line="+2"/>
         <source>data validation rules with a message longer than a rule keeps (a title keeps its first %1 characters, a message its first %2), which are cut</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-978"/>
+        <location line="-992"/>
         <source>The sheet has more columns defined than any real file has.</source>
         <translation type="unfinished">Het blad heeft meer gedefinieerde kolommen dan een echt bestand.</translation>
     </message>
     <message>
-        <location line="+233"/>
+        <location line="-476"/>
+        <source>conditional formats saved the older way (inside each cell&apos;s style)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+709"/>
         <location line="+49"/>
         <location line="+6"/>
         <source>A text in this file is longer than any real file&apos;s.</source>
@@ -83401,7 +83433,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">Het blad heeft meer afzonderlijk ingestelde rijen dan een echt bestand.</translation>
     </message>
     <message>
-        <location line="+166"/>
+        <location line="+167"/>
         <source>Only the first %1 notes on a sheet are kept.</source>
         <translation type="unfinished">Alleen de eerste %1 notities op een blad worden bewaard.</translation>
     </message>
@@ -83420,7 +83452,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">tekenobjecten boven het maximum van %1 per werkblad</translation>
     </message>
     <message>
-        <location line="+136"/>
+        <location line="+139"/>
         <source>There is no such sheet.</source>
         <translation type="unfinished">Dit blad bestaat niet.</translation>
     </message>
@@ -83683,10 +83715,10 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <location line="+47"/>
         <location line="+261"/>
         <location line="+97"/>
-        <location filename="../libs/office/sheet/xlsxbase.cpp" line="+1086"/>
+        <location filename="../libs/office/sheet/xlsxbase.cpp" line="+1098"/>
         <location line="+111"/>
         <location line="+28"/>
-        <location filename="../libs/office/sheet/xlsxsave.cpp" line="+2843"/>
+        <location filename="../libs/office/sheet/xlsxsave.cpp" line="+2853"/>
         <location line="+1794"/>
         <location line="+63"/>
         <source>The save was stopped.</source>
@@ -83721,13 +83753,13 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">Het blad kan niet worden opgeslagen.</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/xlsxsave.cpp" line="-4475"/>
+        <location filename="../libs/office/sheet/xlsxsave.cpp" line="-4485"/>
         <location line="+21"/>
         <source>The shared strings part is not in the form this program changes.</source>
         <translation type="unfinished">Het onderdeel met gedeelde tekenreeksen heeft niet de vorm die dit programma kan wijzigen.</translation>
     </message>
     <message>
-        <location line="+453"/>
+        <location line="+463"/>
         <source>The styles part is not in the form this program changes.</source>
         <translation type="unfinished">Het onderdeel met stijlen heeft niet de vorm die dit programma kan wijzigen.</translation>
     </message>

@@ -16868,7 +16868,7 @@ Buka di program email Anda, tambahkan penerima, lalu kirim.</translation>
 <context>
     <name>Sheet</name>
     <message>
-        <location filename="../libs/office/sheet/odssave.cpp" line="+236"/>
+        <location filename="../libs/office/sheet/odssave.cpp" line="+238"/>
         <location filename="../libs/office/sheet/xlssave.cpp" line="+237"/>
         <source>%1 formulas the format cannot hold (they keep the value they came to)</source>
         <translation type="unfinished">%1 formula yang tidak dapat disimpan dalam format ini (nilainya tetap seperti nilai yang dihasilkan)</translation>
@@ -16879,8 +16879,8 @@ Buka di program email Anda, tambahkan penerima, lalu kirim.</translation>
         <translation type="unfinished">tabel data what-if (sel-selnya tetap menyimpan angka yang dimilikinya)</translation>
     </message>
     <message>
-        <location line="+783"/>
-        <location line="+461"/>
+        <location line="+784"/>
+        <location line="+574"/>
         <location line="+44"/>
         <location filename="../libs/office/sheet/xlssave.cpp" line="-38"/>
         <location line="+830"/>
@@ -16889,7 +16889,7 @@ Buka di program email Anda, tambahkan penerima, lalu kirim.</translation>
         <translation type="unfinished">Penyimpanan dihentikan.</translation>
     </message>
     <message>
-        <location line="-500"/>
+        <location line="-613"/>
         <source>the sheets after %1 (the document would be larger than any program reads)</source>
         <translation type="unfinished">lembar setelah %1 (dokumen akan lebih besar daripada yang dapat dibaca program mana pun)</translation>
     </message>
@@ -16905,7 +16905,27 @@ Buka di program email Anda, tambahkan penerima, lalu kirim.</translation>
         <translation type="unfinished">%1 sel melebihi batas sel dalam salinan</translation>
     </message>
     <message>
-        <location line="+85"/>
+        <location line="+107"/>
+        <source>conditional formats of a kind this file cannot say (a rule of standard deviations, or a kind of date it has no name for)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>conditional formats whose formula this kind of file cannot write</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>conditional formats set on whole columns or whole rows</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>number formats in the look of a conditional format</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+88"/>
         <source>data validation rules that use a cell reference this kind of file cannot write</source>
         <translation type="unfinished"></translation>
     </message>
@@ -16971,7 +16991,7 @@ Buka di program email Anda, tambahkan penerima, lalu kirim.</translation>
         <translation type="unfinished">skenario</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+2"/>
         <source>conditional formatting</source>
         <translation type="unfinished">pemformatan bersyarat</translation>
     </message>
@@ -17024,7 +17044,7 @@ Buka di program email Anda, tambahkan penerima, lalu kirim.</translation>
         <translation type="unfinished">bagan</translation>
     </message>
     <message>
-        <location line="-141"/>
+        <location line="-142"/>
         <source>chart sheets (%1): this format has no sheet that is a chart, so the chart on each is left out; move it onto a worksheet to keep it</source>
         <translation type="unfinished">lembar bagan (%1): format ini tidak memiliki lembar yang berupa bagan, jadi bagan pada setiap lembar tidak disertakan; pindahkan ke lembar kerja untuk menyimpannya</translation>
     </message>
@@ -17039,7 +17059,7 @@ Buka di program email Anda, tambahkan penerima, lalu kirim.</translation>
         <translation type="unfinished">perhitungan diatur secara manual atau tanpa tabel data</translation>
     </message>
     <message>
-        <location line="+16"/>
+        <location line="+17"/>
         <source>data bars, color scales, and icon sets</source>
         <translation type="unfinished">batang data, skala warna, dan set ikon</translation>
     </message>
@@ -17088,7 +17108,7 @@ Buka di program email Anda, tambahkan penerima, lalu kirim.</translation>
     </message>
     <message>
         <location line="-10"/>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="+3147"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="+3146"/>
         <location filename="../libs/office/sheet/xls.cpp" line="+2"/>
         <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="+44"/>
         <location filename="../apps/crunch/app/oldformat.cpp" line="+38"/>
@@ -17176,7 +17196,7 @@ Buka di program email Anda, tambahkan penerima, lalu kirim.</translation>
         <translation type="unfinished">Berkas rusak, atau diubah setelah dilindungi: isinya yang dilindungi tidak dapat dibaca.</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="-3074"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="-3073"/>
         <source>Part of the file has more settings on one item than any real file has, so it can&apos;t be read.</source>
         <translation type="unfinished">Sebagian berkas memiliki lebih banyak pengaturan pada satu item daripada berkas nyata mana pun, sehingga tidak dapat dibaca.</translation>
     </message>
@@ -17195,12 +17215,12 @@ Buka di program email Anda, tambahkan penerima, lalu kirim.</translation>
         <location line="+139"/>
         <location line="+226"/>
         <location line="+286"/>
-        <location line="+1197"/>
+        <location line="+1196"/>
         <source>The file begins with instructions that this program does not allow, so it can&apos;t be read.</source>
         <translation type="unfinished">Berkas dimulai dengan instruksi yang tidak diizinkan program ini, sehingga tidak dapat dibaca.</translation>
     </message>
     <message>
-        <location line="-1847"/>
+        <location line="-1846"/>
         <source>The file is damaged: it is not written as a spreadsheet file should be.</source>
         <translation type="unfinished">Berkas rusak: tidak ditulis sebagaimana mestinya sebuah berkas lembar kerja.</translation>
     </message>
@@ -17228,12 +17248,12 @@ Buka di program email Anda, tambahkan penerima, lalu kirim.</translation>
         <location line="+132"/>
         <location line="+226"/>
         <location line="+286"/>
-        <location line="+1218"/>
+        <location line="+1217"/>
         <source>The file has items inside items more deeply than any real file has.</source>
         <translation type="unfinished">Berkas memiliki item di dalam item lebih dalam daripada berkas nyata mana pun.</translation>
     </message>
     <message>
-        <location line="-1728"/>
+        <location line="-1727"/>
         <location line="+84"/>
         <source>The part is not a list of shared strings.</source>
         <translation type="unfinished">Bagian ini bukan daftar string bersama.</translation>
@@ -17250,14 +17270,14 @@ Buka di program email Anda, tambahkan penerima, lalu kirim.</translation>
     </message>
     <message>
         <location line="+10"/>
-        <location line="+1570"/>
+        <location line="+1569"/>
         <location line="+578"/>
         <location line="+3"/>
         <source>A string is longer than any real file has.</source>
         <translation type="unfinished">Sebuah string lebih panjang daripada string dalam berkas nyata mana pun.</translation>
     </message>
     <message>
-        <location line="-2000"/>
+        <location line="-1999"/>
         <location line="+247"/>
         <source>The part is not a list of styles.</source>
         <translation type="unfinished">Bagian ini bukan daftar gaya.</translation>
@@ -17327,7 +17347,7 @@ Buka di program email Anda, tambahkan penerima, lalu kirim.</translation>
         <translation type="unfinished">Nama sebuah lembar lebih panjang daripada file nyata mana pun.</translation>
     </message>
     <message>
-        <location line="+1982"/>
+        <location line="+1981"/>
         <source>This file is a web page that was saved with an .%1 name. This program can&apos;t open that kind of file yet.</source>
         <translation type="unfinished">Berkas ini adalah halaman web yang disimpan dengan nama .%1. Program ini belum dapat membuka jenis berkas tersebut.</translation>
     </message>
@@ -17338,12 +17358,12 @@ Buka di program email Anda, tambahkan penerima, lalu kirim.</translation>
     </message>
     <message>
         <location filename="../libs/office/sheet/chartembed.cpp" line="+119"/>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="-1914"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="-1913"/>
         <source>The sheet would take more memory to hold than any real file&apos;s does.</source>
         <translation type="unfinished">Lembar ini akan membutuhkan lebih banyak memori untuk disimpan daripada file nyata mana pun.</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="+113"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="+112"/>
         <location line="+4"/>
         <source>A row is outside the sheet.</source>
         <translation type="unfinished">Sebuah baris berada di luar lembar.</translation>
@@ -83062,7 +83082,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
 <context>
     <name>jp::office::sheet::Ods</name>
     <message>
-        <location filename="../libs/office/sheet/ods.cpp" line="+85"/>
+        <location filename="../libs/office/sheet/ods.cpp" line="+86"/>
         <source>Part of the file has more settings on one item than any real file has, so it can&apos;t be read.</source>
         <translation type="unfinished">Sebagian berkas memiliki lebih banyak pengaturan pada satu item daripada berkas nyata mana pun, sehingga tidak dapat dibaca.</translation>
     </message>
@@ -83079,37 +83099,39 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     <message>
         <location line="+1"/>
         <location line="+68"/>
-        <location line="+1170"/>
-        <location line="+43"/>
+        <location line="+1237"/>
+        <location line="+48"/>
+        <location line="+177"/>
         <location line="+105"/>
         <location line="+268"/>
         <source>The file begins with instructions that this program does not allow, so it can&apos;t be read.</source>
         <translation type="unfinished">Berkas diawali dengan instruksi yang tidak diizinkan program ini, sehingga tidak dapat dibaca.</translation>
     </message>
     <message>
-        <location line="-1653"/>
+        <location line="-1902"/>
         <source>The file is damaged: it is not written as a spreadsheet file should be.</source>
         <translation type="unfinished">Berkas rusak: tidak ditulis sebagaimana mestinya sebuah berkas lembar kerja.</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+943"/>
+        <location line="+951"/>
         <location line="+22"/>
         <source>The file is damaged, or its parts come to more than this program reads.</source>
         <translation type="unfinished">Berkas rusak, atau bagiannya melebihi yang dapat dibaca program ini.</translation>
     </message>
     <message>
-        <location line="-914"/>
-        <location line="+1691"/>
-        <location filename="../libs/office/sheet/odsstyles.cpp" line="+625"/>
+        <location line="-922"/>
+        <location line="+1940"/>
+        <location filename="../libs/office/sheet/odsstyles.cpp" line="+682"/>
         <source>The read was stopped.</source>
         <translation type="unfinished">Pembacaan dihentikan.</translation>
     </message>
     <message>
-        <location line="-1688"/>
-        <location line="+1162"/>
+        <location line="-1937"/>
+        <location line="+1229"/>
         <location line="+22"/>
-        <location line="+43"/>
+        <location line="+61"/>
+        <location line="+164"/>
         <location line="+67"/>
         <location line="+115"/>
         <location line="+138"/>
@@ -83117,21 +83139,21 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Berkas memiliki item di dalam item yang lebih dalam daripada berkas nyata mana pun.</translation>
     </message>
     <message>
-        <location line="-1530"/>
-        <location line="+1122"/>
+        <location line="-1779"/>
+        <location line="+1189"/>
         <location line="+12"/>
         <source>The file is damaged.</source>
         <translation type="unfinished">Berkas rusak.</translation>
     </message>
     <message>
-        <location line="-1088"/>
-        <location line="+161"/>
-        <location line="+25"/>
+        <location line="-1155"/>
+        <location line="+162"/>
+        <location line="+26"/>
         <source>The file has more styles than any real file has.</source>
         <translation type="unfinished">Berkas memiliki lebih banyak gaya daripada berkas nyata mana pun.</translation>
     </message>
     <message>
-        <location line="-185"/>
+        <location line="-187"/>
         <source>The file has number formats made of more parts than any real file has.</source>
         <translation type="unfinished">Berkas memiliki format angka yang terdiri atas lebih banyak bagian daripada berkas nyata mana pun.</translation>
     </message>
@@ -83146,12 +83168,12 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Buku kerja memiliki lebih banyak nama daripada berkas nyata mana pun.</translation>
     </message>
     <message>
-        <location line="+123"/>
+        <location line="+124"/>
         <source>The file names more fonts than any real file does.</source>
         <translation type="unfinished">Berkas mencantumkan lebih banyak font daripada berkas nyata mana pun.</translation>
     </message>
     <message>
-        <location line="+644"/>
+        <location line="+651"/>
         <source>The spreadsheet is larger than this program reads.</source>
         <translation type="unfinished">Lembar kerja ini lebih besar daripada yang dapat dibaca program ini.</translation>
     </message>
@@ -83203,7 +83225,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Berkas rusak: lembarnya tidak dapat dibedakan satu sama lain.</translation>
     </message>
     <message>
-        <location line="+119"/>
+        <location line="+177"/>
         <source>charts</source>
         <translation type="unfinished">bagan</translation>
     </message>
@@ -83228,12 +83250,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">makro</translation>
     </message>
     <message>
-        <location line="+1"/>
-        <source>conditional formats</source>
-        <translation type="unfinished">format bersyarat</translation>
-    </message>
-    <message>
-        <location line="+1268"/>
+        <location line="+1456"/>
         <source>data validation rules this program cannot keep (for example a limit with no number, or a typed list with a comma in an item), which are left out</source>
         <translation type="unfinished"></translation>
     </message>
@@ -83243,17 +83260,32 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <location line="+8"/>
+        <source>conditional format rules this program cannot keep (for example a kind of rule it does not have, a style it cannot find, or a formula it cannot convert), which are left out</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>conditional formats beyond the number a sheet can hold, which are left out</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <location line="+2"/>
         <source>data validation rules with a message longer than a rule keeps (a title keeps its first %1 characters, a message its first %2), which are cut</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-978"/>
+        <location line="-992"/>
         <source>The sheet has more columns defined than any real file has.</source>
         <translation type="unfinished">Lembar ini memiliki lebih banyak kolom yang ditentukan daripada file mana pun yang sebenarnya.</translation>
     </message>
     <message>
-        <location line="+233"/>
+        <location line="-476"/>
+        <source>conditional formats saved the older way (inside each cell&apos;s style)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+709"/>
         <location line="+49"/>
         <location line="+6"/>
         <source>A text in this file is longer than any real file&apos;s.</source>
@@ -83275,7 +83307,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Lembar ini memiliki lebih banyak baris yang dipisahkan daripada file mana pun yang sebenarnya.</translation>
     </message>
     <message>
-        <location line="+166"/>
+        <location line="+167"/>
         <source>Only the first %1 notes on a sheet are kept.</source>
         <translation type="unfinished">Hanya %1 catatan pertama pada lembar yang disimpan.</translation>
     </message>
@@ -83293,7 +83325,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">objek gambar melebihi %1 yang boleh dimiliki sebuah lembar</translation>
     </message>
     <message>
-        <location line="+136"/>
+        <location line="+139"/>
         <source>There is no such sheet.</source>
         <translation type="unfinished">Lembar tersebut tidak ada.</translation>
     </message>
@@ -83586,10 +83618,10 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <location line="+47"/>
         <location line="+261"/>
         <location line="+97"/>
-        <location filename="../libs/office/sheet/xlsxbase.cpp" line="+1086"/>
+        <location filename="../libs/office/sheet/xlsxbase.cpp" line="+1098"/>
         <location line="+111"/>
         <location line="+28"/>
-        <location filename="../libs/office/sheet/xlsxsave.cpp" line="+2843"/>
+        <location filename="../libs/office/sheet/xlsxsave.cpp" line="+2853"/>
         <location line="+1794"/>
         <location line="+63"/>
         <source>The save was stopped.</source>
@@ -83644,13 +83676,13 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Bagan lembar berubah saat buku kerja sedang disimpan.</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/xlsxsave.cpp" line="-4475"/>
+        <location filename="../libs/office/sheet/xlsxsave.cpp" line="-4485"/>
         <location line="+21"/>
         <source>The shared strings part is not in the form this program changes.</source>
         <translation type="unfinished">Bagian string bersama tidak dalam bentuk yang diubah program ini.</translation>
     </message>
     <message>
-        <location line="+453"/>
+        <location line="+463"/>
         <source>The styles part is not in the form this program changes.</source>
         <translation type="unfinished">Bagian gaya tidak dalam bentuk yang diubah program ini.</translation>
     </message>
