@@ -58,6 +58,8 @@ public:
     void documentReplaced();
     // How many times a story has been searched for a match (a count for tests of the work a search up does).
     int scansMade() const { return m_scans; }
+    // How many times the words of a text box have been read from the document for the search (for tests of the work a change does: one box read again, not all of them).
+    int boxReads() const { return m_boxReads; }
     // How many times the count has been made again (for tests that wait for a refresh to have come).
     int refreshesRun() const { return m_refreshesRun; }
     static constexpr int kMostMatches = 20000;
@@ -144,14 +146,34 @@ private:
     bool searchStory(QTextDocument *story, int from, QTextCursor *found, QString *problem);
     // The text boxes and shapes of the text that hold words, in the order of the text, each with its words as the editor takes them (made once for each state of the text, and kept).
     struct BoxWords {
-        int position = 0;                  // the drawing's place in the text
+        int position = 0;                  // the drawing's place in its story
+        QTextDocument *owner = nullptr;    // the header or footer the box is in; none for the text
         std::unique_ptr<QTextDocument> story;
         QVector<int> starts;               // where the matches of the search begin (made by the count)
+        quint64 made = 0, countedMade = 0;  // which reading of the words this is, and which one `starts` was made from
+        QString countedKey;
     };
     const std::vector<BoxWords> &boxStories();
     void dropBoxStories();
     void countBoxMatches();
+    QVector<QTextDocument *> headersAndFooters();
+    // The words of the box the editor shows are those of the editor (what is typed is searched at once); the box is read again only when they have changed.
+    void syncOpenBox();
+    // Whether the boxes held are those of the text now (nothing edited since), and, after the one box a change was made to, the reading of that box made again instead of all of them.
+    bool boxesAreCurrent();
+    void boxesNowCurrent();
+    void readBoxAgain(QTextDocument *owner, int position);
+    void collectBoxes(QTextDocument *owner, QTextDocument *story);
+    // The note under the count that says what a search of text boxes does not reach.
+    QString notSearchedNote() const;
+    QString withNotes(const QString &text) const;
+    QString stepKey(int total) const;
     bool leaveBox();
+    // Replace in the text box of a header or footer whose match is shown: true when Replace stops there (and has said why), false when it goes on to the next match.
+    bool replaceInShownHeaderBox();
+    // The swap of one match in one box's words (the box is in `owner`, a header or footer, or in the text when that is null): 0 done, 1 stopped (the status says why), -1 the words are not a match.
+    int swapInBox(QTextDocument *owner, int position, int start, int end, bool verify, int *length);
+    bool headerBoxShown() const;
     // Replace in the text box whose words are being edited: true when Replace stops there (and has said why), false when it goes on to the next match.
     bool replaceInOpenBox();
     QString whereIs(QTextDocument *story, int page);
@@ -176,16 +198,30 @@ private:
     int applyPlan(const Plan &plan);
     int replaceInStory(QTextDocument *story, QString *problem, StoryWords *given = nullptr, bool onlyLook = false);
     int replaceInTextBoxes(QString *problem, int *tooLarge, bool onlyLook = false);
+    int replaceInBoxesOf(QTextDocument *owner, QString *problem, int *tooLarge, bool onlyLook, int *boxes);
     bool m_boxesStopped = false;
     bool isMatchAt(StoryWords *text, int from, int to);
     bool selectionIsMatch();
     static bool holdsMark(const QString &plain, int from, int to);
     static bool holdsMark(const QString &plain, const QTextCursor &match);
     WriteWindow *m_win;
-    int m_scans = 0, m_refreshesRun = 0;
+    int m_scans = 0, m_refreshesRun = 0, m_boxReads = 0;
     std::vector<BoxWords> m_boxStories;
     QPointer<QTextDocument> m_boxesOf;
-    int m_boxesRevision = -1, m_boxMatches = 0, m_formatSerial = 0;
+    QVector<QPair<const QTextDocument *, int>> m_boxSides;   // the headers and footers the boxes were read from, and their revisions then
+    int m_boxesRevision = -1, m_boxMatches = 0, m_formatSerial = 0, m_notSearched = 0;
+    quint64 m_boxSerial = 0;
+    // The editor of a box whose words were last read into the boxes held: its document, the box, and the document's revision then.
+    QPointer<QTextDocument> m_editorSeen, m_editorWatched;
+    int m_editorSeenAt = -1, m_editorSeenRevision = -1;
+    // The match shown in a text box of a header or footer (the box is selected there, since its words can't be opened for typing).
+    struct HeaderBoxMatch {
+        QPointer<QTextDocument> owner;
+        int position = -1, from = 0, to = 0;
+    } m_headerBox;
+    // What the status says while Find Next steps ("Match i of N"): kept through the counts made again for the same text and search.
+    int m_stepIndex = 0;
+    QString m_stepKey;
     bool m_boxesCut = false;   // (more boxes than kMostBoxesSearched: the rest are not searched)
     QString m_boxCountKey;
     bool m_kept = false;   // the pane is closed and its bands are still shown

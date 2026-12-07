@@ -974,6 +974,10 @@ void WriteFindPane::refreshMatches()
         }
         if (m_matches.size() < kMostMatches) countBoxMatches();
         else m_boxMatches = 0;
+        if (QTextDocument *typed = m_win->view()->shapeEditor() ? m_win->view()->shapeEditor()->document() : nullptr; typed != m_editorWatched) {   // (the words typed in an open box are counted as they are typed)
+            m_editorWatched = typed;
+            if (typed) connect(typed, &QTextDocument::contentsChanged, m_refresh, qOverload<>(&QTimer::start));
+        }
         if (text->story() != m_watched) {
             m_watched = text->story();
             connect(text->story(), &QTextDocument::contentsChanged, this, [this] { m_keepNotice = false; });
@@ -989,7 +993,35 @@ void WriteFindPane::refreshMatches()
     else if (total == 1) m_status->setText(tr("1 match"));
     else if (total >= kMostMatches) m_status->setText(tr("%1 or more matches").arg(kMostMatches));
     else m_status->setText(tr("%1 matches").arg(total));
-    if (searching() && patternError.isEmpty() && m_boxesCut) m_status->setText(m_status->text() + QLatin1Char(' ') + tr("Only the first %1 text boxes were searched.").arg(kMostBoxesSearched));
+    // (While Find Next steps through the matches the status says which one it is at: a count made again for the same search leaves that as it is.)
+    if (searching() && patternError.isEmpty() && total > 0 && total < kMostMatches && m_stepIndex > 0 && m_stepKey == stepKey(total)) m_status->setText(tr("Match %1 of %2").arg(m_stepIndex).arg(total));
+    if (searching() && patternError.isEmpty()) m_status->setText(withNotes(m_status->text()));
+}
+
+// What a step's "Match i of N" is good for: the search, the text it was made in, and the count.
+QString WriteFindPane::stepKey(int total) const
+{
+    write::WriteDoc *doc = m_win->document();
+    return QStringLiteral("%1|%2|%3").arg(searchSignature()).arg(doc && doc->story() ? doc->story()->revision() : -1).arg(total);
+}
+
+// What a search of text boxes leaves out, in one line under the count (the text boxes past the most that are searched, and text in groups, linked boxes, and tables in boxes).
+QString WriteFindPane::notSearchedNote() const
+{
+    QStringList kinds;
+    if (m_notSearched & write::NotSearchedGroup) kinds << tr("grouped shapes");
+    if (m_notSearched & write::NotSearchedLinked) kinds << tr("linked text boxes");
+    if (m_notSearched & write::NotSearchedTable) kinds << tr("tables inside text boxes");
+    QString note;
+    if (m_boxesCut) note = tr("Only the first %1 text boxes were searched.").arg(kMostBoxesSearched);
+    if (!kinds.isEmpty()) note += (note.isEmpty() ? QString() : QStringLiteral(" ")) + tr("Text in %1 was not searched.").arg(QLocale().createSeparatedList(kinds));
+    return note;
+}
+
+QString WriteFindPane::withNotes(const QString &text) const
+{
+    const QString note = notSearchedNote();
+    return note.isEmpty() ? text : text + QLatin1Char('\n') + note;
 }
 
 WriteFindPane::~WriteFindPane()
@@ -1134,25 +1166,49 @@ bool WriteFindPane::replaceInOpenBox()
     const int start = sel.selectionStart(), end = sel.selectionEnd();
     const bool wasEmpty = !sel.hasSelection();
     // The words typed in the box go in the document first; the swap is then made in the box as the document has it, with Track Changes as for Replace All.
-    if (!view->endShapeTextEdit(true)) return true;
+    if (!leaveBox()) return true;
+    int length = 0;
+    if (swapInBox(nullptr, position, start, end, false, &length) != 0) return true;
+    // The caret is after the new words, where the next search down goes on from; for a search up, before them.
+    const int place = Direction(m_direction->currentData().toInt()) == Direction::Up ? start : start + length;
+    view->showTextBoxWords(position, place, place);
+    if (wasEmpty) m_emptyAt = {nullptr, place, doc->story()->revision(), position};
+    return false;
+}
+
+// The swap of the match from `start` to `end` of one box's words, as one step: the words are taken as the document has them, with Track Changes as for Replace All, and put back in the box. When the boxes
+// held were those of the text before it, only this box is read again.
+int WriteFindPane::swapInBox(QTextDocument *owner, int position, int start, int end, bool verify, int *length)
+{
+    write::WriteDoc *doc = m_win->document();
+    const bool wasCurrent = boxesAreCurrent();
     bool big = false;
-    std::unique_ptr<QTextDocument> whole = write::textBoxStory(*doc, position, &big, true);
-    const std::unique_ptr<QTextDocument> same = write::textBoxStory(*doc, position);
+    std::unique_ptr<QTextDocument> whole = write::textBoxStory(*doc, position, &big, true, owner);
+    const std::unique_ptr<QTextDocument> same = write::textBoxStory(*doc, position, nullptr, false, owner);
     if (!whole || !same || whole->blockCount() != same->blockCount()) {
         m_status->setText(tr("The words in this text box can be found but not replaced one at a time. Use Replace All."));
-        return true;
+        return 1;
     }
-    int length = 0;
+    if (verify) {
+        StoryWords shown(same.get());
+        if (shown.dirty) shown.rebuild();
+        const int from = shown.toWords(start), to = end > start ? shown.toWords(end) : from;
+        if ((end == start && !m_regex->isChecked()) || !isMatchAt(&shown, from, to)) return -1;
+        if (holdsMark(shown.plain(), from, to)) {
+            m_status->setText(tr("A section break, a field, or a note mark can be found but not replaced."));
+            return 1;
+        }
+    }
     {
         const write::TrackedStory tracked(whole.get());
         StoryWords text(whole.get());
         if (text.dirty) text.rebuild();
         QTextCursor match(text.words());
         match.setPosition(text.toWords(start));
-        if (!wasEmpty) match.setPosition(text.toWords(end), QTextCursor::KeepAnchor);
+        if (end > start) match.setPosition(text.toWords(end), QTextCursor::KeepAnchor);
         const QString with = m_regex->isChecked() ? write::expandRegexReplacement(m_replace->text(), regexGroupsOf(match, &text))
                              : m_wild->isChecked() ? write::expandReplacement(m_replace->text(), groupsOf(match, &text)) : m_replace->text();
-        length = int(with.size());
+        *length = int(with.size());
         QStringList before;
         for (QTextBlock b = whole->begin(); b.isValid(); b = b.next()) before << b.text();
         wordsOf(&text).put(match, with);
@@ -1160,15 +1216,37 @@ bool WriteFindPane::replaceInOpenBox()
         int k = 0;
         for (QTextBlock b = whole->begin(); b.isValid(); b = b.next(), ++k) changed << (k >= before.size() || before[k] != b.text());
         bool refused = false;
-        if (!write::setTextBoxStory(*doc, position, whole.get(), &refused, before.size() == whole->blockCount() ? &changed : nullptr) && refused) {
+        if (!write::setTextBoxStory(*doc, position, whole.get(), &refused, before.size() == whole->blockCount() ? &changed : nullptr, owner) && refused) {
             m_status->setText(doc->pictureNotice.isEmpty() ? tr("This text box can't hold that many words.") : doc->pictureNotice);
-            return true;
+            return 1;
         }
     }
-    // The caret is after the new words, where the next search down goes on from; for a search up, before them.
+    if (wasCurrent) {
+        readBoxAgain(owner, position);
+        boxesNowCurrent();
+    }
+    return 0;
+}
+
+bool WriteFindPane::headerBoxShown() const
+{
+    write::PageView *view = m_win->view();
+    if (!m_headerBox.owner || view->editingShapeText()) return false;
+    const QTextCursor &c = view->cursor();
+    return c.document() == m_headerBox.owner && c.selectionStart() == m_headerBox.position && c.selectionEnd() == m_headerBox.position + 1;
+}
+
+bool WriteFindPane::replaceInShownHeaderBox()
+{
+    const struct Inline { bool &flag; bool was; Inline(bool &f) : flag(f), was(f) { flag = true; } ~Inline() { flag = was; } } inlineScans(m_inlineScans);   // (a box's words are short: searched here)
+    QTextDocument *owner = m_headerBox.owner;
+    const int position = m_headerBox.position, start = m_headerBox.from, end = m_headerBox.to;
+    int length = 0;
+    const int done = swapInBox(owner, position, start, end, true, &length);
+    if (done != 0) return done > 0;   // (words that are no longer a match are passed over: the search goes on)
     const int place = Direction(m_direction->currentData().toInt()) == Direction::Up ? start : start + length;
-    view->showTextBoxWords(position, place, place);
-    if (wasEmpty) m_emptyAt = {nullptr, place, doc->story()->revision(), position};
+    m_headerBox.from = m_headerBox.to = place;
+    if (start == end) m_emptyAt = {nullptr, place, owner->revision(), position};
     return false;
 }
 
@@ -1189,8 +1267,9 @@ bool WriteFindPane::searchStory(QTextDocument *story, int from, QTextCursor *fou
     }
 }
 
-// The text boxes and shapes of the text that hold words, in the order of the text (the order of their anchors), each as the story the editor takes. They are made once for each state of the
-// text: a press of Find Next or a new count reads them again only when the text has been edited. Boxes with no words are left out; past kMostBoxesSearched the rest are not searched.
+// The text boxes and shapes of the headers and footers, then of the text, that hold words, each in the order of its story (the order of their anchors), each as the story the editor takes. They are
+// made once for each state of the text: a press of Find Next or a new count reads them again only when the text, a header, or a footer has been edited, and a change of one box (a Replace, or the
+// words typed in it) reads that box again and no other. Boxes with no words are left out; past kMostBoxesSearched the rest are not searched.
 const std::vector<WriteFindPane::BoxWords> &WriteFindPane::boxStories()
 {
     write::WriteDoc *doc = m_win->document();
@@ -1199,20 +1278,36 @@ const std::vector<WriteFindPane::BoxWords> &WriteFindPane::boxStories()
         dropBoxStories();
         return m_boxStories;
     }
-    if (m_boxesOf == body && m_boxesRevision == body->revision()) return m_boxStories;
-    dropBoxStories();
-    m_boxesOf = body;
-    m_boxesRevision = body->revision();
-    for (QTextBlock b = body->begin(); b.isValid() && !m_boxesCut; b = b.next())
+    if (!boxesAreCurrent()) {
+        dropBoxStories();
+        m_boxesOf = body;
+        for (QTextDocument *side : headersAndFooters()) collectBoxes(side, side);
+        collectBoxes(nullptr, body);
+        boxesNowCurrent();
+    }
+    syncOpenBox();
+    return m_boxStories;
+}
+
+void WriteFindPane::collectBoxes(QTextDocument *owner, QTextDocument *story)
+{
+    write::WriteDoc *doc = m_win->document();
+    for (QTextBlock b = story->begin(); b.isValid() && !m_boxesCut; b = b.next())
         for (QTextBlock::iterator it = b.begin(); !it.atEnd() && !m_boxesCut; ++it) {
             const QTextFragment f = it.fragment();
             if (!f.charFormat().hasProperty(write::prop::Atom)) continue;
             for (int i = 0; i < int(f.length()); ++i) {
                 const int position = f.position() + i;
-                if (!write::isDrawnObjectAt(body, position)) continue;
-                const write::PictureInfo info = write::pictureAt(*doc, body, position);
-                if (!info.valid || !info.editable || (info.kind != write::DrawnKind::Shape && info.kind != write::DrawnKind::TextBox)) continue;
-                std::unique_ptr<QTextDocument> words = write::textBoxStory(*doc, position);
+                if (!write::isDrawnObjectAt(story, position)) continue;
+                const write::PictureInfo info = write::pictureAt(*doc, story, position);
+                if (!info.valid || info.kind == write::DrawnKind::Picture) continue;
+                int left = 0;
+                std::unique_ptr<QTextDocument> words;
+                if (info.editable && (info.kind == write::DrawnKind::Shape || info.kind == write::DrawnKind::TextBox)) {
+                    words = write::textBoxStory(*doc, position, nullptr, false, owner ? story : nullptr, &left);
+                    ++m_boxReads;
+                }
+                m_notSearched |= left;
                 if (!words || words->toPlainText().trimmed().isEmpty()) continue;
                 if (int(m_boxStories.size()) >= kMostBoxesSearched) {
                     m_boxesCut = true;
@@ -1220,11 +1315,116 @@ const std::vector<WriteFindPane::BoxWords> &WriteFindPane::boxStories()
                 }
                 BoxWords box;
                 box.position = position;
+                box.owner = owner;
                 box.story = std::move(words);
+                box.made = ++m_boxSerial;
                 m_boxStories.push_back(std::move(box));
             }
         }
-    return m_boxStories;
+}
+
+QVector<QTextDocument *> WriteFindPane::headersAndFooters()
+{
+    QVector<QTextDocument *> out;
+    write::WriteDoc *doc = m_win->document();
+    if (!doc) return out;
+    for (QTextDocument *d : sideStories()) {
+        int section = 0, slot = 0;
+        bool footer = false;
+        if (doc->headerFooterSlotOf(d, &section, &footer, &slot)) out.push_back(d);
+    }
+    return out;
+}
+
+bool WriteFindPane::boxesAreCurrent()
+{
+    write::WriteDoc *doc = m_win->document();
+    QTextDocument *body = doc ? doc->story() : nullptr;
+    if (!body || m_boxesOf != body || m_boxesRevision != body->revision()) return false;
+    const QVector<QTextDocument *> sides = headersAndFooters();
+    if (sides.size() != m_boxSides.size()) return false;
+    for (int i = 0; i < sides.size(); ++i)
+        if (sides[i] != m_boxSides[i].first || sides[i]->revision() != m_boxSides[i].second) return false;
+    return true;
+}
+
+void WriteFindPane::boxesNowCurrent()
+{
+    QTextDocument *body = m_win->document()->story();
+    m_boxesRevision = body->revision();
+    m_boxSides.clear();
+    for (QTextDocument *d : headersAndFooters()) m_boxSides.push_back({d, d->revision()});
+}
+
+// One box's words read again from the document (a box that holds none is left out), the others as they were: for a change made to that box only, when the boxes held were those of the text before it.
+void WriteFindPane::readBoxAgain(QTextDocument *owner, int position)
+{
+    write::WriteDoc *doc = m_win->document();
+    int left = 0;
+    std::unique_ptr<QTextDocument> words = write::textBoxStory(*doc, position, nullptr, false, owner, &left);
+    ++m_boxReads;
+    if (words && words->toPlainText().trimmed().isEmpty()) words.reset();
+    auto at = std::find_if(m_boxStories.begin(), m_boxStories.end(), [&](const BoxWords &b) { return b.owner == owner && b.position == position; });
+    if (at != m_boxStories.end()) {
+        m_side.remove(at->story.get());
+        if (!words) {
+            m_boxStories.erase(at);
+            return;
+        }
+        at->story = std::move(words);
+        at->made = ++m_boxSerial;
+        return;
+    }
+    if (!words || int(m_boxStories.size()) >= kMostBoxesSearched) return;
+    // (a box that had no words: it goes where its anchor is among those of its story)
+    auto where = std::find_if(m_boxStories.begin(), m_boxStories.end(), [&](const BoxWords &b) {
+        return owner ? (b.owner == owner ? b.position > position : false) : (!b.owner ? b.position > position : false);
+    });
+    if (where == m_boxStories.end() && owner) where = std::find_if(m_boxStories.begin(), m_boxStories.end(), [](const BoxWords &b) { return !b.owner; });
+    BoxWords box;
+    box.position = position;
+    box.owner = owner;
+    box.story = std::move(words);
+    box.made = ++m_boxSerial;
+    m_boxStories.insert(where, std::move(box));
+}
+
+// The words typed in the box that is open are searched as they are: the box's words are read again from the editor when it has changed since they were last read.
+void WriteFindPane::syncOpenBox()
+{
+    write::PageView *view = m_win->view();
+    ShapeTextEdit *editor = view->editingShapeText() ? view->shapeEditor() : nullptr;
+    if (!editor || !editor->changed()) {
+        m_editorSeen = nullptr;
+        return;
+    }
+    QTextDocument *typed = editor->document();
+    const int position = view->shapeEditorAt();
+    if (m_editorSeen == typed && m_editorSeenAt == position && m_editorSeenRevision == typed->revision()) return;
+    m_editorSeen = typed;
+    m_editorSeenAt = position;
+    m_editorSeenRevision = typed->revision();
+    std::unique_ptr<QTextDocument> words = editor->snapshot();
+    ++m_boxReads;
+    if (words && words->toPlainText().trimmed().isEmpty()) words.reset();
+    auto at = std::find_if(m_boxStories.begin(), m_boxStories.end(), [&](const BoxWords &b) { return !b.owner && b.position == position; });
+    if (at != m_boxStories.end()) {
+        m_side.remove(at->story.get());
+        if (words) {
+            at->story = std::move(words);
+            at->made = ++m_boxSerial;
+        } else {
+            m_boxStories.erase(at);
+        }
+        return;
+    }
+    if (!words || int(m_boxStories.size()) >= kMostBoxesSearched) return;
+    auto where = std::find_if(m_boxStories.begin(), m_boxStories.end(), [&](const BoxWords &b) { return !b.owner && b.position > position; });
+    BoxWords box;
+    box.position = position;
+    box.story = std::move(words);
+    box.made = ++m_boxSerial;
+    m_boxStories.insert(where, std::move(box));
 }
 
 void WriteFindPane::dropBoxStories()
@@ -1232,36 +1432,43 @@ void WriteFindPane::dropBoxStories()
     for (const BoxWords &b : m_boxStories) m_side.remove(b.story.get());   // (what was made of a story goes before the story does)
     m_boxStories.clear();
     m_boxesOf = nullptr;
+    m_boxSides.clear();
     m_boxesRevision = -1;
     m_boxesCut = false;
+    m_notSearched = 0;
     m_boxMatches = 0;
     m_boxCountKey.clear();
+    m_editorSeen = nullptr;
 }
 
-// How many matches the words of the text boxes hold (and where each begins), as the search sees them, added to the count of the text up to kMostMatches. Made again only when the text, the box, or
-// a choice has changed.
+// How many matches the words of the text boxes hold (and where each begins), as the search sees them, added to the count of the text up to kMostMatches. Made again for a box only when its words,
+// the search, or a choice has changed.
 void WriteFindPane::countBoxMatches()
 {
     m_boxMatches = 0;
     if (!searching() || m_win->formsHeld()) return;
     const std::vector<BoxWords> &boxes = boxStories();
-    const QString key = QStringLiteral("%1|%2|%3%4%5%6%7%8%9|%10").arg(searchSignature()).arg(m_boxesRevision).arg(m_whole->isChecked()).arg(m_wild->isChecked()).arg(m_sounds->isChecked())
+    const QString key = QStringLiteral("%1|%2%3%4%5%6%7|%8|%9").arg(searchSignature()).arg(m_whole->isChecked()).arg(m_wild->isChecked()).arg(m_sounds->isChecked())
                             .arg(m_forms->isChecked()).arg(m_ignorePunct->isChecked()).arg(m_ignoreSpace->isChecked()).arg(m_formatSerial).arg(m_matches.size());
-    if (key != m_boxCountKey) {
-        const struct Inline { bool &flag; bool was; Inline(bool &f) : flag(f), was(f) { flag = true; } ~Inline() { flag = was; } } inlineScans(m_inlineScans);   // (a box's words are short: searched here)
-        QString problem;
-        int room = kMostMatches - int(m_matches.size());
-        for (const BoxWords &box : boxes) {
-            BoxWords &b = const_cast<BoxWords &>(box);
-            b.starts.clear();
-            QTextCursor m;
-            for (int at = 0; room > 0 && searchStory(b.story.get(), at, &m, &problem); --room) {
-                b.starts.push_back(m.selectionStart());
-                at = nextPlace(m, at);
-            }
+    const struct Inline { bool &flag; bool was; Inline(bool &f) : flag(f), was(f) { flag = true; } ~Inline() { flag = was; } } inlineScans(m_inlineScans);   // (a box's words are short: searched here)
+    QString problem;
+    int room = kMostMatches - int(m_matches.size());
+    for (const BoxWords &box : boxes) {
+        BoxWords &b = const_cast<BoxWords &>(box);
+        if (b.countedKey == key && b.countedMade == b.made) {
+            room -= int(b.starts.size());
+            continue;
         }
-        m_boxCountKey = key;
+        b.starts.clear();
+        QTextCursor m;
+        for (int at = 0; room > 0 && searchStory(b.story.get(), at, &m, &problem); --room) {
+            b.starts.push_back(m.selectionStart());
+            at = nextPlace(m, at);
+        }
+        b.countedKey = key;
+        b.countedMade = b.made;
     }
+    m_boxCountKey = key;
     for (const BoxWords &b : boxes) m_boxMatches += int(b.starts.size());
 }
 
@@ -1269,7 +1476,12 @@ void WriteFindPane::countBoxMatches()
 bool WriteFindPane::leaveBox()
 {
     write::PageView *view = m_win->view();
-    return !view->editingShapeText() || view->endShapeTextEdit(true);
+    if (!view->editingShapeText()) return true;
+    const bool wasCurrent = boxesAreCurrent();
+    if (wasCurrent) syncOpenBox();
+    if (!view->endShapeTextEdit(true)) return false;
+    if (wasCurrent) boxesNowCurrent();   // (the words of that box were taken from its editor: no other box has changed)
+    return true;
 }
 
 // The headers, then the footers (by section), then the footnotes: the stories beside the text, each once, in the order a search goes through them.
@@ -1306,6 +1518,7 @@ QString WriteFindPane::whereIs(QTextDocument *story, int page)
 bool WriteFindPane::findNext()
 {
     m_keepNotice = false;
+    m_stepIndex = 0;
     if (!m_win->document() || !searching()) return false;
     if (m_job) {   // (a search is under way: this is done when it is)
         waitThen([this] { findNext(); });
@@ -1320,47 +1533,73 @@ bool WriteFindPane::findNext()
     QString problem;
     QTextCursor found;
     int foundBox = -1;   // the place of the text box the match is in, when it is in one
+    QTextDocument *foundOwner = nullptr;   // the header or footer that box is in (none: the text)
     bool got = false;
     const struct Inline { bool &flag; bool was; Inline(bool &f) : flag(f), was(f) { flag = true; } ~Inline() { flag = was; } } inlineScans(m_inlineScans);   // (the words of the boxes are short: searched here)
     const Direction direction = Direction(m_direction->currentData().toInt());
     QVector<QTextDocument *> order = sideStories();
     order.prepend(body);
-    const int n = int(order.size());
-    const std::vector<BoxWords> &boxes = m_win->formsHeld() ? m_boxStories : boxStories();   // (a protection for forms holds the boxes: they are not searched)
-    const int total = n + (m_win->formsHeld() ? 0 : int(boxes.size()));
+    static const std::vector<BoxWords> noBoxes;
+    const std::vector<BoxWords> &boxes = m_win->formsHeld() ? noBoxes : boxStories();   // (a protection for forms holds the boxes: they are not searched)
+    // The places a search goes through: the text, then each header, footer, and note, and after a header's or a footer's own words the words of its text boxes, then the text boxes of the text.
+    struct Place { QTextDocument *story; int box; };
+    QVector<Place> places;
+    for (QTextDocument *s : order) {
+        places.push_back({s, -1});
+        if (s != body)
+            for (int i = 0; i < int(boxes.size()); ++i)
+                if (boxes[i].owner == s) places.push_back({s, i});
+    }
+    for (int i = 0; i < int(boxes.size()); ++i)
+        if (!boxes[i].owner) places.push_back({body, i});
+    const int total = int(places.size());
+    auto enter = [&](QTextDocument *owner) {   // (A header or footer is opened for editing to show the match: where no page shows it, it is passed over.)
+        return !owner || view->editedSideStory() == owner || (leaveBox() && view->enterSideStory(owner));
+    };
     auto look = [&](QTextDocument *story, int from) {
         if (!searchStory(story, from, &found, &problem)) return false;
-        // (A header, footer, or note is opened for editing to show the match: where no page shows it, it is passed over.)
-        if (story != body && view->editedSideStory() != story) {
-            if (!leaveBox() || !view->enterSideStory(story)) return false;
-        }
+        if (!enter(story != body ? story : nullptr)) return false;
         foundBox = -1;
+        foundOwner = nullptr;
         return got = true;
     };
     auto lookBox = [&](int i, int from) {
         if (!searchStory(boxes[i].story.get(), from, &found, &problem)) return false;
+        if (!enter(boxes[i].owner)) return false;
         foundBox = boxes[i].position;
+        foundOwner = boxes[i].owner;
         return got = true;
     };
-    auto lookPlace = [&](int k, int from) { return k < n ? look(order[k], from) : lookBox(k - n, from); };
+    auto lookPlace = [&](int k, int from) { return places[k].box < 0 ? look(places[k].story, from) : lookBox(places[k].box, from); };
     // Where the caret is: a place of the order (the text, a header, a footer, a note, or a text box), and where in it.
-    int at = std::max(0, int(order.indexOf(here)));
+    int at = 0;
+    for (int k = 0; k < total; ++k)
+        if (places[k].box < 0 && places[k].story == here) at = k;
     bool inPlace = true;
     int after = view->cursor().selectionEnd(), before = view->cursor().selectionStart();
     bool onEmpty = false;
     if (view->editingShapeText() && !m_win->formsHeld()) {   // (the words of a box are being edited: the caret is in them)
         const int position = view->shapeEditorAt();
-        int i = 0;
-        while (i < int(boxes.size()) && boxes[i].position < position) ++i;
+        int k = 0;
+        while (k < total && !(places[k].box >= 0 && !boxes[places[k].box].owner && boxes[places[k].box].position >= position)) ++k;
         const QTextCursor c = view->shapeEditor()->textCursor();
-        if (i < int(boxes.size()) && boxes[i].position == position) {
-            at = n + i;
+        if (k < total && boxes[places[k].box].position == position) {
+            at = k;
             after = c.selectionEnd();
             before = c.selectionStart();
             onEmpty = m_emptyAt.box == position && m_emptyAt.revision == body->revision() && !c.hasSelection() && m_emptyAt.pos == c.position();
-        } else {   // (a box with no words: the search goes on from the box before it)
-            at = n + i - 1;
+        } else {   // (a box with no words: the search goes on from the place before it)
+            at = k - 1;
             inPlace = false;
+        }
+    } else if (headerBoxShown() && !m_win->formsHeld()) {   // (the box of a header or footer was found: its match is the place)
+        int k = 0;
+        while (k < total && !(places[k].box >= 0 && boxes[places[k].box].owner == m_headerBox.owner && boxes[places[k].box].position == m_headerBox.position)) ++k;
+        if (k < total) {
+            at = k;
+            after = m_headerBox.to;
+            before = m_headerBox.from;
+            onEmpty = m_emptyAt.box == m_headerBox.position && m_emptyAt.revision == m_headerBox.owner->revision() && before == after && m_emptyAt.pos == before;
         }
     } else {
         // A match of no characters that was shown at the caret (or put words in) is not found again from there: the search goes on one character.
@@ -1386,11 +1625,13 @@ bool WriteFindPane::findNext()
         // Up: the last match before the selection, then the matches of the places before this one, and no further.
         QTextCursor last;
         auto lastIn = [&](int k, int limit) {
-            QTextDocument *story = k < n ? order[k] : boxes[k - n].story.get();
+            const Place &place = places[k];
+            QTextDocument *story = place.box < 0 ? place.story : boxes[place.box].story.get();
             if (!lastMatchBefore(story, limit, &last, &problem)) return false;
-            if (k < n && order[k] != body && view->editedSideStory() != order[k] && (!leaveBox() || !view->enterSideStory(order[k]))) return false;
+            if (!enter(place.box < 0 ? (place.story != body ? place.story : nullptr) : boxes[place.box].owner)) return false;
             found = last;
-            foundBox = k < n ? -1 : boxes[k - n].position;
+            foundBox = place.box < 0 ? -1 : boxes[place.box].position;
+            foundOwner = place.box < 0 ? nullptr : boxes[place.box].owner;
             return got = true;
         };
         if (inPlace && before >= 0) lastIn(at, before);
@@ -1404,27 +1645,60 @@ bool WriteFindPane::findNext()
         m_status->setText(problem);
         return false;
     }
+    // The number of the match among those the pane counts: the text's, then the boxes' in the order they are held.
+    auto numberOf = [&](QTextDocument *owner, int position, int start) {
+        int earlier = int(m_matches.size());
+        for (const BoxWords &b : m_boxStories) {
+            if (b.owner == owner && b.position == position) {
+                const int k = int(b.starts.indexOf(start));
+                return k >= 0 ? earlier + k + 1 : 0;
+            }
+            earlier += int(b.starts.size());
+        }
+        return 0;
+    };
+    if (got && !(foundBox >= 0 && foundOwner)) m_headerBox.owner = nullptr;
+    if (got && foundBox >= 0 && foundOwner) {
+        // A match in a text box of a header or footer: its page is shown, and the box is selected there (its words can't be opened for typing in a header). Replace swaps the match from what is remembered here.
+        const int start = found.selectionStart(), end = found.selectionEnd();
+        if (!leaveBox()) return false;
+        QTextCursor box(foundOwner);
+        box.setPosition(foundBox);
+        box.setPosition(foundBox + 1, QTextCursor::KeepAnchor);
+        view->showCursor(box);
+        int page = 0;
+        view->enterSideStory(foundOwner, &page);
+        m_headerBox.owner = foundOwner;
+        m_headerBox.position = foundBox;
+        m_headerBox.from = start;
+        m_headerBox.to = end;
+        if (start == end) m_emptyAt = {nullptr, start, foundOwner->revision(), foundBox};
+        refreshMatches();
+        int section = 0, slot = 0;
+        bool footer = false;
+        m_win->document()->headerFooterSlotOf(foundOwner, &section, &footer, &slot);
+        m_status->setText(withNotes(footer ? tr("Found in a text box in the footer of page %1.").arg(page + 1) : tr("Found in a text box in the header of page %1.").arg(page + 1)));
+        return true;
+    }
     if (got && foundBox >= 0) {
         // A match in a text box: the page goes to the box, the box is opened for editing, and the words are selected. The keyboard stays where it was (in the box of the pane).
         // (Showing it may put away another box, and the document then has other stories for boxes: what is needed of this one is taken first.)
         const int start = found.selectionStart(), end = found.selectionEnd();
+        if (view->editingShapeText() && view->shapeEditorAt() != foundBox && !leaveBox()) return false;
         QPointer<QWidget> had = QApplication::focusWidget();
         if (start == end) m_emptyAt = {nullptr, start, body->revision(), foundBox};
         const bool opened = view->showTextBoxWords(foundBox, start, end);
         if (had && isAncestorOf(had)) had->setFocus(Qt::OtherFocusReason);
         refreshMatches();
-        int index = 0, earlier = int(m_matches.size());
-        for (const BoxWords &b : m_boxStories) {
-            if (b.position == foundBox) {
-                const int k = int(b.starts.indexOf(start));
-                if (k >= 0) index = earlier + k + 1;
-                break;
-            }
-            earlier += int(b.starts.size());
+        const int index = numberOf(nullptr, foundBox, start);
+        if (!opened) m_status->setText(withNotes(tr("Found in a text box, which can't be edited here.")));
+        else if (index > 0 && matchCount() < kMostMatches) {
+            m_stepIndex = index;
+            m_stepKey = stepKey(matchCount());
+            m_status->setText(withNotes(tr("Match %1 of %2").arg(index).arg(matchCount())));
+        } else {
+            m_status->setText(withNotes(tr("Found in a text box.")));
         }
-        if (!opened) m_status->setText(tr("Found in a text box, which can't be edited here."));
-        else if (index > 0 && matchCount() < kMostMatches) m_status->setText(tr("Match %1 of %2").arg(index).arg(matchCount()));
-        else m_status->setText(tr("Found in a text box."));
         return true;
     }
     if (got) {
@@ -1435,18 +1709,22 @@ bool WriteFindPane::findNext()
         if (found.document() != body) {
             int page = 0;
             view->enterSideStory(found.document(), &page);
-            m_status->setText(whereIs(found.document(), page));
+            m_status->setText(withNotes(whereIs(found.document(), page)));
             return true;
         }
         int index = 0;
         for (int i = 0; i < m_matches.size(); ++i)
             if (m_matches[i].first == found.selectionStart()) index = i + 1;
-        if (index > 0 && matchCount() < kMostMatches) m_status->setText(tr("Match %1 of %2").arg(index).arg(matchCount()));
+        if (index > 0 && matchCount() < kMostMatches) {
+            m_stepIndex = index;
+            m_stepKey = stepKey(matchCount());
+            m_status->setText(withNotes(tr("Match %1 of %2").arg(index).arg(matchCount())));
+        }
         return true;
     }
-    m_status->setText(direction == Direction::Down ? tr("JeffWrite reached the end of the document. \"%1\" was not found below.").arg(findTextForMessage(q))
-                      : direction == Direction::Up ? tr("JeffWrite reached the start of the document. \"%1\" was not found above.").arg(findTextForMessage(q))
-                                                   : tr("JeffWrite finished searching the document. \"%1\" was not found.").arg(findTextForMessage(q)));
+    m_status->setText(withNotes(direction == Direction::Down ? tr("JeffWrite reached the end of the document. \"%1\" was not found below.").arg(findTextForMessage(q))
+                                : direction == Direction::Up ? tr("JeffWrite reached the start of the document. \"%1\" was not found above.").arg(findTextForMessage(q))
+                                                             : tr("JeffWrite finished searching the document. \"%1\" was not found.").arg(findTextForMessage(q))));
     return false;
 }
 
@@ -1488,7 +1766,13 @@ bool controlKeeps(write::WriteDoc *doc, QTextDocument *story, StoryWords *text, 
 bool WriteFindPane::refusedReplace()
 {
     if (m_win->formsHeld() && !m_win->searchBlocked()) return false;
-    return m_win->refuseIfReadOnly();
+    const bool readOnly = m_win->isReadOnly();
+    if (!m_win->refuseIfReadOnly()) return false;
+    if (readOnly) {   // (the pane says why nothing was changed, as the window's bar does)
+        m_status->setText(tr("This file is open for reading only, so nothing was changed."));
+        m_keepNotice = true;
+    }
+    return true;
 }
 
 bool WriteFindPane::heldByProtection(const Plan &plan, int from, int to) const
@@ -1506,6 +1790,11 @@ void WriteFindPane::replaceOne()
     if (m_win->view()->editingShapeText()) {   // (the match shown is in the words of a text box)
         if (m_win->formsHeld()) m_status->setText(tr("Text that is protected can be found but not replaced."));
         else if (replaceInOpenBox()) return;
+        findNext();
+        return;
+    }
+    if (headerBoxShown() && !m_win->formsHeld()) {   // (the match shown is in a text box of a header or footer)
+        if (replaceInShownHeaderBox()) return;
         findNext();
         return;
     }
@@ -1621,23 +1910,34 @@ int WriteFindPane::replaceInStory(QTextDocument *story, QString *problem, StoryW
 // The paragraphs of a box that no swap touched stay as the file wrote them. `tooLarge` counts the boxes that hold more than the editor takes, or that could not take the new words.
 int WriteFindPane::replaceInTextBoxes(QString *problem, int *tooLarge, bool onlyLook)
 {
+    int n = 0, boxes = 0;
+    for (QTextDocument *side : headersAndFooters()) {
+        n += replaceInBoxesOf(side, problem, tooLarge, onlyLook, &boxes);
+        if (!problem->isEmpty() || m_boxesStopped) return n;
+    }
+    return n + replaceInBoxesOf(nullptr, problem, tooLarge, onlyLook, &boxes);
+}
+
+// The same for the boxes of one story: a header or footer, or the text when `owner` is none. `boxes` counts the boxes changed so far in all.
+int WriteFindPane::replaceInBoxesOf(QTextDocument *owner, QString *problem, int *tooLarge, bool onlyLook, int *boxes)
+{
     const struct Inline { bool &flag; bool was; Inline(bool &f) : flag(f), was(f) { flag = true; } ~Inline() { flag = was; } } inlineScans(m_inlineScans);   // (a box's words are short, and are made for this: searched here)
     write::WriteDoc *doc = m_win->document();
-    QTextDocument *body = doc->story();
+    QTextDocument *story = owner ? owner : doc->story();
     QVector<int> at;
-    for (QTextBlock b = body->begin(); b.isValid(); b = b.next())
+    for (QTextBlock b = story->begin(); b.isValid(); b = b.next())
         for (QTextBlock::iterator it = b.begin(); !it.atEnd(); ++it) {
             const QTextFragment f = it.fragment();
             if (!f.charFormat().hasProperty(write::prop::Atom)) continue;
             for (int i = 0; i < int(f.length()); ++i)
-                if (write::isDrawnObjectAt(body, f.position() + i)) at.push_back(f.position() + i);
+                if (write::isDrawnObjectAt(story, f.position() + i)) at.push_back(f.position() + i);
         }
-    int n = 0, boxes = 0;
+    int n = 0;
     for (const int position : at) {
-        const write::PictureInfo info = write::pictureAt(*doc, body, position);
+        const write::PictureInfo info = write::pictureAt(*doc, story, position);
         if (!info.valid || !info.editable || (info.kind != write::DrawnKind::Shape && info.kind != write::DrawnKind::TextBox)) continue;
         bool big = false;
-        std::unique_ptr<QTextDocument> words = write::textBoxStory(*doc, position, &big, true);
+        std::unique_ptr<QTextDocument> words = write::textBoxStory(*doc, position, &big, true, owner);
         if (big) {
             ++*tooLarge;
             continue;
@@ -1654,7 +1954,7 @@ int WriteFindPane::replaceInTextBoxes(QString *problem, int *tooLarge, bool only
         }
         if (!problem->isEmpty()) return n;
         if (swapped <= 0 || onlyLook) continue;
-        if (boxes >= kMostBoxesChanged) {
+        if (*boxes >= kMostBoxesChanged) {
             m_boxesStopped = true;
             break;
         }
@@ -1662,9 +1962,9 @@ int WriteFindPane::replaceInTextBoxes(QString *problem, int *tooLarge, bool only
         int k = 0;
         for (QTextBlock b = words->begin(); b.isValid(); b = b.next(), ++k) changed << (k >= before.size() || before[k] != b.text());
         bool refused = false;
-        if (write::setTextBoxStory(*doc, position, words.get(), &refused, before.size() == words->blockCount() ? &changed : nullptr)) {
+        if (write::setTextBoxStory(*doc, position, words.get(), &refused, before.size() == words->blockCount() ? &changed : nullptr, owner)) {
             n += swapped;
-            ++boxes;
+            ++*boxes;
         } else if (refused) {
             ++*tooLarge;
         }
@@ -1683,6 +1983,7 @@ void WriteFindPane::replaceAll()
     }
     m_wait = false;
     if (!leaveBox()) return;   // (the words typed in a text box go in the document first)
+    if (!m_win->formsHeld()) boxStories();   // (what the search leaves out is known for the message)
     QString problem;
     // Every story is searched first, before anything is changed: a search that is cancelled, that needs too much work, or that has to wait for a thread of its own, changes nothing. (What is
     // found is kept as it is, and the swaps are made from it: no search is made after the first swap.)
@@ -1729,7 +2030,7 @@ void WriteFindPane::replaceAll()
     if (m_win->formsHeld()) text += QLatin1Char(' ') + tr("Text in headers, footers, notes, and text boxes was left as it is.");   // (a protection for forms holds them: they are not searched)
     if (tooLarge > 0) text += QLatin1Char(' ') + tr("%n text box was too large to change.", nullptr, tooLarge);
     if (m_boxesStopped) text += QLatin1Char(' ') + tr("Only the first %1 text boxes were changed; use Replace All again for the rest.").arg(kMostBoxesChanged);
-    m_status->setText(text);
+    m_status->setText(withNotes(text));
 }
 
 } // namespace jp
