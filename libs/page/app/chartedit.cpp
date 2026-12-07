@@ -12,6 +12,7 @@
 #include <QVBoxLayout>
 #include "app/plaintext.h"
 #include "sheet/chartembed.h"
+#include "sheet/chartops.h"
 
 namespace jp {
 
@@ -96,6 +97,19 @@ static bool askText(QWidget *parent, const QString &name, const QString &editNam
     edit->setObjectName(editName);
     edit->setMinimumWidth(320);
     layout->addWidget(edit);
+    // (words kept shorter or on one line are told while they are typed, so the person sees it before choosing OK)
+    auto *cut = plainLabel(new QLabel(&dlg));
+    cut->setObjectName(QStringLiteral("chartLabelCutNote"));
+    cut->setWordWrap(true);
+    cut->hide();
+    layout->addWidget(cut);
+    auto tell = [cut](const QString &typed) {
+        const QString note = office::sheet::chartLabelCutNote(typed, office::sheet::kChartMaxTitleText);
+        cut->setText(note);
+        cut->setVisible(!note.isEmpty());
+    };
+    QObject::connect(edit, &QLineEdit::textChanged, cut, tell);
+    tell(edit->text());
     auto *buttons = new jp::ButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dlg);
     QObject::connect(buttons, &QDialogButtonBox::accepted, &dlg, &QDialog::accept);
     QObject::connect(buttons, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
@@ -162,6 +176,21 @@ bool askChartData(QWidget *parent, office::sheet::ChartData *data, QString *noti
                 if (QTableWidgetItem *item = table->item(r, c)) item->setFlags(item->flags() & ~Qt::ItemIsEditable);
     }
     layout->addLayout(row);
+    // (names and words kept shorter or on one line are told while they are typed)
+    auto *cut = plainLabel(new QLabel(&dlg));
+    cut->setObjectName(QStringLiteral("chartLabelCutNote"));
+    cut->setWordWrap(true);
+    cut->hide();
+    layout->addWidget(cut);
+    auto tell = [table, cut] {
+        ChartData words;
+        for (int c = 1; c < table->columnCount(); ++c) words.seriesNames << (table->item(0, c) ? table->item(0, c)->text() : QString());
+        for (int r = 1; r < table->rowCount(); ++r) words.categories << (table->item(r, 0) ? table->item(r, 0)->text() : QString());
+        const int n = chartLabelsCut(words);
+        cut->setText(n > 0 ? QCoreApplication::translate("jp::ChartDialogs", "%n label(s) in this grid are longer than %1 characters or have a line break, so each is kept as one line of at most %1 characters.", nullptr, n).arg(office::kChartMaxLabel) : QString());
+        cut->setVisible(n > 0);
+    };
+    QObject::connect(table, &QTableWidget::itemChanged, cut, tell);
     QObject::connect(addRow, &QPushButton::clicked, table, [table] {
         if (table->rowCount() <= kMostChartCategories) table->setRowCount(table->rowCount() + 1);
     });

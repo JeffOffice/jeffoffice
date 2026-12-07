@@ -37,7 +37,8 @@ public:
     bool changed() const;
     // After Done: the workbook's bytes, and the chart's stored values made as the cells hold them now; false (the words in `why`) when the chart can't read its cells.
     QByteArray workbook() const { return m_result; }
-    bool putValues(office::Chart &chart, QString *why) const;
+    // `labelsCut`, when given, is the number of labels the cells give that the chart keeps shorter or on one line (office/sheet/chartdata.h applyChartCells).
+    bool putValues(office::Chart &chart, QString *why, int *labelsCut = nullptr) const;
     // The cells the chart reads, as the sheet marks them (one color for each series' name and numbers, one for the words under the points): the ranges, as the sheet's own text writes them.
     QStringList readRanges() const;
     // The sentence on show under the grid (a refusal from the sheet, or the note of a calculation that did not work out every formula).
@@ -62,6 +63,8 @@ private:
     office::Chart m_chart;   // the chart as it was when the sheet was opened
     QByteArray m_result;
     bool m_ours = false, m_marked = false;
+    int m_cutBefore = 0;      // the labels the cells already gave that the chart keeps shorter, as the sheet was opened (only more are told)
+    int m_cutAsked = -1;      // the step of the sheet's Undo at which more cut labels were said (a second Done with no other change accepts them)
     int m_leaveAsked = -1;   // the step of the sheet's Undo at which the leaving of the block was said (a second Done with no other change accepts it)
     int m_sheetOf = -1;      // the sheet the chart reads
 };

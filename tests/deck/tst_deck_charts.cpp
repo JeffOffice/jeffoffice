@@ -1798,6 +1798,11 @@ private Q_SLOTS:
         DeckSide a;
         DeckScenarios::swapAfterAVisitMakesTheWorkbookAgainAndUndoGivesTheFormulaBack(a);
     }
+    void aLabelTheChartWouldCutIsToldBeforeItIsKeptInDeck()
+    {
+        DeckSide a;
+        DeckScenarios::aLabelTheChartWouldCutIsToldBeforeItIsKept(a);
+    }
     void leavingTheBlockIsSaidBeforeItIsAcceptedInDeck()
     {
         DeckSide a;

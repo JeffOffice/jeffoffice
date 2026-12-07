@@ -237,6 +237,24 @@ QString cleanChartText(const QString &text, int limit)
     return clean;
 }
 
+bool chartLabelIsCut(const QString &text, int limit) { return text.size() > limit || text.contains(QLatin1Char('\n')) || text.contains(QLatin1Char('\r')); }
+
+QString chartLabelCutNote(const QString &text, int limit)
+{
+    QStringList said;
+    if (text.size() > limit) said << QCoreApplication::translate("jp::ChartData", "This is longer than %1 characters, so only the first %1 are kept.").arg(limit);
+    if (text.contains(QLatin1Char('\n')) || text.contains(QLatin1Char('\r'))) said << QCoreApplication::translate("jp::ChartData", "This has a line break, so it is kept as one line.");
+    return said.join(QLatin1Char(' '));
+}
+
+int chartLabelsCut(const ChartData &data)
+{
+    int n = 0;
+    for (const QString &name : data.seriesNames) n += chartLabelIsCut(name, kChartMaxLabel) ? 1 : 0;
+    for (const QString &word : data.categories) n += chartLabelIsCut(word, kChartMaxLabel) ? 1 : 0;
+    return n;
+}
+
 ChartAxis *chartAxisOf(Chart &chart, ChartAxisKind which)
 {
     ChartAxis *category = nullptr;

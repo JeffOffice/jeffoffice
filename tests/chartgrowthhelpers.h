@@ -616,6 +616,51 @@ struct ChartSheetScenarios {
         QVERIFY(a.enabled("chartdesign.switch", false));
     }
 
+    // A word under the points the chart would keep shorter or on one line (past 256 characters, or with a line break) is told when Done is chosen, before it is accepted, and what the chart keeps after save
+    // and open is what was told; one of exactly 256 is not told and is kept whole; a word told once and kept is not told again by a visit that changes something else. (A series' name is a column's
+    // name in the sheet, which refuses more than 255 characters in its own words.)
+    static void aLabelTheChartWouldCutIsToldBeforeItIsKept(A &a)
+    {
+        firstVisit(a);
+        const QString exact(256, QLatin1Char('e')), longer(300, QLatin1Char('l')), broken = QStringLiteral("first\nsecond");
+        auto firstWord = [&a] { return chartSeriesAt(a.chart(), 0).categories.value(0); };
+        // exactly the limit: accepted at the first Done, nothing said, all kept
+        a.visit([&](const Cells &t) { type(t, 1, 0, exact); });
+        QCOMPARE(firstWord(), exact);
+        a.reopen();
+        QCOMPARE(firstWord(), exact);
+        // longer: told at the first Done (the sheet stays), accepted at the second; the chart keeps its first 256 characters
+        const int steps = a.steps();
+        a.visit([&](const Cells &t) {
+            type(t, 1, 0, longer);
+            auto *dlg = t.dialog();
+            dlg->accept();
+            QVERIFY(dlg->isVisible());
+            QVERIFY2(dlg->notice().contains(QStringLiteral("longer than 256 characters")), qPrintable(dlg->notice()));
+            QCOMPARE(a.steps(), steps);
+        });
+        QVERIFY(a.steps() > steps);
+        QCOMPARE(firstWord(), longer.left(256));
+        a.reopen();
+        QCOMPARE(firstWord(), longer.left(256));
+        // a word with a line break: told, then kept on one line
+        a.visit([&](const Cells &t) {
+            type(t, 2, 0, broken);
+            auto *dlg = t.dialog();
+            dlg->accept();
+            QVERIFY(dlg->isVisible());
+            QVERIFY2(dlg->notice().contains(QStringLiteral("line break")), qPrintable(dlg->notice()));
+        });
+        auto secondWord = [&a] { return chartSeriesAt(a.chart(), 0).categories.value(1); };
+        QCOMPARE(secondWord(), QStringLiteral("first second"));
+        a.reopen();
+        QCOMPARE(secondWord(), QStringLiteral("first second"));
+        QCOMPARE(firstWord(), longer.left(256));
+        // the words told once are not told again by a visit that changes only a number
+        a.visit([](const Cells &t) { type(t, 2, 1, QStringLiteral("7")); });
+        QCOMPARE(chartSeriesAt(a.chart(), 0).values.value(1), 7.0);
+    }
+
     // Cancel and Esc after edits change nothing; Undo, Redo, Undo again is the same chart each time.
     static void cancelEscAndUndoRedoUndo(A &a)
     {

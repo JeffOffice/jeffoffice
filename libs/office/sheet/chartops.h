@@ -68,7 +68,13 @@ ChartInfo chartInfoOf(const Chart &chart, const QByteArray &part, const QByteArr
 // Text as a chart keeps it: a character XML refuses is a space, a pair of surrogates whole and a lone one dropped, at most `limit` UTF-16 units.
 // A number as the data grid shows it and reads it again: the shortest text that is the same number (0.30000000000000004 stays that, 2 is "2").
 QString chartNumberText(double value);
-QString cleanChartText(const QString &text, int limit = 500);
+constexpr int kChartMaxTitleText = 500;   // the characters of a title that a chart edit keeps
+QString cleanChartText(const QString &text, int limit = kChartMaxTitleText);
+// Whether a label is kept shorter or on one line (a line break in it, or more than `limit` characters), and the sentence that tells the person so; empty when it is kept as typed.
+bool chartLabelIsCut(const QString &text, int limit);
+QString chartLabelCutNote(const QString &text, int limit);
+// How many of the data's series names and words under the points are kept shorter or on one line (as a chart's own workbook keeps them: kChartMaxLabel).
+int chartLabelsCut(const ChartData &data);
 // The axis of the chart that is its category (or x) axis or its value axis, or null (a chart with no axes, a pie).
 ChartAxis *chartAxisOf(Chart &chart, ChartAxisKind which);
 // Every series of the chart, plot by plot.

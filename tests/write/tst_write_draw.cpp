@@ -11530,6 +11530,11 @@ private Q_SLOTS:
         WriteSide a;
         WriteScenarios::swapAfterAVisitMakesTheWorkbookAgainAndUndoGivesTheFormulaBack(a);
     }
+    void aLabelTheChartWouldCutIsToldBeforeItIsKeptInWrite()
+    {
+        WriteSide a;
+        WriteScenarios::aLabelTheChartWouldCutIsToldBeforeItIsKept(a);
+    }
     void leavingTheBlockIsSaidBeforeItIsAcceptedInWrite()
     {
         WriteSide a;

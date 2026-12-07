@@ -3,6 +3,7 @@
 #include "app/plaintext.h"
 #include "app/uistyle.h"
 #include "grid/chartcells.h"
+#include "sheet/chartops.h"
 #include "sheet/chartdata.h"
 #include "sheet/chartembed.h"
 #include "sheet/xlsxsave.h"
@@ -94,7 +95,7 @@ bool ChartSheetEdit::open(const office::Chart &chart, const QByteArray &book, QS
     m_ours = ours;
     m_marked = office::sheet::chartBookIsMarked(book);
     office::Chart probe = chart;
-    if (!putValues(probe, why)) return false;
+    if (!putValues(probe, why, &m_cutBefore)) return false;
     m_chart = chart;
     connect(m_pane->controller(), &crunch::SheetController::sheetShown, this, [this] { showMarks(); });
     connect(session, &crunch::EditSession::cellsMoved, this, [this] { showMarks(); });
@@ -232,8 +233,15 @@ void ChartSheetEdit::accept()
     }
     office::Chart probe = m_chart;
     QString why;
-    if (!putValues(probe, &why)) {
+    int cut = 0;
+    if (!putValues(probe, &why, &cut)) {
         say(why);
+        return;
+    }
+    // (a name, a title, or a word under the points that the cells give longer than the chart keeps, or with a line break, is told before it is accepted; the cells keep what was typed)
+    if (cut > m_cutBefore && m_cutAsked != session->undoStack()->index()) {
+        m_cutAsked = session->undoStack()->index();
+        say(tr("%n label(s) the chart reads from these cells are longer than %1 characters or have a line break, so the chart shows each as one line of at most %1 characters. The cells keep what you typed. Choose Done again to go on, or choose Cancel.", nullptr, cut - m_cutBefore).arg(office::kChartMaxLabel));
         return;
     }
     // (a chart made here that the cells no longer lay out in the block keeps its numbers, but Select Data and Swap Rows and Columns are off for it: that is told before it is accepted, with the way back)
@@ -271,7 +279,7 @@ void ChartSheetEdit::done(int result)
     QDialog::done(result);
 }
 
-bool ChartSheetEdit::putValues(office::Chart &chart, QString *why) const
+bool ChartSheetEdit::putValues(office::Chart &chart, QString *why, int *labelsCut) const
 {
     const crunch::EditSession *s = m_pane->session();
     const auto *calc = s ? s->calculation() : nullptr;
@@ -319,10 +327,17 @@ bool ChartSheetEdit::putValues(office::Chart &chart, QString *why) const
             return false;
         }
     }
-    if (office::sheet::applyChartCells(&made, 0, cells) != series) {
+    if (office::sheet::applyChartCells(&made, 0, cells, labelsCut) != series) {
         if (why) *why = tr("The chart can't read its numbers from these cells, so nothing was changed.");
         return false;
     }
+    // (a name or a word the cells give with a line break is kept on one line, as the chart's own workbook keeps it)
+    for (office::ChartPlot &p : made.plots)
+        for (office::ChartSeries &sr : p.series) {
+            if (office::sheet::chartLabelIsCut(sr.name, office::kChartMaxLabel)) sr.name = office::sheet::cleanChartText(sr.name, office::kChartMaxLabel);
+            for (QString &word : sr.categories)
+                if (office::sheet::chartLabelIsCut(word, office::kChartMaxLabel)) word = office::sheet::cleanChartText(word, office::kChartMaxLabel);
+        }
     chart = made;
     return true;
 }

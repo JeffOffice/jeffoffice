@@ -491,6 +491,11 @@ private Q_SLOTS:
         PubSide a;
         PubScenarios::swapAfterAVisitMakesTheWorkbookAgainAndUndoGivesTheFormulaBack(a);
     }
+    void aLabelTheChartWouldCutIsToldBeforeItIsKeptInPub()
+    {
+        PubSide a;
+        PubScenarios::aLabelTheChartWouldCutIsToldBeforeItIsKept(a);
+    }
     void leavingTheBlockIsSaidBeforeItIsAcceptedInPub()
     {
         PubSide a;

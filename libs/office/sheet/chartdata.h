@@ -144,8 +144,9 @@ void moveChartRefs(Chart *chart, const QStringList &sheetNames, const std::vecto
 
 // Puts the cells' contents in the chart: for each series that has the reference, its name, categories (or a scatter's x values), and values, without the points of hidden rows and
 // columns when the chart leaves them out (plotVisibleOnly); a point of an empty cell is a blank (NaN) and a text is 0. Linked titles take their cells' text. Returns the number of
-// series whose values were read. A series whose reference does not resolve keeps what the file stored.
-int applyChartCells(Chart *chart, int ownSheet, const ChartCells &cells);
+// series whose values were read. A series whose reference does not resolve keeps what the file stored. `labelsCut`, when given, is added the number of series names, titles, and (of the
+// first series) words under the points that were longer than kChartMaxLabel or held a line break, so the chart keeps them shorter or on one line.
+int applyChartCells(Chart *chart, int ownSheet, const ChartCells &cells, int *labelsCut = nullptr);
 
 // The number formats of the cells a chart reads, put in the chart: a series' values take the format of the first cell they are read from (what a program that has no cells shows its
 // axis and labels in, when they are linked to the source), unless the chart says one that is not General. For a chart made here, whose model has none.

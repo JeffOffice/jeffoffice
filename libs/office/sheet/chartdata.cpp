@@ -1,4 +1,5 @@
 #include "sheet/chartdata.h"
+#include "sheet/chartops.h"
 
 #include <QCoreApplication>
 #include <QRegularExpression>
@@ -218,7 +219,7 @@ bool readChartRef(const QString &ref, int ownSheet, const ChartCells &cells, int
 namespace {
 
 // The text of the cells a name or title reads, joined by spaces.
-bool textOf(const QString &ref, int ownSheet, const ChartCells &cells, int *budget, QString *out)
+bool textOf(const QString &ref, int ownSheet, const ChartCells &cells, int *budget, QString *out, int *cut = nullptr)
 {
     ChartRefData d;
     if (ref.isEmpty() || !readChartRef(ref, ownSheet, cells, std::min(*budget, 256), &d)) return false;
@@ -226,7 +227,9 @@ bool textOf(const QString &ref, int ownSheet, const ChartCells &cells, int *budg
     QStringList parts;
     for (const ChartPoint &p : std::as_const(d.points))
         if (!p.empty && !p.text.isEmpty()) parts << p.text;
-    *out = parts.join(QLatin1Char(' ')).left(kChartMaxLabel);
+    const QString whole = parts.join(QLatin1Char(' '));
+    if (cut && chartLabelIsCut(whole, kChartMaxLabel)) ++*cut;
+    *out = whole.left(kChartMaxLabel);
     return true;
 }
 
@@ -427,7 +430,7 @@ void moveChartRefs(Chart *chart, const QStringList &sheetNames, const std::vecto
         if (!a.title.ref.isEmpty()) a.title.ref = movedRef(a.title.ref, sheetNames, edits, ownSheet);
 }
 
-int applyChartCells(Chart *chart, int ownSheet, const ChartCells &cells)
+int applyChartCells(Chart *chart, int ownSheet, const ChartCells &cells, int *labelsCut)
 {
     int budget = kMaxChartCells;
     int read = 0, position = 0, count = 0;
@@ -439,7 +442,7 @@ int applyChartCells(Chart *chart, int ownSheet, const ChartCells &cells)
             ++count;
             // the name: the text of its cells
             QString name;
-            if (textOf(s.nameRef, ownSheet, cells, &budget, &name)) s.name = name.isEmpty() ? QCoreApplication::translate("Chart", "Series%1").arg(position) : name;
+            if (textOf(s.nameRef, ownSheet, cells, &budget, &name, labelsCut)) s.name = name.isEmpty() ? QCoreApplication::translate("Chart", "Series%1").arg(position) : name;
             onlyName = s.name;
             ChartRefData d;
             const int most = std::max(0, std::min(kMaxChartSeriesCells, budget));
@@ -488,7 +491,9 @@ int applyChartCells(Chart *chart, int ownSheet, const ChartCells &cells)
                 const bool byAxis = !scatter && s.categoryRefNumeric && axis && !axis->formatLinked && (axis->kind == ChartAxis::Category || axis->kind == ChartAxis::Date);
                 for (const ChartPoint &p : std::as_const(d.points)) {
                     if (p.hidden && chart->plotVisibleOnly) continue;
-                    labels << (byAxis && p.isNumber ? formatChartNumber(p.number, axis->format) : p.text).left(kChartMaxLabel);
+                    const QString word = byAxis && p.isNumber ? formatChartNumber(p.number, axis->format) : p.text;
+                    if (labelsCut && count == 1 && chartLabelIsCut(word, kChartMaxLabel)) ++*labelsCut;
+                    labels << word.left(kChartMaxLabel);
                     xs.push_back(p.empty ? kNaN : p.isNumber ? p.number : kNaN);
                     if (!p.empty && !p.isNumber) allNumbers = false;
                 }
@@ -506,10 +511,10 @@ int applyChartCells(Chart *chart, int ownSheet, const ChartCells &cells)
         }
     }
     QString text;
-    if (textOf(chart->title.ref, ownSheet, cells, &budget, &text)) chart->title.text = text;
+    if (textOf(chart->title.ref, ownSheet, cells, &budget, &text, labelsCut)) chart->title.text = text;
     else if (chart->title.automatic && count == 1) chart->title.text = onlyName;
     for (ChartAxis &a : chart->axes)
-        if (textOf(a.title.ref, ownSheet, cells, &budget, &text)) a.title.text = text;
+        if (textOf(a.title.ref, ownSheet, cells, &budget, &text, labelsCut)) a.title.text = text;
     // the amounts custom error bars read: after every series has what it reads (so bars do not starve a later series), within what is left
     for (ChartPlot &plot : chart->plots)
         for (ChartSeries &s : plot.series)
