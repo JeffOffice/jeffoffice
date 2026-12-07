@@ -35,6 +35,7 @@
 #include <QApplication>
 #include <QClipboard>
 #include <QCryptographicHash>
+#include <memory>
 #include <QMenu>
 #include <QWidgetAction>
 #include <QImage>
@@ -593,6 +594,110 @@ private Q_SLOTS:
             QVERIFY(doc.undo());
             QCOMPARE(chartsHeld(doc), 0);
             QCOMPARE(insertionsAround(doc.toDocx(), "c:chart "), 0);
+        }
+    }
+
+    // A chart put in over selected text with changes tracked is what typing over the text is: the deletion and the insertion are two changes, each settled on its own, and rejecting both gives the
+    // words back (Insert > Chart and Insert > Chart > From File, live and after save and open).
+    void aChartPutInOverSelectedTextIsTwoChangesSettledOnTheirOwn()
+    {
+        const QByteArray source = [] {
+            Win a;
+            a.w.view()->insertChartObject(ChartForm::Column);
+            return a.w.document()->toDocx();
+        }();
+        auto words = [](WriteDoc &doc) { return doc.story()->toPlainText().remove(QChar::ObjectReplacementCharacter).remove(QChar::ParagraphSeparator).trimmed(); };
+        auto kinds = [](WriteDoc &doc) {
+            QStringList k;
+            for (const Revision &r : revisionsIn(doc.story())) k << (r.isDeletion() ? QStringLiteral("del") : r.kind == Revision::Insertion ? QStringLiteral("ins") : QStringLiteral("other"));
+            return k;
+        };
+        auto settle = [](WriteDoc &doc, bool insertion, bool accept) {
+            QVector<Revision> which;
+            for (const Revision &r : revisionsIn(doc.story()))
+                if (r.isDeletion() != insertion) which << r;
+            return resolveRevisions(doc, doc.story(), which, accept);
+        };
+        for (const bool fromFile : {false, true}) {
+            auto made = [&]() {
+                auto w = std::make_unique<Win>();
+                w->w.document()->setTrackChanges(true);
+                QTextCursor c(w->w.document()->story());
+                c.setPosition(6);
+                c.setPosition(11, QTextCursor::KeepAnchor);
+                w->w.view()->setCursor(c);
+                QString problem;
+                const jp::ChartFile file = jp::openChartFileBytes(source);
+                const bool ok = fromFile ? file.ok() && w->w.view()->insertChartFromFile(file, 0, &problem) : w->w.view()->insertChartObject(ChartForm::Column);
+                return ok ? std::move(w) : nullptr;
+            };
+            // (what is put in: a deletion of the words, then an insertion that holds the chart and nothing else)
+            {
+                auto w = made();
+                QVERIFY(w);
+                WriteDoc &doc = *w->w.document();
+                QCOMPARE(kinds(doc), (QStringList{QStringLiteral("del"), QStringLiteral("ins")}));
+                QCOMPARE(chartsHeld(doc), 1);
+                const QByteArray x = doc.toDocx();
+                QCOMPARE(insertionsAround(x, "c:chart "), 1);
+                QCOMPARE(insertionsAround(x, "world"), 0);
+            }
+            for (const bool reopened : {false, true}) {
+                auto open = [&]() -> std::unique_ptr<Win> {
+                    auto w = made();
+                    if (!w || !reopened) return w;
+                    auto back = std::make_unique<Win>();
+                    back->w.setDocument(openDocx(w->w.document()->toDocx()), QString());
+                    return back;
+                };
+                {   // Reject All: the words as they were, no chart
+                    auto w = open();
+                    QVERIFY(w);
+                    WriteDoc &doc = *w->w.document();
+                    QVERIFY(rejectAll(doc) > 0);
+                    QCOMPARE(words(doc), QStringLiteral("Hello world"));
+                    QCOMPARE(chartsHeld(doc), 0);
+                }
+                {   // Accept All: the words gone, the chart kept, nothing left to settle
+                    auto w = open();
+                    QVERIFY(w);
+                    WriteDoc &doc = *w->w.document();
+                    QVERIFY(acceptAll(doc) > 0);
+                    QCOMPARE(words(doc), QStringLiteral("Hello"));
+                    QCOMPARE(chartsHeld(doc), 1);
+                    QCOMPARE(revisionCount(doc.story()), 0);
+                }
+                {   // only the insertion rejected: no chart, the deletion still waits; then the deletion too
+                    auto w = open();
+                    QVERIFY(w);
+                    WriteDoc &doc = *w->w.document();
+                    QVERIFY(settle(doc, true, false) > 0);
+                    QCOMPARE(chartsHeld(doc), 0);
+                    QCOMPARE(kinds(doc), (QStringList{QStringLiteral("del")}));
+                    QVERIFY(settle(doc, false, false) > 0);
+                    QCOMPARE(words(doc), QStringLiteral("Hello world"));
+                }
+                {   // only the deletion rejected: the words back, the chart still waits to be accepted or rejected
+                    auto w = open();
+                    QVERIFY(w);
+                    WriteDoc &doc = *w->w.document();
+                    QVERIFY(settle(doc, false, false) > 0);
+                    QCOMPARE(words(doc), QStringLiteral("Hello world"));
+                    QCOMPARE(chartsHeld(doc), 1);
+                    QCOMPARE(kinds(doc), (QStringList{QStringLiteral("ins")}));
+                }
+                {   // only the insertion accepted: the chart is kept, the words still wait; then the deletion accepted
+                    auto w = open();
+                    QVERIFY(w);
+                    WriteDoc &doc = *w->w.document();
+                    QVERIFY(settle(doc, true, true) > 0);
+                    QCOMPARE(chartsHeld(doc), 1);
+                    QCOMPARE(kinds(doc), (QStringList{QStringLiteral("del")}));
+                    QVERIFY(settle(doc, false, true) > 0);
+                    QCOMPARE(words(doc), QStringLiteral("Hello"));
+                    QCOMPARE(chartsHeld(doc), 1);
+                }
+            }
         }
     }
 

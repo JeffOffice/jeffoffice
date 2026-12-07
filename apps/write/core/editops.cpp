@@ -2031,6 +2031,8 @@ bool insertDrawnAtom(WriteDoc &doc, QTextCursor &c, const office::wml::Inline &a
     if (edit.hasSelection()) removeSelection(doc, edit);
     settleBesideDeletions(edit);
     QTextCharFormat f = typingFormat(edit);
+    // (Put in after words a tracked change deleted, the look taken from the words before it is theirs: the drawing is not deleted.)
+    if (f.hasProperty(prop::TrackedDeleted)) f = withRevisionLook(f, false, 0, 0);
     f.clearProperty(flow::fp::AnchorId);
     f.clearProperty(tp::InlineObject);
     setStored(f, prop::Atom, packAtom(atom));
