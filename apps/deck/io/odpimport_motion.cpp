@@ -122,8 +122,8 @@ bool motionPathOf(const QString &text, int left, QPainterPath *out)
                 continue;
             }
             if (u != QLatin1Char('M') && u != QLatin1Char('L') && u != QLatin1Char('H') && u != QLatin1Char('V') && u != QLatin1Char('C') && u != QLatin1Char('S')) return false;
-        } else if (cmd.isNull()) {
-            return false;
+        } else if (cmd.isNull() || cmd.toUpper() == QLatin1Char('Z')) {
+            return false;   // (numbers with no letter before them: after a close there is nothing they could go on, so the path is not one this reads)
         }
         const QChar u = cmd.toUpper();
         QPointF a, b, c;
@@ -232,6 +232,7 @@ struct EffectReader {
     bool full = false;
     TriggerSeq *into = nullptr;   // the effects of a click on an object go here, the others to the main sequence
     int triggerEffects = 0, pathLeft = kMaxMotionPathElements;
+    bool extras = false;   // the effect being read has a part with no match here (by word or by letter, a sound)
 
     // What an effect aims at: an object, or a run of the paragraphs of its text (the file names a paragraph by its id). False for what has no match: an id that names
     // nothing, paragraphs of more than one object, or paragraphs with a gap between them.
@@ -300,10 +301,22 @@ struct EffectReader {
         if (parseNumber(at(e, "smil:repeatCount"), &count)) a.repeat = std::clamp(count, 1.0, 1000.0);
     }
 
+    // What the effect does to its object when it is over: a part that hides it, which the file begins at a time (when the effect ends), or when the next click comes (no time).
+    static void hidingOf(Anim &a, const QVector<QDomElement> &parts)
+    {
+        for (const QDomElement &p : parts) {
+            if (tagOf(p) != QLatin1String("anim:set") || at(p, "smil:attributeName") != QLatin1String("visibility") || at(p, "smil:to") != QLatin1String("hidden")) continue;
+            const QString begin = at(p, "smil:begin").trimmed();
+            a.after = begin.isEmpty() || begin == QLatin1String("next") ? AfterEffect::HideOnNextClick : AfterEffect::Hide;
+            return;
+        }
+    }
+
     // An effect that moves its object along a path: one of the standard paths, or a path of its own.
     void motion(const QDomElement &e, const QString &nodeType)
     {
         QVector<QDomElement> parts;
+        extras = false;
         behaviors(e, 0, &parts);
         QDomElement move;
         int moves = 0, others = 0;
@@ -317,7 +330,7 @@ struct EffectReader {
         }
         int number = 0, firstParagraph = -1, lastParagraph = -1;
         QPainterPath path;
-        if (moves != 1 || others || !aim(parts, &number, &firstParagraph, &lastParagraph) || firstParagraph >= 0 || !motionPathOf(at(move, "svg:path"), pathLeft, &path) || path.elementCount() < 2) {
+        if (extras || moves != 1 || others || !aim(parts, &number, &firstParagraph, &lastParagraph) || firstParagraph >= 0 || !motionPathOf(at(move, "svg:path"), pathLeft, &path) || path.elementCount() < 2) {
             ++lost;
             return;
         }
@@ -337,6 +350,7 @@ struct EffectReader {
         Anim a = makeAnim(*kind, number);
         if (known) a.variant = known->variant;
         timing(a, e, nodeType);
+        hidingOf(a, parts);
         double ms = 0, from = 0;
         if (millisecondsOf(at(move, "smil:dur"), &ms)) {
             if (millisecondsOf(at(move, "smil:begin"), &from)) ms += std::max(0.0, from);
@@ -360,7 +374,10 @@ struct EffectReader {
     {
         for (QDomElement c = e.firstChildElement(); !c.isNull(); c = c.nextSiblingElement()) {
             if (++nodes > kMaxNodes) return;
-            if (!at(c, "smil:targetElement").isEmpty()) out->append(c);
+            const QString tag = tagOf(c);
+            // (an effect by word or by letter holds its parts inside the node that says so, and a sound has no target: neither has a match here)
+            if (tag == QLatin1String("anim:iterate") || tag == QLatin1String("anim:audio")) extras = true;
+            else if (!at(c, "smil:targetElement").isEmpty()) out->append(c);
             else if (depth < kMaxNodeDepth) behaviors(c, depth + 1, out);
         }
     }
@@ -382,9 +399,10 @@ struct EffectReader {
             return;
         }
         QVector<QDomElement> parts;
+        extras = false;
         behaviors(e, 0, &parts);
         int number = 0, firstParagraph = -1, lastParagraph = -1;
-        if (!aim(parts, &number, &firstParagraph, &lastParagraph)) {
+        if (extras || !aim(parts, &number, &firstParagraph, &lastParagraph)) {
             ++lost;
             return;
         }
@@ -393,6 +411,7 @@ struct EffectReader {
         a.firstParagraph = firstParagraph;
         a.lastParagraph = lastParagraph;
         timing(a, e, nodeType);
+        if (way->kind->cls != EffectClass::Exit) hidingOf(a, parts);
         double ms = 0, longest = 0;
         for (const QDomElement &p : std::as_const(parts)) {
             const QString tag = tagOf(p);
@@ -431,6 +450,19 @@ struct EffectReader {
         return id;
     }
 
+    // How many effects a sequence holds (at least one, for the click itself), for the count of what is left out; bounded by the file's own node budget.
+    int effectsIn(const QDomElement &e, int depth)
+    {
+        int n = 0;
+        for (QDomElement c = e.firstChildElement(); !c.isNull(); c = c.nextSiblingElement()) {
+            if (++nodes > kMaxNodes) break;
+            const QString tag = tagOf(c), type = at(c, "presentation:node-type");
+            if (tag == QLatin1String("anim:par") && (type == QLatin1String("on-click") || type == QLatin1String("with-previous") || type == QLatin1String("after-previous"))) ++n;
+            else if ((tag == QLatin1String("anim:par") || tag == QLatin1String("anim:seq")) && depth < kMaxNodeDepth) n += effectsIn(c, depth + 1);
+        }
+        return n;
+    }
+
     // The effects a click on an object starts, read as a group of the object's.
     void trigger(const QDomElement &sequence, int depth)
     {
@@ -440,7 +472,7 @@ struct EffectReader {
         for (int i = 0; i < seq.triggers.size(); ++i)
             if (seq.triggers[i].shape == number) found = i;
         if (number <= 0 || (found < 0 && seq.triggers.size() >= kMaxTriggers)) {
-            ++triggers;
+            triggers += std::max(1, effectsIn(sequence, depth + 1));
             return;
         }
         TriggerSeq made;
@@ -466,7 +498,7 @@ struct EffectReader {
             }
             const QString tag = tagOf(c), type = at(c, "presentation:node-type");
             if (tag == QLatin1String("anim:seq") && type == QLatin1String("interactive-sequence")) {
-                if (into) ++triggers;   // (one inside another is not read)
+                if (into) triggers += std::max(1, effectsIn(c, depth + 1));   // (one inside another is not read)
                 else trigger(c, depth);
                 continue;
             }
