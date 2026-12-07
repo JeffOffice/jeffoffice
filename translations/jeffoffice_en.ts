@@ -660,7 +660,7 @@
         <location filename="../libs/page/app/editor.cpp" line="+1253"/>
         <location filename="../apps/write/app/pageview_pictures.cpp" line="+1244"/>
         <location line="+32"/>
-        <location filename="../apps/write/core/pictureops.cpp" line="+6194"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="+6204"/>
         <location filename="../apps/write/core/writedoc.cpp" line="+447"/>
         <source>%n chart(s) could not keep their workbook, so only the numbers the chart shows are kept.</source>
         <translation>

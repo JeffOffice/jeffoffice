@@ -1870,7 +1870,7 @@ Artikel auf der Rückseite	4</translation>
     <message>
         <location filename="../libs/office/office/chart.cpp" line="+777"/>
         <location filename="../libs/office/sheet/chartbook.cpp" line="+94"/>
-        <location filename="../libs/office/sheet/chartdata.cpp" line="+442"/>
+        <location filename="../libs/office/sheet/chartdata.cpp" line="+445"/>
         <location filename="../libs/office/sheet/chartedit.cpp" line="+1075"/>
         <location filename="../libs/office/sheet/chartmake.cpp" line="+711"/>
         <source>Series%1</source>
@@ -24628,12 +24628,12 @@ Quelle: %3</translation>
     </message>
     <message>
         <location line="+76"/>
-        <location filename="../libs/office/sheet/chartops.cpp" line="+205"/>
+        <location filename="../libs/office/sheet/chartops.cpp" line="+223"/>
         <source>This chart has no series.</source>
         <translation type="unfinished">Dieses Diagramm hat keine Datenreihen.</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/chartops.cpp" line="-207"/>
+        <location filename="../libs/office/sheet/chartops.cpp" line="-225"/>
         <source>The file stores no numbers for this chart, so it is shown empty, and its numbers can&apos;t be typed in here.</source>
         <translation type="unfinished">Die Datei enthält keine Zahlen für dieses Diagramm, daher wird es leer angezeigt, und die Zahlen können hier nicht eingegeben werden.</translation>
     </message>
@@ -24648,8 +24648,18 @@ Quelle: %3</translation>
         <translation type="unfinished">Einige Werte dieses Diagramms sind keine Zahlen oder größer als 1.000.000.000.000.000, daher können die Zahlen hier nicht geändert werden.</translation>
     </message>
     <message>
+        <location line="+33"/>
+        <source>This is longer than %1 characters, so only the first %1 are kept.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>This has a line break, so it is kept as one line.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <location filename="../libs/office/sheet/chartembed.cpp" line="+270"/>
-        <location filename="../libs/office/sheet/chartops.cpp" line="+203"/>
+        <location filename="../libs/office/sheet/chartops.cpp" line="+187"/>
         <source>This chart follows a pivot table, so its numbers are the table&apos;s.</source>
         <translation type="unfinished">Dieses Diagramm basiert auf einer Pivot-Tabelle, daher stammen seine Zahlen aus der Tabelle.</translation>
     </message>
@@ -25351,7 +25361,7 @@ Quelle: %3</translation>
 <context>
     <name>jp::ChartDialogs</name>
     <message>
-        <location filename="../libs/page/app/chartedit.cpp" line="+22"/>
+        <location filename="../libs/page/app/chartedit.cpp" line="+23"/>
         <location filename="../libs/page/app/chartfromfile.cpp" line="+113"/>
         <source>This file already holds the most charts it can (%1), so no chart was added.</source>
         <translation type="unfinished">Diese Datei enthält bereits die maximale Anzahl an Diagrammen (%1), daher wurde kein Diagramm hinzugefügt.</translation>
@@ -25362,7 +25372,7 @@ Quelle: %3</translation>
         <translation type="unfinished">Diagramm einfügen</translation>
     </message>
     <message>
-        <location line="+79"/>
+        <location line="+88"/>
         <source>Chart Title</source>
         <translation type="unfinished">Diagrammtitel</translation>
     </message>
@@ -25422,12 +25432,17 @@ Quelle: %3</translation>
         <translation type="unfinished">Dies sind die Zellen der Arbeitsmappe, die mit dem Diagramm gespeichert wird. Die erste Spalte enthält die Wörter unter den Punkten. Die erste Zeile enthält die Namen der Datenreihen. Die übrigen Zellen sind Zahlen.</translation>
     </message>
     <message>
-        <location line="+37"/>
+        <location line="+22"/>
+        <source>A name or word in this grid is longer than %1 characters or has a line break, so it is kept as one line of at most %1 characters.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+30"/>
         <source>Row %1 has a cell that is not a number, so the data was not changed.</source>
         <translation type="unfinished">Zeile %1 enthält eine Zelle, die keine Zahl ist, daher wurden die Daten nicht geändert.</translation>
     </message>
     <message>
-        <location line="-59"/>
+        <location line="-74"/>
         <source>The first column holds the words under the points. The first row holds the names of the series. The other cells are numbers.</source>
         <translation type="unfinished">Die erste Spalte enthält die Wörter unter den Punkten. Die erste Zeile enthält die Namen der Reihen. Die übrigen Zellen sind Zahlen.</translation>
     </message>
@@ -25639,7 +25654,7 @@ Quelle: %3</translation>
 <context>
     <name>jp::ChartSheetEdit</name>
     <message>
-        <location filename="../libs/page/app/chartsheetedit.cpp" line="+26"/>
+        <location filename="../libs/page/app/chartsheetedit.cpp" line="+27"/>
         <source>Edit Data</source>
         <translation type="unfinished">Daten bearbeiten</translation>
     </message>
@@ -25660,23 +25675,28 @@ Quelle: %3</translation>
         <translation type="unfinished">Die mit diesem Diagramm gespeicherte Arbeitsmappe kann hier nicht geöffnet werden, daher können ihre Zahlen hier nicht geändert werden.</translation>
     </message>
     <message>
-        <location line="+80"/>
+        <location line="+82"/>
         <source>The chart reads %1.</source>
         <translation type="unfinished">Das Diagramm liest %1.</translation>
     </message>
     <message>
         <location line="+42"/>
-        <location line="+71"/>
+        <location line="+87"/>
         <source>The workbook can&apos;t be read now, so nothing was changed.</source>
         <translation type="unfinished">Die Arbeitsmappe kann jetzt nicht gelesen werden, daher wurde nichts geändert.</translation>
     </message>
     <message>
-        <location line="-67"/>
+        <location line="-83"/>
         <source>A sheet was added, taken away, renamed, or moved, and the chart would read the wrong cells. Undo it, or choose Cancel.</source>
         <translation type="unfinished">Ein Blatt wurde hinzugefügt, entfernt, umbenannt oder verschoben, und das Diagramm würde die falschen Zellen lesen. Machen Sie dies rückgängig oder wählen Sie Abbrechen.</translation>
     </message>
     <message>
-        <location line="+29"/>
+        <location line="+30"/>
+        <source>A name or word the chart reads from these cells is longer than %1 characters or has a line break. The chart shows it as one line of at most %1 characters; the cells keep what you typed. Choose Done again to go on.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
         <source>The cells the chart reads are no longer in rows and columns side by side, so Select Data and Swap Rows and Columns will not work for this chart. Choose Done again to keep it that way, or choose Cancel, or Undo, to go back.</source>
         <translation type="unfinished">Die Zellen, die das Diagramm liest, befinden sich nicht mehr in nebeneinanderliegenden Zeilen und Spalten, daher funktionieren Daten auswählen und Zeilen und Spalten tauschen für dieses Diagramm nicht. Wählen Sie erneut Fertig stellen, um dies so zu belassen, oder wählen Sie Abbrechen bzw. Rückgängig, um zurückzukehren.</translation>
     </message>
@@ -25687,7 +25707,7 @@ Quelle: %3</translation>
         <translation type="unfinished">Die Arbeitsmappe kann nicht gespeichert werden, daher wurde nichts geändert.</translation>
     </message>
     <message>
-        <location line="+46"/>
+        <location line="+55"/>
         <source>A row or column that the chart reads was taken away, so the chart can&apos;t read its numbers from these cells. Undo it, or choose Cancel.</source>
         <translation type="unfinished">Eine Zeile oder Spalte, die das Diagramm liest, wurde entfernt, daher kann das Diagramm seine Zahlen aus diesen Zellen nicht mehr lesen. Machen Sie dies rückgängig oder wählen Sie Abbrechen.</translation>
     </message>
@@ -45259,7 +45279,7 @@ Die Datei kann nicht gelesen werden.</translation>
         <location line="+15"/>
         <location filename="../apps/write/app/pageview_pictures.cpp" line="+1244"/>
         <location line="+32"/>
-        <location filename="../apps/write/core/pictureops.cpp" line="+6194"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="+6204"/>
         <location filename="../apps/write/core/writedoc.cpp" line="+447"/>
         <source>%n chart(s) could not keep their workbook, so only the numbers the chart shows are kept.</source>
         <translation type="unfinished">
@@ -89615,7 +89635,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
     <message>
         <location filename="../apps/write/app/pageview_input.cpp" line="-692"/>
         <location filename="../apps/write/app/pageview_pictures.cpp" line="+18"/>
-        <location filename="../apps/write/core/pictureops.cpp" line="-3925"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="-3935"/>
         <source>That shape can&apos;t be put here.</source>
         <translation type="unfinished">Diese Form kann hier nicht eingefügt werden.</translation>
     </message>
@@ -89657,48 +89677,48 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">%1 kann nicht als Bild geöffnet werden.</translation>
     </message>
     <message>
-        <location filename="../apps/write/core/editops.cpp" line="+2370"/>
+        <location filename="../apps/write/core/editops.cpp" line="+2372"/>
         <source>Nothing is pasted, because the clipboard history let go of a picture, chart, or object in this copy to stay small. Copy it again.</source>
         <translation type="unfinished">Es wird nichts eingefügt, da der Zwischenablageverlauf bei dieser Kopie ein Bild, Diagramm oder Objekt verworfen hat, um klein zu bleiben. Kopieren Sie es erneut.</translation>
     </message>
     <message>
         <location line="+2"/>
-        <location filename="../apps/write/core/pictureops.cpp" line="+3858"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="+3868"/>
         <source>Nothing is pasted, because a chart in this copy refers to a part that is not in the document it came from.</source>
         <translation type="unfinished">Es wird nichts eingefügt, da ein Diagramm in dieser Kopie auf einen Teil verweist, der nicht im Dokument enthalten ist, aus dem es stammt.</translation>
     </message>
     <message>
         <location line="+159"/>
-        <location filename="../apps/write/core/pictureops.cpp" line="-5432"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="-5442"/>
         <location line="+362"/>
         <location line="+2066"/>
         <location line="+1716"/>
         <location line="+162"/>
-        <location line="+1693"/>
+        <location line="+1703"/>
         <source>The pictures in this document are as large together as JeffWrite puts in one, so this one is not added.</source>
         <translation type="unfinished">Die Bilder in diesem Dokument haben zusammen bereits die maximale Größe erreicht, die JeffWrite in ein Dokument aufnimmt. Dieses Bild wird daher nicht hinzugefügt.</translation>
     </message>
     <message>
-        <location filename="../apps/write/core/pictureops.cpp" line="-6011"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="-6021"/>
         <location line="+388"/>
         <location line="+825"/>
-        <location line="+4062"/>
+        <location line="+4072"/>
         <location line="+215"/>
         <location line="+266"/>
         <source>A picture can&apos;t be put in a header, a footer, or a note yet.</source>
         <translation type="unfinished">Bilder können noch nicht in eine Kopfzeile, eine Fußzeile oder eine Notiz eingefügt werden.</translation>
     </message>
     <message>
-        <location line="-5704"/>
+        <location line="-5714"/>
         <location line="+361"/>
         <location line="+823"/>
-        <location line="+4028"/>
-        <location line="+515"/>
+        <location line="+4031"/>
+        <location line="+522"/>
         <source>A picture can&apos;t be put here, or this document holds as many pictures and drawn objects as JeffWrite can show.</source>
         <translation type="unfinished">Hier kann kein Bild eingefügt werden, oder dieses Dokument enthält bereits so viele Bilder und gezeichnete Objekte, wie JeffWrite anzeigen kann.</translation>
     </message>
     <message>
-        <location line="-5681"/>
+        <location line="-5691"/>
         <source>This document holds as many pictures and drawn objects as JeffWrite can show. Save it, and open it again, to change more.</source>
         <translation type="unfinished">Dieses Dokument enthält so viele Bilder und gezeichnete Objekte, wie JeffWrite anzeigen kann. Speichern Sie es und öffnen Sie es erneut, um weitere Änderungen vorzunehmen.</translation>
     </message>
@@ -89726,7 +89746,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Dieses Textfeld enthält mehr als nur Wörter (eine Tabelle, ein Bild, ein Feld oder eine Liste), daher können seine Wörter hier nicht bearbeitet werden.</translation>
     </message>
     <message>
-        <location line="+3403"/>
+        <location line="+3413"/>
         <source>Nothing is pasted, because this document already holds as many charts with data as JeffWrite keeps, or a chart&apos;s data is too large.</source>
         <translation type="unfinished">Es wird nichts eingefügt, da dieses Dokument bereits so viele Diagramme mit Daten enthält, wie JeffWrite speichert, oder die Daten eines Diagramms sind zu groß.</translation>
     </message>
@@ -89787,14 +89807,14 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Diese Grafik kann hier nicht in Formen umgewandelt werden.</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/chartops.cpp" line="-328"/>
+        <location filename="../libs/office/sheet/chartops.cpp" line="-346"/>
         <location line="+79"/>
         <location line="+0"/>
         <source>Series %1</source>
         <translation type="unfinished">Datenreihe %1</translation>
     </message>
     <message>
-        <location filename="../apps/write/core/pictureops.cpp" line="-1295"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="-1305"/>
         <location line="+85"/>
         <location line="+30"/>
         <source>This chart has parts that JeffWrite does not change, so it is kept as it is.</source>
@@ -89879,7 +89899,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Schluss</translation>
     </message>
     <message>
-        <location line="+157"/>
+        <location line="+175"/>
         <source>Chart Title</source>
         <translation type="unfinished">Diagrammtitel</translation>
     </message>
