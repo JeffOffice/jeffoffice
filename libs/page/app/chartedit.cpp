@@ -186,9 +186,9 @@ bool askChartData(QWidget *parent, office::sheet::ChartData *data, QString *noti
         ChartData words;
         for (int c = 1; c < table->columnCount(); ++c) words.seriesNames << (table->item(0, c) ? table->item(0, c)->text() : QString());
         for (int r = 1; r < table->rowCount(); ++r) words.categories << (table->item(r, 0) ? table->item(r, 0)->text() : QString());
-        const int n = chartLabelsCut(words);
-        cut->setText(n > 0 ? QCoreApplication::translate("jp::ChartDialogs", "%n label(s) in this grid are longer than %1 characters or have a line break, so each is kept as one line of at most %1 characters.", nullptr, n).arg(office::kChartMaxLabel) : QString());
-        cut->setVisible(n > 0);
+        const bool any = chartLabelsCut(words) > 0;
+        cut->setText(any ? QCoreApplication::translate("jp::ChartDialogs", "A name or word in this grid is longer than %1 characters or has a line break, so it is kept as one line of at most %1 characters.").arg(office::kChartMaxLabel) : QString());
+        cut->setVisible(any);
     };
     QObject::connect(table, &QTableWidget::itemChanged, cut, tell);
     QObject::connect(addRow, &QPushButton::clicked, table, [table] {

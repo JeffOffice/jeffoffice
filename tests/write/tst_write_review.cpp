@@ -7652,7 +7652,7 @@ private Q_SLOTS:
 
     void aCommandWhoseChangeIsNotRecordedWorksAsWithTrackingOffAndTheStatusBarSaysSo()
     {
-        for (const char *id : {"layout.size.a4", "layout.columns.2", "layout.margins.narrow", "layout.landscape", "para.bullets", "para.numbers", "para.indentInc", "insert.control.text", "design.watermark.1", "insert.chart.bar", "insert.textBox.simple", "insert.equation.design.0"}) {
+        for (const char *id : {"layout.size.a4", "layout.columns.2", "layout.margins.narrow", "layout.landscape", "para.bullets", "para.numbers", "para.indentInc", "insert.control.text", "design.watermark.1", "insert.textBox.simple", "insert.equation.design.0"}) {
             WriteWindow w;
             w.setNotifier([](const QString &, const QString &) {});
             w.show();

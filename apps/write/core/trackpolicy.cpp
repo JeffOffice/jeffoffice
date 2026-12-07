@@ -34,7 +34,7 @@ TrackPolicy trackPolicyOf(const QString &id, bool *known)
     // styles of paragraphs, cut and paste, and the table commands (core/tableops.cpp turns down the ones it does not record).
     static const QStringList trackedPrefixes = {QStringLiteral("fmt."), QStringLiteral("ls."), QStringLiteral("insert.special."), QStringLiteral("para.border."), QStringLiteral("style.heading"),
                                                 QStringLiteral("style.apply:"), QStringLiteral("symbol.insert:"), QStringLiteral("table."), QStringLiteral("insert.ready."),
-                                                QStringLiteral("edit.pasteTable"), QStringLiteral("layout.sectionBreak")};
+                                                QStringLiteral("edit.pasteTable"), QStringLiteral("layout.sectionBreak"), QStringLiteral("insert.chart.")};
     static const QSet<QString> tracked = setOf({"review.thesaurus", "edit.cut", "edit.paste", "edit.pasteMerge", "edit.pasteText", "edit.pasteSpecial", "edit.pasteFormat", "edit.pasteListContinue", "edit.pasteListMerge",
         "edit.pasteListNew", "insert.pageBreak", "insert.blankPage", "insert.symbol", "layout.columnBreak", "para.horizontalLine", "para.bordersShading", "para.dialog", "style.normal",
         "refs.footnote", "refs.endnote", "refs.addText.1", "refs.addText.2", "refs.addText.3", "refs.addText.none", "insert.cover.band", "insert.cover.classic", "insert.cover.plain", "review.noProof", "review.language",
@@ -59,7 +59,7 @@ TrackPolicy trackPolicyOf(const QString &id, bool *known)
     // other than words (a page number, a field), the
     // drawn objects and pictures and their properties, and what is made of the merge.
     static const QStringList untrackedPrefixes = {QStringLiteral("layout."), QStringLiteral("design."), QStringLiteral("list."), QStringLiteral("refs."), QStringLiteral("insert.control."),
-                                                QStringLiteral("insert.chart."), QStringLiteral("insert.equation"), QStringLiteral("insert.textBox."), QStringLiteral("insert.object."),
+                                                QStringLiteral("insert.equation"), QStringLiteral("insert.textBox."), QStringLiteral("insert.object."),
                                                 QStringLiteral("insert.cover."), QStringLiteral("equation."), QStringLiteral("chart"), QStringLiteral("shape."),
                                                 QStringLiteral("picture."), QStringLiteral("pic."), QStringLiteral("arrange"), QStringLiteral("graphics"), QStringLiteral("pn."),
                                                 QStringLiteral("hf."), QStringLiteral("mail."), QStringLiteral("fields."), QStringLiteral("outline."), QStringLiteral("para.")};

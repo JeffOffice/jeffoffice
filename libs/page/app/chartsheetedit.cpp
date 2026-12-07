@@ -241,7 +241,7 @@ void ChartSheetEdit::accept()
     // (a name, a title, or a word under the points that the cells give longer than the chart keeps, or with a line break, is told before it is accepted; the cells keep what was typed)
     if (cut > m_cutBefore && m_cutAsked != session->undoStack()->index()) {
         m_cutAsked = session->undoStack()->index();
-        say(tr("%n label(s) the chart reads from these cells are longer than %1 characters or have a line break, so the chart shows each as one line of at most %1 characters. The cells keep what you typed. Choose Done again to go on, or choose Cancel.", nullptr, cut - m_cutBefore).arg(office::kChartMaxLabel));
+        say(tr("A name or word the chart reads from these cells is longer than %1 characters or has a line break, so the chart shows it as one line of at most %1 characters. The cells keep what you typed. Choose Done again to go on, or choose Cancel.").arg(office::kChartMaxLabel));
         return;
     }
     // (a chart made here that the cells no longer lay out in the block keeps its numbers, but Select Data and Swap Rows and Columns are off for it: that is told before it is accepted, with the way back)
