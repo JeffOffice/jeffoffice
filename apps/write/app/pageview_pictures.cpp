@@ -1506,6 +1506,27 @@ bool PageView::commitShapeText(bool close)
     return true;
 }
 
+bool PageView::showTextBoxWords(int position, int from, int to)
+{
+    if (!m_doc || !isDrawnObjectAt(m_doc->story(), position)) return false;
+    if (m_shapeEditor && m_shapeEditorAt != position && !endShapeTextEdit(true)) return false;
+    if (!m_shapeEditor) {
+        QTextCursor c(m_doc->story());
+        c.setPosition(position);
+        c.setPosition(position + 1, QTextCursor::KeepAnchor);
+        showCursor(c);
+        if (!beginShapeTextEdit()) return false;
+    }
+    QTextDocument *words = m_shapeEditor->document();
+    const int end = std::max(0, words->characterCount() - 1);
+    QTextCursor sel(words);
+    sel.setPosition(std::clamp(from, 0, end));
+    sel.setPosition(std::clamp(to, 0, end), QTextCursor::KeepAnchor);
+    m_shapeEditor->setTextCursor(sel);
+    m_shapeEditor->ensureCursorVisible();
+    return true;
+}
+
 void PageView::focusText()
 {
     if (m_shapeEditor) m_shapeEditor->setFocus(Qt::OtherFocusReason);

@@ -17,6 +17,7 @@
 #include <QTemporaryDir>
 #include <QLineEdit>
 #include "app/writefindpane.h"
+#include "app/shapetextedit.h"
 #include "core/items.h"
 #include "flow/paginator.h"
 #include "app/writeinfo.h"
@@ -381,6 +382,62 @@ QByteArray repackedDocx(const QByteArray &saved, const std::function<void(const 
         for (const office::Relationship &r : pkg.relationships(source)) w.addRelationshipWithId(source, r.id, r.type, r.target, r.external);
     return w.finish();
 }
+
+// A text box anchored in a paragraph, holding these paragraphs (each a plain run).
+QByteArray textBoxOf(const QList<QByteArray> &words, int id = 7)
+{
+    QByteArray inner;
+    for (const QByteArray &w : words) inner += "<w:p><w:r><w:t>" + w + "</w:t></w:r></w:p>";
+    return "<w:r><w:drawing xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\" xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" "
+           "xmlns:wps=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\"><wp:anchor distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\" simplePos=\"0\" relativeHeight=\"1\" behindDoc=\"0\" "
+           "locked=\"0\" layoutInCell=\"1\" allowOverlap=\"1\"><wp:simplePos x=\"0\" y=\"0\"/><wp:positionH relativeFrom=\"page\"><wp:posOffset>914400</wp:posOffset></wp:positionH>"
+           "<wp:positionV relativeFrom=\"page\"><wp:posOffset>228600</wp:posOffset></wp:positionV><wp:extent cx=\"2270000\" cy=\"854000\"/><wp:effectExtent l=\"0\" t=\"0\" r=\"0\" b=\"0\"/>"
+           "<wp:wrapNone/><wp:docPr id=\"" + QByteArray::number(id) + "\" name=\"Box\"/><wp:cNvGraphicFramePr/><a:graphic><a:graphicData uri=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\"><wps:wsp>"
+           "<wps:cNvSpPr txBox=\"1\"/><wps:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"2270000\" cy=\"854000\"/></a:xfrm><a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom></wps:spPr>"
+           "<wps:txbx><w:txbxContent>" + inner + "</w:txbxContent></wps:txbx><wps:bodyPr/></wps:wsp></a:graphicData></a:graphic></wp:anchor></w:drawing></w:r>";
+}
+
+// Where Find Next left the selection: in the text, a header, or the words of a text box, as "text:cat@0", "header:cat@0", or "box:cat@2" (the selected words and where they begin).
+QString findPlace(WriteWindow &w)
+{
+    PageView *view = w.view();
+    if (view->editingShapeText()) {
+        const QTextCursor c = view->shapeEditor()->textCursor();
+        return QStringLiteral("box:%1@%2").arg(c.selectedText()).arg(c.selectionStart());
+    }
+    return QStringLiteral("%1:%2@%3").arg(view->editedSideStory() ? QStringLiteral("header") : QStringLiteral("text"), view->cursor().selectedText()).arg(view->cursor().selectionStart());
+}
+
+// A window with a header and a body, a text box in the second paragraph, and another in the last.
+struct BoxFixture {
+    WriteWindow w;
+    WriteFindPane *pane = nullptr;
+    int boxA = -1, boxB = -1;
+    explicit BoxFixture(const QByteArray &mid = QByteArray(), bool header = true)
+    {
+        const QByteArray body = "<w:p><w:r><w:t>cat body</w:t></w:r></w:p><w:p><w:r><w:t>text </w:t></w:r>" + textBoxOf({"a cat here", "cat"}, 7) + "</w:p>" +
+                                "<w:p><w:r><w:t>mid cat</w:t></w:r></w:p>" + mid + "<w:p><w:r><w:t>end </w:t></w:r>" + textBoxOf({"box B cat"}, 8) + "</w:p>";
+        w.resize(1100, 800);
+        w.show();
+        w.setDocument(open(makeDocx(body)), QString());
+        if (header) {
+            w.document()->createHeaderFooter(0, false, WriteDoc::kDefaultSlot);
+            QTextCursor h(w.document()->editableHeaderFooter(0, false, WriteDoc::kDefaultSlot));
+            h.insertText(QStringLiteral("cat head"));
+        }
+        QTextDocument *story = w.document()->story();
+        for (int i = 0; i < story->characterCount(); ++i)
+            if (isDrawnObjectAt(story, i)) (boxA < 0 ? boxA : boxB) = i;
+        w.showFindPane(false);
+        pane = w.findPane();
+        pane->findBox()->setText(QStringLiteral("cat"));
+        QTextCursor c(story);
+        c.setPosition(0);
+        w.view()->setCursor(c);
+    }
+    // One press of Enter in Find what.
+    QString press() { QTest::keyClick(pane->findBox(), Qt::Key_Return); return findPlace(w); }
+};
 
 } // namespace
 
@@ -4981,6 +5038,165 @@ private Q_SLOTS:
         }
         for (const EquationCategory &c : equationCategories())
             QCOMPARE(structureGroup.count(QStringLiteral("equation.structure.") + c.id + QLatin1Char(' ')) + structureGroup.count(QStringLiteral("equation.structure.") + c.id + QLatin1Char('\n')), 1);
+    }
+
+    // ---------------------------------------------------------------- Find Next in text boxes
+    // Find Next goes through the text, then the header, then the words of each text box in the order of the text, opens the box and selects the words, goes round, and Find Previous goes back.
+    void findNextStopsInTheWordsOfTextBoxesInOrderAndGoesRound()
+    {
+        BoxFixture f;
+        QTRY_COMPARE(f.pane->matchCount(), 5);   // (two in the text, and three in the boxes; the header is told by place, not counted)
+        QCOMPARE(f.press(), QStringLiteral("text:cat@0"));
+        QCOMPARE(f.press(), QStringLiteral("text:cat@%1").arg(f.w.document()->story()->toPlainText().indexOf(QLatin1String("mid cat")) + 4));
+        QCOMPARE(f.press(), QStringLiteral("header:cat@0"));
+        QVERIFY(!f.w.view()->editingShapeText());
+        QCOMPARE(f.press(), QStringLiteral("box:cat@2"));
+        QVERIFY(f.w.view()->editingShapeText());
+        QCOMPARE(f.w.view()->shapeEditorAt(), f.boxA);
+        QCOMPARE(f.pane->status(), QStringLiteral("Match 3 of 5"));
+        QVERIFY(f.w.view()->viewport()->rect().intersects(f.w.view()->shapeEditor()->geometry()));   // (the page is scrolled to it)
+        QCOMPARE(f.press(), QStringLiteral("box:cat@11"));   // (the second paragraph of the same box)
+        QCOMPARE(f.pane->status(), QStringLiteral("Match 4 of 5"));
+        QCOMPARE(f.press(), QStringLiteral("box:cat@6"));
+        QCOMPARE(f.w.view()->shapeEditorAt(), f.boxB);
+        QCOMPARE(f.pane->status(), QStringLiteral("Match 5 of 5"));
+        // Past the last box it goes round to the text, and the box is put away.
+        QCOMPARE(f.press(), QStringLiteral("text:cat@0"));
+        QVERIFY(!f.w.view()->editingShapeText());
+        // Find Previous from the last box goes back through the boxes, the header, and the text, and says when it is at the start.
+        QCOMPARE(f.press(), QStringLiteral("text:cat@%1").arg(f.w.document()->story()->toPlainText().indexOf(QLatin1String("mid cat")) + 4));
+        f.pane->direction()->setCurrentIndex(f.pane->direction()->findData(int(WriteFindPane::Direction::Up)));
+        QCOMPARE(f.press(), QStringLiteral("text:cat@0"));
+        QVERIFY(!f.pane->findNext());
+        QVERIFY2(f.pane->status().contains(QLatin1String("start of the document")), qPrintable(f.pane->status()));
+        f.pane->direction()->setCurrentIndex(f.pane->direction()->findData(int(WriteFindPane::Direction::All)));
+        for (int i = 0; i < 5; ++i) f.press();   // (to the last box)
+        QCOMPARE(findPlace(f.w), QStringLiteral("box:cat@6"));
+        f.pane->direction()->setCurrentIndex(f.pane->direction()->findData(int(WriteFindPane::Direction::Up)));
+        QCOMPARE(f.press(), QStringLiteral("box:cat@11"));
+        QCOMPARE(f.w.view()->shapeEditorAt(), f.boxA);
+        QCOMPARE(f.press(), QStringLiteral("box:cat@2"));
+        QCOMPARE(f.press(), QStringLiteral("header:cat@0"));
+        QVERIFY(!f.w.view()->editingShapeText());
+        QCOMPARE(f.press(), QStringLiteral("text:cat@%1").arg(f.w.document()->story()->toPlainText().indexOf(QLatin1String("mid cat")) + 4));
+        QCOMPARE(f.press(), QStringLiteral("text:cat@0"));
+    }
+
+    // Down stops after the last box, and Replace swaps the words of the box that is shown, as one step that undoes, and goes on to the next match.
+    void replaceSwapsTheMatchShownInATextBoxAndGoesOn()
+    {
+        BoxFixture f;
+        f.pane->replaceBox()->setText(QStringLiteral("dog"));
+        for (int i = 0; i < 4; ++i) f.press();
+        QCOMPARE(findPlace(f.w), QStringLiteral("box:cat@2"));
+        auto words = [&](int box) { const auto got = textBoxText(*f.w.document(), box); return got ? got->join(QLatin1Char('|')) : QString(); };
+        const quint64 step = f.w.document()->nextStepSerial();
+        f.pane->replaceOne();
+        QCOMPARE(words(f.boxA), QStringLiteral("a dog here|cat"));
+        QCOMPARE(f.w.document()->nextStepSerial(), step + 1);
+        QCOMPARE(findPlace(f.w), QStringLiteral("box:cat@11"));   // (the next match, in the second paragraph of the box)
+        QCOMPARE(f.w.view()->shapeEditorAt(), f.boxA);
+        f.pane->replaceOne();
+        QCOMPARE(words(f.boxA), QStringLiteral("a dog here|dog"));
+        QCOMPARE(findPlace(f.w), QStringLiteral("box:cat@6"));
+        QCOMPARE(f.w.view()->shapeEditorAt(), f.boxB);
+        QVERIFY(f.w.document()->undo());
+        QCOMPARE(words(f.boxA), QStringLiteral("a dog here|cat"));
+        QVERIFY(f.w.document()->undo());
+        QCOMPARE(words(f.boxA), QStringLiteral("a cat here|cat"));
+        // Replace All says how many, counting the boxes, and one Undo takes them all back.
+        f.pane->replaceAll();
+        QCOMPARE(f.pane->status(), QStringLiteral("JeffWrite made 6 replacements."));   // (two in the text, one in the header, and three in the boxes)
+        QCOMPARE(words(f.boxA), QStringLiteral("a dog here|dog"));
+        QCOMPARE(words(f.boxB), QStringLiteral("box B dog"));
+        QVERIFY(f.w.document()->undo());
+        QCOMPARE(words(f.boxA), QStringLiteral("a cat here|cat"));
+        QCOMPARE(words(f.boxB), QStringLiteral("box B cat"));
+    }
+
+    // Replace All never says it changed words it did not: a box that would hold more than a box may is left as it was and told.
+    void replaceAllCountsOnlyTheTextBoxesItChanged()
+    {
+        BoxFixture f("<w:p>" + textBoxOf({"cat" + QByteArray(49000, 'z')}, 9) + "</w:p>");
+        f.pane->replaceBox()->setText(QString(2000, QLatin1Char('d')));
+        f.pane->replaceAll();
+        QVERIFY2(f.pane->status().startsWith(QLatin1String("JeffWrite made 6 replacements.")), qPrintable(f.pane->status()));   // (two in the text, one in the header, three in the small boxes: not the large one)
+        QVERIFY2(f.pane->status().contains(QLatin1String("too large")), qPrintable(f.pane->status()));
+        int big = -1;
+        QTextDocument *story = f.w.document()->story();
+        for (int i = 0; i < story->characterCount(); ++i)
+            if (isDrawnObjectAt(story, i) && textBoxText(*f.w.document(), i) && textBoxText(*f.w.document(), i)->join(QString()).size() > 40000) big = i;
+        QVERIFY(big >= 0);
+        QVERIFY(textBoxText(*f.w.document(), big)->join(QString()).startsWith(QLatin1String("catzzz")));
+    }
+
+    // A search of 5,000 boxes reads each box once for each state of the text: the next press does not read them again, and boxes past the limit are not searched.
+    void aSearchOfThousandsOfTextBoxesReadsThemOnceAndStopsAtItsLimit()
+    {
+        const int count = WriteFindPane::kMostBoxesSearched + 20;
+        QByteArray body = "<w:p><w:r><w:t>start</w:t></w:r></w:p>";
+        for (int i = 0; i < count; ++i) body += "<w:p>" + textBoxOf({"item " + QByteArray::number(i)}, i + 10) + "</w:p>";
+        WriteWindow w;
+        w.resize(1100, 800);
+        w.show();
+        w.setDocument(open(makeDocx(body)), QString());
+        w.showFindPane(false);
+        WriteFindPane *pane = w.findPane();
+        pane->findBox()->setText(QStringLiteral("item"));
+        QTRY_COMPARE(pane->matchCount(), WriteFindPane::kMostBoxesSearched);   // (the 20 past the limit are left out)
+        QVERIFY2(pane->status().contains(QLatin1String("5000")), qPrintable(pane->status()));
+        QVERIFY2(pane->status().contains(QLatin1String("first 5000 text boxes")), qPrintable(pane->status()));
+        QTest::keyClick(pane->findBox(), Qt::Key_Return);
+        QCOMPARE(findPlace(w), QStringLiteral("box:item@0"));
+        const int before = pane->scansMade();
+        for (int i = 1; i <= 30; ++i) {
+            QTest::keyClick(pane->findBox(), Qt::Key_Return);
+            QCOMPARE(w.view()->shapeEditor()->textCursor().selectedText(), QStringLiteral("item"));
+        }
+        QVERIFY2(pane->scansMade() - before <= 3 * 30, qPrintable(QString::number(pane->scansMade() - before)));   // (a press looks in the next box, not in all of them)
+        // The last box searched is the 5,000th: past it the search goes round.
+        pane->findBox()->setText(QStringLiteral("item 4999"));
+        QTest::keyClick(pane->findBox(), Qt::Key_Return);
+        QCOMPARE(findPlace(w), QStringLiteral("box:item 4999@0"));
+        pane->findBox()->setText(QStringLiteral("item 5000"));
+        QVERIFY(!pane->findNext());
+        QVERIFY2(pane->status().contains(QLatin1String("was not found")), qPrintable(pane->status()));
+    }
+
+    // The words of a table inside a text box are not searched (nor swapped by Replace All): the box's other paragraphs are.
+    void theWordsOfATableInATextBoxAreNotSearched()
+    {
+        const QByteArray table = "<w:tbl><w:tblPr/><w:tblGrid><w:gridCol w:w=\"2000\"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:tcW w:w=\"2000\" w:type=\"dxa\"/></w:tcPr><w:p><w:r><w:t>cat in table</w:t></w:r></w:p></w:tc></w:tr></w:tbl>";
+        BoxFixture f("<w:p>" + textBoxOf({"cat above"}, 9).replace("</w:txbxContent>", table + "<w:p><w:r><w:t>cat below</w:t></w:r></w:p></w:txbxContent>") + "</w:p>", false);
+        QTRY_COMPARE(f.pane->matchCount(), 7);   // (the fixture's five, and "cat above" and "cat below": not the one in the table)
+        f.pane->replaceBox()->setText(QStringLiteral("dog"));
+        f.pane->replaceAll();
+        QCOMPARE(f.pane->status(), QStringLiteral("JeffWrite made 7 replacements."));
+        QVERIFY(documentXml(f.w.document()->toDocx()).contains("cat in table"));
+    }
+
+    // A document with Track Changes on records a Replace in a box as it records one in the text; a document held read only still shows the match (the box is chosen, since it can't be opened).
+    void replaceInATextBoxIsTrackedAndAReadOnlyDocumentStillShowsTheMatch()
+    {
+        {
+            BoxFixture f(QByteArray(), false);
+            f.w.document()->setTrackChanges(true);
+            f.pane->replaceBox()->setText(QStringLiteral("dog"));
+            for (int i = 0; i < 3; ++i) f.press();
+            QCOMPARE(findPlace(f.w), QStringLiteral("box:cat@2"));
+            f.pane->replaceOne();
+            const QByteArray xml = documentXml(f.w.document()->toDocx());
+            const QByteArray inBox = xml.mid(xml.indexOf("<w:txbxContent>"), xml.indexOf("</w:txbxContent>") - xml.indexOf("<w:txbxContent>"));
+            QVERIFY2(inBox.contains("<w:del ") && inBox.contains("<w:ins "), inBox.constData());
+        }
+        {
+            BoxFixture f(QByteArray(), false);
+            f.w.setReadOnly(true);
+            for (int i = 0; i < 3; ++i) f.press();
+            QVERIFY(!f.w.view()->editingShapeText());
+            QCOMPARE(f.w.view()->selectedPicture(), f.boxA);
+            QVERIFY2(f.pane->status().contains(QLatin1String("can't be edited")), qPrintable(f.pane->status()));
+        }
     }
 };
 

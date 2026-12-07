@@ -18,6 +18,7 @@
 #include <atomic>
 #include <functional>
 #include <memory>
+#include <vector>
 
 class QCheckBox;
 class QComboBox;
@@ -48,7 +49,8 @@ public:
     QString status() const;
     // How many places the search text is found in the document now (at most kMostMatches), and where: ranges of the story. The count and the yellow bands on the pages follow the text of
     // the box, the two choices, and the document as they change.
-    int matchCount() const { return m_matches.size(); }
+    // (The words of text boxes and shapes are counted with the text's.)
+    int matchCount() const { return m_matches.size() + m_boxMatches; }
     // The bands stay on the pages when the pane is closed (Read Mode closes it too) until the person clears them or edits the document.
     bool keepsHighlights() const { return m_kept; }
     void clearHighlights();
@@ -62,6 +64,7 @@ public:
 Q_SIGNALS:
     void highlightsKeptChanged(bool kept);
 public:
+    static constexpr int kMostBoxesSearched = 5000;   // (the text boxes Find looks in: real documents have a few dozen; past this the status says the rest were not searched)
     static constexpr int kMostBoxesChanged = 500;   // (the text boxes one Replace All changes: past that the person is told to run it again)
     QLineEdit *findBox() const { return m_find; }
     QLineEdit *replaceBox() const { return m_replace; }
@@ -139,6 +142,18 @@ private:
     StoryWords *sideWords(const QTextDocument *story);
     StoryWords *wordsOfStory(const QTextDocument *story);
     bool searchStory(QTextDocument *story, int from, QTextCursor *found, QString *problem);
+    // The text boxes and shapes of the text that hold words, in the order of the text, each with its words as the editor takes them (made once for each state of the text, and kept).
+    struct BoxWords {
+        int position = 0;                  // the drawing's place in the text
+        std::unique_ptr<QTextDocument> story;
+        QVector<int> starts;               // where the matches of the search begin (made by the count)
+    };
+    const std::vector<BoxWords> &boxStories();
+    void dropBoxStories();
+    void countBoxMatches();
+    bool leaveBox();
+    // Replace in the text box whose words are being edited: true when Replace stops there (and has said why), false when it goes on to the next match.
+    bool replaceInOpenBox();
     QString whereIs(QTextDocument *story, int page);
     QVector<QTextDocument *> sideStories();
     bool lastMatchBefore(QTextDocument *story, int before, QTextCursor *found, QString *problem);
@@ -162,11 +177,17 @@ private:
     int replaceInStory(QTextDocument *story, QString *problem, StoryWords *given = nullptr, bool onlyLook = false);
     int replaceInTextBoxes(QString *problem, int *tooLarge, bool onlyLook = false);
     bool m_boxesStopped = false;
+    bool isMatchAt(StoryWords *text, int from, int to);
     bool selectionIsMatch();
     static bool holdsMark(const QString &plain, int from, int to);
     static bool holdsMark(const QString &plain, const QTextCursor &match);
     WriteWindow *m_win;
     int m_scans = 0, m_refreshesRun = 0;
+    std::vector<BoxWords> m_boxStories;
+    QPointer<QTextDocument> m_boxesOf;
+    int m_boxesRevision = -1, m_boxMatches = 0, m_formatSerial = 0;
+    bool m_boxesCut = false;   // (more boxes than kMostBoxesSearched: the rest are not searched)
+    QString m_boxCountKey;
     bool m_kept = false;   // the pane is closed and its bands are still shown
     bool m_keepNotice = false;   // the status says a search was cancelled or stopped: a count made again for no act of the person leaves it
     std::unique_ptr<StoryWords> m_text;
@@ -203,7 +224,7 @@ private:
     // Where an empty match was last shown or put words in (the story, the place, and the story's revision): an ask from that place goes on one character, not to the same place again.
     struct EmptyAt {
         const QTextDocument *story = nullptr;
-        int pos = -1, revision = -1;
+        int pos = -1, revision = -1, box = -1;   // (box: the position of the text box the place is in, when it is)
     } m_emptyAt;
 };
 

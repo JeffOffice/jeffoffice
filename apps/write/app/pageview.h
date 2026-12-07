@@ -478,6 +478,9 @@ public:
     bool endShapeTextEdit(bool keep = true);
     // The words being typed are put in the document: with `close` the edit ends, without it goes on (a recovery copy, a file written while the person types). False when refused.
     bool commitShapeText(bool close);
+    // Shows words of a text box or shape of the text: the page scrolls to it, it is opened for editing, and the words from `from` to `to` of its story are selected. False when the box can't be opened for
+    // editing (the document is read only, or the view shows no pages): it is then only chosen and brought into view.
+    bool showTextBoxWords(int position, int from, int to);
     bool editingShapeText() const { return m_shapeEditor != nullptr; }
     // The editor over the shape while its words are typed in (the commands of the ribbon and the keys go to it), and the keyboard put back where the words are typed.
     ShapeTextEdit *shapeEditor() const { return m_shapeEditor; }
