@@ -528,6 +528,7 @@ qt_add_executable(sheettests
   tests/sheet/tst_sheet_odsreview.cpp
   tests/sheet/tst_sheet_odsnotes.cpp
   tests/sheet/tst_sheet_odsvalidation.cpp
+  tests/sheet/tst_sheet_odscondfmt.cpp
   tests/sheet/tst_sheet_odsvalid.cpp
   tests/office/odfvalidate.cpp
   tests/sheet/tst_sheet_csvreview.cpp

@@ -693,6 +693,16 @@ QByteArray freshDxf(const DifferentialFormat &d, const QByteArray &p, DxfNumberF
 }
 } // namespace
 
+QByteArray differentialFormatXml(const DifferentialFormat &d, int numberFormatId)
+{
+    QByteArray one = "<dxf>";
+    if (d.fontColor.isSet() || d.bold || d.italic || d.strike || d.underline) one += "<font>" + dxfFontPieces(d, false) + dxfFontPieces(d, true) + "</font>";
+    if (d.numberFormat) one += "<numFmt numFmtId=\"" + QByteArray::number(numberFormatId) + "\" formatCode=\"" + xmlscan::escapeAttribute(*d.numberFormat) + "\"/>";
+    one += dxfFillElement(d);
+    if (d.hasBorder) one += borderXml(d.border);
+    return one + "</dxf>";
+}
+
 bool patchStyles(const QByteArray &xml, const SaveChanges &changes, QByteArray *out, QString *error)
 {
     auto bad = [&] {

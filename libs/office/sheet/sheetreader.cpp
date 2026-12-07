@@ -889,7 +889,6 @@ private:
     static constexpr qint64 kCellBytes = 32, kFormulaBytes = 24, kRangeBytes = 24, kMasterBytes = 48, kWaitingBytes = 128, kWaitingCellBytes = 16, kSlotBytes = 32;
     // a run of columns, a row kept as not the default, and a merged range (each rounded up from what the structure holds)
     static constexpr qint64 kColumnSpanBytes = 48, kRowSpecBytes = 48, kMergeBytes = 32;
-    static constexpr qsizetype kMaxCondRules = 50000;
     static constexpr qint64 kMaxFilterValues = 200000;
     static qint64 stringBytes(qint64 chars) { return kSlotBytes + std::max<qint64>(32, (24 + 2 * chars + 2 + 8 + 15) / 16 * 16); }
     template <class Attrs> bool startRow(const Attrs &attribute);
@@ -1972,7 +1971,7 @@ bool SheetReader::read(QIODevice *in)
                     condRanges.clear();
                     for (const QString &part : attribute(r, "sqref").toString().split(QLatin1Char(' '), Qt::SkipEmptyParts)) {
                         CellRange range;
-                        if (condRanges.size() < 1000 && parseRangeRef(part, &range)) condRanges.append(range);
+                        if (condRanges.size() < kMaxCondRanges && parseRangeRef(part, &range)) condRanges.append(range);
                     }
                 } else if (isElement(r, "extLst")) {
                     inExtension = true;

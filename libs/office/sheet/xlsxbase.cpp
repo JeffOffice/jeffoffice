@@ -285,7 +285,16 @@ QByteArray stylesPart(const Styles &st, qsizetype formatCount, const QSet<int> &
     }
     o += "</cellXfs>";
     o += "<cellStyles" + attr("count", num(std::max<qsizetype>(1, styleFormats.size()))) + ">" + named + "</cellStyles>";
-    o += "<dxfs count=\"0\"/>";
+    if (st.dxfs.isEmpty()) {
+        o += "<dxfs count=\"0\"/>";
+    } else {
+        // (the looks conditional formats apply: the number formats among them have places of their own, past the ones the workbook defines)
+        o += "<dxfs" + attr("count", num(st.dxfs.size())) + ">";
+        int numberId = 1000;
+        for (const int id : ids) numberId = std::max(numberId, id + 1);
+        for (const DifferentialFormat &d : st.dxfs) o += differentialFormatXml(d, d.numberFormat ? numberId++ : 0);
+        o += "</dxfs>";
+    }
     if (!st.indexed.isEmpty()) {
         o += "<colors><indexedColors>";
         for (const quint32 c : st.indexed) o += "<rgbColor rgb=\"FF" + QByteArray::number(c & 0xFFFFFF, 16).rightJustified(6, '0').toUpper() + "\"/>";
@@ -586,10 +595,13 @@ public:
             for (const CellRange &r : m_sheet.merges) merges += "<mergeCell" + attr("ref", rangeName(r).toLatin1()) + "/>";
             m_out += merges + "</mergeCells>";
         }
+        QByteArray conditionalExtensions;
+        m_out += conditionalFormatsXml(m_sheet.conditionalFormats, &conditionalExtensions);
         m_out += validationsXml(m_sheet.validations);
         m_out += pageSetupElementsXml(m_sheet.page, QByteArray());
         if (!m_sheet.importedCharts.isEmpty() || !m_sheet.importedDrawing.isEmpty()) m_out += "<drawing r:id=\"rId1\"/>";   // (the drawing the charts of an older workbook are in: see writeBaseXlsx)
         if (!m_sheet.importedNotes.isEmpty()) m_out += "<legacyDrawing r:id=\"rId3\"/>";   // (the drawing of the notes of an OpenDocument sheet: see writeBaseXlsx)
+        m_out += conditionalExtensions;
         m_out += "</worksheet>";
         m_out.flush();
         return !m_stopped;

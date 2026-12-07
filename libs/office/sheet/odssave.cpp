@@ -7,6 +7,7 @@
 #include "core/lossnotes.h"
 #include "sheet/notes.h"
 #include "sheet/odsnotes.h"
+#include "sheet/odscondfmt.h"
 #include "sheet/odsvalidation.h"
 
 #include "calc/formula.h"
@@ -273,6 +274,7 @@ private:
     QVector<QPair<QString, QByteArray>> m_pictures;
     QSet<QString> m_pictureNames;
     QString m_commonStyles;
+    QSet<qint32> m_conditionalStyles;       // the looks of conditional formats written as common styles
     qint64 m_pictureBytes = 0, m_objects = 0, m_mathObjects = 0, m_mathBytes = 0;
     int m_chartNumber = 0;
     QVector<QPair<QString, QByteArray>> m_objectFiles;   // the documents of the charts (Object N/content.xml)
@@ -1031,6 +1033,96 @@ private:
         return true;
     }
 
+    // ---- conditional formats
+
+    // The common style that has the look a rule applies (written once, named by its place among the workbook's looks); "Default" for a rule that has none.
+    QString conditionalStyle(qint32 dxf, bool *lostLook)
+    {
+        const Styles &st = m_book.styles();
+        if (dxf < 0 || dxf >= st.dxfs.size()) return QStringLiteral("Default");
+        const DifferentialFormat &d = st.dxfs[dxf];
+        if (d.numberFormat || d.hasBorder) *lostLook = true;
+        const QString name = QStringLiteral("ConditionalStyle_%1").arg(dxf + 1);
+        if (m_conditionalStyles.contains(dxf)) return name;
+        m_conditionalStyles.insert(dxf);
+        QString cell, text;
+        if (d.hasFill) {
+            const ColorSpec &c = d.fill.bg.isSet() ? d.fill.bg : d.fill.fg;
+            if (c.isSet()) cell = QStringLiteral(" fo:background-color=\"#%1\"").arg(QString::number(st.resolve(c, 0xFFFFFF) & 0xFFFFFF, 16).rightJustified(6, QLatin1Char('0')));
+        }
+        if (d.fontColor.isSet()) text += QStringLiteral(" fo:color=\"#%1\"").arg(QString::number(st.resolve(d.fontColor, 0) & 0xFFFFFF, 16).rightJustified(6, QLatin1Char('0')));
+        if (d.bold) text += QStringLiteral(" fo:font-weight=\"%1\"").arg(*d.bold ? QStringLiteral("bold") : QStringLiteral("normal"));
+        if (d.italic) text += QStringLiteral(" fo:font-style=\"%1\"").arg(*d.italic ? QStringLiteral("italic") : QStringLiteral("normal"));
+        if (d.strike) text += QStringLiteral(" style:text-line-through-style=\"%1\"").arg(*d.strike ? QStringLiteral("solid") : QStringLiteral("none"));
+        if (d.underline) {
+            const bool none = *d.underline == Underline::None, dbl = *d.underline == Underline::Double || *d.underline == Underline::DoubleAccounting;
+            text += QStringLiteral(" style:text-underline-style=\"%1\"").arg(none ? QStringLiteral("none") : QStringLiteral("solid"));
+            if (!none) text += QStringLiteral(" style:text-underline-type=\"%1\" style:text-underline-width=\"auto\" style:text-underline-color=\"font-color\"").arg(dbl ? QStringLiteral("double") : QStringLiteral("single"));
+        }
+        m_commonStyles += QStringLiteral("<style:style style:name=\"%1\" style:family=\"table-cell\" style:parent-style-name=\"Default\">").arg(name);
+        if (!cell.isEmpty()) m_commonStyles += QStringLiteral("<style:table-cell-properties%1/>").arg(cell);
+        if (!text.isEmpty()) m_commonStyles += QStringLiteral("<style:text-properties%1/>").arg(text);
+        m_commonStyles += QStringLiteral("</style:style>");
+        return name;
+    }
+
+    // The sheet's conditional formats as the other program's element (calcext:conditional-formats): the rules in the order of their priority, those with the same ranges that stop at each
+    // other as the entries of one format (there the first true condition is the only one that applies), and what the form cannot say named in the copy's list.
+    QString conditionalFormats(const Sheet &sheet, const QString &sheetName)
+    {
+        if (sheet.conditionalFormats.isEmpty()) return QString();
+        std::vector<const CondRule *> order;
+        for (const CondRule &r : sheet.conditionalFormats) order.push_back(&r);
+        std::stable_sort(order.begin(), order.end(), [](const CondRule *a, const CondRule *b) { return a->priority < b->priority; });
+        const OdsFormulaOut say = [&](const QString &text, QString *out) {
+            QString f;
+            if (text.isEmpty() || !toOpenFormula(text, &f)) return false;
+            if (f.startsWith(QLatin1String("of:="))) f.remove(0, 4);
+            else if (f.startsWith(QLatin1String("of:"))) f.remove(0, 3);
+            *out = f;
+            return true;
+        };
+        struct Group {
+            QString target, entries;
+            bool open = false;   // the last entry stops at the next, which may then join it
+        };
+        std::vector<Group> groups;
+        bool lostKind = false, lostLook = false, lostFormula = false;
+        for (const CondRule *r : order) {
+            QString target;
+            CellRange first;
+            for (const CellRange &range : r->ranges) {
+                if (!range.valid || range.row2 > 1048575 || range.col2 > 16383) continue;
+                if (!first.valid) first = range;
+                const QString a = quoteSheet(sheetName) + QLatin1Char('.') + cellName(range.row1, range.col1);
+                target += (target.isEmpty() ? QString() : QStringLiteral(" ")) + (range.row1 == range.row2 && range.col1 == range.col2 ? a : a + QLatin1Char(':') + quoteSheet(sheetName) + QLatin1Char('.') + cellName(range.row2, range.col2));
+            }
+            if (target.isEmpty()) continue;
+            const bool styled = r->type != CondRule::Type::ColorScale && r->type != CondRule::Type::DataBar && r->type != CondRule::Type::IconSet;
+            const QString style = styled ? conditionalStyle(r->dxf, &lostLook) : QString();
+            QString xml, lost;
+            const QString base = quoteSheet(sheetName) + QLatin1Char('.') + cellName(first.row1, first.col1);
+            if (!odsCondEntryXml(*r, style, base, m_book.styles(), say, &xml, &lost)) {
+                if (lost.isEmpty()) lostFormula = true;
+                else lostKind = true;
+                continue;
+            }
+            if (!groups.empty() && styled && groups.back().open && groups.back().target == target) {
+                groups.back().entries += xml;
+            } else {
+                groups.push_back({target, xml, false});
+            }
+            groups.back().open = styled && r->stopIfTrue;
+        }
+        if (lostKind) m_drawingNotes << QCoreApplication::translate("Sheet", "conditional formats of a kind this file cannot say (a rule of standard deviations, or a kind of date it has no name for)");
+        if (lostFormula) m_drawingNotes << QCoreApplication::translate("Sheet", "conditional formats whose formula this kind of file cannot write");
+        if (lostLook) m_drawingNotes << QCoreApplication::translate("Sheet", "number formats and borders in the look of a conditional format");
+        if (groups.empty()) return QString();
+        QString out = QStringLiteral("<calcext:conditional-formats>");
+        for (const Group &g : groups) out += QStringLiteral("<calcext:conditional-format calcext:target-range-address=\"%1\">%2</calcext:conditional-format>").arg(esc(g.target), g.entries);
+        return out + QStringLiteral("</calcext:conditional-formats>");
+    }
+
     // ---- data validation
 
     // The cells a rule is for: runs of columns (with the rule's name), for each band of rows that has the same ones.
@@ -1345,7 +1437,7 @@ private:
             }
             if (!print.isEmpty()) head.insert(head.size() - 1, QStringLiteral(" table:print-ranges=\"%1\"").arg(esc(print)));
         }
-        spool->add(head.toUtf8() + shapes.toUtf8() + columns.toUtf8());
+        spool->add(head.toUtf8() + shapes.toUtf8() + columns.toUtf8() + conditionalFormats(sheet, w.name).toUtf8());
         QMap<quint32, RowSpec> specs;
         for (const RowSpec &s : sheet.placedRowSpecs()) specs.insert(s.row, s);
         m_explicitDefault = false;

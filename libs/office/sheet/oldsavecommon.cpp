@@ -140,9 +140,10 @@ void Features::note(const Sheet &sheet)
     auto add = [&](const char *what) { m_found.insert(QCoreApplication::translate("Sheet", what)); };
     if (!sheet.validations.isEmpty() && m_kind != CopyKind::Ods) add(QT_TRANSLATE_NOOP("Sheet", "data validation"));
     if (!sheet.scenarios.isEmpty()) add(QT_TRANSLATE_NOOP("Sheet", "scenarios"));
-    if (!sheet.conditionalFormats.isEmpty()) add(QT_TRANSLATE_NOOP("Sheet", "conditional formatting"));
+    // (an OpenDocument copy writes conditional formats; what it cannot is named by the writer)
+    if (!sheet.conditionalFormats.isEmpty() && m_kind != CopyKind::Ods) add(QT_TRANSLATE_NOOP("Sheet", "conditional formatting"));
     for (const CondRule &rule : sheet.conditionalFormats)
-        if (rule.type == CondRule::Type::DataBar || rule.type == CondRule::Type::ColorScale || rule.type == CondRule::Type::IconSet) {
+        if (m_kind != CopyKind::Ods && (rule.type == CondRule::Type::DataBar || rule.type == CondRule::Type::ColorScale || rule.type == CondRule::Type::IconSet)) {
             add(QT_TRANSLATE_NOOP("Sheet", "data bars, color scales, and icon sets"));
             break;
         }

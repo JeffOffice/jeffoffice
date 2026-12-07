@@ -56,5 +56,7 @@ QByteArray newSheetSkeleton(const Sheet &sheet);
 // With `extensions`, the 2010 entries the data bars need go there (an extension list); their ids are numbered from `idBase` + 1.
 QByteArray conditionalFormatsXml(const QVector<CondRule> &rules, QByteArray *extensions = nullptr, int idBase = 0);
 QByteArray validationsXml(const QVector<Validation> &rules);
+// A differential format (a look a conditional format applies) as a `dxf` element; its number format, if it has one, is written with the place `numberFormatId`.
+QByteArray differentialFormatXml(const DifferentialFormat &format, int numberFormatId);
 
 } // namespace jp::office::sheet

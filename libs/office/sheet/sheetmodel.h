@@ -1557,6 +1557,9 @@ constexpr qsizetype kMaxValidations = 20000;
 constexpr qsizetype kMaxValidationRanges = 64;
 constexpr qsizetype kMaxValidationTitle = 32;
 constexpr qsizetype kMaxValidationMessage = 255;
+// What a sheet keeps of conditional formatting, read by the .xlsx and the .ods readers alike: the rules of a sheet, and the ranges of one rule.
+constexpr qsizetype kMaxCondRules = 50000;
+constexpr qsizetype kMaxCondRanges = 1000;
 constexpr qsizetype kMaxValidationList = 255;   // the characters of a typed list (the .xlsx form's own limit; real lists are a few dozen)
 
 // An `ignoredError`: the checks (the bits of `kinds`) that a person chose to leave out for the cells, so that the cells are not marked with a green corner for them.
