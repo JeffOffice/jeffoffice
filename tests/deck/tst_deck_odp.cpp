@@ -2433,7 +2433,8 @@ private Q_SLOTS:
         QVERIFY2(other.isEmpty(), qPrintable(other.join(QLatin1Char('\n'))));
         QCOMPARE(equal + listed, checked);
         QVERIFY(checked >= 186);
-        QVERIFY(listed > 0 && equal > listed);
+        // (every way of every kind comes back now, motion paths included: the effects that are listed at save are the ones with no standard form, tried in theOdpSaveListSaysEachThingOnlyWhenTheDeckHasIt)
+        QVERIFY(equal > 0);
     }
 
     // The list a save in the open presentation format shows: each sentence is there for a deck that has the thing, and not for one that has not.
@@ -2487,14 +2488,20 @@ private Q_SLOTS:
             std::function<void(Document &, Page &, int)> setup;
         };
         const QVector<Case> cases = {
-            {QStringLiteral("a motion path"), sentences[0], [&](Document &d, Page &p, int n) { animate(d, p, n, QStringLiteral("path.lines")); }},
-            {QStringLiteral("an effect on one paragraph"), sentences[0], [&](Document &d, Page &p, int n) {
+            // (these three come back from an .odp now: the list says nothing of them)
+            {QStringLiteral("a motion path"), QString(), [&](Document &d, Page &p, int n) { animate(d, p, n, QStringLiteral("path.lines")); }},
+            {QStringLiteral("an effect of a kind with no standard form"), sentences[0], [&](Document &d, Page &p, int n) {
+                 QString timing = animTiming(animSteps({animFadeIn(n, 500, "clickEffect", 0, -1)}));
+                 timing.replace(QStringLiteral("presetID=\"10\""), QStringLiteral("presetID=\"999\""));
+                 p.props[QStringLiteral("timingXml")] = timing;
+             }},
+            {QStringLiteral("an effect on one paragraph"), QString(), [&](Document &d, Page &p, int n) {
                  auto &shape = static_cast<ShapeItem &>(*p.items.back());
                  shape.storyId = d.createStory();
                  d.storyDoc(shape.storyId)->setPlainText(QStringLiteral("one\ntwo"));
                  p.props[QStringLiteral("timingXml")] = animTiming(animSteps({animFadeIn(n, 500, "clickEffect", 0, 0)}));
              }},
-            {QStringLiteral("an effect that waits for a click on an object"), sentences[0], [&](Document &d, Page &p, int n) { p.props[QStringLiteral("timingXml")] = animTriggerTiming(animSteps({}), {{n, animFadeIn(n, 500)}}); }},
+            {QStringLiteral("an effect that waits for a click on an object"), QString(), [&](Document &d, Page &p, int n) { p.props[QStringLiteral("timingXml")] = animTriggerTiming(animSteps({}), {{n, animFadeIn(n, 500)}}); }},
             {QStringLiteral("a pen color"), sentences[1], [&](Document &d, Page &p, int) { show(d, p, [](deck::ShowSettings &s) { s.penColor = QColor(0, 0, 255); }); }},
             {QStringLiteral("a laser color"), sentences[2], [&](Document &d, Page &p, int) { show(d, p, [](deck::ShowSettings &s) { s.laserColor = QColor(0, 255, 0); }); }},
             {QStringLiteral("narration"), sentences[3], [&](Document &d, Page &p, int) { show(d, p, [](deck::ShowSettings &s) { s.narration = true; }); }},
