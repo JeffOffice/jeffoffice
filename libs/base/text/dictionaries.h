@@ -37,6 +37,9 @@ void setRootOverride(const QString &dir);
 int loadedCount();
 // Whether the language's checker is already loaded (hasSpelling() and spell() load it, which takes a moment for the big dictionaries; this does not).
 bool isLoaded(const QString &code);
+// Loads the language's checker without holding up the lookups of the others (hasSpelling() and spell() of another language go on while it is read), for a thread of its own to call: the
+// window then finds it loaded. Does nothing for a language that is loaded or not in the list.
+void preload(const QString &code);
 
 // Spelling, by a code from match(). A language whose dictionary is missing
 // accepts every word; hasSpelling() says whether it's there.

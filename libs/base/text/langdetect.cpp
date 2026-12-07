@@ -3,6 +3,8 @@
 #include "text/dictionaries.h"
 
 #include <QSet>
+#include <QLocale>
+#include <QRegularExpression>
 #include <QStringView>
 
 #include <algorithm>
@@ -13,6 +15,24 @@ namespace jp::dict {
 namespace {
 
 QString primary(const QString &code) { return code.section(QLatin1Char('-'), 0, 0).toLower(); }
+QString regionOf(const QString &code) { return code.section(QRegularExpression(QStringLiteral("[-_]")), 1, 1).toUpper(); }
+
+// The little words of each language that has a dictionary here: ones its own writing uses all the time and a text in another language seldom has. Cyrillic text is told by its letters as well.
+struct Little {
+    const char *language;
+    const char *words;   // (space-separated, lowercase)
+};
+const Little kLittle[] = {
+    {"fr", "le la les des est une dans que qui pour avec nous vous sont mais pas du au sur ces cette de en et"},
+    {"es", "el los las del una por con para que como pero está son muy nos mis sus esta este la de en mi se"},
+    {"de", "der die das und ist nicht mit ein eine von zu den dem auf wir sehr auch für ich sie"},
+    {"it", "il lo gli della che per con una sono non è più nel nella degli questo come ma di la"},
+    {"nl", "de het een van en is dat niet voor met zijn ook maar aan wij heel"},
+    {"pt", "os uma com para por mais não são você dos das está que um nos de em se"},
+    {"ru", "что это как для все его она они был быть или так только уже"},
+    {"uk", "що це але він вона вони був який також його які"},
+    {"id", "dan yang dengan tidak ini itu untuk ada dari pada akan saya kami"},
+};
 
 } // namespace
 
@@ -46,13 +66,81 @@ QStringList LanguageDetector::wordsOf(const QString &text)
     return last;
 }
 
-Detection LanguageDetector::detect(const QStringList &words, const QString &current)
+int LanguageDetector::littleWordsOf(const QString &language, const QStringList &words)
+{
+    for (const Little &l : kLittle) {
+        if (language != QLatin1String(l.language)) continue;
+        const QStringList mine = QString::fromUtf8(l.words).split(QLatin1Char(' '), Qt::SkipEmptyParts);
+        int hits = 0;
+        for (const QString &w : mine)
+            for (const QString &x : words)
+                if (x.compare(w, Qt::CaseInsensitive) == 0) {
+                    ++hits;
+                    break;
+                }
+        return hits;
+    }
+    return 0;
+}
+
+QString LanguageDetector::dictionaryFor(const QString &language, const QString &current)
+{
+    const QString mine = QLocale().name().contains(QLatin1Char('_')) ? regionOf(QLocale().name()) : QString();
+    const QString text = regionOf(current);
+    for (const QString &want : {mine, text}) {
+        if (want.isEmpty()) continue;
+        const QString code = language + QLatin1Char('-') + want;
+        if (match(code) == code) return code;
+    }
+    return match(language);
+}
+
+int LanguageDetector::belongs(const QStringList &words, const QString &code, const QString &current)
+{
+    const QString own = match(current);
+    if (words.isEmpty() || own.isEmpty() || !isLoaded(own) || !isLoaded(code)) return 0;
+    int knownCode = 0, knownOwn = 0;
+    for (const QString &w : words) {
+        if (spell(code, w)) ++knownCode;
+        if (spell(own, w)) ++knownOwn;
+    }
+    if (knownCode * 5 >= words.size() * 3 && knownCode > knownOwn) return 1;
+    return knownOwn > knownCode ? -1 : 0;
+}
+
+Detection LanguageDetector::detect(const QStringList &words, const QString &current) const
 {
     Detection out;
     out.words = int(words.size());
     if (out.words < kLeastDetectWords) return out;
     const QString own = match(current);
     const QString ownPrimary = primary(own.isEmpty() ? current : own);
+    // the cheap first test: the languages whose little words the text has (no dictionary is read for it), the best kMostDetectLoads of them
+    std::vector<std::pair<int, QString>> candidates;
+    for (const Little &l : kLittle) {
+        const QString p = QLatin1String(l.language);
+        if (p == ownPrimary) continue;
+        const int hits = littleWordsOf(p, words);
+        if (hits >= kLeastLittleWords) candidates.push_back({hits, p});
+    }
+    if (candidates.empty()) return out;
+    std::stable_sort(candidates.begin(), candidates.end(), [](const auto &a, const auto &b) { return a.first > b.first; });
+    if (candidates.size() > size_t(kMostDetectLoads)) candidates.resize(size_t(kMostDetectLoads));
+    // the dictionaries it needs: the language the text is in, and the candidates'
+    QStringList codes;
+    for (const auto &c : candidates) {
+        const QString code = dictionaryFor(c.second, own);
+        if (!code.isEmpty()) codes << code;
+    }
+    const bool checkOwn = !own.isEmpty();
+    if (checkOwn && !isLoaded(own)) out.wanted << own;
+    for (const QString &code : codes)
+        if (!isLoaded(code)) out.wanted << code;
+    out.loads = int(out.wanted.size());
+    if (!out.wanted.isEmpty()) {
+        out.more = true;
+        return out;
+    }
     auto share = [&](const QString &code) {
         // (a dictionary that takes a made-up word of Latin letters as right takes everything, and tells nothing)
         ++out.checks;
@@ -64,40 +152,13 @@ Detection LanguageDetector::detect(const QStringList &words, const QString &curr
         }
         return double(known) / double(out.words);
     };
-    // (a text whose own language knows most of its words is where it should be: nothing else is looked at, which is the usual case while typing)
-    if (!own.isEmpty() && hasSpelling(own)) {
+    // (a text whose own language knows most of its words is where it should be)
+    if (checkOwn && hasSpelling(own)) {
         out.currentShare = share(own);
         if (out.currentShare > kDetectCurrentMost) return out;
     }
-    // one usual dictionary for each other language, those already loaded first
-    std::vector<QString> loaded, others;
-    QSet<QString> done;
-    const QVector<Language> &list = languages();
-    std::vector<int> placeOf;   // (where in the list each of `others` came from)
-    for (int n = 0; n < list.size(); ++n) {
-        const int at = (m_next + n) % int(list.size());
-        const QString p = primary(list.at(at).code);
-        if (p == ownPrimary || done.contains(p)) continue;
-        done.insert(p);
-        const QString usual = match(p);
-        if (usual.isEmpty()) continue;
-        if (isLoaded(usual)) {
-            loaded.push_back(usual);
-        } else {
-            others.push_back(usual);
-            placeOf.push_back(at);
-        }
-    }
     std::vector<std::pair<double, QString>> scored;
-    for (const QString &code : loaded) scored.push_back({share(code), code});
-    int lastTaken = -1;
-    for (size_t k = 0; k < others.size() && out.loads < kMostDetectLoads; ++k) {
-        ++out.loads;
-        lastTaken = placeOf[k];
-        scored.push_back({hasSpelling(others[k]) ? share(others[k]) : 0.0, others[k]});
-    }
-    out.more = out.loads >= kMostDetectLoads && size_t(out.loads) < others.size();
-    if (lastTaken >= 0) m_next = (lastTaken + 1) % int(list.size());
+    for (const QString &code : codes) scored.push_back({share(code), code});
     std::sort(scored.begin(), scored.end(), [](const auto &a, const auto &b) { return a.first > b.first; });
     if (scored.empty()) return out;
     const double best = scored[0].first, second = scored.size() > 1 ? scored[1].first : 0.0;

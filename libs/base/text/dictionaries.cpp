@@ -164,14 +164,12 @@ dictpack::Thesaurus &thesaurus()
     return t;
 }
 
-Checker *checker(const QString &code)
+// Builds the checker of a language (nothing held but the build mutex: the files and the library's hooks are global, so one build at a time; the lookups of the others go on meanwhile).
+std::shared_ptr<Checker> buildChecker(const Entry *e)
 {
-    QHash<QString, std::shared_ptr<Checker>> &loaded = loadedTable();
-    if (!entry(code)) return nullptr;   // (only a language of the list is kept: a file's odd tags cannot grow the table)
-    auto it = loaded.constFind(code);
-    if (it != loaded.constEnd()) return it->get();
+    static QMutex buildMutex;
+    QMutexLocker build(&buildMutex);
     std::shared_ptr<Checker> c;
-    const Entry *e = entry(code);
     const QString base = e && !root().isEmpty() ? root() + '/' + QLatin1String(e->spelling) : QString();
     const QString affix = e && e->affix ? root() + '/' + QLatin1String(e->affix) : base;
     const QString common = e && e->common ? root() + '/' + QLatin1String(e->common) : QString();
@@ -198,6 +196,16 @@ Checker *checker(const QString &code)
             c->utf8 = QString::fromStdString(c->h->get_dict_encoding()).compare(QLatin1String("UTF-8"), Qt::CaseInsensitive) == 0;
         }
     }
+    return c;
+}
+
+Checker *checker(const QString &code)
+{
+    QHash<QString, std::shared_ptr<Checker>> &loaded = loadedTable();
+    if (!entry(code)) return nullptr;   // (only a language of the list is kept: a file's odd tags cannot grow the table)
+    auto it = loaded.constFind(code);
+    if (it != loaded.constEnd()) return it->get();
+    std::shared_ptr<Checker> c = buildChecker(entry(code));
     loaded.insert(code, c);
     return c.get();
 }
@@ -244,6 +252,20 @@ bool isLoaded(const QString &code)
 {
     QMutexLocker lock(&mutex());
     return loadedTable().contains(code);
+}
+
+void preload(const QString &code)
+{
+    const Entry *e = entry(code);
+    if (!e) return;
+    {
+        QMutexLocker lock(&mutex());
+        if (loadedTable().contains(code)) return;
+    }
+    // (built with no lookup held up: the window's own spelling goes on while a big dictionary is read)
+    std::shared_ptr<Checker> c = buildChecker(e);
+    QMutexLocker lock(&mutex());
+    if (!loadedTable().contains(code)) loadedTable().insert(code, c);
 }
 
 void setRootOverride(const QString &dir)

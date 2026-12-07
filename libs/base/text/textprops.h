@@ -72,6 +72,7 @@ enum : int {
     BlankFieldResult,                            // bool: layout only, the run is the result of a field (a reference) that is nothing but blanks: it is shown, and takes no part in its line's height (LayoutEnv::wordLines)
     ContextualAlts,                              // int: 0 default, 1 on, 2 off (the font's contextual alternates, calt)
     InlineHangBelow,                             // double: layout only, how far (points, -1000 to 1000) the run's inline object hangs below its line's baseline (an equation's descent; a raised object, a negative number); only a program that sets such an object writes it
+    AutoLanguage,                                // bool: the run's Language was set by the program's own guess of the language as the text is typed, not by the person (never written to a file; a language the person sets takes it away)
 
     // block
     StyleName = QTextFormat::UserProperty + 100, // QString paragraph style
