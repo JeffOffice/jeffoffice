@@ -133,6 +133,30 @@ QByteArray headingsDocx(const QByteArray &body)
     return w.finish();
 }
 
+// A .docx with a Heading1 paragraph in the body and a header and a footer of the section, each with a Heading1 paragraph (the header has a plain one after it).
+QByteArray headerFooterDocx()
+{
+    office::PackageWriter w;
+    const QByteArray styled = "<w:p><w:pPr><w:pStyle w:val=\"Heading1\"/></w:pPr><w:r><w:t>Styled</w:t></w:r></w:p>";
+    const QString hid = w.addRelationship(QStringLiteral("/word/document.xml"), kRel + QStringLiteral("header"), QStringLiteral("/word/header1.xml"));
+    const QString fid = w.addRelationship(QStringLiteral("/word/document.xml"), kRel + QStringLiteral("footer"), QStringLiteral("/word/footer1.xml"));
+    w.addPart(QStringLiteral("/word/document.xml"),
+              QByteArray("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\r\n<w:document ") + kNs +
+                  "><w:body><w:p><w:pPr><w:pStyle w:val=\"Heading1\"/></w:pPr><w:r><w:t>Heading words</w:t></w:r></w:p><w:sectPr><w:headerReference w:type=\"default\" r:id=\"" + hid.toUtf8() + "\"/>"
+                  "<w:footerReference w:type=\"default\" r:id=\"" + fid.toUtf8() + "\"/><w:pgSz w:w=\"12240\" w:h=\"15840\"/></w:sectPr></w:body></w:document>",
+              kWord + QStringLiteral("document.main+xml"));
+    w.addRelationship(QStringLiteral("/"), kRel + QStringLiteral("officeDocument"), QStringLiteral("/word/document.xml"));
+    w.addPart(QStringLiteral("/word/header1.xml"), QByteArray("<w:hdr ") + kNs + ">" + styled + "<w:p><w:r><w:t>Plain</w:t></w:r></w:p></w:hdr>", kWord + QStringLiteral("header+xml"));
+    w.addPart(QStringLiteral("/word/footer1.xml"), QByteArray("<w:ftr ") + kNs + ">" + styled + "</w:ftr>", kWord + QStringLiteral("footer+xml"));
+    w.addPart(QStringLiteral("/word/styles.xml"),
+              QByteArray("<?xml version=\"1.0\"?><w:styles ") + kNs +
+                  "><w:style w:type=\"paragraph\" w:default=\"1\" w:styleId=\"Normal\"><w:name w:val=\"Normal\"/></w:style>"
+                  "<w:style w:type=\"paragraph\" w:styleId=\"Heading1\"><w:name w:val=\"heading 1\"/><w:rPr><w:sz w:val=\"34\"/></w:rPr></w:style></w:styles>",
+              kWord + QStringLiteral("styles+xml"));
+    w.addRelationship(QStringLiteral("/word/document.xml"), kRel + QStringLiteral("styles"), QStringLiteral("/word/styles.xml"));
+    return w.finish();
+}
+
 // A .docx whose styles give paragraphs borders and shading (solid, a percent pattern, a theme fill), with a paragraph of each and a fourth with a box of its own.
 QByteArray styledBoxesDocx()
 {
@@ -1913,6 +1937,46 @@ private Q_SLOTS:
         QVERIFY(w.document()->undo());
         QCOMPARE(words(w, box), QStringLiteral("a cat sat|cat cat"));
         QVERIFY(w.document()->story()->toPlainText().startsWith(QLatin1String("cat")));
+    }
+
+    // Modify Style reaches the header and the footer at once: a paragraph there that has the style follows it in the same step (an Undo takes it back), and the saved file opened again shows it.
+    void aModifiedStyleReachesTheHeaderAndFooterAtOnce()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        auto window = windowOn(dir, headerFooterDocx());
+        QVERIFY(window);
+        WriteWindow &w = *window;
+        Quiet quiet(w);
+        w.resize(900, 700);
+        w.show();
+        WriteDoc &doc = *w.document();
+        const QVector<QTextDocument *> sides = doc.everySideStory();
+        QCOMPARE(sides.size(), 2);
+        auto sizes = [&](WriteDoc &d) {
+            QStringList out;
+            for (QTextDocument *s : d.everySideStory()) out << QString::number(s->begin().begin().fragment().charFormat().fontPointSize()) + QLatin1Char('/') + QString::number(s->begin().next().isValid() ? s->begin().next().begin().fragment().charFormat().fontPointSize() : 0);
+            return out;
+        };
+        const QStringList before = sizes(doc);
+        QTextCursor &caret = w.view()->cursor();
+        caret.setPosition(2);
+        const quint64 serial = doc.nextStepSerial();
+        withDialog([&] { w.act(QStringLiteral("style.modify"))->trigger(); }, QStringLiteral("styleDialog"), [](QDialog *d) { d->findChild<QComboBox *>(QStringLiteral("styleSize"))->setEditText(QStringLiteral("30")); });
+        QVERIFY(doc.nextStepSerial() > serial);
+        for (QTextDocument *s : doc.everySideStory()) QCOMPARE(s->begin().begin().fragment().charFormat().fontPointSize(), 30.0);   // (the styled paragraph of the header, and the footer)
+        const QTextDocument *header = doc.headerFooterStory(0, false, WriteDoc::kDefaultSlot);
+        QVERIFY(header && header->begin().next().isValid());
+        QVERIFY(header->begin().next().begin().fragment().charFormat().fontPointSize() != 30.0);   // (the plain paragraph is as it was)
+        QVERIFY(saveInto(w, dir, QStringLiteral("sides.docx")));
+        WriteWindow v;
+        Quiet quietV(v);
+        QVERIFY(v.openFile(dir.filePath(QStringLiteral("sides.docx"))));
+        for (QTextDocument *s : v.document()->everySideStory()) QCOMPARE(s->begin().begin().fragment().charFormat().fontPointSize(), 30.0);
+        QVERIFY(doc.undo());
+        QCOMPARE(sizes(doc), before);
+        QVERIFY(doc.redo());
+        for (QTextDocument *s : doc.everySideStory()) QCOMPARE(s->begin().begin().fragment().charFormat().fontPointSize(), 30.0);
     }
 
     // A font color picked from the palette's theme row is the color the swatch showed (a tint as files have it), in the window and in the file saved and opened again, for every slot and every tint the picker offers.

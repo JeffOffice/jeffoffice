@@ -83,9 +83,8 @@ void touchStyles(WriteDoc &doc)
     doc.markStyleStep();
 }
 
-// Every paragraph and run of the text whose look the old style gave it follows the new one (in the text, not in the headers, footers, and notes, whose stories are made when they are
-// first edited). `old` is the style sheet as it was, and is the document's own again when this returns.
-void restyleText(WriteDoc &doc, StyleSheet &old, const QSet<QString> &paragraphStyles, const QSet<QString> &characterStyles)
+// Every paragraph and run of a story whose look the old style gave it follows the new one. `old` is the style sheet as it was, and is the document's own again when this returns.
+void restyleStory(WriteDoc &doc, QTextDocument *story, StyleSheet &old, const QSet<QString> &paragraphStyles, const QSet<QString> &characterStyles)
 {
     QHash<QString, QTextBlockFormat> blockWas, blockNow;
     QHash<QString, QTextCharFormat> charWas, charNow;
@@ -120,7 +119,7 @@ void restyleText(WriteDoc &doc, StyleSheet &old, const QSet<QString> &paragraphS
         int from, to;
         QTextCharFormat format;
     };
-    for (QTextBlock b = doc.story()->begin(); b.isValid(); b = b.next()) {
+    for (QTextBlock b = story->begin(); b.isValid(); b = b.next()) {
         if (isLocked(b)) continue;
         const QTextBlockFormat bf = b.blockFormat();
         QString style = styleOfBlock(bf);
@@ -148,6 +147,18 @@ void restyleText(WriteDoc &doc, StyleSheet &old, const QSet<QString> &paragraphS
             t.setCharFormat(e.format);
         }
         if (whole) setMarkFormat(b, restyleCharFormat(markFormat(b), charFormat(style, QString(), true), charFormat(style, QString(), false)));
+    }
+}
+
+// The text, and the headers, footers, and notes that were made (the others are made from the new styles when they are first opened); all of it is one step of the history.
+void restyleText(WriteDoc &doc, StyleSheet &old, const QSet<QString> &paragraphStyles, const QSet<QString> &characterStyles)
+{
+    restyleStory(doc, doc.story(), old, paragraphStyles, characterStyles);
+    for (QTextDocument *side : doc.sideStories()) {
+        QTextCursor edit(side);
+        edit.beginEditBlock();   // (one step in the story's own history, and one of the group's)
+        restyleStory(doc, side, old, paragraphStyles, characterStyles);
+        edit.endEditBlock();
     }
 }
 
@@ -533,6 +544,7 @@ bool modifyStyle(WriteDoc &doc, QTextCursor &c, const QString &id, const Style &
             twin = changed;
             twinRuns = descendantsOf(before, t->id, t->type);
         }
+    const WriteDoc::StepGroup group(doc);
     QTextCursor edit(doc.story());
     edit.beginEditBlock();
     addBuiltinInStep(doc, s.basedOn);
@@ -598,6 +610,7 @@ bool deleteStyle(WriteDoc &doc, const QString &id, QString *problem)
     const QString normal = doc.defaultParagraphStyle();
     QSet<QString> kids = descendantsOf(before, id, old.type);
     kids.remove(id);
+    const WriteDoc::StepGroup group(doc);
     QTextCursor edit(doc.story());
     edit.beginEditBlock();
     // The styles based on it are based on what it was based on; those that name it as the next style or as their linked style let go of it.
@@ -721,6 +734,7 @@ int importStyles(WriteDoc &doc, const WriteDoc &from, const QStringList &ids, bo
         put.push_back(s);
     }
     if (put.isEmpty()) return 0;
+    const WriteDoc::StepGroup group(doc);
     QTextCursor edit(doc.story());
     edit.beginEditBlock();
     for (const Style &s : std::as_const(put)) {
