@@ -96,4 +96,4 @@ apps/write/core/printing.cpp | printing is made by the window: main thread
 apps/write/core/tableops.cpp | document edits the window makes: main thread
 apps/write/core/templates.cpp | main thread only, checked: page size of a new document, made by the window; pub's template threads paint pictures only
 apps/write/core/textexport.cpp | export from the window: main thread
-apps/write/core/writedoc.cpp | page size of a new document: main thread
+apps/write/core/writedoc.cpp | main thread only, checked: page size of a new document, made by the window; the thread of the language watch (langwatch.cpp) only loads dictionaries and posts back, and calls nothing of the document

@@ -1,5 +1,6 @@
 #include "text/langdetect.h"
 
+#include "core/syslocale.h"
 #include "text/dictionaries.h"
 
 #include <QSet>
@@ -85,7 +86,8 @@ int LanguageDetector::littleWordsOf(const QString &language, const QStringList &
 
 QString LanguageDetector::dictionaryFor(const QString &language, const QString &current)
 {
-    const QString mine = QLocale().name().contains(QLatin1Char('_')) ? regionOf(QLocale().name()) : QString();
+    const QString name = jp::systemLocale().locale.name();   // (the person's own region: "es_ES")
+    const QString mine = name.contains(QLatin1Char('_')) ? regionOf(name) : QString();
     const QString text = regionOf(current);
     for (const QString &want : {mine, text}) {
         if (want.isEmpty()) continue;
