@@ -63,8 +63,12 @@ void PageView::undo()
     if (editsBlocked() && !(m_formsOnly && formHistoryOpen(false))) return;   // (a search that is under way holds the text as it is)
     endTypedRun();
     if (m_shapeEditor) {
-        m_shapeEditor->undo();
-        return;
+        if (m_shapeEditor->document()->isUndoAvailable()) {
+            m_shapeEditor->undo();
+            return;
+        }
+        // (nothing typed in the box is left to take back: the box is put away as the document has it, so that the step of the document that is taken back is not shown over or put in again)
+        if (!endShapeTextEdit(m_shapeEditor->changed())) return;
     }
     if (!m_doc) return;
     m_pictureDrag = PictureDrag();   // (a drag of a picture is over: what it would have done is not done)
@@ -85,8 +89,11 @@ void PageView::redo()
     if (editsBlocked() && !(m_formsOnly && formHistoryOpen(true))) return;
     endTypedRun();
     if (m_shapeEditor) {
-        m_shapeEditor->redo();
-        return;
+        if (m_shapeEditor->document()->isRedoAvailable()) {
+            m_shapeEditor->redo();
+            return;
+        }
+        if (!endShapeTextEdit(m_shapeEditor->changed())) return;
     }
     if (!m_doc) return;
     m_pictureDrag = PictureDrag();   // (a drag of a picture is over: what it would have done is not done)
