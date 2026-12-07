@@ -118,11 +118,11 @@
         },
         {
          "status": "partly",
-         "text": "79bffb0eab309c588592f0959679ea306d440535f515875e95e2d08d96b2afd0"
+         "text": "de171100da203e0dc547e66c2649324c2f58515e618eab36ae73630d09accedd"
         },
         {
          "status": "partly",
-         "text": "311e09973364c57ede1dc005fd2e119ca62c501e298923c1e663c11cc23ed7c3"
+         "text": "cf34fb0b2e2aadf3cb3182159605afce7027f8c882526d2e89851380dc0ae27d"
         },
         {
          "hide_soon": true,
@@ -12017,18 +12017,6 @@
     "fr": ""
    }
   },
-  "311e09973364c57ede1dc005fd2e119ca62c501e298923c1e663c11cc23ed7c3": {
-   "drop": false,
-   "en": "Check Compatibility lists what an `.xls`, `.ods`, or `.csv` file cannot hold before you save to it, such as rows and columns past the limits, charts, pictures, notes, pivot tables, tables, conditional formats, validation, filters, and macros.",
-   "es": "Compruebe la compatibilidad: se muestra qué no puede contener un archivo `.xls`, `.ods` o `.csv` antes de guardar, como filas y columnas más allá de los límites, gráficos, imágenes, notas, tablas dinámicas, tablas, formatos condicionales, validación, filtros y macros.",
-   "fr": "La vérification de compatibilité liste ce qu’un fichier `.xls`, `.ods` ou `.csv` ne peut pas contenir avant l’enregistrement, comme les lignes et colonnes au-delà des limites, les graphiques, images, notes, tableaux croisés dynamiques, tableaux, mises en forme conditionnelles, validations, filtres et macros.",
-   "soon": {
-    "drop": false,
-    "en": "Newer functions and slicers named for `.ods`",
-    "es": "Funciones más recientes y segmentaciones indicadas para `.ods`",
-    "fr": "Fonctions récentes et segments nommés pour `.ods`"
-   }
-  },
   "314585938d0a0aced492e4c4466eda30267aa30a1f5e5585ef1727d51836a8d2": {
    "drop": false,
    "en": "Crop a picture with handles, crop to a shape, choose an aspect ratio, and use Fill and Fit; crops are saved in `.pptx` and `.odp` files.",
@@ -17679,18 +17667,6 @@
     "en": "",
     "es": "",
     "fr": ""
-   }
-  },
-  "79bffb0eab309c588592f0959679ea306d440535f515875e95e2d08d96b2afd0": {
-   "drop": false,
-   "en": "Find and remove comments, personal information, hidden sheets, rows, and columns, custom XML, headers and footers, external links, hidden names, and hidden objects before sharing a workbook.",
-   "es": "Busque y elimine comentarios, información personal, hojas, filas y columnas ocultas, XML personalizado, encabezados y pies de página, vínculos externos, nombres ocultos y objetos ocultos antes de compartir un libro.",
-   "fr": "Recherchez et supprimez les commentaires, les informations personnelles, les feuilles, lignes et colonnes masquées, le XML personnalisé, les en-têtes et pieds de page, les liens externes, les noms masqués et les objets masqués avant de partager un classeur.",
-   "soon": {
-    "drop": false,
-    "en": "Inspection of rows hidden by a filter",
-    "es": "Inspección de las filas ocultas por un filtro",
-    "fr": "Inspection des lignes masquées par un filtre"
    }
   },
   "79f9a9b38276b0824a91e9e2b520c5a67607ed23afbad698bda283714fd0ca28": {
@@ -23477,6 +23453,18 @@
     "fr": ""
    }
   },
+  "cf34fb0b2e2aadf3cb3182159605afce7027f8c882526d2e89851380dc0ae27d": {
+   "drop": false,
+   "en": "Check compatibility before saving to an older format: list what an `.xls`, `.ods`, or `.csv` file would leave out, such as charts, pictures, notes, pivot tables, tables, conditional formats, validation, macros, and links, and the newer functions an `.xls` or `.ods` file cannot hold. Choose Save Anyway, Save as `.xlsx`, or Cancel.",
+   "es": "Compruebe la compatibilidad antes de guardar en un formato más antiguo: vea lo que un archivo `.xls`, `.ods` o `.csv` omitiría, como gráficos, imágenes, notas, tablas dinámicas, tablas, formatos condicionales, validación, macros y vínculos, además de las funciones más recientes que un archivo `.xls` o `.ods` no admite. Elija Guardar de todos modos, Guardar como `.xlsx` o Cancelar.",
+   "fr": "Vérifiez la compatibilité avant d’enregistrer dans un format plus ancien : consultez ce qu’un fichier `.xls`, `.ods` ou `.csv` omettrait, comme les graphiques, images, notes, tableaux croisés dynamiques, tableaux, mises en forme conditionnelles, validations, macros et liens, ainsi que les fonctions récentes qu’un fichier `.xls` ou `.ods` ne peut pas contenir. Choisissez Enregistrer quand même, Enregistrer en `.xlsx` ou Annuler.",
+   "soon": {
+    "drop": false,
+    "en": "Compatibility check for newer functions and slicers in `.xls` files",
+    "es": "Comprobación de compatibilidad de funciones recientes y segmentaciones en archivos `.xls`",
+    "fr": "Vérification de compatibilité des fonctions récentes et des segments dans les fichiers `.xls`"
+   }
+  },
   "cf6431781ca4d9e08b6a5a35ba8c327f8e5124228f5f15162de97e1c1d264d39": {
    "drop": false,
    "en": "Review tab",
@@ -24675,6 +24663,18 @@
     "en": "Photo Album on the Insert tab: choose a folder and create the slides",
     "es": "Álbum de fotos en la pestaña Insertar: elegir una carpeta y crear las diapositivas",
     "fr": "Album photo dans l’onglet Insertion : choisir un dossier et créer les diapositives"
+   }
+  },
+  "de171100da203e0dc547e66c2649324c2f58515e618eab36ae73630d09accedd": {
+   "drop": false,
+   "en": "Inspect the workbook before sharing: count notes, personal information, hidden sheets, external links, and custom XML; remove notes, personal information, headers and footers, external links, custom XML, hidden objects, and hidden names; show hidden sheets, rows, columns, and rows hidden by a filter.",
+   "es": "Inspeccione el libro antes de compartirlo: cuente las notas, la información personal, las hojas ocultas, los vínculos externos y el XML personalizado; elimine notas, información personal, encabezados y pies de página, vínculos externos, XML personalizado, objetos ocultos y nombres ocultos; muestre hojas, filas y columnas ocultas, así como las filas ocultas por un filtro.",
+   "fr": "Inspectez le classeur avant de le partager : comptez les notes, les informations personnelles, les feuilles masquées, les liens externes et le XML personnalisé ; supprimez les notes, les informations personnelles, les en-têtes et pieds de page, les liens externes, le XML personnalisé, les objets masqués et les noms masqués ; affichez les feuilles, lignes et colonnes masquées ainsi que les lignes masquées par un filtre.",
+   "soon": {
+    "drop": false,
+    "en": "Removal of file parts the app does not use",
+    "es": "Eliminación de las partes del archivo que la aplicación no utiliza",
+    "fr": "Suppression des parties du fichier que l’application n’utilise pas"
    }
   },
   "de217676e69d742531ec59608929b1c798b0e1f05e7a5134ce84267f8829adde": {
