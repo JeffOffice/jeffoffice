@@ -3096,7 +3096,7 @@
         },
         {
          "status": "todo",
-         "text": "671aca4114cd34d1ae5f2fa3857a20166d01fea306e0b7201ce3e7f9dd4b678d"
+         "text": "7db334222b47c0159f4c3ade197ccaa72703f52fdc2bc0b41f29c7c62bf50387"
         }
        ]
       },
@@ -6642,11 +6642,11 @@
         },
         {
          "status": "todo",
-         "text": "981c4f9f13a7e3ce04aead791f32245ddcd504f1035876641536998a6943a199"
+         "text": "9d85b77167625cdd1b8d5066ced298db737b3264bc9252288553291e4579913c"
         },
         {
          "status": "todo",
-         "text": "d967ae6a24cf5a4fef024a3255172cf1bc484105ef549ece0088e96cd6f8498e"
+         "text": "a012b9f3fb935bb5dbf27f5143f08df0c8f62aeec176bb5b2958b7bd3f5ac1dd"
         },
         {
          "hide_soon": true,
@@ -16325,18 +16325,6 @@
     "fr": "Sections, reflets, biseaux, ombres internes, lueurs de texte, effets déclenchés par clic et effets de couleur dans `.odp`"
    }
   },
-  "671aca4114cd34d1ae5f2fa3857a20166d01fea306e0b7201ce3e7f9dd4b678d": {
-   "drop": true,
-   "en": "",
-   "es": "",
-   "fr": "",
-   "soon": {
-    "drop": false,
-    "en": "Chart labels with line breaks or over 256 characters: a notice when they are shortened",
-    "es": "Rótulos de gráfico con saltos de línea o de más de 256 caracteres: aviso cuando se acortan",
-    "fr": "Étiquettes de graphique avec sauts de ligne ou de plus de 256 caractères : avertissement lorsqu’elles sont raccourcies"
-   }
-  },
   "672cda7b148886bc365d67a00e46a53e19ffe8f5550f2dc45fedd697bad2180a": {
    "drop": false,
    "en": "Language",
@@ -18015,6 +18003,18 @@
     "en": "",
     "es": "",
     "fr": ""
+   }
+  },
+  "7db334222b47c0159f4c3ade197ccaa72703f52fdc2bc0b41f29c7c62bf50387": {
+   "drop": true,
+   "en": "",
+   "es": "",
+   "fr": "",
+   "soon": {
+    "drop": false,
+    "en": "Chart labels: a notice when a label with a line break or over 256 characters is kept as one shorter line",
+    "es": "Etiquetas de gráfico: aviso cuando una etiqueta con salto de línea o de más de 256 caracteres se conserva como una línea más corta",
+    "fr": "Étiquettes de graphique : avis lorsqu’une étiquette avec saut de ligne ou de plus de 256 caractères est conservée sur une seule ligne plus courte"
    }
   },
   "7dc2d9d7382b6e2d103d2130451afd75b2506d4ab95503ce9ab3cac533477a02": {
@@ -19745,18 +19745,6 @@
     "fr": ""
    }
   },
-  "981c4f9f13a7e3ce04aead791f32245ddcd504f1035876641536998a6943a199": {
-   "drop": true,
-   "en": "",
-   "es": "",
-   "fr": "",
-   "soon": {
-    "drop": false,
-    "en": "Charts inserted while changes are tracked: marked as a tracked insertion",
-    "es": "Gráficos insertados con el control de cambios activado: marcados como inserción registrada",
-    "fr": "Graphiques insérés avec le suivi des modifications activé : marqués comme insertion suivie"
-   }
-  },
   "983f50c25d516cf96cd741b2ca6f6989f0956dcf40c25330caa548e49724ca19": {
    "drop": false,
    "en": "Cut, copy, and paste text, with paste choices for merging formatting, keeping text only, and pasting a picture. `Paste Special` (`Ctrl+Alt+V`) lists the formats the clipboard can be pasted as.",
@@ -20201,6 +20189,18 @@
     "fr": ""
    }
   },
+  "9d85b77167625cdd1b8d5066ced298db737b3264bc9252288553291e4579913c": {
+   "drop": true,
+   "en": "",
+   "es": "",
+   "fr": "",
+   "soon": {
+    "drop": false,
+    "en": "Chart notes: date axes, axis kinds kept from files, scatter styles, and tracked insertion of charts",
+    "es": "Notas de gráfico: ejes de fechas, tipos de eje conservados de los archivos, estilos de dispersión e inserción de gráficos con control de cambios",
+    "fr": "Notes de graphique : axes de dates, types d’axe conservés depuis les fichiers, styles de nuage de points et insertion de graphiques avec suivi des modifications"
+   }
+  },
   "9db480cbd18cdfea3ad2fc9103b349e19764bda55493d22c8026f86655f05a10": {
    "drop": false,
    "en": "A bar appears when a workbook uses fonts this computer lacks. A dialog lists each missing font with what stands in for it and the sheets it is on, lets you choose your own stand-in for display and PDF, and offers Replace in Document.",
@@ -20343,6 +20343,18 @@
     "en": "Formulas in the workbook behind a chart",
     "es": "Fórmulas en el libro que respalda un gráfico",
     "fr": "Formules dans le classeur associé à un graphique"
+   }
+  },
+  "a012b9f3fb935bb5dbf27f5143f08df0c8f62aeec176bb5b2958b7bd3f5ac1dd": {
+   "drop": true,
+   "en": "",
+   "es": "",
+   "fr": "",
+   "soon": {
+    "drop": false,
+    "en": "Chart labels: a notice when a label with a line break or over 256 characters is kept as one shorter line",
+    "es": "Etiquetas de gráfico: aviso cuando una etiqueta con salto de línea o de más de 256 caracteres se conserva como una línea más corta",
+    "fr": "Étiquettes de graphique : avis lorsqu’une étiquette avec saut de ligne ou de plus de 256 caractères est conservée sur une seule ligne plus courte"
    }
   },
   "a0536e19b51c21040c12a916fe9ded6da8c9387e23f17edb12fca2db8287eb5c": {
@@ -24291,18 +24303,6 @@
     "en": "Track changes, accept or reject changes, and shared workbooks",
     "es": "Control de cambios, aceptar o rechazar cambios y libros compartidos",
     "fr": "Suivi des modifications, acceptation ou refus des modifications et classeurs partagés"
-   }
-  },
-  "d967ae6a24cf5a4fef024a3255172cf1bc484105ef549ece0088e96cd6f8498e": {
-   "drop": true,
-   "en": "",
-   "es": "",
-   "fr": "",
-   "soon": {
-    "drop": false,
-    "en": "Chart labels with line breaks or over 256 characters: a notice when they are shortened",
-    "es": "Rótulos de gráfico con saltos de línea o de más de 256 caracteres: aviso cuando se acortan",
-    "fr": "Étiquettes de graphique avec sauts de ligne ou de plus de 256 caractères : avertissement lorsqu’elles sont raccourcies"
    }
   },
   "d98841ccbf1a94f4f3c5f999d91656b57f3308ba6fd736862afaa3caf648c4fa": {
