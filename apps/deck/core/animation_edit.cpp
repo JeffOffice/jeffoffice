@@ -1743,17 +1743,49 @@ Anim withDrawnPath(const Anim &base, const QString &path)
     Ids ids;
     QString xml = effectXml(base, -1, false, &ids);
     if (xml.isEmpty()) return Anim();
+    if (base.shape <= 0) return Anim();
     xml.replace(0, 6, QStringLiteral("<p:par xmlns:p=\"%1\" xmlns:a=\"%2\" xmlns:r=\"%3\"").arg(office::ns::P, office::ns::A, office::ns::R));
     // (a path drawn by the person has no preset number)
-    static const QRegularExpression pathAttr(QStringLiteral("\\bpath=\"[^\"]*\"")), presetAttr(QStringLiteral("\\bpresetID=\"\\d+\""));
-    xml.replace(pathAttr, QStringLiteral("path=\"%1\"").arg(path)).replace(presetAttr, QStringLiteral("presetID=\"0\""));
-    QDomDocument dom;
-    if (!office::parseXml(xml.toUtf8(), &dom)) return Anim();
-    const QDomElement par = dom.documentElement(), cTn = pChild(par, "cTn");
-    if (cTn.isNull()) return Anim();
-    qint64 length = 0;
-    lengthOf(pChild(cTn, "childTnLst"), &length);
-    return readEffect(par, cTn, int(std::min<qint64>(length, 3600000)));
+    static const QRegularExpression presetAttr(QStringLiteral("\\bpresetID=\"\\d+\""));
+    xml.replace(presetAttr, QStringLiteral("presetID=\"0\""));
+    const QString mark = QStringLiteral(" path=\"");
+    const qsizetype from = xml.indexOf(mark), to = from < 0 ? -1 : xml.indexOf(QLatin1Char('"'), from + mark.size());
+    if (to < 0) return Anim();
+    xml.replace(from + mark.size(), to - from - mark.size(), path.toHtmlEscaped());
+    // What the file would be read back as, said directly: the effect is a custom one, whose parts are the one path (a behavior that starts with the effect and lasts its length).
+    Anim a;
+    a.cls = EffectClass::MotionPath;
+    a.start = base.start;
+    a.delay = int(std::clamp<qint64>(base.delay, 0, 1000000000));
+    a.duration = int(std::clamp<qint64>(base.duration, 0, 3600000));
+    a.shape = base.shape;
+    a.firstParagraph = base.firstParagraph;
+    a.lastParagraph = base.lastParagraph;
+    a.xml = xml;
+    return a;
+}
+
+bool movesOnly(const Anim &a)
+{
+    if (a.cls != EffectClass::MotionPath) return false;
+    if (!a.custom()) return true;
+    if (a.paragraphs() || shapesOfKept(a.xml).size() != 1) return false;
+    // The parts of the effect itself: one path and nothing else (what is under its sub-list, the hiding and sounds it ends with, is told or read on its own).
+    QXmlStreamReader in(a.xml);
+    int paths = 0, others = 0, sub = 0;
+    static const QSet<QString> parts = {QStringLiteral("anim"), QStringLiteral("animClr"), QStringLiteral("animEffect"), QStringLiteral("animRot"), QStringLiteral("animScale"), QStringLiteral("set"),
+                                        QStringLiteral("cmd"), QStringLiteral("audio"), QStringLiteral("iterate")};
+    while (!in.atEnd()) {
+        in.readNext();
+        if (in.isEndElement() && in.name() == QLatin1String("subTnLst")) --sub;
+        if (!in.isStartElement()) continue;
+        const QString name = in.name().toString();
+        if (name == QLatin1String("subTnLst")) ++sub;
+        else if (name == QLatin1String("animMotion")) paths += sub == 0;
+        else if (name == QLatin1String("txEl")) ++others;
+        else if (sub == 0 && parts.contains(name)) ++others;
+    }
+    return !in.hasError() && paths == 1 && others == 0;
 }
 
 void setAnimations(const Document &doc, Page &slide, const AnimSequence &seq)

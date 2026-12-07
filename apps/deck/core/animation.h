@@ -421,6 +421,8 @@ constexpr int kMaxMotionPathElements = 200000;
 // A motion path effect that goes along `path` ("M 0 0 L 0.25 0.1 C ...", fractions of the slide) and is as `base` says otherwise (a standard motion path effect with its start, delay, length,
 // and smoothness): kept as written, a custom effect. Empty when the base is not a motion path.
 Anim withDrawnPath(const Anim &base, const QString &path);
+// Whether an effect is a motion path that does nothing but move (a standard one, or a path of its own with no other part): what a file that keeps one path per effect can hold of it.
+bool movesOnly(const Anim &a);
 
 // With the document, the effects of shapes the slide no longer has, and of paragraphs it no longer has, are left out.
 // A timing that can't be read is not editable.
