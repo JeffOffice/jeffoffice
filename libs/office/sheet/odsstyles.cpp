@@ -61,6 +61,57 @@ QString canonicalName(const QString &uri, const QString &local)
     return it == known.constEnd() ? local : it.value() + QLatin1Char(':') + local;
 }
 
+QString encodeStyleName(const QString &display)
+{
+    QString out;
+    out.reserve(display.size());
+    const QList<uint> points = display.toUcs4();
+    for (qsizetype i = 0; i < points.size(); ++i) {
+        const uint c = points[i];
+        const bool plain = c != '_' && (c < 128 ? (QChar::isLetter(c) || (i > 0 && (QChar::isDigit(c) || c == '-' || c == '.'))) : QChar::isLetterOrNumber(c));
+        if (plain) out += QString::fromUcs4(&c, 1);
+        else out += QLatin1Char('_') + QString::number(c, 16) + QLatin1Char('_');
+    }
+    return out;
+}
+
+QString decodeStyleName(const QString &stored)
+{
+    QString out;
+    out.reserve(stored.size());
+    for (qsizetype i = 0; i < stored.size(); ++i) {
+        if (stored[i] == QLatin1Char('_')) {
+            qsizetype end = i + 1;
+            uint code = 0;
+            while (end < stored.size() && end - i <= 6 && QChar(stored[end]).unicode() < 128 && QChar::isLetterOrNumber(stored[end].unicode())) {
+                const int digit = QChar(stored[end]).toLower().unicode() >= 'a' ? QChar(stored[end]).toLower().unicode() - 'a' + 10 : QChar(stored[end]).unicode() - '0';
+                if (digit < 0 || digit > 15) break;
+                code = code * 16 + uint(digit);
+                ++end;
+            }
+            if (end > i + 1 && end < stored.size() && stored[end] == QLatin1Char('_') && code > 0 && QChar::isPrint(code)) {
+                out += QString::fromUcs4(&code, 1);
+                i = end;
+                continue;
+            }
+        }
+        out += stored[i];
+    }
+    return out;
+}
+
+QString StyleStore::styleNamed(const QString &family, const QString &reference) const
+{
+    if (reference.isEmpty()) return {};
+    if (hasStyle(family, reference)) return reference;
+    const auto shown = m_display.constFind(family + QLatin1Char('\n') + reference);
+    if (shown != m_display.constEnd()) return shown.value();
+    const QString written = encodeStyleName(reference), read = decodeStyleName(reference);
+    if (hasStyle(family, written)) return written;
+    if (hasStyle(family, read)) return read;
+    return {};
+}
+
 Props StyleStore::resolve(const QString &family, const QString &name) const
 {
     QVector<const StyleDef *> chain;

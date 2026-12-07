@@ -5,6 +5,8 @@
 
 #include "io/zip.h"
 #include "sheet/foreignbook.h"
+#include "sheet/ods.h"
+#include "sheet/odsstyles.h"
 #include "sheet/oldsave.h"
 #include "sheet/xlsxsave.h"
 
@@ -201,7 +203,8 @@ private Q_SLOTS:
         const DifferentialFormat &bad = wb.styles().dxfs[entryB.dxf];
         QVERIFY(bad.italic && *bad.italic);
         QVERIFY(entryA.stopIfTrue && entryB.stopIfTrue);
-        QVERIFY(!first.stopIfTrue);
+        QVERIFY(first.stopIfTrue);   // (a rule of the other program that has a format of its own stops too: the first look that is true is the only one)
+        QVERIFY(!s.conditionalFormats[19].stopIfTrue);   // (a data bar does not)
         QCOMPARE(s.conditionalFormats[18].dxf, qint32(-1));   // (a color scale has no style)
     }
 
@@ -241,7 +244,7 @@ private Q_SLOTS:
         Workbook old;
         QString why;
         QVERIFY2(openIt(buildOds(contentXml(table(QStringLiteral("S"), columns(2) + row(floatCell(7, QStringLiteral("table:style-name=\"ce1\""))), QString()), maps), QString::fromLatin1(kGood)), &old, &why), qPrintable(why));
-        QVERIFY2(toldOf(old).contains(QLatin1String("conditional formats of the older kind")), qPrintable(toldOf(old)));
+        QVERIFY2(toldOf(old).contains(QLatin1String("conditional formats saved the older way")), qPrintable(toldOf(old)));
         QCOMPARE(sheetOf(old).conditionalFormats.size(), qsizetype(0));
         Workbook both;
         const QByteArray bytes = buildOds(contentXml(table(QStringLiteral("S"), columns(2) + QStringLiteral("<calcext:conditional-formats>") + format(QStringLiteral("S.A1:S.A8"), cond(QStringLiteral(">5"))) + QStringLiteral("</calcext:conditional-formats>")
@@ -384,7 +387,7 @@ private Q_SLOTS:
         Sheet s = sheetOf(wb);
         QCOMPARE(s.conditionalFormats.size(), qsizetype(1));
         QCOMPARE(s.conditionalFormats[0].ranges.size(), kMaxCondRanges);
-        QVERIFY2(toldOf(wb).contains(QLatin1String("past the most a sheet keeps")), qPrintable(toldOf(wb)));
+        QVERIFY2(toldOf(wb).contains(QLatin1String("beyond the number a sheet can hold")), qPrintable(toldOf(wb)));
         // all the rules together
         QString many;
         for (int i = 0; i < 40; ++i) many += format(QStringLiteral("S.A%1:S.A%2 S.B%1"), cond(QStringLiteral(">5"))).arg(i + 1).arg(i + 2);
@@ -394,7 +397,7 @@ private Q_SLOTS:
         QVERIFY2(openIt(bookOf(many), &capped, &why, limits), qPrintable(why));
         s = sheetOf(capped);
         QCOMPARE(s.conditionalFormats.size(), qsizetype(15));
-        QVERIFY2(toldOf(capped).contains(QLatin1String("conditional formats past the most a sheet keeps")), qPrintable(toldOf(capped)));
+        QVERIFY2(toldOf(capped).contains(QLatin1String("conditional formats beyond the number a sheet can hold")), qPrintable(toldOf(capped)));
     }
 
     // More rules than a sheet keeps: exactly that many are kept and the rest are told; a condition longer than any formula is left out, not read.
@@ -408,13 +411,207 @@ private Q_SLOTS:
         QString why;
         QVERIFY2(openIt(bookOf(many), &wb, &why), qPrintable(why));
         QCOMPARE(sheetOf(wb).conditionalFormats.size(), kMaxCondRules);
-        QVERIFY2(toldOf(wb).contains(QLatin1String("conditional formats past the most a sheet keeps")), qPrintable(toldOf(wb)));
+        QVERIFY2(toldOf(wb).contains(QLatin1String("conditional formats beyond the number a sheet can hold")), qPrintable(toldOf(wb)));
         Limits limits;
         const QString longValue = QStringLiteral("formula-is(") + QString(int(2 * limits.formulaChars + 2000), QLatin1Char('1')) + QLatin1Char(')');
         Workbook longRule;
         QVERIFY2(openIt(bookOf(format(QStringLiteral("S.A1"), cond(longValue)) + format(QStringLiteral("S.B1"), cond(QStringLiteral(">1")))), &longRule, &why), qPrintable(why));
         QCOMPARE(sheetOf(longRule).conditionalFormats.size(), qsizetype(1));
         QVERIFY2(toldOf(longRule).contains(QLatin1String("conditional format rules this program cannot keep")), qPrintable(toldOf(longRule)));
+    }
+
+    // The other program names a style in its conditional formats by the name a person sees, and stores it with the characters a name cannot hold written as their codes
+    // ("ConditionalStyle_5f_1" for "ConditionalStyle_1"): the rule finds its style whatever the characters, and the older ways of naming it too.
+    void aStyleNamedWithEscapedCharactersIsFound()
+    {
+        struct One {
+            QString stored, display, reference;
+        };
+        const QString green = QStringLiteral("Gr") + QChar(0xFC) + QStringLiteral("n ") + QChar(0x2713);
+        const QList<One> cases = {
+            {QStringLiteral("ConditionalStyle_5f_1"), QStringLiteral("ConditionalStyle_1"), QStringLiteral("ConditionalStyle_1")},                  // an underscore
+            {QStringLiteral("Big_20_total"), QStringLiteral("Big total"), QStringLiteral("Big total")},                                              // a space
+            {QStringLiteral("Gr") + QChar(0xFC) + QStringLiteral("n_20__2713_"), green, green},                                                       // a letter that is not ASCII, a sign that no name may hold
+            {QStringLiteral("Cell_9"), QString(), QStringLiteral("Cell_5f_9")},                                                                      // written the escaped way, stored plain
+            {QStringLiteral("Cell_5f_9"), QString(), QStringLiteral("Cell_9")},                                                                      // written plain, stored the escaped way
+            {QStringLiteral("Plain"), QString(), QStringLiteral("Plain")},
+        };
+        for (const One &c : cases) {
+            const QString styles = QStringLiteral("<style:style style:name=\"%1\"%2 style:family=\"table-cell\"><style:table-cell-properties fo:background-color=\"#ccffcc\"/></style:style>")
+                                       .arg(c.stored.toHtmlEscaped(), c.display.isEmpty() ? QString() : QStringLiteral(" style:display-name=\"%1\"").arg(c.display.toHtmlEscaped()));
+            Workbook wb;
+            QString why;
+            QVERIFY2(openIt(bookOf(format(QStringLiteral("S.A1:S.A8"), cond(QStringLiteral(">5"), c.reference) + QStringLiteral("<calcext:date-is calcext:date=\"today\" calcext:style=\"%1\"/>").arg(c.reference.toHtmlEscaped())), styles), &wb, &why), qPrintable(why));
+            const Sheet s = sheetOf(wb);
+            QVERIFY2(s.conditionalFormats.size() == 2, qPrintable(QStringLiteral("%1: %2 rules; told: %3").arg(c.reference).arg(s.conditionalFormats.size()).arg(toldOf(wb))));
+            QVERIFY2(s.conditionalFormats[0].dxf >= 0 && wb.styles().dxfs[s.conditionalFormats[0].dxf].fill.fg.rgb == 0xccffcc, qPrintable(c.reference));
+            QVERIFY2(s.conditionalFormats[1].dxf == s.conditionalFormats[0].dxf, qPrintable(c.reference));
+            QVERIFY2(toldOf(wb).isEmpty(), qPrintable(toldOf(wb)));
+        }
+        // a name that no style has is still told
+        Workbook missing;
+        QString why;
+        QVERIFY2(openIt(bookOf(format(QStringLiteral("S.A1:S.A8"), cond(QStringLiteral(">5"), QStringLiteral("No_5f_Such_1")))), &missing, &why), qPrintable(why));
+        QCOMPARE(sheetOf(missing).conditionalFormats.size(), qsizetype(0));
+        QVERIFY(!toldOf(missing).isEmpty());
+    }
+
+    // The two functions that write and read the form of a name: every underscore, space, and sign no name may hold is its code between underscores; a letter of any alphabet stays.
+    void styleNamesAreEscapedBothWays()
+    {
+        using jp::office::sheet::ods::decodeStyleName;
+        using jp::office::sheet::ods::encodeStyleName;
+        QCOMPARE(encodeStyleName(QStringLiteral("ConditionalStyle_1")), QStringLiteral("ConditionalStyle_5f_1"));
+        QCOMPARE(encodeStyleName(QStringLiteral("Big total")), QStringLiteral("Big_20_total"));
+        QCOMPARE(encodeStyleName(QStringLiteral("9 lives")), QStringLiteral("_39__20_lives"));
+        QCOMPARE(encodeStyleName(QStringLiteral("a-b.c")), QStringLiteral("a-b.c"));
+        const QString odd = QStringLiteral("Gr") + QChar(0xFC) + QStringLiteral("n ") + QChar(0x2713) + QStringLiteral(" 100% (a_b)");
+        QCOMPARE(decodeStyleName(encodeStyleName(odd)), odd);
+        QCOMPARE(decodeStyleName(QStringLiteral("a_5f_b")), QStringLiteral("a_b"));
+        QCOMPARE(decodeStyleName(QStringLiteral("a_b_c")), QStringLiteral("a_b_c"));      // (not a code)
+        QCOMPARE(decodeStyleName(QStringLiteral("a_zz_b")), QStringLiteral("a_zz_b"));
+        QCOMPARE(decodeStyleName(QStringLiteral("a_5f")), QStringLiteral("a_5f"));
+        QCOMPARE(decodeStyleName(QStringLiteral("a__b")), QStringLiteral("a__b"));
+    }
+
+    // Our own copy names the common style the way the other program does (stored with the escape, shown and named in the formats by the name a person sees), and reads back.
+    void aCopyNamesItsStylesTheStandardWay()
+    {
+        Workbook wb;
+        QString why;
+        QVERIFY2(openIt(bookOf(format(QStringLiteral("S.A1:S.A8"), cond(QStringLiteral(">5")))), &wb, &why), qPrintable(why));
+        const QByteArray ods = odsOf(wb, nullptr, &why);
+        QVERIFY2(!ods.isEmpty(), qPrintable(why));
+        const QByteArray styles = part(ods, QStringLiteral("styles.xml"));
+        QVERIFY2(styles.contains("style:name=\"ConditionalStyle_5f_1\" style:display-name=\"ConditionalStyle_1\""), styles.constData());
+        QVERIFY(part(ods, QStringLiteral("content.xml")).contains("calcext:apply-style-name=\"ConditionalStyle_1\""));
+        Workbook again;
+        QVERIFY2(openIt(ods, &again, &why), qPrintable(why));
+        QCOMPARE(sheetOf(again).conditionalFormats.size(), qsizetype(1));
+        QVERIFY(sheetOf(again).conditionalFormats[0].dxf >= 0);
+        QVERIFY(toldOf(again).isEmpty());
+    }
+
+    // Rules of different formats that share cells: the first look that is true is the only one (as the other program draws them), so each rule with a style stops the next; a data bar does not.
+    void formatsThatShareCellsStopAtEachOther()
+    {
+        Workbook wb;
+        QString why;
+        QVERIFY2(openIt(bookOf(format(QStringLiteral("S.A1:S.A8"), cond(QStringLiteral(">5"))) + format(QStringLiteral("S.A1:S.A8"), cond(QStringLiteral(">2"), QStringLiteral("Bad")))
+                               + format(QStringLiteral("S.A1:S.A8"), QStringLiteral("<calcext:data-bar calcext:positive-color=\"#638ec6\"><calcext:formatting-entry calcext:value=\"0\" calcext:type=\"minimum\"/><calcext:formatting-entry calcext:value=\"0\" calcext:type=\"maximum\"/></calcext:data-bar>"))),
+                       &wb, &why), qPrintable(why));
+        const Sheet s = sheetOf(wb);
+        QCOMPARE(s.conditionalFormats.size(), qsizetype(3));
+        QVERIFY(s.conditionalFormats[0].stopIfTrue && s.conditionalFormats[1].stopIfTrue && !s.conditionalFormats[2].stopIfTrue);
+        QByteArray xlsx;
+        QVERIFY2(saveXlsx(wb, SaveChanges(), &xlsx, &why), qPrintable(why));
+        QCOMPARE(part(xlsx, QStringLiteral("xl/worksheets/sheet1.xml")).count("stopIfTrue=\"1\""), 2);
+    }
+
+    // More entries than a sheet keeps in ONE format: the rest are told, not dropped without a word.
+    void entriesPastTheMostInOneFormatAreTold()
+    {
+        QString entries;
+        const QString one = cond(QStringLiteral(">5"));
+        entries.reserve(int(kMaxCondRules + 10) * one.size());
+        for (qsizetype i = 0; i < kMaxCondRules + 10; ++i) entries += one;
+        Workbook wb;
+        QString why;
+        QVERIFY2(openIt(bookOf(format(QStringLiteral("S.A1"), entries)), &wb, &why), qPrintable(why));
+        QCOMPARE(sheetOf(wb).conditionalFormats.size(), kMaxCondRules);
+        QVERIFY2(toldOf(wb).contains(QLatin1String("conditional formats beyond the number a sheet can hold")), qPrintable(toldOf(wb)));
+    }
+
+    // The most a sheet keeps is one limit for the entries of all its formats together: a format that nearly fills it and a second with a few more.
+    void entriesOfAllTheFormatsTogetherAreBounded()
+    {
+        QString entries;
+        const QString one = cond(QStringLiteral(">5"));
+        entries.reserve(int(kMaxCondRules) * one.size());
+        for (qsizetype i = 0; i < kMaxCondRules - 1; ++i) entries += one;
+        Workbook wb;
+        QString why;
+        QVERIFY2(openIt(bookOf(format(QStringLiteral("S.A1"), entries) + format(QStringLiteral("S.B1"), cond(QStringLiteral(">1")) + cond(QStringLiteral(">2")) + cond(QStringLiteral(">3")) + cond(QStringLiteral(">4")) + cond(QStringLiteral(">6")))), &wb, &why), qPrintable(why));
+        const Sheet s = sheetOf(wb);
+        QCOMPARE(s.conditionalFormats.size(), kMaxCondRules);
+        QCOMPARE(s.conditionalFormats.last().formula1, QStringLiteral("1"));
+        QVERIFY2(toldOf(wb).contains(QLatin1String("conditional formats beyond the number a sheet can hold")), qPrintable(toldOf(wb)));
+    }
+
+    // The ranges of a format count once for each rule that has them (each is written with them): a format of a thousand ranges and thousands of entries is a few of them, told, and
+    // what is saved from it stays small.
+    void rangesAndEntriesAreOneTotal()
+    {
+        QString target, entries;
+        for (int i = 0; i < int(kMaxCondRanges); ++i) target += QStringLiteral("S.A%1 ").arg(2 * i + 1);
+        for (int i = 0; i < 3000; ++i) entries += cond(QStringLiteral(">5"));
+        const QByteArray file = bookOf(format(target, entries));
+        QVERIFY2(file.size() < 100000, qPrintable(QString::number(file.size())));
+        Workbook wb;
+        QString why;
+        QVERIFY2(openIt(file, &wb, &why), qPrintable(why));
+        const Sheet s = sheetOf(wb);
+        Limits limits;
+        QCOMPARE(s.conditionalFormats.size(), qsizetype(limits.condRanges / kMaxCondRanges));
+        QVERIFY2(toldOf(wb).contains(QLatin1String("conditional formats beyond the number a sheet can hold")), qPrintable(toldOf(wb)));
+        QByteArray xlsx;
+        QVERIFY2(saveXlsx(wb, SaveChanges(), &xlsx, &why), qPrintable(why));
+        QVERIFY2(part(xlsx, QStringLiteral("xl/worksheets/sheet1.xml")).size() < 2000000, qPrintable(QString::number(part(xlsx, QStringLiteral("xl/worksheets/sheet1.xml")).size())));
+        const QByteArray ods = odsOf(wb, nullptr, &why);
+        QVERIFY2(!ods.isEmpty() && part(ods, QStringLiteral("content.xml")).size() < 2000000, qPrintable(why));
+    }
+
+    // A piece of a target that is no range is told, though the other pieces are read.
+    void aPieceOfATargetThatIsNoRangeIsTold()
+    {
+        Workbook wb;
+        QString why;
+        QVERIFY2(openIt(bookOf(format(QStringLiteral("S.B1:S.B6 ZZZZ99 S.C1"), cond(QStringLiteral(">5")))), &wb, &why), qPrintable(why));
+        QCOMPARE(rangesOf(sheetOf(wb).conditionalFormats[0]), QStringLiteral("B1:B6 C1"));
+        QVERIFY2(toldOf(wb).contains(QLatin1String("conditional format rules this program cannot keep")), qPrintable(toldOf(wb)));
+    }
+
+    // A rule on a whole column: from an .ods file it is kept and written as it was; a rule an .xlsx file has on whole columns has no cells the model names, and the copy says so.
+    void wholeColumnsAreKeptOrTold()
+    {
+        Workbook wb;
+        QString why;
+        QVERIFY2(openIt(bookOf(format(QStringLiteral("S.D1:S.D1048576"), cond(QStringLiteral(">5")))), &wb, &why), qPrintable(why));
+        CopyReport report;
+        const QByteArray ods = odsOf(wb, &report, &why);
+        QVERIFY2(!ods.isEmpty(), qPrintable(why));
+        QVERIFY(!report.notKept.join(QLatin1Char('|')).contains(QLatin1String("whole columns")));
+        QVERIFY(part(ods, QStringLiteral("content.xml")).contains("calcext:target-range-address=\"S.D1:S.D1048576\""));
+        QByteArray xlsx;
+        QVERIFY2(saveXlsx(wb, SaveChanges(), &xlsx, &why), qPrintable(why));
+        QMap<QString, QByteArray> parts;
+        QVERIFY(jp::readZip(xlsx, parts));
+        QByteArray &sheetXml = parts[QStringLiteral("xl/worksheets/sheet1.xml")];
+        QVERIFY2(sheetXml.contains("sqref=\"D1:D1048576\""), sheetXml.constData());
+        sheetXml.replace("sqref=\"D1:D1048576\"", "sqref=\"D:D\"");
+        jp::ZipWriter zip;
+        for (auto it = parts.cbegin(); it != parts.cend(); ++it) zip.add(it.key(), it.value(), true);
+        jp::office::Package package;
+        Workbook fromXlsx;
+        QVERIFY2(package.readLazy(zip.finish(), &why) && fromXlsx.open(package, &why), qPrintable(why));
+        QCOMPARE(sheetOf(fromXlsx).conditionalFormats.size(), qsizetype(1));
+        CopyReport report2;
+        const QByteArray ods2 = odsOf(fromXlsx, &report2, &why);
+        QVERIFY2(!ods2.isEmpty(), qPrintable(why));
+        QVERIFY2(report2.notKept.join(QLatin1Char('|')).contains(QLatin1String("conditional formats set on whole columns or whole rows")), qPrintable(report2.notKept.join(QLatin1Char('|'))));
+    }
+
+    // A document with no conditional formats is not searched for the styles they name (the search reads the whole content): counted by the bytes read.
+    void theContentIsSearchedForStylesOnlyWhenThereAreFormats()
+    {
+        Workbook none;
+        QString why;
+        const QString maps = QStringLiteral("<style:style style:name=\"ce1\" style:family=\"table-cell\"><style:map style:condition=\"cell-content()&gt;5\" style:apply-style-name=\"Good\" style:base-cell-address=\"S.A1\"/></style:style>");
+        QVERIFY2(openIt(buildOds(contentXml(table(QStringLiteral("S"), columns(2) + row(floatCell(7, QStringLiteral("table:style-name=\"ce1\""))), QString()), maps), QString::fromLatin1(kGood)), &none, &why), qPrintable(why));
+        QCOMPARE(dynamic_cast<const OdsBook *>(none.foreignBook())->styleScanBytes(), qint64(0));
+        Workbook some;
+        QVERIFY2(openIt(bookOf(format(QStringLiteral("S.A1:S.A8"), cond(QStringLiteral(">5")))), &some, &why), qPrintable(why));
+        QVERIFY(dynamic_cast<const OdsBook *>(some.foreignBook())->styleScanBytes() > 0);
     }
 };
 

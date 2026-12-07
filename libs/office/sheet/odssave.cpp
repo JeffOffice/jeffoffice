@@ -8,6 +8,7 @@
 #include "sheet/notes.h"
 #include "sheet/odsnotes.h"
 #include "sheet/odscondfmt.h"
+#include "sheet/odsstyles.h"
 #include "sheet/odsvalidation.h"
 
 #include "calc/formula.h"
@@ -1041,6 +1042,7 @@ private:
         const Styles &st = m_book.styles();
         if (dxf < 0 || dxf >= st.dxfs.size()) return QStringLiteral("Default");
         const DifferentialFormat &d = st.dxfs[dxf];
+        // (named in the formats by the name a person sees, as the other program does; the style itself has the stored form of the name)
         const QString name = QStringLiteral("ConditionalStyle_%1").arg(dxf + 1);
         if (m_conditionalStyles.contains(dxf)) return name;
         m_conditionalStyles.insert(dxf);
@@ -1074,7 +1076,7 @@ private:
             if (!none) text += QStringLiteral(" style:text-underline-type=\"%1\" style:text-underline-width=\"auto\" style:text-underline-color=\"font-color\"").arg(dbl ? QStringLiteral("double") : QStringLiteral("single"));
         }
         if (d.numberFormat) *lostLook = true;
-        m_commonStyles += QStringLiteral("<style:style style:name=\"%1\" style:family=\"table-cell\" style:parent-style-name=\"Default\">").arg(name);
+        m_commonStyles += QStringLiteral("<style:style style:name=\"%1\" style:display-name=\"%2\" style:family=\"table-cell\" style:parent-style-name=\"Default\">").arg(ods::encodeStyleName(name), name);
         if (!cell.isEmpty()) m_commonStyles += QStringLiteral("<style:table-cell-properties%1/>").arg(cell);
         if (!text.isEmpty()) m_commonStyles += QStringLiteral("<style:text-properties%1/>").arg(text);
         m_commonStyles += QStringLiteral("</style:style>");
@@ -1102,17 +1104,23 @@ private:
             bool open = false;   // the last entry stops at the next, which may then join it
         };
         std::vector<Group> groups;
-        bool lostKind = false, lostLook = false, lostFormula = false;
+        bool lostKind = false, lostLook = false, lostFormula = false, lostRange = false;
         for (const CondRule *r : order) {
             QString target;
             CellRange first;
             for (const CellRange &range : r->ranges) {
-                if (!range.valid || range.row2 > 1048575 || range.col2 > 16383) continue;
+                if (!range.valid || range.row2 > 1048575 || range.col2 > 16383) {
+                    lostRange = true;
+                    continue;
+                }
                 if (!first.valid) first = range;
                 const QString a = quoteSheet(sheetName) + QLatin1Char('.') + cellName(range.row1, range.col1);
                 target += (target.isEmpty() ? QString() : QStringLiteral(" ")) + (range.row1 == range.row2 && range.col1 == range.col2 ? a : a + QLatin1Char(':') + quoteSheet(sheetName) + QLatin1Char('.') + cellName(range.row2, range.col2));
             }
-            if (target.isEmpty()) continue;
+            if (target.isEmpty()) {
+                lostRange = true;   // (a rule on whole columns or rows of an .xlsx file has no cells the model can name)
+                continue;
+            }
             const bool styled = r->type != CondRule::Type::ColorScale && r->type != CondRule::Type::DataBar && r->type != CondRule::Type::IconSet;
             const QString style = styled ? conditionalStyle(r->dxf, &lostLook) : QString();
             QString xml, lost;
@@ -1131,6 +1139,7 @@ private:
         }
         if (lostKind) m_drawingNotes << QCoreApplication::translate("Sheet", "conditional formats of a kind this file cannot say (a rule of standard deviations, or a kind of date it has no name for)");
         if (lostFormula) m_drawingNotes << QCoreApplication::translate("Sheet", "conditional formats whose formula this kind of file cannot write");
+        if (lostRange) m_drawingNotes << QCoreApplication::translate("Sheet", "conditional formats set on whole columns or whole rows");
         if (lostLook) m_drawingNotes << QCoreApplication::translate("Sheet", "number formats in the look of a conditional format");
         if (groups.empty()) return QString();
         QString out = QStringLiteral("<calcext:conditional-formats>");

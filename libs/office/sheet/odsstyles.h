@@ -24,9 +24,17 @@ QString canonicalName(const QString &namespaceUri, const QString &localName);
 
 using Props = QHash<QString, QString>;
 
+// The name a style has in the file ("style:name") for the name a person sees ("style:display-name"): each character a name cannot hold (and every underscore) is written as its code in
+// hexadecimal between underscores ("Cell_1" is "Cell_5f_1", "Big total" is "Big_20_total"). The other program names a style in its conditional formats by the display name, in its
+// maps by the stored one.
+QString encodeStyleName(const QString &display);
+// The name a person sees for a stored name: each "_5f_" form read back as its character.
+QString decodeStyleName(const QString &stored);
+
 struct StyleDef {
     QString family;       // "table-cell", "table-column", "table-row", "table", "text", "paragraph"
     QString name;
+    QString displayName;  // style:display-name, when the style has one
     QString parent;
     QString dataStyle;    // a cell style's number format
     Props props;
@@ -75,7 +83,11 @@ public:
     void addFont(const QString &name, const QString &family) { m_fonts.insert(name, family); }
     void setDefault(const QString &family, const Props &props) { m_defaults.insert(family, props); }
     // A later definition of a name replaces an earlier (the automatic styles of content.xml come after the common styles of styles.xml).
-    void addStyle(const StyleDef &def) { m_styles.insert(def.family + QLatin1Char('\n') + def.name, def); }
+    void addStyle(const StyleDef &def)
+    {
+        m_styles.insert(def.family + QLatin1Char('\n') + def.name, def);
+        if (!def.displayName.isEmpty() && def.displayName != def.name) m_display.insert(def.family + QLatin1Char('\n') + def.displayName, def.name);
+    }
     void addDataStyle(const DataStyle &style) { m_data.insert(style.name, style); }
     qint64 styleCount() const { return m_styles.size(); }
 
@@ -83,6 +95,8 @@ public:
     // document's default is under all of them. An empty name is the default alone.
     Props resolve(const QString &family, const QString &name) const;
     bool hasStyle(const QString &family, const QString &name) const { return m_styles.contains(family + QLatin1Char('\n') + name); }
+    // The stored name of the style a reference means (empty for none): the name itself, the style whose display name it is, or the name written (or read) the escaped way.
+    QString styleNamed(const QString &family, const QString &reference) const;
     // The data style of a cell style (its own or a parent's), by name; empty for none.
     QString dataStyleOf(const QString &family, const QString &name) const;
     // The kind of a data style by name ("number", "percentage", "currency", "date", "time", "boolean", "text"); empty for one that is not there.
@@ -107,6 +121,7 @@ private:
     QHash<QString, QString> m_fonts;
     QHash<QString, Props> m_defaults;
     QHash<QString, StyleDef> m_styles;
+    QHash<QString, QString> m_display;   // the stored name of a style by its family and display name
     QHash<QString, DataStyle> m_data;
     mutable QHash<QString, QString> m_codes;
 };

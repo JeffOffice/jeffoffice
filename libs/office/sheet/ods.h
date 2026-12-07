@@ -46,6 +46,8 @@ public:
     QStringList externalTargets() const override;
     bool mayHaveDrawings(int index) const override;
     bool mayHaveNotes(int index) const override;
+    // The bytes of the document searched for the names of the styles conditional formats apply (nothing for a document with none).
+    qint64 styleScanBytes() const;
     QString kind() const override { return m_flat ? QStringLiteral(".fods") : QStringLiteral(".ods"); }
     ~OdsBook() override;
 

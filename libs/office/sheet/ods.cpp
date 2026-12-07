@@ -362,6 +362,7 @@ private:
             m_style = ods::StyleDef();
             m_style.family = attr(a, NS_STYLE, QLatin1String("family"));
             m_style.name = attr(a, NS_STYLE, QLatin1String("name"));
+            m_style.displayName = attr(a, NS_STYLE, QLatin1String("display-name"));
             m_style.parent = attr(a, NS_STYLE, QLatin1String("parent-style-name"));
             m_style.dataStyle = attr(a, NS_STYLE, QLatin1String("data-style-name"));
             m_isDefaultStyle = name == QLatin1String("default-style");
@@ -920,6 +921,7 @@ struct OdsBook::Impl {
     mutable QVector<qint64> mergesLeftOut;     // by sheet: the merged ranges past the most a sheet keeps, when the sheet has been read whole (else 0)
     mutable QSet<QString> validationsUnheld, validationsCut;   // the rules (by name) the sheets read could not keep, and the ones whose words were cut
     mutable bool validationsOver = false;      // a sheet had more rules, or more cells that name them, than it keeps
+    qint64 styleScanBytes = 0;                 // the bytes of the content searched for the names of the styles of conditional formats (none for a file with no such formats)
     QHash<QString, qint32> dxfOf;              // the place in the styles' differential formats of each cell style a conditional format applies (-1: the style has no look to apply), made when the file is opened
     mutable QHash<int, qint64> condLeftOut;    // by sheet: the conditional format rules the sheet could not keep (a kind this program has no rule for, a style or a number or a formula it cannot read), when it has been read
     mutable QHash<int, qint64> condPast;       // by sheet: the rules or ranges past the most a sheet keeps, left out
@@ -939,6 +941,8 @@ QStringList OdsBook::externalTargets() const
     return m->links.targets();
 }
 OdsBook::~OdsBook() = default;
+
+qint64 OdsBook::styleScanBytes() const { return m->styleScanBytes; }
 
 bool looksLikeOpenDocumentZip(const QByteArray &zip)
 {
@@ -1115,29 +1119,34 @@ std::shared_ptr<const OdsBook> OdsBook::open(const QByteArray &file, bool flat, 
         if (old == m.nameOfXf.constEnd() || it.key() < old.value()) m.nameOfXf.insert(it.value(), it.key());
     }
     // the cell styles the conditional formats apply, as differential formats (only the looks a style gives: a fill, a font color, bold, italic, underline, strike-through, a border, and a number format)
+    // (the content is searched for the names only when the document has the formats of the newer kind: a file with none is not read a second time)
     {
         QSet<QString> names;
-        const QByteArrayView all(m.content);
-        struct Needle {
-            const char *text;
-            bool notAfterStyle;   // (the older form's maps name styles too, with the prefix style:)
-        };
-        for (const Needle &needle : {Needle{"apply-style-name=\"", true}, Needle{"calcext:style=\"", false}}) {
-            const QByteArrayView n(needle.text);
-            qsizetype at = 0;
-            while (names.size() < 2000 && (at = all.indexOf(n, at)) >= 0) {
-                const qsizetype from = at + n.size();
-                at = from;
-                if (needle.notAfterStyle && (at - n.size() >= 6) && all.mid(at - n.size() - 6, 6) == QByteArrayView("style:")) continue;
-                const qsizetype end = all.indexOf('"', from);
-                if (end < 0 || end - from > 512) continue;
-                names.insert(xmlscan::unescape(all.mid(from, end - from)));
+        if (m.found.conditional) {
+            const QByteArrayView all(m.content);
+            struct Needle {
+                const char *text;
+                bool notAfterStyle;   // (the older form's maps name styles too, with the prefix style:)
+            };
+            for (const Needle &needle : {Needle{"apply-style-name=\"", true}, Needle{"calcext:style=\"", false}}) {
+                const QByteArrayView n(needle.text);
+                qsizetype at = 0;
+                m.styleScanBytes += all.size();
+                while (names.size() < 2000 && (at = all.indexOf(n, at)) >= 0) {
+                    const qsizetype from = at + n.size();
+                    at = from;
+                    if (needle.notAfterStyle && (at - n.size() >= 6) && all.mid(at - n.size() - 6, 6) == QByteArrayView("style:")) continue;
+                    const qsizetype end = all.indexOf('"', from);
+                    if (end < 0 || end - from > 512) continue;
+                    names.insert(xmlscan::unescape(all.mid(from, end - from)));
+                }
             }
         }
         const QString defaultData = store.dataStyleOf(QStringLiteral("table-cell"), QString());
         for (const QString &name : std::as_const(names)) {
-            if (name.isEmpty() || !store.hasStyle(QStringLiteral("table-cell"), name)) continue;
-            const ods::Props p = store.resolve(QStringLiteral("table-cell"), name);
+            const QString stored = store.styleNamed(QStringLiteral("table-cell"), name);
+            if (stored.isEmpty()) continue;
+            const ods::Props p = store.resolve(QStringLiteral("table-cell"), stored);
             DifferentialFormat d;
             quint32 rgb = 0;
             if (ods::colorOf(p.value(QStringLiteral("text:fo:color")), &rgb)) d.fontColor = ColorSpec::fromRgb(rgb);
@@ -1157,7 +1166,7 @@ std::shared_ptr<const OdsBook> OdsBook::open(const QByteArray &file, bool flat, 
                 d.hasBorder = true;
                 d.border = border;
             }
-            const QString data = store.dataStyleOf(QStringLiteral("table-cell"), name);
+            const QString data = store.dataStyleOf(QStringLiteral("table-cell"), stored);
             if (!data.isEmpty() && data != defaultData) d.numberFormat = store.dataStyleCode(data);
             if (d.isEmpty()) {
                 m.dxfOf.insert(name, -1);
@@ -1275,7 +1284,7 @@ std::shared_ptr<const OdsBook> OdsBook::open(const QByteArray &file, bool flat, 
     if (m.found.hyperlinks) book->m_skipped << QCoreApplication::translate("jp::office::sheet::Ods", "hyperlinks");
     if (m.found.macros) book->m_skipped << QCoreApplication::translate("jp::office::sheet::Ods", "macros");
     // (the form on the cell styles is the older one: it is read only where the file has no other, and a file written by the other program has both)
-    if (m.found.styleMaps && !m.found.conditional) book->m_skipped << QCoreApplication::translate("jp::office::sheet::Ods", "conditional formats of the older kind (set on cell styles)");
+    if (m.found.styleMaps && !m.found.conditional) book->m_skipped << QCoreApplication::translate("jp::office::sheet::Ods", "conditional formats saved the older way (inside each cell's style)");
     return book;
 }
 
@@ -1435,10 +1444,10 @@ private:
                 --m_depth;
                 if (level == 0) return true;
                 if (level == 2 && keepEntry) {
-                    if (qint64(format.entries.size()) < kMaxCondRules) format.entries.append(entry);
+                    format.entries.append(entry);
                     keepEntry = false;
                 } else if (level == 1 && keepFormat) {
-                    m_condFormats.push_back(format);
+                    if (!format.entries.isEmpty()) m_condFormats.push_back(format);   // (a format with no entry has nothing to keep)
                     keepFormat = false;
                 }
                 --level;
@@ -1450,8 +1459,7 @@ private:
             const QXmlStreamAttributes a = xml.attributes();
             const QStringView ns = xml.namespaceUri(), name = xml.name();
             if (level == 1) {
-                if (ns != NS_CALCEXT || name != QLatin1String("conditional-format") || m_condEntries >= kMaxCondRules) {
-                    if (ns == NS_CALCEXT && name == QLatin1String("conditional-format")) ++m_condPastFormats;
+                if (ns != NS_CALCEXT || name != QLatin1String("conditional-format")) {
                     --level;
                     if (!skipElementCounted()) return false;
                     continue;
@@ -1460,6 +1468,13 @@ private:
                 format.target = attr(a, NS_CALCEXT, QLatin1String("target-range-address")).left(200000);
                 keepFormat = true;
             } else if (level == 2 && keepFormat) {
+                // (the entries of all the formats together are at most the most a sheet keeps: one limit for the whole sheet, the rest are read past and counted)
+                if (m_condEntries >= kMaxCondRules) {
+                    ++m_condPastEntries;
+                    --level;
+                    if (!skipElementCounted()) return false;
+                    continue;
+                }
                 entry = OdsCondEntry();
                 keepEntry = true;
                 ++m_condEntries;
@@ -1467,9 +1482,7 @@ private:
                     entry.unreadable = true;
                 } else if (name == QLatin1String("condition")) {
                     const QString value = attr(a, NS_CALCEXT, QLatin1String("value"));
-                    // (a condition longer than two formulas of the most characters a formula may have, and a little more, cannot be one the model holds)
-                    if (qint64(value.size()) > 2 * m_limits.formulaChars + 1024) entry.unreadable = true;
-                    else entry.value = value;
+                    entry.value = value;
                     entry.style = attr(a, NS_CALCEXT, QLatin1String("apply-style-name")).left(256);
                     entry.base = attr(a, NS_CALCEXT, QLatin1String("base-cell-address")).left(256);
                 } else if (name == QLatin1String("date-is")) {
@@ -1508,7 +1521,7 @@ private:
     // reader keeps, and all the sheet's together at most the limit); what the model cannot hold is left out and counted, and said when the file opens.
     void conditionalRules()
     {
-        if (m_condFormats.empty() && m_condPastFormats == 0) return;
+        if (m_condFormats.empty() && m_condPastEntries == 0) return;
         const std::function<int(const QString &)> links = [this](const QString &address) { return m_m.linkNumber(address); };
         const OdsFormulaIn convert = [&](const QString &text, QString *out) {
             bool good = false;
@@ -1522,24 +1535,19 @@ private:
             q.replace(QLatin1Char('"'), QLatin1String("\"\""));
             return QLatin1Char('"') + q + QLatin1Char('"');
         };
-        qint64 leftOut = 0, past = m_condPastFormats, ranges = 0;
+        qint64 leftOut = 0, past = m_condPastEntries, ranges = 0;
         int priority = 0;
         for (const OdsCondFormat &format : m_condFormats) {
             bool over = false, bad = false;
             const QVector<CellRange> where = odsCondRanges(format.target, kMaxCondRanges, &over, &bad);
             if (over) ++past;
+            if (bad && !where.isEmpty()) ++leftOut;   // (a piece of the target that is no range: the others are kept)
             if (where.isEmpty()) {
                 leftOut += format.entries.size();
                 continue;
             }
-            if (ranges + where.size() > m_limits.condRanges) {
-                ++past;
-                continue;
-            }
-            ranges += where.size();
             const CellRange &first = where[0];
             const QString firstName = cellName(first.row1, first.col1);
-            const bool exclusive = format.entries.size() > 1;
             qsizetype entryAt = -1;
             for (const OdsCondEntry &entry : format.entries) {
                 ++entryAt;
@@ -1553,6 +1561,11 @@ private:
                 if (!ok) {
                     ++leftOut;
                     continue;
+                }
+                // (the ranges of all the entries together are bounded, each entry holding all those of its format)
+                if (ranges + where.size() > m_limits.condRanges) {
+                    past += format.entries.size() - entryAt;
+                    break;
                 }
                 // (the references of the condition are counted from the entry's base cell; the model counts them from the first cell of the first range)
                 quint32 baseRow = 0, baseCol = 0;
@@ -1574,15 +1587,16 @@ private:
                 case T::NotContainsErrors: rule.formula1 = QStringLiteral("NOT(ISERROR(%1))").arg(firstName); break;
                 default: break;
                 }
-                // (within one format of the other program the first condition that is true is the one that applies: that is "stop if true" here)
-                rule.stopIfTrue = exclusive && (entry.kind == OdsCondEntry::Kind::Condition || entry.kind == OdsCondEntry::Kind::Date);
+                // (the other program applies the first condition that is true, within a format and between the formats that share cells, and that look alone: that is "stop if true" here)
+                rule.stopIfTrue = entry.kind == OdsCondEntry::Kind::Condition || entry.kind == OdsCondEntry::Kind::Date;
                 rule.priority = ++priority;
                 rule.ranges = where;
                 m_held += 160 + 2 * (rule.formula1.size() + rule.formula2.size() + rule.text.size()) + 32 * qint64(where.size()) + 64 * qint64(rule.values.size());
-                if (m_s.conditionalFormats.size() >= kMaxCondRules || m_held > m_limits.sheetBytes) {
+                if (m_held > m_limits.sheetBytes) {
                     past += format.entries.size() - entryAt;
                     break;
                 }
+                ranges += where.size();
                 m_s.conditionalFormats.append(rule);
             }
         }
@@ -2630,7 +2644,7 @@ private:
     QHash<QString, qsizetype> m_validatedAt;
     std::vector<OdsCondFormat> m_condFormats;   // the conditional formats of the sheet, in the order of the file
     qint64 m_condEntries = 0;                   // their entries, counted against the most a sheet keeps
-    qint64 m_condPastFormats = 0;               // the formats past the most a sheet keeps (read and left out)
+    qint64 m_condPastEntries = 0;               // the entries past the most a sheet keeps (read and left out)
     bool m_validationsOver = false;
     qint64 m_validatedRanges = 0;   // the ranges of all the rules so far
     quint32 m_cellRow = 0, m_cellCol = 0;
@@ -2736,7 +2750,7 @@ QStringList OdsBook::changed() const
     if (condLeft > 0)
         out << QCoreApplication::translate("jp::office::sheet::Ods", "conditional format rules this program cannot keep (for example a kind of rule it does not have, a style it cannot find, or a formula it cannot convert), which are left out");
     if (condPast > 0)
-        out << QCoreApplication::translate("jp::office::sheet::Ods", "conditional formats past the most a sheet keeps, which are left out");
+        out << QCoreApplication::translate("jp::office::sheet::Ods", "conditional formats beyond the number a sheet can hold, which are left out");
     if (cut)
         out << QCoreApplication::translate("jp::office::sheet::Ods", "data validation rules with a message longer than a rule keeps (a title keeps its first %1 characters, a message its first %2), which are cut")
                    .arg(jp::systemLocale().toString(qint64(kMaxValidationTitle)), jp::systemLocale().toString(qint64(kMaxValidationMessage)));
