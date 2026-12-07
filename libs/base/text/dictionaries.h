@@ -35,6 +35,8 @@ QString root();
 void setRootOverride(const QString &dir);
 // How many languages have their checker kept (at most the languages of the list, whatever tags files carry; for tests).
 int loadedCount();
+// Whether the language's checker is already loaded (hasSpelling() and spell() load it, which takes a moment for the big dictionaries; this does not).
+bool isLoaded(const QString &code);
 
 // Spelling, by a code from match(). A language whose dictionary is missing
 // accepts every word; hasSpelling() says whether it's there.

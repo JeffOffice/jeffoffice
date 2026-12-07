@@ -240,6 +240,12 @@ QString match(const QString &tag)
 
 int loadedCount() { return int(loadedTable().size()); }
 
+bool isLoaded(const QString &code)
+{
+    QMutexLocker lock(&mutex());
+    return loadedTable().contains(code);
+}
+
 void setRootOverride(const QString &dir)
 {
     QMutexLocker lock(&mutex());
