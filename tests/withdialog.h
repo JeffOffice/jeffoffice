@@ -42,6 +42,11 @@ inline void withDialog(const std::function<void()> &open, const QString &objectN
             once.start(20);
             return;
         }
+        // (a dialog may be the active modal widget a moment before it is shown, and a fill that runs then leaves it open: wait, still every 20 ms, until it shows)
+        if (dlg && !dlg->isVisible() && !leftOpen) {
+            once.start(20);
+            return;
+        }
         if (dlg) opened = dlg->objectName();
         if (dlg) watchdog.start(60000);
         if (dlg && opened == objectName) fill(dlg);

@@ -30,6 +30,12 @@ public:
             QVERIFY2(cells->session(), "no session");
             const auto out = cells->session()->type(0, quint32(row), quint32(col), text);
             QVERIFY2(out.ok, qPrintable(out.problem));
+            // (the sheet works the cell out before it can be read: wait until it shows what was typed; a formula or a number shows another way, and is waited for by its first text)
+            if (!text.startsWith(QLatin1Char('=')) && !text.isEmpty()) {
+                bool number = false;
+                text.toDouble(&number);
+                QTRY_VERIFY2(number ? !cells->text(row, col).isEmpty() : cells->text(row, col) == text, qPrintable(cells->text(row, col)));
+            }
         }
     };
     Cell item(int row, int col) const { return Cell{this, row, col}; }
