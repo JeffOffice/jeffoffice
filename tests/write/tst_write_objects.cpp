@@ -8,6 +8,7 @@
 #include "app/ribbon.h"
 #include "app/objectsdialog.h"
 #include "app/clipboardhistory.h"
+#include "app/chartedit.h"
 #include "app/pageview.h"
 #include "app/worksheetgrid.h"
 #include "app/theme.h"
@@ -15,10 +16,12 @@
 #include "app/writewindow.h"
 #include "core/appinfo.h"
 #include "core/chartobject.h"
+#include "core/chartimport.h"
 #include "core/editops.h"
 #include "core/fonts.h"
 #include "core/equationops.h"
 #include "core/pictureops.h"
+#include "core/reviewops.h"
 #include "core/writeprops.h"
 #include "core/tableops.h"
 #include "core/textexport.h"
@@ -35,6 +38,8 @@
 #include <QMenu>
 #include <QWidgetAction>
 #include <QImage>
+#include <QLineEdit>
+#include <QTableWidget>
 #include <QMessageBox>
 #include <QScopeGuard>
 #include <QMimeData>
@@ -166,6 +171,28 @@ QStringList heldKinds(WriteDoc &doc)
     for (QTextBlock b = story->begin(); b.isValid(); b = b.next()) cells += inTable(b) ? 1 : 0;
     if (cells > 0) out << QStringLiteral("table:%1").arg(cells);
     return out;
+}
+
+// How many insertions of the saved text hold `what` (the text of the drawing that is the chart).
+int insertionsAround(const QByteArray &docx, const char *what)
+{
+    office::Package p;
+    p.read(docx);
+    const QByteArray x = p.part(p.mainPart());
+    int n = 0;
+    for (qsizetype at = x.indexOf("<w:ins "); at >= 0; at = x.indexOf("<w:ins ", at + 1)) {
+        const qsizetype end = x.indexOf("</w:ins>", at);
+        const qsizetype inside = x.indexOf(what, at);
+        if (end >= 0 && inside >= 0 && inside < end) ++n;
+    }
+    return n;
+}
+
+int chartsHeld(WriteDoc &doc)
+{
+    int n = 0;
+    for (const QString &k : heldKinds(doc)) n += k.startsWith(QLatin1String("chart:")) ? 1 : 0;
+    return n;
 }
 
 // Puts a kind in a document at the caret (a position of "Hello world"); false if it could not be put in.
@@ -522,6 +549,117 @@ private Q_SLOTS:
         QVERIFY(chart > ins);
         QVERIFY(x.indexOf("</w:ins>", ins) > chart);
         QApplication::clipboard()->clear();
+    }
+
+    // A chart put in with Insert > Chart or Insert > Chart > From File while changes are tracked is an inserted change: marked in the text, kept through save and open, taken away by Reject, kept by Accept.
+    void aChartPutInWithChangesTrackedIsAnInsertionThatAcceptAndRejectSettle()
+    {
+        for (const bool fromFile : {false, true}) {
+            QByteArray source;
+            if (fromFile) {
+                Win a;
+                QVERIFY(a.w.view()->insertChartObject(ChartForm::Column));
+                source = a.w.document()->toDocx();
+            }
+            Win b;
+            WriteDoc &doc = *b.w.document();
+            doc.setTrackChanges(true);
+            QString problem;
+            const jp::ChartFile file = jp::openChartFileBytes(source);
+            QVERIFY(fromFile ? file.ok() && b.w.view()->insertChartFromFile(file, 0, &problem) : b.w.view()->insertChartObject(ChartForm::Column));
+            QCOMPARE(chartsHeld(doc), 1);
+            const QByteArray saved = doc.toDocx();
+            QCOMPARE(insertionsAround(saved, "c:chart "), 1);
+            // (the chart is the one selected, and the caret is just after it)
+            QCOMPARE(b.w.view()->selectedPicture(), 6);
+            // (saved and opened again, it is still marked)
+            {
+                Win r;
+                r.w.setDocument(openDocx(saved), QString());
+                QCOMPARE(chartsHeld(*r.w.document()), 1);
+                QCOMPARE(insertionsAround(r.w.document()->toDocx(), "c:chart "), 1);
+                QVERIFY(acceptAll(*r.w.document()) > 0);
+                QCOMPARE(chartsHeld(*r.w.document()), 1);
+                QCOMPARE(insertionsAround(r.w.document()->toDocx(), "c:chart "), 0);
+            }
+            {
+                Win r;
+                r.w.setDocument(openDocx(saved), QString());
+                QVERIFY(rejectAll(*r.w.document()) > 0);
+                QCOMPARE(chartsHeld(*r.w.document()), 0);
+                QCOMPARE(r.w.document()->story()->toPlainText().trimmed(), QStringLiteral("Hello world"));
+            }
+            // (one step of Undo takes the chart and its mark away together)
+            QVERIFY(doc.undo());
+            QCOMPARE(chartsHeld(doc), 0);
+            QCOMPARE(insertionsAround(doc.toDocx(), "c:chart "), 0);
+        }
+    }
+
+    // With changes not tracked a chart put in is marked as nothing.
+    void aChartPutInWithChangesNotTrackedIsNotMarked()
+    {
+        Win a;
+        QVERIFY(a.w.view()->insertChartObject(ChartForm::Column));
+        const QByteArray source = a.w.document()->toDocx();
+        QCOMPARE(chartsHeld(*a.w.document()), 1);
+        QCOMPARE(insertionsAround(source, "c:chart "), 0);
+        QVERIFY(!QString::fromLatin1(source).contains(QStringLiteral("<w:ins ")));
+        Win b;
+        QString problem;
+        const jp::ChartFile file = jp::openChartFileBytes(source);
+        QVERIFY(file.ok() && b.w.view()->insertChartFromFile(file, 0, &problem));
+        QCOMPARE(insertionsAround(b.w.document()->toDocx(), "c:chart "), 0);
+    }
+
+    // A title typed past what the chart keeps is told while it is typed; one of exactly the limit says nothing; what the chart keeps after save and open is what was told.
+    void aTitleTheChartWouldKeepShorterIsToldWhileItIsTyped()
+    {
+        Win win;
+        QVERIFY(win.w.view()->insertChartObject(ChartForm::Column));
+        win.w.act("chart.title")->trigger();
+        const int at = win.w.view()->selectedPicture();
+        for (const int n : {500, 600}) {
+            const QString typed(n, QLatin1Char('t'));
+            QTRY_VERIFY(win.w.act("chart.editTitle")->isEnabled());
+            withDialog([&] { win.w.act("chart.editTitle")->trigger(); }, QStringLiteral("chartTitleDialog"), [&](QDialog *d) {
+                auto *edit = d->findChild<QLineEdit *>(QStringLiteral("chartTitleEdit"));
+                auto *note = d->findChild<QLabel *>(QStringLiteral("chartLabelCutNote"));
+                QVERIFY(edit && note);
+                edit->setText(typed);
+                QCOMPARE(note->isVisibleTo(d), n > 500);
+                if (n > 500) QVERIFY2(note->text().contains(QStringLiteral("longer than 500 characters")), qPrintable(note->text()));
+            });
+            QCOMPARE(chartAt(*win.w.document(), at).title.size(), 500);
+            Win back;
+            back.w.setDocument(openDocx(win.w.document()->toDocx()), QString());
+            QCOMPARE(chartAt(*back.w.document(), at).title.size(), 500);
+        }
+    }
+
+    // The grid of a chart's numbers tells the names and words it would keep shorter or on one line while they are typed.
+    void theChartDataGridTellsTheLabelsItWouldCut()
+    {
+        office::sheet::ChartData data = office::sheet::sampleChartData();
+        withDialog([&] {
+            QString notice;
+            jp::askChartData(nullptr, &data, &notice);
+        }, QStringLiteral("chartDataDialog"), [&](QDialog *d) {
+            auto *table = d->findChild<QTableWidget *>(QStringLiteral("chartDataTable"));
+            auto *note = d->findChild<QLabel *>(QStringLiteral("chartLabelCutNote"));
+            QVERIFY(table && note);
+            QVERIFY(!note->isVisibleTo(d));
+            table->item(0, 1)->setText(QString(256, QLatin1Char('n')));
+            QVERIFY(!note->isVisibleTo(d));
+            table->item(0, 1)->setText(QString(257, QLatin1Char('n')));
+            QVERIFY(note->isVisibleTo(d));
+            QVERIFY2(note->text().startsWith(QStringLiteral("1 label")) && note->text().contains(QStringLiteral("longer than 256 characters")), qPrintable(note->text()));
+            table->item(1, 0)->setText(QStringLiteral("a\nb"));
+            QVERIFY2(note->text().startsWith(QStringLiteral("2 label")), qPrintable(note->text()));
+            table->item(0, 1)->setText(QStringLiteral("short"));
+            table->item(1, 0)->setText(QStringLiteral("short"));
+            QVERIFY(!note->isVisibleTo(d));
+        });
     }
 
     // A chart pasted in a table cell, a header, and a footnote comes whole (its parts are the document's, not the story's), and the file after save and open holds the parts with their own content types.

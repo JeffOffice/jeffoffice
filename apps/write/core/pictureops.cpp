@@ -5942,10 +5942,19 @@ PictureResult putChartAtom(WriteDoc &doc, QTextCursor &c, const QString &rid, co
     atom.kind = Inline::RunAtom;
     atom.tag = QStringLiteral("drawing");
     atom.raw = drawingXml(m);
+    // (with Track Changes on a chart put in is one inserted change: Reject takes it away, Accept keeps it; the caret stays just after the chart)
+    std::optional<WriteDoc::StepGroup> group;
+    if (doc.trackChanges()) group.emplace(doc);
+    const int from = c.hasSelection() ? c.selectionStart() : c.position();
     if (!insertDrawnAtom(doc, c, atom)) {
         doc.removeMedia(rid);
         doc.pictureNotice = QCoreApplication::translate("jp::write::Pictures", "A picture can't be put here, or this document holds as many pictures and drawn objects as JeffWrite can show.");
         return PictureResult::Refused;
+    }
+    if (doc.trackChanges()) {
+        int to = c.position();
+        trackRangeInserted(doc, doc.story(), from, &to);
+        c.setPosition(from + 2);
     }
     return PictureResult::Ok;
 }
