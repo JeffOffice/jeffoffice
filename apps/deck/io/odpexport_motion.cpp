@@ -318,7 +318,7 @@ QString attributeName(const QString &a)
     return QString();
 }
 
-// A path as the file writes it: fractions of the slide.
+// A path as the file writes it: fractions of the slide, to four decimals.
 QString motionPath(const QPainterPath &path)
 {
     QString out;
@@ -583,7 +583,9 @@ void Exporter::writeAnimations(X &x, const Page &page)
             ex.close();
             Out o;
             o.begin = e.begin;
-            o.end = e.end();
+            // (an effect that only sets something, such as one that appears, lasts no time: the 1 ms its set is given is not a length the next effect after it waits for)
+            const bool instant = std::all_of(e.behaviors.cbegin(), e.behaviors.cend(), [](const Behavior &b) { return b.kind == Behavior::Kind::Set && b.timing.duration <= 1; });
+            o.end = instant ? e.begin : e.end();
             o.start = e.start;
             o.xml = ex.str();
             effects << o;
