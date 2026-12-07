@@ -383,6 +383,7 @@ void customPageSizesDialog(QWidget *p, Editor *ed)
 {
     Dlg dlg(p, QCoreApplication::translate("Dialogs", "Custom Page Sizes"));
     auto *list = new QListWidget(&dlg.d);
+    list->setAccessibleName(QCoreApplication::translate("Dialogs", "Custom Page Sizes"));
     auto fill = [list] {
         list->clear();
         for (const auto &c : customPageSizes())
@@ -924,6 +925,7 @@ void insertPageDialog(QWidget *p, Editor *ed)
          *dup = new QRadioButton(QCoreApplication::translate("Dialogs", "Duplicate all objects on page:"), &dlg.d);
     blank->setChecked(true);
     auto *srcPage = new QSpinBox(&dlg.d);
+    srcPage->setAccessibleName(QCoreApplication::translate("ScreenReader", "Page to duplicate"));
     srcPage->setRange(1, ed->doc()->pages.size());
     srcPage->setValue(ed->currentPage() + 1);
     form->addRow(QCoreApplication::translate("Dialogs", "Number of new pages"), count);
@@ -1283,6 +1285,7 @@ void styleDialog(QWidget *p, Editor *ed, const QString &styleName)
     size->setRange(1, 999);
     auto *bold = new QCheckBox(QCoreApplication::translate("Dialogs", "Bold"), &dlg.d), *italic = new QCheckBox(QCoreApplication::translate("Dialogs", "Italic"), &dlg.d);
     auto *color = colorPick(ed, ColorRef::scheme(Main), false, &dlg.d);
+    color->setAccessibleName(QCoreApplication::translate("Dialogs", "Color:").remove(QLatin1Char(':')));
     auto *before = points(0, &dlg.d), *after = points(0, &dlg.d), *left = points(0, &dlg.d, -1000), *first = points(0, &dlg.d, -1000);
     auto *align = new QComboBox(&dlg.d);
     align->addItems({QCoreApplication::translate("Dialogs", "Left"), QCoreApplication::translate("Dialogs", "Center"), QCoreApplication::translate("Dialogs", "Right"), QCoreApplication::translate("Dialogs", "Justify")});
