@@ -173,7 +173,7 @@
 <context>
     <name>OdpImport</name>
     <message numerus="yes">
-        <location filename="../apps/deck/io/odpimport.cpp" line="+908"/>
+        <location filename="../apps/deck/io/odpimport.cpp" line="+909"/>
         <source>%n animation effect(s) were left out: JeffDeck has no match for them.</source>
         <translation>
             <numerusform>%n animation effect was left out: JeffDeck has no match for it.</numerusform>
@@ -630,7 +630,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../apps/deck/app/deckwindow_save.cpp" line="+333"/>
+        <location filename="../apps/deck/app/deckwindow_save.cpp" line="+337"/>
         <source>Saved %1, but %n object(s) can&apos;t be saved in this kind of file yet.</source>
         <translation>
             <numerusform>Saved %1, but %n object can&apos;t be saved in this kind of file yet.</numerusform>
@@ -1160,7 +1160,7 @@
 <context>
     <name>jp::office::sheet::Ods</name>
     <message numerus="yes">
-        <location filename="../libs/office/sheet/ods.cpp" line="+2004"/>
+        <location filename="../libs/office/sheet/ods.cpp" line="+2190"/>
         <source>%n note(s) cut to %1 characters</source>
         <translation>
             <numerusform>%n note cut to %1 characters</numerusform>
@@ -1168,7 +1168,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location line="+263"/>
+        <location line="+267"/>
         <source>%n sheet name(s), made valid for an .xlsx file</source>
         <translation>
             <numerusform>%n sheet name, made valid for an .xlsx file</numerusform>

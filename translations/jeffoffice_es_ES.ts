@@ -1954,10 +1954,6 @@ No se puede leer el fichero.</translation>
         <translation type="unfinished">No se guardan las macros de esta presentación, porque un fichero .%1 no puede contenerlas.</translation>
     </message>
     <message>
-        <source>some animations (motion paths, effects that wait for a click on an object, and effects on single paragraphs: the file has them, but they are lost when it is opened here again)</source>
-        <translation type="unfinished">algunas animaciones (trayectorias de movimiento, efectos que esperan un clic sobre un objeto y efectos sobre párrafos individuales: el fichero los contiene, pero se pierden al volver a abrirlo aquí)</translation>
-    </message>
-    <message>
         <source>Saved %1. Left out, as this kind of file can't hold it: %2</source>
         <translation type="unfinished">Se guardó %1. Se omitió lo siguiente, porque este tipo de fichero no lo admite: %2</translation>
     </message>

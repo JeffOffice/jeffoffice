@@ -10228,7 +10228,7 @@ Le télécharger depuis %2 maintenant ? (%3, une seule fois.)</translation>
         <translation type="unfinished">Les objets placés au milieu du texte sont omis.</translation>
     </message>
     <message>
-        <location filename="../apps/deck/io/odpexport_motion.cpp" line="+617"/>
+        <location filename="../apps/deck/io/odpexport_motion.cpp" line="+621"/>
         <source>Effects that start when an object is clicked were left out where the object is not on the slide.</source>
         <translation type="unfinished">Les effets qui démarrent au clic sur un objet ont été omis lorsque l&apos;objet ne se trouve pas sur la diapositive.</translation>
     </message>
@@ -10410,7 +10410,7 @@ Le télécharger depuis %2 maintenant ? (%3, une seule fois.)</translation>
         <translation type="unfinished">La diapositive %1 a été omise : le fichier ne contient pas de page maître pour elle.</translation>
     </message>
     <message>
-        <location line="+96"/>
+        <location line="+97"/>
         <source>a text document</source>
         <translation type="unfinished">un document texte</translation>
     </message>
@@ -10578,7 +10578,7 @@ Le télécharger depuis %2 maintenant ? (%3, une seule fois.)</translation>
         <translation type="unfinished">Un graphique contient plus de points que son image ne peut en afficher ; son image est donc dessinée à partir d&apos;une partie d&apos;entre eux.</translation>
     </message>
     <message>
-        <location filename="../apps/deck/io/odpimport_motion.cpp" line="+185"/>
+        <location filename="../apps/deck/io/odpimport_motion.cpp" line="+536"/>
         <source>Only the first %1 comments and replies of a slide are read.</source>
         <translation type="unfinished">Seuls les %1 premiers commentaires et réponses d&apos;une diapositive sont lus.</translation>
     </message>
@@ -16909,12 +16909,12 @@ Ouvrez-le dans votre logiciel de messagerie, ajoutez les destinataires et envoye
         <location line="+139"/>
         <location line="+226"/>
         <location line="+286"/>
-        <location line="+1195"/>
+        <location line="+1194"/>
         <source>The file begins with instructions that this program does not allow, so it can&apos;t be read.</source>
         <translation type="unfinished">Le fichier commence par des instructions que ce programme n&apos;autorise pas, il ne peut donc pas être lu.</translation>
     </message>
     <message>
-        <location line="-1845"/>
+        <location line="-1844"/>
         <source>The file is damaged: it is not written as a spreadsheet file should be.</source>
         <translation type="unfinished">Le fichier est endommagé : il n&apos;est pas écrit comme doit l&apos;être un fichier de feuille de calcul.</translation>
     </message>
@@ -16942,12 +16942,12 @@ Ouvrez-le dans votre logiciel de messagerie, ajoutez les destinataires et envoye
         <location line="+132"/>
         <location line="+226"/>
         <location line="+286"/>
-        <location line="+1216"/>
+        <location line="+1215"/>
         <source>The file has items inside items more deeply than any real file has.</source>
         <translation type="unfinished">Le fichier contient des éléments imbriqués plus profondément que dans tout fichier réel.</translation>
     </message>
     <message>
-        <location line="-1726"/>
+        <location line="-1725"/>
         <location line="+84"/>
         <source>The part is not a list of shared strings.</source>
         <translation type="unfinished">La partie n&apos;est pas une liste de chaînes partagées.</translation>
@@ -16964,14 +16964,14 @@ Ouvrez-le dans votre logiciel de messagerie, ajoutez les destinataires et envoye
     </message>
     <message>
         <location line="+10"/>
-        <location line="+1568"/>
+        <location line="+1567"/>
         <location line="+578"/>
         <location line="+3"/>
         <source>A string is longer than any real file has.</source>
         <translation type="unfinished">Une chaîne est plus longue que dans tout fichier réel.</translation>
     </message>
     <message>
-        <location line="-1998"/>
+        <location line="-1997"/>
         <location line="+247"/>
         <source>The part is not a list of styles.</source>
         <translation type="unfinished">La partie n&apos;est pas une liste de styles.</translation>
@@ -17041,7 +17041,7 @@ Ouvrez-le dans votre logiciel de messagerie, ajoutez les destinataires et envoye
         <translation type="unfinished">Le nom d&apos;une feuille est plus long que dans tout fichier réel.</translation>
     </message>
     <message>
-        <location line="+1983"/>
+        <location line="+1982"/>
         <source>This file is a web page that was saved with an .%1 name. This program can&apos;t open that kind of file yet.</source>
         <translation type="unfinished">Ce fichier est une page web enregistrée avec le nom .%1. Ce programme ne peut pas encore ouvrir ce type de fichier.</translation>
     </message>
@@ -17058,12 +17058,12 @@ Ouvrez-le dans votre logiciel de messagerie, ajoutez les destinataires et envoye
     </message>
     <message>
         <location filename="../libs/office/sheet/chartembed.cpp" line="+119"/>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="-2268"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="-2267"/>
         <source>The sheet would take more memory to hold than any real file&apos;s does.</source>
         <translation type="unfinished">La feuille nécessiterait plus de mémoire que celle de tout fichier réel.</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="+114"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="+113"/>
         <location line="+4"/>
         <source>A row is outside the sheet.</source>
         <translation type="unfinished">Une ligne se trouve en dehors de la feuille.</translation>
@@ -17601,7 +17601,7 @@ Ouvrez-le dans votre logiciel de messagerie, ajoutez les destinataires et envoye
         <translation type="unfinished">Une formule est partagée par d&apos;autres cellules et se lit à leur emplacement.</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/odssave.cpp" line="+233"/>
+        <location filename="../libs/office/sheet/odssave.cpp" line="+236"/>
         <location filename="../libs/office/sheet/xlssave.cpp" line="+237"/>
         <source>%1 formulas the format cannot hold (they keep the value they came to)</source>
         <translation type="unfinished">%1 formules que le format ne peut pas contenir (elles conservent leur valeur calculée)</translation>
@@ -17612,8 +17612,8 @@ Ouvrez-le dans votre logiciel de messagerie, ajoutez les destinataires et envoye
         <translation type="unfinished">tables de données de simulation (leurs cellules conservent leurs nombres)</translation>
     </message>
     <message>
-        <location line="+771"/>
-        <location line="+244"/>
+        <location line="+774"/>
+        <location line="+461"/>
         <location line="+44"/>
         <location filename="../libs/office/sheet/xlssave.cpp" line="-38"/>
         <location line="+830"/>
@@ -17622,7 +17622,7 @@ Ouvrez-le dans votre logiciel de messagerie, ajoutez les destinataires et envoye
         <translation type="unfinished">L&apos;enregistrement a été interrompu.</translation>
     </message>
     <message>
-        <location line="-283"/>
+        <location line="-500"/>
         <source>the sheets after %1 (the document would be larger than any program reads)</source>
         <translation type="unfinished">les feuilles après %1 (le document dépasserait la taille lisible par tout programme)</translation>
     </message>
@@ -17638,7 +17638,17 @@ Ouvrez-le dans votre logiciel de messagerie, ajoutez les destinataires et envoye
         <translation type="unfinished">%1 cellules au-delà de la limite de cellules d&apos;une copie</translation>
     </message>
     <message>
-        <location line="+78"/>
+        <location line="+85"/>
+        <source>data validation rules that use a cell reference this kind of file cannot write</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+23"/>
+        <source>data validation on cells past the most a copy can hold</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+162"/>
         <source>%1 merged ranges too large to write</source>
         <translation type="unfinished">%1 plages fusionnées trop grandes pour être écrites</translation>
     </message>
@@ -17648,12 +17658,17 @@ Ouvrez-le dans votre logiciel de messagerie, ajoutez les destinataires et envoye
         <translation type="unfinished">une formule matricielle comportant plus de cellules qu&apos;une copie n&apos;en écrit</translation>
     </message>
     <message>
-        <location line="+92"/>
+        <location line="+97"/>
+        <source>data validation from row %1 down (the file would be too big for other programs to open)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+20"/>
         <source>the rows from %1 on (the document would be larger than any program reads)</source>
         <translation type="unfinished">les lignes à partir de %1 (le document dépasserait la taille lisible par tout programme)</translation>
     </message>
     <message>
-        <location line="+317"/>
+        <location line="+325"/>
         <location filename="../libs/office/sheet/xlssave.cpp" line="+1"/>
         <source>%1 texts cut to 32,767 characters</source>
         <translation type="unfinished">%1 textes tronqués à 32 767 caractères</translation>
@@ -39659,7 +39674,7 @@ Le fichier est illisible.</translation>
         <location line="+1"/>
         <location line="+25"/>
         <location line="+1"/>
-        <location filename="../apps/deck/app/deckwindow_save.cpp" line="+427"/>
+        <location filename="../apps/deck/app/deckwindow_save.cpp" line="+431"/>
         <source>Open</source>
         <translation type="unfinished">Ouvrir</translation>
     </message>
@@ -41179,8 +41194,8 @@ Le fichier est illisible.</translation>
         <location line="+7"/>
         <location filename="../apps/deck/app/deckwindow_output.cpp" line="-93"/>
         <location line="+216"/>
-        <location filename="../apps/deck/app/deckwindow_save.cpp" line="-246"/>
-        <location line="+118"/>
+        <location filename="../apps/deck/app/deckwindow_save.cpp" line="-250"/>
+        <location line="+122"/>
         <source>%1 couldn&apos;t save &quot;%2&quot;.
 %3%4</source>
         <translation type="unfinished">%1 n&apos;a pas pu enregistrer « %2 ».
@@ -42151,9 +42166,9 @@ Le fichier est illisible.</translation>
     <message>
         <location filename="../apps/deck/app/deckwindow.cpp" line="+0"/>
         <location filename="../apps/deck/app/deckwindow_outline.cpp" line="+9"/>
-        <location filename="../apps/deck/app/deckwindow_save.cpp" line="-248"/>
+        <location filename="../apps/deck/app/deckwindow_save.cpp" line="-252"/>
         <location line="+113"/>
-        <location line="+81"/>
+        <location line="+85"/>
         <location line="+1"/>
         <location line="+53"/>
         <location line="+3"/>
@@ -42162,7 +42177,7 @@ Le fichier est illisible.</translation>
         <translation type="unfinished">Enregistrer</translation>
     </message>
     <message>
-        <location filename="../apps/deck/app/deckwindow_save.cpp" line="-274"/>
+        <location filename="../apps/deck/app/deckwindow_save.cpp" line="-278"/>
         <location line="+73"/>
         <source>Save As</source>
         <translation type="unfinished">Enregistrer sous</translation>
@@ -42270,7 +42285,7 @@ Le fichier est illisible.</translation>
         <location line="+56"/>
         <location line="+3"/>
         <location filename="../apps/deck/app/deckwindow_save.cpp" line="+8"/>
-        <location line="+159"/>
+        <location line="+163"/>
         <source>Save a Copy</source>
         <translation type="unfinished">Enregistrer une copie</translation>
     </message>
@@ -42289,7 +42304,7 @@ Le fichier est illisible.</translation>
 %2</translation>
     </message>
     <message>
-        <location filename="../apps/deck/app/deckwindow_save.cpp" line="-143"/>
+        <location filename="../apps/deck/app/deckwindow_save.cpp" line="-147"/>
         <source>The macros in this presentation aren&apos;t saved, because a .%1 file can&apos;t hold them.</source>
         <translation type="unfinished">Les macros de cette présentation ne sont pas enregistrées, car un fichier .%1 ne peut pas les contenir.</translation>
     </message>
@@ -42307,7 +42322,7 @@ Le fichier est illisible.</translation>
     </message>
     <message>
         <location filename="../apps/deck/app/deckwindow_outline.cpp" line="-13"/>
-        <location filename="../apps/deck/app/deckwindow_save.cpp" line="+58"/>
+        <location filename="../apps/deck/app/deckwindow_save.cpp" line="+62"/>
         <source>A copy can&apos;t be saved over &quot;%1&quot;. Choose another name.</source>
         <translation type="unfinished">Une copie ne peut pas être enregistrée par-dessus « %1 ». Choisissez un autre nom.</translation>
     </message>
@@ -42328,14 +42343,14 @@ Le fichier est illisible.</translation>
         <translation type="unfinished">%1 enregistré</translation>
     </message>
     <message>
-        <location filename="../apps/deck/app/deckwindow_save.cpp" line="-184"/>
+        <location filename="../apps/deck/app/deckwindow_save.cpp" line="-188"/>
         <source>Markdown Outline (*.md)</source>
         <translation type="unfinished">Plan Markdown (*.md)</translation>
     </message>
     <message>
-        <location line="+78"/>
-        <source>some animations (motion paths, effects that wait for a click on an object, and effects on single paragraphs: the file has them, but they are lost when it is opened here again)</source>
-        <translation type="unfinished">certaines animations (trajectoires de déplacement, effets qui attendent un clic sur un objet, et effets sur des paragraphes isolés : le fichier les contient, mais elles sont perdues à la prochaine ouverture du fichier ici)</translation>
+        <location line="+82"/>
+        <source>some animations (the file keeps them, but they are lost when it is opened here again)</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+107"/>
@@ -83089,7 +83104,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
 <context>
     <name>jp::office::sheet::Ods</name>
     <message>
-        <location filename="../libs/office/sheet/ods.cpp" line="+83"/>
+        <location filename="../libs/office/sheet/ods.cpp" line="+85"/>
         <source>Part of the file has more settings on one item than any real file has, so it can&apos;t be read.</source>
         <translation type="unfinished">Une partie du fichier comporte plus de paramètres sur un même élément que tout fichier réel : elle ne peut donc pas être lue.</translation>
     </message>
@@ -83105,60 +83120,60 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+65"/>
-        <location line="+1093"/>
+        <location line="+68"/>
+        <location line="+1169"/>
         <location line="+43"/>
         <location line="+105"/>
-        <location line="+265"/>
+        <location line="+268"/>
         <source>The file begins with instructions that this program does not allow, so it can&apos;t be read.</source>
         <translation type="unfinished">Le fichier commence par des instructions que ce programme n&apos;autorise pas ; il ne peut donc pas être lu.</translation>
     </message>
     <message>
-        <location line="-1570"/>
+        <location line="-1652"/>
         <source>The file is damaged: it is not written as a spreadsheet file should be.</source>
         <translation type="unfinished">Le fichier est endommagé : il n&apos;est pas écrit comme un fichier de feuille de calcul devrait l&apos;être.</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+864"/>
+        <location line="+943"/>
         <location line="+22"/>
         <source>The file is damaged, or its parts come to more than this program reads.</source>
         <translation type="unfinished">Le fichier est endommagé, ou ses parties dépassent ce que ce programme peut lire.</translation>
     </message>
     <message>
-        <location line="-837"/>
-        <location line="+1610"/>
+        <location line="-914"/>
+        <location line="+1690"/>
         <location filename="../libs/office/sheet/odsstyles.cpp" line="+614"/>
         <source>The read was stopped.</source>
         <translation type="unfinished">La lecture a été interrompue.</translation>
     </message>
     <message>
-        <location line="-1607"/>
-        <location line="+1084"/>
+        <location line="-1687"/>
+        <location line="+1161"/>
         <location line="+22"/>
         <location line="+43"/>
         <location line="+67"/>
         <location line="+115"/>
-        <location line="+135"/>
+        <location line="+138"/>
         <source>The file has items inside items more deeply than any real file has.</source>
         <translation type="unfinished">Le fichier contient des éléments imbriqués plus profondément que dans tout fichier réel.</translation>
     </message>
     <message>
-        <location line="-1450"/>
-        <location line="+1045"/>
+        <location line="-1529"/>
+        <location line="+1121"/>
         <location line="+12"/>
         <source>The file is damaged.</source>
         <translation type="unfinished">Le fichier est endommagé.</translation>
     </message>
     <message>
-        <location line="-1033"/>
-        <location line="+123"/>
+        <location line="-1087"/>
+        <location line="+161"/>
         <location line="+25"/>
         <source>The file has more styles than any real file has.</source>
         <translation type="unfinished">Le fichier contient plus de styles que tout fichier réel.</translation>
     </message>
     <message>
-        <location line="-147"/>
+        <location line="-185"/>
         <source>The file has number formats made of more parts than any real file has.</source>
         <translation type="unfinished">Le fichier contient des formats de nombre composés de plus de parties que dans tout fichier réel.</translation>
     </message>
@@ -83173,12 +83188,12 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation type="unfinished">Le classeur contient plus de noms que tout fichier réel.</translation>
     </message>
     <message>
-        <location line="+85"/>
+        <location line="+123"/>
         <source>The file names more fonts than any real file does.</source>
         <translation type="unfinished">Le fichier cite plus de polices que tout fichier réel.</translation>
     </message>
     <message>
-        <location line="+628"/>
+        <location line="+644"/>
         <source>The spreadsheet is larger than this program reads.</source>
         <translation type="unfinished">La feuille de calcul dépasse la taille que ce programme peut lire.</translation>
     </message>
@@ -83260,17 +83275,27 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation type="unfinished">mises en forme conditionnelles</translation>
     </message>
     <message>
-        <location line="+1"/>
-        <source>data validation</source>
-        <translation type="unfinished">validation des données</translation>
+        <location line="+1268"/>
+        <source>data validation rules this program cannot keep (for example a limit with no number, or a typed list with a comma in an item), which are left out</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+293"/>
+        <location line="+2"/>
+        <source>data validation rules after the first %1 on a sheet, or on cells past the most a sheet keeps, which are left out</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>data validation rules with a message longer than a rule keeps (a title keeps its first %1 characters, a message its first %2), which are cut</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-978"/>
         <source>The sheet has more columns defined than any real file has.</source>
         <translation type="unfinished">La feuille définit plus de colonnes que tout fichier réel.</translation>
     </message>
     <message>
-        <location line="+230"/>
+        <location line="+233"/>
         <location line="+49"/>
         <location line="+6"/>
         <source>A text in this file is longer than any real file&apos;s.</source>
@@ -83292,7 +83317,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation type="unfinished">La feuille contient plus de lignes distinctes que tout fichier réel.</translation>
     </message>
     <message>
-        <location line="+64"/>
+        <location line="+166"/>
         <source>Only the first %1 notes on a sheet are kept.</source>
         <translation type="unfinished">Seules les %1 premières notes d&apos;une feuille sont conservées.</translation>
     </message>
@@ -83311,7 +83336,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation type="unfinished">objets de dessin au-delà des %1 qu&apos;une feuille peut contenir</translation>
     </message>
     <message>
-        <location line="+132"/>
+        <location line="+136"/>
         <source>There is no such sheet.</source>
         <translation type="unfinished">Cette feuille n&apos;existe pas.</translation>
     </message>
@@ -83574,7 +83599,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <location line="+47"/>
         <location line="+261"/>
         <location line="+97"/>
-        <location filename="../libs/office/sheet/xlsxbase.cpp" line="+1081"/>
+        <location filename="../libs/office/sheet/xlsxbase.cpp" line="+1082"/>
         <location line="+111"/>
         <location line="+28"/>
         <location filename="../libs/office/sheet/xlsxsave.cpp" line="+2802"/>
