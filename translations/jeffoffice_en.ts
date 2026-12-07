@@ -298,7 +298,7 @@
 <context>
     <name>Sheet</name>
     <message numerus="yes">
-        <location filename="../libs/office/sheet/xls.cpp" line="+1875"/>
+        <location filename="../libs/office/sheet/xls.cpp" line="+1886"/>
         <source>%n note(s) in the file could not be read, and were left out.</source>
         <translation>
             <numerusform>%n note in the file could not be read and was left out.</numerusform>
@@ -306,7 +306,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../libs/office/sheet/xlssave.cpp" line="+779"/>
+        <location filename="../libs/office/sheet/xlssave.cpp" line="+789"/>
         <source>%n note(s) outside the old format&apos;s sheet size (past row 65,536 or column IV), which were left out</source>
         <translation>
             <numerusform>%n note is outside the old format&apos;s sheet size (past row 65,536 or column IV) and was left out.</numerusform>
