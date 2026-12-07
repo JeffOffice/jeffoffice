@@ -157,6 +157,46 @@ QByteArray headerFooterDocx()
     return w.finish();
 }
 
+// A .docx of two sections: the first has a default, a first-page, and an even-page header, the second a header of its own, a third section links to the second's, and a footnote;
+// each of those holds one paragraph in Heading1 whose words name it.
+QByteArray manySideStoriesDocx()
+{
+    office::PackageWriter w;
+    auto story = [&](const char *root, const char *file, const char *kind, const char *words, const char *mime) {
+        const QString id = w.addRelationship(QStringLiteral("/word/document.xml"), kRel + QString::fromLatin1(kind), QStringLiteral("/word/") + QString::fromLatin1(file));
+        w.addPart(QStringLiteral("/word/") + QString::fromLatin1(file),
+                  QByteArray("<w:") + root + " " + kNs + "><w:p><w:pPr><w:pStyle w:val=\"Heading1\"/></w:pPr><w:r><w:t>" + words + "</w:t></w:r></w:p></w:" + root + ">", kWord + QString::fromLatin1(mime));
+        return id.toUtf8();
+    };
+    const QByteArray h1 = story("hdr", "header1.xml", "header", "Alpha default", "header+xml"), h2 = story("hdr", "header2.xml", "header", "Bravo first", "header+xml"),
+                     h3 = story("hdr", "header3.xml", "header", "Charlie even", "header+xml"), h4 = story("hdr", "header4.xml", "header", "Delta second", "header+xml"),
+                     f1 = story("ftr", "footer1.xml", "footer", "Echo footer", "footer+xml");
+    w.addPart(QStringLiteral("/word/document.xml"),
+              QByteArray("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\r\n<w:document ") + kNs +
+                  "><w:body><w:p><w:pPr><w:pStyle w:val=\"Heading1\"/></w:pPr><w:r><w:t>Heading words</w:t></w:r><w:r><w:footnoteReference w:id=\"1\"/></w:r></w:p>"
+                  "<w:p><w:pPr><w:sectPr><w:headerReference w:type=\"default\" r:id=\"" + h1 + "\"/><w:headerReference w:type=\"first\" r:id=\"" + h2 + "\"/><w:headerReference w:type=\"even\" r:id=\"" + h3 +
+                  "\"/><w:footerReference w:type=\"default\" r:id=\"" + f1 + "\"/><w:pgSz w:w=\"12240\" w:h=\"15840\"/><w:titlePg/></w:sectPr></w:pPr><w:r><w:t>End of one</w:t></w:r></w:p>"
+                  "<w:p><w:pPr><w:sectPr><w:headerReference w:type=\"default\" r:id=\"" + h4 + "\"/><w:pgSz w:w=\"12240\" w:h=\"15840\"/></w:sectPr></w:pPr><w:r><w:t>End of two</w:t></w:r></w:p>"
+                  "<w:p><w:r><w:t>Third</w:t></w:r></w:p><w:sectPr><w:pgSz w:w=\"12240\" w:h=\"15840\"/></w:sectPr></w:body></w:document>",
+              kWord + QStringLiteral("document.main+xml"));
+    w.addRelationship(QStringLiteral("/"), kRel + QStringLiteral("officeDocument"), QStringLiteral("/word/document.xml"));
+    w.addPart(QStringLiteral("/word/settings.xml"), QByteArray("<w:settings ") + kNs + "><w:evenAndOddHeaders/></w:settings>", kWord + QStringLiteral("settings+xml"));
+    w.addRelationship(QStringLiteral("/word/document.xml"), kRel + QStringLiteral("settings"), QStringLiteral("/word/settings.xml"));
+    w.addPart(QStringLiteral("/word/footnotes.xml"),
+              QByteArray("<?xml version=\"1.0\"?><w:footnotes ") + kNs +
+                  "><w:footnote w:type=\"separator\" w:id=\"-1\"><w:p><w:r><w:separator/></w:r></w:p></w:footnote><w:footnote w:type=\"continuationSeparator\" w:id=\"0\"><w:p><w:r><w:continuationSeparator/></w:r></w:p></w:footnote>"
+                  "<w:footnote w:id=\"1\"><w:p><w:pPr><w:pStyle w:val=\"Heading1\"/></w:pPr><w:r><w:footnoteRef/></w:r><w:r><w:t xml:space=\"preserve\"> Foxtrot note</w:t></w:r></w:p></w:footnote></w:footnotes>",
+              kWord + QStringLiteral("footnotes+xml"));
+    w.addRelationship(QStringLiteral("/word/document.xml"), kRel + QStringLiteral("footnotes"), QStringLiteral("/word/footnotes.xml"));
+    w.addPart(QStringLiteral("/word/styles.xml"),
+              QByteArray("<?xml version=\"1.0\"?><w:styles ") + kNs +
+                  "><w:style w:type=\"paragraph\" w:default=\"1\" w:styleId=\"Normal\"><w:name w:val=\"Normal\"/></w:style>"
+                  "<w:style w:type=\"paragraph\" w:styleId=\"Heading1\"><w:name w:val=\"heading 1\"/><w:rPr><w:sz w:val=\"34\"/></w:rPr></w:style></w:styles>",
+              kWord + QStringLiteral("styles+xml"));
+    w.addRelationship(QStringLiteral("/word/document.xml"), kRel + QStringLiteral("styles"), QStringLiteral("/word/styles.xml"));
+    return w.finish();
+}
+
 // A .docx whose styles give paragraphs borders and shading (solid, a percent pattern, a theme fill), with a paragraph of each and a fourth with a box of its own.
 QByteArray styledBoxesDocx()
 {
@@ -1977,6 +2017,61 @@ private Q_SLOTS:
         QCOMPARE(sizes(doc), before);
         QVERIFY(doc.redo());
         for (QTextDocument *s : doc.everySideStory()) QCOMPARE(s->begin().begin().fragment().charFormat().fontPointSize(), 30.0);
+    }
+
+    // Headers of two sections, a first-page and an even-page header, a footer, and a footnote all follow a modified style in the one step, and Undo and Redo take them all back and forth.
+    // `openFirst`: the parts are opened before the change (otherwise the ones nobody opened are made from the new style when they are first opened).
+    void sideStoriesOfEverySortFollowAModifiedStyle_data()
+    {
+        QTest::addColumn<bool>("openFirst");
+        QTest::newRow("opened before") << true;
+        QTest::newRow("not opened before") << false;
+    }
+
+    void sideStoriesOfEverySortFollowAModifiedStyle()
+    {
+        QFETCH(bool, openFirst);
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        auto window = windowOn(dir, manySideStoriesDocx());
+        QVERIFY(window);
+        WriteWindow &w = *window;
+        Quiet quiet(w);
+        w.resize(900, 700);
+        w.show();
+        WriteDoc &doc = *w.document();
+        const QStringList words = {QStringLiteral("Alpha"), QStringLiteral("Bravo"), QStringLiteral("Charlie"), QStringLiteral("Delta"), QStringLiteral("Echo"), QStringLiteral("Foxtrot")};
+        auto sizes = [&] {
+            QStringList out;
+            const QVector<QTextDocument *> stories = doc.everySideStory();
+            for (const QString &word : words) {
+                QString size = QStringLiteral("missing");
+                for (QTextDocument *s : stories) {
+                    QTextCursor found = s->find(word);
+                    if (found.isNull()) continue;
+                    found.setPosition(found.selectionStart() + 1);
+                    size = QString::number(found.charFormat().fontPointSize());
+                }
+                out << size;
+            }
+            return out;
+        };
+        QStringList before;
+        if (openFirst) before = sizes();
+        QTextCursor &caret = w.view()->cursor();
+        caret.setPosition(2);
+        const quint64 serial = doc.nextStepSerial();
+        withDialog([&] { w.act(QStringLiteral("style.modify"))->trigger(); }, QStringLiteral("styleDialog"), [](QDialog *d) { d->findChild<QComboBox *>(QStringLiteral("styleSize"))->setEditText(QStringLiteral("30")); });
+        QVERIFY(doc.nextStepSerial() > serial);
+        const QStringList thirty = {QStringLiteral("30"), QStringLiteral("30"), QStringLiteral("30"), QStringLiteral("30"), QStringLiteral("30"), QStringLiteral("30")};
+        QCOMPARE(sizes(), thirty);
+        if (!openFirst) before = QStringList{QStringLiteral("17"), QStringLiteral("17"), QStringLiteral("17"), QStringLiteral("17"), QStringLiteral("17"), QStringLiteral("17")};
+        QVERIFY(doc.undo());
+        QCOMPARE(sizes(), before);
+        QVERIFY(doc.redo());
+        QCOMPARE(sizes(), thirty);
+        QVERIFY(doc.undo());
+        QCOMPARE(sizes(), before);
     }
 
     // A font color picked from the palette's theme row is the color the swatch showed (a tint as files have it), in the window and in the file saved and opened again, for every slot and every tint the picker offers.

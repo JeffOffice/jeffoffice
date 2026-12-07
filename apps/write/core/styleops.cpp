@@ -83,11 +83,17 @@ void touchStyles(WriteDoc &doc)
     doc.markStyleStep();
 }
 
-// Every paragraph and run of a story whose look the old style gave it follows the new one. `old` is the style sheet as it was, and is the document's own again when this returns.
-void restyleStory(WriteDoc &doc, QTextDocument *story, StyleSheet &old, const QSet<QString> &paragraphStyles, const QSet<QString> &characterStyles)
-{
+// The formats the styles gave before and after a change, looked up once for the text and every story besides it.
+struct RestyleFormats {
     QHash<QString, QTextBlockFormat> blockWas, blockNow;
     QHash<QString, QTextCharFormat> charWas, charNow;
+};
+
+// Every paragraph and run of a story whose look the old style gave it follows the new one. `old` is the style sheet as it was, and is the document's own again when this returns.
+void restyleStory(WriteDoc &doc, QTextDocument *story, StyleSheet &old, RestyleFormats &formats, const QSet<QString> &paragraphStyles, const QSet<QString> &characterStyles)
+{
+    QHash<QString, QTextBlockFormat> &blockWas = formats.blockWas, &blockNow = formats.blockNow;
+    QHash<QString, QTextCharFormat> &charWas = formats.charWas, &charNow = formats.charNow;
     struct Forget {
         WriteDoc &doc;
         ~Forget() { doc.forgetSwappedScratch(); }
@@ -153,11 +159,12 @@ void restyleStory(WriteDoc &doc, QTextDocument *story, StyleSheet &old, const QS
 // The text, and the headers, footers, and notes that were made (the others are made from the new styles when they are first opened); all of it is one step of the history.
 void restyleText(WriteDoc &doc, StyleSheet &old, const QSet<QString> &paragraphStyles, const QSet<QString> &characterStyles)
 {
-    restyleStory(doc, doc.story(), old, paragraphStyles, characterStyles);
+    RestyleFormats formats;
+    restyleStory(doc, doc.story(), old, formats, paragraphStyles, characterStyles);
     for (QTextDocument *side : doc.sideStories()) {
         QTextCursor edit(side);
         edit.beginEditBlock();   // (one step in the story's own history, and one of the group's)
-        restyleStory(doc, side, old, paragraphStyles, characterStyles);
+        restyleStory(doc, side, old, formats, paragraphStyles, characterStyles);
         edit.endEditBlock();
     }
 }
