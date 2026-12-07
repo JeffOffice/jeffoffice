@@ -2269,7 +2269,7 @@
        "items": [
         {
          "status": "partly",
-         "text": "4bd10d0b3891db9e7b2d939c45d113c344f3856aa1a90a0b8eb22ca8c395bc4e"
+         "text": "d1385b8f03e68ed80e2d08f0e3c8e11cb45d3a994b71f795d43a62ff63fa0711"
         },
         {
          "hide_soon": true,
@@ -4342,11 +4342,11 @@
         },
         {
          "status": "todo",
-         "text": "1fef162cfc890801653e014703dc7b7196bc3a0a7afa9358abd0c71bb8b79978"
+         "text": "30e832b8536d273b1f568071645bfaeed855cb48cf5edc1f8c73e0ddf860a42f"
         },
         {
          "status": "todo",
-         "text": "06db45e158b070b374dcbb7bb9cb7457140adb1ecdf3e744cea9290ba58c7e0f"
+         "text": "457246cc447e4218eaa09cf832e820d9a9259de5b5b9cf63a82fe341f08ee5c1"
         },
         {
          "status": "todo",
@@ -8477,18 +8477,6 @@
     "fr": ""
    }
   },
-  "06db45e158b070b374dcbb7bb9cb7457140adb1ecdf3e744cea9290ba58c7e0f": {
-   "drop": true,
-   "en": "",
-   "es": "",
-   "fr": "",
-   "soon": {
-    "drop": false,
-    "en": "Paragraph effects, custom effects, effect sounds, and text built by word or letter read back from `.odp`",
-    "es": "Efectos de párrafo, efectos personalizados, sonidos de efectos y texto construido por palabra o letra leídos de nuevo desde `.odp`",
-    "fr": "Effets de paragraphe, effets personnalisés, sons d’effets et texte construit par mot ou lettre relus depuis `.odp`"
-   }
-  },
   "06ed8f978d7c24fa5193aea21a1d406f38d961d8cc818f83eab6d9bc2744fbdb": {
    "drop": false,
    "en": "Insert a symbol, a character that is not on the keyboard.",
@@ -10505,18 +10493,6 @@
     "fr": ""
    }
   },
-  "1fef162cfc890801653e014703dc7b7196bc3a0a7afa9358abd0c71bb8b79978": {
-   "drop": true,
-   "en": "",
-   "es": "",
-   "fr": "",
-   "soon": {
-    "drop": false,
-    "en": "Motion paths and click-on-object effects read back from `.odp`",
-    "es": "Trayectorias de movimiento y efectos de clic en objeto leídos de nuevo desde `.odp`",
-    "fr": "Trajectoires de mouvement et effets de clic sur objet relus depuis `.odp`"
-   }
-  },
   "20154b7374c4157048e8d2db1eb3586572cf615bfef27ee85ff3814a49acebdb": {
    "drop": false,
    "en": "Print a booklet in folding order by choosing Book fold under Multiple pages in Page Setup, with 4 to 40 sheets per booklet or all. The pages print two to a side, and the setting is saved in the file.",
@@ -12015,6 +11991,18 @@
     "en": "",
     "es": "",
     "fr": ""
+   }
+  },
+  "30e832b8536d273b1f568071645bfaeed855cb48cf5edc1f8c73e0ddf860a42f": {
+   "drop": true,
+   "en": "",
+   "es": "",
+   "fr": "",
+   "soon": {
+    "drop": false,
+    "en": "Motion paths and click-on-object effects: read from `.odp`",
+    "es": "Trayectorias de movimiento y efectos al hacer clic en un objeto: lectura desde `.odp`",
+    "fr": "Trajectoires de déplacement et effets au clic sur un objet : lecture depuis `.odp`"
    }
   },
   "30fade438ba0afa0df011492c5945886e8166bf19a17ee7d563e1a5da4dc3433": {
@@ -13649,6 +13637,18 @@
     "fr": ""
    }
   },
+  "457246cc447e4218eaa09cf832e820d9a9259de5b5b9cf63a82fe341f08ee5c1": {
+   "drop": true,
+   "en": "",
+   "es": "",
+   "fr": "",
+   "soon": {
+    "drop": false,
+    "en": "Custom effects, sounds on effects, and text animated by word or letter: read from `.odp`",
+    "es": "Efectos personalizados, sonidos en los efectos y texto animado por palabra o letra: lectura desde `.odp`",
+    "fr": "Effets personnalisés, sons sur les effets et texte animé par mot ou par lettre : lecture depuis `.odp`"
+   }
+  },
   "45cc8acd49a3382b1a7fe95c1e832c8c6789e585c63c5eb85caaaa2e5f97a1c2": {
    "drop": false,
    "en": "Set tab stops with leaders (left, center, right, decimal). Default tab stops, 0.5 in unless the publication says otherwise, are set in the Tabs dialog from 1 to 1,584 pt as one undo step, and are read from and saved to `.pub` files.",
@@ -14199,18 +14199,6 @@
     "en": "",
     "es": "",
     "fr": ""
-   }
-  },
-  "4bd10d0b3891db9e7b2d939c45d113c344f3856aa1a90a0b8eb22ca8c395bc4e": {
-   "drop": false,
-   "en": "Open `.ods` and `.ots` files (ODF 1.1 to 1.3) with cells of every value type, formulas with their stored results, merged cells, number formats, cell styles, named ranges, filters and sorts, hyperlinks, print ranges, page headers and footers, protection, and view settings such as zoom and frozen panes. Pictures, shapes, text boxes, text styles, groups, lines, and charts are read and drawn on the sheet, and are kept when the workbook is saved as `.xlsx` or `.ods`. Password-protected `.ods` files open.",
-   "es": "Abra archivos `.ods` y `.ots` (ODF 1.1 a 1.3) con celdas de todos los tipos de valor, fórmulas con sus resultados guardados, celdas combinadas, formatos de número, estilos de celda, rangos con nombre, filtros y ordenaciones, hipervínculos, áreas de impresión, encabezados y pies de página, protección y ajustes de vista como el zoom y los paneles inmovilizados. Las imágenes, formas, cuadros de texto, estilos de texto, grupos, líneas y gráficos se leen y se dibujan en la hoja, y se conservan al guardar el libro como `.xlsx` o `.ods`. Los archivos `.ods` protegidos con contraseña se abren.",
-   "fr": "Ouvrez des fichiers `.ods` et `.ots` (ODF 1.1 à 1.3) avec des cellules de tous les types de valeur, des formules avec leurs résultats enregistrés, des cellules fusionnées, des formats de nombre, des styles de cellule, des plages nommées, des filtres et des tris, des liens hypertexte, des zones d’impression, des en-têtes et pieds de page, la protection et des réglages d’affichage comme le zoom et les volets figés. Les images, formes, zones de texte, styles de texte, groupes, lignes et graphiques sont lus et dessinés sur la feuille, et sont conservés à l’enregistrement du classeur en `.xlsx` ou `.ods`. Les fichiers `.ods` protégés par mot de passe s’ouvrent.",
-   "soon": {
-    "drop": false,
-    "en": "Form controls, freehand shapes, comments, pivot tables, macros, conditional formats, and data validation in `.ods` files",
-    "es": "Controles de formulario, formas a mano alzada, comentarios, tablas dinámicas, macros, formatos condicionales y validación de datos en archivos `.ods`",
-    "fr": "Contrôles de formulaire, formes à main levée, commentaires, tableaux croisés dynamiques, macros, mises en forme conditionnelles et validation des données dans les fichiers `.ods`"
    }
   },
   "4bec339e994e48081283069a1d3bb17106c6546729c73e25f5b416abccfdb79d": {
@@ -23619,6 +23607,18 @@
     "en": "Convert to Picture",
     "es": "Convertir en imagen",
     "fr": "Conversion en image"
+   }
+  },
+  "d1385b8f03e68ed80e2d08f0e3c8e11cb45d3a994b71f795d43a62ff63fa0711": {
+   "drop": false,
+   "en": "Open `.ods` and `.ots` files, including cells of every value type, formulas with their stored results, merged cells, number formats, styles, named ranges, filters and sorts, hyperlinks, print ranges, headers and footers, protection, and view settings. Comments, data validation, pictures, shapes, text boxes, text styles, groups, lines, and charts are read and kept when saving as `.xlsx` or `.ods`. Password-protected `.ods` files open.",
+   "es": "Abra archivos `.ods` y `.ots`, con celdas de todos los tipos de valor, fórmulas con sus resultados guardados, celdas combinadas, formatos de número, estilos, rangos con nombre, filtros y ordenaciones, hipervínculos, áreas de impresión, encabezados y pies de página, protección y ajustes de vista. Los comentarios, la validación de datos, las imágenes, las formas, los cuadros de texto, los estilos de texto, los grupos, las líneas y los gráficos se leen y se conservan al guardar como `.xlsx` o `.ods`. Los archivos `.ods` protegidos con contraseña se abren.",
+   "fr": "Ouvrez des fichiers `.ods` et `.ots`, avec des cellules de tous les types de valeur, des formules et leurs résultats enregistrés, des cellules fusionnées, des formats de nombre, des styles, des plages nommées, des filtres et tris, des liens hypertexte, des zones d’impression, des en-têtes et pieds de page, la protection et les réglages d’affichage. Les commentaires, la validation des données, les images, les formes, les zones de texte, les styles de texte, les groupes, les lignes et les graphiques sont lus et conservés à l’enregistrement en `.xlsx` ou `.ods`. Les fichiers `.ods` protégés par mot de passe s’ouvrent.",
+   "soon": {
+    "drop": false,
+    "en": "Form controls, freehand shapes, pivot tables, macros, and conditional formats: read from `.ods`",
+    "es": "Controles de formulario, formas a mano alzada, tablas dinámicas, macros y formatos condicionales: lectura desde `.ods`",
+    "fr": "Contrôles de formulaire, formes à main levée, tableaux croisés dynamiques, macros et mises en forme conditionnelles : lecture depuis `.ods`"
    }
   },
   "d1520c2774534a3f2cdc5a1b1015fe6c3e8b1259f768bf31a171210e23b51cd4": {
