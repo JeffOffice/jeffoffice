@@ -39,6 +39,7 @@
 #include <QMenu>
 #include <QWidgetAction>
 #include <QImage>
+#include <QDialogButtonBox>
 #include <QLineEdit>
 #include <QTableWidget>
 #include <QMessageBox>
@@ -701,6 +702,141 @@ private Q_SLOTS:
         }
     }
 
+    // A chart put in with changes tracked inside a table's cell is an insertion there: the table stays whole on Reject, and the chart stays on Accept, live and after save and open.
+    void aChartPutInWithChangesTrackedInATableCellIsAnInsertionThere()
+    {
+        Win a;
+        {
+            QTextCursor c(a.w.document()->story());
+            c.setPosition(5);
+            NewTable t;
+            QVERIFY(insertTable(*a.w.document(), c, t));
+        }
+        // (the caret in the first cell)
+        int cell = -1;
+        for (QTextBlock b = a.w.document()->story()->begin(); b.isValid() && cell < 0; b = b.next())
+            if (inTable(b)) cell = b.position();
+        QVERIFY(cell >= 0);
+        a.w.document()->setTrackChanges(true);
+        QTextCursor c(a.w.document()->story());
+        c.setPosition(cell);
+        a.w.view()->setCursor(c);
+        QVERIFY(a.w.view()->insertChartObject(ChartForm::Column));
+        WriteDoc &doc = *a.w.document();
+        QCOMPARE(chartsHeld(doc), 1);
+        QCOMPARE(doc.story()->toPlainText().count(QChar::ObjectReplacementCharacter) >= 3, true);
+        const QByteArray saved = doc.toDocx();
+        QCOMPARE(insertionsAround(saved, "c:chart "), 1);
+        QVERIFY2(QString::fromLatin1(saved).contains(QStringLiteral("<w:tc>")) || partsNamed(saved, QStringLiteral("/word/document.xml")) == 1, "a cell");
+        const int cellsBefore = [&] { int n = 0; for (QTextBlock b = doc.story()->begin(); b.isValid(); b = b.next()) n += inTable(b) ? 1 : 0; return n; }();
+        QVERIFY(cellsBefore > 1);
+        for (const bool reopened : {false, true}) {
+            auto open = [&]() -> std::unique_ptr<WriteDoc> {
+                if (!reopened) {
+                    Win w2;
+                    w2.w.setDocument(openDocx(saved), QString());
+                    return openDocx(w2.w.document()->toDocx());
+                }
+                return openDocx(saved);
+            };
+            auto rejected = open();
+            QVERIFY(rejected);
+            QVERIFY(rejectAll(*rejected) > 0);
+            QCOMPARE(chartsHeld(*rejected), 0);
+            int cells = 0;
+            for (QTextBlock b = rejected->story()->begin(); b.isValid(); b = b.next()) cells += inTable(b) ? 1 : 0;
+            QCOMPARE(cells, cellsBefore);
+            auto accepted = open();
+            QVERIFY(accepted);
+            QVERIFY(acceptAll(*accepted) > 0);
+            QCOMPARE(chartsHeld(*accepted), 1);
+            QCOMPARE(revisionCount(accepted->story()), 0);
+        }
+    }
+
+    // A tracked chart is saved in each format JeffWrite writes: kept as a marked insertion where the format holds the chart and tracked changes, and told where it does not.
+    void aTrackedChartIsSavedInEachFormatKeptOrToldOf()
+    {
+        Win a;
+        a.w.document()->setTrackChanges(true);
+        QVERIFY(a.w.view()->insertChartObject(ChartForm::Column));
+        QTemporaryDir dir;
+        QStringList notices;
+        a.w.setNotifier([&](const QString &, const QString &text) { notices << text; });
+        a.w.setTextFormChooser([](TextForm *, const QByteArray *) { return true; });
+        for (const char *name : {"docx", "docm", "dotx", "dotm", "odt", "ott", "rtf", "txt"}) {
+            const QString ending = QLatin1String(name);
+            notices.clear();
+            const QString path = dir.filePath(QStringLiteral("tracked.") + ending);
+            QVERIFY2(a.w.saveTo(path, true), name);
+            Win r;
+            QVERIFY2(r.w.openFile(path), name);
+            WriteDoc &back = *r.w.document();
+            if (ending == QLatin1String("rtf") || ending == QLatin1String("txt")) {
+                // (these hold no chart: the person is told, and the file keeps what it can)
+                QCOMPARE(chartsHeld(back), 0);
+                QVERIFY2(!notices.isEmpty(), name);
+                const QString said = notices.join(QLatin1Char('\n'));
+                if (ending == QLatin1String("rtf")) QVERIFY2(said.contains(QStringLiteral("tracked changes")) && said.contains(QStringLiteral("drawings")), qPrintable(said));
+                else QVERIFY2(said.contains(QStringLiteral("plain text file")) && said.contains(QStringLiteral("pictures")), qPrintable(said));
+            } else {
+                // (these hold the chart and the change: one chart, marked as one insertion, and nothing is said to be lost)
+                QCOMPARE(chartsHeld(back), 1);
+                const QVector<Revision> changes = revisionsIn(back.story());
+                QCOMPARE(int(changes.size()), 1);
+                QCOMPARE(int(changes.first().kind), int(Revision::Insertion));
+                QVERIFY2(notices.isEmpty(), qPrintable(notices.join(QLatin1Char('\n'))));
+                // (and Reject takes the chart away, Accept keeps it)
+                QVERIFY(rejectAll(back) > 0);
+                QCOMPARE(chartsHeld(back), 0);
+            }
+        }
+    }
+
+    // A chart put in with changes tracked is marked the way a picture pasted with changes tracked is: the same kind of change, the same author, in the same place in the text (the page shows the change bar
+    // in the margin for both; neither has a color or a line of its own).
+    void aTrackedChartIsMarkedTheWayATrackedPastedPictureIs()
+    {
+        auto drawnAt = [](WriteDoc &doc) {
+            for (int at = 0; at < doc.story()->characterCount() - 1; ++at)
+                if (isDrawnObjectAt(doc.story(), at)) return at;
+            return -1;
+        };
+        Win source;
+        {
+            QTextCursor c(source.w.document()->story());
+            c.setPosition(5);
+            QImage image(40, 30, QImage::Format_RGB32);
+            image.fill(Qt::red);
+            QVERIFY(insertPictureImage(*source.w.document(), c, image) == PictureResult::Ok);
+            c.setPosition(5);
+            c.setPosition(6, QTextCursor::KeepAnchor);
+            source.w.view()->setCursor(c);
+            source.w.view()->copy();
+        }
+        Win pasted;
+        pasted.w.document()->setTrackChanges(true);
+        pasted.w.view()->paste();
+        Win charted;
+        charted.w.document()->setTrackChanges(true);
+        QVERIFY(charted.w.view()->insertChartObject(ChartForm::Column));
+        const int p = drawnAt(*pasted.w.document()), c = drawnAt(*charted.w.document());
+        QVERIFY(p >= 0 && c >= 0);
+        const RevisionLook pasteLook = revisionLookAt(pasted.w.document()->story()->findBlock(p), p), chartLook = revisionLookAt(charted.w.document()->story()->findBlock(c), c);
+        QCOMPARE(pasteLook.kind, 1);
+        QCOMPARE(chartLook.kind, pasteLook.kind);
+        QCOMPARE(chartLook.deleted, pasteLook.deleted);
+        QCOMPARE(chartLook.author, pasteLook.author);
+        const QVector<Revision> a = revisionsIn(pasted.w.document()->story()), b = revisionsIn(charted.w.document()->story());
+        QCOMPARE(int(b.size()), int(a.size()));
+        QCOMPARE(int(b.first().kind), int(a.first().kind));
+        QCOMPARE(b.first().to - b.first().from, a.first().to - a.first().from);
+        QCOMPARE(pasted.w.document()->story()->characterAt(a.first().from), QChar(QChar::ObjectReplacementCharacter));
+        QTRY_VERIFY(pasted.w.view()->isVisible());
+        shotOf(&pasted.w, QStringLiteral("tracked-pasted-picture"));
+        shotOf(&charted.w, QStringLiteral("tracked-chart"));
+    }
+
     // With changes not tracked a chart put in is marked as nothing.
     void aChartPutInWithChangesNotTrackedIsNotMarked()
     {
@@ -717,7 +853,7 @@ private Q_SLOTS:
         QCOMPARE(insertionsAround(b.w.document()->toDocx(), "c:chart "), 0);
     }
 
-    // A title typed past what the chart keeps is told while it is typed; one of exactly the limit says nothing; what the chart keeps after save and open is what was told.
+    // A title typed past what the chart keeps is told once it is typed; one of exactly the limit says nothing; what the chart keeps after save and open is what was told.
     void aTitleTheChartWouldKeepShorterIsToldWhileItIsTyped()
     {
         Win win;
@@ -730,18 +866,50 @@ private Q_SLOTS:
             withDialog([&] { win.w.act("chart.editTitle")->trigger(); }, QStringLiteral("chartTitleDialog"), [&](QDialog *d) {
                 auto *edit = d->findChild<QLineEdit *>(QStringLiteral("chartTitleEdit"));
                 auto *note = d->findChild<QLabel *>(QStringLiteral("chartLabelCutNote"));
-                QStringList names;
-                for (const QObject *o : d->findChildren<QObject *>()) names << QString::fromLatin1(o->metaObject()->className()) + QLatin1Char(':') + o->objectName();
-                QVERIFY2(edit && note, qPrintable(names.join(QLatin1Char(' '))));
+                QVERIFY(edit && note);
+                QVERIFY(note->text().isEmpty());
                 edit->setText(typed);
-                QCOMPARE(note->isVisibleTo(d), n > 500);
+                QCOMPARE(!note->text().isEmpty(), n > 500);
                 if (n > 500) QVERIFY2(note->text().contains(QStringLiteral("longer than 500 characters")), qPrintable(note->text()));
             });
             QCOMPARE(chartAt(*win.w.document(), at).title.size(), 500);
-            Win back;
-            back.w.setDocument(openDocx(win.w.document()->toDocx()), QString());
-            QCOMPARE(chartAt(*back.w.document(), at).title.size(), 500);
+            const auto back = openDocx(win.w.document()->toDocx());
+            QVERIFY(back);
+            QCOMPARE(chartAt(*back, at).title.size(), 500);
         }
+    }
+
+    // The title box tells nothing when it opens, even for words that already have a line break; it tells once the person changes them; and its note never moves the buttons or changes the box's size.
+    void theTitleBoxSaysNothingAtOpenAndKeepsItsRoomForTheNote()
+    {
+        QString title = QStringLiteral("first\nsecond");
+        withDialog([&] { jp::askChartTitle(nullptr, &title); }, QStringLiteral("chartTitleDialog"), [&](QDialog *d) {
+            auto *edit = d->findChild<QLineEdit *>(QStringLiteral("chartTitleEdit"));
+            auto *note = d->findChild<QLabel *>(QStringLiteral("chartLabelCutNote"));
+            auto *buttons = d->findChild<QDialogButtonBox *>();
+            QVERIFY(edit && note && buttons);
+            QVERIFY(note->text().isEmpty());
+            const QSize size = d->size();
+            const int buttonsTop = buttons->geometry().top();
+            shotOf(d, QStringLiteral("chart-title-box-before"));
+            edit->setText(QString(600, QLatin1Char('t')) + QLatin1Char('\n'));
+            QVERIFY(!note->text().isEmpty());
+            QVERIFY(note->text().contains(QStringLiteral("line break")));
+            QVERIFY(note->text().contains(QStringLiteral("longer than 500 characters")));
+            // (the room was there before: the box is the same size, the buttons are where they were, and the words end above them, with no turn of the event loop between)
+            QCOMPARE(d->size(), size);
+            QCOMPARE(buttons->geometry().top(), buttonsTop);
+            const QRect room = note->geometry();
+            const int needed = note->heightForWidth(note->width());
+            QVERIFY2(room.top() + needed <= buttonsTop, qPrintable(QStringLiteral("%1 + %2 > %3").arg(room.top()).arg(needed).arg(buttonsTop)));
+            shotOf(d, QStringLiteral("chart-title-box-both-notes"));
+            QCoreApplication::processEvents();
+            QCOMPARE(d->size(), size);
+            QCOMPARE(buttons->geometry().top(), buttonsTop);
+            edit->setText(QStringLiteral("short"));
+            QVERIFY(note->text().isEmpty());
+            QCOMPARE(buttons->geometry().top(), buttonsTop);
+        });
     }
 
     // The grid of a chart's numbers tells the names and words it would keep shorter or on one line while they are typed.

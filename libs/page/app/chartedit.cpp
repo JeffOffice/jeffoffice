@@ -97,19 +97,15 @@ static bool askText(QWidget *parent, const QString &name, const QString &editNam
     edit->setObjectName(editName);
     edit->setMinimumWidth(320);
     layout->addWidget(edit);
-    // (words kept shorter or on one line are told while they are typed, so the person sees it before choosing OK)
+    // (words kept shorter or on one line are told once they are typed, so the person sees it before choosing OK; the room for the longest note is kept from the first moment, so the buttons never move)
     auto *cut = plainLabel(new QLabel(&dlg));
     cut->setObjectName(QStringLiteral("chartLabelCutNote"));
     cut->setWordWrap(true);
-    cut->hide();
+    const QString longest = office::sheet::chartLabelCutNote(QString(office::sheet::kChartMaxTitleText + 1, QLatin1Char('x')) + QLatin1Char('\n'), office::sheet::kChartMaxTitleText);
+    cut->setMinimumHeight(cut->fontMetrics().boundingRect(0, 0, edit->minimumWidth(), 10000, Qt::TextWordWrap, longest).height());
+    cut->setAlignment(Qt::AlignLeft | Qt::AlignTop);
     layout->addWidget(cut);
-    auto tell = [cut](const QString &typed) {
-        const QString note = office::sheet::chartLabelCutNote(typed, office::sheet::kChartMaxTitleText);
-        cut->setText(note);
-        cut->setVisible(!note.isEmpty());
-    };
-    QObject::connect(edit, &QLineEdit::textChanged, cut, tell);
-    tell(edit->text());
+    QObject::connect(edit, &QLineEdit::textChanged, cut, [cut](const QString &typed) { cut->setText(office::sheet::chartLabelCutNote(typed, office::sheet::kChartMaxTitleText)); });
     auto *buttons = new jp::ButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dlg);
     QObject::connect(buttons, &QDialogButtonBox::accepted, &dlg, &QDialog::accept);
     QObject::connect(buttons, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
