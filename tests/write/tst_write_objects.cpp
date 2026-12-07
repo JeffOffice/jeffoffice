@@ -625,7 +625,9 @@ private Q_SLOTS:
             withDialog([&] { win.w.act("chart.editTitle")->trigger(); }, QStringLiteral("chartTitleDialog"), [&](QDialog *d) {
                 auto *edit = d->findChild<QLineEdit *>(QStringLiteral("chartTitleEdit"));
                 auto *note = d->findChild<QLabel *>(QStringLiteral("chartLabelCutNote"));
-                QVERIFY(edit && note);
+                QStringList names;
+                for (const QObject *o : d->findChildren<QObject *>()) names << QString::fromLatin1(o->metaObject()->className()) + QLatin1Char(':') + o->objectName();
+                QVERIFY2(edit && note, qPrintable(names.join(QLatin1Char(' '))));
                 edit->setText(typed);
                 QCOMPARE(note->isVisibleTo(d), n > 500);
                 if (n > 500) QVERIFY2(note->text().contains(QStringLiteral("longer than 500 characters")), qPrintable(note->text()));
@@ -647,7 +649,9 @@ private Q_SLOTS:
         }, QStringLiteral("chartDataDialog"), [&](QDialog *d) {
             auto *table = d->findChild<QTableWidget *>(QStringLiteral("chartDataTable"));
             auto *note = d->findChild<QLabel *>(QStringLiteral("chartLabelCutNote"));
-            QVERIFY(table && note);
+            QStringList names;
+            for (const QObject *o : d->findChildren<QObject *>()) names << QString::fromLatin1(o->metaObject()->className()) + QLatin1Char(':') + o->objectName();
+            QVERIFY2(table && note, qPrintable(names.join(QLatin1Char(' '))));
             QVERIFY(!note->isVisibleTo(d));
             table->item(0, 1)->setText(QString(256, QLatin1Char('n')));
             QVERIFY(!note->isVisibleTo(d));
