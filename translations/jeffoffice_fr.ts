@@ -17062,7 +17062,7 @@ Ouvrez-le dans votre logiciel de messagerie, ajoutez les destinataires et envoye
     </message>
     <message>
         <location line="+353"/>
-        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="+42"/>
+        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="+46"/>
         <source>embedded objects</source>
         <translation>les objets incorporés</translation>
     </message>
@@ -17342,7 +17342,7 @@ Ouvrez-le dans votre logiciel de messagerie, ajoutez les destinataires et envoye
         <translation type="unfinished">parties des graphiques</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/oldsavecommon.cpp" line="+70"/>
+        <location filename="../libs/office/sheet/oldsavecommon.cpp" line="+76"/>
         <source>%1 sheets past the first %2 that the format holds</source>
         <translation type="unfinished">%1 feuilles au-delà des %2 premières que le format accepte</translation>
     </message>
@@ -17480,12 +17480,12 @@ Ouvrez-le dans votre logiciel de messagerie, ajoutez les destinataires et envoye
         <translation type="unfinished">formules qui remplissent les cellules voisines (chacune est enregistrée avec les valeurs qu&apos;elle a produites)</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+162"/>
         <source>the LET function (the formula keeps the value it gave)</source>
         <translation type="unfinished">la fonction LET (la formule conserve la valeur qu&apos;elle a produite)</translation>
     </message>
     <message>
-        <location line="+37"/>
+        <location line="-122"/>
         <location filename="../libs/office/sheet/xls.cpp" line="+2"/>
         <source>pictures and other drawing objects</source>
         <translation type="unfinished">images et autres objets de dessin</translation>
@@ -27544,8 +27544,8 @@ Source : %3</translation>
         <location filename="../apps/crunch/app/crunchwindow_clip.cpp" line="+138"/>
         <location line="+125"/>
         <location line="+5"/>
-        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="+140"/>
-        <location line="+71"/>
+        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="+208"/>
+        <location line="+76"/>
         <location line="+28"/>
         <location filename="../apps/crunch/app/crunchwindow_csv.cpp" line="+99"/>
         <location filename="../apps/crunch/app/crunchwindow_drawborder.cpp" line="+40"/>
@@ -27773,10 +27773,10 @@ Source : %3</translation>
     <message>
         <location line="+7"/>
         <location line="+637"/>
-        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="-226"/>
+        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="-234"/>
         <location line="+6"/>
         <location line="+14"/>
-        <location line="+177"/>
+        <location line="+185"/>
         <location line="+14"/>
         <location filename="../apps/crunch/app/crunchwindow_csv.cpp" line="-25"/>
         <location line="+6"/>
@@ -31914,7 +31914,7 @@ Le fichier est introuvable.</translation>
         <translation type="unfinished">Enregistrer au format .xlsx…</translation>
     </message>
     <message>
-        <location line="-211"/>
+        <location line="-219"/>
         <location filename="../apps/crunch/app/crunchwindow_csv.cpp" line="+40"/>
         <source>The workbook is still being read. Save it when the status bar says Ready.</source>
         <translation type="unfinished">Le classeur est encore en cours de lecture. Enregistrez-le lorsque la barre d&apos;état indique Prêt.</translation>
@@ -31927,17 +31927,27 @@ Le fichier est introuvable.</translation>
         <translation type="unfinished">Enregistrement à la fin du calcul…</translation>
     </message>
     <message>
-        <location line="+145"/>
+        <location line="+153"/>
         <source>The workbook is still being read. Check it when the status bar says Ready.</source>
         <translation type="unfinished">Le classeur est encore en cours de lecture. Vérifiez-le lorsque la barre d&apos;état affiche Prêt.</translation>
     </message>
     <message>
-        <location line="-63"/>
+        <location line="-70"/>
         <source>Checking what an .xls file can hold…</source>
         <translation type="unfinished">Vérification de ce qu&apos;un fichier .xls peut contenir…</translation>
     </message>
     <message>
-        <location line="-14"/>
+        <location line="-107"/>
+        <source>%1, and others</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Newer functions: %1. A program older than a function can&apos;t work it out, so it shows an error or the value the file keeps.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+92"/>
         <source>The cell being edited could not be accepted, so the workbook could not be checked. Finish or cancel the edit, and try again.</source>
         <translation type="unfinished">La cellule en cours de modification n&apos;a pas pu être acceptée, le classeur n&apos;a donc pas pu être vérifié. Terminez ou annulez la modification, puis réessayez.</translation>
     </message>
@@ -31947,7 +31957,7 @@ Le fichier est introuvable.</translation>
         <translation type="unfinished">Vérification de ce que peut contenir un fichier .ods…</translation>
     </message>
     <message>
-        <location line="+36"/>
+        <location line="+43"/>
         <source>The sort choice &quot;Numbers in text count by value&quot;: the cells stay in the order they were sorted into, but the file does not remember the choice, so the next Sort starts without it.</source>
         <translation type="unfinished">Le choix de tri « Nombres dans le texte comptés par valeur » : les cellules restent dans l&apos;ordre de tri obtenu, mais le fichier ne mémorise pas ce choix, donc le prochain tri démarre sans lui.</translation>
     </message>
@@ -32088,7 +32098,7 @@ Le fichier est introuvable.</translation>
         <translation type="unfinished">Remplacer</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="-181"/>
+        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="-188"/>
         <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="+64"/>
         <location filename="../apps/crunch/app/crunchwindow_savecopy.cpp" line="+78"/>
         <location filename="../apps/crunch/app/crunchwindow_versions.cpp" line="-6"/>
@@ -32235,7 +32245,7 @@ Le fichier est introuvable.</translation>
         <translation type="unfinished">Non enregistré : %1 a été modifié par un autre programme.</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="-25"/>
+        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="-26"/>
         <location filename="../apps/crunch/app/crunchwindow_csv.cpp" line="+123"/>
         <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="+29"/>
         <source>Saving %1…</source>
@@ -32253,7 +32263,7 @@ Le fichier est introuvable.</translation>
         <translation type="unfinished">%1 enregistré</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="+165"/>
+        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="+173"/>
         <location filename="../apps/crunch/app/crunchwindow_csv.cpp" line="-60"/>
         <location line="+54"/>
         <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="+3"/>
@@ -35323,12 +35333,13 @@ Le fichier est illisible.</translation>
     <message>
         <location line="+17"/>
         <location line="+29"/>
-        <location line="+24"/>
+        <location line="+48"/>
+        <location line="+27"/>
         <source>Show All</source>
         <translation type="unfinished">Tout afficher</translation>
     </message>
     <message>
-        <location line="-44"/>
+        <location line="-95"/>
         <source>Hidden rows and columns</source>
         <translation type="unfinished">Lignes et colonnes masquées</translation>
     </message>
@@ -35342,16 +35353,33 @@ Le fichier est illisible.</translation>
         <source>Show Hidden Rows and Columns</source>
         <translation type="unfinished">Afficher les lignes et colonnes masquées</translation>
     </message>
-    <message numerus="yes">
-        <location line="+14"/>
-        <source>%n row(s) hidden by a filter are not included here. Clear the filter to show them.</source>
-        <translation type="unfinished">
-            <numerusform>%n ligne masquée par un filtre n&apos;est pas incluse ici. Effacez le filtre pour l&apos;afficher.</numerusform>
-            <numerusform>%n lignes masquées par un filtre ne sont pas incluses ici. Effacez le filtre pour les afficher.</numerusform>
-        </translation>
+    <message>
+        <location line="+12"/>
+        <source>Rows hidden by a filter</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Rows that a filter hides: they do not show on the sheet, but they are in the file. Show them to see what they hold. The filter stays, with no conditions.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>Show Rows Hidden by a Filter</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+36"/>
+        <source>Show All can&apos;t change the sheet %1. %2</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+3"/>
+        <source>Other sheets could not be changed either.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
         <source>Hidden names</source>
         <translation type="unfinished">Noms masqués</translation>
     </message>

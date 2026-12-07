@@ -587,15 +587,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../apps/crunch/app/crunchwindow_info.cpp" line="+301"/>
-        <source>%n row(s) hidden by a filter are not included here. Clear the filter to show them.</source>
-        <translation>
-            <numerusform>%n row hidden by a filter is not included here. Clear the filter to show it.</numerusform>
-            <numerusform>%n rows hidden by a filter are not included here. Clear the filter to show them.</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location line="+33"/>
+        <location filename="../apps/crunch/app/crunchwindow_info.cpp" line="+385"/>
         <source>%n drawing(s) are too big to check all the way through, so hidden objects past the part checked are not counted.</source>
         <translation>
             <numerusform>%n drawing is too big to check all the way through, so hidden objects past the part checked are not counted.</numerusform>

@@ -16915,7 +16915,7 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/oldsavecommon.cpp" line="+70"/>
+        <location filename="../libs/office/sheet/oldsavecommon.cpp" line="+76"/>
         <source>%1 sheets past the first %2 that the format holds</source>
         <translation type="unfinished"></translation>
     </message>
@@ -17043,12 +17043,12 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+162"/>
         <source>the LET function (the formula keeps the value it gave)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+37"/>
+        <location line="-122"/>
         <location filename="../libs/office/sheet/xls.cpp" line="+2"/>
         <source>pictures and other drawing objects</source>
         <translation type="unfinished"></translation>
@@ -17064,7 +17064,7 @@ Open it in your email program, add recipients and send.</source>
         <location line="-10"/>
         <location filename="../libs/office/sheet/sheetreader.cpp" line="+3147"/>
         <location filename="../libs/office/sheet/xls.cpp" line="+2"/>
-        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="+40"/>
+        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="+44"/>
         <location filename="../apps/crunch/app/oldformat.cpp" line="+38"/>
         <source>macros</source>
         <translation type="unfinished"></translation>
@@ -27465,8 +27465,8 @@ Source: %3</source>
         <location filename="../apps/crunch/app/crunchwindow_clip.cpp" line="+138"/>
         <location line="+125"/>
         <location line="+5"/>
-        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="+138"/>
-        <location line="+71"/>
+        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="+206"/>
+        <location line="+76"/>
         <location line="+28"/>
         <location filename="../apps/crunch/app/crunchwindow_csv.cpp" line="+99"/>
         <location filename="../apps/crunch/app/crunchwindow_drawborder.cpp" line="+40"/>
@@ -27552,10 +27552,10 @@ Source: %3</source>
     <message>
         <location line="+7"/>
         <location line="+637"/>
-        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="-226"/>
+        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="-234"/>
         <location line="+6"/>
         <location line="+14"/>
-        <location line="+177"/>
+        <location line="+185"/>
         <location line="+14"/>
         <location filename="../apps/crunch/app/crunchwindow_csv.cpp" line="-25"/>
         <location line="+6"/>
@@ -30262,7 +30262,7 @@ Source: %3</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="-211"/>
+        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="-219"/>
         <location filename="../apps/crunch/app/crunchwindow_csv.cpp" line="-78"/>
         <source>The workbook is still being read. Save it when the status bar says Ready.</source>
         <translation type="unfinished"></translation>
@@ -30282,17 +30282,27 @@ Source: %3</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+125"/>
+        <location line="+133"/>
         <source>The workbook is still being read. Check it when the status bar says Ready.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-63"/>
+        <location line="-70"/>
         <source>Checking what an .xls file can hold…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-14"/>
+        <location line="-107"/>
+        <source>%1, and others</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Newer functions: %1. A program older than a function can&apos;t work it out, so it shows an error or the value the file keeps.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+92"/>
         <source>The cell being edited could not be accepted, so the workbook could not be checked. Finish or cancel the edit, and try again.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -30302,7 +30312,7 @@ Source: %3</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+36"/>
+        <location line="+43"/>
         <source>The sort choice &quot;Numbers in text count by value&quot;: the cells stay in the order they were sorted into, but the file does not remember the choice, so the next Sort starts without it.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -32832,12 +32842,13 @@ This file is protected with a password. Password:</source>
     <message>
         <location line="+17"/>
         <location line="+29"/>
-        <location line="+24"/>
+        <location line="+48"/>
+        <location line="+27"/>
         <source>Show All</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-44"/>
+        <location line="-95"/>
         <source>Hidden rows and columns</source>
         <translation type="unfinished"></translation>
     </message>
@@ -32851,15 +32862,33 @@ This file is protected with a password. Password:</source>
         <source>Show Hidden Rows and Columns</source>
         <translation type="unfinished"></translation>
     </message>
-    <message numerus="yes">
-        <location line="+14"/>
-        <source>%n row(s) hidden by a filter are not included here. Clear the filter to show them.</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-        </translation>
+    <message>
+        <location line="+12"/>
+        <source>Rows hidden by a filter</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Rows that a filter hides: they do not show on the sheet, but they are in the file. Show them to see what they hold. The filter stays, with no conditions.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>Show Rows Hidden by a Filter</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+36"/>
+        <source>Show All can&apos;t change the sheet %1. %2</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+3"/>
+        <source>Other sheets could not be changed either.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
         <source>Hidden names</source>
         <translation type="unfinished"></translation>
     </message>
@@ -35223,7 +35252,7 @@ This file is protected with a password. Password:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="-181"/>
+        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="-188"/>
         <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="-59"/>
         <location filename="../apps/crunch/app/crunchwindow_savecopy.cpp" line="+78"/>
         <location filename="../apps/crunch/app/crunchwindow_versions.cpp" line="-6"/>
