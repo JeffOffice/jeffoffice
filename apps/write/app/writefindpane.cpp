@@ -1014,7 +1014,7 @@ QString WriteFindPane::notSearchedNote() const
     if (m_notSearched & write::NotSearchedTable) kinds << tr("tables inside text boxes");
     QString note;
     if (m_boxesCut) note = tr("Only the first %1 text boxes were searched.").arg(kMostBoxesSearched);
-    if (!kinds.isEmpty()) note += (note.isEmpty() ? QString() : QStringLiteral(" ")) + tr("Text in %1 was not searched.").arg(QLocale().createSeparatedList(kinds));
+    if (!kinds.isEmpty()) note += (note.isEmpty() ? QString() : QStringLiteral(" ")) + tr("Text in %1 was not searched.").arg(kinds.size() < 3 ? kinds.join(tr(" and ")) : kinds.mid(0, kinds.size() - 1).join(QStringLiteral(", ")) + tr(", and ") + kinds.last());
     return note;
 }
 
