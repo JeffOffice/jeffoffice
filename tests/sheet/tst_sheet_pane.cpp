@@ -108,11 +108,10 @@ void press(QWidget *w, QKeySequence::StandardKey key)
     QTest::keyClick(w, c.key(), c.keyboardModifiers());
 }
 
-// Turns the loop for `turns` turns or until `done`.
-bool settle(const std::function<bool()> &done, int turns = 20000)
+// Turns the loop until `done`, with a long stop of a minute that only a lost event reaches. (Not counted in turns: on a loaded machine a turn can return at once, and a count runs out before the loader thread has had its slice.)
+bool settle(const std::function<bool()> &done)
 {
-    for (int i = 0; i < turns && !done(); ++i) QCoreApplication::processEvents(QEventLoop::AllEvents | QEventLoop::WaitForMoreEvents, 50);
-    return done();
+    return QTest::qWaitFor(done, 60000);
 }
 
 } // namespace

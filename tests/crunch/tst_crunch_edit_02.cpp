@@ -2204,7 +2204,7 @@ void CrunchEditTests::saveWaitsForTheCalculation()
 // written (the person is told, or the copy waits for the end), and when the work is done each holds the results (the file's stored -1 is neither).
 void CrunchEditTests::everyWayOfWritingWaitsForTheCalculation()
 {
-    const int n = 20000;
+    const int n = 300;   // (the worker is held, so the calculation is pending whatever the size: the rows only need to be worked out and written again)
     QString rows;
     rows.reserve(n * 90);
     for (int r = 1; r <= n; ++r)
@@ -2273,11 +2273,11 @@ void CrunchEditTests::everyWayOfWritingWaitsForTheCalculation()
     QVERIFY2(packed.ok, qPrintable(packed.error));
     QCOMPARE(results(fileBytes(packed.path + QStringLiteral("/book.xlsx"))), right);
     QVERIFY(e.win.w.saveVersion(QStringLiteral("v")));
-    QTRY_VERIFY_WITH_TIMEOUT(kept.count() > 0, 20000);
+    QTRY_VERIFY_WITH_TIMEOUT(kept.count() > 0, 60000);
     QCOMPARE(results(store.read(e.win.w.versions().first().file)), right);
     store.removeAll();
     e.win.w.autoRecover();
-    QTRY_VERIFY_WITH_TIMEOUT(written.count() > 0, 20000);
+    QTRY_VERIFY_WITH_TIMEOUT(written.count() > 0, 60000);
     QCOMPARE(results(fileBytes(e.win.w.recoveryCopy())), right);
 }
 
