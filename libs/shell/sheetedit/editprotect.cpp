@@ -162,8 +162,10 @@ EditSession::Outcome EditSession::setWorkbookProofingLanguage(const QString &tag
         out.problem = why;
         return out;
     }
-    if (!m_book || !m_book->book || workbookProofingLanguage() == tag) return out;
-    m_undo.push(new ProofingLanguageChanged(this, workbookProofingLanguage(), tag.left(35), tr("Language")));
+    // (no language and US English are the same: the program's own is US English, and an .ods file says so by saying nothing)
+    auto same = [](const QString &a) { return a == QLatin1String("en-US") ? QString() : a; };
+    if (!m_book || !m_book->book || same(workbookProofingLanguage()) == same(tag.left(35))) return out;
+    m_undo.push(new ProofingLanguageChanged(this, workbookProofingLanguage(), tag.left(35), tr("Workbook language")));
     return out;
 }
 

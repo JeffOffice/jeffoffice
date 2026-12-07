@@ -580,6 +580,23 @@ private Q_SLOTS:
         QCOMPARE(wordsOf(e, 4, 4, 4, 4).size(), 2);
     }
 
+    // Choosing US English for a workbook that has no language changes nothing (no Undo step, no change mark); a real choice is one step named for what it does.
+    void usEnglishForAWorkbookWithNoLanguageChangesNothing()
+    {
+        EditWindow e;
+        QVERIFY(e.open(editBook()));
+        QVERIFY(QString(e.win.w.session()->workbookProofingLanguage()).isEmpty());
+        const int steps = e.win.w.undoStack()->count();
+        QVERIFY(e.win.w.session()->setWorkbookProofingLanguage(QStringLiteral("en-US")).ok);
+        QCOMPARE(e.win.w.undoStack()->count(), steps);
+        QVERIFY(e.win.w.session()->setWorkbookProofingLanguage(QStringLiteral("fr-FR")).ok);
+        QCOMPARE(e.win.w.undoStack()->count(), steps + 1);
+        QCOMPARE(e.win.w.undoStack()->undoText(), QStringLiteral("Workbook language"));
+        // and back to US English is a change from French, one step
+        QVERIFY(e.win.w.session()->setWorkbookProofingLanguage(QStringLiteral("en-US")).ok);
+        QCOMPARE(e.win.w.undoStack()->count(), steps + 2);
+    }
+
     // The language is kept by the file: an .xlsx keeps it in an extension of the workbook part that is replaced (never doubled), taken away with the language, and leaves another program's
     // extension and a list inside another element alone; an .ods keeps it as the language of its default cell style, and a cell in US English keeps that against it.
     void theWorkbookLanguageIsKeptByAnXlsxAndAnOds()
