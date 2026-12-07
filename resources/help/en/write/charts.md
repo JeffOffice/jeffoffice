@@ -40,7 +40,9 @@ Click **Add Row** or **Add Column** for more, or **Remove Last Row** or **Remove
 
 For a scatter chart, the first column holds the numbers that place the points from left to right.
 
-A chart you make here also keeps a small workbook (a spreadsheet file) inside your file, with the same words and numbers, so another program can open the chart's data. The words in a chart keep at most 256 characters, and a line break or another control character becomes a space. A series with no name is named **Series1**, **Series2**, and so on. When the document already holds the most workbooks it keeps, the status bar says a chart could not keep its workbook, and the chart keeps its numbers inside itself.
+A chart you make here also keeps a small workbook (a spreadsheet file) inside your file, with the same words and numbers, so another program can open the chart's data. The words in a chart keep at most 256 characters, and a line break or another control character becomes a space. When you choose **Done** in the sheet of a chart's data and a name or word the chart reads is longer than that or has a line break, a note says so and tells you the chart will show it as one line; the cells keep what you typed, and choosing **Done** again goes on. A series with no name is named **Series1**, **Series2**, and so on. When the document already holds the most workbooks it keeps, the status bar says a chart could not keep its workbook, and the chart keeps its numbers inside itself.
+
+With **Track Changes** on, a chart you put in with **Insert > Chart** or **From File** is one inserted change, like a picture you paste: a bar shows in the margin, **Reject** takes the chart away, and **Accept** keeps it. If you had text selected, that text is a deleted change beside it, and each is accepted or rejected on its own.
 
 
 ## Charts with a workbook: formulas allowed
