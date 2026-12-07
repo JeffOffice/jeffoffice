@@ -2768,21 +2768,31 @@ bool setTextBoxText(WriteDoc &doc, int position, const QStringList &paragraphs)
     });
 }
 
-std::unique_ptr<QTextDocument> textBoxStory(WriteDoc &doc, int position, bool *tooBig, bool whole, const QTextDocument *in)
+std::unique_ptr<QTextDocument> textBoxStory(WriteDoc &doc, int position, bool *tooBig, bool whole, const QTextDocument *in, int *notSearched)
 {
     if (tooBig) *tooBig = false;
+    if (notSearched) *notSearched = 0;
     const QTextDocument *story = in ? in : doc.story();
     if (!story || position < 0 || position + 1 > story->characterCount() - 1) return nullptr;
     Inline atom;
     if (!drawingAtomOf(formatAfter(story, position), &atom)) return nullptr;
     Model m;
-    if (!parseDrawing(atom.raw, &m) || m.graphic.contains("<wpg:wgp") || m.graphic.contains("linkedTxbx")) return nullptr;
+    if (!parseDrawing(atom.raw, &m)) return nullptr;
+    if (m.graphic.contains("<wpg:wgp")) {
+        if (notSearched && m.graphic.contains("<w:txbxContent")) *notSearched = NotSearchedGroup;
+        return nullptr;
+    }
+    if (m.graphic.contains("linkedTxbx")) {
+        if (notSearched) *notSearched = NotSearchedLinked;
+        return nullptr;
+    }
     // (a box of more than the editor takes is not read at all: the paragraphs are counted in the text, before anything walks them)
     if (m.graphic.size() > (qsizetype(8) << 20) || m.graphic.count("<w:p>") + m.graphic.count("<w:p ") > kMostBoxParagraphs) {
         if (tooBig) *tooBig = true;
         return nullptr;
     }
     const BoxContent box = boxContentOf(m.graphic);
+    if (notSearched && box.begin >= 0 && (box.inner.contains("<w:tbl>") || box.inner.contains("<w:tbl "))) *notSearched = NotSearchedTable;
     QByteArray xml;
     if (box.begin < 0) {
         if (!shapeTakesText(m.graphic)) return nullptr;
@@ -2810,7 +2820,7 @@ QVector<QByteArray> boxChildrenRaw(const QByteArray &inner)
 
 } // namespace
 
-bool setTextBoxStory(WriteDoc &doc, int position, QTextDocument *story, bool *refused, const QVector<bool> *changed)
+bool setTextBoxStory(WriteDoc &doc, int position, QTextDocument *story, bool *refused, const QVector<bool> *changed, QTextDocument *in)
 {
     if (refused) *refused = false;
     if (!story) return false;
@@ -2847,7 +2857,7 @@ bool setTextBoxStory(WriteDoc &doc, int position, QTextDocument *story, bool *re
         }
         m.graphic = m.graphic.left(box.begin) + content + m.graphic.mid(box.end);
         return true;
-    });
+    }, false, in);
     if (!done && refused && !doc.pictureNotice.isEmpty()) *refused = true;
     return done;
 }
