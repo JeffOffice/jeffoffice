@@ -290,16 +290,32 @@ QVector<InspectItem> CrunchWindow::inspectItems()
                          updateEditActions();
                          return n;
                      },
-                     true, tr("Show All"),
-                     [session, book] {
-                         // (the rows a filter hides are the filter's, and stay: the row says how many, so that "None found" is not taken to mean there are no hidden rows)
+                     true, tr("Show All")});
+    // Rows a filter hides: they are in the file and show on no sheet until the filter is cleared. Show All clears the conditions of the sheet's filter and of its tables' (the buttons stay), as one step
+    // of Undo for each, so that the rows show; the rows a person hid are the item above's, and stay.
+    const auto filteredRows = [session](int sheet) { return int(session->hiddenRowsIn(sheet, 0, jp::office::sheet::kMaxRows - 1, false).size()); };
+    items.push_back({tr("Rows hidden by a filter"), tr("Rows that a filter hides: they do not show on the sheet, but they are in the file. Show them to see what they hold. The filter stays, with no conditions."),
+                     [session, book, filteredRows] {
+                         int n = 0;
+                         for (int i = 0; i < book->info().sheets.size(); ++i)
+                             if (!book->info().sheets[i].deleted) n += filteredRows(i);
+                         return n;
+                     },
+                     [this, session, book, filteredRows] {
                          int n = 0;
                          for (int i = 0; i < book->info().sheets.size(); ++i) {
                              if (book->info().sheets[i].deleted) continue;
-                             n += int(session->hiddenRowsIn(i, 0, jp::office::sheet::kMaxRows - 1, false).size());
+                             const int before = filteredRows(i);
+                             if (before == 0) continue;
+                             for (int t = 0; t < book->tables().size(); ++t)
+                                 if (book->tables()[t].sheet == i && session->tableFilter(t).ref.valid) session->setFilter(i, session->filterCleared(i, t), tr("Show Rows Hidden by a Filter"), t);
+                             if (session->filterCleared(i).ref.valid) session->setFilter(i, session->filterCleared(i), tr("Show Rows Hidden by a Filter"));
+                             n += before - filteredRows(i);
                          }
-                         return n > 0 ? tr("%n row(s) hidden by a filter are not included here. Clear the filter to show them.", nullptr, n) : QString();
-                     }});
+                         updateEditActions();
+                         return n;
+                     },
+                     true, tr("Show All")});
     // Hidden names: names that are set to be hidden (they are not in the Names list of other programs, and a formula may read one). They are shown, not taken out: a formula that reads one would break.
     items.push_back({tr("Hidden names"), tr("Names that are set to be hidden: they are not offered in lists of names, but they are in the file. Show them to see what they stand for."),
                      [session] {

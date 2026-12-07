@@ -17,6 +17,7 @@
 #include "io/crypto.h"
 #include "odt/odttemplate.h"
 #include "office/odfcrypt.h"
+#include "calc/functions.h"
 #include "sheet/oldsave.h"
 #include "sheet/xlsxsave.h"
 
@@ -25,6 +26,8 @@
 #include <QAction>
 #include <QFileInfo>
 #include <QPointer>
+#include <QRegularExpression>
+#include <QSet>
 #include <QThread>
 
 namespace jp {
@@ -40,6 +43,56 @@ void addOldKeptLosses(const office::sheet::Workbook &book, office::sheet::CopyRe
     if (!xls && project) report->notKept << QCoreApplication::translate("Sheet", "macros");
     if (!project && book.skippedFeatures().contains(office::sheet::macrosNotKeptText())) report->notKept << office::sheet::macrosNotKeptText();
     if (book.hasOldObjects()) report->notKept << QCoreApplication::translate("Sheet", "embedded objects");
+}
+
+// The formulas that call functions the file format added after its first edition (the functions the registry marks kFnFuture), and which: an older program, or one that does not know them, can
+// not work them out. The answer is as small as the registry's list of them however many formulas there are; a name inside a text in quotes is not a call.
+struct NewerFunctions {
+    QMap<QString, qint64> formulasBy;   // by function (upper case): how many formulas call it
+    qint64 formulas = 0;                // how many formulas call any
+};
+
+NewerFunctions newerFunctionsIn(office::sheet::Workbook &book, const std::function<bool()> &stopped)
+{
+    static const QRegularExpression call(QStringLiteral("(?:_xl(?:fn|ws)\\.)*([A-Za-z][A-Za-z0-9_.]*)\\("));
+    NewerFunctions found;
+    for (int i = 0; i < book.info().sheets.size() && !stopped(); ++i) {
+        if (book.info().sheets[i].deleted) continue;
+        office::sheet::Sheet sheet;
+        if (!book.readSheet(i, &sheet)) continue;
+        sheet.cells.forEach([&](quint32, quint32, const office::sheet::Cell &c) {
+            if (!c.hasFormula()) return;
+            QString text = sheet.formulaText(c);
+            if (!text.contains(QLatin1Char('('))) return;
+            // (texts in quotes are taken out first)
+            for (int q = text.indexOf(QLatin1Char('"')); q >= 0; q = text.indexOf(QLatin1Char('"'), q + 1)) {
+                int end = q + 1;
+                while (end < text.size() && !(text[end] == QLatin1Char('"') && (end + 1 >= text.size() || text[end + 1] != QLatin1Char('"')))) end += (text[end] == QLatin1Char('"')) ? 2 : 1;
+                text.remove(q, end - q + 1);
+            }
+            QSet<QString> here;
+            for (auto it = call.globalMatch(text); it.hasNext();) {
+                const QString name = it.next().captured(1).toUpper();
+                const calc::FunctionInfo *fn = calc::findFunction(name);
+                if (fn && (fn->flags & calc::kFnFuture) && name != QLatin1String("SINGLE")) here.insert(name);   // (SINGLE is the form a file writes for the mark @)
+            }
+            if (here.isEmpty()) return;
+            ++found.formulas;
+            for (const QString &name : std::as_const(here)) ++found.formulasBy[name];
+        });
+    }
+    return found;
+}
+
+QString newerFunctionsLine(const NewerFunctions &found)
+{
+    constexpr int kNamed = 8;   // the most names the line gives (the list above holds about 200 and a workbook rarely calls five)
+    QStringList names = found.formulasBy.keys();
+    const bool more = names.size() > kNamed;
+    if (more) names = names.mid(0, kNamed);
+    QString list = names.join(QStringLiteral(", "));
+    if (more) list = QCoreApplication::translate("jp::CrunchWindow", "%1, and others").arg(list);
+    return QCoreApplication::translate("jp::CrunchWindow", "Newer functions: %1. A program older than a function can't work it out, so it shows an error or the value the file keeps.").arg(list);
 }
 
 } // namespace
@@ -92,6 +145,7 @@ bool CrunchWindow::exportCopy(const QString &path)
         QString message;
         office::sheet::SaveReport report;
         office::sheet::CopyReport copyReport;
+        NewerFunctions newer;
         bool ok = office::sheet::saveXlsx(*book, snapshot->changes, &xlsx, &message, &report);
         if (ok) {
             // (what is written is the workbook as a save would write it, read back: the edits are in it, and the writers read one kind of model)
@@ -165,6 +219,7 @@ void CrunchWindow::findCopyLosses(bool xls, const CompatDone &done)
         QString message;
         office::sheet::SaveReport report;
         office::sheet::CopyReport copyReport;
+        NewerFunctions newer;
         bool ok = office::sheet::saveXlsx(*book, snapshot->changes, &xlsx, &message, &report, cancel.get());
         if (ok) {
             office::Package package;
@@ -174,12 +229,14 @@ void CrunchWindow::findCopyLosses(bool xls, const CompatDone &done)
             ok = package.readLazy(xlsx, &message) && made.open(package, &message);
             if (ok) ok = xls ? office::sheet::saveXls(made, &copy, &copyReport, &message, stopped) : office::sheet::saveOds(made, &copy, &copyReport, &message, stopped);
             if (ok) addOldKeptLosses(*book, &copyReport, xls);
+            if (ok) newer = newerFunctionsIn(made, stopped);
         }
-        QMetaObject::invokeMethod(qApp, [self, ok, message, copyReport, done, cancel, naturalSortUsed] {
+        QMetaObject::invokeMethod(qApp, [self, ok, message, copyReport, newer, done, cancel, naturalSortUsed] {
             if (!self || cancel->load()) return;   // (a check that was stopped has no answer to give)
             self->setStatus(tr("Ready"));
             if (!ok) return done(CompatAnswer::failed(message));
             QStringList lost = copyReport.notKept;
+            if (newer.formulas > 0) lost << newerFunctionsLine(newer);
             if (naturalSortUsed) lost << tr("The sort choice \"Numbers in text count by value\": the cells stay in the order they were sorted into, but the file does not remember the choice, so the next Sort starts without it.");
             for (const QString &what : std::as_const(copyReport.trimmed)) lost << tr("Cut or changed to fit: %1").arg(what);
             CompatAnswer answer(lost);

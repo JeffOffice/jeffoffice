@@ -338,6 +338,52 @@ private Q_SLOTS:
         }
     }
 
+    // Check Compatibility names the newer functions the workbook calls (those the file format added after its first edition), for an .xls and an .ods file, once each and with how many formulas call
+    // them; a function every edition has, and the name of one inside a text, is not named.
+    void checkCompatibilityNamesTheNewerFunctions()
+    {
+        const QString cells = QStringLiteral("<row r=\"1\"><c r=\"A1\"><f>_xlfn.XLOOKUP(2,B1:B2,C1:C2)</f><v>3</v></c><c r=\"B1\"><v>2</v></c><c r=\"C1\"><v>3</v></c></row>"
+                                             "<row r=\"2\"><c r=\"A2\"><f>_xlfn.XLOOKUP(2,B1:B2,C1:C2)+_xlfn.STDEV.S(B1:C1)</f><v>3</v></c><c r=\"B2\"><v>2</v></c><c r=\"C2\"><v>4</v></c></row>"
+                                             "<row r=\"3\"><c r=\"A3\"><f>SUM(B1:B2)&amp;\"XLOOKUP(\"</f><v>4</v></c></row>");
+        for (const int kind : {0, 1}) {
+            Win o;
+            QVERIFY(o.open(buildXlsx({worksheet(cells)}), QStringLiteral("newer.xlsx")));
+            o.w.checkCompatibility(kind);
+            QVERIFY(spin([&] { return !o.told.isEmpty(); }));
+            const QString said = o.told.last();
+            QVERIFY2(said.contains(QLatin1String("XLOOKUP")) && said.contains(QLatin1String("STDEV.S")), qPrintable(said));
+            QVERIFY2(!said.contains(QLatin1String("SUM")), qPrintable(said));
+            QVERIFY(!o.w.isModified());
+        }
+        {
+            Win o;
+            QVERIFY(o.open(buildXlsx({worksheet(QStringLiteral("<row r=\"1\"><c r=\"A1\"><f>SUM(B1:B2)&amp;\"XLOOKUP(\"</f><v>0</v></c></row>"))}), QStringLiteral("plain.xlsx")));
+            o.w.checkCompatibility(1);
+            QVERIFY(spin([&] { return !o.told.isEmpty(); }));
+            QVERIFY2(!o.told.last().contains(QLatin1String("unctions")), qPrintable(o.told.last()));
+        }
+    }
+
+    // Check Compatibility for an .ods file names the slicers and timelines a workbook has, which the file does not hold.
+    void checkCompatibilityNamesSlicersForAnOdsFile()
+    {
+        QByteArray book = buildXlsx({worksheet(QStringLiteral("<row r=\"1\"><c r=\"A1\"><v>1</v></c></row>"))});
+        ExtraPart slicer;
+        slicer.name = QStringLiteral("xl/slicers/slicer1.xml");
+        slicer.data = "<slicers xmlns=\"http://schemas.microsoft.com/office/spreadsheetml/2009/9/main\"/>";
+        slicer.contentType = QStringLiteral("application/vnd.ms-excel.slicer+xml");
+        slicer.sheet = 0;
+        slicer.relId = QStringLiteral("rIdSl1");
+        slicer.relType = QStringLiteral("slicer");
+        slicer.relTarget = QStringLiteral("../slicers/slicer1.xml");
+        book = withParts(book, {slicer});
+        Win o;
+        QVERIFY(o.open(book, QStringLiteral("slicer.xlsx")));
+        o.w.checkCompatibility(1);
+        QVERIFY(spin([&] { return !o.told.isEmpty(); }));
+        QVERIFY2(o.told.last().contains(QLatin1String("slicers")), qPrintable(o.told.last()));
+    }
+
     // What the file cannot hold is said before it is written; Cancel writes nothing, and "save as .xlsx" asks for that name instead.
     void thePersonIsToldWhatTheFileCannotHold()
     {

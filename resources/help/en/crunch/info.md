@@ -49,7 +49,8 @@ Click **Inspect Workbook** before you send a workbook to someone. It lists what 
 - **Notes** are notes that people left on cells. **Remove All** takes them off.
 - **Document properties and personal information** are the author, the person who last saved it, the company, and the manager. **Remove All** clears them.
 - **Hidden sheets** are sheets that do not show as tabs. **Show All** shows them, so you can see what they hold, and delete the ones you don't want.
-- **Hidden rows and columns** are lines you hid by hand. Rows hidden by a filter are not counted here, and the line says how many there are: clear the filter to show them. **Show All** shows the rest, so you can see what they hold.
+- **Hidden rows and columns** are lines you hid by hand. Rows hidden by a filter are not counted here. **Show All** shows the rest, so you can see what they hold.
+- **Rows hidden by a filter** are the rows a filter on a sheet or in a table hides. **Show All** takes the conditions off those filters, so every row shows. The filter and its buttons stay, and Undo hides the rows again.
 - **Hidden names** are names that are set to be hidden, so lists of names do not offer them. **Show All** shows them all in one step, which you can undo, so you can see what they stand for. They stay in the workbook, because a formula may read one.
 - **Hidden objects** are charts, pictures, shapes, and text boxes that are set to be hidden, so they do not show or print. **Remove All** takes them out of the file when you save, with the pictures and chart data only they used. This can't be undone. That includes a hidden shape inside a group that shows. If a line under the count says some drawings are too big to check all the way through, or that shapes of an older kind can't be read, the count is not complete, and the row says "Not fully checked" instead of "None found".
 - **Headers and footers** are the text printed at the top and the bottom of every page. **Remove All** clears them on every sheet.
@@ -66,4 +67,4 @@ Pick **.csv** in **Check Compatibility** to see what a .csv file would leave out
 
 ## Check Compatibility
 
-Click **Check Compatibility**, then pick **.xls**, **.ods**, or **.csv** to see what that kind of file would not hold. It lists the parts of the workbook that would be left out or cut to fit, such as charts, notes, or rows past the old limit, and the choices kept in the file itself, Mark as Final and Always Open Read-Only, when they are on. It saves nothing, and your workbook stays as it is.
+Click **Check Compatibility**, then pick **.xls**, **.ods**, or **.csv** to see what that kind of file would not hold. It lists the parts of the workbook that would be left out or cut to fit, such as charts, notes, or rows past the old limit, and the choices kept in the file itself, Mark as Final and Always Open Read-Only, when they are on. It also names the newer functions your formulas use, because a program older than the function can't work it out, and the slicers and timelines that an .ods file does not hold. It saves nothing, and your workbook stays as it is.

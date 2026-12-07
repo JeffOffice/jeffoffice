@@ -872,11 +872,12 @@ private Q_SLOTS:
         QCOMPARE(item->count(), 0);
     }
 
-    // Rows a filter hides stay hidden and are not in the count of hidden rows, and the row says how many there are, so "None found" is never read as "no hidden rows".
-    void inspectSaysHowManyRowsAFilterHides()
+    // Inspect finds the rows a filter hides, apart from the rows a person hid (they are not in the count of hidden rows, which then has nothing to say about them), and Show All clears the
+    // filter's conditions, as one step of Undo for each sheet, so that every row shows. The filter's buttons stay, and Undo hides the rows again.
+    void inspectFindsAndShowsTheRowsAFilterHides()
     {
         const QString rows = QStringLiteral("<row r=\"1\"><c r=\"A1\"><v>7</v></c></row><row r=\"2\"><c r=\"A2\"><v>200</v></c></row><row r=\"3\"><c r=\"A3\"><v>2</v></c></row>"
-                                            "<row r=\"4\"><c r=\"A4\"><v>3</v></c></row>");
+                                            "<row r=\"4\"><c r=\"A4\"><v>3</v></c></row><row r=\"6\" hidden=\"1\"><c r=\"A6\"><v>9</v></c></row>");
         EditWindow e;
         QVERIFY(e.open(buildXlsx({worksheet(rows)})));
         QVERIFY(e.settle());
@@ -889,11 +890,50 @@ private Q_SLOTS:
         filter.columns.append(condition);
         QVERIFY(e.win.w.session()->setFilter(0, filter, QStringLiteral("Filtering")).ok);
         QVERIFY(e.settle());
-        const InspectItem item = inspectItemOf(e, "Hidden rows and columns");
-        QCOMPARE(item.count(), 0);   // (the filter's rows are not counted)
-        QVERIFY2(item.unread().startsWith(QLatin1String("2 row")), qPrintable(item.unread()));
-        InspectDialog box(QStringLiteral("Inspect"), {item}, nullptr);
-        QVERIFY(box.summaries().first().contains(QLatin1String("Not fully checked")));
+        const InspectItem hidden = inspectItemOf(e, "Hidden rows and columns");
+        QCOMPARE(hidden.count(), 1);   // (the row a person hid; the filter's are the next row's)
+        QVERIFY(!hidden.unread);
+        const InspectItem item = inspectItemOf(e, "Rows hidden by a filter");
+        QVERIFY(!item.title.isEmpty());
+        QCOMPARE(item.count(), 2);
+        QVERIFY(item.removable);
+        QCOMPARE(item.action, QStringLiteral("Show All"));
+        const int steps = e.win.w.undoStack()->count();
+        QCOMPARE(item.remove(), 2);
+        QVERIFY(e.settle());
+        QCOMPARE(e.win.w.undoStack()->count(), steps + 1);
+        QCOMPARE(item.count(), 0);
+        QVERIFY(e.win.w.session()->hiddenRowsIn(0, 0, 100, false).empty());
+        QCOMPARE(inspectItemOf(e, "Hidden rows and columns").count(), 1);   // (the row a person hid stays hidden)
+        QVERIFY(e.win.w.session()->filterCleared(0).ref.valid);   // (the filter stays, with no conditions)
+        e.win.w.undoStack()->undo();
+        QVERIFY(e.settle());
+        QCOMPARE(item.count(), 2);
+    }
+
+    // The rows a table's own filter hides are found and shown too.
+    void inspectFindsAndShowsTheRowsATableFilterHides()
+    {
+        const QString rows = QStringLiteral("<row r=\"1\"><c r=\"A1\" t=\"inlineStr\"><is><t>Key</t></is></c></row><row r=\"2\"><c r=\"A2\"><v>7</v></c></row><row r=\"3\"><c r=\"A3\"><v>200</v></c></row>"
+                                            "<row r=\"4\"><c r=\"A4\"><v>2</v></c></row>");
+        QByteArray book = buildXlsx({worksheet(rows)});
+        book = withTables(book, {QStringLiteral("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<table xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" id=\"1\" name=\"Keys\" displayName=\"Keys\" ref=\"A1:A4\" totalsRowShown=\"0\">"
+                                                "<autoFilter ref=\"A1:A4\"/><tableColumns count=\"1\"><tableColumn id=\"1\" name=\"Key\"/></tableColumns><tableStyleInfo name=\"TableStyleMedium2\" showRowStripes=\"1\"/></table>")});
+        EditWindow e;
+        QVERIFY(e.open(book));
+        QVERIFY(e.settle());
+        jp::office::sheet::FilterColumn condition;
+        condition.kind = jp::office::sheet::FilterColumn::Kind::Custom;
+        condition.column = 0;
+        condition.conditions.append({jp::office::sheet::FilterColumn::Op::Greater, QStringLiteral("100")});
+        QVERIFY(e.win.w.session()->setFilter(0, e.win.w.session()->filterWith(0, 0, condition, 0), QStringLiteral("Filtering"), 0).ok);
+        QVERIFY(e.settle());
+        const InspectItem item = inspectItemOf(e, "Rows hidden by a filter");
+        QCOMPARE(item.count(), 2);
+        QCOMPARE(item.remove(), 2);
+        QVERIFY(e.settle());
+        QCOMPARE(item.count(), 0);
+        QVERIFY(e.win.w.session()->hiddenRowsIn(0, 0, 100, true).empty());
     }
 
     // Show All on the names a file hides is one step of Undo for all of them, however many (5,000 here), and each is shown after it and hidden again by that one step.
