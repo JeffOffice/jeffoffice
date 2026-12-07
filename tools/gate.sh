@@ -11,7 +11,7 @@ cd "$W" || exit 1
 PAR=${JO_GATE_JOBS:-16}
 # (parts of each app-check suite: JO_GATE_SHARDS for all of them, or by the suite: so that no one function of a part runs long; measured Nov 27, one part of four took up to 155 s in crunchchecks)
 shards_of() { if [ -n "${JO_GATE_SHARDS:-}" ]; then echo "$JO_GATE_SHARDS"; else case $1 in crunchchecks) echo 8;; writechecks) echo 6;; *) echo 5;; esac; fi; }
-LONG="everyCommandOnABlankDocument everyCommandOnADocumentFromAFile commandsNeverRun"
+LONG="everyCommandOnABlankDocument everyCommandOnADocumentFromAFile commandsNeverRun screenReaderNames"
 # Longest first, so the last ones to start are the short ones.
 SUITES="crunchchecks writechecks crunchtests writetests officetests pubchecks deckchecks sheettests flowtests jdtests jptests odttests wmltests writefieldtests writefiletests writehometests writerepeattests writeinfotests writeinserttests writemailtests writeodttests writerefstests writereviewtests writelangdetecttests writetabs2tests writedrawtests writetailtests writesecmovetests exittests"
 # (only the suites this tree has: a suite a later branch adds is skipped on trees without it)

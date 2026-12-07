@@ -41,7 +41,7 @@ for A in "$@"; do N=${A%%:*}; [ -x "build/$N$ext" ] || { echo "ci_tests.sh: buil
 [ "$missing" -eq 0 ] || exit 2
 jobs=$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 2)
 split=${CI_SPLIT:-1}
-LONG="everyCommandOnABlankDocument everyCommandOnADocumentFromAFile commandsNeverRun"
+LONG="everyCommandOnABlankDocument everyCommandOnADocumentFromAFile commandsNeverRun screenReaderNames"
 
 # The parts: one line each, "<part> <program> <shard or -> <arguments...>".
 parts=$(mktemp)

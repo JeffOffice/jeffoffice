@@ -1,0 +1,153 @@
+// Screen reader basics, shared by the window tests of every app: finds the controls of a window or dialog that a screen reader would meet with no meaningful name.
+// A control counts as named when the accessible interface Qt gives it (what the screen reader reads) has a name that is not empty, not only punctuation, and not an internal id or a file
+// name. The name comes from the control's own text, a buddy label, or an explicit accessible name.
+#pragma once
+
+#include <QAbstractButton>
+#include <QAbstractItemView>
+#include <QAbstractSlider>
+#include <QAbstractSpinBox>
+#include <QAccessible>
+#include <QAction>
+#include <QComboBox>
+#include <QGroupBox>
+#include <QLineEdit>
+#include <QMenu>
+#include <QPlainTextEdit>
+#include <QRegularExpression>
+#include <QScrollArea>
+#include <QTabWidget>
+#include <QScrollBar>
+#include <QSet>
+#include <QStackedWidget>
+#include <QStringList>
+#include <QTabBar>
+#include <QTextEdit>
+#include <QToolButton>
+#include <QWidgetAction>
+
+namespace a11y {
+
+// How many controls have been looked at (so that a check can say it was not looking at nothing).
+inline int &examined()
+{
+    static int n = 0;
+    return n;
+}
+
+inline QString stripped(QString s)
+{
+    s.remove(QLatin1Char('&'));
+    return s.trimmed();
+}
+
+// Why `name` is not a name a person could use, or empty when it is one.
+inline QString badName(const QString &raw)
+{
+    const QString name = stripped(raw);
+    if (name.isEmpty()) return QStringLiteral("no name");
+    bool letter = false;
+    for (const QChar c : name)
+        if (c.isLetterOrNumber()) letter = true;
+    if (!letter) return QStringLiteral("only symbols");
+    static const QRegularExpression id(QStringLiteral("^[a-z][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)+$|^[a-z]+[A-Z][A-Za-z0-9]*$|^[a-z]+_[a-z_0-9]+$|^[A-Za-z0-9_-]+\\.(txt|csv|pdf|png|jpe?g|gif|docx?|xlsx?|pptx?|odt|ods|odp|rtf|html?|xml|json|pub|ts|cpp|h|zip)$"));
+    if (id.match(name).hasMatch()) return QStringLiteral("an internal id or file name: ") + name;
+    return QString();
+}
+
+inline QString nameOf(QWidget *w)
+{
+    // (a combo box's interface answers with its current text whatever name it was given: the name the program gave it is what counts)
+    if (qobject_cast<QComboBox *>(w) && !w->accessibleName().isEmpty()) return w->accessibleName();
+    if (QAccessibleInterface *i = QAccessible::queryAccessibleInterface(w)) return i->text(QAccessible::Name);
+    return QString();
+}
+
+// Whether a person could see the widget when its window is shown: not hidden itself, nor under a hidden parent, except the pages of a stack or tabs (a person can turn to those).
+inline bool reachable(const QWidget *w, const QWidget *root)
+{
+    for (const QWidget *a = w; a && a != root; a = a->parentWidget()) {
+        if (a->isHidden() && !qobject_cast<const QStackedWidget *>(a->parentWidget())) return false;
+        if (a->windowType() != Qt::Widget && a != w && a != root) return false;   // (another window: audited on its own)
+    }
+    return true;
+}
+
+inline bool insideInternals(const QWidget *w, const QWidget *root)
+{
+    for (const QWidget *a = w; a && a != root; a = a->parentWidget()) {
+        if (a != w && (qobject_cast<const QAbstractSpinBox *>(a) || qobject_cast<const QComboBox *>(a) || qobject_cast<const QAbstractItemView *>(a) || qobject_cast<const QAbstractSlider *>(a) || qobject_cast<const QTabBar *>(a))) return true;
+        if (a->objectName().startsWith(QLatin1String("qt_"))) return true;
+    }
+    return false;
+}
+
+inline bool interactive(const QWidget *w)
+{
+    if (qobject_cast<const QScrollBar *>(w) || qobject_cast<const QTabWidget *>(w) || qobject_cast<const QScrollArea *>(w) || qobject_cast<const QStackedWidget *>(w)) return false;
+    // (Qt's own parts of a dialog it supplies, such as the color picker's panels: not the program's to name)
+    if (QByteArrayView(w->metaObject()->className()).startsWith("QtPrivate::")) return false;
+    if (qobject_cast<const QAbstractButton *>(w) || qobject_cast<const QComboBox *>(w) || qobject_cast<const QAbstractSpinBox *>(w) || qobject_cast<const QAbstractSlider *>(w)
+        || qobject_cast<const QAbstractItemView *>(w) || qobject_cast<const QLineEdit *>(w) || qobject_cast<const QTextEdit *>(w) || qobject_cast<const QPlainTextEdit *>(w))
+        return true;
+    if (auto *g = qobject_cast<const QGroupBox *>(w)) return g->isCheckable();
+    // a control the program paints itself: it takes the keyboard
+    return w->focusPolicy() != Qt::NoFocus && !qobject_cast<const QTabBar *>(w);
+}
+
+inline QString describe(const QString &app, const QString &where, const QWidget *w, const QWidget *root, const QString &why)
+{
+    const QPoint p = w->isWindow() ? QPoint() : w->mapTo(root, QPoint());
+    // (what a person could tell it by: the nearest parent that has a name, and its text)
+    QString near;
+    for (const QWidget *a = w->parentWidget(); a && a != root && near.size() < 60; a = a->parentWidget()) near += QString::fromLatin1(a->metaObject()->className()) + QLatin1Char('<');
+    QString text;
+    if (auto *c = qobject_cast<const QComboBox *>(w)) text = c->currentText();
+    else if (w->metaObject()->className() == QByteArrayView("QWidget")) text = QStringLiteral("%1x%2, %3 children, %4").arg(w->width()).arg(w->height()).arg(w->children().size()).arg(w->parentWidget() ? w->parentWidget()->objectName() : QString());
+    if (w->metaObject()->className() == QByteArrayView("QWidget")) {
+        QStringList props;
+        for (const QByteArray &n : w->dynamicPropertyNames()) props << QString::fromLatin1(n);
+        text += QStringLiteral(" props=%1 style=%2 tip=%3").arg(props.join(QLatin1Char(',')), w->styleSheet().left(40), w->toolTip());
+    }
+    return QStringLiteral("%1 / %2 / %3 / %4 / %5,%6 (%7) in %8 %9").arg(app, where, QString::fromLatin1(w->metaObject()->className()), w->objectName().isEmpty() ? QStringLiteral("-") : w->objectName()).arg(p.x()).arg(p.y()).arg(why, near, text);
+}
+
+// The actions of a menu (and of its submenus) that a screen reader would read with no name; menus opened from the buttons of `root` are not walked here, see unnamedMenus.
+inline void menuProblems(const QString &app, const QString &where, QMenu *menu, QStringList &out, QSet<const QMenu *> &seen, int depth = 0)
+{
+    if (!menu || depth > 8 || seen.contains(menu)) return;
+    seen.insert(menu);
+    for (QAction *a : menu->actions()) {
+        if (a->isSeparator()) continue;
+        if (auto *wa = qobject_cast<QWidgetAction *>(a); wa && wa->defaultWidget()) continue;
+        const QString why = badName(a->text());
+        if (!why.isEmpty()) out << QStringLiteral("%1 / %2 / menu action / %3 / %4 (%5)").arg(app, where, menu->objectName().isEmpty() ? QStringLiteral("-") : menu->objectName(), a->objectName().isEmpty() ? QStringLiteral("-") : a->objectName(), why);
+        if (a->menu()) menuProblems(app, where, a->menu(), out, seen, depth + 1);
+    }
+}
+
+// Every unnamed interactive control under `root` (the root's own windows apart), and every unnamed command in the menus its buttons open.
+inline QStringList unnamedIn(const QString &app, const QString &where, QWidget *root)
+{
+    QStringList out;
+    QSet<const QMenu *> seen;
+    QList<QWidget *> all = root->findChildren<QWidget *>();
+    all.prepend(root);
+    for (QWidget *w : std::as_const(all)) {
+        if (w != root && (!reachable(w, root) || insideInternals(w, root))) continue;
+        if (auto *tabs = qobject_cast<QTabBar *>(w)) {
+            for (int i = 0; i < tabs->count(); ++i)
+                if (const QString why = badName(tabs->tabText(i)); !why.isEmpty() && tabs->isTabVisible(i)) out << describe(app, where, w, root, QStringLiteral("tab %1: %2").arg(i).arg(why));
+            continue;
+        }
+        if (auto *b = qobject_cast<QToolButton *>(w)) menuProblems(app, where, b->menu(), out, seen);
+        if (auto *m = qobject_cast<QMenu *>(w); m && w != root) menuProblems(app, where, m, out, seen);
+        if (!interactive(w) || w->isWindow()) continue;
+        if (auto *line = qobject_cast<QLineEdit *>(w); line && line->isHidden()) continue;
+        ++examined();
+        if (const QString why = badName(nameOf(w)); !why.isEmpty()) out << describe(app, where, w, root, why);
+    }
+    return out;
+}
+
+} // namespace a11y

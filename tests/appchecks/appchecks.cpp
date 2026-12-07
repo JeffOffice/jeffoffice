@@ -1,5 +1,6 @@
 #include "appchecks.h"
 #include "withdialog.h"
+#include "accessiblenames.h"
 
 #include "app/filedialogs.h"
 #include "app/keymap.h"
@@ -195,8 +196,10 @@ bool Watch::eventFilter(QObject *o, QEvent *e)
     said << words;
     // (closed once the call that opened it is waiting on it: a person would have answered by then)
     QPointer<QWidget> guard(w);
-    QTimer::singleShot(0, this, [guard] {
+    QTimer::singleShot(0, this, [this, guard] {
         if (!guard) return;
+        // (after the program's own filters have had the show: they name the fields)
+        if (onShown) onShown(guard.data());
         // Closed as Esc closes it: a message box answers with its button for "no" or "cancel" (it has no result of its own to give).
         if (auto *box = qobject_cast<QMessageBox *>(guard.data())) {
             QAbstractButton *no = box->escapeButton();
@@ -2057,6 +2060,129 @@ void checkRibbonContextMenu(Adapter &app)
     ribbon->contextMenu()->close();
     QVERIFY(jp::RibbonCustom::load().isEmpty());
     qInfo("ribbon menu: %s checked on %s", qPrintable(app.name), qPrintable(id));
+}
+
+// ---- screen reader names
+QStringList checkAccessibleNames(Adapter &app, int *total, int cap)
+{
+    QStringList found;
+    QSet<QString> seenLines;
+    // (as each app's main() does: the dialogs name their fields from their labels as they are shown)
+    jp::installUiPolish();
+    Watch watch;
+    std::unique_ptr<jp::AppWindow> w;
+    Pool pool(app, false);
+    QString current = QStringLiteral("window");
+    auto note = [&](const QStringList &lines) {
+        for (const QString &line : lines)
+            if (!seenLines.contains(line)) {
+                seenLines.insert(line);
+                found << line;
+            }
+    };
+    // (a dialog is looked at as it opens: its pages and buttons are made by then)
+    watch.onShown = [&](QWidget *shown) {
+        if (auto *menu = qobject_cast<QMenu *>(shown)) {
+            QStringList lines;
+            QSet<const QMenu *> seen;
+            a11y::menuProblems(app.name, current, menu, lines, seen);
+            note(lines);
+            return;
+        }
+        const QString title = QString::fromLatin1(shown->metaObject()->className()) + (shown->objectName().isEmpty() ? QString() : QLatin1Char(' ') + shown->objectName()) + QLatin1String(" \"") + shown->windowTitle() + QLatin1Char('"');
+        note(a11y::unnamedIn(app.name, QStringLiteral("dialog ") + title, shown));
+    };
+    auto auditRibbon = [&] {
+        jp::Ribbon *r = w->ribbon();
+        if (!r) return;
+        r->buildAllTabs();
+        for (int i = 0; i < r->tabCount(); ++i)
+            if (jp::RibbonTab *page = r->tabAt(i)) {
+                page->ensureBuilt();
+                note(a11y::unnamedIn(app.name, QStringLiteral("ribbon tab %1").arg(r->tabName(i)), page));
+                for (int g = 0; g < page->collapsedCount(); ++g)
+                    if (QToolButton *b = page->collapsedButton(g))
+                        if (const QString why = a11y::badName(a11y::nameOf(b)); !why.isEmpty()) note({a11y::describe(app.name, QStringLiteral("ribbon tab %1 folded group").arg(r->tabName(i)), b, page, why)});
+            }
+    };
+    QStringList ids;
+    w = pool.take();
+    if (!w) return {app.name + QLatin1String(": no window")};
+    ids = w->actionIds();
+    app.allIds = ids;
+    note(a11y::unnamedIn(app.name, QStringLiteral("window"), w.get()));
+    auditRibbon();
+    const int baseline = int(w->findChildren<QWidget *>().size());
+    const QStringList only = QString::fromLocal8Bit(qgetenv("JP_CHECKS_ONLY")).split(QLatin1Char(','), Qt::SkipEmptyParts);
+    for (const QString &id : ids) {
+        if (!ownsCommand(app, id) || app.skipped.contains(id)) continue;
+        if (!only.isEmpty() && std::none_of(only.begin(), only.end(), [&](const QString &o) { return id.startsWith(o); })) continue;
+        if (qEnvironmentVariableIsSet("JP_TEST_TRACE")) std::fprintf(stderr, "names: command %s\n", qPrintable(id));
+        bool tried = false;
+        // The window as launched, then each place a person can be in, until the command is there to run.
+        for (int k = -1; k < int(app.contexts.size()) && !tried; ++k) {
+            if (!w || !w->isVisible()) {
+                w.reset();
+                drain();
+                w = pool.take();
+                if (!w) return found;
+            } else if (app.reset) {
+                app.reset(w.get(), false);
+                app.settle(w.get());
+            } else {
+                w.reset();
+                drain();
+                w = pool.take();
+                if (!w) return found;
+            }
+            QAction *a = w->act(id);
+            if (!a) break;
+            if (app.listen) app.listen(w.get(), &watch);
+            if (app.prepare) app.prepare(w.get(), id, false);
+            if (k >= 0) app.contexts[k].enter(w.get(), false);
+            app.settle(w.get());
+            if (!a->isEnabled()) continue;
+            tried = true;
+            current = id;
+            w->raise();
+            activate(w.get());
+            drain();
+            watch.begin();
+            a->trigger();
+            drain();
+            // (a pane or a bar the command showed: the window's controls are looked at again when there are more of them than before)
+            if (w->isVisible()) {
+                const int count = int(w->findChildren<QWidget *>().size());
+                if (count != baseline) note(a11y::unnamedIn(app.name, QStringLiteral("window after a command"), w.get()));
+            }
+            watch.closeNewWindows(QApplication::topLevelWidgets());
+        }
+    }
+    w.reset();
+    drain();
+    qInfo("screen reader names: %d controls looked at", a11y::examined());
+    // The controls still to be named, from the file a person lowers as they are fixed: `app|class|object name|most that may be found` (a count that only goes down).
+    QHash<QString, int> allowed;
+    {
+        QFile file(QStringLiteral(JP_TEST_DATA "/screenreader-allow.txt"));
+        if (file.open(QIODevice::ReadOnly))
+            for (const QString &line : QString::fromUtf8(file.readAll()).split(QLatin1Char('\n'))) {
+                const QStringList f = line.trimmed().split(QLatin1Char('|'));
+                if (f.size() == 4 && !line.startsWith(QLatin1Char('#'))) allowed.insert(f.mid(0, 3).join(QLatin1Char('|')), f.at(3).toInt());
+            }
+    }
+    QStringList still;
+    QHash<QString, int> used;
+    for (const QString &line : std::as_const(found)) {
+        const QStringList f = line.split(QLatin1String(" / "));
+        const QString key = f.value(0) + QLatin1Char('|') + f.value(2) + QLatin1Char('|') + f.value(3);
+        if (allowed.contains(key) && ++used[key] <= allowed.value(key)) continue;
+        still << line;
+    }
+    found = still;
+    if (total) *total = int(found.size());
+    if (found.size() > cap) found = found.mid(0, cap);
+    return found;
 }
 
 } // namespace appchecks

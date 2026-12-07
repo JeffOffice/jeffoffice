@@ -794,6 +794,15 @@ private Q_SLOTS:
         QVERIFY2(fails.isEmpty(), qPrintable(fails.join('\n')));
     }
 
+    // Screen reader basics: every control of the window, of each ribbon tab, and of every dialog a command opens has a name a screen reader can read.
+    void screenReaderNames()
+    {
+        int total = 0;
+        const QStringList fails = checkAccessibleNames(m_app, &total);
+        qInfo("screen reader names: %d controls without a name", total);
+        QVERIFY2(fails.isEmpty(), qPrintable(QString::number(total) + QStringLiteral(" controls without a name:\n") + fails.join('\n')));
+    }
+
     // The tabs of the ribbon made as they are first shown (as the program does at its start) look and hold what they do when all are made at once.
     void ribbonTabsMadeLate()
     {

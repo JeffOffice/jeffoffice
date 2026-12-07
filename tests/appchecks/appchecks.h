@@ -60,6 +60,8 @@ public:
     QStringList said;
     // The words the program said through its own notifier (a test sets it for the window).
     QStringList told;
+    // Called for every dialog and menu as it is shown, before it is closed (the screen reader check looks at its controls then).
+    std::function<void(QWidget *)> onShown;
     bool eventFilter(QObject *o, QEvent *e) override;
 
 public Q_SLOTS:
@@ -201,6 +203,9 @@ QStringList checkTypingWithoutAClick(Adapter &app);
 // With JP_PSEUDO_LONGER=30 every text is made 30 percent longer first (a test-only translation, about what Russian needs), the window is pictured too, and text cut outside
 // the ribbon is listed; JP_RIBBON_REPORT=<file> keeps every line.
 QStringList checkRibbonLayout(Adapter &app);
+// Screen reader basics: every interactive control of the window (each ribbon tab, the status bar, the panes the commands open) and of every dialog a command opens has a meaningful accessible
+// name (tests/accessiblenames.h). Returns the controls without one, as lines app / window / class / object name / position, at most `cap` of them, and the total in `*total`.
+QStringList checkAccessibleNames(Adapter &app, int *total = nullptr, int cap = 200);
 // The window's ribbon with its tabs made as they are first shown looks and holds what it does when all are made at once (see jp::setLazyRibbonTabs).
 QStringList checkLazyRibbon(Adapter &app);
 
