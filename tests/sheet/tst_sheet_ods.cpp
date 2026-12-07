@@ -828,9 +828,10 @@ private Q_SLOTS:
         extra[QStringLiteral("Basic/script-lc.xml")] = "<x/>";
         Workbook wb = open(buildOds(contentXml(tables), QString(), QByteArray(), extra));
         const QStringList skipped = wb.skippedFeatures();
-        for (const char *what : {"charts", "form controls, freehand shapes, and callouts", "pivot tables", "macros", "conditional formats", "data validation"})
+        for (const char *what : {"charts", "form controls, freehand shapes, and callouts", "pivot tables", "macros", "conditional formats"})
             QVERIFY2(skipped.contains(QString::fromLatin1(what)), what);
         QVERIFY(!skipped.contains(QStringLiteral("comments")));   // (notes are read)
+        QVERIFY(!skipped.contains(QStringLiteral("data validation")));   // (rules are read)
         Workbook none = open(simple(table(QStringLiteral("S"), row(floatCell(1)))));
         QVERIFY(none.skippedFeatures().isEmpty());
     }
