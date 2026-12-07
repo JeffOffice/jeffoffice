@@ -1803,6 +1803,11 @@ private Q_SLOTS:
         DeckSide a;
         DeckScenarios::aLabelTheChartWouldCutIsToldBeforeItIsKept(a);
     }
+    void aLabelNewlyCutIsToldByTheLabelAndNotByTheCountInDeck()
+    {
+        DeckSide a;
+        DeckScenarios::aLabelNewlyCutIsToldByTheLabelAndNotByTheCount(a);
+    }
     void leavingTheBlockIsSaidBeforeItIsAcceptedInDeck()
     {
         DeckSide a;

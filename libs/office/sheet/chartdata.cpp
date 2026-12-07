@@ -219,7 +219,7 @@ bool readChartRef(const QString &ref, int ownSheet, const ChartCells &cells, int
 namespace {
 
 // The text of the cells a name or title reads, joined by spaces.
-bool textOf(const QString &ref, int ownSheet, const ChartCells &cells, int *budget, QString *out, int *cut = nullptr)
+bool textOf(const QString &ref, int ownSheet, const ChartCells &cells, int *budget, QString *out, QStringList *cut = nullptr)
 {
     ChartRefData d;
     if (ref.isEmpty() || !readChartRef(ref, ownSheet, cells, std::min(*budget, 256), &d)) return false;
@@ -228,7 +228,7 @@ bool textOf(const QString &ref, int ownSheet, const ChartCells &cells, int *budg
     for (const ChartPoint &p : std::as_const(d.points))
         if (!p.empty && !p.text.isEmpty()) parts << p.text;
     const QString whole = parts.join(QLatin1Char(' '));
-    if (cut && chartLabelIsCut(whole, kChartMaxLabel)) ++*cut;
+    if (cut && chartLabelIsCut(whole, kChartMaxLabel)) *cut << whole;
     *out = whole.left(kChartMaxLabel);
     return true;
 }
@@ -430,7 +430,7 @@ void moveChartRefs(Chart *chart, const QStringList &sheetNames, const std::vecto
         if (!a.title.ref.isEmpty()) a.title.ref = movedRef(a.title.ref, sheetNames, edits, ownSheet);
 }
 
-int applyChartCells(Chart *chart, int ownSheet, const ChartCells &cells, int *labelsCut)
+int applyChartCells(Chart *chart, int ownSheet, const ChartCells &cells, QStringList *labelsCut)
 {
     int budget = kMaxChartCells;
     int read = 0, position = 0, count = 0;
@@ -475,6 +475,7 @@ int applyChartCells(Chart *chart, int ownSheet, const ChartCells &cells, int *la
                 QStringList words;
                 for (const ChartPoint &p : std::as_const(d.points)) {
                     if (p.hidden && chart->plotVisibleOnly) continue;
+                    if (labelsCut && p.text.size() > kChartMaxLabel) *labelsCut << p.text;   // (a line break in these words is kept as it is)
                     words << p.text.left(kChartMaxLabel);
                 }
                 s.labelCellsText = words;
@@ -492,7 +493,7 @@ int applyChartCells(Chart *chart, int ownSheet, const ChartCells &cells, int *la
                 for (const ChartPoint &p : std::as_const(d.points)) {
                     if (p.hidden && chart->plotVisibleOnly) continue;
                     const QString word = byAxis && p.isNumber ? formatChartNumber(p.number, axis->format) : p.text;
-                    if (labelsCut && count == 1 && chartLabelIsCut(word, kChartMaxLabel)) ++*labelsCut;
+                    if (labelsCut && chartLabelIsCut(word, kChartMaxLabel)) *labelsCut << word;
                     labels << word.left(kChartMaxLabel);
                     xs.push_back(p.empty ? kNaN : p.isNumber ? p.number : kNaN);
                     if (!p.empty && !p.isNumber) allNumbers = false;

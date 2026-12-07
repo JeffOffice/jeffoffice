@@ -257,6 +257,30 @@ private Q_SLOTS:
         QVERIFY(reads);
     }
 
+    // The words the chart keeps shorter or on one line are listed as the cells are read: a series' name, the words under the points of every series (not the first alone), and the words of "value from
+    // cells" that are too long; a line break in the words of "value from cells" is kept as it is.
+    void theLabelsTheChartCutsAreListed()
+    {
+        FakeCells f = FakeCells::regional();
+        const QString longWord(kChartMaxLabel + 1, QLatin1Char('c')), longLabel(kChartMaxLabel + 1, QLatin1Char('x')), exact(kChartMaxLabel, QLatin1Char('e'));
+        f.set(0, QStringLiteral("A3"), Value::text(longWord));
+        f.set(0, QStringLiteral("C1"), Value::text(QStringLiteral("a\nb")));
+        f.set(0, QStringLiteral("E2"), Value::text(longLabel));
+        f.set(0, QStringLiteral("E3"), Value::text(QStringLiteral("x\ny")));
+        f.set(0, QStringLiteral("E4"), Value::text(exact));
+        Chart c = readIt(chartPart(QStringLiteral("barChart"), eastWest()));
+        c.plots[0].series[0].labels.cells = true;
+        c.plots[0].series[0].labelCellsRef = QStringLiteral("Sheet1!$E$2:$E$4");
+        QStringList cut;
+        QCOMPARE(applyChartCells(&c, 0, f, &cut), 2);
+        QCOMPARE(cut.count(longWord), 2);   // (the words are the first series' and the second's)
+        QCOMPARE(cut.count(QStringLiteral("a\nb")), 1);
+        QCOMPARE(cut.count(longLabel), 1);
+        QCOMPARE(cut.size(), 4);
+        QCOMPARE(c.plots[0].series[0].labelCellsText.value(0), longLabel.left(kChartMaxLabel));
+        QCOMPARE(c.plots[0].series[0].labelCellsText.value(2), exact);
+    }
+
     // Custom error bars read their amounts from the cells typed in, follow those cells, and the chart reads them.
     void customErrorBarsFollowTheirCells()
     {

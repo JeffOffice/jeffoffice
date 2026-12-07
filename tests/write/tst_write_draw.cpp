@@ -11535,6 +11535,11 @@ private Q_SLOTS:
         WriteSide a;
         WriteScenarios::aLabelTheChartWouldCutIsToldBeforeItIsKept(a);
     }
+    void aLabelNewlyCutIsToldByTheLabelAndNotByTheCountInWrite()
+    {
+        WriteSide a;
+        WriteScenarios::aLabelNewlyCutIsToldByTheLabelAndNotByTheCount(a);
+    }
     void leavingTheBlockIsSaidBeforeItIsAcceptedInWrite()
     {
         WriteSide a;

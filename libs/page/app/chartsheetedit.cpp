@@ -95,7 +95,9 @@ bool ChartSheetEdit::open(const office::Chart &chart, const QByteArray &book, QS
     m_ours = ours;
     m_marked = office::sheet::chartBookIsMarked(book);
     office::Chart probe = chart;
-    if (!putValues(probe, why, &m_cutBefore)) return false;
+    QStringList cutAtOpen;
+    if (!putValues(probe, why, &cutAtOpen)) return false;
+    for (const QString &word : std::as_const(cutAtOpen)) ++m_cutBefore[word];
     m_chart = chart;
     connect(m_pane->controller(), &crunch::SheetController::sheetShown, this, [this] { showMarks(); });
     connect(session, &crunch::EditSession::cellsMoved, this, [this] { showMarks(); });
@@ -233,15 +235,15 @@ void ChartSheetEdit::accept()
     }
     office::Chart probe = m_chart;
     QString why;
-    int cut = 0;
+    QStringList cut;
     if (!putValues(probe, &why, &cut)) {
         say(why);
         return;
     }
     // (a name, a title, or a word under the points that the cells give longer than the chart keeps, or with a line break, is told before it is accepted; the cells keep what was typed)
-    if (cut > m_cutBefore && m_cutAsked != session->undoStack()->index()) {
+    if (newlyCut(cut) && m_cutAsked != session->undoStack()->index()) {
         m_cutAsked = session->undoStack()->index();
-        say(tr("A name or word the chart reads from these cells is longer than %1 characters or has a line break, so the chart shows it as one line of at most %1 characters. The cells keep what you typed. Choose Done again to go on, or choose Cancel.").arg(office::kChartMaxLabel));
+        say(tr("A name or word the chart reads from these cells is longer than %1 characters or has a line break. The chart shows it as one line of at most %1 characters; the cells keep what you typed. Choose Done again to go on.").arg(office::kChartMaxLabel));
         return;
     }
     // (a chart made here that the cells no longer lay out in the block keeps its numbers, but Select Data and Swap Rows and Columns are off for it: that is told before it is accepted, with the way back)
@@ -279,7 +281,16 @@ void ChartSheetEdit::done(int result)
     QDialog::done(result);
 }
 
-bool ChartSheetEdit::putValues(office::Chart &chart, QString *why, int *labelsCut) const
+// Whether one of the labels is cut that was not cut as the sheet was opened (a label is the same label while its words are the same).
+bool ChartSheetEdit::newlyCut(const QStringList &now) const
+{
+    QHash<QString, int> left = m_cutBefore;
+    for (const QString &word : now)
+        if (--left[word] < 0) return true;
+    return false;
+}
+
+bool ChartSheetEdit::putValues(office::Chart &chart, QString *why, QStringList *labelsCut) const
 {
     const crunch::EditSession *s = m_pane->session();
     const auto *calc = s ? s->calculation() : nullptr;

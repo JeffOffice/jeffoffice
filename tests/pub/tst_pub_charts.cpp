@@ -496,6 +496,11 @@ private Q_SLOTS:
         PubSide a;
         PubScenarios::aLabelTheChartWouldCutIsToldBeforeItIsKept(a);
     }
+    void aLabelNewlyCutIsToldByTheLabelAndNotByTheCountInPub()
+    {
+        PubSide a;
+        PubScenarios::aLabelNewlyCutIsToldByTheLabelAndNotByTheCount(a);
+    }
     void leavingTheBlockIsSaidBeforeItIsAcceptedInPub()
     {
         PubSide a;

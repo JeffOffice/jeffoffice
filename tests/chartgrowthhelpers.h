@@ -635,8 +635,8 @@ struct ChartSheetScenarios {
             type(t, 1, 0, longer);
             auto *dlg = t.dialog();
             dlg->accept();
-            QVERIFY(dlg->isVisible());
-            QVERIFY2(dlg->notice().contains(QStringLiteral("longer than 256 characters")), qPrintable(dlg->notice()));
+            QTRY_VERIFY(dlg->isVisible());
+            QTRY_VERIFY2(dlg->notice().contains(QStringLiteral("longer than 256 characters")), qPrintable(dlg->notice()));
             QCOMPARE(a.steps(), steps);
         });
         QVERIFY(a.steps() > steps);
@@ -648,8 +648,8 @@ struct ChartSheetScenarios {
             type(t, 2, 0, broken);
             auto *dlg = t.dialog();
             dlg->accept();
-            QVERIFY(dlg->isVisible());
-            QVERIFY2(dlg->notice().contains(QStringLiteral("line break")), qPrintable(dlg->notice()));
+            QTRY_VERIFY(dlg->isVisible());
+            QTRY_VERIFY2(dlg->notice().contains(QStringLiteral("line break")), qPrintable(dlg->notice()));
         });
         auto secondWord = [&a] { return chartSeriesAt(a.chart(), 0).categories.value(1); };
         QCOMPARE(secondWord(), QStringLiteral("first second"));
@@ -659,6 +659,45 @@ struct ChartSheetScenarios {
         // the words told once are not told again by a visit that changes only a number
         a.visit([](const Cells &t) { type(t, 2, 1, QStringLiteral("7")); });
         QCOMPARE(chartSeriesAt(a.chart(), 0).values.value(1), 7.0);
+    }
+
+
+    // A label is told when it is newly cut, whatever the number of cut labels is: one that was cut when the sheet was opened is not told again; shortening it while cutting another is told; a visit
+    // that changes only a number says nothing.
+    static void aLabelNewlyCutIsToldByTheLabelAndNotByTheCount(A &a)
+    {
+        firstVisit(a);
+        const QString first(300, QLatin1Char('f')), second(300, QLatin1Char('s'));
+        auto told = [&](const Cells &t) {
+            auto *dlg = t.dialog();
+            dlg->accept();
+            QTRY_VERIFY(dlg->isVisible());
+            QTRY_VERIFY2(dlg->notice().contains(QStringLiteral("longer than 256 characters")), qPrintable(dlg->notice()));
+        };
+        // one cut word, told and kept
+        a.visit([&](const Cells &t) { type(t, 1, 0, first); told(t); });
+        // the sheet opens with that word cut: another visit that changes a number says nothing, and keeps it
+        a.visit([&](const Cells &t) {
+            type(t, 2, 1, QStringLiteral("7"));
+            t.dialog()->accept();
+            QVERIFY(!t.dialog()->isVisible());   // (Done was accepted at once)
+        });
+        // that word made short and another made long in the same visit: the count of cut words is the same, the new one is told
+        const int before = a.steps();
+        a.visit([&](const Cells &t) {
+            type(t, 1, 0, QStringLiteral("short"));
+            type(t, 2, 0, second);
+            told(t);
+            QCOMPARE(a.steps(), before);
+        });
+        QCOMPARE(chartSeriesAt(a.chart(), 0).categories.value(0), QStringLiteral("short"));
+        QCOMPARE(chartSeriesAt(a.chart(), 0).categories.value(1), second.left(256));
+        // and the word kept cut is not told again by a visit that makes another one short
+        a.visit([&](const Cells &t) {
+            type(t, 1, 0, QStringLiteral("shorter"));
+            t.dialog()->accept();
+            QVERIFY(!t.dialog()->isVisible());
+        });
     }
 
     // Cancel and Esc after edits change nothing; Undo, Redo, Undo again is the same chart each time.
