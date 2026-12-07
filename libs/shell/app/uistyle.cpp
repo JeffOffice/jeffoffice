@@ -6,7 +6,19 @@
 #include "app/plaintext.h"
 #include "core/appinfo.h"
 
+#include <QAbstractButton>
+#include <QAbstractItemView>
+#include <QAbstractSlider>
+#include <QAbstractSpinBox>
+#include <QAccessible>
 #include <QApplication>
+#include <QComboBox>
+#include <QGroupBox>
+#include <QLineEdit>
+#include <QPlainTextEdit>
+#include <QScrollBar>
+#include <QStackedWidget>
+#include <QTextEdit>
 #include <QBoxLayout>
 #include <QDialog>
 #include <QEvent>
@@ -395,6 +407,84 @@ QPushButton *ButtonBox::addDestructive(const QString &text)
 bool ButtonBox::event(QEvent *e) { return QDialogButtonBox::event(e); }
 
 namespace {
+// Screen readers: what a person hears for a control is its accessible name. A field with no name of its own (no buddy, no text) is named by the label that stands for it in the dialog: the label
+// of its row in a form, else the nearest unattached label to its left on the same line or just above it, else its tooltip. A button with no text takes its tooltip.
+bool hasUsableName(QWidget *w)
+{
+    QAccessibleInterface *i = QAccessible::queryAccessibleInterface(w);
+    const QString name = i ? i->text(QAccessible::Name) : QString();
+    for (const QChar c : name)
+        if (c.isLetterOrNumber()) return true;
+    return false;
+}
+
+QString labelWords(const QLabel *label)
+{
+    QString t = label->text();
+    t.remove(QLatin1Char('&'));
+    t = t.trimmed();
+    while (t.endsWith(QLatin1Char(':'))) t.chop(1);
+    return t.trimmed();
+}
+
+bool takesName(const QWidget *w)
+{
+    if (qobject_cast<const QScrollBar *>(w)) return false;
+    return qobject_cast<const QAbstractButton *>(w) || qobject_cast<const QComboBox *>(w) || qobject_cast<const QAbstractSpinBox *>(w) || qobject_cast<const QAbstractSlider *>(w) ||
+           qobject_cast<const QAbstractItemView *>(w) || qobject_cast<const QLineEdit *>(w) || qobject_cast<const QTextEdit *>(w) || qobject_cast<const QPlainTextEdit *>(w);
+}
+
+void nameFromLabels(QWidget *dlg)
+{
+    const QList<QLabel *> labels = dlg->findChildren<QLabel *>();
+    const QList<QFormLayout *> forms = dlg->findChildren<QFormLayout *>();
+    for (QWidget *w : dlg->findChildren<QWidget *>()) {
+        if (!takesName(w) || w->objectName().startsWith(QLatin1String("qt_")) || w->isHidden() || !w->accessibleName().isEmpty()) continue;
+        // (the line edit inside a spin box or an editable combo box is named by its owner)
+        bool inner = false;
+        for (const QWidget *a = w->parentWidget(); a && a != dlg; a = a->parentWidget())
+            if (qobject_cast<const QAbstractSpinBox *>(a) || qobject_cast<const QComboBox *>(a) || qobject_cast<const QAbstractItemView *>(a)) inner = true;
+        if (inner || hasUsableName(w)) continue;
+        QString name;
+        // the label of its row in a form (the field may sit in a row layout of its own)
+        for (QFormLayout *form : forms) {
+            for (int row = 0; row < form->rowCount() && name.isEmpty(); ++row) {
+                QWidget *field = form->itemAt(row, QFormLayout::FieldRole) ? form->itemAt(row, QFormLayout::FieldRole)->widget() : nullptr;
+                if (field && (field == w || field->isAncestorOf(w)))
+                    if (auto *l = qobject_cast<QLabel *>(form->labelForField(field))) name = labelWords(l);
+            }
+            if (!name.isEmpty()) break;
+        }
+        if (name.isEmpty() && !qobject_cast<QAbstractButton *>(w)) {
+            const QRect r(w->mapTo(dlg, QPoint()), w->size());
+            int best = 1 << 30;
+            for (const QLabel *l : labels) {
+                if ((l->buddy() && l->buddy() != w && !l->buddy()->isHidden()) || l->isHidden() || l->pixmap().isNull() == false) continue;
+                const QString words = labelWords(l);
+                if (words.isEmpty()) continue;
+                const QRect lr(l->mapTo(dlg, QPoint()), l->size());
+                const bool sameLine = lr.top() < r.bottom() && lr.bottom() > r.top() && lr.right() <= r.left() + 4;
+                const bool above = lr.bottom() <= r.top() + 4 && r.top() - lr.bottom() < 40 && lr.left() < r.right() && lr.right() > r.left();
+                const int d = sameLine ? r.left() - lr.right() : above ? 1000 + r.top() - lr.bottom() : -1;
+                if (d >= 0 && d < best) {
+                    best = d;
+                    name = words;
+                }
+            }
+        }
+        if (name.isEmpty()) {
+            // a group box around the control names a lone list or field
+            if (auto *g = qobject_cast<QGroupBox *>(w->parentWidget()); g && !g->title().isEmpty() && g->findChildren<QWidget *>().size() < 6) name = g->title();
+        }
+        if (name.isEmpty())
+            if (auto *line = qobject_cast<QLineEdit *>(w)) name = line->placeholderText();
+        if (name.isEmpty()) name = w->toolTip();
+        if (!name.isEmpty()) w->setAccessibleName(name);
+    }
+}
+} // namespace
+
+namespace {
 // The program's own boxes do it by themselves; every other button box (a dialog written before the style, a Qt one) gets it when it is shown.
 class ButtonBoxFilter : public QObject {
 public:
@@ -402,7 +492,13 @@ public:
     bool eventFilter(QObject *o, QEvent *e) override
     {
         if (e->type() == QEvent::Show && o->isWidgetType()) {
+            // an icon-only button (or a box with no label) is named by its tooltip, in a dialog, a pane, or a bar of a window
+            if (auto *w = static_cast<QWidget *>(o); takesName(w) && !w->isWindow() && w->accessibleName().isEmpty() && !w->toolTip().isEmpty() && !hasUsableName(w)) w->setAccessibleName(w->toolTip());
             if (auto *box = qobject_cast<QDialogButtonBox *>(o); box && !box->property("jpButtonStyle").toBool()) arrangeButtons(box);
+            if (auto *dlg = qobject_cast<QDialog *>(o); dlg && !dlg->property("jpControlsNamed").toBool()) {
+                dlg->setProperty("jpControlsNamed", true);
+                nameFromLabels(dlg);
+            }
             if (auto *dlg = qobject_cast<QDialog *>(o); dlg && !dlg->property("jpDialogStyled").toBool() && !qobject_cast<QMessageBox *>(dlg) &&
                                                       !QByteArrayView(dlg->metaObject()->className()).startsWith("Q")) {
                 dlg->setProperty("jpDialogStyled", true);

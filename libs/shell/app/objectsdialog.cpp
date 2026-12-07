@@ -106,6 +106,7 @@ ObjectListDialog::ObjectListDialog(const ListHost &host, QWidget *parent)
     auto *v = new QVBoxLayout(this);
     m_list = new QTreeWidget(this);
     m_list->setObjectName(QStringLiteral("objectList"));
+    m_list->setAccessibleName(QCoreApplication::translate("jp::Objects", "Objects"));
     m_list->setRootIsDecorated(false);
     m_list->setColumnCount(3);
     m_list->setHeaderLabels({QCoreApplication::translate("jp::Objects", "Name"), QCoreApplication::translate("jp::Objects", "Kind"), QCoreApplication::translate("jp::Objects", "Size")});

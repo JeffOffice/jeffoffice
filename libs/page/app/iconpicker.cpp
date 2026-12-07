@@ -103,6 +103,7 @@ QStringList pickIcons(QWidget *parent)
     list->setResizeMode(QListView::Adjust);
     list->setSelectionMode(QAbstractItemView::ExtendedSelection);
     list->setObjectName(QStringLiteral("iconList"));
+    list->setAccessibleName(QCoreApplication::translate("ScreenReader", "Icons"));
     for (const auto &[name, tags] : iconCatalog()) {
         auto *it = new QListWidgetItem(icon(name), QString(), list);
         it->setData(Qt::UserRole, name);

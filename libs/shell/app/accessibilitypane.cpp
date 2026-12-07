@@ -21,6 +21,7 @@ AccessibilityPane::AccessibilityPane(QWidget *parent) : QDialog(parent, Qt::Tool
     layout->addWidget(m_summary);
     m_list = new QListWidget(this);
     m_list->setObjectName(QStringLiteral("accessList"));
+    m_list->setAccessibleName(QCoreApplication::translate("ScreenReader", "Problems"));
     m_list->setAccessibleName(tr("Problems found"));
     m_list->setWordWrap(true);
     layout->addWidget(m_list, 1);

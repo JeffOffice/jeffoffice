@@ -106,6 +106,7 @@ bool editRecipientList(QWidget *p, MergeSource &m, bool typeNew)
         for (int c = 0; c < m.fields.size(); ++c) table->setItem(r, c + 1, new QTableWidgetItem(m.rows[r].value(c)));
     }
     table->setSortingEnabled(true);
+    table->setAccessibleName(QCoreApplication::translate("Dialogs", "Mail Merge Recipients"));
     dlg.v->addWidget(table, 1);
     auto checkKey = [=] {
         const int c = keyBox->currentIndex();

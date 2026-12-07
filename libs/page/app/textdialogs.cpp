@@ -632,6 +632,7 @@ void pasteSpecialDialog(QWidget *p, Editor *ed)
     dlg.d.setObjectName(QStringLiteral("pasteSpecialDialog"));
     auto *list = new QListWidget(&dlg.d);
     list->setObjectName(QStringLiteral("pasteSpecialList"));
+    list->setAccessibleName(QCoreApplication::translate("ScreenReader", "Paste as"));
     list->addItems({QCoreApplication::translate("Dialogs", "Keep source formatting"), QCoreApplication::translate("Dialogs", "Keep text only (unformatted text)"), QCoreApplication::translate("Dialogs", "Picture (PNG)")});
     const bool cells = Editor::clipboardMayHaveCells(QApplication::clipboard()->mimeData());
     if (cells) list->addItem(QCoreApplication::translate("Dialogs", "Spreadsheet cells as a table"));

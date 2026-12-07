@@ -227,6 +227,7 @@ bool defineMultilevelPlainDialog(QWidget *parent, QVector<ListLevelLook> *levels
     d.setWindowTitle(QCoreApplication::translate("jp::ListDialogs", "Define New Multilevel List"));
     auto *list = new QListWidget(&d);
     list->setObjectName(QStringLiteral("levels"));
+    list->setAccessibleName(QCoreApplication::translate("ScreenReader", "Levels"));
     for (int i = 1; i <= 9; ++i) list->addItem(QCoreApplication::translate("jp::ListDialogs", "Level %1").arg(i));
     list->setMaximumWidth(110);
     auto *form = new QFormLayout;

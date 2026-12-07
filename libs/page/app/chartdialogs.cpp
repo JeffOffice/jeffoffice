@@ -1018,6 +1018,7 @@ FormatAxisDialog::FormatAxisDialog(const jp::office::ChartAxis &axis, const QStr
     m_logBase = new QDoubleSpinBox(this);
     m_logBase->setDecimals(0);
     m_logBase->setObjectName(QStringLiteral("axisLogBase"));
+    m_logBase->setAccessibleName(tr("Logarithmic scale, base"));
     m_logBase->setRange(2, 1000);
     m_logBase->setValue(axis.logBase >= 2 ? axis.logBase : 10);
     m_logBase->setEnabled(axis.logBase >= 2);
@@ -1046,6 +1047,7 @@ FormatAxisDialog::FormatAxisDialog(const jp::office::ChartAxis &axis, const QStr
     m_crosses->addItem(tr("At the highest value"), QStringLiteral("max"));
     m_crosses->addItem(tr("At this value:"), QStringLiteral("at"));
     m_crossAt = spin(axis.crossesAt);
+    m_crossAt->setAccessibleName(tr("The other axis crosses"));
     m_crosses->setCurrentIndex(axis.hasCrossesAt ? 3 : std::max(0, m_crosses->findData(axis.crosses)));
     m_crossAt->setEnabled(m_crosses->currentIndex() == 3);
     connect(m_crosses, &QComboBox::currentIndexChanged, m_crossAt, [this](int i) { m_crossAt->setEnabled(i == 3); });
@@ -1080,6 +1082,7 @@ FormatAxisDialog::FormatAxisDialog(const jp::office::ChartAxis &axis, const QStr
     m_rotate = new QCheckBox(tr("Turn the labels"), this);
     m_rotate->setChecked(axis.hasRotation);
     m_angle = spin(axis.labelRotation);
+    m_angle->setAccessibleName(tr("Turn the labels"));
     m_angle->setRange(-90, 90);
     m_angle->setSuffix(QString::fromUtf8("\xC2\xB0"));
     m_angle->setEnabled(axis.hasRotation);

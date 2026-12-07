@@ -129,6 +129,7 @@ bool askEquationMarkup(QWidget *parent, const QString &title, QString *linear, Q
     layout->addLayout(strip);
     auto *input = new QLineEdit(linear ? (markupOut ? office::wml::equationLineForEditing(*linear, *markupOut) : *linear) : QString(), &dlg);
     input->setObjectName(QStringLiteral("equationInput"));
+    input->setAccessibleName(QCoreApplication::translate("EquationDialog", "Equation"));
     input->setMinimumWidth(420);
     layout->addWidget(input);
     auto *drawn = new QLabel(&dlg);
