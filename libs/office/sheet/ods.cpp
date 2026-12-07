@@ -37,6 +37,8 @@ namespace jp::office::sheet {
 
 namespace {
 
+// The most pivot tables of a document that are counted for the notice of what is not kept (workbooks have a handful: this is over a thousand times that).
+constexpr qint64 kMaxPivotsCounted = 10000;
 constexpr QLatin1String NS_JO("urn:jeffoffice:odf-extension");
 constexpr QLatin1String NS_JO_OLD("urn:jeffoffice:names:extension:1.0");   // (the URI the charts of earlier files declared for the same prefix)
 constexpr QLatin1String NS_TABLE("urn:oasis:names:tc:opendocument:xmlns:table:1.0");
@@ -118,7 +120,8 @@ struct Found {
     qint64 oleObjectCount = 0;   // the draw:object-ole elements of the document
     QHash<QString, OdsRule> validations;   // the rules of data validation, by name (at most kMaxValidations)
     qint64 validationsOver = 0;           // the rules past that
-    bool charts = false, oleObjects = false, drawings = false, comments = false, pivots = false, macros = false, conditional = false, styleMaps = false, validation = false, hyperlinks = false;
+    qint64 pivotCount = 0;   // the data-pilot-table elements of the document, counted to kMaxPivotsCounted (real workbooks have a handful)
+    bool charts = false, oleObjects = false, drawings = false, comments = false, macros = false, conditional = false, styleMaps = false, validation = false, hyperlinks = false;
     QString nullDate = QStringLiteral("1899-12-30");
     bool iterate = false;
     int iterateCount = 100;
@@ -309,8 +312,8 @@ private:
             m_messageText.clear();
             m_messageParagraphs = 0;
             m_messageParagraph = 0;
-        } else if (name == QLatin1String("data-pilot-table") || name == QLatin1String("data-pilot-tables")) {
-            m_f.pivots = true;
+        } else if (name == QLatin1String("data-pilot-table")) {
+            if (m_f.pivotCount < kMaxPivotsCounted) ++m_f.pivotCount;
         } else if (name == QLatin1String("conditional-format") || name == QLatin1String("conditional-formats")) {
             m_f.conditional = true;
         }
@@ -804,12 +807,12 @@ bool skeletonOf(const QByteArray &data, QByteArrayView rootTag, const QVector<Ra
                     // (the drawing elements that are read are not marked: they are read with the sheet; the others are said to be left out, as the other things are)
                     {"<text:a ", "<text:a/>", declares("text", NS_TEXT), false},
                     {"<office:annotation", "<office:annotation/>", declares("office", NS_OFFICE), false},
-                    {"<table:data-pilot-table", "<table:data-pilot-table/>", true, false},
                     {"<table:content-validation", "<table:content-validation/>", true, false},
                     {"<table:conditional-format", "<table:conditional-format/>", true, false},
                     {"<calcext:conditional-format", "<calcext:conditional-format/>", declares("calcext", NS_CALCEXT), false}};
     const QByteArrayView view(data);
     qsizetype pos = 0;
+    qint64 pivotsSeen = 0;
     out->reserve(data.size() / 16 + 1024);
     for (const Range &r : ranges) {
         out->append(data.constData() + pos, r.from - pos);
@@ -821,6 +824,14 @@ bool skeletonOf(const QByteArray &data, QByteArrayView rootTag, const QVector<Ra
             if (names >= 0) {
                 const qsizetype endNames = inside.indexOf(QByteArrayView("</table:named-expressions>"), names);
                 if (endNames >= 0) out->append(inside.constData() + names, endNames + qsizetype(qstrlen("</table:named-expressions>")) - names);
+            }
+            // (each pivot table is counted, to the most the count goes to: the first pass counts the elements it is given)
+            for (qsizetype at = 0; pivotsSeen < kMaxPivotsCounted && (at = inside.indexOf(QByteArrayView("<table:data-pilot-table"), at)) >= 0;) {
+                at += qsizetype(qstrlen("<table:data-pilot-table"));
+                if (at < inside.size() && (inside[at] == ' ' || inside[at] == '>' || inside[at] == '/' || inside[at] == '\t' || inside[at] == '\n' || inside[at] == '\r')) {
+                    out->append("<table:data-pilot-table/>");
+                    ++pivotsSeen;
+                }
             }
             for (Mark &m : marks)
                 if (m.usable && !m.seen && inside.indexOf(QByteArrayView(m.needle)) >= 0) {
@@ -1280,7 +1291,11 @@ std::shared_ptr<const OdsBook> OdsBook::open(const QByteArray &file, bool flat, 
     // (the binary objects kept are counted against the draw:object-ole elements the document has: like for like)
     if ((m.found.charts && !m.chartDocuments && keptObjects == 0) || (m.found.oleObjects && keptBinary < m.found.oleObjectCount)) book->m_skipped << QCoreApplication::translate("jp::office::sheet::Ods", "charts");
     if (m.found.drawings) book->m_skipped << QCoreApplication::translate("jp::office::sheet::Ods", "form controls, freehand shapes, and callouts");
-    if (m.found.pivots) book->m_skipped << QCoreApplication::translate("jp::office::sheet::Ods", "pivot tables");
+    if (m.found.pivotCount > 0) {
+        // (none is kept yet: the cells each shows are ordinary cells of the sheet, and are read as they are)
+        if (m.found.pivotCount >= kMaxPivotsCounted) book->m_skipped << QCoreApplication::translate("jp::office::sheet::Ods", "pivot tables (the file has more than %1; they are not kept, and the cells they show stay as ordinary cells)").arg(kMaxPivotsCounted - 1);
+        else book->m_skipped << QCoreApplication::translate("jp::office::sheet::Ods", "pivot tables (the file has %1; they are not kept, and the cells they show stay as ordinary cells)").arg(m.found.pivotCount);
+    }
     if (m.found.hyperlinks) book->m_skipped << QCoreApplication::translate("jp::office::sheet::Ods", "hyperlinks");
     if (m.found.macros) book->m_skipped << QCoreApplication::translate("jp::office::sheet::Ods", "macros");
     // (the form on the cell styles is the older one: it is read only where the file has no other, and a file written by the other program has both)
