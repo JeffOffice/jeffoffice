@@ -145,6 +145,10 @@ void setSpellAsYouType(bool on)
     Q_EMIT SpellSettingNotifier::get().changed(on);
 }
 
+bool detectLanguageAsYouType() { return Settings::get().value(QStringLiteral("proof/detectLanguage"), true).toBool(); }
+
+void setDetectLanguageAsYouType(bool on) { Settings::get().setValue(QStringLiteral("proof/detectLanguage"), on); }
+
 bool miniToolbarOnSelection() { return Settings::get().value(QStringLiteral("ui/miniToolbarOnSelection"), true).toBool(); }
 
 void setMiniToolbarOnSelection(bool on)

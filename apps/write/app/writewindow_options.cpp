@@ -88,7 +88,7 @@ QVector<OptionsPage> WriteWindow::optionsPages()
         QCheckBox *wholeWord = nullptr, *smartParagraph = nullptr;
         PasteDefaultsSection *pasteDefaults = nullptr;
         QComboBox *pasteLists = nullptr, *pasteCells = nullptr;
-        QCheckBox *ctrlLinks = nullptr, *dragText = nullptr, *replaces = nullptr, *insertKey = nullptr, *privacy = nullptr, *smart = nullptr, *embedFonts = nullptr;
+        QCheckBox *ctrlLinks = nullptr, *dragText = nullptr, *replaces = nullptr, *insertKey = nullptr, *privacy = nullptr, *smart = nullptr, *embedFonts = nullptr, *detectLanguage = nullptr;
     };
     auto f = std::make_shared<Fields>();
     QVector<OptionsPage> pages;
@@ -221,6 +221,15 @@ QVector<OptionsPage> WriteWindow::optionsPages()
         f->smart->setObjectName(QStringLiteral("smartCutPaste"));
         f->smart->setChecked(Settings::get().value(QStringLiteral("edit/smartCutPaste"), true).toBool());
         form->addRow(f->smart);
+        f->detectLanguage = new QCheckBox(QCoreApplication::translate("Dialogs", "Detect the language as you type"), page);
+        f->detectLanguage->setObjectName(QStringLiteral("detectLanguage"));
+        const QString detectAbout = QCoreApplication::translate("Dialogs", "When a paragraph you type is in another language than the document's, it is marked as that language, so its spelling is checked in it. "
+                                                                           "Undo takes the mark back. Paragraphs that already have a language are left alone, and nothing is marked while changes are tracked.");
+        f->detectLanguage->setToolTip(jp::plainToolTip(detectAbout));
+        f->detectLanguage->setWhatsThis(jp::plainToolTip(detectAbout));
+        f->detectLanguage->setAccessibleDescription(detectAbout);
+        f->detectLanguage->setChecked(detectLanguageAsYouType());
+        form->addRow(f->detectLanguage);
         form->addRow(new QLabel(QCoreApplication::translate("Dialogs", "What Paste does, by where the content came from"), page));
         f->pasteDefaults = new PasteDefaultsSection(write::PageView::pasteDefaultRows(), page);
         form->addRow(f->pasteDefaults);
@@ -246,6 +255,7 @@ QVector<OptionsPage> WriteWindow::optionsPages()
     }, [this, f] {
         Settings::get().setUnit(static_cast<Unit>(f->units->currentData().toInt()));
         Settings::get().setValue(QStringLiteral("edit/smartCutPaste"), f->smart->isChecked());
+        setDetectLanguageAsYouType(f->detectLanguage->isChecked());
         f->pasteDefaults->apply();
         Settings::get().setValue(QStringLiteral("edit/pasteDefaultLists"), f->pasteLists->currentData().toInt());
         Settings::get().setValue(QStringLiteral("edit/pasteDefaultCells"), f->pasteCells->currentData().toInt());

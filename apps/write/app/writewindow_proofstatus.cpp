@@ -4,7 +4,9 @@
 
 #include "app/grammarcheck.h"
 #include "app/pageview.h"
+#include "core/langwatch.h"
 #include "core/spellcheck.h"
+#include "app/settings.h"
 #include "core/writedoc.h"
 
 #include <QEvent>
@@ -97,6 +99,10 @@ void WriteWindow::watchProofing()
         spelling->setCounting(true);
         connect(spelling, &write::SpellCheck::countChanged, this, [this] { startProofTimer(); });
     }
+    // the language of a paragraph typed in another language than the document's (Options > Proofing's choice, not while changes are tracked or the window cannot edit)
+    m_langWatch = new write::LanguageWatch(m_doc.get(), this);
+    m_langWatch->allowed = [this] { return m_doc && detectLanguageAsYouType() && mayEdit() && !m_doc->trackChanges(); };
+    connect(m_langWatch, &write::LanguageWatch::marked, this, [this] { updateLanguage(); });
     updateProofingPause();
     if (GrammarCheck *grammar = m_view->grammar()) connect(grammar, &GrammarCheck::changed, this, [this] { startProofTimer(); });
     m_proofTimer.start();

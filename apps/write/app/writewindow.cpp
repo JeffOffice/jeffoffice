@@ -5,6 +5,7 @@
 #include "app/keymap.h"
 #include "app/ribboncustom.h"
 #include "app/writewindow.h"
+#include "core/langwatch.h"
 #include "core/pagesetup.h"
 #include "core/trackpolicy.h"
 #include "core/themeops.h"
@@ -342,6 +343,8 @@ void WriteWindow::setDocument(std::unique_ptr<write::WriteDoc> doc, const QStrin
     m_pageNumbersDoc = nullptr;
     m_split->setDocument(nullptr);
     m_view->setDocument(nullptr);
+    delete m_langWatch;   // (it looks at the story that goes)
+    m_langWatch = nullptr;
     m_doc = std::move(doc);
     m_path = path;
     if (m_repeat) m_repeat->setDocument(++m_documentCounter);

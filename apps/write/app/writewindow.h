@@ -86,6 +86,7 @@ class PageView;
 class Ruler;
 class VerticalRuler;
 class SpellPane;
+class LanguageWatch;
 class AccessPane;
 struct SheetLayout;
 struct PrintLook;
@@ -154,6 +155,7 @@ public:
     ChartDesign *chartDesign() const { return m_chartDesign; }
     ChartButtons *chartButtons() const { return m_chartButtons; }
     write::PageView *view() const { return m_view; }
+    write::LanguageWatch *languageWatch() const { return m_langWatch; }   // (for the tests)
     // Fills a menu with what a right click offers where the pointer was (or the caret): the commands for text, and for a link, a field, a note, a picture, a table, or a change under it.
     void fillContextMenu(QMenu &menu);
     // Brings the commands up to date with the selection at once (the window does it a moment after a change; a test does not wait for the moment).
@@ -764,6 +766,7 @@ private:
     QDockWidget *m_accessDock = nullptr;
     write::AccessPane *m_accessPane = nullptr;
     write::SpellPane *m_spellPane = nullptr;
+    write::LanguageWatch *m_langWatch = nullptr;   // the document's paragraphs typed in another language (owned by the window, made again for each document)
     WriteFindPane *m_find = nullptr;
     QDockWidget *m_findDock = nullptr;
     QDockWidget *m_translateDock = nullptr;

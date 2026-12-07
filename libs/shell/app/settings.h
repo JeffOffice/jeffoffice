@@ -64,6 +64,9 @@ QString openFolder();
 // the old per-app keys (JeffWrite's and JeffCrunch's) are read once, so a choice of "off" stays off.
 bool spellAsYouType();
 void setSpellAsYouType(bool on);
+// "Detect the language as you type" (JeffWrite): a paragraph typed in another language than the document's is marked as that language. One choice for every window; on unless turned off.
+bool detectLanguageAsYouType();
+void setDetectLanguageAsYouType(bool on);
 void migrateSpellSetting(QSettings &app, QSettings &suite);
 // "Show Mini Toolbar on selection": whether the small formatting bar floats by selected text (and by cells, in JeffCrunch). One choice for every app; on unless turned off.
 bool miniToolbarOnSelection();
