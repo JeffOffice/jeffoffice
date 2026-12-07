@@ -22262,7 +22262,7 @@ Desktop publishing</translation>
 <context>
     <name>WriteFindPane</name>
     <message>
-        <location filename="../apps/write/app/writefindpane.cpp" line="+672"/>
+        <location filename="../apps/write/app/writefindpane.cpp" line="+675"/>
         <source>A match longer than %1 characters was found, which is more than JeffWrite can work with at once. Nothing was changed.</source>
         <translation type="unfinished">Er is een overeenkomst gevonden die langer is dan %1 tekens, en dat is meer dan JeffWrite in één keer aankan. Er is niets gewijzigd.</translation>
     </message>
@@ -22280,7 +22280,7 @@ Desktop publishing</translation>
 <context>
     <name>WriteWindow</name>
     <message>
-        <location filename="../apps/write/app/pageview_input.cpp" line="+548"/>
+        <location filename="../apps/write/app/pageview_input.cpp" line="+555"/>
         <location line="+143"/>
         <source>The picture on the clipboard is too large to use.</source>
         <translation type="unfinished">De afbeelding op het klembord is te groot om te gebruiken.</translation>
@@ -45353,7 +45353,7 @@ Het bestand kan niet worden gelezen.</translation>
         <location line="+15"/>
         <location filename="../apps/write/app/pageview_pictures.cpp" line="+1244"/>
         <location line="+32"/>
-        <location filename="../apps/write/core/pictureops.cpp" line="+6204"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="+6214"/>
         <location filename="../apps/write/core/writedoc.cpp" line="+447"/>
         <source>%n chart(s) could not keep their workbook, so only the numbers the chart shows are kept.</source>
         <translation type="unfinished">
@@ -65670,7 +65670,7 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
 <context>
     <name>jp::WriteFindPane</name>
     <message>
-        <location filename="../apps/write/app/writefindpane.cpp" line="-456"/>
+        <location filename="../apps/write/app/writefindpane.cpp" line="-458"/>
         <source>Find what</source>
         <translation>Zoeken naar</translation>
     </message>
@@ -65831,36 +65831,36 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
     </message>
     <message>
         <location line="+3"/>
-        <location line="+138"/>
+        <location line="+139"/>
         <source>Bold</source>
         <translation type="unfinished">Vet</translation>
     </message>
     <message>
-        <location line="-138"/>
-        <location line="+139"/>
+        <location line="-139"/>
+        <location line="+140"/>
         <source>Italic</source>
         <translation type="unfinished">Cursief</translation>
     </message>
     <message>
-        <location line="-139"/>
-        <location line="+140"/>
+        <location line="-140"/>
+        <location line="+141"/>
         <source>Underline</source>
         <translation>Onderstrepen</translation>
     </message>
     <message>
-        <location line="-139"/>
-        <location line="+140"/>
+        <location line="-140"/>
+        <location line="+141"/>
         <source>Strikethrough</source>
         <translation type="unfinished">Doorhalen</translation>
     </message>
     <message>
-        <location line="-140"/>
-        <location line="+141"/>
+        <location line="-141"/>
+        <location line="+142"/>
         <source>Highlighted</source>
         <translation type="unfinished">Gemarkeerd</translation>
     </message>
     <message>
-        <location line="-130"/>
+        <location line="-131"/>
         <source>Font...</source>
         <translation type="unfinished">Lettertype...</translation>
     </message>
@@ -65910,7 +65910,7 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
         <translation type="unfinished">Alles vervangen</translation>
     </message>
     <message>
-        <location line="+81"/>
+        <location line="+82"/>
         <source>Not %1</source>
         <translation type="unfinished">Niet %1</translation>
     </message>
@@ -65930,7 +65930,7 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
         <translation type="unfinished">Opmaak: %1</translation>
     </message>
     <message>
-        <location line="+369"/>
+        <location line="+370"/>
         <location line="+16"/>
         <source>Searching…</source>
         <translation type="unfinished">Zoeken…</translation>
@@ -65956,7 +65956,7 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
         <translation type="unfinished">Dit patroon vraagt te veel werk voor deze tekst, dus het zoeken is gestopt. Er is niets gewijzigd.</translation>
     </message>
     <message>
-        <location line="+73"/>
+        <location line="+81"/>
         <source>No matches</source>
         <translation type="unfinished">Geen overeenkomsten</translation>
     </message>
@@ -65976,7 +65976,52 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
         <translation type="unfinished">%1 overeenkomsten</translation>
     </message>
     <message>
-        <location line="+164"/>
+        <location line="+17"/>
+        <source>grouped shapes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>linked text boxes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>tables inside text boxes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Only the first %1 text boxes were searched.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Text in %1 was not searched.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source> and </source>
+        <translation type="unfinished"> en </translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>, and </source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+172"/>
+        <source>The words in this text box can be found but not replaced one at a time. Use Replace All.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+31"/>
+        <source>This text box can&apos;t hold that many words.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+294"/>
         <source>Found in the footer of page %1.</source>
         <translation type="unfinished">Gevonden in de voettekst van pagina %1.</translation>
     </message>
@@ -65991,12 +66036,14 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
         <translation type="unfinished">Gevonden in een noot op pagina %1.</translation>
     </message>
     <message>
-        <location line="+80"/>
+        <location line="-518"/>
+        <location line="+701"/>
+        <location line="+23"/>
         <source>Match %1 of %2</source>
         <translation type="unfinished">Overeenkomst %1 van %2</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+4"/>
         <source>JeffWrite reached the end of the document. &quot;%1&quot; was not found below.</source>
         <translation type="unfinished">JeffWrite heeft het einde van het document bereikt. &quot;%1&quot; is verderop niet gevonden.</translation>
     </message>
@@ -66011,7 +66058,9 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
         <translation type="unfinished">JeffWrite heeft het document doorzocht. &quot;%1&quot; is niet gevonden.</translation>
     </message>
     <message>
-        <location line="+68"/>
+        <location line="-564"/>
+        <location line="+35"/>
+        <location line="+614"/>
         <source>A section break, a field, or a note mark can be found but not replaced.</source>
         <translation type="unfinished">Een sectie-einde, een veld of een notemarkering kan worden gevonden, maar niet vervangen.</translation>
     </message>
@@ -66021,12 +66070,38 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
         <translation type="unfinished">Tekst in een inhoudsbeheerder die niet kan worden gewijzigd, kan worden gevonden maar niet worden vervangen.</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="-25"/>
+        <location line="+29"/>
         <source>Text that is protected can be found but not replaced.</source>
         <translation type="unfinished">Tekst die is beveiligd, kan worden gevonden maar niet worden vervangen.</translation>
     </message>
     <message>
-        <location line="+192"/>
+        <location line="-140"/>
+        <source>Found in a text box in the footer of page %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Found in a text box in the header of page %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>Found in a text box, which can&apos;t be edited here.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Found in a text box.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+72"/>
+        <source>This file is open for reading only, so nothing was changed.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+253"/>
         <source>JeffWrite made no replacements. &quot;%1&quot; was not found.</source>
         <translation type="unfinished">JeffWrite heeft niets vervangen. &quot;%1&quot; is niet gevonden.</translation>
     </message>
@@ -89732,7 +89807,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
     <message>
         <location filename="../apps/write/app/pageview_input.cpp" line="-692"/>
         <location filename="../apps/write/app/pageview_pictures.cpp" line="+18"/>
-        <location filename="../apps/write/core/pictureops.cpp" line="-3935"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="-3945"/>
         <source>That shape can&apos;t be put here.</source>
         <translation type="unfinished">Die vorm kan hier niet worden geplaatst.</translation>
     </message>
@@ -89780,15 +89855,15 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
     </message>
     <message>
         <location line="+2"/>
-        <location filename="../apps/write/core/pictureops.cpp" line="+3868"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="+3878"/>
         <source>Nothing is pasted, because a chart in this copy refers to a part that is not in the document it came from.</source>
         <translation type="unfinished">Er wordt niets geplakt, omdat een grafiek in deze kopie verwijst naar een onderdeel dat niet in het document staat waarvan het afkomstig is.</translation>
     </message>
     <message>
         <location line="+159"/>
-        <location filename="../apps/write/core/pictureops.cpp" line="-5442"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="-5452"/>
         <location line="+362"/>
-        <location line="+2066"/>
+        <location line="+2076"/>
         <location line="+1716"/>
         <location line="+162"/>
         <location line="+1703"/>
@@ -89796,26 +89871,26 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">De afbeeldingen in dit document hebben samen de maximale grootte die JeffWrite in één document toestaat. Deze afbeelding wordt daarom niet toegevoegd.</translation>
     </message>
     <message>
-        <location filename="../apps/write/core/pictureops.cpp" line="-6021"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="-6031"/>
         <location line="+388"/>
         <location line="+825"/>
-        <location line="+4072"/>
+        <location line="+4082"/>
         <location line="+215"/>
         <location line="+266"/>
         <source>A picture can&apos;t be put in a header, a footer, or a note yet.</source>
         <translation type="unfinished">Een afbeelding kan nog niet in een koptekst, voettekst of noot worden ingevoegd.</translation>
     </message>
     <message>
-        <location line="-5714"/>
+        <location line="-5724"/>
         <location line="+361"/>
         <location line="+823"/>
-        <location line="+4031"/>
+        <location line="+4041"/>
         <location line="+522"/>
         <source>A picture can&apos;t be put here, or this document holds as many pictures and drawn objects as JeffWrite can show.</source>
         <translation type="unfinished">Een afbeelding kan hier niet worden ingevoegd, of dit document bevat al zoveel afbeeldingen en getekende objecten als JeffWrite kan weergeven.</translation>
     </message>
     <message>
-        <location line="-5691"/>
+        <location line="-5701"/>
         <source>This document holds as many pictures and drawn objects as JeffWrite can show. Save it, and open it again, to change more.</source>
         <translation type="unfinished">Dit document bevat zoveel afbeeldingen en getekende objecten als JeffWrite kan weergeven. Sla het op en open het opnieuw om meer te wijzigen.</translation>
     </message>
@@ -89843,7 +89918,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">Dit tekstvak bevat meer dan tekst (een tabel, een afbeelding, een veld of een lijst), dus de woorden ervan kunnen hier niet worden bewerkt.</translation>
     </message>
     <message>
-        <location line="+3413"/>
+        <location line="+3423"/>
         <source>Nothing is pasted, because this document already holds as many charts with data as JeffWrite keeps, or a chart&apos;s data is too large.</source>
         <translation type="unfinished">Er wordt niets geplakt, omdat dit document al evenveel grafieken met gegevens bevat als JeffWrite bewaart, of omdat de gegevens van een grafiek te groot zijn.</translation>
     </message>

@@ -22220,7 +22220,7 @@ Penerbitan desktop</translation>
 <context>
     <name>WriteFindPane</name>
     <message>
-        <location filename="../apps/write/app/writefindpane.cpp" line="+672"/>
+        <location filename="../apps/write/app/writefindpane.cpp" line="+675"/>
         <source>A match longer than %1 characters was found, which is more than JeffWrite can work with at once. Nothing was changed.</source>
         <translation type="unfinished">Ditemukan kecocokan lebih panjang dari %1 karakter, yang melebihi kemampuan JeffWrite untuk diproses sekaligus. Tidak ada yang diubah.</translation>
     </message>
@@ -22238,7 +22238,7 @@ Penerbitan desktop</translation>
 <context>
     <name>WriteWindow</name>
     <message>
-        <location filename="../apps/write/app/pageview_input.cpp" line="+548"/>
+        <location filename="../apps/write/app/pageview_input.cpp" line="+555"/>
         <location line="+143"/>
         <source>The picture on the clipboard is too large to use.</source>
         <translation type="unfinished">Gambar pada papan klip terlalu besar untuk digunakan.</translation>
@@ -45281,7 +45281,7 @@ Berkas tidak dapat dibaca.</translation>
         <location line="+15"/>
         <location filename="../apps/write/app/pageview_pictures.cpp" line="+1244"/>
         <location line="+32"/>
-        <location filename="../apps/write/core/pictureops.cpp" line="+6204"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="+6214"/>
         <location filename="../apps/write/core/writedoc.cpp" line="+447"/>
         <source>%n chart(s) could not keep their workbook, so only the numbers the chart shows are kept.</source>
         <translation type="unfinished">
@@ -65575,7 +65575,7 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
 <context>
     <name>jp::WriteFindPane</name>
     <message>
-        <location filename="../apps/write/app/writefindpane.cpp" line="-456"/>
+        <location filename="../apps/write/app/writefindpane.cpp" line="-458"/>
         <source>Find what</source>
         <translation>Temukan apa</translation>
     </message>
@@ -65736,36 +65736,36 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
     </message>
     <message>
         <location line="+3"/>
-        <location line="+138"/>
+        <location line="+139"/>
         <source>Bold</source>
         <translation type="unfinished">Tebal</translation>
     </message>
     <message>
-        <location line="-138"/>
-        <location line="+139"/>
+        <location line="-139"/>
+        <location line="+140"/>
         <source>Italic</source>
         <translation type="unfinished">Miring</translation>
     </message>
     <message>
-        <location line="-139"/>
-        <location line="+140"/>
+        <location line="-140"/>
+        <location line="+141"/>
         <source>Underline</source>
         <translation>Garis Bawah</translation>
     </message>
     <message>
-        <location line="-139"/>
-        <location line="+140"/>
+        <location line="-140"/>
+        <location line="+141"/>
         <source>Strikethrough</source>
         <translation type="unfinished">Coret</translation>
     </message>
     <message>
-        <location line="-140"/>
-        <location line="+141"/>
+        <location line="-141"/>
+        <location line="+142"/>
         <source>Highlighted</source>
         <translation type="unfinished">Disorot</translation>
     </message>
     <message>
-        <location line="-130"/>
+        <location line="-131"/>
         <source>Font...</source>
         <translation type="unfinished">Font...</translation>
     </message>
@@ -65815,7 +65815,7 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
         <translation type="unfinished">Ganti Semua</translation>
     </message>
     <message>
-        <location line="+81"/>
+        <location line="+82"/>
         <source>Not %1</source>
         <translation type="unfinished">Tidak %1</translation>
     </message>
@@ -65835,7 +65835,7 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
         <translation type="unfinished">Format: %1</translation>
     </message>
     <message>
-        <location line="+369"/>
+        <location line="+370"/>
         <location line="+16"/>
         <source>Searching…</source>
         <translation type="unfinished">Mencari…</translation>
@@ -65861,7 +65861,7 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
         <translation type="unfinished">Pola itu membutuhkan terlalu banyak proses pada teks ini, sehingga pencarian dihentikan. Tidak ada yang diubah.</translation>
     </message>
     <message>
-        <location line="+73"/>
+        <location line="+81"/>
         <source>No matches</source>
         <translation type="unfinished">Tidak ada kecocokan</translation>
     </message>
@@ -65881,7 +65881,52 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
         <translation type="unfinished">%1 kecocokan</translation>
     </message>
     <message>
-        <location line="+164"/>
+        <location line="+17"/>
+        <source>grouped shapes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>linked text boxes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>tables inside text boxes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Only the first %1 text boxes were searched.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Text in %1 was not searched.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source> and </source>
+        <translation type="unfinished"> dan </translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>, and </source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+172"/>
+        <source>The words in this text box can be found but not replaced one at a time. Use Replace All.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+31"/>
+        <source>This text box can&apos;t hold that many words.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+294"/>
         <source>Found in the footer of page %1.</source>
         <translation type="unfinished">Ditemukan di footer halaman %1.</translation>
     </message>
@@ -65896,12 +65941,14 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
         <translation type="unfinished">Ditemukan di catatan pada halaman %1.</translation>
     </message>
     <message>
-        <location line="+80"/>
+        <location line="-518"/>
+        <location line="+701"/>
+        <location line="+23"/>
         <source>Match %1 of %2</source>
         <translation type="unfinished">Kecocokan %1 dari %2</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+4"/>
         <source>JeffWrite reached the end of the document. &quot;%1&quot; was not found below.</source>
         <translation type="unfinished">JeffWrite mencapai akhir dokumen. &quot;%1&quot; tidak ditemukan di bawah.</translation>
     </message>
@@ -65916,7 +65963,9 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
         <translation type="unfinished">JeffWrite selesai mencari dokumen. &quot;%1&quot; tidak ditemukan.</translation>
     </message>
     <message>
-        <location line="+68"/>
+        <location line="-564"/>
+        <location line="+35"/>
+        <location line="+614"/>
         <source>A section break, a field, or a note mark can be found but not replaced.</source>
         <translation type="unfinished">Pemisah bagian, bidang, atau tanda catatan dapat ditemukan tetapi tidak dapat diganti.</translation>
     </message>
@@ -65926,12 +65975,38 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
         <translation type="unfinished">Teks dalam kontrol konten yang tidak dapat diubah dapat ditemukan tetapi tidak dapat diganti.</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="-25"/>
+        <location line="+29"/>
         <source>Text that is protected can be found but not replaced.</source>
         <translation type="unfinished">Teks yang dilindungi dapat ditemukan tetapi tidak dapat diganti.</translation>
     </message>
     <message>
-        <location line="+192"/>
+        <location line="-140"/>
+        <source>Found in a text box in the footer of page %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Found in a text box in the header of page %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>Found in a text box, which can&apos;t be edited here.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Found in a text box.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+72"/>
+        <source>This file is open for reading only, so nothing was changed.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+253"/>
         <source>JeffWrite made no replacements. &quot;%1&quot; was not found.</source>
         <translation type="unfinished">JeffWrite tidak melakukan penggantian. &quot;%1&quot; tidak ditemukan.</translation>
     </message>
@@ -89589,7 +89664,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     <message>
         <location filename="../apps/write/app/pageview_input.cpp" line="-692"/>
         <location filename="../apps/write/app/pageview_pictures.cpp" line="+18"/>
-        <location filename="../apps/write/core/pictureops.cpp" line="-3935"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="-3945"/>
         <source>That shape can&apos;t be put here.</source>
         <translation type="unfinished">Bentuk itu tidak dapat disisipkan di sini.</translation>
     </message>
@@ -89637,15 +89712,15 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     </message>
     <message>
         <location line="+2"/>
-        <location filename="../apps/write/core/pictureops.cpp" line="+3868"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="+3878"/>
         <source>Nothing is pasted, because a chart in this copy refers to a part that is not in the document it came from.</source>
         <translation type="unfinished">Tidak ada yang ditempel, karena sebuah bagan dalam salinan ini merujuk ke bagian yang tidak ada dalam dokumen asalnya.</translation>
     </message>
     <message>
         <location line="+159"/>
-        <location filename="../apps/write/core/pictureops.cpp" line="-5442"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="-5452"/>
         <location line="+362"/>
-        <location line="+2066"/>
+        <location line="+2076"/>
         <location line="+1716"/>
         <location line="+162"/>
         <location line="+1703"/>
@@ -89653,26 +89728,26 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Gambar dalam dokumen ini jika digabungkan sudah sebesar yang dapat ditampung JeffWrite dalam satu gambar, sehingga gambar ini tidak ditambahkan.</translation>
     </message>
     <message>
-        <location filename="../apps/write/core/pictureops.cpp" line="-6021"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="-6031"/>
         <location line="+388"/>
         <location line="+825"/>
-        <location line="+4072"/>
+        <location line="+4082"/>
         <location line="+215"/>
         <location line="+266"/>
         <source>A picture can&apos;t be put in a header, a footer, or a note yet.</source>
         <translation type="unfinished">Gambar belum dapat disisipkan di header, footer, atau catatan.</translation>
     </message>
     <message>
-        <location line="-5714"/>
+        <location line="-5724"/>
         <location line="+361"/>
         <location line="+823"/>
-        <location line="+4031"/>
+        <location line="+4041"/>
         <location line="+522"/>
         <source>A picture can&apos;t be put here, or this document holds as many pictures and drawn objects as JeffWrite can show.</source>
         <translation type="unfinished">Gambar tidak dapat disisipkan di sini, atau dokumen ini sudah memuat gambar dan objek gambar sebanyak yang dapat ditampilkan JeffWrite.</translation>
     </message>
     <message>
-        <location line="-5691"/>
+        <location line="-5701"/>
         <source>This document holds as many pictures and drawn objects as JeffWrite can show. Save it, and open it again, to change more.</source>
         <translation type="unfinished">Dokumen ini memuat gambar dan objek gambar sebanyak yang dapat ditampilkan JeffWrite. Simpan, lalu buka kembali, untuk mengubah lebih banyak.</translation>
     </message>
@@ -89700,7 +89775,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Kotak teks ini berisi lebih dari sekadar kata-kata (tabel, gambar, bidang, atau daftar), sehingga kata-katanya tidak dapat diedit di sini.</translation>
     </message>
     <message>
-        <location line="+3413"/>
+        <location line="+3423"/>
         <source>Nothing is pasted, because this document already holds as many charts with data as JeffWrite keeps, or a chart&apos;s data is too large.</source>
         <translation type="unfinished">Tidak ada yang ditempel, karena dokumen ini sudah memuat sebanyak bagan berdata yang dapat disimpan JeffWrite, atau data bagan terlalu besar.</translation>
     </message>

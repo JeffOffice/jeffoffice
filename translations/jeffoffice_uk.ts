@@ -22304,7 +22304,7 @@ Desktop publishing</source>
 <context>
     <name>WriteFindPane</name>
     <message>
-        <location filename="../apps/write/app/writefindpane.cpp" line="+672"/>
+        <location filename="../apps/write/app/writefindpane.cpp" line="+675"/>
         <source>A match longer than %1 characters was found, which is more than JeffWrite can work with at once. Nothing was changed.</source>
         <translation type="unfinished">Знайдено збіг довший за %1 символів, що більше, ніж JeffWrite може обробити одразу. Нічого не змінено.</translation>
     </message>
@@ -22322,7 +22322,7 @@ Desktop publishing</source>
 <context>
     <name>WriteWindow</name>
     <message>
-        <location filename="../apps/write/app/pageview_input.cpp" line="+548"/>
+        <location filename="../apps/write/app/pageview_input.cpp" line="+555"/>
         <location line="+143"/>
         <source>The picture on the clipboard is too large to use.</source>
         <translation type="unfinished">Малюнок у буфері обміну завеликий, щоб його використати.</translation>
@@ -45425,7 +45425,7 @@ The file can&apos;t be read.</source>
         <location line="+15"/>
         <location filename="../apps/write/app/pageview_pictures.cpp" line="+1244"/>
         <location line="+32"/>
-        <location filename="../apps/write/core/pictureops.cpp" line="+6204"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="+6214"/>
         <location filename="../apps/write/core/writedoc.cpp" line="+447"/>
         <source>%n chart(s) could not keep their workbook, so only the numbers the chart shows are kept.</source>
         <translation type="unfinished">
@@ -65765,7 +65765,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
 <context>
     <name>jp::WriteFindPane</name>
     <message>
-        <location filename="../apps/write/app/writefindpane.cpp" line="-456"/>
+        <location filename="../apps/write/app/writefindpane.cpp" line="-458"/>
         <source>Find what</source>
         <translation>Знайти</translation>
     </message>
@@ -65926,36 +65926,36 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
     </message>
     <message>
         <location line="+3"/>
-        <location line="+138"/>
+        <location line="+139"/>
         <source>Bold</source>
         <translation type="unfinished">Жирний</translation>
     </message>
     <message>
-        <location line="-138"/>
-        <location line="+139"/>
+        <location line="-139"/>
+        <location line="+140"/>
         <source>Italic</source>
         <translation type="unfinished">Курсив</translation>
     </message>
     <message>
-        <location line="-139"/>
-        <location line="+140"/>
+        <location line="-140"/>
+        <location line="+141"/>
         <source>Underline</source>
         <translation>Підкреслення</translation>
     </message>
     <message>
-        <location line="-139"/>
-        <location line="+140"/>
+        <location line="-140"/>
+        <location line="+141"/>
         <source>Strikethrough</source>
         <translation type="unfinished">Закреслення</translation>
     </message>
     <message>
-        <location line="-140"/>
-        <location line="+141"/>
+        <location line="-141"/>
+        <location line="+142"/>
         <source>Highlighted</source>
         <translation type="unfinished">Виділення кольором</translation>
     </message>
     <message>
-        <location line="-130"/>
+        <location line="-131"/>
         <source>Font...</source>
         <translation type="unfinished">Шрифт...</translation>
     </message>
@@ -66005,7 +66005,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
         <translation type="unfinished">Замінити все</translation>
     </message>
     <message>
-        <location line="+81"/>
+        <location line="+82"/>
         <source>Not %1</source>
         <translation type="unfinished">Не %1</translation>
     </message>
@@ -66025,7 +66025,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
         <translation type="unfinished">Формат: %1</translation>
     </message>
     <message>
-        <location line="+369"/>
+        <location line="+370"/>
         <location line="+16"/>
         <source>Searching…</source>
         <translation type="unfinished">Пошук…</translation>
@@ -66051,7 +66051,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
         <translation type="unfinished">Для цього шаблону в цьому тексті потрібно забагато обчислень, тому пошук зупинено. Нічого не змінено.</translation>
     </message>
     <message>
-        <location line="+73"/>
+        <location line="+81"/>
         <source>No matches</source>
         <translation type="unfinished">Збігів немає</translation>
     </message>
@@ -66071,7 +66071,52 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
         <translation type="unfinished">Збігів: %1</translation>
     </message>
     <message>
-        <location line="+164"/>
+        <location line="+17"/>
+        <source>grouped shapes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>linked text boxes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>tables inside text boxes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Only the first %1 text boxes were searched.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Text in %1 was not searched.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source> and </source>
+        <translation type="unfinished"> і </translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>, and </source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+172"/>
+        <source>The words in this text box can be found but not replaced one at a time. Use Replace All.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+31"/>
+        <source>This text box can&apos;t hold that many words.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+294"/>
         <source>Found in the footer of page %1.</source>
         <translation type="unfinished">Знайдено в нижньому колонтитулі сторінки %1.</translation>
     </message>
@@ -66086,12 +66131,14 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
         <translation type="unfinished">Знайдено в примітці на сторінці %1.</translation>
     </message>
     <message>
-        <location line="+80"/>
+        <location line="-518"/>
+        <location line="+701"/>
+        <location line="+23"/>
         <source>Match %1 of %2</source>
         <translation type="unfinished">Збіг %1 з %2</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+4"/>
         <source>JeffWrite reached the end of the document. &quot;%1&quot; was not found below.</source>
         <translation type="unfinished">JeffWrite досяг кінця документа. «%1» нижче не знайдено.</translation>
     </message>
@@ -66106,7 +66153,9 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
         <translation type="unfinished">JeffWrite завершив пошук у документі. «%1» не знайдено.</translation>
     </message>
     <message>
-        <location line="+68"/>
+        <location line="-564"/>
+        <location line="+35"/>
+        <location line="+614"/>
         <source>A section break, a field, or a note mark can be found but not replaced.</source>
         <translation type="unfinished">Розрив розділу, поле або знак виноски можна знайти, але не можна замінити.</translation>
     </message>
@@ -66116,12 +66165,38 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
         <translation type="unfinished">Текст у елементі вмісту, який не можна змінювати, можна знайти, але не можна замінити.</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="-25"/>
+        <location line="+29"/>
         <source>Text that is protected can be found but not replaced.</source>
         <translation type="unfinished">Текст, який захищено, можна знайти, але не можна замінити.</translation>
     </message>
     <message>
-        <location line="+192"/>
+        <location line="-140"/>
+        <source>Found in a text box in the footer of page %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Found in a text box in the header of page %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>Found in a text box, which can&apos;t be edited here.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Found in a text box.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+72"/>
+        <source>This file is open for reading only, so nothing was changed.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+253"/>
         <source>JeffWrite made no replacements. &quot;%1&quot; was not found.</source>
         <translation type="unfinished">JeffWrite не виконав жодної заміни. «%1» не знайдено.</translation>
     </message>
@@ -89965,7 +90040,7 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location filename="../apps/write/app/pageview_input.cpp" line="-692"/>
         <location filename="../apps/write/app/pageview_pictures.cpp" line="+18"/>
-        <location filename="../apps/write/core/pictureops.cpp" line="-3935"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="-3945"/>
         <source>That shape can&apos;t be put here.</source>
         <translation type="unfinished">Цю фігуру не можна вставити сюди.</translation>
     </message>
@@ -90013,15 +90088,15 @@ The password couldn&apos;t be put on the file.</source>
     </message>
     <message>
         <location line="+2"/>
-        <location filename="../apps/write/core/pictureops.cpp" line="+3868"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="+3878"/>
         <source>Nothing is pasted, because a chart in this copy refers to a part that is not in the document it came from.</source>
         <translation type="unfinished">Нічого не вставлено, оскільки діаграма в цій копії посилається на частину, якої немає в документі, з якого її взято.</translation>
     </message>
     <message>
         <location line="+159"/>
-        <location filename="../apps/write/core/pictureops.cpp" line="-5442"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="-5452"/>
         <location line="+362"/>
-        <location line="+2066"/>
+        <location line="+2076"/>
         <location line="+1716"/>
         <location line="+162"/>
         <location line="+1703"/>
@@ -90029,26 +90104,26 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Малюнки в цьому документі разом мають такий самий розмір, як той, що JeffWrite вставляє за раз, тому цей малюнок не додано.</translation>
     </message>
     <message>
-        <location filename="../apps/write/core/pictureops.cpp" line="-6021"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="-6031"/>
         <location line="+388"/>
         <location line="+825"/>
-        <location line="+4072"/>
+        <location line="+4082"/>
         <location line="+215"/>
         <location line="+266"/>
         <source>A picture can&apos;t be put in a header, a footer, or a note yet.</source>
         <translation type="unfinished">Малюнок поки що не можна вставити в верхній колонтитул, нижній колонтитул або виноску.</translation>
     </message>
     <message>
-        <location line="-5714"/>
+        <location line="-5724"/>
         <location line="+361"/>
         <location line="+823"/>
-        <location line="+4031"/>
+        <location line="+4041"/>
         <location line="+522"/>
         <source>A picture can&apos;t be put here, or this document holds as many pictures and drawn objects as JeffWrite can show.</source>
         <translation type="unfinished">Малюнок не можна вставити сюди, оскільки цей документ містить стільки малюнків і графічних об&apos;єктів, скільки JeffWrite може показати.</translation>
     </message>
     <message>
-        <location line="-5691"/>
+        <location line="-5701"/>
         <source>This document holds as many pictures and drawn objects as JeffWrite can show. Save it, and open it again, to change more.</source>
         <translation type="unfinished">Цей документ містить стільки малюнків і графічних об&apos;єктів, скільки JeffWrite може показати. Збережіть його та відкрийте знову, щоб змінити більше.</translation>
     </message>
@@ -90076,7 +90151,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Це текстове поле містить більше, ніж слова (таблицю, малюнок, поле або список), тому його слова не можна редагувати тут.</translation>
     </message>
     <message>
-        <location line="+3030"/>
+        <location line="+3040"/>
         <location line="+85"/>
         <location line="+30"/>
         <source>This chart has parts that JeffWrite does not change, so it is kept as it is.</source>
