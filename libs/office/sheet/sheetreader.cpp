@@ -732,6 +732,7 @@ bool readWorkbookPart(QIODevice *in, const Limits &limits, WorkbookInfo *out, QS
                 rootSeen = true;
             } else if (depth == 2 && isElement(r, "workbookPr")) {
                 out->dateSystem = parseBool(attribute(r, "date1904").toString()) ? DateSystem::Date1904 : DateSystem::Date1900;
+                if (isCodeName(attribute(r, "codeName").toString())) out->codeName = attribute(r, "codeName").toString();
                 const QStringView links = attribute(r, "updateLinks");
                 out->updateLinks = links == QLatin1String("always") ? WorkbookInfo::UpdateLinks::Always : links == QLatin1String("never") ? WorkbookInfo::UpdateLinks::Never : WorkbookInfo::UpdateLinks::Ask;
             } else if (depth == 2 && isElement(r, "oleSize")) {
@@ -1985,6 +1986,7 @@ bool SheetReader::read(QIODevice *in)
                     inLinks = true;
                 } else if (isElement(r, "sheetPr")) {
                     inSheetPr = true;
+                    if (isCodeName(attribute(r, "codeName").toString())) m_sheet.codeName = attribute(r, "codeName").toString();
                     m_sheet.transitionEvaluation = parseBool(attribute(r, "transitionEvaluation").toString());
                     m_sheet.transitionEntry = parseBool(attribute(r, "transitionEntry").toString());
                 } else if (isElement(r, "pageSetup")) {
@@ -2519,7 +2521,9 @@ constexpr Theme::Color kStyleThemeOrder[kThemeColors] = {Theme::Light1, Theme::D
 
 bool Workbook::open(const Package &package, QString *error, const Limits &limits)
 {
+    const bool readOldStorages = m_readOldStorages;   // (said before the open: it is not what the open resets)
     *this = Workbook();
+    m_readOldStorages = readOldStorages;
     m_limits = limits;
     auto fail = [&](const QString &why) {
         *this = Workbook();
@@ -2551,13 +2555,16 @@ bool Workbook::open(const Package &package, QString *error, const Limits &limits
     m_package = package;
     m_mainPart = main;
     prepareSheetList();
-    for (const Relationship &rel : package.relationshipsOfType(main, QStringLiteral("/oldStorages"))) {
-        if (rel.external || !package.hasPart(rel.target)) continue;
-        // (a part past the bound is not inflated; what it holds is held to the bounds of kept content again)
-        const qint64 declared = package.partSize(rel.target);
-        if (declared < 0 || declared > ole::limits().totalBytes + kMaxMacroPartBytes) break;
-        m_oldKept = oldKeptFromBytes(package.part(rel.target), &m_oldKeptNotes);
-        break;
+    // (the macro project a copy is made through is read only by the workbook the copy step makes itself: a file a person opens that has such a part is read as any other, and the part is ignored)
+    if (m_readOldStorages) {
+        for (const Relationship &rel : package.relationshipsOfType(main, QStringLiteral("/oldStorages"))) {
+            if (rel.external || !package.hasPart(rel.target)) continue;
+            // (a part past the bound is not inflated; what it holds is held to the bounds of kept content again)
+            const qint64 declared = package.partSize(rel.target);
+            if (declared < 0 || declared > kMaxOldKeptBytes) break;
+            m_oldKept = oldKeptFromBytes(package.part(rel.target), &m_oldKeptNotes);
+            break;
+        }
     }
     const QVector<Relationship> strings = package.relationshipsOfType(main, QStringLiteral("/sharedStrings"));
     for (const Relationship &rel : strings) {
@@ -2913,6 +2920,9 @@ bool Workbook::openBinaryWith(const QByteArray &file, QString *error, const Limi
     const bool macros = holdsMacroProject([&](const QString &path) { return !container.stream(path).isEmpty(); });
     if (!openStream(stream, macros, error, limits)) return false;
     m_oldKept = keepOldStorages(container, &m_oldKeptNotes);
+    for (int c : container.entries[0].children)
+        if (isObjectStorageName(container.entries[c].name)) ++m_oldObjects;
+    settleCodeNames();
     return true;
 }
 
@@ -3045,14 +3055,16 @@ bool Workbook::openFileWith(const QString &path, QString *error, const Limits &l
         if (biffEncrypted(stream)) return openProtectedFile(path, error, limits);
         const bool macros = holdsMacroProject([&](const QString &stream) { return !jp::cfb::readStream(path, stream).isEmpty(); });
         if (!openStream(stream, macros, error, limits)) return false;
-        // (the container is read whole only when its directory names a storage that is kept)
+        // (the container is read whole only when its directory names the storage that is kept)
         const QStringList names = jp::cfb::rootNames(path);
+        m_oldObjects = int(std::count_if(names.begin(), names.end(), isObjectStorageName));
         if (std::any_of(names.begin(), names.end(), isKeptStorageName)) {
             QFile whole(path);
             QByteArray bytes;
             jp::cfb::File container;
             if (whole.open(QIODevice::ReadOnly) && (bytes = whole.readAll()).size() <= limits.fileBytes && jp::cfb::read(bytes, &container, nullptr)) m_oldKept = keepOldStorages(container, &m_oldKeptNotes);
         }
+        settleCodeNames();
         return true;
     }
     if (raw) {
@@ -3127,13 +3139,22 @@ QStringList Workbook::skippedFeatures() const
 {
     if (!m_xls) return m_foreign ? m_foreign->skipped() : m_tableNotes;
     QStringList out = m_xls->skipped();
-    // (the macros are kept as bytes unless the project is over a bound or is not the storage a copy carries; then they are said not to be)
+    // (the macros are kept as bytes unless the project is over a bound or has not the streams of a project; then they are said not to be)
     if (!m_oldKept || !m_oldKept->hasProject())
         for (QString &item : out)
-            if (item == QCoreApplication::translate("Sheet", "macros")) item = QCoreApplication::translate("Sheet", "macros (not kept: too large, or not in the form that is kept)");
-    if (m_oldKept && m_oldKept->objectCount() > 0) out << QCoreApplication::translate("Sheet", "embedded objects");
+            if (item == QCoreApplication::translate("Sheet", "macros")) item = macrosNotKeptText();
+    // (the objects are only named: their storages are not kept)
+    if (m_oldObjects > 0) out << QCoreApplication::translate("Sheet", "embedded objects");
     out << m_oldKeptNotes;
+    out.removeDuplicates();
     return out;
+}
+
+// The code names of the workbook and its sheets that a workbook read from the older form has are those of the macro project: without one that is kept they are not held (no copy writes them).
+void Workbook::settleCodeNames()
+{
+    if (m_oldKept && m_oldKept->hasProject()) return;
+    m_info.codeName.clear();
 }
 
 QStringList Workbook::changedFeatures() const { return m_foreign ? m_foreign->changed() : QStringList(); }
@@ -4426,6 +4447,7 @@ bool Workbook::readSheet(int index, Sheet *out, const std::function<bool(qint64)
     }
     if (m_xls || m_foreign) {
         const bool ok = m_xls ? m_xls->readSheet(index, m_limits, progress, out) : m_foreign->readSheet(index, m_limits, progress, stopAfterRow, screenRows, out);
+        if (m_xls && !(m_oldKept && m_oldKept->hasProject())) out->codeName.clear();
         applyPrintNames(m_info, index, out);
         out->protection.enabled = out->isProtected;   // (the older kinds of file say only whether)
         return ok;

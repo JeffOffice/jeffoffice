@@ -58,16 +58,34 @@ bool OldKept::hasProject() const
     return false;
 }
 
-int OldKept::objectCount() const
+bool isKeptStorageName(const QString &name) { return isProjectName(name); }
+
+bool isObjectStorageName(const QString &name) { return isObjectName(name); }
+
+QString macrosNotKeptText() { return QCoreApplication::translate("Sheet", "macros (they could not be kept)"); }
+
+bool isCodeName(const QString &name)
 {
-    int n = 0;
-    if (tree.entries.isEmpty()) return 0;
-    for (int c : tree.entries[0].children)
-        if (isObjectName(tree.entries[c].name)) ++n;
-    return n;
+    if (name.isEmpty() || name.size() > 31 || !name[0].isLetter()) return false;
+    for (const QChar c : name)
+        if (!c.isLetterOrNumber() && c != QLatin1Char('_')) return false;
+    return true;
 }
 
-bool isKeptStorageName(const QString &name) { return isProjectName(name) || isObjectName(name); }
+QStringList uniqueCodeNames(const QStringList &names)
+{
+    QStringList out;
+    QSet<QString> taken;
+    for (const QString &name : names) {
+        if (!isCodeName(name) || taken.contains(name.toLower())) {
+            out << QString();
+            continue;
+        }
+        taken.insert(name.toLower());
+        out << name;
+    }
+    return out;
+}
 
 std::shared_ptr<const OldKept> keepOldStorages(const File &container, QStringList *leftOut)
 {
@@ -77,25 +95,34 @@ std::shared_ptr<const OldKept> keepOldStorages(const File &container, QStringLis
     root.type = Entry::Root;
     root.name = QStringLiteral("Root Entry");
     kept->tree.entries << root;
-    ole::ObjectBudget budget;
     const qint64 mostEntries = ole::limits().packageEntries;
-    // (a name that comes twice is kept once: a file has at most one project, and an object's name is its identity)
-    QSet<QString> names;
+    bool told = false;
+    auto say = [&]() {
+        // (said once, whatever the file holds)
+        if (leftOut && !told) *leftOut << macrosNotKeptText();
+        told = true;
+    };
+    // (a name that comes twice is kept once: a file has at most one project)
+    bool seen = false;
     for (int c : container.entries[0].children) {
         const Entry &e = container.entries[c];
-        if (e.type != Entry::Storage || !isKeptStorageName(e.name)) continue;
-        if (names.contains(e.name.toLower())) continue;
-        names.insert(e.name.toLower());
-        const bool isProject = isProjectName(e.name);
+        if (e.type != Entry::Storage || !isProjectName(e.name) || seen) continue;
+        seen = true;
         qint64 entries = 0, bytes = 0;
-        measure(container, c, &entries, &bytes, mostEntries, ole::limits().totalBytes);
-        const bool fits = entries <= mostEntries && (isProject ? bytes <= kMaxMacroPartBytes : budget.fits(bytes));
-        if (!fits) {
-            // (a project left out is told by the workbook's own note of its macros: see Workbook::skippedFeatures)
-            if (leftOut && !isProject) *leftOut << QCoreApplication::translate("Sheet", "an embedded object that is too large to keep, or past the number kept");
+        measure(container, c, &entries, &bytes, mostEntries, kMaxMacroPartBytes);
+        // (a project is the streams its VBA storage has: one that has not them is not one a macro-enabled workbook could hold)
+        bool hasStreams = false;
+        for (int v : e.children) {
+            if (container.entries[v].type != Entry::Storage || container.entries[v].name.compare(QLatin1String("VBA"), Qt::CaseInsensitive) != 0) continue;
+            for (int d : container.entries[v].children) {
+                const Entry &s = container.entries[d];
+                if (s.type == Entry::Stream && !s.data.isEmpty() && (s.name.compare(QLatin1String("dir"), Qt::CaseInsensitive) == 0 || s.name.compare(QLatin1String("_VBA_PROJECT"), Qt::CaseInsensitive) == 0)) hasStreams = true;
+            }
+        }
+        if (entries > mostEntries || bytes > kMaxMacroPartBytes || !hasStreams) {
+            say();
             continue;
         }
-        if (!isProject) budget.admit(bytes);
         const int copy = copySubtree(container, c, &kept->tree);
         kept->tree.entries[0].children << copy;
     }
@@ -122,7 +149,7 @@ QByteArray oldKeptToBytes(const OldKept &kept) { return kept.isEmpty() ? QByteAr
 std::shared_ptr<const OldKept> oldKeptFromBytes(const QByteArray &bytes, QStringList *leftOut)
 {
     // (a file's own copy is held to the same bounds as any: what it holds is read again as a container, and only the storages that are kept are taken)
-    if (bytes.isEmpty() || bytes.size() > ole::limits().totalBytes + kMaxMacroPartBytes) return nullptr;
+    if (bytes.isEmpty() || bytes.size() > kMaxOldKeptBytes) return nullptr;
     File container;
     if (!jp::cfb::read(bytes, &container, nullptr)) return nullptr;
     return keepOldStorages(container, leftOut);

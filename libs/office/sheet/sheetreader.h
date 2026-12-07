@@ -189,6 +189,7 @@ struct WorkbookInfo {
     QVector<int> order;           // the places of the sheets in the order of the tabs (those deleted are not in it)
     QVector<int> fileOrder;       // the places of the sheets in the order the package's workbook part has them (what `activeTab` and the `localSheet` of the file's names count by, until a save)
     QVector<DefinedName> definedNames;
+    QString codeName;   // the name the workbook has in a macro project (workbookPr codeName); empty for none
     DateSystem dateSystem = DateSystem::Date1900;
     CalcMode calcMode = CalcMode::Auto;
     enum class UpdateLinks { Ask = 0, Always = 1, Never = 2 };
@@ -306,9 +307,12 @@ public:
     const ForeignBook *foreignBook() const { return m_foreign.get(); }
     QStringList skippedFeatures() const;
     QStringList changedFeatures() const;
-    // The macro project and the embedded objects of a workbook read from the older binary form, kept as bytes (oldkept.h); null if it had none, or if the workbook is of another kind. A workbook
-    // made from the XML form that a copy in the older form goes through has them again, from the part the copy puts them in.
+    // The macro project of a workbook read from the older binary form, kept as bytes (oldkept.h); null if it had none that is kept, or if the workbook is of another kind. A workbook made from the XML form
+    // that a copy in the older form goes through has it again, from the part the copy puts it in, when readOldStorages was called before it was opened: no other file is read for it.
     std::shared_ptr<const OldKept> oldKept() const { return m_oldKept; }
+    void readOldStorages() { m_readOldStorages = true; }
+    // Whether the older binary form the workbook was read from has embedded objects: they are not kept, only named when the person is told.
+    bool hasOldObjects() const { return m_oldObjects > 0; }
     const WorkbookInfo &info() const { return m_info; }
     const SharedStrings &sharedStrings() const { return m_shared; }
     QString sharedStringsError() const { return m_sharedError; }
@@ -587,7 +591,10 @@ private:
     Package m_package;
     std::shared_ptr<const XlsBook> m_xls;
     std::shared_ptr<const OldKept> m_oldKept;
-    QStringList m_oldKeptNotes;   // what could not be kept of them, in words
+    QStringList m_oldKeptNotes;   // what could not be kept of it, in words
+    int m_oldObjects = 0;         // the embedded objects of the older form (their storages are only counted)
+    bool m_readOldStorages = false;
+    void settleCodeNames();
     std::shared_ptr<const ForeignBook> m_foreign;
     std::shared_ptr<const Package> m_objectPackage;
     std::shared_ptr<const std::vector<std::vector<HeldObject>>> m_heldObjects;

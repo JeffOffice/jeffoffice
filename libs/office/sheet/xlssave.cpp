@@ -14,6 +14,7 @@
 #include "sheet/entry.h"
 #include "sheet/externalbooks.h"
 #include "sheet/notes.h"
+#include "sheet/oldkept.h"
 #include "sheet/oldsavecommon.h"
 #include "sheet/xlscompile.h"
 #include "sheet/xlslinkaddress.h"
@@ -268,6 +269,13 @@ private:
     oldsave::Features m_features;
     std::vector<Written> m_written;
     QHash<int, int> m_placeToWritten;
+    QSet<QString> m_codeNamesTaken;   // the code names the sheets and the workbook have been given, in capitals
+
+    bool projectKept() const
+    {
+        const auto kept = m_book.oldKept();
+        return kept && kept->hasProject();
+    }
     XlsCompileContext m_cx;
     QStringList m_trimmed;
     qint64 m_trimmedMore = 0;
@@ -1168,6 +1176,11 @@ private:
             }
             if (linksCut > 0) trim(oldsave::sheetNote(w.name, QCoreApplication::translate("Sheet", "%1 links the format cannot hold").arg(linksCut)));
         }
+        // (the name the sheet has in a macro project, when a project is kept: the sheet's alone, as the workbook's own is the workbook's)
+        if (projectKept() && isCodeName(sheet.codeName) && !m_codeNamesTaken.contains(sheet.codeName.toLower()) && sheet.codeName.compare(m_book.info().codeName, Qt::CaseInsensitive) != 0) {
+            m_codeNamesTaken.insert(sheet.codeName.toLower());
+            put(&out, 0x01BA, W().str8(sheet.codeName, 2));
+        }
         put(&out, 0x000A, W());
         if (cellsCut > 0) trim(oldsave::sheetNote(w.name, QCoreApplication::translate("Sheet", "%1 cells past row 65,536 or column IV (the format's last)").arg(cellsCut)));
         if (cellsPastCap > 0) trim(oldsave::sheetNote(w.name, QCoreApplication::translate("Sheet", "%1 cells past the limit on cells in a copy").arg(cellsPastCap)));
@@ -1502,6 +1515,11 @@ private:
                 data.append(char(((i + 1) >> 8) & 0xFF));
             }
             putRecord(&g, 0x013D, data);
+        }
+        // the macro project the workbook keeps is there (its storage is written below), and the name the workbook has in it
+        if (projectKept()) {
+            put(&g, 0x00D3, W());
+            if (isCodeName(m_book.info().codeName)) put(&g, 0x01BA, W().str8(m_book.info().codeName, 2));
         }
         put(&g, 0x009C, W().u16(0x0E));
         put(&g, 0x0019, W().u16(m_book.info().protection.lockWindows ? 1 : 0));

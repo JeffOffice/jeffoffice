@@ -31,21 +31,18 @@ QString withWorkbookEnding(const QString &chosen, bool macros)
     return chosen + QLatin1String(".xlsx");
 }
 
-// What an old workbook has that a copy in the old form (or, for the macros, a macro-enabled one) keeps as it was, and the rest of what is not read.
-static void splitCarried(const QStringList &notRead, QStringList *rest, bool *macros, bool *objects)
+// The macros of an old workbook, which a copy saved as .xls or .xlsm keeps, apart from the rest of what is not read.
+static void splitCarried(const QStringList &notRead, QStringList *rest, bool *macros)
 {
     for (const QString &item : notRead) {
         if (item == QCoreApplication::translate("Sheet", "macros")) *macros = true;
-        else if (item == QCoreApplication::translate("Sheet", "embedded objects")) *objects = true;
         else *rest << item;
     }
 }
 
-static QString carriedSentence(bool macros, bool objects)
+static QString carriedSentence()
 {
-    if (macros && objects) return QCoreApplication::translate("jp::crunch::OldFormat", "The macros and the embedded objects are kept as they are in a copy saved as .xls, and the macros in a copy saved as .xlsm, without being run or shown. A copy saved as .xlsx or .ods will not have them.");
-    if (macros) return QCoreApplication::translate("jp::crunch::OldFormat", "The macros are kept as they are in a copy saved as .xls or .xlsm, without being run. A copy saved as .xlsx or .ods will not have them.");
-    return QCoreApplication::translate("jp::crunch::OldFormat", "The embedded objects are kept as they are in a copy saved as .xls, without being shown. A copy saved in any other kind of file will not have them.");
+    return QCoreApplication::translate("jp::crunch::OldFormat", "The macros are kept in a copy saved as .xls or .xlsm, without being run or shown. A copy saved as .xlsx or .ods will not have them.");
 }
 
 QString saveAsExplanation(const QString &fileName, const QStringList &notRead)
@@ -53,10 +50,10 @@ QString saveAsExplanation(const QString &fileName, const QStringList &notRead)
     QString text = QCoreApplication::translate("jp::crunch::OldFormat", "\"%1\" is in an older file format (.xls), and this program saves workbooks as .xlsx (or, if you choose that kind of file, as an .xls or .ods copy). It will ask you for a new name to save a copy under. "
                       "The original file will not be changed.").arg(fileName);
     QStringList rest;
-    bool macros = false, objects = false;
-    splitCarried(notRead, &rest, &macros, &objects);
+    bool macros = false;
+    splitCarried(notRead, &rest, &macros);
     if (!rest.isEmpty()) text += QLatin1Char(' ') + QCoreApplication::translate("jp::crunch::OldFormat", "These parts of the file will not be in the copy: %1.").arg(rest.join(QStringLiteral(", ")));
-    if (macros || objects) text += QLatin1Char(' ') + carriedSentence(macros, objects);
+    if (macros) text += QLatin1Char(' ') + carriedSentence();
     return text;
 }
 
@@ -69,15 +66,15 @@ QString notReadNotice(const QStringList &notRead, const QStringList &changed, bo
 {
     QString text;
     QStringList rest;
-    bool macros = false, objects = false;
-    if (oldBinary) splitCarried(notRead, &rest, &macros, &objects);
-    if (!notRead.isEmpty() && !macros && !objects) {
+    bool macros = false;
+    if (oldBinary) splitCarried(notRead, &rest, &macros);
+    if (!notRead.isEmpty() && !macros) {
         text = QCoreApplication::translate("jp::crunch::OldFormat", "This workbook has parts this program doesn't read yet: %1. They are not shown, and a copy saved from here will not have them.").arg(notRead.join(QStringLiteral(", ")));
     } else if (!notRead.isEmpty()) {
-        // (an old binary workbook with a macro project or embedded objects: a copy saved as .xls keeps them, so what a copy lacks is told apart)
+        // (an old binary workbook with a macro project: a copy saved as .xls or .xlsm keeps it, so what a copy lacks is told apart)
         text = QCoreApplication::translate("jp::crunch::OldFormat", "This workbook has parts this program doesn't read yet: %1. They are not shown.").arg(notRead.join(QStringLiteral(", ")));
         if (!rest.isEmpty()) text += QLatin1Char(' ') + QCoreApplication::translate("jp::crunch::OldFormat", "A copy saved from here will not have these: %1.").arg(rest.join(QStringLiteral(", ")));
-        text += QLatin1Char(' ') + carriedSentence(macros, objects);
+        text += QLatin1Char(' ') + carriedSentence();
     }
     if (!changed.isEmpty()) text += (text.isEmpty() ? QString() : QStringLiteral(" ")) + QCoreApplication::translate("jp::crunch::OldFormat", "These had to be changed to open this workbook, and are changed in a copy saved from here: %1.").arg(changed.join(QStringLiteral(", ")));
     return text;

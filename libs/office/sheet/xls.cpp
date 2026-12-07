@@ -1,4 +1,5 @@
 #include "sheet/xls.h"
+#include "sheet/oldkept.h"
 #include "sheet/xlssalvagework.h"
 
 #include <atomic>
@@ -53,6 +54,7 @@ enum : quint16 {
     kXf = 0x00E0,
     kStyle = 0x0293,
     kProtect = 0x0012,
+    kCodeName = 0x01BA,     // the name the workbook (in the globals) or the sheet has in a macro project
     kXf3 = 0x0243,
     kXf4 = 0x0443,
     kPalette = 0x0092,
@@ -459,6 +461,13 @@ public:
                 break;
             }
             case kUncalced: m_uncalced = true; break;
+            case kCodeName:
+                if (m_biff >= 8 && m_codeName.isEmpty()) {
+                    Bytes b(m_d, r.pos, r.pos + r.len);
+                    const QString name = readString(b, 2);
+                    if (!b.bad() && isCodeName(name)) m_codeName = name;
+                }
+                break;
             case kIterations: {
                 Bytes b(m_d, r.pos, r.pos + r.len);
                 m_iterateCount = std::clamp<int>(b.u16(), 1, 32767);
@@ -560,6 +569,7 @@ private:
     int m_biff = 8;
     int m_codepage = 1252;
     bool m_date1904 = false;
+    QString m_codeName;   // the workbook's name in a macro project
     bool m_uncalced = false;
     bool m_sheetCalcSeen = false, m_sheetIterSeen = false;
     bool m_sheetRoundsSeen[3] = {false, false, false};
@@ -1206,6 +1216,7 @@ private:
         }
         info->sheets = m_sheets;
         info->dateSystem = m_date1904 ? DateSystem::Date1904 : DateSystem::Date1900;
+        info->codeName = m_codeName;
         info->calcMode = m_calcMode;
         info->calcUnfinished = m_uncalced;
         info->iterate = m_iterate;
@@ -2288,6 +2299,17 @@ private:
                 m_format.summaryRight = v & 0x80;
             }
             readXlsPrintRecord(r.id, m_d, r.pos, r.len, m_b8, [this](const char *p, int n) { return text(p, n); }, &m_s.page);   // (and the page's fit to pages)
+            return true;
+        }
+        case kCodeName: {
+            if (!m_b8 || !m_s.codeName.isEmpty()) return true;
+            const int n = b.u16();
+            const bool high = b.u8() & 1;
+            const char *p = b.take(qint64(n) * (high ? 2 : 1));
+            if (!b.bad() && p) {
+                const QString name = high ? QString::fromUtf16(reinterpret_cast<const char16_t *>(p), n) : QString::fromLatin1(p, n);
+                if (isCodeName(name)) m_s.codeName = name;
+            }
             return true;
         }
         case kProtect: {

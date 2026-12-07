@@ -1482,6 +1482,7 @@ bool patchDefinedNames(const QByteArray &xml, const std::vector<NameChange> &cha
             continue;
         }
         if (!found) {
+            if (c.text.isEmpty()) continue;   // (a name that stands for nothing is not written: the format refuses it)
             added += nameElement(p, c, idOf(c.place));
             ++addedCount;
             continue;
@@ -1501,7 +1502,7 @@ bool patchDefinedNames(const QByteArray &xml, const std::vector<NameChange> &cha
             else dropAttribute(&tag, "hidden");
         }
         const QString haveText = found->selfClosing ? QString() : xmlscan::unescape(QByteArrayView(xml).sliced(found->tagEnd, found->textEnd - found->tagEnd));
-        const bool textChanges = haveText != c.text;
+        const bool textChanges = !c.text.isEmpty() && haveText != c.text;   // (never to nothing: the format refuses a name with no formula)
         if (tag == was && !textChanges) continue;
         if (found->selfClosing) {
             if (!textChanges) {

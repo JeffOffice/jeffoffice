@@ -1798,6 +1798,7 @@ struct Sheet {
     SheetView view;
     PageSetup page;                   // how it prints: the paper, margins, header and footer, breaks, and the print area and titles (see sheet/pagesetup.h)
     ColorSpec tabColor;               // the color of the sheet's tab
+    QString codeName;                 // the name the sheet has in a macro project (sheetPr codeName; empty for none): kept so that the project's code is still attached to it
     bool transitionEvaluation = false; // sheetPr transitionEvaluation (the old rules of formula evaluation: see EvalContext::transition)
     bool transitionEntry = false;      // sheetPr transitionEntry (kept; no behavior)
     bool isProtected = false;         // the sheet is protected (sheetProtection): its locked cells can't be changed

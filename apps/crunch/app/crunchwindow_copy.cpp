@@ -31,13 +31,15 @@ namespace jp {
 
 namespace {
 
-// What an old binary workbook holds as kept bytes that an .ods copy has no place for: it is told, as everything a copy leaves out is.
-void addOldKeptLosses(const office::sheet::Workbook &book, office::sheet::CopyReport *report)
+// What an old binary workbook holds that the copy does not have, told as everything a copy leaves out is: its embedded objects always (they are only named, never kept), and its macros when the copy
+// has no place for them (an .ods copy) or the project is not one that is kept.
+void addOldKeptLosses(const office::sheet::Workbook &book, office::sheet::CopyReport *report, bool xls)
 {
     const auto kept = book.oldKept();
-    if (!kept) return;
-    if (kept->hasProject()) report->notKept << QCoreApplication::translate("Sheet", "macros");
-    if (kept->objectCount() > 0) report->notKept << QCoreApplication::translate("Sheet", "embedded objects");
+    const bool project = kept && kept->hasProject();
+    if (!xls && project) report->notKept << QCoreApplication::translate("Sheet", "macros");
+    if (!project && book.skippedFeatures().contains(office::sheet::macrosNotKeptText())) report->notKept << office::sheet::macrosNotKeptText();
+    if (book.hasOldObjects()) report->notKept << QCoreApplication::translate("Sheet", "embedded objects");
 }
 
 } // namespace
@@ -75,7 +77,7 @@ bool CrunchWindow::exportCopy(const QString &path)
     const bool xls = crunch::copyKindOf(path) == QLatin1String("xls"), ots = crunch::copyKindOf(path) == QLatin1String("ots");
     // (an .ods or .ots copy keeps the embedded objects of other kinds the file held; an .xls has no place for them)
     snapshot->changes.keepOdfObjects = !xls;
-    snapshot->changes.keepOldStorages = xls;   // (the macro project and the embedded objects of an old workbook go into an .xls copy as they were)
+    snapshot->changes.keepOldStorages = xls;   // (the macro project of an old workbook goes into an .xls copy as it was)
     snapshot->changes.keepOdfNotes = true;   // (what an .xlsx cannot hold of a note goes through it: the .ods copy has the date and the box as the file had them, and the .xls copy says which dates it loses)
     m_saving = true;
     m_session->setBusy(true);
@@ -95,9 +97,11 @@ bool CrunchWindow::exportCopy(const QString &path)
             // (what is written is the workbook as a save would write it, read back: the edits are in it, and the writers read one kind of model)
             office::Package package;
             office::sheet::Workbook made;
+            // (the project is read from the part only when the workbook is one the older form's own storages were kept from: a file that has such a part is not a place a project comes from)
+            if (book->isBinary() && book->oldKept()) made.readOldStorages();
             ok = package.readLazy(xlsx, &message) && made.open(package, &message);
             if (ok) ok = xls ? office::sheet::saveXls(made, &copy, &copyReport, &message, nullptr, *secret) : office::sheet::saveOds(made, &copy, &copyReport, &message);
-            if (ok && !xls) addOldKeptLosses(*book, &copyReport);
+            if (ok) addOldKeptLosses(*book, &copyReport, xls);
             if (ok && ots) copy = office::odt::odfAsTemplate(copy);
             if (ok && !xls && !secret->isEmpty()) {
                 copy = office::encryptOdf(copy, *secret, office::kMaxOpenFileBytes);
@@ -138,7 +142,7 @@ void CrunchWindow::findCopyLosses(bool xls, const CompatDone &done)
     }
     if (m_objects) m_objects->addToSave(&snapshot->changes);
     snapshot->changes.keepOdfObjects = !xls;
-    snapshot->changes.keepOldStorages = xls;   // (the macro project and the embedded objects of an old workbook go into an .xls copy as they were)
+    snapshot->changes.keepOldStorages = xls;   // (the macro project of an old workbook goes into an .xls copy as it was)
     snapshot->changes.keepOdfNotes = true;
     setStatus(xls ? tr("Checking what an .xls file can hold…") : tr("Checking what an .ods file can hold…"));
     const std::shared_ptr<office::sheet::Workbook> book = m_loaded->book;
@@ -165,9 +169,11 @@ void CrunchWindow::findCopyLosses(bool xls, const CompatDone &done)
         if (ok) {
             office::Package package;
             office::sheet::Workbook made;
+            // (the project is read from the part only when the workbook is one the older form's own storages were kept from: a file that has such a part is not a place a project comes from)
+            if (book->isBinary() && book->oldKept()) made.readOldStorages();
             ok = package.readLazy(xlsx, &message) && made.open(package, &message);
             if (ok) ok = xls ? office::sheet::saveXls(made, &copy, &copyReport, &message, stopped) : office::sheet::saveOds(made, &copy, &copyReport, &message, stopped);
-            if (ok && !xls) addOldKeptLosses(*book, &copyReport);
+            if (ok) addOldKeptLosses(*book, &copyReport, xls);
         }
         QMetaObject::invokeMethod(qApp, [self, ok, message, copyReport, done, cancel, naturalSortUsed] {
             if (!self || cancel->load()) return;   // (a check that was stopped has no answer to give)

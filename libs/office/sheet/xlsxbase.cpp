@@ -12,6 +12,7 @@
 #include "sheet/odsdraw.h"
 #include "ole/embedobj.h"
 #include "office/macroparts.h"
+#include "sheet/oldkept.h"
 
 #include "io/zip.h"
 #include "sheet/xmlscan.h"
@@ -295,12 +296,16 @@ QByteArray stylesPart(const Styles &st, qsizetype formatCount, const QSet<int> &
 
 // ---- the workbook
 
-QByteArray workbookPart(const WorkbookInfo &fileInfo, int links)
+QByteArray workbookPart(const WorkbookInfo &fileInfo, int links, bool codeName)
 {
     const WorkbookInfo &info = fileInfo;
     QByteArray o = kXmlHead;
     o += QByteArray("<workbook xmlns=\"") + kMainNs + "\" xmlns:r=\"" + kRelNs + "\">";
-    if (info.dateSystem == DateSystem::Date1904) o += "<workbookPr date1904=\"1\"/>";
+    {
+        // (the name the workbook has in a macro project, when the file carries one)
+        const QByteArray code = codeName && isCodeName(info.codeName) ? attrText("codeName", info.codeName) : QByteArray();
+        if (info.dateSystem == DateSystem::Date1904 || !code.isEmpty()) o += "<workbookPr" + (info.dateSystem == DateSystem::Date1904 ? attr("date1904", "1") : QByteArray()) + code + "/>";
+    }
     o += "<bookViews><workbookView" + attr("firstSheet", num(std::max(0, info.firstSheet))) + attr("activeTab", num(std::max(0, info.activeTab))) + "/></bookViews>";
     o += "<sheets>";
     for (int i = 0; i < info.sheets.size(); ++i) {
@@ -316,7 +321,7 @@ QByteArray workbookPart(const WorkbookInfo &fileInfo, int links)
         for (int k = 1; k <= links; ++k) o += "<externalReference r:id=\"rIdExt" + num(k) + "\"/>";
         o += "</externalReferences>";
     }
-    if (!info.definedNames.isEmpty()) {
+    if (std::any_of(info.definedNames.begin(), info.definedNames.end(), [](const DefinedName &n) { return !n.ref.isEmpty(); })) {
         o += "<definedNames>";
         // a name the format refuses (an old file's "SMW 14") makes the whole file refused: its marks become underscores, and a number keeps it apart from the names already there
         auto allowed = [](const QString &name) {
@@ -329,6 +334,8 @@ QByteArray workbookPart(const WorkbookInfo &fileInfo, int links)
         for (const DefinedName &n : info.definedNames)
             if (allowed(n.name)) taken.insert(QString::number(n.localSheet) + QLatin1Char('|') + n.name.toLower());
         for (const DefinedName &n : info.definedNames) {
+            // (a name that stands for nothing, as the old form has for a function a macro project holds, is not written: the format refuses a name with no formula, and the formulas that call the function keep their text)
+            if (n.ref.isEmpty()) continue;
             QString name = n.name;
             if (!allowed(name)) {
                 QString base;
@@ -515,6 +522,7 @@ public:
         if (m_sheet.transitionEntry) transition += attr("transitionEntry", "1");
         QByteArray outline;
         if (!m_sheet.format.summaryBelow || !m_sheet.format.summaryRight) outline = "<outlinePr" + attr("summaryBelow", m_sheet.format.summaryBelow ? "1" : "0") + attr("summaryRight", m_sheet.format.summaryRight ? "1" : "0") + "/>";
+        if (!m_sheet.codeName.isEmpty()) transition = attrText("codeName", m_sheet.codeName) + transition;
         if (!tab.isEmpty() || !outline.isEmpty() || !fit.isEmpty() || !transition.isEmpty()) m_out += "<sheetPr" + transition + ">" + tab + outline + fit + "</sheetPr>";
         if (m_sheet.dimension.valid) m_out += "<dimension" + attr("ref", rangeName(m_sheet.dimension).toLatin1()) + "/>";
         // how the sheet was left on the screen
@@ -1171,7 +1179,9 @@ bool writeBaseXlsx(const Workbook &book, QByteArray *out, QString *error, const 
         rels += "</Relationships>";
         zip.add(QStringLiteral("xl/_rels/workbook.xml.rels"), rels, true);
     }
-    zip.add(QStringLiteral("xl/workbook.xml"), workbookPart(info, links), true);
+    zip.add(QStringLiteral("xl/workbook.xml"), workbookPart(info, links, project || storages), true);
+    QSet<QString> codeNamesTaken;
+    if (isCodeName(info.codeName)) codeNamesTaken.insert(info.codeName.toLower());
     QSet<int> addedFormats;
     for (const Workbook::AddedNumberFormat &f : book.addedNumberFormats()) addedFormats.insert(f.id);
     zip.add(QStringLiteral("xl/styles.xml"), stylesPart(book.styles(), qsizetype(book.cellFormatsInFile()), addedFormats), true);
@@ -1197,6 +1207,9 @@ bool writeBaseXlsx(const Workbook &book, QByteArray *out, QString *error, const 
         }
         if (!hasNotes[size_t(i)]) sheet.importedNotes.clear();
         else if (noteLimit[size_t(i)] >= 0 && sheet.importedNotes.size() > noteLimit[size_t(i)]) sheet.importedNotes.resize(noteLimit[size_t(i)]);
+        // (the name a sheet has in a macro project is kept when the file carries one, and is the sheet's alone: a name that is not one, or that another sheet or the workbook has, is dropped)
+        if (!(project || storages) || !isCodeName(sheet.codeName) || codeNamesTaken.contains(sheet.codeName.toLower())) sheet.codeName.clear();
+        else codeNamesTaken.insert(sheet.codeName.toLower());
         QByteArray sheetRels;   // (the relationships of the sheet: its drawing, and its notes)
         zip.beginStream(baseSheetPart(i).mid(1), true);
         Out sink(&zip);
