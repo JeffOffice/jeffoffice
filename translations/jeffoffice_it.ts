@@ -6064,7 +6064,7 @@ Articolo dell&apos;ultima pagina	4</translation>
     <message>
         <location filename="../libs/page/app/saveoptions.cpp" line="-15"/>
         <location filename="../apps/pub/app/mainwindow.cpp" line="+477"/>
-        <location filename="../apps/write/app/writewindow.cpp" line="+922"/>
+        <location filename="../apps/write/app/writewindow.cpp" line="+925"/>
         <source>Save</source>
         <translation type="unfinished">Salvataggio</translation>
     </message>
@@ -6708,12 +6708,22 @@ Articolo dell&apos;ultima pagina	4</translation>
     </message>
     <message>
         <location line="+12"/>
+        <source>Detect the language as you type</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>When sentences you type are in a language other than the document&apos;s, they are marked as that language, so their spelling is checked in it. Undo takes the mark back. Text that already has a language is left alone, and nothing is marked while changes are tracked.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
         <source>What Paste does, by where the content came from</source>
         <translation type="unfinished">Comportamento di Incolla in base all&apos;origine del contenuto</translation>
     </message>
     <message>
         <location filename="../apps/pub/app/dialogs.cpp" line="-568"/>
-        <location filename="../apps/write/app/writewindow_options.cpp" line="-8"/>
+        <location filename="../apps/write/app/writewindow_options.cpp" line="-17"/>
         <source>Use the Insert key to turn overtype mode on and off</source>
         <translation type="unfinished">Usa il tasto Ins per attivare e disattivare la modalità di sovrascrittura</translation>
     </message>
@@ -16909,12 +16919,12 @@ Aprilo nel programma di posta elettronica, aggiungi i destinatari e invialo.</tr
         <location line="+139"/>
         <location line="+226"/>
         <location line="+286"/>
-        <location line="+1194"/>
+        <location line="+1197"/>
         <source>The file begins with instructions that this program does not allow, so it can&apos;t be read.</source>
         <translation type="unfinished">Il file inizia con istruzioni non consentite da questo programma, quindi non può essere letto.</translation>
     </message>
     <message>
-        <location line="-1844"/>
+        <location line="-1847"/>
         <source>The file is damaged: it is not written as a spreadsheet file should be.</source>
         <translation type="unfinished">Il file è danneggiato: non è scritto come dovrebbe esserlo un file di foglio di calcolo.</translation>
     </message>
@@ -16942,12 +16952,12 @@ Aprilo nel programma di posta elettronica, aggiungi i destinatari e invialo.</tr
         <location line="+132"/>
         <location line="+226"/>
         <location line="+286"/>
-        <location line="+1215"/>
+        <location line="+1218"/>
         <source>The file has items inside items more deeply than any real file has.</source>
         <translation type="unfinished">Il file contiene elementi annidati più in profondità di qualsiasi file reale.</translation>
     </message>
     <message>
-        <location line="-1725"/>
+        <location line="-1728"/>
         <location line="+84"/>
         <source>The part is not a list of shared strings.</source>
         <translation type="unfinished">La parte non è un elenco di stringhe condivise.</translation>
@@ -16964,14 +16974,14 @@ Aprilo nel programma di posta elettronica, aggiungi i destinatari e invialo.</tr
     </message>
     <message>
         <location line="+10"/>
-        <location line="+1567"/>
+        <location line="+1570"/>
         <location line="+578"/>
         <location line="+3"/>
         <source>A string is longer than any real file has.</source>
         <translation type="unfinished">Una stringa è più lunga di quelle di qualsiasi file reale.</translation>
     </message>
     <message>
-        <location line="-1997"/>
+        <location line="-2000"/>
         <location line="+247"/>
         <source>The part is not a list of styles.</source>
         <translation type="unfinished">La parte non è un elenco di stili.</translation>
@@ -17013,7 +17023,7 @@ Aprilo nel programma di posta elettronica, aggiungi i destinatari e invialo.</tr
     </message>
     <message>
         <location line="+148"/>
-        <location line="+115"/>
+        <location line="+118"/>
         <source>The part is not a workbook.</source>
         <translation type="unfinished">La parte non è una cartella di lavoro.</translation>
     </message>
@@ -17438,12 +17448,17 @@ Aprilo nel programma di posta elettronica, aggiungi i destinatari e invialo.</tr
         <translation type="unfinished">formattazione all&apos;interno delle parole di una nota</translation>
     </message>
     <message>
-        <location line="+22"/>
+        <location line="+24"/>
+        <source>the language the text is checked in, and the &quot;do not check spelling&quot; marks</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
         <source>the links from tables to the files their rows were loaded from (Refresh needs them)</source>
         <translation type="unfinished">i collegamenti dalle tabelle ai file da cui sono state caricate le loro righe (Aggiorna li richiede)</translation>
     </message>
     <message>
-        <location line="-79"/>
+        <location line="-85"/>
         <location line="+52"/>
         <location filename="../libs/office/sheet/xls.cpp" line="-1"/>
         <source>charts</source>
@@ -17612,7 +17627,7 @@ Aprilo nel programma di posta elettronica, aggiungi i destinatari e invialo.</tr
         <translation type="unfinished">tabelle dati di simulazione (le relative celle mantengono i numeri contenuti)</translation>
     </message>
     <message>
-        <location line="+774"/>
+        <location line="+783"/>
         <location line="+461"/>
         <location line="+44"/>
         <location filename="../libs/office/sheet/xlssave.cpp" line="-38"/>
@@ -22245,7 +22260,7 @@ Desktop publishing</translation>
 <context>
     <name>WriteWindow</name>
     <message>
-        <location filename="../apps/write/app/pageview_input.cpp" line="+547"/>
+        <location filename="../apps/write/app/pageview_input.cpp" line="+548"/>
         <location line="+143"/>
         <source>The picture on the clipboard is too large to use.</source>
         <translation type="unfinished">L&apos;immagine negli Appunti è troppo grande per essere usata.</translation>
@@ -31371,7 +31386,7 @@ Origine: %3</translation>
         <location filename="../apps/crunch/app/crunchwindow_find.cpp" line="-113"/>
         <location filename="../apps/crunch/app/crunchwindow_pasteoffer.cpp" line="-24"/>
         <location line="+25"/>
-        <location filename="../apps/crunch/app/crunchwindow_tabs2.cpp" line="+126"/>
+        <location filename="../apps/crunch/app/crunchwindow_tabs2.cpp" line="+136"/>
         <source>Formulas</source>
         <translation type="unfinished">Formule</translation>
     </message>
@@ -34833,19 +34848,19 @@ Impossibile leggere il file.</translation>
         <translation type="unfinished">Digita i due valori tra cui si trovano le celle.</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_tabs2.cpp" line="-238"/>
-        <location line="+79"/>
+        <location filename="../apps/crunch/app/crunchwindow_tabs2.cpp" line="-247"/>
+        <location line="+88"/>
         <source>Workbook Statistics</source>
         <translation type="unfinished">Statistiche cartella di lavoro</translation>
     </message>
     <message>
-        <location line="-78"/>
-        <location line="+124"/>
+        <location line="-87"/>
+        <location line="+133"/>
         <source>Goal Seek</source>
         <translation type="unfinished">Ricerca obiettivo</translation>
     </message>
     <message>
-        <location line="-123"/>
+        <location line="-132"/>
         <source>Scenario Manager…</source>
         <translation type="unfinished">Gestione scenari…</translation>
     </message>
@@ -34856,12 +34871,12 @@ Impossibile leggere il file.</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+575"/>
+        <location line="+584"/>
         <source>Error Checking…</source>
         <translation type="unfinished">Controllo errori…</translation>
     </message>
     <message>
-        <location line="-574"/>
+        <location line="-583"/>
         <source>Watch Window</source>
         <translation type="unfinished">Finestra di controllo</translation>
     </message>
@@ -34872,14 +34887,14 @@ Impossibile leggere il file.</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+728"/>
+        <location line="+737"/>
         <location line="+3"/>
         <location line="+24"/>
         <source>Data Validation</source>
         <translation type="unfinished">Convalida dati</translation>
     </message>
     <message>
-        <location line="-754"/>
+        <location line="-763"/>
         <location line="+2"/>
         <source>Circle Invalid Data</source>
         <translation type="unfinished">Cerchia dati non validi</translation>
@@ -34906,13 +34921,13 @@ Impossibile leggere il file.</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+936"/>
+        <location line="+945"/>
         <location line="+108"/>
         <source>Thesaurus</source>
         <translation type="unfinished">Thesaurus</translation>
     </message>
     <message>
-        <location line="-1043"/>
+        <location line="-1052"/>
         <source>Check Accessibility</source>
         <translation type="unfinished">Verifica accessibilità</translation>
     </message>
@@ -34932,12 +34947,23 @@ Impossibile leggere il file.</translation>
         <translation type="unfinished">Imposta lingua di correzione…</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+6"/>
+        <source>Use for the whole workbook</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <location line="+7"/>
         <source>Language</source>
         <translation>Lingua</translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="-6"/>
+        <source>The workbook is checked in %1. A cell with a language of its own keeps it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
         <location line="+3"/>
         <source>Do Not Check Spelling</source>
         <translation type="unfinished">Non controllare ortografia</translation>
@@ -66502,7 +66528,7 @@ Il browser web aprirà LibreTranslate, un servizio di traduzione gratuito e open
 <context>
     <name>jp::WriteWindow</name>
     <message>
-        <location filename="../apps/write/app/writewindow.cpp" line="-829"/>
+        <location filename="../apps/write/app/writewindow.cpp" line="-831"/>
         <source>Document%1</source>
         <translation type="unfinished">Documento%1</translation>
     </message>
@@ -66533,7 +66559,7 @@ Il browser web aprirà LibreTranslate, un servizio di traduzione gratuito e open
         <translation type="unfinished">%1 (%2)</translation>
     </message>
     <message>
-        <location line="+167"/>
+        <location line="+169"/>
         <source> (Protected)</source>
         <translation type="unfinished"> (Protetto)</translation>
     </message>
@@ -71272,7 +71298,7 @@ Impossibile applicare la password al file.</translation>
         <translation type="unfinished">Leggi ad alta voce</translation>
     </message>
     <message>
-        <location filename="../libs/shell/app/translate.cpp" line="+169"/>
+        <location filename="../libs/shell/app/translate.cpp" line="+180"/>
         <source>There is no text to translate.</source>
         <translation type="unfinished">Non c&apos;è testo da tradurre.</translation>
     </message>
@@ -72563,7 +72589,7 @@ Impossibile applicare la password al file.</translation>
         <translation type="unfinished">Impossibile salvare il documento per Pack and Go.</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writewindow_proofstatus.cpp" line="+28"/>
+        <location filename="../apps/write/app/writewindow_proofstatus.cpp" line="+32"/>
         <source>Line %1, Column %2</source>
         <translation type="unfinished">Riga %1, Colonna %2</translation>
     </message>
@@ -72587,6 +72613,11 @@ Impossibile applicare la password al file.</translation>
         <location line="+26"/>
         <source>There are no spelling or grammar errors in this document.</source>
         <translation type="unfinished">Non ci sono errori di ortografia o grammatica in questo documento.</translation>
+    </message>
+    <message>
+        <location line="+32"/>
+        <source>This text is now checked as %1. Undo takes it back.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../apps/write/app/writewindow_grid.cpp" line="+62"/>
@@ -73102,7 +73133,7 @@ Impossibile applicare la password al file.</translation>
 <context>
     <name>jp::crunch::EditSession</name>
     <message numerus="yes">
-        <location filename="../libs/shell/sheetedit/editsession.cpp" line="+1477"/>
+        <location filename="../libs/shell/sheetedit/editsession.cpp" line="+1486"/>
         <source>Clearing %n cell(s)</source>
         <translation type="unfinished">
             <numerusform>Cancellazione di %n cella</numerusform>
@@ -73441,8 +73472,8 @@ Impossibile applicare la password al file.</translation>
     <message>
         <location line="+85"/>
         <location filename="../libs/shell/sheetedit/editpaste.cpp" line="-405"/>
-        <location filename="../libs/shell/sheetedit/editsession.cpp" line="-650"/>
-        <location line="+751"/>
+        <location filename="../libs/shell/sheetedit/editsession.cpp" line="-658"/>
+        <location line="+759"/>
         <location line="+27"/>
         <location line="+128"/>
         <source>You can&apos;t change part of an array or a data table.</source>
@@ -73771,7 +73802,7 @@ Impossibile applicare la password al file.</translation>
         <location filename="../libs/shell/sheetedit/editpaste.cpp" line="-449"/>
         <location line="+185"/>
         <location filename="../libs/shell/sheetedit/editrecommend.cpp" line="+18"/>
-        <location filename="../libs/shell/sheetedit/editsession.cpp" line="-774"/>
+        <location filename="../libs/shell/sheetedit/editsession.cpp" line="-782"/>
         <location filename="../libs/shell/sheetedit/sheettransfer.cpp" line="-66"/>
         <location line="+80"/>
         <source>The workbook is still being opened. It can be changed when it is open.</source>
@@ -74048,7 +74079,7 @@ Impossibile applicare la password al file.</translation>
         <translation type="unfinished">Il foglio è protetto e la cella è bloccata, quindi non è possibile modificarla. Per modificarla, scegliere Rimuovi protezione foglio nella scheda Revisione.</translation>
     </message>
     <message>
-        <location line="+216"/>
+        <location line="+224"/>
         <source>This sheet can&apos;t get data from the web, so %1 can&apos;t be used in it.</source>
         <translation type="unfinished">Questo foglio non può ottenere dati dal web, quindi %1 non può essere usata al suo interno.</translation>
     </message>
@@ -74788,6 +74819,11 @@ Impossibile applicare la password al file.</translation>
         <location line="+15"/>
         <source>This sheet has no cells to protect.</source>
         <translation type="unfinished">Il foglio non contiene celle da proteggere.</translation>
+    </message>
+    <message>
+        <location line="+86"/>
+        <source>Workbook language</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../libs/shell/sheetedit/editsort.cpp" line="+97"/>
@@ -83141,7 +83177,7 @@ Impossibile applicare la password al file.</translation>
     <message>
         <location line="+1"/>
         <location line="+68"/>
-        <location line="+1169"/>
+        <location line="+1170"/>
         <location line="+43"/>
         <location line="+105"/>
         <location line="+268"/>
@@ -83149,7 +83185,7 @@ Impossibile applicare la password al file.</translation>
         <translation type="unfinished">Il file inizia con istruzioni non consentite da questo programma, quindi non può essere letto.</translation>
     </message>
     <message>
-        <location line="-1652"/>
+        <location line="-1653"/>
         <source>The file is damaged: it is not written as a spreadsheet file should be.</source>
         <translation type="unfinished">Il file è danneggiato: non è scritto come dovrebbe esserlo un file di foglio di calcolo.</translation>
     </message>
@@ -83162,14 +83198,14 @@ Impossibile applicare la password al file.</translation>
     </message>
     <message>
         <location line="-914"/>
-        <location line="+1690"/>
-        <location filename="../libs/office/sheet/odsstyles.cpp" line="+614"/>
+        <location line="+1691"/>
+        <location filename="../libs/office/sheet/odsstyles.cpp" line="+625"/>
         <source>The read was stopped.</source>
         <translation type="unfinished">La lettura è stata interrotta.</translation>
     </message>
     <message>
-        <location line="-1687"/>
-        <location line="+1161"/>
+        <location line="-1688"/>
+        <location line="+1162"/>
         <location line="+22"/>
         <location line="+43"/>
         <location line="+67"/>
@@ -83179,14 +83215,14 @@ Impossibile applicare la password al file.</translation>
         <translation type="unfinished">Il file contiene elementi annidati più profondamente di quanto avvenga in qualsiasi file reale.</translation>
     </message>
     <message>
-        <location line="-1529"/>
-        <location line="+1121"/>
+        <location line="-1530"/>
+        <location line="+1122"/>
         <location line="+12"/>
         <source>The file is damaged.</source>
         <translation type="unfinished">Il file è danneggiato.</translation>
     </message>
     <message>
-        <location line="-1087"/>
+        <location line="-1088"/>
         <location line="+161"/>
         <location line="+25"/>
         <source>The file has more styles than any real file has.</source>
@@ -83265,7 +83301,7 @@ Impossibile applicare la password al file.</translation>
         <translation type="unfinished">Il file è danneggiato: non è possibile distinguere i fogli.</translation>
     </message>
     <message>
-        <location line="+118"/>
+        <location line="+119"/>
         <source>charts</source>
         <translation type="unfinished">grafici</translation>
     </message>
@@ -83619,11 +83655,11 @@ Impossibile applicare la password al file.</translation>
         <location line="+47"/>
         <location line="+261"/>
         <location line="+97"/>
-        <location filename="../libs/office/sheet/xlsxbase.cpp" line="+1082"/>
+        <location filename="../libs/office/sheet/xlsxbase.cpp" line="+1086"/>
         <location line="+111"/>
         <location line="+28"/>
-        <location filename="../libs/office/sheet/xlsxsave.cpp" line="+2802"/>
-        <location line="+1789"/>
+        <location filename="../libs/office/sheet/xlsxsave.cpp" line="+2843"/>
+        <location line="+1794"/>
         <location line="+63"/>
         <source>The save was stopped.</source>
         <translation type="unfinished">Il salvataggio è stato interrotto.</translation>
@@ -83657,7 +83693,7 @@ Impossibile applicare la password al file.</translation>
         <translation type="unfinished">Impossibile salvare il foglio.</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/xlsxsave.cpp" line="-4429"/>
+        <location filename="../libs/office/sheet/xlsxsave.cpp" line="-4475"/>
         <location line="+21"/>
         <source>The shared strings part is not in the form this program changes.</source>
         <translation type="unfinished">La parte delle stringhe condivise non è nel formato modificabile da questo programma.</translation>
@@ -83670,7 +83706,8 @@ Impossibile applicare la password al file.</translation>
     <message>
         <location line="+432"/>
         <location line="+145"/>
-        <location line="+3178"/>
+        <location line="+3219"/>
+        <location line="+5"/>
         <location line="+5"/>
         <location line="+5"/>
         <location line="+5"/>
@@ -83679,18 +83716,18 @@ Impossibile applicare la password al file.</translation>
         <translation type="unfinished">La parte della cartella di lavoro non è nel formato modificabile da questo programma.</translation>
     </message>
     <message>
-        <location line="-2538"/>
+        <location line="-2543"/>
         <source>The workbook was not opened from a file this program can save over.</source>
         <translation type="unfinished">La cartella di lavoro non è stata aperta da un file che questo programma può sovrascrivere.</translation>
     </message>
     <message>
         <location line="+799"/>
-        <location line="+1897"/>
+        <location line="+1902"/>
         <source>The file this workbook was opened from is damaged.</source>
         <translation type="unfinished">Il file da cui è stata aperta questa cartella di lavoro è danneggiato.</translation>
     </message>
     <message>
-        <location line="-2686"/>
+        <location line="-2691"/>
         <location line="+461"/>
         <location line="+277"/>
         <location line="+71"/>
@@ -83723,12 +83760,12 @@ Impossibile applicare la password al file.</translation>
         <location line="-1311"/>
         <location line="+6"/>
         <location line="+7"/>
-        <location line="+1815"/>
+        <location line="+1820"/>
         <source>A sheet of the file could not be read to be saved.</source>
         <translation type="unfinished">Impossibile leggere un foglio del file per salvarlo.</translation>
     </message>
     <message>
-        <location line="-2674"/>
+        <location line="-2679"/>
         <source>Objects were put on a sheet this program can&apos;t put them on.</source>
         <translation type="unfinished">Sono stati inseriti oggetti in un foglio in cui questo programma non può inserirli.</translation>
     </message>
@@ -83903,7 +83940,7 @@ Impossibile applicare la password al file.</translation>
         <translation type="unfinished">Le relazioni della cartella di lavoro non sono nel formato modificabile da questo programma.</translation>
     </message>
     <message>
-        <location line="+78"/>
+        <location line="+83"/>
         <source>The workbook&apos;s protection could not be saved.</source>
         <translation type="unfinished">Impossibile salvare la protezione della cartella di lavoro.</translation>
     </message>
@@ -87193,7 +87230,7 @@ Impossibile applicare la password al file.</translation>
         <translation type="unfinished">Incolla speciale</translation>
     </message>
     <message>
-        <location filename="../libs/shell/app/translate.cpp" line="-95"/>
+        <location filename="../libs/shell/app/translate.cpp" line="-106"/>
         <source>Language</source>
         <translation>Lingua</translation>
     </message>
@@ -87229,7 +87266,7 @@ Impossibile applicare la password al file.</translation>
     </message>
     <message>
         <location filename="../libs/translate/translate/languages.cpp" line="+18"/>
-        <location filename="../libs/shell/app/translate.cpp" line="+18"/>
+        <location filename="../libs/shell/app/translate.cpp" line="+29"/>
         <source>English</source>
         <translation type="unfinished">Inglese</translation>
     </message>
@@ -87346,12 +87383,12 @@ Impossibile applicare la password al file.</translation>
         <translation type="unfinished">Traduci</translation>
     </message>
     <message>
-        <location line="-41"/>
+        <location line="-52"/>
         <source>Mark the selected text as</source>
         <translation>Contrassegna il testo selezionato come</translation>
     </message>
     <message>
-        <location line="+43"/>
+        <location line="+54"/>
         <source>Translate the whole document into</source>
         <translation>Traduci l&apos;intero documento in</translation>
     </message>
@@ -89311,7 +89348,7 @@ Impossibile applicare la password al file.</translation>
     </message>
     <message>
         <location line="+645"/>
-        <location filename="../apps/write/app/writewindow_options.cpp" line="+11"/>
+        <location filename="../apps/write/app/writewindow_options.cpp" line="+20"/>
         <source>Continue List</source>
         <translation type="unfinished">Continua elenco</translation>
     </message>
@@ -89373,7 +89410,7 @@ Impossibile applicare la password al file.</translation>
         <translation type="unfinished">Digitazione</translation>
     </message>
     <message>
-        <location line="+219"/>
+        <location line="+222"/>
         <source>Control</source>
         <translation type="unfinished">Control</translation>
     </message>
@@ -90495,7 +90532,7 @@ Impossibile applicare la password al file.</translation>
 <context>
     <name>jp::write::Styles</name>
     <message>
-        <location filename="../apps/write/core/styleops.cpp" line="+374"/>
+        <location filename="../apps/write/core/styleops.cpp" line="+392"/>
         <location line="+135"/>
         <source>Type a name for the style.</source>
         <translation type="unfinished">Digitare un nome per lo stile.</translation>
@@ -90528,29 +90565,29 @@ Impossibile applicare la password al file.</translation>
     </message>
     <message>
         <location line="+32"/>
-        <location line="+402"/>
+        <location line="+405"/>
         <source>The document has the most styles it can hold.</source>
         <translation type="unfinished">Il documento contiene il numero massimo di stili consentito.</translation>
     </message>
     <message>
-        <location line="-361"/>
-        <location line="+374"/>
+        <location line="-364"/>
+        <location line="+377"/>
         <source>The document keeps no history, so the style was not made.</source>
         <translation type="unfinished">Il documento non conserva la cronologia, quindi lo stile non è stato creato.</translation>
     </message>
     <message>
-        <location line="-534"/>
+        <location line="-537"/>
         <location line="+22"/>
         <location line="+160"/>
-        <location line="+56"/>
+        <location line="+57"/>
         <location line="+40"/>
-        <location line="+269"/>
+        <location line="+271"/>
         <location line="+41"/>
         <source>The document has no such style.</source>
         <translation type="unfinished">Lo stile non esiste nel documento.</translation>
     </message>
     <message>
-        <location line="-545"/>
+        <location line="-548"/>
         <source>The styles can&apos;t be written to a file.</source>
         <translation type="unfinished">Impossibile scrivere gli stili in un file.</translation>
     </message>
@@ -90560,23 +90597,23 @@ Impossibile applicare la password al file.</translation>
         <translation type="unfinished">Impossibile scrivere il file.</translation>
     </message>
     <message>
-        <location line="+186"/>
-        <location line="+342"/>
+        <location line="+187"/>
+        <location line="+344"/>
         <source>The document keeps no history, so the style was not changed.</source>
         <translation type="unfinished">Il documento non conserva la cronologia, quindi lo stile non è stato modificato.</translation>
     </message>
     <message>
-        <location line="-293"/>
+        <location line="-295"/>
         <source>Only a style you made can be deleted.</source>
         <translation type="unfinished">È possibile eliminare solo uno stile creato dall&apos;utente.</translation>
     </message>
     <message>
-        <location line="+89"/>
+        <location line="+90"/>
         <source>The document keeps no history, so the style was not deleted.</source>
         <translation type="unfinished">Il documento non conserva la cronologia, quindi lo stile non è stato eliminato.</translation>
     </message>
     <message>
-        <location line="+54"/>
+        <location line="+55"/>
         <source>The document keeps no history, so the styles were not imported.</source>
         <translation type="unfinished">Il documento non conserva la cronologia, quindi gli stili non sono stati importati.</translation>
     </message>
@@ -90826,7 +90863,7 @@ Impossibile applicare la password al file.</translation>
         <translation type="unfinished">Questa modifica non è stata applicata: le righe contengono troppe tabelle da contrassegnare come eliminate.</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/pageview_input.cpp" line="-1062"/>
+        <location filename="../apps/write/app/pageview_input.cpp" line="-1065"/>
         <location filename="../apps/write/core/homeops.cpp" line="-62"/>
         <location line="+35"/>
         <source>To paste cells as new columns, click in a table that has room for them.</source>
@@ -91208,7 +91245,7 @@ Impossibile applicare la password al file.</translation>
         <translation type="unfinished">una tabella con più celle del numero mantenuto</translation>
     </message>
     <message>
-        <location filename="../apps/write/core/writedoc_export.cpp" line="+431"/>
+        <location filename="../apps/write/core/writedoc_export.cpp" line="+442"/>
         <source>drop caps (the letters are saved as ordinary ones)</source>
         <translation type="unfinished">capolettere (le lettere vengono salvate come normali)</translation>
     </message>
@@ -91266,6 +91303,11 @@ Impossibile applicare la password al file.</translation>
         <location line="+1"/>
         <source>list styles (the lists are saved without their style)</source>
         <translation type="unfinished">stili degli elenchi (gli elenchi vengono salvati senza il loro stile)</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>the language text is checked in, and the &quot;do not check spelling&quot; marks (the text is saved without them)</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 </TS>

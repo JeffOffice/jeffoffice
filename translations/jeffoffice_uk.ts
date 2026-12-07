@@ -6214,7 +6214,7 @@ Back page story	4</source>
     <message>
         <location filename="../libs/page/app/saveoptions.cpp" line="+29"/>
         <location filename="../apps/pub/app/mainwindow.cpp" line="+477"/>
-        <location filename="../apps/write/app/writewindow.cpp" line="+922"/>
+        <location filename="../apps/write/app/writewindow.cpp" line="+925"/>
         <source>Save</source>
         <translation type="unfinished">Зберегти</translation>
     </message>
@@ -6710,12 +6710,22 @@ Back page story	4</source>
     </message>
     <message>
         <location line="+12"/>
+        <source>Detect the language as you type</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>When sentences you type are in a language other than the document&apos;s, they are marked as that language, so their spelling is checked in it. Undo takes the mark back. Text that already has a language is left alone, and nothing is marked while changes are tracked.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
         <source>What Paste does, by where the content came from</source>
         <translation type="unfinished">Як діє вставлення залежно від джерела вмісту</translation>
     </message>
     <message>
         <location filename="../apps/pub/app/dialogs.cpp" line="-568"/>
-        <location filename="../apps/write/app/writewindow_options.cpp" line="-8"/>
+        <location filename="../apps/write/app/writewindow_options.cpp" line="-17"/>
         <source>Use the Insert key to turn overtype mode on and off</source>
         <translation type="unfinished">Використовуйте клавішу Insert, щоб увімкнути або вимкнути режим заміни</translation>
     </message>
@@ -17163,7 +17173,7 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">таблиці даних аналізу «що якщо» (їхні комірки зберігають числа, які містять)</translation>
     </message>
     <message>
-        <location line="+774"/>
+        <location line="+783"/>
         <location line="+461"/>
         <location line="+44"/>
         <location filename="../libs/office/sheet/xlssave.cpp" line="-38"/>
@@ -17372,7 +17382,7 @@ Open it in your email program, add recipients and send.</source>
     </message>
     <message>
         <location line="+1"/>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="+3144"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="+3147"/>
         <location filename="../libs/office/sheet/xls.cpp" line="+2"/>
         <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="+40"/>
         <location filename="../apps/crunch/app/oldformat.cpp" line="+38"/>
@@ -17420,7 +17430,12 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">настроювані подання</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+5"/>
+        <source>the language the text is checked in, and the &quot;do not check spelling&quot; marks</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
         <source>the links from tables to the files their rows were loaded from (Refresh needs them)</source>
         <translation type="unfinished">посилання з таблиць на файли, з яких завантажено їхні рядки (для «Оновити» вони потрібні)</translation>
     </message>
@@ -17455,7 +17470,7 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">Файл пошкоджено або його змінено після захисту: захищений вміст не можна прочитати.</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="-3071"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="-3074"/>
         <source>Part of the file has more settings on one item than any real file has, so it can&apos;t be read.</source>
         <translation type="unfinished">Частина файлу містить більше параметрів для одного елемента, ніж будь-який справжній файл, тому її не можна прочитати.</translation>
     </message>
@@ -17474,12 +17489,12 @@ Open it in your email program, add recipients and send.</source>
         <location line="+139"/>
         <location line="+226"/>
         <location line="+286"/>
-        <location line="+1194"/>
+        <location line="+1197"/>
         <source>The file begins with instructions that this program does not allow, so it can&apos;t be read.</source>
         <translation type="unfinished">Файл починається з інструкцій, які ця програма не дозволяє, тому його не можна прочитати.</translation>
     </message>
     <message>
-        <location line="-1844"/>
+        <location line="-1847"/>
         <source>The file is damaged: it is not written as a spreadsheet file should be.</source>
         <translation type="unfinished">Файл пошкоджено: його структура не відповідає структурі файлу електронних таблиць.</translation>
     </message>
@@ -17507,12 +17522,12 @@ Open it in your email program, add recipients and send.</source>
         <location line="+132"/>
         <location line="+226"/>
         <location line="+286"/>
-        <location line="+1215"/>
+        <location line="+1218"/>
         <source>The file has items inside items more deeply than any real file has.</source>
         <translation type="unfinished">Елементи у файлі вкладені глибше, ніж у будь-якому справжньому файлі.</translation>
     </message>
     <message>
-        <location line="-1725"/>
+        <location line="-1728"/>
         <location line="+84"/>
         <source>The part is not a list of shared strings.</source>
         <translation type="unfinished">Частина не є списком спільних рядків.</translation>
@@ -17529,14 +17544,14 @@ Open it in your email program, add recipients and send.</source>
     </message>
     <message>
         <location line="+10"/>
-        <location line="+1567"/>
+        <location line="+1570"/>
         <location line="+578"/>
         <location line="+3"/>
         <source>A string is longer than any real file has.</source>
         <translation type="unfinished">Рядок довший за будь-який справжній рядок у файлах.</translation>
     </message>
     <message>
-        <location line="-1997"/>
+        <location line="-2000"/>
         <location line="+247"/>
         <source>The part is not a list of styles.</source>
         <translation type="unfinished">Частина не є списком стилів.</translation>
@@ -17578,7 +17593,7 @@ Open it in your email program, add recipients and send.</source>
     </message>
     <message>
         <location line="+148"/>
-        <location line="+115"/>
+        <location line="+118"/>
         <source>The part is not a workbook.</source>
         <translation type="unfinished">Частина не є книгою.</translation>
     </message>
@@ -22287,7 +22302,7 @@ Desktop publishing</source>
 <context>
     <name>WriteWindow</name>
     <message>
-        <location filename="../apps/write/app/pageview_input.cpp" line="+547"/>
+        <location filename="../apps/write/app/pageview_input.cpp" line="+548"/>
         <location line="+143"/>
         <source>The picture on the clipboard is too large to use.</source>
         <translation type="unfinished">Малюнок у буфері обміну завеликий, щоб його використати.</translation>
@@ -29733,7 +29748,7 @@ Source: %3</source>
         <location filename="../apps/crunch/app/crunchwindow_find.cpp" line="+53"/>
         <location filename="../apps/crunch/app/crunchwindow_pasteoffer.cpp" line="-24"/>
         <location line="+25"/>
-        <location filename="../apps/crunch/app/crunchwindow_tabs2.cpp" line="+126"/>
+        <location filename="../apps/crunch/app/crunchwindow_tabs2.cpp" line="+136"/>
         <source>Formulas</source>
         <translation type="unfinished">Формули</translation>
     </message>
@@ -37296,19 +37311,19 @@ This file is protected with a password. Password:</source>
         <translation type="unfinished">Назва таблиці</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_tabs2.cpp" line="-238"/>
-        <location line="+79"/>
+        <location filename="../apps/crunch/app/crunchwindow_tabs2.cpp" line="-247"/>
+        <location line="+88"/>
         <source>Workbook Statistics</source>
         <translation type="unfinished">Статистика книги</translation>
     </message>
     <message>
-        <location line="-78"/>
-        <location line="+124"/>
+        <location line="-87"/>
+        <location line="+133"/>
         <source>Goal Seek</source>
         <translation type="unfinished">Підбір параметра</translation>
     </message>
     <message>
-        <location line="-123"/>
+        <location line="-132"/>
         <source>Scenario Manager…</source>
         <translation type="unfinished">Диспетчер сценаріїв…</translation>
     </message>
@@ -37319,12 +37334,12 @@ This file is protected with a password. Password:</source>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+575"/>
+        <location line="+584"/>
         <source>Error Checking…</source>
         <translation type="unfinished">Перевірка помилок…</translation>
     </message>
     <message>
-        <location line="-574"/>
+        <location line="-583"/>
         <source>Watch Window</source>
         <translation type="unfinished">Вікно контрольного значення</translation>
     </message>
@@ -37335,14 +37350,14 @@ This file is protected with a password. Password:</source>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+728"/>
+        <location line="+737"/>
         <location line="+3"/>
         <location line="+24"/>
         <source>Data Validation</source>
         <translation type="unfinished">Перевірка даних</translation>
     </message>
     <message>
-        <location line="-754"/>
+        <location line="-763"/>
         <location line="+2"/>
         <source>Circle Invalid Data</source>
         <translation type="unfinished">Позначити некоректні дані</translation>
@@ -37369,13 +37384,13 @@ This file is protected with a password. Password:</source>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+936"/>
+        <location line="+945"/>
         <location line="+108"/>
         <source>Thesaurus</source>
         <translation type="unfinished">Тезаурус</translation>
     </message>
     <message>
-        <location line="-1043"/>
+        <location line="-1052"/>
         <source>Check Accessibility</source>
         <translation type="unfinished">Перевірити спеціальні можливості</translation>
     </message>
@@ -37395,12 +37410,23 @@ This file is protected with a password. Password:</source>
         <translation type="unfinished">Задати мову перевірки…</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+6"/>
+        <source>Use for the whole workbook</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <location line="+7"/>
         <source>Language</source>
         <translation>Мова</translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="-6"/>
+        <source>The workbook is checked in %1. A cell with a language of its own keeps it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
         <location line="+3"/>
         <source>Do Not Check Spelling</source>
         <translation type="unfinished">Не перевіряти правопис</translation>
@@ -66600,7 +66626,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
 <context>
     <name>jp::WriteWindow</name>
     <message>
-        <location filename="../libs/shell/app/translate.cpp" line="+153"/>
+        <location filename="../libs/shell/app/translate.cpp" line="+164"/>
         <source>The translation service needs a secure web address (https). An http address is only used for this computer.</source>
         <translation type="unfinished">Служба перекладу потребує безпечної веб-адреси (https). Адреса http використовується лише для цього комп&apos;ютера.</translation>
     </message>
@@ -66624,7 +66650,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
         <translation type="unfinished">Немає тексту для перекладу.</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writewindow.cpp" line="-829"/>
+        <location filename="../apps/write/app/writewindow.cpp" line="-831"/>
         <source>Document%1</source>
         <translation type="unfinished">Документ%1</translation>
     </message>
@@ -66655,7 +66681,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
         <translation type="unfinished">%1 (%2)</translation>
     </message>
     <message>
-        <location line="+167"/>
+        <location line="+169"/>
         <source> (Protected)</source>
         <translation type="unfinished"> (захищено)</translation>
     </message>
@@ -72677,7 +72703,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Документ не вдалося зберегти для функції «Упакувати й перемістити».</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writewindow_proofstatus.cpp" line="+28"/>
+        <location filename="../apps/write/app/writewindow_proofstatus.cpp" line="+32"/>
         <source>Line %1, Column %2</source>
         <translation type="unfinished">Рядок %1, стовпець %2</translation>
     </message>
@@ -72703,6 +72729,11 @@ The password couldn&apos;t be put on the file.</source>
         <location line="+26"/>
         <source>There are no spelling or grammar errors in this document.</source>
         <translation type="unfinished">У цьому документі немає помилок правопису чи граматики.</translation>
+    </message>
+    <message>
+        <location line="+32"/>
+        <source>This text is now checked as %1. Undo takes it back.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../apps/write/app/writewindow_grid.cpp" line="+62"/>
@@ -73226,7 +73257,7 @@ The password couldn&apos;t be put on the file.</source>
         <location line="+46"/>
         <location filename="../libs/shell/sheetedit/editnotes.cpp" line="+49"/>
         <location line="+171"/>
-        <location filename="../libs/shell/sheetedit/editsession.cpp" line="+549"/>
+        <location filename="../libs/shell/sheetedit/editsession.cpp" line="+550"/>
         <location filename="../libs/shell/sheetedit/editsheets.cpp" line="+762"/>
         <source>That cell is outside the sheet.</source>
         <translation type="unfinished">Ця комірка за межами аркуша.</translation>
@@ -73339,7 +73370,7 @@ The password couldn&apos;t be put on the file.</source>
         <location filename="../libs/shell/sheetedit/editpaste.cpp" line="+632"/>
         <location filename="../libs/shell/sheetedit/editquick.cpp" line="+6"/>
         <location line="+1"/>
-        <location filename="../libs/shell/sheetedit/editsession.cpp" line="+652"/>
+        <location filename="../libs/shell/sheetedit/editsession.cpp" line="+660"/>
         <location filename="../libs/shell/sheetedit/editsheets.cpp" line="-668"/>
         <location line="+290"/>
         <location filename="../libs/shell/sheetedit/editsize.cpp" line="+295"/>
@@ -73709,8 +73740,8 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="+85"/>
         <location filename="../libs/shell/sheetedit/editpaste.cpp" line="-405"/>
-        <location filename="../libs/shell/sheetedit/editsession.cpp" line="-746"/>
-        <location line="+751"/>
+        <location filename="../libs/shell/sheetedit/editsession.cpp" line="-754"/>
+        <location line="+759"/>
         <location line="+27"/>
         <location line="+128"/>
         <source>You can&apos;t change part of an array or a data table.</source>
@@ -74166,7 +74197,7 @@ The password couldn&apos;t be put on the file.</source>
     </message>
     <message>
         <location line="+7"/>
-        <location filename="../libs/shell/sheetedit/editsession.cpp" line="-935"/>
+        <location filename="../libs/shell/sheetedit/editsession.cpp" line="-943"/>
         <location filename="../libs/shell/sheetedit/editsheets.cpp" line="-116"/>
         <location line="+84"/>
         <location line="+108"/>
@@ -75149,6 +75180,11 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">На цьому аркуші немає комірок для захисту.</translation>
     </message>
     <message>
+        <location line="+86"/>
+        <source>Workbook language</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <location filename="../libs/shell/sheetedit/editrecommend.cpp" line="-35"/>
         <source>There is too much data to look through.</source>
         <translation type="unfinished">Даних для перегляду занадто багато.</translation>
@@ -75199,7 +75235,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Цей аркуш захищено, а комірка заблокована, тому її не можна змінити. Щоб змінити її, виберіть «Зняти захист з аркуша» на вкладці «Рецензування».</translation>
     </message>
     <message>
-        <location line="+216"/>
+        <location line="+224"/>
         <source>This sheet can&apos;t get data from the web, so %1 can&apos;t be used in it.</source>
         <translation type="unfinished">Цей аркуш не може отримувати дані з інтернету, тому %1 не можна використовувати в ньому.</translation>
     </message>
@@ -83268,7 +83304,7 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="+1"/>
         <location line="+68"/>
-        <location line="+1169"/>
+        <location line="+1170"/>
         <location line="+43"/>
         <location line="+105"/>
         <location line="+268"/>
@@ -83276,7 +83312,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Файл починається з інструкцій, які ця програма не дозволяє, тому його не можна прочитати.</translation>
     </message>
     <message>
-        <location line="-1652"/>
+        <location line="-1653"/>
         <source>The file is damaged: it is not written as a spreadsheet file should be.</source>
         <translation type="unfinished">Файл пошкоджено: його структура не відповідає структурі файлу електронної таблиці.</translation>
     </message>
@@ -83289,14 +83325,14 @@ The password couldn&apos;t be put on the file.</source>
     </message>
     <message>
         <location line="-914"/>
-        <location line="+1690"/>
-        <location filename="../libs/office/sheet/odsstyles.cpp" line="+614"/>
+        <location line="+1691"/>
+        <location filename="../libs/office/sheet/odsstyles.cpp" line="+625"/>
         <source>The read was stopped.</source>
         <translation type="unfinished">Читання було зупинено.</translation>
     </message>
     <message>
-        <location line="-1687"/>
-        <location line="+1161"/>
+        <location line="-1688"/>
+        <location line="+1162"/>
         <location line="+22"/>
         <location line="+43"/>
         <location line="+67"/>
@@ -83306,14 +83342,14 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Файл має елементи всередині елементів глибше, ніж будь-який справжній файл.</translation>
     </message>
     <message>
-        <location line="-1529"/>
-        <location line="+1121"/>
+        <location line="-1530"/>
+        <location line="+1122"/>
         <location line="+12"/>
         <source>The file is damaged.</source>
         <translation type="unfinished">Файл пошкоджено.</translation>
     </message>
     <message>
-        <location line="-1087"/>
+        <location line="-1088"/>
         <location line="+161"/>
         <location line="+25"/>
         <source>The file has more styles than any real file has.</source>
@@ -83392,7 +83428,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Файл пошкоджено: його аркуші неможливо розрізнити.</translation>
     </message>
     <message>
-        <location line="+118"/>
+        <location line="+119"/>
         <source>charts</source>
         <translation type="unfinished">діаграми</translation>
     </message>
@@ -83789,11 +83825,11 @@ The password couldn&apos;t be put on the file.</source>
         <location line="+47"/>
         <location line="+261"/>
         <location line="+97"/>
-        <location filename="../libs/office/sheet/xlsxbase.cpp" line="+1082"/>
+        <location filename="../libs/office/sheet/xlsxbase.cpp" line="+1086"/>
         <location line="+111"/>
         <location line="+28"/>
-        <location filename="../libs/office/sheet/xlsxsave.cpp" line="+2802"/>
-        <location line="+1789"/>
+        <location filename="../libs/office/sheet/xlsxsave.cpp" line="+2843"/>
+        <location line="+1794"/>
         <location line="+63"/>
         <source>The save was stopped.</source>
         <translation type="unfinished">Збереження зупинено.</translation>
@@ -83854,7 +83890,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Діаграми аркуша змінилися під час збереження книги.</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/xlsxsave.cpp" line="-4429"/>
+        <location filename="../libs/office/sheet/xlsxsave.cpp" line="-4475"/>
         <location line="+21"/>
         <source>The shared strings part is not in the form this program changes.</source>
         <translation type="unfinished">Частина спільних рядків має форму, яку ця програма не змінює.</translation>
@@ -83867,7 +83903,8 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="+432"/>
         <location line="+145"/>
-        <location line="+3178"/>
+        <location line="+3219"/>
+        <location line="+5"/>
         <location line="+5"/>
         <location line="+5"/>
         <location line="+5"/>
@@ -83876,7 +83913,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Частина книги має форму, яку ця програма не змінює.</translation>
     </message>
     <message>
-        <location line="-2538"/>
+        <location line="-2543"/>
         <source>The workbook was not opened from a file this program can save over.</source>
         <translation type="unfinished">Книгу не було відкрито з файла, поверх якого ця програма може зберегти.</translation>
     </message>
@@ -83940,12 +83977,12 @@ The password couldn&apos;t be put on the file.</source>
     </message>
     <message>
         <location line="+46"/>
-        <location line="+1897"/>
+        <location line="+1902"/>
         <source>The file this workbook was opened from is damaged.</source>
         <translation type="unfinished">Файл, з якого було відкрито цю книгу, пошкоджено.</translation>
     </message>
     <message>
-        <location line="-1869"/>
+        <location line="-1874"/>
         <source>A sheet that changed has no part in the file.</source>
         <translation type="unfinished">Змінений аркуш не має частини у файлі.</translation>
     </message>
@@ -83958,12 +83995,12 @@ The password couldn&apos;t be put on the file.</source>
         <location line="+16"/>
         <location line="+6"/>
         <location line="+7"/>
-        <location line="+1815"/>
+        <location line="+1820"/>
         <source>A sheet of the file could not be read to be saved.</source>
         <translation type="unfinished">Аркуш файлу не вдалося прочитати для збереження.</translation>
     </message>
     <message>
-        <location line="-1555"/>
+        <location line="-1560"/>
         <location line="+1311"/>
         <location line="+5"/>
         <source>The workbook&apos;s relationships are not in the form this program changes.</source>
@@ -84100,7 +84137,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Зв&apos;язків книги немає у файлі.</translation>
     </message>
     <message>
-        <location line="+106"/>
+        <location line="+111"/>
         <source>The workbook&apos;s protection could not be saved.</source>
         <translation type="unfinished">Захист книги не вдалося зберегти.</translation>
     </message>
@@ -87245,7 +87282,7 @@ The password couldn&apos;t be put on the file.</source>
 <context>
     <name>jp::write::HomeDialogs</name>
     <message>
-        <location filename="../libs/shell/app/translate.cpp" line="-103"/>
+        <location filename="../libs/shell/app/translate.cpp" line="-114"/>
         <source>Language</source>
         <translation>Мова</translation>
     </message>
@@ -87256,7 +87293,7 @@ The password couldn&apos;t be put on the file.</source>
     </message>
     <message>
         <location filename="../libs/translate/translate/languages.cpp" line="+18"/>
-        <location filename="../libs/shell/app/translate.cpp" line="+18"/>
+        <location filename="../libs/shell/app/translate.cpp" line="+29"/>
         <source>English</source>
         <translation type="unfinished">Англійська</translation>
     </message>
@@ -87373,12 +87410,12 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Переклад</translation>
     </message>
     <message>
-        <location line="-41"/>
+        <location line="-52"/>
         <source>Mark the selected text as</source>
         <translation>Позначити виділений текст як</translation>
     </message>
     <message>
-        <location line="+43"/>
+        <location line="+54"/>
         <source>Translate the whole document into</source>
         <translation>Перекласти весь документ на</translation>
     </message>
@@ -89455,7 +89492,7 @@ The password couldn&apos;t be put on the file.</source>
     </message>
     <message>
         <location line="+645"/>
-        <location filename="../apps/write/app/writewindow_options.cpp" line="+11"/>
+        <location filename="../apps/write/app/writewindow_options.cpp" line="+20"/>
         <source>Continue List</source>
         <translation type="unfinished">Продовжити список</translation>
     </message>
@@ -89517,7 +89554,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Введення тексту</translation>
     </message>
     <message>
-        <location line="+219"/>
+        <location line="+222"/>
         <source>Control</source>
         <translation type="unfinished">Ctrl</translation>
     </message>
@@ -90641,18 +90678,18 @@ The password couldn&apos;t be put on the file.</source>
 <context>
     <name>jp::write::Styles</name>
     <message>
-        <location filename="../apps/write/core/styleops.cpp" line="+314"/>
+        <location filename="../apps/write/core/styleops.cpp" line="+332"/>
         <location line="+22"/>
         <location line="+160"/>
-        <location line="+56"/>
+        <location line="+57"/>
         <location line="+40"/>
-        <location line="+269"/>
+        <location line="+271"/>
         <location line="+41"/>
         <source>The document has no such style.</source>
         <translation type="unfinished">У документі немає такого стилю.</translation>
     </message>
     <message>
-        <location line="-545"/>
+        <location line="-548"/>
         <source>The styles can&apos;t be written to a file.</source>
         <translation type="unfinished">Стилі не можна записати у файл.</translation>
     </message>
@@ -90695,34 +90732,34 @@ The password couldn&apos;t be put on the file.</source>
     </message>
     <message>
         <location line="+32"/>
-        <location line="+402"/>
+        <location line="+405"/>
         <source>The document has the most styles it can hold.</source>
         <translation type="unfinished">Документ уже містить максимально можливу кількість стилів.</translation>
     </message>
     <message>
-        <location line="-361"/>
-        <location line="+374"/>
+        <location line="-364"/>
+        <location line="+377"/>
         <source>The document keeps no history, so the style was not made.</source>
         <translation type="unfinished">Документ не веде журнал змін, тому стиль не створено.</translation>
     </message>
     <message>
-        <location line="-303"/>
-        <location line="+342"/>
+        <location line="-305"/>
+        <location line="+344"/>
         <source>The document keeps no history, so the style was not changed.</source>
         <translation type="unfinished">Документ не веде журнал змін, тому стиль не змінено.</translation>
     </message>
     <message>
-        <location line="-293"/>
+        <location line="-295"/>
         <source>Only a style you made can be deleted.</source>
         <translation type="unfinished">Можна видалити лише стиль, який ви створили.</translation>
     </message>
     <message>
-        <location line="+89"/>
+        <location line="+90"/>
         <source>The document keeps no history, so the style was not deleted.</source>
         <translation type="unfinished">Документ не веде журнал змін, тому стиль не видалено.</translation>
     </message>
     <message>
-        <location line="+54"/>
+        <location line="+55"/>
         <source>The document keeps no history, so the styles were not imported.</source>
         <translation type="unfinished">Документ не веде журнал змін, тому стилі не імпортовано.</translation>
     </message>
@@ -90972,7 +91009,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Цю зміну не внесено: у рядках міститься забагато таблиць, щоб позначити їх як видалені.</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/pageview_input.cpp" line="-1062"/>
+        <location filename="../apps/write/app/pageview_input.cpp" line="-1065"/>
         <location filename="../apps/write/core/homeops.cpp" line="-62"/>
         <location line="+35"/>
         <source>To paste cells as new columns, click in a table that has room for them.</source>
@@ -91354,7 +91391,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">таблиця з більшою кількістю комірок, ніж зберігається</translation>
     </message>
     <message>
-        <location filename="../apps/write/core/writedoc_export.cpp" line="+431"/>
+        <location filename="../apps/write/core/writedoc_export.cpp" line="+442"/>
         <source>drop caps (the letters are saved as ordinary ones)</source>
         <translation type="unfinished">буквиці (літери збережено як звичайні)</translation>
     </message>
@@ -91412,6 +91449,11 @@ The password couldn&apos;t be put on the file.</source>
         <location line="+1"/>
         <source>list styles (the lists are saved without their style)</source>
         <translation type="unfinished">стилі списків (списки зберігаються без свого стилю)</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>the language text is checked in, and the &quot;do not check spelling&quot; marks (the text is saved without them)</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 </TS>

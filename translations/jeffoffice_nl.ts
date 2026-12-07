@@ -6064,7 +6064,7 @@ Artikel achterpagina	4</translation>
     <message>
         <location filename="../libs/page/app/saveoptions.cpp" line="-15"/>
         <location filename="../apps/pub/app/mainwindow.cpp" line="+477"/>
-        <location filename="../apps/write/app/writewindow.cpp" line="+922"/>
+        <location filename="../apps/write/app/writewindow.cpp" line="+925"/>
         <source>Save</source>
         <translation type="unfinished">Opslaan</translation>
     </message>
@@ -6708,12 +6708,22 @@ Artikel achterpagina	4</translation>
     </message>
     <message>
         <location line="+12"/>
+        <source>Detect the language as you type</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>When sentences you type are in a language other than the document&apos;s, they are marked as that language, so their spelling is checked in it. Undo takes the mark back. Text that already has a language is left alone, and nothing is marked while changes are tracked.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
         <source>What Paste does, by where the content came from</source>
         <translation type="unfinished">Wat Plakken doet, afhankelijk van de herkomst van de inhoud</translation>
     </message>
     <message>
         <location filename="../apps/pub/app/dialogs.cpp" line="-568"/>
-        <location filename="../apps/write/app/writewindow_options.cpp" line="-8"/>
+        <location filename="../apps/write/app/writewindow_options.cpp" line="-17"/>
         <source>Use the Insert key to turn overtype mode on and off</source>
         <translation type="unfinished">Gebruik de Invoegtoets om de overschrijfmodus in en uit te schakelen</translation>
     </message>
@@ -16909,12 +16919,12 @@ Open het bestand in uw e-mailprogramma, voeg geadresseerden toe en verzend het.<
         <location line="+139"/>
         <location line="+226"/>
         <location line="+286"/>
-        <location line="+1194"/>
+        <location line="+1197"/>
         <source>The file begins with instructions that this program does not allow, so it can&apos;t be read.</source>
         <translation type="unfinished">Het bestand begint met instructies die dit programma niet toestaat. Het kan daarom niet worden gelezen.</translation>
     </message>
     <message>
-        <location line="-1844"/>
+        <location line="-1847"/>
         <source>The file is damaged: it is not written as a spreadsheet file should be.</source>
         <translation type="unfinished">Het bestand is beschadigd: het is niet opgebouwd zoals een spreadsheetbestand hoort te zijn.</translation>
     </message>
@@ -16942,12 +16952,12 @@ Open het bestand in uw e-mailprogramma, voeg geadresseerden toe en verzend het.<
         <location line="+132"/>
         <location line="+226"/>
         <location line="+286"/>
-        <location line="+1215"/>
+        <location line="+1218"/>
         <source>The file has items inside items more deeply than any real file has.</source>
         <translation type="unfinished">Het bestand bevat items die dieper in elkaar zijn genest dan in een echt bestand.</translation>
     </message>
     <message>
-        <location line="-1725"/>
+        <location line="-1728"/>
         <location line="+84"/>
         <source>The part is not a list of shared strings.</source>
         <translation type="unfinished">Het onderdeel is geen lijst met gedeelde tekenreeksen.</translation>
@@ -16964,14 +16974,14 @@ Open het bestand in uw e-mailprogramma, voeg geadresseerden toe en verzend het.<
     </message>
     <message>
         <location line="+10"/>
-        <location line="+1567"/>
+        <location line="+1570"/>
         <location line="+578"/>
         <location line="+3"/>
         <source>A string is longer than any real file has.</source>
         <translation type="unfinished">Een tekenreeks is langer dan in een echt bestand.</translation>
     </message>
     <message>
-        <location line="-1997"/>
+        <location line="-2000"/>
         <location line="+247"/>
         <source>The part is not a list of styles.</source>
         <translation type="unfinished">Het onderdeel is geen lijst met stijlen.</translation>
@@ -17013,7 +17023,7 @@ Open het bestand in uw e-mailprogramma, voeg geadresseerden toe en verzend het.<
     </message>
     <message>
         <location line="+148"/>
-        <location line="+115"/>
+        <location line="+118"/>
         <source>The part is not a workbook.</source>
         <translation type="unfinished">Het onderdeel is geen werkmap.</translation>
     </message>
@@ -17438,12 +17448,17 @@ Open het bestand in uw e-mailprogramma, voeg geadresseerden toe en verzend het.<
         <translation type="unfinished">opmaak binnen de woorden van een notitie</translation>
     </message>
     <message>
-        <location line="+22"/>
+        <location line="+24"/>
+        <source>the language the text is checked in, and the &quot;do not check spelling&quot; marks</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
         <source>the links from tables to the files their rows were loaded from (Refresh needs them)</source>
         <translation type="unfinished">de koppelingen van tabellen naar de bestanden waaruit hun rijen zijn geladen (Vernieuwen heeft ze nodig)</translation>
     </message>
     <message>
-        <location line="-79"/>
+        <location line="-85"/>
         <location line="+52"/>
         <location filename="../libs/office/sheet/xls.cpp" line="-1"/>
         <source>charts</source>
@@ -17612,7 +17627,7 @@ Open het bestand in uw e-mailprogramma, voeg geadresseerden toe en verzend het.<
         <translation type="unfinished">wat-als-gegevenstabellen (de cellen behouden hun getallen)</translation>
     </message>
     <message>
-        <location line="+774"/>
+        <location line="+783"/>
         <location line="+461"/>
         <location line="+44"/>
         <location filename="../libs/office/sheet/xlssave.cpp" line="-38"/>
@@ -22245,7 +22260,7 @@ Desktop publishing</translation>
 <context>
     <name>WriteWindow</name>
     <message>
-        <location filename="../apps/write/app/pageview_input.cpp" line="+547"/>
+        <location filename="../apps/write/app/pageview_input.cpp" line="+548"/>
         <location line="+143"/>
         <source>The picture on the clipboard is too large to use.</source>
         <translation type="unfinished">De afbeelding op het klembord is te groot om te gebruiken.</translation>
@@ -31371,7 +31386,7 @@ Bron: %3</translation>
         <location filename="../apps/crunch/app/crunchwindow_find.cpp" line="-113"/>
         <location filename="../apps/crunch/app/crunchwindow_pasteoffer.cpp" line="-24"/>
         <location line="+25"/>
-        <location filename="../apps/crunch/app/crunchwindow_tabs2.cpp" line="+126"/>
+        <location filename="../apps/crunch/app/crunchwindow_tabs2.cpp" line="+136"/>
         <source>Formulas</source>
         <translation type="unfinished">Formules</translation>
     </message>
@@ -34833,19 +34848,19 @@ Het bestand kan niet worden gelezen.</translation>
         <translation type="unfinished">Typ de twee waarden waartussen de cellen liggen.</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_tabs2.cpp" line="-238"/>
-        <location line="+79"/>
+        <location filename="../apps/crunch/app/crunchwindow_tabs2.cpp" line="-247"/>
+        <location line="+88"/>
         <source>Workbook Statistics</source>
         <translation type="unfinished">Werkmapstatistieken</translation>
     </message>
     <message>
-        <location line="-78"/>
-        <location line="+124"/>
+        <location line="-87"/>
+        <location line="+133"/>
         <source>Goal Seek</source>
         <translation type="unfinished">Doelzoeken</translation>
     </message>
     <message>
-        <location line="-123"/>
+        <location line="-132"/>
         <source>Scenario Manager…</source>
         <translation type="unfinished">Scenariobeheer…</translation>
     </message>
@@ -34856,12 +34871,12 @@ Het bestand kan niet worden gelezen.</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+575"/>
+        <location line="+584"/>
         <source>Error Checking…</source>
         <translation type="unfinished">Foutcontrole…</translation>
     </message>
     <message>
-        <location line="-574"/>
+        <location line="-583"/>
         <source>Watch Window</source>
         <translation type="unfinished">Controlevenster</translation>
     </message>
@@ -34872,14 +34887,14 @@ Het bestand kan niet worden gelezen.</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+728"/>
+        <location line="+737"/>
         <location line="+3"/>
         <location line="+24"/>
         <source>Data Validation</source>
         <translation type="unfinished">Gegevensvalidatie</translation>
     </message>
     <message>
-        <location line="-754"/>
+        <location line="-763"/>
         <location line="+2"/>
         <source>Circle Invalid Data</source>
         <translation type="unfinished">Ongeldige gegevens markeren</translation>
@@ -34906,13 +34921,13 @@ Het bestand kan niet worden gelezen.</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+936"/>
+        <location line="+945"/>
         <location line="+108"/>
         <source>Thesaurus</source>
         <translation type="unfinished">Synoniemenlijst</translation>
     </message>
     <message>
-        <location line="-1043"/>
+        <location line="-1052"/>
         <source>Check Accessibility</source>
         <translation type="unfinished">Toegankelijkheid controleren</translation>
     </message>
@@ -34932,12 +34947,23 @@ Het bestand kan niet worden gelezen.</translation>
         <translation type="unfinished">Taal voor controle instellen…</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+6"/>
+        <source>Use for the whole workbook</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <location line="+7"/>
         <source>Language</source>
         <translation>Taal</translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="-6"/>
+        <source>The workbook is checked in %1. A cell with a language of its own keeps it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
         <location line="+3"/>
         <source>Do Not Check Spelling</source>
         <translation type="unfinished">Spelling niet controleren</translation>
@@ -66502,7 +66528,7 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
 <context>
     <name>jp::WriteWindow</name>
     <message>
-        <location filename="../apps/write/app/writewindow.cpp" line="-829"/>
+        <location filename="../apps/write/app/writewindow.cpp" line="-831"/>
         <source>Document%1</source>
         <translation type="unfinished">Document%1</translation>
     </message>
@@ -66533,7 +66559,7 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
         <translation type="unfinished">%1 (%2)</translation>
     </message>
     <message>
-        <location line="+167"/>
+        <location line="+169"/>
         <source> (Protected)</source>
         <translation type="unfinished"> (Beveiligd)</translation>
     </message>
@@ -71272,7 +71298,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">Voorlezen</translation>
     </message>
     <message>
-        <location filename="../libs/shell/app/translate.cpp" line="+169"/>
+        <location filename="../libs/shell/app/translate.cpp" line="+180"/>
         <source>There is no text to translate.</source>
         <translation type="unfinished">Er is geen tekst om te vertalen.</translation>
     </message>
@@ -72563,7 +72589,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">Het document kon niet worden opgeslagen voor Pack and Go.</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writewindow_proofstatus.cpp" line="+28"/>
+        <location filename="../apps/write/app/writewindow_proofstatus.cpp" line="+32"/>
         <source>Line %1, Column %2</source>
         <translation type="unfinished">Regel %1, kolom %2</translation>
     </message>
@@ -72587,6 +72613,11 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <location line="+26"/>
         <source>There are no spelling or grammar errors in this document.</source>
         <translation type="unfinished">Er zijn geen spelling- of grammaticafouten in dit document.</translation>
+    </message>
+    <message>
+        <location line="+32"/>
+        <source>This text is now checked as %1. Undo takes it back.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../apps/write/app/writewindow_grid.cpp" line="+62"/>
@@ -73102,7 +73133,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
 <context>
     <name>jp::crunch::EditSession</name>
     <message numerus="yes">
-        <location filename="../libs/shell/sheetedit/editsession.cpp" line="+1477"/>
+        <location filename="../libs/shell/sheetedit/editsession.cpp" line="+1486"/>
         <source>Clearing %n cell(s)</source>
         <translation type="unfinished">
             <numerusform>%n cel wissen</numerusform>
@@ -73441,8 +73472,8 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
     <message>
         <location line="+85"/>
         <location filename="../libs/shell/sheetedit/editpaste.cpp" line="-405"/>
-        <location filename="../libs/shell/sheetedit/editsession.cpp" line="-650"/>
-        <location line="+751"/>
+        <location filename="../libs/shell/sheetedit/editsession.cpp" line="-658"/>
+        <location line="+759"/>
         <location line="+27"/>
         <location line="+128"/>
         <source>You can&apos;t change part of an array or a data table.</source>
@@ -73771,7 +73802,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <location filename="../libs/shell/sheetedit/editpaste.cpp" line="-449"/>
         <location line="+185"/>
         <location filename="../libs/shell/sheetedit/editrecommend.cpp" line="+18"/>
-        <location filename="../libs/shell/sheetedit/editsession.cpp" line="-774"/>
+        <location filename="../libs/shell/sheetedit/editsession.cpp" line="-782"/>
         <location filename="../libs/shell/sheetedit/sheettransfer.cpp" line="-66"/>
         <location line="+80"/>
         <source>The workbook is still being opened. It can be changed when it is open.</source>
@@ -74048,7 +74079,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">Dit werkblad is beveiligd en de cel is vergrendeld, dus deze kan niet worden gewijzigd. Kies hiervoor Beveiliging blad opheffen op het tabblad Controleren.</translation>
     </message>
     <message>
-        <location line="+216"/>
+        <location line="+224"/>
         <source>This sheet can&apos;t get data from the web, so %1 can&apos;t be used in it.</source>
         <translation type="unfinished">Dit blad kan geen gegevens van het web ophalen, dus %1 kan hierin niet worden gebruikt.</translation>
     </message>
@@ -74788,6 +74819,11 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <location line="+15"/>
         <source>This sheet has no cells to protect.</source>
         <translation type="unfinished">Dit werkblad heeft geen cellen om te beveiligen.</translation>
+    </message>
+    <message>
+        <location line="+86"/>
+        <source>Workbook language</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../libs/shell/sheetedit/editsort.cpp" line="+97"/>
@@ -83141,7 +83177,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
     <message>
         <location line="+1"/>
         <location line="+68"/>
-        <location line="+1169"/>
+        <location line="+1170"/>
         <location line="+43"/>
         <location line="+105"/>
         <location line="+268"/>
@@ -83149,7 +83185,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">Het bestand begint met instructies die dit programma niet toestaat en kan daarom niet worden gelezen.</translation>
     </message>
     <message>
-        <location line="-1652"/>
+        <location line="-1653"/>
         <source>The file is damaged: it is not written as a spreadsheet file should be.</source>
         <translation type="unfinished">Het bestand is beschadigd: het is niet opgebouwd zoals een spreadsheetbestand hoort te zijn.</translation>
     </message>
@@ -83162,14 +83198,14 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
     </message>
     <message>
         <location line="-914"/>
-        <location line="+1690"/>
-        <location filename="../libs/office/sheet/odsstyles.cpp" line="+614"/>
+        <location line="+1691"/>
+        <location filename="../libs/office/sheet/odsstyles.cpp" line="+625"/>
         <source>The read was stopped.</source>
         <translation type="unfinished">Het lezen is gestopt.</translation>
     </message>
     <message>
-        <location line="-1687"/>
-        <location line="+1161"/>
+        <location line="-1688"/>
+        <location line="+1162"/>
         <location line="+22"/>
         <location line="+43"/>
         <location line="+67"/>
@@ -83179,14 +83215,14 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">Het bestand bevat items die dieper in elkaar zijn genest dan in een echt bestand.</translation>
     </message>
     <message>
-        <location line="-1529"/>
-        <location line="+1121"/>
+        <location line="-1530"/>
+        <location line="+1122"/>
         <location line="+12"/>
         <source>The file is damaged.</source>
         <translation type="unfinished">Het bestand is beschadigd.</translation>
     </message>
     <message>
-        <location line="-1087"/>
+        <location line="-1088"/>
         <location line="+161"/>
         <location line="+25"/>
         <source>The file has more styles than any real file has.</source>
@@ -83265,7 +83301,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">Het bestand is beschadigd: de bladen zijn niet van elkaar te onderscheiden.</translation>
     </message>
     <message>
-        <location line="+118"/>
+        <location line="+119"/>
         <source>charts</source>
         <translation type="unfinished">grafieken</translation>
     </message>
@@ -83619,11 +83655,11 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <location line="+47"/>
         <location line="+261"/>
         <location line="+97"/>
-        <location filename="../libs/office/sheet/xlsxbase.cpp" line="+1082"/>
+        <location filename="../libs/office/sheet/xlsxbase.cpp" line="+1086"/>
         <location line="+111"/>
         <location line="+28"/>
-        <location filename="../libs/office/sheet/xlsxsave.cpp" line="+2802"/>
-        <location line="+1789"/>
+        <location filename="../libs/office/sheet/xlsxsave.cpp" line="+2843"/>
+        <location line="+1794"/>
         <location line="+63"/>
         <source>The save was stopped.</source>
         <translation type="unfinished">Het opslaan is gestopt.</translation>
@@ -83657,7 +83693,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">Het blad kan niet worden opgeslagen.</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/xlsxsave.cpp" line="-4429"/>
+        <location filename="../libs/office/sheet/xlsxsave.cpp" line="-4475"/>
         <location line="+21"/>
         <source>The shared strings part is not in the form this program changes.</source>
         <translation type="unfinished">Het onderdeel met gedeelde tekenreeksen heeft niet de vorm die dit programma kan wijzigen.</translation>
@@ -83670,7 +83706,8 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
     <message>
         <location line="+432"/>
         <location line="+145"/>
-        <location line="+3178"/>
+        <location line="+3219"/>
+        <location line="+5"/>
         <location line="+5"/>
         <location line="+5"/>
         <location line="+5"/>
@@ -83679,18 +83716,18 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">Het werkmaponderdeel heeft niet de vorm die dit programma kan wijzigen.</translation>
     </message>
     <message>
-        <location line="-2538"/>
+        <location line="-2543"/>
         <source>The workbook was not opened from a file this program can save over.</source>
         <translation type="unfinished">De werkmap is niet geopend vanuit een bestand dat dit programma kan overschrijven.</translation>
     </message>
     <message>
         <location line="+799"/>
-        <location line="+1897"/>
+        <location line="+1902"/>
         <source>The file this workbook was opened from is damaged.</source>
         <translation type="unfinished">Het bestand waaruit deze werkmap is geopend, is beschadigd.</translation>
     </message>
     <message>
-        <location line="-2686"/>
+        <location line="-2691"/>
         <location line="+461"/>
         <location line="+277"/>
         <location line="+71"/>
@@ -83723,12 +83760,12 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <location line="-1311"/>
         <location line="+6"/>
         <location line="+7"/>
-        <location line="+1815"/>
+        <location line="+1820"/>
         <source>A sheet of the file could not be read to be saved.</source>
         <translation type="unfinished">Een blad van het bestand kan niet worden gelezen om op te slaan.</translation>
     </message>
     <message>
-        <location line="-2674"/>
+        <location line="-2679"/>
         <source>Objects were put on a sheet this program can&apos;t put them on.</source>
         <translation type="unfinished">Er zijn objecten op een blad geplaatst waarop dit programma ze niet kan plaatsen.</translation>
     </message>
@@ -83903,7 +83940,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">De relaties van de werkmap hebben niet de vorm die dit programma kan wijzigen.</translation>
     </message>
     <message>
-        <location line="+78"/>
+        <location line="+83"/>
         <source>The workbook&apos;s protection could not be saved.</source>
         <translation type="unfinished">De beveiliging van de werkmap kan niet worden opgeslagen.</translation>
     </message>
@@ -87193,7 +87230,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">Plakken speciaal</translation>
     </message>
     <message>
-        <location filename="../libs/shell/app/translate.cpp" line="-95"/>
+        <location filename="../libs/shell/app/translate.cpp" line="-106"/>
         <source>Language</source>
         <translation>Taal</translation>
     </message>
@@ -87229,7 +87266,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
     </message>
     <message>
         <location filename="../libs/translate/translate/languages.cpp" line="+18"/>
-        <location filename="../libs/shell/app/translate.cpp" line="+18"/>
+        <location filename="../libs/shell/app/translate.cpp" line="+29"/>
         <source>English</source>
         <translation type="unfinished">Engels</translation>
     </message>
@@ -87346,12 +87383,12 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">Vertalen</translation>
     </message>
     <message>
-        <location line="-41"/>
+        <location line="-52"/>
         <source>Mark the selected text as</source>
         <translation>Geselecteerde tekst markeren als</translation>
     </message>
     <message>
-        <location line="+43"/>
+        <location line="+54"/>
         <source>Translate the whole document into</source>
         <translation>Volledig document vertalen naar</translation>
     </message>
@@ -89311,7 +89348,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
     </message>
     <message>
         <location line="+645"/>
-        <location filename="../apps/write/app/writewindow_options.cpp" line="+11"/>
+        <location filename="../apps/write/app/writewindow_options.cpp" line="+20"/>
         <source>Continue List</source>
         <translation type="unfinished">Lijst voortzetten</translation>
     </message>
@@ -89373,7 +89410,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">Typen</translation>
     </message>
     <message>
-        <location line="+219"/>
+        <location line="+222"/>
         <source>Control</source>
         <translation type="unfinished">Ctrl</translation>
     </message>
@@ -90495,7 +90532,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
 <context>
     <name>jp::write::Styles</name>
     <message>
-        <location filename="../apps/write/core/styleops.cpp" line="+374"/>
+        <location filename="../apps/write/core/styleops.cpp" line="+392"/>
         <location line="+135"/>
         <source>Type a name for the style.</source>
         <translation type="unfinished">Typ een naam voor de stijl.</translation>
@@ -90528,29 +90565,29 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
     </message>
     <message>
         <location line="+32"/>
-        <location line="+402"/>
+        <location line="+405"/>
         <source>The document has the most styles it can hold.</source>
         <translation type="unfinished">Het document bevat het maximale aantal stijlen.</translation>
     </message>
     <message>
-        <location line="-361"/>
-        <location line="+374"/>
+        <location line="-364"/>
+        <location line="+377"/>
         <source>The document keeps no history, so the style was not made.</source>
         <translation type="unfinished">Het document houdt geen geschiedenis bij, dus de stijl is niet gemaakt.</translation>
     </message>
     <message>
-        <location line="-534"/>
+        <location line="-537"/>
         <location line="+22"/>
         <location line="+160"/>
-        <location line="+56"/>
+        <location line="+57"/>
         <location line="+40"/>
-        <location line="+269"/>
+        <location line="+271"/>
         <location line="+41"/>
         <source>The document has no such style.</source>
         <translation type="unfinished">Het document bevat deze stijl niet.</translation>
     </message>
     <message>
-        <location line="-545"/>
+        <location line="-548"/>
         <source>The styles can&apos;t be written to a file.</source>
         <translation type="unfinished">De stijlen kunnen niet naar een bestand worden geschreven.</translation>
     </message>
@@ -90560,23 +90597,23 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">Het bestand kan niet worden geschreven.</translation>
     </message>
     <message>
-        <location line="+186"/>
-        <location line="+342"/>
+        <location line="+187"/>
+        <location line="+344"/>
         <source>The document keeps no history, so the style was not changed.</source>
         <translation type="unfinished">Het document houdt geen geschiedenis bij, dus de stijl is niet gewijzigd.</translation>
     </message>
     <message>
-        <location line="-293"/>
+        <location line="-295"/>
         <source>Only a style you made can be deleted.</source>
         <translation type="unfinished">Alleen een stijl die u zelf hebt gemaakt, kan worden verwijderd.</translation>
     </message>
     <message>
-        <location line="+89"/>
+        <location line="+90"/>
         <source>The document keeps no history, so the style was not deleted.</source>
         <translation type="unfinished">Het document houdt geen geschiedenis van ongedaan maken bij, dus de stijl is niet verwijderd.</translation>
     </message>
     <message>
-        <location line="+54"/>
+        <location line="+55"/>
         <source>The document keeps no history, so the styles were not imported.</source>
         <translation type="unfinished">Het document houdt geen geschiedenis van ongedaan maken bij, dus de stijlen zijn niet geïmporteerd.</translation>
     </message>
@@ -90826,7 +90863,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">Deze wijziging is niet doorgevoerd: de rijen bevatten te veel tabellen om als verwijderd te markeren.</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/pageview_input.cpp" line="-1062"/>
+        <location filename="../apps/write/app/pageview_input.cpp" line="-1065"/>
         <location filename="../apps/write/core/homeops.cpp" line="-62"/>
         <location line="+35"/>
         <source>To paste cells as new columns, click in a table that has room for them.</source>
@@ -91208,7 +91245,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">een tabel met meer cellen dan worden behouden</translation>
     </message>
     <message>
-        <location filename="../apps/write/core/writedoc_export.cpp" line="+431"/>
+        <location filename="../apps/write/core/writedoc_export.cpp" line="+442"/>
         <source>drop caps (the letters are saved as ordinary ones)</source>
         <translation type="unfinished">initialen (de letters worden als gewone opgeslagen)</translation>
     </message>
@@ -91266,6 +91303,11 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <location line="+1"/>
         <source>list styles (the lists are saved without their style)</source>
         <translation type="unfinished">lijststijlen (de lijsten worden opgeslagen zonder hun stijl)</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>the language text is checked in, and the &quot;do not check spelling&quot; marks (the text is saved without them)</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 </TS>

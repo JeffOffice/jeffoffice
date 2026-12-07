@@ -97,7 +97,11 @@ To turn it off, click **Review > Check Grammar as You Type**. The same choice is
 
 JeffWrite checks each piece of text in its own language. A file can say what language its text is in, down to a single word, and JeffWrite reads that. Text that says nothing is checked in the document's own language. The file gives that language for the whole document, and a new document uses American English.
 
-Text in a language that JeffWrite has no dictionary for is not checked. Neither is text that a file marks "do not check spelling". You can't change the language of text in JeffWrite yet, but it keeps what the file says.
+Text in a language that JeffWrite has no dictionary for is not checked. Neither is text that is marked "do not check spelling".
+
+**Set the language yourself.** Select the text and click **Review > Language > Set Proofing Language…** (or click the language in the status bar). Choose a language, then click **OK**. Select **Do not check spelling** to leave names or codes unchecked. A .docx file keeps the language and the mark with the text.
+
+**Let JeffWrite find it as you type.** When you pause after typing sentences in another language than the document's, for example French sentences in an English document, JeffWrite marks those sentences as that language, and the status bar says so for a few seconds and then shows the language at the caret. Sentences you wrote before them in the document's language are not changed. Click **Undo** if it guessed wrong: the paragraph is then left alone for as long as the document is open. It only looks at text that has no language of its own, so text you marked, or that is marked "do not check spelling", is never changed. A new paragraph you start with Enter is in the document's language, and if you go back to the document's language after the marked sentences, the mark comes off what you type. It does nothing while Track Changes is on, and it never changes English (United States) to English (United Kingdom) or the other way round. It uses only the dictionaries that come with JeffWrite, and nothing is sent anywhere. It needs about six different words to decide. The language is not saved in an .rtf file, and saving in that format tells you so. To turn it off, clear **Detect the language as you type** in **File > Options > Advanced**.
 
 The 31 dictionaries are English (American, British, Canadian, and Australian), Spanish (21 regions, including Mexico and Spain), French, German, Italian, Dutch, and Portuguese (Brazil and Portugal).
 

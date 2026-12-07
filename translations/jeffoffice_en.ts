@@ -910,7 +910,7 @@
 <context>
     <name>jp::WriteWindow</name>
     <message numerus="yes">
-        <location filename="../apps/write/app/writewindow.cpp" line="+897"/>
+        <location filename="../apps/write/app/writewindow.cpp" line="+900"/>
         <source>%1 of %n word(s)</source>
         <translation>
             <numerusform>%1 of %n word</numerusform>
@@ -926,7 +926,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../libs/shell/app/translate.cpp" line="+161"/>
+        <location filename="../libs/shell/app/translate.cpp" line="+172"/>
         <source>Only the first %n letter(s) of the text were sent to be translated.</source>
         <translation>
             <numerusform>Only the first %n letter of the text was sent to be translated.</numerusform>
@@ -1030,7 +1030,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../apps/write/app/writewindow_proofstatus.cpp" line="+46"/>
+        <location filename="../apps/write/app/writewindow_proofstatus.cpp" line="+50"/>
         <source>%n+ proofing error(s)</source>
         <translation>
             <numerusform>%n+ proofing error</numerusform>
@@ -1057,7 +1057,7 @@
 <context>
     <name>jp::crunch::EditSession</name>
     <message numerus="yes">
-        <location filename="../libs/shell/sheetedit/editsession.cpp" line="+1477"/>
+        <location filename="../libs/shell/sheetedit/editsession.cpp" line="+1486"/>
         <source>Clearing %n cell(s)</source>
         <translation>
             <numerusform>Clearing %n cell</numerusform>
@@ -1160,7 +1160,7 @@
 <context>
     <name>jp::office::sheet::Ods</name>
     <message numerus="yes">
-        <location filename="../libs/office/sheet/ods.cpp" line="+2190"/>
+        <location filename="../libs/office/sheet/ods.cpp" line="+2191"/>
         <source>%n note(s) cut to %1 characters</source>
         <translation>
             <numerusform>%n note cut to %1 characters</numerusform>
