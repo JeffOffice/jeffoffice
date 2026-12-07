@@ -2139,6 +2139,7 @@ QStringList checkAccessibleNames(Adapter &app, int *total, int cap)
             if (!a) break;
             if (app.listen) app.listen(w.get(), &watch);
             if (app.prepare) app.prepare(w.get(), id, false);
+            if (k >= 0 && app.contexts[k].fileOnly) continue;   // (those need what the sample file has)
             if (k >= 0) app.contexts[k].enter(w.get(), false);
             app.settle(w.get());
             if (!a->isEnabled()) continue;

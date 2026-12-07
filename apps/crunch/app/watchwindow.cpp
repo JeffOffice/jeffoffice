@@ -1,5 +1,6 @@
 #include "app/watchwindow.h"
 
+#include <QCoreApplication>
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QPushButton>
