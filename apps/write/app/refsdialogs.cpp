@@ -44,6 +44,9 @@ QComboBox *leaderBox(QDialog *dlg, const char *name)
 {
     auto *leader = new QComboBox(dlg);
     leader->setObjectName(QString::fromLatin1(name));
+    leader->setAccessibleName(QCoreApplication::translate("ScreenReader", "Tab leader"));
+    leader->setAccessibleName(QCoreApplication::translate("ScreenReader", "Cross-reference text"));
+    leader->setAccessibleName(QCoreApplication::translate("ScreenReader", "Bookmark"));
     leader->addItem(tr(QT_TRANSLATE_NOOP("jp::write::RefsDialogs", "(none)")), QStringLiteral("none"));
     leader->addItem(QStringLiteral("......."), QStringLiteral("dot"));
     leader->addItem(QStringLiteral("-------"), QStringLiteral("hyphen"));
@@ -246,12 +249,14 @@ bool markIndexEntryDialog(QWidget *parent, WriteDoc *doc, PageView *view)
     range->setObjectName(QStringLiteral("indexRange"));
     auto *bookmark = new QComboBox(&dlg);
     bookmark->setObjectName(QStringLiteral("indexBookmark"));
+    bookmark->setAccessibleName(QCoreApplication::translate("ScreenReader", "Bookmark"));
     for (const BookmarkItem &b : bookmarkList(*doc)) bookmark->addItem(b.name);
     bookmark->setEnabled(false);
     auto *cross = new QRadioButton(tr(QT_TRANSLATE_NOOP("jp::write::RefsDialogs", "Cross-reference:")), &dlg);
     cross->setObjectName(QStringLiteral("indexCross"));
     auto *crossText = new QLineEdit(tr(QT_TRANSLATE_NOOP("jp::write::RefsDialogs", "See ")), &dlg);
     crossText->setObjectName(QStringLiteral("indexCrossText"));
+    crossText->setAccessibleName(QCoreApplication::translate("ScreenReader", "Cross-reference text"));
     crossText->setEnabled(false);
     QObject::connect(range, &QRadioButton::toggled, bookmark, &QWidget::setEnabled);
     QObject::connect(cross, &QRadioButton::toggled, crossText, &QWidget::setEnabled);

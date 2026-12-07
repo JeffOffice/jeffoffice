@@ -337,6 +337,7 @@ bool tableOfContentsDialog(QWidget *parent, WriteDoc *doc, PageView *view)
     auto *form = new QFormLayout;
     auto *leader = new QComboBox(&dlg);
     leader->setObjectName(QStringLiteral("tocLeader"));
+    leader->setAccessibleName(QCoreApplication::translate("ScreenReader", "Tab leader"));
     leader->addItem(QCoreApplication::translate("jp::write::FieldDialogs", "(none)"), QStringLiteral("none"));
     leader->addItem(QStringLiteral("......."), QStringLiteral("dot"));
     leader->addItem(QStringLiteral("-------"), QStringLiteral("hyphen"));

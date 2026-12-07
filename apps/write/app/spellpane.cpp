@@ -153,6 +153,7 @@ SpellPane::SpellPane(PageView *view, QWidget *parent) : QWidget(parent), m_view(
     v->addWidget(m_result);
     m_wordLabel = plainLabel(new QLabel(this));
     m_wordLabel->setObjectName(QStringLiteral("spellWord"));
+    m_wordLabel->setAccessibleName(QCoreApplication::translate("ScreenReader", "Word to check"));
     QFont f = m_wordLabel->font();
     f.setBold(true);
     f.setPointSizeF(f.pointSizeF() * 1.3);

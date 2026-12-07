@@ -324,6 +324,7 @@ QWidget *CondRuleDialog::scalePage(const CondRule &rule)
         m_scaleType[i]->setObjectName(QStringLiteral("scaleType%1").arg(i));
         m_scaleValue[i] = new QLineEdit(valueTextOf(v), w);
         m_scaleValue[i]->setObjectName(QStringLiteral("scaleValue%1").arg(i));
+        m_scaleValue[i]->setAccessibleName(QCoreApplication::translate("ScreenReader", "Value"));
         m_scaleColor[i] = new CondColorButton(c, w);
         m_scaleColor[i]->setObjectName(QStringLiteral("scaleColor%1").arg(i));
         auto *row = new QHBoxLayout;
@@ -358,10 +359,12 @@ QWidget *CondRuleDialog::barPage(const CondRule &rule)
     m_barMin->setObjectName(QStringLiteral("barMin"));
     m_barMinValue = new QLineEdit(valueTextOf(lo), w);
     m_barMinValue->setObjectName(QStringLiteral("barMinValue"));
+    m_barMinValue->setAccessibleName(QCoreApplication::translate("ScreenReader", "Lowest value"));
     m_barMax = typeCombo(w, hi.type, false, true, true);
     m_barMax->setObjectName(QStringLiteral("barMax"));
     m_barMaxValue = new QLineEdit(valueTextOf(hi), w);
     m_barMaxValue->setObjectName(QStringLiteral("barMaxValue"));
+    m_barMaxValue->setAccessibleName(QCoreApplication::translate("ScreenReader", "Highest value"));
     auto *r1 = new QHBoxLayout, *r2 = new QHBoxLayout;
     r1->addWidget(m_barMin);
     r1->addWidget(m_barMinValue);
@@ -467,8 +470,10 @@ void CondRuleDialog::fillIconRows()
         type->setObjectName(QStringLiteral("iconType%1").arg(i));
         auto *text = new QLineEdit(valueTextOf(val), m_iconRows);
         text->setObjectName(QStringLiteral("iconValue%1").arg(i));
+        text->setAccessibleName(QCoreApplication::translate("ScreenReader", "Value"));
         auto *gte = new QComboBox(m_iconRows);
         gte->setObjectName(QStringLiteral("iconGte%1").arg(i));
+        gte->setAccessibleName(QCoreApplication::translate("ScreenReader", "Comparison"));
         gte->addItem(QStringLiteral(">="), 1);
         gte->addItem(QStringLiteral(">"), 0);
         gte->setCurrentIndex(val.gte ? 0 : 1);
@@ -582,6 +587,7 @@ CondManageDialog::CondManageDialog(const QVector<Item> &items, const Editor &edi
     row->addStretch();
     m_table = new QTableWidget(0, 4, this);
     m_table->setObjectName(QStringLiteral("condRules"));
+    m_table->setAccessibleName(QCoreApplication::translate("ScreenReader", "Rules"));
     m_table->setHorizontalHeaderLabels({tr("Rule"), tr("Format"), tr("Applies to"), tr("Stop if true")});
     m_table->setSelectionBehavior(QAbstractItemView::SelectRows);
     m_table->setSelectionMode(QAbstractItemView::SingleSelection);

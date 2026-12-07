@@ -252,6 +252,9 @@ bool ruleDialog(QWidget *parent, const QString &rule, const QStringList &columns
         form->addRow(tr(QT_TRANSLATE_NOOP("jp::write::MailDialogs", "Bookmark:")), first);
         form->addRow(tr(QT_TRANSLATE_NOOP("jp::write::MailDialogs", "Value:")), second);
     }
+    // (a box this rule has no use for is not left showing in the corner of the dialog)
+    for (QWidget *unused : {static_cast<QWidget *>(field), static_cast<QWidget *>(op), static_cast<QWidget *>(compare), static_cast<QWidget *>(first), static_cast<QWidget *>(second), static_cast<QWidget *>(third)})
+        if (form->indexOf(unused) < 0) unused->hide();
     auto *bb = new jp::ButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &d);
     QObject::connect(bb, &QDialogButtonBox::accepted, &d, &QDialog::accept);
     QObject::connect(bb, &QDialogButtonBox::rejected, &d, &QDialog::reject);

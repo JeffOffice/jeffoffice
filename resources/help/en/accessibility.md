@@ -7,6 +7,8 @@ JeffPub is built so that people who use screen readers, the keyboard, or high-co
 
 A **screen reader** is a program that reads the screen aloud. JeffPub works with screen readers such as Narrator on Windows. Every control has a name and a description. This includes the ribbon's tabs, buttons, galleries, and color buttons, the Pages list, the page, the task panes, and the status bar.
 
+In every dialog, each box, list, and button has a name too: a box with a label beside it or above it is named by that label, and a button with only a picture is named by its tip. JeffWrite, JeffCrunch, and JeffDeck name their controls the same way. A drop-down list that only shows a symbol, such as a comparison sign, is read by its symbol.
+
 The objects on the page are read too. On the page, press **Tab** to select the next object: the screen reader says what kind it is and what it holds, such as "Text box: Spring sale" or "Picture: a red barn", then where it is and how big. A picture without alt text is read as "Picture, no alt text", so you know which ones still need it. Press **Enter** to type in a text box; the screen reader can then read its text, the line or word the cursor is on, and what you select.
 
 - The Pages list reads each page as "Page 1", "Page 2", and so on. If you gave a page a name, the name follows, as in "Page 3, Cover".

@@ -46,6 +46,7 @@ bool multilevelListDialog(QWidget *parent, AbstractNum *definition, const QList<
     d.setWindowTitle(listStyle && listStyle->editing ? QCoreApplication::translate("jp::write::MultilevelDialog", "Modify List Style") : QCoreApplication::translate("jp::write::MultilevelDialog", "Define New Multilevel List"));
     auto *levels = new QListWidget(&d);
     levels->setObjectName(QStringLiteral("levels"));
+    levels->setAccessibleName(QCoreApplication::translate("ScreenReader", "Levels"));
     for (int i = 1; i <= 9; ++i) levels->addItem(QString::number(i));
     levels->setMaximumWidth(60);
     auto *form = new QFormLayout;

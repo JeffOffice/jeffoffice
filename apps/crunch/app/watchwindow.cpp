@@ -27,6 +27,7 @@ WatchWindow::WatchWindow(QWidget *parent) : QDialog(parent, Qt::Tool)
     layout->addLayout(buttons);
     m_table = new QTableWidget(0, 4, this);
     m_table->setObjectName(QStringLiteral("watchTable"));
+    m_table->setAccessibleName(QCoreApplication::translate("ScreenReader", "Watched cells"));
     m_table->setHorizontalHeaderLabels({tr("Sheet"), tr("Cell"), tr("Value"), tr("Formula")});
     m_table->setSelectionBehavior(QAbstractItemView::SelectRows);
     m_table->setEditTriggers(QAbstractItemView::NoEditTriggers);

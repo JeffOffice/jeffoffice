@@ -679,6 +679,7 @@ void AnimationPane::rebuild(const QStringList &pickedKeys)
 AnimationPreview::AnimationPreview(const Document *doc, LayoutCache *cache, QWidget *parent) : QWidget(parent), m_doc(doc), m_cache(cache)
 {
     setObjectName(QStringLiteral("animationPreview"));
+    setAccessibleName(QCoreApplication::translate("ScreenReader", "Animation preview"));
     setFocusPolicy(Qt::StrongFocus);
     m_timer.setInterval(16);
     m_sounds = new EffectSounds(doc, this);

@@ -97,6 +97,7 @@ public:
         m_other->setObjectName(QStringLiteral("pivotSource.other"));
         m_file = new QLineEdit(file, this);
         m_file->setObjectName(QStringLiteral("pivotSource.file"));
+        m_file->setAccessibleName(QCoreApplication::translate("ScreenReader", "File"));
         m_file->setPlaceholderText(tr("The file"));
         m_browse = new QPushButton(tr("Browse…"), this);
         m_browse->setObjectName(QStringLiteral("pivotSource.browse"));
@@ -166,6 +167,7 @@ public:
         placing->addButton(m_existing);
         m_where = new QLineEdit(this);
         m_where->setObjectName(QStringLiteral("pivotCreate.where"));
+        m_where->setAccessibleName(QCoreApplication::translate("ScreenReader", "Where to put the table"));
         m_where->setEnabled(false);
         QObject::connect(m_existing, &QRadioButton::toggled, m_where, &QLineEdit::setEnabled);
         layout->addWidget(new QLabel(tr("Where the pivot table goes"), this));

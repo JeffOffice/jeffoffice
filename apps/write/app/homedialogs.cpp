@@ -508,6 +508,7 @@ AccessPane::AccessPane(PageView *view, QWidget *parent) : QWidget(parent), m_vie
     v->addWidget(m_summary);
     m_list = new QListWidget(this);
     m_list->setObjectName(QStringLiteral("accessList"));
+    m_list->setAccessibleName(QCoreApplication::translate("ScreenReader", "Problems"));
     m_list->setWordWrap(true);
     v->addWidget(m_list, 1);
     auto *again = new QPushButton(QCoreApplication::translate("jp::write::HomeDialogs", "Check Again"), this);
