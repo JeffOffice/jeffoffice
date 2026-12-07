@@ -350,6 +350,7 @@ public:
 
     QString out;
     int count = 0;
+    QHash<QString, int> ids;   // the paragraphs that have an id (an animation may aim at one), by the place each has among the body's paragraphs
 
     void body(const QDomElement &e, int depth, const QString &listStyle)
     {
@@ -452,6 +453,7 @@ private:
 
     void paragraph(const QDomElement &p, int depth, const QString &listStyleName)
     {
+        if (const QString id = at(p, "xml:id", at(p, "text:id")); !id.isEmpty() && ids.size() < kMaxParagraphs) ids.insert(id, count);
         ++count;
         const int level = std::min(depth, kMaxListDepth);   // 0 outside lists: the first level
         // Level 1 is the first of a placeholder's outline, whether or not it is in a list.
@@ -674,13 +676,14 @@ QString outlinePrefixOf(const StyleSheet &styles, const QString &family, const Q
 
 } // namespace
 
-QString Reader::textXml(const QDomElement &body, const TextEnv &env)
+QString Reader::textXml(const QDomElement &body, const TextEnv &env, QHash<QString, int> *paragraphIds)
 {
     const QHash<QString, QString> &links = m_linkIds;
     QString prefix = env.outline ? outlinePrefixOf(*env.styles, QStringLiteral("presentation"), env.presentationStyle) : QString();
     // An outline whose style names no levels has no level styles.
     Paragraphs paragraphs(*env.styles, links, prefix, env.outline, env.base, env.autoColor);
     paragraphs.body(body, 0, QString());
+    if (paragraphIds) *paragraphIds = paragraphs.ids;
     return QStringLiteral("<a:txBody xmlns:a=\"%1\" xmlns:r=\"%2\"><a:bodyPr/><a:lstStyle/>%3%4</a:txBody>")
         .arg(kA, kR, paragraphs.out, paragraphs.count == 0 ? QStringLiteral("<a:p><a:endParaRPr/></a:p>") : QString());
 }
@@ -691,7 +694,10 @@ void Reader::fillStory(const QString &storyId, const QDomElement &body, const Te
     if (!doc) return;
     QDomDocument dom;
     QString why;
-    if (!office::parseXml(textXml(body, env).toUtf8(), &dom, &why)) return;
+    QHash<QString, int> ids;
+    if (!office::parseXml(textXml(body, env, &ids).toUtf8(), &dom, &why)) return;
+    // (the paragraphs an animation may aim at, by id, to the slide's end)
+    for (auto it = ids.cbegin(); it != ids.cend() && m_paragraphOf.size() < kMaxParagraphs; ++it) m_paragraphOf.insert(it.key(), {storyId, it.value()});
     const office::DrawingContext ctx = drawingContext();
     office::readTextBody(dom.documentElement(), doc, ctx);
 }

@@ -352,6 +352,7 @@ void Exporter::writeAnimations(X &x, const Page &page)
     const Timeline tl = timelineOf(page);
     if (tl.isEmpty() && tl.triggers.isEmpty()) return;
     int lost = 0, dimmed = 0, iterated = 0, sounded = 0;
+    int pathLeft = kMaxMotionPathElements;   // (the elements the motion paths of this slide may have together, as the reader takes them)
     // An effect that plays, pauses, or stops a movie or sound: the call the other suite writes for it, in a part of its own. Empty when
     // the effect asks for anything else, or of something that isn't here.
     auto mediaEffect = [&](const Effect &e) -> QString {
@@ -524,10 +525,11 @@ void Exporter::writeAnimations(X &x, const Page &page)
                         break;
                     }
                     case Behavior::Kind::Motion: {
-                        if (b.path.isEmpty()) {
+                        if (b.path.isEmpty() || b.path.elementCount() > pathLeft) {
                             usable = false;
                             break;
                         }
+                        pathLeft -= b.path.elementCount();
                         inner.open("anim:animateMotion");
                         if (rel > 0.5) inner.attr("smil:begin", seconds(rel));
                         if (b.timing.duration >= 0) inner.attr("smil:dur", seconds(b.timing.duration));

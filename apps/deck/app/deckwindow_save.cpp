@@ -216,13 +216,17 @@ CompatAnswer DeckWindow::odpFound(bool tmpl)
             m_lossCache.bump();   // (a failure is not kept: the next ask works it out again)
             return QStringList();
         }
-        // (the file holds the effects with a match here, which come back when it is opened again; motion paths, effects that wait for a click on an object, and effects on single paragraphs do not)
+        // (the file holds the effects with a match here, which come back when it is opened again, motion paths and effects that wait for a click on an object among them, and effects on single paragraphs; custom effects other
+        // than motion paths do not)
+        auto comesBack = [](const deck::Anim &a) { return !a.custom() || a.cls == deck::EffectClass::MotionPath; };
         for (const auto &page : m_ed->doc()->pages) {
             const deck::AnimSequence seq = deck::readAnimations(*page, m_ed->doc());
-            bool lost = !seq.triggers.isEmpty();
-            for (const deck::Anim &a : seq.effects) lost |= a.custom() || a.cls == deck::EffectClass::MotionPath || a.paragraphs();
+            bool lost = false;
+            for (const deck::Anim &a : seq.effects) lost |= !comesBack(a);
+            for (const deck::TriggerSeq &t : seq.triggers)
+                for (const deck::Anim &a : t.effects) lost |= !comesBack(a);
             if (lost) {
-                skipped << tr("some animations (motion paths, effects that wait for a click on an object, and effects on single paragraphs: the file has them, but they are lost when it is opened here again)");
+                skipped << tr("some animations (effects of a kind this kind of file has no name for: the file has them, but they are lost when it is opened here again)");
                 break;
             }
         }

@@ -718,6 +718,7 @@ bool Reader::readSlide(const QDomElement &pageElement, int number)
 
     // A background of its own.
     if (style.has(Graphic, "draw:fill") && style.get(Graphic, "draw:fill") != QLatin1String("none")) page->background = fillOf(style, *m_contentSheet);
+    m_paragraphOf.clear();
     Scope sc;
     sc.kind = Scope::Slide;
     sc.styles = m_contentSheet.get();

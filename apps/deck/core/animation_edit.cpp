@@ -1737,6 +1737,25 @@ QString animationsXml(const Document &doc, const Page &slide, const AnimSequence
     return xml;
 }
 
+Anim withDrawnPath(const Anim &base, const QString &path)
+{
+    if (base.cls != EffectClass::MotionPath || base.custom()) return Anim();
+    Ids ids;
+    QString xml = effectXml(base, -1, false, &ids);
+    if (xml.isEmpty()) return Anim();
+    xml.replace(0, 6, QStringLiteral("<p:par xmlns:p=\"%1\" xmlns:a=\"%2\" xmlns:r=\"%3\"").arg(office::ns::P, office::ns::A, office::ns::R));
+    // (a path drawn by the person has no preset number)
+    static const QRegularExpression pathAttr(QStringLiteral("\\bpath=\"[^\"]*\"")), presetAttr(QStringLiteral("\\bpresetID=\"\\d+\""));
+    xml.replace(pathAttr, QStringLiteral("path=\"%1\"").arg(path)).replace(presetAttr, QStringLiteral("presetID=\"0\""));
+    QDomDocument dom;
+    if (!office::parseXml(xml.toUtf8(), &dom)) return Anim();
+    const QDomElement par = dom.documentElement(), cTn = pChild(par, "cTn");
+    if (cTn.isNull()) return Anim();
+    qint64 length = 0;
+    lengthOf(pChild(cTn, "childTnLst"), &length);
+    return readEffect(par, cTn, int(std::min<qint64>(length, 3600000)));
+}
+
 void setAnimations(const Document &doc, Page &slide, const AnimSequence &seq)
 {
     const QString xml = animationsXml(doc, slide, seq);

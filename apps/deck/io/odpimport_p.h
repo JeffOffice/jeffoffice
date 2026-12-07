@@ -242,7 +242,7 @@ private:
     Fill gradientFill(const QDomElement &gradient, double transparency, double endTransparency, bool varyTransparency, const QDomElement &fade = QDomElement());
 
     // odpimport_text.cpp
-    QString textXml(const QDomElement &body, const TextEnv &env);
+    QString textXml(const QDomElement &body, const TextEnv &env, QHash<QString, int> *paragraphIds = nullptr);
     void fillStory(const QString &storyId, const QDomElement &body, const TextEnv &env);
     TextEnv textEnvFor(const Scope &sc, const Attrs &frame, const Bag &shapeBag, const QString &cls);
     bool hasText(const QDomElement &body) const;
@@ -328,6 +328,7 @@ private:
     QHash<QString, QString> m_footerDecls, m_dateDecls, m_dateCodes;   // (m_dateCodes: the field code of a current date, from the style it names)
     QSet<QString> m_fixedDates;   // the names of the date declarations that are a fixed date (their text is the date)
     int m_transitionsLost = 0, m_effectsLost = 0, m_commentsRead = 0;
+    QHash<QString, QPair<QString, int>> m_paragraphOf;   // the slide's paragraphs that have an id: the story, and the paragraph's place in it
     QHash<QString, int> m_pageByName;   // the name of each slide read -> its place in the presentation
     QSizeF m_slideSize;
     Fill m_pageFill;                        // the background of the page being read, for objects filled with it

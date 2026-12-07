@@ -415,6 +415,12 @@ Anim makeAnim(const EffectKind &kind, int shape);
 Anim makeAnim(const QString &kind, int shape);
 // The effect with another kind: it keeps what it is aimed at and how it starts and when; the rest is the new kind's.
 void changeKind(Anim &anim, const EffectKind &kind);
+// How many elements (moves, lines, and curves) the motion paths of a slide may have together, in a file the program reads and in one it writes (a drawn path has a few dozen);
+// what is past that is left out and told.
+constexpr int kMaxMotionPathElements = 200000;
+// A motion path effect that goes along `path` ("M 0 0 L 0.25 0.1 C ...", fractions of the slide) and is as `base` says otherwise (a standard motion path effect with its start, delay, length,
+// and smoothness): kept as written, a custom effect. Empty when the base is not a motion path.
+Anim withDrawnPath(const Anim &base, const QString &path);
 
 // With the document, the effects of shapes the slide no longer has, and of paragraphs it no longer has, are left out.
 // A timing that can't be read is not editable.
