@@ -238,13 +238,15 @@ private Q_SLOTS:
         QString why;
         QVERIFY2(openIt(buildOds(other), &wb, &why), qPrintable(why));
         QVERIFY(wb.skippedFeatures().contains(QStringLiteral("form controls, freehand shapes, and callouts")));
-        // hyperlinks: the text is kept, the link is said to be lost
+        // hyperlinks: the text and the address are kept, and nothing is said
         Workbook links;
         QVERIFY2(openIt(simple(table(QStringLiteral("S"), columns(1) + row(cell(QStringLiteral("office:value-type=\"string\""),
                                                                                        QStringLiteral("<text:p>see <text:a xlink:href=\"http://example.com\">the page</text:a></text:p>"))))), &links, &why), qPrintable(why));
-        QVERIFY(links.skippedFeatures().contains(QStringLiteral("hyperlinks")));
+        QVERIFY(!links.skippedFeatures().contains(QStringLiteral("hyperlinks")));
         Sheet s;
         QVERIFY(links.readSheet(0, &s));
+        QCOMPARE(s.links.size(), qsizetype(1));
+        QCOMPARE(s.links[0].target, QStringLiteral("http://example.com"));
         QCOMPARE(shown(links, s, QStringLiteral("A1")), QStringLiteral("i:see the page"));
         // formulas that could not be converted keep their values, and the notice says how many once the sheets are read
         const QString bad = cell(QStringLiteral("table:formula=\"of:=[ 'file:///x.ods'#]\" office:value-type=\"float\" office:value=\"7\"")) + cell(QStringLiteral("table:formula=\"of:=MULTIPLE.OPERATIONS([.A1];[.B1];[.C1])\" office:value-type=\"float\" office:value=\"8\""));

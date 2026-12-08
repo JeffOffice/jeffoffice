@@ -5,6 +5,8 @@
 #include "sheet/notesave.h"
 #include "odt/odtcommon.h"
 #include "sheet/pagesetupxml.h"
+#include "sheet/tables.h"
+#include "sheet/links.h"
 #include "sheet/proofingext.h"
 #include "sheet/drawingadd.h"
 #include "sheet/externalbooks.h"
@@ -514,6 +516,37 @@ bool namesMissingLink(const QString &t, const std::vector<bool> &usable)
     return false;
 }
 
+// The id of the relationship that names the address of the link at `place` in a sheet's links.
+QByteArray linkRelId(qsizetype place) { return "rIdLink" + QByteArray::number(qlonglong(place) + 1); }
+
+// The `hyperlinks` element of a sheet's links (empty for none): an address outside the workbook is named by a relationship (see linkRelsXml), a place in it is in the element.
+QByteArray hyperlinksXml(const QVector<LinkSpec> &links)
+{
+    QByteArray o;
+    for (qsizetype k = 0; k < links.size(); ++k) {
+        const LinkSpec &l = links[k];
+        if (!l.range.valid || (l.target.isEmpty() && l.location.isEmpty())) continue;
+        o += "<hyperlink" + attr("ref", rangeName(l.range).toLatin1());
+        if (!l.target.isEmpty()) o += attr("r:id", linkRelId(k));
+        else o += attrText("location", l.location);
+        if (!l.display.isEmpty()) o += attrText("display", l.display);
+        if (!l.tip.isEmpty()) o += attrText("tooltip", l.tip);
+        o += "/>";
+    }
+    return o.isEmpty() ? o : "<hyperlinks>" + o + "</hyperlinks>";
+}
+
+QByteArray linkRelsXml(const QVector<LinkSpec> &links)
+{
+    QByteArray o;
+    for (qsizetype k = 0; k < links.size(); ++k) {
+        const LinkSpec &l = links[k];
+        if (!l.range.valid || l.target.isEmpty()) continue;
+        o += "<Relationship Id=\"" + linkRelId(k) + "\" Type=\"" + QByteArray(kRelNs) + "/hyperlink\"" + attrText("Target", l.target) + " TargetMode=\"External\"/>";
+    }
+    return o;
+}
+
 class SheetWriter {
 public:
     SheetWriter(const Workbook &book, const Sheet &sheet, Out *out, const std::atomic<bool> *cancel, qint64 *stringRefs)
@@ -590,6 +623,7 @@ public:
         if (!cells()) return false;
         if (m_sheet.isProtected) m_out += "<sheetProtection sheet=\"1\" objects=\"1\" scenarios=\"1\"/>";
         m_out += scenariosXml(m_sheet.scenarios);
+        if (m_sheet.autoFilter.valid()) m_out += autoFilterElement(m_sheet.autoFilter, QByteArray());
         if (!m_sheet.merges.isEmpty()) {
             QByteArray merges = "<mergeCells" + attr("count", num(m_sheet.merges.size())) + ">";
             for (const CellRange &r : m_sheet.merges) merges += "<mergeCell" + attr("ref", rangeName(r).toLatin1()) + "/>";
@@ -598,6 +632,7 @@ public:
         QByteArray conditionalExtensions;
         m_out += conditionalFormatsXml(m_sheet.conditionalFormats, &conditionalExtensions);
         m_out += validationsXml(m_sheet.validations);
+        m_out += hyperlinksXml(m_sheet.links);
         m_out += pageSetupElementsXml(m_sheet.page, QByteArray());
         if (!m_sheet.importedCharts.isEmpty() || !m_sheet.importedDrawing.isEmpty()) m_out += "<drawing r:id=\"rId1\"/>";   // (the drawing the charts of an older workbook are in: see writeBaseXlsx)
         if (!m_sheet.importedNotes.isEmpty()) m_out += "<legacyDrawing r:id=\"rId3\"/>";   // (the drawing of the notes of an OpenDocument sheet: see writeBaseXlsx)
@@ -1196,7 +1231,7 @@ bool writeBaseXlsx(const Workbook &book, QByteArray *out, QString *error, const 
         rels += "</Relationships>";
         zip.add(QStringLiteral("xl/_rels/workbook.xml.rels"), rels, true);
     }
-    zip.add(QStringLiteral("xl/workbook.xml"), workbookPart(info, links, project || storages), true);
+    QVector<DefinedName> pageNames;   // the print areas and titles of the sheets read below: the workbook part is written after them
     QSet<QString> codeNamesTaken;
     if (isCodeName(info.codeName)) codeNamesTaken.insert(info.codeName.toLower());
     QSet<int> addedFormats;
@@ -1320,9 +1355,26 @@ bool writeBaseXlsx(const Workbook &book, QByteArray *out, QString *error, const 
             sheetRels += "<Relationship Id=\"rId2\" Type=\"" + QByteArray(kRelNs) + "/comments\" Target=\"../comments" + num(i + 1) + ".xml\"/>";
             sheetRels += "<Relationship Id=\"rId3\" Type=\"" + QByteArray(kRelNs) + "/vmlDrawing\" Target=\"../drawings/vmlDrawing" + num(i + 1) + ".vml\"/>";
         }
+        sheetRels += linkRelsXml(sheet.links);
+        // (the print area and the rows and columns printed again are names of the workbook)
+        {
+            auto has = [&](const char *name) {
+                for (const DefinedName &n : info.definedNames)
+                    if (n.localSheet == i && n.name.compare(QLatin1String(name), Qt::CaseInsensitive) == 0) return true;
+                return false;
+            };
+            if (sheet.page.hasPrintArea() && !has("_xlnm.Print_Area")) pageNames.append(DefinedName{QStringLiteral("_xlnm.Print_Area"), printAreaText(sheet.page, info.sheets[i].name), i});
+            if ((sheet.page.titles.hasRows || sheet.page.titles.hasCols) && !has("_xlnm.Print_Titles"))
+                pageNames.append(DefinedName{QStringLiteral("_xlnm.Print_Titles"), printTitlesText(sheet.page, info.sheets[i].name), i});
+        }
         if (!sheetRels.isEmpty())
             zip.add(QStringLiteral("xl/worksheets/_rels/sheet%1.xml.rels").arg(i + 1),
                     QByteArray(kXmlHead) + "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">" + sheetRels + "</Relationships>", true);
+    }
+    {
+        WorkbookInfo named = info;
+        named.definedNames += pageNames;
+        zip.add(QStringLiteral("xl/workbook.xml"), workbookPart(named, links, project || storages), true);
     }
     zip.add(QStringLiteral("xl/sharedStrings.xml"), sharedStringsPart(book.sharedStrings(), qsizetype(book.sharedStringsInFile()), references), true);
     if (notesLeft > 0 && notes) notes->append(noteBookLimitMessage(notesLeft));
