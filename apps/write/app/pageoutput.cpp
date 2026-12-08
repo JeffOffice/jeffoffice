@@ -69,6 +69,8 @@ struct PagePlace {
     int sheet = -1;
     QSizeF sheetSize;
     SheetSlot slot;
+    bool turned = false;   // an envelope fed another way: the page is turned on its sheet (a page alone on one)
+    QTransform pageToSheet;
 };
 QVector<PagePlace> placesOfPages(WriteDoc &doc, const QVector<int> &pages, const SheetLayout &layout)
 {
@@ -83,11 +85,13 @@ QVector<PagePlace> placesOfPages(WriteDoc &doc, const QVector<int> &pages, const
     for (qsizetype first = 0; first < pages.size(); first += perSheet) {
         QVector<int> at;
         QVector<QSizeF> sizes;
+        int turn = 0;
         bool blank = true;
         for (qsizetype i = first; i < pages.size() && i < first + perSheet; ++i) {
             blank = blank && pages[i] < 0;
             const std::shared_ptr<flow::MaterializedPage> page = pages[i] < 0 ? nullptr : doc.pager().materialize(pages[i]);
             if (!page) continue;
+            if (at.isEmpty() && !shared && layout.turnOf) turn = ((layout.turnOf(*page) % 360) + 360) % 360;
             at << int(i);
             sizes << page->size;
         }
@@ -96,11 +100,15 @@ QVector<PagePlace> placesOfPages(WriteDoc &doc, const QVector<int> &pages, const
             if (some) ++sheetNumber;
             continue;
         }
-        const QSizeF sheet = shared ? sharedSheetSize(sizes[0], grid, layout) : sizes[0];
+        const QSizeF sheet = shared ? sharedSheetSize(sizes[0], grid, layout) : mail::turnedPageSheet(sizes[0], turn);
         for (int k = 0; k < at.size(); ++k) {
             PagePlace &place = out[at[k]];
             place.sheet = sheetNumber;
             place.sheetSize = sheet;
+            if (turn != 0) {
+                place.turned = true;
+                place.pageToSheet = mail::pageOnSheet(sizes[k], turn);
+            }
             if (shared) place.slot = slotOnSheet(sheet, grid, k, sizes[k], perSheet);
         }
         ++sheetNumber;
@@ -305,7 +313,10 @@ QVector<PdfLink> sheetLinks(WriteDoc &doc, const QVector<int> &sheets, const She
         return false;
     };
     // A point of a page (from its top left) as a PDF counts it on the sheet the page is on (from the sheet's bottom left).
-    auto onSheet = [](const PagePlace &pl, double x, double yFromTop) { return QPointF(pl.slot.x + x * pl.slot.fit, pl.sheetSize.height() - (pl.slot.y + yFromTop * pl.slot.fit)); };
+    auto onSheet = [](const PagePlace &pl, double x, double yFromTop) {
+        const QPointF at = pl.turned ? pl.pageToSheet.map(QPointF(x, yFromTop)) : QPointF(x, yFromTop);
+        return QPointF(pl.slot.x + at.x() * pl.slot.fit, pl.sheetSize.height() - (pl.slot.y + at.y() * pl.slot.fit));
+    };
     auto link = [&](int index, const flow::MaterializedPage &page, const LinkSpan &s, const QRectF &r) {
         const PagePlace &pl = places[index];
         if (pl.sheet < 0) return;

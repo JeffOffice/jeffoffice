@@ -213,11 +213,45 @@ std::unique_ptr<write::WriteDoc> WriteWindow::selectionDocument()
     return copy;
 }
 
+namespace {
+
+// Whether the pages of a print are put on sheets together (several to a sheet, scaled to a paper, or a sheet turned): a page is then not turned for the way it is fed.
+bool sheetsShared(const WriteOutputOptions &options, bool bookFold)
+{
+    return bookFold || options.perSheet > 1 || (options.scaleTo.width() > 0 && options.scaleTo.height() > 0) || options.turn != PrintTurn::AsSet;
+}
+
+} // namespace
+
+int WriteWindow::outputPageTurn(const WriteOutputOptions &options, int index)
+{
+    if (!m_doc || sheetsShared(options, m_doc->bookFold() && options.range != WriteOutputOptions::Range::Selection)) return 0;
+    QVector<int> sections;
+    write::WriteDoc *doc = m_doc.get();
+    if (options.range == WriteOutputOptions::Range::Selection) {
+        if (!m_selectionDoc) return 0;
+        doc = m_selectionDoc.get();
+        for (int i = 0, n = doc->pager().pageCount(); i < n; ++i) sections << doc->pager().page(i).start.section;
+    } else {
+        sections = printedView(options).sections;
+    }
+    if (index < 0 || index >= sections.size()) return 0;
+    return write::mail::envelopeTurns(*doc, sections).value(sections[index], 0);
+}
+
+bool WriteWindow::outputLeavesEnvelopeUnturned(const WriteOutputOptions &options)
+{
+    if (!m_doc || !sheetsShared(options, m_doc->bookFold() && options.range != WriteOutputOptions::Range::Selection)) return false;
+    if (options.range == WriteOutputOptions::Range::Selection) return false;
+    return !write::mail::envelopeTurns(*m_doc, printedView(options).sections).isEmpty();
+}
+
 QSizeF WriteWindow::outputPageSize(const WriteOutputOptions &options, int index)
 {
     QSizeF size;
     if (options.range == WriteOutputOptions::Range::Selection && m_selectionDoc) size = m_selectionDoc->pager().page(index).size;
     else if (m_doc) size = printedView(options).sizes.value(index);
+    if (outputPageTurn(options, index) % 180 != 0) size.transpose();   // (an envelope fed sideways: its sheet has the sides exchanged)
     return turnedSheet(size, options.turn);   // (the sheet: the page's own size unless the paper is turned)
 }
 
@@ -231,9 +265,12 @@ QImage WriteWindow::outputPageImage(const WriteOutputOptions &options, int index
                         : m_doc ? printedView(options).sizes.value(index) : QSizeF();
     const QSizeF sheet = turnedSheet(page, options.turn);
     const bool turned = sheet != page;
+    // (an envelope fed another way: the page is drawn upright and the picture turned, so the sheet is the page's with its sides exchanged for 90 and 270)
+    const int feed = outputPageTurn(options, index);
+    const bool sideways = feed % 180 != 0 && page.width() > 0 && page.height() > 0;
     double fit = 1;
     if (turned && page.width() > 0 && page.height() > 0) fit = std::min(sheet.width() / page.width(), sheet.height() / page.height());
-    const int pageWidth = turned && sheet.width() > 0 ? std::max(1, int(std::lround(width * fit * page.width() / sheet.width()))) : width;
+    const int pageWidth = turned && sheet.width() > 0 ? std::max(1, int(std::lround(width * fit * page.width() / sheet.width()))) : sideways ? std::max(1, int(std::lround(width * page.width() / page.height()))) : width;
     QImage image;
     if (!ofSelection) {
         // (the page as the print will have it: its markup, its hidden text; laid out and drawn once, and kept)
@@ -258,6 +295,7 @@ QImage WriteWindow::outputPageImage(const WriteOutputOptions &options, int index
         }
     }
     if (image.isNull()) return image;
+    if (feed != 0) image = image.transformed(QTransform().rotate(feed));
     if (turned) {
         QImage onSheet(width, std::max(1, int(std::lround(width * sheet.height() / sheet.width()))), QImage::Format_RGB32);
         onSheet.fill(Qt::white);

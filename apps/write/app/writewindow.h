@@ -319,6 +319,10 @@ public:
     // The page `index` of what `options` prints, as a picture `width` pixels wide (the selection's own pages for Range::Selection), and its size in points.
     QImage outputPageImage(const WriteOutputOptions &options, int index, int width);
     QSizeF outputPageSize(const WriteOutputOptions &options, int index);
+    // How far the page is turned on its sheet when it prints (0, 90, 180, or 270 degrees clockwise): an envelope fed another way, a page alone on its sheet. 0 wherever the turn does not apply.
+    int outputPageTurn(const WriteOutputOptions &options, int index);
+    // Whether the print as the options ask would leave a fed envelope unturned (several pages to a sheet, scaled to paper, a turned sheet, or a book fold) while the document has one.
+    bool outputLeavesEnvelopeUnturned(const WriteOutputOptions &options);
     // The printed view of the document (its markup and hidden text as the options say): its pages are counted, sized, and drawn once for a choice and kept until a choice or the document changes.
     struct PrintedView {
         QString key;

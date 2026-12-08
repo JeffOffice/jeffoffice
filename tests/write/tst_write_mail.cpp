@@ -7,6 +7,8 @@
 #include "app/infopage.h"
 #include "app/mergefiles.h"
 #include "app/pagepaint.h"
+#include "app/pageoutput.h"
+#include "app/filescreen.h"
 #include "app/pageview.h"
 #include "app/settings.h"
 #include "app/theme.h"
@@ -250,6 +252,30 @@ QString textOf(WriteDoc &doc)
 struct ObserverGuard {
     ~ObserverGuard() { write::setPaintObserver(nullptr); }
 };
+
+namespace {
+
+// How many 6-pixel squares of two pictures of the same size have ink (a dark, opaque pixel) in one and not the other, and how many the first has ink in.
+int squaresDiffering(const QImage &a, const QImage &b, int *inkedOfA)
+{
+    const int across = a.width() / 6 + 1;
+    QVector<char> inA(across * (a.height() / 6 + 1), 0), inB = inA;
+    auto ink = [](const QImage &img, int x, int y) { const QRgb c = img.pixel(x, y); return qAlpha(c) > 128 && qGray(c) < 128; };
+    for (int y = 0; y < a.height() && y < b.height(); ++y)
+        for (int x = 0; x < a.width() && x < b.width(); ++x) {
+            if (ink(a, x, y)) inA[y / 6 * across + x / 6] = 1;
+            if (ink(b, x, y)) inB[y / 6 * across + x / 6] = 1;
+        }
+    int inked = 0, differ = 0;
+    for (int i = 0; i < inA.size(); ++i) {
+        inked += inA[i];
+        differ += inA[i] != inB[i];
+    }
+    if (inkedOfA) *inkedOfA = inked;
+    return differ;
+}
+
+} // namespace
 
 class MailTests : public QObject {
     Q_OBJECT
@@ -2204,6 +2230,71 @@ private Q_SLOTS:
         QCOMPARE(docx->sectionProps(1).pageW, 12240);
     }
 
+    // The Print screen shows a fed envelope as it will come out: the sheet's sides exchanged, the page turned; the links of the printed file are over the turned words; and the screen says when the turn is left out.
+    void thePrintScreenShowsTheEnvelopeAsItComesOut()
+    {
+        using F = mail::EnvelopeFeed;
+        F fed;
+        fed.edge = F::Edge::Short;   // (clockwise: 90 degrees)
+        auto make = [&](const std::optional<F> &feed) {
+            auto doc = open(makeDocx(para(run("Dear Nora,"))));
+            auto env = mail::envelopeDocument(mail::envelopeSizes().first(), QStringLiteral("Mara"), field("HYPERLINK \"https://example.org/\"", "Nora Pell"), feed);
+            if (!doc || !env || !mail::addAsFirstSection(*doc, *env)) return std::unique_ptr<WriteDoc>();
+            return doc;
+        };
+        WriteWindow upright;
+        upright.setNotifier([](const QString &, const QString &) {});
+        upright.setDocument(make(std::nullopt), QString());
+        upright.view()->paginateAll();
+        WriteWindow turnedWindow;
+        turnedWindow.setNotifier([](const QString &, const QString &) {});
+        turnedWindow.setDocument(make(fed), QString());
+        turnedWindow.view()->paginateAll();
+        const WriteOutputOptions o;
+        // The sheet: the page's sides exchanged; the letter after it is as it was.
+        const QSizeF page = upright.outputPageSize(o, 0);
+        QVERIFY(page.width() > page.height());
+        const QSizeF sheet = turnedWindow.outputPageSize(o, 0);
+        QVERIFY(std::abs(sheet.width() - page.height()) < 0.5 && std::abs(sheet.height() - page.width()) < 0.5);
+        QCOMPARE(turnedWindow.outputPageSize(o, 1), upright.outputPageSize(o, 1));
+        // The picture: the upright page's picture turned a quarter turn clockwise.
+        const QImage plain = upright.outputPageImage(o, 0, 684);
+        const QImage shown = turnedWindow.outputPageImage(o, 0, 297);
+        QVERIFY(!plain.isNull() && !shown.isNull());
+        const QImage want = plain.transformed(QTransform().rotate(90)).scaled(shown.size());
+        int inked = 0;
+        const int differ = squaresDiffering(shown, want, &inked);
+        QVERIFY2(inked > 20 && differ * 10 < inked, qPrintable(QStringLiteral("%1 of %2 squares differ").arg(differ).arg(inked)));
+        // The links of the printed file: where the unturned page puts the address's link, turned with the page.
+        QVector<int> pages{0};
+        write::SheetLayout plainLayout, layout;
+        const QVector<PdfLink> before = write::sheetLinks(*upright.document(), pages, plainLayout);
+        QCOMPARE(before.size(), 1);
+        QVector<int> sections{0, 1};
+        const QHash<int, int> turns = mail::envelopeTurns(*turnedWindow.document(), sections);
+        QCOMPARE(turns.value(0), 90);
+        layout.turnOf = [turns](const flow::MaterializedPage &p) { return turns.value(p.section, 0); };
+        const QVector<PdfLink> after = write::sheetLinks(*turnedWindow.document(), pages, layout);
+        QCOMPARE(after.size(), 1);
+        // (page 0 of the unturned sheet is 684 by 297: a point from the bottom left (x, y) is x across and 297 - y down the page; a quarter turn clockwise puts it 297 - down, across, on a sheet 297 by 684)
+        const QRectF u = before[0].rect;
+        const QRectF want90(QPointF(u.top(), 684 - u.right()), QPointF(u.bottom(), 684 - u.left()));
+        QVERIFY2(std::abs(after[0].rect.left() - want90.left()) < 1.5 && std::abs(after[0].rect.right() - want90.right()) < 1.5 && std::abs(after[0].rect.top() - want90.top()) < 1.5 && std::abs(after[0].rect.bottom() - want90.bottom()) < 1.5,
+                 qPrintable(QStringLiteral("link %1,%2 %3x%4 want %5,%6 %7x%8").arg(after[0].rect.x()).arg(after[0].rect.y()).arg(after[0].rect.width()).arg(after[0].rect.height()).arg(want90.x()).arg(want90.y()).arg(want90.width()).arg(want90.height())));
+        // The screen says when the turn is left out (pages share a sheet), and only then.
+        turnedWindow.showFileScreen(QStringLiteral("print"));
+        FileScreen *screen = turnedWindow.findChild<FileScreen *>();
+        QVERIFY(screen);
+        auto *note = screen->findChild<QLabel *>(QStringLiteral("printEnvelopeNote"));
+        auto *perSheet = screen->findChild<QComboBox *>(QStringLiteral("printPerSheet"));
+        QVERIFY(note && perSheet);
+        QVERIFY(!note->isVisibleTo(screen));
+        perSheet->setCurrentIndex(perSheet->findData(2));
+        QTRY_VERIFY(note->isVisibleTo(screen));
+        perSheet->setCurrentIndex(perSheet->findData(1));
+        QTRY_VERIFY(!note->isVisibleTo(screen));
+    }
+
     // Each envelope is turned by the feed mark of its own section; a mark anywhere else turns nothing.
     void eachEnvelopeIsTurnedByItsOwnMark()
     {
@@ -2366,24 +2457,13 @@ private Q_SLOTS:
             QVERIFY(pdf.isValid());
             const QImage sheetImage = pdf.render(0, (sheets[0] * 2).toSize());
             QVERIFY2(!sheetImage.isNull(), qPrintable(what));
-            auto ink = [](const QImage &img, int x, int y) { const QRgb c = img.pixel(x, y); return qAlpha(c) > 128 && qGray(c) < 128; };
             if (k.turn == 0) unturned = sheetImage;
             QVERIFY(!unturned.isNull());
             const QImage want90s = unturned.transformed(QTransform().rotate(k.turn));
             QCOMPARE(want90s.size(), sheetImage.size());
             // (glyphs turned are not the same pixels, so the pictures are compared in squares of 6 pixels: has ink or not)
-            QVector<char> got((sheetImage.width() / 6 + 1) * (sheetImage.height() / 6 + 1), 0), has = got;
-            const int across = sheetImage.width() / 6 + 1;
-            for (int y = 0; y < sheetImage.height(); ++y)
-                for (int x = 0; x < sheetImage.width(); ++x) {
-                    if (ink(sheetImage, x, y)) got[y / 6 * across + x / 6] = 1;
-                    if (ink(want90s, x, y)) has[y / 6 * across + x / 6] = 1;
-                }
-            int inked = 0, differ = 0;
-            for (int i = 0; i < got.size(); ++i) {
-                inked += got[i];
-                differ += got[i] != has[i];
-            }
+            int inked = 0;
+            const int differ = squaresDiffering(sheetImage, want90s, &inked);
             QVERIFY2(inked > 20, qPrintable(what + QStringLiteral(": only %1 inked squares").arg(inked)));
             QVERIFY2(differ * 10 < inked, qPrintable(what + QStringLiteral(": %1 of %2 inked squares are not where the turned page has them").arg(differ).arg(inked)));
         }

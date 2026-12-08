@@ -373,6 +373,10 @@ QWidget *WriteFileScreen::buildPrint()
     auto *paper = new QLabel(w);
     paper->setObjectName(QStringLiteral("printPaper"));
     paper->setWordWrap(true);
+    auto *envelopeNote = new QLabel(tr("Because of the sheet choices here (pages per sheet, scale to paper, turned, or a book fold), the envelope prints as it is laid out, not turned for the way it is fed."), w);
+    envelopeNote->setObjectName(QStringLiteral("printEnvelopeNote"));
+    envelopeNote->setWordWrap(true);
+    envelopeNote->hide();
     QCheckBox *gray = makeGrayscaleBox(w);
     // What prints besides the text, as the person last chose it (kept in the settings).
     QComboBox *markup = makeMarkupBox(w);
@@ -438,6 +442,7 @@ QWidget *WriteFileScreen::buildPrint()
     column.link(shrink);
     column.group(PrintColumn::paperHeading(), tr("(as each section says unless changed)"));
     column.pair(tr("Turned"), orientation, tr("Paper"), paper);
+    column.wide(envelopeNote);
     column.field(tr("Margins"), margins);
     column.checks(gray);
     column.group(PrintColumn::whatPrintsHeading());
@@ -555,6 +560,7 @@ QWidget *WriteFileScreen::buildPrint()
         const bool hand = sidesByHand(duplex);
         sides->setEnabled(!hand);
         reverse->setEnabled(!hand);
+        envelopeNote->setVisible(m_win->outputLeavesEnvelopeUnturned(options()));
         // The paper of the page shown; where the sections of the document set others for the pages to print, that is said.
         if (pages.isEmpty()) {
             paper->clear();
@@ -643,6 +649,9 @@ QWidget *WriteFileScreen::buildPrint()
         paint();
     });
     connect(orientation, &QComboBox::currentIndexChanged, w, [=] { paint(); });
+    // (the sheet's layout decides whether an envelope is turned for its feed: the preview and the note follow it)
+    connect(perSheet, &QComboBox::currentIndexChanged, w, [=] { paint(); });
+    connect(scaleTo, &QComboBox::currentIndexChanged, w, [=] { paint(); });
     connect(shrink, &QPushButton::clicked, w, [=] {
         m_win->shrinkByOnePage();
         restart();
