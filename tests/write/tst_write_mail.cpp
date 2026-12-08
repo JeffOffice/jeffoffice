@@ -2543,6 +2543,9 @@ private Q_SLOTS:
             QCOMPARE(combo(d, QStringLiteral("Feed edge:"))->currentIndex(), 1);
             QCOMPARE(combo(d, QStringLiteral("Place in tray:"))->currentIndex(), 2);
             QCOMPARE(combo(d, QStringLiteral("Face:"))->currentIndex(), 1);
+            bool hint = false;
+            for (QLabel *label : d->findChildren<QLabel *>()) hint = hint || label->text().startsWith(QStringLiteral("This changes the picture only"));
+            QVERIFY(hint);
             for (QCheckBox *box : d->findChildren<QCheckBox *>())
                 if (box->text() == QStringLiteral("Turn the page clockwise")) QVERIFY(!box->isChecked());
         }, false);
@@ -2565,6 +2568,7 @@ private Q_SLOTS:
         const Way ways[] = {{"envelope-feed-long-center-up", F::Edge::Long, F::Place::Center, F::Face::Up, true},
                             {"envelope-feed-short-left-up-clockwise", F::Edge::Short, F::Place::Left, F::Face::Up, true},
                             {"envelope-feed-short-right-down-counter", F::Edge::Short, F::Place::Right, F::Face::Down, false}};
+        QList<QImage> drawings;   // (the picture of each way, in the light theme)
         for (int dark = 0; dark < 2; ++dark)
         for (const Way &way : ways) {
             if (dark != 0 && &way != &ways[2]) continue;
@@ -2573,8 +2577,24 @@ private Q_SLOTS:
             WriteWindow w;
             w.setNotifier([](const QString &, const QString &) {});
             w.setDocument(open(makeDocx(para(run("Dear Nora,")))), QString());
-            withDialog([&] { w.act(QStringLiteral("mail.envelopes"))->trigger(); }, QStringLiteral("envelopeDialog"), [&](QDialog *d) { shotOf(d, QString::fromLatin1(way.name) + (dark ? QStringLiteral("-dark") : QString())); }, false);
+            withDialog([&] { w.act(QStringLiteral("mail.envelopes"))->trigger(); }, QStringLiteral("envelopeDialog"), [&](QDialog *d) {
+                shotOf(d, QString::fromLatin1(way.name) + (dark ? QStringLiteral("-dark") : QString()));
+                // The picture is drawn: it has more than a few pixels that are not its background.
+                QWidget *picture = nullptr;
+                for (QWidget *child : d->findChildren<QWidget *>())
+                    if (child->accessibleName() == QStringLiteral("Picture of how the envelope is fed")) picture = child;
+                QVERIFY(picture);
+                const QImage image = picture->grab().toImage();
+                int drawn = 0;
+                for (int y = 0; y < image.height(); ++y)
+                    for (int x = 0; x < image.width(); ++x) drawn += image.pixel(x, y) != image.pixel(0, 0);
+                QVERIFY2(drawn > 200, qPrintable(QStringLiteral("%1 pixels drawn").arg(drawn)));
+                if (!dark) drawings << image;
+            }, false);
         }
+        // Each way's picture is its own.
+        QCOMPARE(drawings.size(), 3);
+        QVERIFY(drawings[0] != drawings[1] && drawings[1] != drawings[2] && drawings[0] != drawings[2]);
         jp::applyUiTheme(1);
         Settings::get().remove(QStringLiteral("write/envelope/feed"));
     }
