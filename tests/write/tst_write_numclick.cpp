@@ -192,7 +192,7 @@ void WriteTests::theNumbersOfAListLinkedToAStyleKeepTheLinkWhenTheirLookChanges(
     QCOMPARE(numIdOf(*w, 0), first);
 }
 
-void WriteTests::whileNumbersArePickedNothingIsTypedDeletedPastedOrCutAndEscapeAndAClickInTheTextLetThemGo()
+void WriteTests::whileNumbersArePickedAKeyOrCommandThatEditsLetsThemGoFirstAndEscapeAndAClickInTheTextLetThemGo()
 {
     auto w = numWindow();
     PageView *view = w->view();
@@ -202,21 +202,40 @@ void WriteTests::whileNumbersArePickedNothingIsTypedDeletedPastedOrCutAndEscapeA
     QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier, markerPoint(*w, 2));
     QVERIFY(view->numbersPicked());
     QGuiApplication::clipboard()->setText(QStringLiteral("zzz"));
-    QTest::keyClicks(view, QStringLiteral("xy"));
-    QTest::keyClick(view, Qt::Key_Delete);
-    QTest::keyClick(view, Qt::Key_Backspace);
-    QTest::keyClick(view, Qt::Key_Return);
-    QTest::keyClick(view, Qt::Key_Tab);
+    // A key or command that edits lets the numbers go first (the highlight is gone), then acts as it does at the caret: nothing is silently refused.
+    auto pickAgain = [&] {
+        QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier, markerPoint(*w, 2));
+        QVERIFY(view->numbersPicked());
+    };
+    const QVector<int> keys = {Qt::Key_X, Qt::Key_Delete, Qt::Key_Backspace, Qt::Key_Return, Qt::Key_Tab, Qt::Key_Backtab};
+    for (int key : keys) {
+        pickAgain();
+        QTest::keyClick(view, Qt::Key(key));
+        QVERIFY2(!view->numbersPicked(), qPrintable(QStringLiteral("key %1").arg(key)));
+        QCOMPARE(doc->numberSelection().numId, 0);
+        while (doc->canUndo()) doc->undo();
+        QCOMPARE(doc->story()->toPlainText(), words);
+    }
+    pickAgain();
     w->act(QStringLiteral("edit.paste"))->trigger();
-    w->act(QStringLiteral("edit.cut"))->trigger();
+    QVERIFY(!view->numbersPicked());
+    while (doc->canUndo()) doc->undo();
+    pickAgain();
+    QTest::keyClick(view, Qt::Key_X, Qt::ControlModifier);   // (Cut has nothing selected to cut: the key still lets them go)
+    QVERIFY(!view->numbersPicked());
+    pickAgain();
     view->insertText(QStringLiteral("q"));
+    QVERIFY(!view->numbersPicked());
+    while (doc->canUndo()) doc->undo();
     QCOMPARE(doc->story()->toPlainText(), words);
-    QVERIFY(!doc->story()->isUndoAvailable());
-    QVERIFY(view->numbersPicked());
-    // Escape lets them go; typing is then typing.
+    pickAgain();
+    QTest::keyClick(view, Qt::Key_Shift);
+    QVERIFY(view->numbersPicked());   // (a modifier alone changes nothing)
+    // Escape lets them go and does nothing else.
     QTest::keyClick(view, Qt::Key_Escape);
     QVERIFY(!view->numbersPicked());
-    QCOMPARE(doc->numberSelection().numId, 0);
+    QCOMPARE(doc->story()->toPlainText(), words);
+    QVERIFY(!doc->canUndo());
     QTest::keyClicks(view, QStringLiteral("x"));
     QVERIFY(doc->story()->toPlainText() != words);
     doc->story()->undo();
@@ -243,6 +262,49 @@ void WriteTests::whileNumbersArePickedNothingIsTypedDeletedPastedOrCutAndEscapeA
     // A click on a bullet or number does nothing to a paragraph that is no item: the plain one has no number to click.
     QRect none;
     QVERIFY(!view->numberRect(paragraph(*w, 3).position(), &none));
+}
+
+void WriteTests::everyCommandOutsideTheLookCommandsLetsPickedNumbersGoBeforeItDoesAnything()
+{
+    auto w = numWindow();
+    PageView *view = w->view();
+    static const QSet<QString> forNumbers = {QStringLiteral("fmt.bold"), QStringLiteral("fmt.italic"), QStringLiteral("fmt.underline"), QStringLiteral("fmt.grow"), QStringLiteral("fmt.shrink"),
+                                             QStringLiteral("fmt.clear"), QStringLiteral("fmt.fontDialog"), QStringLiteral("edit.copy"), QStringLiteral("edit.undo"), QStringLiteral("edit.redo"),
+                                             QStringLiteral("list.selectNumbers")};
+    // (The hook sees each command as it is dispatched and runs nothing of it: the walk reaches every command without a dialog or a save.)
+    QMap<QString, bool> pickedAtRun;
+    w->setCommandHookForTest([&](const QString &id, bool picked) {
+        pickedAtRun.insert(id, picked);
+        return true;
+    });
+    QVector<QAction *> commands;
+    for (QAction *a : w->findChildren<QAction *>())
+        if (!a->objectName().isEmpty() && a->objectName().contains(QLatin1Char('.'))) commands << a;
+    QVERIFY(commands.size() > 200);
+    const QString words = w->document()->story()->toPlainText();
+    int outside = 0, inside = 0;
+    for (QAction *a : std::as_const(commands)) {
+        QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier, markerPoint(*w, 1));
+        QVERIFY(view->numbersPicked());
+        const bool wasEnabled = a->isEnabled();
+        a->setEnabled(true);
+        a->trigger();
+        a->setEnabled(wasEnabled);
+        if (!pickedAtRun.contains(a->objectName())) continue;   // (a command that a checkable action or another connection gives no dispatch is none)
+        if (forNumbers.contains(a->objectName())) {
+            QVERIFY2(pickedAtRun.value(a->objectName()), qPrintable(a->objectName()));
+            ++inside;
+        } else {
+            QVERIFY2(!pickedAtRun.value(a->objectName()), qPrintable(a->objectName()));
+            QVERIFY(!view->numbersPicked());
+            ++outside;
+        }
+    }
+    QVERIFY(outside > 200);
+    QVERIFY(inside >= 8);
+    QCOMPARE(w->document()->story()->toPlainText(), words);
+    QVERIFY(!w->document()->canUndo());
+    w->setCommandHookForTest(nullptr);
 }
 
 void WriteTests::theLookOfTheNumbersOfAListIsKeptThroughSaveAndOpenInDocx()

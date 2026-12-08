@@ -519,6 +519,8 @@ protected:
 public:
     // For tests: a command of the window, with the id given, that Repeat does again.
     QAction *addRepeatableCommandForTest(const QString &id, const std::function<void()> &fn);
+    // A test's hook: told each command's id and whether the numbers were still picked once the rule had been applied; true runs nothing of the command.
+    void setCommandHookForTest(std::function<bool(const QString &, bool)> hook) { m_commandHookForTest = std::move(hook); }
     // Whether Repeat does the command again: formatting, paragraph, style, list, table, and insert commands that take nothing from a box; not file, view, find, review, or clipboard ones.
     static bool repeatableCommand(const QString &id);
 
@@ -526,6 +528,9 @@ private:
     // Repeat (F4): the last command done again on the selection of now. A command that can be repeated is recorded by mk (by its id) or by recordRepeat (one whose value is chosen elsewhere);
     // the typing of a run of words is recorded when the run begins. Nothing is kept for a document that is gone, and a command is refused as it was when it was given.
     bool refuseCommand(const QString &id, bool *openHere = nullptr);
+    // The one rule for picked numbers (PageView::numbersPicked), asked as each command is dispatched: a command of the look of characters, Copy, Undo, Redo, or Select Numbers works on them; every other
+    // command lets them go first (the highlight is gone) and then runs as it does at the caret. True only when a test's hook (below) says to run nothing.
+    bool numbersLetGoBefore(const QString &id);
     void runWhereOpen(bool openHere, const std::function<void()> &fn);
     void recordRepeat(const QString &name, std::function<void()> again, quint64 document = 0);
     // A change whose value was chosen in a box of the ribbon: done now, and recorded so that Repeat does it again on the selection of then. False when it was refused.
@@ -542,6 +547,7 @@ private:
     QMenu *buildHistoryMenu(QWidget *owner, bool redo);
     jp::RepeatCommand *m_repeat = nullptr;
     QSet<QString> m_testRepeatable;
+    std::function<bool(const QString &, bool)> m_commandHookForTest;
     QAction *m_repeatCtrlY = nullptr;
     quint64 m_documentCounter = 0;
     bool m_repeatIsTyping = false;

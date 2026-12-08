@@ -229,6 +229,7 @@ QAction *WriteWindow::mk(const QString &id, const QString &text, const QString &
     const QString label = QString(text).remove(QLatin1Char('&')).remove(QChar(0x2026));
     connect(a, &QAction::triggered, this, [this, fn, id, label] {
         bool openHere = false;
+        if (numbersLetGoBefore(id)) return;
         if (refuseCommand(id, &openHere)) return;
         telemetry::count(id);
         // (Select Objects ends when another command runs; Select All chooses the objects while it is on.)
@@ -259,6 +260,16 @@ QAction *WriteWindow::mk(const QString &id, const QString &text, const QString &
     m_actions.insert(id, a);
     KeyMap::applyLater(this, a);
     return a;
+}
+
+bool WriteWindow::numbersLetGoBefore(const QString &id)
+{
+    // (Font, Size, Grow, Shrink, Bold, Italic, Underline, Clear Formatting, and the Font box change the numbers; Copy does nothing to them; Undo and Redo take steps back and forth; Select Numbers picks them.)
+    static const QSet<QString> forNumbers = {QStringLiteral("fmt.bold"),      QStringLiteral("fmt.italic"),         QStringLiteral("fmt.underline"), QStringLiteral("fmt.grow"),
+                                             QStringLiteral("fmt.shrink"),    QStringLiteral("fmt.clear"),          QStringLiteral("fmt.fontDialog"), QStringLiteral("edit.copy"),
+                                             QStringLiteral("edit.undo"),     QStringLiteral("edit.redo"),          QStringLiteral("list.selectNumbers")};
+    if (m_view && m_view->numbersPicked() && !forNumbers.contains(id)) m_view->releaseNumbers();
+    return m_commandHookForTest && m_commandHookForTest(id, m_view && m_view->numbersPicked());
 }
 
 QAction *WriteWindow::act(const QString &id) const { return m_actions.value(id); }

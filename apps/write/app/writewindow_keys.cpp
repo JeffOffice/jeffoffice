@@ -108,6 +108,7 @@ QAction *WriteWindow::makeKeyCommand(const QString &id)
     a->setObjectName(id);
     a->setProperty(KeyMap::kGroupProperty, group);
     connect(a, &QAction::triggered, this, [this, id, fn] {
+        if (numbersLetGoBefore(id)) return;
         bool openHere = false;   // (a document protected for forms: a key made for a style or a symbol acts in text the protection leaves out, as the commands do)
         if (refuseCommand(id, &openHere)) return;
         const quint64 stepsBefore = m_doc ? m_doc->nextStepSerial() : 0;

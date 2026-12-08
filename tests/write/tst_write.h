@@ -1969,7 +1969,8 @@ private Q_SLOTS:
     void theOriginalUnderAPictureEffectThatClaimsTooMuchIsJudgedFirst();
     void aClickOnAListNumberPicksOutItsNumbersAndTheLookCommandsChangeOnlyThemAsOneStepEach();
     void theNumbersOfAListLinkedToAStyleKeepTheLinkWhenTheirLookChanges();
-    void whileNumbersArePickedNothingIsTypedDeletedPastedOrCutAndEscapeAndAClickInTheTextLetThemGo();
+    void whileNumbersArePickedAKeyOrCommandThatEditsLetsThemGoFirstAndEscapeAndAClickInTheTextLetThemGo();
+    void everyCommandOutsideTheLookCommandsLetsPickedNumbersGoBeforeItDoesAnything();
     void theLookOfTheNumbersOfAListIsKeptThroughSaveAndOpenInDocx();
     void theFontBoxOpenedOnPickedNumbersShowsAndChangesTheirFont();
     void theSelectNumbersCommandPicksTheNumbersOfTheItemTheCaretIsInWithNoMouse();

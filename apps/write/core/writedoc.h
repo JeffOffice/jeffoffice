@@ -725,6 +725,8 @@ public:
     NumberSelection numberSelection() const { return m_numberSelection; }
     void selectNumbers(int numId, int level) { m_numberSelection = {numId, level}; }
     void clearNumberSelection() { m_numberSelection = {}; }
+    // While the look of the picked numbers is changed, the step it makes keeps them picked; any other step of the history lets them go (a safety for edits that reach the story by no command).
+    void setNumbersOwnEdit(bool on) { m_numbersOwnEdit = on; }
     // A new numbering id of a definition the document has (by its id), begun at `start` on `level` when given.
     int addNumberingId(int abstractId, int level, std::optional<int> start);
     // List styles: a numbering style (w:style of type numbering) whose numbering id is of a definition that carries w:styleLink, and the definitions (w:numStyleLink) that name it,
@@ -1282,6 +1284,7 @@ private:
     bool levelIsOutlined(const office::wml::Level &level, int key) const;
     void ensureNumberingPart();
     NumberSelection m_numberSelection;
+    bool m_numbersOwnEdit = false;
     mutable QHash<int, bool> m_levelOutlines;   // by definition and level (or, for a level a numbering id writes out itself, by the id and level): whether the level's bullets are outlined
     friend class Loader;
     friend class Saver;

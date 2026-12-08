@@ -869,6 +869,7 @@ void PageView::selectAll()
 void PageView::insertText(const QString &text)
 {
     if (!m_doc) return;
+    releaseNumbers();   // (typed text goes where the caret is: the picked numbers are let go first)
     {
         // (The place the letters land: the selection they replace, else the caret, with overtype as far as the letters it takes.)
         int from = m_cursor.selectionStart(), to = m_cursor.selectionEnd();
@@ -1174,22 +1175,14 @@ void PageView::keyPressEvent(QKeyEvent *e)
         return;
     }
     if (numbersPicked()) {
-        // The numbers are picked out: Escape lets them go; a key that moves the caret does too, and goes on; a shortcut goes to the window's commands; the rest (letters, Delete, Enter) do nothing.
-        static const QSet<int> moves = {Qt::Key_Left, Qt::Key_Right, Qt::Key_Up, Qt::Key_Down, Qt::Key_Home, Qt::Key_End, Qt::Key_PageUp, Qt::Key_PageDown};
+        // The numbers are picked out: Escape lets them go and does nothing else. Any other key lets them go first and then acts as it does at the caret (typing types, Delete deletes, an arrow moves);
+        // a key that is only a modifier changes nothing. (The commands of the look of characters are the window's own, by their shortcuts.)
         if (e->key() == Qt::Key_Escape && e->modifiers() == Qt::NoModifier) {
             releaseNumbers();
             e->accept();
             return;
         }
-        if (moves.contains(e->key())) {
-            releaseNumbers();
-        } else if (e->modifiers() & (Qt::ControlModifier | Qt::MetaModifier | Qt::AltModifier)) {
-            e->ignore();
-            return;
-        } else if (e->key() != Qt::Key_Shift && e->key() != Qt::Key_Control && e->key() != Qt::Key_Alt && e->key() != Qt::Key_Meta) {
-            e->accept();
-            return;
-        }
+        if (e->key() != Qt::Key_Shift && e->key() != Qt::Key_Control && e->key() != Qt::Key_Alt && e->key() != Qt::Key_Meta) releaseNumbers();
     }
     if (m_selectObjectsMode) {
         // Select Objects: the keys work on the chosen objects, never on the words. Delete and Backspace remove the chosen objects (one step); Select All chooses the objects of the page; the rest do nothing
@@ -2195,7 +2188,6 @@ bool PageView::keyEditsBlocked(int key, Qt::KeyboardModifiers m) const
 bool PageView::editsBlockedAt(QTextDocument *story, int from, int to) const
 {
     if (m_searchBlocks > 0) return true;
-    if (numbersPicked()) return true;
     if (!m_readOnly) return m_doc && story == m_doc->story() && write::formStructureCut(story, from, to);
     if (m_doc && story == m_doc->story() && write::formStructureCut(story, from, to)) return true;
     return !(m_formsOnly && m_doc && write::formsRangeOpen(*m_doc, story, from, to));

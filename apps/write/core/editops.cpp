@@ -3428,6 +3428,11 @@ void changeNumbersLook(WriteDoc &doc, const std::function<void(QTextCharFormat &
 {
     const WriteDoc::NumberSelection pick = doc.numberSelection();
     const UntrackedNote untrackedNote(doc);   // (numbering is not recorded as a tracked change yet)
+    struct OwnEdit {
+        WriteDoc &d;
+        explicit OwnEdit(WriteDoc &doc) : d(doc) { d.setNumbersOwnEdit(true); }
+        ~OwnEdit() { d.setNumbersOwnEdit(false); }
+    } ownEdit(doc);
     const QVector<QTextBlock> items = numberedParagraphs(doc);
     if (items.isEmpty()) return;
     const QTextCharFormat before = numbersLook(doc);
