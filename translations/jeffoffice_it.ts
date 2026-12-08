@@ -16900,7 +16900,7 @@ Aprilo nel programma di posta elettronica, aggiungi i destinatari e invialo.</tr
 <context>
     <name>Sheet</name>
     <message>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="+73"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="+74"/>
         <source>Part of the file has more settings on one item than any real file has, so it can&apos;t be read.</source>
         <translation type="unfinished">Una parte del file contiene in un elemento più impostazioni di qualsiasi file reale, quindi non può essere letta.</translation>
     </message>
@@ -17061,14 +17061,14 @@ Aprilo nel programma di posta elettronica, aggiungi i destinatari e invialo.</tr
         <translation type="unfinished">Questo file è un foglio di calcolo scritto come testo semplice e salvato con un nome .%1. Questo programma non può ancora aprire questo tipo di file.</translation>
     </message>
     <message>
-        <location line="+353"/>
+        <location line="+371"/>
         <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="+46"/>
         <source>embedded objects</source>
         <translation type="unfinished">oggetti incorporati</translation>
     </message>
     <message>
         <location filename="../libs/office/sheet/chartembed.cpp" line="+119"/>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="-2266"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="-2284"/>
         <source>The sheet would take more memory to hold than any real file&apos;s does.</source>
         <translation type="unfinished">Il foglio richiederebbe più memoria di quella di qualsiasi file reale.</translation>
     </message>
@@ -17263,7 +17263,7 @@ Aprilo nel programma di posta elettronica, aggiungi i destinatari e invialo.</tr
         <translation type="unfinished">Il file non contiene alcuna cartella di lavoro.</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="+1399"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="+1427"/>
         <location filename="../libs/office/sheet/xls.cpp" line="+2273"/>
         <source>There is no such sheet.</source>
         <translation type="unfinished">Il foglio non esiste.</translation>
@@ -17342,7 +17342,7 @@ Aprilo nel programma di posta elettronica, aggiungi i destinatari e invialo.</tr
         <translation type="unfinished">parti dei grafici</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/oldsavecommon.cpp" line="+76"/>
+        <location filename="../libs/office/sheet/oldsavecommon.cpp" line="+77"/>
         <source>%1 sheets past the first %2 that the format holds</source>
         <translation type="unfinished">%1 fogli oltre i primi %2 supportati dal formato</translation>
     </message>
@@ -17433,12 +17433,12 @@ Aprilo nel programma di posta elettronica, aggiungi i destinatari e invialo.</tr
     </message>
     <message>
         <location line="+8"/>
-        <location line="+67"/>
+        <location line="+74"/>
         <source>formatting inside a text</source>
         <translation type="unfinished">formattazione all&apos;interno di un testo</translation>
     </message>
     <message>
-        <location line="-18"/>
+        <location line="-25"/>
         <source>conversations of comments (each is kept as a plain note)</source>
         <translation type="unfinished">conversazioni dei commenti (ciascuna viene mantenuta come nota semplice)</translation>
     </message>
@@ -17448,7 +17448,7 @@ Aprilo nel programma di posta elettronica, aggiungi i destinatari e invialo.</tr
         <translation type="unfinished">formattazione all&apos;interno delle parole di una nota</translation>
     </message>
     <message>
-        <location line="+24"/>
+        <location line="+31"/>
         <source>the language the text is checked in, and the &quot;do not check spelling&quot; marks</source>
         <translation type="unfinished">la lingua in cui il testo viene controllato e i contrassegni &quot;non controllare ortografia&quot;</translation>
     </message>
@@ -17458,7 +17458,7 @@ Aprilo nel programma di posta elettronica, aggiungi i destinatari e invialo.</tr
         <translation type="unfinished">i collegamenti dalle tabelle ai file da cui sono state caricate le loro righe (Aggiorna li richiede)</translation>
     </message>
     <message>
-        <location line="-85"/>
+        <location line="-92"/>
         <location line="+52"/>
         <location filename="../libs/office/sheet/xls.cpp" line="-1"/>
         <source>charts</source>
@@ -17480,25 +17480,25 @@ Aprilo nel programma di posta elettronica, aggiungi i destinatari e invialo.</tr
         <translation type="unfinished">formule che riempiono le celle accanto (ciascuna viene salvata con i valori che ha prodotto)</translation>
     </message>
     <message>
-        <location line="+162"/>
+        <location line="+169"/>
         <source>the LET function (the formula keeps the value it gave)</source>
         <translation type="unfinished">la funzione LET (la formula conserva il valore prodotto)</translation>
     </message>
     <message>
-        <location line="-122"/>
+        <location line="-129"/>
         <location filename="../libs/office/sheet/xls.cpp" line="+2"/>
         <source>pictures and other drawing objects</source>
         <translation type="unfinished">immagini e altri oggetti di disegno</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+14"/>
+        <location line="+20"/>
         <location filename="../libs/office/sheet/xls.cpp" line="+1"/>
         <source>pivot tables</source>
         <translation type="unfinished">tabelle pivot</translation>
     </message>
     <message>
-        <location line="-9"/>
+        <location line="-15"/>
         <source>links to other workbooks (the formulas and the addresses stay, but the copy does not keep the values they last read from the linked files)</source>
         <translation type="unfinished">collegamenti ad altre cartelle di lavoro (le formule e gli indirizzi restano, ma la copia non conserva i valori letti l&apos;ultima volta dai file collegati)</translation>
     </message>
@@ -17523,7 +17523,7 @@ Aprilo nel programma di posta elettronica, aggiungi i destinatari e invialo.</tr
         <translation type="unfinished">tabelle</translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+15"/>
         <source>gradient fills (they are shown as one color)</source>
         <translation type="unfinished">riempimenti sfumati (vengono mostrati con un solo colore)</translation>
     </message>
@@ -17543,8 +17543,8 @@ Aprilo nel programma di posta elettronica, aggiungi i destinatari e invialo.</tr
         <translation type="unfinished">commenti</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/oldsavecommon.cpp" line="-18"/>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="-1331"/>
+        <location filename="../libs/office/sheet/oldsavecommon.cpp" line="-25"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="-1341"/>
         <location filename="../libs/office/sheet/xls.cpp" line="+1"/>
         <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="-2"/>
         <location filename="../apps/crunch/app/oldformat.cpp" line="+38"/>
@@ -17616,7 +17616,7 @@ Aprilo nel programma di posta elettronica, aggiungi i destinatari e invialo.</tr
         <translation type="unfinished">Una formula è condivisa da altre celle e viene letta nella loro posizione.</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/odssave.cpp" line="+238"/>
+        <location filename="../libs/office/sheet/odssave.cpp" line="+243"/>
         <location filename="../libs/office/sheet/xlssave.cpp" line="+237"/>
         <source>%1 formulas the format cannot hold (they keep the value they came to)</source>
         <translation type="unfinished">%1 formule non supportate dal formato (mantengono il valore calcolato)</translation>
@@ -18229,6 +18229,16 @@ Aprilo nel programma di posta elettronica, aggiungi i destinatari e invialo.</tr
         <location filename="../libs/office/sheet/oldkept.cpp" line="+65"/>
         <source>macros (they could not be kept)</source>
         <translation type="unfinished">macro (non è stato possibile conservarle)</translation>
+    </message>
+    <message>
+        <location filename="../libs/office/sheet/odspivot.cpp" line="+813"/>
+        <source>the setup of pivot tables that use grouping, calculated fields, or data from outside the workbook (their cells are kept as ordinary cells)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>the names given to the values and items of pivot tables (the copy names them as it does by default)</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -27564,7 +27574,7 @@ Origine: %3</translation>
         <location filename="../apps/crunch/app/crunchwindow_clip.cpp" line="+138"/>
         <location line="+125"/>
         <location line="+5"/>
-        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="+208"/>
+        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="+210"/>
         <location line="+76"/>
         <location line="+28"/>
         <location filename="../apps/crunch/app/crunchwindow_csv.cpp" line="+99"/>
@@ -27588,7 +27598,7 @@ Origine: %3</translation>
         <location filename="../apps/crunch/app/crunchwindow_savecopy.cpp" line="+157"/>
         <location filename="../apps/crunch/app/crunchwindow_sort.cpp" line="+298"/>
         <location line="+22"/>
-        <location filename="../apps/crunch/app/crunchwindow_versions.cpp" line="+94"/>
+        <location filename="../apps/crunch/app/crunchwindow_versions.cpp" line="+96"/>
         <source>Ready</source>
         <translation type="unfinished">Pronto</translation>
     </message>
@@ -36984,10 +36994,10 @@ Impossibile leggere il file.</translation>
     </message>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="+0"/>
-        <location filename="../apps/crunch/app/crunchwindow_versions.cpp" line="-39"/>
+        <location filename="../apps/crunch/app/crunchwindow_versions.cpp" line="-41"/>
         <location line="+4"/>
         <location line="+4"/>
-        <location line="+7"/>
+        <location line="+9"/>
         <location line="+31"/>
         <location line="+14"/>
         <location line="+6"/>
@@ -36997,7 +37007,7 @@ Impossibile leggere il file.</translation>
         <translation type="unfinished">Cronologia versioni</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_versions.cpp" line="-115"/>
+        <location filename="../apps/crunch/app/crunchwindow_versions.cpp" line="-117"/>
         <source>Save the workbook first. A version is kept for a file, under the file&apos;s name.</source>
         <translation type="unfinished">Salva prima la cartella di lavoro. Una versione viene conservata per un file, con il nome del file.</translation>
     </message>
@@ -37012,7 +37022,7 @@ Impossibile leggere il file.</translation>
         <translation type="unfinished">Le formule sono ancora in fase di calcolo. Mantieni una versione quando la barra di stato indica Pronto.</translation>
     </message>
     <message>
-        <location line="+13"/>
+        <location line="+15"/>
         <source>Version %1</source>
         <translation type="unfinished">Versione %1</translation>
     </message>
@@ -75572,12 +75582,12 @@ Impossibile applicare la password al file.</translation>
     <message>
         <location filename="../libs/shell/sheetedit/editpivot.cpp" line="+102"/>
         <location line="+257"/>
-        <location line="+684"/>
+        <location line="+697"/>
         <source>JeffCrunch can&apos;t read this pivot table.</source>
         <translation type="unfinished">JeffCrunch non riesce a leggere questa tabella pivot.</translation>
     </message>
     <message>
-        <location line="-937"/>
+        <location line="-950"/>
         <source>This pivot table has lost the data it is made from.</source>
         <translation type="unfinished">Questa tabella pivot ha perso i dati da cui è stata creata.</translation>
     </message>
@@ -75645,12 +75655,12 @@ Impossibile applicare la password al file.</translation>
     </message>
     <message>
         <location line="+36"/>
-        <location line="+535"/>
+        <location line="+548"/>
         <source>JeffCrunch can&apos;t read the data this pivot table is made from.</source>
         <translation type="unfinished">JeffCrunch non riesce a leggere i dati da cui è stata creata questa tabella pivot.</translation>
     </message>
     <message>
-        <location line="-496"/>
+        <location line="-504"/>
         <source>This pivot table can&apos;t be worked out: %1.</source>
         <translation type="unfinished">Impossibile calcolare questa tabella pivot: %1.</translation>
     </message>
@@ -75661,24 +75671,24 @@ Impossibile applicare la password al file.</translation>
     </message>
     <message>
         <location line="+15"/>
-        <location line="+1408"/>
+        <location line="+1416"/>
         <location line="+21"/>
         <source>The pivot table would go past the edge of the sheet.</source>
         <translation type="unfinished">La tabella pivot supererebbe il bordo del foglio.</translation>
     </message>
     <message>
-        <location line="-1379"/>
-        <location line="+1419"/>
+        <location line="-1387"/>
+        <location line="+1427"/>
         <source>The pivot table would cover cells that have something in them (%1). Clear those cells, or move the pivot table, and try again.</source>
         <translation type="unfinished">La tabella pivot coprirebbe celle non vuote (%1). Cancellare tali celle o spostare la tabella pivot e riprovare.</translation>
     </message>
     <message>
-        <location line="-1403"/>
+        <location line="-1410"/>
         <source>The pivot table would be larger than JeffCrunch changes at once.</source>
         <translation type="unfinished">La tabella pivot supererebbe la quantità che JeffCrunch può modificare in una sola volta.</translation>
     </message>
     <message>
-        <location line="+137"/>
+        <location line="+144"/>
         <location line="+344"/>
         <source>These pivot tables were not refreshed:
 %1</source>
@@ -75721,7 +75731,7 @@ Impossibile applicare la password al file.</translation>
         <translation type="unfinished">Impossibile leggere i dati: %1.</translation>
     </message>
     <message>
-        <location line="-494"/>
+        <location line="-507"/>
         <location line="+19"/>
         <location line="+6"/>
         <source>The file &quot;%1&quot; can&apos;t be read from here.</source>
@@ -75755,7 +75765,7 @@ Impossibile applicare la password al file.</translation>
         <translation type="unfinished">I dati in &quot;%1&quot; non possono essere letti: %2.</translation>
     </message>
     <message>
-        <location line="+466"/>
+        <location line="+479"/>
         <source>Pick a sheet of cells for the pivot table.</source>
         <translation type="unfinished">Scegliere un foglio di celle per la tabella pivot.</translation>
     </message>
@@ -82575,7 +82585,7 @@ Impossibile applicare la password al file.</translation>
         <location filename="../libs/office/office/package.cpp" line="+4"/>
         <location line="+7"/>
         <location filename="../libs/office/sheet/sheetcrypt.cpp" line="-1"/>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="-386"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="-404"/>
         <location filename="../apps/deck/io/presentationfile.cpp" line="-23"/>
         <location line="+28"/>
         <source>The file is larger than this program can open.</source>
@@ -83307,7 +83317,7 @@ Impossibile applicare la password al file.</translation>
     <message>
         <location line="+1"/>
         <location line="+69"/>
-        <location line="+1249"/>
+        <location line="+1255"/>
         <location line="+48"/>
         <location line="+177"/>
         <location line="+105"/>
@@ -83316,27 +83326,27 @@ Impossibile applicare la password al file.</translation>
         <translation type="unfinished">Il file inizia con istruzioni non consentite da questo programma, quindi non può essere letto.</translation>
     </message>
     <message>
-        <location line="-1915"/>
+        <location line="-1921"/>
         <source>The file is damaged: it is not written as a spreadsheet file should be.</source>
         <translation type="unfinished">Il file è danneggiato: non è scritto come dovrebbe esserlo un file di foglio di calcolo.</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+960"/>
+        <location line="+969"/>
         <location line="+22"/>
         <source>The file is damaged, or its parts come to more than this program reads.</source>
         <translation type="unfinished">Il file è danneggiato oppure le sue parti superano quanto questo programma è in grado di leggere.</translation>
     </message>
     <message>
-        <location line="-930"/>
-        <location line="+1952"/>
+        <location line="-939"/>
+        <location line="+1958"/>
         <location filename="../libs/office/sheet/odsstyles.cpp" line="+682"/>
         <source>The read was stopped.</source>
         <translation type="unfinished">La lettura è stata interrotta.</translation>
     </message>
     <message>
-        <location line="-1949"/>
-        <location line="+1241"/>
+        <location line="-1955"/>
+        <location line="+1247"/>
         <location line="+22"/>
         <location line="+61"/>
         <location line="+164"/>
@@ -83347,14 +83357,14 @@ Impossibile applicare la password al file.</translation>
         <translation type="unfinished">Il file contiene elementi annidati più profondamente di quanto avvenga in qualsiasi file reale.</translation>
     </message>
     <message>
-        <location line="-1791"/>
-        <location line="+1201"/>
+        <location line="-1797"/>
+        <location line="+1207"/>
         <location line="+12"/>
         <source>The file is damaged.</source>
         <translation type="unfinished">Il file è danneggiato.</translation>
     </message>
     <message>
-        <location line="-1167"/>
+        <location line="-1173"/>
         <location line="+162"/>
         <location line="+26"/>
         <source>The file has more styles than any real file has.</source>
@@ -83381,7 +83391,7 @@ Impossibile applicare la password al file.</translation>
         <translation type="unfinished">Il file cita più tipi di carattere di qualsiasi file reale.</translation>
     </message>
     <message>
-        <location line="+659"/>
+        <location line="+668"/>
         <source>The spreadsheet is larger than this program reads.</source>
         <translation type="unfinished">Il foglio di calcolo è più grande di quanto questo programma sia in grado di leggere.</translation>
     </message>
@@ -83443,7 +83453,7 @@ Impossibile applicare la password al file.</translation>
         <translation type="unfinished">controlli di modulo, forme a mano libera e callout</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+3"/>
         <source>hyperlinks</source>
         <translation type="unfinished">collegamenti ipertestuali</translation>
     </message>
@@ -83483,17 +83493,7 @@ Impossibile applicare la password al file.</translation>
         <translation type="unfinished">Il foglio ha più colonne definite di qualsiasi file reale.</translation>
     </message>
     <message>
-        <location line="-482"/>
-        <source>the setup of pivot tables (the file has at least %1; their cells stay as ordinary cells)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>the setup of pivot tables (the file has %1; their cells stay as ordinary cells)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+5"/>
+        <location line="-476"/>
         <source>conditional formats saved the older way (inside each cell&apos;s style)</source>
         <translation type="unfinished">formattazioni condizionali salvate nel modo precedente (all&apos;interno dello stile di ogni cella)</translation>
     </message>
@@ -83758,6 +83758,154 @@ Impossibile applicare la password al file.</translation>
         <location line="+150"/>
         <source>drawing objects the drawing code can&apos;t write</source>
         <translation type="unfinished">oggetti di disegno che il codice di disegno non può scrivere</translation>
+    </message>
+    <message>
+        <location filename="../libs/office/sheet/odspivot.cpp" line="-134"/>
+        <source>the setup of pivot tables (the file has at least %1; %2their cells stay as ordinary cells)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>the setup of the pivot table in the file (%1its cells stay as ordinary cells)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>the setup of all %1 pivot tables in the file (%2their cells stay as ordinary cells)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>the setup of %1 of the %2 pivot tables in the file (%3their cells stay as ordinary cells)</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>jp::office::sheet::OdsPivot</name>
+    <message>
+        <location line="-602"/>
+        <source>a setup nested deeper than any real one</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+15"/>
+        <location line="+551"/>
+        <source>a place that can&apos;t be read</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-549"/>
+        <location line="+260"/>
+        <location line="+34"/>
+        <location line="+50"/>
+        <source>data that can&apos;t be read</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-342"/>
+        <source>a filter on the data</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <location line="+51"/>
+        <source>data from outside the workbook</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-48"/>
+        <location line="+411"/>
+        <source>more fields than are kept</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-386"/>
+        <source>more members than are kept</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>the top or bottom items</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>grouping</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>a setup that can&apos;t be read</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+52"/>
+        <source>a setup bigger than any real one</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+147"/>
+        <source>more tables than are kept</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>a place on its own data</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>a place on the data of another table</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>too much data</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+82"/>
+        <location line="+80"/>
+        <location line="+35"/>
+        <location line="+61"/>
+        <source>a setup that can&apos;t be held</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-138"/>
+        <source>a field that is not in the data</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>values shown against other items</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+25"/>
+        <source>a field used twice</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+65"/>
+        <location line="+13"/>
+        <source>a filter this program can&apos;t match to the items</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>a sort this program can&apos;t hold</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+47"/>
+        <source>because of %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>because of %1 and other things</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -84294,7 +84442,7 @@ Impossibile applicare la password al file.</translation>
 <context>
     <name>jp::office::sheet::Workbook</name>
     <message>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="+852"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="+870"/>
         <source>Give the table style a name.</source>
         <translation type="unfinished">Assegna un nome allo stile tabella.</translation>
     </message>
