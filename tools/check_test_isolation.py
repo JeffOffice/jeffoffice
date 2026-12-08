@@ -1,0 +1,84 @@
+#!/usr/bin/env python3
+"""Checks that every test program keeps its settings apart from the person's own.
+
+A test program that has a main (QTEST_MAIN, QTEST_APPLESS_MAIN, QTEST_GUILESS_MAIN, or its own main()) under tests/, or a program of
+tools/ that uses the settings or the data folders, must include tests/isolatesettings.h (directly, or through a header it includes), or be
+linked together with tests/testrunner.cpp, which includes it. On Dec 8, 2026 a test program without it wrote a setting into the person's real
+settings file.
+
+A program that truly cannot be isolated goes in ALLOWED below, with the reason.
+
+    python3 tools/check_test_isolation.py
+
+Prints each program that lacks it, with what to add, and exits 1, or prints "test isolation ok" and exits 0.
+"""
+import pathlib
+import re
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+HEADER = "isolatesettings.h"
+
+# path -> reason
+ALLOWED = {
+    # (fixed on the branch v1r3-envelope-feed, landing separately: delete this line when it has landed)
+    "tests/write/tst_write_mail.cpp": "gets the include on v1r3-envelope-feed",
+    "tests/crashtest.cpp": "crashes on purpose, so the folder the isolation makes could never be taken away again; it touches no settings or data (the report goes to the path in argv[1], not to crash.cpp's default)",
+}
+
+MAIN = re.compile(r"\bQTEST_(?:MAIN|APPLESS_MAIN|GUILESS_MAIN)\s*\(|^\s*int\s+main\s*\(", re.M)
+USES = re.compile(r"QSettings|Settings::get|QStandardPaths|dataFolder\s*\(")
+INCLUDE = re.compile(r'^\s*#\s*include\s+"([^"]+)"', re.M)
+
+
+def read(path: pathlib.Path) -> str:
+    return path.read_text(encoding="utf-8", errors="replace")
+
+
+def includes_header(path: pathlib.Path, seen: set) -> bool:
+    if path in seen or not path.is_file():
+        return False
+    seen.add(path)
+    for name in INCLUDE.findall(read(path)):
+        if pathlib.PurePosixPath(name).name == HEADER:
+            return True
+        for base in (path.parent, ROOT / "tests", ROOT / "tools"):
+            cand = (base / name).resolve()
+            if cand.is_file() and ROOT in cand.parents and includes_header(cand, seen):
+                return True
+    return False
+
+
+def executables() -> list:
+    # each add_executable call of the top CMakeLists.txt, whole
+    return re.findall(r"(?:qt_)?add_executable\([^)]*\)", read(ROOT / "CMakeLists.txt"))
+
+
+def linked_with_runner(rel: str) -> bool:
+    calls = [c for c in executables() if rel in c]
+    return bool(calls) and all("tests/testrunner.cpp" in c for c in calls)
+
+
+def main() -> int:
+    bad = []
+    for sub in ("tests", "tools"):
+        for path in sorted((ROOT / sub).rglob("*.cpp")):
+            rel = path.relative_to(ROOT).as_posix()
+            text = read(path)
+            if not MAIN.search(text):
+                continue
+            if sub == "tools" and not USES.search(text):
+                continue
+            if rel in ALLOWED or includes_header(path, set()) or linked_with_runner(rel):
+                continue
+            inc = "../tests/" + HEADER if sub == "tools" else (HEADER if path.parent.name == "tests" else "../" + HEADER)
+            bad.append(f'{rel}: no settings isolation; add #include "{inc}" (or list it in ALLOWED of tools/check_test_isolation.py with the reason)')
+    for line in bad:
+        print(line)
+    if bad:
+        return 1
+    print("test isolation ok")
+    return 0
+
+
+sys.exit(main())

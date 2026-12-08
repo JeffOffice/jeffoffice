@@ -34,6 +34,10 @@ fi
 if ! SLISTS=$(python3 tools/check_suite_lists.py 2>&1); then
   echo "FAIL!  : check_suite_lists: $(echo "$SLISTS" | tail -1)" >> "$L"; echo "SUITE LISTS CHECK FAILED" >> "$L"; echo DONE >> "$L"; exit 1
 fi
+# (a test program that does not keep its settings apart from the person's own: a problem fails the gate at once)
+if ! ISOL=$(python3 tools/check_test_isolation.py 2>&1); then
+  echo "FAIL!  : check_test_isolation: $(echo "$ISOL" | tail -1)" >> "$L"; echo "TEST ISOLATION CHECK FAILED" >> "$L"; echo DONE >> "$L"; exit 1
+fi
 echo "== hex escapes: $(git diff origin/main...HEAD 2>/dev/null | grep -cE '^\+.*\\x[0-9A-Fa-f]{2}[0-9A-Fa-f]')" >> "$L"
 if ! JO_JOBS=${JO_JOBS:-12} sh /home/user/code/jeffpub79/.claude/agents-kit/wtbuild.sh $SUITES > "$L.build" 2>&1; then
   tail -15 "$L.build" >> "$L"; echo "BUILD FAILED" >> "$L"; exit 1
