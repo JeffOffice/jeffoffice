@@ -2188,6 +2188,10 @@ QStringList checkAccessibleNames(Adapter &app, int *total, int cap)
         still << line;
     }
     found = still;
+    if (const QByteArray out = qgetenv("JP_NAMES_OUT"); !out.isEmpty()) {
+        QFile f(QString::fromLocal8Bit(out));
+        if (f.open(QIODevice::WriteOnly)) f.write(found.join(QLatin1Char('\n')).toUtf8());
+    }
     if (total) *total = int(found.size());
     if (found.size() > cap) found = found.mid(0, cap);
     return found;

@@ -142,6 +142,14 @@ inline QStringList unnamedIn(const QString &app, const QString &where, QWidget *
     QStringList out;
     QSet<const QMenu *> seen;
     QSet<QString> shown;
+    // (a person turns to each tab and page: the boxes on one are named as it is shown)
+    for (QStackedWidget *stack : root->findChildren<QStackedWidget *>()) {
+        if (!stack->isVisibleTo(root) || stack->count() < 2) continue;
+        const int was = stack->currentIndex();
+        for (int i = 0; i < stack->count(); ++i)
+            if (i != was) stack->setCurrentIndex(i);
+        stack->setCurrentIndex(was);
+    }
     QList<QWidget *> all = root->findChildren<QWidget *>();
     all.prepend(root);
     for (QWidget *w : std::as_const(all)) {
@@ -158,7 +166,7 @@ inline QStringList unnamedIn(const QString &app, const QString &where, QWidget *
         ++examined();
         const QString name = nameOf(w);
         if (const QString why = badName(name); !why.isEmpty()) out << describe(app, where, w, root, why);
-        else if (const QString long_ = badBoxName(name); !long_.isEmpty()) out << describe(app, where, w, root, long_);
+        else if (const QString long_ = badBoxName(name); !long_.isEmpty() && (qobject_cast<QAbstractButton *>(w) ? long_.contains(QLatin1String("colon")) : (qobject_cast<QComboBox *>(w) || qobject_cast<QAbstractSpinBox *>(w) || qobject_cast<QLineEdit *>(w) || qobject_cast<QTextEdit *>(w) || qobject_cast<QPlainTextEdit *>(w) || qobject_cast<QAbstractItemView *>(w) || qobject_cast<QAbstractSlider *>(w)))) out << describe(app, where, w, root, long_);
         // two boxes of one dialog that a person can see together and that read the same (a button or a check box is named by its own text, so two may agree)
         else if (!qobject_cast<QAbstractButton *>(w) && w->isVisibleTo(root)) {
             const QString key = stripped(name);

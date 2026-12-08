@@ -98,8 +98,6 @@ void showPageGoToDialog(MainWindow *window)
         number->setVisible(!all[row].comment);
         what->setVisible(all[row].comment);
         prompt->setBuddy(all[row].comment ? static_cast<QWidget *>(what) : number);
-        number->setAccessibleName(prompt->text());
-        what->setAccessibleName(prompt->text());
         // A page has no Next or Previous: Page Down and Page Up do that.
         previous->setVisible(all[row].comment);
         next->setVisible(all[row].comment);

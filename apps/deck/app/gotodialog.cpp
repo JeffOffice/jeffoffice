@@ -112,7 +112,6 @@ void showGoToDialog(DeckWindow *window)
         number->setVisible(slide);
         what->setVisible(!slide);
         prompt->setBuddy(slide ? static_cast<QWidget *>(number) : what);
-        what->setAccessibleName(QCoreApplication::translate("jp::GoToDialog", all[row].prompt));
         if (all[row].kind == GoToKind::Section)
             for (const deck::Section &s : deck::sectionsOf(*ed->doc())) choices->addItem(s.name);
         choices->setVisible(choices->count() > 0);

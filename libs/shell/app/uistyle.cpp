@@ -439,7 +439,8 @@ bool takesName(const QWidget *w)
 // What the filter gave a box is remembered (kFilterName, kFilterDesc), so that a name or description set by the program is never replaced, and the filter's own is kept current.
 constexpr const char *kFilterName = "jpFilterName";
 constexpr const char *kFilterDesc = "jpFilterDesc";
-constexpr const char *kNameDone = "jpNameDone";
+constexpr const char *kNameDone = "jpNameDone";   // on a box: the dialog's name generation + 1 when it was last named while visible
+constexpr const char *kNameGen = "jpNameGen";     // on a dialog: counts the label changes
 constexpr const char *kLabelSeen = "jpLabelSeen";
 constexpr int kMostNameWords = 6;      // a label without a colon that is longer is a sentence: real names run one to four words
 constexpr int kMostNameLetters = 60;   // the longest real name is under 40
@@ -455,6 +456,12 @@ struct Given {
     QString name, description;
 };
 
+QString stripped(QString t)
+{
+    t.remove(QLatin1Char('&'));
+    return t.trimmed();
+}
+
 // What the labels around `w` say it is, by the rules in the comment above.
 Given namesFor(QWidget *w, QWidget *dlg, const QList<QLabel *> &labels, const QList<QFormLayout *> &forms, bool qtNamesIt)
 {
@@ -464,7 +471,17 @@ Given namesFor(QWidget *w, QWidget *dlg, const QList<QLabel *> &labels, const QL
         if (fitsAsName(words, colon)) g.name = words;
         else if (g.description.isEmpty()) g.description = words;
     };
-    const bool button = qobject_cast<QAbstractButton *>(w);
+    const auto *abstractButton = qobject_cast<QAbstractButton *>(w);
+    if (abstractButton && abstractButton->text().trimmed().endsWith(QLatin1Char(':'))) {   // (its own text, without the colon)
+        QString t = abstractButton->text();
+        t.remove(QLatin1Char('&'));
+        t = t.trimmed();
+        t.chop(1);
+        g.name = t.trimmed();
+        return g;
+    }
+    // (a button with no text of its own, a color swatch for one, is named by the label beside it like a box)
+    const bool button = abstractButton && !stripped(abstractButton->text()).isEmpty();
     // (the title of a group the box is inside is not the name of a label that is that title)
     QStringList groupTitles;
     for (const QWidget *a = w->parentWidget(); a && a != dlg; a = a->parentWidget())
@@ -531,7 +548,8 @@ Given namesFor(QWidget *w, QWidget *dlg, const QList<QLabel *> &labels, const QL
 // Names one box (the dialog's labels are looked up by the caller once). A combo box is read by its current text whatever it is named, so the field's name goes to its description.
 void giveNames(QWidget *w, QWidget *dlg, const QList<QLabel *> &labels, const QList<QFormLayout *> &forms)
 {
-    w->setProperty(kNameDone, true);
+    // (a box that is not on screen yet, on a page of tabs not turned to, has no place to read its labels by: it is named again when it is shown)
+    if (w->isVisible()) w->setProperty(kNameDone, dlg->property(kNameGen).toInt() + 1);
     if (w->objectName().startsWith(QLatin1String("qt_"))) return;
     // (the line edit inside a spin box or an editable combo box is named by its owner)
     for (const QWidget *a = w->parentWidget(); a && a != dlg; a = a->parentWidget())
@@ -577,7 +595,7 @@ QDialog *namedDialogOf(QWidget *w)
 void nameLateBox(QWidget *w)
 {
     QDialog *dlg = namedDialogOf(w);
-    if (!dlg || w->property(kNameDone).toBool()) return;
+    if (!dlg || w->property(kNameDone).toInt() == dlg->property(kNameGen).toInt() + 1) return;
     giveNames(w, dlg, dlg->findChildren<QLabel *>(), dlg->findChildren<QFormLayout *>());
 }
 
@@ -589,10 +607,11 @@ void labelMayHaveChanged(QLabel *label)
     if (seen.isValid() && seen.toString() == label->text()) return;
     label->setProperty(kLabelSeen, label->text());
     if (!seen.isValid()) return;
+    dlg->setProperty(kNameGen, dlg->property(kNameGen).toInt() + 1);
     const QList<QLabel *> labels = dlg->findChildren<QLabel *>();
     const QList<QFormLayout *> forms = dlg->findChildren<QFormLayout *>();
     for (QWidget *w : dlg->findChildren<QWidget *>())
-        if (takesName(w) && !w->isHidden() && w->property(kNameDone).toBool()) giveNames(w, dlg, labels, forms);
+        if (takesName(w) && w->isVisible() && w->property(kNameDone).toInt()) giveNames(w, dlg, labels, forms);
 }
 } // namespace
 
