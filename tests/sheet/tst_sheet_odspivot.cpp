@@ -2,6 +2,7 @@
 // copy lacks, and the cells each shows come in as the ordinary cells they are in the file. The documents are built in memory by odshelpers, in the shapes the other program writes.
 #include "odshelpers.h"
 
+#include "core/syslocale.h"
 #include "sheet/foreignbook.h"
 #include "sheet/ods.h"
 #include "sheet/oldsave.h"
@@ -81,7 +82,7 @@ private Q_SLOTS:
             QCOMPARE(shown(wb, s, QStringLiteral("D3")), QStringLiteral("n:8"));
             const QStringList told = pivotNotices(toldOf(wb));
             QCOMPARE(told.size(), 1);
-            QVERIFY2(told.first().contains(QLatin1String("the file has 1;")), qPrintable(told.first()));
+            QVERIFY2(told.first().contains(QLatin1String("the file has 1; their cells stay as ordinary cells)")), qPrintable(told.first()));
         }
     }
 
@@ -96,7 +97,7 @@ private Q_SLOTS:
             QVERIFY2(openIt(flat ? buildFods(tables) : buildOds(contentXml(tables)), &wb, &why, flat ? QStringLiteral("pivot.fods") : QStringLiteral("pivot.ods")), qPrintable(why));
             const QStringList told = pivotNotices(toldOf(wb));
             QCOMPARE(told.size(), 1);
-            QVERIFY2(told.first().contains(QLatin1String("the file has 3;")), qPrintable(told.first()));
+            QVERIFY2(told.first().contains(QLatin1String("the file has 3; their cells stay as ordinary cells)")), qPrintable(told.first()));
         }
     }
 
@@ -120,7 +121,7 @@ private Q_SLOTS:
         Workbook wb;
         QString why;
         QVERIFY2(openIt(buildOds(contentXml(sheetWith(QStringLiteral("Data"), db + svc))), &wb, &why), qPrintable(why));
-        QVERIFY2(pivotNotices(toldOf(wb)).first().contains(QLatin1String("the file has 2;")), qPrintable(pivotNotices(toldOf(wb)).first()));
+        QVERIFY2(pivotNotices(toldOf(wb)).first().contains(QLatin1String("the file has 2; their cells stay as ordinary cells)")), qPrintable(pivotNotices(toldOf(wb)).first()));
         QVERIFY(shown(wb, sheetOf(wb), QStringLiteral("G2")).endsWith(QLatin1String(":East")));
     }
 
@@ -134,7 +135,7 @@ private Q_SLOTS:
         for (const CopyKind kind : {CopyKind::Ods, CopyKind::Xls}) {
             const QStringList lacks = pivotNotices(featuresNotInCopy(wb, kind));
             QCOMPARE(lacks.size(), 1);
-            QVERIFY2(lacks.first().contains(QLatin1String("the file has 1;")), qPrintable(lacks.first()));
+            QVERIFY2(lacks.first().contains(QLatin1String("the file has 1; their cells stay as ordinary cells)")), qPrintable(lacks.first()));
         }
         QByteArray ods;
         CopyReport report;
@@ -148,7 +149,7 @@ private Q_SLOTS:
         QVERIFY2(saveXlsx(wb, SaveChanges(), &xlsx, &why), qPrintable(why));
     }
 
-    // The count stops at a limit (a document is not asked to count what it can multiply), and the notice says "more than" past it. Fails when the limit is removed: the count would be the number the file has.
+    // The count stops at a limit (a document is not asked to count what it can multiply), and the notice says "at least 10,000" past it. Fails when the limit is removed: the count would be the number the file has.
     void theCountStopsAtALimit()
     {
         QString many;
@@ -161,7 +162,7 @@ private Q_SLOTS:
             QVERIFY2(openIt(flat ? buildFods(tables) : buildOds(contentXml(tables)), &wb, &why, flat ? QStringLiteral("p.fods") : QStringLiteral("p.ods")), qPrintable(why));
             const QStringList told = pivotNotices(toldOf(wb));
             QCOMPARE(told.size(), 1);
-            QVERIFY2(told.first().contains(QLatin1String("more than 9999;")), qPrintable(told.first()));
+            QVERIFY2(told.first().contains(QString(QStringLiteral("the file has at least ") + jp::systemLocale().toString(qint64(10000)) + QStringLiteral(";"))), qPrintable(told.first()));
         }
     }
 };

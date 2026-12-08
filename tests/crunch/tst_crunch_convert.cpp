@@ -1107,6 +1107,21 @@ private Q_SLOTS:
         QVERIFY(!QFileInfo::exists(o.folder.dir.filePath(QStringLiteral("typed.xlsx"))));
     }
 
+    // A pivot table of an .ods file is told as it opens and again in the explanation before the name of an .xlsx save is asked, in the same words.
+    void aPivotIsToldInTheSaveAsExplanation()
+    {
+        const QByteArray ods = buildOds(contentXml(table(QStringLiteral("S"), columns(1) + row(floatCell(1)) + QStringLiteral("<table:data-pilot-tables><table:data-pilot-table table:name=\"p\" table:target-range-address=\"S.A1:S.A1\"/></table:data-pilot-tables>"))));
+        const QString line = QStringLiteral("the setup of pivot tables (the file has 1; their cells stay as ordinary cells)");
+        Win o;
+        QVERIFY(o.open(ods, QStringLiteral("pivot.ods")));
+        QCOMPARE(o.told.size(), 1);
+        QVERIFY2(o.told.first().contains(line), qPrintable(o.told.first()));
+        o.answer.clear();
+        o.w.save();
+        QCOMPARE(o.told.size(), 2);
+        QVERIFY2(o.told.last().contains(QLatin1String("will not be in the copy")) && o.told.last().contains(line), qPrintable(o.told.last()));
+    }
+
     // What was changed to be kept (sheet names, formulas that could not be converted) is told with what is not read, when the file opens and when the copy is to be named.
     void whatWasChangedIsToldWithWhatIsNotRead()
     {

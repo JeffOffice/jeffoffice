@@ -1293,8 +1293,8 @@ std::shared_ptr<const OdsBook> OdsBook::open(const QByteArray &file, bool flat, 
     if (m.found.drawings) book->m_skipped << QCoreApplication::translate("jp::office::sheet::Ods", "form controls, freehand shapes, and callouts");
     if (m.found.pivotCount > 0) {
         // (none is kept yet: the cells each shows are ordinary cells of the sheet, and are read as they are)
-        if (m.found.pivotCount >= kMaxPivotsCounted) book->m_skipped << QCoreApplication::translate("jp::office::sheet::Ods", "pivot tables (the file has more than %1; they are not kept, and the cells they show stay as ordinary cells)").arg(kMaxPivotsCounted - 1);
-        else book->m_skipped << QCoreApplication::translate("jp::office::sheet::Ods", "pivot tables (the file has %1; they are not kept, and the cells they show stay as ordinary cells)").arg(m.found.pivotCount);
+        if (m.found.pivotCount >= kMaxPivotsCounted) book->m_skipped << QCoreApplication::translate("jp::office::sheet::Ods", "the setup of pivot tables (the file has at least %1; their cells stay as ordinary cells)").arg(jp::systemLocale().toString(kMaxPivotsCounted));
+        else book->m_skipped << QCoreApplication::translate("jp::office::sheet::Ods", "the setup of pivot tables (the file has %1; their cells stay as ordinary cells)").arg(m.found.pivotCount);
     }
     if (m.found.hyperlinks) book->m_skipped << QCoreApplication::translate("jp::office::sheet::Ods", "hyperlinks");
     if (m.found.macros) book->m_skipped << QCoreApplication::translate("jp::office::sheet::Ods", "macros");
