@@ -9,6 +9,7 @@
 #include "core/datafolder.h"
 #include "text/dictionaries.h"
 #include "text/hyphenation.h"
+#include "../tests/isolatesettings.h"
 
 #include <QCoreApplication>
 #include <QDir>

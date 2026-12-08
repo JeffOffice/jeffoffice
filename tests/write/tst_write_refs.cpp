@@ -24,6 +24,7 @@
 #include "core/writedoc.h"
 #include "core/writeprops.h"
 #include "../localepin.h"
+#include "../isolatesettings.h"
 #include "office/package.h"
 #include "text/textengine.h"
 #include "text/textprops.h"

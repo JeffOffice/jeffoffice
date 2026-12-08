@@ -7,6 +7,7 @@
 #include "app/writewindow.h"
 #include "core/writedoc.h"
 #include "rtf/rtf.h"
+#include "../isolatesettings.h"
 
 #include <QApplication>
 #include <QFile>

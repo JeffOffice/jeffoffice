@@ -1,5 +1,6 @@
 // Each program, started as a person starts it, closes its window and must be gone soon after, with nothing left running in the background (libs/shell/app/shutdown.h).
 #include "app/shutdown.h"
+#include "../isolatesettings.h"
 
 #include <QDir>
 #include <QDirIterator>
@@ -48,6 +49,10 @@ Result runOnce(const QString &program, const QStringList &arguments, const QStri
     env.insert(QStringLiteral("QT_QPA_PLATFORM"), QStringLiteral("offscreen"));
     env.insert(QStringLiteral("JP_NO_TELEMETRY"), QStringLiteral("1"));
     if (apart) env.insert(QStringLiteral("JP_SETTINGS_FOLDER"), work + QStringLiteral("/settings"));
+    if (!apart) {   // (a person's run: this program's own isolation, which its children inherit, is not theirs)
+        env.remove(QStringLiteral("JP_TESTING"));
+        env.remove(QStringLiteral("JP_SETTINGS_FOLDER"));
+    }
     for (const char *name : {"HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "XDG_DATA_HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME"})
         env.insert(QString::fromLatin1(name), work + QStringLiteral("/home"));
     env.insert(QStringLiteral("JP_SHUTDOWN_REPORT"), report);

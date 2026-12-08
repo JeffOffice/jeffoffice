@@ -1,6 +1,7 @@
 // Tests of libs/office/odt: an OpenDocument text read into the parts of a .docx and a .docx written as an OpenDocument text. Every document is built here from a few lines of XML.
 
 #include "core/fonts.h"
+#include "../isolatesettings.h"
 #include "core/wrapoutline.h"
 #include "odfvalidate.h"
 #include "io/zip.h"

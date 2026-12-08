@@ -8,6 +8,7 @@
 
 #include "core/fonts.h"
 #include "core/sfnt.h"
+#include "isolatesettings.h"
 
 #include <QDir>
 #include <QFile>

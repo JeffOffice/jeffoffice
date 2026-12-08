@@ -5,6 +5,7 @@
 
 #include "grammar/grammarrules.h"
 #include "core/workthread.h"
+#include "isolatesettings.h"
 
 #include <QString>
 

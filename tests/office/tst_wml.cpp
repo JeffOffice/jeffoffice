@@ -2,6 +2,7 @@
 
 #include <QCryptographicHash>
 #include "office/package.h"
+#include "../isolatesettings.h"
 #include "office/xml.h"
 #include "wml/wml.h"
 #include "wml/wmlhtml.h"
