@@ -9,11 +9,14 @@
 #include <QAbstractSpinBox>
 #include <QAccessible>
 #include <QAction>
+#include <QCheckBox>
 #include <QComboBox>
 #include <QGroupBox>
+#include <QLabel>
 #include <QLineEdit>
 #include <QMenu>
 #include <QPlainTextEdit>
+#include <QRadioButton>
 #include <QRegularExpression>
 #include <QScrollArea>
 #include <QTabWidget>
@@ -113,10 +116,12 @@ inline QString describe(const QString &app, const QString &where, const QWidget 
     return QStringLiteral("%1 / %2 / %3 / %4 / %5,%6 (%7) in %8 %9").arg(app, where, QString::fromLatin1(w->metaObject()->className()), w->objectName().isEmpty() ? QStringLiteral("-") : w->objectName()).arg(p.x()).arg(p.y()).arg(why, near, text);
 }
 
-// Why a box's name does not suit a screen reader although it is one: too long to hear on every focus, or ends in a colon; "" when it suits.
+// Why a box's name does not suit a screen reader although it is one: a number alone, such as a row's "1", says nothing of what the box is (a menu command may be one: 1.5), or it is too long to hear on every focus, or ends in a colon; "" when it suits.
 inline QString badBoxName(const QString &raw)
 {
     const QString name = stripped(raw);
+    static const QRegularExpression digits(QStringLiteral("^[0-9 .,]+$"));
+    if (digits.match(name).hasMatch()) return QStringLiteral("only a number: ") + name;
     if (name.size() > 60) return QStringLiteral("a name over 60 characters: ") + name;
     if (name.endsWith(QLatin1Char(':'))) return QStringLiteral("a name that ends in a colon: ") + name;
     return QString();
@@ -136,12 +141,24 @@ inline void menuProblems(const QString &app, const QString &where, QMenu *menu, 
     }
 }
 
+inline bool textNamed(const QWidget *w)
+{
+    const QByteArrayView c(w->metaObject()->className());
+    return c == "QPushButton" || c == "QToolButton" || c == "QAbstractButton";
+}
+
 // Every unnamed interactive control under `root` (the root's own windows apart), and every unnamed command in the menus its buttons open.
 inline QStringList unnamedIn(const QString &app, const QString &where, QWidget *root)
 {
     QStringList out;
     QSet<const QMenu *> seen;
     QSet<QString> shown;
+    // (the boxes of one page of a stack are seen together; the pages are turned to one at a time)
+    auto pageOf = [root](const QWidget *w) {
+        for (const QWidget *a = w; a && a != root; a = a->parentWidget())
+            if (qobject_cast<const QStackedWidget *>(a->parentWidget())) return a;
+        return static_cast<const QWidget *>(root);
+    };
     // (a person turns to each tab and page: the boxes on one are named as it is shown)
     for (QStackedWidget *stack : root->findChildren<QStackedWidget *>()) {
         if (!stack->isVisibleTo(root) || stack->count() < 2) continue;
@@ -167,10 +184,12 @@ inline QStringList unnamedIn(const QString &app, const QString &where, QWidget *
         const QString name = nameOf(w);
         if (const QString why = badName(name); !why.isEmpty()) out << describe(app, where, w, root, why);
         else if (const QString long_ = badBoxName(name); !long_.isEmpty() && (qobject_cast<QAbstractButton *>(w) ? long_.contains(QLatin1String("colon")) : (qobject_cast<QComboBox *>(w) || qobject_cast<QAbstractSpinBox *>(w) || qobject_cast<QLineEdit *>(w) || qobject_cast<QTextEdit *>(w) || qobject_cast<QPlainTextEdit *>(w) || qobject_cast<QAbstractItemView *>(w) || qobject_cast<QAbstractSlider *>(w)))) out << describe(app, where, w, root, long_);
-        // two boxes of one dialog that a person can see together and that read the same (a button or a check box is named by its own text, so two may agree)
-        else if (!qobject_cast<QAbstractButton *>(w) && w->isVisibleTo(root)) {
-            const QString key = stripped(name);
-            if (shown.contains(key)) out << QStringLiteral("%1 / %2 / SameName / %3 / %4,%5 (two boxes read \"%3\") near %6").arg(app, where, QString(key).remove(QLatin1Char('|')).remove(QLatin1String(" / ")))
+        // two boxes of one dialog or page that a person can see together and that read the same (a check box or a radio button is named by its own text, so two may agree)
+        // (a plain push or tool button is named by its own text, which a dialog repeats on purpose: Add, Remove, Reset to base; a button of a class of the program's own, such as a gallery's, has a name given in code and is held to it)
+        else if (!qobject_cast<QCheckBox *>(w) && !qobject_cast<QRadioButton *>(w) && !(qobject_cast<QAbstractButton *>(w) && textNamed(w)) && w->isVisibleTo(pageOf(w))) {
+            // (a slider and the number box beside it are one setting and read the same on purpose, as in every fill, line, and stop editor; two sliders, or two number boxes, may not)
+            const QString key = QString::number(quintptr(pageOf(w))) + (qobject_cast<QAbstractSlider *>(w) ? QLatin1String("|slider|") : QLatin1String("|")) + stripped(name);
+            if (shown.contains(key)) out << QStringLiteral("%1 / %2 / SameName / %3 / %4,%5 (two boxes read \"%3\") near %6").arg(app, where, stripped(name).remove(QLatin1Char('|')).remove(QLatin1String(" / ")))
                                                .arg(w->mapTo(root, QPoint()).x()).arg(w->mapTo(root, QPoint()).y()).arg(QString::fromLatin1(w->metaObject()->className()));
             shown.insert(key);
         }

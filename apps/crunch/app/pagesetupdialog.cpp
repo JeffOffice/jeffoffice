@@ -670,6 +670,7 @@ void PageSetupDialog::buildHeaderFooter(QWidget *tab)
         auto *b = new GalleryButton(icon("hash"), tr("Page Number"), pageNumberItemSize(), 10, false, tab);
         b->setObjectName(header ? QStringLiteral("psHeaderPageNumber") : QStringLiteral("psFooterPageNumber"));
         b->setToolTip(tr("Page Number"));
+        b->setAccessibleName(QCoreApplication::translate("ScreenReader", "%1 page number").arg(header ? tr("Header") : tr("Footer")));
         b->setItemsProvider([header] {
             return pageNumberGalleryItems(QColor(0x2F, 0x55, 0x97), [header](const PageNumberDesign &d) { return jp::crunch::offersPageNumberDesign(d) && d.area == (header ? PageNumberArea::Top : PageNumberArea::Bottom); });
         });

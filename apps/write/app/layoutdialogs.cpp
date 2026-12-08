@@ -101,6 +101,7 @@ bool columnsDialog(QWidget *parent, WriteDoc *doc, int section)
     for (int i = 0; i < kMostColumnsSet; ++i) {
         auto *label = new QLabel(QString::number(i + 1), rows);
         auto *w = measure(rows, ("width" + std::to_string(i + 1)).c_str(), i < before.widths.size() ? before.widths[i] : 100);
+        w->setAccessibleName(QCoreApplication::translate("ScreenReader", "Width of column %1").arg(i + 1));
         auto *s = measure(rows, ("space" + std::to_string(i + 1)).c_str(), i < before.spaces.size() ? before.spaces[i] : before.space);
         grid->addWidget(label, i + 1, 0);
         grid->addWidget(w, i + 1, 1);

@@ -409,12 +409,14 @@ void fontDialog(QWidget *parent, WriteDoc *doc, QTextCursor *cursor)
     auto *spacingKind = kindCombo("spacingKind", QCoreApplication::translate("jp::write::Dialogs", "Expanded"), QCoreApplication::translate("jp::write::Dialogs", "Condensed"), spacing0 > 0.001 ? 1 : spacing0 < -0.001 ? 2 : 0, spacingMixed);
     auto *spacingBy = new DecimalSpin(spacingBox);
     spacingBy->setObjectName(QStringLiteral("spacingBy"));
+    spacingBy->setAccessibleName(QCoreApplication::translate("ScreenReader", "Tracking amount"));   // (the box beside the Spacing choice; its own heading is the section's)
     spacingBy->setRange(0, 1584);
     spacingBy->setSuffix(QCoreApplication::translate("jp::write::Dialogs", " pt"));
     spacingBy->setValue(std::abs(spacing0));
     auto *raisedKind = kindCombo("positionKind", QCoreApplication::translate("jp::write::Dialogs", "Raised"), QCoreApplication::translate("jp::write::Dialogs", "Lowered"), raised0 > 0.001 ? 1 : raised0 < -0.001 ? 2 : 0, raisedMixed);
     auto *raisedBy = new DecimalSpin(spacingBox);
     raisedBy->setObjectName(QStringLiteral("positionBy"));
+    raisedBy->setAccessibleName(QCoreApplication::translate("jp::write::Inspector", "Raised or lowered"));
     raisedBy->setRange(0, 1584);
     raisedBy->setSuffix(QCoreApplication::translate("jp::write::Dialogs", " pt"));
     raisedBy->setValue(std::abs(raised0));
@@ -441,6 +443,7 @@ void fontDialog(QWidget *parent, WriteDoc *doc, QTextCursor *cursor)
     const int scale0 = scaleOf(first);
     auto *scaling = new QSpinBox(spacingBox);
     scaling->setObjectName(QStringLiteral("scaling"));
+    scaling->setAccessibleName(QCoreApplication::translate("jp::write::Dialogs", "Scale"));
     scaling->setRange(scaleMixed ? 0 : 1, 600);
     scaling->setSuffix(QCoreApplication::translate("jp::write::Dialogs", "%"));
     scaling->setSpecialValueText(QCoreApplication::translate("jp::write::Dialogs", "(mixed)"));

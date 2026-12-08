@@ -256,6 +256,7 @@ WriteFindPane::WriteFindPane(WriteWindow *win, QWidget *parent) : QWidget(parent
     auto *directionLabel = new QLabel(tr("Search"), this);
     m_direction = new QComboBox(this);
     m_direction->setObjectName(QStringLiteral("findDirection"));
+    m_direction->setAccessibleName(QCoreApplication::translate("Dialogs", "Direction"));   // (the window's search box is "Search")
     m_direction->addItem(tr("Down"), int(Direction::Down));
     m_direction->addItem(tr("Up"), int(Direction::Up));
     m_direction->addItem(tr("All"), int(Direction::All));

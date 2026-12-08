@@ -170,7 +170,7 @@ void CondColorButton::setColor(const ColorSpec &color)
     p.drawRect(pm.rect().adjusted(0, 0, -1, -1));
     setIcon(QIcon(pm));
     setIconSize(pm.size());
-    setAccessibleName(tr("Color"));
+    if (accessibleName().isEmpty()) setAccessibleName(tr("Color"));   // (a name the dialog gave it stays)
 }
 
 CondRuleDialog::CondRuleDialog(const CondSpec &start, bool editing, QWidget *parent) : QDialog(parent), m_start(start)
@@ -324,9 +324,10 @@ QWidget *CondRuleDialog::scalePage(const CondRule &rule)
         m_scaleType[i]->setObjectName(QStringLiteral("scaleType%1").arg(i));
         m_scaleValue[i] = new QLineEdit(valueTextOf(v), w);
         m_scaleValue[i]->setObjectName(QStringLiteral("scaleValue%1").arg(i));
-        m_scaleValue[i]->setAccessibleName(QCoreApplication::translate("ScreenReader", "Value"));
+        m_scaleValue[i]->setAccessibleName(QCoreApplication::translate("ScreenReader", "%1 value").arg(names[i]));
         m_scaleColor[i] = new CondColorButton(c, w);
         m_scaleColor[i]->setObjectName(QStringLiteral("scaleColor%1").arg(i));
+        m_scaleColor[i]->setAccessibleName(QCoreApplication::translate("ScreenReader", "%1 color").arg(names[i]));
         auto *row = new QHBoxLayout;
         row->addWidget(m_scaleType[i]);
         row->addWidget(m_scaleValue[i]);
@@ -380,12 +381,14 @@ QWidget *CondRuleDialog::barPage(const CondRule &rule)
     f->addRow(tr("Fill"), m_barFill);
     m_barColor = new CondColorButton(bar && !rule.colors.isEmpty() ? rule.colors[0] : ColorSpec::fromRgb(0x638EC6), w);
     m_barColor->setObjectName(QStringLiteral("barColor"));
+    m_barColor->setAccessibleName(tr("Bar color"));
     f->addRow(tr("Bar color"), m_barColor);
     m_barBorderOn = new QCheckBox(tr("Border"), w);
     m_barBorderOn->setObjectName(QStringLiteral("barBorderOn"));
     m_barBorderOn->setChecked(bar && rule.border);
     m_barBorder = new CondColorButton(bar && rule.borderColor.isSet() ? rule.borderColor : m_barColor->color(), w);
     m_barBorder->setObjectName(QStringLiteral("barBorder"));
+    m_barBorder->setAccessibleName(QCoreApplication::translate("ScreenReader", "%1 color").arg(tr("Border")));
     auto *r3 = new QHBoxLayout;
     r3->addWidget(m_barBorder, 0, Qt::AlignVCenter);
     r3->addWidget(m_barBorderOn, 0, Qt::AlignVCenter);
@@ -393,6 +396,7 @@ QWidget *CondRuleDialog::barPage(const CondRule &rule)
     f->addRow(QString(), r3);
     m_barNegative = new CondColorButton(bar && rule.negativeColor.isSet() ? rule.negativeColor : ColorSpec::fromRgb(0xFF0000), w);
     m_barNegative->setObjectName(QStringLiteral("barNegative"));
+    m_barNegative->setAccessibleName(tr("Negative bar color"));
     m_barNegativeSame = new QCheckBox(tr("Same color as positive bars"), w);
     m_barNegativeSame->setObjectName(QStringLiteral("barNegativeSame"));
     m_barNegativeSame->setChecked(bar && rule.negativeSameColor);
@@ -468,12 +472,13 @@ void CondRuleDialog::fillIconRows()
         if (same) val = m_iconStart.values[i];
         auto *type = typeCombo(m_iconRows, val.type, false, false, false);
         type->setObjectName(QStringLiteral("iconType%1").arg(i));
+        type->setAccessibleName(QCoreApplication::translate("ScreenReader", "Type %1").arg(i));
         auto *text = new QLineEdit(valueTextOf(val), m_iconRows);
         text->setObjectName(QStringLiteral("iconValue%1").arg(i));
-        text->setAccessibleName(QCoreApplication::translate("ScreenReader", "Value"));
+        text->setAccessibleName(QCoreApplication::translate("ScreenReader", "Value %1").arg(i));
         auto *gte = new QComboBox(m_iconRows);
         gte->setObjectName(QStringLiteral("iconGte%1").arg(i));
-        gte->setAccessibleName(QCoreApplication::translate("ScreenReader", "Comparison"));
+        gte->setAccessibleName(QCoreApplication::translate("ScreenReader", "Comparison %1").arg(i));
         gte->addItem(QStringLiteral(">="), 1);
         gte->addItem(QStringLiteral(">"), 0);
         gte->setCurrentIndex(val.gte ? 0 : 1);

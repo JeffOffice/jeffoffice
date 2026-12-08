@@ -346,6 +346,7 @@ void FormatCellsDialog::buildNumber(QWidget *page)
     customLabel->setBuddy(m_custom);
     customRow->addWidget(customLabel);
     m_custom->setObjectName(QStringLiteral("customCode"));
+    m_custom->setAccessibleName(jp::crunch::categoryName(NumberCategory::Custom));   // (the Custom category's own name: the list of types beside it is "Type")
     customRow->addWidget(m_custom);
     form->addWidget(m_customBox);
     form->addStretch(1);
