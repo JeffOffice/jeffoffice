@@ -6,6 +6,7 @@
 #include "sheet/oldsave.h"
 #include "core/lossnotes.h"
 #include "sheet/notes.h"
+#include "sheet/odspivot.h"
 #include "sheet/odsnotes.h"
 #include "sheet/odscondfmt.h"
 #include "sheet/odsstyles.h"
@@ -211,7 +212,11 @@ public:
             if (!m_validationDefs.isEmpty()) h += QStringLiteral("<table:content-validations>") + m_validationDefs + QStringLiteral("</table:content-validations>");
             head = h.toUtf8();
         }
-        QByteArray tail = globalNames.toUtf8() + "</office:spreadsheet></office:body></office:document-content>";
+        // (the pivot tables, after the names: as the standard orders the elements of the body)
+        std::vector<std::pair<int, QString>> placesWritten;
+        for (const auto &w : m_written) placesWritten.push_back({w.place, w.name});
+        const OdsPivotsOut pivotsOut = odsPivotsOf(m_book, placesWritten, true);
+        QByteArray tail = globalNames.toUtf8() + pivotsOut.xml.toUtf8() + "</office:spreadsheet></office:body></office:document-content>";
         zip.beginStream(QStringLiteral("content.xml"), true);
         zip.write(head.constData(), head.size());
         m_body.writeTo(&zip);

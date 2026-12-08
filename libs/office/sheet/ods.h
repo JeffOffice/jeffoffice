@@ -43,6 +43,8 @@ public:
     bool readSheet(int index, const Limits &limits, const std::function<bool(qint64)> &progress, qint64 stopAfterRow, qint64 screenRows, Sheet *out) const override;
     QStringList skipped() const override { return m_skipped; }
     QStringList changed() const override;
+    std::vector<OdsPivotDef> pivotDefinitions() const override;
+    qint64 pivotTotal(bool *least) const override;
     QStringList externalTargets() const override;
     bool mayHaveDrawings(int index) const override;
     bool mayHaveNotes(int index) const override;

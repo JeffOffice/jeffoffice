@@ -1,5 +1,6 @@
 // Pivot tables in an open workbook (core/editpivot.cpp): Refresh and Refresh All, Change Data Source, the fields and options of a table, Clear, one step of Undo each, and what a save writes: a
 // table nobody changed is the file's own to the byte, and the parts of one that was changed are well formed and read back to the cells the sheet holds. The workbook is built here.
+#include "../sheet/odshelpers.h"
 #include "app/crunchinfo.h"
 #include "app/theme.h"
 #include "app/crunchwindow.h"
@@ -421,6 +422,40 @@ private Q_SLOTS:
         setAppInfo(crunchAppInfo());
         initCore();
         QLocale::setDefault(QLocale(QLocale::English, QLocale::UnitedStates));
+    }
+
+    // A pivot table of an .ods file is a pivot table of the window: it is found, Refresh works it out again from the cells of its source (one step, Undo takes it back), and a table's change of layout is an ordinary step.
+    void aPivotTableOfAnOdsFileIsWorkedWithLikeAnyOther()
+    {
+        auto line = [](const char *r, const char *p, double a) { return row(stringCell(QString::fromLatin1(r)) + stringCell(QString::fromLatin1(p)) + floatCell(a) + emptyCell(QStringLiteral("table:number-columns-repeated=\"3\""))); };
+        const QString head = row(stringCell(QStringLiteral("Region")) + stringCell(QStringLiteral("Product")) + stringCell(QStringLiteral("Amount")));
+        const QString fields = QStringLiteral("<table:data-pilot-field table:source-field-name=\"Region\" table:orientation=\"row\" table:used-hierarchy=\"-1\" table:function=\"auto\"><table:data-pilot-level/></table:data-pilot-field>"
+                                              "<table:data-pilot-field table:source-field-name=\"Amount\" table:orientation=\"data\" table:used-hierarchy=\"-1\" table:function=\"sum\"><table:data-pilot-level/></table:data-pilot-field>");
+        const QString pivotXml = QStringLiteral("<table:data-pilot-tables><table:data-pilot-table table:name=\"pv\" table:application-data=\"\" table:target-range-address=\"Data.F2:Data.G5\"><table:source-cell-range table:cell-range-address=\"Data.A1:Data.C4\"/>%1</table:data-pilot-table></table:data-pilot-tables>").arg(fields);
+        EditWindow e;
+        QVERIFY(e.open(buildOds(contentXml(table(QStringLiteral("Data"), columns(7) + head + line("East", "Pen", 30) + line("East", "Ink", 50) + line("West", "Pen", 20) + pivotXml))), QStringLiteral("p.ods")));
+        crunch::EditSession *s = e.win.w.session();
+        QCOMPARE(s->workbook()->pivots().tableCount(), 1);
+        QVERIFY(s->pivotUsable(0));
+        QCOMPARE(s->pivotSourceText(0), QStringLiteral("Data!A1:C4"));
+        QVERIFY(s->type(0, rowOf(QStringLiteral("C2")), colOf(QStringLiteral("C2")), QStringLiteral("100")).ok);
+        QVERIFY(e.settle());
+        const int steps = s->undoStack()->count();
+        const auto o = s->refreshPivot(0);
+        QVERIFY2(o.ok, qPrintable(o.problem));
+        finish(e);
+        QCOMPARE(s->undoStack()->count(), steps + 1);
+        bool east = false, total = false;
+        for (quint32 r = 1; r < 10; ++r)
+            for (quint32 c = 5; c < 8; ++c) {
+                const QString v = s->valueAt(0, r, c).debug();
+                east = east || v.endsWith(QLatin1String("East"));
+                total = total || v == QLatin1String("n:170");   // 100 + 50 + 20
+            }
+        QVERIFY(east);
+        QVERIFY(total);
+        e.win.w.undoStack()->undo();
+        QVERIFY(e.settle());
     }
 
     // The tables of a workbook are found, and a cell says which table it belongs to.

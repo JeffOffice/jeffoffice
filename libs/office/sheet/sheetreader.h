@@ -678,6 +678,7 @@ private:
     mutable QSet<QString> m_tablePartSet;   // the parts of the file that are tables' (by the part's name), for looking one up
     mutable std::vector<std::pair<QString, int>> m_tablesInFile;   // the parts of the file that are tables' (by the part's name), and the sheet each is related to
     mutable std::shared_ptr<PivotBook> m_pivotBook;
+    mutable QString m_pivotNote;   // (a workbook read from an .ods file) what the pivot tables that could not be held come to, said when what is not read is
 };
 
 // The bytes of all the pictures of a workbook (every sheet's background and header and footer pictures), the one count the limits on them are made from (a file is read back within

@@ -1,4 +1,5 @@
 #include "sheet/oldsavecommon.h"
+#include "sheet/odspivot.h"
 
 #include "sheet/drawing.h"
 #include "sheet/notes.h"
@@ -215,7 +216,7 @@ QStringList Features::result() const
         if (equations > 0 && equations >= objects) drawings = media = false;
         if (charts && m_kind == CopyKind::Xls) add(QT_TRANSLATE_NOOP("Sheet", "charts"));   // (an .ods copy writes them: odschart.h)
         if ((drawings || media) && m_kind == CopyKind::Xls) add(QT_TRANSLATE_NOOP("Sheet", "pictures and other drawing objects"));   // (an .ods copy writes them: odsdraw.h)
-        if (pivots) add(QT_TRANSLATE_NOOP("Sheet", "pivot tables"));
+        if (pivots && m_kind != CopyKind::Ods) add(QT_TRANSLATE_NOOP("Sheet", "pivot tables"));   // (an .ods copy writes what it can, and says what it cannot: below)
         // (the notes themselves are written by both copies, with their authors, boxes, and shown states; what they cannot hold is said)
         if (threads) add(QT_TRANSLATE_NOOP("Sheet", "conversations of comments (each is kept as a plain note)"));
         if (richNotes) add(QT_TRANSLATE_NOOP("Sheet", "formatting inside the words of a note"));
@@ -229,7 +230,14 @@ QStringList Features::result() const
         for (const QString &s : m_book.skippedFeatures()) found.insert(s);
     }
     // (a pivot table made in this session has no part in the package yet: the model says)
-    if (m_book.pivots().tableCount() > 0) add(QT_TRANSLATE_NOOP("Sheet", "pivot tables"));
+    if (m_kind == CopyKind::Ods) {
+        std::vector<std::pair<int, QString>> places;
+        for (int place : m_book.info().order)
+            if (place >= 0 && place < m_book.info().sheets.size() && !m_book.info().sheets[place].deleted && m_book.info().sheets[place].kind == SheetKind::Worksheet) places.push_back({place, m_book.info().sheets[place].name});
+        for (const QString &line : odsPivotCopyNotes(odsPivotsOf(m_book, places, false))) found.insert(line);
+    } else if (m_book.pivots().tableCount() > 0) {
+        add(QT_TRANSLATE_NOOP("Sheet", "pivot tables"));
+    }
     for (const FillSpec &f : m_book.styles().fills)
         if (f.gradient && f.stops.size() >= 2) {
             add(QT_TRANSLATE_NOOP("Sheet", "gradient fills (they are shown as one color)"));

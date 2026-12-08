@@ -3,6 +3,7 @@
 // delimited values (.csv, .tsv, .txt). Such a file is read into the same model the other readers fill, and is saved as an .xlsx written from that model, as a workbook of the
 // older binary form is (see xlsxbase.h). A reader of one kind gives Workbook its sheets, strings, and styles when the file is opened, and the cells of a sheet when asked.
 
+#include "sheet/odspivot.h"
 #include "sheet/sheetreader.h"
 
 #include <QStringList>
@@ -34,6 +35,13 @@ public:
     {
         Q_UNUSED(index);
         return false;
+    }
+    // The pivot tables the file holds, as it has them (an .ods file's table:data-pilot-table), and how many it has (counted to a bound, `least` set when the count stopped there).
+    virtual std::vector<OdsPivotDef> pivotDefinitions() const { return {}; }
+    virtual qint64 pivotTotal(bool *least) const
+    {
+        if (least) *least = false;
+        return 0;
     }
     // The name of the kind of file, as the person is told it (".ods", ".csv").
     virtual QString kind() const = 0;

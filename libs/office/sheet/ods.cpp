@@ -921,6 +921,7 @@ struct OdsBook::Impl {
     QDate epoch = QDate(1899, 12, 30);   // the day the model's numbers count from (1904-01-01 in the 1904 system)
     double nullShift = 0;                // days to add to a number shown as a date, when the document counts from another null date
     QSet<quint32> dateXf;                // the cell formats that show a date or a time
+    std::vector<OdsPivotDef> pivotDefs;        // the pivot tables the document holds, read when it is opened (a table the model can hold becomes one when the pivot tables are first asked for)
     QHash<QString, QString> renames;     // the sheets whose names were changed to be valid in the .xlsx form, by the name the document gave
     // The workbooks formulas read, numbered (made once, before any sheet is read).
     OdsLinkTable links;
@@ -952,6 +953,14 @@ QStringList OdsBook::externalTargets() const
     return m->links.targets();
 }
 OdsBook::~OdsBook() = default;
+
+std::vector<OdsPivotDef> OdsBook::pivotDefinitions() const { return m->pivotDefs; }
+
+qint64 OdsBook::pivotTotal(bool *least) const
+{
+    if (least) *least = m->found.pivotCount >= kMaxPivotsCounted;
+    return m->found.pivotCount;
+}
 
 qint64 OdsBook::styleScanBytes() const { return m->styleScanBytes; }
 
@@ -1291,11 +1300,8 @@ std::shared_ptr<const OdsBook> OdsBook::open(const QByteArray &file, bool flat, 
     // (the binary objects kept are counted against the draw:object-ole elements the document has: like for like)
     if ((m.found.charts && !m.chartDocuments && keptObjects == 0) || (m.found.oleObjects && keptBinary < m.found.oleObjectCount)) book->m_skipped << QCoreApplication::translate("jp::office::sheet::Ods", "charts");
     if (m.found.drawings) book->m_skipped << QCoreApplication::translate("jp::office::sheet::Ods", "form controls, freehand shapes, and callouts");
-    if (m.found.pivotCount > 0) {
-        // (none is kept yet: the cells each shows are ordinary cells of the sheet, and are read as they are)
-        if (m.found.pivotCount >= kMaxPivotsCounted) book->m_skipped << QCoreApplication::translate("jp::office::sheet::Ods", "the setup of pivot tables (the file has at least %1; their cells stay as ordinary cells)").arg(jp::systemLocale().toString(kMaxPivotsCounted));
-        else book->m_skipped << QCoreApplication::translate("jp::office::sheet::Ods", "the setup of pivot tables (the file has %1; their cells stay as ordinary cells)").arg(m.found.pivotCount);
-    }
+    // (the pivot tables are read now; those that can be held are made when the workbook's pivot tables are first asked for, and what is left is said then: Workbook::skippedFeatures)
+    if (m.found.pivotCount > 0) m.pivotDefs = readOdsPivotDefs(m.content, m.head, m.tail, m.renames);
     if (m.found.hyperlinks) book->m_skipped << QCoreApplication::translate("jp::office::sheet::Ods", "hyperlinks");
     if (m.found.macros) book->m_skipped << QCoreApplication::translate("jp::office::sheet::Ods", "macros");
     // (the form on the cell styles is the older one: it is read only where the file has no other, and a file written by the other program has both)

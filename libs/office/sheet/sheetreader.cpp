@@ -4,6 +4,7 @@
 #include "sheet/htmlbook.h"
 #include "wml/wmlhtmlread.h"
 #include "sheet/sheetreader.h"
+#include "sheet/odspivot.h"
 
 #include "office/macroparts.h"
 #include "ole/embedobj.h"
@@ -3138,7 +3139,16 @@ bool Workbook::openPackageBytes(const QByteArray &bytes, QString *error, const L
 
 QStringList Workbook::skippedFeatures() const
 {
-    if (!m_xls) return m_foreign ? m_foreign->skipped() : m_tableNotes;
+    if (!m_xls) {
+        if (!m_foreign) return m_tableNotes;
+        QStringList out = m_foreign->skipped();
+        bool least = false;
+        if (m_foreign->pivotTotal(&least) > 0) {
+            pivots();
+            if (!m_pivotNote.isEmpty()) out << m_pivotNote;
+        }
+        return out;
+    }
     QStringList out = m_xls->skipped();
     // (the macros are kept as bytes unless the project is over a bound or has not the streams of a project; then they are said not to be)
     if (!m_oldKept || !m_oldKept->hasProject())
@@ -4060,6 +4070,16 @@ PivotBook &Workbook::pivots() const
             names.append(e.deleted ? QString() : e.name);
         }
         m_pivotBook = std::make_shared<PivotBook>(&m_package, parts, names, m_info.dateSystem);
+        // (a workbook read from an .ods file has no parts: its tables come from the file's own elements, made from the cells of their sources)
+        if (m_foreign) {
+            bool least = false;
+            const qint64 total = m_foreign->pivotTotal(&least);
+            if (total > 0) {
+                OdsPivotReport report = addOdsPivots(*this, m_foreign->pivotDefinitions(), total);
+                report.totalIsLeast = least;
+                m_pivotNote = odsPivotNotice(report);
+            }
+        }
     }
     return *m_pivotBook;
 }
