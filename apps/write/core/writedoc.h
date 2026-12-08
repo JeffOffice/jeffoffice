@@ -194,7 +194,7 @@ private:
 public:
     // What toDocx writes the package from, taken now (the shared sections are copied, so nothing in it is touched by the document's later edits): another thread then writes the package
     // from it with office::wml::writeDocx, and gets what toDocx would have. False where toDocx would give nothing.
-    bool docxSnapshot(office::wml::Document *out);
+    bool docxSnapshot(office::wml::Document *out, bool macros = false);
 
     flow::FlowDocument &flow() { return *m_flow; }
     const flow::FlowDocument &flow() const { return *m_flow; }

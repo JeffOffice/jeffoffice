@@ -42,7 +42,8 @@ bool WriteWindow::saveVersion(const QString &name)
         return false;
     }
     QString err;
-    QByteArray bytes = m_doc->toDocx(&err);
+    // (a version keeps the macro project the document has: going back to it loses nothing)
+    QByteArray bytes = m_doc->toDocx(&err, false, m_doc->hadMacros());
     if (bytes.isEmpty()) {
         notice(tr("Version History"), tr("The version couldn't be kept.\n%1").arg(err), true);
         return false;

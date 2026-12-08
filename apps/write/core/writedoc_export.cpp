@@ -586,9 +586,9 @@ QByteArray WriteDoc::toDocx(QString *error, bool template_, bool macros, DocxFon
     return writeDocx(out, error);
 }
 
-bool WriteDoc::docxSnapshot(office::wml::Document *out)
+bool WriteDoc::docxSnapshot(office::wml::Document *out, bool macros)
 {
-    if (!exportDocument(out, false, false)) return false;
+    if (!exportDocument(out, false, macros)) return false;
     for (office::wml::Block &b : out->body)
         if (b.para.props.section) b.para.props.section = std::make_shared<office::wml::SectionProps>(*b.para.props.section);
     return true;

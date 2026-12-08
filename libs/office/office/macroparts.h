@@ -34,6 +34,10 @@ enum class MacroKind { Plain, Template, Show };
 QString macroMainType(MacroProgram program, MacroKind kind, bool macros);
 // Whether a main part's content type is a macro-enabled kind's.
 bool isMacroMainType(const QString &contentType);
+// The ending (without the dot) and the media type of a file of the macro-enabled kind, for a copy that is given a name of its own (an attachment, a packed file): a copy that keeps the
+// project must not be named as the plain kind. A workbook has no show, a text document neither.
+QString macroFileEnding(MacroProgram program, MacroKind kind);
+QString macroMediaType(MacroProgram program, MacroKind kind);
 
 struct MacroPart {
     QString name;            // as the file named it (absolute)

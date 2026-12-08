@@ -678,7 +678,8 @@ void WriteWindow::makeRecoveryCopy(bool now)
     const QString title = displayName();
     // What the file is made from is taken here, where nothing can change meanwhile; the thread packs it and writes it.
     auto snapshot = std::make_shared<office::wml::Document>();
-    if (!m_doc->docxSnapshot(snapshot.get())) return;
+    // (the copy keeps the macro project too, so that a recovered document still has it; the copy is read only by this program)
+    if (!m_doc->docxSnapshot(snapshot.get(), m_doc->hadMacros())) return;
     const std::function<void()> hook = m_recoveryHook;
     auto make = [snapshot, hook](QString *error, const std::function<bool()> &cancelled) {
         if (hook) hook();

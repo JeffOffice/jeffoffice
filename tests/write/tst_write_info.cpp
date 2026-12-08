@@ -50,6 +50,7 @@
 #include "office/officecrypt.h"
 #include "wml/wml.h"
 #include "office/package.h"
+#include "../macrocopies.h"
 #include "office/packageprops.h"
 #include "text/textprops.h"
 #include "app/pdfprotection.h"
@@ -167,6 +168,19 @@ bool saveInto(WriteWindow &w, const QTemporaryDir &dir, const QString &name)
 {
     w.setSavePathChooser([&](const QString &, const QString &) { return dir.filePath(name); });
     return w.saveAs();
+}
+
+// A .docm made here: a short document with a macro project (never run), kept as the file has it.
+QByteArray docmWithProject()
+{
+    const QString rel = QStringLiteral("http://schemas.openxmlformats.org/officeDocument/2006/relationships/");
+    office::PackageWriter w;
+    w.addPart(QStringLiteral("/word/document.xml"), QByteArray("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\r\n<w:document ") + kNs + "><w:body><w:p><w:r><w:t>with macros</w:t></w:r></w:p></w:body></w:document>",
+              QStringLiteral("application/vnd.ms-word.document.macroEnabled.main+xml"));
+    w.addPart(QStringLiteral("/word/vbaProject.bin"), jptest::macroProjectBytes(), QStringLiteral("application/vnd.ms-office.vbaProject"));
+    w.addRelationship(QStringLiteral("/"), rel + QStringLiteral("officeDocument"), QStringLiteral("/word/document.xml"));
+    w.addRelationshipWithId(QStringLiteral("/word/document.xml"), QStringLiteral("rIdVba"), QStringLiteral("http://schemas.microsoft.com/office/2006/relationships/vbaProject"), QStringLiteral("/word/vbaProject.bin"));
+    return w.finish();
 }
 
 const QByteArray kCompound("\xD0\xCF\x11\xE0", 4);
@@ -4362,6 +4376,94 @@ private Q_SLOTS:
         QVERIFY(saveInto(v, dir, QStringLiteral("c.odt")));
         QVERIFY(!v.isReadOnly());
         QVERIFY(!v.document()->markedAsFinal());
+    }
+
+
+    // ---- a kept macro project is in every copy the window writes (Version History, the recovery copy, Email, and Pack and Go)
+
+    // Opens a .docm made here in a window of its own folder.
+    bool openMacroDocument(WriteWindow &w, const QTemporaryDir &dir, QString *path)
+    {
+        *path = dir.filePath(QStringLiteral("macros.docm"));
+        QFile f(*path);
+        if (!f.open(QIODevice::WriteOnly)) return false;
+        f.write(docmWithProject());
+        f.close();
+        return w.openFile(*path) && w.document()->hadMacros();
+    }
+
+    void aVersionOfADocumentWithMacrosKeepsThem()
+    {
+        QTemporaryDir dir;
+        WriteWindow w;
+        Quiet quiet(w);
+        QString path;
+        QVERIFY(openMacroDocument(w, dir, &path));
+        typeText(*w.document(), w.view()->cursor(), QStringLiteral("more"));
+        QVERIFY(w.saveVersion(QStringLiteral("One")));
+        const QByteArray kept = fileBytes(write::VersionStore(path).folder() + QLatin1Char('/') + w.versions().first().file);
+        QVERIFY2(jptest::macroProjectProblem(kept, QStringLiteral("/word/vbaProject.bin")).isEmpty(), qPrintable(jptest::macroProjectProblem(kept, QStringLiteral("/word/vbaProject.bin"))));
+        // going back to it keeps the project in the window too
+        typeText(*w.document(), w.view()->cursor(), QStringLiteral(" and more"));
+        QVERIFY(w.restoreVersion(w.versions().first().file));
+        QVERIFY(w.document()->hadMacros());
+        const QByteArray again = w.document()->toDocx(nullptr, false, true);
+        QVERIFY(jptest::macroProjectProblem(again, QStringLiteral("/word/vbaProject.bin")).isEmpty());
+        w.document()->setModified(false);
+    }
+
+    void theRecoveryCopyOfADocumentWithMacrosKeepsThem()
+    {
+        QTemporaryDir root, dir;
+        QVERIFY(root.isValid());
+        recovery::setRoot(root.path());
+        recovery::setCopySuffix(QStringLiteral(".docx"));
+        {
+            WriteWindow w;
+            Quiet quiet(w);
+            QString path;
+            QVERIFY(openMacroDocument(w, dir, &path));
+            typeText(*w.document(), w.view()->cursor(), QStringLiteral("unsaved"));
+            w.autoRecover();
+            recovery::AsyncWriter::waitForAll();
+            QTRY_VERIFY(!w.recoveryCopy().isEmpty());
+            const QByteArray copy = fileBytes(w.recoveryCopy());
+            QVERIFY2(jptest::macroProjectProblem(copy, QStringLiteral("/word/vbaProject.bin")).isEmpty(), qPrintable(jptest::macroProjectProblem(copy, QStringLiteral("/word/vbaProject.bin"))));
+            // a document with no project writes the plain kind, as before
+            w.document()->setModified(false);
+        }
+        recovery::setRoot(QString());
+    }
+
+    void aDocumentWithMacrosIsSentAsTheMacroKind()
+    {
+        QTemporaryDir dir;
+        WriteWindow w;
+        Quiet quiet(w);
+        QString path;
+        QVERIFY(openMacroDocument(w, dir, &path));
+        w.setSavePathChooser([&](const QString &, const QString &) { return dir.filePath(QStringLiteral("m.eml")); });
+        QVERIFY(w.exportEmail(WriteWindow::EmailWhat::Document));
+        const QByteArray eml = fileBytes(dir.filePath(QStringLiteral("m.eml")));
+        const QByteArray attached = jptest::attachmentOf(eml, ".docm");
+        QVERIFY2(!attached.isEmpty(), "the attachment is named .docm");
+        QVERIFY(eml.contains("macroEnabled.12"));
+        QVERIFY2(jptest::macroProjectProblem(attached, QStringLiteral("/word/vbaProject.bin")).isEmpty(), qPrintable(jptest::macroProjectProblem(attached, QStringLiteral("/word/vbaProject.bin"))));
+    }
+
+    void aDocumentWithMacrosIsPackedWithThem()
+    {
+        QTemporaryDir dir;
+        WriteWindow w;
+        Quiet quiet(w);
+        QString path;
+        QVERIFY(openMacroDocument(w, dir, &path));
+        QDir().mkpath(dir.filePath(QStringLiteral("dest")));
+        const jp::PackReport report = w.packAndGoTo(dir.filePath(QStringLiteral("dest")), jp::PackMode::Folder);
+        QVERIFY2(report.ok, qPrintable(report.error));
+        const QByteArray packed = fileBytes(report.path + QLatin1Char('/') + w.displayName() + QStringLiteral(".docm"));
+        QVERIFY2(!packed.isEmpty(), "the packed file is named .docm");
+        QVERIFY2(jptest::macroProjectProblem(packed, QStringLiteral("/word/vbaProject.bin")).isEmpty(), qPrintable(jptest::macroProjectProblem(packed, QStringLiteral("/word/vbaProject.bin"))));
     }
 
     // A password set while a copy is being made: the copy is not kept (it would hold the text in the clear).

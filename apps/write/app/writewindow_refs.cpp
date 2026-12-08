@@ -29,7 +29,7 @@ void WriteWindow::reloadDocument()
     if (!m_doc) return;
     QString err;
     QStringList notes;
-    const QByteArray bytes = m_doc->toDocx(&err);
+    const QByteArray bytes = m_doc->toDocx(&err, false, m_doc->hadMacros());   // (the macro project goes through too)
     std::unique_ptr<write::WriteDoc> fresh = bytes.isEmpty() ? nullptr : write::WriteDoc::fromDocx(bytes, &err, &notes);
     if (!fresh) {
         statusBar()->showMessage(tr("The change could not be made: %1").arg(err), 8000);

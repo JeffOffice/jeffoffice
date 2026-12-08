@@ -4,6 +4,7 @@
 #include "app/privacy.h"
 #include "core/writedoc.h"
 #include "odt/odt.h"
+#include "office/macroparts.h"
 #include "office/officecrypt.h"
 #include "office/privacy.h"
 
@@ -18,8 +19,11 @@ PackReport WriteWindow::packAndGoTo(const QString &destination, PackMode mode, c
         none.error = tr("The document couldn't be saved for Pack and Go.");
         return none;
     }
-    BytesPackSource source(displayName() + QStringLiteral(".docx"), m_path, m_fileProtected ? (m_filePassword.isEmpty() ? office::defaultPassword() : m_filePassword) : QString(), [this](QString *err, QStringList *notes) {
-        QByteArray bytes = m_doc->toDocx(err);
+    // (a document with a macro project is packed with it, as the macro-enabled kind it is saved as)
+    const bool macros = m_doc->hadMacros();
+    const QString ending = macros ? office::macroFileEnding(office::MacroProgram::Document, office::MacroKind::Plain) : QStringLiteral("docx");
+    BytesPackSource source(displayName() + QLatin1Char('.') + ending, m_path, m_fileProtected ? (m_filePassword.isEmpty() ? office::defaultPassword() : m_filePassword) : QString(), [this, macros](QString *err, QStringList *notes) {
+        QByteArray bytes = m_doc->toDocx(err, false, macros);
         if (!bytes.isEmpty()) bytes = office::odt::docxWithoutOdfObjects(bytes);
         // (Options > Save: the names stay out of a file that is sent away)
         QStringList problems;
@@ -35,7 +39,7 @@ PackReport WriteWindow::packAndGoTo(const QString &destination, PackMode mode, c
 
 bool WriteWindow::packAndGo(bool toFolder)
 {
-    const QString destination = askPackAndGoDestination(this, displayName() + QStringLiteral(".docx"), toFolder);
+    const QString destination = askPackAndGoDestination(this, displayName() + QLatin1Char('.') + (m_doc && m_doc->hadMacros() ? office::macroFileEnding(office::MacroProgram::Document, office::MacroKind::Plain) : QStringLiteral("docx")), toFolder);
     if (destination.isEmpty()) return false;
     return showPackAndGoReport(this, packAndGoTo(destination, toFolder ? PackMode::Folder : PackMode::Zip, packAndGoAsk(this)));
 }

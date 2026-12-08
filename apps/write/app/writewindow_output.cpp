@@ -2,6 +2,7 @@
 
 #include "app/grayboxes.h"
 #include "app/writewindow.h"
+#include "office/macroparts.h"
 #include "app/papertray.h"
 #include "app/printsides.h"
 #include "app/pdfproperties.h"
@@ -553,7 +554,9 @@ bool WriteWindow::exportEmail(EmailWhat what, const jp::PdfProtection &protect)
     bool ok = true;
     const QVector<int> pages = outputPages(WriteOutputOptions());
     if (what == EmailWhat::Document) {
-        QByteArray bytes = m_doc->toDocx(&err);
+        // (a document with a macro project is sent with it, as the macro-enabled kind it is saved as)
+        const bool macros = m_doc->hadMacros();
+        QByteArray bytes = m_doc->toDocx(&err, false, macros);
         if (!bytes.isEmpty()) bytes = office::odt::docxWithoutOdfObjects(bytes);
         // (Options > Save: the names stay out of a file that is sent away)
         QStringList namesProblems;
@@ -562,7 +565,10 @@ bool WriteWindow::exportEmail(EmailWhat what, const jp::PdfProtection &protect)
         // (a document with a password is sent with it)
         if (m_fileProtected && !bytes.isEmpty()) bytes = office::encryptPackage(bytes, m_filePassword);
         ok = !bytes.isEmpty();
-        attachments.push_back({name + QStringLiteral(".docx"), QStringLiteral("application/vnd.openxmlformats-officedocument.wordprocessingml.document"), bytes, QString()});
+        using office::MacroKind;
+        using office::MacroProgram;
+        attachments.push_back(macros ? write::EmailPart{name + QLatin1Char('.') + office::macroFileEnding(MacroProgram::Document, MacroKind::Plain), office::macroMediaType(MacroProgram::Document, MacroKind::Plain), bytes, QString()}
+                                     : write::EmailPart{name + QStringLiteral(".docx"), QStringLiteral("application/vnd.openxmlformats-officedocument.wordprocessingml.document"), bytes, QString()});
     } else if (what == EmailWhat::Pdf) {
         QByteArray bytes = pdfBytes(pages, &err, false);
         ok = !bytes.isEmpty();

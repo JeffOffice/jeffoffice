@@ -58,6 +58,30 @@ QString macroMainType(MacroProgram program, MacroKind kind, bool macros)
 
 bool isMacroMainType(const QString &type) { return type.contains(QLatin1String("macroEnabled")); }
 
+QString macroFileEnding(MacroProgram program, MacroKind kind)
+{
+    const bool tmpl = kind == MacroKind::Template, show = kind == MacroKind::Show;
+    switch (program) {
+    case MacroProgram::Document: return tmpl ? QStringLiteral("dotm") : QStringLiteral("docm");
+    case MacroProgram::Presentation: return tmpl ? QStringLiteral("potm") : show ? QStringLiteral("ppsm") : QStringLiteral("pptm");
+    case MacroProgram::Workbook: return tmpl ? QStringLiteral("xltm") : QStringLiteral("xlsm");
+    }
+    return QString();
+}
+
+QString macroMediaType(MacroProgram program, MacroKind kind)
+{
+    const bool tmpl = kind == MacroKind::Template, show = kind == MacroKind::Show;
+    switch (program) {
+    case MacroProgram::Document: return tmpl ? QStringLiteral("application/vnd.ms-word.template.macroEnabled.12") : QStringLiteral("application/vnd.ms-word.document.macroEnabled.12");
+    case MacroProgram::Presentation:
+        return tmpl ? QStringLiteral("application/vnd.ms-powerpoint.template.macroEnabled.12") : show ? QStringLiteral("application/vnd.ms-powerpoint.slideshow.macroEnabled.12")
+                                                                                                    : QStringLiteral("application/vnd.ms-powerpoint.presentation.macroEnabled.12");
+    case MacroProgram::Workbook: return tmpl ? QStringLiteral("application/vnd.ms-excel.template.macroEnabled.12") : QStringLiteral("application/vnd.ms-excel.sheet.macroEnabled.12");
+    }
+    return QString();
+}
+
 MacroProject readMacroProject(const Package &package, const QString &mainPart)
 {
     MacroProject out;
