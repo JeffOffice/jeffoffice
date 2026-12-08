@@ -362,6 +362,9 @@ EditSession::Outcome EditSession::pivotStep(std::vector<PivotChange> changes, co
         const CellRange oldPage = pageArea(old, oldLoc);
         CellRange oldCover;
         if (!old.coverRef.isEmpty()) parseRangeRef(old.coverRef, &oldCover);
+        // (a table an .ods file placed is where the file put it: the grid laid at open may reach past that place, over cells that are the person's, so those are not the table's own)
+        auto ownCell = [&](quint32 r, quint32 c) { return oldCover.valid ? (oldCover.contains(r, c) || oldPage.contains(r, c)) : (oldLoc.contains(r, c) || oldPage.contains(r, c)); };
+        auto ownRange = [&](const CellRange &r, const CellRange &in) { return in.valid && r.row1 >= in.row1 && r.row2 <= in.row2 && r.col1 >= in.col1 && r.col2 <= in.col2; };
         PivotOptions options;
         // (the format a number shows in is the one of the cell above that shows that very number; looked for once for each number in a column, and no farther than 512 lines up: past that, or with no
         // such cell, it is the field's own)
@@ -427,7 +430,7 @@ EditSession::Outcome EditSession::pivotStep(std::vector<PivotChange> changes, co
             if (ch.cellsMoved) return true;   // (a move of the table moved its cells there already, after looking at what was in the way)
             bool free = true;
             m_book->calc->sheet(sheet).cells.forEachInRange(area.row1, area.col1, area.row2, area.col2, [&](quint32 r, quint32 c, const Cell &cell) {
-                if (oldLoc.contains(r, c) || oldPage.contains(r, c) || (oldCover.valid && oldCover.contains(r, c))) return true;
+                if (ownCell(r, c)) return true;
                 if (cell.hasFormula() || cell.type != CellType::Empty) {
                     free = false;
                     return false;
@@ -436,8 +439,7 @@ EditSession::Outcome EditSession::pivotStep(std::vector<PivotChange> changes, co
             });
             if (!free) return false;
             // merged cells, links, notes, rules of validation, and conditional formats under the part the table grows over are in the way too
-            auto insideOld = [&](const CellRange &r) { return (oldLoc.valid && r.row1 >= oldLoc.row1 && r.row2 <= oldLoc.row2 && r.col1 >= oldLoc.col1 && r.col2 <= oldLoc.col2) || (oldPage.valid && r.row1 >= oldPage.row1 && r.row2 <= oldPage.row2 && r.col1 >= oldPage.col1 && r.col2 <= oldPage.col2)
-                                                          || (oldCover.valid && r.row1 >= oldCover.row1 && r.row2 <= oldCover.row2 && r.col1 >= oldCover.col1 && r.col2 <= oldCover.col2); };
+            auto insideOld = [&](const CellRange &r) { return ownRange(r, oldCover.valid ? oldCover : oldLoc) || ownRange(r, oldPage); };
             auto meets = [&](const CellRange &r) {
                 if (!overlap(area, r)) return false;
                 CellRange i;
@@ -557,7 +559,7 @@ EditSession::Outcome EditSession::pivotStep(std::vector<PivotChange> changes, co
             put(newPage.row1 + quint32(i), newPage.col1 + 1, grid.pageLabels[2 * i + 1]);
         }
         // what the table covered and does not cover now is cleared
-        for (const CellRange &was : {oldLoc, oldPage, oldCover}) {
+        for (const CellRange &was : {oldCover.valid ? oldCover : oldLoc, oldPage}) {
             if (!was.valid) continue;
             std::vector<std::pair<quint32, quint32>> gone;
             m_book->calc->sheet(sheet).cells.forEachInRange(was.row1, was.col1, was.row2, was.col2, [&](quint32 r, quint32 c, const Cell &cell) {

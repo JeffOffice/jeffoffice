@@ -323,6 +323,39 @@ void finish(EditWindow &e)
     e.settle();
 }
 
+// An .ods workbook for the tests of an .ods table's place: the list Region, Product, Amount in A1:C(n+1), and over `rows` lines of columns A to N the cells of `extra` (line and column, from 0) where a test wants its own, then the tables.
+struct OdsSale {
+    const char *region, *product;
+    double amount;
+};
+QByteArray odsPivotBook(const std::vector<OdsSale> &sales, int rows, const QMap<QPair<int, int>, QString> &extra, const QString &tables, const QString &styles = QString())
+{
+    QString body;
+    for (int r = 0; r < rows; ++r) {
+        QString cells;
+        for (int c = 0; c < 14; ++c) {
+            const auto own = extra.constFind({r, c});
+            if (own != extra.cend()) cells += own.value();
+            else if (r == 0 && c < 3) cells += stringCell(QString::fromLatin1(c == 0 ? "Region" : c == 1 ? "Product" : "Amount"));
+            else if (r >= 1 && r <= int(sales.size()) && c < 3) cells += c == 0 ? stringCell(QString::fromLatin1(sales[r - 1].region)) : c == 1 ? stringCell(QString::fromLatin1(sales[r - 1].product)) : floatCell(sales[r - 1].amount);
+            else cells += emptyCell();
+        }
+        body += odstest::row(cells);
+    }
+    return buildOds(contentXml(table(QStringLiteral("Data"), columns(14) + body + tables), styles));
+}
+
+// A table of an .ods file: the Region of each line, the Product over each column when `byProduct`, and the sum of the Amount; `target` is the place the file gives it, `source` the cells it is made from.
+QString odsPivotTable(const QString &name, const QString &target, const QString &source, bool byProduct)
+{
+    auto field = [](const char *what, const char *orientation, const char *function) {
+        return QStringLiteral("<table:data-pilot-field table:source-field-name=\"%1\" table:orientation=\"%2\" table:used-hierarchy=\"-1\" table:function=\"%3\"><table:data-pilot-level/></table:data-pilot-field>")
+            .arg(QString::fromLatin1(what), QString::fromLatin1(orientation), QString::fromLatin1(function));
+    };
+    return QStringLiteral("<table:data-pilot-table table:name=\"%1\" table:application-data=\"\" table:target-range-address=\"%2\"><table:source-cell-range table:cell-range-address=\"%3\"/>%4</table:data-pilot-table>")
+        .arg(name, target, source, field("Region", "row", "auto") + (byProduct ? field("Product", "column", "auto") : QString()) + field("Amount", "data", "sum"));
+}
+
 // The amounts of the cache a table is made from, added (what the table is made of, whether or not it was worked out again).
 double cachedAmountTotal(crunch::EditSession *s, int table)
 {
@@ -686,6 +719,65 @@ private Q_SLOTS:
         QVERIFY2(o.ok, qPrintable(o.problem));
         finish(e);
         QCOMPARE(e.shownAt(QStringLiteral("G3")), QStringLiteral("35.00"));   // (East: 30 + 5)
+    }
+
+    // A table of an .ods file is where the file puts it, not where this program lays it today: when the data has grown since the file was last worked out, Refresh does not write over the cells of a person that
+    // are beside the file's place (typed cells to the right or below, a merged cell below), and says so, as it does for an .xlsx table. Nothing is changed.
+    void anOdsRefreshThatWouldGrowOverACellOfThePersonIsRefused()
+    {
+        const std::vector<OdsSale> four = {{"East", "Pen", 30}, {"North", "Pen", 50}, {"South", "Pen", 20}, {"West", "Pen", 10}};
+        const std::vector<OdsSale> two = {{"East", "Pen", 30}, {"East", "Ink", 50}, {"West", "Pen", 20}, {"West", "Ink", 10}};
+        QMap<QPair<int, int>, QString> old;   // (the file's own cells of the table's place, F2:G5, as the other program wrote them)
+        for (int r = 1; r <= 4; ++r)
+            for (int c = 5; c <= 6; ++c) old.insert({r, c}, stringCell(QStringLiteral("old")));
+        struct Case {
+            QString what;
+            std::vector<OdsSale> sales;
+            bool byProduct;
+            QString target;
+            QMap<QPair<int, int>, QString> extra;
+            QString guarded;
+        };
+        std::vector<Case> cases;
+        cases.push_back({QStringLiteral("typed cell below"), four, false, QStringLiteral("Data.F2:Data.G5"), old, QStringLiteral("F6")});
+        cases.back().extra.insert({5, 5}, stringCell(QStringLiteral("mine")));
+        cases.push_back({QStringLiteral("typed cell to the right"), two, true, QStringLiteral("Data.F2:Data.H9"), {}, QStringLiteral("I4")});
+        cases.back().extra.insert({1, 5}, stringCell(QStringLiteral("old")));
+        cases.back().extra.insert({3, 8}, stringCell(QStringLiteral("mine")));
+        cases.push_back({QStringLiteral("merged cell below"), four, false, QStringLiteral("Data.F2:Data.G5"), old, QStringLiteral("F6")});
+        cases.back().extra.insert({5, 5}, cell(QStringLiteral("table:number-columns-spanned=\"2\"")));
+        cases.back().extra.insert({5, 6}, QStringLiteral("<table:covered-table-cell/>"));
+        for (const Case &c : cases) {
+            EditWindow e;
+            QVERIFY2(e.open(odsPivotBook(c.sales, 11, c.extra, QStringLiteral("<table:data-pilot-tables>%1</table:data-pilot-tables>").arg(odsPivotTable(QStringLiteral("pv"), c.target, QStringLiteral("Data.A1:Data.C%1").arg(c.sales.size() + 1), c.byProduct))), QStringLiteral("p.ods")), qPrintable(c.what));
+            crunch::EditSession *s = e.win.w.session();
+            QVERIFY2(s->workbook()->pivots().tableCount() == 1, qPrintable(c.what));
+            const int steps = s->undoStack()->count();
+            const QString guarded = e.valueAt(c.guarded);
+            e.select(QStringLiteral("F2"));
+            e.win.w.act(QStringLiteral("pivot.refresh"))->trigger();
+            QVERIFY(e.settle());
+            QVERIFY2(!e.win.told.isEmpty() && e.win.told.last().contains(QLatin1String("would cover cells that have something in them")), qPrintable(c.what + QLatin1String(": ") + e.win.told.join(QLatin1Char('|'))));
+            QCOMPARE(s->undoStack()->count(), steps);
+            QVERIFY2(e.valueAt(c.guarded) == guarded, qPrintable(c.what));
+            QVERIFY2(e.valueAt(QStringLiteral("F2")) == QLatin1String("s:old") || c.byProduct, qPrintable(c.what + QLatin1String(": ") + e.valueAt(QStringLiteral("F2"))));
+        }
+    }
+
+    // ... and a table that grows into empty cells is worked out, as it was.
+    void anOdsRefreshThatGrowsIntoEmptyCellsIsAllowed()
+    {
+        const std::vector<OdsSale> four = {{"East", "Pen", 30}, {"North", "Pen", 50}, {"South", "Pen", 20}, {"West", "Pen", 10}};
+        QMap<QPair<int, int>, QString> old;
+        for (int r = 1; r <= 4; ++r)
+            for (int c = 5; c <= 6; ++c) old.insert({r, c}, stringCell(QStringLiteral("old")));
+        EditWindow e;
+        QVERIFY(e.open(odsPivotBook(four, 11, old, QStringLiteral("<table:data-pilot-tables>%1</table:data-pilot-tables>").arg(odsPivotTable(QStringLiteral("pv"), QStringLiteral("Data.F2:Data.G5"), QStringLiteral("Data.A1:Data.C5"), false))), QStringLiteral("p.ods")));
+        e.select(QStringLiteral("F2"));
+        e.win.w.act(QStringLiteral("pivot.refresh"))->trigger();
+        QVERIFY(e.settle());
+        QVERIFY2(e.win.told.isEmpty(), qPrintable(e.win.told.join(QLatin1Char('|'))));
+        QCOMPARE(e.valueAt(QStringLiteral("G7")), QStringLiteral("n:110"));
     }
 
     // The tables of a workbook are found, and a cell says which table it belongs to.
