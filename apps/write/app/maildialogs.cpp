@@ -355,6 +355,9 @@ bool envelopeDialog(QWidget *parent, bool merging, EnvelopeChoice *choice)
     place->setCurrentIndex(int(feed.place));
     place->setAccessibleDescription(tr(QT_TRANSLATE_NOOP("jp::write::MailDialogs", "Where the envelope sits in the printer's tray.")));
     feedForm->addRow(tr(QT_TRANSLATE_NOOP("jp::write::MailDialogs", "Place in tray:")), place);
+    auto *placeNote = new QLabel(tr(QT_TRANSLATE_NOOP("jp::write::MailDialogs", "This changes the picture only, as a reminder. Set the printer's tray guides by hand.")), &d);
+    placeNote->setWordWrap(true);
+    feedForm->addRow(placeNote);
     auto *face = new QComboBox(&d);
     face->addItem(tr(QT_TRANSLATE_NOOP("jp::write::MailDialogs", "Face up")), int(mail::EnvelopeFeed::Face::Up));
     face->addItem(tr(QT_TRANSLATE_NOOP("jp::write::MailDialogs", "Face down")), int(mail::EnvelopeFeed::Face::Down));
