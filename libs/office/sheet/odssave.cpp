@@ -27,6 +27,7 @@
 #include "sheet/odsformula.h"
 #include "sheet/oldsavecommon.h"
 
+#include <array>
 #include <QCoreApplication>
 #include <QCryptographicHash>
 #include <QHash>
@@ -162,7 +163,7 @@ QString quoteSheet(const QString &name)
 {
     bool plain = !name.isEmpty();
     for (const QChar c : name)
-        if (!(c.isLetterOrNumber() || c == QLatin1Char('_') || c == QLatin1Char('.'))) plain = false;
+        if (!(c.isLetterOrNumber() || c == QLatin1Char('_'))) plain = false;   // (a dot, a space, or an apostrophe is quoted: the other programs read "A.B" as a sheet and a cell)
     if (plain && !name.at(0).isDigit()) return name;
     QString q = name;
     q.replace(QLatin1Char('\''), QLatin1String("''"));
@@ -1395,12 +1396,19 @@ private:
             for (const LinkSpec &l : sheet.links) {
                 if (!l.range.valid || (l.target.isEmpty() && l.location.isEmpty()) || l.range.cellCount() > 10000 || spread + l.range.cellCount() > 200000) continue;
                 spread += l.range.cellCount();
-                QString href = l.target;
-                if (href.isEmpty()) {
-                    // a place in this workbook: "Sheet2!B5" is "#Sheet2.B5"
+                QString href = odsLinkFromModel(l.target);
+                if (l.target.isEmpty()) {
+                    // a place in this workbook: "Sheet2!B5" is "#Sheet2.B5", and "'Bob''s data'!B5:C6" is "#$'Bob''s data'.B5:.C6"
                     QString loc = l.location;
                     const int bang = int(loc.lastIndexOf(QLatin1Char('!')));
-                    if (bang >= 0) loc = loc.left(bang).remove(QLatin1Char('\'')) + QLatin1Char('.') + loc.mid(bang + 1);
+                    if (bang >= 0) {
+                        QString name = loc.left(bang);
+                        if (name.size() >= 2 && name.startsWith(QLatin1Char('\'')) && name.endsWith(QLatin1Char('\''))) name = name.mid(1, name.size() - 2).replace(QLatin1String("''"), QLatin1String("'"));
+                        QString ref = loc.mid(bang + 1);
+                        ref.replace(QLatin1Char(':'), QLatin1String(":."));
+                        const QString quoted = quoteSheet(name);
+                        loc = (quoted == name ? QString() : QStringLiteral("$")) + quoted + QLatin1Char('.') + ref;
+                    }
                     href = QLatin1Char('#') + loc;
                 }
                 for (quint32 r = l.range.row1; r <= l.range.row2; ++r)
@@ -1434,7 +1442,10 @@ private:
             std::stable_sort(cols.begin(), cols.end(), [](const ColumnSpan &a, const ColumnSpan &b) { return a.first < b.first; });
             QSet<quint32> columnBreaks;
             for (const PageBreak &b : sheet.page.colBreaks)
-                if (b.manual && b.before < 16384) columnBreaks.insert(b.before);
+                if (b.manual && b.before < 16384) {
+                    columnBreaks.insert(b.before);
+                    lastCol = std::max(lastCol, b.before);   // (the column a page begins at is written)
+                }
             const double defaultChars = sheet.format.defaultColWidth > 0 ? sheet.format.defaultColWidth : (sheet.format.baseColWidth > 0 ? sheet.format.baseColWidth + 0.71 : 8.43);
             auto widthPt = [&](double chars) { return chars * m_digit * 72.0 / 96.0; };
             for (const ColumnSpan &c : cols) lastCol = std::max<quint32>(lastCol, std::min<quint32>(c.last, 16383));
@@ -1469,13 +1480,27 @@ private:
                     tcDone = true;
                 }
             };
+            // the columns from `from` to `to` as pieces: each column a page begins at is a piece of its own (the style says so), and the columns between are pieces without it
+            auto pieces = [&](quint32 from, quint32 to) {
+                std::vector<std::array<quint32, 3>> out;   // first, last, 1 when a page begins at it
+                quint32 start = from;
+                for (quint32 c = from; c <= to; ++c) {
+                    if (!columnBreaks.contains(c)) continue;
+                    if (c > start) out.push_back({start, c - 1, 0});
+                    out.push_back({c, c, 1});
+                    start = c + 1;
+                }
+                if (start <= to) out.push_back({start, to, 0});
+                return out;
+            };
             auto gap = [&](quint32 until) {
                 while (until > at) {
                     quint32 stop = until;
                     if (titleCols && at < tc1 && until > tc1) stop = tc1;
                     else if (titleCols && at <= tc2 && until > tc2 + 1) stop = tc2 + 1;
                     openTitles();
-                    columns += QStringLiteral("<table:table-column table:style-name=\"%1\" table:number-columns-repeated=\"%2\"/>").arg(columnStyleFor(widthPt(defaultChars))).arg(stop - at);
+                    for (const auto &piece : pieces(at, stop - 1))
+                        columns += QStringLiteral("<table:table-column table:style-name=\"%1\" table:number-columns-repeated=\"%2\"/>").arg(columnStyleFor(widthPt(defaultChars), piece[2] != 0)).arg(piece[1] - piece[0] + 1);
                     at = stop;
                     closeTitles();
                 }
@@ -1487,13 +1512,15 @@ private:
                 gap(c.first);
                 // (a width is a positive length in the standard: a column of no width, hidden or not, is written with the sheet's width, and jo:zero-width says it is none)
                 const double chars = c.width > 0 ? c.width : defaultChars;
-                QString x = QStringLiteral("<table:table-column table:style-name=\"%1\"").arg(columnStyleFor(widthPt(chars)));
-                if (last > c.first) x += QStringLiteral(" table:number-columns-repeated=\"%1\"").arg(last - c.first + 1);
-                if (c.hidden) x += QStringLiteral(" table:visibility=\"collapse\"");
-                if (c.width == 0) x += QStringLiteral(" jo:zero-width=\"true\"");
-                if (c.style && !cellStyleFor(c.style).isEmpty()) x += QStringLiteral(" table:default-cell-style-name=\"%1\"").arg(cellStyleFor(c.style));
                 openTitles();
-                columns += x + QStringLiteral("/>");
+                for (const auto &piece : pieces(c.first, last)) {
+                    QString x = QStringLiteral("<table:table-column table:style-name=\"%1\"").arg(columnStyleFor(widthPt(chars), piece[2] != 0));
+                    if (piece[1] > piece[0]) x += QStringLiteral(" table:number-columns-repeated=\"%1\"").arg(piece[1] - piece[0] + 1);
+                    if (c.hidden) x += QStringLiteral(" table:visibility=\"collapse\"");
+                    if (c.width == 0) x += QStringLiteral(" jo:zero-width=\"true\"");
+                    if (c.style && !cellStyleFor(c.style).isEmpty()) x += QStringLiteral(" table:default-cell-style-name=\"%1\"").arg(cellStyleFor(c.style));
+                    columns += x + QStringLiteral("/>");
+                }
                 at = last + 1;
                 closeTitles();
             }

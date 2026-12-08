@@ -261,6 +261,58 @@ private Q_SLOTS:
         }
     }
 
+    // A link to a file in an .ods is relative to the file itself ("../data/report.pdf" is "data/report.pdf" beside it): Ctrl+click asks, then opens the file beside the workbook, and nothing is
+    // opened when the file is. A copy as an .xlsx holds the address beside the workbook and the filter's hidden name (so that the other program keeps the filter), and a copy as an .ods
+    // writes the "../" again.
+    void aRelativeFileLinkInAnOdsOpensTheFileBesideItAndCopiesKeepIt()
+    {
+        const QString link = cell(QStringLiteral("office:value-type=\"string\""), QStringLiteral("<text:p><text:a xlink:href=\"../data/report.pdf\">Report</text:a></text:p>"));
+        const QString filter = QStringLiteral("<table:database-ranges><table:database-range table:name=\"db\" table:target-range-address=\"S.A1:S.B3\" table:display-filter-buttons=\"true\"/></table:database-ranges>");
+        const QByteArray book = buildOds(contentXml(table(QStringLiteral("S"), columns(2) + row(link + floatCell(1)) + row(stringCell(QStringLiteral("b")) + floatCell(2)) + row(stringCell(QStringLiteral("c")) + floatCell(3))) + filter));
+        Win o;
+        QList<QUrl> opened;
+        QStringList asked;
+        o.w.anchorHooks().opener = [&](const QUrl &u) {
+            opened << u;
+            return true;
+        };
+        o.w.setConfirmAsker([&](const QString &, const QString &text) {
+            asked << text;
+            return asked.size() > 1;   // (no the first time, yes the second)
+        });
+        QVERIFY(o.open(book, QStringLiteral("book.ods")));
+        QVERIFY2(opened.isEmpty() && asked.isEmpty(), "nothing is opened or asked when the file is opened");
+        const QPoint at = o.w.view()->cellRectAt(0, 0).center();
+        QTest::mouseClick(o.w.view()->viewport(), Qt::LeftButton, Qt::ControlModifier, at);
+        QVERIFY2(asked.size() == 1 && asked[0].contains(QLatin1String("data/report.pdf")) && !asked[0].contains(QLatin1String("../")), qPrintable(asked.join(QLatin1Char('|'))));
+        QVERIFY(opened.isEmpty());
+        QTest::mouseClick(o.w.view()->viewport(), Qt::LeftButton, Qt::ControlModifier, at);
+        QCOMPARE(opened.size(), qsizetype(1));
+        QCOMPARE(QFileInfo(opened[0].toLocalFile()).absoluteFilePath(), QFileInfo(o.path).absolutePath() + QStringLiteral("/data/report.pdf"));
+        // the copy as an .xlsx
+        const QString xlsx = o.dir.filePath(QStringLiteral("copy.xlsx"));
+        QSignalSpy copied(&o.w, &CrunchWindow::copyExported);
+        o.w.saveAs(xlsx, true);
+        QVERIFY2(spin([&] { return copied.count() > 0; }), qPrintable(o.told.join(QLatin1Char('|'))));
+        QVERIFY(copied.first().at(1).toBool());
+        QFile f(xlsx);
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        QMap<QString, QByteArray> parts;
+        QVERIFY(jp::readZip(f.readAll(), parts));
+        QVERIFY2(parts.value(QStringLiteral("xl/workbook.xml")).contains("_xlnm._FilterDatabase"), "the filter's hidden name");
+        QVERIFY2(parts.value(QStringLiteral("xl/worksheets/_rels/sheet1.xml.rels")).contains("Target=\"data/report.pdf\""), "the link beside the workbook");
+        // the copy as an .ods
+        const QString ods = o.dir.filePath(QStringLiteral("copy.ods"));
+        QSignalSpy copiedOds(&o.w, &CrunchWindow::copyExported);
+        o.w.saveAs(ods, true);
+        QVERIFY2(spin([&] { return copiedOds.count() > 0; }), qPrintable(o.told.join(QLatin1Char('|'))));
+        QFile g(ods);
+        QVERIFY(g.open(QIODevice::ReadOnly));
+        QMap<QString, QByteArray> odsParts;
+        QVERIFY(jp::readZip(g.readAll(), odsParts));
+        QVERIFY2(odsParts.value(QStringLiteral("content.xml")).contains("xlink:href=\"../data/report.pdf\""), "the .ods address");
+    }
+
     // The copy of unsaved work kept for recovery holds the objects too, so work recovered after a crash and saved as an .ods has them.
     void theRecoveryCopyOfAnOdsKeepsItsObjects()
     {

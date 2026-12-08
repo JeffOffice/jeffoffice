@@ -162,7 +162,6 @@ void Features::note(const Sheet &sheet)
     if (sheet.tabColor.isSet() && m_kind == CopyKind::Xls) add(QT_TRANSLATE_NOOP("Sheet", "tab colors"));
     // (the old form writes the page setup; OpenDocument's page styles are written as far as margins, orientation, scale, and the texts of headers and footers)
     if (!sheet.page.headerFooter.pictures.isEmpty()) add(QT_TRANSLATE_NOOP("Sheet", "pictures in headers and footers"));
-    if (m_kind == CopyKind::Ods && !sheet.page.colBreaks.isEmpty()) add(QT_TRANSLATE_NOOP("Sheet", "page breaks between columns"));
     // (the old form writes no links; an OpenDocument copy writes them and the page setup, and this program reads them back)
     if (!sheet.links.isEmpty() && m_kind == CopyKind::Xls) add(QT_TRANSLATE_NOOP("Sheet", "links in cells (the text stays, and the link is gone)"));
     if (m_kind == CopyKind::Ods && (sheet.page.blackAndWhite || sheet.page.draft || sheet.page.errors != PrintErrors::Displayed || sheet.page.comments == PrintComments::AtEnd))

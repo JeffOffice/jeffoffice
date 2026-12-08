@@ -105,6 +105,7 @@ struct TableInfo {
     QString styleName;
     bool isProtected = false;
     QString printRanges;   // table:print-ranges, as written
+    bool noPrint = false;  // table:print="false": the sheet is not printed
 };
 
 struct NamedItem {
@@ -255,6 +256,7 @@ private:
             t.name = attr(a, NS_TABLE, QLatin1String("name"));
             t.styleName = attr(a, NS_TABLE, QLatin1String("style-name"));
             t.isProtected = attr(a, NS_TABLE, QLatin1String("protected")) == QLatin1String("true");
+            t.noPrint = attr(a, NS_TABLE, QLatin1String("print")) == QLatin1String("false");
             t.printRanges = a.value(NS_TABLE, QLatin1String("print-ranges")).toString().left(1 << 20);
             if (m_f.tables.isEmpty()) m_f.tableQName = x.qualifiedName().toString();
             m_f.tables.append(t);
@@ -955,6 +957,10 @@ struct OdsBook::Impl {
     Limits limits;
     QVector<PageSetup> pages;                  // by sheet: the paper, margins, headers and footers, and print ranges the file gives it (the rows and columns repeated are read with the sheet)
     QVector<AutoFilter> filters;               // by sheet: the filter and sort of its range with buttons
+    QVector<bool> scaleTotal;                  // by sheet: its page style says how many pages in all to fit it to (the model has a pair, wide and tall, and holds one wide)
+    bool sheetNotPrinted = false;              // a sheet that is marked not to print (the model has no word for it)
+    mutable bool linksChanged = false;         // a link with no text, or around only a part of a cell's text: left out, or kept for the whole cell
+    mutable bool breaksOver = false;           // page breaks past the most a sheet keeps: left out
     qint64 printLeft = 0;                      // print ranges that are not kept (another sheet's, whole rows or columns, past the most a sheet keeps)
     bool filtersUnheld = false;                // a filter or a sort the model has no place for was left out
     mutable bool linksOver = false;            // links past the most a sheet or the workbook keeps, or a second link in one cell: left out
@@ -1281,6 +1287,7 @@ std::shared_ptr<const OdsBook> OdsBook::open(const QByteArray &file, bool flat, 
         const OdsPageDefs &defs = m.found.pages;
         m.pages.resize(m.found.tables.size());
         m.filters.resize(m.found.tables.size());
+        m.scaleTotal.fill(false, m.found.tables.size());
         for (int i = 0; i < m.found.tables.size(); ++i) {
             const TableInfo &t = m.found.tables[i];
             QString masterName = defs.masterOfTableStyle.value(t.styleName);
@@ -1289,6 +1296,8 @@ std::shared_ptr<const OdsBook> OdsBook::open(const QByteArray &file, bool flat, 
             if (master != defs.masters.cend()) m.pages[i] = odsPageSetupOf(defs.layouts.value(master->layout), *master);
             if (master != defs.masters.cend() && master->formatted) m.found.pages.formattedHeaders = true;   // (only the page styles the sheets use are told: a file has others for programs' own uses)
             m.pages[i].printArea = odsPrintRanges(t.printRanges, t.name, &m.printLeft);
+            if (t.noPrint) m.sheetNotPrinted = true;
+            m.scaleTotal[i] = master != defs.masters.cend() && odsScaleIsTotal(defs.layouts.value(master->layout));
         }
         for (const OdsDbRange &db : defs.dbRanges) {
             QString sheet;
@@ -1393,6 +1402,7 @@ struct RowRun {
     quint32 first = 0, count = 0;
     QString style;
     bool hidden = false;
+    bool byFilter = false;   // visibility="filter" (hidden by a filter; "collapse" is hidden by hand)
     bool hasXf = false;
     quint32 xf = 0;
 };
@@ -1416,6 +1426,11 @@ public:
         m_xml = &xml;
         m_guard = &guard;
         if (m_index < m_m.pages.size()) m_s.page = m_m.pages[m_index];
+        // (what a copy cannot keep of the print setup is named before it is written)
+        if (m_index < m_m.found.tables.size() && m_m.found.tables[m_index].noPrint)
+            m_s.notKept << QCoreApplication::translate("jp::office::sheet::Ods", "a sheet marked not to print (it prints in the copy)");
+        if (m_index < m_m.scaleTotal.size() && m_m.scaleTotal[m_index])
+            m_s.notKept << QCoreApplication::translate("jp::office::sheet::Ods", "a page count to fit a sheet to in all (the copy fits it one page wide)");
         if (m_index < m_m.filters.size()) m_s.autoFilter = m_m.filters[m_index];
         bool ok = read();
         if (ok && guard.refused()) ok = fail(guardMessage(guard));
@@ -1839,6 +1854,33 @@ private:
         return ok;
     }
 
+    // ---- manual page breaks
+
+    // A style that says a page begins at its column or row (fo:break-before="page"): `count` places from `first`, one break before each, kept to the most the .xlsx reader keeps.
+    void addBreaks(bool rows, quint32 first, quint32 count, const QString &style)
+    {
+        if (style.isEmpty()) return;
+        QHash<QString, bool> &known = rows ? m_rowBreakStyle : m_colBreakStyle;
+        auto at = known.constFind(style);
+        if (at == known.cend()) {
+            const ods::Props p = m_m.found.store.resolve(rows ? QStringLiteral("table-row") : QStringLiteral("table-column"), style);
+            at = known.insert(style, p.value(rows ? QStringLiteral("row:fo:break-before") : QStringLiteral("col:fo:break-before")) == QLatin1String("page"));
+        }
+        if (!*at) return;
+        QVector<PageBreak> &list = rows ? m_s.page.rowBreaks : m_s.page.colBreaks;
+        for (quint32 k = 0; k < count; ++k) {
+            if (first + k == 0) continue;   // (a page cannot begin before the first row or column)
+            if (list.size() >= kMaxPageBreaks) {
+                m_breaksOver = true;
+                return;
+            }
+            PageBreak b;
+            b.before = first + k;
+            b.manual = true;
+            list.append(b);
+        }
+    }
+
     // ---- columns
 
     bool column(const QXmlStreamAttributes &a)
@@ -1856,6 +1898,7 @@ private:
         run.zeroWidth = attrJo(a, QLatin1String("zero-width")) == QLatin1String("true");
         const QString cell = attr(a, NS_TABLE, QLatin1String("default-cell-style-name"));
         run.xf = cell.isEmpty() ? m_m.xfOf.value(QString()) : m_m.xfOf.value(cell, m_m.xfOf.value(QString()));
+        addBreaks(false, run.first, run.count, run.style);
         m_nextCol += run.count;
         if (qint64(m_colRuns.size()) >= m_limits.columnSpans) return fail(QCoreApplication::translate("jp::office::sheet::Ods", "The sheet has more columns defined than any real file has."));
         m_colRuns.push_back(run);
@@ -1883,9 +1926,11 @@ private:
         const QString style = attr(a, NS_TABLE, QLatin1String("style-name"));
         const QString vis = attr(a, NS_TABLE, QLatin1String("visibility"));
         const bool hidden = vis == QLatin1String("collapse") || vis == QLatin1String("filter");
+        const bool byFilter = vis == QLatin1String("filter");
         const qint64 rowIndex = m_nextRow;
         if (rowIndex >= qint64(kMaxRows)) return skipElementCounted();   // (a row past the last a sheet has is not read)
         repeat = std::min<qint64>(repeat, qint64(kMaxRows) - rowIndex);
+        addBreaks(true, quint32(rowIndex), quint32(repeat), style);
         // the cells of the row
         m_row.clear();
         quint32 col = 0;
@@ -1914,11 +1959,11 @@ private:
             }
         }
         m_nextRow = rowIndex + repeat;
-        return finishRow(rowIndex, repeat, style, hidden);
+        return finishRow(rowIndex, repeat, style, hidden, byFilter);
     }
 
     // The row (and its repeats) is over: its cells go into the sheet.
-    bool finishRow(qint64 rowIndex, qint64 repeat, const QString &style, bool hidden)
+    bool finishRow(qint64 rowIndex, qint64 repeat, const QString &style, bool hidden, bool byFilter)
     {
         // cells that are only a look, in a run that reaches the end of the row, are the look of the row
         RowRun run;
@@ -1926,6 +1971,7 @@ private:
         run.count = quint32(repeat);
         run.style = style;
         run.hidden = hidden;
+        run.byFilter = byFilter;
         quint32 col = 0;
         // (the columns each prototype covers)
         std::vector<std::pair<quint32, Proto *>> placed;
@@ -2012,6 +2058,8 @@ private:
         int paragraphs = 0, depth = 0, skipDepth = 0;
         bool inParagraph = false, tooLong = false;
         int paragraphDepth = 0;
+        int linkDepth = 0;
+        qsizetype linkStart = 0, linkEnd = -1;   // where the text of the cell's link begins and ends in the cell's text
         // (everything that stands for characters, spaces and tabs and breaks as well as text, goes through these: a text is never made longer than a string may be, so that a few
         // kilobytes of `text:s` cannot stand for gigabytes)
         auto appendText = [&](QStringView part) {
@@ -2048,6 +2096,9 @@ private:
                         const QString href = attr(xml.attributes(), NS_XLINK, QLatin1String("href"));
                         if (!href.isEmpty()) {
                             if (p.link.isEmpty()) {
+                                linkDepth = depth;
+                                linkStart = text.size();
+                                linkEnd = -1;
                                 p.link = href;
                                 p.linkTip = attr(xml.attributes(), NS_OFFICE, QLatin1String("title"));
                             } else if (href != p.link) {
@@ -2089,6 +2140,9 @@ private:
                         if (spans.size() < 100000) spans.append({text.size(), spanStack.isEmpty() ? QString() : spanStack.last()});
                     } else if ((xml.name() == QLatin1String("p") || xml.name() == QLatin1String("h")) && depth == paragraphDepth) {
                         inParagraph = false;
+                    } else if (xml.name() == QLatin1String("a") && linkDepth > 0 && depth == linkDepth) {
+                        linkEnd = text.size();
+                        linkDepth = 0;
                     }
                 }
                 --depth;
@@ -2101,6 +2155,11 @@ private:
             }
         }
         m_s.stats.longestString = std::max<qint64>(m_s.stats.longestString, text.size());
+        if (!p.link.isEmpty()) {
+            // (the model links a whole cell: a link around nothing, or around a part of the text, is not what it holds)
+            const QStringView linked = QStringView(text).mid(linkStart, linkEnd < 0 ? -1 : linkEnd - linkStart).trimmed();
+            if (linked.isEmpty() || linked != QStringView(text).trimmed()) m_linksChanged = true;
+        }
         if (tooLong) return fail(QCoreApplication::translate("jp::office::sheet::Ods", "A text in this file is longer than any real file's."));
         // ---- the value
         auto number = [&](const QString &v, double *x) {
@@ -2201,7 +2260,7 @@ private:
         l.range.col1 = l.range.col2 = col;
         l.range.valid = true;
         if (p.link.startsWith(QLatin1Char('#'))) l.location = placeOf(p.link.mid(1));
-        else l.target = p.link;
+        else l.target = odsLinkToModel(p.link);
         l.tip = p.linkTip.left(kMaxLinkText);
         m_s.links.push_back(std::move(l));
     }
@@ -2412,6 +2471,7 @@ private:
                     RowSpec spec;
                     spec.row = r.first + k;
                     spec.hidden = r.hidden;
+                    spec.filtered = r.hidden && r.byFilter;   // (a row the filter hid; one hidden by hand has `hand` set below)
                     if (h > 0) {
                         spec.height = h;
                         spec.customHeight = !optimalHeight(r);
@@ -2424,15 +2484,20 @@ private:
                 }
             }
         }
-        // (a row hidden inside a filter that has conditions was hidden by the filter)
+        // (a row the file says a filter hid, inside a filter that has conditions, was hidden by the filter; a row hidden by hand stays so)
         if (m_s.autoFilter.valid() && m_s.autoFilter.active()) {
             const AutoFilter &f = m_s.autoFilter;
             for (RowSpec &spec : m_s.rowSpecs)
                 if (spec.hidden && spec.row > f.ref.row1 && spec.row <= f.ref.row2) {
-                    spec.filtered = true;
-                    spec.hand = false;
+                    spec.hand = !spec.filtered;
                 }
         }
+        // (outside a filter's rows nothing is filtered)
+        for (RowSpec &spec : m_s.rowSpecs)
+            if (spec.filtered && !(m_s.autoFilter.valid() && m_s.autoFilter.active() && spec.row > m_s.autoFilter.ref.row1 && spec.row <= m_s.autoFilter.ref.row2)) {
+                spec.filtered = false;
+                spec.hand = true;
+            }
         if (m_s.extentRows > 0) {
             m_s.dimension.row1 = 0;
             m_s.dimension.col1 = 0;
@@ -2795,8 +2860,13 @@ private:
     qint64 m_titleRowFirst = 0;
     quint32 m_titleColFirst = 0;
     bool m_linksOver = false;   // a link past the most a sheet keeps, or a second one in a cell
+    bool m_linksChanged = false;   // a link with no text, or around only a part of a cell's text
+    bool m_breaksOver = false;     // page breaks past the most a sheet keeps
+    QHash<QString, bool> m_rowBreakStyle, m_colBreakStyle;   // by style name: whether it puts a page break before
 public:
     bool linksOver() const { return m_linksOver; }
+    bool linksChanged() const { return m_linksChanged; }
+    bool breaksOver() const { return m_breaksOver; }
 private:
     qint64 m_validatedRanges = 0;   // the ranges of all the rules so far
     quint32 m_cellRow = 0, m_cellCol = 0;
@@ -2820,6 +2890,8 @@ bool OdsBook::readSheet(int index, const Limits &limits, const std::function<boo
     {
         QMutexLocker locker(&m->lock);
         if (reader.linksOver()) m->linksOver = true;
+        if (reader.linksChanged()) m->linksChanged = true;
+        if (reader.breaksOver()) m->breaksOver = true;
         if (!out->links.empty()) {
             qint64 others = 0;
             for (auto it = m->linkBytes.cbegin(); it != m->linkBytes.cend(); ++it)
@@ -2926,11 +2998,20 @@ QStringList OdsBook::changed() const
         out << QCoreApplication::translate("jp::office::sheet::Ods", "conditional format rules this program cannot keep (for example a kind of rule it does not have, a style it cannot find, or a formula it cannot convert), which are left out");
     if (condPast > 0)
         out << QCoreApplication::translate("jp::office::sheet::Ods", "conditional formats beyond the number a sheet can hold, which are left out");
-    bool linksOver = false;
+    bool linksOver = false, linksChanged = false, breaksOver = false;
     {
         QMutexLocker locker(&m->lock);
         linksOver = m->linksOver;
+        linksChanged = m->linksChanged;
+        breaksOver = m->breaksOver;
     }
+    if (m->sheetNotPrinted)
+        out << QCoreApplication::translate("jp::office::sheet::Ods", "sheets marked not to print, which print in this program");
+    for (const bool total : std::as_const(m->scaleTotal))
+        if (total) {
+            out << QCoreApplication::translate("jp::office::sheet::Ods", "page counts to fit a sheet to in all, which are held as fit to one page wide");
+            break;
+        }
     if (m->printLeft > 0)
         out << QCoreApplication::translate("jp::office::sheet::Ods", "print ranges this program cannot keep (for example whole rows or columns, or more than the most a sheet keeps), which are left out");
     if (m->found.pages.formattedHeaders || m->found.pages.pageStylesOver > 0)
@@ -2939,6 +3020,10 @@ QStringList OdsBook::changed() const
         out << QCoreApplication::translate("jp::office::sheet::Ods", "sorts and filters this program cannot keep (for example more than one on a sheet, a range with no filter buttons, or a condition it has no word for), which are left out");
     if (linksOver)
         out << QCoreApplication::translate("jp::office::sheet::Ods", "links past the most a sheet or a workbook keeps, or a second link in one cell, which are left out");
+    if (linksChanged)
+        out << QCoreApplication::translate("jp::office::sheet::Ods", "links around none or only a part of a cell's text, which link the whole cell (or nothing, for a cell with no text)");
+    if (breaksOver)
+        out << QCoreApplication::translate("jp::office::sheet::Ods", "page breaks past the most a sheet keeps, which are left out");
     if (cut)
         out << QCoreApplication::translate("jp::office::sheet::Ods", "data validation rules with a message longer than a rule keeps (a title keeps its first %1 characters, a message its first %2), which are cut")
                    .arg(jp::systemLocale().toString(qint64(kMaxValidationTitle)), jp::systemLocale().toString(qint64(kMaxValidationMessage)));

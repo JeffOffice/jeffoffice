@@ -1369,6 +1369,16 @@ bool writeBaseXlsx(const Workbook &book, QByteArray *out, QString *error, const 
             if (sheet.page.hasPrintArea() && !has("_xlnm.Print_Area")) pageNames.append(DefinedName{QStringLiteral("_xlnm.Print_Area"), printAreaText(sheet.page, info.sheets[i].name), i});
             if ((sheet.page.titles.hasRows || sheet.page.titles.hasCols) && !has("_xlnm.Print_Titles"))
                 pageNames.append(DefinedName{QStringLiteral("_xlnm.Print_Titles"), printTitlesText(sheet.page, info.sheets[i].name), i});
+            // (the hidden name that says where the filter's buttons are: the other programs find the filter by it)
+            if (sheet.autoFilter.valid() && !has("_xlnm._FilterDatabase")) {
+                const CellRange &r = sheet.autoFilter.ref;
+                QString quoted = info.sheets[i].name;
+                quoted.replace(QLatin1Char('\''), QStringLiteral("''"));
+                DefinedName filterName{QStringLiteral("_xlnm._FilterDatabase"), QLatin1Char('\'') + quoted + QStringLiteral("'!$") + columnName(r.col1) + QLatin1Char('$') + QString::number(r.row1 + 1)
+                                                                                    + QStringLiteral(":$") + columnName(r.col2) + QLatin1Char('$') + QString::number(r.row2 + 1), i};
+                filterName.hidden = true;
+                pageNames.append(filterName);
+            }
         }
         if (!sheetRels.isEmpty())
             zip.add(QStringLiteral("xl/worksheets/_rels/sheet%1.xml.rels").arg(i + 1),

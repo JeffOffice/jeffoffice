@@ -376,8 +376,8 @@ PageSetup odsPageSetupOf(const OdsPageLayout &l, const OdsMasterPage &m)
             p.fitToHeight = l.scaleY.isEmpty() ? 0 : (wholeNumber(l.scaleY, &y) ? std::clamp(y, 0, kMaxFitPages) : 1);
         } else if (wholeNumber(l.scalePages, &pages) && pages > 0) {
             p.fitToPage = true;
-            p.fitToWidth = 1;   // (a number of pages in all has no place in the model: the sheet is fitted one page wide)
-            p.fitToHeight = 0;
+            p.fitToWidth = 1;   // (one page in all is one wide and one tall; more has no place in the model: the sheet is fitted one page wide, and told)
+            p.fitToHeight = pages == 1 ? 1 : 0;
         }
     }
     p.centerHorizontally = l.centering == QLatin1String("horizontal") || l.centering == QLatin1String("both");
@@ -401,6 +401,13 @@ PageSetup odsPageSetupOf(const OdsPageLayout &l, const OdsMasterPage &m)
     hf.differentOddEven = m.shown[2] || m.shown[3];
     hf.differentFirst = m.shown[4] || m.shown[5];
     return p;
+}
+
+bool odsScaleIsTotal(const OdsPageLayout &l)
+{
+    int n = 0, pages = 0;
+    if ((!l.scaleTo.isEmpty() && wholeNumber(l.scaleTo, &n)) || !l.scaleX.isEmpty() || !l.scaleY.isEmpty()) return false;
+    return wholeNumber(l.scalePages, &pages) && pages > 1;
 }
 
 // ---- addresses
@@ -815,6 +822,35 @@ QString odsDatabaseRangeXml(const AutoFilter &f, const QString &sheet, const QSt
     QString x = QStringLiteral("<table:database-range table:name=\"%1\" table:target-range-address=\"%2\" table:display-filter-buttons=\"true\">").arg(xmlEscape(name), xmlEscape(target));
     if (!filter.isEmpty()) x += QStringLiteral("<table:filter><table:filter-and>") + filter + QStringLiteral("</table:filter-and></table:filter>");
     return x + sort + QStringLiteral("</table:database-range>");
+}
+
+// ---- links to files
+
+namespace {
+
+// An address that names a file by a path from the workbook's own folder: no scheme or drive (no colon before the first slash), no leading slash, and not a place in a workbook.
+bool isRelativeFile(const QString &a)
+{
+    if (a.isEmpty() || a.startsWith(QLatin1Char('#')) || a.startsWith(QLatin1Char('/')) || a.startsWith(QLatin1Char('\\'))) return false;
+    for (const QChar c : a) {
+        if (c == QLatin1Char('/') || c == QLatin1Char('\\') || c == QLatin1Char('?')) break;
+        if (c == QLatin1Char(':')) return false;
+    }
+    return true;
+}
+
+} // namespace
+
+QString odsLinkToModel(const QString &href)
+{
+    if (isRelativeFile(href) && href.startsWith(QLatin1String("../"))) return href.mid(3);
+    return href;
+}
+
+QString odsLinkFromModel(const QString &target)
+{
+    if (isRelativeFile(target)) return QLatin1String("../") + target;
+    return target;
 }
 
 } // namespace jp::office::sheet

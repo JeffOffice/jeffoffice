@@ -124,6 +124,9 @@ private:
 // The page setup of a sheet from its master page (the layout it names). The print area and titles are not here.
 PageSetup odsPageSetupOf(const OdsPageLayout &layout, const OdsMasterPage &master);
 
+// Whether the layout says how many pages in all to fit the sheet to (more than one: the model holds a pair, wide and tall, and a total has no equal in it).
+bool odsScaleIsTotal(const OdsPageLayout &layout);
+
 // The sheet and the cells of an address as the file writes it ("Sheet1.A1:Sheet1.B2", "$Sheet1.$A$1:.$B$2", "'My Sheet'.A1"); false for one that is not a block of cells on one sheet.
 bool odsParseRange(const QString &address, QString *sheet, CellRange *range);
 // The blocks of a print-ranges attribute that are on the sheet `sheet` (as the document names it), at most kMaxPrintAreas; `left` counts those that were not kept (another sheet's, whole rows or
@@ -143,5 +146,12 @@ bool odsFilterOf(const OdsDbRange &db, const CellRange &range, OdsFilterRead *ou
 // The database range element of the model's filter on a sheet whose name, as a reference writes it, is `quotedSheet`; `unheld` is set when the filter has a kind of condition or a sort this
 // form cannot say (a color, an icon, a kind of date, a sort by color), which is left out.
 QString odsDatabaseRangeXml(const AutoFilter &filter, const QString &quotedSheet, const QString &name, bool *unheld);
+
+// ---- links to files
+
+// A relative address in an .ods is relative to the package (the file itself), so "../data/report.pdf" is the file "data/report.pdf" beside the .ods; the model (and the .xlsx form) hold the
+// address relative to the folder of the workbook ("data/report.pdf"). These two turn one into the other: an address with a scheme, a drive, a leading slash, or a "#" is left as it is.
+QString odsLinkToModel(const QString &href);
+QString odsLinkFromModel(const QString &target);
 
 } // namespace jp::office::sheet
