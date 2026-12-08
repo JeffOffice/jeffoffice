@@ -2073,6 +2073,7 @@ QStringList checkAccessibleNames(Adapter &app, int *total, int cap)
     int skipped = 0;
     qint64 activeMs = 0, walkMs = 0, setupMs = 0, runMs = 0;   // (where the time goes: walking controls, getting each command's window ready, opening the command's windows)
     QElapsedTimer clock, phase;
+    int reused = 0;   // (how many times the window in hand was put back instead of made again)
     int repeats = 0;   // (the same widget seen again after a later command: one line, counted here)
     // (as each app's main() does: the program's style sheet, and the dialogs naming their fields from their labels as they are shown; the look a person has, and put back after)
     LookGuard guard;
@@ -2152,13 +2153,15 @@ QStringList checkAccessibleNames(Adapter &app, int *total, int cap)
                 drain();
                 w = pool.take();
                 if (!w) return found;
-            } else if (app.reset) {
+            } else if (app.reset && (!app.resetsPerWindow || reused < app.resetsPerWindow)) {   // (what a command leaves in a window, such as its dialogs, can build up: an app that says so gets a window made new now and then)
                 app.reset(w.get(), false);
                 app.settle(w.get());
+                ++reused;
             } else {
                 w.reset();
                 drain();
                 w = pool.take();
+                reused = 0;
                 if (!w) return found;
             }
             QAction *a = w->act(id);

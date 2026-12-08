@@ -110,6 +110,8 @@ struct Adapter {
     // opened put away, what the View commands switch put right), when that is quicker than making a new window; not set for an app whose window can't be put back. A window a command
     // closed or opened more windows from is made again.
     std::function<void(jp::AppWindow *, bool fromFile)> reset;
+    // How many times the screen reader check puts one window back before it makes a new one (0: always put back); for an app whose window gathers what its commands made.
+    int resetsPerWindow = 0;
     // A place a person can be in besides the window as launched (a title selected, words selected, a picture selected): some commands are dimmed until then, and are run there.
     struct Context {
         QString name;

@@ -23,6 +23,7 @@
 #include "app/writeinfo.h"
 #include "app/writewindow.h"
 #include "core/appinfo.h"
+#include "core/normaltemplate.h"
 #include "office/package.h"
 #include "core/fonts.h"
 #include "core/pagesetup.h"
@@ -59,6 +60,7 @@
 #include <sys/stat.h>
 #endif
 #include <QCheckBox>
+#include <QDockWidget>
 #include <QListWidget>
 #include <QLineEdit>
 #include <QClipboard>
@@ -106,6 +108,35 @@ class WriteAppChecks : public QObject {
     Q_OBJECT
 
     Adapter m_app;
+
+    // A window a command was run in, put back to how it was launched (the document replaced, the modes and panes put away, the review view and the read-only hold as they start). Only the screen
+    // reader check uses it: in the check of every command, a window put back showed the cursor in a table for commands that were meant to do nothing there.
+    void putBack(AppWindow *aw, bool fromFile)
+    {
+        auto *w = asWrite(aw);
+        w->showNormal();
+        w->resize(1000, 650);   // (a window command may have made it another size)
+        w->setReadMode(false);
+        w->setFocusMode(false);
+        w->setSideBySide(false);
+        w->setSplit(false);
+        w->setDraftView(false);
+        w->setWebView(false);
+        w->setOutlineMode(false);
+        w->hideFileScreen();
+        for (QDockWidget *dock : w->findChildren<QDockWidget *>()) dock->hide();
+        w->setReviewView(WriteWindow::ReviewView::AllMarkup);
+        w->setReadOnly(false);
+        if (fromFile) {
+            QFile f(m_app.sampleFile);
+            QString err;
+            QStringList notes;
+            w->setDocument(f.open(QIODevice::ReadOnly) ? write::WriteDoc::fromFile(f.readAll(), &err, &notes) : nullptr, m_app.sampleFile);
+        } else {
+            w->setDocument(write::newBlankDocument(), QString());
+        }
+        w->view()->setFocus();
+    }
 
 private Q_SLOTS:
     void initTestCase()
@@ -1959,7 +1990,11 @@ private Q_SLOTS:
     void screenReaderNames()
     {
         int total = 0;
+        m_app.resetsPerWindow = 40;   // (its dialogs and panes stay as children of the window: after a few commands every walk of the window is slow)
+        m_app.reset = [this](AppWindow *w, bool fromFile) { putBack(w, fromFile); };
         const QStringList fails = checkAccessibleNames(m_app, &total);
+        m_app.reset = nullptr;
+        m_app.resetsPerWindow = 0;
         qInfo("screen reader names: %d controls without a name", total);
         QVERIFY2(fails.isEmpty(), qPrintable(QString::number(total) + QStringLiteral(" controls without a name:\n") + fails.join('\n')));
     }
