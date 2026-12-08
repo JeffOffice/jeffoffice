@@ -362,7 +362,7 @@ OdsPivotReport addOdsPivots(const Workbook &book, const std::vector<OdsPivotDef>
         }
         // (a table whose place is on its own data would write over the data when it is worked out again)
         if (srcSheet == dstSheet && def.target.row1 <= range.row2 && def.target.row2 >= range.row1 && def.target.col1 <= range.col2 && def.target.col2 >= range.col1) {
-            note(QCoreApplication::translate("jp::office::sheet::OdsPivot", "a place that can't be read"));
+            note(QCoreApplication::translate("jp::office::sheet::OdsPivot", "a place on its own data"));
             continue;
         }
         const qint64 area = qint64(range.row2 - range.row1) * qint64(range.col2 - range.col1 + 1);
@@ -670,7 +670,7 @@ QString odsPivotNotice(const OdsPivotReport &report)
     if (report.totalIsLeast)
         return QCoreApplication::translate("jp::office::sheet::Ods", "the setup of pivot tables (the file has at least %1; %2their cells stay as ordinary cells)").arg(jp::systemLocale().toString(report.total), why);
     if (report.held == 0 && report.total == 1)
-        return QCoreApplication::translate("jp::office::sheet::Ods", "the setup of the pivot table in the file (%1their cells stay as ordinary cells)").arg(why);
+        return QCoreApplication::translate("jp::office::sheet::Ods", "the setup of the pivot table in the file (%1its cells stay as ordinary cells)").arg(why);
     if (report.held == 0)
         return QCoreApplication::translate("jp::office::sheet::Ods", "the setup of all %1 pivot tables in the file (%2their cells stay as ordinary cells)").arg(QString::number(report.total), why);
     return QCoreApplication::translate("jp::office::sheet::Ods", "the setup of %1 of the %2 pivot tables in the file (%3their cells stay as ordinary cells)").arg(QString::number(left), QString::number(report.total), why);

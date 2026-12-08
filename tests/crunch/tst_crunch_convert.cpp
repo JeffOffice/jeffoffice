@@ -1111,7 +1111,7 @@ private Q_SLOTS:
     void aPivotIsToldInTheSaveAsExplanation()
     {
         const QByteArray ods = buildOds(contentXml(table(QStringLiteral("S"), columns(1) + row(floatCell(1)) + QStringLiteral("<table:data-pilot-tables><table:data-pilot-table table:name=\"p\" table:target-range-address=\"S.A1:S.A1\"/></table:data-pilot-tables>"))));
-        const QString line = QStringLiteral("the setup of the pivot table in the file (because of data from outside the workbook; their cells stay as ordinary cells)");
+        const QString line = QStringLiteral("the setup of the pivot table in the file (because of data from outside the workbook; its cells stay as ordinary cells)");
         Win o;
         QVERIFY(o.open(ods, QStringLiteral("pivot.ods")));
         QCOMPARE(o.told.size(), 1);

@@ -676,7 +676,7 @@ private Q_SLOTS:
         QVERIFY(e.open(buildOds(contentXml(table(QStringLiteral("Data"), columns(5) + row(stringCell(QStringLiteral("Region")) + stringCell(QStringLiteral("Product")) + stringCell(QStringLiteral("Amount"))) + data("East", "Pen", 30) + data("West", "Ink", 50) + data("East", "Ink", 20) + pivotXml))), QStringLiteral("p.ods")));
         crunch::EditSession *s = e.win.w.session();
         QCOMPARE(s->workbook()->pivots().tableCount(), 0);
-        QVERIFY2(s->workbook()->skippedFeatures().join(QLatin1Char('|')).contains(QLatin1String("the setup of the pivot table in the file (because of a place that can't be read")), qPrintable(s->workbook()->skippedFeatures().join(QLatin1Char('|'))));
+        QVERIFY2(s->workbook()->skippedFeatures().join(QLatin1Char('|')).contains(QLatin1String("the setup of the pivot table in the file (because of a place on its own data; its cells stay as ordinary cells)")), qPrintable(s->workbook()->skippedFeatures().join(QLatin1Char('|'))));
         QCOMPARE(e.valueAt(QStringLiteral("B3")), QStringLiteral("s:Ink"));
     }
 
