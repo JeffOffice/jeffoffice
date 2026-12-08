@@ -2492,6 +2492,103 @@ private Q_SLOTS:
         }
     }
 
+    // All ten sizes, each by its name and its width and height (the long side is the width), and the two addresses by their lines and their place on the page of each: the return address
+    // at the top left with no indent, the delivery address set in from the left by 42 percent of the width, and below the return address.
+    void everyEnvelopeSizeAndBothAddressesAreWhatTheyAreSaidToBe()
+    {
+        struct Want {
+            const char *name;
+            double w, h;
+        };
+        constexpr double in = 72.0, mm = 72.0 / 25.4;
+        const Want wants[] = {{"4 1/8 x 9 1/2 in", 9.5 * in, 4.125 * in}, {"3 7/8 x 8 7/8 in", 8.875 * in, 3.875 * in}, {"3 5/8 x 6 1/2 in", 6.5 * in, 3.625 * in}, {"3 7/8 x 7 1/2 in", 7.5 * in, 3.875 * in},
+                              {"5 x 7 1/4 in", 7.25 * in, 5 * in}, {"110 x 220 mm", 220 * mm, 110 * mm}, {"114 x 162 mm", 162 * mm, 114 * mm}, {"162 x 229 mm", 229 * mm, 162 * mm},
+                              {"176 x 250 mm", 250 * mm, 176 * mm}, {"229 x 324 mm", 324 * mm, 229 * mm}};
+        const QVector<mail::EnvelopeSize> sizes = mail::envelopeSizes();
+        QCOMPARE(int(sizes.size()), 10);
+        for (int i = 0; i < 10; ++i) {
+            const QString what = QString::fromLatin1(wants[i].name);
+            QCOMPARE(sizes[i].name, what);
+            QVERIFY2(std::abs(sizes[i].w - wants[i].w) < 0.01 && std::abs(sizes[i].h - wants[i].h) < 0.01, qPrintable(what));
+            QVERIFY2(sizes[i].w > sizes[i].h, qPrintable(what));
+            auto doc = mail::envelopeDocument(sizes[i], QStringLiteral("Mara Vale\n1 Way"), mail::textRuns(QStringLiteral("Nora Pell\n1 Quarry Ct\nArlington, VA")));
+            QVERIFY2(doc, qPrintable(what));
+            // the page is the size, on its long edge (a twentieth of a point)
+            QVERIFY2(std::abs(doc->sectionProps(0).pageW - sizes[i].w * 20) <= 1 && std::abs(doc->sectionProps(0).pageH - sizes[i].h * 20) <= 1, qPrintable(what));
+            QCOMPARE(doc->sectionProps(0).orient, QStringLiteral("landscape"));
+            QCOMPARE(doc->pager().pageCount(), 1);
+            // the text of the two addresses, line by line, the return address first
+            QCOMPARE(textOf(*doc), QStringLiteral("Mara Vale|1 Way|Nora Pell|1 Quarry Ct|Arlington, VA"));   // (each line its own, in that order)
+            // the place: the second paragraph is indented 42 percent of the width and spaced down by 42 percent of the height less the room of the two return lines
+            const QByteArray xml = partOf(doc->toDocx(), QStringLiteral("/word/document.xml"));
+            const int second = xml.indexOf("Nora Pell");
+            QVERIFY2(second > 0 && xml.indexOf("Mara Vale") < xml.indexOf("1 Way") && xml.indexOf("1 Way") < second, qPrintable(what));
+            const QByteArray before = xml.left(second);
+            const QByteArray paragraphOfDelivery = before.mid(before.lastIndexOf("<w:p>") >= 0 ? before.lastIndexOf("<w:p>") : before.lastIndexOf("<w:p "));
+            const int indent = int(std::round(sizes[i].w * 0.42 * 20));
+            const int above = int(std::round(std::max(0.0, sizes[i].h * 0.42 - 2 * 13.0) * 20));
+            QVERIFY2(paragraphOfDelivery.contains("w:left=\"" + QByteArray::number(indent) + "\"") || paragraphOfDelivery.contains("w:left=\"" + QByteArray::number(indent - 1) + "\"") || paragraphOfDelivery.contains("w:left=\"" + QByteArray::number(indent + 1) + "\""),
+                     qPrintable(what + QStringLiteral(": ") + QString::fromLatin1(paragraphOfDelivery)));
+            QVERIFY2(paragraphOfDelivery.contains("w:before=\"" + QByteArray::number(above) + "\"") || paragraphOfDelivery.contains("w:before=\"" + QByteArray::number(above - 1) + "\"") || paragraphOfDelivery.contains("w:before=\"" + QByteArray::number(above + 1) + "\""),
+                     qPrintable(what + QStringLiteral(": ") + QString::fromLatin1(paragraphOfDelivery)));
+            // the return address has no indent of its own
+            QVERIFY2(!xml.left(xml.indexOf("Mara Vale")).contains("w:left=\""), qPrintable(what));
+            // laid out: the delivery lines start further right than the return lines and below them
+            const auto lines = doc->pager().lines(0);
+            QVERIFY2(lines.size() >= 5, qPrintable(what));
+            QVERIFY2(lines[2].rect.left() > lines[0].rect.left() + sizes[i].w * 0.4 && std::abs(lines[0].rect.left() - lines[1].rect.left()) < 0.5 && std::abs(lines[2].rect.left() - lines[3].rect.left()) < 0.5, qPrintable(what));
+            QVERIFY2(lines[2].rect.top() > lines[1].rect.bottom(), qPrintable(what));
+        }
+    }
+
+    // The place in the tray is for the picture and the file: it is in the feed and in the file's mark, and the printer is sent the same sheet for each of the three places.
+    void thePlaceInTheTrayChangesNothingThatIsPrinted()
+    {
+        using F = mail::EnvelopeFeed;
+        QTemporaryDir dir;
+        QByteArray marks[3];
+        QSizeF sheetOf[3];
+        QTransform placed[3];
+        int pageNumber = 0;
+        for (F::Place place : {F::Place::Left, F::Place::Center, F::Place::Right}) {
+            F feed;
+            feed.edge = F::Edge::Short;
+            feed.face = F::Face::Down;
+            feed.place = place;
+            const int k = int(place);
+            marks[k] = mail::feedBookmarkName(feed).toLatin1();
+            QCOMPARE(mail::feedTurn(feed), 270);
+            auto env = mail::envelopeDocument(mail::envelopeSizes().first(), QStringLiteral("Mara"), mail::textRuns(QStringLiteral("Nora Pell")), feed);
+            QVERIFY(env);
+            WriteWindow w;
+            w.setNotifier([](const QString &, const QString &) {});
+            w.setDocument(std::move(env), QString());
+            w.view()->paginateAll();
+            const ObserverGuard guard;
+            write::setPaintObserver([&](const flow::MaterializedPage &, const write::PageDrawing &d) { placed[k] = d.onSheet; });
+            const QString path = dir.filePath(QStringLiteral("place%1.pdf").arg(++pageNumber));
+            w.setSavePathChooser([&](const QString &, const QString &) { return path; });
+            WriteOutputOptions o;
+            o.toFile = true;
+            QVERIFY(w.printOutput(o));
+            write::setPaintObserver(nullptr);
+            QFile f(path);
+            QVERIFY(f.open(QIODevice::ReadOnly));
+            static const QRegularExpression box(QStringLiteral("/MediaBox\\s*\\[\\s*0\\s+0\\s+([0-9.]+)\\s+([0-9.]+)\\s*\\]"));
+            const auto m = box.match(QString::fromLatin1(f.readAll()));
+            QVERIFY(m.hasMatch());
+            sheetOf[k] = QSizeF(m.captured(1).toDouble(), m.captured(2).toDouble());
+            QVERIFY(!placed[k].isIdentity());   // (it was turned: the observer ran)
+        }
+        // the file keeps the place (three marks, each its own), and the print is one print
+        QVERIFY(marks[0] != marks[1] && marks[1] != marks[2] && marks[0] != marks[2]);
+        QVERIFY(sheetOf[0].height() > sheetOf[0].width());   // (turned a quarter: taller than wide)
+        for (int k = 1; k < 3; ++k) {
+            QVERIFY(std::abs(sheetOf[k].width() - sheetOf[0].width()) < 0.01 && std::abs(sheetOf[k].height() - sheetOf[0].height()) < 0.01);
+            QCOMPARE(placed[k], placed[0]);
+        }
+    }
+
     // The Envelopes box: each new choice has its label and a description, the picture follows the choices, and the choices are kept for the next envelope.
     void theEnvelopesBoxAsksHowTheEnvelopeIsFedAndRemembersIt()
     {
