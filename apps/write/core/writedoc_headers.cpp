@@ -912,7 +912,8 @@ bool WriteDoc::partEdited(const HeaderPart &part) const
 
 void WriteDoc::stepAdded(QTextDocument *story)
 {
-    if (m_numberSelection.numId > 0 && !m_numbersOwnEdit) m_numberSelection = {};
+    if (m_numbersOwnEdit) m_numbersOwnEdit = false;
+    else if (m_numberSelection.numId > 0) m_numberSelection = {};
     const quint64 serial = m_nextSerial++;
     m_undoLog.push_back(Step{story, serial, story->availableUndoSteps(), m_openGroup, m_stepName});
     // (The steps that can no longer be redone take what they held of the styles with them.)

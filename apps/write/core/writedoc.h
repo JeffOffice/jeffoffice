@@ -728,7 +728,7 @@ public:
     NumberSelection numberSelection() const { return m_numberSelection; }
     void selectNumbers(int numId, int level) { m_numberSelection = {numId, level}; }
     void clearNumberSelection() { m_numberSelection = {}; }
-    // While the look of the picked numbers is changed, the step it makes keeps them picked; any other step of the history lets them go (a safety for edits that reach the story by no command).
+    // The next step added is the look of the picked numbers being changed and keeps them picked; any other step of the history lets them go (a safety for edits that reach the story by no command).
     void setNumbersOwnEdit(bool on) { m_numbersOwnEdit = on; }
     // A new numbering id of a definition the document has (by its id), begun at `start` on `level` when given.
     int addNumberingId(int abstractId, int level, std::optional<int> start);

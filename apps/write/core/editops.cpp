@@ -3433,11 +3433,6 @@ void changeNumbersLook(WriteDoc &doc, const std::function<void(QTextCharFormat &
 {
     const WriteDoc::NumberSelection pick = doc.numberSelection();
     const UntrackedNote untrackedNote(doc);   // (numbering is not recorded as a tracked change yet)
-    struct OwnEdit {
-        WriteDoc &d;
-        explicit OwnEdit(WriteDoc &doc) : d(doc) { d.setNumbersOwnEdit(true); }
-        ~OwnEdit() { d.setNumbersOwnEdit(false); }
-    } ownEdit(doc);
     const QVector<QTextBlock> items = numberedParagraphs(doc);
     if (items.isEmpty()) return;
     const QTextCharFormat before = numbersLook(doc);
@@ -3456,6 +3451,7 @@ void changeNumbersLook(WriteDoc &doc, const std::function<void(QTextCharFormat &
     if (const Level *old = doc.numbering().levelOf(pick.numId, pick.level); old && old->rPr == level.rPr) return;   // (nothing the level says changed)
     QTextCursor edit(doc.story());
     NumberGuard numbers(doc, doc.story());
+    doc.setNumbersOwnEdit(true);   // (the step this makes keeps them picked: it may be added when an outer edit block ends)
     edit.beginEditBlock();
     const int numId = doc.listLike(pick.numId, def);
     // Every paragraph of the old list moves to the new, at its own level, in order (the list's numbers go on as they did).
