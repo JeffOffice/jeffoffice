@@ -244,6 +244,46 @@ private Q_SLOTS:
         QVERIFY2(told.first().contains(QLatin1String("the setup of 5 of the 205 pivot tables")), qPrintable(told.first()));
     }
 
+    // Tables over the same cells share one cache (it is made once), so many tables cost one source. Fails when each table has a cache of its own.
+    void tablesOverTheSameCellsShareOneCache()
+    {
+        const QString f = field(QStringLiteral("Region"), QStringLiteral("row")) + field(QStringLiteral("Amount"), QStringLiteral("data"), QStringLiteral("sum"));
+        QString many;
+        for (int i = 0; i < 30; ++i) many += pivot(QStringLiteral("p%1").arg(i), f, QStringLiteral("Data.G%1:Data.H%2").arg(2 + i * 6).arg(5 + i * 6));
+        many += pivot(QStringLiteral("other"), f, QStringLiteral("Data.J2:Data.K5"), QStringLiteral("<table:source-cell-range table:cell-range-address=\"Data.A1:Data.D5\"/>"));
+        Workbook wb;
+        QString why;
+        QVERIFY2(openIt(buildOds(contentXml(sheetWith(QStringLiteral("Data"), many))), &wb, &why), qPrintable(why));
+        QCOMPARE(wb.pivots().tableCount(), 31);
+        QCOMPARE(wb.pivots().cacheCount(), 2);   // (the one over A1:D6 and the one over A1:D5)
+        QCOMPARE(wb.pivots().table(0).cache, wb.pivots().table(29).cache);
+        QVERIFY(pivotNotices(toldOf(wb)).isEmpty());
+    }
+
+    // The cells of the caches made are bound all together: a table past the limit is told as not held, and the ones before it are kept. Fails when the limit is removed: all three are held.
+    void theCellsOfAllTheCachesAreBound()
+    {
+        const int columns = 2000;   // (the most fields a table has)
+        QString names, values;
+        for (int c = 0; c < columns; ++c) {
+            names += stringCell(QStringLiteral("c%1").arg(c));
+            values += floatCell(c % 7);
+        }
+        const QString f = field(QStringLiteral("c0"), QStringLiteral("row")) + field(QStringLiteral("c1"), QStringLiteral("data"), QStringLiteral("sum"));
+        // three sources of about 10 million cells each, none the same as another (a row more or fewer): 30 million in all, past the 20 million the caches may hold together
+        QString tables;
+        for (int i = 0; i < 3; ++i)
+            tables += pivot(QStringLiteral("t%1").arg(i), f, QStringLiteral("Data.A%1:Data.B%2").arg(6000 + i * 10).arg(6005 + i * 10), QStringLiteral("<table:source-cell-range table:cell-range-address=\"Data.A1:Data.BXX%1\"/>").arg(4999 - i));
+        const QString sheet = table(QStringLiteral("Data"), QStringLiteral("<table:table-column table:number-columns-repeated=\"%1\"/>").arg(columns) + row(names) + row(values) + row(values) + QStringLiteral("<table:data-pilot-tables>%1</table:data-pilot-tables>").arg(tables));
+        Workbook wb;
+        QString why;
+        QVERIFY2(openIt(buildOds(contentXml(sheet)), &wb, &why), qPrintable(why));
+        QCOMPARE(wb.pivots().tableCount(), 2);
+        const QStringList told = pivotNotices(toldOf(wb));
+        QCOMPARE(told.size(), 1);
+        QVERIFY2(told.first().contains(QLatin1String("the setup of 1 of the 3 pivot tables")) && told.first().contains(QLatin1String("too much data")), qPrintable(told.first()));
+    }
+
     // A file with no pivot table, an empty list of them, and the elements inside a pivot table tell nothing and count nothing more.
     void nothingIsToldWhereThereIsNoPivot()
     {

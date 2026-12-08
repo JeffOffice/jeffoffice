@@ -331,7 +331,7 @@ int sheetPlace(const WorkbookInfo &info, const QString &name)
 
 } // namespace
 
-OdsPivotReport addOdsPivots(const Workbook &book, const std::vector<OdsPivotDef> &defs, qint64 total)
+OdsPivotReport addOdsPivots(const Workbook &book, const std::vector<OdsPivotDef> &defs, qint64 total, qint64 maxSourceCells)
 {
     OdsPivotReport report;
     report.total = total;
@@ -343,6 +343,8 @@ OdsPivotReport addOdsPivots(const Workbook &book, const std::vector<OdsPivotDef>
     QHash<int, std::shared_ptr<HeldSheet>> sheets;
     qint64 cells = 0;
     QSet<QString> names;
+    struct Held { std::shared_ptr<PivotCache> cache; int index = -1; };
+    QHash<QString, Held> caches;
     for (const OdsPivotDef &def : defs) {
         if (!def.whyNot.isEmpty()) {
             for (const QString &w : def.whyNot) note(w);
@@ -359,70 +361,79 @@ OdsPivotReport addOdsPivots(const Workbook &book, const std::vector<OdsPivotDef>
             continue;
         }
         const qint64 area = qint64(range.row2 - range.row1) * qint64(range.col2 - range.col1 + 1);
-        if (range.col2 - range.col1 + 1 > quint32(kPivotMaxFields) || range.row2 - range.row1 > quint32(kPivotMaxRecords) || area > kPivotMaxCreateCells || cells + area > kMaxOdsPivotSourceCells) {
-            note(QCoreApplication::translate("jp::office::sheet::OdsPivot", "too much data"));
-            continue;
-        }
-        // the cells of the source, from the sheet read (once for each sheet)
-        std::shared_ptr<HeldSheet> held = sheets.value(srcSheet);
-        if (!held) {
-            held = std::make_shared<HeldSheet>();
-            if (!book.readSheet(srcSheet, &held->sheet)) {
+        // (tables over the same cells share the one cache, as the .xlsx ones do: it is made once, and its cells are counted once)
+        const QString key = QString::number(srcSheet) + QLatin1Char(':') + rangeName(range);
+        auto sharedCache = caches.find(key);
+        std::shared_ptr<PivotCache> cache;
+        QString why;
+        if (sharedCache != caches.end()) {
+            cache = sharedCache->cache;
+        } else {
+            if (range.col2 - range.col1 + 1 > quint32(kPivotMaxFields) || range.row2 - range.row1 > quint32(kPivotMaxRecords) || area > kPivotMaxCreateCells || cells + area > maxSourceCells) {
+                note(QCoreApplication::translate("jp::office::sheet::OdsPivot", "too much data"));
+                continue;
+            }
+            // the cells of the source, from the sheet read (once for each sheet)
+            std::shared_ptr<HeldSheet> held = sheets.value(srcSheet);
+            if (!held) {
+                held = std::make_shared<HeldSheet>();
+                if (!book.readSheet(srcSheet, &held->sheet)) {
+                    note(QCoreApplication::translate("jp::office::sheet::OdsPivot", "data that can't be read"));
+                    continue;
+                }
+                sheets.insert(srcSheet, held);
+            }
+            PivotSource ps;
+            ps.row1 = range.row1;
+            ps.col1 = range.col1;
+            ps.row2 = range.row2;
+            ps.col2 = range.col2;
+            ps.dates = info.dateSystem;
+            for (quint32 c = range.col1; c <= range.col2; ++c) {
+                const std::optional<Cell> first = held->sheet.cells.find(range.row1 + 1, c);
+                ps.numFmtIds.append(first ? int(book.styles().numFmtId(first->style)) : 0);
+            }
+            const Workbook *bp = &book;
+            ps.cell = [held, bp](quint32 r, quint32 c) {
+                PivotValue pv;
+                const std::optional<Cell> cell = held->sheet.cells.find(r, c);
+                if (!cell) return pv;
+                switch (cell->type) {
+                case CellType::Empty: break;
+                case CellType::Number:
+                case CellType::Date: {
+                    bool date = cell->type == CellType::Date;
+                    if (!date) {
+                        auto it = held->dateStyle.find(cell->style);
+                        if (it == held->dateStyle.end()) it = held->dateStyle.insert(cell->style, jp::calc::NumberFormat(bp->styles().formatCode(cell->style, QLocale::c())).kind() == jp::calc::FormatKind::Date);
+                        date = it.value();
+                    }
+                    pv.kind = date ? PivotValue::Date : PivotValue::Number;
+                    pv.number = cell->number;
+                    break;
+                }
+                case CellType::SharedString:
+                    pv.kind = PivotValue::Text;
+                    pv.text = bp->sharedStrings().at(cell->textIndex());
+                    break;
+                case CellType::InlineString:
+                case CellType::FormulaString:
+                    pv.kind = PivotValue::Text;
+                    pv.text = held->sheet.texts.value(cell->textIndex());
+                    break;
+                case CellType::Bool: pv.kind = PivotValue::Bool; pv.number = cell->number != 0 ? 1 : 0; break;
+                case CellType::Error: pv.kind = PivotValue::Error; pv.text = jp::calc::errorKindText(jp::calc::ErrorKind(std::max(0, std::min(int(jp::calc::ErrorKind::Unknown), int(cell->number))))); break;
+                }
+                return pv;
+            };
+            cache = std::make_shared<PivotCache>();
+            if (!buildPivotCache(ps, PivotCache(), cache.get(), &why)) {
                 note(QCoreApplication::translate("jp::office::sheet::OdsPivot", "data that can't be read"));
                 continue;
             }
-            sheets.insert(srcSheet, held);
+            cache->sourceType = QStringLiteral("worksheet");
+            caches.insert(key, {cache, -1});
         }
-        PivotSource ps;
-        ps.row1 = range.row1;
-        ps.col1 = range.col1;
-        ps.row2 = range.row2;
-        ps.col2 = range.col2;
-        ps.dates = info.dateSystem;
-        for (quint32 c = range.col1; c <= range.col2; ++c) {
-            const std::optional<Cell> first = held->sheet.cells.find(range.row1 + 1, c);
-            ps.numFmtIds.append(first ? int(book.styles().numFmtId(first->style)) : 0);
-        }
-        const Workbook *bp = &book;
-        ps.cell = [held, bp](quint32 r, quint32 c) {
-            PivotValue pv;
-            const std::optional<Cell> cell = held->sheet.cells.find(r, c);
-            if (!cell) return pv;
-            switch (cell->type) {
-            case CellType::Empty: break;
-            case CellType::Number:
-            case CellType::Date: {
-                bool date = cell->type == CellType::Date;
-                if (!date) {
-                    auto it = held->dateStyle.find(cell->style);
-                    if (it == held->dateStyle.end()) it = held->dateStyle.insert(cell->style, jp::calc::NumberFormat(bp->styles().formatCode(cell->style, QLocale::c())).kind() == jp::calc::FormatKind::Date);
-                    date = it.value();
-                }
-                pv.kind = date ? PivotValue::Date : PivotValue::Number;
-                pv.number = cell->number;
-                break;
-            }
-            case CellType::SharedString:
-                pv.kind = PivotValue::Text;
-                pv.text = bp->sharedStrings().at(cell->textIndex());
-                break;
-            case CellType::InlineString:
-            case CellType::FormulaString:
-                pv.kind = PivotValue::Text;
-                pv.text = held->sheet.texts.value(cell->textIndex());
-                break;
-            case CellType::Bool: pv.kind = PivotValue::Bool; pv.number = cell->number != 0 ? 1 : 0; break;
-            case CellType::Error: pv.kind = PivotValue::Error; pv.text = jp::calc::errorKindText(jp::calc::ErrorKind(std::max(0, std::min(int(jp::calc::ErrorKind::Unknown), int(cell->number))))); break;
-            }
-            return pv;
-        };
-        auto cache = std::make_shared<PivotCache>();
-        QString why;
-        if (!buildPivotCache(ps, PivotCache(), cache.get(), &why)) {
-            note(QCoreApplication::translate("jp::office::sheet::OdsPivot", "data that can't be read"));
-            continue;
-        }
-        cache->sourceType = QStringLiteral("worksheet");
         // the table, as the editor makes an empty one and reads it back
         QString name = def.name.isEmpty() ? QStringLiteral("PivotTable") : def.name;
         for (int n = 2; names.contains(name.toLower()); ++n) name = def.name + QStringLiteral(" (%1)").arg(n);
@@ -626,14 +637,18 @@ OdsPivotReport addOdsPivots(const Workbook &book, const std::vector<OdsPivotDef>
         }
         pivotApplyGrid(&t, grid, originRow, def.target.col1);
         t.coverRef = rangeName(def.target);   // (the file's table may take more cells than the grid laid here: the first work-out clears them all)
-        cells += area;
         names.insert(name.toLower());
         t.name = name;
         const QString definitionXml = QStringLiteral("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<pivotCacheDefinition xmlns=\"%1\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" "
                                                       "r:id=\"rId1\" refreshedBy=\"JeffCrunch\" refreshedDate=\"0\" createdVersion=\"6\" refreshedVersion=\"6\" minRefreshableVersion=\"3\" recordCount=\"0\"><cacheSource type=\"worksheet\">"
                                                       "<worksheetSource ref=\"A1:A2\" sheet=\"Sheet1\"/></cacheSource><cacheFields count=\"0\"/></pivotCacheDefinition>")
                                           .arg(ns);
-        const int ci = pb.addCache(cache, range, srcSheet, QString(), definitionXml.toUtf8(), info.sheets[srcSheet].name);
+        Held &h = caches[key];
+        if (h.index < 0) {
+            h.index = pb.addCache(cache, range, srcSheet, QString(), definitionXml.toUtf8(), info.sheets[srcSheet].name);
+            cells += area;
+        }
+        const int ci = h.index;
         pb.addTable(dstSheet, table, ci, tableXml.toUtf8());
         ++report.held;
     }

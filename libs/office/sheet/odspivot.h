@@ -62,8 +62,8 @@ struct OdsPivotReport {
     bool totalIsLeast = false;   // the count of the tables the document has stopped at its bound
     QStringList reasons;    // why the others are not kept, once each
 };
-// Puts the tables that can be kept in the workbook's pivot book (the cache from the cells of the source, the table with its fields). `total` is the tables the document has.
-OdsPivotReport addOdsPivots(const Workbook &book, const std::vector<OdsPivotDef> &defs, qint64 total);
+// Puts the tables that can be kept in the workbook's pivot book (the cache from the cells of the source, made once for the tables over the same cells, the table with its fields). `maxSourceCells`: the cells of the caches made, all together. `total` is the tables the document has.
+OdsPivotReport addOdsPivots(const Workbook &book, const std::vector<OdsPivotDef> &defs, qint64 total, qint64 maxSourceCells = kMaxOdsPivotSourceCells);
 // The line the notice of what is not kept gets for the tables that were not (empty when all are).
 QString odsPivotNotice(const OdsPivotReport &report);
 
