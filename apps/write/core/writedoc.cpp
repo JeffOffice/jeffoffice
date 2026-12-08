@@ -437,13 +437,31 @@ int limitKeptWorkbooks(office::wml::Document &d)
     return dropped;
 }
 
+// A .docx whose document defaults say nothing of a font, or of a size, leaves them to the program that shows it: such files were written to be seen in a serif face (Times New Roman) at
+// 10 points, as the reference program shows them (checked: an empty default gives that, a default naming a font only gives 10 points, a default naming a size only gives the face).
+// Only a file that has run defaults at all is filled in; a file with none, and a file that names a font, a theme font, or a size, is read as it is.
+void fillApplicationRunDefaults(office::wml::StyleSheet &sheet)
+{
+    if (!sheet.docDefaults.contains("rPrDefault")) return;
+    office::wml::RunProps &r = sheet.defaultRun;
+    const office::wml::Fonts none;
+    const office::wml::Fonts &f = r.fonts ? *r.fonts : none;
+    if (f.ascii.isEmpty() && f.hAnsi.isEmpty() && f.asciiTheme.isEmpty() && f.hAnsiTheme.isEmpty()) {
+        office::wml::Fonts filled = f;
+        filled.ascii = filled.hAnsi = QStringLiteral("Times New Roman");
+        r.fonts = filled;
+    }
+    if (!r.size) r.size = 20;
+}
+
 } // namespace
 
-std::unique_ptr<WriteDoc> WriteDoc::fromDocx(const QByteArray &zip, QString *error, QStringList *notes)
+std::unique_ptr<WriteDoc> WriteDoc::fromDocx(const QByteArray &zip, QString *error, QStringList *notes, bool fillDefaults)
 {
     office::wml::Document d;
     ReadNotes rn;
     if (!readDocx(zip, &d, error, &rn)) return nullptr;
+    if (fillDefaults) fillApplicationRunDefaults(d.styles);
     if (const int dropped = limitKeptWorkbooks(d); dropped > 0) rn.notes << QCoreApplication::translate("jp::Editor", "%n chart(s) could not keep their workbook, so only the numbers the chart shows are kept.", nullptr, dropped);
     std::unique_ptr<WriteDoc> doc(new WriteDoc());
     // The fonts the file carries are the document's own while it is open (WriteDoc::~WriteDoc lets them go).
@@ -478,7 +496,7 @@ std::unique_ptr<WriteDoc> WriteDoc::fromOdt(const QByteArray &bytes, QString *er
     QStringList left;
     const QByteArray zip = office::odt::toDocxPackage(bytes, error, &left);
     if (zip.isEmpty()) return nullptr;
-    std::unique_ptr<WriteDoc> doc = fromDocx(zip, error, notes);
+    std::unique_ptr<WriteDoc> doc = fromDocx(zip, error, notes, false);
     if (!doc) return nullptr;
     // What the file had that is left out is said with what the reader left out; the document is then not written back over the file it came from.
     for (const QString &l : std::as_const(left)) {
@@ -512,7 +530,7 @@ std::unique_ptr<WriteDoc> WriteDoc::fromFile(const QByteArray &bytes, QString *e
         office::wml::Document page;
         if (!office::wml::readHtml(bytes, &page, error, baseDir)) return nullptr;
         const QByteArray docx = office::wml::writeDocx(page, error);
-        return docx.isEmpty() ? nullptr : fromDocx(docx, error, notes);
+        return docx.isEmpty() ? nullptr : fromDocx(docx, error, notes, false);
     }
     return office::doc::looksLikeCompoundFile(bytes) ? fromDoc(bytes, error, notes) : fromDocx(bytes, error, notes);
 }

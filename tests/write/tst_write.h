@@ -1891,6 +1891,7 @@ private Q_SLOTS:
     void deletingTheFootnoteWhileItIsReadIsSafe();
     void footnotesAreScannedForMissingFontsAndReplaced();
     void textThatNamesNoFontIsReplacedThroughTheDefaultFont();
+    void aDocxWithNoDefaultFontOrSizeShowsNumbersAndTextInTheFormatsOwnDefault();
     void thePathOfABorderPainterPaintsTheSidesItRunsAlong();
     void aBorderPainterPathIsCutAtTheMostPiecesItLooksAt();
     void aBorderPainterFindsTheSameSidesAnywhereOnThePage();

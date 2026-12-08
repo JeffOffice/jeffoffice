@@ -204,6 +204,68 @@ void WriteTests::textThatNamesNoFontIsReplacedThroughTheDefaultFont()
     QTRY_VERIFY(!dock->isVisible());   // (and the font is no longer missing)
 }
 
+// A .docx whose document defaults say nothing of a font or a size leaves them to the program: the number of a list item (the paragraph mark) and text with no font of its own are
+// in Times New Roman at 10 points, as the reference program shows such a file. A file that names a font, a theme font, or a size, and a file with no run defaults at all, are as before.
+namespace {
+struct DefaultFaces {
+    QString numberFamily, textFamily;
+    double numberSize = 0, textSize = 0;
+    bool numberTheme = false;
+    QString saved;
+};
+DefaultFaces defaultFacesOf(const QByteArray &styles)
+{
+    const QByteArray numbering = "<w:abstractNum w:abstractNumId=\"0\"><w:lvl w:ilvl=\"0\"><w:start w:val=\"1\"/><w:numFmt w:val=\"decimal\"/><w:lvlText w:val=\"%1.\"/><w:pPr><w:ind w:left=\"720\" w:hanging=\"360\"/></w:pPr></w:lvl></w:abstractNum>"
+                                 "<w:num w:numId=\"1\"><w:abstractNumId w:val=\"0\"/></w:num>";
+    const QByteArray body = "<w:p><w:pPr><w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"1\"/></w:numPr></w:pPr><w:r><w:rPr><w:rFonts w:ascii=\"Courier New\" w:hAnsi=\"Courier New\"/><w:sz w:val=\"36\"/></w:rPr><w:t>Entry</w:t></w:r></w:p>"
+                            "<w:p><w:r><w:t>Plain words</w:t></w:r></w:p>";
+    DefaultFaces out;
+    auto doc = open(makeDocx(body, styles, numbering));
+    if (!doc) return out;
+    const QTextBlock first = doc->story()->begin();
+    const QTextCharFormat mark = first.charFormat(), text = first.next().begin().fragment().charFormat();
+    out.numberFamily = mark.fontFamilies().toStringList().value(0);
+    out.numberSize = mark.fontPointSize();
+    out.numberTheme = mark.hasProperty(tp::ThemeFont);
+    out.textFamily = text.fontFamilies().toStringList().value(0);
+    out.textSize = text.fontPointSize();
+    out.saved = QString::fromUtf8(documentXml(doc->toDocx()));
+    return out;
+}
+}
+
+void WriteTests::aDocxWithNoDefaultFontOrSizeShowsNumbersAndTextInTheFormatsOwnDefault()
+{
+    const QByteArray normal = "<w:style w:type=\"paragraph\" w:default=\"1\" w:styleId=\"Normal\"><w:name w:val=\"Normal\"/></w:style>";
+    // Empty run defaults: Times New Roman, 10 points, for the number and for the plain text.
+    const DefaultFaces empty = defaultFacesOf("<w:docDefaults><w:rPrDefault><w:rPr/></w:rPrDefault></w:docDefaults>" + normal);
+    QCOMPARE(empty.numberFamily, QStringLiteral("Times New Roman"));
+    QCOMPARE(empty.numberSize, 10.0);
+    QCOMPARE(empty.textFamily, QStringLiteral("Times New Roman"));
+    QCOMPARE(empty.textSize, 10.0);
+    QVERIFY2(!empty.saved.contains(QLatin1String("Times New Roman")), qPrintable(empty.saved));   // (nothing is written that the file did not have)
+    // A font named, no size: the font is kept and the size is the default 10.
+    const DefaultFaces fontOnly = defaultFacesOf("<w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii=\"Georgia\" w:hAnsi=\"Georgia\"/></w:rPr></w:rPrDefault></w:docDefaults>" + normal);
+    QCOMPARE(fontOnly.numberFamily, QStringLiteral("Georgia"));
+    QCOMPARE(fontOnly.numberSize, 10.0);
+    // A size named, no font: the size is kept and the face is Times New Roman.
+    const DefaultFaces sizeOnly = defaultFacesOf("<w:docDefaults><w:rPrDefault><w:rPr><w:sz w:val=\"28\"/></w:rPr></w:rPrDefault></w:docDefaults>" + normal);
+    QCOMPARE(sizeOnly.numberFamily, QStringLiteral("Times New Roman"));
+    QCOMPARE(sizeOnly.numberSize, 14.0);
+    // A theme font named: the document's own theme font, not Times New Roman.
+    const DefaultFaces theme = defaultFacesOf("<w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:asciiTheme=\"minorHAnsi\" w:hAnsiTheme=\"minorHAnsi\"/><w:sz w:val=\"22\"/></w:rPr></w:rPrDefault></w:docDefaults>" + normal);
+    QVERIFY(theme.numberFamily != QStringLiteral("Times New Roman"));
+    QCOMPARE(theme.numberSize, 11.0);
+    // Run defaults that name both (the sample styles): untouched.
+    const DefaultFaces named = defaultFacesOf(kStyles);
+    QCOMPARE(named.numberFamily, QStringLiteral("Tinos"));
+    QCOMPARE(named.numberSize, 11.5);
+    // No run defaults at all: as before (the theme's font; the size the text engine gives a run that has none).
+    const DefaultFaces none = defaultFacesOf("<w:docDefaults><w:pPrDefault/></w:docDefaults>" + normal);
+    QVERIFY(none.numberFamily != QStringLiteral("Times New Roman"));
+    QVERIFY(none.numberTheme);
+}
+
 void WriteTests::readAloudReadsOnlyTheSelection()
 {
     const FakeVoices voices;

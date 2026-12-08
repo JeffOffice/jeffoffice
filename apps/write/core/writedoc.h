@@ -161,7 +161,8 @@ public:
     // A new document: one empty paragraph, Normal style, paper of the region's size.
     static std::unique_ptr<WriteDoc> blank();
     // A document from a .docx package; null, with the reason, if it can't be read. `notes` get what was left out.
-    static std::unique_ptr<WriteDoc> fromDocx(const QByteArray &zip, QString *error = nullptr, QStringList *notes = nullptr);
+    // (fillDefaults: a .docx that names no default font or size is shown in the face and size the format leaves to the program; the converted formats say their own.)
+    static std::unique_ptr<WriteDoc> fromDocx(const QByteArray &zip, QString *error = nullptr, QStringList *notes = nullptr, bool fillDefaults = true);
     // A document from an old binary file (.doc, .dot); null, with the reason, if it can't be read. `notes` get what was left out.
     static std::unique_ptr<WriteDoc> fromDoc(const QByteArray &bytes, QString *error = nullptr, QStringList *notes = nullptr);
     // A document from an OpenDocument text (.odt, or the flat .fodt); null, with the reason, if it can't be read. `notes` get what was left out.
