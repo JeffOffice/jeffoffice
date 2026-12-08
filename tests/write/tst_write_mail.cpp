@@ -27,6 +27,7 @@
 #include "core/refops.h"
 #include "core/writedoc.h"
 #include "office/package.h"
+#include "render/pdfpage.h"
 #include "wml/wml.h"
 
 #include <QCheckBox>
@@ -2235,6 +2236,7 @@ private Q_SLOTS:
             return sizes;
         };
         int jobs = 0;
+        QImage unturned;
         for (const Case &k : cases) {
             F feed;
             feed.edge = k.edge;
@@ -2288,6 +2290,33 @@ private Q_SLOTS:
             const QPointF onSheet = address.center();
             QVERIFY2(std::abs(onSheet.x() - away(*leftEdge)) < 0.5 && std::abs(onSheet.y() - away(*topEdge)) < 0.5, qPrintable(what + QStringLiteral(": %1,%2").arg(onSheet.x()).arg(onSheet.y())));
             QVERIFY2(QRectF(QPointF(0, 0), want).contains(address), qPrintable(what));
+            // What is PAINTED: the sheet's picture is the unturned page's picture (the first case) turned by as many degrees clockwise, ink for ink.
+            QFile written(path);
+            QVERIFY(written.open(QIODevice::ReadOnly));
+            const jp::PdfDocument pdf(written.readAll());
+            QVERIFY(pdf.isValid());
+            const QImage sheetImage = pdf.render(0, (sheets[0] * 2).toSize());
+            QVERIFY2(!sheetImage.isNull(), qPrintable(what));
+            auto ink = [](const QImage &img, int x, int y) { const QRgb c = img.pixel(x, y); return qAlpha(c) > 128 && qGray(c) < 128; };
+            if (k.turn == 0) unturned = sheetImage;
+            QVERIFY(!unturned.isNull());
+            const QImage want90s = unturned.transformed(QTransform().rotate(k.turn));
+            QCOMPARE(want90s.size(), sheetImage.size());
+            // (glyphs turned are not the same pixels, so the pictures are compared in squares of 6 pixels: has ink or not)
+            QVector<char> got((sheetImage.width() / 6 + 1) * (sheetImage.height() / 6 + 1), 0), has = got;
+            const int across = sheetImage.width() / 6 + 1;
+            for (int y = 0; y < sheetImage.height(); ++y)
+                for (int x = 0; x < sheetImage.width(); ++x) {
+                    if (ink(sheetImage, x, y)) got[y / 6 * across + x / 6] = 1;
+                    if (ink(want90s, x, y)) has[y / 6 * across + x / 6] = 1;
+                }
+            int inked = 0, differ = 0;
+            for (int i = 0; i < got.size(); ++i) {
+                inked += got[i];
+                differ += got[i] != has[i];
+            }
+            QVERIFY2(inked > 20, qPrintable(what + QStringLiteral(": only %1 inked squares").arg(inked)));
+            QVERIFY2(differ * 10 < inked, qPrintable(what + QStringLiteral(": %1 of %2 inked squares are not where the turned page has them").arg(differ).arg(inked)));
         }
         // An envelope with no feed, and one fed long edge first face up, are printed as they are laid.
         for (int which = 0; which < 2; ++which) {
