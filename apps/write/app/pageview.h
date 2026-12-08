@@ -87,6 +87,8 @@ public:
     // Picks out the numbers of the level of the list that the paragraph at `position` is an item of; false where it is none.
     bool pickNumbers(int position);
     void releaseNumbers();
+    // The number or bullet of each list item on a page (in the text, and in the cells of tables): the item's first position, and the marker's rectangle in page coordinates.
+    QVector<QPair<int, QRectF>> pageMarkers(int page);
     // The paragraph (where it begins) whose number or bullet is under the point of the view, -1 for none.
     int numberAt(const QPoint &viewPoint);
     // Where the number or bullet of the paragraph at `position` is in the view (false where the page that has it is not laid out, or it has none).

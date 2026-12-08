@@ -344,6 +344,8 @@ struct TableFragment {
     int positionAt(const QPointF &point) const;
     // The start or the end of the line that has a position in one of its cells (false when it is in none).
     bool lineEdge(int pos, bool end, int *result) const;
+    // The number or bullet of each list item in its cells (and in the tables in them): the position of the item's first character, and the marker's rectangle in page coordinates.
+    void forMarkers(const std::function<void(int pos, const QRectF &rect)> &visit) const;
     // Up or Down from a position in one of its cells, along `wantedX` (page coordinates; a negative one is the caret's own, and is set): the line above or below in the
     // cell, else the cell above or below in the fragment; `pos` when there is none.
     int moveVertical(int pos, int direction, double *wantedX) const;

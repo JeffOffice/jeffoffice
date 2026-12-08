@@ -1529,61 +1529,57 @@ bool PageView::pickNumbers(int position)
     return true;
 }
 
+QVector<QPair<int, QRectF>> PageView::pageMarkers(int page)
+{
+    // The number or bullet of each list item on a page: the position of the item's first character and the marker's rectangle in page coordinates (the story's columns, and the cells of its tables).
+    QVector<QPair<int, QRectF>> out;
+    const auto r = rendered(page);
+    if (!r || !r->page || r->boxes.isEmpty()) return out;
+    const LayoutCache::FrameLayout fl = r->layouts.textFrame(*r->page->doc, *r->boxes.first(), r->page->number, RenderOptions());
+    if (fl.layout)
+        for (int column = 0; column < r->boxes.size(); ++column)
+            for (const auto &m : fl.layout->markerRects(column)) out.push_back({m.first + r->page->storyFrom, m.second.translated(r->boxes[column]->rect.topLeft())});
+    for (const auto &fragment : r->page->tables)
+        fragment->forMarkers([&](int pos, const QRectF &rect) { out.push_back({pos, rect}); });
+    return out;
+}
+
 int PageView::numberAt(const QPoint &viewPoint)
 {
     if (!m_doc) return -1;
     const Hit hit = hitAt(viewPoint);
     if (hit.page < 0) return -1;
-    const auto r = rendered(hit.page);
-    if (!r || !r->page || r->boxes.isEmpty()) return -1;
-    const LayoutCache::FrameLayout fl = r->layouts.textFrame(*r->page->doc, *r->boxes.first(), r->page->number, RenderOptions());
-    if (!fl.layout) return -1;
-    for (int column = 0; column < r->boxes.size(); ++column) {
-        const int at = fl.layout->markerAt(column, hit.point - r->boxes[column]->rect.topLeft());
-        if (at >= 0) return at + r->page->storyFrom;
-    }
+    for (const auto &m : pageMarkers(hit.page))
+        if (m.second.adjusted(-1, 0, 1, 0).contains(hit.point)) return m.first;
     return -1;
 }
 
 bool PageView::numberRect(int position, QRect *rect)
 {
     if (!m_doc || m_hf.active || m_note.active) return false;
-    for (int page = 0; page < m_rects.size() && page < m_knownPages; ++page) {
-        const auto r = rendered(page);
-        if (!r || !r->page || r->boxes.isEmpty()) continue;
-        const LayoutCache::FrameLayout fl = r->layouts.textFrame(*r->page->doc, *r->boxes.first(), r->page->number, RenderOptions());
-        if (!fl.layout) continue;
-        for (int column = 0; column < r->boxes.size(); ++column)
-            for (const auto &m : fl.layout->markerRects(column))
-                if (m.first + r->page->storyFrom == position) {
-                    const QRectF box = m.second.translated(r->boxes[column]->rect.topLeft());
-                    const double s = scale();
-                    const QRectF pr = m_rects[page].translated(-horizontalScrollBar()->value(), -verticalScrollBar()->value());
-                    *rect = QRectF(pr.left() + box.left() * s, pr.top() + box.top() * s, box.width() * s, box.height() * s).toAlignedRect();
-                    return true;
-                }
-    }
+    for (int page = 0; page < m_rects.size() && page < m_knownPages; ++page)
+        for (const auto &m : pageMarkers(page))
+            if (m.first == position) {
+                const double s = scale();
+                const QRectF pr = m_rects[page].translated(-horizontalScrollBar()->value(), -verticalScrollBar()->value());
+                *rect = QRectF(pr.left() + m.second.left() * s, pr.top() + m.second.top() * s, m.second.width() * s, m.second.height() * s).toAlignedRect();
+                return true;
+            }
     return false;
 }
 
 void PageView::paintPickedNumbers(QPainter &p, int page)
 {
     if (!numbersPicked() || m_hf.active || m_note.active) return;
-    const auto r = rendered(page);
-    if (!r || !r->page || r->boxes.isEmpty()) return;
-    const LayoutCache::FrameLayout fl = r->layouts.textFrame(*r->page->doc, *r->boxes.first(), r->page->number, RenderOptions());
-    if (!fl.layout) return;
     const write::WriteDoc::NumberSelection pick = m_doc->numberSelection();
     p.save();
     p.setPen(Qt::NoPen);
     p.setBrush(palette().color(QPalette::Highlight));
     p.setOpacity(0.4);
-    for (int column = 0; column < r->boxes.size(); ++column)
-        for (const auto &m : fl.layout->markerRects(column)) {
-            const QTextBlockFormat bf = m_doc->story()->findBlock(m.first + r->page->storyFrom).blockFormat();
-            if (bf.hasProperty(write::prop::NumId) && bf.intProperty(write::prop::NumId) == pick.numId && std::clamp(bf.intProperty(write::prop::NumLevel), 0, 8) == pick.level)
-                p.drawRect(m.second.translated(r->boxes[column]->rect.topLeft()).adjusted(-1, 0, 1, 0));
-        }
+    for (const auto &m : pageMarkers(page)) {
+        const QTextBlockFormat bf = m_doc->story()->findBlock(m.first).blockFormat();
+        if (bf.hasProperty(write::prop::NumId) && bf.intProperty(write::prop::NumId) == pick.numId && std::clamp(bf.intProperty(write::prop::NumLevel), 0, 8) == pick.level) p.drawRect(m.second.adjusted(-1, 0, 1, 0));
+    }
     p.restore();
 }
 

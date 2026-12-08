@@ -540,6 +540,53 @@ void WriteTests::theSelectNumbersCommandPicksTheNumbersOfTheItemTheCaretIsInWith
     QCOMPARE(w->document()->numberSelection().level, 1);
 }
 
+// A list whose items are in the cells of a table (and the same list goes on outside it): a click on a number in a cell picks the level's numbers, and Bold changes them for the whole list.
+void WriteTests::theNumbersOfAListInATableCellCanBePickedAndFormattedLikeThoseOutsideATable()
+{
+    const QByteArray cell = "<w:tbl><w:tblPr><w:tblW w:w=\"6000\" w:type=\"dxa\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"3000\"/><w:gridCol w:w=\"3000\"/></w:tblGrid><w:tr>"
+                            "<w:tc><w:tcPr><w:tcW w:w=\"3000\" w:type=\"dxa\"/></w:tcPr>" + itemOf(1, 0, "Alpha") + itemOf(1, 0, "Beta") + "</w:tc>"
+                            "<w:tc><w:tcPr><w:tcW w:w=\"3000\" w:type=\"dxa\"/></w:tcPr>" + itemOf(1, 0, "Gamma") + "</w:tc></w:tr></w:tbl>";
+    auto w = std::make_unique<WriteWindow>();
+    w->resize(1000, 700);
+    w->setDocument(open(makeDocx(cell + itemOf(1, 0, "Delta"), kStyles, QByteArray(kDecimalList))), QString());
+    w->show();
+    w->refreshNow();
+    w->view()->setFocus();
+    PageView *view = w->view();
+    WriteDoc *doc = w->document();
+    const QString words = doc->story()->toPlainText();
+    const QVector<QTextCharFormat> plain = textLooks(*w);
+    QList<int> items;   // (the positions of the four items)
+    for (QTextBlock b = doc->story()->begin(); b.isValid(); b = b.next())
+        if (b.textList() && b.blockFormat().hasProperty(write::prop::NumId)) items << b.position();
+    QCOMPARE(items.size(), 4);
+    const int first = doc->story()->findBlock(items[0]).blockFormat().intProperty(write::prop::NumId);
+    QRect r;
+    for (int at : items) QVERIFY(view->numberRect(at, &r));
+    QVERIFY(view->numberRect(items[1], &r));
+    QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier, r.center());
+    QVERIFY(view->numbersPicked());
+    QCOMPARE(doc->numberSelection().numId, first);
+    QVERIFY(!view->cursor().hasSelection());
+    w->act(QStringLiteral("fmt.bold"))->trigger();
+    QVERIFY(textLooks(*w) == plain);
+    QCOMPARE(doc->story()->toPlainText(), words);
+    const int second = doc->story()->findBlock(items[0]).blockFormat().intProperty(write::prop::NumId);
+    QVERIFY(second != first);
+    for (int at : items) QCOMPARE(doc->story()->findBlock(at).blockFormat().intProperty(write::prop::NumId), second);
+    QVERIFY(doc->numbering().levelOf(second, 0) && doc->numbering().levelOf(second, 0)->rPr.bold.value_or(false));
+    QVERIFY(view->numbersPicked());
+    // A click on a number of the item outside the table picks the same numbers; one in a cell's text lets them go.
+    QTest::keyClick(view, Qt::Key_Escape);
+    QVERIFY(view->numberRect(items[3], &r));
+    QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier, r.center());
+    QVERIFY(view->numbersPicked());
+    QCOMPARE(doc->numberSelection().numId, second);
+    QVERIFY(view->numberRect(items[2], &r));
+    QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier, r.center() + QPoint(60, 0));
+    QVERIFY(!view->numbersPicked());
+}
+
 // With JO_SHOT_DIR set: the list with its numbers picked, and then bold, larger, and colored (for the person looking at the round's work); skipped otherwise.
 void WriteTests::picturesOfPickedAndFormattedNumbers()
 {

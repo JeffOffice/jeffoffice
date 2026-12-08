@@ -1584,6 +1584,27 @@ void TableFragment::forLines(const std::function<void(const StoryLayout::LineBri
     }
 }
 
+void TableFragment::forMarkers(const std::function<void(int pos, const QRectF &rect)> &visit) const
+{
+    for (const Placed &pl : place()) {
+        if (pl.turned) continue;   // (the numbers of turned text are not picked out)
+        for (const CellContent::Part &part : items[size_t(pl.item)].content->parts) {
+            if (part.text) {
+                for (const auto &m : part.text->markerRects(0)) {
+                    const QRectF rect(pl.text.x() + m.second.x(), pl.text.y() + part.y + m.second.y(), m.second.width(), m.second.height());
+                    const double middle = rect.center().y();
+                    if (middle < pl.clip.top() || middle > pl.clip.bottom() || middle > pl.cut) continue;
+                    visit(m.first, rect);
+                }
+            } else if (part.table) {
+                TableFragment nested = *part.table;
+                nested.origin = QPointF(pl.text.x(), pl.text.y() + part.y);
+                nested.forMarkers(visit);
+            }
+        }
+    }
+}
+
 bool TableFragment::lineEdge(int pos, bool end, int *result) const
 {
     for (const Placed &pl : place()) {

@@ -1979,6 +1979,7 @@ private Q_SLOTS:
     void theLookOfTheNumbersOfAListIsKeptThroughSaveAndOpenInDocx();
     void theFontBoxOpenedOnPickedNumbersShowsAndChangesTheirFont();
     void theSelectNumbersCommandPicksTheNumbersOfTheItemTheCaretIsInWithNoMouse();
+    void theNumbersOfAListInATableCellCanBePickedAndFormattedLikeThoseOutsideATable();
     void picturesOfPickedAndFormattedNumbers();
 
 public:
