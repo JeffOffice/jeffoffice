@@ -307,6 +307,36 @@ void WriteTests::aNumberMadeLargerThanItsHangingIndentPushesTheTextOnAndNeverCov
     QVERIFY(view->numberRect(paragraph(*w, 5).position(), &sub));
 }
 
+void WriteTests::manyLookStepsOnTheNumbersLeaveNoUnusedListDefinitionInTheSavedFile()
+{
+    auto w = numWindow();
+    PageView *view = w->view();
+    WriteDoc *doc = w->document();
+    auto counts = [&] {
+        QString err;
+        const auto saved = open(doc->toDocx(&err));
+        return QPair<int, int>(int(saved->numbering().abstracts.size()), int(saved->numbering().nums.size()));
+    };
+    const QPair<int, int> start = counts();
+    QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier, markerPoint(*w, 0));
+    w->act(QStringLiteral("fmt.bold"))->trigger();
+    const QPair<int, int> one = counts();
+    QVERIFY(one.second <= start.second + 1);
+    w->act(QStringLiteral("fmt.italic"))->trigger();
+    w->act(QStringLiteral("fmt.underline"))->trigger();
+    setFontSize(*doc, view->cursor(), 20);
+    setTextColor(*doc, view->cursor(), QColor(0xCC, 0, 0));
+    QVERIFY(doc->numbering().nums.size() >= start.second + 5);   // (the open document holds them for Undo)
+    QCOMPARE(counts(), one);
+    // Undo and Redo through the steps: the saved file still has only what is used.
+    doc->undo();
+    doc->undo();
+    QVERIFY(counts().second <= one.second);
+    doc->redo();
+    doc->redo();
+    QCOMPARE(counts(), one);
+}
+
 void WriteTests::everyCommandOutsideTheLookCommandsLetsPickedNumbersGoBeforeItDoesAnything()
 {
     auto w = numWindow();

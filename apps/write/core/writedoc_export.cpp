@@ -459,6 +459,43 @@ QByteArray WriteDoc::toHtml(bool singleFile, const QString &title, const QString
     return office::wml::documentToHtml(out, options);
 }
 
+void WriteDoc::pruneLookNumbering(office::wml::Document *out) const
+{
+    if (m_lookNums.isEmpty()) return;
+    // The ids that something uses: a paragraph of the body, a style, or the text of any other part (headers, notes) that names it.
+    QSet<int> used;
+    for (const office::wml::Block &b : std::as_const(out->body))
+        if (!b.isRaw && b.para.props.numId) used.insert(*b.para.props.numId);
+    for (const office::wml::Style &s : std::as_const(out->styles.styles))
+        if (s.pPr.numId) used.insert(*s.pPr.numId);
+    static const QRegularExpression ref(QStringLiteral("numId\\s+[A-Za-z]*:?val=\"(\\d+)\""));
+    auto scan = [&](const QByteArray &bytes) {
+        if (!bytes.contains("numId")) return;
+        QRegularExpressionMatchIterator it = ref.globalMatch(QString::fromUtf8(bytes));
+        while (it.hasNext()) used.insert(it.next().captured(1).toInt());
+    };
+    for (const office::wml::Block &b : std::as_const(out->body)) scan(b.raw);
+    for (const auto &part : std::as_const(out->parts)) scan(part.data);
+    office::wml::Numbering &n = out->numbering;
+    bool changed = false;
+    for (int i = int(n.nums.size()) - 1; i >= 0; --i)
+        if (m_lookNums.contains(n.nums[i].id) && !used.contains(n.nums[i].id)) {
+            n.nums.removeAt(i);
+            changed = true;
+        }
+    for (int i = int(n.abstracts.size()) - 1; i >= 0; --i) {
+        const int id = n.abstracts[i].id;
+        if (!m_lookAbstracts.contains(id)) continue;
+        bool taken = false;
+        for (const office::wml::Num &num : std::as_const(n.nums)) taken = taken || num.abstractId == id;
+        if (!taken) {
+            n.abstracts.removeAt(i);
+            changed = true;
+        }
+    }
+    if (changed) n.modified = true;
+}
+
 bool WriteDoc::exportDocument(office::wml::Document *result, bool template_, bool macros)
 {
     if (m_flushHook) m_flushHook();
@@ -502,6 +539,7 @@ bool WriteDoc::exportDocument(office::wml::Document *result, bool template_, boo
     writeNoteParts(&out);
     writeEndnoteParts(&out);
     dropHeaderStyles(&out);
+    pruneLookNumbering(&out);
     // Styles a document that had none got when one was applied: the part, and the link to it.
     if (out.stylesName.isEmpty() && !out.styles.styles.isEmpty()) {
         out.stylesName = QStringLiteral("/word/styles.xml");

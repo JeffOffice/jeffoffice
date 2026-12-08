@@ -719,6 +719,9 @@ public:
     int listFor(const office::wml::AbstractNum &def, bool fresh, int level = 0, std::optional<int> start = std::nullopt, int inherit = 0);
     // A numbering id that counts as `oldId` does (its restarts are kept) but is of `def`, the same list with another look: the one the items of a list move to when its numbers are formatted.
     int listLike(int oldId, const office::wml::AbstractNum &def);
+    // The numbering ids and definitions that listLike made: when the file is written, the ones nothing uses any more (the list a look step left) are not written, so that a long session of looks leaves
+    // no unused definitions (a definition the file came with is never left out).
+    void pruneLookNumbering(office::wml::Document *out) const;
     // The numbers of one level of one list, picked out by a click on one of them (as the text is by the caret): the commands of the look of characters then change the numbers, not the text.
     // numId 0: none are. Not part of the document: nothing writes or undoes it.
     struct NumberSelection { int numId = 0; int level = 0; bool operator==(const NumberSelection &o) const { return numId == o.numId && level == o.level; } };
@@ -1285,6 +1288,7 @@ private:
     void ensureNumberingPart();
     NumberSelection m_numberSelection;
     bool m_numbersOwnEdit = false;
+    QSet<int> m_lookNums, m_lookAbstracts;   // (made by listLike)
     mutable QHash<int, bool> m_levelOutlines;   // by definition and level (or, for a level a numbering id writes out itself, by the id and level): whether the level's bullets are outlined
     friend class Loader;
     friend class Saver;

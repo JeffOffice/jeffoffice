@@ -1965,8 +1965,11 @@ int WriteDoc::listFor(const AbstractNum &def, bool fresh, int level, std::option
 
 int WriteDoc::listLike(int oldId, const AbstractNum &def)
 {
+    const size_t abstractsBefore = size_t(m_wml.numbering.abstracts.size());
     const int made = listFor(def, true, 0, std::nullopt, oldId);
     Numbering &n = m_wml.numbering;
+    m_lookNums.insert(made);
+    if (size_t(n.abstracts.size()) > abstractsBefore) m_lookAbstracts.insert(n.abstracts.last().id);
     if (const Num *from = n.num(oldId))
         if (from->startOverrides.contains(0)) n.nums.last().startOverrides.insert(0, from->startOverrides.value(0));
     return made;
