@@ -12149,7 +12149,7 @@ Jetzt von %2 herunterladen? (%3, einmalig.)</translation>
     </message>
     <message>
         <location line="+9"/>
-        <location line="+426"/>
+        <location line="+434"/>
         <location line="+8"/>
         <location line="+11"/>
         <source>The presentation file could not be put together.</source>
@@ -27583,7 +27583,7 @@ Quelle: %3</translation>
         <location line="+19"/>
         <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="+139"/>
         <location line="+223"/>
-        <location line="+74"/>
+        <location line="+78"/>
         <location line="+148"/>
         <location line="+15"/>
         <location line="+40"/>
@@ -27594,11 +27594,11 @@ Quelle: %3</translation>
         <location line="+10"/>
         <location filename="../apps/crunch/app/crunchwindow_format.cpp" line="+143"/>
         <location filename="../apps/crunch/app/crunchwindow_notes.cpp" line="+163"/>
-        <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="+355"/>
+        <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="+370"/>
         <location filename="../apps/crunch/app/crunchwindow_savecopy.cpp" line="+157"/>
         <location filename="../apps/crunch/app/crunchwindow_sort.cpp" line="+298"/>
         <location line="+22"/>
-        <location filename="../apps/crunch/app/crunchwindow_versions.cpp" line="+96"/>
+        <location filename="../apps/crunch/app/crunchwindow_versions.cpp" line="+98"/>
         <source>Ready</source>
         <translation type="unfinished">Bereit</translation>
     </message>
@@ -27625,12 +27625,12 @@ Quelle: %3</translation>
     <message>
         <location line="+9"/>
         <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="+1026"/>
-        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-464"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-468"/>
         <location line="+112"/>
         <location line="+77"/>
-        <location line="+73"/>
+        <location line="+77"/>
         <location line="+3"/>
-        <location filename="../apps/crunch/app/crunchwindow_recover.cpp" line="+239"/>
+        <location filename="../apps/crunch/app/crunchwindow_recover.cpp" line="+241"/>
         <location filename="../apps/crunch/app/crunchwindow_text.cpp" line="+23"/>
         <source>Open</source>
         <translation type="unfinished">Öffnen</translation>
@@ -27779,7 +27779,7 @@ Quelle: %3</translation>
     </message>
     <message>
         <location line="-829"/>
-        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-287"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-291"/>
         <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="+1303"/>
         <location filename="../apps/crunch/app/crunchwindow_themes.cpp" line="+39"/>
         <source>All Files (*)</source>
@@ -28629,7 +28629,7 @@ Quelle: %3</translation>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_calc.cpp" line="-85"/>
         <location line="+95"/>
-        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="+283"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="+287"/>
         <source>Calculating…</source>
         <translation type="unfinished">Berechnung läuft…</translation>
     </message>
@@ -31836,7 +31836,7 @@ Quelle: %3</translation>
         <translation type="unfinished">Rückgängig gemacht: %1</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-456"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-460"/>
         <source>%1 can&apos;t open &quot;%2&quot;.
 The file isn&apos;t there.</source>
         <translation type="unfinished">%1 kann „%2“ nicht öffnen.
@@ -31844,12 +31844,12 @@ Die Datei ist nicht vorhanden.</translation>
     </message>
     <message>
         <location line="+64"/>
-        <location line="+202"/>
+        <location line="+206"/>
         <source>Open and Repair</source>
         <translation type="unfinished">Öffnen und reparieren</translation>
     </message>
     <message>
-        <location line="-202"/>
+        <location line="-206"/>
         <source>%1 can&apos;t repair &quot;%2&quot;.
 %3</source>
         <translation type="unfinished">%1 kann &quot;%2&quot; nicht reparieren.
@@ -31893,7 +31893,12 @@ Die Datei ist nicht vorhanden.</translation>
         <translation type="unfinished">Diese Arbeitsmappe wird wie gewählt nur zum Lesen geöffnet. Öffnen Sie Datei &gt; Info und wählen Sie Immer schreibgeschützt öffnen, um sie zu bearbeiten.</translation>
     </message>
     <message>
-        <location line="+30"/>
+        <location line="+17"/>
+        <source>This workbook was a .%1 file with macros in it. Its copy is a workbook with macros (.xlsm), because a copy in the .%1 form can&apos;t hold the macros here. The original .%1 file hasn&apos;t been changed.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+17"/>
         <source>&quot;%1&quot; was opened as a repaired copy. Save it under a name of its own.
 
 %2</source>
@@ -32143,7 +32148,7 @@ Die Datei ist nicht vorhanden.</translation>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_calc.cpp" line="-172"/>
         <location filename="../apps/crunch/app/crunchwindow_csv.cpp" line="-59"/>
-        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-400"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-404"/>
         <location filename="../apps/crunch/app/crunchwindow_print.cpp" line="+39"/>
         <location filename="../apps/crunch/app/crunchwindow_protect.cpp" line="+68"/>
         <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="-63"/>
@@ -36910,16 +36915,16 @@ Die Datei kann nicht gelesen werden.</translation>
         <translation>Rot</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_email.cpp" line="+39"/>
+        <location filename="../apps/crunch/app/crunchwindow_email.cpp" line="+41"/>
         <location line="+5"/>
-        <location line="+36"/>
+        <location line="+38"/>
         <location line="+3"/>
-        <location line="+24"/>
+        <location line="+28"/>
         <source>Email</source>
         <translation type="unfinished">E-Mail</translation>
     </message>
     <message>
-        <location line="-68"/>
+        <location line="-74"/>
         <source>The workbook is still being read. Make the message when the status bar says Ready.</source>
         <translation type="unfinished">Die Arbeitsmappe wird noch gelesen. Erstellen Sie die Nachricht, wenn die Statusleiste Bereit anzeigt.</translation>
     </message>
@@ -36929,14 +36934,14 @@ Die Datei kann nicht gelesen werden.</translation>
         <translation type="unfinished">Die Formeln werden noch berechnet. Erstellen Sie die Nachricht, wenn die Statusleiste „Bereit“ anzeigt.</translation>
     </message>
     <message>
-        <location line="+39"/>
+        <location line="+41"/>
         <source>%1 couldn&apos;t make the message.
 %2</source>
         <translation type="unfinished">%1 konnte die Nachricht nicht erstellen.
 %2</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+11"/>
         <source>The workbook &quot;%1&quot; is attached.</source>
         <translation type="unfinished">Die Arbeitsmappe &quot;%1&quot; ist angehängt.</translation>
     </message>
@@ -36969,6 +36974,11 @@ Die Datei kann nicht gelesen werden.</translation>
     </message>
     <message>
         <location line="+8"/>
+        <source>The workbook keeps its macros. It is attached as &quot;%1&quot;.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
         <source>Make an Email</source>
         <translation type="unfinished">E-Mail erstellen</translation>
     </message>
@@ -36994,12 +37004,12 @@ Die Datei kann nicht gelesen werden.</translation>
     </message>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="+0"/>
-        <location filename="../apps/crunch/app/crunchwindow_versions.cpp" line="-41"/>
+        <location filename="../apps/crunch/app/crunchwindow_versions.cpp" line="-43"/>
         <location line="+4"/>
         <location line="+4"/>
         <location line="+9"/>
-        <location line="+31"/>
-        <location line="+14"/>
+        <location line="+33"/>
+        <location line="+16"/>
         <location line="+6"/>
         <location line="+14"/>
         <location line="+35"/>
@@ -37007,7 +37017,7 @@ Die Datei kann nicht gelesen werden.</translation>
         <translation type="unfinished">Versionsverlauf</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_versions.cpp" line="-117"/>
+        <location filename="../apps/crunch/app/crunchwindow_versions.cpp" line="-121"/>
         <source>Save the workbook first. A version is kept for a file, under the file&apos;s name.</source>
         <translation type="unfinished">Speichern Sie zuerst die Arbeitsmappe. Eine Version wird für eine Datei unter deren Namen gespeichert.</translation>
     </message>
@@ -37022,7 +37032,7 @@ Die Datei kann nicht gelesen werden.</translation>
         <translation type="unfinished">Die Formeln werden noch berechnet. Speichern Sie eine Version, wenn die Statusleiste „Bereit“ anzeigt.</translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+17"/>
         <source>Version %1</source>
         <translation type="unfinished">Version %1</translation>
     </message>
@@ -37044,7 +37054,7 @@ Die Datei kann nicht gelesen werden.</translation>
 %1</translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+16"/>
         <source>Going back works for a workbook saved as an .xlsx file. Open the version as a copy instead.</source>
         <translation type="unfinished">Das Zurückgehen funktioniert für eine Arbeitsmappe, die als .xlsx-Datei gespeichert wurde. Öffnen Sie stattdessen die Version als Kopie.</translation>
     </message>
@@ -37778,12 +37788,12 @@ Die Datei kann nicht gelesen werden.</translation>
         <translation>Kommentare</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_recover.cpp" line="-187"/>
+        <location filename="../apps/crunch/app/crunchwindow_recover.cpp" line="-189"/>
         <source>This workbook is protected with a password, so no recovery copy is kept of it. Save it to keep your work.</source>
         <translation type="unfinished">Diese Arbeitsmappe ist mit einem Kennwort geschützt, daher wird keine Wiederherstellungskopie davon gespeichert. Speichern Sie sie, um Ihre Arbeit zu sichern.</translation>
     </message>
     <message>
-        <location line="+64"/>
+        <location line="+66"/>
         <source>The workbook could not be read again for its copy: %1</source>
         <translation type="unfinished">Die Arbeitsmappe konnte für ihre Kopie nicht erneut gelesen werden: %1</translation>
     </message>
@@ -37793,14 +37803,15 @@ Die Datei kann nicht gelesen werden.</translation>
         <translation type="unfinished">Eine Kopie Ihrer nicht gespeicherten Arbeit konnte nicht für die Wiederherstellung gespeichert werden. %1</translation>
     </message>
     <message>
-        <location line="+41"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="+131"/>
+        <location filename="../apps/crunch/app/crunchwindow_recover.cpp" line="+41"/>
         <location line="+4"/>
         <location line="+42"/>
         <source>Recover Unsaved Work</source>
         <translation type="unfinished">Nicht gespeicherte Arbeit wiederherstellen</translation>
     </message>
     <message>
-        <location line="-46"/>
+        <location filename="../apps/crunch/app/crunchwindow_recover.cpp" line="-46"/>
         <source>There&apos;s no unsaved work to recover.</source>
         <translation type="unfinished">Es gibt keine nicht gespeicherte Arbeit zum Wiederherstellen.</translation>
     </message>
@@ -40823,7 +40834,7 @@ Die Datei kann nicht gelesen werden.</translation>
         <location line="+2"/>
         <location line="+4"/>
         <location line="+251"/>
-        <location filename="../apps/deck/app/deckwindow_info.cpp" line="+387"/>
+        <location filename="../apps/deck/app/deckwindow_info.cpp" line="+398"/>
         <source>Compare</source>
         <translation type="unfinished">Vergleichen</translation>
     </message>
@@ -41260,22 +41271,22 @@ Die Datei kann nicht gelesen werden.</translation>
         <translation type="unfinished">Das sind mehr Seiten, als ein Auftrag senden kann. Drucken Sie weniger Folien oder weniger Kopien.</translation>
     </message>
     <message>
-        <location filename="../apps/deck/app/deckwindow_email.cpp" line="+67"/>
+        <location filename="../apps/deck/app/deckwindow_email.cpp" line="+66"/>
         <location line="+1"/>
         <location line="+3"/>
-        <location line="+25"/>
+        <location line="+29"/>
         <source>Email</source>
         <translation type="unfinished">E-Mail</translation>
     </message>
     <message>
-        <location line="-25"/>
+        <location line="-29"/>
         <source>%1 couldn&apos;t make the message.
 %2</source>
         <translation type="unfinished">%1 konnte die Nachricht nicht erstellen.
 %2</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+11"/>
         <source>The presentation &quot;%1&quot; is attached.</source>
         <translation type="unfinished">Die Präsentation &quot;%1&quot; ist angehängt.</translation>
     </message>
@@ -41311,7 +41322,12 @@ Die Datei kann nicht gelesen werden.</translation>
         <translation type="unfinished">%1 gespeichert. Öffnen Sie sie in Ihrem E-Mail-Programm, fügen Sie den Empfänger hinzu und senden Sie sie.</translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+7"/>
+        <source>The presentation keeps its macros. It is attached as &quot;%1&quot;.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
         <source>Make an Email</source>
         <translation type="unfinished">E-Mail erstellen</translation>
     </message>
@@ -42790,7 +42806,7 @@ Die Datei kann nicht gelesen werden.</translation>
         <translation type="unfinished">Von oben rechts</translation>
     </message>
     <message>
-        <location filename="../apps/deck/app/deckwindow_info.cpp" line="-367"/>
+        <location filename="../apps/deck/app/deckwindow_info.cpp" line="-378"/>
         <location filename="../apps/deck/app/deckwindow_show.cpp" line="+10"/>
         <source>Objects</source>
         <translation type="unfinished">Objekte</translation>
@@ -44553,7 +44569,7 @@ Die Datei kann nicht gelesen werden.</translation>
         <translation type="unfinished">Die Version kann nicht verglichen werden.</translation>
     </message>
     <message>
-        <location line="+34"/>
+        <location line="+45"/>
         <source>OpenDocument presentation (.odp)</source>
         <translation type="unfinished">OpenDocument-Präsentation (.odp)</translation>
     </message>
@@ -44680,16 +44696,11 @@ Die Datei kann nicht gelesen werden.</translation>
         <translation type="unfinished">Keine Präsentation zum Verpacken vorhanden.</translation>
     </message>
     <message>
-        <location line="+18"/>
+        <location line="+20"/>
         <source>Left out of the presentation, as this kind of file can&apos;t hold it:
 %1</source>
         <translation type="unfinished">Aus der Präsentation ausgelassen, da diese Dateiart es nicht speichern kann:
 %1</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>The macros in this presentation aren&apos;t saved, because a .pptx file can&apos;t hold them.</source>
-        <translation type="unfinished">Die Makros in dieser Präsentation werden nicht gespeichert, da eine .pptx-Datei sie nicht enthalten kann.</translation>
     </message>
     <message>
         <location filename="../apps/deck/app/deckwindow_objects.cpp" line="+59"/>
@@ -68631,13 +68642,13 @@ Ihr Webbrowser öffnet LibreTranslate, einen kostenlosen Open-Source-Übersetzun
         <location line="+5"/>
         <location line="+137"/>
         <location line="+52"/>
-        <location line="+448"/>
+        <location line="+449"/>
         <location filename="../apps/write/core/designops.cpp" line="+27"/>
         <source>Open</source>
         <translation type="unfinished">Öffnen</translation>
     </message>
     <message>
-        <location line="-607"/>
+        <location line="-608"/>
         <location filename="../apps/write/app/writewindow_graphics.cpp" line="+88"/>
         <location filename="../apps/write/app/writewindow_insert.cpp" line="+285"/>
         <location filename="../apps/write/app/writewindow_pictures.cpp" line="+163"/>
@@ -68706,7 +68717,7 @@ Ihr Webbrowser öffnet LibreTranslate, einen kostenlosen Open-Source-Übersetzun
     </message>
     <message>
         <location line="+1"/>
-        <location filename="../apps/write/app/writewindow_output.cpp" line="+911"/>
+        <location filename="../apps/write/app/writewindow_output.cpp" line="+932"/>
         <source>Shrink by One Page</source>
         <translation type="unfinished">Um eine Seite verkürzen</translation>
     </message>
@@ -68883,8 +68894,8 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
     <message>
         <location line="-198"/>
         <location line="+123"/>
-        <location filename="../apps/write/app/writewindow_output.cpp" line="-302"/>
-        <location line="+526"/>
+        <location filename="../apps/write/app/writewindow_output.cpp" line="-317"/>
+        <location line="+541"/>
         <source>%1 couldn&apos;t save &quot;%2&quot;.
 %3%4</source>
         <translation type="unfinished">%1 konnte &quot;%2&quot; nicht speichern.
@@ -68980,7 +68991,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Dieses Dokument ist mit einem Passwort geschützt, daher wird davon keine Wiederherstellungskopie aufbewahrt. Speichern Sie es, um Ihre Arbeit zu sichern.</translation>
     </message>
     <message>
-        <location line="+47"/>
+        <location line="+48"/>
         <location line="+4"/>
         <location line="+40"/>
         <source>Recover Unsaved Work</source>
@@ -69059,7 +69070,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Feedback</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writewindow_output.cpp" line="-826"/>
+        <location filename="../apps/write/app/writewindow_output.cpp" line="-846"/>
         <source>PDF (*.pdf)</source>
         <translation type="unfinished">PDF (*.pdf)</translation>
     </message>
@@ -69074,12 +69085,12 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
     <message>
         <location line="-202"/>
         <location line="+32"/>
-        <location line="+230"/>
+        <location line="+235"/>
         <source>The pages can&apos;t be made.</source>
         <translation type="unfinished">Die Seiten können nicht erstellt werden.</translation>
     </message>
     <message>
-        <location line="-155"/>
+        <location line="-160"/>
         <source>All pages</source>
         <translation type="unfinished">Alle Seiten</translation>
     </message>
@@ -69115,7 +69126,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
     </message>
     <message>
         <location line="+35"/>
-        <location line="+96"/>
+        <location line="+101"/>
         <location line="+20"/>
         <location line="+54"/>
         <source>%1 couldn&apos;t export &quot;%2&quot;.
@@ -69124,30 +69135,30 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
 %3%4</translation>
     </message>
     <message>
-        <location line="-167"/>
-        <location line="+97"/>
+        <location line="-172"/>
+        <location line="+102"/>
         <location line="+19"/>
         <location line="+54"/>
         <source>Exported %1</source>
         <translation type="unfinished">%1 exportiert</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writewindow_file.cpp" line="-302"/>
+        <location filename="../apps/write/app/writewindow_file.cpp" line="-303"/>
         <location filename="../apps/write/app/writewindow_output.cpp" line="-77"/>
         <location line="+3"/>
-        <location line="+231"/>
+        <location line="+246"/>
         <location line="+7"/>
         <source>Save as Plain Text</source>
         <translation type="unfinished">Als Nur-Text speichern</translation>
     </message>
     <message>
         <location line="+62"/>
-        <location filename="../apps/write/app/writewindow_output.cpp" line="-238"/>
+        <location filename="../apps/write/app/writewindow_output.cpp" line="-253"/>
         <source>Some characters couldn&apos;t be saved in this encoding (%1 in all). They were saved as question marks.</source>
         <translation type="unfinished">Einige Zeichen konnten in dieser Codierung nicht gespeichert werden (%1 insgesamt). Sie wurden als Fragezeichen gespeichert.</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writewindow_output.cpp" line="+168"/>
+        <location filename="../apps/write/app/writewindow_output.cpp" line="+183"/>
         <source>Unicode (UTF-8)</source>
         <translation type="unfinished">Unicode (UTF-8)</translation>
     </message>
@@ -69208,7 +69219,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation>Drucken</translation>
     </message>
     <message>
-        <location line="-690"/>
+        <location line="-710"/>
         <source>Pages to include</source>
         <translation>Einzuschließende Seiten</translation>
     </message>
@@ -69233,7 +69244,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Das Dokument &quot;%1&quot; ist angehängt.</translation>
     </message>
     <message>
-        <location line="+23"/>
+        <location line="+28"/>
         <source>The document &quot;%1&quot; is attached as a PDF.</source>
         <translation type="unfinished">Das Dokument &quot;%1&quot; ist als PDF angehängt.</translation>
     </message>
@@ -69248,15 +69259,15 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Die Seiten von &quot;%1&quot; werden in dieser Nachricht als Bilder angezeigt.</translation>
     </message>
     <message>
-        <location line="-29"/>
-        <location line="+35"/>
+        <location line="-32"/>
+        <location line="+38"/>
         <location line="+13"/>
         <location line="+3"/>
         <source>Email</source>
         <translation type="unfinished">E-Mail</translation>
     </message>
     <message>
-        <location line="-236"/>
+        <location line="-241"/>
         <source>page %1</source>
         <translation type="unfinished">Seite %1</translation>
     </message>
@@ -69311,7 +69322,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">(nicht für Screenreader gekennzeichnet: %1)</translation>
     </message>
     <message>
-        <location line="+61"/>
+        <location line="+66"/>
         <source>%1 couldn&apos;t make the message.
 %2</source>
         <translation type="unfinished">%1 konnte die Nachricht nicht erstellen.
@@ -69392,7 +69403,12 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">E-Book (*.epub)</translation>
     </message>
     <message>
-        <location line="+12"/>
+        <location line="+10"/>
+        <source>The document keeps its macros. It is attached as &quot;%1&quot;.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
         <source>Make an Email</source>
         <translation type="unfinished">E-Mail erstellen</translation>
     </message>
@@ -69422,7 +69438,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation>In die Nachricht einfügen</translation>
     </message>
     <message>
-        <location line="+34"/>
+        <location line="+43"/>
         <source>Text encoding</source>
         <translation>Textcodierung</translation>
     </message>
@@ -70628,7 +70644,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
     </message>
     <message>
         <location line="+30"/>
-        <location filename="../apps/write/app/writewindow_output.cpp" line="-412"/>
+        <location filename="../apps/write/app/writewindow_output.cpp" line="-427"/>
         <source>Author</source>
         <translation>Autor</translation>
     </message>
@@ -72361,20 +72377,20 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
     <message>
         <location filename="../apps/write/app/writewindow_file.cpp" line="+0"/>
         <location filename="../apps/write/app/writewindow_versions.cpp" line="+41"/>
-        <location line="+6"/>
+        <location line="+7"/>
         <location line="+8"/>
-        <location line="+16"/>
+        <location line="+27"/>
         <location line="+35"/>
         <source>Version History</source>
         <translation type="unfinished">Versionsverlauf</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writewindow_versions.cpp" line="-65"/>
+        <location filename="../apps/write/app/writewindow_versions.cpp" line="-77"/>
         <source>Save the document first. A version is kept for a file, under the file&apos;s name.</source>
         <translation type="unfinished">Speichern Sie das Dokument zuerst. Für eine Datei wird eine Version unter dem Namen der Datei gespeichert.</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+7"/>
         <location line="+8"/>
         <source>The version couldn&apos;t be kept.
 %1</source>
@@ -72392,7 +72408,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Eine Version von %1 wurde gespeichert.</translation>
     </message>
     <message>
-        <location line="+13"/>
+        <location line="+24"/>
         <source>That version can&apos;t be opened.
 %1</source>
         <translation type="unfinished">Diese Version kann nicht geöffnet werden.
@@ -72724,7 +72740,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Eigenschaften…</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writewindow_packandgo.cpp" line="+18"/>
+        <location filename="../apps/write/app/writewindow_packandgo.cpp" line="+19"/>
         <source>The document couldn&apos;t be saved for Pack and Go.</source>
         <translation type="unfinished">Das Dokument konnte nicht für „Pack and Go“ gespeichert werden.</translation>
     </message>

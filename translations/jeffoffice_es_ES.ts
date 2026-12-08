@@ -2117,10 +2117,6 @@ No se puede leer el fichero.</translation>
 %1</translation>
     </message>
     <message>
-        <source>The macros in this presentation aren't saved, because a .pptx file can't hold them.</source>
-        <translation type="unfinished">Las macros de esta presentación no se guardarán, porque un fichero .pptx no puede contenerlas.</translation>
-    </message>
-    <message>
         <source>The presentation already holds as many objects, or as much object data, as a file can keep.</source>
         <translation type="unfinished">La presentación ya contiene tantos objetos, o tantos datos de objetos, como puede guardar un fichero.</translation>
     </message>

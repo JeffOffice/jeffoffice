@@ -12175,7 +12175,7 @@ Download it from %2 now? (%3, once.)</source>
     </message>
     <message>
         <location line="+9"/>
-        <location line="+426"/>
+        <location line="+434"/>
         <location line="+8"/>
         <location line="+11"/>
         <source>The presentation file could not be put together.</source>
@@ -27655,7 +27655,7 @@ Source: %3</source>
         <location line="+19"/>
         <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="+139"/>
         <location line="+223"/>
-        <location line="+74"/>
+        <location line="+78"/>
         <location line="+148"/>
         <location line="+15"/>
         <location line="+40"/>
@@ -27666,11 +27666,11 @@ Source: %3</source>
         <location line="+10"/>
         <location filename="../apps/crunch/app/crunchwindow_format.cpp" line="+143"/>
         <location filename="../apps/crunch/app/crunchwindow_notes.cpp" line="+163"/>
-        <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="+355"/>
+        <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="+370"/>
         <location filename="../apps/crunch/app/crunchwindow_savecopy.cpp" line="+157"/>
         <location filename="../apps/crunch/app/crunchwindow_sort.cpp" line="+298"/>
         <location line="+22"/>
-        <location filename="../apps/crunch/app/crunchwindow_versions.cpp" line="+96"/>
+        <location filename="../apps/crunch/app/crunchwindow_versions.cpp" line="+98"/>
         <source>Ready</source>
         <translation type="unfinished">Готово</translation>
     </message>
@@ -27692,12 +27692,12 @@ Source: %3</source>
     <message>
         <location line="+9"/>
         <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="+1026"/>
-        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-464"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-468"/>
         <location line="+112"/>
         <location line="+77"/>
-        <location line="+73"/>
+        <location line="+77"/>
         <location line="+3"/>
-        <location filename="../apps/crunch/app/crunchwindow_recover.cpp" line="+239"/>
+        <location filename="../apps/crunch/app/crunchwindow_recover.cpp" line="+241"/>
         <location filename="../apps/crunch/app/crunchwindow_text.cpp" line="+23"/>
         <source>Open</source>
         <translation type="unfinished">Відкрити</translation>
@@ -27724,7 +27724,7 @@ Source: %3</source>
     </message>
     <message>
         <location line="+0"/>
-        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-287"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-291"/>
         <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="+1303"/>
         <location filename="../apps/crunch/app/crunchwindow_themes.cpp" line="+39"/>
         <source>All Files (*)</source>
@@ -28179,7 +28179,7 @@ Source: %3</source>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_calc.cpp" line="-85"/>
         <location line="+95"/>
-        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="+283"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="+287"/>
         <source>Calculating…</source>
         <translation type="unfinished">Обчислення…</translation>
     </message>
@@ -30885,7 +30885,7 @@ The file that was there is as it was.</source>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_calc.cpp" line="-172"/>
         <location filename="../apps/crunch/app/crunchwindow_csv.cpp" line="+3"/>
-        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-343"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-347"/>
         <location filename="../apps/crunch/app/crunchwindow_print.cpp" line="+68"/>
         <location filename="../apps/crunch/app/crunchwindow_protect.cpp" line="+68"/>
         <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="-126"/>
@@ -31249,16 +31249,16 @@ The file that was there is as it was.</source>
         <translation type="unfinished">Це неможливо зробити для кількох діапазонів одночасно. Виділіть один діапазон і спробуйте ще раз.</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_email.cpp" line="+39"/>
+        <location filename="../apps/crunch/app/crunchwindow_email.cpp" line="+41"/>
         <location line="+5"/>
-        <location line="+36"/>
+        <location line="+38"/>
         <location line="+3"/>
-        <location line="+24"/>
+        <location line="+28"/>
         <source>Email</source>
         <translation type="unfinished">Електронна пошта</translation>
     </message>
     <message>
-        <location line="-68"/>
+        <location line="-74"/>
         <source>The workbook is still being read. Make the message when the status bar says Ready.</source>
         <translation type="unfinished">Книгу ще читають. Створіть повідомлення, коли в рядку стану з&apos;явиться напис «Готово».</translation>
     </message>
@@ -31268,14 +31268,14 @@ The file that was there is as it was.</source>
         <translation type="unfinished">Формули ще обчислюються. Надішліть повідомлення, коли в рядку стану з&apos;явиться напис «Готово».</translation>
     </message>
     <message>
-        <location line="+39"/>
+        <location line="+41"/>
         <source>%1 couldn&apos;t make the message.
 %2</source>
         <translation type="unfinished">%1 не може створити повідомлення.
 %2</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+11"/>
         <source>The workbook &quot;%1&quot; is attached.</source>
         <translation type="unfinished">До повідомлення додано книгу «%1».</translation>
     </message>
@@ -31308,6 +31308,11 @@ The file that was there is as it was.</source>
     </message>
     <message>
         <location line="+8"/>
+        <source>The workbook keeps its macros. It is attached as &quot;%1&quot;.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
         <source>Make an Email</source>
         <translation type="unfinished">Створити повідомлення</translation>
     </message>
@@ -31340,12 +31345,12 @@ The file isn&apos;t there.</source>
     </message>
     <message>
         <location line="+64"/>
-        <location line="+202"/>
+        <location line="+206"/>
         <source>Open and Repair</source>
         <translation type="unfinished">Відкрити й відновити</translation>
     </message>
     <message>
-        <location line="-202"/>
+        <location line="-206"/>
         <source>%1 can&apos;t repair &quot;%2&quot;.
 %3</source>
         <translation type="unfinished">%1 не може відновити «%2».
@@ -31418,7 +31423,12 @@ This file is protected with a password. Password:</source>
         <translation type="unfinished">Цю книгу відкрито лише для читання, як ви вибрали. Щоб редагувати її, відкрийте Файл &gt; Відомості й виберіть Завжди відкривати лише для читання.</translation>
     </message>
     <message>
-        <location line="+30"/>
+        <location line="+17"/>
+        <source>This workbook was a .%1 file with macros in it. Its copy is a workbook with macros (.xlsm), because a copy in the .%1 form can&apos;t hold the macros here. The original .%1 file hasn&apos;t been changed.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+17"/>
         <source>&quot;%1&quot; was opened as a repaired copy. Save it under a name of its own.
 
 %2</source>
@@ -35765,12 +35775,12 @@ This file is protected with a password. Password:</source>
         <translation type="unfinished">Цей аркуш захищено, і в ньому не можна вибирати незаблоковані комірки.</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_recover.cpp" line="-187"/>
+        <location filename="../apps/crunch/app/crunchwindow_recover.cpp" line="-189"/>
         <source>This workbook is protected with a password, so no recovery copy is kept of it. Save it to keep your work.</source>
         <translation type="unfinished">Цю книгу захищено паролем, тому її копію для відновлення не зберігаємо. Збережіть книгу, щоб не втратити вашу роботу.</translation>
     </message>
     <message>
-        <location line="+64"/>
+        <location line="+66"/>
         <source>The workbook could not be read again for its copy: %1</source>
         <translation type="unfinished">Книгу не вдалося знову прочитати для створення копії: %1</translation>
     </message>
@@ -35780,14 +35790,15 @@ This file is protected with a password. Password:</source>
         <translation type="unfinished">Копію вашої незбереженої роботи не вдалося зберегти для відновлення. %1</translation>
     </message>
     <message>
-        <location line="+41"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-264"/>
+        <location filename="../apps/crunch/app/crunchwindow_recover.cpp" line="+41"/>
         <location line="+4"/>
         <location line="+42"/>
         <source>Recover Unsaved Work</source>
         <translation type="unfinished">Відновити незбережену роботу</translation>
     </message>
     <message>
-        <location line="-46"/>
+        <location filename="../apps/crunch/app/crunchwindow_recover.cpp" line="-46"/>
         <source>There&apos;s no unsaved work to recover.</source>
         <translation type="unfinished">Немає незбереженої роботи для відновлення.</translation>
     </message>
@@ -35926,12 +35937,12 @@ This file is protected with a password. Password:</source>
     </message>
     <message>
         <location line="+20"/>
-        <location filename="../apps/crunch/app/crunchwindow_versions.cpp" line="-41"/>
+        <location filename="../apps/crunch/app/crunchwindow_versions.cpp" line="-43"/>
         <location line="+4"/>
         <location line="+4"/>
         <location line="+9"/>
-        <location line="+31"/>
-        <location line="+14"/>
+        <location line="+33"/>
+        <location line="+16"/>
         <location line="+6"/>
         <location line="+14"/>
         <location line="+35"/>
@@ -37787,7 +37798,7 @@ The file can&apos;t be read.</source>
         <translation type="unfinished">Художній напис</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_versions.cpp" line="-117"/>
+        <location filename="../apps/crunch/app/crunchwindow_versions.cpp" line="-121"/>
         <source>Save the workbook first. A version is kept for a file, under the file&apos;s name.</source>
         <translation type="unfinished">Спочатку збережіть книгу. Версія зберігається для файлу під його назвою.</translation>
     </message>
@@ -37802,7 +37813,7 @@ The file can&apos;t be read.</source>
         <translation type="unfinished">Формули ще обчислюються. Створіть версію, коли в рядку стану з&apos;явиться напис «Готово».</translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+17"/>
         <source>Version %1</source>
         <translation type="unfinished">Версія %1</translation>
     </message>
@@ -37824,7 +37835,7 @@ The file can&apos;t be read.</source>
 %1</translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+16"/>
         <source>Going back works for a workbook saved as an .xlsx file. Open the version as a copy instead.</source>
         <translation type="unfinished">Повернення працює для книги, збереженої як файл .xlsx. Натомість відкрийте версію як копію.</translation>
     </message>
@@ -40990,7 +41001,7 @@ The file can&apos;t be read.</source>
         <location line="+2"/>
         <location line="+4"/>
         <location line="+251"/>
-        <location filename="../apps/deck/app/deckwindow_info.cpp" line="+387"/>
+        <location filename="../apps/deck/app/deckwindow_info.cpp" line="+398"/>
         <source>Compare</source>
         <translation type="unfinished">Порівняти</translation>
     </message>
@@ -41379,22 +41390,22 @@ The file can&apos;t be read.</source>
         <translation type="unfinished">Вставляє у файл шрифти, що постачаються з програмою та використовуються в слайдах, щоб слайди виглядали однаково на комп&apos;ютері, де їх немає. Файл стає більшим. Шрифти, які є на кожному комп&apos;ютері, наприклад Calibri і Arial, ніколи не вставляються.</translation>
     </message>
     <message>
-        <location filename="../apps/deck/app/deckwindow_email.cpp" line="+67"/>
+        <location filename="../apps/deck/app/deckwindow_email.cpp" line="+66"/>
         <location line="+1"/>
         <location line="+3"/>
-        <location line="+25"/>
+        <location line="+29"/>
         <source>Email</source>
         <translation type="unfinished">Електронна пошта</translation>
     </message>
     <message>
-        <location line="-25"/>
+        <location line="-29"/>
         <source>%1 couldn&apos;t make the message.
 %2</source>
         <translation type="unfinished">%1 не вдалося створити повідомлення.
 %2</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+11"/>
         <source>The presentation &quot;%1&quot; is attached.</source>
         <translation type="unfinished">Презентацію «%1» додано як вкладення.</translation>
     </message>
@@ -41430,7 +41441,12 @@ The file can&apos;t be read.</source>
         <translation type="unfinished">Збережено %1. Відкрийте його у своїй програмі електронної пошти, додайте адресата й надішліть.</translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+7"/>
+        <source>The presentation keeps its macros. It is attached as &quot;%1&quot;.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
         <source>Make an Email</source>
         <translation type="unfinished">Створити лист</translation>
     </message>
@@ -41855,7 +41871,7 @@ The file can&apos;t be read.</source>
         <translation type="unfinished">Зворотний зв&apos;язок</translation>
     </message>
     <message>
-        <location filename="../apps/deck/app/deckwindow_info.cpp" line="-478"/>
+        <location filename="../apps/deck/app/deckwindow_info.cpp" line="-489"/>
         <source>Left out of %1, as this kind of file can&apos;t hold it:
 %2</source>
         <translation type="unfinished">Пропущено у %1, оскільки цей тип файлів не може його зберегти:
@@ -42133,7 +42149,7 @@ The file can&apos;t be read.</source>
         <translation type="unfinished">Версію не можна порівняти.</translation>
     </message>
     <message>
-        <location line="+34"/>
+        <location line="+45"/>
         <source>OpenDocument presentation (.odp)</source>
         <translation type="unfinished">Презентація OpenDocument (.odp)</translation>
     </message>
@@ -43986,7 +44002,7 @@ The file can&apos;t be read.</source>
         <translation type="unfinished">Зверху праворуч</translation>
     </message>
     <message>
-        <location filename="../apps/deck/app/deckwindow_info.cpp" line="-380"/>
+        <location filename="../apps/deck/app/deckwindow_info.cpp" line="-391"/>
         <location filename="../apps/deck/app/deckwindow_show.cpp" line="+10"/>
         <source>Objects</source>
         <translation type="unfinished">Об&apos;єкти</translation>
@@ -44752,16 +44768,11 @@ The file can&apos;t be read.</source>
         <translation type="unfinished">Немає презентації для пакування.</translation>
     </message>
     <message>
-        <location line="+18"/>
+        <location line="+20"/>
         <source>Left out of the presentation, as this kind of file can&apos;t hold it:
 %1</source>
         <translation type="unfinished">Пропущено в презентації, оскільки цей тип файлів не може її зберегти:
 %1</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>The macros in this presentation aren&apos;t saved, because a .pptx file can&apos;t hold them.</source>
-        <translation type="unfinished">Макроси в цій презентації не збережено, оскільки формат .pptx не може їх зберігати.</translation>
     </message>
     <message>
         <location filename="../apps/deck/app/deckwindow_objects.cpp" line="+59"/>
@@ -67389,13 +67400,13 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
         <location line="+5"/>
         <location line="+137"/>
         <location line="+52"/>
-        <location line="+448"/>
+        <location line="+449"/>
         <location filename="../apps/write/core/designops.cpp" line="+27"/>
         <source>Open</source>
         <translation type="unfinished">Відкрити</translation>
     </message>
     <message>
-        <location line="-636"/>
+        <location line="-637"/>
         <source>Close</source>
         <translation type="unfinished">Закрити</translation>
     </message>
@@ -67436,7 +67447,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
     </message>
     <message>
         <location line="+1"/>
-        <location filename="../apps/write/app/writewindow_output.cpp" line="+911"/>
+        <location filename="../apps/write/app/writewindow_output.cpp" line="+932"/>
         <source>Shrink by One Page</source>
         <translation type="unfinished">Зменшити на одну сторінку</translation>
     </message>
@@ -67631,8 +67642,8 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
     <message>
         <location line="-3"/>
         <location line="+123"/>
-        <location filename="../apps/write/app/writewindow_output.cpp" line="-302"/>
-        <location line="+526"/>
+        <location filename="../apps/write/app/writewindow_output.cpp" line="-317"/>
+        <location line="+541"/>
         <source>%1 couldn&apos;t save &quot;%2&quot;.
 %3%4</source>
         <translation type="unfinished">%1 не вдалося зберегти «%2».
@@ -67677,9 +67688,9 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
     </message>
     <message>
         <location line="+9"/>
-        <location filename="../apps/write/app/writewindow_output.cpp" line="-507"/>
+        <location filename="../apps/write/app/writewindow_output.cpp" line="-522"/>
         <location line="+3"/>
-        <location line="+231"/>
+        <location line="+246"/>
         <location line="+7"/>
         <source>Save as Plain Text</source>
         <translation type="unfinished">Зберегти як звичайний текст</translation>
@@ -67698,7 +67709,7 @@ The password couldn&apos;t be put on the file.</source>
     </message>
     <message>
         <location line="+25"/>
-        <location filename="../apps/write/app/writewindow_output.cpp" line="-238"/>
+        <location filename="../apps/write/app/writewindow_output.cpp" line="-253"/>
         <source>Some characters couldn&apos;t be saved in this encoding (%1 in all). They were saved as question marks.</source>
         <translation type="unfinished">Деякі символи не вдалося зберегти в цьому кодуванні (усього: %1). Їх збережено як знаки питання.</translation>
     </message>
@@ -67733,9 +67744,9 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="+9"/>
         <location filename="../apps/write/app/writewindow_versions.cpp" line="+41"/>
-        <location line="+6"/>
+        <location line="+7"/>
         <location line="+8"/>
-        <location line="+16"/>
+        <location line="+27"/>
         <location line="+35"/>
         <source>Version History</source>
         <translation type="unfinished">Історія версій</translation>
@@ -67747,7 +67758,7 @@ The password couldn&apos;t be put on the file.</source>
     </message>
     <message>
         <location line="+8"/>
-        <location filename="../apps/write/app/writewindow_output.cpp" line="+508"/>
+        <location filename="../apps/write/app/writewindow_output.cpp" line="+523"/>
         <source>Saved %1</source>
         <translation type="unfinished">Збережено %1</translation>
     </message>
@@ -67763,7 +67774,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Цей документ захищено паролем, тому його копію для відновлення не зберігається. Збережіть його, щоб не втратити роботу.</translation>
     </message>
     <message>
-        <location line="+47"/>
+        <location line="+48"/>
         <location line="+4"/>
         <location line="+40"/>
         <source>Recover Unsaved Work</source>
@@ -67986,7 +67997,7 @@ The password couldn&apos;t be put on the file.</source>
     </message>
     <message>
         <location line="+30"/>
-        <location filename="../apps/write/app/writewindow_output.cpp" line="-412"/>
+        <location filename="../apps/write/app/writewindow_output.cpp" line="-427"/>
         <source>Author</source>
         <translation>Автор</translation>
     </message>
@@ -69371,19 +69382,19 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Закрити режим структури</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writewindow_output.cpp" line="-411"/>
+        <location filename="../apps/write/app/writewindow_output.cpp" line="-416"/>
         <source>PDF (*.pdf)</source>
         <translation type="unfinished">PDF (*.pdf)</translation>
     </message>
     <message>
         <location line="+17"/>
         <location line="+32"/>
-        <location line="+230"/>
+        <location line="+235"/>
         <source>The pages can&apos;t be made.</source>
         <translation type="unfinished">Не вдалося створити сторінки.</translation>
     </message>
     <message>
-        <location line="-159"/>
+        <location line="-164"/>
         <location line="+64"/>
         <location line="+14"/>
         <location line="+21"/>
@@ -69492,7 +69503,7 @@ The password couldn&apos;t be put on the file.</source>
     </message>
     <message>
         <location line="+35"/>
-        <location line="+96"/>
+        <location line="+101"/>
         <location line="+20"/>
         <location line="+54"/>
         <source>%1 couldn&apos;t export &quot;%2&quot;.
@@ -69501,15 +69512,15 @@ The password couldn&apos;t be put on the file.</source>
 %3%4</translation>
     </message>
     <message>
-        <location line="-167"/>
-        <location line="+97"/>
+        <location line="-172"/>
+        <location line="+102"/>
         <location line="+19"/>
         <location line="+54"/>
         <source>Exported %1</source>
         <translation type="unfinished">Експортовано %1</translation>
     </message>
     <message>
-        <location line="-170"/>
+        <location line="-175"/>
         <source>(not tagged for screen readers: %1)</source>
         <translation type="unfinished">(без тегів для програм читання з екрана: %1)</translation>
     </message>
@@ -69519,8 +69530,8 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Документ «%1» додано як вкладення.</translation>
     </message>
     <message>
-        <location line="+9"/>
-        <location line="+35"/>
+        <location line="+11"/>
+        <location line="+38"/>
         <location line="+13"/>
         <location line="+3"/>
         <source>Email</source>
@@ -69623,7 +69634,12 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Електронна книга (*.epub)</translation>
     </message>
     <message>
-        <location line="+12"/>
+        <location line="+10"/>
+        <source>The document keeps its macros. It is attached as &quot;%1&quot;.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
         <source>Make an Email</source>
         <translation type="unfinished">Створити електронний лист</translation>
     </message>
@@ -69653,7 +69669,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation>Вставити в повідомлення</translation>
     </message>
     <message>
-        <location line="+46"/>
+        <location line="+55"/>
         <source>Encoding</source>
         <translation>Кодування</translation>
     </message>
@@ -69663,12 +69679,12 @@ The password couldn&apos;t be put on the file.</source>
         <translation>Кодування тексту</translation>
     </message>
     <message>
-        <location line="-323"/>
+        <location line="-343"/>
         <source>Makes a PDF/A-1b file: every font is in the file, so it looks the same in years.</source>
         <translation type="unfinished">Створює файл PDF/A-1b: усі шрифти вбудовано у файл, тож він виглядатиме однаково через роки.</translation>
     </message>
     <message>
-        <location line="+326"/>
+        <location line="+346"/>
         <source>Unicode (UTF-8)</source>
         <translation type="unfinished">Unicode (UTF-8)</translation>
     </message>
@@ -70117,7 +70133,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Перевірка пароля…</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writewindow_output.cpp" line="-460"/>
+        <location filename="../apps/write/app/writewindow_output.cpp" line="-475"/>
         <location filename="../apps/write/app/writewindow_protect.cpp" line="+0"/>
         <location line="+56"/>
         <source>Cancel</source>
@@ -72401,12 +72417,12 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Вирівнювання комірки</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writewindow_versions.cpp" line="-65"/>
+        <location filename="../apps/write/app/writewindow_versions.cpp" line="-77"/>
         <source>Save the document first. A version is kept for a file, under the file&apos;s name.</source>
         <translation type="unfinished">Спочатку збережіть документ. Версія зберігається для файлу під його назвою.</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+7"/>
         <location line="+8"/>
         <source>The version couldn&apos;t be kept.
 %1</source>
@@ -72424,7 +72440,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Збережено версію файлу %1.</translation>
     </message>
     <message>
-        <location line="+13"/>
+        <location line="+24"/>
         <source>That version can&apos;t be opened.
 %1</source>
         <translation type="unfinished">Цю версію не можна відкрити.
@@ -72837,7 +72853,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Властивості…</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writewindow_packandgo.cpp" line="+18"/>
+        <location filename="../apps/write/app/writewindow_packandgo.cpp" line="+19"/>
         <source>The document couldn&apos;t be saved for Pack and Go.</source>
         <translation type="unfinished">Документ не вдалося зберегти для функції «Упакувати й перемістити».</translation>
     </message>
