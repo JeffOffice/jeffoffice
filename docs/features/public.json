@@ -7016,7 +7016,7 @@
       },
       {
        "status": "partly",
-       "text": "22891dd828a0adad3818639eb2ae0551c31f7ca3d9e72ace7f1c5155b7c1bb8b"
+       "text": "b4412ee78e9a3081ff7d90487cff68b09536192eac5c581a91feecfc02b2a71e"
       },
       {
        "hide_soon": true,
@@ -10719,18 +10719,6 @@
     "en": "",
     "es": "",
     "fr": ""
-   }
-  },
-  "22891dd828a0adad3818639eb2ae0551c31f7ca3d9e72ace7f1c5155b7c1bb8b": {
-   "drop": false,
-   "en": "Make envelopes with delivery and return addresses, ten common sizes named by width and height, and print or add to the document as its own first-page section.",
-   "es": "Cree sobres con direcciones de destinatario y remitente, diez tamaños comunes indicados por ancho y alto, e imprima o agregue al documento como sección propia en la primera página.",
-   "fr": "Créez des enveloppes avec adresses du destinataire et de l’expéditeur, dix formats courants nommés par largeur et hauteur, et imprimez ou ajoutez au document en tant que section distincte en première page.",
-   "soon": {
-    "drop": false,
-    "en": "Envelope feed direction: choose",
-    "es": "Dirección de alimentación del sobre: elegir",
-    "fr": "Sens d’alimentation de l’enveloppe : choix"
    }
   },
   "22977c67cbb13a50451a61930567d2b9b31ceadda7690e77d0e6b4834398cde8": {
@@ -21627,6 +21615,18 @@
     "en": "",
     "es": "",
     "fr": ""
+   }
+  },
+  "b4412ee78e9a3081ff7d90487cff68b09536192eac5c581a91feecfc02b2a71e": {
+   "drop": false,
+   "en": "Create envelopes with delivery and return addresses, choose from ten common sizes named by width and height, and print the envelope or add it to the document as its own first-page section. Choose the feed in the box (short or long edge first, left, centered, or right in the tray, face up or down, and page turned clockwise or not) with a picture of it, kept for the next envelope. An envelope added to a document keeps its feed in `.docx` and `.odt` files.",
+   "es": "Cree sobres con direcciones de entrega y de remitente, elija entre diez tamaños comunes indicados por ancho y alto, e imprima el sobre o agréguelo al documento como una sección propia en la primera página. Elija la alimentación en el cuadro (borde corto o largo primero, a la izquierda, centrada o a la derecha en la bandeja, cara arriba o abajo, y página girada en sentido horario o no) con una imagen de ella, que se conserva para el siguiente sobre. Un sobre agregado a un documento conserva su alimentación en archivos `.docx` y `.odt`.",
+   "fr": "Créez des enveloppes avec adresses du destinataire et de l’expéditeur, choisissez parmi dix formats courants désignés par leur largeur et leur hauteur, puis imprimez l’enveloppe ou ajoutez-la au document comme section distincte en première page. Choisissez l’alimentation dans la boîte de dialogue (bord court ou long en premier, à gauche, centrée ou à droite dans le bac, face vers le haut ou le bas, page tournée dans le sens horaire ou non) avec une image correspondante, conservée pour l’enveloppe suivante. Une enveloppe ajoutée à un document conserve son alimentation dans les fichiers `.docx` et `.odt`.",
+   "soon": {
+    "drop": false,
+    "en": "Envelope feed saved in `.rtf` files",
+    "es": "Alimentación del sobre guardada en archivos `.rtf`",
+    "fr": "Alimentation de l’enveloppe enregistrée dans les fichiers `.rtf`"
    }
   },
   "b48b2d673c032db5b4a2790a9280bf220ce013eabc6298894450eaeca8dbd538": {
