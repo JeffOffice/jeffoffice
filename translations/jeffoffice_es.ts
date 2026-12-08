@@ -18233,12 +18233,12 @@ Open it in your email program, add recipients and send.</source>
     <message>
         <location filename="../libs/office/sheet/odspivot.cpp" line="+813"/>
         <source>the setup of pivot tables that use grouping, calculated fields, or data from outside the workbook (their cells are kept as ordinary cells)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">la configuración de las tablas dinámicas que usan agrupación, campos calculados o datos externos al libro (sus celdas se conservan como celdas normales)</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>the names given to the values and items of pivot tables (the copy names them as it does by default)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">los nombres dados a los valores y elementos de las tablas dinámicas (la copia los nombra como lo hace por defecto)</translation>
     </message>
 </context>
 <context>
@@ -31895,7 +31895,7 @@ El archivo no existe.</translation>
     <message>
         <location line="+17"/>
         <source>This workbook was a .%1 file with macros in it. Its copy is a workbook with macros (.xlsm), because a copy in the .%1 form can&apos;t hold the macros here. The original .%1 file hasn&apos;t been changed.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Este libro era un archivo .%1 con macros. Su copia es un libro con macros (.xlsm), porque una copia en formato .%1 no puede contener las macros aquí. El archivo .%1 original no se ha modificado.</translation>
     </message>
     <message>
         <location line="+17"/>
@@ -36975,7 +36975,7 @@ No se puede leer el archivo.</translation>
     <message>
         <location line="+8"/>
         <source>The workbook keeps its macros. It is attached as &quot;%1&quot;.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">El libro conserva sus macros. Se adjunta como &quot;%1&quot;.</translation>
     </message>
     <message>
         <location line="+7"/>
@@ -41324,7 +41324,7 @@ No se puede leer el archivo.</translation>
     <message>
         <location line="+7"/>
         <source>The presentation keeps its macros. It is attached as &quot;%1&quot;.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">La presentación conserva sus macros. Se adjunta como &quot;%1&quot;.</translation>
     </message>
     <message>
         <location line="+7"/>
@@ -65376,7 +65376,7 @@ Su explorador web abrirá LibreTranslate, un servicio de traducción gratuito y 
     <message>
         <location line="+7"/>
         <source>Because of the sheet choices here (pages per sheet, scale to paper, turned, or a book fold), the envelope prints as it is laid out, not turned for the way it is fed.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Debido a las opciones de hoja de aquí (páginas por hoja, escalar al papel, girado o plegado de libro), el sobre se imprime tal como está diseñado, no girado según la forma en que se alimenta.</translation>
     </message>
     <message>
         <location line="+59"/>
@@ -66006,27 +66006,27 @@ Su explorador web abrirá LibreTranslate, un servicio de traducción gratuito y 
     <message>
         <location line="+17"/>
         <source>grouped shapes</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">formas agrupadas</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>linked text boxes</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">cuadros de texto vinculados</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>tables inside text boxes</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">tablas dentro de cuadros de texto</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>Only the first %1 text boxes were searched.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Solo se buscaron los primeros %1 cuadros de texto.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Text in %1 was not searched.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">No se buscó el texto en %1.</translation>
     </message>
     <message>
         <location line="+0"/>
@@ -66036,17 +66036,17 @@ Su explorador web abrirá LibreTranslate, un servicio de traducción gratuito y 
     <message>
         <location line="+0"/>
         <source>, and </source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">, y </translation>
     </message>
     <message>
         <location line="+172"/>
         <source>The words in this text box can be found but not replaced one at a time. Use Replace All.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Las palabras de este cuadro de texto se pueden buscar, pero no reemplazar una a una. Use la opción Reemplazar todo.</translation>
     </message>
     <message>
         <location line="+31"/>
         <source>This text box can&apos;t hold that many words.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Este cuadro de texto no admite tantas palabras.</translation>
     </message>
     <message>
         <location line="+294"/>
@@ -66106,27 +66106,27 @@ Su explorador web abrirá LibreTranslate, un servicio de traducción gratuito y 
     <message>
         <location line="-140"/>
         <source>Found in a text box in the footer of page %1.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Encontrado en un cuadro de texto del pie de página de la página %1.</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Found in a text box in the header of page %1.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Encontrado en un cuadro de texto del encabezado de la página %1.</translation>
     </message>
     <message>
         <location line="+14"/>
         <source>Found in a text box, which can&apos;t be edited here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Encontrado en un cuadro de texto, que no se puede editar aquí.</translation>
     </message>
     <message>
         <location line="+6"/>
         <source>Found in a text box.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Encontrado en un cuadro de texto.</translation>
     </message>
     <message>
         <location line="+72"/>
         <source>This file is open for reading only, so nothing was changed.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Este archivo está abierto solo para lectura, así que no se cambió nada.</translation>
     </message>
     <message>
         <location line="+253"/>
@@ -69405,7 +69405,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
     <message>
         <location line="+10"/>
         <source>The document keeps its macros. It is attached as &quot;%1&quot;.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">El documento conserva sus macros. Se adjunta como &quot;%1&quot;.</translation>
     </message>
     <message>
         <location line="+8"/>
@@ -83778,22 +83778,22 @@ No se pudo aplicar la contraseña al archivo.</translation>
     <message>
         <location filename="../libs/office/sheet/odspivot.cpp" line="-134"/>
         <source>the setup of pivot tables (the file has at least %1; %2their cells stay as ordinary cells)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">la configuración de las tablas dinámicas (el archivo tiene al menos %1; %2sus celdas se mantienen como celdas normales)</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>the setup of the pivot table in the file (%1its cells stay as ordinary cells)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">la configuración de la tabla dinámica del archivo (%1sus celdas se mantienen como celdas normales)</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>the setup of all %1 pivot tables in the file (%2their cells stay as ordinary cells)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">la configuración de las %1 tablas dinámicas del archivo (%2sus celdas se mantienen como celdas normales)</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>the setup of %1 of the %2 pivot tables in the file (%3their cells stay as ordinary cells)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">la configuración de %1 de las %2 tablas dinámicas del archivo (%3sus celdas se mantienen como celdas normales)</translation>
     </message>
 </context>
 <context>
@@ -83801,13 +83801,13 @@ No se pudo aplicar la contraseña al archivo.</translation>
     <message>
         <location line="-602"/>
         <source>a setup nested deeper than any real one</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">una configuración anidada más profunda que cualquiera real</translation>
     </message>
     <message>
         <location line="+15"/>
         <location line="+551"/>
         <source>a place that can&apos;t be read</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">una ubicación que no se puede leer</translation>
     </message>
     <message>
         <location line="-549"/>
@@ -83815,69 +83815,69 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <location line="+34"/>
         <location line="+50"/>
         <source>data that can&apos;t be read</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">datos que no se pueden leer</translation>
     </message>
     <message>
         <location line="-342"/>
         <source>a filter on the data</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">un filtro sobre los datos</translation>
     </message>
     <message>
         <location line="+3"/>
         <location line="+51"/>
         <source>data from outside the workbook</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">datos externos al libro</translation>
     </message>
     <message>
         <location line="-48"/>
         <location line="+411"/>
         <source>more fields than are kept</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">más campos de los que se conservan</translation>
     </message>
     <message>
         <location line="-386"/>
         <source>more members than are kept</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">más miembros de los que se conservan</translation>
     </message>
     <message>
         <location line="+10"/>
         <source>the top or bottom items</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">los elementos superiores o inferiores</translation>
     </message>
     <message>
         <location line="+9"/>
         <source>grouping</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">agrupación</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>a setup that can&apos;t be read</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">una configuración que no se puede leer</translation>
     </message>
     <message>
         <location line="+52"/>
         <source>a setup bigger than any real one</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">una configuración mayor que cualquiera real</translation>
     </message>
     <message>
         <location line="+147"/>
         <source>more tables than are kept</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">más tablas de las que se conservan</translation>
     </message>
     <message>
         <location line="+11"/>
         <source>a place on its own data</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">una ubicación en sus propios datos</translation>
     </message>
     <message>
         <location line="+8"/>
         <source>a place on the data of another table</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">una ubicación en los datos de otra tabla</translation>
     </message>
     <message>
         <location line="+13"/>
         <source>too much data</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">demasiados datos</translation>
     </message>
     <message>
         <location line="+82"/>
@@ -83885,43 +83885,43 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <location line="+35"/>
         <location line="+61"/>
         <source>a setup that can&apos;t be held</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">una configuración que no se puede guardar</translation>
     </message>
     <message>
         <location line="-138"/>
         <source>a field that is not in the data</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">un campo que no está en los datos</translation>
     </message>
     <message>
         <location line="+8"/>
         <source>values shown against other items</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">valores mostrados junto a otros elementos</translation>
     </message>
     <message>
         <location line="+25"/>
         <source>a field used twice</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">un campo usado dos veces</translation>
     </message>
     <message>
         <location line="+65"/>
         <location line="+13"/>
         <source>a filter this program can&apos;t match to the items</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">un filtro que este programa no puede asociar a los elementos</translation>
     </message>
     <message>
         <location line="+13"/>
         <source>a sort this program can&apos;t hold</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">una ordenación que este programa no puede conservar</translation>
     </message>
     <message>
         <location line="+47"/>
         <source>because of %1</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">debido a %1</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>because of %1 and other things</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">debido a %1 y otras causas</translation>
     </message>
 </context>
 <context>
@@ -91602,7 +91602,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
     <message>
         <location line="+1"/>
         <source>how an envelope goes into the printer (the page stays as it is laid)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">cómo se introduce un sobre en la impresora (la página se mantiene tal como está diseñada)</translation>
     </message>
     <message>
         <location line="+5"/>

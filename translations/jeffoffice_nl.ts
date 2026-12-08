@@ -18233,12 +18233,12 @@ Open het bestand in uw e-mailprogramma, voeg geadresseerden toe en verzend het.<
     <message>
         <location filename="../libs/office/sheet/odspivot.cpp" line="+813"/>
         <source>the setup of pivot tables that use grouping, calculated fields, or data from outside the workbook (their cells are kept as ordinary cells)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">de instelling van draaitabellen die groepering, berekende velden of gegevens van buiten de werkmap gebruiken (hun cellen blijven als gewone cellen bewaard)</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>the names given to the values and items of pivot tables (the copy names them as it does by default)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">de namen die aan de waarden en items van draaitabellen zijn gegeven (de kopie noemt ze zoals standaard het geval is)</translation>
     </message>
 </context>
 <context>
@@ -31895,7 +31895,7 @@ Het bestand bestaat niet.</translation>
     <message>
         <location line="+17"/>
         <source>This workbook was a .%1 file with macros in it. Its copy is a workbook with macros (.xlsm), because a copy in the .%1 form can&apos;t hold the macros here. The original .%1 file hasn&apos;t been changed.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Deze werkmap was een .%1-bestand met macro&apos;s erin. De kopie is een werkmap met macro&apos;s (.xlsm), omdat een kopie in de .%1-vorm hier de macro&apos;s niet kan bevatten. Het oorspronkelijke .%1-bestand is niet gewijzigd.</translation>
     </message>
     <message>
         <location line="+17"/>
@@ -36975,7 +36975,7 @@ Het bestand kan niet worden gelezen.</translation>
     <message>
         <location line="+8"/>
         <source>The workbook keeps its macros. It is attached as &quot;%1&quot;.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">De werkmap behoudt zijn macro&apos;s. Hij is als &quot;%1&quot; bijgevoegd.</translation>
     </message>
     <message>
         <location line="+7"/>
@@ -41324,7 +41324,7 @@ Het bestand kan niet worden gelezen.</translation>
     <message>
         <location line="+7"/>
         <source>The presentation keeps its macros. It is attached as &quot;%1&quot;.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">De presentatie behoudt zijn macro&apos;s. Ze is als &quot;%1&quot; bijgevoegd.</translation>
     </message>
     <message>
         <location line="+7"/>
@@ -65376,7 +65376,7 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
     <message>
         <location line="+7"/>
         <source>Because of the sheet choices here (pages per sheet, scale to paper, turned, or a book fold), the envelope prints as it is laid out, not turned for the way it is fed.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Door de vellenopties hier (pagina&apos;s per vel, schalen naar papier, gedraaid of een boekvouw) wordt de envelop afgedrukt zoals hij is opgemaakt, niet gedraaid voor de manier waarop hij wordt ingevoerd.</translation>
     </message>
     <message>
         <location line="+59"/>
@@ -66006,27 +66006,27 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
     <message>
         <location line="+17"/>
         <source>grouped shapes</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">gegroepeerde vormen</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>linked text boxes</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">gekoppelde tekstvakken</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>tables inside text boxes</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">tabellen in tekstvakken</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>Only the first %1 text boxes were searched.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Alleen de eerste %1 tekstvakken zijn doorzocht.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Text in %1 was not searched.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Tekst in %1 is niet doorzocht.</translation>
     </message>
     <message>
         <location line="+0"/>
@@ -66036,17 +66036,17 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
     <message>
         <location line="+0"/>
         <source>, and </source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">, en </translation>
     </message>
     <message>
         <location line="+172"/>
         <source>The words in this text box can be found but not replaced one at a time. Use Replace All.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">De woorden in dit tekstvak kunnen worden gevonden maar niet één voor één worden vervangen. Gebruik Alles vervangen.</translation>
     </message>
     <message>
         <location line="+31"/>
         <source>This text box can&apos;t hold that many words.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Dit tekstvak kan zoveel woorden niet bevatten.</translation>
     </message>
     <message>
         <location line="+294"/>
@@ -66106,27 +66106,27 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
     <message>
         <location line="-140"/>
         <source>Found in a text box in the footer of page %1.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Gevonden in een tekstvak in de voettekst van pagina %1.</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Found in a text box in the header of page %1.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Gevonden in een tekstvak in de koptekst van pagina %1.</translation>
     </message>
     <message>
         <location line="+14"/>
         <source>Found in a text box, which can&apos;t be edited here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Gevonden in een tekstvak, dat hier niet kan worden bewerkt.</translation>
     </message>
     <message>
         <location line="+6"/>
         <source>Found in a text box.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Gevonden in een tekstvak.</translation>
     </message>
     <message>
         <location line="+72"/>
         <source>This file is open for reading only, so nothing was changed.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Dit bestand is alleen geopend om te lezen, dus er is niets gewijzigd.</translation>
     </message>
     <message>
         <location line="+253"/>
@@ -69405,7 +69405,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
     <message>
         <location line="+10"/>
         <source>The document keeps its macros. It is attached as &quot;%1&quot;.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Het document behoudt zijn macro&apos;s. Het is als &quot;%1&quot; bijgevoegd.</translation>
     </message>
     <message>
         <location line="+8"/>
@@ -83778,22 +83778,22 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
     <message>
         <location filename="../libs/office/sheet/odspivot.cpp" line="-134"/>
         <source>the setup of pivot tables (the file has at least %1; %2their cells stay as ordinary cells)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">de instelling van draaitabellen (het bestand heeft minstens %1; %2hun cellen blijven als gewone cellen bewaard)</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>the setup of the pivot table in the file (%1its cells stay as ordinary cells)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">de instelling van de draaitabel in het bestand (%1zijn cellen blijven als gewone cellen bewaard)</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>the setup of all %1 pivot tables in the file (%2their cells stay as ordinary cells)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">de instelling van alle %1 draaitabellen in het bestand (%2hun cellen blijven als gewone cellen bewaard)</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>the setup of %1 of the %2 pivot tables in the file (%3their cells stay as ordinary cells)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">de instelling van %1 van de %2 draaitabellen in het bestand (%3hun cellen blijven als gewone cellen bewaard)</translation>
     </message>
 </context>
 <context>
@@ -83801,13 +83801,13 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
     <message>
         <location line="-602"/>
         <source>a setup nested deeper than any real one</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">een instelling die dieper is genest dan welke echte instelling ook</translation>
     </message>
     <message>
         <location line="+15"/>
         <location line="+551"/>
         <source>a place that can&apos;t be read</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">een plaats die niet kan worden gelezen</translation>
     </message>
     <message>
         <location line="-549"/>
@@ -83815,69 +83815,69 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <location line="+34"/>
         <location line="+50"/>
         <source>data that can&apos;t be read</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">gegevens die niet kunnen worden gelezen</translation>
     </message>
     <message>
         <location line="-342"/>
         <source>a filter on the data</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">een filter op de gegevens</translation>
     </message>
     <message>
         <location line="+3"/>
         <location line="+51"/>
         <source>data from outside the workbook</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">gegevens van buiten de werkmap</translation>
     </message>
     <message>
         <location line="-48"/>
         <location line="+411"/>
         <source>more fields than are kept</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">meer velden dan er bewaard blijven</translation>
     </message>
     <message>
         <location line="-386"/>
         <source>more members than are kept</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">meer leden dan er bewaard blijven</translation>
     </message>
     <message>
         <location line="+10"/>
         <source>the top or bottom items</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">de bovenste of onderste items</translation>
     </message>
     <message>
         <location line="+9"/>
         <source>grouping</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">groepering</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>a setup that can&apos;t be read</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">een instelling die niet kan worden gelezen</translation>
     </message>
     <message>
         <location line="+52"/>
         <source>a setup bigger than any real one</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">een instelling die groter is dan welke echte instelling ook</translation>
     </message>
     <message>
         <location line="+147"/>
         <source>more tables than are kept</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">meer tabellen dan er bewaard blijven</translation>
     </message>
     <message>
         <location line="+11"/>
         <source>a place on its own data</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">een plaats op de eigen gegevens</translation>
     </message>
     <message>
         <location line="+8"/>
         <source>a place on the data of another table</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">een plaats op de gegevens van een andere tabel</translation>
     </message>
     <message>
         <location line="+13"/>
         <source>too much data</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">te veel gegevens</translation>
     </message>
     <message>
         <location line="+82"/>
@@ -83885,43 +83885,43 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <location line="+35"/>
         <location line="+61"/>
         <source>a setup that can&apos;t be held</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">een instelling die niet kan worden bewaard</translation>
     </message>
     <message>
         <location line="-138"/>
         <source>a field that is not in the data</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">een veld dat niet in de gegevens staat</translation>
     </message>
     <message>
         <location line="+8"/>
         <source>values shown against other items</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">waarden die naast andere items worden getoond</translation>
     </message>
     <message>
         <location line="+25"/>
         <source>a field used twice</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">een veld dat twee keer is gebruikt</translation>
     </message>
     <message>
         <location line="+65"/>
         <location line="+13"/>
         <source>a filter this program can&apos;t match to the items</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">een filter dat dit programma niet aan de items kan koppelen</translation>
     </message>
     <message>
         <location line="+13"/>
         <source>a sort this program can&apos;t hold</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">een sortering die dit programma niet kan bewaren</translation>
     </message>
     <message>
         <location line="+47"/>
         <source>because of %1</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">vanwege %1</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>because of %1 and other things</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">vanwege %1 en andere zaken</translation>
     </message>
 </context>
 <context>
@@ -91602,7 +91602,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
     <message>
         <location line="+1"/>
         <source>how an envelope goes into the printer (the page stays as it is laid)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">hoe een envelop in de printer gaat (de pagina blijft zoals hij is opgemaakt)</translation>
     </message>
     <message>
         <location line="+5"/>

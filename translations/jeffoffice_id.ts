@@ -18195,12 +18195,12 @@ Buka di program email Anda, tambahkan penerima, lalu kirim.</translation>
     <message>
         <location filename="../libs/office/sheet/odspivot.cpp" line="+813"/>
         <source>the setup of pivot tables that use grouping, calculated fields, or data from outside the workbook (their cells are kept as ordinary cells)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">pengaturan tabel pivot yang menggunakan pengelompokan, bidang terhitung, atau data dari luar buku kerja (sel-selnya disimpan sebagai sel biasa)</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>the names given to the values and items of pivot tables (the copy names them as it does by default)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">nama yang diberikan pada nilai dan item tabel pivot (salinan memberi nama seperti biasanya secara default)</translation>
     </message>
 </context>
 <context>
@@ -30862,7 +30862,7 @@ Berkas ini dilindungi kata sandi. Kata sandi:</translation>
     <message>
         <location line="+17"/>
         <source>This workbook was a .%1 file with macros in it. Its copy is a workbook with macros (.xlsm), because a copy in the .%1 form can&apos;t hold the macros here. The original .%1 file hasn&apos;t been changed.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Buku kerja ini berupa berkas .%1 yang berisi makro. Salinannya berupa buku kerja dengan makro (.xlsm), karena salinan dalam format .%1 tidak dapat menyimpan makro di sini. Berkas .%1 asli tidak diubah.</translation>
     </message>
     <message>
         <location line="+17"/>
@@ -36909,7 +36909,7 @@ Berkas tidak dapat dibaca.</translation>
     <message>
         <location line="+8"/>
         <source>The workbook keeps its macros. It is attached as &quot;%1&quot;.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Buku kerja tetap menyimpan makronya. Buku kerja dilampirkan sebagai &quot;%1&quot;.</translation>
     </message>
     <message>
         <location line="+7"/>
@@ -41256,7 +41256,7 @@ Berkas tidak dapat dibaca.</translation>
     <message>
         <location line="+7"/>
         <source>The presentation keeps its macros. It is attached as &quot;%1&quot;.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Presentasi tetap menyimpan makronya. Presentasi dilampirkan sebagai &quot;%1&quot;.</translation>
     </message>
     <message>
         <location line="+7"/>
@@ -65281,7 +65281,7 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
     <message>
         <location line="+7"/>
         <source>Because of the sheet choices here (pages per sheet, scale to paper, turned, or a book fold), the envelope prints as it is laid out, not turned for the way it is fed.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Karena pilihan lembar di sini (halaman per lembar, skala ke kertas, diputar, atau lipatan buklet), amplop dicetak sesuai tata letaknya, tidak diputar sesuai cara pengumpanannya.</translation>
     </message>
     <message>
         <location line="+59"/>
@@ -65911,27 +65911,27 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
     <message>
         <location line="+17"/>
         <source>grouped shapes</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">bentuk yang dikelompokkan</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>linked text boxes</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">kotak teks tertaut</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>tables inside text boxes</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">tabel di dalam kotak teks</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>Only the first %1 text boxes were searched.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Hanya %1 kotak teks pertama yang dicari.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Text in %1 was not searched.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Teks di %1 tidak dicari.</translation>
     </message>
     <message>
         <location line="+0"/>
@@ -65941,17 +65941,17 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
     <message>
         <location line="+0"/>
         <source>, and </source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">, dan </translation>
     </message>
     <message>
         <location line="+172"/>
         <source>The words in this text box can be found but not replaced one at a time. Use Replace All.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Kata-kata di kotak teks ini dapat ditemukan tetapi tidak dapat diganti satu per satu. Gunakan Ganti Semua.</translation>
     </message>
     <message>
         <location line="+31"/>
         <source>This text box can&apos;t hold that many words.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Kotak teks ini tidak dapat menampung kata sebanyak itu.</translation>
     </message>
     <message>
         <location line="+294"/>
@@ -66011,27 +66011,27 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
     <message>
         <location line="-140"/>
         <source>Found in a text box in the footer of page %1.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ditemukan di kotak teks pada footer halaman %1.</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Found in a text box in the header of page %1.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ditemukan di kotak teks pada header halaman %1.</translation>
     </message>
     <message>
         <location line="+14"/>
         <source>Found in a text box, which can&apos;t be edited here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ditemukan di kotak teks, yang tidak dapat diedit di sini.</translation>
     </message>
     <message>
         <location line="+6"/>
         <source>Found in a text box.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ditemukan di kotak teks.</translation>
     </message>
     <message>
         <location line="+72"/>
         <source>This file is open for reading only, so nothing was changed.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Berkas ini dibuka hanya untuk dibaca, jadi tidak ada yang diubah.</translation>
     </message>
     <message>
         <location line="+253"/>
@@ -69304,7 +69304,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     <message>
         <location line="+10"/>
         <source>The document keeps its macros. It is attached as &quot;%1&quot;.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Dokumen tetap menyimpan makronya. Dokumen dilampirkan sebagai &quot;%1&quot;.</translation>
     </message>
     <message>
         <location line="+8"/>
@@ -83645,22 +83645,22 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     <message>
         <location filename="../libs/office/sheet/odspivot.cpp" line="-134"/>
         <source>the setup of pivot tables (the file has at least %1; %2their cells stay as ordinary cells)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">pengaturan tabel pivot (berkas memiliki setidaknya %1; %2sel-selnya tetap sebagai sel biasa)</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>the setup of the pivot table in the file (%1its cells stay as ordinary cells)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">pengaturan tabel pivot dalam berkas (%1sel-selnya tetap sebagai sel biasa)</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>the setup of all %1 pivot tables in the file (%2their cells stay as ordinary cells)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">pengaturan semua %1 tabel pivot dalam berkas (%2sel-selnya tetap sebagai sel biasa)</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>the setup of %1 of the %2 pivot tables in the file (%3their cells stay as ordinary cells)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">pengaturan %1 dari %2 tabel pivot dalam berkas (%3sel-selnya tetap sebagai sel biasa)</translation>
     </message>
 </context>
 <context>
@@ -83668,13 +83668,13 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     <message>
         <location line="-602"/>
         <source>a setup nested deeper than any real one</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">pengaturan yang tersarang lebih dalam dari pengaturan mana pun yang nyata</translation>
     </message>
     <message>
         <location line="+15"/>
         <location line="+551"/>
         <source>a place that can&apos;t be read</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">lokasi yang tidak dapat dibaca</translation>
     </message>
     <message>
         <location line="-549"/>
@@ -83682,69 +83682,69 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <location line="+34"/>
         <location line="+50"/>
         <source>data that can&apos;t be read</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">data yang tidak dapat dibaca</translation>
     </message>
     <message>
         <location line="-342"/>
         <source>a filter on the data</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">filter pada data</translation>
     </message>
     <message>
         <location line="+3"/>
         <location line="+51"/>
         <source>data from outside the workbook</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">data dari luar buku kerja</translation>
     </message>
     <message>
         <location line="-48"/>
         <location line="+411"/>
         <source>more fields than are kept</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">lebih banyak bidang daripada yang disimpan</translation>
     </message>
     <message>
         <location line="-386"/>
         <source>more members than are kept</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">lebih banyak anggota daripada yang disimpan</translation>
     </message>
     <message>
         <location line="+10"/>
         <source>the top or bottom items</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">item teratas atau terbawah</translation>
     </message>
     <message>
         <location line="+9"/>
         <source>grouping</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">pengelompokan</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>a setup that can&apos;t be read</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">pengaturan yang tidak dapat dibaca</translation>
     </message>
     <message>
         <location line="+52"/>
         <source>a setup bigger than any real one</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">pengaturan yang lebih besar dari pengaturan mana pun yang nyata</translation>
     </message>
     <message>
         <location line="+147"/>
         <source>more tables than are kept</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">lebih banyak tabel daripada yang disimpan</translation>
     </message>
     <message>
         <location line="+11"/>
         <source>a place on its own data</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">lokasi pada datanya sendiri</translation>
     </message>
     <message>
         <location line="+8"/>
         <source>a place on the data of another table</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">lokasi pada data tabel lain</translation>
     </message>
     <message>
         <location line="+13"/>
         <source>too much data</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">data terlalu banyak</translation>
     </message>
     <message>
         <location line="+82"/>
@@ -83752,43 +83752,43 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <location line="+35"/>
         <location line="+61"/>
         <source>a setup that can&apos;t be held</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">pengaturan yang tidak dapat disimpan</translation>
     </message>
     <message>
         <location line="-138"/>
         <source>a field that is not in the data</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">bidang yang tidak ada dalam data</translation>
     </message>
     <message>
         <location line="+8"/>
         <source>values shown against other items</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">nilai yang ditampilkan terhadap item lain</translation>
     </message>
     <message>
         <location line="+25"/>
         <source>a field used twice</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">bidang yang digunakan dua kali</translation>
     </message>
     <message>
         <location line="+65"/>
         <location line="+13"/>
         <source>a filter this program can&apos;t match to the items</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">filter yang tidak dapat dicocokkan program ini dengan item</translation>
     </message>
     <message>
         <location line="+13"/>
         <source>a sort this program can&apos;t hold</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">pengurutan yang tidak dapat disimpan program ini</translation>
     </message>
     <message>
         <location line="+47"/>
         <source>because of %1</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">karena %1</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>because of %1 and other things</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">karena %1 dan hal lainnya</translation>
     </message>
 </context>
 <context>
@@ -91457,7 +91457,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     <message>
         <location line="+1"/>
         <source>how an envelope goes into the printer (the page stays as it is laid)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">cara amplop masuk ke printer (halaman tetap sesuai tata letaknya)</translation>
     </message>
     <message>
         <location line="+5"/>

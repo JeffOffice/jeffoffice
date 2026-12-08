@@ -18271,12 +18271,12 @@ Open it in your email program, add recipients and send.</source>
     <message>
         <location filename="../libs/office/sheet/odspivot.cpp" line="+813"/>
         <source>the setup of pivot tables that use grouping, calculated fields, or data from outside the workbook (their cells are kept as ordinary cells)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">настройка сводных таблиц с группировкой, вычисляемыми полями или данными из внешней книги (их ячейки сохраняются как обычные ячейки)</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>the names given to the values and items of pivot tables (the copy names them as it does by default)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">имена, присвоенные значениям и элементам сводных таблиц (копия называет их по умолчанию)</translation>
     </message>
 </context>
 <context>
@@ -30972,7 +30972,7 @@ This file is protected with a password. Password:</source>
     <message>
         <location line="+17"/>
         <source>This workbook was a .%1 file with macros in it. Its copy is a workbook with macros (.xlsm), because a copy in the .%1 form can&apos;t hold the macros here. The original .%1 file hasn&apos;t been changed.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Эта книга была файлом .%1 с макросами. Её копия — книга с макросами (.xlsm), так как копия в формате .%1 не может хранить макросы. Исходный файл .%1 не изменён.</translation>
     </message>
     <message>
         <location line="+17"/>
@@ -37041,7 +37041,7 @@ The file can&apos;t be read.</source>
     <message>
         <location line="+8"/>
         <source>The workbook keeps its macros. It is attached as &quot;%1&quot;.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Книга сохраняет свои макросы. Она прикреплена как «%1».</translation>
     </message>
     <message>
         <location line="+7"/>
@@ -41392,7 +41392,7 @@ The file can&apos;t be read.</source>
     <message>
         <location line="+7"/>
         <source>The presentation keeps its macros. It is attached as &quot;%1&quot;.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Презентация сохраняет свои макросы. Она прикреплена как «%1».</translation>
     </message>
     <message>
         <location line="+7"/>
@@ -65471,7 +65471,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
     <message>
         <location line="+7"/>
         <source>Because of the sheet choices here (pages per sheet, scale to paper, turned, or a book fold), the envelope prints as it is laid out, not turned for the way it is fed.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Из-за выбранных здесь параметров листа (страниц на лист, масштаб по бумаге, поворот или сгиб книжкой) конверт печатается так, как он расположен, а не повёрнутым для подачи в принтер.</translation>
     </message>
     <message>
         <location line="+59"/>
@@ -66101,27 +66101,27 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
     <message>
         <location line="+17"/>
         <source>grouped shapes</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">сгруппированные фигуры</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>linked text boxes</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">связанные текстовые поля</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>tables inside text boxes</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">таблицы внутри текстовых полей</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>Only the first %1 text boxes were searched.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Искались только первые %1 текстовых полей.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Text in %1 was not searched.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Текст в %1 не искался.</translation>
     </message>
     <message>
         <location line="+0"/>
@@ -66131,17 +66131,17 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
     <message>
         <location line="+0"/>
         <source>, and </source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">, и </translation>
     </message>
     <message>
         <location line="+172"/>
         <source>The words in this text box can be found but not replaced one at a time. Use Replace All.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Слова в этом текстовом поле можно найти, но нельзя заменить по одному. Используйте «Заменить все».</translation>
     </message>
     <message>
         <location line="+31"/>
         <source>This text box can&apos;t hold that many words.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Это текстовое поле не может вместить столько слов.</translation>
     </message>
     <message>
         <location line="+294"/>
@@ -66201,27 +66201,27 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
     <message>
         <location line="-140"/>
         <source>Found in a text box in the footer of page %1.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Найдено в текстовом поле в нижнем колонтитуле страницы %1.</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Found in a text box in the header of page %1.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Найдено в текстовом поле в верхнем колонтитуле страницы %1.</translation>
     </message>
     <message>
         <location line="+14"/>
         <source>Found in a text box, which can&apos;t be edited here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Найдено в текстовом поле, которое здесь нельзя редактировать.</translation>
     </message>
     <message>
         <location line="+6"/>
         <source>Found in a text box.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Найдено в текстовом поле.</translation>
     </message>
     <message>
         <location line="+72"/>
         <source>This file is open for reading only, so nothing was changed.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Этот файл открыт только для чтения, поэтому ничего не изменено.</translation>
     </message>
     <message>
         <location line="+253"/>
@@ -69522,7 +69522,7 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="+10"/>
         <source>The document keeps its macros. It is attached as &quot;%1&quot;.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Документ сохраняет свои макросы. Он прикреплён как «%1».</translation>
     </message>
     <message>
         <location line="+8"/>
@@ -83911,22 +83911,22 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location filename="../libs/office/sheet/odspivot.cpp" line="-134"/>
         <source>the setup of pivot tables (the file has at least %1; %2their cells stay as ordinary cells)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">настройка сводных таблиц (в файле есть как минимум %1; %2их ячейки сохраняются как обычные ячейки)</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>the setup of the pivot table in the file (%1its cells stay as ordinary cells)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">настройка сводной таблицы в файле (%1её ячейки сохраняются как обычные ячейки)</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>the setup of all %1 pivot tables in the file (%2their cells stay as ordinary cells)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">настройка всех %1 сводных таблиц в файле (%2их ячейки сохраняются как обычные ячейки)</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>the setup of %1 of the %2 pivot tables in the file (%3their cells stay as ordinary cells)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">настройка %1 из %2 сводных таблиц в файле (%3их ячейки сохраняются как обычные ячейки)</translation>
     </message>
 </context>
 <context>
@@ -83934,13 +83934,13 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="-602"/>
         <source>a setup nested deeper than any real one</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">настройка, вложенная глубже любой реальной</translation>
     </message>
     <message>
         <location line="+15"/>
         <location line="+551"/>
         <source>a place that can&apos;t be read</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">место, которое нельзя прочитать</translation>
     </message>
     <message>
         <location line="-549"/>
@@ -83948,69 +83948,69 @@ The password couldn&apos;t be put on the file.</source>
         <location line="+34"/>
         <location line="+50"/>
         <source>data that can&apos;t be read</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">данные, которые нельзя прочитать</translation>
     </message>
     <message>
         <location line="-342"/>
         <source>a filter on the data</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">фильтр по данным</translation>
     </message>
     <message>
         <location line="+3"/>
         <location line="+51"/>
         <source>data from outside the workbook</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">данные из внешней книги</translation>
     </message>
     <message>
         <location line="-48"/>
         <location line="+411"/>
         <source>more fields than are kept</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">полей больше, чем сохраняется</translation>
     </message>
     <message>
         <location line="-386"/>
         <source>more members than are kept</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">элементов больше, чем сохраняется</translation>
     </message>
     <message>
         <location line="+10"/>
         <source>the top or bottom items</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">первые или последние элементы</translation>
     </message>
     <message>
         <location line="+9"/>
         <source>grouping</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">группировка</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>a setup that can&apos;t be read</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">настройка, которую нельзя прочитать</translation>
     </message>
     <message>
         <location line="+52"/>
         <source>a setup bigger than any real one</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">настройка больше любой реальной</translation>
     </message>
     <message>
         <location line="+147"/>
         <source>more tables than are kept</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">таблиц больше, чем сохраняется</translation>
     </message>
     <message>
         <location line="+11"/>
         <source>a place on its own data</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">место на собственных данных</translation>
     </message>
     <message>
         <location line="+8"/>
         <source>a place on the data of another table</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">место на данных другой таблицы</translation>
     </message>
     <message>
         <location line="+13"/>
         <source>too much data</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">слишком много данных</translation>
     </message>
     <message>
         <location line="+82"/>
@@ -84018,43 +84018,43 @@ The password couldn&apos;t be put on the file.</source>
         <location line="+35"/>
         <location line="+61"/>
         <source>a setup that can&apos;t be held</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">настройку нельзя сохранить</translation>
     </message>
     <message>
         <location line="-138"/>
         <source>a field that is not in the data</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">поле, которого нет в данных</translation>
     </message>
     <message>
         <location line="+8"/>
         <source>values shown against other items</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">значения, показанные относительно других элементов</translation>
     </message>
     <message>
         <location line="+25"/>
         <source>a field used twice</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">поле используется дважды</translation>
     </message>
     <message>
         <location line="+65"/>
         <location line="+13"/>
         <source>a filter this program can&apos;t match to the items</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">фильтр, который эта программа не может сопоставить с элементами</translation>
     </message>
     <message>
         <location line="+13"/>
         <source>a sort this program can&apos;t hold</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">сортировку, которую эта программа не может сохранить</translation>
     </message>
     <message>
         <location line="+47"/>
         <source>because of %1</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">из-за: %1</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>because of %1 and other things</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">из-за: %1 и других причин</translation>
     </message>
 </context>
 <context>
@@ -91747,7 +91747,7 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="+1"/>
         <source>how an envelope goes into the printer (the page stays as it is laid)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">как конверт подаётся в принтер (страница остаётся как есть)</translation>
     </message>
     <message>
         <location line="+5"/>

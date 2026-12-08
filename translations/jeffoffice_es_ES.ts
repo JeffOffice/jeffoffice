@@ -1690,6 +1690,10 @@ The file isn't there.</source>
 El fichero no existe.</translation>
     </message>
     <message>
+        <source>This workbook was a .%1 file with macros in it. Its copy is a workbook with macros (.xlsm), because a copy in the .%1 form can't hold the macros here. The original .%1 file hasn't been changed.</source>
+        <translation type="unfinished">Este libro era un fichero .%1 con macros. Su copia es un libro con macros (.xlsm), porque una copia en formato .%1 no puede contener las macros aquí. El fichero .%1 original no se ha modificado.</translation>
+    </message>
+    <message>
         <source>Checking what an .xls file can hold…</source>
         <translation type="unfinished">Comprobando lo que puede contener un fichero .xls…</translation>
     </message>
@@ -2788,6 +2792,13 @@ No se encontraron los ficheros de la Ayuda junto al programa. Volver a instalar 
     </message>
 </context>
 <context>
+    <name>jp::WriteFindPane</name>
+    <message>
+        <source>This file is open for reading only, so nothing was changed.</source>
+        <translation type="unfinished">Este fichero está abierto solo para lectura, así que no se cambió nada.</translation>
+    </message>
+</context>
+<context>
     <name>jp::WriteMail</name>
     <message>
         <source>Choose the list of people. A list is a file with one row for each person and a column for each detail.</source>
@@ -3674,6 +3685,22 @@ No se pudo aplicar la contraseña al fichero.</translation>
     <message>
         <source>charts the file does not hold</source>
         <translation type="unfinished">gráficos que el fichero no contiene</translation>
+    </message>
+    <message>
+        <source>the setup of pivot tables (the file has at least %1; %2their cells stay as ordinary cells)</source>
+        <translation type="unfinished">la configuración de las tablas dinámicas (el fichero tiene al menos %1; %2sus celdas se mantienen como celdas normales)</translation>
+    </message>
+    <message>
+        <source>the setup of the pivot table in the file (%1its cells stay as ordinary cells)</source>
+        <translation type="unfinished">la configuración de la tabla dinámica del fichero (%1sus celdas se mantienen como celdas normales)</translation>
+    </message>
+    <message>
+        <source>the setup of all %1 pivot tables in the file (%2their cells stay as ordinary cells)</source>
+        <translation type="unfinished">la configuración de las %1 tablas dinámicas del fichero (%2sus celdas se mantienen como celdas normales)</translation>
+    </message>
+    <message>
+        <source>the setup of %1 of the %2 pivot tables in the file (%3their cells stay as ordinary cells)</source>
+        <translation type="unfinished">la configuración de %1 de las %2 tablas dinámicas del fichero (%3sus celdas se mantienen como celdas normales)</translation>
     </message>
 </context>
 <context>
