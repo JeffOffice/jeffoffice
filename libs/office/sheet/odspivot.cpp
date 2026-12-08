@@ -606,6 +606,7 @@ OdsPivotReport addOdsPivots(const Workbook &book, const std::vector<OdsPivotDef>
             continue;
         }
         pivotApplyGrid(&t, grid, originRow, def.target.col1);
+        t.coverRef = rangeName(def.target);   // (the file's table may take more cells than the grid laid here: the first work-out clears them all)
         cells += area;
         names.insert(name.toLower());
         t.name = name;

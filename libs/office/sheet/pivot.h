@@ -182,6 +182,7 @@ struct PivotTable {
     QString name;
     int cacheId = 0;
     QString ref;                 // location
+    QString coverRef;            // cells the table's last layout took besides `ref` (an .ods table's target range, which is larger than the grid this program lays): the next work-out clears them, then this is empty
     int firstHeaderRow = 1, firstDataRow = 1, firstDataCol = 1;
     int rowPageCount = 0, colPageCount = 0;
     bool dataOnRows = false;

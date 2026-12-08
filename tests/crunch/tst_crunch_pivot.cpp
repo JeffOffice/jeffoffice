@@ -497,6 +497,63 @@ private Q_SLOTS:
         }
     }
 
+    // Refresh of an .ods table clears every cell the file's layout took (its target range is larger than, or shaped otherwise than, the grid this program lays): none of the old cells is left, and the new table is there.
+    void aRefreshOfAnOdsTableLeavesNoCellOfTheOldLayout()
+    {
+        auto data = [](const char *r, const char *p, double a) { return stringCell(QString::fromLatin1(r)) + stringCell(QString::fromLatin1(p)) + floatCell(a); };
+        auto old = [](int n, bool number = false) { QString x; for (int i = 0; i < n; ++i) x += number ? floatCell(999) : stringCell(QStringLiteral("old")); return x; };
+        auto fieldOf = [](const char *name, const char *orientation, const char *function, const QString &level = QString()) {
+            return QStringLiteral("<table:data-pilot-field table:source-field-name=\"%1\" table:orientation=\"%2\" table:used-hierarchy=\"-1\" table:function=\"%3\"><table:data-pilot-level>%4</table:data-pilot-level></table:data-pilot-field>").arg(QString::fromLatin1(name), QString::fromLatin1(orientation), QString::fromLatin1(function), level);
+        };
+        auto tableOf = [](const QString &name, const QString &target, const QString &fields) {
+            return QStringLiteral("<table:data-pilot-table table:name=\"%1\" table:application-data=\"\" table:target-range-address=\"%2\"><table:source-cell-range table:cell-range-address=\"Data.A1:Data.C4\"/>%3</table:data-pilot-table>").arg(name, target, fields);
+        };
+        struct Case { QString what; QString tables; int firstCol, lastCol, firstRow, lastRow; };   // the file's footprint of every table: 1-based rows, 0-based columns
+        const QString rowsAmount = fieldOf("Region", "row", "auto") + fieldOf("Amount", "data", "sum");
+        const std::vector<Case> cases = {
+            {QStringLiteral("rows and a value"), tableOf(QStringLiteral("a"), QStringLiteral("Data.F2:Data.J9"), rowsAmount), 5, 9, 2, 9},
+            {QStringLiteral("outline with a subtotal line of each item"), tableOf(QStringLiteral("a"), QStringLiteral("Data.F2:Data.J12"), fieldOf("Region", "row", "auto", QStringLiteral("<table:data-pilot-subtotals><table:data-pilot-subtotal table:function=\"auto\"/></table:data-pilot-subtotals>")) + fieldOf("Product", "row", "auto") + fieldOf("Amount", "data", "sum")), 5, 9, 2, 12},
+            {QStringLiteral("a page field (the file's table starts a row above it)"), tableOf(QStringLiteral("a"), QStringLiteral("Data.F2:Data.J10"), fieldOf("Product", "page", "auto") + rowsAmount), 5, 9, 2, 10},
+            {QStringLiteral("two tables side by side"), tableOf(QStringLiteral("a"), QStringLiteral("Data.F2:Data.H8"), rowsAmount) + tableOf(QStringLiteral("b"), QStringLiteral("Data.J2:Data.M8"), fieldOf("Product", "row", "auto") + fieldOf("Amount", "data", "sum")), 5, 12, 2, 8},
+        };
+        for (const Case &c : cases) {
+            QString rows = row(stringCell(QStringLiteral("Region")) + stringCell(QStringLiteral("Product")) + stringCell(QStringLiteral("Amount")));
+            const QString left[] = {data("East", "Pen", 30), data("East", "Ink", 50), data("West", "Pen", 20)};
+            const int width = c.lastCol - c.firstCol + 1;
+            for (int r = 2; r <= c.lastRow; ++r) {
+                const QString first = r <= 4 ? left[r - 2] : emptyCell(QStringLiteral("table:number-columns-repeated=\"3\""));
+                rows += row(first + emptyCell(QStringLiteral("table:number-columns-repeated=\"2\"")) + (r < c.firstRow ? QString() : old(width, r % 2 == 0)));
+            }
+            const QString xml = QStringLiteral("<table:data-pilot-tables>%1</table:data-pilot-tables>").arg(c.tables);
+            EditWindow e;
+            QVERIFY2(e.open(buildOds(contentXml(table(QStringLiteral("Data"), columns(16) + rows + xml)), QString()), QStringLiteral("p.ods")), qPrintable(c.what));
+            crunch::EditSession *s = e.win.w.session();
+            const int tables = s->workbook()->pivots().tableCount();
+            QVERIFY2(tables >= 1, qPrintable(c.what));
+            const int steps = s->undoStack()->count();
+            const QString before = s->valueAt(0, quint32(c.firstRow), quint32(c.firstCol)).debug();
+            for (int t = 0; t < tables; ++t) {
+                const auto o = s->refreshPivot(t);
+                QVERIFY2(o.ok, qPrintable(c.what + QLatin1String(": ") + o.problem));
+            }
+            finish(e);
+            QCOMPARE(s->undoStack()->count(), steps + tables);
+            int fresh = 0;
+            for (int r = c.firstRow - 1; r < c.lastRow; ++r)
+                for (int col = c.firstCol; col <= c.lastCol; ++col) {
+                    if (c.tables.count(QLatin1String("<table:data-pilot-table ")) == 2 && col == 8) continue;   // (the column between the two tables is in neither)
+                    const QString v = s->valueAt(0, quint32(r), quint32(col)).debug();
+                    QVERIFY2(!v.contains(QLatin1String("old")) && v != QLatin1String("n:999"), qPrintable(QStringLiteral("%1: a cell of the old layout is left at row %2, column %3 (%4)").arg(c.what).arg(r + 1).arg(col).arg(v)));
+                    if (v.contains(QLatin1String("East")) || v.contains(QLatin1String("West"))) ++fresh;
+                }
+            QVERIFY2(fresh >= 1, qPrintable(c.what));
+            // the step takes it back: the old layout is as it was
+            for (int t = 0; t < tables; ++t) e.win.w.undoStack()->undo();
+            QVERIFY(e.settle());
+            QCOMPARE(s->valueAt(0, quint32(c.firstRow), quint32(c.firstCol)).debug(), before);
+        }
+    }
+
     // The tables of a workbook are found, and a cell says which table it belongs to.
     void aPivotTableIsFoundWhereTheFileHasIt()
     {
