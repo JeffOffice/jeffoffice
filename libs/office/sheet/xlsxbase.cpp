@@ -1231,7 +1231,10 @@ bool writeBaseXlsx(const Workbook &book, QByteArray *out, QString *error, const 
         rels += "</Relationships>";
         zip.add(QStringLiteral("xl/_rels/workbook.xml.rels"), rels, true);
     }
-    QVector<DefinedName> pageNames;   // the print areas and titles of the sheets read below: the workbook part is written after them
+    // (a workbook read from an OpenDocument file has its print areas and titles in the sheets: the workbook part is written after them, with them as names; any other keeps the place it had)
+    QVector<DefinedName> pageNames;
+    const bool namesLate = book.foreignBook() && book.foreignBook()->kind() == QLatin1String(".ods");
+    if (!namesLate) zip.add(QStringLiteral("xl/workbook.xml"), workbookPart(info, links, project || storages), true);
     QSet<QString> codeNamesTaken;
     if (isCodeName(info.codeName)) codeNamesTaken.insert(info.codeName.toLower());
     QSet<int> addedFormats;
@@ -1371,7 +1374,7 @@ bool writeBaseXlsx(const Workbook &book, QByteArray *out, QString *error, const 
             zip.add(QStringLiteral("xl/worksheets/_rels/sheet%1.xml.rels").arg(i + 1),
                     QByteArray(kXmlHead) + "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">" + sheetRels + "</Relationships>", true);
     }
-    {
+    if (namesLate) {
         WorkbookInfo named = info;
         named.definedNames += pageNames;
         zip.add(QStringLiteral("xl/workbook.xml"), workbookPart(named, links, project || storages), true);
