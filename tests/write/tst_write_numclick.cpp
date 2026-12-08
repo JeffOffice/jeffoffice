@@ -153,6 +153,45 @@ void WriteTests::aClickOnAListNumberPicksOutItsNumbersAndTheLookCommandsChangeOn
     QVERIFY(levelOf(*w, 0)->rPr.bold.value_or(false));
 }
 
+void WriteTests::theNumbersOfAListLinkedToAStyleKeepTheLinkWhenTheirLookChanges()
+{
+    // A style numbers its paragraphs (its numPr, and the level's pStyle): formatting the numbers must not split the list from the style.
+    const QByteArray styles = kStyles + "<w:style w:type=\"paragraph\" w:styleId=\"HeadOne\"><w:name w:val=\"Head One\"/><w:basedOn w:val=\"Normal\"/><w:pPr><w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"1\"/></w:numPr></w:pPr></w:style>";
+    const QByteArray numbering =
+        "<w:abstractNum w:abstractNumId=\"0\"><w:multiLevelType w:val=\"multilevel\"/><w:lvl w:ilvl=\"0\"><w:start w:val=\"1\"/><w:numFmt w:val=\"decimal\"/><w:pStyle w:val=\"HeadOne\"/><w:lvlText w:val=\"%1.\"/><w:lvlJc w:val=\"left\"/>"
+        "<w:pPr><w:ind w:left=\"720\" w:hanging=\"360\"/></w:pPr></w:lvl></w:abstractNum><w:num w:numId=\"1\"><w:abstractNumId w:val=\"0\"/></w:num>";
+    const QByteArray one = "<w:p><w:pPr><w:pStyle w:val=\"HeadOne\"/></w:pPr><w:r><w:t>First</w:t></w:r></w:p>";
+    auto w = std::make_unique<WriteWindow>();
+    w->resize(1000, 700);
+    w->setDocument(open(makeDocx(one + one + "<w:p><w:r><w:t>Third</w:t></w:r></w:p>", styles, numbering)), QString());
+    w->show();
+    w->refreshNow();
+    PageView *view = w->view();
+    WriteDoc *doc = w->document();
+    const int first = numIdOf(*w, 0);
+    QVERIFY(first > 0);
+    QCOMPARE(numIdOf(*w, 1), first);
+    QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier, markerPoint(*w, 0));
+    QVERIFY(view->numbersPicked());
+    w->act(QStringLiteral("fmt.bold"))->trigger();
+    const int second = numIdOf(*w, 0);
+    QVERIFY(second != first);
+    // The style names the new list, the level still names the style, and the third paragraph given the style joins the same list and shows "3.".
+    QCOMPARE(doc->styleSheet().find(QStringLiteral("HeadOne"))->pPr.numId.value_or(0), second);
+    QCOMPARE(levelOf(*w, 0)->pStyle, QStringLiteral("HeadOne"));
+    view->releaseNumbers();
+    QTextCursor c(doc->story());
+    c.setPosition(paragraph(*w, 2).position());
+    write::applyParagraphStyle(*doc, c, QStringLiteral("HeadOne"));
+    QCOMPARE(numIdOf(*w, 2), second);
+    QCOMPARE(paragraph(*w, 2).textList()->itemText(paragraph(*w, 2)), QStringLiteral("3."));
+    QVERIFY(levelOf(*w, 2)->rPr.bold.value_or(false));
+    // One Undo of the look takes the style's link back with it.
+    for (int i = 0; i < 4 && doc->canUndo(); ++i) doc->undo();   // (the document's own Undo: it takes the styles back with the step)
+    QCOMPARE(doc->styleSheet().find(QStringLiteral("HeadOne"))->pPr.numId.value_or(0), first);
+    QCOMPARE(numIdOf(*w, 0), first);
+}
+
 void WriteTests::whileNumbersArePickedNothingIsTypedDeletedPastedOrCutAndEscapeAndAClickInTheTextLetThemGo()
 {
     auto w = numWindow();

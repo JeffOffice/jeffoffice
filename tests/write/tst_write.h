@@ -1968,6 +1968,7 @@ private Q_SLOTS:
     void theCroppedAreasOfAPictureThatClaimsTooMuchAreJudgedFirst();
     void theOriginalUnderAPictureEffectThatClaimsTooMuchIsJudgedFirst();
     void aClickOnAListNumberPicksOutItsNumbersAndTheLookCommandsChangeOnlyThemAsOneStepEach();
+    void theNumbersOfAListLinkedToAStyleKeepTheLinkWhenTheirLookChanges();
     void whileNumbersArePickedNothingIsTypedDeletedPastedOrCutAndEscapeAndAClickInTheTextLetThemGo();
     void theLookOfTheNumbersOfAListIsKeptThroughSaveAndOpenInDocx();
     void theFontBoxOpenedOnPickedNumbersShowsAndChangesTheirFont();

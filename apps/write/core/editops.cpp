@@ -3451,8 +3451,19 @@ void changeNumbersLook(WriteDoc &doc, const std::function<void(QTextCharFormat &
     QVector<QTextBlock> all;
     for (QTextBlock b = doc.story()->begin(); b.isValid(); b = b.next())
         if (b.blockFormat().hasProperty(prop::NumId) && b.blockFormat().intProperty(prop::NumId) == pick.numId && !isLocked(b)) all.push_back(b);
+    // A paragraph style that numbers by the old list now names the new (a paragraph given the style later joins the same list, with the new look).
+    QVector<office::wml::Style> linked;
+    for (const office::wml::Style &s : std::as_const(doc.styleSheet().styles))
+        if (s.type == QLatin1String("paragraph") && s.pPr.numId == pick.numId) linked.push_back(s);
+    for (office::wml::Style s : std::as_const(linked)) {
+        s.pPr.numId = numId;
+        s.raw.clear();
+        doc.putStyle(s);
+    }
     for (const QTextBlock &b : std::as_const(all)) setBlockList(doc, b, numId, b.blockFormat().intProperty(prop::NumLevel), nullptr);
+    if (!linked.isEmpty()) doc.markStyleStep();
     edit.endEditBlock();
+    if (!linked.isEmpty()) doc.settleStyleEdit();
     doc.selectNumbers(numId, pick.level);
 }
 
