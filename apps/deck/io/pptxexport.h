@@ -40,6 +40,9 @@ PresentationKind kindOfFileName(const QString &path);
 bool isMacroEnabledFileName(const QString &path);
 // The macro project a presentation came from a file with (appData "macros", the bytes as they were, never read); empty for one that had none.
 office::MacroProject presentationMacros(const Document &doc);
+// The ending (without the dot) of a copy of the presentation that is given a name of its own (an attachment, a packed file): the one of the kind of the file it came from, and for a
+// presentation that holds a macro project, which the copy keeps, the macro-enabled form of it (pptm, potm, ppsm). `filePath` is where the presentation is saved, if it is.
+QString copyEnding(const Document &doc, const QString &filePath);
 
 // The presentation as a file's bytes. Empty, with the reason in `error`, if
 // it can't be written. `skipped` gets one entry for each thing left out:

@@ -48,8 +48,7 @@ bool DeckWindow::exportEmail(EmailWhat what, const PdfProtection &protect)
         QTemporaryDir dir;
         QApplication::setOverrideCursor(Qt::WaitCursor);
         if (dir.isValid() && what == EmailWhat::Presentation) {
-            const QString path = dir.filePath(QStringLiteral("presentation.pptx"));
-            noteMacrosLeftOut(path);
+            const QString path = dir.filePath(QStringLiteral("presentation.") + deck::copyEnding(*m_ed->doc(), m_ed->filePath()));
             // (a presentation with a password stays locked with it; the password is never in the message)
             if (deck::saveAnyPresentationFile(*m_ed->doc(), path, &err, &skipped, Settings::get().value(QStringLiteral("save/embedFonts"), true).toBool(), m_fileProtected ? m_filePassword : QString(),
                                            privacy::removeOnSave(), &namesProblems)) {
@@ -65,7 +64,7 @@ bool DeckWindow::exportEmail(EmailWhat what, const PdfProtection &protect)
         }
         QApplication::restoreOverrideCursor();
         if (!namesProblems.isEmpty()) notice(tr("Email"), privacy::notTakenOutMessage(namesProblems));
-        tellOfLeftOut(tr("Email"), name + QStringLiteral(".pptx"), skipped);
+        tellOfLeftOut(tr("Email"), name + QLatin1Char('.') + deck::copyEnding(*m_ed->doc(), m_ed->filePath()), skipped);
     }
     if (bytes.isEmpty()) {
         jp::plainWarning(this, tr("Email"), tr("%1 couldn't make the message.\n%2").arg(appInfo().name, err));
@@ -74,7 +73,11 @@ bool DeckWindow::exportEmail(EmailWhat what, const PdfProtection &protect)
     QVector<write::EmailPart> attachments;
     QString text;
     if (what == EmailWhat::Presentation) {
-        attachments.push_back({name + QStringLiteral(".pptx"), QStringLiteral("application/vnd.openxmlformats-officedocument.presentationml.presentation"), bytes, QString()});
+        const QString ending = deck::copyEnding(*m_ed->doc(), m_ed->filePath());
+        // (a presentation with a macro project is sent with it, as the macro-enabled kind it is saved as)
+        attachments.push_back(!deck::presentationMacros(*m_ed->doc()).isEmpty()
+                                  ? write::EmailPart{name + QLatin1Char('.') + ending, office::macroMediaType(office::MacroProgram::Presentation, ending == QLatin1String("potm") ? office::MacroKind::Template : ending == QLatin1String("ppsm") ? office::MacroKind::Show : office::MacroKind::Plain), bytes, QString()}
+                                  : write::EmailPart{name + QStringLiteral(".pptx"), QStringLiteral("application/vnd.openxmlformats-officedocument.presentationml.presentation"), bytes, QString()});
         text = tr("The presentation \"%1\" is attached.").arg(name);
     } else {
         attachments.push_back({name + QStringLiteral(".pdf"), QStringLiteral("application/pdf"), bytes, QString()});

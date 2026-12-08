@@ -3,6 +3,7 @@
 #include "../isolatesettings.h"
 #include "../recoverygate.h"
 #include "../privacyhooks.h"
+#include "../macrocopies.h"
 #include "../packedpackagecheck.h"
 #include "office/privacy.h"
 #include "../settingguard.h"
@@ -450,6 +451,88 @@ private Q_SLOTS:
         QVERIFY(w.isPasswordProtected());
         QVERIFY(w.save());
         verifyProtected(path, QStringLiteral("hunter2"));
+    }
+
+
+    // ---- a kept macro project is in every copy the window writes (Version History, the recovery copy, Email, and Pack and Go)
+
+    // A presentation with a macro project, as a window holds it (made here: the project goes into the document's own data, as opening a .pptm puts it).
+    static std::unique_ptr<Document> sampleWithMacros()
+    {
+        auto d = sample();
+        jp::office::MacroProject project;
+        project.parts.push_back(jp::office::MacroPart{QStringLiteral("/ppt/vbaProject.bin"), QStringLiteral("application/vnd.ms-office.vbaProject"), jptest::macroProjectBytes(), -1, false});
+        d->appData[QStringLiteral("macros")] = jp::office::macroProjectToJson(project);
+        return d;
+    }
+    static QString macroProblem(const QByteArray &zip) { return jptest::macroProjectProblem(zip, QStringLiteral("/ppt/vbaProject.bin")); }
+
+    void aVersionOfAPresentationWithMacrosKeepsThem()
+    {
+        QTemporaryDir dir;
+        DeckWindow w;
+        Quiet quiet(w);
+        w.editor()->setDocument(sampleWithMacros());
+        const QString path = dir.filePath(QStringLiteral("v.pptm"));
+        QVERIFY(w.saveTo(path));
+        QVERIFY(w.saveVersion(QStringLiteral("First")));
+        const QByteArray kept = fileBytes(write::VersionStore(path, QStringLiteral(".pptx")).folder() + QLatin1Char('/') + w.versions().first().file);
+        QVERIFY2(macroProblem(kept).isEmpty(), qPrintable(macroProblem(kept)));
+        // going back to it keeps the project in the window too
+        w.editor()->change(QStringLiteral("x"), [&] { w.editor()->doc()->props.title = QStringLiteral("Second title"); });
+        QVERIFY(w.restoreVersion(w.versions().first().file));
+        QVERIFY(!deck::presentationMacros(*w.editor()->doc()).isEmpty());
+        QVERIFY2(macroProblem(deck::exportPresentation(*w.editor()->doc(), nullptr, nullptr, deck::PresentationKind::Presentation, false, true)).isEmpty(), "the window keeps the project");
+    }
+
+    void theRecoveryCopyOfAPresentationWithMacrosKeepsThem()
+    {
+        QTemporaryDir root;
+        QVERIFY(root.isValid());
+        recovery::setRoot(root.path());
+        recovery::setCopySuffix(QStringLiteral(".pptx"));
+        {
+            DeckWindow w;
+            Quiet quiet(w);
+            w.editor()->setDocument(sampleWithMacros());
+            w.editor()->markUnsaved();
+            w.autoRecover();
+            QTRY_VERIFY_WITH_TIMEOUT(!w.recoveryCopy().isEmpty(), 60000);
+            const QByteArray copy = fileBytes(w.recoveryCopy());
+            QVERIFY2(macroProblem(copy).isEmpty(), qPrintable(macroProblem(copy)));
+            w.editor()->markSaved();
+        }
+        recovery::setRoot(QString());
+    }
+
+    void aPresentationWithMacrosIsSentAsTheMacroKind()
+    {
+        QTemporaryDir dir;
+        DeckWindow w;
+        Quiet quiet(w);
+        w.editor()->setDocument(sampleWithMacros());
+        const QString eml = dir.filePath(QStringLiteral("m.eml"));
+        w.setSavePathChooser([&](const QString &, const QString &) { return eml; });
+        QVERIFY(w.exportEmail(DeckWindow::EmailWhat::Presentation));
+        const QByteArray bytes = fileBytes(eml);
+        const QByteArray attached = jptest::attachmentOf(bytes, ".pptm");
+        QVERIFY2(!attached.isEmpty(), "the attachment is named .pptm");
+        QVERIFY(bytes.contains("macroEnabled.12"));
+        QVERIFY2(macroProblem(attached).isEmpty(), qPrintable(macroProblem(attached)));
+    }
+
+    void aPresentationWithMacrosIsPackedWithThem()
+    {
+        QTemporaryDir dir;
+        DeckWindow w;
+        Quiet quiet(w);
+        w.editor()->setDocument(sampleWithMacros());
+        QDir().mkpath(dir.filePath(QStringLiteral("dest")));
+        const jp::PackReport report = w.packAndGoTo(dir.filePath(QStringLiteral("dest")), jp::PackMode::Folder);
+        QVERIFY2(report.ok, qPrintable(report.error));
+        const QByteArray packed = fileBytes(report.path + QLatin1Char('/') + w.editor()->displayName() + QStringLiteral(".pptm"));
+        QVERIFY2(!packed.isEmpty(), "the packed file is named .pptm");
+        QVERIFY2(macroProblem(packed).isEmpty(), qPrintable(macroProblem(packed)));
     }
 
     // Version History's Compare button compares a kept version with the open presentation: the changes are listed for Accept and Reject (also for a protected presentation).

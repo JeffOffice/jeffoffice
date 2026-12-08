@@ -441,7 +441,7 @@ bool DeckWindow::saveVersion(const QString &name)
     m_ed->endTextEdit();
     QString err;
     QStringList skipped;
-    QByteArray bytes = deck::exportPresentation(*d, &err, &skipped);
+    QByteArray bytes = deck::exportPresentation(*d, &err, &skipped, deck::PresentationKind::Presentation, false, !deck::presentationMacros(*d).isEmpty());   // (the macro project is kept)
     // (a version of a presentation that asks for a password asks for it too)
     const QString kept = m_versions.forNew(m_fileProtected ? m_filePassword : QString());
     if (!bytes.isEmpty() && !kept.isEmpty()) bytes = office::encryptPackage(bytes, kept);

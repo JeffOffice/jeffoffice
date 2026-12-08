@@ -23,12 +23,14 @@ PackReport DeckWindow::packAndGoTo(const QString &destination, PackMode mode, co
     }
     m_notes->commit();
     m_ed->endTextEdit();
-    BytesPackSource source(m_ed->displayName() + QStringLiteral(".pptx"), m_ed->filePath(), m_fileProtected ? (m_filePassword.isEmpty() ? office::defaultPassword() : m_filePassword) : QString(), [this](QString *err, QStringList *notes) {
+    // (a presentation with a macro project is packed with it, as the macro-enabled kind it is saved as)
+    const QString ending = deck::copyEnding(*m_ed->doc(), m_ed->filePath());
+    BytesPackSource source(m_ed->displayName() + QLatin1Char('.') + ending, m_ed->filePath(), m_fileProtected ? (m_filePassword.isEmpty() ? office::defaultPassword() : m_filePassword) : QString(), [this, ending](QString *err, QStringList *notes) {
         QByteArray bytes;
         // A folder of its own, so that nothing is left in the shared temporary folder (the password is put on the copy by Pack and Go, after its links are moved).
         QTemporaryDir dir;
         if (!dir.isValid()) return bytes;
-        const QString path = dir.filePath(QStringLiteral("presentation.pptx"));
+        const QString path = dir.filePath(QStringLiteral("presentation.") + ending);
         QStringList skipped, namesProblems;
         if (deck::saveAnyPresentationFile(*m_ed->doc(), path, err, &skipped, Settings::get().value(QStringLiteral("save/embedFonts"), true).toBool(), QString(), privacy::removeOnSave(),
                                           &namesProblems)) {
@@ -37,7 +39,6 @@ PackReport DeckWindow::packAndGoTo(const QString &destination, PackMode mode, co
         }
         if (!namesProblems.isEmpty()) notes->push_back(privacy::notTakenOutMessage(namesProblems));
         if (!skipped.isEmpty()) notes->push_back(tr("Left out of the presentation, as this kind of file can't hold it:\n%1").arg(skipped.join(QLatin1Char('\n'))));
-        if (hasMacros()) notes->push_back(tr("The macros in this presentation aren't saved, because a .pptx file can't hold them."));
         return bytes;
     });
     QApplication::setOverrideCursor(Qt::WaitCursor);
@@ -48,7 +49,7 @@ PackReport DeckWindow::packAndGoTo(const QString &destination, PackMode mode, co
 
 bool DeckWindow::packAndGo(bool toFolder)
 {
-    const QString destination = askPackAndGoDestination(this, m_ed->displayName() + QStringLiteral(".pptx"), toFolder);
+    const QString destination = askPackAndGoDestination(this, m_ed->displayName() + QLatin1Char('.') + deck::copyEnding(*m_ed->doc(), m_ed->filePath()), toFolder);
     if (destination.isEmpty()) return false;
     return showPackAndGoReport(this, packAndGoTo(destination, toFolder ? PackMode::Folder : PackMode::Zip, packAndGoAsk(this)));
 }

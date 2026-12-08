@@ -2429,6 +2429,14 @@ bool isMacroEnabledFileName(const QString &path)
     return false;
 }
 
+QString copyEnding(const Document &doc, const QString &filePath)
+{
+    const PresentationKind kind = kindOfFileName(filePath);
+    if (!presentationMacros(doc).isEmpty())
+        return office::macroFileEnding(office::MacroProgram::Presentation, kind == PresentationKind::Template ? office::MacroKind::Template : kind == PresentationKind::Show ? office::MacroKind::Show : office::MacroKind::Plain);
+    return kind == PresentationKind::Template ? QStringLiteral("potx") : kind == PresentationKind::Show ? QStringLiteral("ppsx") : QStringLiteral("pptx");
+}
+
 office::MacroProject presentationMacros(const Document &doc) { return office::macroProjectFromJson(doc.appData.value(QStringLiteral("macros")).toObject()); }
 
 // Text that shrinks on overflow is saved at the fit it has now (fontScale and lnSpcReduction), so that the file opens the same in other programs;
