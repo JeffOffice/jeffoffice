@@ -1,4 +1,5 @@
 #include "sheet/oldsavecommon.h"
+#include "sheet/odsprint.h"
 #include "sheet/odspivot.h"
 
 #include "sheet/drawing.h"
@@ -148,20 +149,24 @@ void Features::note(const Sheet &sheet)
             add(QT_TRANSLATE_NOOP("Sheet", "data bars, color scales, and icon sets"));
             break;
         }
-    if (sheet.autoFilter.valid()) add(QT_TRANSLATE_NOOP("Sheet", "filters"));
+    if (sheet.autoFilter.valid()) {
+        // (an OpenDocument copy writes the filter's buttons, its conditions, and a sort by values; what it has no word for is named)
+        bool unheld = false;
+        if (m_kind == CopyKind::Ods) odsDatabaseRangeXml(sheet.autoFilter, QStringLiteral("S"), QStringLiteral("n"), &unheld);
+        if (m_kind != CopyKind::Ods) add(QT_TRANSLATE_NOOP("Sheet", "filters"));
+        else if (unheld) add(QT_TRANSLATE_NOOP("Sheet", "filters by color, icon, or kind of date, and sorts by color or icon (the buttons and the other conditions are kept)"));
+    }
     if (sheet.isProtected) add(QT_TRANSLATE_NOOP("Sheet", "sheet protection"));
     // (an OpenDocument spreadsheet has no place for where an outline puts its summary lines)
     if (m_kind == CopyKind::Ods && (!sheet.format.summaryBelow || !sheet.format.summaryRight)) add(QT_TRANSLATE_NOOP("Sheet", "the places of an outline's summary lines (they are put below the rows and right of the columns)"));
     if (sheet.tabColor.isSet() && m_kind == CopyKind::Xls) add(QT_TRANSLATE_NOOP("Sheet", "tab colors"));
     // (the old form writes the page setup; OpenDocument's page styles are written as far as margins, orientation, scale, and the texts of headers and footers)
     if (!sheet.page.headerFooter.pictures.isEmpty()) add(QT_TRANSLATE_NOOP("Sheet", "pictures in headers and footers"));
-    if (m_kind == CopyKind::Ods && (sheet.page.titles.hasRows || sheet.page.titles.hasCols || !sheet.page.colBreaks.isEmpty())) add(QT_TRANSLATE_NOOP("Sheet", "print titles and page breaks between columns"));
-    // (the old form writes no links; an OpenDocument copy writes them and the page setup, but this program does not read them back from one, so a workbook opened again has neither)
-    if (!sheet.links.isEmpty()) {
-        if (m_kind == CopyKind::Xls) add(QT_TRANSLATE_NOOP("Sheet", "links in cells (the text stays, and the link is gone)"));
-        else add(QT_TRANSLATE_NOOP("Sheet", "links in cells (the file has them, but they are lost when it is opened here again)"));
-    }
-    if (m_kind == CopyKind::Ods && sheet.page != PageSetup()) add(QT_TRANSLATE_NOOP("Sheet", "print settings (the file has them, but they are lost when it is opened here again)"));
+    if (m_kind == CopyKind::Ods && !sheet.page.colBreaks.isEmpty()) add(QT_TRANSLATE_NOOP("Sheet", "page breaks between columns"));
+    // (the old form writes no links; an OpenDocument copy writes them and the page setup, and this program reads them back)
+    if (!sheet.links.isEmpty() && m_kind == CopyKind::Xls) add(QT_TRANSLATE_NOOP("Sheet", "links in cells (the text stays, and the link is gone)"));
+    if (m_kind == CopyKind::Ods && (sheet.page.blackAndWhite || sheet.page.draft || sheet.page.errors != PrintErrors::Displayed || sheet.page.comments == PrintComments::AtEnd))
+        add(QT_TRANSLATE_NOOP("Sheet", "print settings an .ods file has no place for (black and white, draft quality, how errors print, and comments at the end)"));
     if (!sheet.importedCharts.isEmpty()) add(QT_TRANSLATE_NOOP("Sheet", "charts"));   // (read from the older form, and written only to an .xlsx)
     for (const QString &s : sheet.notKept) m_found.insert(s);
     for (const ImportedNote &n : sheet.importedNotes)

@@ -10,6 +10,8 @@
 #include "sheet/oldsave.h"
 #include "sheet/pivot.h"
 #include "sheet/pivotbook.h"
+#include "sheet/links.h"
+#include "sheet/odsprint.h"
 
 namespace {
 
@@ -88,6 +90,39 @@ QStringList pivotNotices(const QStringList &all)
     return out;
 }
 
+// ---- printing and filters
+
+// styles.xml's page layout and master page (spliced in the way the document's styles are: the text closes office:styles and opens it again).
+QString pageStyles(const QString &layoutAttrs, const QString &layoutInner, const QString &masterInner)
+{
+    return QStringLiteral("</office:styles><office:automatic-styles><style:page-layout style:name=\"pm1\"><style:page-layout-properties %1/>%2</style:page-layout></office:automatic-styles>"
+                          "<office:master-styles><style:master-page style:name=\"Default\" style:page-layout-name=\"pm1\">%3</style:master-page></office:master-styles><office:styles>")
+        .arg(layoutAttrs, layoutInner, masterInner);
+}
+
+const char kTableStyle[] = "<style:style style:name=\"ta1\" style:family=\"table\" style:master-page-name=\"Default\"/>";
+
+QString dbRange(const QString &target, const QString &attrs, const QString &inner)
+{
+    return QStringLiteral("<table:database-ranges><table:database-range table:name=\"db\" table:target-range-address=\"%1\" %2>%3</table:database-range></table:database-ranges>").arg(target, attrs, inner);
+}
+
+QString dataRows()
+{
+    return row(stringCell(QStringLiteral("Name")) + stringCell(QStringLiteral("Qty"))) + row(stringCell(QStringLiteral("a")) + floatCell(1)) + row(stringCell(QStringLiteral("b")) + floatCell(2)) + row(stringCell(QStringLiteral("c")) + floatCell(3));
+}
+
+QByteArray bookWith(const QString &extraTable, const QString &after = QString(), const QString &styles = QString())
+{
+    return buildOds(contentXml(table(QStringLiteral("S"), columns(2) + dataRows() + extraTable, QStringLiteral("table:style-name=\"ta1\"")) + after, QString::fromLatin1(kTableStyle)), styles);
+}
+
+QByteArray contentOf(const QByteArray &ods, const QString &part = QStringLiteral("content.xml"))
+{
+    QMap<QString, QByteArray> parts;
+    return jp::readZip(ods, parts) ? parts.value(part) : QByteArray();
+}
+
 } // namespace
 
 class SheetOdsGapTests : public QObject {
@@ -154,35 +189,74 @@ private Q_SLOTS:
         // what is read: the cells
         QCOMPARE(shown(wb, s, QStringLiteral("B3")), QStringLiteral("n:7"));
         // database range: filter and sort
-        QEXPECT_FAIL("", "known gap: the reader does not read database ranges (filters and sorts); the line says it does", Continue);
         QVERIFY(s.autoFilter.valid());
-        QEXPECT_FAIL("", "known gap: the reader does not read database ranges (filters and sorts); the line says it does", Continue);
         QVERIFY(s.autoFilter.active());
+        QCOMPARE(rangeName(s.autoFilter.ref), QStringLiteral("A1:B3"));
+        QCOMPARE(s.autoFilter.columns.size(), qsizetype(1));
+        QCOMPARE(int(s.autoFilter.columns[0].kind), int(FilterColumn::Kind::Values));
+        QCOMPARE(s.autoFilter.columns[0].values, QStringList{QStringLiteral("1")});
+        QVERIFY2(s.autoFilter.sortState.contains(QLatin1String("<sortCondition ref=\"B2:B3\"")) && !s.autoFilter.sortState.contains(QLatin1String("descending")), qPrintable(s.autoFilter.sortState));
         // print range
-        QEXPECT_FAIL("", "known gap: the reader does not read print ranges; the line says it does", Continue);
         QVERIFY(s.page.hasPrintArea());
+        QCOMPARE(s.page.printArea.size(), qsizetype(1));
+        QCOMPARE(rangeName(s.page.printArea[0]), QStringLiteral("A1:B2"));
         // headers and footers of the page style
-        QEXPECT_FAIL("", "known gap: the reader does not read the headers and footers of page styles; the line says it does", Continue);
         QVERIFY(s.page.headerFooter.oddHeader.contains(QLatin1String("Page head")));
-        QEXPECT_FAIL("", "known gap: the reader does not read the headers and footers of page styles; the line says it does", Continue);
         QVERIFY(s.page.headerFooter.oddFooter.contains(QLatin1String("Page foot")));
         // and nothing says they were left out
         const QString told = joined(toldOf(wb));
         QVERIFY2(!told.contains(QLatin1String("filter")) && !told.contains(QLatin1String("print")) && !told.contains(QLatin1String("header")), qPrintable(told));
     }
 
-    // A link in a cell: the text the cell shows is kept and the link is said to be left out (the line says hyperlinks are read).
-    void aLinkKeepsItsTextAndIsToldToBeLeftOut()
+    // A link in a cell keeps its address: a web address with its screen tip, a place in the workbook (on a sheet whose name has a space), an e-mail address, and a file; a second, different link
+    // in the same cell is left out and said.
+    void aLinkKeepsItsAddress()
     {
-        const QString linked = cell(QStringLiteral("office:value-type=\"string\""), QStringLiteral("<text:p><text:a xlink:href=\"https://example.org/a\" xlink:type=\"simple\">Open it</text:a></text:p>"));
+        auto linked = [](const QString &href, const QString &text, const QString &extra = QString()) {
+            return cell(QStringLiteral("office:value-type=\"string\""), QStringLiteral("<text:p><text:a xlink:href=\"%1\" xlink:type=\"simple\"%3>%2</text:a></text:p>").arg(href.toHtmlEscaped(), text, extra));
+        };
+        const QString cells = linked(QStringLiteral("https://example.org/a?x=1&y=2"), QStringLiteral("Open it"), QStringLiteral(" office:title=\"The tip\"")) + linked(QStringLiteral("#'My Sheet'.B2"), QStringLiteral("There"))
+                              + linked(QStringLiteral("mailto:a@example.org"), QStringLiteral("Mail")) + linked(QStringLiteral("../other.ods"), QStringLiteral("File")) + linked(QStringLiteral("javascript:alert(1)"), QStringLiteral("Bad"));
         Workbook wb;
         QString why;
-        QVERIFY2(openNamed(buildOds(contentXml(table(QStringLiteral("S"), columns(1) + row(linked)))), QStringLiteral("book.ods"), &wb, &why), qPrintable(why));
+        QVERIFY2(openNamed(buildOds(contentXml(table(QStringLiteral("S"), columns(5) + row(cells)) + table(QStringLiteral("My Sheet"), row(floatCell(1))))), QStringLiteral("book.ods"), &wb, &why), qPrintable(why));
         const Sheet s = sheetOf(wb);
         QCOMPARE(shown(wb, s, QStringLiteral("A1")), QStringLiteral("i:Open it"));
-        QVERIFY2(wb.skippedFeatures().contains(QStringLiteral("hyperlinks")), qPrintable(joined(wb.skippedFeatures())));
-        QEXPECT_FAIL("", "known gap: the reader keeps the text of a link and not its address; the line says hyperlinks are read", Continue);
-        QCOMPARE(s.links.size(), qsizetype(1));
+        QCOMPARE(s.links.size(), qsizetype(5));
+        QCOMPARE(s.links[0].target, QStringLiteral("https://example.org/a?x=1&y=2"));
+        QCOMPARE(s.links[0].tip, QStringLiteral("The tip"));
+        QCOMPARE(rangeName(s.links[0].range), QStringLiteral("A1"));
+        QCOMPARE(s.links[1].location, QStringLiteral("'My Sheet'!B2"));
+        QVERIFY(s.links[1].target.isEmpty());
+        QCOMPARE(s.links[2].target, QStringLiteral("mailto:a@example.org"));
+        QCOMPARE(s.links[3].target, QStringLiteral("../other.ods"));
+        QCOMPARE(int(linkKind(s.links[4])), int(LinkKind::Unsafe));   // (kept as written, and never followed)
+        QVERIFY2(joined(toldOf(wb)).isEmpty(), qPrintable(joined(toldOf(wb))));
+        // a second, different link in one cell is left out, and said
+        const QString two = cell(QStringLiteral("office:value-type=\"string\""), QStringLiteral("<text:p><text:a xlink:href=\"https://a.example/\">one</text:a> <text:a xlink:href=\"https://b.example/\">two</text:a></text:p>"));
+        Workbook second;
+        QVERIFY2(openNamed(buildOds(contentXml(table(QStringLiteral("S"), columns(1) + row(two)))), QStringLiteral("two.ods"), &second, &why), qPrintable(why));
+        QCOMPARE(sheetOf(second).links.size(), qsizetype(1));
+        QCOMPARE(sheetOf(second).links[0].target, QStringLiteral("https://a.example/"));
+        QVERIFY2(joined(toldOf(second)).contains(QLatin1String("second link")), qPrintable(joined(toldOf(second))));
+    }
+
+    // Links past the most a sheet keeps are left out, and said (hostile counts).
+    void linksPastTheLimitAreLeftOutAndTold()
+    {
+        const QString one = QStringLiteral("<text:p><text:a xlink:href=\"https://example.org/\">x</text:a></text:p>");
+        auto run = [&](int count) { return cell(QStringLiteral("office:value-type=\"string\" table:number-columns-repeated=\"%1\"").arg(count), one); };
+        const int most = int(kMaxLinks);
+        Workbook wb;
+        QString why;
+        QVERIFY2(openNamed(buildOds(contentXml(table(QStringLiteral("S"), columns(1) + row(run(16000)) + row(run(most - 16000 + 5))))), QStringLiteral("many.ods"), &wb, &why), qPrintable(why));
+        QCOMPARE(sheetOf(wb).links.size(), qsizetype(most));
+        QVERIFY2(joined(toldOf(wb)).contains(QLatin1String("links past the most")), qPrintable(joined(toldOf(wb))));
+        // exactly the most: nothing is said
+        Workbook exact;
+        QVERIFY2(openNamed(buildOds(contentXml(table(QStringLiteral("S"), columns(1) + row(run(16000)) + row(run(most - 16000))))), QStringLiteral("exact.ods"), &exact, &why), qPrintable(why));
+        QCOMPARE(sheetOf(exact).links.size(), qsizetype(most));
+        QVERIFY2(!joined(toldOf(exact)).contains(QLatin1String("links")), qPrintable(joined(toldOf(exact))));
     }
 
     // Each cause for which a data validation rule is left out, by itself: the rule is not held, the cell keeps no rule, and the notice for parts not kept names the cause by example.
@@ -277,6 +351,162 @@ private Q_SLOTS:
         const DifferentialFormat &look = wb.styles().dxfs[s.conditionalFormats[0].dxf];
         QVERIFY(look.strike && *look.strike);
         QVERIFY(look.underline && *look.underline == Underline::Double);
+    }
+
+    // The page setup, the print ranges, and the rows and columns printed again are read: the paper and how it is turned, the margins, the scale, the centering, the lines printed, the
+    // first page's number, and the group of header rows and header columns of the sheet.
+    void thePageSetupAndThePrintTitlesAreRead()
+    {
+        const QString layout = QStringLiteral("fo:page-width=\"29.7cm\" fo:page-height=\"21cm\" style:print-orientation=\"landscape\" fo:margin-top=\"1cm\" fo:margin-bottom=\"1.5cm\" fo:margin-left=\"2cm\" fo:margin-right=\"2.5cm\" "
+                                             "style:scale-to=\"80%\" style:table-centering=\"horizontal\" style:print=\"headers grid annotations\" style:print-page-order=\"ltr\" style:first-page-number=\"3\"");
+        const QString inner = QStringLiteral("<style:header-style><style:header-footer-properties fo:min-height=\"0.5cm\" fo:margin-bottom=\"0cm\"/></style:header-style><style:footer-style/>");
+        const QString master = QStringLiteral("<style:header><style:region-left><text:p>L</text:p></style:region-left></style:header>");
+        const QString body = QStringLiteral("<table:table-header-columns><table:table-column/></table:table-header-columns><table:table-column/>") + QString();
+        const QString rows = QStringLiteral("<table:table-header-rows>") + row(stringCell(QStringLiteral("Name")) + stringCell(QStringLiteral("Qty"))) + row(stringCell(QStringLiteral("t")) + stringCell(QStringLiteral("u")))
+                             + QStringLiteral("</table:table-header-rows>") + row(floatCell(1) + floatCell(2));
+        Workbook wb;
+        QString why;
+        QVERIFY2(openNamed(buildOds(contentXml(table(QStringLiteral("S"), body + rows, QStringLiteral("table:style-name=\"ta1\" table:print-ranges=\"S.A1:S.B3 S.D1:S.E2\"")), QString::fromLatin1(kTableStyle)), pageStyles(layout, inner, master)),
+                              QStringLiteral("p.ods"), &wb, &why), qPrintable(why));
+        const Sheet s = sheetOf(wb);
+        const PageSetup &p = s.page;
+        QCOMPARE(p.paperSize, 9);
+        QVERIFY(p.orientation == PageOrientation::Landscape);
+        QCOMPARE(p.scale, 80);
+        QVERIFY(p.centerHorizontally && !p.centerVertically && p.headings && p.gridLines);
+        QVERIFY(p.comments != PrintComments::None && p.pageOrder == PageOrder::OverThenDown);
+        QVERIFY(p.useFirstPageNumber && p.firstPageNumber == 3);
+        QVERIFY(std::abs(p.margins.left - 2 / 2.54) < 1e-3 && std::abs(p.margins.right - 2.5 / 2.54) < 1e-3);
+        QVERIFY(std::abs(p.margins.header - 1 / 2.54) < 1e-3);          // (the header's margin is where it begins)
+        QVERIFY(std::abs(p.margins.top - 1.5 / 2.54) < 1e-3);           // (the cells begin below the header)
+        QVERIFY(std::abs(p.margins.bottom - 1.5 / 2.54) < 1e-3);        // (no footer: the margin is the cells')
+        QCOMPARE(p.printArea.size(), qsizetype(2));
+        QCOMPARE(rangeName(p.printArea[1]), QStringLiteral("D1:E2"));
+        QVERIFY(p.titles.hasRows && p.titles.row1 == 0 && p.titles.row2 == 1);
+        QVERIFY(p.titles.hasCols && p.titles.col1 == 0 && p.titles.col2 == 0);
+        QVERIFY2(joined(toldOf(wb)).isEmpty(), qPrintable(joined(toldOf(wb))));
+    }
+
+    // Headers and footers: the three regions, the lines, the fields (page, pages, date, time, file, sheet), the even-page and first-page forms, and one that is hidden.
+    void headersAndFootersAreReadWithTheirFields()
+    {
+        const QString master = QStringLiteral("<style:header><style:region-left><text:p>Left</text:p><text:p>Two &amp; lines</text:p></style:region-left><style:region-center><text:p><text:sheet-name>x</text:sheet-name></text:p></style:region-center>"
+                                              "<style:region-right><text:p>Page <text:page-number>1</text:page-number> of <text:page-count>9</text:page-count></text:p></style:region-right></style:header>"
+                                              "<style:footer><text:p><text:date style:data-style-name=\"N\">1</text:date> <text:time>2</text:time> <text:file-name text:display=\"name-and-extension\">f</text:file-name></text:p></style:footer>"
+                                              "<style:header-left style:display=\"false\"/><style:footer-first><text:p>First foot</text:p></style:footer-first>");
+        Workbook wb;
+        QString why;
+        QVERIFY2(openNamed(bookWith(QString(), QString(), pageStyles(QStringLiteral("fo:page-width=\"21.59cm\" fo:page-height=\"27.94cm\""), QString(), master)), QStringLiteral("h.ods"), &wb, &why), qPrintable(why));
+        const HeaderFooter &h = sheetOf(wb).page.headerFooter;
+        QCOMPARE(h.oddHeader, QStringLiteral("&LLeft\nTwo && lines&C&A&RPage &P of &N"));
+        QCOMPARE(h.oddFooter, QStringLiteral("&C&D &T &F"));
+        QCOMPARE(h.firstFooter, QStringLiteral("&CFirst foot"));
+        QVERIFY(h.differentFirst && !h.differentOddEven);
+        QCOMPARE(sheetOf(wb).page.paperSize, 1);
+    }
+
+    // Everything read is written and read again the same, and a copy of the copy is the same bytes: the links, the print ranges and titles, the page setup and its headers and footers, and the
+    // filter (with its hidden rows) and its sort.
+    void whatIsReadIsWrittenAndReadAgain()
+    {
+        const QString layout = QStringLiteral("fo:page-width=\"29.7cm\" fo:page-height=\"21cm\" style:print-orientation=\"landscape\" fo:margin-top=\"1cm\" fo:margin-bottom=\"1.5cm\" fo:margin-left=\"2cm\" fo:margin-right=\"2.5cm\" "
+                                             "style:scale-to=\"80%\" style:table-centering=\"both\" style:print=\"headers grid\"");
+        const QString inner = QStringLiteral("<style:header-style><style:header-footer-properties fo:min-height=\"0.5cm\" fo:margin-bottom=\"0cm\"/></style:header-style><style:footer-style><style:header-footer-properties fo:min-height=\"0.5cm\" fo:margin-top=\"0cm\"/></style:footer-style>");
+        const QString master = QStringLiteral("<style:header><style:region-left><text:p>Head</text:p></style:region-left><style:region-right><text:p>Page <text:page-number>1</text:page-number></text:p></style:region-right></style:header>"
+                                              "<style:footer><style:region-center><text:p><text:sheet-name>s</text:sheet-name></text:p></style:region-center></style:footer>");
+        const QString link = cell(QStringLiteral("office:value-type=\"string\""), QStringLiteral("<text:p><text:a xlink:href=\"https://example.org/\" office:title=\"Tip\">Go</text:a></text:p>"));
+        const QString filter = dbRange(QStringLiteral("S.A1:S.B4"), QStringLiteral("table:display-filter-buttons=\"true\""),
+                                       QStringLiteral("<table:filter><table:filter-and><table:filter-condition table:field-number=\"1\" table:value=\"2\" table:operator=\"&gt;=\" table:data-type=\"number\"/></table:filter-and></table:filter>"
+                                                      "<table:sort table:bind-styles-to-content=\"false\"><table:sort-by table:field-number=\"0\" table:data-type=\"automatic\" table:order=\"descending\"/></table:sort>"));
+        const QString rows = QStringLiteral("<table:table-header-rows>") + row(stringCell(QStringLiteral("Name")) + stringCell(QStringLiteral("Qty"))) + QStringLiteral("</table:table-header-rows>")
+                             + row(link + floatCell(1), QStringLiteral("table:visibility=\"filter\"")) + row(stringCell(QStringLiteral("b")) + floatCell(2)) + row(stringCell(QStringLiteral("c")) + floatCell(3));
+        const QByteArray first = buildOds(contentXml(table(QStringLiteral("S"), QStringLiteral("<table:table-header-columns><table:table-column/></table:table-header-columns><table:table-column/>") + rows,
+                                                           QStringLiteral("table:style-name=\"ta1\" table:print-ranges=\"S.A1:S.B4\"")) + filter, QString::fromLatin1(kTableStyle)), pageStyles(layout, inner, master));
+        Workbook a;
+        QString why;
+        QVERIFY2(openNamed(first, QStringLiteral("a.ods"), &a, &why), qPrintable(why));
+        const Sheet sa = sheetOf(a);
+        QCOMPARE(sa.links.size(), qsizetype(1));
+        QVERIFY(sa.autoFilter.active());
+        QVERIFY(sa.rowSpecs.size() == 1 && sa.rowSpecs[0].filtered && sa.rowSpecs[0].row == 1);   // (the row the file marks as filtered)
+        CopyReport report;
+        const QByteArray out = odsOf(a, &report, &why);
+        QVERIFY2(!out.isEmpty(), qPrintable(why));
+        const QString content = QString::fromUtf8(contentOf(out));
+        QVERIFY(content.contains(QLatin1String("<table:database-range ")) && content.contains(QLatin1String("table:display-filter-buttons=\"true\"")));
+        QVERIFY(content.contains(QLatin1String("<table:table-header-rows>")) && content.contains(QLatin1String("<table:table-header-columns>")));
+        QVERIFY(content.contains(QLatin1String("table:print-ranges=")) && content.contains(QLatin1String("xlink:href=\"https://example.org/\"")) && content.contains(QLatin1String("table:visibility=\"filter\"")));
+        QVERIFY2(report.notKept.isEmpty(), qPrintable(report.notKept.join(QLatin1Char('|'))));
+        Workbook b;
+        QVERIFY2(openNamed(out, QStringLiteral("b.ods"), &b, &why), qPrintable(why));
+        const Sheet sb = sheetOf(b);
+        QVERIFY(sa.links == sb.links);
+        QVERIFY(sa.autoFilter == sb.autoFilter);
+        QVERIFY2(sa.page == sb.page, "the page setup is not the same after a copy");
+        QVERIFY(sb.page.titles.hasRows && sb.page.titles.hasCols && sb.page.hasPrintArea());
+        QVERIFY(sb.rowSpecs.size() == 1 && sb.rowSpecs[0].filtered);
+        QVERIFY2(joined(toldOf(b)).isEmpty(), qPrintable(joined(toldOf(b))));
+        // a copy of the copy is the same (the first copy rounds the sizes of columns and rows to the thousandth of a point, as any copy of a file from elsewhere does; after that nothing moves)
+        const QByteArray again = odsOf(b, &report, &why);
+        QVERIFY2(!again.isEmpty(), qPrintable(why));
+        Workbook c;
+        QVERIFY2(openNamed(again, QStringLiteral("c.ods"), &c, &why), qPrintable(why));
+        const QByteArray third = odsOf(c, &report, &why);
+        QCOMPARE(contentOf(third), contentOf(again));
+        QCOMPARE(contentOf(third, QStringLiteral("styles.xml")), contentOf(again, QStringLiteral("styles.xml")));
+    }
+
+    // Each thing the model cannot hold is told, on its own, and a file without any of them says nothing.
+    void whatThePrintAndFilterReadCannotHoldIsTold()
+    {
+        struct Case {
+            const char *what, *saying;
+            QByteArray file;
+        };
+        const QString buttons = QStringLiteral("table:display-filter-buttons=\"true\"");
+        auto cond = [](const QString &op, const QString &value) {
+            return QStringLiteral("<table:filter><table:filter-and><table:filter-condition table:field-number=\"0\" table:value=\"%2\" table:operator=\"%1\"/></table:filter-and></table:filter>").arg(op, value);
+        };
+        const QString two = QStringLiteral("<table:database-ranges><table:database-range table:name=\"a\" table:target-range-address=\"S.A1:S.B4\" ") + buttons
+                            + QStringLiteral("/><table:database-range table:name=\"b\" table:target-range-address=\"S.A2:S.B4\" ") + buttons + QStringLiteral("/></table:database-ranges>");
+        const Case cases[] = {
+            {"a second filtered range", "sorts and filters", bookWith(QString(), two)},
+            {"a sort of a range with no buttons", "sorts and filters",
+             bookWith(QString(), dbRange(QStringLiteral("S.A1:S.B4"), QString(), QStringLiteral("<table:sort><table:sort-by table:field-number=\"1\" table:order=\"ascending\"/></table:sort>")))},
+            {"a pattern condition", "sorts and filters", bookWith(QString(), dbRange(QStringLiteral("S.A1:S.B4"), buttons, cond(QStringLiteral("match"), QStringLiteral("a.*"))))},
+            {"a condition on a column the range does not have", "sorts and filters", bookWith(QString(), dbRange(QStringLiteral("S.A1:S.B4"), buttons, cond(QStringLiteral("="), QStringLiteral("a")).replace(QLatin1String("field-number=\"0\""), QLatin1String("field-number=\"9\""))))},
+            {"a header with a styled run", "page headers and footers",
+             bookWith(QString(), QString(), pageStyles(QStringLiteral("fo:page-width=\"21cm\" fo:page-height=\"29.7cm\""), QString(), QStringLiteral("<style:header><text:p><text:span text:style-name=\"T1\">Bold</text:span></text:p></style:header>")))},
+            {"print ranges of whole rows", "print ranges", buildOds(contentXml(table(QStringLiteral("S"), columns(2) + dataRows(), QStringLiteral("table:print-ranges=\"S.1:S.2\""))))},
+        };
+        for (const Case &c : cases) {
+            Workbook wb;
+            QString why;
+            QVERIFY2(openNamed(c.file, QStringLiteral("t.ods"), &wb, &why), c.what);
+            const QString told = joined(toldOf(wb));
+            QVERIFY2(told.contains(QLatin1String(c.saying)), c.what);
+        }
+        // a filter with a button and a plain print range of its own is not told
+        Workbook clean;
+        QString why;
+        QVERIFY2(openNamed(bookWith(QStringLiteral("<table:table-row><table:table-cell/></table:table-row>"), dbRange(QStringLiteral("S.A1:S.B4"), buttons, cond(QStringLiteral("contains"), QStringLiteral("a")))), QStringLiteral("c.ods"), &clean, &why), qPrintable(why));
+        QVERIFY2(joined(toldOf(clean)).isEmpty(), qPrintable(joined(toldOf(clean))));
+        const Sheet s = sheetOf(clean);
+        QCOMPARE(s.autoFilter.columns.size(), qsizetype(1));
+        QCOMPARE(s.autoFilter.columns[0].conditions.size(), qsizetype(1));
+        QCOMPARE(s.autoFilter.columns[0].conditions[0].value, QStringLiteral("*a*"));
+    }
+
+    // More print ranges than a sheet keeps: the most are kept and the rest said.
+    void printRangesPastTheLimitAreLeftOutAndTold()
+    {
+        QString ranges;
+        for (int i = 0; i < kMaxPrintAreas + 5; ++i) ranges += (i ? QStringLiteral(" ") : QString()) + QStringLiteral("S.A%1:S.B%1").arg(i + 1);
+        Workbook wb;
+        QString why;
+        QVERIFY2(openNamed(buildOds(contentXml(table(QStringLiteral("S"), columns(2) + dataRows(), QStringLiteral("table:print-ranges=\"%1\"").arg(ranges)))), QStringLiteral("r.ods"), &wb, &why), qPrintable(why));
+        QCOMPARE(sheetOf(wb).page.printArea.size(), qsizetype(kMaxPrintAreas));
+        QVERIFY2(joined(toldOf(wb)).contains(QLatin1String("print ranges")), qPrintable(joined(toldOf(wb))));
     }
 };
 

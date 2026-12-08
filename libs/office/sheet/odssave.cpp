@@ -6,6 +6,7 @@
 #include "sheet/oldsave.h"
 #include "core/lossnotes.h"
 #include "sheet/notes.h"
+#include "sheet/odsprint.h"
 #include "sheet/odspivot.h"
 #include "sheet/odsnotes.h"
 #include "sheet/odscondfmt.h"
@@ -216,7 +217,7 @@ public:
         std::vector<std::pair<int, QString>> placesWritten;
         for (const auto &w : m_written) placesWritten.push_back({w.place, w.name});
         const OdsPivotsOut pivotsOut = odsPivotsOf(m_book, placesWritten, true);
-        QByteArray tail = globalNames.toUtf8() + pivotsOut.xml.toUtf8() + "</office:spreadsheet></office:body></office:document-content>";
+        QByteArray tail = globalNames.toUtf8() + (m_databaseRanges.isEmpty() ? QByteArray() : (QStringLiteral("<table:database-ranges>") + m_databaseRanges + QStringLiteral("</table:database-ranges>")).toUtf8()) + pivotsOut.xml.toUtf8() + "</office:spreadsheet></office:body></office:document-content>";
         zip.beginStream(QStringLiteral("content.xml"), true);
         zip.write(head.constData(), head.size());
         m_body.writeTo(&zip);
@@ -768,6 +769,7 @@ private:
         return name;
     }
     QHash<QString, QString> m_masterOf;
+    QString m_databaseRanges;   // the database range of each sheet that has a filter, written after the names
     QString m_pageLayouts, m_masterPages;
 
     // ---- names
@@ -1018,6 +1020,7 @@ private:
     NoteReadContext m_noteContext;   // (a comments part that more than one sheet names is read once, and the characters of the notes are counted for the workbook)
     bool m_explicitDefault = false;     // the sheet being written gives some columns or rows a look of their own
     QHash<quint64, QString> m_linkOf;   // the address a cell of the sheet being written links to, by row and column
+    QHash<quint64, QString> m_linkTipOf;   // and its screen tip
 
     // ---- the sheets
 
@@ -1386,6 +1389,7 @@ private:
         const std::vector<PlacedCell> cells = oldsave::sortedCells(sheet, std::max<qint64>(0, kMaxCopyCells - m_cells) + 2000000, &cellsPastCap);
         m_cellsCut += cellsPastCap;
         m_linkOf.clear();
+        m_linkTipOf.clear();
         {
             qint64 spread = 0;
             for (const LinkSpec &l : sheet.links) {
@@ -1400,7 +1404,10 @@ private:
                     href = QLatin1Char('#') + loc;
                 }
                 for (quint32 r = l.range.row1; r <= l.range.row2; ++r)
-                    for (quint32 c = l.range.col1; c <= l.range.col2; ++c) m_linkOf.insert((quint64(r) << 20) | c, href);
+                    for (quint32 c = l.range.col1; c <= l.range.col2; ++c) {
+                        m_linkOf.insert((quint64(r) << 20) | c, href);
+                        if (!l.tip.isEmpty()) m_linkTipOf.insert((quint64(r) << 20) | c, l.tip);
+                    }
             }
         }
         quint32 lastCol = 0;
@@ -1432,10 +1439,45 @@ private:
             auto widthPt = [&](double chars) { return chars * m_digit * 72.0 / 96.0; };
             for (const ColumnSpan &c : cols) lastCol = std::max<quint32>(lastCol, std::min<quint32>(c.last, 16383));
             quint32 at = 0;
+            // the columns printed again on every page are a group of their own: the spans and the gaps are cut where the group begins and ends
+            const bool titleCols = sheet.page.titles.hasCols && sheet.page.titles.col2 < 16384 && sheet.page.titles.col1 <= sheet.page.titles.col2;
+            const quint32 tc1 = sheet.page.titles.col1, tc2 = sheet.page.titles.col2;
+            bool tcOpen = false, tcDone = false;
+            if (titleCols) {
+                lastCol = std::max(lastCol, tc2);
+                for (const quint32 cut : {tc1, tc2 + 1}) {
+                    for (qsizetype k = 0; k < cols.size(); ++k)
+                        if (cols[k].first < cut && cols[k].last >= cut) {
+                            ColumnSpan rest = cols[k];
+                            rest.first = cut;
+                            cols[k].last = cut - 1;
+                            cols.insert(k + 1, rest);
+                            break;
+                        }
+                }
+            }
+            auto openTitles = [&]() {
+                if (titleCols && !tcOpen && !tcDone && at == tc1) {
+                    columns += QStringLiteral("<table:table-header-columns>");
+                    tcOpen = true;
+                }
+            };
+            auto closeTitles = [&]() {
+                if (tcOpen && at > tc2) {
+                    columns += QStringLiteral("</table:table-header-columns>");
+                    tcOpen = false;
+                    tcDone = true;
+                }
+            };
             auto gap = [&](quint32 until) {
-                if (until > at) {
-                    columns += QStringLiteral("<table:table-column table:style-name=\"%1\" table:number-columns-repeated=\"%2\"/>").arg(columnStyleFor(widthPt(defaultChars))).arg(until - at);
-                    at = until;
+                while (until > at) {
+                    quint32 stop = until;
+                    if (titleCols && at < tc1 && until > tc1) stop = tc1;
+                    else if (titleCols && at <= tc2 && until > tc2 + 1) stop = tc2 + 1;
+                    openTitles();
+                    columns += QStringLiteral("<table:table-column table:style-name=\"%1\" table:number-columns-repeated=\"%2\"/>").arg(columnStyleFor(widthPt(defaultChars))).arg(stop - at);
+                    at = stop;
+                    closeTitles();
                 }
             };
             for (const ColumnSpan &c : cols) {
@@ -1450,10 +1492,13 @@ private:
                 if (c.hidden) x += QStringLiteral(" table:visibility=\"collapse\"");
                 if (c.width == 0) x += QStringLiteral(" jo:zero-width=\"true\"");
                 if (c.style && !cellStyleFor(c.style).isEmpty()) x += QStringLiteral(" table:default-cell-style-name=\"%1\"").arg(cellStyleFor(c.style));
+                openTitles();
                 columns += x + QStringLiteral("/>");
                 at = last + 1;
+                closeTitles();
             }
             gap(lastCol + 1);
+            if (tcOpen) columns += QStringLiteral("</table:table-header-columns>");
         }
         // print areas: the ranges the sheet prints (the head of the table is complete with them, and goes out with the columns before the rows)
         {
@@ -1465,6 +1510,10 @@ private:
                 }
             }
             if (!print.isEmpty()) head.insert(head.size() - 1, QStringLiteral(" table:print-ranges=\"%1\"").arg(esc(print)));
+        }
+        if (sheet.autoFilter.valid()) {
+            bool unheld = false;
+            m_databaseRanges += odsDatabaseRangeXml(sheet.autoFilter, quoteSheet(w.name), QStringLiteral("__Anonymous_Sheet_DB__%1").arg(index), &unheld);
         }
         spool->add(head.toUtf8() + shapes.toUtf8() + columns.toUtf8() + conditionalFormats(sheet, w.name).toUtf8());
         QMap<quint32, RowSpec> specs;
@@ -1515,6 +1564,10 @@ private:
         // the rows
         QString rowsXml;
         bool wroteRow = false;
+        const quint32 tr1 = sheet.page.titles.row1, tr2 = sheet.page.titles.row2;
+        const bool titleRows = sheet.page.titles.hasRows && tr1 <= tr2 && tr2 - tr1 < kMaxOdsTitleRows && tr2 < 1048576;
+        if (sheet.page.titles.hasRows && !titleRows) trim(oldsave::sheetNote(w.name, QCoreApplication::translate("Sheet", "the rows printed again on every page (more than %1 of them)").arg(kMaxOdsTitleRows)));
+        bool trOpen = false, trDone = false;
         {
             // the rows that matter: those with cells, with a size, with part of a merged range, or at the top of a page
             QVector<quint32> rowList;
@@ -1558,6 +1611,13 @@ private:
                     seen.insert(m_lastObjectRow);
                     rowList.append(m_lastObjectRow);
                 }
+                // (the rows printed again on every page are a group of their own: all of them are written, so that the group is whole)
+                if (titleRows)
+                    for (quint32 r = tr1; r <= tr2; ++r)
+                        if (!seen.contains(r)) {
+                            seen.insert(r);
+                            rowList.append(r);
+                        }
                 std::sort(rowList.begin(), rowList.end());
             }
             // the cells by row
@@ -1612,6 +1672,10 @@ private:
                     break;
                 }
                 emptyRows(row);
+                if (titleRows && !trOpen && !trDone && row == tr1) {
+                    rowsXml += QStringLiteral("<table:table-header-rows>");
+                    trOpen = true;
+                }
                 while (mergeStart < merges.size() && merges[mergeStart].row1 <= row) active.push_back(mergeStart++);
                 active.erase(std::remove_if(active.begin(), active.end(), [&](size_t k) { return merges[k].row2 < row; }), active.end());
                 // what the row has, in order of column: cells, and covered runs
@@ -1707,7 +1771,7 @@ private:
                 if (spec != specs.cend()) {
                     const double h = spec->height >= 0 ? spec->height : defaultHeight;
                     rx += QStringLiteral(" table:style-name=\"%1\"").arg(rowStyleFor(h, spec->customHeight, rowBreakSet.contains(row)));
-                    if (spec->hidden) rx += QStringLiteral(" table:visibility=\"collapse\"");
+                    if (spec->hidden) rx += spec->filtered ? QStringLiteral(" table:visibility=\"filter\"") : QStringLiteral(" table:visibility=\"collapse\"");
                     if (spec->customFormat && !cellStyleFor(spec->style).isEmpty()) rx += QStringLiteral(" table:default-cell-style-name=\"%1\"").arg(cellStyleFor(spec->style));
                 } else {
                     rx += QStringLiteral(" table:style-name=\"%1\"").arg(rowStyleFor(defaultHeight, false, rowBreakSet.contains(row)));
@@ -1749,7 +1813,13 @@ private:
                 wroteRow = true;
                 rowsXml += rx;
                 nextRow = row + 1;
+                if (trOpen && row == tr2) {
+                    rowsXml += QStringLiteral("</table:table-header-rows>");
+                    trOpen = false;
+                    trDone = true;
+                }
             }
+            if (trOpen) rowsXml += QStringLiteral("</table:table-header-rows>");
             // (the rows of validation after the last row that has anything else)
             if (!vBands.empty()) emptyRows(vBands.back().row2 + 1);
         }
@@ -1919,7 +1989,8 @@ private:
             const auto link = m_linkOf.constFind((quint64(pc->row) << 20) | pc->col);
             if (link != m_linkOf.cend()) {
                 // the text of the cell is the text of the link
-                const QString open = QStringLiteral("<text:a xlink:href=\"%1\" xlink:type=\"simple\">").arg(esc(link.value()));
+                const QString tip = m_linkTipOf.value((quint64(pc->row) << 20) | pc->col);
+                const QString open = QStringLiteral("<text:a xlink:href=\"%1\" xlink:type=\"simple\"%2>").arg(esc(link.value()), tip.isEmpty() ? QString() : QStringLiteral(" office:title=\"%1\"").arg(esc(tip)));
                 if (paragraphs.startsWith(QLatin1String("<text:p>"))) {
                     paragraphs.replace(QLatin1String("<text:p>"), QStringLiteral("<text:p>") + open);
                     paragraphs.replace(QLatin1String("</text:p>"), QStringLiteral("</text:a></text:p>"));

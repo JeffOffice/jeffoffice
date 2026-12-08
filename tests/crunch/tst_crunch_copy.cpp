@@ -230,6 +230,37 @@ private Q_SLOTS:
         }
     }
 
+    // An .ods with a link, a print range, a header, and a filter with a sort, saved from the window as an .ods (Save As, and a copy): all four are in the file read again, and the person is
+    // not told they are lost.
+    void anOdsKeepsItsLinksPrintSetupAndFilterWhenSavedFromTheWindow()
+    {
+        const QString link = cell(QStringLiteral("office:value-type=\"string\""), QStringLiteral("<text:p><text:a xlink:href=\"https://example.org/\">Go</text:a></text:p>"));
+        const QString filter = QStringLiteral("<table:database-ranges><table:database-range table:name=\"db\" table:target-range-address=\"S.A1:S.B3\" table:display-filter-buttons=\"true\">"
+                                              "<table:sort><table:sort-by table:field-number=\"1\" table:order=\"descending\"/></table:sort></table:database-range></table:database-ranges>");
+        const QString styles = QStringLiteral("</office:styles><office:automatic-styles><style:page-layout style:name=\"pm1\"><style:page-layout-properties fo:page-width=\"21cm\" fo:page-height=\"29.7cm\"/></style:page-layout></office:automatic-styles>"
+                                              "<office:master-styles><style:master-page style:name=\"Default\" style:page-layout-name=\"pm1\"><style:header><text:p>Head</text:p></style:header></style:master-page></office:master-styles><office:styles>");
+        const QByteArray book = buildOds(contentXml(table(QStringLiteral("S"), columns(2) + row(link + floatCell(1)) + row(stringCell(QStringLiteral("b")) + floatCell(2)) + row(stringCell(QStringLiteral("c")) + floatCell(3)),
+                                                          QStringLiteral("table:style-name=\"ta1\" table:print-ranges=\"S.A1:S.B2\"")) + filter,
+                                                   QStringLiteral("<style:style style:name=\"ta1\" style:family=\"table\" style:master-page-name=\"Default\"/>")), styles);
+        for (const bool asCopy : {false, true}) {
+            Win o;
+            QVERIFY(o.open(book, QStringLiteral("book.ods")));
+            const QString out = o.dir.filePath(asCopy ? QStringLiteral("copy.ods") : QStringLiteral("viaSaveAs.ods"));
+            QSignalSpy copied(&o.w, &CrunchWindow::copyExported);
+            o.w.saveAs(out, asCopy);
+            QVERIFY2(spin([&] { return copied.count() > 0; }), qPrintable(o.told.join(QLatin1Char('|'))));
+            QVERIFY(copied.first().at(1).toBool());
+            QVERIFY2(!o.told.join(QLatin1Char('|')).contains(QLatin1String("lost when it is opened")), qPrintable(o.told.join(QLatin1Char('|'))));
+            Workbook wb;
+            Sheet s;
+            QVERIFY(read(out, &wb, &s));
+            QVERIFY2(s.links.size() == 1 && s.links[0].target == QStringLiteral("https://example.org/"), "the link");
+            QVERIFY2(s.page.hasPrintArea() && s.page.printArea.size() == 1, "the print range");
+            QVERIFY2(s.page.headerFooter.oddHeader.contains(QLatin1String("Head")), "the header");
+            QVERIFY2(s.autoFilter.valid() && s.autoFilter.sortState.contains(QLatin1String("descending")), "the filter and its sort");
+        }
+    }
+
     // The copy of unsaved work kept for recovery holds the objects too, so work recovered after a crash and saved as an .ods has them.
     void theRecoveryCopyOfAnOdsKeepsItsObjects()
     {
