@@ -2081,7 +2081,7 @@
         },
         {
          "status": "todo",
-         "text": "8c24d362ab876749e73fabdcd6fef25dae26a9377494292554095e7f36c5d86f"
+         "text": "39c675d014a882061dc67286bbed3958082bfe964c8f27797a85a3c4115cb272"
         }
        ]
       }
@@ -2740,7 +2740,7 @@
         },
         {
          "status": "todo",
-         "text": "dafa8ac7bedaff32d5cdb1999049185a520891c3bf37de1599ca94a20dbf0d43"
+         "text": "7fbac5c115a214a9b1c4e3c83450b580810066cb1e48c90c807bb8b43c2ab42f"
         }
        ]
       },
@@ -7719,7 +7719,7 @@
         },
         {
          "status": "partly",
-         "text": "cc5b8a9b1030031dcf13db65b7eb8bc9097f29b2a58f2f2dd1cfacb85ca58db8"
+         "text": "714e056fc718a24b8620c9d6aac9970b54a0ae5ebc30097ab9441b2cd47a6e3f"
         },
         {
          "hide_soon": true,
@@ -12737,6 +12737,18 @@
     "fr": ""
    }
   },
+  "39c675d014a882061dc67286bbed3958082bfe964c8f27797a85a3c4115cb272": {
+   "drop": true,
+   "en": "",
+   "es": "",
+   "fr": "",
+   "soon": {
+    "drop": false,
+    "en": "Screen reader support: every menu, button, and dialog is named, and the cell address and value are read as the selection moves",
+    "es": "Compatibilidad con lectores de pantalla: cada menú, botón y cuadro de diálogo tiene nombre, y se leen la dirección y el valor de la celda al mover la selección",
+    "fr": "Prise en charge des lecteurs d’écran : chaque menu, bouton et boîte de dialogue est nommé, et l’adresse et la valeur de la cellule sont lues lorsque la sélection se déplace"
+   }
+  },
   "39cdc953e4801895244ddd7a2bc4e680311704928f62ff33a62749f00522ce07": {
    "drop": false,
    "en": "Sparkline tab (while a sparkline is selected)",
@@ -17141,6 +17153,18 @@
     "fr": ""
    }
   },
+  "714e056fc718a24b8620c9d6aac9970b54a0ae5ebc30097ab9441b2cd47a6e3f": {
+   "drop": false,
+   "en": "Every menu, button, box, tab, and dialog opened by a command has a name that a screen reader can read.",
+   "es": "Cada menú, botón, cuadro, pestaña y cuadro de diálogo abierto por un comando tiene un nombre que un lector de pantalla puede leer.",
+   "fr": "Chaque menu, bouton, zone, onglet et boîte de dialogue ouverte par une commande a un nom que peut lire un lecteur d’écran.",
+   "soon": {
+    "drop": false,
+    "en": "Screen reader reading of the document text by paragraph and line",
+    "es": "Lectura del texto del documento por párrafo y línea con lectores de pantalla",
+    "fr": "Lecture du texte du document par paragraphe et par ligne avec les lecteurs d’écran"
+   }
+  },
   "7174b0162c27f7059ec122c13a0e5ad07de305bf845a28e697fbcfe047ffa758": {
    "drop": false,
    "en": "Export and Share",
@@ -18101,6 +18125,18 @@
     "fr": ""
    }
   },
+  "7fbac5c115a214a9b1c4e3c83450b580810066cb1e48c90c807bb8b43c2ab42f": {
+   "drop": true,
+   "en": "",
+   "es": "",
+   "fr": "",
+   "soon": {
+    "drop": false,
+    "en": "Screen reader support: every menu, button, and dialog is named, and the text of each slide is read",
+    "es": "Compatibilidad con lectores de pantalla: cada menú, botón y cuadro de diálogo tiene nombre, y se lee el texto de cada diapositiva",
+    "fr": "Prise en charge des lecteurs d’écran : chaque menu, bouton et boîte de dialogue est nommé, et le texte de chaque diapositive est lu"
+   }
+  },
   "7fe3ce35dc04491f67fd92f4a5e482fe5e9af5b848c9c1b2655a63485e97d9ef": {
    "drop": false,
    "en": "Themes and Variants",
@@ -18843,18 +18879,6 @@
     "en": "Paste spreadsheet cells in the source’s table style or as a picture",
     "es": "Pegar celdas de hoja de cálculo con el estilo de tabla de origen o como imagen",
     "fr": "Collage de cellules de tableur avec le style de tableau source ou comme image"
-   }
-  },
-  "8c24d362ab876749e73fabdcd6fef25dae26a9377494292554095e7f36c5d86f": {
-   "drop": true,
-   "en": "",
-   "es": "",
-   "fr": "",
-   "soon": {
-    "drop": false,
-    "en": "Basic screen reader access: menus, buttons, dialogs, and the cell address and value are read",
-    "es": "Acceso básico con lector de pantalla: se leen menús, botones, cuadros de diálogo y la dirección y el valor de la celda",
-    "fr": "Accès de base par lecteur d’écran : les menus, boutons, boîtes de dialogue ainsi que l’adresse et la valeur de la cellule sont lus"
    }
   },
   "8c64ef5b34bf9eb33805e5caa716f3a5485d72396cc5a24cfafa7802d478bfc1": {
@@ -23273,18 +23297,6 @@
     "fr": ""
    }
   },
-  "cc5b8a9b1030031dcf13db65b7eb8bc9097f29b2a58f2f2dd1cfacb85ca58db8": {
-   "drop": true,
-   "en": "",
-   "es": "",
-   "fr": "",
-   "soon": {
-    "drop": false,
-    "en": "Screen reader support: named controls and reading by paragraph and line",
-    "es": "Compatibilidad con lectores de pantalla: controles con nombre y lectura por párrafo y línea",
-    "fr": "Prise en charge des lecteurs d’écran : commandes nommées et lecture par paragraphe et par ligne"
-   }
-  },
   "ccdc41b7762ddef6e745fe08828da15bb6b6e96a0df3f6f5436becf1673b7ad4": {
    "drop": false,
    "en": "Change theme colors and fonts from the Colors and Fonts galleries, or create new sets. Text, styles, and drawings that use a theme color or font are restyled, colors set by hand stay, and the new theme is kept when saving a `.docx` file.",
@@ -24423,18 +24435,6 @@
     "en": "",
     "es": "",
     "fr": ""
-   }
-  },
-  "dafa8ac7bedaff32d5cdb1999049185a520891c3bf37de1599ca94a20dbf0d43": {
-   "drop": true,
-   "en": "",
-   "es": "",
-   "fr": "",
-   "soon": {
-    "drop": false,
-    "en": "Screen reader support: every menu, button, and dialog named, and slide text read",
-    "es": "Compatibilidad con lectores de pantalla: cada menú, botón y cuadro de diálogo con nombre, y lectura del texto de las diapositivas",
-    "fr": "Prise en charge des lecteurs d’écran : chaque menu, bouton et boîte de dialogue nommé, et lecture du texte des diapositives"
    }
   },
   "db4683de064e1ff34cb5fd3925259c131d1bb3ed9969ff37f71cf674453f419c": {
