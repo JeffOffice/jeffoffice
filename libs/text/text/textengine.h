@@ -468,6 +468,7 @@ public:
         double markerImageSide = 0.9;                // that picture's side, in ems of the marker's font
         double markerAdv = 0, markerGap = 0;         // the marker's advance, and the space after it
         double markerOff = 0;                        // where the text starts from the marker's origin, when the item doesn't hang
+        double markerPush = 0;                       // how far a number wider than its hang pushed the first line's text on (past the hang): the number stays where the hang puts it
         double markerClamp = 0;                      // how far the first line's text start was held back to the line's end (a marker wider than its room): the marker stays where it was
         bool markerSkipsIndent = false;              // the text after the marker goes to the next tab stop past it, not to the indent (LayoutEnv::wordNoNumberIndentStop, but not for a legacy level's items)
         // What the space shrinking of a justified paragraph came to before (a paragraph of the same text, format, and room is cut the same: the text of a page is laid out again

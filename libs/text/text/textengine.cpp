@@ -4877,6 +4877,7 @@ QVector<double> StoryLayout::buildOnce(const QTextDocument *doc, const QVector<F
             B->cut = windowCut;
             B->cutAt = windowCutAt;
             B->markerClamp = 0;
+            B->markerPush = 0;
             int overPlaced = 0, noProgress = 0;
             bool overFull = false;
             while (true) {
@@ -4893,6 +4894,24 @@ QVector<double> StoryLayout::buildOnce(const QTextDocument *doc, const QVector<F
                         // (A word processor's goes out into the margin as far as its indents say.)
                         indL = env.wordLines ? std::max(leftM + textIndent, -(frames[f].outdentLimit > 0 ? frames[f].outdentLimit : frames[f].size.width())) : std::max(0.0, leftM + textIndent);
                         if (!B->marker.isEmpty()) lead = B->markerSkipsIndent ? leftM + textIndent + markerW - indL : -textIndent;   // (to the number's tab stop, or the indent)
+                        if (!B->marker.isEmpty() && !B->markerSkipsIndent && env.wordLines && B->markerAdv > lead + 0.01) {
+                            // A number wider than the hang (a big one, or "100." in a narrow indent) pushes the text on, as in a word processor: to the number's end when the level puts a space or
+                            // nothing after it, else to the first stop past it (one of the paragraph's own, then the default stops), never over the number.
+                            const QTextListFormat nlf = b.textList() ? b.textList()->format() : QTextListFormat();
+                            if (nlf.intProperty(tp::NumberSuffixKind) > 0) {
+                                lead = markerW;
+                            } else {
+                                const double end = indL + B->markerAdv, dstep = std::max(1.0, env.defaultTab) * scale;
+                                double stop = -1, last = -1;
+                                for (const QTextOption::Tab &t : bf.tabPositions()) {
+                                    last = std::max(last, t.position * scale);
+                                    if (t.position * scale > end + 0.01 && (stop < 0 || t.position * scale < stop)) stop = t.position * scale;
+                                }
+                                if (stop < 0) stop = (std::floor((std::max(end, last) + 0.01) / dstep) + 1) * dstep;
+                                lead = stop - indL;
+                            }
+                            B->markerPush = std::max(0.0, lead + textIndent);
+                        }
                     }
                 }
                 if (B->dropLines > 0 && lineNo < (B->dropUp ? 1 : B->dropLines)) indL += B->dropWidth;
@@ -5962,7 +5981,7 @@ QVector<double> StoryLayout::buildOnce(const QTextDocument *doc, const QVector<F
         QTextBlock tb = doc->findBlock(B->propsStart);   // (a run of joined paragraphs has the last's properties)
         const QTextBlockFormat bf = tb.blockFormat();
         const double ti = bf.textIndent() * scale, lm = bf.leftMargin() * scale;
-        B->markerX = (ti < 0 && !B->markerSkipsIndent ? lineX + ti : lineX - B->markerOff) + B->markerClamp;
+        B->markerX = (ti < 0 && !B->markerSkipsIndent ? lineX + ti - B->markerPush : lineX - B->markerOff) + B->markerClamp;
         Q_UNUSED(lm);
     }
 

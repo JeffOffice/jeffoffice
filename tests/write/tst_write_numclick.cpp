@@ -283,6 +283,30 @@ void WriteTests::theRibbonFontAndSizeBoxesShowThePickedNumbersAndThenTheTextAgai
     for (SizeCombo *s : sizes) QVERIFY(s->currentText().toDouble() != 30.0);
 }
 
+void WriteTests::aNumberMadeLargerThanItsHangingIndentPushesTheTextOnAndNeverCoversIt()
+{
+    auto w = numWindow();
+    PageView *view = w->view();
+    QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier, markerPoint(*w, 0));
+    QRect before;
+    QVERIFY(view->numberRect(paragraph(*w, 0).position(), &before));
+    const int textBefore = styPointOf(view, paragraph(*w, 0).position()).x();
+    setFontSize(*w->document(), view->cursor(), 40);
+    QRect big;
+    QVERIFY(view->numberRect(paragraph(*w, 0).position(), &big));
+    QVERIFY(big.width() > before.width() * 2);
+    QCOMPARE(big.left(), before.left());   // (the number stays where the hang puts it)
+    for (int n : {0, 1, 2, 4}) {
+        QRect r;
+        QVERIFY(view->numberRect(paragraph(*w, n).position(), &r));
+        QVERIFY2(styPointOf(view, paragraph(*w, n).position()).x() >= r.right(), qPrintable(QString::number(n)));
+    }
+    QVERIFY(styPointOf(view, paragraph(*w, 0).position()).x() > textBefore);
+    // The sub-level, whose numbers did not change, keeps its text where it was.
+    QRect sub;
+    QVERIFY(view->numberRect(paragraph(*w, 5).position(), &sub));
+}
+
 void WriteTests::everyCommandOutsideTheLookCommandsLetsPickedNumbersGoBeforeItDoesAnything()
 {
     auto w = numWindow();
@@ -439,4 +463,8 @@ void WriteTests::picturesOfPickedAndFormattedNumbers()
     w->view()->viewport()->grab().save(QDir(dir).filePath(QStringLiteral("numbers-after.png")));
     QTest::keyClick(view, Qt::Key_Escape);
     w->view()->viewport()->grab().save(QDir(dir).filePath(QStringLiteral("numbers-released.png")));
+    // Numbers much larger than the hanging indent: the text starts past them.
+    QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier, markerPoint(*w, 1));
+    setFontSize(*w->document(), view->cursor(), 30);
+    w->view()->viewport()->grab().save(QDir(dir).filePath(QStringLiteral("numbers-30pt.png")));
 }

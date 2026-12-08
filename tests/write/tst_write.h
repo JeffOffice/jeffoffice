@@ -1971,6 +1971,7 @@ private Q_SLOTS:
     void theNumbersOfAListLinkedToAStyleKeepTheLinkWhenTheirLookChanges();
     void whileNumbersArePickedAKeyOrCommandThatEditsLetsThemGoFirstAndEscapeAndAClickInTheTextLetThemGo();
     void theRibbonFontAndSizeBoxesShowThePickedNumbersAndThenTheTextAgain();
+    void aNumberMadeLargerThanItsHangingIndentPushesTheTextOnAndNeverCoversIt();
     void everyCommandOutsideTheLookCommandsLetsPickedNumbersGoBeforeItDoesAnything();
     void theLookOfTheNumbersOfAListIsKeptThroughSaveAndOpenInDocx();
     void theFontBoxOpenedOnPickedNumbersShowsAndChangesTheirFont();
