@@ -21,8 +21,6 @@ HEADER = "isolatesettings.h"
 
 # path -> reason
 ALLOWED = {
-    # (fixed on the branch v1r3-envelope-feed, landing separately: delete this line when it has landed)
-    "tests/write/tst_write_mail.cpp": "gets the include on v1r3-envelope-feed",
     "tests/crashtest.cpp": "crashes on purpose, so the folder the isolation makes could never be taken away again; it touches no settings or data (the report goes to the path in argv[1], not to crash.cpp's default)",
 }
 
