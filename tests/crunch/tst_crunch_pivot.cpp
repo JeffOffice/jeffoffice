@@ -601,6 +601,28 @@ private Q_SLOTS:
         }
     }
 
+    // A sort by a value names the value the way the other suite writes it ("Sum - Amount"), and the source field's own name: both are held, and the order is the values'.
+    void anOdsSortByAValueIsHeldWhicheverNameTheFileGivesIt()
+    {
+        auto data = [](const char *r, const char *p, double a) { return row(stringCell(QString::fromLatin1(r)) + stringCell(QString::fromLatin1(p)) + floatCell(a)); };
+        for (const QString name : {QStringLiteral("Sum - Amount"), QStringLiteral("Amount")}) {
+            const QString fields = QStringLiteral("<table:data-pilot-field table:source-field-name=\"Region\" table:orientation=\"row\" table:used-hierarchy=\"-1\" table:function=\"auto\"><table:data-pilot-level>"
+                                                  "<table:data-pilot-sort-info table:sort-mode=\"data\" table:data-field=\"%1\" table:order=\"descending\"/></table:data-pilot-level></table:data-pilot-field>"
+                                                  "<table:data-pilot-field table:source-field-name=\"Amount\" table:orientation=\"data\" table:used-hierarchy=\"-1\" table:function=\"sum\"><table:data-pilot-level/></table:data-pilot-field>").arg(name);
+            const QString pivotXml = QStringLiteral("<table:data-pilot-tables><table:data-pilot-table table:name=\"pv\" table:application-data=\"\" table:target-range-address=\"Data.F2:Data.G5\"><table:source-cell-range table:cell-range-address=\"Data.A1:Data.C4\"/>%1</table:data-pilot-table></table:data-pilot-tables>").arg(fields);
+            EditWindow e;
+            QVERIFY(e.open(buildOds(contentXml(table(QStringLiteral("Data"), columns(8) + row(stringCell(QStringLiteral("Region")) + stringCell(QStringLiteral("Product")) + stringCell(QStringLiteral("Amount"))) + data("East", "Pen", 30) + data("North", "Ink", 50) + data("West", "Pen", 20) + pivotXml))), QStringLiteral("p.ods")));
+            crunch::EditSession *s = e.win.w.session();
+            QVERIFY2(s->workbook()->pivots().tableCount() == 1, qPrintable(name));
+            const auto o = s->refreshPivot(0);
+            QVERIFY2(o.ok, qPrintable(o.problem));
+            finish(e);
+            QStringList cells;
+            for (quint32 r = 1; r < 8; ++r) cells << s->valueAt(0, r, 5).debug();
+            QVERIFY2(cells.indexOf(QStringLiteral("s:North")) >= 0 && cells.indexOf(QStringLiteral("s:North")) < cells.indexOf(QStringLiteral("s:East")) && cells.indexOf(QStringLiteral("s:East")) < cells.indexOf(QStringLiteral("s:West")), qPrintable(name + QLatin1Char(' ') + cells.join(QLatin1Char('|'))));
+        }
+    }
+
     // The tables of a workbook are found, and a cell says which table it belongs to.
     void aPivotTableIsFoundWhereTheFileHasIt()
     {

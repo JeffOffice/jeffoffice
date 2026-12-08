@@ -467,6 +467,7 @@ OdsPivotReport addOdsPivots(const Workbook &book, const std::vector<OdsPivotDef>
         struct Pending { int field; const OdsPivotField *of; };
         std::vector<Pending> axes;
         QHash<QString, int> dataOfSource;
+        QHash<QString, int> dataOfShown;   // (the names a value is told by: the file's own name for it, and "Sum - Amount", as the other suite writes the data field of a sort)
         for (const OdsPivotField &of : def.fields) {
             if (of.orientation == QLatin1String("hidden")) continue;
             if (of.dataLayout) {
@@ -499,7 +500,13 @@ OdsPivotReport addOdsPivots(const Workbook &book, const std::vector<OdsPivotDef>
                 d.showDataAs = as;
                 d.name = of.displayName;
                 t.dataFields.append(d);
-                if (!dataOfSource.contains(of.source)) dataOfSource.insert(of.source, int(t.dataFields.size()) - 1);
+                const int place = int(t.dataFields.size()) - 1;
+                if (!dataOfSource.contains(of.source)) dataOfSource.insert(of.source, place);
+                if (!of.displayName.isEmpty()) dataOfShown.insert(of.displayName.toLower(), place);
+                static const QHash<QString, QString> functionWords = {{"sum", "Sum"}, {"count", "Count"}, {"countnums", "Count"}, {"average", "Average"}, {"max", "Max"}, {"min", "Min"}, {"product", "Product"},
+                                                                       {"stdev", "StdDev"}, {"stdevp", "StdDevP"}, {"var", "Var"}, {"varp", "VarP"}};
+                const QString word = functionWords.value(of.function.isEmpty() || of.function == QLatin1String("auto") ? QStringLiteral("sum") : of.function);
+                if (!word.isEmpty()) dataOfShown.insert((word + QLatin1String(" - ") + of.source).toLower(), place);
                 continue;
             }
             if (used.contains(f)) {
@@ -591,7 +598,8 @@ OdsPivotReport addOdsPivots(const Workbook &book, const std::vector<OdsPivotDef>
             if (of.sortMode == QLatin1String("name")) {
                 pivotSortField(&t, *cache, p.field, of.sortOrder == QLatin1String("descending") ? PivotSort::Descending : PivotSort::Ascending);
             } else if (of.sortMode == QLatin1String("data")) {
-                const int d = dataOfSource.value(of.sortDataField, -1);
+                int d = dataOfSource.value(of.sortDataField, -1);
+                if (d < 0) d = dataOfShown.value(of.sortDataField.toLower(), -1);
                 if (d < 0 || !pivotSortFieldByValue(&t, p.field, d, of.sortOrder == QLatin1String("descending"))) {
                     good = false;
                     problem = QCoreApplication::translate("jp::office::sheet::OdsPivot", "a sort this program can't hold");
