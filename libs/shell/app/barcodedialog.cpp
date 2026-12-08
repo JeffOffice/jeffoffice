@@ -137,6 +137,7 @@ bool askBarcode(QWidget *p, const QJsonObject &was, QJsonObject *out, bool forFi
     group->addButton(withPrice, 1);
     group->addButton(noPrice, 2);
     auto *currency = new QComboBox(price);
+    currency->setAccessibleName(QCoreApplication::translate("ScreenReader", "Currency"));
     currency->addItems({QCoreApplication::translate("BarcodeDialog", "US dollars"), QCoreApplication::translate("BarcodeDialog", "Canadian dollars"), QCoreApplication::translate("BarcodeDialog", "British pounds"), QCoreApplication::translate("BarcodeDialog", "Australian dollars"),
                         QCoreApplication::translate("BarcodeDialog", "New Zealand dollars")});
     currency->setCurrentIndex(std::clamp(setting("currency", 0).toInt(), 0, 4));

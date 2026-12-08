@@ -89,6 +89,7 @@ public:
         m_here->setObjectName(QStringLiteral("pivotSource.here"));
         m_rangeHere = new QLineEdit(file.isEmpty() ? range : QString(), this);
         m_rangeHere->setObjectName(QStringLiteral("pivotSource.range"));
+        m_rangeHere->setAccessibleName(QCoreApplication::translate("ScreenReader", "Range in this workbook"));
         m_rangeHere->setPlaceholderText(tr("Sheet1!A1:D100, or the name of a table"));
         auto *choice = new QButtonGroup(this);   // (a group of its own: the dialog's radio buttons would otherwise share one with these)
         choice->addButton(m_here);
@@ -103,6 +104,7 @@ public:
         m_browse->setObjectName(QStringLiteral("pivotSource.browse"));
         m_rangeThere = new QLineEdit(file.isEmpty() ? QString() : range, this);
         m_rangeThere->setObjectName(QStringLiteral("pivotSource.fileRange"));
+        m_rangeThere->setAccessibleName(QCoreApplication::translate("ScreenReader", "Range in the other file"));
         m_rangeThere->setPlaceholderText(tr("Sheet1!A1:D100, or the name of a table or range in that file"));
         auto *pick = new QHBoxLayout;
         pick->addWidget(m_file, 1);

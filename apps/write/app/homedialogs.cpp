@@ -198,6 +198,7 @@ QString thesaurusDialog(QWidget *parent, const QString &word)
     v->addWidget(query);
     auto *list = new QListWidget(&dlg);
     list->setObjectName(QStringLiteral("thesaurusList"));
+    list->setAccessibleName(QCoreApplication::translate("ScreenReader", "Synonyms"));
     v->addWidget(list);
     auto fill = [&] {
         list->clear();
@@ -270,6 +271,7 @@ int restrictEditingDialog(QWidget *parent, bool enforced, const QString &current
         v->addWidget(note);
         kind = new QComboBox(&dlg);
         kind->setObjectName(QStringLiteral("protectKind"));
+        kind->setAccessibleName(QCoreApplication::translate("ScreenReader", "Allowed changes"));
         for (const Kind &k : kKinds) {
             if (lockTracking && QLatin1String(k.edit) != QLatin1String("trackedChanges")) continue;
             kind->addItem(QCoreApplication::translate("jp::write::HomeDialogs", k.text), QString::fromLatin1(k.edit));
@@ -376,6 +378,9 @@ bool trackOptionsDialog(QWidget *parent, QString *name, QString *initials, tp::R
     grid->addWidget(plainLabel(new QLabel(QCoreApplication::translate("jp::write::HomeDialogs", "Color"), marks)), 0, 2);
     int row = 1;
     auto line = [&](const QString &label, QComboBox *look, QComboBox *color) {
+        // (a row's two boxes are named by the row and the column)
+        look->setAccessibleName(jp::fieldName(label) + QStringLiteral(", ") + jp::fieldName(QCoreApplication::translate("jp::write::HomeDialogs", "Look")));
+        color->setAccessibleName(jp::fieldName(label) + QStringLiteral(", ") + jp::fieldName(QCoreApplication::translate("jp::write::HomeDialogs", "Color")));
         grid->addWidget(plainLabel(new QLabel(label, marks)), row, 0);
         grid->addWidget(look, row, 1);
         grid->addWidget(color, row, 2);
@@ -450,6 +455,7 @@ bool compareDialog(QWidget *parent, QString *revisedPath, CompareOptions *option
     auto *row = new QHBoxLayout;
     auto *path = new QLineEdit(*revisedPath, &dlg);
     path->setObjectName(QStringLiteral("revisedPath"));
+    path->setAccessibleName(QCoreApplication::translate("jp::write::HomeDialogs", "Revised document"));
     auto *browse = new QPushButton(QCoreApplication::translate("jp::write::HomeDialogs", "Browse…"), &dlg);
     row->addWidget(path, 1);
     row->addWidget(browse);

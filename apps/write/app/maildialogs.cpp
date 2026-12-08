@@ -108,13 +108,17 @@ bool addressBlockDialog(QWidget *parent, const MergeSource &data, const QHash<QS
     auto *formats = new QComboBox(&d);
     for (const QString &f : mail::addressBlockFormats()) formats->addItem(QString(f).replace(QLatin1Char('|'), QLatin1String(" / ")), f);
     formats->setEditable(false);
+    formats->setAccessibleName(QCoreApplication::translate("ScreenReader", "Address layout"));
     v->addWidget(formats);
     auto *text = new QPlainTextEdit(&d);
     text->setFixedHeight(110);
+    text->setAccessibleName(QCoreApplication::translate("ScreenReader", "Address lines"));
     text->setPlainText((*format).isEmpty() ? mail::addressBlockFormats().first().replace(QLatin1Char('|'), QLatin1Char('\n')) : QString(*format).replace(QLatin1Char('|'), QLatin1Char('\n')));
     v->addWidget(text);
     auto *country = new QLineEdit(*homeCountry, &d);
     country->setPlaceholderText(tr(QT_TRANSLATE_NOOP("jp::write::MailDialogs", "Leave out the country when it is")));
+    country->setAccessibleName(QCoreApplication::translate("ScreenReader", "Home country"));
+    country->setAccessibleDescription(country->placeholderText());
     v->addWidget(country);
     v->addWidget(new QLabel(tr(QT_TRANSLATE_NOOP("jp::write::MailDialogs", "Preview (first recipient):"))));
     auto *preview = new QLabel(&d);

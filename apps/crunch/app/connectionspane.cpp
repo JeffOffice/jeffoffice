@@ -33,6 +33,7 @@ ConnectionsPane::ConnectionsPane(crunch::EditSession *session, bool canChange, Q
     layout->addWidget(m_note);
     m_table = new QTableWidget(0, 5, this);
     m_table->setObjectName(QStringLiteral("connectionsTable"));
+    m_table->setAccessibleName(windowTitle());
     m_table->setHorizontalHeaderLabels({tr("Name"), tr("Source file"), tr("Last run"), tr("Rows"), tr("State")});
     m_table->setSelectionBehavior(QAbstractItemView::SelectRows);
     m_table->setSelectionMode(QAbstractItemView::SingleSelection);

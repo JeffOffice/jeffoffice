@@ -916,6 +916,7 @@ void paragraphDialog(QWidget *parent, WriteDoc *doc, QTextCursor *cursor)
     left->setObjectName(QStringLiteral("left"));
     right->setObjectName(QStringLiteral("right"));
     by->setObjectName(QStringLiteral("by"));
+    by->setAccessibleName(QCoreApplication::translate("ScreenReader", "Special amount"));
     left->setPoints(start.leftMargin());
     right->setPoints(start.rightMargin());
     auto *special = new QComboBox(&dlg);
@@ -943,6 +944,7 @@ void paragraphDialog(QWidget *parent, WriteDoc *doc, QTextCursor *cursor)
     lineType->addItems({QCoreApplication::translate("jp::write::Dialogs", "Single"), QCoreApplication::translate("jp::write::Dialogs", "1.5 lines"), QCoreApplication::translate("jp::write::Dialogs", "Double"), QCoreApplication::translate("jp::write::Dialogs", "At least"), QCoreApplication::translate("jp::write::Dialogs", "Exactly"), QCoreApplication::translate("jp::write::Dialogs", "Multiple")});
     auto *multiple = new QDoubleSpinBox(&dlg);
     multiple->setObjectName(QStringLiteral("multiple"));
+    multiple->setAccessibleName(QCoreApplication::translate("ScreenReader", "Line spacing amount"));
     multiple->setRange(0.1, 20);
     multiple->setDecimals(2);
     multiple->setSingleStep(0.05);
@@ -1119,6 +1121,7 @@ void zoomDialog(QWidget *parent, PageView *view)
     }
     auto *percent = new QSpinBox(box);
     percent->setObjectName(QStringLiteral("percent"));
+    percent->setAccessibleName(jp::fieldName(QCoreApplication::translate("jp::write::Dialogs", "Percent:")));
     percent->setRange(10, 500);
     percent->setSuffix(QStringLiteral("%"));
     percent->setValue(std::clamp(int(std::lround(view->zoom() * 100)), 10, 500));

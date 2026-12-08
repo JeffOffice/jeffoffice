@@ -279,6 +279,7 @@ void paragraphDialog(QWidget *p, Editor *ed, int tab)
     auto *lineType = new QComboBox(t1);
     lineType->addItems({QCoreApplication::translate("Dialogs", "Single"), QCoreApplication::translate("Dialogs", "Multiple (sp)"), QCoreApplication::translate("Dialogs", "Exactly (pt)"), QCoreApplication::translate("Dialogs", "At least (pt)")});
     auto *lineVal = new DecimalSpin(t1);
+    lineVal->setAccessibleName(QCoreApplication::translate("ScreenReader", "Line spacing amount"));
     lineVal->setRange(0.1, 1000);
     switch (bf.lineHeightType()) {
     case QTextBlockFormat::ProportionalHeight: lineType->setCurrentIndex(1); lineVal->setValue(bf.lineHeight() / 100); break;
@@ -324,6 +325,7 @@ void paragraphDialog(QWidget *p, Editor *ed, int tab)
     auto *t3 = new QWidget();
     auto *f3 = new QVBoxLayout(t3);
     auto *tabList = new QTableWidget(0, 3, t3);
+    tabList->setAccessibleName(QCoreApplication::translate("Dialogs", "Tabs"));
     tabList->setHorizontalHeaderLabels({QCoreApplication::translate("Dialogs", "Position"), QCoreApplication::translate("Dialogs", "Alignment"), QCoreApplication::translate("Dialogs", "Leader")});
     tabList->horizontalHeader()->setStretchLastSection(true);
     QList<QTextOption::Tab> tabs0 = bf.tabPositions();
@@ -444,6 +446,7 @@ void bulletsDialog(QWidget *p, Editor *ed, bool numbering)
     for (int i = 0; i < chars.size(); ++i) {
         auto *b = new QPushButton(chars[i], bw);
         b->setCheckable(true);
+        b->setAccessibleName(QCoreApplication::translate("ScreenReader", "Bullet style %1").arg(i + 1));
         b->setFixedSize(52, 52);
         QFont f = b->font();
         f.setPointSize(20);
@@ -538,6 +541,11 @@ void characterSpacingDialog(QWidget *p, Editor *ed)
     QObject::connect(kern, &QCheckBox::toggled, kernFrom, &QWidget::setEnabled);
     auto *word = points(cf.fontWordSpacing(), &dlg.d, -50, 200);
     form->addRow(QCoreApplication::translate("Dialogs", "Scaling (shrink or stretch)"), scale);
+    // (the amount boxes sit beside a combo box in a row of their own: each says which row it is)
+    trackKind->setAccessibleName(QCoreApplication::translate("Dialogs", "Tracking (selected text)"));
+    track->setAccessibleName(QCoreApplication::translate("ScreenReader", "Tracking amount"));
+    kernKind->setAccessibleName(QCoreApplication::translate("Dialogs", "Kerning (selected letters)"));
+    kernBy->setAccessibleName(QCoreApplication::translate("ScreenReader", "Kerning amount"));
     auto *trackRow = new QHBoxLayout();
     trackRow->addWidget(trackKind);
     trackRow->addWidget(new QLabel(QCoreApplication::translate("Dialogs", "By this amount"), &dlg.d));
@@ -728,6 +736,7 @@ void symbolDialog(QWidget *p, const std::function<bool(QWidget *, const QString 
         return g;
     };
     auto *grid = makeGrid(0);
+    grid->setAccessibleName(QCoreApplication::translate("Dialogs", "Symbols"));
     grid->setMinimumSize(560, 300);
     // Recently used symbols: one row, each in the font it was used in.
     auto *recent = makeGrid(1);
@@ -779,6 +788,7 @@ void symbolDialog(QWidget *p, const std::function<bool(QWidget *, const QString 
     if (tabs) {
         special = new QTableWidget(int(extras.specials.size()), 3, tabs);
         special->setObjectName(QStringLiteral("specialTable"));
+        special->setAccessibleName(QCoreApplication::translate("Dialogs", "Special Characters"));
         special->verticalHeader()->hide();
         special->setHorizontalHeaderLabels({QCoreApplication::translate("Dialogs", "Character"), QCoreApplication::translate("Dialogs", "Name"), QCoreApplication::translate("Dialogs", "Shortcut key")});
         special->horizontalHeader()->setStretchLastSection(true);
@@ -1069,6 +1079,7 @@ bool fillEffectsDialog(QWidget *p, Editor *ed, Fill &fill, const QString &title)
     auto *t = new QWidget();
     auto *tf = new QVBoxLayout(t);
     auto *texList = new QListWidget(t);
+    texList->setAccessibleName(QCoreApplication::translate("Dialogs", "Texture"));
     texList->setViewMode(QListView::IconMode);
     texList->setIconSize(QSize(56, 56));
     // Each texture shows in the program's language; its English name, which
@@ -1114,6 +1125,7 @@ bool fillEffectsDialog(QWidget *p, Editor *ed, Fill &fill, const QString &title)
     auto *pa = new QWidget();
     auto *paf = new QFormLayout(pa);
     auto *patList = new QListWidget(pa);
+    patList->setAccessibleName(QCoreApplication::translate("Dialogs", "Pattern"));
     patList->setViewMode(QListView::IconMode);
     patList->setIconSize(QSize(32, 32));
     const auto pats = patternBrushes();

@@ -1236,6 +1236,8 @@ void MainWindow::exportPdfWithOptions()
     auto *range = new QComboBox(&dlg);
     range->addItems({tr("All pages"), tr("Current page"), tr("Pages from:")});
     auto *fromBox = new QSpinBox(&dlg), *toBox = new QSpinBox(&dlg);
+    fromBox->setAccessibleName(jp::fieldName(tr("Pages from:")));
+    toBox->setAccessibleName(QCoreApplication::translate("ScreenReader", "Pages to"));
     fromBox->setRange(1, d->pages.size());
     toBox->setRange(1, d->pages.size());
     toBox->setValue(d->pages.size());

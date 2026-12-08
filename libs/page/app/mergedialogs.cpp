@@ -77,6 +77,7 @@ bool editRecipientList(QWidget *p, MergeSource &m, bool typeNew)
     dlg.d.resize(900, 520);
     auto *search = new QLineEdit(&dlg.d);
     search->setPlaceholderText(QCoreApplication::translate("Dialogs", "Filter recipients"));
+    search->setAccessibleName(search->placeholderText());
     dlg.v->addWidget(search);
     // Which column tells one recipient from another, for remembering who is left out when the list is read again (none: by place in the list).
     auto *keyRow = new QHBoxLayout();

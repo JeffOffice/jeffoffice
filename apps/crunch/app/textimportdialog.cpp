@@ -144,7 +144,8 @@ TextImportDialog::TextImportDialog(const TextImportRequest &request, QWidget *pa
     form->addRow(tr("Columns begin at"), m_breaks);
     m_ruler = new QPlainTextEdit(this);
     m_ruler->setObjectName(QStringLiteral("textImportRuler"));
-    m_ruler->setAccessibleName(tr("The first lines of the file. Click between two characters to start or end a column."));
+    m_ruler->setAccessibleName(QCoreApplication::translate("ScreenReader", "Preview of the file"));
+    m_ruler->setAccessibleDescription(tr("The first lines of the file. Click between two characters to start or end a column."));
     m_ruler->setReadOnly(true);
     m_ruler->setLineWrapMode(QPlainTextEdit::NoWrap);
     m_ruler->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));

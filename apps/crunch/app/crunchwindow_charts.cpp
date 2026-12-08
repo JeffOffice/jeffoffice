@@ -2,6 +2,7 @@
 // properties and the context menu of an object, and Copy, Cut, and Paste of a chart. Each change is one step of Undo (core/objectstate.h); the chart model it changes is
 // libs/office/sheet/chartedit.h's, and what it writes is libs/office/office/chart_write.h's.
 
+#include "app/plaintext.h"
 #include "app/equationtab.h"
 #include "app/uistyle.h"
 #include "app/crunchwindow.h"
@@ -651,6 +652,8 @@ void CrunchWindow::moveChartDialog()
         auto *nameEdit = new QLineEdit(sheetName, &d);
         auto *existingRadio = new QRadioButton(tr("Object in:"), &d);
         auto *combo = new QComboBox(&d);
+        combo->setAccessibleName(jp::fieldName(tr("Object in:")));
+        nameEdit->setAccessibleName(jp::fieldName(tr("New sheet:")));
         combo->addItems(names);
         auto *row1 = new QHBoxLayout;
         row1->addWidget(newRadio);

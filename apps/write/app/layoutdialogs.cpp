@@ -490,6 +490,7 @@ bool dropCapDialog(QWidget *parent, WriteDoc *doc, QTextCursor *cursor)
     position->setCurrentIndex(before.lines > 0 ? 1 : 0);
     auto *font = new QFontComboBox(&dlg);
     font->setObjectName(QStringLiteral("font"));
+    font->setAccessibleName(QCoreApplication::translate("jp::write::LayoutDialogs", "Use a font of its own"));
     auto *useFont = new QCheckBox(QCoreApplication::translate("jp::write::LayoutDialogs", "Use a font of its own"), &dlg);
     useFont->setObjectName(QStringLiteral("useFont"));
     useFont->setChecked(!before.font.isEmpty());

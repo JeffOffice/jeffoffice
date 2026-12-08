@@ -88,6 +88,7 @@ QStringList pickIcons(QWidget *parent)
     auto *v = new QVBoxLayout(&dlg);
     auto *search = new QLineEdit(&dlg);
     search->setPlaceholderText(QCoreApplication::translate("IconPicker", "Search icons (for example: arrow, mail, star)"));
+    search->setAccessibleName(QCoreApplication::translate("ScreenReader", "Search icons"));
     search->setClearButtonEnabled(true);
     v->addWidget(search);
     auto *list = new QListWidget(&dlg);

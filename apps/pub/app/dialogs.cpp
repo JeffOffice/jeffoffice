@@ -444,6 +444,10 @@ void rulerGuidesDialog(QWidget *p, Editor *ed)
             if (select >= 0 && select < items->count()) items->setCurrentRow(select);
         };
         auto *pos = measure(limit / 2, box, 0, limit);
+        // (the two sides read the same, so each box says which side it is on)
+        const QString side = jp::fieldName(title);
+        items->setAccessibleName(side);
+        pos->setAccessibleName(side + QStringLiteral(", ") + jp::fieldName(QCoreApplication::translate("Dialogs", "Position")));
         auto *add = new QPushButton(QCoreApplication::translate("Dialogs", "Add"), box), *move = new QPushButton(QCoreApplication::translate("Dialogs", "Move"), box);
         auto *posRow = new QHBoxLayout();
         posRow->addWidget(new QLabel(QCoreApplication::translate("Dialogs", "Position"), box));
@@ -466,6 +470,9 @@ void rulerGuidesDialog(QWidget *p, Editor *ed)
         count->setFixedWidth(110);
         auto *start = measure(0, series, 0, limit), *every = measure(72, series, 1, limit);
         auto *addSeries = new QPushButton(QCoreApplication::translate("Dialogs", "Add Series"), series);
+        count->setAccessibleName(side + QStringLiteral(", ") + jp::fieldName(QCoreApplication::translate("Dialogs", "Guides")));
+        start->setAccessibleName(side + QStringLiteral(", ") + jp::fieldName(QCoreApplication::translate("Dialogs", "First at")));
+        every->setAccessibleName(side + QStringLiteral(", ") + jp::fieldName(QCoreApplication::translate("Dialogs", "Spacing")));
         sf->addRow(QCoreApplication::translate("Dialogs", "Guides"), count);
         sf->addRow(QCoreApplication::translate("Dialogs", "First at"), start);
         sf->addRow(QCoreApplication::translate("Dialogs", "Spacing"), every);
@@ -626,6 +633,8 @@ void formatObjectDialog(QWidget *p, Editor *ed, int tab)
     compound->setCurrentIndex(int(it->stroke.compound));
     auto *begin = new QComboBox(cl), *end = new QComboBox(cl);
     for (QComboBox *c : {begin, end}) c->addItems({QCoreApplication::translate("Dialogs", "None"), QCoreApplication::translate("Dialogs", "Arrow"), QCoreApplication::translate("Dialogs", "Open arrow"), QCoreApplication::translate("Dialogs", "Stealth arrow"), QCoreApplication::translate("Dialogs", "Diamond"), QCoreApplication::translate("Dialogs", "Oval")});
+    begin->setAccessibleName(jp::fieldName(QCoreApplication::translate("Dialogs", "Begin style")));
+    end->setAccessibleName(jp::fieldName(QCoreApplication::translate("Dialogs", "End style")));
     begin->setCurrentIndex(int(it->stroke.startArrow));
     end->setCurrentIndex(int(it->stroke.endArrow));
     clf->addRow(QCoreApplication::translate("Dialogs", "Fill color"), fillRow);
@@ -748,6 +757,7 @@ void formatObjectDialog(QWidget *p, Editor *ed, int tab)
     CellRange cells;
     auto *cellAlign = new QComboBox(&dlg.d);
     cellAlign->setObjectName(QStringLiteral("cellValign"));
+    cellAlign->setAccessibleName(jp::fieldName(QCoreApplication::translate("Dialogs", "Vertical alignment")));
     cellAlign->addItems({QCoreApplication::translate("Dialogs", "Top"), QCoreApplication::translate("Dialogs", "Middle"), QCoreApplication::translate("Dialogs", "Bottom")});
     auto cellMargin = [&](const char *name) {
         auto *m = measure(0, &dlg.d);

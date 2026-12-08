@@ -31,6 +31,7 @@ EditLinksDialog::EditLinksDialog(crunch::EditSession *session, const QString &ba
     layout->addWidget(m_note);
     m_table = new QTableWidget(0, 3, this);
     m_table->setObjectName(QStringLiteral("editLinksTable"));
+    m_table->setAccessibleName(windowTitle());
     m_table->setHorizontalHeaderLabels({tr("Source"), tr("Type"), tr("Status")});
     m_table->setSelectionBehavior(QAbstractItemView::SelectRows);
     m_table->setSelectionMode(QAbstractItemView::SingleSelection);

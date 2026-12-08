@@ -599,6 +599,22 @@ void nameLateBox(QWidget *w)
     giveNames(w, dlg, dlg->findChildren<QLabel *>(), dlg->findChildren<QFormLayout *>());
 }
 
+// A combo box of a pane or a bar (not a dialog) is read by its current text whatever name it was given, so the field's name goes to its description: the name the program gave it, else the
+// label that is attached to it (once, when it is first shown).
+void describeLooseCombo(QComboBox *combo)
+{
+    if (!combo->accessibleDescription().isEmpty() || combo->property("jpDescribed").toBool()) return;
+    combo->setProperty("jpDescribed", true);
+    QString words = stripped(combo->accessibleName());
+    if (words.isEmpty() && combo->window())
+        for (const QLabel *l : combo->window()->findChildren<QLabel *>())
+            if (l->buddy() == combo) {
+                words = labelWords(l);
+                break;
+            }
+    if (!words.isEmpty()) combo->setAccessibleDescription(words);
+}
+
 void labelMayHaveChanged(QLabel *label)
 {
     QDialog *dlg = namedDialogOf(label);
@@ -632,6 +648,12 @@ public:
                     w->setProperty(kFilterName, w->toolTip());
                 }
                 nameLateBox(w);
+                // a search box of a pane is named by the words it shows while empty
+                if (auto *line = qobject_cast<QLineEdit *>(w); line && w->accessibleName().isEmpty() && !qobject_cast<QDialog *>(w->window()) && fitsAsName(line->placeholderText(), false) && !hasUsableName(w)) {
+                    w->setAccessibleName(line->placeholderText());
+                    w->setProperty(kFilterName, line->placeholderText());
+                }
+                if (auto *combo = qobject_cast<QComboBox *>(w); combo && !qobject_cast<QDialog *>(w->window())) describeLooseCombo(combo);
             }
             if (auto *label = qobject_cast<QLabel *>(o)) labelMayHaveChanged(label);
             if (auto *box = qobject_cast<QDialogButtonBox *>(o); box && !box->property("jpButtonStyle").toBool()) arrangeButtons(box);

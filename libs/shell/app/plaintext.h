@@ -21,6 +21,16 @@ inline QString plainToolTip(const QString &text)
     return QStringLiteral("<p style='white-space:pre-wrap'>") + text.toHtmlEscaped() + QStringLiteral("</p>");
 }
 
+// What a screen reader says for a box that a label stands for: the label's text without the shortcut mark and the colon, so that a box that is named from a label already shown in
+// the dialog adds no new string.
+inline QString fieldName(QString label)
+{
+    label.remove(QLatin1Char('&'));
+    label = label.trimmed();
+    while (label.endsWith(QLatin1Char(':')) || label.endsWith(QChar(0xFF1A))) label.chop(1);
+    return label.trimmed();
+}
+
 // A label that shows its text as it is.
 inline QLabel *plainLabel(QLabel *label)
 {

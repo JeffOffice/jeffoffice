@@ -1133,6 +1133,7 @@ void CrunchWindow::thesaurus()
     v->addWidget(query);
     auto *list = new QListWidget(&dlg);
     list->setObjectName(QStringLiteral("thesaurusList"));
+    list->setAccessibleName(QCoreApplication::translate("ScreenReader", "Synonyms"));
     v->addWidget(list);
     auto fill = [&] {
         list->clear();

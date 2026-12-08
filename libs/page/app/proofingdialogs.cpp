@@ -301,6 +301,7 @@ void thesaurusDialog(QWidget *p, Editor *ed)
     auto *v = new QVBoxLayout(&dlg);
     auto *q = new QLineEdit(word, &dlg);
     auto *list = new QListWidget(&dlg);
+    list->setAccessibleName(QCoreApplication::translate("ScreenReader", "Synonyms"));
     v->addWidget(new QLabel(QCoreApplication::translate("Proofing", "Look up")));
     v->addWidget(q);
     v->addWidget(list);

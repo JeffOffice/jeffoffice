@@ -538,7 +538,7 @@ bool manageSourcesDialog(QWidget *parent, WriteDoc *doc)
         col->addWidget(jp::plainLabel(new QLabel(title, &dlg)));
         *list = new QListWidget(&dlg);
         (*list)->setObjectName(QString::fromLatin1(name));
-        (*list)->setAccessibleName(title);
+        (*list)->setAccessibleName(jp::fieldName(title));
         col->addWidget(*list);
         return col;
     };
@@ -789,6 +789,13 @@ bool notesOptionsDialog(QWidget *parent, WriteDoc *doc, bool *endnotesChanged, N
             b.columns->setRange(1, office::wml::kMaxFootnoteColumns);
             form->addRow(tr(QT_TRANSLATE_NOOP("jp::write::RefsDialogs", "Columns")), b.columns);
         }
+        // (the footnote and the endnote group hold the same fields: each says which group it is in)
+        for (QWidget *w : {static_cast<QWidget *>(b.position), static_cast<QWidget *>(b.format), static_cast<QWidget *>(b.start), static_cast<QWidget *>(b.restart), static_cast<QWidget *>(b.columns)})
+            if (w) {
+                QString label;
+                if (auto *l = qobject_cast<QLabel *>(form->labelForField(w))) label = jp::fieldName(l->text());
+                w->setAccessibleName(jp::fieldName(title) + QStringLiteral(", ") + label);
+            }
         const WriteDoc::NoteSettings now = doc->noteSettings(endnotes);
         b.format->setCurrentIndex(std::max(0, b.format->findData(now.format)));
         b.start->setValue(now.start);

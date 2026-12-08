@@ -136,6 +136,13 @@ bool addGrammarSuggestions(QMenu &menu, PageView *view)
 
 // ---------------- the Spelling pane ----------------
 
+// The word is the label's own name for a screen reader; with no word the label is still a stop for the keyboard, so it says what it is for.
+static void setWordText(QLabel *label, const QString &word)
+{
+    label->setText(word);
+    label->setAccessibleName(word.isEmpty() ? QCoreApplication::translate("ScreenReader", "Word to check") : QString());
+}
+
 SpellPane::SpellPane(PageView *view, QWidget *parent) : QWidget(parent), m_view(view)
 {
     setObjectName(QStringLiteral("spellPane"));
@@ -153,6 +160,7 @@ SpellPane::SpellPane(PageView *view, QWidget *parent) : QWidget(parent), m_view(
     v->addWidget(m_result);
     m_wordLabel = plainLabel(new QLabel(this));
     m_wordLabel->setObjectName(QStringLiteral("spellWord"));
+    setWordText(m_wordLabel, QString());
     m_wordLabel->setAccessibleDescription(QCoreApplication::translate("ScreenReader", "Word to check"));
     QFont f = m_wordLabel->font();
     f.setBold(true);
@@ -499,7 +507,7 @@ void SpellPane::showIssue(const GrammarCheck::Issue &issue)
     m_searching = false;
     m_view->setCursor(c);
     m_status->setText(tr("Grammar: %1").arg(issue.message));
-    m_wordLabel->setText(m_word);
+    setWordText(m_wordLabel, m_word);
     const QTextBlock block = story->findBlock(issue.start);
     const QString text = block.text();
     const int at = issue.start - block.position(), length = issue.end - issue.start;
@@ -525,7 +533,7 @@ void SpellPane::checking()
     m_issue = GrammarCheck::Issue();
     m_range = qMakePair(-1, -1);
     m_word.clear();
-    m_wordLabel->clear();
+    setWordText(m_wordLabel, QString());
     m_context->clear();
     m_list->clear();
     m_status->setText(m_grammarPhase ? tr("Checking grammar…") : tr("Checking spelling…"));
@@ -571,7 +579,7 @@ void SpellPane::show(QTextDocument *story, const QPair<int, int> &range)
     else if (story == m_view->document()->story()) m_status->setText(tr("Not in dictionary"));
     else if (m_view->document()->headerFooterSlotOf(story, &section, &footer, &slot)) m_status->setText(footer ? tr("Not in dictionary, in a footer") : tr("Not in dictionary, in a header"));
     else m_status->setText(tr("Not in dictionary, in a note"));
-    m_wordLabel->setText(m_word);
+    setWordText(m_wordLabel, m_word);
     // The words around it, with it in bold.
     const QTextBlock block = story->findBlock(range.first);
     const QString text = block.text();
@@ -598,7 +606,7 @@ void SpellPane::finish()
     m_issue = GrammarCheck::Issue();
     m_range = qMakePair(-1, -1);
     m_word.clear();
-    m_wordLabel->clear();
+    setWordText(m_wordLabel, QString());
     m_context->clear();
     m_list->clear();
     m_status->setText(m_grammarRan ? tr("The spelling and grammar check is complete.") : tr("The spelling check is complete."));

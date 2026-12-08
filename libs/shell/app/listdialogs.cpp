@@ -180,6 +180,7 @@ bool defineNumberFormatDialog(QWidget *parent, ListLevelLook *look, ListBoxes mo
     text->setObjectName(QStringLiteral("numberFormat"));
     auto *punctuation = new QComboBox(&d);
     punctuation->setObjectName(QStringLiteral("numberPunctuation"));
+    punctuation->setAccessibleName(QCoreApplication::translate("jp::ListDialogs", "Punctuation"));
     for (const char *f : {"%1.", "%1)", "(%1)", "%1"}) punctuation->addItem(QString::fromLatin1(f).replace(QStringLiteral("%1"), QStringLiteral("1")), QString::fromLatin1(f));
     punctuation->setCurrentIndex(std::max(0, punctuation->findData(look->text)));
     if (plain) form->addRow(QCoreApplication::translate("jp::ListDialogs", "Punctuation"), punctuation);
@@ -261,6 +262,7 @@ bool defineMultilevelPlainDialog(QWidget *parent, QVector<ListLevelLook> *levels
     form->addRow(QCoreApplication::translate("jp::ListDialogs", "Number style"), style);
     auto *punctuation = new QComboBox(&d);
     punctuation->setObjectName(QStringLiteral("numberPunctuation"));
+    punctuation->setAccessibleName(QCoreApplication::translate("jp::ListDialogs", "Punctuation"));
     for (const char *f : {"%1.", "%1)", "(%1)", "%1"}) punctuation->addItem(QString::fromLatin1(f).replace(QStringLiteral("%1"), QStringLiteral("1")), QString::fromLatin1(f));
     auto *format = new QLineEdit(&d);
     format->setObjectName(QStringLiteral("numberFormat"));

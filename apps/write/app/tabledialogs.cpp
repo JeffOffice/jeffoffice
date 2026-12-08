@@ -174,6 +174,7 @@ bool tablePropertiesDialog(QWidget *parent, WriteDoc *doc, QTextCursor *cursor)
     widthKind->setCurrentIndex(int(was.widthKind));
     auto *widthPoints = new MeasureSpin(tablePage);
     widthPoints->setObjectName(QStringLiteral("widthPoints"));
+    widthPoints->setAccessibleName(tr(QT_TRANSLATE_NOOP("jp::write::TableDialogs", "Points")));
     set(widthPoints, was.widthKind == TableProps::Width::Points ? was.width : 468, false);
     auto *widthPercent = new QDoubleSpinBox(tablePage);
     widthPercent->setObjectName(QStringLiteral("widthPercent"));
@@ -228,6 +229,7 @@ bool tablePropertiesDialog(QWidget *parent, WriteDoc *doc, QTextCursor *cursor)
     set(height, was.rowHeight, false);
     auto *rule = new QComboBox(rowPage);
     rule->setObjectName(QStringLiteral("rowRule"));
+    rule->setAccessibleName(QCoreApplication::translate("ScreenReader", "Row height rule"));
     rule->addItem(tr(QT_TRANSLATE_NOOP("jp::write::TableDialogs", "At least")), false);
     rule->addItem(tr(QT_TRANSLATE_NOOP("jp::write::TableDialogs", "Exactly")), true);
     rule->setCurrentIndex(was.rowExact ? 1 : 0);
@@ -549,6 +551,9 @@ bool sortTableDialog(QWidget *parent, int columns, QVector<TableSortKey> *keys, 
         r.kind->addItem(tr(QT_TRANSLATE_NOOP("jp::write::TableDialogs", "Text")), int(TableSortKey::Kind::Text));
         r.kind->addItem(tr(QT_TRANSLATE_NOOP("jp::write::TableDialogs", "Number")), int(TableSortKey::Kind::Number));
         r.kind->addItem(tr(QT_TRANSLATE_NOOP("jp::write::TableDialogs", "Date")), int(TableSortKey::Kind::Date));
+        // (the three rows read the same, so each says which one it is)
+        r.column->setAccessibleName(jp::fieldName(tr(names[i])) + QStringLiteral(" ") + QString::number(i + 1));
+        r.kind->setAccessibleName(jp::fieldName(tr(names[i])) + QStringLiteral(" ") + QString::number(i + 1) + QStringLiteral(", ") + QCoreApplication::translate("ScreenReader", "Compare as"));
         r.up = new QRadioButton(tr(QT_TRANSLATE_NOOP("jp::write::TableDialogs", "Ascending")), &dlg);
         r.down = new QRadioButton(tr(QT_TRANSLATE_NOOP("jp::write::TableDialogs", "Descending")), &dlg);
         r.up->setObjectName(QStringLiteral("up%1").arg(i));

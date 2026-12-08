@@ -1027,6 +1027,7 @@ FormatAxisDialog::FormatAxisDialog(const jp::office::ChartAxis &axis, const QStr
     // display units: the labels show the numbers divided (a custom unit the file holds stays as it is until another is chosen)
     m_units = new QComboBox(this);
     m_units->setObjectName(QStringLiteral("axisDisplayUnits"));
+    m_units->setAccessibleDescription(tr("Display units"));
     m_units->addItem(tr("None"), QString());
     const struct { const char *code; const char *name; } units[] = {
         {"hundreds", QT_TR_NOOP("Hundreds")}, {"thousands", QT_TR_NOOP("Thousands")}, {"tenThousands", QT_TR_NOOP("Ten Thousands")}, {"hundredThousands", QT_TR_NOOP("Hundred Thousands")},
@@ -1047,7 +1048,7 @@ FormatAxisDialog::FormatAxisDialog(const jp::office::ChartAxis &axis, const QStr
     m_crosses->addItem(tr("At the highest value"), QStringLiteral("max"));
     m_crosses->addItem(tr("At this value:"), QStringLiteral("at"));
     m_crossAt = spin(axis.crossesAt);
-    m_crossAt->setAccessibleName(tr("The other axis crosses"));
+    m_crossAt->setAccessibleName(jp::fieldName(tr("At this value:")));
     m_crosses->setCurrentIndex(axis.hasCrossesAt ? 3 : std::max(0, m_crosses->findData(axis.crosses)));
     m_crossAt->setEnabled(m_crosses->currentIndex() == 3);
     connect(m_crosses, &QComboBox::currentIndexChanged, m_crossAt, [this](int i) { m_crossAt->setEnabled(i == 3); });
