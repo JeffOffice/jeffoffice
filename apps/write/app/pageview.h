@@ -81,6 +81,16 @@ public:
     // What an edit that lands on the range from..to of a story asks: held as above, except that a document protected for forms lets text be edited where the protection leaves sections out (and
     // there only: a range that reaches into a section it holds is refused). Every edit asks for the place it will change, never where the caret is.
     bool editsBlockedAt(QTextDocument *story, int from, int to) const;
+    // The numbers (or bullets) of a list, picked out by a click on one of them or by the command: the commands of the look of characters change them, and nothing is typed, deleted, pasted, or
+    // dragged while they are (the caret's move, Escape, or a click in the text lets them go).
+    bool numbersPicked() const;
+    // Picks out the numbers of the level of the list that the paragraph at `position` is an item of; false where it is none.
+    bool pickNumbers(int position);
+    void releaseNumbers();
+    // The paragraph (where it begins) whose number or bullet is under the point of the view, -1 for none.
+    int numberAt(const QPoint &viewPoint);
+    // Where the number or bullet of the paragraph at `position` is in the view (false where the page that has it is not laid out, or it has none).
+    bool numberRect(int position, QRect *rect);
     bool keyEditsBlocked(int key, Qt::KeyboardModifiers m) const;
     // The tools that put something where a press lands (a shape, a table line) are held as above; in a document protected for forms each press is judged at the place it begins.
     bool toolsBlocked() const { return m_searchBlocks > 0 || (m_readOnly && !m_formsOnly); }
@@ -592,6 +602,7 @@ protected:
     bool m_documentDrag = false;   // what is being dragged over is a document file, which the window opens
     bool m_readOnly = false;
     int m_searchBlocks = 0;
+    int m_numberCaret = -1;   // where the caret was put when the numbers were picked (a move of it lets them go)
     bool m_formsOnly = false;
     struct FormTyped {
         int kind = -1, caret = -1, undo = 0, revision = 0;   // the key typed in the field last (0: a letter), where the caret was left, and the story's history and revision then
@@ -845,6 +856,7 @@ private:
     bool barcodeFieldsOnPage(int page, int *first, int *last);   // the fields that may be on a page, as a range of the list
     bool barcodeFieldBox(const mail::BarcodeField &field, int *page, QRectF *rect);   // in the page's points
     void paintBarcodeFields(QPainter &p, int page);
+    void paintPickedNumbers(QPainter &p, int page);
     quint64 m_layoutSerial = 0;   // counted up each time the pages are made again
     void paintPictureHandles(QPainter &p);
     void paintReviewMarks(QPainter &p, Rendered &r);

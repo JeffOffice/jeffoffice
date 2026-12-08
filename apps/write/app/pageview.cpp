@@ -810,6 +810,7 @@ void PageView::paintEvent(QPaintEvent *e)
                 }
             }
             paintPage(&p, *page->page, &page->layouts, d);
+            paintPickedNumbers(p, i);
             if (m_reviewMarks.changeBars || m_reviewMarks.formatBars || m_reviewMarks.comments || m_reviewMarks.deletions || m_reviewMarks.carets) paintReviewMarks(p, *page);
             paintBarcodeFields(p, i);
             p.restore();
@@ -1501,6 +1502,91 @@ int PageView::positionAt(const Hit &hit)
     return std::clamp(pos + r->page->storyFrom, 0, last);
 }
 
+bool PageView::numbersPicked() const
+{
+    return m_doc && m_doc->numberSelection().numId > 0 && !write::numberedParagraphs(*m_doc).isEmpty();
+}
+
+void PageView::releaseNumbers()
+{
+    if (!m_doc || m_doc->numberSelection().numId <= 0) return;
+    m_doc->clearNumberSelection();
+    viewport()->update();
+    Q_EMIT caretChanged();
+}
+
+bool PageView::pickNumbers(int position)
+{
+    if (!m_doc || m_hf.active || m_note.active || position < 0) return false;
+    const QTextBlock b = m_doc->story()->findBlock(position);
+    const QTextBlockFormat bf = b.blockFormat();
+    if (!b.isValid() || !bf.hasProperty(write::prop::NumId) || !b.textList() || isLocked(b)) return false;
+    m_cursor.setPosition(b.position());   // (the caret goes to the start of the item: no text is selected)
+    m_numberCaret = m_cursor.position();
+    m_doc->selectNumbers(bf.intProperty(write::prop::NumId), std::clamp(bf.intProperty(write::prop::NumLevel), 0, 8));
+    caretMoved();
+    Q_EMIT notice(tr("The numbers of this list level are selected. Choose a font, size, style, or color to change them. Press Escape to go back to the text."));
+    return true;
+}
+
+int PageView::numberAt(const QPoint &viewPoint)
+{
+    if (!m_doc) return -1;
+    const Hit hit = hitAt(viewPoint);
+    if (hit.page < 0) return -1;
+    const auto r = rendered(hit.page);
+    if (!r || !r->page || r->boxes.isEmpty()) return -1;
+    const LayoutCache::FrameLayout fl = r->layouts.textFrame(*r->page->doc, *r->boxes.first(), r->page->number, RenderOptions());
+    if (!fl.layout) return -1;
+    for (int column = 0; column < r->boxes.size(); ++column) {
+        const int at = fl.layout->markerAt(column, hit.point - r->boxes[column]->rect.topLeft());
+        if (at >= 0) return at + r->page->storyFrom;
+    }
+    return -1;
+}
+
+bool PageView::numberRect(int position, QRect *rect)
+{
+    if (!m_doc || m_hf.active || m_note.active) return false;
+    for (int page = 0; page < m_rects.size() && page < m_knownPages; ++page) {
+        const auto r = rendered(page);
+        if (!r || !r->page || r->boxes.isEmpty()) continue;
+        const LayoutCache::FrameLayout fl = r->layouts.textFrame(*r->page->doc, *r->boxes.first(), r->page->number, RenderOptions());
+        if (!fl.layout) continue;
+        for (int column = 0; column < r->boxes.size(); ++column)
+            for (const auto &m : fl.layout->markerRects(column))
+                if (m.first + r->page->storyFrom == position) {
+                    const QRectF box = m.second.translated(r->boxes[column]->rect.topLeft());
+                    const double s = scale();
+                    const QRectF pr = m_rects[page].translated(-horizontalScrollBar()->value(), -verticalScrollBar()->value());
+                    *rect = QRectF(pr.left() + box.left() * s, pr.top() + box.top() * s, box.width() * s, box.height() * s).toAlignedRect();
+                    return true;
+                }
+    }
+    return false;
+}
+
+void PageView::paintPickedNumbers(QPainter &p, int page)
+{
+    if (!numbersPicked() || m_hf.active || m_note.active) return;
+    const auto r = rendered(page);
+    if (!r || !r->page || r->boxes.isEmpty()) return;
+    const LayoutCache::FrameLayout fl = r->layouts.textFrame(*r->page->doc, *r->boxes.first(), r->page->number, RenderOptions());
+    if (!fl.layout) return;
+    const write::WriteDoc::NumberSelection pick = m_doc->numberSelection();
+    p.save();
+    p.setPen(Qt::NoPen);
+    p.setBrush(palette().color(QPalette::Highlight));
+    p.setOpacity(0.4);
+    for (int column = 0; column < r->boxes.size(); ++column)
+        for (const auto &m : fl.layout->markerRects(column)) {
+            const QTextBlockFormat bf = m_doc->story()->findBlock(m.first + r->page->storyFrom).blockFormat();
+            if (bf.hasProperty(write::prop::NumId) && bf.intProperty(write::prop::NumId) == pick.numId && std::clamp(bf.intProperty(write::prop::NumLevel), 0, 8) == pick.level)
+                p.drawRect(m.second.translated(r->boxes[column]->rect.topLeft()).adjusted(-1, 0, 1, 0));
+        }
+    p.restore();
+}
+
 int PageView::lineEdge(int position, bool end)
 {
     if (m_hf.active || m_note.active) return hfLineEdge(position, end);
@@ -1577,6 +1663,7 @@ void PageView::ensureCaretVisible()
 
 void PageView::caretMoved(bool keepWanted)
 {
+    if (m_doc && m_doc->numberSelection().numId > 0 && (m_cursor.hasSelection() || m_cursor.position() != m_numberCaret || m_cursor.document() != m_doc->story())) m_doc->clearNumberSelection();
     if (!m_formEntry.isNull()) finishFormEntry();
     // (The endnotes the pages set are not the person's: no caret or selection reaches them. A caret that has gone on past those at the end of a section is at the start of the next
     // section's text, one that has gone back at the end of the last section's, and a click in them is at the nearer place.)

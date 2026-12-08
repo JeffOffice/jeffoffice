@@ -1963,6 +1963,15 @@ int WriteDoc::listFor(const AbstractNum &def, bool fresh, int level, std::option
     return made;
 }
 
+int WriteDoc::listLike(int oldId, const AbstractNum &def)
+{
+    const int made = listFor(def, true, 0, std::nullopt, oldId);
+    Numbering &n = m_wml.numbering;
+    if (const Num *from = n.num(oldId))
+        if (from->startOverrides.contains(0)) n.nums.last().startOverrides.insert(0, from->startOverrides.value(0));
+    return made;
+}
+
 namespace { int s_levelsScannedForOutline = 0; }
 int levelsScannedForOutlineForTest() { return s_levelsScannedForOutline; }
 
@@ -2005,6 +2014,7 @@ QTextListFormat WriteDoc::listFormat(int numId, int level, int start) const
     if (l.suff == QLatin1String("space")) lf.setProperty(tp::NumberSuffixKind, 1);
     else if (l.suff == QLatin1String("nothing")) lf.setProperty(tp::NumberSuffixKind, 2);
     // What the level says of its marker's run (the rest is the paragraph mark's): bold and italic, and a color.
+    if (l.rPr.underline && l.rPr.underline->val != QLatin1String("none")) lf.setProperty(tp::BulletUnderline, true);
     if (l.rPr.bold || l.rPr.italic || l.rPr.color) {
         const QTextCharFormat run = charFormatOf(l.rPr, theme());
         if (l.rPr.bold) lf.setProperty(tp::BulletBold, run.fontWeight() >= QFont::Bold);

@@ -1173,6 +1173,24 @@ void PageView::keyPressEvent(QKeyEvent *e)
         e->accept();
         return;
     }
+    if (numbersPicked()) {
+        // The numbers are picked out: Escape lets them go; a key that moves the caret does too, and goes on; a shortcut goes to the window's commands; the rest (letters, Delete, Enter) do nothing.
+        static const QSet<int> moves = {Qt::Key_Left, Qt::Key_Right, Qt::Key_Up, Qt::Key_Down, Qt::Key_Home, Qt::Key_End, Qt::Key_PageUp, Qt::Key_PageDown};
+        if (e->key() == Qt::Key_Escape && e->modifiers() == Qt::NoModifier) {
+            releaseNumbers();
+            e->accept();
+            return;
+        }
+        if (moves.contains(e->key())) {
+            releaseNumbers();
+        } else if (e->modifiers() & (Qt::ControlModifier | Qt::MetaModifier | Qt::AltModifier)) {
+            e->ignore();
+            return;
+        } else if (e->key() != Qt::Key_Shift && e->key() != Qt::Key_Control && e->key() != Qt::Key_Alt && e->key() != Qt::Key_Meta) {
+            e->accept();
+            return;
+        }
+    }
     if (m_selectObjectsMode) {
         // Select Objects: the keys work on the chosen objects, never on the words. Delete and Backspace remove the chosen objects (one step); Select All chooses the objects of the page; the rest do nothing
         // (a shortcut with Ctrl goes on to the window's commands, and each of them ends the mode).
@@ -1427,6 +1445,14 @@ void PageView::mousePressEvent(QMouseEvent *e)
             m_columnDrag.startPx = e->position().toPoint();
         }
     }
+    if (e->button() == Qt::LeftButton && e->type() != QEvent::MouseButtonDblClick && !m_hf.active && !m_note.active && !m_shapeEditor && !m_readOnly && m_searchBlocks == 0 && !(e->modifiers() & Qt::ShiftModifier)) {
+        // A click on a list's number or bullet picks out the numbers of its level (the commands of the look of characters are then for them).
+        if (const int at = numberAt(e->position().toPoint()); at >= 0 && pickNumbers(at)) {
+            e->accept();
+            return;
+        }
+    }
+    if (numbersPicked()) releaseNumbers();   // (a click anywhere else lets them go, and is a click in the text as before)
     const Hit hit = hitAt(e->position().toPoint());
     if (m_hf.active) {
         // A click in the text does nothing while a header or footer is edited (a double click leaves); one in a header's or a footer's area goes to it.
@@ -2169,6 +2195,7 @@ bool PageView::keyEditsBlocked(int key, Qt::KeyboardModifiers m) const
 bool PageView::editsBlockedAt(QTextDocument *story, int from, int to) const
 {
     if (m_searchBlocks > 0) return true;
+    if (numbersPicked()) return true;
     if (!m_readOnly) return m_doc && story == m_doc->story() && write::formStructureCut(story, from, to);
     if (m_doc && story == m_doc->story() && write::formStructureCut(story, from, to)) return true;
     return !(m_formsOnly && m_doc && write::formsRangeOpen(*m_doc, story, from, to));

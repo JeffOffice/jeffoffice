@@ -717,6 +717,14 @@ public:
     // for itself (and, with `start`, begins `level` at that number); without, an id of the definition that restarts nothing, shared by the lists of it (bullets).
     // `inherit`, a numbering id the list comes from, gives its restarts of the other levels (its w:startOverride) to the new id.
     int listFor(const office::wml::AbstractNum &def, bool fresh, int level = 0, std::optional<int> start = std::nullopt, int inherit = 0);
+    // A numbering id that counts as `oldId` does (its restarts are kept) but is of `def`, the same list with another look: the one the items of a list move to when its numbers are formatted.
+    int listLike(int oldId, const office::wml::AbstractNum &def);
+    // The numbers of one level of one list, picked out by a click on one of them (as the text is by the caret): the commands of the look of characters then change the numbers, not the text.
+    // numId 0: none are. Not part of the document: nothing writes or undoes it.
+    struct NumberSelection { int numId = 0; int level = 0; bool operator==(const NumberSelection &o) const { return numId == o.numId && level == o.level; } };
+    NumberSelection numberSelection() const { return m_numberSelection; }
+    void selectNumbers(int numId, int level) { m_numberSelection = {numId, level}; }
+    void clearNumberSelection() { m_numberSelection = {}; }
     // A new numbering id of a definition the document has (by its id), begun at `start` on `level` when given.
     int addNumberingId(int abstractId, int level, std::optional<int> start);
     // List styles: a numbering style (w:style of type numbering) whose numbering id is of a definition that carries w:styleLink, and the definitions (w:numStyleLink) that name it,
@@ -1273,6 +1281,7 @@ private:
     mutable std::shared_ptr<office::wml::StyleSheet> m_tableSheet;
     bool levelIsOutlined(const office::wml::Level &level, int key) const;
     void ensureNumberingPart();
+    NumberSelection m_numberSelection;
     mutable QHash<int, bool> m_levelOutlines;   // by definition and level (or, for a level a numbering id writes out itself, by the id and level): whether the level's bullets are outlined
     friend class Loader;
     friend class Saver;

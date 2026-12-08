@@ -1967,6 +1967,12 @@ private Q_SLOTS:
     void aPictureWithTooManyScansIsRefusedAtEveryWriteDoor();
     void theCroppedAreasOfAPictureThatClaimsTooMuchAreJudgedFirst();
     void theOriginalUnderAPictureEffectThatClaimsTooMuchIsJudgedFirst();
+    void aClickOnAListNumberPicksOutItsNumbersAndTheLookCommandsChangeOnlyThemAsOneStepEach();
+    void whileNumbersArePickedNothingIsTypedDeletedPastedOrCutAndEscapeAndAClickInTheTextLetThemGo();
+    void theLookOfTheNumbersOfAListIsKeptThroughSaveAndOpenInDocx();
+    void theFontBoxOpenedOnPickedNumbersShowsAndChangesTheirFont();
+    void theSelectNumbersCommandPicksTheNumbersOfTheItemTheCaretIsInWithNoMouse();
+    void picturesOfPickedAndFormattedNumbers();
 
 public:
     static std::unique_ptr<WriteDoc> speechDoc();

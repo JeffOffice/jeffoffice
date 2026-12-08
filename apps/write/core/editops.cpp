@@ -2755,6 +2755,11 @@ static void followAutoRedefine(WriteDoc &doc, QTextCursor &c)
 
 void changeCharFormat(WriteDoc &doc, QTextCursor &c, const std::function<void(QTextCharFormat &)> &change)
 {
+    if (doc.numberSelection().numId > 0) {   // (the numbers were clicked: what is done to the look of characters is done to them)
+        if (!doc.formattingLimited()) changeNumbersLook(doc, change);
+        else doc.noteFormattingRefused();
+        return;
+    }
     const UntrackedNote untrackedNote(doc, c);
     if (doc.formattingLimited()) {
         doc.noteFormattingRefused();
@@ -2879,6 +2884,10 @@ bool selectionHasLook(const QTextCursor &c, CharToggle which)
 
 void setCharToggle(WriteDoc &doc, QTextCursor &c, CharToggle which, bool on)
 {
+    if (doc.numberSelection().numId > 0 && !numberedParagraphs(doc).isEmpty()) {
+        changeNumbersLook(doc, [which, on](QTextCharFormat &f) { giveLook(which, f, on); });
+        return;
+    }
     const NoteScopeGuard scopeGuard(doc, c);
     if (!intoBody(c)) return;
     // (Already as asked: all of it has the look, or none of it has: nothing is changed and no step is made.)
@@ -2888,6 +2897,11 @@ void setCharToggle(WriteDoc &doc, QTextCursor &c, CharToggle which, bool on)
 
 void toggleCharLook(WriteDoc &doc, QTextCursor &c, CharToggle which)
 {
+    if (doc.numberSelection().numId > 0 && !numberedParagraphs(doc).isEmpty()) {   // (the numbers are picked: they are what is on or off)
+        const bool on = !hasLook(which, numbersLook(doc));
+        changeNumbersLook(doc, [which, on](QTextCharFormat &f) { giveLook(which, f, on); });
+        return;
+    }
     const NoteScopeGuard scopeGuard(doc, c);
     if (!intoBody(c)) return;
     const bool on = !allSelected(c, [which](const QTextCharFormat &f) { return hasLook(which, f); });
@@ -3379,6 +3393,67 @@ static void setBlockList(WriteDoc &doc, QTextBlock block, int numId, int level, 
     t.setBlockFormat(nf);
     if (join) join->add(block);
     else t.createList(lf);
+}
+
+QVector<QTextBlock> numberedParagraphs(WriteDoc &doc)
+{
+    QVector<QTextBlock> out;
+    const WriteDoc::NumberSelection pick = doc.numberSelection();
+    if (pick.numId <= 0) return out;
+    for (QTextBlock b = doc.story()->begin(); b.isValid(); b = b.next()) {
+        const QTextBlockFormat bf = b.blockFormat();
+        if (!isLocked(b) && bf.hasProperty(prop::NumId) && bf.intProperty(prop::NumId) == pick.numId && std::clamp(bf.intProperty(prop::NumLevel), 0, 8) == pick.level) out.push_back(b);
+    }
+    if (out.isEmpty()) doc.clearNumberSelection();
+    return out;
+}
+
+QTextCharFormat numbersLook(const WriteDoc &doc)
+{
+    const WriteDoc::NumberSelection pick = doc.numberSelection();
+    QTextCharFormat look;
+    const Level *l = doc.numbering().levelOf(pick.numId, pick.level);
+    for (QTextBlock b = doc.story()->begin(); b.isValid(); b = b.next()) {
+        const QTextBlockFormat bf = b.blockFormat();
+        if (bf.hasProperty(prop::NumId) && bf.intProperty(prop::NumId) == pick.numId && std::clamp(bf.intProperty(prop::NumLevel), 0, 8) == pick.level) {
+            look = markFormat(b);
+            break;
+        }
+    }
+    if (l) look.merge(charFormatOf(l->rPr, doc.theme()));
+    return look;
+}
+
+void changeNumbersLook(WriteDoc &doc, const std::function<void(QTextCharFormat &)> &change)
+{
+    const WriteDoc::NumberSelection pick = doc.numberSelection();
+    const UntrackedNote untrackedNote(doc);   // (numbering is not recorded as a tracked change yet)
+    const QVector<QTextBlock> items = numberedParagraphs(doc);
+    if (items.isEmpty()) return;
+    const QTextCharFormat before = numbersLook(doc);
+    QTextCharFormat after = before;
+    change(after);
+    if (after == before) return;   // (as asked already: no step)
+    const RunProps was = runPropsOf(before);
+    RunProps now = runPropsOf(after);
+    // (A theme font is named by its place in the theme and by the face, which the numbers' drawing reads.)
+    if (now.fonts && now.fonts->ascii.isEmpty()) now.fonts->ascii = now.fonts->hAnsi = now.fonts->asciiTheme.startsWith(QLatin1String("major")) ? doc.flow().env.fonts.heading : doc.flow().env.fonts.body;
+    const bool numbered = listKindOf(doc, items.first()) == ListKind::Numbers;
+    AbstractNum def = listDefinitionAt(doc, items.first(), numbered);
+    Level &level = def.levels[pick.level];
+    level.rPr.overlay(now.differences(was));
+    if (const Level *old = doc.numbering().levelOf(pick.numId, pick.level); old && old->rPr == level.rPr) return;   // (nothing the level says changed)
+    QTextCursor edit(doc.story());
+    NumberGuard numbers(doc, doc.story());
+    edit.beginEditBlock();
+    const int numId = doc.listLike(pick.numId, def);
+    // Every paragraph of the old list moves to the new, at its own level, in order (the list's numbers go on as they did).
+    QVector<QTextBlock> all;
+    for (QTextBlock b = doc.story()->begin(); b.isValid(); b = b.next())
+        if (b.blockFormat().hasProperty(prop::NumId) && b.blockFormat().intProperty(prop::NumId) == pick.numId && !isLocked(b)) all.push_back(b);
+    for (const QTextBlock &b : std::as_const(all)) setBlockList(doc, b, numId, b.blockFormat().intProperty(prop::NumLevel), nullptr);
+    edit.endEditBlock();
+    doc.selectNumbers(numId, pick.level);
 }
 
 bool putBlockInList(WriteDoc &doc, QTextBlock block, int numId, int level)

@@ -364,6 +364,10 @@ public:
     QVector<QRectF> seeThroughLines(int frame) const;
 
     int hitTest(int frame, const QPointF &local) const;
+    // The list markers (numbers and bullets) drawn in the frame, each as where its paragraph begins (a document position) and the box it covers, frame-local. A paragraph has one where its first line is in the frame.
+    QVector<QPair<int, QRectF>> markerRects(int frame) const;
+    // The paragraph (where it begins) whose marker is under the point, frame-local; -1 for none. The box is a little wider than the marker, so a narrow one is easy to hit.
+    int markerAt(int frame, const QPointF &local) const;
     bool caretRect(int pos, int *frame, QRectF *rect) const;
     int moveVertical(int pos, int dir, double x) const;  // dir -1 up, +1 down
     int lineStart(int pos) const;
@@ -471,6 +475,7 @@ public:
         std::optional<ShrunkParagraph> shrunk;
         QString shrinkKey;
         bool lettersAdjusted = false;                // some letters take the original font's widths, not their stand-in's (applyLetterWidths)
+        bool markerUnderline = false;                // drawn with a line under it (the level's underline)
         bool markerOutline = false;                  // drawn as an outline (the level's outline effect)
         bool markerFit = false, markerRound = false; // drawn to markerInk: a circle, or the stand-in glyph fitted to it
         QRectF markerInk;                            // from the marker's origin and the baseline, y down

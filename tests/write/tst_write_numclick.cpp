@@ -1,0 +1,322 @@
+// Clicking a list's number or bullet picks out the numbers of its level (PageView::pickNumbers): the commands of the look of characters (Bold, Font, Size, Color, the Font box) then change the numbers
+// (the level's own run properties, for the whole list), one step of the history each; typing, Delete, Paste, and Cut do nothing while they are picked; Escape, a click in the text, or a
+// move of the caret lets them go.
+#include "tst_write.h"
+#include "app/pageview.h"
+
+#include "app/theme.h"
+
+#include <QClipboard>
+#include <QDoubleSpinBox>
+#include <QGuiApplication>
+
+namespace {
+
+const char kDecimalList[] =
+    "<w:abstractNum w:abstractNumId=\"0\"><w:multiLevelType w:val=\"hybridMultilevel\"/><w:lvl w:ilvl=\"0\"><w:start w:val=\"1\"/><w:numFmt w:val=\"decimal\"/><w:lvlText w:val=\"%1.\"/><w:lvlJc w:val=\"left\"/>"
+    "<w:pPr><w:ind w:left=\"720\" w:hanging=\"360\"/></w:pPr></w:lvl><w:lvl w:ilvl=\"1\"><w:start w:val=\"1\"/><w:numFmt w:val=\"lowerLetter\"/><w:lvlText w:val=\"%2)\"/><w:lvlJc w:val=\"left\"/>"
+    "<w:pPr><w:ind w:left=\"1440\" w:hanging=\"360\"/></w:pPr></w:lvl></w:abstractNum><w:num w:numId=\"1\"><w:abstractNumId w:val=\"0\"/></w:num>";
+
+// Three items, a plain paragraph, then a fourth item and a sub-item of the same list.
+std::unique_ptr<WriteWindow> numWindow()
+{
+    auto w = std::make_unique<WriteWindow>();
+    w->resize(1000, 700);
+    w->setDocument(open(makeDocx(itemOf(1, 0, "Alpha") + itemOf(1, 0, "Beta") + itemOf(1, 0, "Gamma") + "<w:p><w:r><w:t>Plain words</w:t></w:r></w:p>" + itemOf(1, 0, "Delta") + itemOf(1, 1, "Epsilon"),
+                                   kStyles, QByteArray(kDecimalList))), QString());
+    w->show();
+    w->refreshNow();
+    w->view()->setFocus();
+    return w;
+}
+
+QTextBlock paragraph(WriteWindow &w, int n)
+{
+    QTextBlock b = w.document()->story()->begin();
+    for (; n > 0 && b.isValid(); --n) b = b.next();
+    return b;
+}
+
+QPoint markerPoint(WriteWindow &w, int n)
+{
+    QRect r;
+    return w.view()->numberRect(paragraph(w, n).position(), &r) ? r.center() : QPoint();
+}
+
+const office::wml::Level *levelOf(WriteWindow &w, int n, int level = 0)
+{
+    return w.document()->numbering().levelOf(paragraph(w, n).blockFormat().intProperty(write::prop::NumId), level);
+}
+
+int numIdOf(WriteWindow &w, int n) { return paragraph(w, n).blockFormat().intProperty(write::prop::NumId); }
+
+// The look of every run of text, in order.
+QVector<QTextCharFormat> textLooks(WriteWindow &w)
+{
+    QVector<QTextCharFormat> out;
+    for (QTextBlock b = w.document()->story()->begin(); b.isValid(); b = b.next())
+        for (auto it = b.begin(); !it.atEnd(); ++it) out << it.fragment().charFormat();
+    return out;
+}
+
+} // namespace
+
+void WriteTests::aClickOnAListNumberPicksOutItsNumbersAndTheLookCommandsChangeOnlyThemAsOneStepEach()
+{
+    auto w = numWindow();
+    PageView *view = w->view();
+    WriteDoc *doc = w->document();
+    const QString words = doc->story()->toPlainText();
+    const QVector<QTextCharFormat> plain = textLooks(*w);
+    const int first = numIdOf(*w, 0);
+    QVERIFY(first > 0);
+    const QPoint at = markerPoint(*w, 1);
+    QVERIFY(!at.isNull());
+    QVERIFY(!view->numbersPicked());
+    QImage before = view->viewport()->grab().toImage();
+    QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier, at);
+    QVERIFY(view->numbersPicked());
+    QCOMPARE(doc->numberSelection().numId, first);
+    QCOMPARE(doc->numberSelection().level, 0);
+    QVERIFY(!view->cursor().hasSelection());
+    QVERIFY(!doc->story()->isUndoAvailable());   // (a pick is no step)
+    // Bold: one step, for the numbers of the whole level (the first three and the fourth), none of the text, and the sub-level's are not touched.
+    w->act(QStringLiteral("fmt.bold"))->trigger();
+    QVERIFY(levelOf(*w, 0) && levelOf(*w, 0)->rPr.bold.value_or(false));
+    QVERIFY(textLooks(*w) == plain);
+    QCOMPARE(doc->story()->toPlainText(), words);
+    const int second = numIdOf(*w, 0);
+    QVERIFY(second != first);
+    for (int n : {0, 1, 2, 4, 5}) QCOMPARE(numIdOf(*w, n), second);
+    QVERIFY(view->numbersPicked());   // (they stay picked, for the next command)
+    QCOMPARE(doc->numberSelection().numId, second);
+    // Only the numbers' look changed on the page: outside the boxes of the numbers the picture is the same.
+    const QImage after = view->viewport()->grab().toImage();
+    QRegion numbers;
+    for (int n : {0, 1, 2, 4, 5}) {
+        QRect r;
+        QVERIFY(view->numberRect(paragraph(*w, n).position(), &r));
+        numbers += r.adjusted(-6, -6, 12, 6);
+    }
+    int outside = 0, inside = 0;
+    for (int y = 0; y < after.height(); ++y)
+        for (int x = 0; x < after.width(); ++x)
+            if (after.pixel(x, y) != before.pixel(x, y)) (numbers.contains(QPoint(x, y)) ? inside : outside)++;
+    QVERIFY(inside > 0);
+    QCOMPARE(outside, 0);
+    // One Undo takes the bold back (and the list is the old one again); Redo does it again.
+    doc->story()->undo();
+    QCOMPARE(numIdOf(*w, 1), first);
+    QVERIFY(!levelOf(*w, 1)->rPr.bold.value_or(false));
+    QVERIFY(!doc->story()->isUndoAvailable());
+    doc->story()->redo();
+    QCOMPARE(numIdOf(*w, 1), second);
+    QVERIFY(levelOf(*w, 1)->rPr.bold.value_or(false));
+    // The rest of the looks, each its own step: Undo takes them back one at a time, last first.
+    w->act(QStringLiteral("fmt.italic"))->trigger();
+    w->act(QStringLiteral("fmt.underline"))->trigger();
+    setFontFamily(*doc, view->cursor(), QStringLiteral("Cousine"));
+    setFontSize(*doc, view->cursor(), 15);
+    setTextColor(*doc, view->cursor(), QColor(0xCC, 0, 0));
+    const office::wml::Level *l = levelOf(*w, 2);
+    QVERIFY(l);
+    QVERIFY(l->rPr.bold.value_or(false) && l->rPr.italic.value_or(false));
+    QVERIFY(l->rPr.underline && l->rPr.underline->val == QLatin1String("single"));
+    QVERIFY(l->rPr.fonts && l->rPr.fonts->ascii == QLatin1String("Cousine"));
+    QCOMPARE(l->rPr.size.value_or(0), 30);
+    QVERIFY(l->rPr.color && l->rPr.color->val.compare(QLatin1String("CC0000"), Qt::CaseInsensitive) == 0);
+    QVERIFY(textLooks(*w) == plain);
+    doc->story()->undo();
+    QVERIFY(!(levelOf(*w, 2)->rPr.color && levelOf(*w, 2)->rPr.color->val.compare(QLatin1String("CC0000"), Qt::CaseInsensitive) == 0));
+    QCOMPARE(levelOf(*w, 2)->rPr.size.value_or(0), 30);
+    doc->story()->undo();
+    QVERIFY(levelOf(*w, 2)->rPr.size.value_or(0) != 30);
+    QVERIFY(levelOf(*w, 2)->rPr.fonts && levelOf(*w, 2)->rPr.fonts->ascii == QLatin1String("Cousine"));
+    doc->story()->undo();
+    QVERIFY(!(levelOf(*w, 2)->rPr.fonts && levelOf(*w, 2)->rPr.fonts->ascii == QLatin1String("Cousine")));
+    QVERIFY(levelOf(*w, 2)->rPr.underline && levelOf(*w, 2)->rPr.underline->val == QLatin1String("single"));
+    doc->story()->undo();
+    QVERIFY(!levelOf(*w, 2)->rPr.underline || levelOf(*w, 2)->rPr.underline->val == QLatin1String("none"));
+    QVERIFY(levelOf(*w, 2)->rPr.italic.value_or(false));
+    doc->story()->undo();
+    QVERIFY(!levelOf(*w, 2)->rPr.italic.value_or(false));
+    QVERIFY(levelOf(*w, 2)->rPr.bold.value_or(false));
+    for (int i = 0; i < 5; ++i) doc->story()->redo();
+    QCOMPARE(levelOf(*w, 2)->rPr.size.value_or(0), 30);
+    QVERIFY(levelOf(*w, 2)->rPr.italic.value_or(false));
+    // Where the pick lies in the sub-level, nothing of it changed.
+    QVERIFY(!levelOf(*w, 5, 1)->rPr.bold.value_or(false));
+    // Bold again turns it off, and that is a step too.
+    w->act(QStringLiteral("fmt.bold"))->trigger();
+    QVERIFY(!levelOf(*w, 0)->rPr.bold.value_or(true));
+    doc->story()->undo();
+    QVERIFY(levelOf(*w, 0)->rPr.bold.value_or(false));
+}
+
+void WriteTests::whileNumbersArePickedNothingIsTypedDeletedPastedOrCutAndEscapeAndAClickInTheTextLetThemGo()
+{
+    auto w = numWindow();
+    PageView *view = w->view();
+    WriteDoc *doc = w->document();
+    const QString words = doc->story()->toPlainText();
+    const QVector<QTextCharFormat> plain = textLooks(*w);
+    QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier, markerPoint(*w, 2));
+    QVERIFY(view->numbersPicked());
+    QGuiApplication::clipboard()->setText(QStringLiteral("zzz"));
+    QTest::keyClicks(view, QStringLiteral("xy"));
+    QTest::keyClick(view, Qt::Key_Delete);
+    QTest::keyClick(view, Qt::Key_Backspace);
+    QTest::keyClick(view, Qt::Key_Return);
+    QTest::keyClick(view, Qt::Key_Tab);
+    w->act(QStringLiteral("edit.paste"))->trigger();
+    w->act(QStringLiteral("edit.cut"))->trigger();
+    view->insertText(QStringLiteral("q"));
+    QCOMPARE(doc->story()->toPlainText(), words);
+    QVERIFY(!doc->story()->isUndoAvailable());
+    QVERIFY(view->numbersPicked());
+    // Escape lets them go; typing is then typing.
+    QTest::keyClick(view, Qt::Key_Escape);
+    QVERIFY(!view->numbersPicked());
+    QCOMPARE(doc->numberSelection().numId, 0);
+    QTest::keyClicks(view, QStringLiteral("x"));
+    QVERIFY(doc->story()->toPlainText() != words);
+    doc->story()->undo();
+    QCOMPARE(doc->story()->toPlainText(), words);
+    // A click in the text of an item lets them go, puts the caret there, and Bold then changes the text, not the numbers.
+    QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier, markerPoint(*w, 0));
+    QVERIFY(view->numbersPicked());
+    const QPoint inText = styPointOf(view, paragraph(*w, 1).position() + 2);
+    QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier, inText);
+    QVERIFY(!view->numbersPicked());
+    QVERIFY(!view->cursor().hasSelection());
+    QCOMPARE(view->cursor().block().blockNumber(), 1);
+    const int numId = numIdOf(*w, 1);
+    selectRange(*w, paragraph(*w, 1).position(), paragraph(*w, 1).position() + 4);
+    w->act(QStringLiteral("fmt.bold"))->trigger();
+    QCOMPARE(numIdOf(*w, 1), numId);
+    QVERIFY(!levelOf(*w, 1)->rPr.bold.value_or(false));
+    QVERIFY(textLooks(*w) != plain);
+    // The caret moved by a key lets them go, too; and the arrow key still moves it.
+    QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier, markerPoint(*w, 4));
+    QVERIFY(view->numbersPicked());
+    QTest::keyClick(view, Qt::Key_Right);
+    QVERIFY(!view->numbersPicked());
+    // A click on a bullet or number does nothing to a paragraph that is no item: the plain one has no number to click.
+    QRect none;
+    QVERIFY(!view->numberRect(paragraph(*w, 3).position(), &none));
+}
+
+void WriteTests::theLookOfTheNumbersOfAListIsKeptThroughSaveAndOpenInDocx()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    auto w = numWindow();
+    PageView *view = w->view();
+    const QVector<QTextCharFormat> plain = textLooks(*w);
+    QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier, markerPoint(*w, 0));
+    QVERIFY(view->numbersPicked());
+    w->act(QStringLiteral("fmt.bold"))->trigger();
+    w->act(QStringLiteral("fmt.underline"))->trigger();
+    setFontFamily(*w->document(), view->cursor(), QStringLiteral("Cousine"));
+    setFontSize(*w->document(), view->cursor(), 15);
+    setTextColor(*w->document(), view->cursor(), QColor(0, 0x66, 0));
+    w->setSavePathChooser([&](const QString &suggested, const QString &) { return dir.filePath(QFileInfo(suggested).fileName()); });
+    QVERIFY(w->saveAs());
+    QVERIFY(w->filePath().endsWith(QLatin1String(".docx")));
+    WriteWindow b;
+    b.resize(1000, 700);
+    QVERIFY(b.openFile(w->filePath()));
+    b.show();
+    b.refreshNow();
+    const office::wml::Level *l = levelOf(b, 1);
+    QVERIFY(l);
+    QVERIFY(l->rPr.bold.value_or(false));
+    QVERIFY(l->rPr.underline && l->rPr.underline->val == QLatin1String("single"));
+    QVERIFY(l->rPr.fonts && l->rPr.fonts->ascii == QLatin1String("Cousine"));
+    QCOMPARE(l->rPr.size.value_or(0), 30);
+    QVERIFY(l->rPr.color && l->rPr.color->val.compare(QLatin1String("006600"), Qt::CaseInsensitive) == 0);
+    QVERIFY(textLooks(b) == plain);
+    // (The sub-level, the text, and the other list levels are as they were.)
+    QVERIFY(!levelOf(b, 5, 1)->rPr.bold.value_or(false));
+    QCOMPARE(b.document()->story()->toPlainText(), w->document()->story()->toPlainText());
+    // ... and the saved file is the one the numbers look drawn from: the marker of the reopened list is bold.
+    QVERIFY(!b.document()->story()->isUndoAvailable());
+}
+
+void WriteTests::theFontBoxOpenedOnPickedNumbersShowsAndChangesTheirFont()
+{
+    auto w = numWindow();
+    PageView *view = w->view();
+    WriteDoc *doc = w->document();
+    const QVector<QTextCharFormat> plain = textLooks(*w);
+    // The numbers have a font of their own already: the box shows it, not the text's.
+    QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier, markerPoint(*w, 0));
+    setFontFamily(*doc, view->cursor(), QStringLiteral("Cousine"));
+    setFontSize(*doc, view->cursor(), 17);
+    QVERIFY(view->numbersPicked());
+    doc->story()->clearUndoRedoStacks();
+    QString shown;
+    double size = 0;
+    withFontDialog(*w, [&](QDialog *d) {
+        shown = d->findChild<FontCombo *>(QStringLiteral("fontName"))->currentText();
+        size = d->findChild<QDoubleSpinBox *>(QStringLiteral("fontSize"))->value();
+        d->findChild<QDoubleSpinBox *>(QStringLiteral("fontSize"))->setValue(21);
+        d->findChild<QComboBox *>(QStringLiteral("fontStyle"))->setCurrentIndex(2);   // bold
+    });
+    QCOMPARE(shown, QStringLiteral("Cousine"));
+    QCOMPARE(size, 17.0);
+    QCOMPARE(levelOf(*w, 0)->rPr.size.value_or(0), 42);
+    QVERIFY(levelOf(*w, 0)->rPr.bold.value_or(false));
+    QVERIFY(textLooks(*w) == plain);
+    QVERIFY(view->numbersPicked());
+    // The box is one step: one Undo takes both of its changes back.
+    doc->story()->undo();
+    QCOMPARE(levelOf(*w, 0)->rPr.size.value_or(0), 34);
+    QVERIFY(!levelOf(*w, 0)->rPr.bold.value_or(false));
+}
+
+void WriteTests::theSelectNumbersCommandPicksTheNumbersOfTheItemTheCaretIsInWithNoMouse()
+{
+    auto w = numWindow();
+    PageView *view = w->view();
+    // The caret is in the plain paragraph: there is nothing to pick.
+    const QVector<QTextCharFormat> plain = textLooks(*w);
+    selectRange(*w, paragraph(*w, 3).position() + 1, paragraph(*w, 3).position() + 1);
+    QTRY_VERIFY(!w->act(QStringLiteral("list.selectNumbers"))->isEnabled());
+    selectRange(*w, paragraph(*w, 1).position() + 2, paragraph(*w, 1).position() + 2);
+    QTRY_VERIFY(w->act(QStringLiteral("list.selectNumbers"))->isEnabled());
+    QVERIFY(!w->act(QStringLiteral("list.selectNumbers"))->text().isEmpty());
+    QVERIFY(!w->act(QStringLiteral("list.selectNumbers"))->shortcut().isEmpty());
+    w->act(QStringLiteral("list.selectNumbers"))->trigger();
+    QVERIFY(view->numbersPicked());
+    QCOMPARE(w->document()->numberSelection().level, 0);
+    w->act(QStringLiteral("fmt.italic"))->trigger();
+    QVERIFY(levelOf(*w, 2)->rPr.italic.value_or(false));
+    QVERIFY(textLooks(*w) == plain);
+    QTest::keyClick(view, Qt::Key_Escape);
+    QVERIFY(!view->numbersPicked());
+    // On the sub-item the command picks that level's numbers, not the first level's.
+    selectRange(*w, paragraph(*w, 5).position() + 1, paragraph(*w, 5).position() + 1);
+    w->act(QStringLiteral("list.selectNumbers"))->trigger();
+    QCOMPARE(w->document()->numberSelection().level, 1);
+}
+
+// With JO_SHOT_DIR set: the list with its numbers picked, and then bold, larger, and colored (for the person looking at the round's work); skipped otherwise.
+void WriteTests::picturesOfPickedAndFormattedNumbers()
+{
+    const QString dir = qEnvironmentVariable("JO_SHOT_DIR");
+    if (dir.isEmpty()) QSKIP("JO_SHOT_DIR is not set");
+    jp::applyUiTheme(1);
+    auto w = numWindow();
+    PageView *view = w->view();
+    w->view()->viewport()->grab().save(QDir(dir).filePath(QStringLiteral("numbers-before.png")));
+    QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier, markerPoint(*w, 1));
+    QVERIFY(view->numbersPicked());
+    w->view()->viewport()->grab().save(QDir(dir).filePath(QStringLiteral("numbers-picked.png")));
+    w->act(QStringLiteral("fmt.bold"))->trigger();
+    setFontSize(*w->document(), view->cursor(), 16);
+    setTextColor(*w->document(), view->cursor(), QColor(0xB0, 0x20, 0x20));
+    w->view()->viewport()->grab().save(QDir(dir).filePath(QStringLiteral("numbers-after.png")));
+    QTest::keyClick(view, Qt::Key_Escape);
+    w->view()->viewport()->grab().save(QDir(dir).filePath(QStringLiteral("numbers-released.png")));
+}

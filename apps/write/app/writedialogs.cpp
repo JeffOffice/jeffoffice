@@ -221,7 +221,8 @@ void fontDialog(QWidget *parent, WriteDoc *doc, QTextCursor *cursor)
 {
     if (!doc || !cursor) return;
     QTextCursor &c = *cursor;
-    const QVector<QTextCharFormat> formats = selectedFormats(c);
+    // (With the numbers of a list picked out, the box is for them: how they look now, and what is set goes to them.)
+    const QVector<QTextCharFormat> formats = !numberedParagraphs(*doc).isEmpty() ? QVector<QTextCharFormat>{numbersLook(*doc)} : selectedFormats(c);
     const QTextCharFormat first = formats.first();
     const FontScheme &fonts = doc->flow().env.fonts;
     const ColorScheme &colors = doc->flow().env.colors;

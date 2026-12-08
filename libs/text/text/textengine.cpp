@@ -4424,6 +4424,7 @@ QVector<double> StoryLayout::buildOnce(const QTextDocument *doc, const QVector<F
             if (env.wordLines) {
                 if (lf.hasProperty(tp::BulletBold)) B->markerFont.setWeight(lf.boolProperty(tp::BulletBold) ? QFont::Bold : QFont::Normal);
                 if (lf.hasProperty(tp::BulletItalic)) B->markerFont.setItalic(lf.boolProperty(tp::BulletItalic));
+                B->markerUnderline = lf.boolProperty(tp::BulletUnderline);
             }
             if (lf.hasProperty(tp::BulletSize)) {
                 // (A slide's bullet, a share of its text, follows the whole-point size the text was shrunk to.)
@@ -6236,6 +6237,24 @@ int StoryLayout::hitTest(int frame, const QPointF &pt) const
     return bestB->docStart + bestB->docFromDisp(d);
 }
 
+QVector<QPair<int, QRectF>> StoryLayout::markerRects(int frame) const
+{
+    QVector<QPair<int, QRectF>> out;
+    for (const auto &B : m_blocks) {
+        if (B->marker.isEmpty() || B->lines.isEmpty() || B->lines.first().frame != frame || B->markerAdv <= 0) continue;
+        const QRectF &line = B->lines.first().rect;
+        out.push_back({B->docStart, QRectF(B->markerX, line.top(), B->markerAdv, std::max(1.0, line.height() - B->lines.first().below))});
+    }
+    return out;
+}
+
+int StoryLayout::markerAt(int frame, const QPointF &local) const
+{
+    for (const auto &m : markerRects(frame))
+        if (m.second.adjusted(-1, 0, 1, 0).contains(local)) return m.first;
+    return -1;
+}
+
 int StoryLayout::moveVertical(int pos, int dir, double x) const
 {
     QVector<QPair<const Block *, int>> flat;
@@ -7202,6 +7221,11 @@ void StoryLayout::paint(QPainter *p, int frame, const PaintOptions &o) const
                 } else if (B->markerFit) drawFittedMarker(p, at, B->markerFont, B->marker, B->markerInk, B->markerRound, B->markerColor, B->markerOutline);
                 else if (B->markerOutline) drawOutlinedText(p, at, B->markerFont, B->marker, B->markerColor);
                 else drawPlainText(p, at, B->markerFont, B->marker);
+                if (B->markerUnderline) {
+                    const double em = B->markerFont.pointSizeF() / fontPointFactor();
+                    p->setPen(QPen(B->markerColor, std::max(0.4, em / 16)));
+                    p->drawLine(QPointF(at.x(), at.y() + em * 0.12), QPointF(at.x() + B->markerAdv, at.y() + em * 0.12));
+                }
             }
             if (!B->dropText.isEmpty()) {
                 // A raised cap stands on the first line; a dropped one on the last line it spans.

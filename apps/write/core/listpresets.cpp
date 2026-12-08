@@ -181,6 +181,7 @@ QString definitionSignature(const AbstractNum &def)
         s += QStringLiteral("|%1;%2;%3;%4;%5;%6;%7;%8;%9;").arg(l.start).arg(l.numFmt, l.text, l.jc, l.suff, l.pStyle).arg(int(l.legal)).arg(l.restart.value_or(-1)).arg(l.pPr.indLeft.value_or(-99999));
         s += QStringLiteral("%1;%2;%3;%4;%5;%6;%7").arg(l.pPr.indFirst.value_or(-99999)).arg(f.ascii, f.hAnsi).arg(l.rPr.size.value_or(0)).arg(l.rPr.bold.value_or(false) ? 1 : 0)
                  .arg(l.rPr.italic.value_or(false) ? 1 : 0).arg(l.rPr.color ? l.rPr.color->val : QString());
+        s += QLatin1Char(';') + (l.rPr.underline ? l.rPr.underline->val + l.rPr.underline->color : QString());
     }
     return s;
 }

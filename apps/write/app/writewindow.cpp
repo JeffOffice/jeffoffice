@@ -658,6 +658,7 @@ void WriteWindow::fillContextMenu(QMenu &menu)
     QMenu *lists = menu.addMenu(tr("Bullets and Numbering"));
     lists->addAction(act("para.bullets"));
     lists->addAction(act("para.numbers"));
+    lists->addAction(act("list.selectNumbers"));
     menu.addAction(act("edit.selectAll"));
     addLinkFieldNoteContextMenu(menu);
     // On a picture: how the text goes round it, and its alt text.
@@ -702,9 +703,11 @@ void WriteWindow::refreshUi()
     m_repeat->setRedoAvailable(m_doc->canRedo());
     updateRepeatActions();
     for (const char *id : {"edit.cut", "edit.copy"}) act(QString::fromLatin1(id))->setEnabled(c.hasSelection());
+    act(QStringLiteral("list.selectNumbers"))->setEnabled(!c.hasSelection() && c.document() == m_doc->story() && c.block().textList() && c.block().blockFormat().hasProperty(write::prop::NumId) && !m_view->readOnly());
     // The look of the selection (of its start, when it is long): checked when all of it has it.
     const bool shortSelection = c.selectionEnd() - c.selectionStart() < 20000;
     auto all = [&](const std::function<bool(const QTextCharFormat &)> &test) {
+        if (m_view->numbersPicked()) return test(write::numbersLook(*m_doc));   // (the numbers picked out are what the boxes show)
         return shortSelection ? write::allSelected(c, test) : test(c.charFormat());
     };
     act("fmt.bold")->setChecked(all([](const QTextCharFormat &f) { return f.fontWeight() >= QFont::DemiBold; }));

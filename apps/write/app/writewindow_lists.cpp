@@ -109,6 +109,12 @@ void WriteWindow::createListActions()
         m_view->setFocus(Qt::OtherFocusReason);
         m_view->viewport()->update();
     };
+    // The numbers (or bullets) of the item the caret is in, for the keyboard: the same as a click on one of them. The status line says what is picked, and Escape lets them go.
+    mk("list.selectNumbers", tr("Select Numbers"), "", QKeySequence(Qt::ALT | Qt::SHIFT | Qt::Key_N), [this] {
+        if (!m_doc || refuseIfReadOnly()) return;
+        const QTextBlock b = m_view->cursor().block();
+        if (b.blockFormat().hasProperty(write::prop::NumId)) m_view->pickNumbers(m_view->cursor().position());
+    });
     mk("list.bulletNone", tr("None"), "", QKeySequence(), [this, edit] { edit([this] { write::clearList(*m_doc, m_view->cursor()); }); });
     mk("list.numberNone", tr("None"), "", QKeySequence(), [this, edit] { edit([this] { write::clearList(*m_doc, m_view->cursor()); }); });
     mk("list.defineBullet", tr("Define New Bullet…"), "", QKeySequence(), [this, edit] {

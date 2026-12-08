@@ -135,6 +135,7 @@ enum : int {
     DirectProps,                                 // QString (char and block formats): the properties the text was given by hand, ",id,id," (the rest come from its style: a style change reaches them)
     BarTabs,                                     // QString (block): the places, in points from the text area's edge and separated by spaces, of a word processor's bar tab stops: a vertical line on each line of the paragraph (LayoutEnv::wordLines)
     EmptyLineMark,                               // bool (block): the file gave the paragraph's end mark a text format of its own, and an empty last line after a line break is as tall as it (LayoutEnv::slideLines); layout only
+    BulletUnderline,                             // bool (list format): the marker is underlined, as its level's run properties say (LayoutEnv::wordLines)
 };
 
 // How tracked changes are shown in the lines (LayoutEnv::revisionView, and the same number as the story's property kRevisionViewProperty, which the places that have no environment
