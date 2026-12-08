@@ -2269,7 +2269,7 @@
        "items": [
         {
          "status": "partly",
-         "text": "8ea0b91b55e43e5d81552858d3c49667a6bee56b1e5a25e74a6e6e2922e48d17"
+         "text": "354895287ff41635abef91d21e189c0a83ce87672dea79f7635061d474f6d3f5"
         },
         {
          "hide_soon": true,
@@ -7015,7 +7015,8 @@
        "text": "c0ec9fa0c79b97510c8807495b3f8e851456e6943a3c0a57eab586aac1afdc33"
       },
       {
-       "status": "partly",
+       "hide_soon": true,
+       "status": "done",
        "text": "b4412ee78e9a3081ff7d90487cff68b09536192eac5c581a91feecfc02b2a71e"
       },
       {
@@ -12447,6 +12448,18 @@
     "en": "",
     "es": "",
     "fr": ""
+   }
+  },
+  "354895287ff41635abef91d21e189c0a83ce87672dea79f7635061d474f6d3f5": {
+   "drop": false,
+   "en": "Open `.ods` and `.ots` files, including cells of every value type, formulas with their stored results, merged cells, number formats, cell styles, named ranges, filters and sorts, hyperlinks, print ranges, page styles with headers and footers, protection, and view settings such as zoom and frozen panes. Pictures, shapes, text boxes, text styles, groups, lines, charts, comments, data validation, conditional formats, and basic pivot tables are read and kept when saved as `.xlsx` or `.ods`. Password-protected `.ods` files open.",
+   "es": "Abra archivos `.ods` y `.ots`, con celdas de todos los tipos de valor, fórmulas con sus resultados almacenados, celdas combinadas, formatos numéricos, estilos de celda, rangos con nombre, filtros y ordenaciones, hipervínculos, áreas de impresión, estilos de página con encabezados y pies de página, protección y ajustes de vista como el zoom y los paneles inmovilizados. Las imágenes, formas, cuadros de texto, estilos de texto, grupos, líneas, gráficos, comentarios, validación de datos, formatos condicionales y tablas dinámicas básicas se leen y se conservan al guardar como `.xlsx` o `.ods`. Los archivos `.ods` protegidos con contraseña se abren.",
+   "fr": "Ouvrez des fichiers `.ods` et `.ots`, avec des cellules de tous les types de valeur, des formules et leurs résultats enregistrés, des cellules fusionnées, des formats numériques, des styles de cellule, des plages nommées, des filtres et des tris, des liens hypertexte, des zones d’impression, des styles de page avec en-têtes et pieds de page, la protection et les réglages d’affichage comme le zoom et les volets figés. Les images, formes, zones de texte, styles de texte, groupes, lignes, graphiques, commentaires, validations de données, mises en forme conditionnelles et tableaux croisés dynamiques simples sont lus et conservés à l’enregistrement en `.xlsx` ou `.ods`. Les fichiers `.ods` protégés par mot de passe s’ouvrent.",
+   "soon": {
+    "drop": false,
+    "en": "Form controls, freehand shapes, and macros in `.ods` files: read",
+    "es": "Controles de formulario, formas a mano alzada y macros en archivos `.ods`: lectura",
+    "fr": "Contrôles de formulaire, formes à main levée et macros dans les fichiers `.ods` : lecture"
    }
   },
   "35d755aadb9a81fa2c77f8ab28ab243d0db5bcba6cbc250b00a1060507c93e50": {
@@ -19035,18 +19048,6 @@
     "en": "",
     "es": "",
     "fr": ""
-   }
-  },
-  "8ea0b91b55e43e5d81552858d3c49667a6bee56b1e5a25e74a6e6e2922e48d17": {
-   "drop": false,
-   "en": "Open `.ods` and `.ots` files (ODF 1.1 to 1.3) with cells of every value type, formulas with their stored results, merged cells, number formats, cell styles, named ranges, filters and sorts, hyperlinks, print ranges, page headers and footers, protection, and view settings such as zoom and frozen panes. Pictures, shapes, text boxes, text styles, groups, lines, and charts are read and kept when saving as `.xlsx` or `.ods`; comments, data validation, conditional formats, and basic pivot tables are read too, and a password-protected `.ods` opens.",
-   "es": "Abra archivos `.ods` y `.ots` (ODF 1.1 a 1.3) con celdas de todos los tipos de valor, fórmulas con sus resultados guardados, celdas combinadas, formatos de número, estilos de celda, rangos con nombre, filtros y ordenaciones, hipervínculos, áreas de impresión, encabezados y pies de página, protección y ajustes de vista como el zoom y los paneles inmovilizados. Las imágenes, formas, cuadros de texto, estilos de texto, grupos, líneas y gráficos se leen y se conservan al guardar como `.xlsx` o `.ods`; también se leen los comentarios, la validación de datos, los formatos condicionales y las tablas dinámicas básicas, y se abre un `.ods` protegido con contraseña.",
-   "fr": "Ouvrez des fichiers `.ods` et `.ots` (ODF 1.1 à 1.3) avec des cellules de tous les types de valeur, des formules avec leurs résultats enregistrés, des cellules fusionnées, des formats de nombre, des styles de cellule, des plages nommées, des filtres et des tris, des liens hypertexte, des zones d’impression, des en-têtes et pieds de page, la protection et les réglages d’affichage comme le zoom et les volets figés. Les images, formes, zones de texte, styles de texte, groupes, lignes et graphiques sont lus et conservés lors de l’enregistrement en `.xlsx` ou `.ods` ; les commentaires, la validation des données, les mises en forme conditionnelles et les tableaux croisés dynamiques de base sont aussi lus, et un `.ods` protégé par mot de passe s’ouvre.",
-   "soon": {
-    "drop": false,
-    "en": "Form controls, freehand shapes, and macros in `.ods` files: read",
-    "es": "Controles de formulario, formas a mano alzada y macros en archivos `.ods`: lectura",
-    "fr": "Contrôles de formulaire, formes à main levée et macros dans les fichiers `.ods` : lecture"
    }
   },
   "8ee4fd000fb6d2e4b1770bffa6575cd8dd58f6a29f459072bd9f560b19179ee9": {
