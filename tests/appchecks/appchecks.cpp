@@ -2187,6 +2187,8 @@ QStringList checkAccessibleNames(Adapter &app, int *total, int cap)
         if (allowed.contains(key) && ++used[key] <= allowed.value(key)) continue;
         still << line;
     }
+    // (what the list still holds, so that a line can be lowered when its boxes are named)
+    for (auto it = used.constBegin(); it != used.constEnd(); ++it) qInfo("screen reader names: still allowed %s|%d", qPrintable(it.key()), int(std::min(it.value(), allowed.value(it.key()))));
     found = still;
     if (const QByteArray out = qgetenv("JP_NAMES_OUT"); !out.isEmpty()) {
         QFile f(QString::fromLocal8Bit(out));
