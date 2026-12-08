@@ -1974,6 +1974,7 @@ private Q_SLOTS:
     void aNumberMadeLargerThanItsHangingIndentPushesTheTextOnAndNeverCoversIt();
     void manyLookStepsOnTheNumbersLeaveNoUnusedListDefinitionInTheSavedFile();
     void clearAllFormattingOnPickedNumbersTakesAwayTheirOwnLookAndNothingElse();
+    void theLookOfTheNumbersIsKeptThroughSaveAsAndOpenInOdtAndToldForRtf();
     void everyCommandOutsideTheLookCommandsLetsPickedNumbersGoBeforeItDoesAnything();
     void theLookOfTheNumbersOfAListIsKeptThroughSaveAndOpenInDocx();
     void theFontBoxOpenedOnPickedNumbersShowsAndChangesTheirFont();

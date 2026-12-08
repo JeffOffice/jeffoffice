@@ -365,6 +365,43 @@ void WriteTests::clearAllFormattingOnPickedNumbersTakesAwayTheirOwnLookAndNothin
     QVERIFY(levelOf(*w, 0)->rPr.size.has_value());
 }
 
+void WriteTests::theLookOfTheNumbersIsKeptThroughSaveAsAndOpenInOdtAndToldForRtf()
+{
+    auto w = numWindow();
+    PageView *view = w->view();
+    QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier, markerPoint(*w, 0));
+    w->act(QStringLiteral("fmt.bold"))->trigger();
+    w->act(QStringLiteral("fmt.italic"))->trigger();
+    setFontFamily(*w->document(), view->cursor(), QStringLiteral("Cousine"));
+    setFontSize(*w->document(), view->cursor(), 15);
+    setTextColor(*w->document(), view->cursor(), QColor(0xCC, 0, 0));
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString odt = dir.filePath(QStringLiteral("numbers.odt"));
+    QVERIFY(w->saveTo(odt, true));
+    {
+        WriteWindow back;
+        back.resize(900, 700);
+        QVERIFY(back.openFile(odt));
+        const office::wml::Level *l = levelOf(back, 0);
+        QVERIFY(l);
+        QVERIFY(l->rPr.bold.value_or(false) && l->rPr.italic.value_or(false));
+        QCOMPARE(l->rPr.size.value_or(0), 30);
+        QVERIFY(l->rPr.fonts && l->rPr.fonts->ascii == QLatin1String("Cousine"));
+        QVERIFY(l->rPr.color && l->rPr.color->val.compare(QLatin1String("CC0000"), Qt::CaseInsensitive) == 0);
+    }
+    // The .rtf has no place for it: the notice that file formats give for what they cannot keep names it.
+    QStringList notKept;
+    QString err;
+    QVERIFY(!w->document()->toRtf(&err, &notKept).isEmpty());
+    QVERIFY2(notKept.filter(QStringLiteral("list numbers and bullets")).size() == 1, qPrintable(notKept.join(QLatin1Char('|'))));
+    // A document whose numbers have no look of their own tells nothing of it.
+    auto plain = numWindow();
+    notKept.clear();
+    QVERIFY(!plain->document()->toRtf(&err, &notKept).isEmpty());
+    QVERIFY(notKept.filter(QStringLiteral("list numbers and bullets")).isEmpty());
+}
+
 void WriteTests::everyCommandOutsideTheLookCommandsLetsPickedNumbersGoBeforeItDoesAnything()
 {
     auto w = numWindow();

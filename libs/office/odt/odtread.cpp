@@ -300,6 +300,7 @@ void Reader::collectListStyle(const Odf &o, int node, bool named)
         l.display = std::max(1, std::min(10, o.at(c, "text:display-levels").isEmpty() ? 1 : o.at(c, "text:display-levels").toInt()));
         l.start = o.at(c, "text:start-value").isEmpty() ? 1 : o.at(c, "text:start-value").toInt();
         l.textStyle = o.at(c, "text:style-name");
+        if (const int tp = o.child(c, "style:text-properties"); tp >= 0) collectProps(o, tp, QStringLiteral("text:"), &l.numberProps);
         const int lp = o.child(c, "style:list-level-properties");
         if (lp >= 0) {
             const int al = o.child(lp, "style:list-level-label-alignment");

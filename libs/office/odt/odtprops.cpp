@@ -553,6 +553,10 @@ QByteArray Reader::numberingXml() const
             }
             x += "<w:lvl w:ilvl=\"" + num(lv) + "\"><w:start w:val=\"" + num(l.start) + "\"/><w:numFmt w:val=\"" + fmt + "\"/><w:lvlText w:val=\"" + lvlText + "\"/><w:lvlJc w:val=\"left\"/>";
             if (l.hasIndent) x += "<w:pPr><w:ind w:left=\"" + num(qint64(l.left)) + "\" w:hanging=\"" + num(qint64(std::max(0.0, l.hanging))) + "\"/></w:pPr>";
+            if (!l.numberProps.isEmpty()) {
+                const QByteArray run = rPrXml(l.numberProps, QString(), true);
+                if (!run.isEmpty()) x += "<w:rPr>" + run + "</w:rPr>";
+            }
             x += "</w:lvl>";
         }
         x += "</w:abstractNum>";

@@ -640,6 +640,12 @@ QByteArray WriteDoc::toRtf(QString *error, QStringList *notes)
     if (notes && !rtf.isEmpty()) {
         if (aTableHasItsOwnStyle(*this)) *notes << QCoreApplication::translate("rtf", "table styles (the tables are saved without their style)");
         if (!listStyleEntries().isEmpty()) *notes << QCoreApplication::translate("rtf", "list styles (the lists are saved without their style)");
+        // (A list's numbers or bullets with a look of their own: the .rtf writer has no place for it, so they are saved with the look of their text.)
+        bool numbersLook = false;
+        for (const office::wml::Block &b : std::as_const(out.body))
+            if (!numbersLook && !b.isRaw && b.para.props.numId)
+                if (const office::wml::Level *l = out.numbering.levelOf(*b.para.props.numId, std::clamp(b.para.props.ilvl.value_or(0), 0, 8))) numbersLook = !(l->rPr == office::wml::RunProps());
+        if (numbersLook) *notes << QCoreApplication::translate("rtf", "the font, size, style, and color of list numbers and bullets (they are saved with the look of their text)");
         if (aRunHasALanguageOrNoProof(*this)) *notes << QCoreApplication::translate("rtf", "the language text is checked in, and the \"do not check spelling\" marks (the text is saved without them)");
     }
     return rtf;

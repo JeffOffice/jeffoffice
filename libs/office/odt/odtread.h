@@ -37,6 +37,7 @@ struct ListLevel {
     int display = 1, start = 1;
     double left = 0, hanging = 0;      // twips: where the text and the label begin
     bool hasIndent = false;
+    Props numberProps;                 // style:text-properties of the level: the look of its numbers or bullets
 };
 
 struct ListStyleDef {

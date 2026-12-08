@@ -676,6 +676,7 @@ void Writer::collectNumbering()
                     else if (t.is(k, "lvlText")) ld.text = t.val(k);
                     else if (t.is(k, "lvlJc")) ld.jc = t.val(k);
                     else if (t.is(k, "suff")) ld.suff = t.val(k);
+                    else if (t.is(k, "rPr")) ld.rPr = k;
                     else if (t.is(k, "pPr")) {
                         const int ind = t.child(k, "ind");
                         if (ind >= 0) {
@@ -802,8 +803,12 @@ QByteArray Writer::listLevelsXml(const QByteArray &head, const AbstractDef &def,
                                   QByteArray(l.suff == QLatin1String("space") ? "space" : l.suff == QLatin1String("nothing") ? "nothing" : "listtab") + "\" text:list-tab-stop-position=\"" +
                                   inchesFromTwips(double(l.left)).toUtf8() + "\" fo:text-indent=\"" + inchesFromTwips(double(-l.hanging)).toUtf8() + "\" fo:margin-left=\"" +
                                   inchesFromTwips(double(l.left)).toUtf8() + "\"/></style:list-level-properties>";
+        // (The look of the numbers or bullets of the level: its text properties.)
+        QByteArray look;
+        if (l.rPr >= 0 && m_numbering)
+            if (const QByteArray attrs = textAttrs(*m_numbering, l.rPr); !attrs.isEmpty()) look = "<style:text-properties" + attrs + "/>";
         if (l.fmt == QLatin1String("bullet")) {
-            x += "<text:list-level-style-bullet text:level=\"" + num(lv + 1) + "\" text:bullet-char=\"" + esc(bulletFor(l.text)) + "\">" + indent + "</text:list-level-style-bullet>";
+            x += "<text:list-level-style-bullet text:level=\"" + num(lv + 1) + "\" text:bullet-char=\"" + esc(bulletFor(l.text)) + "\">" + indent + look + "</text:list-level-style-bullet>";
             continue;
         }
         // The label: the text round the %n marks, and how many levels it shows.
@@ -845,7 +850,7 @@ QByteArray Writer::listLevelsXml(const QByteArray &head, const AbstractDef &def,
         if (startOverride && startOverride[lv] >= 0) start = startOverride[lv];
         x += "<text:list-level-style-number text:level=\"" + num(lv + 1) + "\" style:num-format=\"" + fmt + "\"" + exactName + (prefix.isEmpty() ? QByteArray() : " style:num-prefix=\"" + esc(prefix) + "\"") +
              (suffix.isEmpty() ? QByteArray() : " style:num-suffix=\"" + esc(suffix) + "\"") + " text:display-levels=\"" + num(std::min(shown, lv + 1)) + "\" text:start-value=\"" + num(std::max(0, start)) + "\">" +
-             indent + "</text:list-level-style-number>";
+             indent + look + "</text:list-level-style-number>";
     }
     return x + "</text:list-style>";
 }
