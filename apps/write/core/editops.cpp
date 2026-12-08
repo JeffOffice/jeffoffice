@@ -3191,6 +3191,11 @@ QTextCharFormat restyled(const QTextCharFormat &f, const QTextCharFormat &was, c
 
 void clearFormatting(WriteDoc &doc, QTextCursor &c)
 {
+    if (doc.numberSelection().numId > 0 && !numberedParagraphs(doc).isEmpty()) {   // (numbers are picked: Clear takes away what the numbers say of their own look, and touches nothing else)
+        if (!doc.formattingLimited()) changeNumbersLook(doc, {}, true);
+        else doc.noteFormattingRefused();
+        return;
+    }
     const NoteScopeGuard scopeGuard(doc, c);
     const AutoRedefineOff noAutoUpdate;
     if (!intoBody(c)) return;
@@ -3424,7 +3429,7 @@ QTextCharFormat numbersLook(const WriteDoc &doc)
     return look;
 }
 
-void changeNumbersLook(WriteDoc &doc, const std::function<void(QTextCharFormat &)> &change)
+void changeNumbersLook(WriteDoc &doc, const std::function<void(QTextCharFormat &)> &change, bool clear)
 {
     const WriteDoc::NumberSelection pick = doc.numberSelection();
     const UntrackedNote untrackedNote(doc);   // (numbering is not recorded as a tracked change yet)
@@ -3437,8 +3442,8 @@ void changeNumbersLook(WriteDoc &doc, const std::function<void(QTextCharFormat &
     if (items.isEmpty()) return;
     const QTextCharFormat before = numbersLook(doc);
     QTextCharFormat after = before;
-    change(after);
-    if (after == before) return;   // (as asked already: no step)
+    if (!clear) change(after);
+    if (!clear && after == before) return;   // (as asked already: no step)
     const RunProps was = runPropsOf(before);
     RunProps now = runPropsOf(after);
     // (A theme font is named by its place in the theme and by the face, which the numbers' drawing reads.)
@@ -3446,7 +3451,8 @@ void changeNumbersLook(WriteDoc &doc, const std::function<void(QTextCharFormat &
     const bool numbered = listKindOf(doc, items.first()) == ListKind::Numbers;
     AbstractNum def = listDefinitionAt(doc, items.first(), numbered);
     Level &level = def.levels[pick.level];
-    level.rPr.overlay(now.differences(was));
+    if (clear) level.rPr = RunProps();   // (the numbers' own look goes: they are as their paragraph's mark has them)
+    else level.rPr.overlay(now.differences(was));
     if (const Level *old = doc.numbering().levelOf(pick.numId, pick.level); old && old->rPr == level.rPr) return;   // (nothing the level says changed)
     QTextCursor edit(doc.story());
     NumberGuard numbers(doc, doc.story());

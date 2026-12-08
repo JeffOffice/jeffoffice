@@ -288,7 +288,7 @@ QVector<QTextBlock> numberedParagraphs(WriteDoc &doc);
 // How the numbers (or bullets) selected look now: the paragraph mark's look of the first item with what the level says of its number over it.
 QTextCharFormat numbersLook(const WriteDoc &doc);
 // Gives the numbers selected the look that `change` makes of theirs: the level's own run properties, for the whole list, as one step of the history.
-void changeNumbersLook(WriteDoc &doc, const std::function<void(QTextCharFormat &)> &change);
+void changeNumbersLook(WriteDoc &doc, const std::function<void(QTextCharFormat &)> &change, bool clear = false);   // clear: the level's own look is taken away (change is not used)
 void toggleList(WriteDoc &doc, QTextCursor &c, bool numbered);
 // Sets the list the paragraphs selected have: with `on` true they all have it, false they have none of this kind; unset is a toggle.
 void setList(WriteDoc &doc, QTextCursor &c, bool numbered, std::optional<bool> on);

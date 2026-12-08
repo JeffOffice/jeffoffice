@@ -1973,6 +1973,7 @@ private Q_SLOTS:
     void theRibbonFontAndSizeBoxesShowThePickedNumbersAndThenTheTextAgain();
     void aNumberMadeLargerThanItsHangingIndentPushesTheTextOnAndNeverCoversIt();
     void manyLookStepsOnTheNumbersLeaveNoUnusedListDefinitionInTheSavedFile();
+    void clearAllFormattingOnPickedNumbersTakesAwayTheirOwnLookAndNothingElse();
     void everyCommandOutsideTheLookCommandsLetsPickedNumbersGoBeforeItDoesAnything();
     void theLookOfTheNumbersOfAListIsKeptThroughSaveAndOpenInDocx();
     void theFontBoxOpenedOnPickedNumbersShowsAndChangesTheirFont();

@@ -337,6 +337,34 @@ void WriteTests::manyLookStepsOnTheNumbersLeaveNoUnusedListDefinitionInTheSavedF
     QCOMPARE(counts(), one);
 }
 
+void WriteTests::clearAllFormattingOnPickedNumbersTakesAwayTheirOwnLookAndNothingElse()
+{
+    auto w = numWindow();
+    PageView *view = w->view();
+    WriteDoc *doc = w->document();
+    const QVector<QTextCharFormat> plain = textLooks(*w);
+    const QString words = doc->story()->toPlainText();
+    QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier, markerPoint(*w, 0));
+    w->act(QStringLiteral("fmt.bold"))->trigger();
+    setFontSize(*doc, view->cursor(), 30);
+    setTextColor(*doc, view->cursor(), QColor(0xCC, 0, 0));
+    QVERIFY(levelOf(*w, 0)->rPr.size.has_value());
+    const QString styleBefore = paragraph(*w, 0).blockFormat().stringProperty(tp::StyleName);
+    w->act(QStringLiteral("fmt.clear"))->trigger();
+    const auto &rPr = levelOf(*w, 0)->rPr;
+    QVERIFY(!rPr.bold && !rPr.size && !rPr.color && !rPr.italic && !rPr.fonts);
+    QVERIFY(textLooks(*w) == plain);
+    QCOMPARE(doc->story()->toPlainText(), words);
+    QCOMPARE(paragraph(*w, 0).blockFormat().stringProperty(tp::StyleName), styleBefore);
+    QVERIFY(view->numbersPicked());
+    // Once: a second Clear has nothing to take away and makes no step.
+    const int steps = doc->story()->availableUndoSteps();
+    w->act(QStringLiteral("fmt.clear"))->trigger();
+    QCOMPARE(doc->story()->availableUndoSteps(), steps);
+    doc->undo();
+    QVERIFY(levelOf(*w, 0)->rPr.size.has_value());
+}
+
 void WriteTests::everyCommandOutsideTheLookCommandsLetsPickedNumbersGoBeforeItDoesAnything()
 {
     auto w = numWindow();
