@@ -789,6 +789,34 @@ private Q_SLOTS:
         QCOMPARE(e.valueAt(QStringLiteral("G7")), QStringLiteral("n:110"));
     }
 
+    // A table placed over the data of ANOTHER table is not held (Refresh would write over that data), and is told; the data of the other table is never changed.
+    void anOdsTableInsideTheDataOfAnotherTableDoesNotWriteOverIt()
+    {
+        const std::vector<OdsSale> sales = {{"East", "Pen", 30}, {"West", "Ink", 50}, {"East", "Ink", 20}};
+        QMap<QPair<int, int>, QString> extra;
+        for (int r = 0; r < 4; ++r)
+            for (int c = 8; c < 11; ++c) extra.insert({r, c}, r == 0 ? stringCell(QString::fromLatin1(c == 8 ? "Region" : c == 9 ? "Product" : "Amount")) : c == 10 ? floatCell(r) : stringCell(QStringLiteral("x")));
+        const QString tables = QStringLiteral("<table:data-pilot-tables>%1%2</table:data-pilot-tables>").arg(odsPivotTable(QStringLiteral("a"), QStringLiteral("Data.F2:Data.G5"), QStringLiteral("Data.A1:Data.C4"), false),
+                                                                                                         odsPivotTable(QStringLiteral("b"), QStringLiteral("Data.B2:Data.C4"), QStringLiteral("Data.I1:Data.K4"), false));
+        EditWindow e;
+        QVERIFY(e.open(odsPivotBook(sales, 8, extra, tables), QStringLiteral("p.ods")));
+        crunch::EditSession *s = e.win.w.session();
+        QStringList before;
+        for (const char *ref : {"A2", "B2", "C2", "A3", "B3", "C3", "A4", "B4", "C4"}) before << e.valueAt(QString::fromLatin1(ref));
+        const int tablesHeld = s->workbook()->pivots().tableCount();
+        for (int t = 0; t < tablesHeld; ++t) {
+            if (s->workbook()->pivots().table(t).table->name != QLatin1String("b")) continue;
+            e.select(QStringLiteral("B2"));
+            e.win.w.act(QStringLiteral("pivot.refresh"))->trigger();
+            QVERIFY(e.settle());
+        }
+        QStringList after;
+        for (const char *ref : {"A2", "B2", "C2", "A3", "B3", "C3", "A4", "B4", "C4"}) after << e.valueAt(QString::fromLatin1(ref));
+        QCOMPARE(after.join(QLatin1Char('|')), before.join(QLatin1Char('|')));
+        const QString told = s->workbook()->skippedFeatures().join(QLatin1Char('|'));
+        QVERIFY2(tablesHeld == 1 && told.contains(QLatin1String("the setup of 1 of the 2 pivot tables in the file (because of a place on the data of another table; their cells stay as ordinary cells)")), qPrintable(told));
+    }
+
     // Refresh of an .ods table clears the formats of the cells of the file's old place too (borders, bold, alignment), and only those: a person's cells beside the place keep theirs, and Undo gives the old formats back.
     void aRefreshOfAnOdsTableClearsTheFormatsOfItsOldPlace()
     {

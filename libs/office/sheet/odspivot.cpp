@@ -365,6 +365,14 @@ OdsPivotReport addOdsPivots(const Workbook &book, const std::vector<OdsPivotDef>
             note(QCoreApplication::translate("jp::office::sheet::OdsPivot", "a place on its own data"));
             continue;
         }
+        // (nor may it be on the data another table is made from: that would be written over too; the tables read are at most kMaxOdsPivotsRead)
+        const bool onOthers = std::any_of(defs.begin(), defs.end(), [&](const OdsPivotDef &o) {
+            return &o != &def && o.whyNot.isEmpty() && o.sourceSheet.compare(def.targetSheet, Qt::CaseInsensitive) == 0 && def.target.row1 <= o.source.row2 && def.target.row2 >= o.source.row1 && def.target.col1 <= o.source.col2 && def.target.col2 >= o.source.col1;
+        });
+        if (onOthers) {
+            note(QCoreApplication::translate("jp::office::sheet::OdsPivot", "a place on the data of another table"));
+            continue;
+        }
         const qint64 area = qint64(range.row2 - range.row1) * qint64(range.col2 - range.col1 + 1);
         // (tables over the same cells share the one cache, as the .xlsx ones do: it is made once, and its cells are counted once)
         const QString key = QString::number(srcSheet) + QLatin1Char(':') + rangeName(range);
