@@ -29,6 +29,7 @@ struct EnvelopeChoice {
     bool useBlock = false;   // the delivery address is the address block of the merge
     int size = 0;            // the place in envelopeSizes()
     bool print = false;      // else added to the document
+    mail::EnvelopeFeed feed; // how it goes into the printer (the dialog starts on the one the last envelope used, and keeps the one chosen for the next)
 };
 bool envelopeDialog(QWidget *parent, bool merging, EnvelopeChoice *choice);
 struct LabelChoice {

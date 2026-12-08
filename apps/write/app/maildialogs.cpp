@@ -1,5 +1,6 @@
 // The dialog boxes of the Mailings tab (app/maildialogs.h).
 
+#include "app/settings.h"
 #include "app/uistyle.h"
 #include "app/maildialogs.h"
 
@@ -16,6 +17,8 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
+#include <QPaintEvent>
+#include <QPainter>
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QRadioButton>
@@ -30,6 +33,69 @@ QString tr(const char *text) { return QCoreApplication::translate("jp::write::Ma
 
 // A line of text, or a text with line breaks, as the preview shows it.
 QString asLines(QString s) { return s.replace(QChar::LineSeparator, QLatin1Char('\n')); }
+
+// The small picture of the Envelopes box: the tray from above, the envelope in it as the choices put it, and an arrow for the way the paper goes in.
+class FeedPicture : public QWidget {
+public:
+    explicit FeedPicture(QWidget *parent) : QWidget(parent)
+    {
+        setObjectName(QStringLiteral("envelopeFeedPicture"));
+        setFixedSize(176, 150);
+    }
+    void setFeed(const mail::EnvelopeFeed &feed)
+    {
+        m_feed = feed;
+        update();
+    }
+
+protected:
+    void paintEvent(QPaintEvent *) override
+    {
+        QPainter p(this);
+        p.setRenderHint(QPainter::Antialiasing);
+        const QColor ink = palette().color(QPalette::Text), faint = palette().color(QPalette::Mid), accent = palette().color(QPalette::Highlight);
+        const QRectF tray(6, 26, width() - 12, height() - 32);
+        p.setPen(QPen(faint, 1.5));
+        p.setBrush(palette().color(QPalette::Window));
+        p.drawRoundedRect(tray, 4, 4);
+        // The way the paper goes in: up.
+        p.setPen(QPen(accent, 2));
+        p.drawLine(QPointF(width() / 2.0, 22), QPointF(width() / 2.0, 6));
+        p.setBrush(accent);
+        p.drawPolygon(QPolygonF({QPointF(width() / 2.0 - 5, 10), QPointF(width() / 2.0 + 5, 10), QPointF(width() / 2.0, 3)}));
+        // The envelope, on its own side of the tray, its leading edge toward the top.
+        const bool longFirst = m_feed.edge == mail::EnvelopeFeed::Edge::Long;
+        const double longSide = 104, shortSide = 58;
+        const QSizeF box = longFirst ? QSizeF(longSide, shortSide) : QSizeF(shortSide, longSide);
+        const double margin = 6;
+        const double x = m_feed.place == mail::EnvelopeFeed::Place::Left ? tray.left() + margin
+                         : m_feed.place == mail::EnvelopeFeed::Place::Right ? tray.right() - margin - box.width()
+                                                                             : tray.center().x() - box.width() / 2;
+        const QRectF envelope(QPointF(x, tray.center().y() - box.height() / 2), box);
+        p.save();
+        p.translate(envelope.center());
+        p.rotate(mail::feedTurn(m_feed));
+        const QRectF page(-longSide / 2, -shortSide / 2, longSide, shortSide);   // (the page, on its long edge: its top is up before it is turned)
+        p.setPen(QPen(ink, 1.5));
+        p.setBrush(palette().color(QPalette::Base));
+        p.drawRect(page);
+        if (m_feed.face == mail::EnvelopeFeed::Face::Up) {
+            p.setBrush(Qt::NoBrush);
+            p.drawRect(QRectF(page.right() - 16, page.top() + 5, 11, 14));   // the stamp
+            p.setPen(QPen(faint, 2));
+            for (int i = 0; i < 2; ++i) p.drawLine(QPointF(page.left() + 6, page.top() + 8 + i * 6), QPointF(page.left() + 28, page.top() + 8 + i * 6));
+            for (int i = 0; i < 3; ++i) p.drawLine(QPointF(page.left() + 44, page.center().y() + 4 + i * 6), QPointF(page.right() - 8, page.center().y() + 4 + i * 6));
+        } else {
+            p.setPen(QPen(ink, 1.2));
+            p.drawLine(page.topLeft(), page.center());   // the flap
+            p.drawLine(page.topRight(), page.center());
+        }
+        p.restore();
+    }
+
+private:
+    mail::EnvelopeFeed m_feed;
+};
 
 } // namespace
 
@@ -252,6 +318,7 @@ bool messageDialog(QWidget *parent, const QStringList &columns, QString *column,
 bool envelopeDialog(QWidget *parent, bool merging, EnvelopeChoice *choice)
 {
     QDialog d(parent);
+    d.setObjectName(QStringLiteral("envelopeDialog"));
     d.setWindowTitle(tr(QT_TRANSLATE_NOOP("jp::write::MailDialogs", "Envelopes")));
     auto *v = new QVBoxLayout(&d);
     auto *form = new QFormLayout();
@@ -270,6 +337,55 @@ bool envelopeDialog(QWidget *parent, bool merging, EnvelopeChoice *choice)
     sizes->setCurrentIndex(std::clamp(choice->size, 0, int(sizes->count()) - 1));
     form->addRow(tr(QT_TRANSLATE_NOOP("jp::write::MailDialogs", "Envelope size:")), sizes);
     v->addLayout(form);
+    // How the envelope goes into the printer: the choices, and a picture of them. They start on what the last envelope used.
+    mail::EnvelopeFeed feed = choice->feed;
+    if (const auto kept = mail::feedFromBookmarkName(Settings::get().value(QStringLiteral("write/envelope/feed")).toString())) feed = *kept;
+    auto *feedRow = new QHBoxLayout();
+    auto *feedForm = new QFormLayout();
+    auto *edge = new QComboBox(&d);
+    edge->addItem(tr(QT_TRANSLATE_NOOP("jp::write::MailDialogs", "Long edge first")), int(mail::EnvelopeFeed::Edge::Long));
+    edge->addItem(tr(QT_TRANSLATE_NOOP("jp::write::MailDialogs", "Short edge first")), int(mail::EnvelopeFeed::Edge::Short));
+    edge->setCurrentIndex(int(feed.edge));
+    edge->setAccessibleDescription(tr(QT_TRANSLATE_NOOP("jp::write::MailDialogs", "Which edge of the envelope goes into the printer first.")));
+    feedForm->addRow(tr(QT_TRANSLATE_NOOP("jp::write::MailDialogs", "Feed edge:")), edge);
+    auto *place = new QComboBox(&d);
+    place->addItem(tr(QT_TRANSLATE_NOOP("jp::write::MailDialogs", "Against the left")), int(mail::EnvelopeFeed::Place::Left));
+    place->addItem(tr(QT_TRANSLATE_NOOP("jp::write::MailDialogs", "Centered")), int(mail::EnvelopeFeed::Place::Center));
+    place->addItem(tr(QT_TRANSLATE_NOOP("jp::write::MailDialogs", "Against the right")), int(mail::EnvelopeFeed::Place::Right));
+    place->setCurrentIndex(int(feed.place));
+    place->setAccessibleDescription(tr(QT_TRANSLATE_NOOP("jp::write::MailDialogs", "Where the envelope sits in the printer's tray.")));
+    feedForm->addRow(tr(QT_TRANSLATE_NOOP("jp::write::MailDialogs", "Place in tray:")), place);
+    auto *face = new QComboBox(&d);
+    face->addItem(tr(QT_TRANSLATE_NOOP("jp::write::MailDialogs", "Face up")), int(mail::EnvelopeFeed::Face::Up));
+    face->addItem(tr(QT_TRANSLATE_NOOP("jp::write::MailDialogs", "Face down")), int(mail::EnvelopeFeed::Face::Down));
+    face->setCurrentIndex(int(feed.face));
+    face->setAccessibleDescription(tr(QT_TRANSLATE_NOOP("jp::write::MailDialogs", "Which side of the envelope faces up in the tray.")));
+    feedForm->addRow(tr(QT_TRANSLATE_NOOP("jp::write::MailDialogs", "Face:")), face);
+    auto *turn = new QCheckBox(tr(QT_TRANSLATE_NOOP("jp::write::MailDialogs", "Turn the page clockwise")), &d);
+    turn->setChecked(feed.clockwise);
+    feedForm->addRow(turn);
+    feedRow->addLayout(feedForm);
+    auto *picture = new FeedPicture(&d);
+    picture->setAccessibleName(tr(QT_TRANSLATE_NOOP("jp::write::MailDialogs", "Picture of how the envelope is fed")));
+    feedRow->addWidget(picture);
+    v->addLayout(feedRow);
+    auto chosenFeed = [=] {
+        mail::EnvelopeFeed f;
+        f.edge = mail::EnvelopeFeed::Edge(edge->currentData().toInt());
+        f.place = mail::EnvelopeFeed::Place(place->currentData().toInt());
+        f.face = mail::EnvelopeFeed::Face(face->currentData().toInt());
+        f.clockwise = turn->isChecked();
+        return f;
+    };
+    auto showFeed = [=] {
+        turn->setEnabled(edge->currentIndex() == int(mail::EnvelopeFeed::Edge::Short));
+        const mail::EnvelopeFeed f = chosenFeed();
+        picture->setFeed(f);
+        picture->setAccessibleDescription(QStringList{edge->currentText(), place->currentText(), face->currentText()}.join(QStringLiteral(", ")));
+    };
+    for (QComboBox *box : {edge, place, face}) QObject::connect(box, &QComboBox::currentIndexChanged, &d, showFeed);
+    QObject::connect(turn, &QCheckBox::toggled, &d, showFeed);
+    showFeed();
     QObject::connect(block, &QCheckBox::toggled, delivery, &QWidget::setDisabled);
     delivery->setDisabled(block->isChecked());
     auto *bb = new jp::ButtonBox(QDialogButtonBox::Cancel, &d);
@@ -287,6 +403,8 @@ bool envelopeDialog(QWidget *parent, bool merging, EnvelopeChoice *choice)
     choice->returnAddress = ret->toPlainText();
     choice->size = sizes->currentIndex();
     choice->print = printNow;
+    choice->feed = chosenFeed();
+    Settings::get().setValue(QStringLiteral("write/envelope/feed"), mail::feedBookmarkName(choice->feed));
     return true;
 }
 

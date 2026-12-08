@@ -350,7 +350,7 @@ struct MailUi {
             c.useBlock = true;
             if (!envelopeDialog(w, true, &c)) return;
             const QVector<mail::EnvelopeSize> sizes = mail::envelopeSizes();
-            d = mail::envelopeDocument(sizes.value(c.size), c.returnAddress, mail::fieldRuns(block, shown(QCoreApplication::translate("jp::WriteMail", "Address Block"))));
+            d = mail::envelopeDocument(sizes.value(c.size), c.returnAddress, mail::fieldRuns(block, shown(QCoreApplication::translate("jp::WriteMail", "Address Block"))), c.feed);
         } else {
             LabelChoice c;
             c.useBlock = true;
@@ -886,7 +886,7 @@ struct MailUi {
         if (!envelopeDialog(w, merging, &c)) return;
         const QVector<mail::EnvelopeSize> sizes = mail::envelopeSizes();
         const QByteArray runs = c.useBlock ? mail::fieldRuns(mail::addressBlockCode(QString()), shown(QCoreApplication::translate("jp::WriteMail", "Address Block"))) : mail::textRuns(c.delivery);
-        auto env = mail::envelopeDocument(sizes.value(c.size), c.returnAddress, runs);
+        auto env = mail::envelopeDocument(sizes.value(c.size), c.returnAddress, runs, c.feed);
         if (!env) {
             w->notice(QCoreApplication::translate("jp::WriteMail", "Envelopes"), QCoreApplication::translate("jp::WriteMail", "The envelope can't be made."), true);
             return;

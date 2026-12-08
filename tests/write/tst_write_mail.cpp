@@ -5,7 +5,9 @@
 #include "app/mailpreview.h"
 #include "app/infopage.h"
 #include "app/mergefiles.h"
+#include "app/pagepaint.h"
 #include "app/pageview.h"
+#include "app/settings.h"
 #include "app/theme.h"
 #include "app/writeinfo.h"
 #include "app/writewindow.h"
@@ -21,10 +23,12 @@
 #include "core/mergeops.h"
 #include "core/mergesource.h"
 #include "core/pictureops.h"
+#include "core/refops.h"
 #include "core/writedoc.h"
 #include "office/package.h"
 #include "wml/wml.h"
 
+#include <QCheckBox>
 #include <QComboBox>
 #include <QInputDialog>
 #include <QDialog>
@@ -240,6 +244,10 @@ QString textOf(WriteDoc &doc)
 }
 
 } // namespace
+
+struct ObserverGuard {
+    ~ObserverGuard() { write::setPaintObserver(nullptr); }
+};
 
 class MailTests : public QObject {
     Q_OBJECT
@@ -2093,6 +2101,302 @@ private Q_SLOTS:
         QVERIFY(merged);
         QVERIFY(textOf(*merged).contains(QStringLiteral("Arlington, VA 22201")));
         QCOMPARE(merged->pager().pageCount(), 3);   // (three recipients: a page each)
+    }
+
+    // ---- the way an envelope is fed
+
+    void aFeedHasANameAndATurnAndAPlaceOnTheSheet()
+    {
+        using F = mail::EnvelopeFeed;
+        int seen = 0;
+        for (F::Edge edge : {F::Edge::Long, F::Edge::Short})
+            for (F::Place place : {F::Place::Left, F::Place::Center, F::Place::Right})
+                for (F::Face face : {F::Face::Up, F::Face::Down})
+                    for (bool clockwise : {true, false}) {
+                        F f;
+                        f.edge = edge;
+                        f.place = place;
+                        f.face = face;
+                        f.clockwise = clockwise;
+                        const QString name = mail::feedBookmarkName(f);
+                        QVERIFY2(bookmarkNameProblem(name.mid(1)).isEmpty() && name.size() <= kMostBookmarkNameLength, qPrintable(name));
+                        const auto back = mail::feedFromBookmarkName(name);
+                        QVERIFY(back.has_value());
+                        QVERIFY2(*back == f, qPrintable(name));
+                        ++seen;
+                    }
+        QCOMPARE(seen, 24);
+        QVERIFY(!mail::feedFromBookmarkName(QStringLiteral("_EnvFeed_Long_Middle_Up_Cw")).has_value());
+        QVERIFY(!mail::feedFromBookmarkName(QStringLiteral("Chapter_One")).has_value());
+        // How far the page is turned.
+        F f;
+        QCOMPARE(mail::feedTurn(f), 0);
+        f.face = F::Face::Down;
+        QCOMPARE(mail::feedTurn(f), 180);
+        f.edge = F::Edge::Short;
+        QCOMPARE(mail::feedTurn(f), 270);   // (clockwise 90, and 180 more face down)
+        f.clockwise = false;
+        QCOMPARE(mail::feedTurn(f), 90);
+        f.face = F::Face::Up;
+        QCOMPARE(mail::feedTurn(f), 270);
+        f.clockwise = true;
+        QCOMPARE(mail::feedTurn(f), 90);
+        // Where the corners of a page of 600 by 300 points go on the sheet.
+        const QSizeF page(600, 300);
+        QCOMPARE(mail::turnedPageSheet(page, 0), page);
+        QCOMPARE(mail::turnedPageSheet(page, 180), page);
+        QCOMPARE(mail::turnedPageSheet(page, 90), QSizeF(300, 600));
+        QCOMPARE(mail::turnedPageSheet(page, 270), QSizeF(300, 600));
+        QCOMPARE(mail::pageOnSheet(page, 0).map(QPointF(0, 0)), QPointF(0, 0));
+        QCOMPARE(mail::pageOnSheet(page, 90).map(QPointF(0, 0)), QPointF(300, 0));     // (the top left goes to the top right)
+        QCOMPARE(mail::pageOnSheet(page, 90).map(QPointF(600, 300)), QPointF(0, 600));
+        QCOMPARE(mail::pageOnSheet(page, 180).map(QPointF(0, 0)), QPointF(600, 300));
+        QCOMPARE(mail::pageOnSheet(page, 270).map(QPointF(0, 0)), QPointF(0, 600));    // (the top left goes to the bottom left)
+        QCOMPARE(mail::pageOnSheet(page, 270).map(QPointF(600, 300)), QPointF(300, 0));
+    }
+
+    void anEnvelopeKeepsItsFeedAddedAndSavedInEveryFormatThatCanHoldIt()
+    {
+        using F = mail::EnvelopeFeed;
+        F feed;
+        feed.edge = F::Edge::Short;
+        feed.place = F::Place::Right;
+        feed.face = F::Face::Down;
+        feed.clockwise = false;
+        auto doc = open(makeDocx(para(run("Dear Nora,")) + para(run("Thank you."))));
+        QVERIFY(doc);
+        QVERIFY(!mail::envelopeFeedOf(*doc).has_value());
+        QVERIFY(!doc->toDocx().contains("_EnvFeed"));   // (a document with no envelope is saved as it was)
+        auto env = mail::envelopeDocument(mail::envelopeSizes().first(), QStringLiteral("Mara"), mail::textRuns(QStringLiteral("Nora Pell")), feed);
+        QVERIFY(env);
+        QVERIFY(mail::addAsFirstSection(*doc, *env));
+        auto check = [&](WriteDoc &d, const char *what) {
+            const auto found = mail::envelopeFeedOf(d);
+            QVERIFY2(found.has_value(), what);
+            QVERIFY2(found->feed == feed, what);
+            QCOMPARE(found->section, 0);
+        };
+        check(*doc, "added");
+        // One step takes it away with the envelope.
+        doc->undo();
+        QVERIFY(!mail::envelopeFeedOf(*doc).has_value());
+        doc->redo();
+        check(*doc, "added again");
+        auto docx = open(doc->toDocx());
+        QVERIFY(docx);
+        check(*docx, "docx");
+        QString error;
+        auto odt = WriteDoc::fromOdt(doc->toOdt(), &error);
+        QVERIFY2(odt, qPrintable(error));
+        check(*odt, "odt");
+        // (RTF has no hidden bookmark to keep it in: the page is saved as it is laid, and the person is told)
+        QStringList notes;
+        auto rtf = WriteDoc::fromRtf(doc->toRtf(&error, &notes), &error);
+        QVERIFY2(rtf, qPrintable(error));
+        QVERIFY(!mail::envelopeFeedOf(*rtf).has_value());
+        QVERIFY2(notes.join(QLatin1Char('|')).contains(QStringLiteral("envelope goes into the printer")), qPrintable(notes.join(QLatin1Char('|'))));
+        QCOMPARE(rtf->sectionProps(0).pageW, 13680);
+        // The letter after it is as it was.
+        QCOMPARE(docx->sectionCount(), 2);
+        QCOMPARE(docx->sectionProps(1).pageW, 12240);
+    }
+
+    // The printed page of an envelope: the sheet is the page's size, or its sides exchanged, and the address lands on the side the picture shows.
+    void aPrintedEnvelopeIsTurnedForTheWayItIsFed()
+    {
+        using F = mail::EnvelopeFeed;
+        struct Case {
+            F::Edge edge;
+            F::Face face;
+            bool clockwise;
+            int turn;
+        };
+        const Case cases[] = {
+            {F::Edge::Long, F::Face::Up, true, 0},
+            {F::Edge::Long, F::Face::Down, true, 180},
+            {F::Edge::Short, F::Face::Up, true, 90},
+            {F::Edge::Short, F::Face::Up, false, 270},
+            {F::Edge::Short, F::Face::Down, true, 270},
+            {F::Edge::Short, F::Face::Down, false, 90},
+        };
+        QTemporaryDir dir;
+        auto boxes = [](const QString &path) {
+            QFile f(path);
+            f.open(QIODevice::ReadOnly);
+            QList<QSizeF> sizes;
+            static const QRegularExpression box(QStringLiteral("/MediaBox\\s*\\[\\s*0\\s+0\\s+([0-9.]+)\\s+([0-9.]+)\\s*\\]"));
+            auto it = box.globalMatch(QString::fromLatin1(f.readAll()));
+            while (it.hasNext()) {
+                const auto m = it.next();
+                sizes << QSizeF(m.captured(1).toDouble(), m.captured(2).toDouble());
+            }
+            return sizes;
+        };
+        int jobs = 0;
+        for (const Case &k : cases) {
+            F feed;
+            feed.edge = k.edge;
+            feed.face = k.face;
+            feed.clockwise = k.clockwise;
+            auto doc = open(makeDocx(para(run("Dear Nora,"))));
+            QVERIFY(doc);
+            auto env = mail::envelopeDocument(mail::envelopeSizes().first(), QStringLiteral("Mara"), mail::textRuns(QStringLiteral("Nora Pell")), feed);
+            QVERIFY(env && mail::addAsFirstSection(*doc, *env));
+            WriteWindow w;
+            w.setNotifier([](const QString &, const QString &) {});
+            w.setDocument(std::move(doc), QString());
+            w.view()->paginateAll();
+            QCOMPARE(w.view()->pageCount(), 2);
+            QVector<QTransform> placed;
+            QVector<QSizeF> pageSizes;
+            QRectF address;
+            const ObserverGuard guard;
+            write::setPaintObserver([&](const flow::MaterializedPage &page, const write::PageDrawing &d) {
+                placed << d.onSheet;
+                pageSizes << page.size;
+            });
+            const QString path = dir.filePath(QStringLiteral("job%1.pdf").arg(++jobs));
+            w.setSavePathChooser([&](const QString &, const QString &) { return path; });
+            WriteOutputOptions o;
+            o.toFile = true;
+            QVERIFY(w.printOutput(o));
+            write::setPaintObserver(nullptr);
+            const QString what = QStringLiteral("turn %1").arg(k.turn);
+            QCOMPARE(mail::feedTurn(feed), k.turn);
+            QCOMPARE(placed.size(), 2);
+            // The envelope's page: its sheet is as the turn says; the letter after it is as it was.
+            const QList<QSizeF> sheets = boxes(path);
+            QCOMPARE(sheets.size(), 2);
+            const QSizeF page = pageSizes[0];
+            QVERIFY2(page.width() > page.height(), qPrintable(what));
+            const QSizeF want = mail::turnedPageSheet(page, k.turn);
+            QVERIFY2(std::abs(sheets[0].width() - want.width()) < 2 && std::abs(sheets[0].height() - want.height()) < 2, qPrintable(what + QStringLiteral(": %1x%2").arg(sheets[0].width()).arg(sheets[0].height())));
+            QVERIFY2(sheets[1].height() > sheets[1].width(), qPrintable(what));   // (the letter is upright)
+            QVERIFY2(placed[1].isIdentity(), qPrintable(what));
+            // The address is the page's last line; where it is on the sheet.
+            const auto lines = w.document()->pager().lines(0);
+            QVERIFY(!lines.isEmpty());
+            address = placed[0].mapRect(lines.last().rect);
+            // The sheet's left edge is the page's left (turned 0), bottom (90), right (180), or top (270) edge; its top edge is the page's top, left, bottom, or right one.
+            const QRectF line = lines.last().rect;
+            const QPointF at = line.center();
+            auto away = [&](char edge) { return edge == 'l' ? at.x() : edge == 'r' ? page.width() - at.x() : edge == 't' ? at.y() : page.height() - at.y(); };
+            const char *leftEdge = k.turn == 0 ? "l" : k.turn == 90 ? "b" : k.turn == 180 ? "r" : "t";
+            const char *topEdge = k.turn == 0 ? "t" : k.turn == 90 ? "l" : k.turn == 180 ? "b" : "r";
+            const QPointF onSheet = address.center();
+            QVERIFY2(std::abs(onSheet.x() - away(*leftEdge)) < 0.5 && std::abs(onSheet.y() - away(*topEdge)) < 0.5, qPrintable(what + QStringLiteral(": %1,%2").arg(onSheet.x()).arg(onSheet.y())));
+            QVERIFY2(QRectF(QPointF(0, 0), want).contains(address), qPrintable(what));
+        }
+        // An envelope with no feed, and one fed long edge first face up, are printed as they are laid.
+        for (int which = 0; which < 2; ++which) {
+            auto env = which == 0 ? mail::envelopeDocument(mail::envelopeSizes().first(), QStringLiteral("Mara"), mail::textRuns(QStringLiteral("Nora Pell")))
+                                  : mail::envelopeDocument(mail::envelopeSizes().first(), QStringLiteral("Mara"), mail::textRuns(QStringLiteral("Nora Pell")), F());
+            QVERIFY(env);
+            WriteWindow w;
+            w.setNotifier([](const QString &, const QString &) {});
+            w.setDocument(std::move(env), QString());
+            w.view()->paginateAll();
+            QTransform placed(0, 1, 1, 0, 5, 5);
+            const ObserverGuard guard;
+            write::setPaintObserver([&](const flow::MaterializedPage &, const write::PageDrawing &d) { placed = d.onSheet; });
+            const QString path = dir.filePath(QStringLiteral("plain%1.pdf").arg(which));
+            w.setSavePathChooser([&](const QString &, const QString &) { return path; });
+            WriteOutputOptions o;
+            o.toFile = true;
+            QVERIFY(w.printOutput(o));
+            write::setPaintObserver(nullptr);
+            QVERIFY(placed.isIdentity());
+            const QList<QSizeF> sheets = boxes(path);
+            QCOMPARE(sheets.size(), 1);
+            QVERIFY(sheets[0].width() > sheets[0].height());
+        }
+    }
+
+    // The Envelopes box: each new choice has its label and a description, the picture follows the choices, and the choices are kept for the next envelope.
+    void theEnvelopesBoxAsksHowTheEnvelopeIsFedAndRemembersIt()
+    {
+        using F = mail::EnvelopeFeed;
+        Settings::get().remove(QStringLiteral("write/envelope/feed"));
+        WriteWindow w;
+        w.setNotifier([](const QString &, const QString &) {});
+        w.setDocument(open(makeDocx(para(run("Dear Nora,")))), QString());
+        auto combo = [](QDialog *d, const QString &label) {
+            for (QLabel *l : d->findChildren<QLabel *>())
+                if (l->text() == label) return qobject_cast<QComboBox *>(l->buddy());
+            return static_cast<QComboBox *>(nullptr);
+        };
+        auto picture = [](QDialog *d) { return d->findChild<QWidget *>(QStringLiteral("envelopeFeedPicture")); };
+        // The first time: the page as it has always been laid (long edge, centered, face up).
+        withDialog([&] { w.act(QStringLiteral("mail.envelopes"))->trigger(); }, QStringLiteral("envelopeDialog"), [&](QDialog *d) {
+            QComboBox *edge = combo(d, QStringLiteral("Feed edge:")), *place = combo(d, QStringLiteral("Place in tray:")), *face = combo(d, QStringLiteral("Face:"));
+            QVERIFY(edge && place && face);
+            for (QComboBox *box : {edge, place, face}) QVERIFY(!box->accessibleDescription().isEmpty());
+            QCOMPARE(edge->currentIndex(), 0);
+            QCOMPARE(place->currentIndex(), 1);
+            QCOMPARE(face->currentIndex(), 0);
+            QCheckBox *turn = nullptr;
+            for (QCheckBox *box : d->findChildren<QCheckBox *>())
+                if (box->text() == QStringLiteral("Turn the page clockwise")) turn = box;
+            QVERIFY(turn);
+            QVERIFY(!turn->isEnabled());   // (the long edge first has no turn to choose)
+            QVERIFY(picture(d) && !picture(d)->accessibleName().isEmpty());
+            QCOMPARE(picture(d)->accessibleDescription(), QStringLiteral("Long edge first, Centered, Face up"));
+            const QImage before = picture(d)->grab().toImage();
+            edge->setCurrentIndex(1);
+            place->setCurrentIndex(2);
+            face->setCurrentIndex(1);
+            QVERIFY(turn->isEnabled());
+            turn->setChecked(false);
+            QCOMPARE(picture(d)->accessibleDescription(), QStringLiteral("Short edge first, Against the right, Face down"));
+            QVERIFY(picture(d)->grab().toImage() != before);
+        });
+        // Added to the document: the page keeps what was chosen.
+        auto found = mail::envelopeFeedOf(*w.document());
+        QVERIFY(found.has_value());
+        QCOMPARE(int(found->feed.edge), int(F::Edge::Short));
+        QCOMPARE(int(found->feed.place), int(F::Place::Right));
+        QCOMPARE(int(found->feed.face), int(F::Face::Down));
+        QVERIFY(!found->feed.clockwise);
+        QCOMPARE(w.document()->sectionCount(), 2);
+        // The next envelope starts on it.
+        withDialog([&] { w.act(QStringLiteral("mail.envelopes"))->trigger(); }, QStringLiteral("envelopeDialog"), [&](QDialog *d) {
+            QCOMPARE(combo(d, QStringLiteral("Feed edge:"))->currentIndex(), 1);
+            QCOMPARE(combo(d, QStringLiteral("Place in tray:"))->currentIndex(), 2);
+            QCOMPARE(combo(d, QStringLiteral("Face:"))->currentIndex(), 1);
+            for (QCheckBox *box : d->findChildren<QCheckBox *>())
+                if (box->text() == QStringLiteral("Turn the page clockwise")) QVERIFY(!box->isChecked());
+        }, false);
+        Settings::get().remove(QStringLiteral("write/envelope/feed"));
+    }
+
+    // Pictures of the box for three ways of feeding (JO_SHOT_DIR names the folder), in the light theme, and the last one again in the dark.
+    void theEnvelopesBoxInThreeWays()
+    {
+        if (qEnvironmentVariable("JO_SHOT_DIR").isEmpty()) QSKIP("JO_SHOT_DIR names the folder for the pictures");
+        jp::applyUiTheme(1);
+        using F = mail::EnvelopeFeed;
+        struct Way {
+            const char *name;
+            F::Edge edge;
+            F::Place place;
+            F::Face face;
+            bool clockwise;
+        };
+        const Way ways[] = {{"envelope-feed-long-center-up", F::Edge::Long, F::Place::Center, F::Face::Up, true},
+                            {"envelope-feed-short-left-up-clockwise", F::Edge::Short, F::Place::Left, F::Face::Up, true},
+                            {"envelope-feed-short-right-down-counter", F::Edge::Short, F::Place::Right, F::Face::Down, false}};
+        for (int dark = 0; dark < 2; ++dark)
+        for (const Way &way : ways) {
+            if (dark != 0 && &way != &ways[2]) continue;
+            jp::applyUiTheme(dark ? 2 : 1);
+            Settings::get().setValue(QStringLiteral("write/envelope/feed"), QStringLiteral("_EnvFeed_%1_%2_%3_%4").arg(way.edge == F::Edge::Long ? "Long" : "Short", way.place == F::Place::Left ? "Left" : way.place == F::Place::Center ? "Center" : "Right", way.face == F::Face::Up ? "Up" : "Down", way.clockwise ? "Cw" : "Ccw"));
+            WriteWindow w;
+            w.setNotifier([](const QString &, const QString &) {});
+            w.setDocument(open(makeDocx(para(run("Dear Nora,")))), QString());
+            withDialog([&] { w.act(QStringLiteral("mail.envelopes"))->trigger(); }, QStringLiteral("envelopeDialog"), [&](QDialog *d) { shotOf(d, QString::fromLatin1(way.name) + (dark ? QStringLiteral("-dark") : QString())); }, false);
+        }
+        jp::applyUiTheme(1);
+        Settings::get().remove(QStringLiteral("write/envelope/feed"));
     }
 
     void theMailingsTabStartsAMergePreviewsItAndClearsIt()
