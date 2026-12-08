@@ -547,11 +547,15 @@ EditSession::Outcome EditSession::pivotStep(std::vector<PivotChange> changes, co
             // (a cell that has no format of its own gets the one the table gives the values: a person's own format is kept)
             if (!forced.isEmpty()) {
                 cc.formatCode = forced;
-            } else if (pc.numFmtId > 0 && (!cc.before.exists || cc.before.style == 0 || wipe)) {
+            } else if (pc.numFmtId > 0 && (!cc.before.exists || cc.before.style == 0)) {
                 const QString code = codeOfFormat(book.styles(), pc.numFmtId);
                 if (!code.isEmpty() && code != QLatin1String("General")) cc.formatCode = code;
-            } else if (pc.numFmtId <= -2 && -2 - pc.numFmtId < ch.now->dataFields.size() && (!cc.before.exists || cc.before.style == 0 || wipe)) {
+            } else if (pc.numFmtId <= -2 && -2 - pc.numFmtId < ch.now->dataFields.size() && (!cc.before.exists || cc.before.style == 0)) {
                 cc.formatCode = ch.now->dataFields[-2 - pc.numFmtId].numFmtCode;
+            } else if (wipe) {
+                // (a cell that loses the look of the old layout keeps the number format it shows its value in)
+                const QString own = codeOfFormat(book.styles(), book.styles().numFmtId(cc.before.style));
+                if (!own.isEmpty() && own != QLatin1String("General")) cc.formatCode = own;
             }
             step.cells.push_back(std::move(cc));
         };
