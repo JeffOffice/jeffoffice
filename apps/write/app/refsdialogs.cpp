@@ -45,8 +45,6 @@ QComboBox *leaderBox(QDialog *dlg, const char *name)
     auto *leader = new QComboBox(dlg);
     leader->setObjectName(QString::fromLatin1(name));
     leader->setAccessibleName(QCoreApplication::translate("ScreenReader", "Tab leader"));
-    leader->setAccessibleName(QCoreApplication::translate("ScreenReader", "Cross-reference text"));
-    leader->setAccessibleName(QCoreApplication::translate("ScreenReader", "Bookmark"));
     leader->addItem(tr(QT_TRANSLATE_NOOP("jp::write::RefsDialogs", "(none)")), QStringLiteral("none"));
     leader->addItem(QStringLiteral("......."), QStringLiteral("dot"));
     leader->addItem(QStringLiteral("-------"), QStringLiteral("hyphen"));
