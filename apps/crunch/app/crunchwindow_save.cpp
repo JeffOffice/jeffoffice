@@ -49,6 +49,13 @@ QString CrunchWindow::saveKind() const
     return crunch::workbookKindOfType(p.contentType(m_loaded->book->mainPart()));
 }
 
+QString CrunchWindow::copyKind() const
+{
+    const QString kind = saveKind();
+    if (crunch::workbookKindHoldsMacros(kind)) return kind;
+    return savedAsKinds().contains(QStringLiteral("xlsm")) && !kind.startsWith(QLatin1String("xlt")) ? QStringLiteral("xlsm") : QStringLiteral("xlsx");
+}
+
 QStringList CrunchWindow::savedAsKinds() const
 {
     QStringList kinds = crunch::workbookKindsSavedAs(saveKind());

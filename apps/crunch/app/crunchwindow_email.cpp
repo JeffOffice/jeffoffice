@@ -15,6 +15,8 @@
 #include "office/officecrypt.h"
 #include "office/privacy.h"
 #include "sheet/xlsxsave.h"
+#include "app/otherformats.h"
+#include "office/macroparts.h"
 
 #include <QApplication>
 #include <QComboBox>
@@ -55,6 +57,8 @@ bool CrunchWindow::exportEmail(EmailWhat what, const PdfProtection &protect)
         crunch::EditSession::Snapshot snapshot;
         if (m_session->takeSnapshot(&snapshot, &err, false)) {
             if (m_objects) m_objects->addToSave(&snapshot.changes);
+            // (a workbook of the older binary form with a macro project is sent as the kind that holds it)
+            if (copyKind() != saveKind()) snapshot.changes.targetKind = copyKind();
             office::sheet::SaveReport report;
             if (office::sheet::saveXlsx(*m_loaded->book, snapshot.changes, &bytes, &err, &report)) {
                 // (Options > Privacy: the names stay out of a file that is sent away)
@@ -86,7 +90,11 @@ bool CrunchWindow::exportEmail(EmailWhat what, const PdfProtection &protect)
     QVector<write::EmailPart> attachments;
     QString text;
     if (what == EmailWhat::Workbook) {
-        attachments.push_back({name + QStringLiteral(".xlsx"), QStringLiteral("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"), bytes, QString()});
+        const QString kind = copyKind();
+        // (a workbook with a macro project is sent with it, as the macro-enabled kind it is saved as)
+        attachments.push_back(crunch::workbookKindHoldsMacros(kind)
+                                  ? write::EmailPart{name + QLatin1Char('.') + kind, kind == QLatin1String("xlam") ? QStringLiteral("application/vnd.ms-excel.addin.macroEnabled.12") : office::macroMediaType(office::MacroProgram::Workbook, kind == QLatin1String("xltm") ? office::MacroKind::Template : office::MacroKind::Plain), bytes, QString()}
+                                  : write::EmailPart{name + QStringLiteral(".xlsx"), QStringLiteral("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"), bytes, QString()});
         text = tr("The workbook \"%1\" is attached.").arg(name);
     } else {
         attachments.push_back({name + QStringLiteral(".pdf"), QStringLiteral("application/pdf"), bytes, QString()});

@@ -19,6 +19,10 @@
 #include "office/odfcrypt.h"
 #include "office/macroparts.h"
 #include "office/package.h"
+#include "../privacyhooks.h"
+#include "app/versionstore.h"
+#include "app/packandgo.h"
+#include "app/recovery.h"
 #include "ole/embedobj.h"
 #include "sheet/oldkept.h"
 #include <QApplication>
@@ -29,6 +33,7 @@
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QScopeGuard>
 
 using namespace jp;
 
@@ -882,6 +887,59 @@ private Q_SLOTS:
         const QString notice = crunch::notReadNotice({QStringLiteral("charts"), QStringLiteral("comments")});
         QVERIFY(notice.contains(QLatin1String("charts, comments")));
         QVERIFY(!notice.contains(QLatin1String("Excel")));
+    }
+
+    // ---- a kept macro project of an old workbook is in the copies the window writes: Version History, the recovery copy, Email, and Pack and Go
+
+    void anOldWorkbooksMacroProjectIsInEveryCopy()
+    {
+        const QByteArray old = oldBookWithKept(1);
+        // what the macro-enabled kind needs: its own type, the link to the project, and a project that is a compound file
+        auto holdsKind = [&](const QByteArray &zip) {
+            jp::office::Package pk;
+            if (!pk.read(zip)) return false;
+            const auto links = pk.relationshipsOfType(pk.mainPart(), QStringLiteral("/vbaProject"));
+            return jp::office::isMacroMainType(pk.contentType(pk.mainPart())) && links.size() == 1 && pk.part(links.first().target).startsWith(QByteArray("\xD0\xCF\x11\xE0", 4));
+        };
+        QTemporaryDir root;
+        QVERIFY(root.isValid());
+        jp::recovery::setRoot(root.path());
+        jp::recovery::setCopySuffix(QStringLiteral(".xlsx"));
+        const auto restore = qScopeGuard([] { jp::recovery::setRoot(QString()); });
+        OldWindow o;
+        QVERIFY(o.open(old));
+        o.select(0, 0);
+        o.enter(QStringLiteral("7"));
+        QVERIFY(o.settle());
+        // Version History
+        jp::write::VersionStore store(o.path, QStringLiteral(".xlsx"));
+        store.removeAll();
+        QSignalSpy kept(&o.win.w, &CrunchWindow::versionKept);
+        QVERIFY(o.win.w.saveVersion(QStringLiteral("v")));
+        QTRY_VERIFY_WITH_TIMEOUT(kept.count() > 0, 60000);
+        QVERIFY2(holdsKind(store.read(o.win.w.versions().first().file)), "version");
+        // the recovery copy
+        QSignalSpy written(&o.win.w, &CrunchWindow::recoveryWritten);
+        o.win.w.autoRecover();
+        QTRY_VERIFY_WITH_TIMEOUT(written.count() > 0, 60000);
+        QFile copy(o.win.w.recoveryCopy());
+        QVERIFY(copy.open(QIODevice::ReadOnly));
+        QVERIFY2(holdsKind(copy.readAll()), "recovery");
+        // Email: the kind that holds a project
+        const QString eml = o.folder.dir.filePath(QStringLiteral("m.eml"));
+        o.answer = eml;
+        QVERIFY(o.win.w.exportEmail(CrunchWindow::EmailWhat::Workbook));
+        QFile f(eml);
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        const QByteArray attached = jptest::attachmentOf(f.readAll(), ".xlsm");
+        QVERIFY2(!attached.isEmpty() && holdsKind(attached), "email");
+        // Pack and Go
+        const QString dest = o.folder.dir.filePath(QStringLiteral("dest"));
+        QVERIFY(QDir().mkpath(dest));
+        const jp::PackReport packed = o.win.w.packAndGoTo(dest, jp::PackMode::Folder);
+        QVERIFY2(packed.ok, qPrintable(packed.error));
+        QFile g(packed.path + QLatin1Char('/') + QFileInfo(o.path).completeBaseName() + QStringLiteral(".xlsm"));
+        QVERIFY2(g.open(QIODevice::ReadOnly) && holdsKind(g.readAll()), "pack");
     }
 
     // ---- the macro project of an old workbook is kept, and what is not kept is told (v1 round 1)

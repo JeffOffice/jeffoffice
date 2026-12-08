@@ -67,6 +67,8 @@ bool CrunchWindow::saveVersion(const QString &name)
         return false;
     }
     if (m_objects) m_objects->addToSave(&snapshot->changes);
+    // (a version of a workbook of the older binary form with a macro project is kept as the kind that holds it)
+    if (copyKind() != saveKind()) snapshot->changes.targetKind = copyKind();
     const QString path = m_path;
     write::VersionStore probe(path, kVersionEnding);
     const QString label = name.trimmed().isEmpty() ? tr("Version %1").arg(probe.list().size() + 1) : name;
@@ -107,7 +109,9 @@ bool CrunchWindow::restoreVersion(const QString &file)
 {
     if (!m_session || m_path.isEmpty() || m_saving) return false;
     // (the version is put in the workbook's own file, so that is a file of the usual kind)
-    if (QFileInfo(m_path).suffix().compare(QLatin1String("xlsx"), Qt::CaseInsensitive) != 0 || savesAsANewFile()) {
+    // (a workbook with macros is put back in its own file too: the version holds the project)
+    const QString ending = QFileInfo(m_path).suffix().toLower();
+    if ((ending != QLatin1String("xlsx") && !(crunch::workbookKindHoldsMacros(ending) && ending == saveKind())) || savesAsANewFile()) {
         notice(tr("Version History"), tr("Going back works for a workbook saved as an .xlsx file. Open the version as a copy instead."), true);
         return false;
     }
@@ -153,7 +157,7 @@ bool CrunchWindow::openVersionCopy(const QString &file)
     QDir().mkpath(dir);
     for (const QFileInfo &old : QDir(dir).entryInfoList(QDir::Files))
         if (old.lastModified().daysTo(QDateTime::currentDateTime()) > 7) QFile::remove(old.absoluteFilePath());
-    const QString path = QStringLiteral("%1/%2 (version %3).xlsx").arg(dir, QFileInfo(m_path).completeBaseName(), QString::number(QDateTime::currentMSecsSinceEpoch()));
+    const QString path = QStringLiteral("%1/%2 (version %3).%4").arg(dir, QFileInfo(m_path).completeBaseName(), QString::number(QDateTime::currentMSecsSinceEpoch()), copyKind());
     QSaveFile out(path);
     if (!out.open(QIODevice::WriteOnly) || out.write(bytes) != bytes.size() || !out.commit()) return false;
     return openFile(path, OpenHow::Copy);

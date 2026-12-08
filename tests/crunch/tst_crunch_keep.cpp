@@ -19,6 +19,10 @@
 #include "io/cfb.h"
 #include "office/macroparts.h"
 #include "office/package.h"
+#include "../privacyhooks.h"
+#include "app/versionstore.h"
+#include "app/packandgo.h"
+#include "app/recovery.h"
 #include "sheet/sheetreader.h"
 #include "io/zip.h"
 #include "io/zipindex.h"
@@ -26,6 +30,7 @@
 #include "testrunner.h"
 
 #include <QBuffer>
+#include <QScopeGuard>
 #include <QTcpServer>
 #include <QTcpSocket>
 #include <QDir>
@@ -2049,6 +2054,65 @@ private Q_SLOTS:
         QVERIFY(types.contains(QLatin1String("macroEnabled.main+xml")) && types.contains(QLatin1String("/xl/vbaProject.bin")) && types.contains(QLatin1String("vbaProjectSignature")));
     }
 
+    // ---- a kept macro project is in every copy the window writes: Version History, the recovery copy, Email, and Pack and Go
+
+    void aWorkbookWithMacrosKeepsThemInEveryCopy()
+    {
+        const QByteArray book = macroBookOf(QStringLiteral("application/vnd.ms-excel.sheet.macroEnabled.main+xml"), true);
+        Parts before;
+        readZip(book, before);
+        // what is wrong with a copy: its project and signature are the file's, byte for byte, and the types and links name them
+        auto problem = [&](const QByteArray &zip) {
+            Parts now;
+            readZip(zip, now);
+            for (const QString &name : {QStringLiteral("xl/vbaProject.bin"), QStringLiteral("xl/vbaProjectSignature.bin")})
+                if (now.value(name).isEmpty() || now.value(name) != before.value(name)) return QStringLiteral("not kept: ") + name;
+            if (!QString::fromUtf8(now.value(kBookRels)).contains(QLatin1String("relationships/vbaProject\""))) return QStringLiteral("no link to the project");
+            if (!QString::fromUtf8(now.value(QStringLiteral("[Content_Types].xml"))).contains(QLatin1String("macroEnabled.main+xml"))) return QStringLiteral("the main part is the plain kind");
+            return QString();
+        };
+        QTemporaryDir root;
+        QVERIFY(root.isValid());
+        recovery::setRoot(root.path());
+        recovery::setCopySuffix(QStringLiteral(".xlsx"));
+        const auto restore = qScopeGuard([] { recovery::setRoot(QString()); });
+        EditWindow e;
+        QVERIFY(e.open(book, QStringLiteral("macros.xlsm")));
+        e.select(QStringLiteral("A1"));
+        e.enter(QStringLiteral("3"));
+        QVERIFY(e.settle());
+        // Version History
+        write::VersionStore store(e.path, QStringLiteral(".xlsx"));
+        store.removeAll();
+        QSignalSpy kept(&e.win.w, &CrunchWindow::versionKept);
+        QVERIFY(e.win.w.saveVersion(QStringLiteral("v")));
+        QTRY_VERIFY_WITH_TIMEOUT(kept.count() > 0, 60000);
+        QVERIFY2(problem(store.read(e.win.w.versions().first().file)).isEmpty(), qPrintable(QStringLiteral("version: ") + problem(store.read(e.win.w.versions().first().file))));
+        // the recovery copy
+        QSignalSpy written(&e.win.w, &CrunchWindow::recoveryWritten);
+        e.win.w.autoRecover();
+        QTRY_VERIFY_WITH_TIMEOUT(written.count() > 0, 60000);
+        QVERIFY2(problem(rawBytes(e.win.w.recoveryCopy())).isEmpty(), qPrintable(QStringLiteral("recovery: ") + problem(rawBytes(e.win.w.recoveryCopy()))));
+        // Email: a file of the macro kind, named so
+        const QString eml = e.folder.dir.filePath(QStringLiteral("m.eml"));
+        e.win.w.setSavePicker([&](const QString &, const QString &) { return eml; });
+        QVERIFY(e.win.w.exportEmail(CrunchWindow::EmailWhat::Workbook));
+        const QByteArray message = rawBytes(eml), attached = jptest::attachmentOf(message, ".xlsm");
+        QVERIFY2(!attached.isEmpty() && message.contains("macroEnabled.12"), "the attachment is named .xlsm");
+        QVERIFY2(problem(attached).isEmpty(), qPrintable(QStringLiteral("email: ") + problem(attached)));
+        // Pack and Go
+        const QString dest = e.folder.dir.filePath(QStringLiteral("dest"));
+        QVERIFY(QDir().mkpath(dest));
+        const jp::PackReport packed = e.win.w.packAndGoTo(dest, jp::PackMode::Folder);
+        QVERIFY2(packed.ok, qPrintable(packed.error));
+        QVERIFY2(problem(rawBytes(packed.path + QStringLiteral("/macros.xlsm"))).isEmpty(), qPrintable(QStringLiteral("pack: ") + problem(rawBytes(packed.path + QStringLiteral("/macros.xlsm")))));
+        // going back to a version works for the macro kind, and keeps the project
+        QSignalSpy again(&e.win.w, &CrunchWindow::loadFinished);
+        QVERIFY(e.win.w.restoreVersion(e.win.w.versions().first().file));
+        QTRY_VERIFY_WITH_TIMEOUT(again.count() > 0, 60000);
+        QVERIFY2(problem(rawBytes(e.path)).isEmpty(), qPrintable(QStringLiteral("restored: ") + problem(rawBytes(e.path))));
+    }
+
     // A macro-enabled template keeps its ending: it is saved as a .xltm (the type of its main part), not forced into a .xlsm that the template's type would not fit.
     void aMacroTemplateIsSavedAsATemplate()
     {
@@ -2458,6 +2522,11 @@ private:
         Parts out;
         if (f.open(QIODevice::ReadOnly)) readZip(f.readAll(), out);
         return out;
+    }
+    static QByteArray rawBytes(const QString &path)
+    {
+        QFile f(path);
+        return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
     }
     static Parts readRaw(const QByteArray &zip)
     {

@@ -29,12 +29,15 @@ PackReport CrunchWindow::packAndGoTo(const QString &destination, PackMode mode, 
     }
     const QString name = m_path.isEmpty() ? displayName() : QFileInfo(m_path).completeBaseName();
     const QString password = m_fileProtected ? (m_filePassword.isEmpty() ? office::defaultPassword() : m_filePassword) : QString();
-    BytesPackSource source(name + QStringLiteral(".xlsx"), m_path, password, [this](QString *err, QStringList *notes) {
+    // (a workbook with a macro project is packed with it, as the macro-enabled kind it is saved as)
+    const QString kind = copyKind();
+    BytesPackSource source(name + QLatin1Char('.') + kind, m_path, password, [this](QString *err, QStringList *notes) {
         QByteArray bytes;
         syncPanes();
         crunch::EditSession::Snapshot snapshot;
         if (m_session->takeSnapshot(&snapshot, err, false)) {
             if (m_objects) m_objects->addToSave(&snapshot.changes);
+            if (copyKind() != saveKind()) snapshot.changes.targetKind = copyKind();
             office::sheet::SaveReport report;
             if (office::sheet::saveXlsx(*m_loaded->book, snapshot.changes, &bytes, err, &report)) {
                 QStringList problems;
@@ -54,7 +57,7 @@ PackReport CrunchWindow::packAndGoTo(const QString &destination, PackMode mode, 
 
 bool CrunchWindow::packAndGo(bool toFolder)
 {
-    const QString name = (m_path.isEmpty() ? displayName() : QFileInfo(m_path).completeBaseName()) + QStringLiteral(".xlsx");
+    const QString name = (m_path.isEmpty() ? displayName() : QFileInfo(m_path).completeBaseName()) + QLatin1Char('.') + copyKind();
     const QString destination = askPackAndGoDestination(this, name, toFolder);
     if (destination.isEmpty()) return false;
     return showPackAndGoReport(this, packAndGoTo(destination, toFolder ? PackMode::Folder : PackMode::Zip, packAndGoAsk(this)));
