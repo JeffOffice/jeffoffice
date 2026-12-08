@@ -83285,7 +83285,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
 <context>
     <name>jp::office::sheet::Ods</name>
     <message>
-        <location filename="../libs/office/sheet/ods.cpp" line="+86"/>
+        <location filename="../libs/office/sheet/ods.cpp" line="+88"/>
         <source>Part of the file has more settings on one item than any real file has, so it can&apos;t be read.</source>
         <translation type="unfinished">Ein Teil der Datei hat bei einem Element mehr Einstellungen als jede echte Datei und kann daher nicht gelesen werden.</translation>
     </message>
@@ -83301,8 +83301,8 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+68"/>
-        <location line="+1237"/>
+        <location line="+69"/>
+        <location line="+1249"/>
         <location line="+48"/>
         <location line="+177"/>
         <location line="+105"/>
@@ -83311,27 +83311,27 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Die Datei beginnt mit Anweisungen, die dieses Programm nicht zulässt, daher kann sie nicht gelesen werden.</translation>
     </message>
     <message>
-        <location line="-1902"/>
+        <location line="-1915"/>
         <source>The file is damaged: it is not written as a spreadsheet file should be.</source>
         <translation type="unfinished">Die Datei ist beschädigt: Sie ist nicht so aufgebaut, wie eine Tabellenkalkulationsdatei aufgebaut sein muss.</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+951"/>
+        <location line="+960"/>
         <location line="+22"/>
         <source>The file is damaged, or its parts come to more than this program reads.</source>
         <translation type="unfinished">Die Datei ist beschädigt, oder ihre Teile sind umfangreicher, als dieses Programm lesen kann.</translation>
     </message>
     <message>
-        <location line="-922"/>
-        <location line="+1940"/>
+        <location line="-930"/>
+        <location line="+1952"/>
         <location filename="../libs/office/sheet/odsstyles.cpp" line="+682"/>
         <source>The read was stopped.</source>
         <translation type="unfinished">Das Lesen wurde abgebrochen.</translation>
     </message>
     <message>
-        <location line="-1937"/>
-        <location line="+1229"/>
+        <location line="-1949"/>
+        <location line="+1241"/>
         <location line="+22"/>
         <location line="+61"/>
         <location line="+164"/>
@@ -83342,14 +83342,14 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Die Datei enthält tiefer verschachtelte Elemente als jede echte Datei.</translation>
     </message>
     <message>
-        <location line="-1779"/>
-        <location line="+1189"/>
+        <location line="-1791"/>
+        <location line="+1201"/>
         <location line="+12"/>
         <source>The file is damaged.</source>
         <translation type="unfinished">Die Datei ist beschädigt.</translation>
     </message>
     <message>
-        <location line="-1155"/>
+        <location line="-1167"/>
         <location line="+162"/>
         <location line="+26"/>
         <source>The file has more styles than any real file has.</source>
@@ -83376,7 +83376,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Die Datei nennt mehr Schriftarten als jede echte Datei.</translation>
     </message>
     <message>
-        <location line="+651"/>
+        <location line="+659"/>
         <source>The spreadsheet is larger than this program reads.</source>
         <translation type="unfinished">Die Tabellenkalkulation ist größer, als dieses Programm lesen kann.</translation>
     </message>
@@ -83438,12 +83438,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Formularsteuerelemente, Freihandformen und Hinweisformen</translation>
     </message>
     <message>
-        <location line="+1"/>
-        <source>pivot tables</source>
-        <translation type="unfinished">Pivot-Tabellen</translation>
-    </message>
-    <message>
-        <location line="+1"/>
+        <location line="+6"/>
         <source>hyperlinks</source>
         <translation type="unfinished">Links</translation>
     </message>
@@ -83483,7 +83478,17 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Das Tabellenblatt enthält mehr definierte Spalten als jede echte Datei.</translation>
     </message>
     <message>
-        <location line="-476"/>
+        <location line="-482"/>
+        <source>the setup of pivot tables (the file has at least %1; their cells stay as ordinary cells)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>the setup of pivot tables (the file has %1; their cells stay as ordinary cells)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
         <source>conditional formats saved the older way (inside each cell&apos;s style)</source>
         <translation type="unfinished">bedingte Formatierungen, die auf die ältere Weise gespeichert wurden (innerhalb der Formatvorlage jeder Zelle)</translation>
     </message>

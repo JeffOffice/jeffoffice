@@ -1152,7 +1152,7 @@
 <context>
     <name>jp::office::sheet::Ods</name>
     <message numerus="yes">
-        <location filename="../libs/office/sheet/ods.cpp" line="+2442"/>
+        <location filename="../libs/office/sheet/ods.cpp" line="+2457"/>
         <source>%n note(s) cut to %1 characters</source>
         <translation>
             <numerusform>%n note cut to %1 characters</numerusform>

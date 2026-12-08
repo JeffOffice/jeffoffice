@@ -83285,7 +83285,7 @@ Não foi possível aplicar a palavra-passe ao ficheiro.</translation>
 <context>
     <name>jp::office::sheet::Ods</name>
     <message>
-        <location filename="../libs/office/sheet/ods.cpp" line="+86"/>
+        <location filename="../libs/office/sheet/ods.cpp" line="+88"/>
         <source>Part of the file has more settings on one item than any real file has, so it can&apos;t be read.</source>
         <translation type="unfinished">Parte do ficheiro tem mais definições num item do que qualquer ficheiro real, pelo que não pode ser lida.</translation>
     </message>
@@ -83301,8 +83301,8 @@ Não foi possível aplicar a palavra-passe ao ficheiro.</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+68"/>
-        <location line="+1237"/>
+        <location line="+69"/>
+        <location line="+1249"/>
         <location line="+48"/>
         <location line="+177"/>
         <location line="+105"/>
@@ -83311,27 +83311,27 @@ Não foi possível aplicar a palavra-passe ao ficheiro.</translation>
         <translation type="unfinished">O ficheiro começa com instruções que este programa não permite, pelo que não pode ser lido.</translation>
     </message>
     <message>
-        <location line="-1902"/>
+        <location line="-1915"/>
         <source>The file is damaged: it is not written as a spreadsheet file should be.</source>
         <translation type="unfinished">O ficheiro está danificado: não está escrito como deve estar um ficheiro de folha de cálculo.</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+951"/>
+        <location line="+960"/>
         <location line="+22"/>
         <source>The file is damaged, or its parts come to more than this program reads.</source>
         <translation type="unfinished">O ficheiro está danificado ou as suas partes excedem o que este programa consegue ler.</translation>
     </message>
     <message>
-        <location line="-922"/>
-        <location line="+1940"/>
+        <location line="-930"/>
+        <location line="+1952"/>
         <location filename="../libs/office/sheet/odsstyles.cpp" line="+682"/>
         <source>The read was stopped.</source>
         <translation type="unfinished">A leitura foi interrompida.</translation>
     </message>
     <message>
-        <location line="-1937"/>
-        <location line="+1229"/>
+        <location line="-1949"/>
+        <location line="+1241"/>
         <location line="+22"/>
         <location line="+61"/>
         <location line="+164"/>
@@ -83342,14 +83342,14 @@ Não foi possível aplicar a palavra-passe ao ficheiro.</translation>
         <translation type="unfinished">O ficheiro tem itens dentro de itens com mais níveis do que qualquer ficheiro real.</translation>
     </message>
     <message>
-        <location line="-1779"/>
-        <location line="+1189"/>
+        <location line="-1791"/>
+        <location line="+1201"/>
         <location line="+12"/>
         <source>The file is damaged.</source>
         <translation type="unfinished">O ficheiro está danificado.</translation>
     </message>
     <message>
-        <location line="-1155"/>
+        <location line="-1167"/>
         <location line="+162"/>
         <location line="+26"/>
         <source>The file has more styles than any real file has.</source>
@@ -83376,7 +83376,7 @@ Não foi possível aplicar a palavra-passe ao ficheiro.</translation>
         <translation type="unfinished">O ficheiro indica mais tipos de letra do que qualquer ficheiro real.</translation>
     </message>
     <message>
-        <location line="+651"/>
+        <location line="+659"/>
         <source>The spreadsheet is larger than this program reads.</source>
         <translation type="unfinished">A folha de cálculo é maior do que este programa consegue ler.</translation>
     </message>
@@ -83438,12 +83438,7 @@ Não foi possível aplicar a palavra-passe ao ficheiro.</translation>
         <translation type="unfinished">controlos de formulário, formas à mão livre e chamadas</translation>
     </message>
     <message>
-        <location line="+1"/>
-        <source>pivot tables</source>
-        <translation type="unfinished">tabelas dinâmicas</translation>
-    </message>
-    <message>
-        <location line="+1"/>
+        <location line="+6"/>
         <source>hyperlinks</source>
         <translation type="unfinished">hiperligações</translation>
     </message>
@@ -83483,7 +83478,17 @@ Não foi possível aplicar a palavra-passe ao ficheiro.</translation>
         <translation type="unfinished">A folha tem mais colunas definidas do que qualquer ficheiro real.</translation>
     </message>
     <message>
-        <location line="-476"/>
+        <location line="-482"/>
+        <source>the setup of pivot tables (the file has at least %1; their cells stay as ordinary cells)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>the setup of pivot tables (the file has %1; their cells stay as ordinary cells)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
         <source>conditional formats saved the older way (inside each cell&apos;s style)</source>
         <translation type="unfinished">formatações condicionais guardadas da forma mais antiga (dentro do estilo de cada célula)</translation>
     </message>

@@ -83285,7 +83285,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
 <context>
     <name>jp::office::sheet::Ods</name>
     <message>
-        <location filename="../libs/office/sheet/ods.cpp" line="+86"/>
+        <location filename="../libs/office/sheet/ods.cpp" line="+88"/>
         <source>Part of the file has more settings on one item than any real file has, so it can&apos;t be read.</source>
         <translation type="unfinished">Une partie du fichier comporte plus de paramètres sur un même élément que tout fichier réel : elle ne peut donc pas être lue.</translation>
     </message>
@@ -83301,8 +83301,8 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+68"/>
-        <location line="+1237"/>
+        <location line="+69"/>
+        <location line="+1249"/>
         <location line="+48"/>
         <location line="+177"/>
         <location line="+105"/>
@@ -83311,27 +83311,27 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation type="unfinished">Le fichier commence par des instructions que ce programme n&apos;autorise pas ; il ne peut donc pas être lu.</translation>
     </message>
     <message>
-        <location line="-1902"/>
+        <location line="-1915"/>
         <source>The file is damaged: it is not written as a spreadsheet file should be.</source>
         <translation type="unfinished">Le fichier est endommagé : il n&apos;est pas écrit comme un fichier de feuille de calcul devrait l&apos;être.</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+951"/>
+        <location line="+960"/>
         <location line="+22"/>
         <source>The file is damaged, or its parts come to more than this program reads.</source>
         <translation type="unfinished">Le fichier est endommagé, ou ses parties dépassent ce que ce programme peut lire.</translation>
     </message>
     <message>
-        <location line="-922"/>
-        <location line="+1940"/>
+        <location line="-930"/>
+        <location line="+1952"/>
         <location filename="../libs/office/sheet/odsstyles.cpp" line="+682"/>
         <source>The read was stopped.</source>
         <translation type="unfinished">La lecture a été interrompue.</translation>
     </message>
     <message>
-        <location line="-1937"/>
-        <location line="+1229"/>
+        <location line="-1949"/>
+        <location line="+1241"/>
         <location line="+22"/>
         <location line="+61"/>
         <location line="+164"/>
@@ -83342,14 +83342,14 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation type="unfinished">Le fichier contient des éléments imbriqués plus profondément que dans tout fichier réel.</translation>
     </message>
     <message>
-        <location line="-1779"/>
-        <location line="+1189"/>
+        <location line="-1791"/>
+        <location line="+1201"/>
         <location line="+12"/>
         <source>The file is damaged.</source>
         <translation type="unfinished">Le fichier est endommagé.</translation>
     </message>
     <message>
-        <location line="-1155"/>
+        <location line="-1167"/>
         <location line="+162"/>
         <location line="+26"/>
         <source>The file has more styles than any real file has.</source>
@@ -83376,7 +83376,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation type="unfinished">Le fichier cite plus de polices que tout fichier réel.</translation>
     </message>
     <message>
-        <location line="+651"/>
+        <location line="+659"/>
         <source>The spreadsheet is larger than this program reads.</source>
         <translation type="unfinished">La feuille de calcul dépasse la taille que ce programme peut lire.</translation>
     </message>
@@ -83438,12 +83438,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation type="unfinished">contrôles de formulaire, formes libres et bulles</translation>
     </message>
     <message>
-        <location line="+1"/>
-        <source>pivot tables</source>
-        <translation type="unfinished">tableaux croisés dynamiques</translation>
-    </message>
-    <message>
-        <location line="+1"/>
+        <location line="+6"/>
         <source>hyperlinks</source>
         <translation type="unfinished">liens hypertexte</translation>
     </message>
@@ -83483,7 +83478,17 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation type="unfinished">La feuille définit plus de colonnes que tout fichier réel.</translation>
     </message>
     <message>
-        <location line="-476"/>
+        <location line="-482"/>
+        <source>the setup of pivot tables (the file has at least %1; their cells stay as ordinary cells)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>the setup of pivot tables (the file has %1; their cells stay as ordinary cells)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
         <source>conditional formats saved the older way (inside each cell&apos;s style)</source>
         <translation type="unfinished">mises en forme conditionnelles enregistrées à l&apos;ancienne (dans le style de chaque cellule)</translation>
     </message>

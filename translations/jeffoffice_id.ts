@@ -83159,7 +83159,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
 <context>
     <name>jp::office::sheet::Ods</name>
     <message>
-        <location filename="../libs/office/sheet/ods.cpp" line="+86"/>
+        <location filename="../libs/office/sheet/ods.cpp" line="+88"/>
         <source>Part of the file has more settings on one item than any real file has, so it can&apos;t be read.</source>
         <translation type="unfinished">Sebagian berkas memiliki lebih banyak pengaturan pada satu item daripada berkas nyata mana pun, sehingga tidak dapat dibaca.</translation>
     </message>
@@ -83175,8 +83175,8 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+68"/>
-        <location line="+1237"/>
+        <location line="+69"/>
+        <location line="+1249"/>
         <location line="+48"/>
         <location line="+177"/>
         <location line="+105"/>
@@ -83185,27 +83185,27 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Berkas diawali dengan instruksi yang tidak diizinkan program ini, sehingga tidak dapat dibaca.</translation>
     </message>
     <message>
-        <location line="-1902"/>
+        <location line="-1915"/>
         <source>The file is damaged: it is not written as a spreadsheet file should be.</source>
         <translation type="unfinished">Berkas rusak: tidak ditulis sebagaimana mestinya sebuah berkas lembar kerja.</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+951"/>
+        <location line="+960"/>
         <location line="+22"/>
         <source>The file is damaged, or its parts come to more than this program reads.</source>
         <translation type="unfinished">Berkas rusak, atau bagiannya melebihi yang dapat dibaca program ini.</translation>
     </message>
     <message>
-        <location line="-922"/>
-        <location line="+1940"/>
+        <location line="-930"/>
+        <location line="+1952"/>
         <location filename="../libs/office/sheet/odsstyles.cpp" line="+682"/>
         <source>The read was stopped.</source>
         <translation type="unfinished">Pembacaan dihentikan.</translation>
     </message>
     <message>
-        <location line="-1937"/>
-        <location line="+1229"/>
+        <location line="-1949"/>
+        <location line="+1241"/>
         <location line="+22"/>
         <location line="+61"/>
         <location line="+164"/>
@@ -83216,14 +83216,14 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Berkas memiliki item di dalam item yang lebih dalam daripada berkas nyata mana pun.</translation>
     </message>
     <message>
-        <location line="-1779"/>
-        <location line="+1189"/>
+        <location line="-1791"/>
+        <location line="+1201"/>
         <location line="+12"/>
         <source>The file is damaged.</source>
         <translation type="unfinished">Berkas rusak.</translation>
     </message>
     <message>
-        <location line="-1155"/>
+        <location line="-1167"/>
         <location line="+162"/>
         <location line="+26"/>
         <source>The file has more styles than any real file has.</source>
@@ -83250,7 +83250,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Berkas mencantumkan lebih banyak font daripada berkas nyata mana pun.</translation>
     </message>
     <message>
-        <location line="+651"/>
+        <location line="+659"/>
         <source>The spreadsheet is larger than this program reads.</source>
         <translation type="unfinished">Lembar kerja ini lebih besar daripada yang dapat dibaca program ini.</translation>
     </message>
@@ -83312,12 +83312,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">kontrol formulir, bentuk bebas, dan callout</translation>
     </message>
     <message>
-        <location line="+1"/>
-        <source>pivot tables</source>
-        <translation type="unfinished">tabel pivot</translation>
-    </message>
-    <message>
-        <location line="+1"/>
+        <location line="+6"/>
         <source>hyperlinks</source>
         <translation type="unfinished">hiperlink</translation>
     </message>
@@ -83357,7 +83352,17 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Lembar ini memiliki lebih banyak kolom yang ditentukan daripada file mana pun yang sebenarnya.</translation>
     </message>
     <message>
-        <location line="-476"/>
+        <location line="-482"/>
+        <source>the setup of pivot tables (the file has at least %1; their cells stay as ordinary cells)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>the setup of pivot tables (the file has %1; their cells stay as ordinary cells)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
         <source>conditional formats saved the older way (inside each cell&apos;s style)</source>
         <translation type="unfinished">format bersyarat yang disimpan dengan cara lama (di dalam gaya setiap sel)</translation>
     </message>
