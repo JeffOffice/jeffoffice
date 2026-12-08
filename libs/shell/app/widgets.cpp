@@ -390,6 +390,9 @@ public:
         setMouseTracking(true);
         setCursor(Qt::CrossCursor);
         setFocusPolicy(Qt::StrongFocus);
+        setObjectName(QStringLiteral("eyedropperOverlay"));
+        setAccessibleName(QCoreApplication::translate("ScreenReader", "Color picker"));
+        setAccessibleDescription(QCoreApplication::translate("ScreenReader", "Click the color you want, or press Escape to cancel."));
         show();
         raise();
         setFocus();

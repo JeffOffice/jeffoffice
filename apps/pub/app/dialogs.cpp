@@ -1289,7 +1289,7 @@ void styleDialog(QWidget *p, Editor *ed, const QString &styleName)
     size->setRange(1, 999);
     auto *bold = new QCheckBox(QCoreApplication::translate("Dialogs", "Bold"), &dlg.d), *italic = new QCheckBox(QCoreApplication::translate("Dialogs", "Italic"), &dlg.d);
     auto *color = colorPick(ed, ColorRef::scheme(Main), false, &dlg.d);
-    color->setAccessibleName(QCoreApplication::translate("Dialogs", "Color:").remove(QLatin1Char(':')));
+    color->setAccessibleName(QCoreApplication::translate("Dialogs", "Color"));
     auto *before = points(0, &dlg.d), *after = points(0, &dlg.d), *left = points(0, &dlg.d, -1000), *first = points(0, &dlg.d, -1000);
     auto *align = new QComboBox(&dlg.d);
     align->addItems({QCoreApplication::translate("Dialogs", "Left"), QCoreApplication::translate("Dialogs", "Center"), QCoreApplication::translate("Dialogs", "Right"), QCoreApplication::translate("Dialogs", "Justify")});

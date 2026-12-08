@@ -2067,6 +2067,7 @@ QStringList checkAccessibleNames(Adapter &app, int *total, int cap)
 {
     QStringList found;
     QSet<QString> seenLines;
+    int repeats = 0;   // (the same widget seen again after a later command: one line, counted here)
     // (as each app's main() does: the dialogs name their fields from their labels as they are shown)
     jp::installUiPolish();
     Watch watch;
@@ -2078,6 +2079,8 @@ QStringList checkAccessibleNames(Adapter &app, int *total, int cap)
             if (!seenLines.contains(line)) {
                 seenLines.insert(line);
                 found << line;
+            } else {
+                ++repeats;
             }
     };
     // (a dialog is looked at as it opens: its pages and buttons are made by then)
@@ -2156,12 +2159,16 @@ QStringList checkAccessibleNames(Adapter &app, int *total, int cap)
                 const int count = int(w->findChildren<QWidget *>().size());
                 if (count != baseline) note(a11y::unnamedIn(app.name, QStringLiteral("window after a command"), w.get()));
             }
+            // (the color picker takes the keyboard until Escape: a person leaves it so, and a leaked grab hides the next window's controls)
+            if (w->isVisible())
+                for (QWidget *picker : w->findChildren<QWidget *>(QStringLiteral("eyedropperOverlay"))) QTest::keyClick(picker, Qt::Key_Escape);
+            drain();
             watch.closeNewWindows(QApplication::topLevelWidgets());
         }
     }
     w.reset();
     drain();
-    qInfo("screen reader names: %d controls looked at", a11y::examined());
+    qInfo("screen reader names: %d controls looked at, %d lines repeated", a11y::examined(), repeats);
     // The controls still to be named, from the file a person lowers as they are fixed: `app|class|object name|most that may be found` (a count that only goes down).
     QHash<QString, int> allowed;
     {

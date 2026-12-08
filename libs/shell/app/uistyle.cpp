@@ -427,6 +427,8 @@ QString labelWords(const QLabel *label)
     return t.trimmed();
 }
 
+bool labelHasColon(const QLabel *label) { return label->text().trimmed().endsWith(QLatin1Char(':')); }
+
 bool takesName(const QWidget *w)
 {
     if (qobject_cast<const QScrollBar *>(w)) return false;
@@ -434,53 +436,163 @@ bool takesName(const QWidget *w)
            qobject_cast<const QAbstractItemView *>(w) || qobject_cast<const QLineEdit *>(w) || qobject_cast<const QTextEdit *>(w) || qobject_cast<const QPlainTextEdit *>(w);
 }
 
+// What the filter gave a box is remembered (kFilterName, kFilterDesc), so that a name or description set by the program is never replaced, and the filter's own is kept current.
+constexpr const char *kFilterName = "jpFilterName";
+constexpr const char *kFilterDesc = "jpFilterDesc";
+constexpr const char *kNameDone = "jpNameDone";
+constexpr const char *kLabelSeen = "jpLabelSeen";
+constexpr int kMostNameWords = 6;      // a label without a colon that is longer is a sentence: real names run one to four words
+constexpr int kMostNameLetters = 60;   // the longest real name is under 40
+
+// A name is short: a label that ends in a colon, or at most kMostNameWords words; a sentence is the description.
+bool fitsAsName(const QString &words, bool colon)
+{
+    if (words.isEmpty() || words.size() > kMostNameLetters) return false;
+    return colon || words.split(QLatin1Char(' '), Qt::SkipEmptyParts).size() <= kMostNameWords;
+}
+
+struct Given {
+    QString name, description;
+};
+
+// What the labels around `w` say it is, by the rules in the comment above.
+Given namesFor(QWidget *w, QWidget *dlg, const QList<QLabel *> &labels, const QList<QFormLayout *> &forms, bool qtNamesIt)
+{
+    Given g;
+    auto offer = [&](const QString &words, bool colon) {
+        if (words.isEmpty() || !g.name.isEmpty()) return;
+        if (fitsAsName(words, colon)) g.name = words;
+        else if (g.description.isEmpty()) g.description = words;
+    };
+    const bool button = qobject_cast<QAbstractButton *>(w);
+    // (the title of a group the box is inside is not the name of a label that is that title)
+    QStringList groupTitles;
+    for (const QWidget *a = w->parentWidget(); a && a != dlg; a = a->parentWidget())
+        if (auto *g2 = qobject_cast<const QGroupBox *>(a)) groupTitles << g2->title().remove(QLatin1Char('&')).trimmed();
+    // a label that is attached to the box says what it is (Qt reads it too, with its colon, so the name is set without)
+    if (!button)
+        for (const QLabel *l : labels)
+            if (l->buddy() == w && !l->isHidden()) offer(labelWords(l), labelHasColon(l));
+    if (qtNamesIt && g.name.isEmpty() && !qobject_cast<QComboBox *>(w)) return g;   // (its own text or buddy names it)
+    // the label of its row in a form (the field may sit in a row layout of its own)
+    for (QFormLayout *form : forms) {
+        for (int row = 0; row < form->rowCount() && g.name.isEmpty(); ++row) {
+            QWidget *field = form->itemAt(row, QFormLayout::FieldRole) ? form->itemAt(row, QFormLayout::FieldRole)->widget() : nullptr;
+            if (field && (field == w || field->isAncestorOf(w)))
+                if (auto *l = qobject_cast<QLabel *>(form->labelForField(field))) offer(labelWords(l), labelHasColon(l));
+        }
+        if (!g.name.isEmpty()) break;
+    }
+    if (g.name.isEmpty() && !button) {
+        const QRect r(w->mapTo(dlg, QPoint()), w->size());
+        // (a box between a label and this box stands for the label)
+        QList<QRect> others;
+        for (QWidget *o : dlg->findChildren<QWidget *>())
+            if (o != w && !o->isHidden() && takesName(o) && !o->isAncestorOf(w) && !w->isAncestorOf(o) && !o->objectName().startsWith(QLatin1String("qt_"))) others << QRect(o->mapTo(dlg, QPoint()), o->size());
+        int best = 1 << 30;
+        const QLabel *chosen = nullptr;
+        for (const QLabel *l : labels) {
+            if ((l->buddy() && l->buddy() != w && !l->buddy()->isHidden()) || l->isHidden() || l->pixmap().isNull() == false) continue;
+            const QString words = labelWords(l);
+            if (words.isEmpty() || groupTitles.contains(words)) continue;
+            const QRect lr(l->mapTo(dlg, QPoint()), l->size());
+            bool sameLine = lr.top() < r.bottom() && lr.bottom() > r.top() && lr.right() <= r.left() + 4;
+            if (sameLine)
+                for (const QRect &o : std::as_const(others))
+                    if (o.top() < r.bottom() && o.bottom() > r.top() && o.left() >= lr.right() - 4 && o.right() <= r.left() + 4) sameLine = false;
+            const bool above = lr.bottom() <= r.top() + 4 && r.top() - lr.bottom() < 40 && lr.left() < r.right() && lr.right() > r.left();
+            const int d = sameLine ? r.left() - lr.right() : above ? 1000 + r.top() - lr.bottom() : -1;
+            if (d >= 0 && d < best) {
+                best = d;
+                chosen = l;
+            }
+        }
+        if (chosen) offer(labelWords(chosen), labelHasColon(chosen));
+    }
+    if (g.name.isEmpty()) {
+        // a group box around the control names a lone list or field
+        if (auto *gb = qobject_cast<QGroupBox *>(w->parentWidget()); gb && !gb->title().isEmpty()) {
+            int boxes = 0;
+            for (const QWidget *c : gb->findChildren<QWidget *>())
+                if (takesName(c) && !c->objectName().startsWith(QLatin1String("qt_"))) ++boxes;
+            if (boxes == 1) offer(gb->title().remove(QLatin1Char('&')).trimmed(), true);
+        }
+    }
+    // an example in a box is what to type, not what the box is
+    if (auto *line = qobject_cast<QLineEdit *>(w); line && g.description.isEmpty()) g.description = line->placeholderText();
+    if (g.name.isEmpty() || g.description.isEmpty()) {
+        const QString tip = w->toolTip();
+        if (g.name.isEmpty() && fitsAsName(tip, false)) g.name = tip;
+        else if (g.description.isEmpty() && tip != g.name) g.description = tip;
+    }
+    return g;
+}
+
+// Names one box (the dialog's labels are looked up by the caller once). A combo box is read by its current text whatever it is named, so the field's name goes to its description.
+void giveNames(QWidget *w, QWidget *dlg, const QList<QLabel *> &labels, const QList<QFormLayout *> &forms)
+{
+    w->setProperty(kNameDone, true);
+    if (w->objectName().startsWith(QLatin1String("qt_"))) return;
+    // (the line edit inside a spin box or an editable combo box is named by its owner)
+    for (const QWidget *a = w->parentWidget(); a && a != dlg; a = a->parentWidget())
+        if (qobject_cast<const QAbstractSpinBox *>(a) || qobject_cast<const QComboBox *>(a) || qobject_cast<const QAbstractItemView *>(a)) return;
+    const bool combo = qobject_cast<QComboBox *>(w);
+    const QString name = w->accessibleName(), desc = w->accessibleDescription();
+    const bool nameFree = name.isEmpty() || name == w->property(kFilterName).toString();
+    const bool descFree = desc.isEmpty() || desc == w->property(kFilterDesc).toString();
+    auto setDesc = [&](const QString &text) {
+        if (!descFree || text.isEmpty() || text == desc) return;
+        w->setAccessibleDescription(text);
+        w->setProperty(kFilterDesc, text);
+    };
+    if (!nameFree) {   // (named by the program)
+        if (combo) setDesc(name);
+        return;
+    }
+    const Given g = namesFor(w, dlg, labels, forms, name.isEmpty() && hasUsableName(w));
+    if (!g.name.isEmpty() && g.name != name) {
+        w->setAccessibleName(g.name);
+        w->setProperty(kFilterName, g.name);
+    }
+    setDesc(combo && !g.name.isEmpty() ? g.name : g.description);
+}
+
 void nameFromLabels(QWidget *dlg)
 {
     const QList<QLabel *> labels = dlg->findChildren<QLabel *>();
     const QList<QFormLayout *> forms = dlg->findChildren<QFormLayout *>();
-    for (QWidget *w : dlg->findChildren<QWidget *>()) {
-        if (!takesName(w) || w->objectName().startsWith(QLatin1String("qt_")) || w->isHidden() || !w->accessibleName().isEmpty()) continue;
-        // (the line edit inside a spin box or an editable combo box is named by its owner)
-        bool inner = false;
-        for (const QWidget *a = w->parentWidget(); a && a != dlg; a = a->parentWidget())
-            if (qobject_cast<const QAbstractSpinBox *>(a) || qobject_cast<const QComboBox *>(a) || qobject_cast<const QAbstractItemView *>(a)) inner = true;
-        if (inner || hasUsableName(w)) continue;
-        QString name;
-        // the label of its row in a form (the field may sit in a row layout of its own)
-        for (QFormLayout *form : forms) {
-            for (int row = 0; row < form->rowCount() && name.isEmpty(); ++row) {
-                QWidget *field = form->itemAt(row, QFormLayout::FieldRole) ? form->itemAt(row, QFormLayout::FieldRole)->widget() : nullptr;
-                if (field && (field == w || field->isAncestorOf(w)))
-                    if (auto *l = qobject_cast<QLabel *>(form->labelForField(field))) name = labelWords(l);
-            }
-            if (!name.isEmpty()) break;
-        }
-        if (name.isEmpty() && !qobject_cast<QAbstractButton *>(w)) {
-            const QRect r(w->mapTo(dlg, QPoint()), w->size());
-            int best = 1 << 30;
-            for (const QLabel *l : labels) {
-                if ((l->buddy() && l->buddy() != w && !l->buddy()->isHidden()) || l->isHidden() || l->pixmap().isNull() == false) continue;
-                const QString words = labelWords(l);
-                if (words.isEmpty()) continue;
-                const QRect lr(l->mapTo(dlg, QPoint()), l->size());
-                const bool sameLine = lr.top() < r.bottom() && lr.bottom() > r.top() && lr.right() <= r.left() + 4;
-                const bool above = lr.bottom() <= r.top() + 4 && r.top() - lr.bottom() < 40 && lr.left() < r.right() && lr.right() > r.left();
-                const int d = sameLine ? r.left() - lr.right() : above ? 1000 + r.top() - lr.bottom() : -1;
-                if (d >= 0 && d < best) {
-                    best = d;
-                    name = words;
-                }
-            }
-        }
-        if (name.isEmpty()) {
-            // a group box around the control names a lone list or field
-            if (auto *g = qobject_cast<QGroupBox *>(w->parentWidget()); g && !g->title().isEmpty() && g->findChildren<QWidget *>().size() < 6) name = g->title();
-        }
-        if (name.isEmpty())
-            if (auto *line = qobject_cast<QLineEdit *>(w)) name = line->placeholderText();
-        if (name.isEmpty()) name = w->toolTip();
-        if (!name.isEmpty()) w->setAccessibleName(name);
-    }
+    for (QLabel *l : labels) l->setProperty(kLabelSeen, l->text());
+    for (QWidget *w : dlg->findChildren<QWidget *>())
+        if (takesName(w) && !w->isHidden()) giveNames(w, dlg, labels, forms);
+}
+
+// The dialog that has had its boxes named, when `w` is in one.
+QDialog *namedDialogOf(QWidget *w)
+{
+    auto *dlg = qobject_cast<QDialog *>(w->window());
+    return dlg && dlg->property("jpControlsNamed").toBool() ? dlg : nullptr;
+}
+
+// A box shown after the dialog opened is named as it appears; a label whose text changed names its boxes again (once per change, not per paint).
+void nameLateBox(QWidget *w)
+{
+    QDialog *dlg = namedDialogOf(w);
+    if (!dlg || w->property(kNameDone).toBool()) return;
+    giveNames(w, dlg, dlg->findChildren<QLabel *>(), dlg->findChildren<QFormLayout *>());
+}
+
+void labelMayHaveChanged(QLabel *label)
+{
+    QDialog *dlg = namedDialogOf(label);
+    if (!dlg) return;
+    const QVariant seen = label->property(kLabelSeen);
+    if (seen.isValid() && seen.toString() == label->text()) return;
+    label->setProperty(kLabelSeen, label->text());
+    if (!seen.isValid()) return;
+    const QList<QLabel *> labels = dlg->findChildren<QLabel *>();
+    const QList<QFormLayout *> forms = dlg->findChildren<QFormLayout *>();
+    for (QWidget *w : dlg->findChildren<QWidget *>())
+        if (takesName(w) && !w->isHidden() && w->property(kNameDone).toBool()) giveNames(w, dlg, labels, forms);
 }
 } // namespace
 
@@ -491,9 +603,18 @@ public:
     using QObject::QObject;
     bool eventFilter(QObject *o, QEvent *e) override
     {
-        if (e->type() == QEvent::Show && o->isWidgetType()) {
-            // an icon-only button (or a box with no label) is named by its tooltip, in a dialog, a pane, or a bar of a window
-            if (auto *w = static_cast<QWidget *>(o); takesName(w) && !w->isWindow() && w->accessibleName().isEmpty() && !w->toolTip().isEmpty() && !hasUsableName(w)) w->setAccessibleName(w->toolTip());
+        if (e->type() == QEvent::Paint && o->isWidgetType()) {
+            if (auto *label = qobject_cast<QLabel *>(o)) labelMayHaveChanged(label);
+        } else if (e->type() == QEvent::Show && o->isWidgetType()) {
+            // an icon-only button is named by its tooltip, in a dialog, a pane, or a bar of a window; so is any other box outside a dialog (a dialog's own boxes are named by their labels)
+            if (auto *w = static_cast<QWidget *>(o); takesName(w) && !w->isWindow()) {
+                if (w->accessibleName().isEmpty() && !w->toolTip().isEmpty() && fitsAsName(w->toolTip(), false) && (qobject_cast<QAbstractButton *>(w) || !qobject_cast<QDialog *>(w->window())) && !hasUsableName(w)) {
+                    w->setAccessibleName(w->toolTip());
+                    w->setProperty(kFilterName, w->toolTip());
+                }
+                nameLateBox(w);
+            }
+            if (auto *label = qobject_cast<QLabel *>(o)) labelMayHaveChanged(label);
             if (auto *box = qobject_cast<QDialogButtonBox *>(o); box && !box->property("jpButtonStyle").toBool()) arrangeButtons(box);
             if (auto *dlg = qobject_cast<QDialog *>(o); dlg && !dlg->property("jpControlsNamed").toBool()) {
                 dlg->setProperty("jpControlsNamed", true);

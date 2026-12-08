@@ -57,8 +57,8 @@ inline QString badName(const QString &raw)
 
 inline QString nameOf(QWidget *w)
 {
-    // (a combo box's interface answers with its current text whatever name it was given: the name the program gave it is what counts)
-    if (qobject_cast<QComboBox *>(w) && !w->accessibleName().isEmpty()) return w->accessibleName();
+    // (a combo box's interface answers with its current text whatever name it was given: the field's name is its description, which is what counts)
+    if (qobject_cast<QComboBox *>(w)) return w->accessibleDescription();
     if (QAccessibleInterface *i = QAccessible::queryAccessibleInterface(w)) return i->text(QAccessible::Name);
     return QString();
 }
@@ -77,7 +77,8 @@ inline bool insideInternals(const QWidget *w, const QWidget *root)
 {
     for (const QWidget *a = w; a && a != root; a = a->parentWidget()) {
         if (a != w && (qobject_cast<const QAbstractSpinBox *>(a) || qobject_cast<const QComboBox *>(a) || qobject_cast<const QAbstractItemView *>(a) || qobject_cast<const QAbstractSlider *>(a) || qobject_cast<const QTabBar *>(a))) return true;
-        if (a->objectName().startsWith(QLatin1String("qt_"))) return true;
+        // (the pages of a tab widget are the program's own, under the toolkit's stack)
+        if (a->objectName().startsWith(QLatin1String("qt_")) && a->objectName() != QLatin1String("qt_tabwidget_stackedwidget")) return true;
     }
     return false;
 }
@@ -112,6 +113,15 @@ inline QString describe(const QString &app, const QString &where, const QWidget 
     return QStringLiteral("%1 / %2 / %3 / %4 / %5,%6 (%7) in %8 %9").arg(app, where, QString::fromLatin1(w->metaObject()->className()), w->objectName().isEmpty() ? QStringLiteral("-") : w->objectName()).arg(p.x()).arg(p.y()).arg(why, near, text);
 }
 
+// Why a box's name does not suit a screen reader although it is one: too long to hear on every focus, or ends in a colon; "" when it suits.
+inline QString badBoxName(const QString &raw)
+{
+    const QString name = stripped(raw);
+    if (name.size() > 60) return QStringLiteral("a name over 60 characters: ") + name;
+    if (name.endsWith(QLatin1Char(':'))) return QStringLiteral("a name that ends in a colon: ") + name;
+    return QString();
+}
+
 // The actions of a menu (and of its submenus) that a screen reader would read with no name; menus opened from the buttons of `root` are not walked here, see unnamedMenus.
 inline void menuProblems(const QString &app, const QString &where, QMenu *menu, QStringList &out, QSet<const QMenu *> &seen, int depth = 0)
 {
@@ -131,6 +141,7 @@ inline QStringList unnamedIn(const QString &app, const QString &where, QWidget *
 {
     QStringList out;
     QSet<const QMenu *> seen;
+    QSet<QString> shown;
     QList<QWidget *> all = root->findChildren<QWidget *>();
     all.prepend(root);
     for (QWidget *w : std::as_const(all)) {
@@ -145,7 +156,16 @@ inline QStringList unnamedIn(const QString &app, const QString &where, QWidget *
         if (!interactive(w) || w->isWindow()) continue;
         if (auto *line = qobject_cast<QLineEdit *>(w); line && line->isHidden()) continue;
         ++examined();
-        if (const QString why = badName(nameOf(w)); !why.isEmpty()) out << describe(app, where, w, root, why);
+        const QString name = nameOf(w);
+        if (const QString why = badName(name); !why.isEmpty()) out << describe(app, where, w, root, why);
+        else if (const QString long_ = badBoxName(name); !long_.isEmpty()) out << describe(app, where, w, root, long_);
+        // two boxes of one dialog that a person can see together and that read the same (a button or a check box is named by its own text, so two may agree)
+        else if (!qobject_cast<QAbstractButton *>(w) && w->isVisibleTo(root)) {
+            const QString key = stripped(name);
+            if (shown.contains(key)) out << QStringLiteral("%1 / %2 / SameName / %3 / %4,%5 (two boxes read \"%3\") near %6").arg(app, where, QString(key).remove(QLatin1Char('|')).remove(QLatin1String(" / ")))
+                                               .arg(w->mapTo(root, QPoint()).x()).arg(w->mapTo(root, QPoint()).y()).arg(QString::fromLatin1(w->metaObject()->className()));
+            shown.insert(key);
+        }
     }
     return out;
 }

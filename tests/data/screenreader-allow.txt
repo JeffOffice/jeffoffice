@@ -1,3 +1,1 @@
 # Controls a screen reader still meets with no name (tests/accessiblenames.h), by app|class|object name|the most that may be found. The numbers only go down.
-# JeffDeck: a plain focusable widget the size of the window, seen after some commands; not yet traced to the code that makes it.
-JeffDeck|QWidget|-|1

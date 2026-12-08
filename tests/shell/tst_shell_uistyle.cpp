@@ -8,6 +8,10 @@
 #include "../testrunner.h"
 
 #include <QCheckBox>
+#include <QComboBox>
+#include <QFormLayout>
+#include <QGroupBox>
+#include <QLineEdit>
 #include <QDialog>
 #include <QLabel>
 #include <QPushButton>
@@ -502,6 +506,111 @@ private Q_SLOTS:
         QVERIFY(la);
         QVERIFY(la->mapTo(&host, QPoint()).y() < a->mapTo(&host, QPoint()).y());
         QCOMPARE(la->buddy(), static_cast<QWidget *>(a));
+    }
+
+    // ---- screen reader names the filter gives (a dialog's boxes are named by their labels as it is shown)
+    // A combo box is read by its current text whatever it is named: its field's name is its description, whether the program named it or the label did.
+    void aComboBoxGetsItsFieldNameAsItsDescription()
+    {
+        jp::installButtonBoxStyle();
+        QDialog dlg;
+        auto *form = new QFormLayout(&dlg);
+        auto *byLabel = new QComboBox, *byProgram = new QComboBox, *described = new QComboBox;
+        for (QComboBox *c : {byLabel, byProgram, described}) c->addItems({QStringLiteral("Left"), QStringLiteral("Right")});
+        byProgram->setAccessibleName(QStringLiteral("Comparison"));
+        described->setAccessibleName(QStringLiteral("Mine"));
+        described->setAccessibleDescription(QStringLiteral("Set by the program"));
+        form->addRow(QStringLiteral("Alignment:"), byLabel);
+        form->addRow(byProgram);
+        form->addRow(QStringLiteral("Other:"), described);
+        dlg.show();
+        QTRY_VERIFY(dlg.isVisible());
+        QCOMPARE(byLabel->accessibleDescription(), QStringLiteral("Alignment"));
+        QCOMPARE(byProgram->accessibleDescription(), QStringLiteral("Comparison"));
+        QCOMPARE(described->accessibleDescription(), QStringLiteral("Set by the program"));
+    }
+
+    // A box with no name is named by its label and a name set by the program stays; a label that ends in a colon loses it for a box it is attached to; a sentence is the description.
+    void aBoxIsNamedByItsLabelAndASentenceIsItsDescription()
+    {
+        jp::installButtonBoxStyle();
+        QDialog dlg;
+        auto *form = new QFormLayout(&dlg);
+        auto *attached = new QLineEdit, *plain = new QLineEdit, *mine = new QLineEdit, *sentence = new QLineEdit, *example = new QLineEdit;
+        mine->setAccessibleName(QStringLiteral("Mine"));
+        example->setPlaceholderText(QStringLiteral("Sheet1!A1:D100, or the name of a table"));
+        auto *l1 = new QLabel(QStringLiteral("&Page number:"));
+        l1->setBuddy(attached);
+        form->addRow(l1, attached);
+        form->addRow(QStringLiteral("Where to look"), plain);
+        form->addRow(QStringLiteral("Other"), mine);
+        form->addRow(QStringLiteral("This document is the original, so choose the revised one"), sentence);
+        form->addRow(QStringLiteral("Range:"), example);
+        dlg.show();
+        QTRY_VERIFY(dlg.isVisible());
+        QCOMPARE(attached->accessibleName(), QStringLiteral("Page number"));
+        QCOMPARE(plain->accessibleName(), QStringLiteral("Where to look"));
+        QCOMPARE(mine->accessibleName(), QStringLiteral("Mine"));
+        QVERIFY(sentence->accessibleName().isEmpty());
+        QCOMPARE(sentence->accessibleDescription(), QStringLiteral("This document is the original, so choose the revised one"));
+        QCOMPARE(example->accessibleName(), QStringLiteral("Range"));
+        QCOMPARE(example->accessibleDescription(), QStringLiteral("Sheet1!A1:D100, or the name of a table"));
+    }
+
+    // A label that is the title of the group the box is in does not name it, and a box between a label and another box stands for the label.
+    void aGroupTitleAndANeighborAreNotTheName()
+    {
+        jp::installButtonBoxStyle();
+        QDialog dlg;
+        auto *outer = new QVBoxLayout(&dlg);
+        auto *group = new QGroupBox(QStringLiteral("Horizontal guides"));
+        auto *inner = new QVBoxLayout(group);
+        inner->addWidget(new QLabel(QStringLiteral("Horizontal guides")));
+        auto *list = new QLineEdit, *position = new QLineEdit;
+        inner->addWidget(list);
+        inner->addWidget(position);
+        outer->addWidget(group);
+        auto *row = new QHBoxLayout;
+        auto *a = new QLineEdit, *b = new QLineEdit;
+        row->addWidget(new QLabel(QStringLiteral("Start at")));
+        row->addWidget(a);
+        row->addWidget(b);
+        outer->addLayout(row);
+        dlg.show();
+        QTRY_VERIFY(dlg.isVisible());
+        QVERIFY2(list->accessibleName() != QStringLiteral("Horizontal guides"), "a group's title is not the name of two boxes");
+        QVERIFY2(position->accessibleName() != QStringLiteral("Horizontal guides"), "a group's title is not the name of two boxes");
+        QCOMPARE(a->accessibleName(), QStringLiteral("Start at"));
+        QVERIFY2(b->accessibleName() != QStringLiteral("Start at"), "a box farther along the row is not named by the label of the first");
+    }
+
+    // A box that is hidden when the dialog opens is named when it is shown, and a name the filter gave follows the label's text; a name the program sets is never replaced.
+    void aLateBoxAndAChangedLabelAreNamedAgain()
+    {
+        jp::installButtonBoxStyle();
+        QDialog dlg;
+        auto *form = new QFormLayout(&dlg);
+        auto *first = new QLineEdit, *second = new QLineEdit, *mine = new QLineEdit;
+        auto *l1 = new QLabel(QStringLiteral("Minimum:")), *l2 = new QLabel(QStringLiteral("Maximum:")), *l3 = new QLabel(QStringLiteral("Mine:"));
+        form->addRow(l1, first);
+        form->addRow(l2, second);
+        form->addRow(l3, mine);
+        second->hide();
+        l2->hide();
+        dlg.show();
+        QTRY_VERIFY(dlg.isVisible());
+        QCOMPARE(first->accessibleName(), QStringLiteral("Minimum"));
+        QVERIFY(second->accessibleName().isEmpty());
+        mine->setAccessibleName(QStringLiteral("Set later by the program"));
+        l1->setText(QStringLiteral("Source:"));
+        l1->repaint();
+        QTRY_COMPARE(first->accessibleName(), QStringLiteral("Source"));
+        second->show();
+        l2->show();
+        QTRY_COMPARE(second->accessibleName(), QStringLiteral("Maximum"));
+        l3->setText(QStringLiteral("Changed:"));
+        l3->repaint();
+        QCOMPARE(mine->accessibleName(), QStringLiteral("Set later by the program"));
     }
 };
 
