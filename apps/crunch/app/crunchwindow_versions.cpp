@@ -60,7 +60,9 @@ bool CrunchWindow::saveVersion(const QString &name)
     syncPanes();
     auto snapshot = std::make_shared<crunch::EditSession::Snapshot>();
     QString why;
-    if (!m_session->takeSnapshot(snapshot.get(), &why, false)) {
+    // (the tables of an .ods workbook have no parts in the file: the version, an .xlsx, makes them, so that it holds the tables)
+    const bool odsTables = m_loaded->book->foreignBook() && m_loaded->book->pivots().tableCount() > 0;
+    if (!m_session->takeSnapshot(snapshot.get(), &why, odsTables, m_path)) {
         notice(tr("Version History"), why, true);
         return false;
     }

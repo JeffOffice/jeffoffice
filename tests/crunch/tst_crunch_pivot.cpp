@@ -6,6 +6,7 @@
 #include "app/crunchwindow.h"
 #include "app/settings.h"
 #include "app/trust.h"
+#include "app/versionstore.h"
 #include "findbooks.h"
 #include "app/icons.h"
 #include "app/pivotpane.h"
@@ -824,6 +825,28 @@ private Q_SLOTS:
         e.win.w.undoStack()->undo();
         QVERIFY(e.settle());
         QVERIFY(lookOf(e, QStringLiteral("F7")).bold && lookOf(e, QStringLiteral("F7")).hasBorder());
+    }
+
+    // A version of an .ods workbook that has pivot tables keeps them: the version is an .xlsx that opens with the same tables.
+    void aVersionOfAnOdsWorkbookKeepsItsPivotTables()
+    {
+        const std::vector<OdsSale> sales = {{"East", "Pen", 30}, {"West", "Pen", 20}};
+        EditWindow e;
+        QVERIFY(e.open(odsPivotBook(sales, 8, {}, QStringLiteral("<table:data-pilot-tables>%1</table:data-pilot-tables>").arg(odsPivotTable(QStringLiteral("pv"), QStringLiteral("Data.F2:Data.G5"), QStringLiteral("Data.A1:Data.C3"), false))), QStringLiteral("p.ods")));
+        QCOMPARE(e.win.w.session()->workbook()->pivots().tableCount(), 1);
+        jp::write::VersionStore store(e.path, QStringLiteral(".xlsx"));
+        store.removeAll();
+        QSignalSpy kept(&e.win.w, &CrunchWindow::versionKept);
+        QVERIFY(e.win.w.saveVersion(QStringLiteral("v")));
+        QVERIFY(kept.count() > 0 || kept.wait(20000));
+        QVERIFY(kept.last().value(0).toBool());
+        const auto versions = e.win.w.versions();
+        QCOMPARE(versions.size(), 1);
+        EditWindow version;
+        QVERIFY(version.open(store.read(versions.first().file), QStringLiteral("version.xlsx")));
+        const int found = version.win.w.session()->workbook()->pivots().tableCount();
+        store.removeAll();
+        QCOMPARE(found, 1);
     }
 
     // The tables of a workbook are found, and a cell says which table it belongs to.
