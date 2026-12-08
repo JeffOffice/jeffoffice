@@ -462,6 +462,25 @@ QString stripped(QString t)
     return t.trimmed();
 }
 
+// Whether `w` is on a page of a stack that is not the one showing (its labels are not beside the boxes of the page that is).
+bool onPageNotShown(const QWidget *w, const QWidget *dlg)
+{
+    for (const QWidget *a = w; a && a != dlg; a = a->parentWidget())
+        if (auto *stack = qobject_cast<const QStackedWidget *>(a->parentWidget()); stack && stack->currentWidget() != a) return true;
+    return false;
+}
+
+// Whether `w` sits in `layout` or in one nested in it (the depth is the dialog's own, a few).
+bool layoutHolds(QLayout *layout, const QWidget *w, int depth = 0)
+{
+    for (int i = 0; layout && depth < 8 && i < layout->count(); ++i) {
+        QLayoutItem *it = layout->itemAt(i);
+        if (it->widget() && (it->widget() == w || it->widget()->isAncestorOf(w))) return true;
+        if (it->layout() && layoutHolds(it->layout(), w, depth + 1)) return true;
+    }
+    return false;
+}
+
 // What the labels around `w` say it is, by the rules in the comment above.
 Given namesFor(QWidget *w, QWidget *dlg, const QList<QLabel *> &labels, const QList<QFormLayout *> &forms, bool qtNamesIt)
 {
@@ -494,22 +513,34 @@ Given namesFor(QWidget *w, QWidget *dlg, const QList<QLabel *> &labels, const QL
     // the label of its row in a form (the field may sit in a row layout of its own)
     for (QFormLayout *form : forms) {
         for (int row = 0; row < form->rowCount() && g.name.isEmpty(); ++row) {
-            QWidget *field = form->itemAt(row, QFormLayout::FieldRole) ? form->itemAt(row, QFormLayout::FieldRole)->widget() : nullptr;
-            if (field && (field == w || field->isAncestorOf(w)))
-                if (auto *l = qobject_cast<QLabel *>(form->labelForField(field))) offer(labelWords(l), labelHasColon(l));
+            QLayoutItem *item = form->itemAt(row, QFormLayout::FieldRole);
+            QWidget *field = item ? item->widget() : nullptr;
+            // (a row layout of the form holds the box: the row's label names it whether or not the page has been laid out yet, which the geometry search below needs)
+            const bool inRow = (field && (field == w || field->isAncestorOf(w))) || (item && item->layout() && layoutHolds(item->layout(), w));
+            if (inRow)
+                if (auto *l = qobject_cast<QLabel *>(field ? form->labelForField(field) : form->labelForField(item->layout()))) offer(labelWords(l), labelHasColon(l));
         }
         if (!g.name.isEmpty()) break;
     }
     if (g.name.isEmpty() && !button) {
+        // (a page shown a moment ago is laid out after its Show: the places the labels are read by must be where a person sees them)
+        QList<QWidget *> chain;
+        for (QWidget *a = w->parentWidget(); a; a = a->parentWidget()) {
+            chain.prepend(a);
+            if (a == dlg) break;
+        }
+        for (QWidget *a : std::as_const(chain))
+            if (a->layout()) a->layout()->activate();
         const QRect r(w->mapTo(dlg, QPoint()), w->size());
         // (a box between a label and this box stands for the label)
         QList<QRect> others;
         for (QWidget *o : dlg->findChildren<QWidget *>())
-            if (o != w && !o->isHidden() && takesName(o) && !o->isAncestorOf(w) && !w->isAncestorOf(o) && !o->objectName().startsWith(QLatin1String("qt_"))) others << QRect(o->mapTo(dlg, QPoint()), o->size());
+            if (o != w && !o->isHidden() && !onPageNotShown(o, dlg) && takesName(o) && !o->isAncestorOf(w) && !w->isAncestorOf(o) && !o->objectName().startsWith(QLatin1String("qt_"))) others << QRect(o->mapTo(dlg, QPoint()), o->size());
         int best = 1 << 30;
         const QLabel *chosen = nullptr;
         for (const QLabel *l : labels) {
-            if ((l->buddy() && l->buddy() != w && !l->buddy()->isHidden()) || l->isHidden() || l->pixmap().isNull() == false) continue;
+            if ((l->buddy() && l->buddy() != w && !l->buddy()->isHidden()) || onPageNotShown(l, dlg) || l->isHidden() || l->pixmap().isNull() == false) continue;   // (a label on a page not turned to is not beside anything)
+
             const QString words = labelWords(l);
             if (words.isEmpty() || groupTitles.contains(words)) continue;
             const QRect lr(l->mapTo(dlg, QPoint()), l->size());

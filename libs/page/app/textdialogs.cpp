@@ -537,6 +537,7 @@ void characterSpacingDialog(QWidget *p, Editor *ed)
     auto *kern = new QCheckBox(QCoreApplication::translate("Dialogs", "Automatic pair kerning for fonts"), &dlg.d);
     kern->setChecked(!cf.hasProperty(QTextFormat::FontKerning) || cf.fontKerning());
     auto *kernFrom = points(cf.hasProperty(tp::KernAbove) ? cf.property(tp::KernAbove).toDouble() : 14.0, &dlg.d, 0, 1638);
+    kernFrom->setAccessibleName(QCoreApplication::translate("ScreenReader", "Apply pair kerning from size"));
     kernFrom->setEnabled(kern->isChecked());
     QObject::connect(kern, &QCheckBox::toggled, kernFrom, &QWidget::setEnabled);
     auto *word = points(cf.fontWordSpacing(), &dlg.d, -50, 200);

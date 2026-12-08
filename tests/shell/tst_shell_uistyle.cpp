@@ -17,6 +17,7 @@
 #include <QPushButton>
 #include <QVBoxLayout>
 #include <QBoxLayout>
+#include <QStackedWidget>
 #include <QStyle>
 #include <QStyleOptionGroupBox>
 #include <QtTest>
@@ -611,6 +612,33 @@ private Q_SLOTS:
         l3->setText(QStringLiteral("Changed:"));
         l3->repaint();
         QCOMPARE(mine->accessibleName(), QStringLiteral("Set later by the program"));
+    }
+
+    // A box in a row layout of a form is named by the row's label even when its page has not been laid out when it is shown (a page of a stack turned to, as the check of a person's own tab does).
+    void aBoxInARowLayoutIsNamedByTheRowsLabel()
+    {
+        jp::installButtonBoxStyle();
+        QDialog dlg;
+        auto *outer = new QVBoxLayout(&dlg);
+        auto *stack = new QStackedWidget(&dlg);
+        outer->addWidget(stack);
+        stack->addWidget(new QWidget);
+        auto *page = new QWidget;
+        auto *form = new QFormLayout(page);
+        auto *combo = new QComboBox, *other = new QComboBox;
+        combo->addItems({QStringLiteral("a"), QStringLiteral("b")});
+        auto *row = new QHBoxLayout;
+        row->addWidget(combo);
+        row->addWidget(other);
+        form->addRow(new QLabel(QStringLiteral("Lowest:")), row);
+        stack->addWidget(page);
+        dlg.show();
+        QTRY_VERIFY(dlg.isVisible());
+        stack->setCurrentIndex(1);
+        QTRY_VERIFY(page->isVisible());
+        QCOMPARE(combo->accessibleDescription(), QStringLiteral("Lowest"));
+        // (the second box of the row has the first between it and the label: only the row names it)
+        QCOMPARE(other->accessibleDescription(), QStringLiteral("Lowest"));
     }
 };
 

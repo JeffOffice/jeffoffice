@@ -29,6 +29,8 @@
 #include <QDir>
 #include <QDirIterator>
 #include <QElapsedTimer>
+#include <algorithm>
+#include <vector>
 #include <QGuiApplication>
 #include <QDialog>
 #include <QFile>
@@ -2067,8 +2069,15 @@ QStringList checkAccessibleNames(Adapter &app, int *total, int cap)
 {
     QStringList found;
     QSet<QString> seenLines;
+    QSet<QString> looked;
+    int skipped = 0;
+    qint64 activeMs = 0, walkMs = 0, setupMs = 0, runMs = 0;   // (where the time goes: walking controls, getting each command's window ready, opening the command's windows)
+    QElapsedTimer clock, phase;
     int repeats = 0;   // (the same widget seen again after a later command: one line, counted here)
-    // (as each app's main() does: the dialogs name their fields from their labels as they are shown)
+    // (as each app's main() does: the program's style sheet, and the dialogs naming their fields from their labels as they are shown; the look a person has, and put back after)
+    LookGuard guard;
+    QApplication::setStyle(QStyleFactory::create(QStringLiteral("Fusion")));
+    jp::applyUiTheme(1);
     jp::installUiPolish();
     Watch watch;
     std::unique_ptr<jp::AppWindow> w;
@@ -2093,7 +2102,16 @@ QStringList checkAccessibleNames(Adapter &app, int *total, int cap)
             return;
         }
         const QString title = QString::fromLatin1(shown->metaObject()->className()) + (shown->objectName().isEmpty() ? QString() : QLatin1Char(' ') + shown->objectName()) + QLatin1String(" \"") + shown->windowTitle() + QLatin1Char('"');
+        // (a window of the same class, name, title, and number of controls that an earlier command opened is the same window: it was looked at then)
+        const QString key = title + QLatin1Char('|') + QString::number(shown->findChildren<QWidget *>().size());
+        if (looked.contains(key)) {
+            ++skipped;
+            return;
+        }
+        looked.insert(key);
+        clock.start();
         note(a11y::unnamedIn(app.name, QStringLiteral("dialog ") + title, shown));
+        walkMs += clock.elapsed();
     };
     auto auditRibbon = [&] {
         jp::Ribbon *r = w->ribbon();
@@ -2108,6 +2126,8 @@ QStringList checkAccessibleNames(Adapter &app, int *total, int cap)
                         if (const QString why = a11y::badName(a11y::nameOf(b)); !why.isEmpty()) note({a11y::describe(app.name, QStringLiteral("ribbon tab %1 folded group").arg(r->tabName(i)), b, page, why)});
             }
     };
+    std::vector<int> order{-1};   // (the window as launched, then the places a person can be in)
+    for (int k = 0; k < int(app.contexts.size()); ++k) order.push_back(k);
     QStringList ids;
     w = pool.take();
     if (!w) return {app.name + QLatin1String(": no window")};
@@ -2123,7 +2143,10 @@ QStringList checkAccessibleNames(Adapter &app, int *total, int cap)
         if (qEnvironmentVariableIsSet("JP_TEST_TRACE")) std::fprintf(stderr, "names: command %s\n", qPrintable(id));
         bool tried = false;
         // The window as launched, then each place a person can be in, until the command is there to run.
-        for (int k = -1; k < int(app.contexts.size()) && !tried; ++k) {
+        // (the places that made an earlier command ready are tried first: neighbors in the ribbon need the same place, and each try makes a window ready again)
+        for (size_t at = 0; at < order.size() && !tried; ++at) {
+            const int k = order[at];
+            phase.start();
             if (!w || !w->isVisible()) {
                 w.reset();
                 drain();
@@ -2146,10 +2169,14 @@ QStringList checkAccessibleNames(Adapter &app, int *total, int cap)
             if (k >= 0) app.contexts[k].enter(w.get(), false);
             app.settle(w.get());
             if (!a->isEnabled()) continue;
+            setupMs += phase.restart();
             tried = true;
+            if (at > 1) std::rotate(order.begin() + 1, order.begin() + at, order.begin() + at + 1);
             current = id;
+            phase.restart();
             w->raise();
             activate(w.get());
+            activeMs += phase.restart();
             drain();
             watch.begin();
             a->trigger();
@@ -2164,11 +2191,12 @@ QStringList checkAccessibleNames(Adapter &app, int *total, int cap)
                 for (QWidget *picker : w->findChildren<QWidget *>(QStringLiteral("eyedropperOverlay"))) QTest::keyClick(picker, Qt::Key_Escape);
             drain();
             watch.closeNewWindows(QApplication::topLevelWidgets());
+            runMs += phase.elapsed();
         }
     }
     w.reset();
     drain();
-    qInfo("screen reader names: %d controls looked at, %d lines repeated", a11y::examined(), repeats);
+    qInfo("screen reader names: %d controls looked at, %d lines repeated, %d windows not looked at again; ms: %lld getting ready, %lld running commands (%lld of them walking controls); %lld making the window active", a11y::examined(), repeats, skipped, setupMs, runMs, walkMs, activeMs);
     // The controls still to be named, from the file a person lowers as they are fixed: `app|class|object name|most that may be found` (a count that only goes down).
     QHash<QString, int> allowed;
     {

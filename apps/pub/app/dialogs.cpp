@@ -726,6 +726,10 @@ void formatObjectDialog(QWidget *p, Editor *ed, int tab)
     auto *cOn = new QCheckBox(QCoreApplication::translate("Dialogs", "Include \"Continued on page…\""), tb);
     auto *cFrom = new QCheckBox(QCoreApplication::translate("Dialogs", "Include \"Continued from page…\""), tb);
     const bool isText = it->type() == ItemType::Text, isShape = it->type() == ItemType::Shape;
+    // (a shape's page has no row for these three, yet they are made on it and shown: they are named as the rows of a text box's page are)
+    fit->setAccessibleName(jp::fieldName(QCoreApplication::translate("Dialogs", "Text fitting")));
+    cols->setAccessibleName(jp::fieldName(QCoreApplication::translate("Dialogs", "Columns")));
+    gap->setAccessibleName(jp::fieldName(QCoreApplication::translate("Dialogs", "Column spacing")));
     if (auto *t = dynamic_cast<TextItem *>(it)) {
         ins = t->insets; columns = t->columns; colGap = t->columnGap; valign = t->valign; autofit = int(t->autofit); contOn = t->continuedOn; contFrom = t->continuedFrom;
     } else if (auto *s = dynamic_cast<ShapeItem *>(it)) {
