@@ -1980,6 +1980,7 @@ private Q_SLOTS:
     void theFontBoxOpenedOnPickedNumbersShowsAndChangesTheirFont();
     void theSelectNumbersCommandPicksTheNumbersOfTheItemTheCaretIsInWithNoMouse();
     void theNumbersOfAListInATableCellCanBePickedAndFormattedLikeThoseOutsideATable();
+    void thePickedNumbersAreSaidToAScreenReaderAndTheRealKeyAltShiftNPicksThem();
     void picturesOfPickedAndFormattedNumbers();
 
 public:

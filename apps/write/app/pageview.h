@@ -605,6 +605,7 @@ protected:
     bool m_readOnly = false;
     int m_searchBlocks = 0;
     int m_numberCaret = -1;   // where the caret was put when the numbers were picked (a move of it lets them go)
+    QString m_descriptionBeforePick;   // (the view's accessible description while the numbers are picked: it says so, and this is given back)
     bool m_formsOnly = false;
     struct FormTyped {
         int kind = -1, caret = -1, undo = 0, revision = 0;   // the key typed in the field last (0: a letter), where the caret was left, and the story's history and revision then

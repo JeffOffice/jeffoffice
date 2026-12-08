@@ -6,6 +6,9 @@
 
 #include "app/theme.h"
 
+#include "app/keymap.h"
+
+#include <QAccessible>
 #include <QClipboard>
 #include <QDoubleSpinBox>
 #include <QGuiApplication>
@@ -58,6 +61,18 @@ QVector<QTextCharFormat> textLooks(WriteWindow &w)
         for (auto it = b.begin(); !it.atEnd(); ++it) out << it.fragment().charFormat();
     return out;
 }
+
+// Counts the announcements an accessibility client would get (the update handler sees every event, whether or not a client is there).
+struct Told {
+    static inline QStringList words;
+    static void see(QAccessibleEvent *event)
+    {
+        if (event->type() == QAccessible::Announcement) words << static_cast<QAccessibleAnnouncementEvent *>(event)->message();
+    }
+    Told() { words.clear(); previous = QAccessible::installUpdateHandler(&see); }
+    ~Told() { QAccessible::installUpdateHandler(previous); }
+    QAccessible::UpdateHandler previous = nullptr;
+};
 
 } // namespace
 
@@ -585,6 +600,37 @@ void WriteTests::theNumbersOfAListInATableCellCanBePickedAndFormattedLikeThoseOu
     QVERIFY(view->numberRect(items[2], &r));
     QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier, r.center() + QPoint(60, 0));
     QVERIFY(!view->numbersPicked());
+}
+
+// Picking the numbers is said to a screen reader (an announcement, and the view's description while they are picked), and the real key Alt+Shift+N picks them; no other command of the window has that key.
+void WriteTests::thePickedNumbersAreSaidToAScreenReaderAndTheRealKeyAltShiftNPicksThem()
+{
+    auto w = numWindow();
+    PageView *view = w->view();
+    const QKeySequence key(Qt::ALT | Qt::SHIFT | Qt::Key_N);
+    KeyMap map(w.get(), false);
+    QCOMPARE(map.owner(key), QStringLiteral("list.selectNumbers"));
+    selectRange(*w, paragraph(*w, 1).position() + 1, paragraph(*w, 1).position() + 1);
+    w->refreshNow();
+    QTRY_VERIFY(w->act(QStringLiteral("list.selectNumbers"))->isEnabled());
+    const Told told;
+    const QString usual = view->accessibleDescription();
+    QVERIFY(!usual.isEmpty());
+    QVERIFY(QTest::qWaitForWindowActive(w.get()));
+    QTest::keyClick(view, Qt::Key_N, Qt::AltModifier | Qt::ShiftModifier);
+    QVERIFY(view->numbersPicked());
+    QCOMPARE(Told::words.size(), 1);
+    QVERIFY(Told::words.first().contains(QStringLiteral("numbers")) && Told::words.first().contains(QStringLiteral("selected")));
+    QCOMPARE(view->accessibleDescription(), Told::words.first());
+    QTest::keyClick(view, Qt::Key_Escape);
+    QVERIFY(!view->numbersPicked());
+    QCOMPARE(view->accessibleDescription(), usual);
+    // A click on a number says it as well.
+    QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier, markerPoint(*w, 2));
+    QCOMPARE(Told::words.size(), 2);
+    QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier, markerPoint(*w, 3) + QPoint(80, 0));
+    QVERIFY(!view->numbersPicked());
+    QCOMPARE(view->accessibleDescription(), usual);
 }
 
 // With JO_SHOT_DIR set: the list with its numbers picked, and then bold, larger, and colored (for the person looking at the round's work); skipped otherwise.

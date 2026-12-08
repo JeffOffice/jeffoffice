@@ -1,4 +1,5 @@
 #include "app/pageview.h"
+#include <QAccessible>
 #include "flow/borderpaint.h"
 #include "core/items.h"
 
@@ -1511,6 +1512,7 @@ void PageView::releaseNumbers()
 {
     if (!m_doc || m_doc->numberSelection().numId <= 0) return;
     m_doc->clearNumberSelection();
+    setAccessibleDescription(m_descriptionBeforePick);
     viewport()->update();
     Q_EMIT caretChanged();
 }
@@ -1525,7 +1527,13 @@ bool PageView::pickNumbers(int position)
     m_numberCaret = m_cursor.position();
     m_doc->selectNumbers(bf.intProperty(write::prop::NumId), std::clamp(bf.intProperty(write::prop::NumLevel), 0, 8));
     caretMoved();
-    Q_EMIT notice(tr("The numbers of this list level are selected. Choose a font, size, style, or color to change them. Press Escape to go back to the text."));
+    const QString said = tr("The numbers of this list level are selected. Choose a font, size, style, or color to change them. Press Escape to go back to the text.");
+    Q_EMIT notice(said);
+    // A screen reader is told the same, and the view's description says it for as long as they are picked.
+    if (m_doc->numberSelection().numId > 0 && accessibleDescription() != said) m_descriptionBeforePick = accessibleDescription();
+    setAccessibleDescription(said);
+    QAccessibleAnnouncementEvent event(this, said);
+    QAccessible::updateAccessibility(&event);
     return true;
 }
 
@@ -1659,7 +1667,10 @@ void PageView::ensureCaretVisible()
 
 void PageView::caretMoved(bool keepWanted)
 {
-    if (m_doc && m_doc->numberSelection().numId > 0 && (m_cursor.hasSelection() || m_cursor.position() != m_numberCaret || m_cursor.document() != m_doc->story())) m_doc->clearNumberSelection();
+    if (m_doc && m_doc->numberSelection().numId > 0 && (m_cursor.hasSelection() || m_cursor.position() != m_numberCaret || m_cursor.document() != m_doc->story())) {
+        m_doc->clearNumberSelection();
+        setAccessibleDescription(m_descriptionBeforePick);
+    }
     if (!m_formEntry.isNull()) finishFormEntry();
     // (The endnotes the pages set are not the person's: no caret or selection reaches them. A caret that has gone on past those at the end of a section is at the start of the next
     // section's text, one that has gone back at the end of the last section's, and a click in them is at the nearer place.)
