@@ -39,6 +39,7 @@ struct OdsMasterPage {
     QString layout;
     QString text[6];
     bool shown[6] = {false, false, false, false, false, false};
+    bool formatted = false;   // a header or footer of it had fonts, sizes, colors, a picture, or a field the model has no word for
 };
 
 // A condition of a filter (table:filter-condition), and where it is in the filter's and/or tree.
@@ -77,7 +78,7 @@ struct OdsPageDefs {
     QHash<QString, QString> masterOfTableStyle;   // a table style's name -> the master page it names
     std::vector<OdsDbRange> dbRanges;
     qint64 pageStylesOver = 0, dbRangesOver = 0;   // past the limits: left out
-    bool formattedHeaders = false;                   // a header or footer had fonts, sizes, colors, or a picture
+    bool formattedHeaders = false;                   // a master page a sheet uses had more in its headers or footers than the model keeps
 };
 
 // Reads the elements that matter, as the parser of the document meets them. Not a parser by itself: the document's parser gives it each start, end, and run of text.

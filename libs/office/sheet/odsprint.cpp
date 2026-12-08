@@ -151,13 +151,13 @@ void OdsPageReader::start(QStringView ns, QStringView name, const QXmlStreamAttr
                     else if (display == QLatin1String("full")) r += QLatin1String("&Z&F");
                     else r += QLatin1String("&F");
                 } else {
-                    m_defs.formattedHeaders = true;   // (a field this program has no word for: the words it works out are not kept)
+                    m_master.formatted = true;   // (a field this program has no word for: the words it works out are not kept)
                 }
             } else if (name == QLatin1String("p") || name == QLatin1String("h")) {
                 if (m_lines[m_region]++ > 0 && m_lines[m_region] <= kMaxHeaderFooterLines) m_regions[m_region] += QLatin1Char('\n');
                 m_inParagraph = true;
             } else if (name == QLatin1String("span") && !at(a, NS_TEXT, "style-name").isEmpty()) {
-                m_defs.formattedHeaders = true;
+                m_master.formatted = true;
             } else if (m_inParagraph && m_fieldDepth == 0 && name == QLatin1String("s")) {
                 bool ok = false;
                 const int n = a.value(NS_TEXT, QLatin1String("c")).toInt(&ok);
@@ -168,7 +168,7 @@ void OdsPageReader::start(QStringView ns, QStringView name, const QXmlStreamAttr
                 m_regions[m_region] += QLatin1Char('\n');
             }
         } else if (ns == NS_DRAW) {
-            m_defs.formattedHeaders = true;   // (a picture or a shape)
+            m_master.formatted = true;   // (a picture or a shape)
         }
         return;
     }

@@ -1287,6 +1287,7 @@ std::shared_ptr<const OdsBook> OdsBook::open(const QByteArray &file, bool flat, 
             if (masterName.isEmpty() || !defs.masters.contains(masterName)) masterName = QStringLiteral("Default");   // (a sheet that names none has the page style called Default)
             const auto master = defs.masters.constFind(masterName);
             if (master != defs.masters.cend()) m.pages[i] = odsPageSetupOf(defs.layouts.value(master->layout), *master);
+            if (master != defs.masters.cend() && master->formatted) m.found.pages.formattedHeaders = true;   // (only the page styles the sheets use are told: a file has others for programs' own uses)
             m.pages[i].printArea = odsPrintRanges(t.printRanges, t.name, &m.printLeft);
         }
         for (const OdsDbRange &db : defs.dbRanges) {
