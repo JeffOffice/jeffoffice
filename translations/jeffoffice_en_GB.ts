@@ -500,6 +500,21 @@ Download it from %2 now? (%3, once.)</translation>
     </message>
 </context>
 <context>
+    <name>ScreenReader</name>
+    <message>
+        <source>Color picker</source>
+        <translation>Colour picker</translation>
+    </message>
+    <message>
+        <source>Click the color you want, or press Escape to cancel.</source>
+        <translation>Click the colour you want, or press Escape to cancel.</translation>
+    </message>
+    <message>
+        <source>%1 color</source>
+        <translation>%1 colour</translation>
+    </message>
+</context>
+<context>
     <name>Sheet</name>
     <message>
         <source>tab colors</source>

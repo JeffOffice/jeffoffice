@@ -15,7 +15,7 @@
 <context>
     <name>Dialogs</name>
     <message numerus="yes">
-        <location filename="../apps/pub/app/dialogs.cpp" line="+2033"/>
+        <location filename="../apps/pub/app/dialogs.cpp" line="+2054"/>
         <source>Added %n page(s) for the rest of the text.</source>
         <translation>
             <numerusform>Added %n page for the rest of the text.</numerusform>
@@ -653,7 +653,7 @@
         <location filename="../apps/write/app/pageview_pictures.cpp" line="+1244"/>
         <location line="+32"/>
         <location filename="../apps/write/core/pictureops.cpp" line="+6214"/>
-        <location filename="../apps/write/core/writedoc.cpp" line="+447"/>
+        <location filename="../apps/write/core/writedoc.cpp" line="+465"/>
         <source>%n chart(s) could not keep their workbook, so only the numbers the chart shows are kept.</source>
         <translation>
             <numerusform>%n chart could not keep its workbook, so only the numbers the chart shows are kept.</numerusform>
@@ -735,7 +735,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location line="+1087"/>
+        <location line="+1089"/>
         <source>Saved %n drawing(s).</source>
         <translation>
             <numerusform>Saved %n drawing.</numerusform>
@@ -883,7 +883,7 @@
 <context>
     <name>jp::WriteFindPane</name>
     <message numerus="yes">
-        <location filename="../apps/write/app/writefindpane.cpp" line="+2028"/>
+        <location filename="../apps/write/app/writefindpane.cpp" line="+2029"/>
         <source>%n match is in content that can&apos;t be changed.</source>
         <translation>
             <numerusform>%n match is in content that can&apos;t be changed.</numerusform>
@@ -1296,7 +1296,7 @@
 <context>
     <name>jp::write::HomeDialogs</name>
     <message numerus="yes">
-        <location filename="../apps/write/app/homedialogs.cpp" line="+542"/>
+        <location filename="../apps/write/app/homedialogs.cpp" line="+549"/>
         <source>%n problem(s) found. Click one to go to it.</source>
         <translation>
             <numerusform>%n problem found. Click it to go to it.</numerusform>
@@ -1307,7 +1307,7 @@
 <context>
     <name>jp::write::SpellPane</name>
     <message numerus="yes">
-        <location filename="../apps/write/app/spellpane.cpp" line="+699"/>
+        <location filename="../apps/write/app/spellpane.cpp" line="+709"/>
         <source>%n word changed.</source>
         <translation>
             <numerusform>%n word changed.</numerusform>

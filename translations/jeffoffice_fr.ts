@@ -1125,12 +1125,12 @@
     </message>
     <message>
         <location line="+4"/>
-        <location line="+109"/>
+        <location line="+110"/>
         <source>ISBN</source>
         <translation>ISBN</translation>
     </message>
     <message>
-        <location line="-106"/>
+        <location line="-107"/>
         <source>Add-on</source>
         <translation>Code complémentaire</translation>
     </message>
@@ -1160,7 +1160,7 @@
         <translation type="unfinished">Aucun prix conseillé (90000)</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+7"/>
         <source>US dollars</source>
         <translation type="unfinished">Dollars américains</translation>
     </message>
@@ -3369,7 +3369,7 @@ Article de dernière page	4</translation>
         <translation>Étiquettes</translation>
     </message>
     <message>
-        <location filename="../libs/page/app/textdialogs.cpp" line="+408"/>
+        <location filename="../libs/page/app/textdialogs.cpp" line="+411"/>
         <location filename="../apps/pub/app/dialogs.cpp" line="+3"/>
         <source>Custom</source>
         <translation type="unfinished">Personnalisé</translation>
@@ -3385,7 +3385,7 @@ Article de dernière page	4</translation>
         <translation type="unfinished">Paysage</translation>
     </message>
     <message>
-        <location filename="../libs/page/app/textdialogs.cpp" line="+449"/>
+        <location filename="../libs/page/app/textdialogs.cpp" line="+458"/>
         <location filename="../apps/pub/app/dialogs.cpp" line="+27"/>
         <source>Page</source>
         <translation>Page</translation>
@@ -3425,40 +3425,41 @@ Article de dernière page	4</translation>
     <message>
         <location line="-35"/>
         <location line="+51"/>
-        <location line="+33"/>
+        <location line="+34"/>
         <source>Page Size</source>
         <translation type="unfinished">Taille de la page</translation>
     </message>
     <message>
-        <location line="-27"/>
+        <location line="-28"/>
+        <location line="+2"/>
         <source>Custom Page Sizes</source>
         <translation type="unfinished">Tailles de page personnalisées</translation>
     </message>
     <message>
-        <location line="+5"/>
+        <location line="+4"/>
         <source>%1 (%2 × %3)</source>
         <translation type="unfinished">%1 (%2 × %3)</translation>
     </message>
     <message>
         <location line="+5"/>
-        <location line="+590"/>
+        <location line="+609"/>
         <source>New…</source>
         <translation type="unfinished">Nouveau…</translation>
     </message>
     <message>
-        <location line="-590"/>
+        <location line="-609"/>
         <source>Edit…</source>
         <translation type="unfinished">Modifier…</translation>
     </message>
     <message>
-        <location filename="../libs/page/app/textdialogs.cpp" line="-607"/>
+        <location filename="../libs/page/app/textdialogs.cpp" line="-617"/>
         <location filename="../apps/pub/app/dialogs.cpp" line="+1"/>
-        <location line="+590"/>
+        <location line="+609"/>
         <source>Delete</source>
         <translation type="unfinished">Supprimer</translation>
     </message>
     <message>
-        <location filename="../apps/pub/app/dialogs.cpp" line="-590"/>
+        <location filename="../apps/pub/app/dialogs.cpp" line="-609"/>
         <source>Use This Size</source>
         <translation type="unfinished">Utiliser cette taille</translation>
     </message>
@@ -3490,13 +3491,13 @@ Article de dernière page	4</translation>
     </message>
     <message>
         <location filename="../apps/pub/app/dialogs.cpp" line="+29"/>
-        <location line="+90"/>
+        <location line="+97"/>
         <source>Ruler Guides</source>
         <translation type="unfinished">Repères de règle</translation>
     </message>
     <message>
         <location filename="../libs/page/app/textdialogs.cpp" line="-1"/>
-        <location filename="../apps/pub/app/dialogs.cpp" line="-68"/>
+        <location filename="../apps/pub/app/dialogs.cpp" line="-71"/>
         <location filename="../apps/pub/main.cpp" line="+177"/>
         <source>Add</source>
         <translation type="unfinished">Ajouter</translation>
@@ -3508,13 +3509,13 @@ Article de dernière page	4</translation>
     </message>
     <message>
         <location line="+8"/>
-        <location line="+89"/>
-        <location line="+1166"/>
+        <location line="+92"/>
+        <location line="+1179"/>
         <source>Remove</source>
         <translation type="unfinished">Supprimer</translation>
     </message>
     <message>
-        <location line="-1255"/>
+        <location line="-1271"/>
         <source>Remove All</source>
         <translation type="unfinished">Supprimer tout</translation>
     </message>
@@ -3529,7 +3530,7 @@ Article de dernière page	4</translation>
         <translation type="unfinished">Ajouter une série</translation>
     </message>
     <message>
-        <location line="+43"/>
+        <location line="+46"/>
         <source>Horizontal Guides</source>
         <translation type="unfinished">Repères horizontaux</translation>
     </message>
@@ -3549,7 +3550,7 @@ Article de dernière page	4</translation>
         <translation type="unfinished">Mesuré à partir de la gauche de la page</translation>
     </message>
     <message>
-        <location filename="../libs/page/app/textdialogs.cpp" line="-234"/>
+        <location filename="../libs/page/app/textdialogs.cpp" line="-236"/>
         <location line="+50"/>
         <location line="+15"/>
         <location line="+53"/>
@@ -3557,33 +3558,33 @@ Article de dernière page	4</translation>
         <location line="+1"/>
         <location line="+1"/>
         <location line="+1"/>
-        <location line="+453"/>
-        <location line="+599"/>
+        <location line="+463"/>
+        <location line="+603"/>
         <location filename="../apps/pub/app/dialogs.cpp" line="+29"/>
         <source>Font</source>
         <translation>Police</translation>
     </message>
     <message>
-        <location line="-1183"/>
+        <location line="-1197"/>
         <source>Regular</source>
         <translation type="unfinished">Normal</translation>
     </message>
     <message>
         <location line="+0"/>
-        <location line="+1181"/>
-        <location filename="../apps/pub/app/dialogs.cpp" line="+744"/>
+        <location line="+1195"/>
+        <location filename="../apps/pub/app/dialogs.cpp" line="+756"/>
         <source>Italic</source>
         <translation type="unfinished">Italique</translation>
     </message>
     <message>
-        <location line="-1181"/>
-        <location line="+1179"/>
+        <location line="-1195"/>
+        <location line="+1193"/>
         <location filename="../apps/pub/app/dialogs.cpp" line="+0"/>
         <source>Bold</source>
         <translation type="unfinished">Gras</translation>
     </message>
     <message>
-        <location line="-1179"/>
+        <location line="-1193"/>
         <source>Bold Italic</source>
         <translation type="unfinished">Gras italique</translation>
     </message>
@@ -3597,7 +3598,7 @@ Article de dernière page	4</translation>
     <message>
         <location line="+1"/>
         <location line="+146"/>
-        <location filename="../apps/pub/app/dialogs.cpp" line="-651"/>
+        <location filename="../apps/pub/app/dialogs.cpp" line="-663"/>
         <source>Single</source>
         <translation type="unfinished">Simple</translation>
     </message>
@@ -3628,7 +3629,7 @@ Article de dernière page	4</translation>
         <translation type="unfinished">Onde</translation>
     </message>
     <message>
-        <location filename="../apps/pub/app/dialogs.cpp" line="+718"/>
+        <location filename="../apps/pub/app/dialogs.cpp" line="+731"/>
         <source>Font:</source>
         <translation type="unfinished">Police :</translation>
     </message>
@@ -3674,7 +3675,7 @@ Article de dernière page	4</translation>
     </message>
     <message>
         <location line="+0"/>
-        <location filename="../apps/pub/app/dialogs.cpp" line="-178"/>
+        <location filename="../apps/pub/app/dialogs.cpp" line="-179"/>
         <location line="+2"/>
         <location line="+20"/>
         <source>Shadow</source>
@@ -3702,7 +3703,7 @@ Article de dernière page	4</translation>
     </message>
     <message>
         <location line="+55"/>
-        <location line="+152"/>
+        <location line="+154"/>
         <location line="+5"/>
         <source>Paragraph</source>
         <translation type="unfinished">Paragraphe</translation>
@@ -3710,33 +3711,33 @@ Article de dernière page	4</translation>
     <message>
         <location filename="../libs/page/app/guidesdialog.cpp" line="+7"/>
         <location line="+4"/>
-        <location filename="../libs/page/app/textdialogs.cpp" line="-151"/>
-        <location line="+69"/>
-        <location filename="../apps/pub/app/dialogs.cpp" line="-939"/>
-        <location line="+1024"/>
+        <location filename="../libs/page/app/textdialogs.cpp" line="-153"/>
+        <location line="+71"/>
+        <location filename="../apps/pub/app/dialogs.cpp" line="-959"/>
+        <location line="+1045"/>
         <source>Left</source>
         <translation>Gauche</translation>
     </message>
     <message>
-        <location filename="../libs/page/app/textdialogs.cpp" line="-69"/>
-        <location line="+69"/>
-        <location filename="../apps/pub/app/dialogs.cpp" line="-625"/>
-        <location line="+625"/>
+        <location filename="../libs/page/app/textdialogs.cpp" line="-71"/>
+        <location line="+71"/>
+        <location filename="../apps/pub/app/dialogs.cpp" line="-636"/>
+        <location line="+636"/>
         <source>Center</source>
         <translation type="unfinished">Centré</translation>
     </message>
     <message>
         <location filename="../libs/page/app/guidesdialog.cpp" line="-3"/>
         <location line="+4"/>
-        <location filename="../libs/page/app/textdialogs.cpp" line="-69"/>
-        <location line="+69"/>
-        <location filename="../apps/pub/app/dialogs.cpp" line="-1023"/>
-        <location line="+1023"/>
+        <location filename="../libs/page/app/textdialogs.cpp" line="-71"/>
+        <location line="+71"/>
+        <location filename="../apps/pub/app/dialogs.cpp" line="-1044"/>
+        <location line="+1044"/>
         <source>Right</source>
         <translation>Droite</translation>
     </message>
     <message>
-        <location filename="../libs/page/app/textdialogs.cpp" line="-69"/>
+        <location filename="../libs/page/app/textdialogs.cpp" line="-71"/>
         <source>Justified</source>
         <translation type="unfinished">Justifié</translation>
     </message>
@@ -3761,13 +3762,13 @@ Article de dernière page	4</translation>
         <translation type="unfinished">Au moins (pt)</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+10"/>
         <source>Align text to baseline guides</source>
         <translation type="unfinished">Aligner le texte sur les repères de ligne de base</translation>
     </message>
     <message>
         <location line="+3"/>
-        <location filename="../apps/pub/app/dialogs.cpp" line="-710"/>
+        <location filename="../apps/pub/app/dialogs.cpp" line="-723"/>
         <source>Left to right</source>
         <translation type="unfinished">De gauche à droite</translation>
     </message>
@@ -3777,7 +3778,7 @@ Article de dernière page	4</translation>
         <translation type="unfinished">De droite à gauche</translation>
     </message>
     <message>
-        <location filename="../apps/pub/app/dialogs.cpp" line="+788"/>
+        <location filename="../apps/pub/app/dialogs.cpp" line="+801"/>
         <source>Alignment:</source>
         <translation type="unfinished">Alignement :</translation>
     </message>
@@ -3827,20 +3828,21 @@ Article de dernière page	4</translation>
         <translation type="unfinished">Enchaînements</translation>
     </message>
     <message>
-        <location line="+5"/>
-        <location filename="../apps/pub/app/dialogs.cpp" line="-924"/>
-        <location line="+1111"/>
+        <location line="+6"/>
+        <location filename="../apps/pub/app/dialogs.cpp" line="-943"/>
+        <location line="+3"/>
+        <location line="+1127"/>
         <source>Position</source>
         <translation>Position</translation>
     </message>
     <message>
-        <location line="-33"/>
-        <location line="+33"/>
+        <location line="-34"/>
+        <location line="+34"/>
         <source>Alignment</source>
         <translation>Alignement</translation>
     </message>
     <message>
-        <location line="-187"/>
+        <location line="-189"/>
         <source>Long dash</source>
         <translation type="unfinished">Tiret long</translation>
     </message>
@@ -3856,16 +3858,18 @@ Article de dernière page	4</translation>
     </message>
     <message>
         <location line="+2"/>
-        <location filename="../apps/pub/app/dialogs.cpp" line="-1018"/>
-        <location line="+261"/>
-        <location line="+394"/>
-        <location line="+540"/>
+        <location filename="../apps/pub/app/dialogs.cpp" line="-1031"/>
+        <location line="+272"/>
+        <location line="+395"/>
+        <location line="+90"/>
+        <location line="+451"/>
         <source>Color</source>
         <translation>Couleur</translation>
     </message>
     <message>
-        <location line="+125"/>
-        <location filename="../apps/pub/app/dialogs.cpp" line="-1152"/>
+        <location line="+126"/>
+        <location filename="../apps/pub/app/dialogs.cpp" line="-1165"/>
+        <location filename="../apps/write/app/writefindpane.cpp" line="+259"/>
         <source>Direction</source>
         <translation>Direction</translation>
     </message>
@@ -3896,12 +3900,12 @@ Article de dernière page	4</translation>
     </message>
     <message>
         <location line="+4"/>
-        <location filename="../apps/pub/app/dialogs.cpp" line="+1277"/>
+        <location filename="../apps/pub/app/dialogs.cpp" line="+1290"/>
         <source>Line spacing</source>
         <translation>Interligne</translation>
     </message>
     <message>
-        <location line="+23"/>
+        <location line="+24"/>
         <source>Leader</source>
         <translation>Points de suite</translation>
     </message>
@@ -3912,15 +3916,15 @@ Article de dernière page	4</translation>
     </message>
     <message>
         <location line="+4"/>
-        <location line="+244"/>
-        <location filename="../apps/pub/app/dialogs.cpp" line="-1234"/>
-        <location line="+57"/>
-        <location line="+108"/>
+        <location line="+251"/>
+        <location filename="../apps/pub/app/dialogs.cpp" line="-1247"/>
+        <location line="+59"/>
+        <location line="+117"/>
         <source>None</source>
         <translation type="unfinished">Aucun</translation>
     </message>
     <message>
-        <location line="-244"/>
+        <location line="-251"/>
         <source>Dot</source>
         <translation type="unfinished">Point</translation>
     </message>
@@ -3945,7 +3949,8 @@ Article de dernière page	4</translation>
         <translation type="unfinished">Effacer tout</translation>
     </message>
     <message>
-        <location line="+19"/>
+        <location line="-22"/>
+        <location line="+41"/>
         <source>Tabs</source>
         <translation type="unfinished">Tabulations</translation>
     </message>
@@ -3955,7 +3960,7 @@ Article de dernière page	4</translation>
         <translation type="unfinished">Puces et numérotation</translation>
     </message>
     <message>
-        <location line="+17"/>
+        <location line="+18"/>
         <source>Character…</source>
         <translation type="unfinished">Caractère…</translation>
     </message>
@@ -3975,7 +3980,7 @@ Article de dernière page	4</translation>
         <translation type="unfinished">Puces</translation>
     </message>
     <message>
-        <location line="-326"/>
+        <location line="-329"/>
         <source>Thick</source>
         <translation type="unfinished">Épais</translation>
     </message>
@@ -3995,7 +4000,7 @@ Article de dernière page	4</translation>
         <translation type="unfinished">Double vague</translation>
     </message>
     <message>
-        <location line="+219"/>
+        <location line="+221"/>
         <location line="+2"/>
         <source>Default tab stops</source>
         <translation>Taquets de tabulation par défaut</translation>
@@ -4006,12 +4011,12 @@ Article de dernière page	4</translation>
         <translation type="unfinished">Taquets de tabulation par défaut</translation>
     </message>
     <message>
-        <location line="+55"/>
+        <location line="+56"/>
         <source>Numbering</source>
         <translation>Numérotation</translation>
     </message>
     <message>
-        <location filename="../apps/pub/app/dialogs.cpp" line="-271"/>
+        <location filename="../apps/pub/app/dialogs.cpp" line="-282"/>
         <location line="+35"/>
         <location line="+7"/>
         <source>Drop Cap</source>
@@ -4059,18 +4064,18 @@ Article de dernière page	4</translation>
     </message>
     <message>
         <location filename="../libs/page/app/textdialogs.cpp" line="+20"/>
-        <location line="+76"/>
+        <location line="+82"/>
         <source>Character Spacing</source>
         <translation type="unfinished">Espacement des caractères</translation>
     </message>
     <message>
-        <location line="-68"/>
+        <location line="-74"/>
         <source>Very tight</source>
         <translation type="unfinished">Très rapproché</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location filename="../apps/pub/app/dialogs.cpp" line="+94"/>
+        <location filename="../apps/pub/app/dialogs.cpp" line="+96"/>
         <source>Tight</source>
         <translation type="unfinished">Rapproché</translation>
     </message>
@@ -4106,12 +4111,12 @@ Article de dernière page	4</translation>
         <translation type="unfinished">Crénage automatique des paires de caractères</translation>
     </message>
     <message>
-        <location line="+21"/>
+        <location line="+27"/>
         <source>and above</source>
         <translation type="unfinished">et au-dessus</translation>
     </message>
     <message>
-        <location filename="../apps/pub/app/dialogs.cpp" line="-83"/>
+        <location filename="../apps/pub/app/dialogs.cpp" line="-85"/>
         <source>Format %1</source>
         <translation type="unfinished">Format %1</translation>
     </message>
@@ -4161,7 +4166,7 @@ Article de dernière page	4</translation>
         <translation type="unfinished">Ovale</translation>
     </message>
     <message>
-        <location line="+13"/>
+        <location line="+15"/>
         <source>Colors and Lines</source>
         <translation type="unfinished">Couleurs et traits</translation>
     </message>
@@ -4171,8 +4176,8 @@ Article de dernière page	4</translation>
         <translation type="unfinished">Proportionnelle</translation>
     </message>
     <message>
-        <location filename="../libs/page/app/textdialogs.cpp" line="-389"/>
-        <location line="+1141"/>
+        <location filename="../libs/page/app/textdialogs.cpp" line="-398"/>
+        <location line="+1155"/>
         <location filename="../apps/pub/app/dialogs.cpp" line="+27"/>
         <source>Size</source>
         <translation>Taille</translation>
@@ -4219,28 +4224,28 @@ Article de dernière page	4</translation>
     </message>
     <message>
         <location filename="../libs/page/app/guidesdialog.cpp" line="-7"/>
-        <location filename="../apps/pub/app/dialogs.cpp" line="-436"/>
-        <location line="+448"/>
-        <location line="+40"/>
+        <location filename="../apps/pub/app/dialogs.cpp" line="-446"/>
+        <location line="+458"/>
+        <location line="+45"/>
         <source>Top</source>
         <translation>Haut</translation>
     </message>
     <message>
-        <location filename="../apps/pub/app/dialogs.cpp" line="-40"/>
-        <location line="+40"/>
+        <location filename="../apps/pub/app/dialogs.cpp" line="-45"/>
+        <location line="+45"/>
         <source>Middle</source>
         <translation type="unfinished">Milieu</translation>
     </message>
     <message>
         <location filename="../libs/page/app/guidesdialog.cpp" line="+1"/>
-        <location filename="../apps/pub/app/dialogs.cpp" line="-487"/>
-        <location line="+447"/>
-        <location line="+40"/>
+        <location filename="../apps/pub/app/dialogs.cpp" line="-502"/>
+        <location line="+457"/>
+        <location line="+45"/>
         <source>Bottom</source>
         <translation>Bas</translation>
     </message>
     <message>
-        <location filename="../apps/pub/app/dialogs.cpp" line="-511"/>
+        <location filename="../apps/pub/app/dialogs.cpp" line="-526"/>
         <source>Layout type</source>
         <translation>Type de disposition</translation>
     </message>
@@ -4251,20 +4256,20 @@ Article de dernière page	4</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+416"/>
-        <location line="+1198"/>
+        <location line="+426"/>
+        <location line="+1209"/>
         <source>Width</source>
         <translation>Largeur</translation>
     </message>
     <message>
-        <location line="-1613"/>
-        <location line="+414"/>
-        <location line="+1200"/>
+        <location line="-1634"/>
+        <location line="+424"/>
+        <location line="+1211"/>
         <source>Height</source>
         <translation>Hauteur</translation>
     </message>
     <message>
-        <location line="-1613"/>
+        <location line="-1634"/>
         <source>Orientation</source>
         <translation>Orientation</translation>
     </message>
@@ -4285,13 +4290,14 @@ Article de dernière page	4</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+488"/>
-        <location line="+44"/>
+        <location line="+502"/>
+        <location line="+25"/>
+        <location line="+24"/>
         <source>Top margin</source>
         <translation>Marge supérieure</translation>
     </message>
     <message>
-        <location line="-531"/>
+        <location line="-550"/>
         <source>Horizontal gap</source>
         <translation>Espacement horizontal</translation>
     </message>
@@ -4302,13 +4308,15 @@ Article de dernière page	4</translation>
     </message>
     <message>
         <location filename="../libs/page/app/guidesdialog.cpp" line="-21"/>
-        <location filename="../apps/pub/app/dialogs.cpp" line="+489"/>
+        <location filename="../apps/pub/app/dialogs.cpp" line="+482"/>
+        <location line="+21"/>
         <source>Columns</source>
         <translation>Colonnes</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location filename="../apps/pub/app/dialogs.cpp" line="+1"/>
+        <location filename="../apps/pub/app/dialogs.cpp" line="-20"/>
+        <location line="+21"/>
         <source>Column spacing</source>
         <translation>Espacement des colonnes</translation>
     </message>
@@ -4343,17 +4351,20 @@ Article de dernière page	4</translation>
         <translation>Extérieur</translation>
     </message>
     <message>
-        <location filename="../apps/pub/app/dialogs.cpp" line="-271"/>
+        <location filename="../apps/pub/app/dialogs.cpp" line="-280"/>
+        <location line="+3"/>
         <source>Guides</source>
         <translation>Repères</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="-2"/>
+        <location line="+3"/>
         <source>First at</source>
         <translation>Premier à</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="-2"/>
+        <location line="+3"/>
         <source>Spacing</source>
         <translation>Espacement</translation>
     </message>
@@ -4383,19 +4394,19 @@ Article de dernière page	4</translation>
         <translation>À</translation>
     </message>
     <message>
-        <location line="+47"/>
+        <location line="+49"/>
         <source>Fill color</source>
         <translation>Couleur de remplissage</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+172"/>
-        <location line="+394"/>
+        <location line="+181"/>
+        <location line="+395"/>
         <source>Transparency</source>
         <translation>Transparence</translation>
     </message>
     <message>
-        <location line="-565"/>
+        <location line="-575"/>
         <source>Line color</source>
         <translation>Couleur du trait</translation>
     </message>
@@ -4415,23 +4426,25 @@ Article de dernière page	4</translation>
         <translation>Type composé</translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="-9"/>
+        <location line="+11"/>
         <source>Begin style</source>
         <translation>Style de début</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="-10"/>
+        <location line="+11"/>
         <source>End style</source>
         <translation>Style de fin</translation>
     </message>
     <message>
         <location line="+20"/>
-        <location line="+1199"/>
+        <location line="+1210"/>
         <source>Rotation</source>
         <translation>Rotation</translation>
     </message>
     <message>
-        <location line="-1194"/>
+        <location line="-1205"/>
         <source>Middle left</source>
         <translation type="unfinished">Milieu gauche</translation>
     </message>
@@ -4452,18 +4465,18 @@ Article de dernière page	4</translation>
     </message>
     <message>
         <location line="+17"/>
-        <location line="+1163"/>
+        <location line="+1174"/>
         <source>Horizontal position</source>
         <translation>Position horizontale</translation>
     </message>
     <message>
-        <location line="-1162"/>
-        <location line="+1163"/>
+        <location line="-1173"/>
+        <location line="+1174"/>
         <source>Vertical position</source>
         <translation>Position verticale</translation>
     </message>
     <message>
-        <location line="-1162"/>
+        <location line="-1173"/>
         <source>Wrapping style</source>
         <translation>Style d&apos;habillage</translation>
     </message>
@@ -4523,7 +4536,7 @@ Article de dernière page	4</translation>
         <translation type="unfinished">Inclure « Suite de la page… »</translation>
     </message>
     <message>
-        <location line="+388"/>
+        <location line="+398"/>
         <location line="+56"/>
         <source>A built-in scheme has the name &quot;%1&quot;. Choose another name.</source>
         <translation type="unfinished">Un jeu intégré porte le nom « %1 ». Choisissez un autre nom.</translation>
@@ -4539,7 +4552,7 @@ Article de dernière page	4</translation>
         <translation type="unfinished">Des polices portent déjà le nom « %1 ». Les remplacer ?</translation>
     </message>
     <message>
-        <location line="+348"/>
+        <location line="+349"/>
         <source>Measurement units</source>
         <translation>Unités de mesure</translation>
     </message>
@@ -4653,12 +4666,12 @@ Article de dernière page	4</translation>
         <translation type="unfinished">Fichiers texte (*.txt *.rtf *.html *.htm *.docx *.doc *.odt *.md)</translation>
     </message>
     <message>
-        <location line="-1296"/>
+        <location line="-1303"/>
         <source>Text Box</source>
         <translation type="unfinished">Zone de texte</translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+19"/>
         <source>Rotate text by 90°</source>
         <translation type="unfinished">Faire pivoter le texte de 90°</translation>
     </message>
@@ -4703,7 +4716,7 @@ Article de dernière page	4</translation>
         <translation>Texte de remplacement</translation>
     </message>
     <message>
-        <location line="+118"/>
+        <location line="+119"/>
         <source>Number of new pages</source>
         <translation>Nombre de nouvelles pages</translation>
     </message>
@@ -4768,7 +4781,7 @@ Article de dernière page	4</translation>
         <translation>Conception</translation>
     </message>
     <message>
-        <location line="+213"/>
+        <location line="+214"/>
         <location line="+8"/>
         <source>Delete Style</source>
         <translation type="unfinished">Supprimer le style</translation>
@@ -4785,13 +4798,13 @@ Article de dernière page	4</translation>
     </message>
     <message>
         <location filename="../libs/page/app/textdialogs.cpp" line="-164"/>
-        <location filename="../apps/pub/app/dialogs.cpp" line="-700"/>
+        <location filename="../apps/pub/app/dialogs.cpp" line="-702"/>
         <source>Tint</source>
         <translation type="unfinished">Nuance</translation>
     </message>
     <message>
-        <location line="-32"/>
-        <location line="+44"/>
+        <location line="-33"/>
+        <location line="+45"/>
         <location filename="../apps/pub/app/dialogs.cpp" line="+12"/>
         <source>Picture</source>
         <translation type="unfinished">Image</translation>
@@ -4807,7 +4820,7 @@ Article de dernière page	4</translation>
         <translation type="unfinished">Format de l&apos;objet</translation>
     </message>
     <message>
-        <location filename="../libs/page/app/textdialogs.cpp" line="-581"/>
+        <location filename="../libs/page/app/textdialogs.cpp" line="-586"/>
         <source>Create Table</source>
         <translation type="unfinished">Créer un tableau</translation>
     </message>
@@ -4883,12 +4896,12 @@ Article de dernière page	4</translation>
     </message>
     <message>
         <location line="+10"/>
-        <location line="+29"/>
+        <location line="+30"/>
         <source>Insert Page</source>
         <translation type="unfinished">Insérer une page</translation>
     </message>
     <message>
-        <location line="-25"/>
+        <location line="-26"/>
         <source>Before current page</source>
         <translation type="unfinished">Avant la page actuelle</translation>
     </message>
@@ -4913,7 +4926,7 @@ Article de dernière page	4</translation>
         <translation type="unfinished">Dupliquer tous les objets de la page :</translation>
     </message>
     <message>
-        <location filename="../libs/page/app/textdialogs.cpp" line="-124"/>
+        <location filename="../libs/page/app/textdialogs.cpp" line="-130"/>
         <source>Format</source>
         <translation>Format</translation>
     </message>
@@ -4928,23 +4941,25 @@ Article de dernière page	4</translation>
         <translation>Retrait de la liste</translation>
     </message>
     <message>
-        <location line="+59"/>
+        <location line="+60"/>
         <source>Scaling (shrink or stretch)</source>
         <translation>Mise à l&apos;échelle (réduire ou étirer)</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+8"/>
         <location line="+5"/>
         <source>By this amount</source>
         <translation>De</translation>
     </message>
     <message>
-        <location line="-3"/>
+        <location line="-11"/>
+        <location line="+8"/>
         <source>Tracking (selected text)</source>
         <translation>Interlettrage (texte sélectionné)</translation>
     </message>
     <message>
-        <location line="+5"/>
+        <location line="-6"/>
+        <location line="+11"/>
         <source>Kerning (selected letters)</source>
         <translation>Crénage (lettres sélectionnées)</translation>
     </message>
@@ -4970,24 +4985,24 @@ Article de dernière page	4</translation>
     </message>
     <message>
         <location line="+14"/>
-        <location line="+81"/>
+        <location line="+82"/>
         <source>Symbol</source>
         <translation type="unfinished">Symbole</translation>
     </message>
     <message>
-        <location line="-81"/>
-        <location line="+271"/>
+        <location line="-82"/>
+        <location line="+274"/>
         <source>Click in a text box first.</source>
         <translation type="unfinished">Cliquez d&apos;abord dans une zone de texte.</translation>
     </message>
     <message>
-        <location line="-265"/>
+        <location line="-268"/>
         <location line="+5"/>
         <source>Insert Symbol</source>
         <translation type="unfinished">Insérer un symbole</translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+15"/>
         <source>Spreadsheet cells as a table</source>
         <translation type="unfinished">Cellules de tableur sous forme de tableau</translation>
     </message>
@@ -5132,7 +5147,7 @@ Article de dernière page	4</translation>
         <translation>Sous-ensemble</translation>
     </message>
     <message>
-        <location line="+142"/>
+        <location line="+144"/>
         <source>Press the keys for inserting %1 (leave it empty to take the key off)</source>
         <translation>Appuyez sur les touches à utiliser pour insérer %1 (laissez vide pour supprimer le raccourci)</translation>
     </message>
@@ -5183,12 +5198,12 @@ Article de dernière page	4</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location filename="../apps/pub/app/dialogs.cpp" line="+276"/>
+        <location filename="../apps/pub/app/dialogs.cpp" line="+277"/>
         <source>Angle</source>
         <translation>Angle</translation>
     </message>
     <message>
-        <location line="+66"/>
+        <location line="+68"/>
         <source>Foreground</source>
         <translation>Premier plan</translation>
     </message>
@@ -5209,19 +5224,20 @@ Article de dernière page	4</translation>
         <translation>Nuance (gauche) ou ombrage (droite)</translation>
     </message>
     <message>
-        <location line="-425"/>
+        <location line="-429"/>
+        <location line="+13"/>
         <source>Symbols</source>
         <translation type="unfinished">Symboles</translation>
     </message>
     <message>
-        <location line="+65"/>
+        <location line="+54"/>
         <source>Character</source>
         <translation>Caractère</translation>
     </message>
     <message>
         <location line="+0"/>
-        <location filename="../apps/pub/app/dialogs.cpp" line="-836"/>
-        <location line="+1371"/>
+        <location filename="../apps/pub/app/dialogs.cpp" line="-856"/>
+        <location line="+1392"/>
         <source>Name</source>
         <translation>Nom</translation>
     </message>
@@ -5231,7 +5247,8 @@ Article de dernière page	4</translation>
         <translation type="unfinished">Raccourci clavier</translation>
     </message>
     <message>
-        <location line="+13"/>
+        <location line="-2"/>
+        <location line="+15"/>
         <source>Special Characters</source>
         <translation type="unfinished">Caractères spéciaux</translation>
     </message>
@@ -5321,7 +5338,7 @@ Article de dernière page	4</translation>
     </message>
     <message>
         <location line="+8"/>
-        <location filename="../apps/pub/app/dialogs.cpp" line="-923"/>
+        <location filename="../apps/pub/app/dialogs.cpp" line="-925"/>
         <source>Hyperlink</source>
         <translation>Lien hypertexte</translation>
     </message>
@@ -5331,7 +5348,7 @@ Article de dernière page	4</translation>
         <translation type="unfinished">Supprimer le lien hypertexte</translation>
     </message>
     <message>
-        <location filename="../apps/pub/app/dialogs.cpp" line="+155"/>
+        <location filename="../apps/pub/app/dialogs.cpp" line="+156"/>
         <location line="+2"/>
         <location line="+1"/>
         <source>Bookmark</source>
@@ -5370,36 +5387,41 @@ Article de dernière page	4</translation>
         <translation>Logo</translation>
     </message>
     <message>
-        <location line="-327"/>
-        <location line="+45"/>
+        <location line="-333"/>
+        <location line="+19"/>
+        <location line="+31"/>
         <source>Vertical alignment</source>
         <translation>Alignement vertical</translation>
     </message>
     <message>
-        <location line="-44"/>
+        <location line="-65"/>
+        <location line="+16"/>
         <source>Text fitting</source>
         <translation>Ajustement du texte</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+44"/>
+        <location line="+25"/>
+        <location line="+24"/>
         <source>Left margin</source>
         <translation>Marge de gauche</translation>
     </message>
     <message>
-        <location line="-43"/>
-        <location line="+44"/>
+        <location line="-48"/>
+        <location line="+25"/>
+        <location line="+24"/>
         <source>Right margin</source>
         <translation>Marge de droite</translation>
     </message>
     <message>
-        <location line="-42"/>
-        <location line="+44"/>
+        <location line="-47"/>
+        <location line="+25"/>
+        <location line="+24"/>
         <source>Bottom margin</source>
         <translation>Marge du bas</translation>
     </message>
     <message>
-        <location line="+278"/>
+        <location line="+279"/>
         <source>Pictures (*.png *.jpg *.jpeg *.gif *.bmp *.svg *.wmf *.emf)</source>
         <translation type="unfinished">Images (*.png *.jpg *.jpeg *.gif *.bmp *.svg *.wmf *.emf)</translation>
     </message>
@@ -5546,12 +5568,12 @@ Article de dernière page	4</translation>
     </message>
     <message>
         <location line="+0"/>
-        <location line="+21"/>
+        <location line="+22"/>
         <source>Parchment</source>
         <translation type="unfinished">Parchemin</translation>
     </message>
     <message>
-        <location line="-21"/>
+        <location line="-22"/>
         <source>Mahogany</source>
         <translation type="unfinished">Acajou</translation>
     </message>
@@ -5586,7 +5608,7 @@ Article de dernière page	4</translation>
         <translation type="unfinished">Dégradé</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+11"/>
         <source>Canvas</source>
         <translation type="unfinished">Toile</translation>
     </message>
@@ -5646,13 +5668,14 @@ Article de dernière page	4</translation>
         <translation type="unfinished">Autre texture…</translation>
     </message>
     <message>
-        <location line="+2"/>
-        <location line="+53"/>
+        <location line="-24"/>
+        <location line="+26"/>
+        <location line="+54"/>
         <source>Texture</source>
         <translation type="unfinished">Texture</translation>
     </message>
     <message>
-        <location line="-50"/>
+        <location line="-51"/>
         <source>Select Picture…</source>
         <translation type="unfinished">Sélectionner une image…</translation>
     </message>
@@ -5662,7 +5685,8 @@ Article de dernière page	4</translation>
         <translation type="unfinished">Utiliser l&apos;image comme texture en mosaïque</translation>
     </message>
     <message>
-        <location line="+30"/>
+        <location line="+13"/>
+        <location line="+18"/>
         <source>Pattern</source>
         <translation type="unfinished">Motif</translation>
     </message>
@@ -5720,18 +5744,18 @@ Article de dernière page	4</translation>
     <message>
         <location line="+24"/>
         <location line="+5"/>
-        <location line="+214"/>
+        <location line="+215"/>
         <source>New Style</source>
         <translation type="unfinished">Nouveau style</translation>
     </message>
     <message>
-        <location line="-214"/>
-        <location line="+214"/>
+        <location line="-215"/>
+        <location line="+215"/>
         <source>Modify Style</source>
         <translation type="unfinished">Modifier le style</translation>
     </message>
     <message>
-        <location line="-198"/>
+        <location line="-199"/>
         <source>Character style (applies to selected text only)</source>
         <translation type="unfinished">Style de caractère (s&apos;applique uniquement au texte sélectionné)</translation>
     </message>
@@ -5741,7 +5765,7 @@ Article de dernière page	4</translation>
         <translation type="unfinished">(police du jeu)</translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+9"/>
         <source>Justify</source>
         <translation type="unfinished">Justifier</translation>
     </message>
@@ -6115,7 +6139,7 @@ Article de dernière page	4</translation>
         <translation type="unfinished">Coupure de mots automatique dans les nouvelles zones de texte</translation>
     </message>
     <message>
-        <location filename="../libs/page/app/textdialogs.cpp" line="-1075"/>
+        <location filename="../libs/page/app/textdialogs.cpp" line="-1089"/>
         <location filename="../apps/pub/app/dialogs.cpp" line="-14"/>
         <location filename="../apps/pub/app/mainwindow.cpp" line="+0"/>
         <location filename="../apps/write/app/writewindow.cpp" line="+0"/>
@@ -6140,38 +6164,38 @@ Article de dernière page	4</translation>
         <translation type="unfinished">Numéro de page</translation>
     </message>
     <message>
-        <location line="-911"/>
-        <location line="+891"/>
+        <location line="-922"/>
+        <location line="+902"/>
         <source>Top left</source>
         <translation type="unfinished">En haut à gauche</translation>
     </message>
     <message>
-        <location line="-891"/>
-        <location line="+891"/>
+        <location line="-902"/>
+        <location line="+902"/>
         <source>Top center</source>
         <translation type="unfinished">En haut au centre</translation>
     </message>
     <message>
-        <location line="-891"/>
-        <location line="+891"/>
+        <location line="-902"/>
+        <location line="+902"/>
         <source>Top right</source>
         <translation type="unfinished">En haut à droite</translation>
     </message>
     <message>
-        <location line="-889"/>
-        <location line="+889"/>
+        <location line="-900"/>
+        <location line="+900"/>
         <source>Bottom left</source>
         <translation type="unfinished">En bas à gauche</translation>
     </message>
     <message>
-        <location line="-889"/>
-        <location line="+889"/>
+        <location line="-900"/>
+        <location line="+900"/>
         <source>Bottom center</source>
         <translation type="unfinished">En bas au centre</translation>
     </message>
     <message>
-        <location line="-889"/>
-        <location line="+889"/>
+        <location line="-900"/>
+        <location line="+900"/>
         <source>Bottom right</source>
         <translation type="unfinished">En bas à droite</translation>
     </message>
@@ -6308,7 +6332,7 @@ Article de dernière page	4</translation>
         <translation type="unfinished">Mise à l&apos;échelle du texte</translation>
     </message>
     <message>
-        <location filename="../libs/page/app/textdialogs.cpp" line="+1084"/>
+        <location filename="../libs/page/app/textdialogs.cpp" line="+1098"/>
         <source>Tints</source>
         <translation type="unfinished">Nuances</translation>
     </message>
@@ -6355,7 +6379,7 @@ Article de dernière page	4</translation>
         <translation type="unfinished">Insérer un trait d&apos;union conditionnel</translation>
     </message>
     <message>
-        <location filename="../libs/page/app/textdialogs.cpp" line="-597"/>
+        <location filename="../libs/page/app/textdialogs.cpp" line="-601"/>
         <location filename="../apps/pub/app/dialogs.cpp" line="+2"/>
         <source>Optional Hyphen</source>
         <translation type="unfinished">Trait d&apos;union conditionnel</translation>
@@ -6381,12 +6405,12 @@ Article de dernière page	4</translation>
         <translation type="unfinished">%1 traits d&apos;union conditionnels ajoutés.</translation>
     </message>
     <message>
-        <location filename="../libs/page/app/textdialogs.cpp" line="-48"/>
+        <location filename="../libs/page/app/textdialogs.cpp" line="-49"/>
         <source>Paste Special</source>
         <translation type="unfinished">Collage spécial</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="+5"/>
         <source>Keep source formatting</source>
         <translation type="unfinished">Conserver la mise en forme source</translation>
     </message>
@@ -6438,11 +6462,12 @@ Article de dernière page	4</translation>
     <message>
         <location filename="../libs/page/app/mergedialogs.cpp" line="+72"/>
         <location line="+3"/>
+        <location line="+35"/>
         <source>Mail Merge Recipients</source>
         <translation type="unfinished">Destinataires du publipostage</translation>
     </message>
     <message>
-        <location line="-3"/>
+        <location line="-38"/>
         <source>Select a recipient list first (Mailings &gt; Select Recipients).</source>
         <translation type="unfinished">Sélectionnez d&apos;abord une liste de destinataires (Publipostage &gt; Sélectionner les destinataires).</translation>
     </message>
@@ -6457,7 +6482,7 @@ Article de dernière page	4</translation>
         <translation type="unfinished">Filtrer les destinataires</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="+5"/>
         <source>Tell recipients apart by</source>
         <translation type="unfinished">Distinguer les destinataires par</translation>
     </message>
@@ -6467,7 +6492,7 @@ Article de dernière page	4</translation>
         <translation type="unfinished">Placer dans la liste</translation>
     </message>
     <message>
-        <location line="+34"/>
+        <location line="+35"/>
         <source>Some recipients have the same value in this column, so they can&apos;t be told apart later.</source>
         <translation type="unfinished">Certains destinataires ont la même valeur dans cette colonne, ils ne peuvent donc pas être distingués par la suite.</translation>
     </message>
@@ -6759,17 +6784,18 @@ Article de dernière page	4</translation>
     </message>
     <message>
         <location filename="../libs/page/app/duplicatedialog.cpp" line="+21"/>
-        <location line="+51"/>
+        <location line="+52"/>
         <source>Duplicate Several Times</source>
         <translation type="unfinished">Dupliquer plusieurs fois</translation>
     </message>
     <message>
-        <location line="-30"/>
+        <location line="-31"/>
+        <location line="+4"/>
         <source>Step the fill color to</source>
         <translation type="unfinished">Faire varier la couleur de remplissage jusqu&apos;à</translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+8"/>
         <source>Number of copies</source>
         <translation type="unfinished">Nombre de copies</translation>
     </message>
@@ -6959,7 +6985,12 @@ Article de dernière page	4</translation>
         <translation type="unfinished">Équations intégrées</translation>
     </message>
     <message>
-        <location line="+13"/>
+        <location line="+9"/>
+        <source>Equation</source>
+        <translation type="unfinished">Équation</translation>
+    </message>
+    <message>
+        <location line="+5"/>
         <source>Equation as drawn</source>
         <translation type="unfinished">Équation telle que dessinée</translation>
     </message>
@@ -9016,17 +9047,17 @@ Enregistrer sans sauvegarde ?</translation>
     <name>IconPicker</name>
     <message>
         <location filename="../libs/page/app/iconpicker.cpp" line="+87"/>
-        <location line="+110"/>
+        <location line="+112"/>
         <source>Insert Icons</source>
         <translation type="unfinished">Insérer des icônes</translation>
     </message>
     <message>
-        <location line="-107"/>
+        <location line="-109"/>
         <source>Search icons (for example: arrow, mail, star)</source>
         <translation type="unfinished">Rechercher des icônes (par exemple : flèche, courrier, étoile)</translation>
     </message>
     <message>
-        <location line="+27"/>
+        <location line="+29"/>
         <source>Insert</source>
         <translation type="unfinished">Insérer</translation>
     </message>
@@ -9656,7 +9687,7 @@ Ouvrez-les avec votre programme de messagerie pour les envoyer.</translation>
         <translation type="unfinished">La police « %1 » n&apos;est pas installée sur cet ordinateur ; une autre police la remplace.</translation>
     </message>
     <message>
-        <location line="+169"/>
+        <location line="+171"/>
         <source>choose your printer&apos;s color profile (an .icc file) first</source>
         <translation type="unfinished">choisissez d&apos;abord le profil colorimétrique de votre imprimante (un fichier .icc)</translation>
     </message>
@@ -12934,7 +12965,7 @@ Le télécharger depuis %2 maintenant ? (%3, une seule fois.)</translation>
     <message>
         <location filename="../libs/shell/app/celleditor.cpp" line="+155"/>
         <location filename="../libs/page/app/proofingdialogs.cpp" line="+0"/>
-        <location line="+294"/>
+        <location line="+295"/>
         <location line="+39"/>
         <location filename="../apps/write/app/spellpane.cpp" line="+86"/>
         <location line="+44"/>
@@ -12943,7 +12974,7 @@ Le télécharger depuis %2 maintenant ? (%3, une seule fois.)</translation>
         <translation type="unfinished">Ignorer tout</translation>
     </message>
     <message>
-        <location filename="../libs/page/app/proofingdialogs.cpp" line="-332"/>
+        <location filename="../libs/page/app/proofingdialogs.cpp" line="-333"/>
         <location filename="../apps/crunch/app/spellingdialog.cpp" line="+1"/>
         <source>Change</source>
         <translation type="unfinished">Remplacer</translation>
@@ -12979,7 +13010,7 @@ Le télécharger depuis %2 maintenant ? (%3, une seule fois.)</translation>
     </message>
     <message>
         <location line="+128"/>
-        <location line="+49"/>
+        <location line="+50"/>
         <source>Thesaurus</source>
         <translation type="unfinished">Dictionnaire des synonymes</translation>
     </message>
@@ -13077,7 +13108,7 @@ Le télécharger depuis %2 maintenant ? (%3, une seule fois.)</translation>
 %1</translation>
     </message>
     <message>
-        <location filename="../libs/page/app/proofingdialogs.cpp" line="-305"/>
+        <location filename="../libs/page/app/proofingdialogs.cpp" line="-306"/>
         <location filename="../apps/crunch/app/spellingdialog.cpp" line="-80"/>
         <source>Not in dictionary</source>
         <translation>Absent du dictionnaire</translation>
@@ -13100,7 +13131,7 @@ Le télécharger depuis %2 maintenant ? (%3, une seule fois.)</translation>
         <translation type="unfinished">Vérification… %1 %</translation>
     </message>
     <message>
-        <location filename="../libs/page/app/proofingdialogs.cpp" line="+319"/>
+        <location filename="../libs/page/app/proofingdialogs.cpp" line="+320"/>
         <location filename="../apps/write/app/spellpane.cpp" line="+21"/>
         <source>(Delete)</source>
         <translation type="unfinished">(Supprimer)</translation>
@@ -16755,7 +16786,7 @@ Le télécharger depuis %2 maintenant ? (%3, une seule fois.)</translation>
 <context>
     <name>SaveChanges</name>
     <message>
-        <location filename="../libs/shell/app/uistyle.cpp" line="+599"/>
+        <location filename="../libs/shell/app/uistyle.cpp" line="+888"/>
         <source>Save changes to &quot;%1&quot;?</source>
         <translation type="unfinished">Enregistrer les modifications de « %1 » ?</translation>
     </message>
@@ -16768,6 +16799,243 @@ Le télécharger depuis %2 maintenant ? (%3, une seule fois.)</translation>
         <location line="+7"/>
         <source>Don&apos;t Save</source>
         <translation type="unfinished">Ne pas enregistrer</translation>
+    </message>
+</context>
+<context>
+    <name>ScreenReader</name>
+    <message>
+        <location filename="../libs/shell/app/accessibilitypane.cpp" line="+24"/>
+        <location filename="../apps/write/app/homedialogs.cpp" line="+517"/>
+        <source>Problems</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../libs/shell/app/barcodedialog.cpp" line="-89"/>
+        <source>Currency</source>
+        <translation type="unfinished">Monétaire</translation>
+    </message>
+    <message>
+        <location filename="../libs/shell/app/listdialogs.cpp" line="+231"/>
+        <location filename="../apps/write/app/multileveldialog.cpp" line="+49"/>
+        <source>Levels</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../libs/shell/app/widgets.cpp" line="+394"/>
+        <source>Color picker</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Click the color you want, or press Escape to cancel.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../libs/shell/grid/gridview.cpp" line="+52"/>
+        <source>Sheet</source>
+        <translation type="unfinished">Feuille</translation>
+    </message>
+    <message>
+        <location filename="../libs/page/app/iconpicker.cpp" line="-108"/>
+        <source>Search icons</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+16"/>
+        <source>Icons</source>
+        <translation type="unfinished">Icônes</translation>
+    </message>
+    <message>
+        <location filename="../libs/page/app/proofingdialogs.cpp" line="-115"/>
+        <location filename="../apps/write/app/homedialogs.cpp" line="-316"/>
+        <location filename="../apps/crunch/app/crunchwindow_tabs2.cpp" line="+1136"/>
+        <source>Synonyms</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../libs/page/app/textdialogs.cpp" line="-363"/>
+        <location filename="../apps/write/app/writedialogs.cpp" line="+950"/>
+        <source>Line spacing amount</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+167"/>
+        <source>Bullet style %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+91"/>
+        <source>Apply pair kerning from size</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <location filename="../apps/write/app/writedialogs.cpp" line="-538"/>
+        <source>Tracking amount</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Kerning amount</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+95"/>
+        <source>Paste as</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../apps/pub/app/dialogs.cpp" line="-595"/>
+        <source>Page to duplicate</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../apps/pub/app/mainwindow.cpp" line="-906"/>
+        <source>Pages to</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../apps/deck/app/animationpane.cpp" line="+354"/>
+        <source>Animation preview</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../apps/write/app/fielddialogs.cpp" line="+340"/>
+        <location filename="../apps/write/app/refsdialogs.cpp" line="+47"/>
+        <source>Tab leader</source>
+        <translation type="unfinished">Points de suite</translation>
+    </message>
+    <message>
+        <location filename="../apps/write/app/homedialogs.cpp" line="+73"/>
+        <source>Allowed changes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../apps/write/app/layoutdialogs.cpp" line="+104"/>
+        <source>Width of column %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../apps/write/app/maildialogs.cpp" line="+111"/>
+        <source>Address layout</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Address lines</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Home country</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../apps/write/app/refsdialogs.cpp" line="+203"/>
+        <source>Bookmark</source>
+        <translation type="unfinished">Signet</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Cross-reference text</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../apps/write/app/spellpane.cpp" line="+17"/>
+        <location line="+21"/>
+        <source>Word to check</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../apps/write/app/tabledialogs.cpp" line="+232"/>
+        <source>Row height rule</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+324"/>
+        <source>Compare as</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../apps/write/app/writedialogs.cpp" line="+510"/>
+        <source>Special amount</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../apps/crunch/app/condrulesdialog.cpp" line="+327"/>
+        <source>%1 value</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <location line="+61"/>
+        <source>%1 color</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-28"/>
+        <source>Lowest value</source>
+        <translation>Valeur minimale</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Highest value</source>
+        <translation>Valeur maximale</translation>
+    </message>
+    <message>
+        <location line="+107"/>
+        <source>Type %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Value %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Comparison %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+114"/>
+        <source>Rules</source>
+        <translation type="unfinished">Règles</translation>
+    </message>
+    <message>
+        <location filename="../apps/crunch/app/crunchwindow_pivot.cpp" line="+92"/>
+        <source>Range in this workbook</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>File</source>
+        <translation type="unfinished">Fichier</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Range in the other file</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+65"/>
+        <source>Where to put the table</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../apps/crunch/app/pagesetupdialog.cpp" line="+565"/>
+        <source>%1 page number</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../apps/crunch/app/textimportdialog.cpp" line="+147"/>
+        <source>Preview of the file</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../apps/crunch/app/watchwindow.cpp" line="+31"/>
+        <source>Watched cells</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -18244,7 +18512,7 @@ Ouvrez-le dans votre logiciel de messagerie, ajoutez les destinataires et envoye
 <context>
     <name>SheetBackground</name>
     <message>
-        <location filename="../apps/crunch/app/pagesetupdialog.cpp" line="+26"/>
+        <location filename="../apps/crunch/app/pagesetupdialog.cpp" line="-539"/>
         <source>The picture&apos;s file could not be opened.</source>
         <translation type="unfinished">Le fichier de l&apos;image n&apos;a pas pu être ouvert.</translation>
     </message>
@@ -22189,7 +22457,7 @@ Publication assistée par ordinateur</translation>
 <context>
     <name>Widgets</name>
     <message>
-        <location filename="../libs/shell/app/widgets.cpp" line="+1216"/>
+        <location filename="../libs/shell/app/widgets.cpp" line="+824"/>
         <source>Standard</source>
         <translation type="unfinished">Standard</translation>
     </message>
@@ -22272,7 +22540,7 @@ Publication assistée par ordinateur</translation>
 <context>
     <name>WriteFindPane</name>
     <message>
-        <location filename="../apps/write/app/writefindpane.cpp" line="+675"/>
+        <location filename="../apps/write/app/writefindpane.cpp" line="+417"/>
         <source>A match longer than %1 characters was found, which is more than JeffWrite can work with at once. Nothing was changed.</source>
         <translation type="unfinished">Une correspondance de plus de %1 caractères a été trouvée, ce qui dépasse ce que JeffWrite peut traiter d&apos;un coup. Rien n&apos;a été modifié.</translation>
     </message>
@@ -22391,12 +22659,12 @@ Publication assistée par ordinateur</translation>
 <context>
     <name>jp::AccessibilityPane</name>
     <message>
-        <location filename="../libs/shell/app/accessibilitypane.cpp" line="+15"/>
+        <location filename="../libs/shell/app/accessibilitypane.cpp" line="-9"/>
         <source>Accessibility Checker</source>
         <translation type="unfinished">Vérificateur d&apos;accessibilité</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+10"/>
         <source>Problems found</source>
         <translation type="unfinished">Problèmes détectés</translation>
     </message>
@@ -22778,7 +23046,7 @@ Publication assistée par ordinateur</translation>
 <context>
     <name>jp::AnimationPane</name>
     <message>
-        <location filename="../apps/deck/app/animationpane.cpp" line="+87"/>
+        <location filename="../apps/deck/app/animationpane.cpp" line="-267"/>
         <source>Animation Pane</source>
         <translation type="unfinished">Volet Animation</translation>
     </message>
@@ -24191,7 +24459,7 @@ Publication assistée par ordinateur</translation>
 <context>
     <name>jp::CatalogPane</name>
     <message>
-        <location filename="../apps/pub/app/taskpane.cpp" line="+628"/>
+        <location filename="../apps/pub/app/taskpane.cpp" line="+630"/>
         <source>Choose the list of products or items (a spreadsheet, a CSV file or a list you type).</source>
         <translation type="unfinished">Choisissez la liste des produits ou articles (une feuille de calcul, un fichier CSV ou une liste que vous saisissez).</translation>
     </message>
@@ -25877,7 +26145,7 @@ Source : %3</translation>
 <context>
     <name>jp::ColorButton</name>
     <message>
-        <location filename="../libs/shell/app/widgets.cpp" line="-1058"/>
+        <location filename="../libs/shell/app/widgets.cpp" line="-1061"/>
         <source>Applies the color shown; Down arrow or F4 opens more colors.</source>
         <translation type="unfinished">Applique la couleur affichée ; Flèche bas ou F4 ouvre d&apos;autres couleurs.</translation>
     </message>
@@ -26319,7 +26587,7 @@ Source : %3</translation>
 <context>
     <name>jp::CondColorButton</name>
     <message>
-        <location filename="../apps/crunch/app/condrulesdialog.cpp" line="+158"/>
+        <location filename="../apps/crunch/app/condrulesdialog.cpp" line="-437"/>
         <location line="+15"/>
         <source>Color</source>
         <translation>Couleur</translation>
@@ -26355,7 +26623,7 @@ Source : %3</translation>
 <context>
     <name>jp::CondManageDialog</name>
     <message>
-        <location filename="../apps/crunch/app/condrulesdialog.cpp" line="+393"/>
+        <location filename="../apps/crunch/app/condrulesdialog.cpp" line="+403"/>
         <source>Manage Rules</source>
         <translation type="unfinished">Gérer les règles</translation>
     </message>
@@ -26385,7 +26653,7 @@ Source : %3</translation>
         <translation type="unfinished">Descendre</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="+5"/>
         <source>Rule</source>
         <translation type="unfinished">Règle</translation>
     </message>
@@ -26413,7 +26681,7 @@ Source : %3</translation>
 <context>
     <name>jp::CondRuleDialog</name>
     <message>
-        <location line="-598"/>
+        <location line="-609"/>
         <location line="+175"/>
         <source>Cell value</source>
         <translation type="unfinished">Valeur de cellule</translation>
@@ -26596,12 +26864,12 @@ Source : %3</translation>
     <message>
         <location line="+1"/>
         <location line="+1"/>
-        <location line="+295"/>
+        <location line="+302"/>
         <source>Automatic</source>
         <translation type="unfinished">Automatique</translation>
     </message>
     <message>
-        <location line="-223"/>
+        <location line="-230"/>
         <source>Edit Rule</source>
         <translation type="unfinished">Modifier la règle</translation>
     </message>
@@ -26681,7 +26949,7 @@ Source : %3</translation>
         <translation type="unfinished">Maximum</translation>
     </message>
     <message>
-        <location line="+61"/>
+        <location line="+65"/>
         <source>Shortest bar</source>
         <translation type="unfinished">Barre la plus courte</translation>
     </message>
@@ -26707,21 +26975,24 @@ Source : %3</translation>
     </message>
     <message>
         <location line="+3"/>
+        <location line="+1"/>
         <source>Bar color</source>
         <translation type="unfinished">Couleur de la barre</translation>
     </message>
     <message>
         <location line="+1"/>
+        <location line="+5"/>
         <source>Border</source>
         <translation type="unfinished">Bordure</translation>
     </message>
     <message>
-        <location line="+12"/>
+        <location line="+9"/>
         <source>Same color as positive bars</source>
         <translation type="unfinished">Même couleur que les barres positives</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="-1"/>
+        <location line="+7"/>
         <source>Negative bar color</source>
         <translation type="unfinished">Couleur des barres négatives</translation>
     </message>
@@ -26776,7 +27047,7 @@ Source : %3</translation>
         <translation type="unfinished">Afficher uniquement l&apos;icône</translation>
     </message>
     <message>
-        <location line="+41"/>
+        <location line="+44"/>
         <source>When value is</source>
         <translation type="unfinished">Lorsque la valeur est</translation>
     </message>
@@ -26789,7 +27060,7 @@ Source : %3</translation>
         <translation type="unfinished">Requêtes et connexions</translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+9"/>
         <source>Name</source>
         <translation>Nom</translation>
     </message>
@@ -27624,7 +27895,7 @@ Source : %3</translation>
     </message>
     <message>
         <location line="+9"/>
-        <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="+1026"/>
+        <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="+1029"/>
         <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-468"/>
         <location line="+112"/>
         <location line="+77"/>
@@ -27851,7 +28122,7 @@ Source : %3</translation>
     </message>
     <message>
         <location line="+4"/>
-        <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="-878"/>
+        <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="-880"/>
         <source>Save as Template…</source>
         <translation type="unfinished">Enregistrer comme modèle…</translation>
     </message>
@@ -28107,30 +28378,30 @@ Source : %3</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+1068"/>
+        <location line="+1070"/>
         <source>Bring to Front</source>
         <translation type="unfinished">Mettre au premier plan</translation>
     </message>
     <message>
-        <location line="-1067"/>
-        <location line="+1067"/>
+        <location line="-1069"/>
+        <location line="+1069"/>
         <source>Bring Forward</source>
         <translation type="unfinished">Avancer</translation>
     </message>
     <message>
-        <location line="-1066"/>
-        <location line="+1066"/>
+        <location line="-1068"/>
+        <location line="+1068"/>
         <source>Send Backward</source>
         <translation type="unfinished">Reculer</translation>
     </message>
     <message>
-        <location line="-1065"/>
-        <location line="+1065"/>
+        <location line="-1067"/>
+        <location line="+1067"/>
         <source>Send to Back</source>
         <translation type="unfinished">Mettre à l&apos;arrière-plan</translation>
     </message>
     <message>
-        <location line="-975"/>
+        <location line="-977"/>
         <location line="+5"/>
         <location line="+4"/>
         <location line="+7"/>
@@ -28372,7 +28643,7 @@ Source : %3</translation>
         <location line="+13"/>
         <location line="+14"/>
         <location line="+13"/>
-        <location line="+41"/>
+        <location line="+43"/>
         <location line="+23"/>
         <location line="+4"/>
         <location line="+5"/>
@@ -28385,16 +28656,18 @@ Source : %3</translation>
         <translation type="unfinished">Déplacer le graphique</translation>
     </message>
     <message>
-        <location line="-136"/>
+        <location line="-138"/>
         <source>There is no other worksheet to move the chart to.</source>
         <translation type="unfinished">Il n&apos;existe aucune autre feuille de calcul vers laquelle déplacer le graphique.</translation>
     </message>
     <message>
         <location line="+17"/>
+        <location line="+5"/>
         <source>New sheet:</source>
         <translation type="unfinished">Nouvelle feuille :</translation>
     </message>
     <message>
+        <location line="-3"/>
         <location line="+2"/>
         <source>Object in:</source>
         <translation type="unfinished">Objet dans :</translation>
@@ -28438,7 +28711,7 @@ Source : %3</translation>
         <translation type="unfinished">« %1 » n&apos;est pas une plage que JeffCrunch peut trouver. Saisissez-la sous la forme =Sheet1!$D$2:$D$4.</translation>
     </message>
     <message>
-        <location line="-255"/>
+        <location line="-257"/>
         <source>Choose where to put the chart</source>
         <translation>Choisissez où placer le graphique</translation>
     </message>
@@ -28453,7 +28726,7 @@ Source : %3</translation>
         <translation>Bas</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="+391"/>
+        <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="+393"/>
         <source>Format Control…</source>
         <translation type="unfinished">Format du contrôle…</translation>
     </message>
@@ -28925,7 +29198,7 @@ Source : %3</translation>
         <location filename="../apps/crunch/app/crunchwindow_filter.cpp" line="-215"/>
         <location filename="../apps/crunch/app/crunchwindow_format.cpp" line="-236"/>
         <location line="+1"/>
-        <location filename="../apps/crunch/app/crunchwindow_pivot.cpp" line="+503"/>
+        <location filename="../apps/crunch/app/crunchwindow_pivot.cpp" line="+335"/>
         <location line="+6"/>
         <location filename="../apps/crunch/app/crunchwindow_tables.cpp" line="-285"/>
         <source>Clear</source>
@@ -30323,8 +30596,8 @@ Source : %3</translation>
         <location filename="../apps/crunch/app/crunchwindow_cells.cpp" line="-160"/>
         <location line="+149"/>
         <location line="+11"/>
-        <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="-1036"/>
-        <location line="+885"/>
+        <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="-1038"/>
+        <location line="+887"/>
         <location filename="../apps/crunch/app/crunchwindow_drawings.cpp" line="+191"/>
         <location line="+11"/>
         <location line="+11"/>
@@ -30601,7 +30874,7 @@ Source : %3</translation>
     </message>
     <message>
         <location line="-2"/>
-        <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="-978"/>
+        <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="-980"/>
         <location filename="../apps/crunch/app/crunchwindow_ops.cpp" line="-120"/>
         <source>Columns</source>
         <translation>Colonnes</translation>
@@ -31130,7 +31403,7 @@ Source : %3</translation>
         <translation type="unfinished">Nom du tableau</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="+1069"/>
+        <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="+1071"/>
         <location filename="../apps/crunch/app/crunchwindow_embeds.cpp" line="+89"/>
         <location filename="../apps/crunch/app/crunchwindow_pagelayout.cpp" line="+531"/>
         <location line="+9"/>
@@ -31416,7 +31689,7 @@ Source : %3</translation>
         <location filename="../apps/crunch/app/crunchwindow_find.cpp" line="-113"/>
         <location filename="../apps/crunch/app/crunchwindow_pasteoffer.cpp" line="-24"/>
         <location line="+25"/>
-        <location filename="../apps/crunch/app/crunchwindow_tabs2.cpp" line="+136"/>
+        <location filename="../apps/crunch/app/crunchwindow_tabs2.cpp" line="-1000"/>
         <source>Formulas</source>
         <translation type="unfinished">Formules</translation>
     </message>
@@ -33928,9 +34201,9 @@ Le fichier est illisible.</translation>
         <translation type="unfinished">Ces %1 ne font partie d&apos;aucun groupe.</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_pivot.cpp" line="-543"/>
+        <location filename="../apps/crunch/app/crunchwindow_pivot.cpp" line="-547"/>
         <location line="+7"/>
-        <location line="+316"/>
+        <location line="+320"/>
         <location line="+314"/>
         <location filename="../apps/crunch/app/crunchwindow_quick.cpp" line="+51"/>
         <location filename="../apps/crunch/app/crunchwindow_tables.cpp" line="+345"/>
@@ -33938,8 +34211,8 @@ Le fichier est illisible.</translation>
         <translation type="unfinished">Tableau croisé dynamique</translation>
     </message>
     <message>
-        <location line="-637"/>
-        <location line="+393"/>
+        <location line="-641"/>
+        <location line="+397"/>
         <location line="+22"/>
         <location line="+160"/>
         <location line="+29"/>
@@ -35226,7 +35499,7 @@ Le fichier est illisible.</translation>
         <translation>Rechercher</translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+12"/>
         <source>(Type a word to look up)</source>
         <translation type="unfinished">(Saisissez un mot à rechercher)</translation>
     </message>
@@ -35667,7 +35940,7 @@ Le fichier est illisible.</translation>
         <translation type="unfinished">Effacer les sparklines</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="-1063"/>
+        <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="-1065"/>
         <location line="+30"/>
         <location filename="../apps/crunch/app/crunchwindow_insertobjects.cpp" line="-766"/>
         <location filename="../apps/crunch/app/crunchwindow_quick.cpp" line="+3"/>
@@ -37953,7 +38226,7 @@ Le fichier est illisible.</translation>
     </message>
     <message>
         <location line="+14"/>
-        <location filename="../apps/crunch/app/crunchwindow_tabs2.cpp" line="-1047"/>
+        <location filename="../apps/crunch/app/crunchwindow_tabs2.cpp" line="-1048"/>
         <source>Forecast Sheet</source>
         <translation type="unfinished">Feuille de prévision</translation>
     </message>
@@ -44852,7 +45125,7 @@ Le fichier est illisible.</translation>
 <context>
     <name>jp::DesignChecker</name>
     <message>
-        <location filename="../apps/pub/app/taskpane.cpp" line="-682"/>
+        <location filename="../apps/pub/app/taskpane.cpp" line="-684"/>
         <source>Run general design checks</source>
         <translation type="unfinished">Exécuter les vérifications générales de conception</translation>
     </message>
@@ -44978,7 +45251,7 @@ Le fichier est illisible.</translation>
         <translation type="unfinished">Modifier les liens</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+8"/>
         <source>Source</source>
         <translation>Source</translation>
     </message>
@@ -45377,7 +45650,7 @@ Le fichier est illisible.</translation>
         <location filename="../apps/write/app/pageview_pictures.cpp" line="+1244"/>
         <location line="+32"/>
         <location filename="../apps/write/core/pictureops.cpp" line="+6214"/>
-        <location filename="../apps/write/core/writedoc.cpp" line="+447"/>
+        <location filename="../apps/write/core/writedoc.cpp" line="+465"/>
         <source>%n chart(s) could not keep their workbook, so only the numbers the chart shows are kept.</source>
         <translation type="unfinished">
             <numerusform>%n graphique n&apos;a pas pu conserver son classeur ; seuls les nombres affichés par le graphique sont conservés.</numerusform>
@@ -46266,7 +46539,7 @@ Le fichier est illisible.</translation>
 <context>
     <name>jp::ExtraPane</name>
     <message>
-        <location filename="../apps/pub/app/taskpane.cpp" line="+681"/>
+        <location filename="../apps/pub/app/taskpane.cpp" line="+683"/>
         <source>Text and pictures from your publication that had no place in the new design. Drag one onto the page, or select it and click Place on Page.</source>
         <translation type="unfinished">Texte et images de votre composition qui n&apos;ont pas trouvé de place dans la nouvelle conception. Faites-en glisser un sur la page, ou sélectionnez-le et cliquez sur Placer sur la page.</translation>
     </message>
@@ -47307,7 +47580,7 @@ Le fichier est illisible.</translation>
 <context>
     <name>jp::FindPane</name>
     <message>
-        <location filename="../apps/pub/app/taskpane.cpp" line="-756"/>
+        <location filename="../apps/pub/app/taskpane.cpp" line="-758"/>
         <source>Find what</source>
         <translation>Rechercher</translation>
     </message>
@@ -47365,7 +47638,7 @@ Le fichier est illisible.</translation>
 <context>
     <name>jp::FontCombo</name>
     <message>
-        <location filename="../libs/shell/app/widgets.cpp" line="+752"/>
+        <location filename="../libs/shell/app/widgets.cpp" line="+755"/>
         <source>Font</source>
         <translation>Police</translation>
     </message>
@@ -47578,12 +47851,12 @@ Le fichier est illisible.</translation>
     <name>jp::FormatAxisDialog</name>
     <message>
         <location filename="../libs/page/app/chartdialogs.cpp" line="+934"/>
-        <location line="+48"/>
+        <location line="+50"/>
         <source>Automatic</source>
         <translation type="unfinished">Automatique</translation>
     </message>
     <message>
-        <location line="-36"/>
+        <location line="-38"/>
         <source>Lowest value:</source>
         <translation type="unfinished">Valeur minimale :</translation>
     </message>
@@ -47608,7 +47881,7 @@ Le fichier est illisible.</translation>
         <translation type="unfinished">Valeurs en ordre inverse</translation>
     </message>
     <message>
-        <location line="+19"/>
+        <location line="+21"/>
         <source>Hundreds</source>
         <translation type="unfinished">Centaines</translation>
     </message>
@@ -47658,17 +47931,18 @@ Le fichier est illisible.</translation>
         <translation type="unfinished">Personnalisé (%1)</translation>
     </message>
     <message>
-        <location line="+44"/>
+        <location line="+45"/>
         <source>Labels</source>
         <translation>Étiquettes</translation>
     </message>
     <message>
         <location line="+1"/>
+        <location line="+3"/>
         <source>Turn the labels</source>
         <translation>Orienter les étiquettes</translation>
     </message>
     <message>
-        <location line="-42"/>
+        <location line="-46"/>
         <source>Show the units&apos; name on the chart</source>
         <translation type="unfinished">Afficher le nom des unités sur le graphique</translation>
     </message>
@@ -47684,33 +47958,36 @@ Le fichier est illisible.</translation>
     </message>
     <message>
         <location line="+1"/>
+        <location line="+2"/>
         <source>At this value:</source>
         <translation type="unfinished">À cette valeur :</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+6"/>
         <source>Numbers as the cells show them</source>
         <translation type="unfinished">Nombres tels qu&apos;affichés dans les cellules</translation>
     </message>
     <message>
-        <location line="-25"/>
-        <location line="+34"/>
+        <location line="-26"/>
+        <location line="+35"/>
         <location line="+14"/>
         <source>None</source>
         <translation type="unfinished">Aucun</translation>
     </message>
     <message>
-        <location line="-62"/>
+        <location line="-65"/>
+        <location line="+6"/>
         <source>Logarithmic scale, base</source>
         <translation>Échelle logarithmique, base</translation>
     </message>
     <message>
-        <location line="+22"/>
+        <location line="+9"/>
+        <location line="+9"/>
         <source>Display units</source>
         <translation>Unités d&apos;affichage</translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+16"/>
         <source>The other axis crosses</source>
         <translation>L&apos;autre axe coupe</translation>
     </message>
@@ -47760,7 +48037,7 @@ Le fichier est illisible.</translation>
         <translation type="unfinished">À l&apos;extrémité supérieure</translation>
     </message>
     <message>
-        <location line="+21"/>
+        <location line="+22"/>
         <source>The major unit has to be more than 0, or Automatic.</source>
         <translation type="unfinished">L&apos;unité principale doit être supérieure à 0, ou Automatique.</translation>
     </message>
@@ -47775,13 +48052,13 @@ Le fichier est illisible.</translation>
     <message>
         <location filename="../apps/crunch/app/formatdialog.cpp" line="+62"/>
         <location line="+243"/>
-        <location line="+347"/>
+        <location line="+348"/>
         <location line="+130"/>
         <source>None</source>
         <translation type="unfinished">Aucune</translation>
     </message>
     <message>
-        <location line="-719"/>
+        <location line="-720"/>
         <source>Hairline</source>
         <translation type="unfinished">Extra-fin</translation>
     </message>
@@ -47837,12 +48114,12 @@ Le fichier est illisible.</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+578"/>
+        <location line="+579"/>
         <source>Double</source>
         <translation type="unfinished">Double</translation>
     </message>
     <message>
-        <location line="-577"/>
+        <location line="-578"/>
         <source>Thick</source>
         <translation type="unfinished">Épais</translation>
     </message>
@@ -47868,12 +48145,12 @@ Le fichier est illisible.</translation>
     </message>
     <message>
         <location line="+0"/>
-        <location line="+601"/>
+        <location line="+602"/>
         <source>Border</source>
         <translation type="unfinished">Bordure</translation>
     </message>
     <message>
-        <location line="-600"/>
+        <location line="-601"/>
         <source>Fill</source>
         <translation type="unfinished">Remplissage</translation>
     </message>
@@ -47909,7 +48186,7 @@ Le fichier est illisible.</translation>
         <translation>&amp;Type</translation>
     </message>
     <message>
-        <location line="+209"/>
+        <location line="+210"/>
         <source>&amp;Horizontal</source>
         <translation>&amp;Horizontal</translation>
     </message>
@@ -47990,13 +48267,13 @@ Le fichier est illisible.</translation>
         <translation>&amp;Direction</translation>
     </message>
     <message>
-        <location line="-686"/>
-        <location line="+708"/>
+        <location line="-687"/>
+        <location line="+709"/>
         <source>Sample</source>
         <translation type="unfinished">Exemple</translation>
     </message>
     <message>
-        <location line="-776"/>
+        <location line="-777"/>
         <source>Custom Format</source>
         <translation type="unfinished">Format personnalisé</translation>
     </message>
@@ -48006,7 +48283,7 @@ Le fichier est illisible.</translation>
         <translation type="unfinished">Utiliser le &amp;séparateur de milliers</translation>
     </message>
     <message>
-        <location line="+232"/>
+        <location line="+233"/>
         <source>Text alignment</source>
         <translation type="unfinished">Alignement du texte</translation>
     </message>
@@ -48422,7 +48699,7 @@ Le fichier est illisible.</translation>
 <context>
     <name>jp::FormatChartPartDialog</name>
     <message>
-        <location filename="../libs/page/app/chartdialogs.cpp" line="-479"/>
+        <location filename="../libs/page/app/chartdialogs.cpp" line="-483"/>
         <source>Format Chart Part</source>
         <translation type="unfinished">Mettre en forme l&apos;élément du graphique</translation>
     </message>
@@ -49479,7 +49756,7 @@ Le fichier est illisible.</translation>
         <translation type="unfinished">Numéro de page :</translation>
     </message>
     <message>
-        <location line="+60"/>
+        <location line="+58"/>
         <source>This publication has no comments.</source>
         <translation type="unfinished">Cette composition ne contient aucun commentaire.</translation>
     </message>
@@ -49514,7 +49791,7 @@ Le fichier est illisible.</translation>
         <translation type="unfinished">Nom ou numéro de section :</translation>
     </message>
     <message>
-        <location filename="../apps/pub/app/pagegoto.cpp" line="-70"/>
+        <location filename="../apps/pub/app/pagegoto.cpp" line="-68"/>
         <location filename="../apps/deck/app/gotodialog.cpp" line="+1"/>
         <source>Comment</source>
         <translation>Commentaire</translation>
@@ -51546,7 +51823,7 @@ Il n&apos;existe aucune rubrique d&apos;aide nommée « %1 ».</translation>
 <context>
     <name>jp::ListDialogs</name>
     <message>
-        <location filename="../libs/shell/app/listdialogs.cpp" line="+53"/>
+        <location filename="../libs/shell/app/listdialogs.cpp" line="-178"/>
         <source>Left</source>
         <translation>Gauche</translation>
     </message>
@@ -51572,12 +51849,12 @@ Il n&apos;existe aucune rubrique d&apos;aide nommée « %1 ».</translation>
     </message>
     <message>
         <location line="+8"/>
-        <location line="+142"/>
+        <location line="+144"/>
         <source>Symbol…</source>
         <translation type="unfinished">Symbole…</translation>
     </message>
     <message>
-        <location line="-129"/>
+        <location line="-131"/>
         <source>Picture…</source>
         <translation type="unfinished">Image…</translation>
     </message>
@@ -51599,12 +51876,12 @@ Il n&apos;existe aucune rubrique d&apos;aide nommée « %1 ».</translation>
     </message>
     <message>
         <location line="+8"/>
-        <location line="+127"/>
+        <location line="+129"/>
         <source>Bullet character</source>
         <translation>Caractère de puce</translation>
     </message>
     <message>
-        <location line="-125"/>
+        <location line="-127"/>
         <source>Font</source>
         <translation>Police</translation>
     </message>
@@ -51620,51 +51897,53 @@ Il n&apos;existe aucune rubrique d&apos;aide nommée « %1 ».</translation>
     </message>
     <message>
         <location line="+2"/>
-        <location line="+38"/>
+        <location line="+39"/>
         <source>Alignment</source>
         <translation>Alignement</translation>
     </message>
     <message>
-        <location line="-10"/>
-        <location line="+82"/>
+        <location line="-11"/>
+        <location line="+84"/>
         <source>Number style</source>
         <translation>Style de numérotation</translation>
     </message>
     <message>
-        <location line="-75"/>
-        <location line="+82"/>
+        <location line="-79"/>
+        <location line="+3"/>
+        <location line="+79"/>
+        <location line="+5"/>
         <source>Punctuation</source>
         <translation>Ponctuation</translation>
     </message>
     <message>
-        <location line="-81"/>
-        <location line="+80"/>
+        <location line="-83"/>
+        <location line="+82"/>
         <source>Number format (%1 is the number)</source>
         <translation>Format de numérotation (%1 correspond au numéro)</translation>
     </message>
     <message>
-        <location line="-73"/>
-        <location line="+78"/>
+        <location line="-75"/>
+        <location line="+80"/>
         <source>Start at</source>
         <translation>Commencer à</translation>
     </message>
     <message>
-        <location line="-66"/>
+        <location line="-68"/>
         <source>Preview</source>
         <translation>Aperçu</translation>
     </message>
     <message>
-        <location line="+32"/>
+        <location line="+33"/>
         <source>Level is a</source>
         <translation>Le niveau est un</translation>
     </message>
     <message>
-        <location line="+99"/>
+        <location line="+100"/>
         <source>Set the value to</source>
         <translation>Définir la valeur à</translation>
     </message>
     <message>
-        <location line="-202"/>
+        <location line="-205"/>
         <source> pt</source>
         <translation type="unfinished"> pt</translation>
     </message>
@@ -51685,12 +51964,12 @@ Il n&apos;existe aucune rubrique d&apos;aide nommée « %1 ».</translation>
         <translation type="unfinished">Définir un nouveau format de numérotation</translation>
     </message>
     <message>
-        <location line="+57"/>
+        <location line="+58"/>
         <source>Define New Multilevel List</source>
         <translation type="unfinished">Définir une nouvelle liste à plusieurs niveaux</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+4"/>
         <source>Level %1</source>
         <translation type="unfinished">Niveau %1</translation>
     </message>
@@ -51705,7 +51984,7 @@ Il n&apos;existe aucune rubrique d&apos;aide nommée « %1 ».</translation>
         <translation type="unfinished">Numérotation</translation>
     </message>
     <message>
-        <location line="+90"/>
+        <location line="+91"/>
         <source>Set Numbering Value</source>
         <translation type="unfinished">Définir la valeur de numérotation</translation>
     </message>
@@ -51850,11 +52129,12 @@ Il n&apos;existe aucune rubrique d&apos;aide nommée « %1 ».</translation>
     </message>
     <message>
         <location line="+17"/>
+        <location line="+3"/>
         <source>Click in a text box, then click a field to insert it</source>
         <translation>Cliquez dans une zone de texte, puis cliquez sur un champ pour l&apos;insérer</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+8"/>
         <source>Mail Merge</source>
         <translation type="unfinished">Publipostage</translation>
     </message>
@@ -51914,7 +52194,7 @@ Source : %3</translation>
 <context>
     <name>jp::MainWindow</name>
     <message>
-        <location filename="../apps/pub/app/mainwindow.cpp" line="-1804"/>
+        <location filename="../apps/pub/app/mainwindow.cpp" line="-900"/>
         <location filename="../apps/pub/app/mainwindow_actions.cpp" line="+516"/>
         <source>%1 (%2)</source>
         <translation type="unfinished">%1 (%2)</translation>
@@ -51991,12 +52271,12 @@ Source : %3</translation>
     </message>
     <message>
         <location line="+29"/>
-        <location line="+1101"/>
+        <location line="+1103"/>
         <source>Saved %1</source>
         <translation type="unfinished">%1 enregistré</translation>
     </message>
     <message>
-        <location line="-1090"/>
+        <location line="-1092"/>
         <location line="+18"/>
         <source>JeffPub Publication (*.jpub)</source>
         <translation type="unfinished">Composition JeffPub (*.jpub)</translation>
@@ -52149,12 +52429,12 @@ Source : %3</translation>
     <message>
         <location line="+17"/>
         <location line="+193"/>
-        <location line="+192"/>
+        <location line="+194"/>
         <source>PDF (*.pdf)</source>
         <translation type="unfinished">PDF (*.pdf)</translation>
     </message>
     <message>
-        <location line="-385"/>
+        <location line="-387"/>
         <source>JeffPub Template (*.jpub)</source>
         <translation type="unfinished">Modèle JeffPub (*.jpub)</translation>
     </message>
@@ -52250,7 +52530,7 @@ Source : %3</translation>
     </message>
     <message>
         <location line="+52"/>
-        <location line="+60"/>
+        <location line="+62"/>
         <location line="+67"/>
         <location line="+13"/>
         <location line="+167"/>
@@ -52266,7 +52546,7 @@ Source : %3</translation>
         <translation type="unfinished">Créer un PDF</translation>
     </message>
     <message>
-        <location line="-560"/>
+        <location line="-562"/>
         <source>Minimum size (online viewing, pictures at 96 dpi)</source>
         <translation type="unfinished">Taille minimale (affichage en ligne, images à 96 ppp)</translation>
     </message>
@@ -52286,7 +52566,7 @@ Source : %3</translation>
         <translation type="unfinished">Impression commerciale (images en pleine résolution, repères et fonds perdus)</translation>
     </message>
     <message>
-        <location line="+473"/>
+        <location line="+475"/>
         <source>page %1</source>
         <translation type="unfinished">page %1</translation>
     </message>
@@ -52306,7 +52586,7 @@ Source : %3</translation>
         <translation>Auteur</translation>
     </message>
     <message>
-        <location line="-656"/>
+        <location line="-658"/>
         <source>All pages</source>
         <translation type="unfinished">Toutes les pages</translation>
     </message>
@@ -52317,6 +52597,7 @@ Source : %3</translation>
     </message>
     <message>
         <location line="+0"/>
+        <location line="+2"/>
         <source>Pages from:</source>
         <translation type="unfinished">Pages de :</translation>
     </message>
@@ -52376,14 +52657,14 @@ Source : %3</translation>
         <translation type="unfinished">Profils de couleur (*.icc *.icm)</translation>
     </message>
     <message>
-        <location line="-699"/>
-        <location line="+699"/>
+        <location line="-701"/>
+        <location line="+701"/>
         <location filename="../apps/pub/app/mainwindow_actions.cpp" line="+627"/>
         <source>All Files (*)</source>
         <translation type="unfinished">Tous les fichiers (*)</translation>
     </message>
     <message>
-        <location line="-399"/>
+        <location line="-401"/>
         <location filename="../apps/pub/app/mainwindow_info.cpp" line="+356"/>
         <source>publication</source>
         <translation type="unfinished">composition</translation>
@@ -52404,7 +52685,7 @@ Source : %3</translation>
         <translation>Optimiser pour</translation>
     </message>
     <message>
-        <location line="+52"/>
+        <location line="+54"/>
         <source>&quot;%1&quot; isn&apos;t a color profile for printing in CMYK.</source>
         <translation type="unfinished">« %1 » n&apos;est pas un profil de couleur pour l&apos;impression en CMJN.</translation>
     </message>
@@ -52724,7 +53005,7 @@ Source : %3</translation>
         <translation type="unfinished">Nouvelle composition vierge</translation>
     </message>
     <message>
-        <location filename="../apps/pub/app/mainwindow.cpp" line="-1815"/>
+        <location filename="../apps/pub/app/mainwindow.cpp" line="-1817"/>
         <location filename="../apps/pub/app/mainwindow_actions.cpp" line="+204"/>
         <source>Publications (*.jpub *.pub)</source>
         <translation type="unfinished">Compositions (*.jpub *.pub)</translation>
@@ -53228,7 +53509,7 @@ Source : %3</translation>
         <translation type="unfinished">Modifier les informations professionnelles…</translation>
     </message>
     <message>
-        <location filename="../apps/pub/app/mainwindow.cpp" line="+1688"/>
+        <location filename="../apps/pub/app/mainwindow.cpp" line="+1690"/>
         <location line="+1"/>
         <location line="+7"/>
         <location line="+1"/>
@@ -54419,6 +54700,7 @@ Votre navigateur web ouvrira LibreTranslate, un service de traduction gratuit et
     </message>
     <message>
         <location line="+1"/>
+        <location filename="../apps/pub/app/taskpane.cpp" line="-56"/>
         <source>Fields</source>
         <translation>Champs</translation>
     </message>
@@ -55665,7 +55947,7 @@ Votre navigateur web ouvrira LibreTranslate, un service de traduction gratuit et
         <translation type="unfinished">Automatique</translation>
     </message>
     <message>
-        <location filename="../apps/pub/app/mainwindow.cpp" line="-2082"/>
+        <location filename="../apps/pub/app/mainwindow.cpp" line="-2084"/>
         <location filename="../apps/pub/app/mainwindow_ribbon.cpp" line="+2"/>
         <source>Tints…</source>
         <translation type="unfinished">Nuances…</translation>
@@ -56075,7 +56357,7 @@ Votre navigateur web ouvrira LibreTranslate, un service de traduction gratuit et
         <translation type="unfinished">%1 × %2</translation>
     </message>
     <message>
-        <location filename="../apps/pub/app/mainwindow.cpp" line="+1052"/>
+        <location filename="../apps/pub/app/mainwindow.cpp" line="+1054"/>
         <location filename="../apps/pub/app/mainwindow_info.cpp" line="-31"/>
         <source>Pages</source>
         <translation>Pages</translation>
@@ -56286,7 +56568,7 @@ Votre navigateur web ouvrira LibreTranslate, un service de traduction gratuit et
         <translation type="unfinished">Vérifier la compatibilité</translation>
     </message>
     <message>
-        <location filename="../apps/pub/app/mainwindow.cpp" line="-307"/>
+        <location filename="../apps/pub/app/mainwindow.cpp" line="-309"/>
         <location filename="../apps/pub/app/mainwindow_info.cpp" line="+9"/>
         <location line="+12"/>
         <location line="+17"/>
@@ -57512,11 +57794,12 @@ Votre navigateur web ouvrira LibreTranslate, un service de traduction gratuit et
     </message>
     <message>
         <location line="+19"/>
+        <location line="+4"/>
         <source>Objects</source>
         <translation type="unfinished">Objets</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+3"/>
         <source>Name</source>
         <translation>Nom</translation>
     </message>
@@ -57658,7 +57941,7 @@ Votre navigateur web ouvrira LibreTranslate, un service de traduction gratuit et
         <translation type="unfinished">Impossible de charger cette image.</translation>
     </message>
     <message>
-        <location filename="../apps/pub/app/taskpane.cpp" line="+434"/>
+        <location filename="../apps/pub/app/taskpane.cpp" line="+490"/>
         <source>Picture Credit</source>
         <translation type="unfinished">Crédit de l&apos;image</translation>
     </message>
@@ -58290,12 +58573,14 @@ Votre navigateur web ouvrira LibreTranslate, un service de traduction gratuit et
         <translation>Pied de page, depuis le bord inférieur</translation>
     </message>
     <message>
-        <location line="+100"/>
+        <location line="+67"/>
+        <location line="+34"/>
         <source>Header</source>
         <translation>En-tête</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="-34"/>
+        <location line="+35"/>
         <source>Footer</source>
         <translation>Pied de page</translation>
     </message>
@@ -58310,7 +58595,7 @@ Votre navigateur web ouvrira LibreTranslate, un service de traduction gratuit et
         <translation>Colonnes à répéter à gauche</translation>
     </message>
     <message>
-        <location line="-269"/>
+        <location line="-270"/>
         <location line="+4"/>
         <source>Print quality</source>
         <translation>Qualité d&apos;impression</translation>
@@ -58389,7 +58674,7 @@ Votre navigateur web ouvrira LibreTranslate, un service de traduction gratuit et
     <message>
         <location line="+5"/>
         <location line="+2"/>
-        <location line="+10"/>
+        <location line="+11"/>
         <location line="+12"/>
         <source>Page Number</source>
         <translation type="unfinished">Numéro de page</translation>
@@ -59381,7 +59666,7 @@ Votre navigateur web ouvrira LibreTranslate, un service de traduction gratuit et
 <context>
     <name>jp::PivotCreateDialog</name>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_pivot.cpp" line="-1254"/>
+        <location filename="../apps/crunch/app/crunchwindow_pivot.cpp" line="-1255"/>
         <source>Create Pivot Table</source>
         <translation type="unfinished">Créer un tableau croisé dynamique</translation>
     </message>
@@ -59401,7 +59686,7 @@ Votre navigateur web ouvrira LibreTranslate, un service de traduction gratuit et
         <translation type="unfinished">Cette feuille ou une autre, à la cellule :</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+10"/>
         <source>Where the pivot table goes</source>
         <translation>Emplacement du tableau croisé dynamique</translation>
     </message>
@@ -59718,12 +60003,12 @@ Votre navigateur web ouvrira LibreTranslate, un service de traduction gratuit et
 <context>
     <name>jp::PivotSourcePicker</name>
     <message>
-        <location line="-113"/>
+        <location line="-117"/>
         <source>A range in this workbook</source>
         <translation type="unfinished">Une plage dans ce classeur</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="+5"/>
         <source>Sheet1!A1:D100, or the name of a table</source>
         <translation type="unfinished">Sheet1!A1:D100, ou le nom d&apos;un tableau</translation>
     </message>
@@ -59733,7 +60018,7 @@ Votre navigateur web ouvrira LibreTranslate, un service de traduction gratuit et
         <translation type="unfinished">Une plage dans un autre fichier</translation>
     </message>
     <message>
-        <location line="+5"/>
+        <location line="+6"/>
         <source>The file</source>
         <translation type="unfinished">Le fichier</translation>
     </message>
@@ -59743,7 +60028,7 @@ Votre navigateur web ouvrira LibreTranslate, un service de traduction gratuit et
         <translation type="unfinished">Parcourir...</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="+5"/>
         <source>Sheet1!A1:D100, or the name of a table or range in that file</source>
         <translation type="unfinished">Sheet1!A1:D100, ou le nom d&apos;un tableau ou d&apos;une plage de ce fichier</translation>
     </message>
@@ -63361,7 +63646,7 @@ Votre navigateur web ouvrira LibreTranslate, un service de traduction gratuit et
 <context>
     <name>jp::TaskPane</name>
     <message>
-        <location filename="../apps/pub/app/taskpane.cpp" line="-809"/>
+        <location filename="../apps/pub/app/taskpane.cpp" line="-811"/>
         <source>Close</source>
         <translation type="unfinished">Fermer</translation>
     </message>
@@ -63442,7 +63727,7 @@ Votre navigateur web ouvrira LibreTranslate, un service de traduction gratuit et
 <context>
     <name>jp::TextImportDialog</name>
     <message>
-        <location filename="../apps/crunch/app/textimportdialog.cpp" line="+42"/>
+        <location filename="../apps/crunch/app/textimportdialog.cpp" line="-105"/>
         <source>Unicode (UTF-8)</source>
         <translation type="unfinished">Unicode (UTF-8)</translation>
     </message>
@@ -63583,7 +63868,7 @@ Votre navigateur web ouvrira LibreTranslate, un service de traduction gratuit et
         <translation>Les colonnes commencent à</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+10"/>
         <source>Click to split</source>
         <translation>Cliquer pour scinder</translation>
     </message>
@@ -63598,7 +63883,7 @@ Votre navigateur web ouvrira LibreTranslate, un service de traduction gratuit et
         <translation>Commencer à la ligne</translation>
     </message>
     <message>
-        <location line="-88"/>
+        <location line="-89"/>
         <source>Comma</source>
         <translation type="unfinished">Virgule</translation>
     </message>
@@ -63619,12 +63904,12 @@ Votre navigateur web ouvrira LibreTranslate, un service de traduction gratuit et
     </message>
     <message>
         <location line="+1"/>
-        <location line="+60"/>
+        <location line="+61"/>
         <source>Space</source>
         <translation type="unfinished">Espace</translation>
     </message>
     <message>
-        <location line="-59"/>
+        <location line="-60"/>
         <source>Bar (|)</source>
         <translation type="unfinished">Barre verticale (|)</translation>
     </message>
@@ -63674,7 +63959,7 @@ Votre navigateur web ouvrira LibreTranslate, un service de traduction gratuit et
         <translation type="unfinished">Caractères où une colonne commence, par exemple 10, 25, 40</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+8"/>
         <source>The first lines of the file. Click between two characters to start or end a column.</source>
         <translation type="unfinished">Les premières lignes du fichier. Cliquez entre deux caractères pour démarrer ou terminer une colonne.</translation>
     </message>
@@ -64485,7 +64770,7 @@ Votre navigateur web ouvrira LibreTranslate, un service de traduction gratuit et
 <context>
     <name>jp::TranslateTaskPane</name>
     <message>
-        <location filename="../apps/pub/app/taskpane.cpp" line="+1010"/>
+        <location filename="../apps/pub/app/taskpane.cpp" line="+1012"/>
         <source>Translate</source>
         <translation type="unfinished">Traduire</translation>
     </message>
@@ -65115,7 +65400,7 @@ Votre navigateur web ouvrira LibreTranslate, un service de traduction gratuit et
 <context>
     <name>jp::WatchWindow</name>
     <message>
-        <location filename="../apps/crunch/app/watchwindow.cpp" line="+16"/>
+        <location filename="../apps/crunch/app/watchwindow.cpp" line="-14"/>
         <source>Watch Window</source>
         <translation type="unfinished">Fenêtre Espion</translation>
     </message>
@@ -65135,7 +65420,7 @@ Votre navigateur web ouvrira LibreTranslate, un service de traduction gratuit et
         <translation type="unfinished">Supprimer l&apos;espion</translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+9"/>
         <source>Sheet</source>
         <translation>Feuille</translation>
     </message>
@@ -65698,7 +65983,7 @@ Votre navigateur web ouvrira LibreTranslate, un service de traduction gratuit et
 <context>
     <name>jp::WriteFindPane</name>
     <message>
-        <location filename="../apps/write/app/writefindpane.cpp" line="-458"/>
+        <location filename="../apps/write/app/writefindpane.cpp" line="-459"/>
         <source>Find what</source>
         <translation>Rechercher</translation>
     </message>
@@ -65773,7 +66058,7 @@ Votre navigateur web ouvrira LibreTranslate, un service de traduction gratuit et
         <translation type="unfinished">Rechercher</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+4"/>
         <source>Down</source>
         <translation type="unfinished">Bas</translation>
     </message>
@@ -85581,7 +85866,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
 <context>
     <name>jp::write::Dialogs</name>
     <message>
-        <location filename="../apps/write/app/writedialogs.cpp" line="+900"/>
+        <location filename="../apps/write/app/writedialogs.cpp" line="-19"/>
         <source>Paragraph</source>
         <translation type="unfinished">Paragraphe</translation>
     </message>
@@ -85615,13 +85900,13 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation type="unfinished">Justifié</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writedialogs.cpp" line="-782"/>
-        <location line="+795"/>
+        <location filename="../apps/write/app/writedialogs.cpp" line="-785"/>
+        <location line="+799"/>
         <source>(none)</source>
         <translation type="unfinished">(aucun)</translation>
     </message>
     <message>
-        <location line="-493"/>
+        <location line="-495"/>
         <source>Spacing</source>
         <translation>Espacement</translation>
     </message>
@@ -85637,7 +85922,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation>Position</translation>
     </message>
     <message>
-        <location line="+81"/>
+        <location line="+82"/>
         <source>the font, size, and look chosen here</source>
         <translation type="unfinished">la police, la taille et l&apos;apparence choisies ici</translation>
     </message>
@@ -85663,7 +85948,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation>Points de suite</translation>
     </message>
     <message>
-        <location line="+236"/>
+        <location line="+237"/>
         <source>First line</source>
         <translation>Première ligne</translation>
     </message>
@@ -85673,8 +85958,8 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation type="unfinished">Suspendu</translation>
     </message>
     <message>
-        <location line="-794"/>
-        <location line="+814"/>
+        <location line="-798"/>
+        <location line="+818"/>
         <source>Single</source>
         <translation type="unfinished">Simple</translation>
     </message>
@@ -85684,13 +85969,13 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation type="unfinished">1,5 ligne</translation>
     </message>
     <message>
-        <location line="-812"/>
-        <location line="+812"/>
+        <location line="-816"/>
+        <location line="+816"/>
         <source>Double</source>
         <translation type="unfinished">Double</translation>
     </message>
     <message>
-        <location line="-813"/>
+        <location line="-817"/>
         <source>Words only</source>
         <translation type="unfinished">Mots uniquement</translation>
     </message>
@@ -85701,18 +85986,18 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+685"/>
+        <location line="+688"/>
         <source>Dotted</source>
         <translation type="unfinished">Pointillé</translation>
     </message>
     <message>
-        <location line="-684"/>
-        <location line="+685"/>
+        <location line="-687"/>
+        <location line="+688"/>
         <source>Dashed</source>
         <translation type="unfinished">Tirets</translation>
     </message>
     <message>
-        <location line="-684"/>
+        <location line="-687"/>
         <source>Long dash</source>
         <translation type="unfinished">Tiret long</translation>
     </message>
@@ -85770,12 +86055,12 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
     <message>
         <location line="+16"/>
         <location line="+14"/>
-        <location line="+522"/>
+        <location line="+525"/>
         <source>Automatic</source>
         <translation type="unfinished">Automatique</translation>
     </message>
     <message>
-        <location line="-498"/>
+        <location line="-501"/>
         <source>Font:</source>
         <translation type="unfinished">Police :</translation>
     </message>
@@ -85850,17 +86135,18 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation type="unfinished">Espacement des caractères</translation>
     </message>
     <message>
-        <location line="+35"/>
+        <location line="+37"/>
         <source>Kerning for fonts of this size and above</source>
         <translation>Crénage pour les polices de cette taille et supérieures</translation>
     </message>
     <message>
-        <location line="+24"/>
+        <location line="+25"/>
         <source>%</source>
         <translation type="unfinished">%</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="-2"/>
+        <location line="+5"/>
         <source>Scale</source>
         <translation type="unfinished">Échelle</translation>
     </message>
@@ -85975,7 +86261,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation type="unfinished">Trame</translation>
     </message>
     <message>
-        <location line="+114"/>
+        <location line="+116"/>
         <source>Line spacing</source>
         <translation>Interligne</translation>
     </message>
@@ -85985,24 +86271,24 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation>Niveau du plan</translation>
     </message>
     <message>
-        <location line="+122"/>
+        <location line="+123"/>
         <source>Pages across</source>
         <translation>Pages en largeur</translation>
     </message>
     <message>
         <location filename="../apps/write/app/pagesetupdialog.cpp" line="-130"/>
-        <location filename="../apps/write/app/writedialogs.cpp" line="-732"/>
+        <location filename="../apps/write/app/writedialogs.cpp" line="-738"/>
         <source>Normal</source>
         <translation type="unfinished">Normal</translation>
     </message>
     <message>
         <location filename="../apps/write/app/writedialogs.cpp" line="+2"/>
-        <location line="+45"/>
+        <location line="+48"/>
         <source>(mixed)</source>
         <translation type="unfinished">(mixte)</translation>
     </message>
     <message>
-        <location line="-37"/>
+        <location line="-40"/>
         <source>Expanded</source>
         <translation type="unfinished">Étendu</translation>
     </message>
@@ -86012,14 +86298,14 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation type="unfinished">Condensé</translation>
     </message>
     <message>
-        <location line="+4"/>
-        <location line="+6"/>
+        <location line="+5"/>
+        <location line="+7"/>
         <location line="+9"/>
         <source> pt</source>
         <translation type="unfinished"> pt</translation>
     </message>
     <message>
-        <location line="-13"/>
+        <location line="-14"/>
         <source>Raised</source>
         <translation type="unfinished">Surélevé</translation>
     </message>
@@ -86029,7 +86315,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation type="unfinished">Abaissé</translation>
     </message>
     <message>
-        <location line="+52"/>
+        <location line="+54"/>
         <location line="+20"/>
         <source>AaBbYyZz</source>
         <translation type="unfinished">AaBbYyZz</translation>
@@ -86042,12 +86328,12 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
     <message>
         <location filename="../apps/write/app/pagesetupdialog.cpp" line="+150"/>
         <location filename="../apps/write/app/writedialogs.cpp" line="+39"/>
-        <location line="+510"/>
+        <location line="+512"/>
         <source>Set as Default…</source>
         <translation type="unfinished">Définir par défaut…</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writedialogs.cpp" line="-365"/>
+        <location filename="../apps/write/app/writedialogs.cpp" line="-367"/>
         <source>Tabs</source>
         <translation type="unfinished">Tabulations</translation>
     </message>
@@ -86124,7 +86410,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation type="unfinished">Tout effacer</translation>
     </message>
     <message>
-        <location line="+226"/>
+        <location line="+227"/>
         <source>Indentation, left</source>
         <translation>Retrait, gauche</translation>
     </message>
@@ -86164,7 +86450,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation type="unfinished">Multiple</translation>
     </message>
     <message>
-        <location line="+38"/>
+        <location line="+39"/>
         <source>Line and page breaks</source>
         <translation type="unfinished">Sauts de ligne et de page</translation>
     </message>
@@ -86250,6 +86536,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
     </message>
     <message>
         <location line="+0"/>
+        <location line="+10"/>
         <source>Percent:</source>
         <translation type="unfinished">Pourcentage :</translation>
     </message>
@@ -86316,7 +86603,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
     <message>
         <location line="+18"/>
         <location line="+145"/>
-        <location filename="../apps/write/app/writedialogs.cpp" line="-320"/>
+        <location filename="../apps/write/app/writedialogs.cpp" line="-332"/>
         <source>Top</source>
         <translation>Haut</translation>
     </message>
@@ -86732,7 +87019,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
 <context>
     <name>jp::write::FieldDialogs</name>
     <message>
-        <location filename="../apps/write/app/fielddialogs.cpp" line="+39"/>
+        <location filename="../apps/write/app/fielddialogs.cpp" line="-301"/>
         <location line="+102"/>
         <source>Bookmark</source>
         <translation>Signet</translation>
@@ -86951,7 +87238,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation>Codes de champs</translation>
     </message>
     <message>
-        <location line="+55"/>
+        <location line="+56"/>
         <source>Tab leader</source>
         <translation>Points de suite</translation>
     </message>
@@ -86961,7 +87248,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation>Afficher les niveaux</translation>
     </message>
     <message>
-        <location line="-123"/>
+        <location line="-124"/>
         <location line="+3"/>
         <source>Field names</source>
         <translation>Noms de champs</translation>
@@ -86979,12 +87266,12 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
     </message>
     <message>
         <location line="+28"/>
-        <location line="+53"/>
+        <location line="+54"/>
         <source>Table of Contents</source>
         <translation type="unfinished">Table des matières</translation>
     </message>
     <message>
-        <location line="-51"/>
+        <location line="-52"/>
         <source>Show page numbers</source>
         <translation type="unfinished">Afficher les numéros de page</translation>
     </message>
@@ -87004,7 +87291,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation type="unfinished">Inclure les entrées marquées avec Marquer l&apos;entrée</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+10"/>
         <source>(none)</source>
         <translation type="unfinished">(aucun)</translation>
     </message>
@@ -87450,7 +87737,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
 <context>
     <name>jp::write::HomeDialogs</name>
     <message>
-        <location filename="../apps/write/app/homedialogs.cpp" line="+35"/>
+        <location filename="../apps/write/app/homedialogs.cpp" line="-239"/>
         <source>Sort Text</source>
         <translation type="unfinished">Trier le texte</translation>
     </message>
@@ -87556,7 +87843,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation type="unfinished">Dictionnaire des synonymes</translation>
     </message>
     <message>
-        <location line="+13"/>
+        <location line="+14"/>
         <source>(Type a word to look up)</source>
         <translation type="unfinished">(Saisissez un mot à rechercher)</translation>
     </message>
@@ -87769,7 +88056,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation type="unfinished">Choisissez ce que les utilisateurs peuvent faire dans ce document.</translation>
     </message>
     <message>
-        <location line="+21"/>
+        <location line="+22"/>
         <source>Stop Protection</source>
         <translation type="unfinished">Arrêter la protection</translation>
     </message>
@@ -87849,7 +88136,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation type="unfinished">Les modifications et commentaires sont signés avec ce nom et ces initiales.</translation>
     </message>
     <message>
-        <location line="-314"/>
+        <location line="-316"/>
         <source>Column</source>
         <translation>Colonne</translation>
     </message>
@@ -87914,12 +88201,12 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation>Rechercher</translation>
     </message>
     <message>
-        <location line="+66"/>
+        <location line="+67"/>
         <source>Password to stop the protection</source>
         <translation>Mot de passe pour supprimer la protection</translation>
     </message>
     <message>
-        <location line="+17"/>
+        <location line="+18"/>
         <source>Password (you can leave this empty)</source>
         <translation>Mot de passe (vous pouvez laisser ce champ vide)</translation>
     </message>
@@ -88019,16 +88306,18 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
     </message>
     <message>
         <location line="+2"/>
+        <location line="+5"/>
         <source>Look</source>
         <translation type="unfinished">Aspect</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="-4"/>
+        <location line="+5"/>
         <source>Color</source>
         <translation>Couleur</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+8"/>
         <source>Insertions:</source>
         <translation type="unfinished">Insertions :</translation>
     </message>
@@ -88083,7 +88372,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation>Ce document est l&apos;original. Choisissez la version révisée</translation>
     </message>
     <message>
-        <location line="+13"/>
+        <location line="+14"/>
         <source>Label the changes with this name</source>
         <translation>Nommer les modifications avec ce nom</translation>
     </message>
@@ -88093,7 +88382,8 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation type="unfinished">Parcourir…</translation>
     </message>
     <message>
-        <location line="+5"/>
+        <location line="-1"/>
+        <location line="+6"/>
         <source>Revised document</source>
         <translation type="unfinished">Document révisé</translation>
     </message>
@@ -88133,7 +88423,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation type="unfinished">Rechercher les modifications de mise en forme</translation>
     </message>
     <message>
-        <location line="+37"/>
+        <location line="+38"/>
         <source>Check Again</source>
         <translation type="unfinished">Vérifier à nouveau</translation>
     </message>
@@ -88171,7 +88461,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation type="unfinished">Afficher la mise en forme</translation>
     </message>
     <message>
-        <location line="-427"/>
+        <location line="-434"/>
         <source>Word Count</source>
         <translation type="unfinished">Nombre de mots</translation>
     </message>
@@ -88486,12 +88776,13 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation type="unfinished">Exposant ou indice</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location filename="../apps/write/app/writedialogs.cpp" line="-436"/>
+        <location filename="../apps/write/core/styleinspect.cpp" line="+1"/>
         <source>Raised or lowered</source>
         <translation type="unfinished">Surélevé ou abaissé</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location filename="../apps/write/core/styleinspect.cpp" line="+1"/>
         <source>Character spacing</source>
         <translation type="unfinished">Espacement des caractères</translation>
     </message>
@@ -88529,18 +88820,18 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
 <context>
     <name>jp::write::LayoutDialogs</name>
     <message>
-        <location filename="../apps/write/app/layoutdialogs.cpp" line="+60"/>
+        <location filename="../apps/write/app/layoutdialogs.cpp" line="-44"/>
         <source>This section</source>
         <translation type="unfinished">Cette section</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+305"/>
+        <location line="+306"/>
         <source>Whole document</source>
         <translation type="unfinished">Document entier</translation>
     </message>
     <message>
-        <location line="-292"/>
+        <location line="-293"/>
         <source>Columns</source>
         <translation>Colonnes</translation>
     </message>
@@ -88561,17 +88852,17 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+275"/>
+        <location line="+276"/>
         <source>Width</source>
         <translation>Largeur</translation>
     </message>
     <message>
-        <location line="-274"/>
+        <location line="-275"/>
         <source>Spacing</source>
         <translation>Espacement</translation>
     </message>
     <message>
-        <location line="+63"/>
+        <location line="+64"/>
         <source>One</source>
         <translation type="unfinished">Une</translation>
     </message>
@@ -88676,12 +88967,12 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
     </message>
     <message>
         <location line="+2"/>
-        <location line="+197"/>
+        <location line="+198"/>
         <source>Color</source>
         <translation>Couleur</translation>
     </message>
     <message>
-        <location line="-196"/>
+        <location line="-197"/>
         <source>Distance</source>
         <translation>Distance</translation>
     </message>
@@ -88707,6 +88998,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
     </message>
     <message>
         <location line="+52"/>
+        <location line="+1"/>
         <source>Use a font of its own</source>
         <translation>Utiliser une police propre</translation>
     </message>
@@ -88751,7 +89043,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation>Formats disponibles</translation>
     </message>
     <message>
-        <location line="-313"/>
+        <location line="-314"/>
         <source>Page Borders</source>
         <translation type="unfinished">Bordures de page</translation>
     </message>
@@ -88783,12 +89075,12 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation type="unfinished">Aucune</translation>
     </message>
     <message>
-        <location line="-399"/>
+        <location line="-400"/>
         <source>Number of columns</source>
         <translation>Nombre de colonnes</translation>
     </message>
     <message>
-        <location line="+29"/>
+        <location line="+30"/>
         <location line="+162"/>
         <location line="+97"/>
         <location line="+84"/>
@@ -88862,12 +89154,12 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
     </message>
     <message>
         <location line="+28"/>
-        <location line="+205"/>
+        <location line="+206"/>
         <source>Text</source>
         <translation>Texte</translation>
     </message>
     <message>
-        <location line="-204"/>
+        <location line="-205"/>
         <source>Edge of page</source>
         <translation type="unfinished">Bord de la page</translation>
     </message>
@@ -88975,7 +89267,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation type="unfinished">Dans le texte</translation>
     </message>
     <message>
-        <location line="+41"/>
+        <location line="+42"/>
         <source>Custom Watermark</source>
         <translation type="unfinished">Filigrane personnalisé</translation>
     </message>
@@ -89298,12 +89590,12 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
 <context>
     <name>jp::write::MultilevelDialog</name>
     <message>
-        <location filename="../apps/write/app/multileveldialog.cpp" line="+46"/>
+        <location filename="../apps/write/app/multileveldialog.cpp" line="-3"/>
         <source>Define New Multilevel List</source>
         <translation type="unfinished">Définir une nouvelle liste à plusieurs niveaux</translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+12"/>
         <source>Bullet</source>
         <translation type="unfinished">Puce</translation>
     </message>
@@ -89382,12 +89674,12 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation>Style de numérotation pour ce niveau</translation>
     </message>
     <message>
-        <location line="-13"/>
+        <location line="-14"/>
         <source>Modify List Style</source>
         <translation type="unfinished">Modifier le style de liste</translation>
     </message>
     <message>
-        <location line="+16"/>
+        <location line="+17"/>
         <source>Number format (%1 to %9 are the numbers of the levels)</source>
         <translation>Format du numéro (%1 à %9 correspondent aux numéros des niveaux)</translation>
     </message>
@@ -90542,7 +90834,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
 <context>
     <name>jp::write::SpellPane</name>
     <message>
-        <location filename="../apps/write/app/spellpane.cpp" line="+40"/>
+        <location filename="../apps/write/app/spellpane.cpp" line="+12"/>
         <location line="+3"/>
         <source>Suggestions</source>
         <translation>Suggestions</translation>
@@ -90948,7 +91240,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
 <context>
     <name>jp::write::TableDialogs</name>
     <message>
-        <location filename="../apps/write/app/tabledialogs.cpp" line="+361"/>
+        <location filename="../apps/write/app/tabledialogs.cpp" line="-193"/>
         <source>Top</source>
         <translation>Haut</translation>
     </message>
