@@ -1,6 +1,7 @@
 // Tests of JeffWrite's Mailings tab: the recipient lists a merge reads (core/mergesource.h), the merge fields and rules (core/mergeops.h), the merge itself, envelopes and labels, and
 // the merge settings kept in a .docx. Every file is built here in code.
 
+#include "../isolatesettings.h"
 #include "../withdialog.h"
 #include "app/mailpreview.h"
 #include "app/infopage.h"
@@ -259,6 +260,7 @@ private Q_SLOTS:
         setAppInfo(writeAppInfo());
         jp::initCore();
     }
+    void cleanupTestCase() { QVERIFY(jptest::settingsStayInTheRunsFolder()); }
 
     void aCsvListHasColumnsRowsAndQuotedCells()
     {
