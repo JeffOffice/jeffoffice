@@ -139,6 +139,7 @@ bool addGrammarSuggestions(QMenu &menu, PageView *view)
 // The word is the label's own name for a screen reader; with no word the label is still a stop for the keyboard, so it says what it is for.
 static void setWordText(QLabel *label, const QString &word)
 {
+    label->setTextFormat(Qt::PlainText);   // (a word from the document is shown as it is, never read as markup)
     label->setText(word);
     label->setAccessibleName(word.isEmpty() ? QCoreApplication::translate("ScreenReader", "Word to check") : QString());
 }
