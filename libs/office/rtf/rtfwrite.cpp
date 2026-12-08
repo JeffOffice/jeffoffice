@@ -518,6 +518,7 @@ struct Writer {
                     // (a bookmark with a name that starts with an underscore is one the program keeps for itself: not the person's)
                     static const QRegularExpression named(QStringLiteral("w:name\\s*=\\s*\"([^_\"][^\"]*)\""));
                     if (named.match(QString::fromUtf8(in.raw)).hasMatch()) note(QCoreApplication::translate("rtf", "bookmarks, and the links that go to them (the words stay)"));
+                    else if (in.raw.contains("w:name=\"_EnvFeed_")) note(QCoreApplication::translate("rtf", "how an envelope goes into the printer (the page stays as it is laid)"));
                     continue;
                 }
                 if (in.tag == QLatin1String("bookmarkEnd") || in.tag == QLatin1String("proofErr")) continue;

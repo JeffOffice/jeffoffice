@@ -5,6 +5,7 @@
 #include "app/pagepaint.h"
 #include "app/writetags.h"
 #include "core/commentops.h"
+#include "core/labelops.h"
 #include "core/linkops.h"
 #include "core/reviewops.h"
 #include "text/textprops.h"
@@ -405,13 +406,14 @@ bool paintSheets(WriteDoc &doc, QPagedPaintDevice *device, const QVector<int> &p
     const int perSheet = grid.width() * grid.height();
     const bool shared = perSheet > 1 || (layout.paper.width() > 0 && layout.paper.height() > 0) || layout.turn != PrintTurn::AsSet;
     const int frameTag = tagger ? tagger->tags().add({QStringLiteral("Artifact"), QString(), -1, false}) : -1;
-    auto draw = [&](flow::MaterializedPage &page) {
+    auto draw = [&](flow::MaterializedPage &page, const QTransform &onSheet = QTransform()) {
         const double scale = double(device->logicalDpiX()) / 72.0;
         p.save();
         p.scale(scale, scale);
         LayoutCache cache;
         PageDrawing d;
         d.output = true;
+        d.onSheet = onSheet;
         d.textOutput = printer ? TextOutput::Print : TextOutput::Pdf;
         d.pageCount = pageCount;
         d.grayscale = grayscale;
@@ -479,10 +481,23 @@ bool paintSheets(WriteDoc &doc, QPagedPaintDevice *device, const QVector<int> &p
             if (!begin()) return false;
             continue;
         }
-        const QSizeF sheet = shared ? sharedSheetSize(group[0]->size, grid, layout) : group[0]->size;
+        // (an envelope fed another way than its page is laid: the page is turned on its sheet, a sheet of its own)
+        const int turn = !shared && layout.turnOf ? ((layout.turnOf(*group[0]) % 360) + 360) % 360 : 0;
+        const QSizeF sheet = shared ? sharedSheetSize(group[0]->size, grid, layout) : mail::turnedPageSheet(group[0]->size, turn);
         setSheet(device, sheet);
         chooseTray(group[0].get());
         if (!begin()) return false;
+        if (turn != 0) {
+            const QTransform onSheet = mail::pageOnSheet(group[0]->size, turn);
+            p.save();
+            const double dpi = double(device->logicalDpiX()) / 72.0;
+            p.scale(dpi, dpi);
+            p.setWorldTransform(onSheet, true);
+            p.scale(1.0 / dpi, 1.0 / dpi);   // (draw() scales by the device's dpi itself)
+            draw(*group[0], onSheet);
+            p.restore();
+            continue;
+        }
         if (!shared) {
             draw(*group[0]);
             continue;

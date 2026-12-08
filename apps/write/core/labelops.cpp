@@ -2,6 +2,7 @@
 
 #include "core/labelops.h"
 
+#include "core/refops.h"
 #include "wml/wml.h"
 
 #include <QCoreApplication>
@@ -195,14 +196,74 @@ std::unique_ptr<WriteDoc> labelDocument(const LabelSheet &s, const std::function
     });
 }
 
-std::unique_ptr<WriteDoc> envelopeDocument(const EnvelopeSize &size, const QString &returnAddress, const QByteArray &deliveryRuns)
+int feedTurn(const EnvelopeFeed &feed)
+{
+    const int base = feed.edge == EnvelopeFeed::Edge::Long ? 0 : (feed.clockwise ? 90 : 270);
+    return (base + (feed.face == EnvelopeFeed::Face::Down ? 180 : 0)) % 360;
+}
+
+QSizeF turnedPageSheet(const QSizeF &page, int turn) { return turn % 180 != 0 ? QSizeF(page.height(), page.width()) : page; }
+
+QTransform pageOnSheet(const QSizeF &page, int turn)
+{
+    switch (((turn % 360) + 360) % 360) {
+    case 90: return QTransform(0, 1, -1, 0, page.height(), 0);
+    case 180: return QTransform(-1, 0, 0, -1, page.width(), page.height());
+    case 270: return QTransform(0, -1, 1, 0, 0, page.width());
+    default: return QTransform();
+    }
+}
+
+QString feedBookmarkName(const EnvelopeFeed &feed)
+{
+    static const char *const places[] = {"Left", "Center", "Right"};
+    return QStringLiteral("_EnvFeed_%1_%2_%3_%4")
+        .arg(feed.edge == EnvelopeFeed::Edge::Long ? QStringLiteral("Long") : QStringLiteral("Short"), QLatin1String(places[int(feed.place)]),
+             feed.face == EnvelopeFeed::Face::Up ? QStringLiteral("Up") : QStringLiteral("Down"),
+             feed.edge == EnvelopeFeed::Edge::Long || feed.clockwise ? QStringLiteral("Cw") : QStringLiteral("Ccw"));
+}
+
+std::optional<EnvelopeFeed> feedFromBookmarkName(const QString &name)
+{
+    const QStringList parts = name.split(QLatin1Char('_'));
+    if (parts.size() != 6 || !parts[0].isEmpty() || parts[1] != QLatin1String("EnvFeed")) return std::nullopt;
+    EnvelopeFeed f;
+    if (parts[2] == QLatin1String("Long")) f.edge = EnvelopeFeed::Edge::Long;
+    else if (parts[2] == QLatin1String("Short")) f.edge = EnvelopeFeed::Edge::Short;
+    else return std::nullopt;
+    if (parts[3] == QLatin1String("Left")) f.place = EnvelopeFeed::Place::Left;
+    else if (parts[3] == QLatin1String("Center")) f.place = EnvelopeFeed::Place::Center;
+    else if (parts[3] == QLatin1String("Right")) f.place = EnvelopeFeed::Place::Right;
+    else return std::nullopt;
+    if (parts[4] == QLatin1String("Up")) f.face = EnvelopeFeed::Face::Up;
+    else if (parts[4] == QLatin1String("Down")) f.face = EnvelopeFeed::Face::Down;
+    else return std::nullopt;
+    if (parts[5] == QLatin1String("Cw")) f.clockwise = true;
+    else if (parts[5] == QLatin1String("Ccw")) f.clockwise = false;
+    else return std::nullopt;
+    return f;
+}
+
+std::optional<FoundFeed> envelopeFeedOf(WriteDoc &doc)
+{
+    for (const BookmarkItem &b : bookmarkList(doc, true, true)) {
+        if (!b.hidden || !b.name.startsWith(QLatin1String("_EnvFeed_"))) continue;
+        const std::optional<EnvelopeFeed> f = feedFromBookmarkName(b.name);
+        if (f) return FoundFeed{*f, doc.sectionAt(b.start)};
+    }
+    return std::nullopt;
+}
+
+std::unique_ptr<WriteDoc> envelopeDocument(const EnvelopeSize &size, const QString &returnAddress, const QByteArray &deliveryRuns, const std::optional<EnvelopeFeed> &feed)
 {
     QByteArray body;
     const double leftOfDelivery = size.w * 0.42;
     const double aboveDelivery = std::max(0.0, size.h * 0.42 - (returnAddress.isEmpty() ? 0.0 : (returnAddress.count(QLatin1Char('\n')) + 1) * 13.0));
     if (!returnAddress.isEmpty()) body += tightParagraph(textRuns(returnAddress));
     // The delivery address: in the lower right part of the envelope, set in from the left, with space above it to bring it down.
-    body += "<w:p><w:pPr><w:spacing w:before=\"" + QByteArray::number(twips(aboveDelivery)) + "\" w:after=\"0\"/><w:ind w:left=\"" + QByteArray::number(twips(leftOfDelivery)) + "\"/></w:pPr>" + deliveryRuns + "</w:p>";
+    // (the id is far above those a person's bookmarks have)
+    const QByteArray feedMark = feed ? "<w:bookmarkStart w:id=\"90210001\" w:name=\"" + feedBookmarkName(*feed).toLatin1() + "\"/><w:bookmarkEnd w:id=\"90210001\"/>" : QByteArray();
+    body += "<w:p><w:pPr><w:spacing w:before=\"" + QByteArray::number(twips(aboveDelivery)) + "\" w:after=\"0\"/><w:ind w:left=\"" + QByteArray::number(twips(leftOfDelivery)) + "\"/></w:pPr>" + feedMark + deliveryRuns + "</w:p>";
     return fromBody(body, [&](office::wml::SectionProps *p) {
         p->pageW = twips(size.w);
         p->pageH = twips(size.h);

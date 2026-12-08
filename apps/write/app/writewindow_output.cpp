@@ -7,6 +7,7 @@
 #include "app/pdfproperties.h"
 #include "app/printpage.h"
 #include "app/settings.h"
+#include "core/labelops.h"
 #include "core/shrinkops.h"
 
 #include "app/filedialogs.h"
@@ -1043,6 +1044,11 @@ bool WriteWindow::printOutput(const WriteOutputOptions &options, bool asked)
     layout.perSheet = options.perSheet;
     layout.paper = options.scaleTo;
     layout.turn = options.turn;
+    // An envelope that goes into the printer another way than its page is laid is turned on its sheet to match (the way it was added or made says so).
+    if (const std::optional<write::mail::FoundFeed> found = write::mail::envelopeFeedOf(*source)) {
+        const int section = found->section, turn = write::mail::feedTurn(found->feed);
+        if (turn != 0) layout.turnOf = [section, turn](const flow::MaterializedPage &page) { return page.section == section && page.size.width() > page.size.height() ? turn : 0; };
+    }
     // The trays: asked for each sheet where the system's printing can choose one for each page; else the first section's other pages' tray for the whole job (none is asked of a file).
     if (!options.toFile && trayReach() == TrayReach::PerPage) {
         layout.trays = true;
