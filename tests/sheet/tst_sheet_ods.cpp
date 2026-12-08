@@ -830,7 +830,7 @@ private Q_SLOTS:
         const QStringList skipped = wb.skippedFeatures();
         for (const char *what : {"charts", "form controls, freehand shapes, and callouts", "macros"})
             QVERIFY2(skipped.contains(QString::fromLatin1(what)), what);
-        QVERIFY(skipped.join(QLatin1Char('|')).contains(QLatin1String("the setup of pivot tables (the file has 1; their cells stay as ordinary cells)")));   // (counted: tests/sheet/tst_sheet_odspivot.cpp)
+        QVERIFY(skipped.join(QLatin1Char('|')).contains(QLatin1String("the setup of 1 of the 1 pivot tables in the file")));   // (counted: tests/sheet/tst_sheet_odspivot.cpp)
         QVERIFY(!skipped.contains(QStringLiteral("conditional formats")));   // (the formats of the newer form are read)
         QVERIFY(!skipped.contains(QStringLiteral("comments")));   // (notes are read)
         QVERIFY(!skipped.contains(QStringLiteral("data validation")));   // (rules are read)

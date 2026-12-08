@@ -26,8 +26,6 @@ namespace {
 
 constexpr QLatin1String NS_TABLE("urn:oasis:names:tc:opendocument:xmlns:table:1.0");
 
-QString tr(const char *text) { return QCoreApplication::translate("jp::office::sheet::OdsPivot", text); }
-
 // "Sheet1!$A$1:$B$2" (what odfRangeToText gives) as the sheet's name and the cells.
 bool splitSheetRange(const QString &text, QString *sheet, CellRange *range)
 {
@@ -82,7 +80,7 @@ public:
             }
             if (token != QXmlStreamReader::StartElement) continue;
             if (++depth > 64) {
-                fail(&def, tr("a setup nested deeper than any real one"));
+                fail(&def, QCoreApplication::translate("jp::office::sheet::OdsPivot", "a setup nested deeper than any real one"));
                 break;
             }
             if (x.namespaceUri() != NS_TABLE) continue;
@@ -97,17 +95,17 @@ public:
                     def.grandRows = grand == QLatin1String("row");
                     def.grandColumns = grand == QLatin1String("column");
                 }
-                if (!addressOf(at("target-range-address"), m_renames, &def.targetSheet, &def.target)) fail(&def, tr("a place that can't be read"));
+                if (!addressOf(at("target-range-address"), m_renames, &def.targetSheet, &def.target)) fail(&def, QCoreApplication::translate("jp::office::sheet::OdsPivot", "a place that can't be read"));
             } else if (n == QLatin1String("source-cell-range")) {
-                if (!addressOf(at("cell-range-address"), m_renames, &def.sourceSheet, &def.source)) fail(&def, tr("data that can't be read"));
+                if (!addressOf(at("cell-range-address"), m_renames, &def.sourceSheet, &def.source)) fail(&def, QCoreApplication::translate("jp::office::sheet::OdsPivot", "data that can't be read"));
             } else if (n == QLatin1String("filter") || n == QLatin1String("source-filter")) {
-                fail(&def, tr("a filter on the data"));
+                fail(&def, QCoreApplication::translate("jp::office::sheet::OdsPivot", "a filter on the data"));
             } else if (n == QLatin1String("database-source-table") || n == QLatin1String("database-source-query") || n == QLatin1String("database-source-sql")
                        || n == QLatin1String("source-service") || n == QLatin1String("source-named-range")) {
-                fail(&def, tr("data from outside the workbook"));
+                fail(&def, QCoreApplication::translate("jp::office::sheet::OdsPivot", "data from outside the workbook"));
             } else if (n == QLatin1String("data-pilot-field")) {
                 if (qint64(def.fields.size()) >= kMaxOdsPivotFields) {
-                    fail(&def, tr("more fields than are kept"));
+                    fail(&def, QCoreApplication::translate("jp::office::sheet::OdsPivot", "more fields than are kept"));
                     break;
                 }
                 def.fields.emplace_back();
@@ -132,7 +130,7 @@ public:
                 inMembers = true;
             } else if (n == QLatin1String("data-pilot-member") && inMembers) {
                 if (++members > kMaxOdsPivotMembers) {
-                    fail(&def, tr("more members than are kept"));
+                    fail(&def, QCoreApplication::translate("jp::office::sheet::OdsPivot", "more members than are kept"));
                     break;
                 }
                 if (at("display") == QLatin1String("false")) field->hiddenMembers << at("name");
@@ -142,7 +140,7 @@ public:
                 field->sortOrder = at("order");
                 field->sortDataField = at("data-field");
             } else if (n == QLatin1String("data-pilot-display-info")) {
-                if (at("enabled") != QLatin1String("false")) fail(&def, tr("the top or bottom items"));
+                if (at("enabled") != QLatin1String("false")) fail(&def, QCoreApplication::translate("jp::office::sheet::OdsPivot", "the top or bottom items"));
             } else if (n == QLatin1String("data-pilot-layout-info")) {
                 field->addEmptyLines = at("add-empty-lines") == QLatin1String("true");
             } else if (n == QLatin1String("data-pilot-field-reference")) {
@@ -151,11 +149,11 @@ public:
                 field->referenceMember = at("member-name");
                 field->referenceMemberType = at("member-type");
             } else if (n == QLatin1String("data-pilot-groups") || n == QLatin1String("data-pilot-group")) {
-                fail(&def, tr("grouping"));
+                fail(&def, QCoreApplication::translate("jp::office::sheet::OdsPivot", "grouping"));
             }
         }
-        if (x.hasError() || guard.refused()) fail(&def, tr("a setup that can't be read"));
-        if (def.sourceSheet.isEmpty() && def.whyNot.isEmpty()) fail(&def, tr("data from outside the workbook"));
+        if (x.hasError() || guard.refused()) fail(&def, QCoreApplication::translate("jp::office::sheet::OdsPivot", "a setup that can't be read"));
+        if (def.sourceSheet.isEmpty() && def.whyNot.isEmpty()) fail(&def, QCoreApplication::translate("jp::office::sheet::OdsPivot", "data from outside the workbook"));
         return def;
     }
 
@@ -206,7 +204,7 @@ std::vector<OdsPivotDef> readOdsPivotDefs(const QByteArray &content, const QByte
         const qsizetype size = end - at;
         if (size > kMaxOdsPivotBytes) {
             OdsPivotDef def;
-            def.whyNot << tr("a setup bigger than any real one");
+            def.whyNot << QCoreApplication::translate("jp::office::sheet::OdsPivot", "a setup bigger than any real one");
             out.push_back(def);
         } else {
             QByteArray bytes = head;
@@ -351,18 +349,18 @@ OdsPivotReport addOdsPivots(const Workbook &book, const std::vector<OdsPivotDef>
             continue;
         }
         if (report.held >= kMaxOdsPivotsHeld) {
-            note(tr("more tables than are kept"));
+            note(QCoreApplication::translate("jp::office::sheet::OdsPivot", "more tables than are kept"));
             continue;
         }
         const int srcSheet = sheetPlace(info, def.sourceSheet), dstSheet = sheetPlace(info, def.targetSheet);
         const CellRange range = def.source;
         if (srcSheet < 0 || dstSheet < 0 || range.row2 <= range.row1 || range.row2 >= 1048576 || range.col2 >= 16384) {
-            note(tr("data that can't be read"));
+            note(QCoreApplication::translate("jp::office::sheet::OdsPivot", "data that can't be read"));
             continue;
         }
         const qint64 area = qint64(range.row2 - range.row1) * qint64(range.col2 - range.col1 + 1);
         if (range.col2 - range.col1 + 1 > quint32(kPivotMaxFields) || range.row2 - range.row1 > quint32(kPivotMaxRecords) || area > kPivotMaxCreateCells || cells + area > kMaxOdsPivotSourceCells) {
-            note(tr("too much data"));
+            note(QCoreApplication::translate("jp::office::sheet::OdsPivot", "too much data"));
             continue;
         }
         // the cells of the source, from the sheet read (once for each sheet)
@@ -370,7 +368,7 @@ OdsPivotReport addOdsPivots(const Workbook &book, const std::vector<OdsPivotDef>
         if (!held) {
             held = std::make_shared<HeldSheet>();
             if (!book.readSheet(srcSheet, &held->sheet)) {
-                note(tr("data that can't be read"));
+                note(QCoreApplication::translate("jp::office::sheet::OdsPivot", "data that can't be read"));
                 continue;
             }
             sheets.insert(srcSheet, held);
@@ -421,7 +419,7 @@ OdsPivotReport addOdsPivots(const Workbook &book, const std::vector<OdsPivotDef>
         auto cache = std::make_shared<PivotCache>();
         QString why;
         if (!buildPivotCache(ps, PivotCache(), cache.get(), &why)) {
-            note(tr("data that can't be read"));
+            note(QCoreApplication::translate("jp::office::sheet::OdsPivot", "data that can't be read"));
             continue;
         }
         cache->sourceType = QStringLiteral("worksheet");
@@ -442,7 +440,7 @@ OdsPivotReport addOdsPivots(const Workbook &book, const std::vector<OdsPivotDef>
             QByteArray readable = tableXml.toUtf8();
             readable.replace("@CACHEID@", "0");
             if (!readPivotTable(readable, table.get(), &why)) {
-                note(tr("a setup that can't be held"));
+                note(QCoreApplication::translate("jp::office::sheet::OdsPivot", "a setup that can't be held"));
                 continue;
             }
         }
@@ -479,7 +477,7 @@ OdsPivotReport addOdsPivots(const Workbook &book, const std::vector<OdsPivotDef>
             const int f = fieldOf(of.source);
             if (f < 0) {
                 good = false;
-                problem = tr("a field that is not in the data");
+                problem = QCoreApplication::translate("jp::office::sheet::OdsPivot", "a field that is not in the data");
                 break;
             }
             if (of.orientation == QLatin1String("data")) {
@@ -487,12 +485,12 @@ OdsPivotReport addOdsPivots(const Workbook &book, const std::vector<OdsPivotDef>
                 const QString as = showAsOfReference(of.reference);
                 if (fn.isEmpty() || as.isEmpty()) {
                     good = false;
-                    problem = tr("values shown against other items");
+                    problem = QCoreApplication::translate("jp::office::sheet::OdsPivot", "values shown against other items");
                     break;
                 }
                 if (t.dataFields.size() >= kPivotMaxDataFields) {
                     good = false;
-                    problem = tr("more fields than are kept");
+                    problem = QCoreApplication::translate("jp::office::sheet::OdsPivot", "more fields than are kept");
                     break;
                 }
                 PivotDataField d;
@@ -506,7 +504,7 @@ OdsPivotReport addOdsPivots(const Workbook &book, const std::vector<OdsPivotDef>
             }
             if (used.contains(f)) {
                 good = false;
-                problem = tr("a field used twice");
+                problem = QCoreApplication::translate("jp::office::sheet::OdsPivot", "a field used twice");
                 break;
             }
             used.insert(f);
@@ -515,7 +513,7 @@ OdsPivotReport addOdsPivots(const Workbook &book, const std::vector<OdsPivotDef>
             else if (of.orientation == QLatin1String("page")) t.pageFields.append({f, -1});
             else {
                 good = false;
-                problem = tr("a setup that can't be held");
+                problem = QCoreApplication::translate("jp::office::sheet::OdsPivot", "a setup that can't be held");
                 break;
             }
             axes.push_back({f, &of});
@@ -544,7 +542,7 @@ OdsPivotReport addOdsPivots(const Workbook &book, const std::vector<OdsPivotDef>
                 const QString m = lineSubtotal(s);
                 if (m.isEmpty()) {
                     good = false;
-                    problem = tr("a setup that can't be held");
+                    problem = QCoreApplication::translate("jp::office::sheet::OdsPivot", "a setup that can't be held");
                 } else if (!pf.subtotals.contains(m) && pf.subtotals.size() < kPivotMaxSubtotalKinds) {
                     pf.subtotals << m;
                 }
@@ -560,7 +558,7 @@ OdsPivotReport addOdsPivots(const Workbook &book, const std::vector<OdsPivotDef>
                 const int k = itemFor(m);
                 if (k < 0) {
                     good = false;
-                    problem = tr("a filter this program can't match to the items");
+                    problem = QCoreApplication::translate("jp::office::sheet::OdsPivot", "a filter this program can't match to the items");
                 } else {
                     pf.items[k].hidden = true;
                 }
@@ -573,7 +571,7 @@ OdsPivotReport addOdsPivots(const Workbook &book, const std::vector<OdsPivotDef>
                 const int k = itemFor(of.selectedPage);
                 if (k < 0) {
                     good = false;
-                    problem = tr("a filter this program can't match to the items");
+                    problem = QCoreApplication::translate("jp::office::sheet::OdsPivot", "a filter this program can't match to the items");
                 } else {
                     for (PivotPageField &pg : t.pageFields)
                         if (pg.fld == p.field) pg.item = k;
@@ -585,7 +583,7 @@ OdsPivotReport addOdsPivots(const Workbook &book, const std::vector<OdsPivotDef>
                 const int d = dataOfSource.value(of.sortDataField, -1);
                 if (d < 0 || !pivotSortFieldByValue(&t, p.field, d, of.sortOrder == QLatin1String("descending"))) {
                     good = false;
-                    problem = tr("a sort this program can't hold");
+                    problem = QCoreApplication::translate("jp::office::sheet::OdsPivot", "a sort this program can't hold");
                 }
             }
         }
@@ -599,12 +597,12 @@ OdsPivotReport addOdsPivots(const Workbook &book, const std::vector<OdsPivotDef>
         t.colPageCount = pages > 0 ? 1 : 0;
         PivotGrid grid;
         if (!computePivot(t, *cache, &grid, &why)) {
-            note(tr("a setup that can't be held"));
+            note(QCoreApplication::translate("jp::office::sheet::OdsPivot", "a setup that can't be held"));
             continue;
         }
         const quint32 originRow = def.target.row1 + (pages > 0 ? quint32(pages) + 1 : 0);
         if (qint64(originRow) + grid.rows >= 1048576 || qint64(def.target.col1) + grid.cols >= 16384) {
-            note(tr("a place that can't be read"));
+            note(QCoreApplication::translate("jp::office::sheet::OdsPivot", "a place that can't be read"));
             continue;
         }
         pivotApplyGrid(&t, grid, originRow, def.target.col1);
