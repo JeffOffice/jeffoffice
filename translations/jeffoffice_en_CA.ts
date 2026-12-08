@@ -453,6 +453,10 @@ Download it from %2 now? (%3, once.)</translation>
         <translation>data bars, colour scales, and icon sets</translation>
     </message>
     <message>
+        <source>filters by color, icon, or kind of date, and sorts by color or icon (the buttons and the other conditions are kept)</source>
+        <translation>filters by colour, icon, or kind of date, and sorts by colour or icon (the buttons and the other conditions are kept)</translation>
+    </message>
+    <message>
         <source>gradient fills (they are shown as one color)</source>
         <translation>gradient fills (they are shown as one colour)</translation>
     </message>

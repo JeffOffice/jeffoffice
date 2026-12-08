@@ -17200,7 +17200,7 @@ Open it in your email program, add recipients and send.</source>
 <context>
     <name>Sheet</name>
     <message>
-        <location filename="../libs/office/sheet/odssave.cpp" line="+243"/>
+        <location filename="../libs/office/sheet/odssave.cpp" line="+245"/>
         <location filename="../libs/office/sheet/xlssave.cpp" line="+237"/>
         <source>%1 formulas the format cannot hold (they keep the value they came to)</source>
         <translation type="unfinished">%1 формул, которые формат не может сохранить (они сохранят вычисленные значения)</translation>
@@ -17211,9 +17211,9 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">таблицы данных «что если» (их ячейки сохранят хранящиеся в них числа)</translation>
     </message>
     <message>
-        <location line="+784"/>
-        <location line="+574"/>
-        <location line="+44"/>
+        <location line="+786"/>
+        <location line="+657"/>
+        <location line="+48"/>
         <location filename="../libs/office/sheet/xlssave.cpp" line="-38"/>
         <location line="+830"/>
         <location line="+14"/>
@@ -17221,7 +17221,7 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">Сохранение было прервано.</translation>
     </message>
     <message>
-        <location line="-613"/>
+        <location line="-700"/>
         <source>the sheets after %1 (the document would be larger than any program reads)</source>
         <translation type="unfinished">листы после %1 (документ будет больше, чем способна прочитать любая программа)</translation>
     </message>
@@ -17267,17 +17267,22 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">проверка данных для ячеек сверх максимально допустимого для копии количества</translation>
     </message>
     <message>
-        <location line="+162"/>
+        <location line="+173"/>
         <source>%1 merged ranges too large to write</source>
         <translation type="unfinished">%1 объединённых диапазонов слишком велики для записи</translation>
     </message>
     <message>
-        <location line="+73"/>
+        <location line="+134"/>
         <source>an array formula with more cells than a copy writes</source>
         <translation type="unfinished">формула массива с большим количеством ячеек, чем записывается в копию</translation>
     </message>
     <message>
-        <location line="+97"/>
+        <location line="+26"/>
+        <source>the rows printed again on every page (more than %1 of them)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+82"/>
         <source>data validation from row %1 down (the file would be too big for other programs to open)</source>
         <translation type="unfinished">проверка данных, начиная со строки %1 и ниже (файл будет слишком большим для открытия в других программах)</translation>
     </message>
@@ -17287,13 +17292,13 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">строки начиная с %1 (документ будет больше, чем способна прочитать любая программа)</translation>
     </message>
     <message>
-        <location line="+325"/>
+        <location line="+336"/>
         <location filename="../libs/office/sheet/xlssave.cpp" line="+1"/>
         <source>%1 texts cut to 32,767 characters</source>
         <translation type="unfinished">%1 текстов, сокращённых до 32 767 знаков</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/oldsavecommon.cpp" line="+77"/>
+        <location filename="../libs/office/sheet/oldsavecommon.cpp" line="+78"/>
         <source>%1 sheets past the first %2 that the format holds</source>
         <translation type="unfinished">%1 листов сверх первых %2, которые поддерживает формат</translation>
     </message>
@@ -17328,12 +17333,12 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">условное форматирование</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+10"/>
         <source>filters</source>
         <translation type="unfinished">фильтры</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+3"/>
         <source>sheet protection</source>
         <translation type="unfinished">защита листа</translation>
     </message>
@@ -17348,12 +17353,7 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">рисунки в верхних и нижних колонтитулах</translation>
     </message>
     <message>
-        <location line="+1"/>
-        <source>print titles and page breaks between columns</source>
-        <translation type="unfinished">сквозные заголовки печати и разрывы страниц между столбцами</translation>
-    </message>
-    <message>
-        <location line="+14"/>
+        <location line="+12"/>
         <location line="+74"/>
         <source>formatting inside a text</source>
         <translation type="unfinished">форматирование внутри текста</translation>
@@ -17376,7 +17376,7 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">диаграммы</translation>
     </message>
     <message>
-        <location line="-142"/>
+        <location line="-145"/>
         <source>chart sheets (%1): this format has no sheet that is a chart, so the chart on each is left out; move it onto a worksheet to keep it</source>
         <translation type="unfinished">листы диаграмм (%1): в этом формате нет листов-диаграмм, поэтому диаграмма на каждом из них не будет сохранена; переместите её на рабочий лист, чтобы сохранить</translation>
     </message>
@@ -17396,27 +17396,17 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">гистограммы, цветовые шкалы и наборы значков</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+12"/>
         <source>the places of an outline&apos;s summary lines (they are put below the rows and right of the columns)</source>
         <translation type="unfinished">положения строк итогов структуры (они размещаются под строками и справа от столбцов)</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+5"/>
         <source>links in cells (the text stays, and the link is gone)</source>
         <translation type="unfinished">связи в ячейках (текст останется, а связь будет удалена)</translation>
     </message>
     <message>
-        <location line="+1"/>
-        <source>links in cells (the file has them, but they are lost when it is opened here again)</source>
-        <translation type="unfinished">связи в ячейках (файл их содержит, но при повторном открытии здесь они будут потеряны)</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>print settings (the file has them, but they are lost when it is opened here again)</source>
-        <translation type="unfinished">параметры печати (файл их содержит, но при повторном открытии здесь они будут потеряны)</translation>
-    </message>
-    <message>
-        <location line="+14"/>
+        <location line="+16"/>
         <source>formulas that fill the cells beside them (each is saved with the values it gave)</source>
         <translation type="unfinished">формулы, заполняющие соседние ячейки (каждая сохраняется со значениями, которые она выдала)</translation>
     </message>
@@ -17432,7 +17422,17 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">рисунки и другие объекты рисования</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="-65"/>
+        <source>filters by color, icon, or kind of date, and sorts by color or icon (the buttons and the other conditions are kept)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>print settings an .ods file has no place for (black and white, draft quality, how errors print, and comments at the end)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+55"/>
         <location line="+20"/>
         <location filename="../libs/office/sheet/xls.cpp" line="+1"/>
         <source>pivot tables</source>
@@ -83727,7 +83727,7 @@ The password couldn&apos;t be put on the file.</source>
 <context>
     <name>jp::office::sheet::Ods</name>
     <message>
-        <location filename="../libs/office/sheet/ods.cpp" line="+88"/>
+        <location filename="../libs/office/sheet/ods.cpp" line="+92"/>
         <source>Part of the file has more settings on one item than any real file has, so it can&apos;t be read.</source>
         <translation type="unfinished">Некоторые части файла содержат больше параметров для одного элемента, чем может быть в любом реальном файле, поэтому его невозможно прочитать.</translation>
     </message>
@@ -83743,62 +83743,62 @@ The password couldn&apos;t be put on the file.</source>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+69"/>
-        <location line="+1255"/>
-        <location line="+48"/>
+        <location line="+73"/>
+        <location line="+1328"/>
+        <location line="+58"/>
         <location line="+177"/>
         <location line="+105"/>
-        <location line="+268"/>
+        <location line="+318"/>
         <source>The file begins with instructions that this program does not allow, so it can&apos;t be read.</source>
         <translation type="unfinished">Файл начинается с инструкций, которые эта программа не разрешает выполнять, поэтому его невозможно прочитать.</translation>
     </message>
     <message>
-        <location line="-1921"/>
+        <location line="-2058"/>
         <source>The file is damaged: it is not written as a spreadsheet file should be.</source>
         <translation type="unfinished">Файл повреждён: он записан не так, как должен быть записан файл электронной таблицы.</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+969"/>
+        <location line="+986"/>
         <location line="+22"/>
         <source>The file is damaged, or its parts come to more than this program reads.</source>
         <translation type="unfinished">Файл повреждён или его части занимают больше места, чем может прочитать эта программа.</translation>
     </message>
     <message>
-        <location line="-939"/>
-        <location line="+1958"/>
+        <location line="-953"/>
+        <location line="+2124"/>
         <location filename="../libs/office/sheet/odsstyles.cpp" line="+682"/>
         <source>The read was stopped.</source>
         <translation type="unfinished">Чтение было остановлено.</translation>
     </message>
     <message>
-        <location line="-1955"/>
-        <location line="+1247"/>
-        <location line="+22"/>
-        <location line="+61"/>
+        <location line="-2121"/>
+        <location line="+1305"/>
+        <location line="+38"/>
+        <location line="+71"/>
         <location line="+164"/>
         <location line="+67"/>
-        <location line="+115"/>
-        <location line="+138"/>
+        <location line="+145"/>
+        <location line="+141"/>
         <source>The file has items inside items more deeply than any real file has.</source>
         <translation type="unfinished">В файле есть элементы внутри элементов с большей вложенностью, чем в любом реальном файле.</translation>
     </message>
     <message>
-        <location line="-1797"/>
-        <location line="+1207"/>
+        <location line="-1913"/>
+        <location line="+1264"/>
         <location line="+12"/>
         <source>The file is damaged.</source>
         <translation type="unfinished">Файл повреждён.</translation>
     </message>
     <message>
-        <location line="-1173"/>
-        <location line="+162"/>
+        <location line="-1231"/>
+        <location line="+164"/>
         <location line="+26"/>
         <source>The file has more styles than any real file has.</source>
         <translation type="unfinished">В файле больше стилей, чем в любом реальном файле.</translation>
     </message>
     <message>
-        <location line="-187"/>
+        <location line="-189"/>
         <source>The file has number formats made of more parts than any real file has.</source>
         <translation type="unfinished">В файле есть числовые форматы из большего числа частей, чем в любом реальном файле.</translation>
     </message>
@@ -83808,7 +83808,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">В книге больше листов, чем в любом реальном файле.</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+11"/>
         <source>The workbook has more names than any real file has.</source>
         <translation type="unfinished">В книге больше имён, чем в любом реальном файле.</translation>
     </message>
@@ -83818,7 +83818,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">В файле указано больше шрифтов, чем в любом реальном файле.</translation>
     </message>
     <message>
-        <location line="+668"/>
+        <location line="+680"/>
         <source>The spreadsheet is larger than this program reads.</source>
         <translation type="unfinished">Электронная таблица больше, чем может прочитать эта программа.</translation>
     </message>
@@ -83870,7 +83870,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Файл повреждён: его листы невозможно различить.</translation>
     </message>
     <message>
-        <location line="+177"/>
+        <location line="+213"/>
         <source>charts</source>
         <translation type="unfinished">диаграммы</translation>
     </message>
@@ -83881,16 +83881,11 @@ The password couldn&apos;t be put on the file.</source>
     </message>
     <message>
         <location line="+3"/>
-        <source>hyperlinks</source>
-        <translation type="unfinished">гиперссылки</translation>
-    </message>
-    <message>
-        <location line="+1"/>
         <source>macros</source>
         <translation type="unfinished">макросы</translation>
     </message>
     <message>
-        <location line="+1456"/>
+        <location line="+1626"/>
         <source>data validation rules this program cannot keep (for example a limit with no number, or a typed list with a comma in an item), which are left out</source>
         <translation type="unfinished">правила проверки данных, которые программа не может сохранить (например, ограничение без числа или список с запятой внутри элемента); они не сохраняются</translation>
     </message>
@@ -83910,29 +83905,79 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">условное форматирование сверх допустимого на листе количества; оно не сохраняется</translation>
     </message>
     <message>
+        <location line="+9"/>
+        <source>sheets marked not to print, which print in this program</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>page counts to fit a sheet to in all, which are held as fit to one page wide</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>print ranges this program cannot keep (for example whole rows or columns, or more than the most a sheet keeps), which are left out</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>page headers and footers this program cannot keep (for example text styles, pictures, or page styles past the most a file keeps), which are left out</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>sorts and filters this program cannot keep (for example more than one on a sheet, a range with no filter buttons, or a condition it has no word for), which are left out</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>links past the most a sheet or a workbook keeps, or a second link in one cell, which are left out</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>links around none or only a part of a cell&apos;s text, which link the whole cell (or nothing, for a cell with no text)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>page breaks past the most a sheet keeps, which are left out</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <location line="+2"/>
         <source>data validation rules with a message longer than a rule keeps (a title keeps its first %1 characters, a message its first %2), which are cut</source>
         <translation type="unfinished">правила проверки данных с сообщением длиннее допустимого (заголовок сохраняет первые %1 символов, сообщение — первые %2); они обрезаются</translation>
     </message>
     <message>
-        <location line="-992"/>
+        <location line="-1125"/>
         <source>The sheet has more columns defined than any real file has.</source>
         <translation type="unfinished">На листе задано больше столбцов, чем в любом реальном файле.</translation>
     </message>
     <message>
-        <location line="-476"/>
+        <location line="-539"/>
         <source>conditional formats saved the older way (inside each cell&apos;s style)</source>
         <translation type="unfinished">условное форматирование, сохраненное по старому способу (внутри стиля каждой ячейки)</translation>
     </message>
     <message>
-        <location line="+709"/>
+        <location line="+67"/>
+        <source>a sheet marked not to print (it prints in the copy)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>a page count to fit a sheet to in all (the copy fits it one page wide)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+730"/>
         <location line="+49"/>
         <location line="+6"/>
         <source>A text in this file is longer than any real file&apos;s.</source>
         <translation type="unfinished">Текст в этом файле длиннее, чем в любом реальном файле.</translation>
     </message>
     <message>
-        <location line="+25"/>
+        <location line="+52"/>
         <source>The sheet has more cells than any real file has.</source>
         <translation type="unfinished">На листе больше ячеек, чем в любом реальном файле.</translation>
     </message>
@@ -83942,12 +83987,12 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Лист больше, чем любой реальный файл.</translation>
     </message>
     <message>
-        <location line="+195"/>
+        <location line="+196"/>
         <source>The sheet has more rows set apart than any real file has.</source>
         <translation type="unfinished">На листе задано больше отдельно настроенных строк, чем в любом реальном файле.</translation>
     </message>
     <message>
-        <location line="+167"/>
+        <location line="+182"/>
         <source>Only the first %1 notes on a sheet are kept.</source>
         <translation type="unfinished">Сохранены только первые %1 примечаний на листе.</translation>
     </message>
@@ -83967,12 +84012,12 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">объекты рисования сверх %1, допустимых на листе</translation>
     </message>
     <message>
-        <location line="+139"/>
+        <location line="+151"/>
         <source>There is no such sheet.</source>
         <translation type="unfinished">Такого листа нет.</translation>
     </message>
     <message numerus="yes">
-        <location line="+52"/>
+        <location line="+77"/>
         <source>%n sheet name(s), made valid for an .xlsx file</source>
         <translation type="unfinished">
             <numerusform>%n имя листа, приведённое к допустимому для файла .xlsx</numerusform>
@@ -84420,8 +84465,8 @@ The password couldn&apos;t be put on the file.</source>
         <location line="+47"/>
         <location line="+261"/>
         <location line="+97"/>
-        <location filename="../libs/office/sheet/xlsxbase.cpp" line="+1098"/>
-        <location line="+111"/>
+        <location filename="../libs/office/sheet/xlsxbase.cpp" line="+1133"/>
+        <location line="+114"/>
         <location line="+28"/>
         <location filename="../libs/office/sheet/xlsxsave.cpp" line="+2853"/>
         <location line="+1794"/>
@@ -84458,7 +84503,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Не удалось сохранить лист.</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/xlsxbase.cpp" line="-191"/>
+        <location filename="../libs/office/sheet/xlsxbase.cpp" line="-194"/>
         <source>The workbook is not one that was read from a file of another form.</source>
         <translation type="unfinished">Книга была открыта из файла другого формата.</translation>
     </message>
@@ -84468,7 +84513,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">встроенные объекты созданы в другом типе файла (сохранены как рисунки)</translation>
     </message>
     <message>
-        <location line="+141"/>
+        <location line="+144"/>
         <source>A sheet of the workbook could not be read to be saved.</source>
         <translation type="unfinished">Не удалось прочитать лист книги для сохранения.</translation>
     </message>

@@ -1272,14 +1272,6 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">Dos hojas del libro comparten datos, algo que no ocurre en ningún fichero real.</translation>
     </message>
     <message>
-        <source>links in cells (the file has them, but they are lost when it is opened here again)</source>
-        <translation type="unfinished">vínculos en celdas (el fichero los tiene, pero se pierden al volver a abrirlo aquí)</translation>
-    </message>
-    <message>
-        <source>print settings (the file has them, but they are lost when it is opened here again)</source>
-        <translation type="unfinished">opciones de impresión (el fichero las tiene, pero se pierden al volver a abrirlo aquí)</translation>
-    </message>
-    <message>
         <source>the links from tables to the files their rows were loaded from (Refresh needs them)</source>
         <translation type="unfinished">los vínculos de las tablas a los ficheros de los que se cargaron sus filas (Actualizar los necesita)</translation>
     </message>
