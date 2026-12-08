@@ -1,6 +1,4 @@
 # Controls a screen reader still meets with no name (tests/accessiblenames.h), by app|class|object name|the most that may be found. The numbers only go down.
-# Left (Dec 8), each with its reason:
-# JeffCrunch|QLineEdit|-: the text boxes of the two QInputDialog::getText prompts (Move Pivot Table, Sparkline Date Axis); a static prompt cannot be named, it needs a dialog of its own.
+# JeffCrunch|QLineEdit|-: the text boxes of the two QInputDialog::getText prompts (Move Pivot Table, Sparkline Date Axis). They are named, not blank: each reads its whole prompt sentence
+# (76 and 87 characters, ending in a colon). A short name needs a QInputDialog made by the code (not the static getText) so that its line edit can be reached and given one.
 JeffCrunch|QLineEdit|-|2
-# JeffDeck|SameName|Transparency: the solid, gradient-stop, and picture pages of the fill editor each have a Transparency box; only one page shows at a time.
-JeffDeck|SameName|Transparency|1
