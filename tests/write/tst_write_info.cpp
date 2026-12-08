@@ -4412,6 +4412,45 @@ private Q_SLOTS:
         w.document()->setModified(false);
     }
 
+    // Version History's "open a copy" of a version that holds a project opens it under the name of the macro kind (.docm), not the .docx the store names its files; one with none, as before.
+    void aVersionCopyWithMacrosIsOpenedUnderTheMacroEnding()
+    {
+        QTemporaryDir dir;
+        WriteWindow w;
+        Quiet quiet(w);
+        QString path;
+        QVERIFY(openMacroDocument(w, dir, &path));
+        const QStringList before = jptest::versionCopiesEndingIn(QStringLiteral(".docm"));
+        QVERIFY(w.saveVersion(QStringLiteral("One")));
+        QVERIFY(w.openVersionCopy(w.versions().first().file));
+        QStringList now = jptest::versionCopiesEndingIn(QStringLiteral(".docm"));
+        for (const QString &old : before) now.removeAll(old);
+        QCOMPARE(now.size(), 1);
+        QCOMPARE(fileBytes(now.first()), fileBytes(write::VersionStore(path).folder() + QLatin1Char('/') + w.versions().first().file));
+        QVERIFY2(jptest::macroProjectProblem(fileBytes(now.first()), QStringLiteral("/word/vbaProject.bin")).isEmpty(), "the copy is the kept version, project and all");
+        QFile::remove(now.first());
+        for (QWidget *top : QApplication::topLevelWidgets())
+            if (auto *other = qobject_cast<WriteWindow *>(top); other && other != &w && other->isVisible()) {
+                if (other->document()) other->document()->setModified(false);
+                other->close();
+            }
+        w.document()->setModified(false);
+    }
+
+    void theEmailBoxSaysADocumentKeepsItsMacros()
+    {
+        QTemporaryDir dir;
+        WriteWindow w;
+        Quiet quiet(w);
+        QString path;
+        QVERIFY(openMacroDocument(w, dir, &path));
+        QCOMPARE(w.emailMacrosNote(), QStringLiteral("The document keeps its macros. It is attached as \"macros.docm\"."));
+        QString shown;
+        QVERIFY(jptest::emailBoxMacrosNote([&] { QVERIFY(!w.exportEmailAsk()); }, &shown));
+        QCOMPARE(shown, w.emailMacrosNote());
+        w.document()->setModified(false);
+    }
+
     void theRecoveryCopyOfADocumentWithMacrosKeepsThem()
     {
         QTemporaryDir root, dir;

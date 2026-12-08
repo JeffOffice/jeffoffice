@@ -68,7 +68,7 @@ bool CrunchWindow::saveVersion(const QString &name)
     }
     if (m_objects) m_objects->addToSave(&snapshot->changes);
     // (a version of a workbook of the older binary form with a macro project is kept as the kind that holds it)
-    if (copyKind() != saveKind()) snapshot->changes.targetKind = copyKind();
+    if (!copyTargetKind().isEmpty()) snapshot->changes.targetKind = copyTargetKind();
     const QString path = m_path;
     write::VersionStore probe(path, kVersionEnding);
     const QString label = name.trimmed().isEmpty() ? tr("Version %1").arg(probe.list().size() + 1) : name;

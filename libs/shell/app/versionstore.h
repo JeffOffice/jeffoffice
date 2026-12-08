@@ -7,6 +7,8 @@
 #include <QString>
 #include <QVector>
 
+#include "office/macroparts.h"
+
 namespace jp::write {
 
 constexpr int kMostVersions = 50;
@@ -43,6 +45,11 @@ private:
     QString m_folder;
     QString m_extension;
 };
+
+// Where a kept version is opened as a copy of its own: the version's file itself, or, when its package holds a macro project, a copy of the file under a name that ends as that kind does (.docm, .pptm,
+// and so on; the kept file keeps the ending the folder's other versions have). `storedFile` is the version's file in the store's folder and `package` its package (opened with the password, if it had one).
+// The copies are in the program's cache folder; those over a week old go. Empty when the copy can't be made.
+QString versionCopyPath(const QString &storedFile, const QByteArray &package, office::MacroProgram program);
 
 // The package a kept version holds: a version of a file that asks for a password was kept protected, and is opened here with `password`. A version that is not protected is as it is.
 // False when the password is not the one (or the version is damaged).

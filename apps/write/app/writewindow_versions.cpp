@@ -60,6 +60,17 @@ bool WriteWindow::saveVersion(const QString &name)
     return true;
 }
 
+// Opens a kept version as a copy of its own. A version that holds macros is opened under the name of the macro kind it is (.docm), not the .docx the store names its files.
+bool WriteWindow::openVersionCopy(const QString &file)
+{
+    if (m_path.isEmpty()) return false;
+    const write::VersionStore store(m_path);
+    const QString stored = store.folder() + QLatin1Char('/') + file;
+    QByteArray package;
+    const QString path = m_versions.open(store.read(file), m_fileProtected ? m_filePassword : QString(), &package) ? write::versionCopyPath(stored, package, office::MacroProgram::Document) : stored;
+    return !path.isEmpty() && openFile(path, OpenHow::Copy);
+}
+
 bool WriteWindow::restoreVersion(const QString &file)
 {
     if (!m_doc || m_path.isEmpty()) return false;
@@ -116,7 +127,7 @@ void WriteWindow::versionHistory()
         refresh();
         return true;
     };
-    host.openCopy = [this](const QString &copy) { openFile(copy, OpenHow::Copy); };
+    host.openCopy = [this](const QString &copy) { openVersionCopy(QFileInfo(copy).fileName()); };
     host.compare = [this](const QString &file) { compareWithVersion(file); };
     host.restore = [this](const QString &file) { return restoreVersion(file); };
     showVersionHistory(this, host);

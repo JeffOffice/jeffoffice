@@ -485,6 +485,42 @@ private Q_SLOTS:
         QVERIFY2(macroProblem(deck::exportPresentation(*w.editor()->doc(), nullptr, nullptr, deck::PresentationKind::Presentation, false, true)).isEmpty(), "the window keeps the project");
     }
 
+    // Version History's "open a copy" of a version that holds a project opens it under the name of the macro kind (.pptm), not the .pptx the store names its files.
+    void aVersionCopyWithMacrosIsOpenedUnderTheMacroEnding()
+    {
+        QTemporaryDir dir;
+        DeckWindow w;
+        Quiet quiet(w);
+        w.editor()->setDocument(sampleWithMacros());
+        const QString path = dir.filePath(QStringLiteral("v.pptm"));
+        QVERIFY(w.saveTo(path));
+        const QStringList before = jptest::versionCopiesEndingIn(QStringLiteral(".pptm"));
+        QVERIFY(w.saveVersion(QStringLiteral("First")));
+        QVERIFY(w.openVersionCopy(w.versions().first().file));
+        QStringList now = jptest::versionCopiesEndingIn(QStringLiteral(".pptm"));
+        for (const QString &old : before) now.removeAll(old);
+        QCOMPARE(now.size(), 1);
+        QCOMPARE(fileBytes(now.first()), fileBytes(write::VersionStore(path, QStringLiteral(".pptx")).folder() + QLatin1Char('/') + w.versions().first().file));
+        QVERIFY2(macroProblem(fileBytes(now.first())).isEmpty(), "the copy is the kept version, project and all");
+        QFile::remove(now.first());
+        for (QWidget *top : QApplication::topLevelWidgets())
+            if (auto *other = qobject_cast<DeckWindow *>(top); other && other != &w && other->isVisible()) {
+                other->editor()->markSaved();   // (a copy is unsaved work: closing it would ask)
+                other->close();
+            }
+    }
+
+    void theEmailBoxSaysAPresentationKeepsItsMacros()
+    {
+        DeckWindow w;
+        Quiet quiet(w);
+        w.editor()->setDocument(sampleWithMacros());
+        QCOMPARE(w.emailMacrosNote(), QString(QStringLiteral("The presentation keeps its macros. It is attached as \"%1.pptm\".")).arg(w.editor()->displayName()));
+        QString shown;
+        QVERIFY(jptest::emailBoxMacrosNote([&] { QVERIFY(!w.exportEmailAsk()); }, &shown));
+        QCOMPARE(shown, w.emailMacrosNote());
+    }
+
     void theRecoveryCopyOfAPresentationWithMacrosKeepsThem()
     {
         QTemporaryDir root;

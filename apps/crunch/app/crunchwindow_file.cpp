@@ -422,6 +422,10 @@ void CrunchWindow::onFinished(bool ok, const QString &message)
         updateTitle();
         QPointer<CrunchWindow> self(this);
         QTimer::singleShot(0, this, [self] { if (self) self->autoRecover(); });
+        // (a copy of a workbook of the older binary form that has macros is the kind that holds them: the person is told once, here, where the copy is opened; nothing is asked on the recovery timer)
+        const QString sourceEnding = QFileInfo(m_recoveredFrom).suffix().toLower();
+        if (!sourceEnding.isEmpty() && crunch::workbookKindHoldsMacros(saveKind()) && !crunch::workbookKindHoldsMacros(sourceEnding))
+            notice(tr("Recover Unsaved Work"), tr("This workbook was a .%1 file with macros in it. Its copy is a workbook with macros (.xlsm), because a copy in the .%1 form can't hold the macros here. The original .%1 file hasn't been changed.").arg(sourceEnding));
     }
     if (m_objects && m_loaded->calc) m_objects->setCells(m_loaded->calc.get(), &m_values);
     for (int i = 0; i < m_tabs->count(); ++i) m_tabs->setTabEnabled(i, true);

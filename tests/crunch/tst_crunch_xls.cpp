@@ -942,6 +942,87 @@ private Q_SLOTS:
         QVERIFY2(g.open(QIODevice::ReadOnly) && holdsKind(g.readAll()), "pack");
     }
 
+    // An old workbook with no macro project is copied as it was before this change: a plain .xlsx kind in every copy, named .xlsx, with no project part.
+    void anOldWorkbookWithNoProjectIsCopiedAsAPlainWorkbook()
+    {
+        const QByteArray old = oldBookWithKept(1, false);
+        auto problem = [&](const QByteArray &zip) {
+            jp::office::Package pk;
+            if (!pk.read(zip)) return QStringLiteral("not a package");
+            if (pk.contentType(pk.mainPart()) != QLatin1String("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml")) return QStringLiteral("main type ") + pk.contentType(pk.mainPart());
+            if (!pk.relationshipsOfType(pk.mainPart(), QStringLiteral("/vbaProject")).isEmpty()) return QStringLiteral("has a project");
+            return QString();
+        };
+        QTemporaryDir root;
+        QVERIFY(root.isValid());
+        jp::recovery::setRoot(root.path());
+        jp::recovery::setCopySuffix(QStringLiteral(".xlsx"));
+        const auto restore = qScopeGuard([] { jp::recovery::setRoot(QString()); });
+        OldWindow o;
+        QVERIFY(o.open(old));
+        o.select(0, 0);
+        o.enter(QStringLiteral("7"));
+        QVERIFY(o.settle());
+        jp::write::VersionStore store(o.path, QStringLiteral(".xlsx"));
+        store.removeAll();
+        QSignalSpy kept(&o.win.w, &CrunchWindow::versionKept);
+        QVERIFY(o.win.w.saveVersion(QStringLiteral("v")));
+        QTRY_VERIFY_WITH_TIMEOUT(kept.count() > 0, 60000);
+        QVERIFY2(problem(store.read(o.win.w.versions().first().file)).isEmpty(), qPrintable(QStringLiteral("version: ") + problem(store.read(o.win.w.versions().first().file))));
+        QSignalSpy written(&o.win.w, &CrunchWindow::recoveryWritten);
+        o.win.w.autoRecover();
+        QTRY_VERIFY_WITH_TIMEOUT(written.count() > 0, 60000);
+        QVERIFY2(problem(readAll(o.win.w.recoveryCopy())).isEmpty(), qPrintable(QStringLiteral("recovery: ") + problem(readAll(o.win.w.recoveryCopy()))));
+        const QString eml = o.folder.dir.filePath(QStringLiteral("m.eml"));
+        o.answer = eml;
+        QVERIFY(o.win.w.exportEmail(CrunchWindow::EmailWhat::Workbook));
+        const QByteArray attached = jptest::attachmentOf(readAll(eml), ".xlsx");
+        QVERIFY2(!attached.isEmpty() && problem(attached).isEmpty(), qPrintable(QStringLiteral("email: ") + problem(attached)));
+        QVERIFY(o.win.w.emailMacrosNote().isEmpty());
+        const QString dest = o.folder.dir.filePath(QStringLiteral("dest"));
+        QVERIFY(QDir().mkpath(dest));
+        const jp::PackReport packed = o.win.w.packAndGoTo(dest, jp::PackMode::Folder);
+        QVERIFY2(packed.ok, qPrintable(packed.error));
+        const QByteArray packedBytes = readAll(packed.path + QLatin1Char('/') + QFileInfo(o.path).completeBaseName() + QStringLiteral(".xlsx"));
+        QVERIFY2(!packedBytes.isEmpty() && problem(packedBytes).isEmpty(), qPrintable(QStringLiteral("pack: ") + problem(packedBytes)));
+    }
+
+    // Work recovered from a copy of an old workbook with macros opens as a workbook with macros, and the person is told so once, with the old file untouched.
+    void aRecoveredOldWorkbookWithMacrosSaysWhatItBecame()
+    {
+        QTemporaryDir root;
+        QVERIFY(root.isValid());
+        jp::recovery::setRoot(root.path());
+        jp::recovery::setCopySuffix(QStringLiteral(".xlsx"));
+        const auto restore = qScopeGuard([] { jp::recovery::setRoot(QString()); });
+        OldWindow o;
+        QVERIFY(o.open(oldBookWithKept(1)));
+        o.select(0, 0);
+        o.enter(QStringLiteral("7"));
+        QVERIFY(o.settle());
+        const qsizetype toldBefore = o.told.size();   // (what opening the old workbook said)
+        QSignalSpy written(&o.win.w, &CrunchWindow::recoveryWritten);
+        o.win.w.autoRecover();
+        QTRY_VERIFY_WITH_TIMEOUT(written.count() > 0, 60000);
+        QCOMPARE(o.told.size(), toldBefore);   // (the recovery timer says nothing)
+        jp::recovery::Recovered found;
+        found.file = o.win.w.recoveryCopy();
+        found.source = o.path;
+        found.title = QStringLiteral("old");
+        found.saved = QDateTime::currentDateTime();
+        Window host;
+        QVERIFY(host.w.newBlank());
+        QSignalSpy loaded(&host.w, &CrunchWindow::loadFinished);
+        QString err;
+        QVERIFY2(host.w.openRecovered(found, &err), qPrintable(err));
+        QTRY_VERIFY_WITH_TIMEOUT(loaded.count() > 0, 60000);
+        QCOMPARE(host.told.size(), 1);
+        QVERIFY2(host.told.first().contains(QLatin1String(".xls")) && host.told.first().contains(QLatin1String(".xlsm")) && host.told.first().contains(QLatin1String("hasn't been changed")), qPrintable(host.told.first()));
+        QVERIFY(o.originalIsUntouched());
+        host.w.setAsker([](const QString &, const QString &) { return CrunchWindow::Answer::Discard; });
+        o.win.w.setAsker([](const QString &, const QString &) { return CrunchWindow::Answer::Discard; });
+    }
+
     // ---- the macro project of an old workbook is kept, and what is not kept is told (v1 round 1)
 
     // Saved as an .xls copy through the window, every stream of the project's storage comes back as it was, the project is declared (ObProj) and the workbook and its sheet have their names in it; the

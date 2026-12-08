@@ -515,6 +515,17 @@ bool DeckWindow::compareWithVersion(const QString &file, QString *error)
     return compareWith(path, error);
 }
 
+// Opens a kept version as a copy of its own. A version that holds macros is opened under the name of the macro kind it is (.pptm, .ppsm, .potm), not the .pptx the store names its files.
+bool DeckWindow::openVersionCopy(const QString &file)
+{
+    if (!m_ed->doc() || m_ed->filePath().isEmpty()) return false;
+    const write::VersionStore store(m_ed->filePath(), QStringLiteral(".pptx"));
+    const QString stored = store.folder() + QLatin1Char('/') + file;
+    QByteArray package;
+    const QString path = m_versions.open(store.read(file), m_fileProtected ? m_filePassword : QString(), &package) ? write::versionCopyPath(stored, package, office::MacroProgram::Presentation) : stored;
+    return !path.isEmpty() && openFile(path, OpenHow::Copy);
+}
+
 void DeckWindow::versionHistory()
 {
     if (!m_ed->doc()) return;
@@ -527,7 +538,7 @@ void DeckWindow::versionHistory()
         refresh();
         return true;
     };
-    host.openCopy = [this](const QString &copy) { openFile(copy, OpenHow::Copy); };
+    host.openCopy = [this](const QString &copy) { openVersionCopy(QFileInfo(copy).fileName()); };
     host.compare = [this](const QString &file) {
         QString why;
         if (!compareWithVersion(file, &why)) notice(tr("Compare"), why.isEmpty() ? tr("The presentation can't be compared.") : why, true);

@@ -162,6 +162,19 @@ bool versionPackage(const QByteArray &stored, const QString &password, QByteArra
     return office::decryptPackage(info, encrypted, password, office::kMaxOpenFileBytes, false, package) == office::CryptResult::Ok;
 }
 
+QString versionCopyPath(const QString &storedFile, const QByteArray &package, office::MacroProgram program)
+{
+    office::Package p;
+    const QString ending = p.read(package) ? office::macroEndingOfMainType(program, p.contentType(p.mainPart())) : QString();
+    if (ending.isEmpty()) return storedFile;
+    const QString dir = QStandardPaths::writableLocation(QStandardPaths::CacheLocation) + QStringLiteral("/versions");
+    QDir().mkpath(dir);
+    for (const QFileInfo &old : QDir(dir).entryInfoList(QDir::Files))
+        if (old.lastModified().daysTo(QDateTime::currentDateTime()) > 7) QFile::remove(old.absoluteFilePath());
+    const QString path = QStringLiteral("%1/%2 (version %3).%4").arg(dir, QFileInfo(storedFile).completeBaseName(), QString::number(QDateTime::currentMSecsSinceEpoch()), ending);
+    return QFile::copy(storedFile, path) ? path : QString();
+}
+
 bool VersionKey::open(const QByteArray &stored, const QString &filePassword, QByteArray *package) const
 {
     return versionPackage(stored, kept, package) || versionPackage(stored, filePassword, package);

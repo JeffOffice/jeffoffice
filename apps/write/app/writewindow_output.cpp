@@ -749,6 +749,12 @@ bool WriteWindow::exportEpubAsk()
     return exportEpub(path, title->text().trimmed(), author->text().trimmed(), cover->isChecked());
 }
 
+QString WriteWindow::emailMacrosNote() const
+{
+    if (!m_doc || !m_doc->hadMacros()) return QString();
+    return tr("The document keeps its macros. It is attached as \"%1\".").arg(displayName() + QLatin1Char('.') + office::macroFileEnding(office::MacroProgram::Document, office::MacroKind::Plain));
+}
+
 bool WriteWindow::exportEmailAsk()
 {
     if (!m_doc) return false;
@@ -769,8 +775,17 @@ bool WriteWindow::exportEmailAsk()
     layout->addLayout(form);
     // A password for a PDF (a document as a file keeps its own password).
     auto *protect = new jp::PdfProtectionRow(&dialog);
+    // (a file that keeps macros says so before the message is saved: what the attachment is named, and that it holds them)
+    auto *macrosNote = new QLabel(emailMacrosNote(), &dialog);
+    macrosNote->setObjectName(QStringLiteral("emailMacrosNote"));
+    macrosNote->setWordWrap(true);
+    macrosNote->setTextFormat(Qt::PlainText);
+    layout->addWidget(macrosNote);
     layout->addWidget(protect);
-    auto syncProtect = [what, protect] { protect->setEnabled(what->currentData().toInt() == int(EmailWhat::Pdf)); };
+    auto syncProtect = [what, protect, macrosNote] {
+        protect->setEnabled(what->currentData().toInt() == int(EmailWhat::Pdf));
+        macrosNote->setVisible(what->currentData().toInt() == int(EmailWhat::Document) && !macrosNote->text().isEmpty());
+    };
     connect(what, &QComboBox::currentIndexChanged, &dialog, syncProtect);
     syncProtect();
     auto *buttons = new jp::ButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);

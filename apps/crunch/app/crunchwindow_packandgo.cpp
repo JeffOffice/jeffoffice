@@ -37,7 +37,7 @@ PackReport CrunchWindow::packAndGoTo(const QString &destination, PackMode mode, 
         crunch::EditSession::Snapshot snapshot;
         if (m_session->takeSnapshot(&snapshot, err, false)) {
             if (m_objects) m_objects->addToSave(&snapshot.changes);
-            if (copyKind() != saveKind()) snapshot.changes.targetKind = copyKind();
+            if (!copyTargetKind().isEmpty()) snapshot.changes.targetKind = copyTargetKind();
             office::sheet::SaveReport report;
             if (office::sheet::saveXlsx(*m_loaded->book, snapshot.changes, &bytes, err, &report)) {
                 QStringList problems;

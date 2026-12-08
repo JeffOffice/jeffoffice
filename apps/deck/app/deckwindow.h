@@ -455,6 +455,8 @@ public:
     QVector<write::DocVersion> versions() const;
     bool saveVersion(const QString &name);
     bool restoreVersion(const QString &file);
+    // Opens a kept version as a copy of its own, under the ending of its kind when it holds macros.
+    bool openVersionCopy(const QString &file);
     bool compareWithVersion(const QString &file, QString *error = nullptr);   // Review > Compare against a kept version
     void versionHistory();
     // Automatic recovery: writes a .pptx copy of unsaved work (the timer does, at the
@@ -501,6 +503,8 @@ public:
     bool exportEmail(EmailWhat what, const PdfProtection &protect = PdfProtection());
     // Asks which of the two, then makes the message as exportEmail does.
     bool exportEmailAsk(const PdfProtection &fromPage = PdfProtection());
+    // What the Make an Email box says about macros when the presentation goes as a file: that it keeps them and what the attachment is named; empty when it has none.
+    QString emailMacrosNote() const;
     // Pack and Go (File > Export): the presentation saved in a ZIP or a folder with the fonts it uses and the files it links to, their links moved inside (libs/shell/app/packandgo.h). packAndGo asks where
     // and shows what was packed; packAndGoTo makes the package at `destination` (a test calls it).
     bool packAndGo(bool toFolder);

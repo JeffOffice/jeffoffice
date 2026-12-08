@@ -56,6 +56,14 @@ QString CrunchWindow::copyKind() const
     return savedAsKinds().contains(QStringLiteral("xlsm")) && !kind.startsWith(QLatin1String("xlt")) ? QStringLiteral("xlsm") : QStringLiteral("xlsx");
 }
 
+// The kind a copy is written as when that is not the workbook's own kind: only the macro-enabled kind, for a workbook of the older binary form that holds a project. Empty for every other workbook (a template
+// without macros included), whose copies keep the main part's type they have.
+QString CrunchWindow::copyTargetKind() const
+{
+    const QString kind = copyKind();
+    return kind != saveKind() && crunch::workbookKindHoldsMacros(kind) ? kind : QString();
+}
+
 QStringList CrunchWindow::savedAsKinds() const
 {
     QStringList kinds = crunch::workbookKindsSavedAs(saveKind());

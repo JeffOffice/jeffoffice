@@ -38,6 +38,8 @@ bool isMacroMainType(const QString &contentType);
 // project must not be named as the plain kind. A workbook has no show, a text document neither.
 QString macroFileEnding(MacroProgram program, MacroKind kind);
 QString macroMediaType(MacroProgram program, MacroKind kind);
+// The ending (without the dot) of the macro-enabled kind whose main part has this content type; empty when the type is a plain kind's, or another program's.
+QString macroEndingOfMainType(MacroProgram program, const QString &mainType);
 
 struct MacroPart {
     QString name;            // as the file named it (absolute)

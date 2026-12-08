@@ -58,7 +58,7 @@ bool CrunchWindow::exportEmail(EmailWhat what, const PdfProtection &protect)
         if (m_session->takeSnapshot(&snapshot, &err, false)) {
             if (m_objects) m_objects->addToSave(&snapshot.changes);
             // (a workbook of the older binary form with a macro project is sent as the kind that holds it)
-            if (copyKind() != saveKind()) snapshot.changes.targetKind = copyKind();
+            if (!copyTargetKind().isEmpty()) snapshot.changes.targetKind = copyTargetKind();
             office::sheet::SaveReport report;
             if (office::sheet::saveXlsx(*m_loaded->book, snapshot.changes, &bytes, &err, &report)) {
                 // (Options > Privacy: the names stay out of a file that is sent away)
@@ -119,6 +119,13 @@ bool CrunchWindow::exportEmail(EmailWhat what, const PdfProtection &protect)
     return true;
 }
 
+QString CrunchWindow::emailMacrosNote() const
+{
+    if (!m_loaded || !m_loaded->book || !crunch::workbookKindHoldsMacros(copyKind())) return QString();
+    const QString name = m_path.isEmpty() ? displayName() : QFileInfo(m_path).completeBaseName();
+    return tr("The workbook keeps its macros. It is attached as \"%1\".").arg(name + QLatin1Char('.') + copyKind());
+}
+
 bool CrunchWindow::exportEmailAsk(const PdfProtection &fromPage)
 {
     QDialog dialog(this);
@@ -138,8 +145,17 @@ bool CrunchWindow::exportEmailAsk(const PdfProtection &fromPage)
     // A password for a PDF (the workbook as a file keeps the password of its own; see exportEmail). It starts as the Export page's, if one was set there.
     auto *protect = new PdfProtectionRow(&dialog);
     protect->setProtection(fromPage);
+    // (a file that keeps macros says so before the message is saved: what the attachment is named, and that it holds them)
+    auto *macrosNote = new QLabel(emailMacrosNote(), &dialog);
+    macrosNote->setObjectName(QStringLiteral("emailMacrosNote"));
+    macrosNote->setWordWrap(true);
+    macrosNote->setTextFormat(Qt::PlainText);
+    layout->addWidget(macrosNote);
     layout->addWidget(protect);
-    auto syncProtect = [what, protect] { protect->setEnabled(what->currentData().toInt() == int(EmailWhat::Pdf)); };
+    auto syncProtect = [what, protect, macrosNote] {
+        protect->setEnabled(what->currentData().toInt() == int(EmailWhat::Pdf));
+        macrosNote->setVisible(what->currentData().toInt() == int(EmailWhat::Workbook) && !macrosNote->text().isEmpty());
+    };
     connect(what, &QComboBox::currentIndexChanged, &dialog, syncProtect);
     syncProtect();
     auto *buttons = new jp::ButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);

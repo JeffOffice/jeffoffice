@@ -103,6 +103,12 @@ bool DeckWindow::exportEmail(EmailWhat what, const PdfProtection &protect)
     return true;
 }
 
+QString DeckWindow::emailMacrosNote() const
+{
+    if (!m_ed->doc() || deck::presentationMacros(*m_ed->doc()).isEmpty()) return QString();
+    return tr("The presentation keeps its macros. It is attached as \"%1\".").arg(m_ed->displayName() + QLatin1Char('.') + deck::copyEnding(*m_ed->doc(), m_ed->filePath()));
+}
+
 bool DeckWindow::exportEmailAsk(const PdfProtection &fromPage)
 {
     QDialog dialog(this);
@@ -122,8 +128,17 @@ bool DeckWindow::exportEmailAsk(const PdfProtection &fromPage)
     // A password for a PDF (the presentation as a file keeps the password of its own; see exportEmail). It starts as the Export page's, if one was set there.
     auto *protect = new PdfProtectionRow(&dialog);
     protect->setProtection(fromPage);
+    // (a file that keeps macros says so before the message is saved: what the attachment is named, and that it holds them)
+    auto *macrosNote = new QLabel(emailMacrosNote(), &dialog);
+    macrosNote->setObjectName(QStringLiteral("emailMacrosNote"));
+    macrosNote->setWordWrap(true);
+    macrosNote->setTextFormat(Qt::PlainText);
+    layout->addWidget(macrosNote);
     layout->addWidget(protect);
-    auto syncProtect = [what, protect] { protect->setEnabled(what->currentData().toInt() == int(EmailWhat::Pdf)); };
+    auto syncProtect = [what, protect, macrosNote] {
+        protect->setEnabled(what->currentData().toInt() == int(EmailWhat::Pdf));
+        macrosNote->setVisible(what->currentData().toInt() == int(EmailWhat::Presentation) && !macrosNote->text().isEmpty());
+    };
     connect(what, &QComboBox::currentIndexChanged, &dialog, syncProtect);
     syncProtect();
     auto *buttons = new jp::ButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);

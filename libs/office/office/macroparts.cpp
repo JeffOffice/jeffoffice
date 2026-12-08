@@ -69,6 +69,15 @@ QString macroFileEnding(MacroProgram program, MacroKind kind)
     return QString();
 }
 
+QString macroEndingOfMainType(MacroProgram program, const QString &mainType)
+{
+    for (MacroKind kind : {MacroKind::Plain, MacroKind::Template, MacroKind::Show}) {
+        if (program != MacroProgram::Presentation && kind == MacroKind::Show) continue;
+        if (mainType == macroMainType(program, kind, true)) return macroFileEnding(program, kind);
+    }
+    return QString();
+}
+
 QString macroMediaType(MacroProgram program, MacroKind kind)
 {
     const bool tmpl = kind == MacroKind::Template, show = kind == MacroKind::Show;

@@ -685,6 +685,8 @@ public:
     // Asks which of the two, then makes the message as exportEmail does.
     // `fromPage`: the password chosen on the Export page, offered in the box
     bool exportEmailAsk(const PdfProtection &fromPage = PdfProtection());
+    // What the Make an Email box says about macros when the workbook goes as a file: that it keeps them and what the attachment is named; empty when it has none.
+    QString emailMacrosNote() const;
     // Pack and Go (File > Export): the workbook saved in a ZIP or a folder with the fonts it uses and the files it links to, their links moved inside (libs/shell/app/packandgo.h). packAndGo asks where
     // and shows what was packed; packAndGoTo makes the package at `destination` (a test calls it).
     bool packAndGo(bool toFolder);
@@ -1020,6 +1022,7 @@ private:
     // The kind a copy given a name of its own (an attachment, a packed file, a version) is written as: the kind of the workbook when that holds macros, which the copy keeps, an .xlsm for a
     // workbook of the older binary form that has a macro project, else an .xlsx.
     QString copyKind() const;
+    QString copyTargetKind() const;
     // The endings the workbook may be saved as: those of its kind, and .xlsm for a workbook read from the older binary form that has a macro project (kept as it was, never run).
     QStringList savedAsKinds() const;
     // The name from the file dialog (or what stands in for it), with the ending the kind of file picked in it asks for.

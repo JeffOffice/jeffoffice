@@ -306,6 +306,8 @@ public:
     bool saveVersion(const QString &name);
     // The document becomes the version (what it was is kept first, as a version, so that nothing is lost); it is then changed, to be saved.
     bool restoreVersion(const QString &file);
+    // Opens a kept version as a copy of its own, under the ending of its kind when it holds macros.
+    bool openVersionCopy(const QString &file);
     // The version and the document compared, in a new window (as Review > Compare makes it); the changes found, -1 when it can't be done.
     int compareWithVersion(const QString &file);
     // Version History on the Info page: the list with its buttons.
@@ -415,6 +417,8 @@ public:
     bool askTextForm(const QString &title, const QString &intro, write::TextForm *form, const QByteArray *sample = nullptr);
     // Asks what the message holds (the document, a PDF, or the pages), then makes it as exportEmail does.
     bool exportEmailAsk();
+    // What the Make an Email box says about macros when the document goes as a file: that it keeps them and what the attachment is named; empty when it has none.
+    QString emailMacrosNote() const;
     // Pack and Go (File > Export): the document saved in a ZIP or a folder with the fonts it uses and the files it links to, their links moved inside (libs/shell/app/packandgo.h). packAndGo asks where
     // and shows what was packed; packAndGoTo makes the package at `destination` (a test calls it).
     bool packAndGo(bool toFolder);
