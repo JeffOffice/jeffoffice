@@ -264,6 +264,25 @@ void WriteTests::whileNumbersArePickedAKeyOrCommandThatEditsLetsThemGoFirstAndEs
     QVERIFY(!view->numberRect(paragraph(*w, 3).position(), &none));
 }
 
+void WriteTests::theRibbonFontAndSizeBoxesShowThePickedNumbersAndThenTheTextAgain()
+{
+    auto w = numWindow();
+    PageView *view = w->view();
+    QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier, markerPoint(*w, 1));
+    setFontFamily(*w->document(), view->cursor(), QStringLiteral("Cousine"));
+    setFontSize(*w->document(), view->cursor(), 30);
+    w->refreshNow();
+    const QList<FontCombo *> fonts = w->ribbon()->findChildren<FontCombo *>();
+    const QList<SizeCombo *> sizes = w->ribbon()->findChildren<SizeCombo *>();
+    QVERIFY(!fonts.isEmpty() && !sizes.isEmpty());
+    for (FontCombo *f : fonts) QCOMPARE(f->currentText(), QStringLiteral("Cousine"));
+    for (SizeCombo *s : sizes) QCOMPARE(s->currentText().toDouble(), 30.0);
+    QTest::keyClick(view, Qt::Key_Escape);
+    w->refreshNow();
+    for (FontCombo *f : fonts) QVERIFY(f->currentText() != QStringLiteral("Cousine"));
+    for (SizeCombo *s : sizes) QVERIFY(s->currentText().toDouble() != 30.0);
+}
+
 void WriteTests::everyCommandOutsideTheLookCommandsLetsPickedNumbersGoBeforeItDoesAnything()
 {
     auto w = numWindow();

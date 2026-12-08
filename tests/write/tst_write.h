@@ -1970,6 +1970,7 @@ private Q_SLOTS:
     void aClickOnAListNumberPicksOutItsNumbersAndTheLookCommandsChangeOnlyThemAsOneStepEach();
     void theNumbersOfAListLinkedToAStyleKeepTheLinkWhenTheirLookChanges();
     void whileNumbersArePickedAKeyOrCommandThatEditsLetsThemGoFirstAndEscapeAndAClickInTheTextLetThemGo();
+    void theRibbonFontAndSizeBoxesShowThePickedNumbersAndThenTheTextAgain();
     void everyCommandOutsideTheLookCommandsLetsPickedNumbersGoBeforeItDoesAnything();
     void theLookOfTheNumbersOfAListIsKeptThroughSaveAndOpenInDocx();
     void theFontBoxOpenedOnPickedNumbersShowsAndChangesTheirFont();

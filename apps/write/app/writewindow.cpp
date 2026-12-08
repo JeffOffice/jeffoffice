@@ -742,6 +742,7 @@ void WriteWindow::refreshUi()
     // The font and size boxes, and the colors the pickers offer.
     QTextCharFormat cf = c.charFormat();
     if (write::isAtom(cf) || cf.fontPointSize() <= 0) cf = block.charFormat();
+    if (m_view->numbersPicked()) cf = write::numbersLook(*m_doc);   // (the numbers picked out are what the boxes show)
     const FontScheme &fonts = m_doc->flow().env.fonts;
     QString family;
     if (cf.hasProperty(QTextFormat::FontFamilies) && !cf.fontFamilies().toStringList().isEmpty()) family = cf.fontFamilies().toStringList().first();
