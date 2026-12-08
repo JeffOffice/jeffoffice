@@ -360,6 +360,11 @@ OdsPivotReport addOdsPivots(const Workbook &book, const std::vector<OdsPivotDef>
             note(QCoreApplication::translate("jp::office::sheet::OdsPivot", "data that can't be read"));
             continue;
         }
+        // (a table whose place is on its own data would write over the data when it is worked out again)
+        if (srcSheet == dstSheet && def.target.row1 <= range.row2 && def.target.row2 >= range.row1 && def.target.col1 <= range.col2 && def.target.col2 >= range.col1) {
+            note(QCoreApplication::translate("jp::office::sheet::OdsPivot", "a place that can't be read"));
+            continue;
+        }
         const qint64 area = qint64(range.row2 - range.row1) * qint64(range.col2 - range.col1 + 1);
         // (tables over the same cells share the one cache, as the .xlsx ones do: it is made once, and its cells are counted once)
         const QString key = QString::number(srcSheet) + QLatin1Char(':') + rangeName(range);

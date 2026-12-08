@@ -623,6 +623,71 @@ private Q_SLOTS:
         }
     }
 
+    // A table of an .ods file whose place is on its own data is not held (Refresh would write over the data); the cells stay and nothing is cleared.
+    void anOdsTableOnItsOwnDataIsNotHeld()
+    {
+        auto data = [](const char *r, const char *p, double a) { return row(stringCell(QString::fromLatin1(r)) + stringCell(QString::fromLatin1(p)) + floatCell(a)); };
+        const QString fields = QStringLiteral("<table:data-pilot-field table:source-field-name=\"Region\" table:orientation=\"row\" table:used-hierarchy=\"-1\" table:function=\"auto\"><table:data-pilot-level/></table:data-pilot-field>"
+                                              "<table:data-pilot-field table:source-field-name=\"Amount\" table:orientation=\"data\" table:used-hierarchy=\"-1\" table:function=\"sum\"><table:data-pilot-level/></table:data-pilot-field>");
+        const QString pivotXml = QStringLiteral("<table:data-pilot-tables><table:data-pilot-table table:name=\"pv\" table:application-data=\"\" table:target-range-address=\"Data.B2:Data.C4\"><table:source-cell-range table:cell-range-address=\"Data.A1:Data.C4\"/>%1</table:data-pilot-table></table:data-pilot-tables>").arg(fields);
+        EditWindow e;
+        QVERIFY(e.open(buildOds(contentXml(table(QStringLiteral("Data"), columns(5) + row(stringCell(QStringLiteral("Region")) + stringCell(QStringLiteral("Product")) + stringCell(QStringLiteral("Amount"))) + data("East", "Pen", 30) + data("West", "Ink", 50) + data("East", "Ink", 20) + pivotXml))), QStringLiteral("p.ods")));
+        crunch::EditSession *s = e.win.w.session();
+        QCOMPARE(s->workbook()->pivots().tableCount(), 0);
+        QVERIFY2(s->workbook()->skippedFeatures().join(QLatin1Char('|')).contains(QLatin1String("the setup of the pivot table in the file (because of a place that can't be read")), qPrintable(s->workbook()->skippedFeatures().join(QLatin1Char('|'))));
+        QCOMPARE(e.valueAt(QStringLiteral("B3")), QStringLiteral("s:Ink"));
+    }
+
+    // Names of every kind in the data of an .ods table: two columns with one name (held, and Refresh works it out again), and a name of a million characters (held, or told; never lost without a word, and no crash).
+    void anOdsTableWithDuplicateAndHugeFieldNamesIsWorkedOut()
+    {
+        auto data = [](const QString &r, double a, double b) { return row(stringCell(r) + floatCell(a) + floatCell(b) + floatCell(a + b)); };
+        const QString huge = QString(1000000, QLatin1Char('h'));
+        for (const bool dup : {true, false}) {
+            const QString name = dup ? QStringLiteral("Qty") : huge.left(900000);
+            const QString fields = QStringLiteral("<table:data-pilot-field table:source-field-name=\"Region\" table:orientation=\"row\" table:used-hierarchy=\"-1\" table:function=\"auto\"><table:data-pilot-level/></table:data-pilot-field>"
+                                                  "<table:data-pilot-field table:source-field-name=\"%1\" table:orientation=\"data\" table:used-hierarchy=\"-1\" table:function=\"sum\"><table:data-pilot-level/></table:data-pilot-field>").arg(name);
+            const QString pivotXml = QStringLiteral("<table:data-pilot-tables><table:data-pilot-table table:name=\"pv\" table:application-data=\"\" table:target-range-address=\"Data.G2:Data.H5\"><table:source-cell-range table:cell-range-address=\"Data.A1:Data.D4\"/>%1</table:data-pilot-table></table:data-pilot-tables>").arg(fields);
+            const QString head = row(stringCell(QStringLiteral("Region")) + stringCell(dup ? QStringLiteral("Qty") : name) + stringCell(QStringLiteral("Qty")) + stringCell(QStringLiteral("Amount")));
+            EditWindow e;
+            QVERIFY(e.open(buildOds(contentXml(table(QStringLiteral("Data"), columns(12) + head + data(QStringLiteral("East"), 1, 2) + data(QStringLiteral("West"), 3, 4) + data(QStringLiteral("East"), 5, 6) + pivotXml))), QStringLiteral("p.ods")));
+            crunch::EditSession *s = e.win.w.session();
+            const int tables = s->workbook()->pivots().tableCount();
+            const QString told = s->workbook()->skippedFeatures().join(QLatin1Char('|')).left(300);
+            if (dup) QVERIFY2(tables == 1, qPrintable(told));
+            else QVERIFY2(tables == 1 || told.contains(QLatin1String("the setup of the pivot table in the file")), qPrintable(told));
+            if (tables == 0) continue;
+            const auto o = s->refreshPivot(0);
+            QVERIFY2(o.ok, qPrintable(o.problem));
+            finish(e);
+            bool east = false;
+            for (quint32 r = 1; r < 8; ++r) east = east || s->valueAt(0, r, 6).debug() == QLatin1String("s:East");
+            QVERIFY(east);
+        }
+    }
+
+    // The number format of the cells a table shows is kept when it is worked out again (Refresh writes the values and leaves the formats the cells have).
+    void anOdsTablesValueFormatSurvivesRefresh()
+    {
+        const QString styles = QStringLiteral("<number:number-style style:name=\"N2\"><number:number number:decimal-places=\"2\" number:min-integer-digits=\"1\"/></number:number-style>"
+                                              "<style:style style:name=\"ce2\" style:family=\"table-cell\" style:data-style-name=\"N2\"/>");
+        // (the file's own cells of the table: the value of East at G3 has the format 0.00)
+        auto data = [](const char *r, double a, const QString &tail) { return row(stringCell(QString::fromLatin1(r)) + stringCell(QStringLiteral("x")) + floatCell(a) + emptyCell(QStringLiteral("table:number-columns-repeated=\"2\"")) + tail); };
+        const QString styled = stringCell(QStringLiteral("East")) + cell(QStringLiteral("table:style-name=\"ce2\" office:value-type=\"float\" office:value=\"35\""));
+        const QString fields = QStringLiteral("<table:data-pilot-field table:source-field-name=\"Region\" table:orientation=\"row\" table:used-hierarchy=\"-1\" table:function=\"auto\"><table:data-pilot-level/></table:data-pilot-field>"
+                                              "<table:data-pilot-field table:source-field-name=\"Amount\" table:orientation=\"data\" table:used-hierarchy=\"-1\" table:function=\"sum\"><table:data-pilot-level/></table:data-pilot-field>");
+        const QString pivotXml = QStringLiteral("<table:data-pilot-tables><table:data-pilot-table table:name=\"pv\" table:application-data=\"\" table:target-range-address=\"Data.F2:Data.G5\"><table:source-cell-range table:cell-range-address=\"Data.A1:Data.C4\"/>%1</table:data-pilot-table></table:data-pilot-tables>").arg(fields);
+        EditWindow e;
+        QVERIFY(e.open(buildOds(contentXml(table(QStringLiteral("Data"), columns(8) + row(stringCell(QStringLiteral("Region")) + stringCell(QStringLiteral("Product")) + stringCell(QStringLiteral("Amount"))) + data("East", 30, stringCell(QStringLiteral("Region")) + stringCell(QStringLiteral("Sum")))
+                                                  + data("West", 20, styled) + data("East", 5, QString()) + pivotXml), styles)), QStringLiteral("p.ods")));
+        crunch::EditSession *s = e.win.w.session();
+        QCOMPARE(s->workbook()->pivots().tableCount(), 1);
+        const auto o = s->refreshPivot(0);
+        QVERIFY2(o.ok, qPrintable(o.problem));
+        finish(e);
+        QCOMPARE(e.shownAt(QStringLiteral("G3")), QStringLiteral("35.00"));   // (East: 30 + 5)
+    }
+
     // The tables of a workbook are found, and a cell says which table it belongs to.
     void aPivotTableIsFoundWhereTheFileHasIt()
     {
