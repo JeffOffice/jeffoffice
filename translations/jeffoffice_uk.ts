@@ -6239,7 +6239,7 @@ Back page story	4</source>
     <message>
         <location filename="../libs/page/app/saveoptions.cpp" line="+29"/>
         <location filename="../apps/pub/app/mainwindow.cpp" line="+477"/>
-        <location filename="../apps/write/app/writewindow.cpp" line="+925"/>
+        <location filename="../apps/write/app/writewindow.cpp" line="+940"/>
         <source>Save</source>
         <translation type="unfinished">Зберегти</translation>
     </message>
@@ -16884,7 +16884,7 @@ Download it from %2 now? (%3, once.)</source>
     </message>
     <message>
         <location filename="../libs/page/app/textdialogs.cpp" line="+104"/>
-        <location filename="../apps/write/app/writedialogs.cpp" line="+950"/>
+        <location filename="../apps/write/app/writedialogs.cpp" line="+951"/>
         <source>Line spacing amount</source>
         <translation type="unfinished"></translation>
     </message>
@@ -22091,7 +22091,7 @@ Desktop publishing</source>
         <translation type="unfinished">(Продовження з сторінки %1)</translation>
     </message>
     <message>
-        <location line="+6911"/>
+        <location line="+6954"/>
         <source>Notes</source>
         <translation>Примітки</translation>
     </message>
@@ -67085,7 +67085,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
         <translation type="unfinished">Немає тексту для перекладу.</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writewindow.cpp" line="-831"/>
+        <location filename="../apps/write/app/writewindow.cpp" line="-846"/>
         <source>Document%1</source>
         <translation type="unfinished">Документ%1</translation>
     </message>
@@ -67116,7 +67116,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
         <translation type="unfinished">%1 (%2)</translation>
     </message>
     <message>
-        <location line="+169"/>
+        <location line="+180"/>
         <source> (Protected)</source>
         <translation type="unfinished"> (захищено)</translation>
     </message>
@@ -67481,7 +67481,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
         <translation type="unfinished">Маркери і нумерація</translation>
     </message>
     <message>
-        <location line="+129"/>
+        <location line="+133"/>
         <source>This document has the most notes JeffWrite can hold (%1), so no more can be added.</source>
         <translation type="unfinished">Цей документ містить найбільшу можливу кількість приміток, яку може обробити JeffWrite (%1), тому додати ще не можна.</translation>
     </message>
@@ -69081,7 +69081,7 @@ The password couldn&apos;t be put on the file.</source>
         <location line="+5"/>
         <location filename="../apps/write/app/writewindow_layout.cpp" line="-4"/>
         <location line="+26"/>
-        <location filename="../apps/write/app/writewindow_lists.cpp" line="+112"/>
+        <location filename="../apps/write/app/writewindow_lists.cpp" line="+118"/>
         <location line="+1"/>
         <source>None</source>
         <translation type="unfinished">Немає</translation>
@@ -69226,7 +69226,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Символи</translation>
     </message>
     <message>
-        <location line="+32"/>
+        <location line="+33"/>
         <source>The document has no style named &quot;%1&quot;, and it is not a built-in style, so the key changed nothing.</source>
         <translation type="unfinished">Документ не містить стилю з назвою «%1», і він не є вбудованим стилем, тому клавіша нічого не змінила.</translation>
     </message>
@@ -72883,7 +72883,12 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">ТЕРМІНОВО</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writewindow_lists.cpp" line="+1"/>
+        <location filename="../apps/write/app/writewindow_lists.cpp" line="-6"/>
+        <source>Select Numbers</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
         <source>Define New Bullet…</source>
         <translation type="unfinished">Визначити новий маркер…</translation>
     </message>
@@ -86465,47 +86470,47 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Альтернативний текст</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writedialogs.cpp" line="-727"/>
-        <location line="+799"/>
+        <location filename="../apps/write/app/writedialogs.cpp" line="-728"/>
+        <location line="+800"/>
         <source>(none)</source>
         <translation type="unfinished">(немає)</translation>
     </message>
     <message>
-        <location line="-798"/>
-        <location line="+818"/>
+        <location line="-799"/>
+        <location line="+819"/>
         <source>Single</source>
         <translation type="unfinished">Одинарна</translation>
     </message>
     <message>
-        <location line="-817"/>
+        <location line="-818"/>
         <source>Words only</source>
         <translation type="unfinished">Лише слова</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+816"/>
+        <location line="+817"/>
         <source>Double</source>
         <translation type="unfinished">Подвійна</translation>
     </message>
     <message>
-        <location line="-815"/>
+        <location line="-816"/>
         <source>Thick</source>
         <translation type="unfinished">Товста</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+688"/>
+        <location line="+689"/>
         <source>Dotted</source>
         <translation type="unfinished">Пунктирна</translation>
     </message>
     <message>
-        <location line="-687"/>
-        <location line="+688"/>
+        <location line="-688"/>
+        <location line="+689"/>
         <source>Dashed</source>
         <translation type="unfinished">Штрихова</translation>
     </message>
     <message>
-        <location line="-687"/>
+        <location line="-688"/>
         <source>Long dash</source>
         <translation type="unfinished">Довге тире</translation>
     </message>
@@ -86530,7 +86535,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Подвійна хвиляста</translation>
     </message>
     <message>
-        <location line="+91"/>
+        <location line="+92"/>
         <location line="+8"/>
         <source>Font</source>
         <translation>Шрифт</translation>
@@ -90044,7 +90049,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation>Верхній колонтитул</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/pageview.cpp" line="+274"/>
+        <location filename="../apps/write/app/pageview.cpp" line="+275"/>
         <source>Place in this document: %1</source>
         <translation type="unfinished">Місце в цьому документі: %1</translation>
     </message>
@@ -90054,7 +90059,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Ctrl+клацання, щоб перейти за посиланням</translation>
     </message>
     <message>
-        <location line="+547"/>
+        <location line="+548"/>
         <source>Section Break</source>
         <translation type="unfinished">Розрив розділу</translation>
     </message>
@@ -90069,8 +90074,13 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Перетягуйте вздовж ліній таблиці, щоб малювати або стирати її рамки.</translation>
     </message>
     <message>
+        <location line="+209"/>
+        <source>The numbers of this list level are selected. Choose a font, size, style, or color to change them. Press Escape to go back to the text.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <location filename="../apps/write/app/pageoutput.cpp" line="+229"/>
-        <location filename="../apps/write/app/pageview.cpp" line="-167"/>
+        <location filename="../apps/write/app/pageview.cpp" line="-376"/>
         <source>Deleted: %1</source>
         <translation type="unfinished">Видалено: %1</translation>
     </message>
@@ -90196,7 +90206,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Як зберігається вставлений вміст. Натисніть клавішу %1 після вставлення, щоб відкрити це меню.</translation>
     </message>
     <message>
-        <location line="+53"/>
+        <location line="+54"/>
         <source>Typing</source>
         <translation type="unfinished">Введення тексту</translation>
     </message>
@@ -90216,7 +90226,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Параметри вставлення. Для вибору використовуйте клавіші зі стрілками та Enter, або Esc, щоб вийти з них.</translation>
     </message>
     <message>
-        <location line="+142"/>
+        <location line="+152"/>
         <source>Overtype: typing replaces the letters after the caret. Press Insert to go back.</source>
         <translation type="unfinished">Режим заміни: введений текст замінює літери після курсора. Натисніть Insert, щоб повернутися.</translation>
     </message>
@@ -90231,7 +90241,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">За текстовим полем можна розмістити лише текстове поле, яке не містить слів і ще не пов&apos;язане з іншими.</translation>
     </message>
     <message>
-        <location line="+423"/>
+        <location line="+431"/>
         <source>Drop the table between paragraphs, not inside a table.</source>
         <translation type="unfinished">Перетягніть таблицю між абзацами, а не всередину таблиці.</translation>
     </message>
@@ -91416,7 +91426,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Тут немає стилю для оновлення.</translation>
     </message>
     <message>
-        <location filename="../apps/write/core/editops.cpp" line="+1116"/>
+        <location filename="../apps/write/core/editops.cpp" line="+1209"/>
         <source>The document has too many list styles.</source>
         <translation type="unfinished">Документ містить забагато стилів списків.</translation>
     </message>
@@ -91656,7 +91666,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Цю зміну не внесено: у рядках міститься забагато таблиць, щоб позначити їх як видалені.</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/pageview_input.cpp" line="-1065"/>
+        <location filename="../apps/write/app/pageview_input.cpp" line="-1084"/>
         <location filename="../apps/write/core/homeops.cpp" line="-62"/>
         <location line="+35"/>
         <source>To paste cells as new columns, click in a table that has room for them.</source>
@@ -91686,7 +91696,7 @@ The password couldn&apos;t be put on the file.</source>
 <context>
     <name>jp::write::WriteDoc</name>
     <message>
-        <location filename="../apps/write/core/writedoc_headers.cpp" line="+1026"/>
+        <location filename="../apps/write/core/writedoc_headers.cpp" line="+1028"/>
         <location line="+18"/>
         <source>Edit</source>
         <translation>Редагувати</translation>
@@ -91859,7 +91869,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Не вдалося прочитати styles.xml: %1</translation>
     </message>
     <message>
-        <location line="+685"/>
+        <location line="+686"/>
         <source>The file has no text in it.</source>
         <translation type="unfinished">У файлі немає тексту.</translation>
     </message>
@@ -91920,7 +91930,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Візерунки заливки (збережено як суцільну заливку)</translation>
     </message>
     <message>
-        <location line="+364"/>
+        <location line="+369"/>
         <source>columns of different widths (saved as equal ones)</source>
         <translation type="unfinished">колонки різної ширини (збережено як однакові)</translation>
     </message>
@@ -92093,7 +92103,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">елементи керування вмістом (текст у них зберігається)</translation>
     </message>
     <message>
-        <location filename="../apps/write/core/writedoc_export.cpp" line="+157"/>
+        <location filename="../apps/write/core/writedoc_export.cpp" line="+195"/>
         <source>table styles (the tables are saved without their style)</source>
         <translation type="unfinished">стилі таблиць (таблиці зберігаються без свого стилю)</translation>
     </message>
@@ -92101,6 +92111,11 @@ The password couldn&apos;t be put on the file.</source>
         <location line="+1"/>
         <source>list styles (the lists are saved without their style)</source>
         <translation type="unfinished">стилі списків (списки зберігаються без свого стилю)</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>the font, size, style, and color of list numbers and bullets (they are saved with the look of their text)</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+1"/>

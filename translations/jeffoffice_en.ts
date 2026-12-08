@@ -902,7 +902,7 @@
 <context>
     <name>jp::WriteWindow</name>
     <message numerus="yes">
-        <location filename="../apps/write/app/writewindow.cpp" line="+900"/>
+        <location filename="../apps/write/app/writewindow.cpp" line="+915"/>
         <source>%1 of %n word(s)</source>
         <translation>
             <numerusform>%1 of %n word</numerusform>
@@ -942,7 +942,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../apps/write/app/writewindow_lists.cpp" line="+304"/>
+        <location filename="../apps/write/app/writewindow_lists.cpp" line="+310"/>
         <source>%n more list styles are in the Styles pane</source>
         <translation>
             <numerusform>%n more list style is in the Styles pane</numerusform>

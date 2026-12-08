@@ -1775,6 +1775,13 @@ Download it from %2 now? (%3, once.)</translation>
     </message>
 </context>
 <context>
+    <name>jp::write::PageView</name>
+    <message>
+        <source>The numbers of this list level are selected. Choose a font, size, style, or color to change them. Press Escape to go back to the text.</source>
+        <translation>The numbers of this list level are selected. Choose a font, size, style, or colour to change them. Press Escape to go back to the text.</translation>
+    </message>
+</context>
+<context>
     <name>jp::write::Pictures</name>
     <message>
         <source>The colors of this graphic can't be changed: it is too large, too deeply nested, or refers outside itself.</source>
@@ -1812,6 +1819,10 @@ Download it from %2 now? (%3, once.)</translation>
     <message>
         <source>pictures with sharpen, soften, color temperature, or an artistic effect (saved as the finished picture, and the effect can't be changed or taken off again)</source>
         <translation>pictures with sharpen, soften, colour temperature, or an artistic effect (saved as the finished picture, and the effect can't be changed or taken off again)</translation>
+    </message>
+    <message>
+        <source>the font, size, style, and color of list numbers and bullets (they are saved with the look of their text)</source>
+        <translation>the font, size, style, and colour of list numbers and bullets (they are saved with the look of their text)</translation>
     </message>
 </context>
 </TS>

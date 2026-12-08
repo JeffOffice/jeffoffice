@@ -6088,7 +6088,7 @@ Artikel auf der Rückseite	4</translation>
     <message>
         <location filename="../libs/page/app/saveoptions.cpp" line="-15"/>
         <location filename="../apps/pub/app/mainwindow.cpp" line="+477"/>
-        <location filename="../apps/write/app/writewindow.cpp" line="+925"/>
+        <location filename="../apps/write/app/writewindow.cpp" line="+940"/>
         <source>Save</source>
         <translation type="unfinished">Speichern</translation>
     </message>
@@ -16854,7 +16854,7 @@ Jetzt von %2 herunterladen? (%3, einmalig.)</translation>
     </message>
     <message>
         <location filename="../libs/page/app/textdialogs.cpp" line="-363"/>
-        <location filename="../apps/write/app/writedialogs.cpp" line="+950"/>
+        <location filename="../apps/write/app/writedialogs.cpp" line="+951"/>
         <source>Line spacing amount</source>
         <translation type="unfinished"></translation>
     </message>
@@ -22053,7 +22053,7 @@ Desktop-Publishing</translation>
         <translation type="unfinished">(Fortsetzung von Seite %1)</translation>
     </message>
     <message>
-        <location line="+6911"/>
+        <location line="+6954"/>
         <source>Notes</source>
         <translation>Notizen</translation>
     </message>
@@ -66964,7 +66964,7 @@ Ihr Webbrowser öffnet LibreTranslate, einen kostenlosen Open-Source-Übersetzun
 <context>
     <name>jp::WriteWindow</name>
     <message>
-        <location filename="../apps/write/app/writewindow.cpp" line="-831"/>
+        <location filename="../apps/write/app/writewindow.cpp" line="-846"/>
         <source>Document%1</source>
         <translation type="unfinished">Dokument%1</translation>
     </message>
@@ -66995,7 +66995,7 @@ Ihr Webbrowser öffnet LibreTranslate, einen kostenlosen Open-Source-Übersetzun
         <translation type="unfinished">%1 (%2)</translation>
     </message>
     <message>
-        <location line="+169"/>
+        <location line="+180"/>
         <source> (Protected)</source>
         <translation type="unfinished"> (Geschützt)</translation>
     </message>
@@ -68888,7 +68888,7 @@ Ihr Webbrowser öffnet LibreTranslate, einen kostenlosen Open-Source-Übersetzun
         <translation type="unfinished">Zellenausrichtung</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writewindow.cpp" line="+129"/>
+        <location filename="../apps/write/app/writewindow.cpp" line="+133"/>
         <source>This document has the most notes JeffWrite can hold (%1), so no more can be added.</source>
         <translation type="unfinished">Dieses Dokument enthält bereits die maximale Anzahl an Notizen, die JeffWrite verwalten kann (%1). Es können keine weiteren hinzugefügt werden.</translation>
     </message>
@@ -69860,7 +69860,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <location filename="../apps/write/app/writewindow_insert.cpp" line="-30"/>
         <location filename="../apps/write/app/writewindow_layout.cpp" line="+6"/>
         <location line="+26"/>
-        <location filename="../apps/write/app/writewindow_lists.cpp" line="+112"/>
+        <location filename="../apps/write/app/writewindow_lists.cpp" line="+118"/>
         <location line="+1"/>
         <source>None</source>
         <translation type="unfinished">Keine</translation>
@@ -69953,7 +69953,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Symbole</translation>
     </message>
     <message>
-        <location line="+32"/>
+        <location line="+33"/>
         <source>The document has no style named &quot;%1&quot;, and it is not a built-in style, so the key changed nothing.</source>
         <translation type="unfinished">Das Dokument enthält keine Formatvorlage namens &quot;%1&quot;, und es handelt sich nicht um eine integrierte Formatvorlage, daher hat die Tastenkombination nichts geändert.</translation>
     </message>
@@ -72771,7 +72771,12 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Wortanzahl</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writewindow_lists.cpp" line="+1"/>
+        <location filename="../apps/write/app/writewindow_lists.cpp" line="-6"/>
+        <source>Select Numbers</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
         <source>Define New Bullet…</source>
         <translation type="unfinished">Neues Aufzählungszeichen definieren…</translation>
     </message>
@@ -85945,8 +85950,8 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Blocksatz</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writedialogs.cpp" line="-785"/>
-        <location line="+799"/>
+        <location filename="../apps/write/app/writedialogs.cpp" line="-786"/>
+        <location line="+800"/>
         <source>(none)</source>
         <translation type="unfinished">(ohne)</translation>
     </message>
@@ -86003,8 +86008,8 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Hängend</translation>
     </message>
     <message>
-        <location line="-798"/>
-        <location line="+818"/>
+        <location line="-799"/>
+        <location line="+819"/>
         <source>Single</source>
         <translation type="unfinished">Einfach</translation>
     </message>
@@ -86014,13 +86019,13 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">1,5 Zeilen</translation>
     </message>
     <message>
-        <location line="-816"/>
-        <location line="+816"/>
+        <location line="-817"/>
+        <location line="+817"/>
         <source>Double</source>
         <translation type="unfinished">Doppelt</translation>
     </message>
     <message>
-        <location line="-817"/>
+        <location line="-818"/>
         <source>Words only</source>
         <translation type="unfinished">Nur Wörter</translation>
     </message>
@@ -86031,18 +86036,18 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+688"/>
+        <location line="+689"/>
         <source>Dotted</source>
         <translation type="unfinished">Gepunktet</translation>
     </message>
     <message>
-        <location line="-687"/>
-        <location line="+688"/>
+        <location line="-688"/>
+        <location line="+689"/>
         <source>Dashed</source>
         <translation type="unfinished">Gestrichelt</translation>
     </message>
     <message>
-        <location line="-687"/>
+        <location line="-688"/>
         <source>Long dash</source>
         <translation type="unfinished">Geviertstrich</translation>
     </message>
@@ -86067,7 +86072,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Doppelwelle</translation>
     </message>
     <message>
-        <location line="+91"/>
+        <location line="+92"/>
         <location line="+8"/>
         <source>Font</source>
         <translation>Schriftart</translation>
@@ -89901,7 +89906,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation>Kopfzeile</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/pageview.cpp" line="+274"/>
+        <location filename="../apps/write/app/pageview.cpp" line="+275"/>
         <source>Place in this document: %1</source>
         <translation type="unfinished">An dieser Stelle im Dokument: %1</translation>
     </message>
@@ -89911,7 +89916,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Strg+Klicken, um dem Link zu folgen</translation>
     </message>
     <message>
-        <location line="+547"/>
+        <location line="+548"/>
         <source>Section Break</source>
         <translation type="unfinished">Abschnittswechsel</translation>
     </message>
@@ -89926,8 +89931,13 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Ziehen Sie entlang der Linien einer Tabelle, um deren Rahmen zu zeichnen oder zu löschen.</translation>
     </message>
     <message>
+        <location line="+209"/>
+        <source>The numbers of this list level are selected. Choose a font, size, style, or color to change them. Press Escape to go back to the text.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <location filename="../apps/write/app/pageoutput.cpp" line="+229"/>
-        <location filename="../apps/write/app/pageview.cpp" line="-167"/>
+        <location filename="../apps/write/app/pageview.cpp" line="-376"/>
         <source>Deleted: %1</source>
         <translation type="unfinished">Gelöscht: %1</translation>
     </message>
@@ -90053,7 +90063,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Wie der eingefügte Inhalt beibehalten wird. Drücken Sie nach dem Einfügen die Taste %1, um es zu öffnen.</translation>
     </message>
     <message>
-        <location line="+53"/>
+        <location line="+54"/>
         <source>Typing</source>
         <translation type="unfinished">Eingabe</translation>
     </message>
@@ -90073,7 +90083,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Einfügeoptionen. Wählen Sie mit den Pfeiltasten und der Eingabetaste aus oder verlassen Sie sie mit Esc.</translation>
     </message>
     <message>
-        <location line="+142"/>
+        <location line="+152"/>
         <source>Overtype: typing replaces the letters after the caret. Press Insert to go back.</source>
         <translation type="unfinished">Überschreibmodus: Beim Tippen werden die Buchstaben rechts neben der Einfügemarke ersetzt. Drücken Sie Einfg, um zurückzuwechseln.</translation>
     </message>
@@ -90088,7 +90098,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Auf ein Textfeld kann nur ein Textfeld folgen, das keinen Text enthält und noch in keiner Verknüpfung ist.</translation>
     </message>
     <message>
-        <location line="+423"/>
+        <location line="+431"/>
         <source>Drop the table between paragraphs, not inside a table.</source>
         <translation type="unfinished">Legen Sie die Tabelle zwischen Absätzen ab, nicht innerhalb einer Tabelle.</translation>
     </message>
@@ -91271,7 +91281,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Hier gibt es keine Formatvorlage zum Aktualisieren.</translation>
     </message>
     <message>
-        <location filename="../apps/write/core/editops.cpp" line="+1116"/>
+        <location filename="../apps/write/core/editops.cpp" line="+1209"/>
         <source>The document has too many list styles.</source>
         <translation type="unfinished">Das Dokument enthält zu viele Listenformatvorlagen.</translation>
     </message>
@@ -91511,7 +91521,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Diese Änderung wurde nicht vorgenommen: Die Zeilen enthalten zu viele Tabellen, um sie als gelöscht zu markieren.</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/pageview_input.cpp" line="-1065"/>
+        <location filename="../apps/write/app/pageview_input.cpp" line="-1084"/>
         <location filename="../apps/write/core/homeops.cpp" line="-62"/>
         <location line="+35"/>
         <source>To paste cells as new columns, click in a table that has room for them.</source>
@@ -91541,7 +91551,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
 <context>
     <name>jp::write::WriteDoc</name>
     <message>
-        <location filename="../apps/write/core/writedoc_headers.cpp" line="+1026"/>
+        <location filename="../apps/write/core/writedoc_headers.cpp" line="+1028"/>
         <location line="+18"/>
         <source>Edit</source>
         <translation type="unfinished">Bearbeiten</translation>
@@ -91714,7 +91724,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">styles.xml kann nicht gelesen werden: %1</translation>
     </message>
     <message>
-        <location line="+685"/>
+        <location line="+686"/>
         <source>The file has no text in it.</source>
         <translation type="unfinished">Die Datei enthält keinen Text.</translation>
     </message>
@@ -91775,7 +91785,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Schattierungsmuster (als einfache Füllung gespeichert)</translation>
     </message>
     <message>
-        <location line="+364"/>
+        <location line="+369"/>
         <source>columns of different widths (saved as equal ones)</source>
         <translation type="unfinished">Spalten unterschiedlicher Breite (werden als gleich breite gespeichert)</translation>
     </message>
@@ -91948,7 +91958,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Inhaltssteuerelemente (der Text darin bleibt erhalten)</translation>
     </message>
     <message>
-        <location filename="../apps/write/core/writedoc_export.cpp" line="+157"/>
+        <location filename="../apps/write/core/writedoc_export.cpp" line="+195"/>
         <source>table styles (the tables are saved without their style)</source>
         <translation type="unfinished">Tabellenformatvorlagen (die Tabellen werden ohne ihre Formatvorlage gespeichert)</translation>
     </message>
@@ -91956,6 +91966,11 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <location line="+1"/>
         <source>list styles (the lists are saved without their style)</source>
         <translation type="unfinished">Listenformatvorlagen (die Listen werden ohne ihre Formatvorlage gespeichert)</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>the font, size, style, and color of list numbers and bullets (they are saved with the look of their text)</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+1"/>

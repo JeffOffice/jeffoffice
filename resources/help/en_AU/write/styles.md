@@ -102,6 +102,16 @@ A level can still be linked to a paragraph style, as in any multilevel list. The
 
 If the box has no list to give the style to (the selected text is locked, for example), no list style is saved, and a message says so.
 
+## Change how the numbers or bullets look
+
+You can give the numbers or bullets of a list their own font, size, colour, bold, italic, or underline, without changing the words beside them.
+
+1. Click a number or bullet in the list. Or put the caret in an item and press **Alt+Shift+N** (**Select Numbers**, also in the right-click menu under **Bullets and Numbering**). The numbers of that level of the list show as selected, and a message in the status bar says so.
+2. Choose what you want: a font or size on the **Home** tab, **Bold**, **Italic**, **Underline**, a colour, or the **Font** box (**Ctrl+D**), which then shows the numbers' own font.
+3. Press **Escape**, click in the text, or move the caret to go back to the words.
+
+The change is for every number or bullet of that level in that list, and each choice is one step, so one **Undo** takes it back. While the numbers are selected, typing, **Delete**, **Paste**, and **Cut** do nothing, so no words are lost by accident. The look is kept in a `.docx` file. An `.odt` or `.rtf` file does not keep it yet, and shows the numbers in the look of the text.
+
 ## Related
 
 - [Change how text looks](font)

@@ -6088,7 +6088,7 @@ Artikel achterpagina	4</translation>
     <message>
         <location filename="../libs/page/app/saveoptions.cpp" line="-15"/>
         <location filename="../apps/pub/app/mainwindow.cpp" line="+477"/>
-        <location filename="../apps/write/app/writewindow.cpp" line="+925"/>
+        <location filename="../apps/write/app/writewindow.cpp" line="+940"/>
         <source>Save</source>
         <translation type="unfinished">Opslaan</translation>
     </message>
@@ -16854,7 +16854,7 @@ Nu downloaden van %2? (%3, eenmalig.)</translation>
     </message>
     <message>
         <location filename="../libs/page/app/textdialogs.cpp" line="-363"/>
-        <location filename="../apps/write/app/writedialogs.cpp" line="+950"/>
+        <location filename="../apps/write/app/writedialogs.cpp" line="+951"/>
         <source>Line spacing amount</source>
         <translation type="unfinished"></translation>
     </message>
@@ -22053,7 +22053,7 @@ Desktop publishing</translation>
         <translation type="unfinished">(Vervolg van pagina %1)</translation>
     </message>
     <message>
-        <location line="+6911"/>
+        <location line="+6954"/>
         <source>Notes</source>
         <translation>Notities</translation>
     </message>
@@ -66964,7 +66964,7 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
 <context>
     <name>jp::WriteWindow</name>
     <message>
-        <location filename="../apps/write/app/writewindow.cpp" line="-831"/>
+        <location filename="../apps/write/app/writewindow.cpp" line="-846"/>
         <source>Document%1</source>
         <translation type="unfinished">Document%1</translation>
     </message>
@@ -66995,7 +66995,7 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
         <translation type="unfinished">%1 (%2)</translation>
     </message>
     <message>
-        <location line="+169"/>
+        <location line="+180"/>
         <source> (Protected)</source>
         <translation type="unfinished"> (Beveiligd)</translation>
     </message>
@@ -68888,7 +68888,7 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
         <translation type="unfinished">Celuitlijning</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writewindow.cpp" line="+129"/>
+        <location filename="../apps/write/app/writewindow.cpp" line="+133"/>
         <source>This document has the most notes JeffWrite can hold (%1), so no more can be added.</source>
         <translation type="unfinished">Dit document bevat het maximale aantal notities dat JeffWrite aankan (%1), dus er kunnen geen notities meer worden toegevoegd.</translation>
     </message>
@@ -69860,7 +69860,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <location filename="../apps/write/app/writewindow_insert.cpp" line="-30"/>
         <location filename="../apps/write/app/writewindow_layout.cpp" line="+6"/>
         <location line="+26"/>
-        <location filename="../apps/write/app/writewindow_lists.cpp" line="+112"/>
+        <location filename="../apps/write/app/writewindow_lists.cpp" line="+118"/>
         <location line="+1"/>
         <source>None</source>
         <translation type="unfinished">Geen</translation>
@@ -69953,7 +69953,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">Symbolen</translation>
     </message>
     <message>
-        <location line="+32"/>
+        <location line="+33"/>
         <source>The document has no style named &quot;%1&quot;, and it is not a built-in style, so the key changed nothing.</source>
         <translation type="unfinished">Het document heeft geen stijl met de naam &quot;%1&quot;, en het is geen ingebouwde stijl, dus de sneltoets heeft niets gewijzigd.</translation>
     </message>
@@ -72771,7 +72771,12 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">Woordenaantal</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writewindow_lists.cpp" line="+1"/>
+        <location filename="../apps/write/app/writewindow_lists.cpp" line="-6"/>
+        <source>Select Numbers</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
         <source>Define New Bullet…</source>
         <translation type="unfinished">Nieuw opsommingsteken definiëren…</translation>
     </message>
@@ -85945,8 +85950,8 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">Uitgevuld</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writedialogs.cpp" line="-785"/>
-        <location line="+799"/>
+        <location filename="../apps/write/app/writedialogs.cpp" line="-786"/>
+        <location line="+800"/>
         <source>(none)</source>
         <translation type="unfinished">(geen)</translation>
     </message>
@@ -86003,8 +86008,8 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">Verkeerd om</translation>
     </message>
     <message>
-        <location line="-798"/>
-        <location line="+818"/>
+        <location line="-799"/>
+        <location line="+819"/>
         <source>Single</source>
         <translation type="unfinished">Enkel</translation>
     </message>
@@ -86014,13 +86019,13 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">1,5 regel</translation>
     </message>
     <message>
-        <location line="-816"/>
-        <location line="+816"/>
+        <location line="-817"/>
+        <location line="+817"/>
         <source>Double</source>
         <translation type="unfinished">Dubbel</translation>
     </message>
     <message>
-        <location line="-817"/>
+        <location line="-818"/>
         <source>Words only</source>
         <translation type="unfinished">Alleen woorden</translation>
     </message>
@@ -86031,18 +86036,18 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+688"/>
+        <location line="+689"/>
         <source>Dotted</source>
         <translation type="unfinished">Gestippeld</translation>
     </message>
     <message>
-        <location line="-687"/>
-        <location line="+688"/>
+        <location line="-688"/>
+        <location line="+689"/>
         <source>Dashed</source>
         <translation type="unfinished">Streepjes</translation>
     </message>
     <message>
-        <location line="-687"/>
+        <location line="-688"/>
         <source>Long dash</source>
         <translation type="unfinished">Em-streepje</translation>
     </message>
@@ -86067,7 +86072,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">Dubbele golf</translation>
     </message>
     <message>
-        <location line="+91"/>
+        <location line="+92"/>
         <location line="+8"/>
         <source>Font</source>
         <translation>Lettertype</translation>
@@ -89901,7 +89906,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation>Koptekst</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/pageview.cpp" line="+274"/>
+        <location filename="../apps/write/app/pageview.cpp" line="+275"/>
         <source>Place in this document: %1</source>
         <translation type="unfinished">Plaats in dit document: %1</translation>
     </message>
@@ -89911,7 +89916,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">Ctrl+klik om de koppeling te volgen</translation>
     </message>
     <message>
-        <location line="+547"/>
+        <location line="+548"/>
         <source>Section Break</source>
         <translation type="unfinished">Sectie-einde</translation>
     </message>
@@ -89926,8 +89931,13 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">Sleep langs de lijnen van een tabel om de randen ervan te tekenen of te wissen.</translation>
     </message>
     <message>
+        <location line="+209"/>
+        <source>The numbers of this list level are selected. Choose a font, size, style, or color to change them. Press Escape to go back to the text.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <location filename="../apps/write/app/pageoutput.cpp" line="+229"/>
-        <location filename="../apps/write/app/pageview.cpp" line="-167"/>
+        <location filename="../apps/write/app/pageview.cpp" line="-376"/>
         <source>Deleted: %1</source>
         <translation type="unfinished">Verwijderd: %1</translation>
     </message>
@@ -90053,7 +90063,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">Hoe de geplakte inhoud wordt bewaard. Druk na het plakken op de toets %1 om het te openen.</translation>
     </message>
     <message>
-        <location line="+53"/>
+        <location line="+54"/>
         <source>Typing</source>
         <translation type="unfinished">Typen</translation>
     </message>
@@ -90073,7 +90083,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">Plakopties. Gebruik de pijltjestoetsen en Enter om te kiezen, of Esc om ze te verlaten.</translation>
     </message>
     <message>
-        <location line="+142"/>
+        <location line="+152"/>
         <source>Overtype: typing replaces the letters after the caret. Press Insert to go back.</source>
         <translation type="unfinished">Overtypen: typen vervangt de letters na de invoegpositie. Druk op Invoegen om terug te gaan.</translation>
     </message>
@@ -90088,7 +90098,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">Op een tekstvak kan alleen een tekstvak volgen dat geen tekst heeft en nog niet in een keten zit.</translation>
     </message>
     <message>
-        <location line="+423"/>
+        <location line="+431"/>
         <source>Drop the table between paragraphs, not inside a table.</source>
         <translation type="unfinished">Zet de tabel neer tussen alinea&apos;s, niet in een tabel.</translation>
     </message>
@@ -91271,7 +91281,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">Er is hier geen stijl om bij te werken.</translation>
     </message>
     <message>
-        <location filename="../apps/write/core/editops.cpp" line="+1116"/>
+        <location filename="../apps/write/core/editops.cpp" line="+1209"/>
         <source>The document has too many list styles.</source>
         <translation type="unfinished">Het document heeft te veel lijststijlen.</translation>
     </message>
@@ -91511,7 +91521,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">Deze wijziging is niet doorgevoerd: de rijen bevatten te veel tabellen om als verwijderd te markeren.</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/pageview_input.cpp" line="-1065"/>
+        <location filename="../apps/write/app/pageview_input.cpp" line="-1084"/>
         <location filename="../apps/write/core/homeops.cpp" line="-62"/>
         <location line="+35"/>
         <source>To paste cells as new columns, click in a table that has room for them.</source>
@@ -91541,7 +91551,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
 <context>
     <name>jp::write::WriteDoc</name>
     <message>
-        <location filename="../apps/write/core/writedoc_headers.cpp" line="+1026"/>
+        <location filename="../apps/write/core/writedoc_headers.cpp" line="+1028"/>
         <location line="+18"/>
         <source>Edit</source>
         <translation type="unfinished">Bewerken</translation>
@@ -91714,7 +91724,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">styles.xml kan niet worden gelezen: %1</translation>
     </message>
     <message>
-        <location line="+685"/>
+        <location line="+686"/>
         <source>The file has no text in it.</source>
         <translation type="unfinished">Het bestand bevat geen tekst.</translation>
     </message>
@@ -91775,7 +91785,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">arceringspatronen (opgeslagen als effen vulling)</translation>
     </message>
     <message>
-        <location line="+364"/>
+        <location line="+369"/>
         <source>columns of different widths (saved as equal ones)</source>
         <translation type="unfinished">kolommen met verschillende breedten (opgeslagen als gelijke kolommen)</translation>
     </message>
@@ -91948,7 +91958,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">inhoudsbesturingselementen (de tekst erin blijft behouden)</translation>
     </message>
     <message>
-        <location filename="../apps/write/core/writedoc_export.cpp" line="+157"/>
+        <location filename="../apps/write/core/writedoc_export.cpp" line="+195"/>
         <source>table styles (the tables are saved without their style)</source>
         <translation type="unfinished">tabelstijlen (de tabellen worden opgeslagen zonder hun stijl)</translation>
     </message>
@@ -91956,6 +91966,11 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <location line="+1"/>
         <source>list styles (the lists are saved without their style)</source>
         <translation type="unfinished">lijststijlen (de lijsten worden opgeslagen zonder hun stijl)</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>the font, size, style, and color of list numbers and bullets (they are saved with the look of their text)</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+1"/>
