@@ -12,6 +12,7 @@
 #include <memory>
 #include <optional>
 
+#include <QHash>
 #include <QSizeF>
 #include <QTransform>
 
@@ -72,6 +73,9 @@ struct FoundFeed {
     int section = 0;
 };
 std::optional<FoundFeed> envelopeFeedOf(WriteDoc &doc);
+// How far each envelope section of the document is turned on its sheet (section number to degrees, left out when 0). A feed mark counts only for the section it is in, and only when that
+// section is one the Envelopes box made: one page (`sectionOfPage` holds each page's section), laid on the long edge, of a size on the box's list. A mark anywhere else turns nothing.
+QHash<int, int> envelopeTurns(WriteDoc &doc, const QVector<int> &sectionOfPage);
 
 // An envelope document: a page of the envelope's size, laid on its long edge, with the return address (lines; may be empty) at the top left and the delivery address (the runs of its paragraph, see
 // textRuns and fieldRuns) in the lower right part. With a `feed` the way it goes into the printer is kept in the document, as a hidden bookmark at the start of the delivery address.

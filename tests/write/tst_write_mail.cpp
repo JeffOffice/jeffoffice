@@ -2204,6 +2204,75 @@ private Q_SLOTS:
         QCOMPARE(docx->sectionProps(1).pageW, 12240);
     }
 
+    // Each envelope is turned by the feed mark of its own section; a mark anywhere else turns nothing.
+    void eachEnvelopeIsTurnedByItsOwnMark()
+    {
+        using F = mail::EnvelopeFeed;
+        QTemporaryDir dir;
+        // The sheets a document prints on, and the turn each of its pages was given (the page's own turn on its sheet).
+        auto print = [&](std::unique_ptr<WriteDoc> doc, int pages, QList<QTransform> *placed, QList<QSizeF> *pageSizes, QList<QSizeF> *sheets) {
+            WriteWindow w;
+            w.setNotifier([](const QString &, const QString &) {});
+            w.setDocument(std::move(doc), QString());
+            w.view()->paginateAll();
+            QCOMPARE(w.view()->pageCount(), pages);
+            const ObserverGuard guard;
+            write::setPaintObserver([&](const flow::MaterializedPage &page, const write::PageDrawing &d) {
+                *placed << d.onSheet;
+                *pageSizes << page.size;
+            });
+            const QString path = dir.filePath(QStringLiteral("two%1.pdf").arg(pages));
+            w.setSavePathChooser([&](const QString &, const QString &) { return path; });
+            WriteOutputOptions o;
+            o.toFile = true;
+            QVERIFY(w.printOutput(o));
+            write::setPaintObserver(nullptr);
+            QFile f(path);
+            QVERIFY(f.open(QIODevice::ReadOnly));
+            const jp::PdfDocument pdf(f.readAll());
+            QVERIFY(pdf.isValid());
+            for (int i = 0; i < pdf.pageCount(); ++i) *sheets << pdf.pageSize(i);
+        };
+        {
+            // Two envelopes fed differently, then a letter: the first sideways (short edge, clockwise), the second upside down (long edge, face down).
+            F sideways;
+            sideways.edge = F::Edge::Short;
+            F upsideDown;
+            upsideDown.face = F::Face::Down;
+            auto doc = open(makeDocx(para(run("Dear Nora,"))));
+            QVERIFY(doc);
+            auto second = mail::envelopeDocument(mail::envelopeSizes().first(), QStringLiteral("Mara"), mail::textRuns(QStringLiteral("Nora Pell")), upsideDown);
+            auto first = mail::envelopeDocument(mail::envelopeSizes().first(), QStringLiteral("Mara"), mail::textRuns(QStringLiteral("Ivo Quist")), sideways);
+            QVERIFY(second && first && mail::addAsFirstSection(*doc, *second) && mail::addAsFirstSection(*doc, *first));
+            QList<QTransform> placed;
+            QList<QSizeF> sizes, sheets;
+            print(std::move(doc), 3, &placed, &sizes, &sheets);
+            QCOMPARE(placed.size(), 3);
+            QCOMPARE(sheets.size(), 3);
+            QVERIFY(placed[0] == mail::pageOnSheet(sizes[0], 90));
+            QVERIFY(placed[1] == mail::pageOnSheet(sizes[1], 180));
+            QVERIFY(placed[2].isIdentity());
+            QVERIFY(sheets[0].height() > sheets[0].width());   // (sideways: the sheet's sides are exchanged)
+            QVERIFY(sheets[1].width() > sheets[1].height());
+            QVERIFY(sheets[2].height() > sheets[2].width());   // (the letter)
+        }
+        {
+            // A mark pasted into an ordinary landscape page turns nothing; nor does one in a page of an envelope's size that is not the box's (a second page makes it so too).
+            const QByteArray mark = "<w:p><w:bookmarkStart w:id=\"7\" w:name=\"_EnvFeed_Short_Center_Up_Cw\"/><w:bookmarkEnd w:id=\"7\"/><w:r><w:t>Landscape</w:t></w:r></w:p>";
+            const QByteArray sect = "<w:sectPr><w:pgSz w:w=\"15840\" w:h=\"12240\" w:orient=\"landscape\"/><w:pgMar w:top=\"1440\" w:right=\"1440\" w:bottom=\"1440\" w:left=\"1440\" w:header=\"720\" w:footer=\"720\" w:gutter=\"0\"/></w:sectPr>";
+            auto doc = open(makeDocx(mark + sect));
+            QVERIFY(doc);
+            QVERIFY(mail::envelopeFeedOf(*doc).has_value());   // (the mark is there)
+            QList<QTransform> placed;
+            QList<QSizeF> sizes, sheets;
+            print(std::move(doc), 1, &placed, &sizes, &sheets);
+            QCOMPARE(placed.size(), 1);
+            QVERIFY2(sizes[0].width() > sizes[0].height(), qPrintable(QStringLiteral("%1x%2").arg(sizes[0].width()).arg(sizes[0].height())));
+            QVERIFY(placed[0].isIdentity());
+            QVERIFY(sheets[0].width() > sheets[0].height());
+        }
+    }
+
     // The printed page of an envelope: the sheet is the page's size, or its sides exchanged, and the address lands on the side the picture shows.
     void aPrintedEnvelopeIsTurnedForTheWayItIsFed()
     {

@@ -6,6 +6,8 @@
 #include "wml/wml.h"
 
 #include <QCoreApplication>
+#include <QHash>
+#include <QSet>
 #include <cmath>
 
 namespace jp::write::mail {
@@ -252,6 +254,32 @@ std::optional<FoundFeed> envelopeFeedOf(WriteDoc &doc)
         if (f) return FoundFeed{*f, doc.sectionAt(b.start)};
     }
     return std::nullopt;
+}
+
+QHash<int, int> envelopeTurns(WriteDoc &doc, const QVector<int> &sectionOfPage)
+{
+    QHash<int, int> out;
+    QSet<int> seen;
+    for (const BookmarkItem &b : bookmarkList(doc, true, true)) {
+        if (!b.hidden || !b.name.startsWith(QLatin1String("_EnvFeed_"))) continue;
+        const std::optional<EnvelopeFeed> f = feedFromBookmarkName(b.name);
+        if (!f) continue;
+        const int section = doc.sectionAt(b.start);
+        if (seen.contains(section)) continue;   // (the first mark of a section is the one that counts)
+        seen.insert(section);
+        if (section < 0 || section >= doc.sectionCount() || sectionOfPage.count(section) != 1) continue;
+        const office::wml::SectionProps props = doc.sectionProps(section);
+        const double w = props.pageW / 20.0, h = props.pageH / 20.0;
+        bool fits = w > h;
+        if (fits) {
+            fits = false;
+            for (const EnvelopeSize &size : envelopeSizes())
+                if (std::abs(size.w - w) < 1.0 && std::abs(size.h - h) < 1.0) fits = true;
+        }
+        const int turn = feedTurn(*f);
+        if (fits && turn != 0) out.insert(section, turn);
+    }
+    return out;
 }
 
 std::unique_ptr<WriteDoc> envelopeDocument(const EnvelopeSize &size, const QString &returnAddress, const QByteArray &deliveryRuns, const std::optional<EnvelopeFeed> &feed)
