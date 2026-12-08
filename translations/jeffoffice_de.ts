@@ -23772,7 +23772,7 @@ Desktop-Publishing</translation>
     </message>
     <message>
         <location filename="../apps/pub/app/backstage.cpp" line="+2"/>
-        <location filename="../apps/write/app/writefilescreen.cpp" line="+756"/>
+        <location filename="../apps/write/app/writefilescreen.cpp" line="+765"/>
         <source>Translate (opens in your browser)</source>
         <translation type="unfinished">Übersetzen (wird im Browser geöffnet)</translation>
     </message>
@@ -65181,7 +65181,7 @@ Ihr Webbrowser öffnet LibreTranslate, einen kostenlosen Open-Source-Übersetzun
 <context>
     <name>jp::WriteFileScreen</name>
     <message>
-        <location filename="../apps/write/app/writefilescreen.cpp" line="-645"/>
+        <location filename="../apps/write/app/writefilescreen.cpp" line="-654"/>
         <source>Back to document</source>
         <translation type="unfinished">Zurück zum Dokument</translation>
     </message>
@@ -65246,12 +65246,12 @@ Ihr Webbrowser öffnet LibreTranslate, einen kostenlosen Open-Source-Übersetzun
     </message>
     <message>
         <location line="-209"/>
-        <location line="+579"/>
+        <location line="+588"/>
         <source>Export</source>
         <translation type="unfinished">Exportieren</translation>
     </message>
     <message>
-        <location line="-578"/>
+        <location line="-587"/>
         <source>Close</source>
         <translation type="unfinished">Schließen</translation>
     </message>
@@ -65327,12 +65327,12 @@ Ihr Webbrowser öffnet LibreTranslate, einen kostenlosen Open-Source-Übersetzun
     </message>
     <message>
         <location line="+42"/>
-        <location line="+86"/>
+        <location line="+91"/>
         <source>Margins</source>
         <translation type="unfinished">Seitenränder</translation>
     </message>
     <message>
-        <location line="-85"/>
+        <location line="-90"/>
         <source>The margins of the document&apos;s pages, as Page Setup has them. A choice changes the document.</source>
         <translation type="unfinished">Die Seitenränder des Dokuments, wie sie in Seite einrichten festgelegt sind. Eine Auswahl ändert das Dokument.</translation>
     </message>
@@ -65353,7 +65353,12 @@ Ihr Webbrowser öffnet LibreTranslate, einen kostenlosen Open-Source-Übersetzun
         <translation type="unfinished">Benutzerdefiniert (oben %1, unten %2, links %3, rechts %4)</translation>
     </message>
     <message>
-        <location line="+62"/>
+        <location line="+7"/>
+        <source>Because of the sheet choices here (pages per sheet, scale to paper, turned, or a book fold), the envelope prints as it is laid out, not turned for the way it is fed.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+59"/>
         <source>Which pages</source>
         <translation>Welche Seiten</translation>
     </message>
@@ -65398,7 +65403,7 @@ Ihr Webbrowser öffnet LibreTranslate, einen kostenlosen Open-Source-Übersetzun
         <translation>Papier</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="+5"/>
         <source>Markup</source>
         <translation type="unfinished">Markup</translation>
     </message>
@@ -65413,7 +65418,7 @@ Ihr Webbrowser öffnet LibreTranslate, einen kostenlosen Open-Source-Übersetzun
         <translation>Zoom</translation>
     </message>
     <message>
-        <location line="+241"/>
+        <location line="+245"/>
         <source>Save as E-book (EPUB)</source>
         <translation type="unfinished">Als E-Book (EPUB) speichern</translation>
     </message>
@@ -65428,7 +65433,7 @@ Ihr Webbrowser öffnet LibreTranslate, einen kostenlosen Open-Source-Übersetzun
         <translation type="unfinished">Wird als Name in Kommentaren und Änderungsnachverfolgung gespeichert sowie als Name der zuletzt bearbeitenden Person eines Dokuments.</translation>
     </message>
     <message>
-        <location line="-407"/>
+        <location line="-416"/>
         <source>Print each copy of the whole document in turn (1, 2, 3, 1, 2, 3), not each page&apos;s copies together (1, 1, 2, 2, 3, 3).</source>
         <translation type="unfinished">Jedes Exemplar des gesamten Dokuments nacheinander drucken (1, 2, 3, 1, 2, 3), nicht die Exemplare jeder Seite zusammen (1, 1, 2, 2, 3, 3).</translation>
     </message>
@@ -65438,7 +65443,7 @@ Ihr Webbrowser öffnet LibreTranslate, einen kostenlosen Open-Source-Übersetzun
         <translation type="unfinished">Wie im jeweiligen Abschnitt angegeben</translation>
     </message>
     <message>
-        <location line="+33"/>
+        <location line="+37"/>
         <source>All pages</source>
         <translation type="unfinished">Alle Seiten</translation>
     </message>
@@ -65539,12 +65544,12 @@ Ihr Webbrowser öffnet LibreTranslate, einen kostenlosen Open-Source-Übersetzun
         <translation type="unfinished">Jede Seite an das Papier im Drucker anpassen, unabhängig von der Seitengröße.</translation>
     </message>
     <message>
-        <location line="+281"/>
+        <location line="+286"/>
         <source>The pages, or the ones you choose, as a PDF that looks the same everywhere.</source>
         <translation type="unfinished">Die Seiten oder die von Ihnen gewählten als PDF, das überall gleich aussieht.</translation>
     </message>
     <message>
-        <location line="-300"/>
+        <location line="-305"/>
         <source>All pages in the range</source>
         <translation type="unfinished">Alle Seiten im Bereich</translation>
     </message>
@@ -65559,7 +65564,7 @@ Ihr Webbrowser öffnet LibreTranslate, einen kostenlosen Open-Source-Übersetzun
         <translation type="unfinished">Nur gerade Seiten</translation>
     </message>
     <message>
-        <location line="+49"/>
+        <location line="+50"/>
         <source>Preview of the printed page</source>
         <translation type="unfinished">Vorschau der gedruckten Seite</translation>
     </message>
@@ -65614,12 +65619,12 @@ Ihr Webbrowser öffnet LibreTranslate, einen kostenlosen Open-Source-Übersetzun
         <translation type="unfinished">Seiten %1-%2 von %3</translation>
     </message>
     <message>
-        <location line="+24"/>
+        <location line="+25"/>
         <source> (the document&apos;s sections set other paper for some pages)</source>
         <translation type="unfinished"> (die Abschnitte des Dokuments legen für einige Seiten anderes Papier fest)</translation>
     </message>
     <message>
-        <location line="+136"/>
+        <location line="+139"/>
         <source>Export to PDF</source>
         <translation type="unfinished">Als PDF exportieren</translation>
     </message>
@@ -68691,7 +68696,7 @@ Ihr Webbrowser öffnet LibreTranslate, einen kostenlosen Open-Source-Übersetzun
     </message>
     <message>
         <location line="+1"/>
-        <location filename="../apps/write/app/writewindow_output.cpp" line="+872"/>
+        <location filename="../apps/write/app/writewindow_output.cpp" line="+911"/>
         <source>Shrink by One Page</source>
         <translation type="unfinished">Um eine Seite verkürzen</translation>
     </message>
@@ -68869,7 +68874,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <location line="-198"/>
         <location line="+123"/>
         <location filename="../apps/write/app/writewindow_output.cpp" line="-302"/>
-        <location line="+519"/>
+        <location line="+526"/>
         <source>%1 couldn&apos;t save &quot;%2&quot;.
 %3%4</source>
         <translation type="unfinished">%1 konnte &quot;%2&quot; nicht speichern.
@@ -69044,7 +69049,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Feedback</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writewindow_output.cpp" line="-819"/>
+        <location filename="../apps/write/app/writewindow_output.cpp" line="-826"/>
         <source>PDF (*.pdf)</source>
         <translation type="unfinished">PDF (*.pdf)</translation>
     </message>
@@ -69174,12 +69179,12 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
     <message>
         <location line="+14"/>
         <location line="+4"/>
-        <location line="+83"/>
+        <location line="+90"/>
         <source>Save as PDF</source>
         <translation type="unfinished">Als PDF speichern</translation>
     </message>
     <message>
-        <location line="-83"/>
+        <location line="-90"/>
         <source>%1 couldn&apos;t make &quot;%2&quot;.
 %3</source>
         <translation type="unfinished">%1 konnte &quot;%2&quot; nicht erstellen.
@@ -69188,12 +69193,12 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
     <message>
         <location line="-18"/>
         <location line="+47"/>
-        <location line="+55"/>
+        <location line="+62"/>
         <source>Print</source>
         <translation>Drucken</translation>
     </message>
     <message>
-        <location line="-683"/>
+        <location line="-690"/>
         <source>Pages to include</source>
         <translation>Einzuschließende Seiten</translation>
     </message>
@@ -69488,7 +69493,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Das sind mehr Seiten, als ein Auftrag senden kann. Drucken Sie weniger Seiten oder weniger Exemplare.</translation>
     </message>
     <message>
-        <location line="+55"/>
+        <location line="+62"/>
         <source>Couldn&apos;t print &quot;%1&quot; to %2.</source>
         <translation type="unfinished">&quot;%1&quot; konnte nicht auf %2 gedruckt werden.</translation>
     </message>
@@ -70613,7 +70618,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
     </message>
     <message>
         <location line="+30"/>
-        <location filename="../apps/write/app/writewindow_output.cpp" line="-405"/>
+        <location filename="../apps/write/app/writewindow_output.cpp" line="-412"/>
         <source>Author</source>
         <translation>Autor</translation>
     </message>
@@ -88987,7 +88992,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
 <context>
     <name>jp::write::Mail</name>
     <message>
-        <location filename="../apps/write/core/labelops.cpp" line="+45"/>
+        <location filename="../apps/write/core/labelops.cpp" line="+48"/>
         <source>%1 per sheet, %2 x %3 in</source>
         <translation type="unfinished">%1 pro Blatt, %2 x %3 Zoll</translation>
     </message>
@@ -89420,7 +89425,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Ziehen Sie entlang der Linien einer Tabelle, um deren Rahmen zu zeichnen oder zu löschen.</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/pageoutput.cpp" line="+220"/>
+        <location filename="../apps/write/app/pageoutput.cpp" line="+229"/>
         <location filename="../apps/write/app/pageview.cpp" line="-167"/>
         <source>Deleted: %1</source>
         <translation type="unfinished">Gelöscht: %1</translation>
@@ -91429,6 +91434,11 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <location line="+18"/>
         <source>bookmarks, and the links that go to them (the words stay)</source>
         <translation type="unfinished">Textmarken und die Links, die zu ihnen führen (die Wörter bleiben erhalten)</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>how an envelope goes into the printer (the page stays as it is laid)</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+5"/>

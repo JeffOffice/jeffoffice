@@ -23772,7 +23772,7 @@ Autoedición</translation>
     </message>
     <message>
         <location filename="../apps/pub/app/backstage.cpp" line="+2"/>
-        <location filename="../apps/write/app/writefilescreen.cpp" line="+756"/>
+        <location filename="../apps/write/app/writefilescreen.cpp" line="+765"/>
         <source>Translate (opens in your browser)</source>
         <translation type="unfinished">Traducir (se abre en el navegador)</translation>
     </message>
@@ -65181,7 +65181,7 @@ Su explorador web abrirá LibreTranslate, un servicio de traducción gratuito y 
 <context>
     <name>jp::WriteFileScreen</name>
     <message>
-        <location filename="../apps/write/app/writefilescreen.cpp" line="-645"/>
+        <location filename="../apps/write/app/writefilescreen.cpp" line="-654"/>
         <source>Back to document</source>
         <translation type="unfinished">Volver al documento</translation>
     </message>
@@ -65246,12 +65246,12 @@ Su explorador web abrirá LibreTranslate, un servicio de traducción gratuito y 
     </message>
     <message>
         <location line="-209"/>
-        <location line="+579"/>
+        <location line="+588"/>
         <source>Export</source>
         <translation type="unfinished">Exportar</translation>
     </message>
     <message>
-        <location line="-578"/>
+        <location line="-587"/>
         <source>Close</source>
         <translation type="unfinished">Cerrar</translation>
     </message>
@@ -65327,12 +65327,12 @@ Su explorador web abrirá LibreTranslate, un servicio de traducción gratuito y 
     </message>
     <message>
         <location line="+42"/>
-        <location line="+86"/>
+        <location line="+91"/>
         <source>Margins</source>
         <translation type="unfinished">Márgenes</translation>
     </message>
     <message>
-        <location line="-85"/>
+        <location line="-90"/>
         <source>The margins of the document&apos;s pages, as Page Setup has them. A choice changes the document.</source>
         <translation type="unfinished">Los márgenes de las páginas del documento, tal como los define Configurar página. Una elección cambia el documento.</translation>
     </message>
@@ -65353,7 +65353,12 @@ Su explorador web abrirá LibreTranslate, un servicio de traducción gratuito y 
         <translation type="unfinished">Personalizado (superior %1, inferior %2, izquierdo %3, derecho %4)</translation>
     </message>
     <message>
-        <location line="+62"/>
+        <location line="+7"/>
+        <source>Because of the sheet choices here (pages per sheet, scale to paper, turned, or a book fold), the envelope prints as it is laid out, not turned for the way it is fed.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+59"/>
         <source>Which pages</source>
         <translation>Qué páginas</translation>
     </message>
@@ -65398,7 +65403,7 @@ Su explorador web abrirá LibreTranslate, un servicio de traducción gratuito y 
         <translation>Papel</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="+5"/>
         <source>Markup</source>
         <translation type="unfinished">Marcado</translation>
     </message>
@@ -65413,7 +65418,7 @@ Su explorador web abrirá LibreTranslate, un servicio de traducción gratuito y 
         <translation>Zoom</translation>
     </message>
     <message>
-        <location line="+241"/>
+        <location line="+245"/>
         <source>Save as E-book (EPUB)</source>
         <translation type="unfinished">Guardar como libro electrónico (EPUB)</translation>
     </message>
@@ -65428,7 +65433,7 @@ Su explorador web abrirá LibreTranslate, un servicio de traducción gratuito y 
         <translation type="unfinished">Se guarda con el nombre que aparece en sus comentarios y cambios registrados, y como el de la última persona que modificó un documento.</translation>
     </message>
     <message>
-        <location line="-407"/>
+        <location line="-416"/>
         <source>Print each copy of the whole document in turn (1, 2, 3, 1, 2, 3), not each page&apos;s copies together (1, 1, 2, 2, 3, 3).</source>
         <translation type="unfinished">Imprimir cada copia del documento completo por turno (1, 2, 3, 1, 2, 3), en lugar de las copias de cada página juntas (1, 1, 2, 2, 3, 3).</translation>
     </message>
@@ -65438,7 +65443,7 @@ Su explorador web abrirá LibreTranslate, un servicio de traducción gratuito y 
         <translation type="unfinished">Según indique cada sección</translation>
     </message>
     <message>
-        <location line="+33"/>
+        <location line="+37"/>
         <source>All pages</source>
         <translation type="unfinished">Todas las páginas</translation>
     </message>
@@ -65539,12 +65544,12 @@ Su explorador web abrirá LibreTranslate, un servicio de traducción gratuito y 
         <translation type="unfinished">Haga que cada página quepa en el papel de la impresora, sea cual sea su tamaño.</translation>
     </message>
     <message>
-        <location line="+281"/>
+        <location line="+286"/>
         <source>The pages, or the ones you choose, as a PDF that looks the same everywhere.</source>
         <translation type="unfinished">Las páginas, o las que elija, como PDF que se ve igual en todas partes.</translation>
     </message>
     <message>
-        <location line="-300"/>
+        <location line="-305"/>
         <source>All pages in the range</source>
         <translation type="unfinished">Todas las páginas del intervalo</translation>
     </message>
@@ -65559,7 +65564,7 @@ Su explorador web abrirá LibreTranslate, un servicio de traducción gratuito y 
         <translation type="unfinished">Solo páginas pares</translation>
     </message>
     <message>
-        <location line="+49"/>
+        <location line="+50"/>
         <source>Preview of the printed page</source>
         <translation type="unfinished">Vista previa de la página impresa</translation>
     </message>
@@ -65614,12 +65619,12 @@ Su explorador web abrirá LibreTranslate, un servicio de traducción gratuito y 
         <translation type="unfinished">Páginas %1-%2 de %3</translation>
     </message>
     <message>
-        <location line="+24"/>
+        <location line="+25"/>
         <source> (the document&apos;s sections set other paper for some pages)</source>
         <translation type="unfinished"> (las secciones del documento establecen otro papel para algunas páginas)</translation>
     </message>
     <message>
-        <location line="+136"/>
+        <location line="+139"/>
         <source>Export to PDF</source>
         <translation type="unfinished">Exportar a PDF</translation>
     </message>
@@ -68691,7 +68696,7 @@ Su explorador web abrirá LibreTranslate, un servicio de traducción gratuito y 
     </message>
     <message>
         <location line="+1"/>
-        <location filename="../apps/write/app/writewindow_output.cpp" line="+872"/>
+        <location filename="../apps/write/app/writewindow_output.cpp" line="+911"/>
         <source>Shrink by One Page</source>
         <translation type="unfinished">Reducir en una página</translation>
     </message>
@@ -68869,7 +68874,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <location line="-198"/>
         <location line="+123"/>
         <location filename="../apps/write/app/writewindow_output.cpp" line="-302"/>
-        <location line="+519"/>
+        <location line="+526"/>
         <source>%1 couldn&apos;t save &quot;%2&quot;.
 %3%4</source>
         <translation type="unfinished">%1 no pudo guardar &quot;%2&quot;.
@@ -69044,7 +69049,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">Comentarios</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writewindow_output.cpp" line="-819"/>
+        <location filename="../apps/write/app/writewindow_output.cpp" line="-826"/>
         <source>PDF (*.pdf)</source>
         <translation type="unfinished">PDF (*.pdf)</translation>
     </message>
@@ -69174,12 +69179,12 @@ No se pudo aplicar la contraseña al archivo.</translation>
     <message>
         <location line="+14"/>
         <location line="+4"/>
-        <location line="+83"/>
+        <location line="+90"/>
         <source>Save as PDF</source>
         <translation type="unfinished">Guardar como PDF</translation>
     </message>
     <message>
-        <location line="-83"/>
+        <location line="-90"/>
         <source>%1 couldn&apos;t make &quot;%2&quot;.
 %3</source>
         <translation type="unfinished">%1 no pudo crear &quot;%2&quot;.
@@ -69188,12 +69193,12 @@ No se pudo aplicar la contraseña al archivo.</translation>
     <message>
         <location line="-18"/>
         <location line="+47"/>
-        <location line="+55"/>
+        <location line="+62"/>
         <source>Print</source>
         <translation>Imprimir</translation>
     </message>
     <message>
-        <location line="-683"/>
+        <location line="-690"/>
         <source>Pages to include</source>
         <translation>Páginas que incluir</translation>
     </message>
@@ -69488,7 +69493,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">Hay más páginas de las que puede enviar un trabajo de impresión. Imprima menos páginas o menos copias.</translation>
     </message>
     <message>
-        <location line="+55"/>
+        <location line="+62"/>
         <source>Couldn&apos;t print &quot;%1&quot; to %2.</source>
         <translation type="unfinished">No se pudo imprimir &quot;%1&quot; en %2.</translation>
     </message>
@@ -70613,7 +70618,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
     </message>
     <message>
         <location line="+30"/>
-        <location filename="../apps/write/app/writewindow_output.cpp" line="-405"/>
+        <location filename="../apps/write/app/writewindow_output.cpp" line="-412"/>
         <source>Author</source>
         <translation>Autor</translation>
     </message>
@@ -88987,7 +88992,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
 <context>
     <name>jp::write::Mail</name>
     <message>
-        <location filename="../apps/write/core/labelops.cpp" line="+45"/>
+        <location filename="../apps/write/core/labelops.cpp" line="+48"/>
         <source>%1 per sheet, %2 x %3 in</source>
         <translation type="unfinished">%1 por hoja, %2 x %3 pulg</translation>
     </message>
@@ -89420,7 +89425,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">Arrastre a lo largo de las líneas de una tabla para dibujar o borrar sus bordes.</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/pageoutput.cpp" line="+220"/>
+        <location filename="../apps/write/app/pageoutput.cpp" line="+229"/>
         <location filename="../apps/write/app/pageview.cpp" line="-167"/>
         <source>Deleted: %1</source>
         <translation type="unfinished">Eliminado: %1</translation>
@@ -91429,6 +91434,11 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <location line="+18"/>
         <source>bookmarks, and the links that go to them (the words stay)</source>
         <translation type="unfinished">marcadores y los vínculos que llevan a ellos (el texto se conserva)</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>how an envelope goes into the printer (the page stays as it is laid)</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+5"/>

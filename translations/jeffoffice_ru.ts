@@ -23814,7 +23814,7 @@ Desktop publishing</source>
     </message>
     <message>
         <location filename="../apps/pub/app/backstage.cpp" line="+2"/>
-        <location filename="../apps/write/app/writefilescreen.cpp" line="+756"/>
+        <location filename="../apps/write/app/writefilescreen.cpp" line="+765"/>
         <source>Translate (opens in your browser)</source>
         <translation type="unfinished">Перевести (откроется в браузере)</translation>
     </message>
@@ -65276,7 +65276,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
 <context>
     <name>jp::WriteFileScreen</name>
     <message>
-        <location filename="../apps/write/app/writefilescreen.cpp" line="-645"/>
+        <location filename="../apps/write/app/writefilescreen.cpp" line="-654"/>
         <source>Back to document</source>
         <translation type="unfinished">Вернуться к документу</translation>
     </message>
@@ -65341,12 +65341,12 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
     </message>
     <message>
         <location line="-209"/>
-        <location line="+579"/>
+        <location line="+588"/>
         <source>Export</source>
         <translation type="unfinished">Экспорт</translation>
     </message>
     <message>
-        <location line="-578"/>
+        <location line="-587"/>
         <source>Close</source>
         <translation type="unfinished">Закрыть</translation>
     </message>
@@ -65422,12 +65422,12 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
     </message>
     <message>
         <location line="+42"/>
-        <location line="+86"/>
+        <location line="+91"/>
         <source>Margins</source>
         <translation type="unfinished">Поля</translation>
     </message>
     <message>
-        <location line="-85"/>
+        <location line="-90"/>
         <source>The margins of the document&apos;s pages, as Page Setup has them. A choice changes the document.</source>
         <translation type="unfinished">Поля страниц документа, как они заданы в «Параметры страницы». Выбор изменяет документ.</translation>
     </message>
@@ -65448,7 +65448,12 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
         <translation type="unfinished">Другие (верх %1, низ %2, левое %3, правое %4)</translation>
     </message>
     <message>
-        <location line="+62"/>
+        <location line="+7"/>
+        <source>Because of the sheet choices here (pages per sheet, scale to paper, turned, or a book fold), the envelope prints as it is laid out, not turned for the way it is fed.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+59"/>
         <source>Which pages</source>
         <translation>Какие страницы</translation>
     </message>
@@ -65493,7 +65498,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
         <translation>Бумага</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="+5"/>
         <source>Markup</source>
         <translation type="unfinished">Разметка</translation>
     </message>
@@ -65508,7 +65513,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
         <translation>Масштаб</translation>
     </message>
     <message>
-        <location line="+241"/>
+        <location line="+245"/>
         <source>Save as E-book (EPUB)</source>
         <translation type="unfinished">Сохранить как электронную книгу (EPUB)</translation>
     </message>
@@ -65523,7 +65528,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
         <translation type="unfinished">Сохраняется как имя, которое отображается в ваших примечаниях и исправлениях, а также как имя последнего изменившего документ.</translation>
     </message>
     <message>
-        <location line="-407"/>
+        <location line="-416"/>
         <source>Print each copy of the whole document in turn (1, 2, 3, 1, 2, 3), not each page&apos;s copies together (1, 1, 2, 2, 3, 3).</source>
         <translation type="unfinished">Печатать каждую копию всего документа по очереди (1, 2, 3, 1, 2, 3), а не копии каждой страницы вместе (1, 1, 2, 2, 3, 3).</translation>
     </message>
@@ -65533,7 +65538,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
         <translation type="unfinished">Как указано в каждом разделе</translation>
     </message>
     <message>
-        <location line="+33"/>
+        <location line="+37"/>
         <source>All pages</source>
         <translation type="unfinished">Все страницы</translation>
     </message>
@@ -65634,12 +65639,12 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
         <translation type="unfinished">Уменьшать или увеличивать каждую страницу, чтобы она помещалась на бумаге в принтере, каков бы ни был её размер.</translation>
     </message>
     <message>
-        <location line="+281"/>
+        <location line="+286"/>
         <source>The pages, or the ones you choose, as a PDF that looks the same everywhere.</source>
         <translation type="unfinished">Страницы или выбранные вами страницы в виде PDF, который одинаково выглядит на любом устройстве.</translation>
     </message>
     <message>
-        <location line="-300"/>
+        <location line="-305"/>
         <source>All pages in the range</source>
         <translation type="unfinished">Все страницы в диапазоне</translation>
     </message>
@@ -65654,7 +65659,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
         <translation type="unfinished">Только чётные страницы</translation>
     </message>
     <message>
-        <location line="+49"/>
+        <location line="+50"/>
         <source>Preview of the printed page</source>
         <translation type="unfinished">Предварительный просмотр напечатанной страницы</translation>
     </message>
@@ -65709,12 +65714,12 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
         <translation type="unfinished">Страницы %1-%2 из %3</translation>
     </message>
     <message>
-        <location line="+24"/>
+        <location line="+25"/>
         <source> (the document&apos;s sections set other paper for some pages)</source>
         <translation type="unfinished"> (в разделах документа для некоторых страниц задана другая бумага)</translation>
     </message>
     <message>
-        <location line="+136"/>
+        <location line="+139"/>
         <source>Export to PDF</source>
         <translation type="unfinished">Экспорт в PDF</translation>
     </message>
@@ -67396,7 +67401,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
     </message>
     <message>
         <location line="+1"/>
-        <location filename="../apps/write/app/writewindow_output.cpp" line="+872"/>
+        <location filename="../apps/write/app/writewindow_output.cpp" line="+911"/>
         <source>Shrink by One Page</source>
         <translation type="unfinished">Уменьшить на одну страницу</translation>
     </message>
@@ -67592,7 +67597,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
         <location line="-3"/>
         <location line="+123"/>
         <location filename="../apps/write/app/writewindow_output.cpp" line="-302"/>
-        <location line="+519"/>
+        <location line="+526"/>
         <source>%1 couldn&apos;t save &quot;%2&quot;.
 %3%4</source>
         <translation type="unfinished">%1 не может сохранить «%2».
@@ -67916,7 +67921,7 @@ The password couldn&apos;t be put on the file.</source>
     </message>
     <message>
         <location line="+30"/>
-        <location filename="../apps/write/app/writewindow_output.cpp" line="-405"/>
+        <location filename="../apps/write/app/writewindow_output.cpp" line="-412"/>
         <source>Author</source>
         <translation>Автор</translation>
     </message>
@@ -69291,12 +69296,12 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="+14"/>
         <location line="+4"/>
-        <location line="+83"/>
+        <location line="+90"/>
         <source>Save as PDF</source>
         <translation type="unfinished">Сохранить как PDF</translation>
     </message>
     <message>
-        <location line="-83"/>
+        <location line="-90"/>
         <source>%1 couldn&apos;t make &quot;%2&quot;.
 %3</source>
         <translation type="unfinished">%1 не удалось создать «%2».
@@ -69305,12 +69310,12 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="-18"/>
         <location line="+47"/>
-        <location line="+55"/>
+        <location line="+62"/>
         <source>Print</source>
         <translation>Печать</translation>
     </message>
     <message>
-        <location line="-683"/>
+        <location line="-690"/>
         <source>Pages to include</source>
         <translation>Страницы для включения</translation>
     </message>
@@ -69605,7 +69610,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Это больше страниц, чем может отправить одно задание. Напечатайте меньше страниц или меньше копий.</translation>
     </message>
     <message>
-        <location line="+55"/>
+        <location line="+62"/>
         <source>Couldn&apos;t print &quot;%1&quot; to %2.</source>
         <translation type="unfinished">Не удалось напечатать «%1» на %2.</translation>
     </message>
@@ -69917,7 +69922,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"> пт</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writewindow_output.cpp" line="-453"/>
+        <location filename="../apps/write/app/writewindow_output.cpp" line="-460"/>
         <location filename="../apps/write/app/writewindow_protect.cpp" line="+0"/>
         <location line="+56"/>
         <source>Cancel</source>
@@ -89130,7 +89135,7 @@ The password couldn&apos;t be put on the file.</source>
 <context>
     <name>jp::write::Mail</name>
     <message>
-        <location filename="../apps/write/core/labelops.cpp" line="+45"/>
+        <location filename="../apps/write/core/labelops.cpp" line="+48"/>
         <source>%1 per sheet, %2 x %3 in</source>
         <translation type="unfinished">%1 на листе, %2 x %3 дюйм</translation>
     </message>
@@ -89563,7 +89568,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Перетаскивайте по линиям таблицы, чтобы нарисовать или стереть её границы.</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/pageoutput.cpp" line="+220"/>
+        <location filename="../apps/write/app/pageoutput.cpp" line="+229"/>
         <location filename="../apps/write/app/pageview.cpp" line="-167"/>
         <source>Deleted: %1</source>
         <translation type="unfinished">Удалено: %1</translation>
@@ -91574,6 +91579,11 @@ The password couldn&apos;t be put on the file.</source>
         <location line="+18"/>
         <source>bookmarks, and the links that go to them (the words stay)</source>
         <translation type="unfinished">закладки и ссылки, которые на них ведут (слова сохраняются)</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>how an envelope goes into the printer (the page stays as it is laid)</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+5"/>
