@@ -137,7 +137,7 @@ bool CrunchWindow::exportCopy(const QString &path)
     syncPanes();
     auto snapshot = std::make_shared<crunch::EditSession::Snapshot>();
     QString why;
-    if (!m_session->takeSnapshot(snapshot.get(), &why, false)) {
+    if (!m_session->takeSnapshot(snapshot.get(), &why, crunch::copyKindOf(path) != QLatin1String("xls"), path)) {
         m_closeAfterSave = false;
         notice(tr("Save"), why);
         return false;
@@ -206,7 +206,7 @@ void CrunchWindow::findCopyLosses(bool xls, const CompatDone &done)
     syncPanes();
     auto snapshot = std::make_shared<crunch::EditSession::Snapshot>();
     QString why;
-    if (!m_session->takeSnapshot(snapshot.get(), &why, false)) {
+    if (!m_session->takeSnapshot(snapshot.get(), &why, !xls)) {   // (the pivot tables go into the copy an .ods holds them in; an .xls has no place for them)
         done(CompatAnswer::failed(why));
         return;
     }

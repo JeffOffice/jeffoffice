@@ -458,6 +458,45 @@ private Q_SLOTS:
         QVERIFY(e.settle());
     }
 
+    // Save As .ods (a copy in another form, made as the window makes it) keeps a pivot table: the one read from an .ods file and the one read from an .xlsx file.
+    void aCopyAsOdsKeepsThePivotTables()
+    {
+        auto line = [](const char *r, const char *p, double a) { return row(stringCell(QString::fromLatin1(r)) + stringCell(QString::fromLatin1(p)) + floatCell(a) + emptyCell(QStringLiteral("table:number-columns-repeated=\"3\""))); };
+        const QString head = row(stringCell(QStringLiteral("Region")) + stringCell(QStringLiteral("Product")) + stringCell(QStringLiteral("Amount")));
+        const QString fields = QStringLiteral("<table:data-pilot-field table:source-field-name=\"Region\" table:orientation=\"row\" table:used-hierarchy=\"-1\" table:function=\"auto\"><table:data-pilot-level/></table:data-pilot-field>"
+                                              "<table:data-pilot-field table:source-field-name=\"Amount\" table:orientation=\"data\" table:used-hierarchy=\"-1\" table:function=\"sum\"><table:data-pilot-level/></table:data-pilot-field>");
+        const QString pivotXml = QStringLiteral("<table:data-pilot-tables><table:data-pilot-table table:name=\"pv\" table:application-data=\"\" table:target-range-address=\"Data.F2:Data.G5\"><table:source-cell-range table:cell-range-address=\"Data.A1:Data.C4\"/>%1</table:data-pilot-table></table:data-pilot-tables>").arg(fields);
+        QTemporaryDir dir;
+        auto copyOf = [&](EditWindow &e, const QString &name, QByteArray *content) {
+            QSignalSpy exported(&e.win.w, &CrunchWindow::copyExported);
+            if (!e.win.w.exportCopy(dir.filePath(name)) || !exported.wait(60000) || !exported.last().value(1).toBool()) return false;
+            Parts parts;
+            QFile f(dir.filePath(name));
+            if (!f.open(QIODevice::ReadOnly)) return false;
+            readZip(f.readAll(), parts);
+            *content = parts.value(QStringLiteral("content.xml"));
+            return true;
+        };
+        {
+            EditWindow e;
+            QVERIFY(e.open(buildOds(contentXml(table(QStringLiteral("Data"), columns(7) + head + line("East", "Pen", 30) + line("East", "Ink", 50) + line("West", "Pen", 20) + pivotXml))), QStringLiteral("p.ods")));
+            QCOMPARE(e.win.w.session()->workbook()->pivots().tableCount(), 1);
+            QByteArray content;
+            QVERIFY(copyOf(e, QStringLiteral("fromOds.ods"), &content));
+            QVERIFY(content.contains("<table:data-pilot-table "));
+            QVERIFY(content.contains("table:name=\"pv\""));
+        }
+        {
+            EditWindow e;
+            QVERIFY(e.open(pivotWorkbook(false), QStringLiteral("p.xlsx")));
+            QVERIFY(e.win.w.session()->workbook()->pivots().tableCount() >= 1);
+            QByteArray content;
+            QVERIFY(copyOf(e, QStringLiteral("fromXlsx.ods"), &content));
+            QVERIFY(content.contains("<table:data-pilot-table "));
+            QVERIFY(content.contains("table:name=\"PivotTable1\""));
+        }
+    }
+
     // The tables of a workbook are found, and a cell says which table it belongs to.
     void aPivotTableIsFoundWhereTheFileHasIt()
     {

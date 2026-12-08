@@ -1481,7 +1481,7 @@ public:
         std::map<int, QString> backgroundRels;                 // set by the save: the relationship each sheet names its background picture by now (see SaveReport)
         std::map<int, QString> headerDrawings;                 // set by the save: the drawing of header and footer pictures each sheet names now (see SaveReport)
     };
-    // `pivotParts` false: the pivot tables' changed parts are not made (a copy as .xls or .ods does not keep the tables, only what they show in the cells)
+    // `pivotParts` false: the pivot tables' changed parts are not made (a copy as .xls does not keep the tables, only what they show in the cells; an .ods copy is made from them)
     // `savePath`, when given, is the file the snapshot is written as: a pivot source in another file that the workbook stores by a path from its folder is then written to name the same file from the folder of `savePath`.
     bool takeSnapshot(Snapshot *out, QString *why, bool pivotParts = true, const QString &savePath = QString());
     // The file was written from this snapshot: it is the base now. `package` is the new file's.
