@@ -311,6 +311,8 @@ public:
     // The reader of a file that is neither of the XML form nor the older binary form (an OpenDocument spreadsheet, a file of delimited values), or null.
     const ForeignBook *foreignBook() const { return m_foreign.get(); }
     QStringList skippedFeatures() const;
+    // What the pivot tables of an .ods file that could not be held come to (empty for any other workbook, or when all were held): a copy tells it too, as its definitions are not in the copy.
+    QString pivotsNotHeldNote() const;
     QStringList changedFeatures() const;
     // The macro project of a workbook read from the older binary form, kept as bytes (oldkept.h); null if it had none that is kept, or if the workbook is of another kind. A workbook made from the XML form
     // that a copy in the older form goes through has it again, from the part the copy puts it in, when readOldStorages was called before it was opened: no other file is read for it.

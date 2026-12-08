@@ -1111,7 +1111,7 @@ private Q_SLOTS:
     void aPivotIsToldInTheSaveAsExplanation()
     {
         const QByteArray ods = buildOds(contentXml(table(QStringLiteral("S"), columns(1) + row(floatCell(1)) + QStringLiteral("<table:data-pilot-tables><table:data-pilot-table table:name=\"p\" table:target-range-address=\"S.A1:S.A1\"/></table:data-pilot-tables>"))));
-        const QString line = QStringLiteral("the setup of 1 of the 1 pivot tables in the file (because of data from outside the workbook; their cells stay as ordinary cells)");
+        const QString line = QStringLiteral("the setup of the pivot table in the file (because of data from outside the workbook; their cells stay as ordinary cells)");
         Win o;
         QVERIFY(o.open(ods, QStringLiteral("pivot.ods")));
         QCOMPARE(o.told.size(), 1);
@@ -1120,6 +1120,25 @@ private Q_SLOTS:
         o.w.save();
         QCOMPARE(o.told.size(), 2);
         QVERIFY2(o.told.last().contains(QLatin1String("will not be in the copy")) && o.told.last().contains(line), qPrintable(o.told.last()));
+    }
+
+    // A table of an .ods file that was not held is in the list of what an .ods copy lacks (Check Compatibility) before the copy is made, and its notice has no count form when every table is dropped.
+    void aTableNotHeldIsInTheListOfWhatAnOdsCopyLacks()
+    {
+        const QByteArray ods = buildOds(contentXml(table(QStringLiteral("S"), columns(1) + row(floatCell(1)) + QStringLiteral("<table:data-pilot-tables><table:data-pilot-table table:name=\"p\" table:target-range-address=\"S.A1:S.A1\"/>"
+                                                                                                                  "<table:data-pilot-table table:name=\"q\" table:target-range-address=\"S.A1:S.A1\"/></table:data-pilot-tables>"))));
+        Win o;
+        QVERIFY(o.open(ods, QStringLiteral("pivot.ods")));
+        QVERIFY2(o.told.first().contains(QLatin1String("the setup of all 2 pivot tables in the file")) && !o.told.first().contains(QLatin1String("of the 2")), qPrintable(o.told.first()));
+        const jp::CompatHost host = o.w.compatHost();
+        QStringList found;
+        bool done = false;
+        host.formats[1].lost([&](const jp::CompatAnswer &answer) {
+            found = answer.found;
+            done = true;
+        });
+        QTRY_VERIFY_WITH_TIMEOUT(done, 60000);
+        QVERIFY2(found.join(QLatin1Char('|')).contains(QLatin1String("the setup of all 2 pivot tables in the file")), qPrintable(found.join(QLatin1Char('|'))));
     }
 
     // What was changed to be kept (sheet names, formulas that could not be converted) is told with what is not read, when the file opens and when the copy is to be named.

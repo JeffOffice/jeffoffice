@@ -44,6 +44,8 @@ void addOldKeptLosses(const office::sheet::Workbook &book, office::sheet::CopyRe
     if (!xls && project) report->notKept << QCoreApplication::translate("Sheet", "macros");
     if (!project && book.skippedFeatures().contains(office::sheet::macrosNotKeptText())) report->notKept << office::sheet::macrosNotKeptText();
     if (book.hasOldObjects()) report->notKept << QCoreApplication::translate("Sheet", "embedded objects");
+    // (the tables of an .ods file that were not held have no definition in a copy either: their cells are in it)
+    if (const QString pivots = book.pivotsNotHeldNote(); !pivots.isEmpty()) report->notKept << pivots;
 }
 
 // The functions the workbook's formulas call that the copy's format cannot say (office::sheet::copyCannotSayFunction: the format's own writer is the judge, one test per format). Every place a

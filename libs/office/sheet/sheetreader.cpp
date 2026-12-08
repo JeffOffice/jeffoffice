@@ -3137,6 +3137,15 @@ bool Workbook::openPackageBytes(const QByteArray &bytes, QString *error, const L
     return true;
 }
 
+QString Workbook::pivotsNotHeldNote() const
+{
+    if (m_xls || !m_foreign) return QString();
+    bool least = false;
+    if (m_foreign->pivotTotal(&least) <= 0) return QString();
+    pivots();
+    return m_pivotNote;
+}
+
 QStringList Workbook::skippedFeatures() const
 {
     if (!m_xls) {

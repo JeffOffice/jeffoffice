@@ -649,6 +649,10 @@ QString odsPivotNotice(const OdsPivotReport &report)
     else if (report.reasons.size() > 1) why = QCoreApplication::translate("jp::office::sheet::OdsPivot", "because of %1 and other things").arg(report.reasons.first()) + QStringLiteral("; ");
     if (report.totalIsLeast)
         return QCoreApplication::translate("jp::office::sheet::Ods", "the setup of pivot tables (the file has at least %1; %2their cells stay as ordinary cells)").arg(jp::systemLocale().toString(report.total), why);
+    if (report.held == 0 && report.total == 1)
+        return QCoreApplication::translate("jp::office::sheet::Ods", "the setup of the pivot table in the file (%1their cells stay as ordinary cells)").arg(why);
+    if (report.held == 0)
+        return QCoreApplication::translate("jp::office::sheet::Ods", "the setup of all %1 pivot tables in the file (%2their cells stay as ordinary cells)").arg(QString::number(report.total), why);
     return QCoreApplication::translate("jp::office::sheet::Ods", "the setup of %1 of the %2 pivot tables in the file (%3their cells stay as ordinary cells)").arg(QString::number(left), QString::number(report.total), why);
 }
 
