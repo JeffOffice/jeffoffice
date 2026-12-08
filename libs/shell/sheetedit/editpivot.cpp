@@ -501,8 +501,11 @@ EditSession::Outcome EditSession::pivotStep(std::vector<PivotChange> changes, co
             cc.before = contentHeld(sheet, row, col);
             cc.after = cc.before;
             const bool hadValue = cc.before.exists && (cc.before.isFormula || !cc.before.value.isEmpty());
+            // (the cells of the place an .ods file gave the table lose their formats too: borders, bold, and alignment of the old layout do not stay on the cells of the new one)
+            const bool wipe = oldCover.valid && oldCover.contains(row, col) && cc.before.exists && cc.before.style != 0;
+            if (wipe) cc.after.style = 0;
             if (pc.kind == PivotCell::Empty) {
-                if (!hadValue) return;
+                if (!hadValue && !wipe) return;
                 cc.after.isFormula = false;
                 cc.after.formula.clear();
                 cc.after.value = Value();
@@ -525,7 +528,7 @@ EditSession::Outcome EditSession::pivotStep(std::vector<PivotChange> changes, co
                 if (pc.numFmtId <= -2 && -2 - pc.numFmtId < ch.now->dataFields.size()) forced = ch.now->dataFields[-2 - pc.numFmtId].numFmtCode;
                 else if (pc.numFmtId > 0) forced = codeOfFormat(book.styles(), pc.numFmtId);
             }
-            const bool sameValue = !cc.before.isFormula && cc.before.exists && cc.before.value == v;
+            const bool sameValue = !cc.before.isFormula && cc.before.exists && cc.before.value == v && !wipe;
             if (sameValue && forced.isEmpty()) return;
             if (sameValue) {
                 if (codeOfFormat(book.styles(), book.styles().numFmtId(cc.before.style)) == forced || (forced == QLatin1String("General") && book.styles().numFmtId(cc.before.style) == 0)) return;
@@ -544,10 +547,10 @@ EditSession::Outcome EditSession::pivotStep(std::vector<PivotChange> changes, co
             // (a cell that has no format of its own gets the one the table gives the values: a person's own format is kept)
             if (!forced.isEmpty()) {
                 cc.formatCode = forced;
-            } else if (pc.numFmtId > 0 && (!cc.before.exists || cc.before.style == 0)) {
+            } else if (pc.numFmtId > 0 && (!cc.before.exists || cc.before.style == 0 || wipe)) {
                 const QString code = codeOfFormat(book.styles(), pc.numFmtId);
                 if (!code.isEmpty() && code != QLatin1String("General")) cc.formatCode = code;
-            } else if (pc.numFmtId <= -2 && -2 - pc.numFmtId < ch.now->dataFields.size() && (!cc.before.exists || cc.before.style == 0)) {
+            } else if (pc.numFmtId <= -2 && -2 - pc.numFmtId < ch.now->dataFields.size() && (!cc.before.exists || cc.before.style == 0 || wipe)) {
                 cc.formatCode = ch.now->dataFields[-2 - pc.numFmtId].numFmtCode;
             }
             step.cells.push_back(std::move(cc));
@@ -563,7 +566,7 @@ EditSession::Outcome EditSession::pivotStep(std::vector<PivotChange> changes, co
             if (!was.valid) continue;
             std::vector<std::pair<quint32, quint32>> gone;
             m_book->calc->sheet(sheet).cells.forEachInRange(was.row1, was.col1, was.row2, was.col2, [&](quint32 r, quint32 c, const Cell &cell) {
-                if ((cell.hasFormula() || cell.type != CellType::Empty) && !written.count({r, c})) gone.push_back({r, c});
+                if ((cell.hasFormula() || cell.type != CellType::Empty || (oldCover.valid && cell.style != 0 && oldCover.contains(r, c))) && !written.count({r, c})) gone.push_back({r, c});
                 return true;
             });
             for (const auto &g : gone) put(g.first, g.second, PivotCell());

@@ -356,6 +356,14 @@ QString odsPivotTable(const QString &name, const QString &target, const QString 
         .arg(name, target, source, field("Region", "row", "auto") + (byProduct ? field("Product", "column", "auto") : QString()) + field("Amount", "data", "sum"));
 }
 
+// The format of a cell of the grid, as the grid draws it.
+const grid::CellLook &lookOf(EditWindow &e, const QString &ref)
+{
+    quint32 r = 0, c = 0;
+    parseCellRef(ref, &r, &c);
+    return e.view()->sheet().looks().look(e.view()->sheet().styleOf(r, c, e.view()->sheet().cellAt(r, c)));
+}
+
 // The amounts of the cache a table is made from, added (what the table is made of, whether or not it was worked out again).
 double cachedAmountTotal(crunch::EditSession *s, int table)
 {
@@ -778,6 +786,44 @@ private Q_SLOTS:
         QVERIFY(e.settle());
         QVERIFY2(e.win.told.isEmpty(), qPrintable(e.win.told.join(QLatin1Char('|'))));
         QCOMPARE(e.valueAt(QStringLiteral("G7")), QStringLiteral("n:110"));
+    }
+
+    // Refresh of an .ods table clears the formats of the cells of the file's old place too (borders, bold, alignment), and only those: a person's cells beside the place keep theirs, and Undo gives the old formats back.
+    void aRefreshOfAnOdsTableClearsTheFormatsOfItsOldPlace()
+    {
+        const QString styles = QStringLiteral("<style:style style:name=\"bd\" style:family=\"table-cell\"><style:table-cell-properties fo:border=\"1pt solid #000000\"/><style:paragraph-properties fo:text-align=\"start\"/>"
+                                              "<style:text-properties fo:font-weight=\"bold\"/></style:style>");
+        const std::vector<OdsSale> sales = {{"East", "Pen", 30}, {"West", "Pen", 20}};
+        QMap<QPair<int, int>, QString> extra;
+        for (int r = 1; r <= 9; ++r)
+            for (int c = 5; c <= 6; ++c) extra.insert({r, c}, r % 2 ? floatCell(7, QStringLiteral("table:style-name=\"bd\"")) : stringCell(QStringLiteral("old"), QStringLiteral("table:style-name=\"bd\"")));
+        extra.insert({11, 5}, stringCell(QStringLiteral("mine"), QStringLiteral("table:style-name=\"bd\"")));
+        extra.insert({2, 7}, stringCell(QStringLiteral("mine"), QStringLiteral("table:style-name=\"bd\"")));
+        EditWindow e;
+        QVERIFY(e.open(odsPivotBook(sales, 13, extra, QStringLiteral("<table:data-pilot-tables>%1</table:data-pilot-tables>").arg(odsPivotTable(QStringLiteral("pv"), QStringLiteral("Data.F2:Data.G10"), QStringLiteral("Data.A1:Data.C3"), false)), styles), QStringLiteral("p.ods")));
+        QVERIFY(lookOf(e, QStringLiteral("F7")).bold && lookOf(e, QStringLiteral("F7")).hasBorder());
+        // (pictures for people to look at, only when JC_SHOT_DIR names a folder)
+        const QString shots = qEnvironmentVariable("JC_SHOT_DIR");
+        if (!shots.isEmpty()) {
+            jp::applyUiTheme(1);
+            e.view()->viewport()->grab().save(shots + QStringLiteral("/ods-refresh-before.png"));
+        }
+        e.select(QStringLiteral("F2"));
+        e.win.w.act(QStringLiteral("pivot.refresh"))->trigger();
+        QVERIFY(e.settle());
+        if (!shots.isEmpty()) e.view()->viewport()->grab().save(shots + QStringLiteral("/ods-refresh-after.png"));
+        QVERIFY2(e.win.told.isEmpty(), qPrintable(e.win.told.join(QLatin1Char('|'))));
+        QCOMPARE(e.valueAt(QStringLiteral("G5")), QStringLiteral("n:50"));
+        for (int r = 2; r <= 10; ++r)
+            for (const char *col : {"F", "G"}) {
+                const QString ref = QString::fromLatin1(col) + QString::number(r);
+                const grid::CellLook &look = lookOf(e, ref);
+                QVERIFY2(!look.bold && !look.hasBorder() && look.horizontal == grid::HAlign::General, qPrintable(ref + QLatin1String(" keeps a format of the old layout")));
+            }
+        for (const char *ref : {"F12", "H3"}) QVERIFY2(lookOf(e, QString::fromLatin1(ref)).bold && lookOf(e, QString::fromLatin1(ref)).hasBorder(), ref);
+        e.win.w.undoStack()->undo();
+        QVERIFY(e.settle());
+        QVERIFY(lookOf(e, QStringLiteral("F7")).bold && lookOf(e, QStringLiteral("F7")).hasBorder());
     }
 
     // The tables of a workbook are found, and a cell says which table it belongs to.
