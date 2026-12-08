@@ -448,8 +448,9 @@ OdsPivotReport addOdsPivots(const Workbook &book, const std::vector<OdsPivotDef>
             caches.insert(key, {cache, -1});
         }
         // the table, as the editor makes an empty one and reads it back
-        QString name = def.name.isEmpty() ? QStringLiteral("PivotTable") : def.name;
-        for (int n = 2; names.contains(name.toLower()); ++n) name = def.name + QStringLiteral(" (%1)").arg(n);
+        const QString baseName = def.name.isEmpty() ? QStringLiteral("Pivot") : def.name;   // (a table the file gave no name)
+        QString name = baseName;
+        for (int n = 2; names.contains(name.toLower()); ++n) name = baseName + QStringLiteral(" (%1)").arg(n);
         const QString ns = QStringLiteral("http://schemas.openxmlformats.org/spreadsheetml/2006/main");
         QString fieldsXml;
         for (int f = 0; f < cache->fields.size(); ++f) fieldsXml += QStringLiteral("<pivotField showAll=\"0\"/>");
