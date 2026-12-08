@@ -453,8 +453,8 @@ OdsPivotReport addOdsPivots(const Workbook &book, const std::vector<OdsPivotDef>
             pf.compact = false;
             pf.outline = false;
         }
-        t.rowGrandTotals = def.grandColumns;   // (a total column, at the right, is the total of each row)
-        t.colGrandTotals = def.grandRows;
+        t.rowGrandTotals = def.grandRows;   // (the grand total of the rows axis is the line at the bottom; that of the columns axis is the column at the right)
+        t.colGrandTotals = def.grandColumns;
         // the fields and what each is for
         auto fieldOf = [&](const QString &fieldName) {
             for (int f = 0; f < cache->fields.size(); ++f)
@@ -701,7 +701,7 @@ OdsPivotsOut odsPivotsOf(const Workbook &book, const std::vector<std::pair<int, 
         }
         ++out.written;
         if (!makeXml) continue;
-        const QString grand = t.rowGrandTotals && t.colGrandTotals ? QStringLiteral("both") : t.rowGrandTotals ? QStringLiteral("column") : t.colGrandTotals ? QStringLiteral("row") : QStringLiteral("none");
+        const QString grand = t.rowGrandTotals && t.colGrandTotals ? QStringLiteral("both") : t.rowGrandTotals ? QStringLiteral("row") : t.colGrandTotals ? QStringLiteral("column") : QStringLiteral("none");
         // (the page fields sit in the rows above the table: the standard's range holds them)
         CellRange target = where;
         if (!t.pageFields.isEmpty() && target.row1 > quint32(t.pageFields.size())) target.row1 -= quint32(t.pageFields.size()) + 1;

@@ -136,8 +136,8 @@ private Q_SLOTS:
         const PivotTable &t = *wb.pivots().table(0).table;
         QCOMPARE(t.dataFields[0].subtotal, QStringLiteral("count"));
         QCOMPARE(t.dataFields[1].subtotal, QStringLiteral("average"));
-        QVERIFY(t.colGrandTotals);   // (a total row)
-        QVERIFY(!t.rowGrandTotals);
+        QVERIFY(t.rowGrandTotals);   // (the line at the bottom)
+        QVERIFY(!t.colGrandTotals);
         int hidden = 0;
         for (const PivotTableItem &it : t.fields[0].items) hidden += it.hidden && it.t.isEmpty() ? 1 : 0;
         QCOMPARE(hidden, 1);
