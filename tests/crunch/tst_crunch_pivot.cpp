@@ -554,6 +554,53 @@ private Q_SLOTS:
         }
     }
 
+    // The subtotal lines of an .ods table are the file's: none for a field with no subtotals, one for each function it names. Refresh lays them, and Save As .ods writes the same.
+    void anOdsTablesSubtotalSettingsDecideItsLines()
+    {
+        auto data = [](const char *r, const char *p, double a) { return row(stringCell(QString::fromLatin1(r)) + stringCell(QString::fromLatin1(p)) + floatCell(a)); };
+        auto build = [&](const QString &subtotals) {
+            const QString level = subtotals.isEmpty() ? QString() : QStringLiteral("<table:data-pilot-subtotals>%1</table:data-pilot-subtotals>").arg(subtotals == QLatin1String("-") ? QString() : subtotals);
+            const QString fields = QStringLiteral("<table:data-pilot-field table:source-field-name=\"Region\" table:orientation=\"row\" table:used-hierarchy=\"-1\" table:function=\"auto\"><table:data-pilot-level>%1</table:data-pilot-level></table:data-pilot-field>"
+                                                  "<table:data-pilot-field table:source-field-name=\"Product\" table:orientation=\"row\" table:used-hierarchy=\"-1\" table:function=\"auto\"><table:data-pilot-level/></table:data-pilot-field>"
+                                                  "<table:data-pilot-field table:source-field-name=\"Amount\" table:orientation=\"data\" table:used-hierarchy=\"-1\" table:function=\"sum\"><table:data-pilot-level/></table:data-pilot-field>").arg(level);
+            const QString pivotXml = QStringLiteral("<table:data-pilot-tables><table:data-pilot-table table:name=\"pv\" table:application-data=\"\" table:target-range-address=\"Data.F2:Data.H12\"><table:source-cell-range table:cell-range-address=\"Data.A1:Data.C5\"/>%1</table:data-pilot-table></table:data-pilot-tables>").arg(fields);
+            return buildOds(contentXml(table(QStringLiteral("Data"), columns(8) + row(stringCell(QStringLiteral("Region")) + stringCell(QStringLiteral("Product")) + stringCell(QStringLiteral("Amount"))) + data("East", "Pen", 30) + data("East", "Ink", 50)
+                                                   + data("West", "Pen", 20) + data("West", "Ink", 25) + pivotXml)));
+        };
+        struct Case { QString subtotals; int east; };   // the cells that name East after Refresh: the item, and a line for each subtotal
+        const std::vector<Case> cases = {{QStringLiteral("-"), 1}, {QStringLiteral("<table:data-pilot-subtotal table:function=\"sum\"/><table:data-pilot-subtotal table:function=\"count\"/>"), 3}, {QStringLiteral("<table:data-pilot-subtotal table:function=\"auto\"/>"), 2}};
+        QTemporaryDir dir;
+        for (const Case &c : cases) {
+            EditWindow e;
+            QVERIFY(e.open(build(c.subtotals), QStringLiteral("p.ods")));
+            crunch::EditSession *s = e.win.w.session();
+            QCOMPARE(s->workbook()->pivots().tableCount(), 1);
+            const auto o = s->refreshPivot(0);
+            QVERIFY2(o.ok, qPrintable(o.problem));
+            finish(e);
+            QStringList cells;
+            int east = 0;
+            for (quint32 r = 1; r < 14; ++r) {
+                const QString v = s->valueAt(0, r, 5).debug();
+                if (v.contains(QLatin1String("East"))) ++east;
+                cells << v;
+            }
+            QVERIFY2(east == c.east, qPrintable(c.subtotals + QLatin1String(" -> ") + cells.join(QLatin1Char('|'))));
+            // the copy writes the same subtotals
+            QSignalSpy exported(&e.win.w, &CrunchWindow::copyExported);
+            const QString out = dir.filePath(QStringLiteral("c%1.ods").arg(c.east));
+            QVERIFY(e.win.w.exportCopy(out) && exported.wait(60000) && exported.last().value(1).toBool());
+            Parts parts;
+            QFile f(out);
+            QVERIFY(f.open(QIODevice::ReadOnly));
+            readZip(f.readAll(), parts);
+            const QByteArray content = parts.value(QStringLiteral("content.xml"));
+            const int sum = content.count("table:function=\"sum\"/>"), count = content.count("table:function=\"count\"/>");
+            if (c.east == 3) QVERIFY2(sum == 1 && count == 1, qPrintable(QString::number(sum) + QLatin1Char(' ') + QString::number(count)));
+            else QCOMPARE(count, 0);
+        }
+    }
+
     // The tables of a workbook are found, and a cell says which table it belongs to.
     void aPivotTableIsFoundWhereTheFileHasIt()
     {

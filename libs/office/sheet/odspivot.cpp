@@ -532,21 +532,32 @@ OdsPivotReport addOdsPivots(const Workbook &book, const std::vector<OdsPivotDef>
         for (const Pending &p : axes) {
             PivotField &pf = t.fields[p.field];
             const OdsPivotField &of = *p.of;
+            // (the lines of the subtotals the file gives are the field's, whatever items the table was first made with: the items are what the grid and the saved parts follow)
             pf.defaultSubtotal = false;
             pf.subtotals.clear();
+            QVector<PivotTableItem> kept;
+            for (const PivotTableItem &it : pf.items)
+                if (it.t.isEmpty()) kept.append(it);
             for (const QString &s : of.subtotals) {
+                PivotTableItem line;
                 if (s == QLatin1String("auto")) {
+                    if (pf.defaultSubtotal) continue;
                     pf.defaultSubtotal = true;
-                    continue;
-                }
-                const QString m = lineSubtotal(s);
-                if (m.isEmpty()) {
-                    good = false;
-                    problem = QCoreApplication::translate("jp::office::sheet::OdsPivot", "a setup that can't be held");
-                } else if (!pf.subtotals.contains(m) && pf.subtotals.size() < kPivotMaxSubtotalKinds) {
+                    line.t = QStringLiteral("default");
+                } else {
+                    const QString m = lineSubtotal(s);
+                    if (m.isEmpty()) {
+                        good = false;
+                        problem = QCoreApplication::translate("jp::office::sheet::OdsPivot", "a setup that can't be held");
+                        continue;
+                    }
+                    if (pf.subtotals.contains(m) || pf.subtotals.size() >= kPivotMaxSubtotalKinds) continue;
                     pf.subtotals << m;
+                    line.t = m;
                 }
+                kept.append(line);
             }
+            pf.items = kept;
             pf.insertBlankRow = of.addEmptyLines;
             const PivotCacheField &cf = cache->fields[p.field];
             auto itemFor = [&](const QString &member) -> int {
@@ -710,12 +721,11 @@ OdsPivotsOut odsPivotsOf(const Workbook &book, const std::vector<std::pair<int, 
             const PivotField &pf = t.fields[f];
             QString level;
             if (orientation != QLatin1String("data")) {
-                if (!pf.defaultSubtotal || !pf.subtotals.isEmpty()) {
-                    level += QStringLiteral("<table:data-pilot-subtotals>");
-                    if (pf.defaultSubtotal) level += QStringLiteral("<table:data-pilot-subtotal table:function=\"auto\"/>");
-                    for (const QString &s : pf.subtotals) level += QStringLiteral("<table:data-pilot-subtotal table:function=\"%1\"/>").arg(odfOfLineSubtotal(s));
-                    level += QStringLiteral("</table:data-pilot-subtotals>");
-                }
+                // (always said: a table with no subtotal lines has the element with nothing in it, and one without the element is read as having none)
+                level += QStringLiteral("<table:data-pilot-subtotals>");
+                if (pf.defaultSubtotal) level += QStringLiteral("<table:data-pilot-subtotal table:function=\"auto\"/>");
+                for (const QString &s : pf.subtotals) level += QStringLiteral("<table:data-pilot-subtotal table:function=\"%1\"/>").arg(odfOfLineSubtotal(s));
+                level += QStringLiteral("</table:data-pilot-subtotals>");
                 QString members;
                 for (const PivotTableItem &it : pf.items) {
                     if (!it.t.isEmpty() || it.x < 0 || it.x >= c.fields[f].items.size() || (!it.hidden && it.showDetails)) continue;
