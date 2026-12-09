@@ -20,6 +20,9 @@
 
 #include <QCoreApplication>
 #include <QBuffer>
+#include <QCache>
+#include <QMutex>
+#include <QMutexLocker>
 #include <QCryptographicHash>
 #include <atomic>
 #include <QDir>
@@ -205,6 +208,25 @@ bool ImageData::tooSlowToDecode() const
     return true;
 }
 
+namespace {
+// The decodes of pictures' bytes, kept by the bytes' place (the bytes are held too, so that the place is theirs alone), up to this much in all (the most that one picture of them may be is half of it).
+constexpr qint64 kMostSharedDecodeBytes = 128LL * 1024 * 1024;
+struct SharedDecode {
+    QByteArray bytes;
+    QImage image;
+};
+QMutex &sharedDecodesLock()
+{
+    static QMutex lock;
+    return lock;
+}
+QCache<QString, SharedDecode> &sharedDecodes()
+{
+    static QCache<QString, SharedDecode> cache(int(kMostSharedDecodeBytes / 1024));   // KB
+    return cache;
+}
+} // namespace
+
 QImage ImageData::image() const
 {
     if (!cache.isNull()) return cache;
@@ -250,6 +272,15 @@ QImage ImageData::image() const
     }
     case PictureKind::Raster: break;
     }
+    // A picture that was decoded before, from these same bytes, is the same picture (a header's picture is in the document of each page that shows it: the one decode is shared, so that a PDF stores it once).
+    const QString decodedKey = QStringLiteral("%1/%2").arg(quintptr(bytes.constData())).arg(bytes.size());
+    {
+        QMutexLocker locked(&sharedDecodesLock());
+        if (const SharedDecode *kept = sharedDecodes().object(decodedKey)) {
+            cache = kept->image;
+            return cache;
+        }
+    }
     QBuffer buf;
     buf.setData(bytes);
     QImageReader rd(&buf);
@@ -261,6 +292,10 @@ QImage ImageData::image() const
     if (tooSlowToDecode()) return QImage();
     // (The header says what the decode would take, and a picture past the limits is not decoded.)
     cache = readPictureWithinLimits(rd);
+    if (!cache.isNull() && cache.sizeInBytes() <= kMostSharedDecodeBytes / 2) {
+        QMutexLocker locked(&sharedDecodesLock());
+        sharedDecodes().insert(decodedKey, new SharedDecode{bytes, cache}, int(cache.sizeInBytes() / 1024));
+    }
     return cache;
 }
 

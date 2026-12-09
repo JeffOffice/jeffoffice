@@ -2046,6 +2046,42 @@ private Q_SLOTS:
         }
     }
 
+    // A picture in a header or footer is stored once in a PDF, however many pages show it.
+    void aHeaderPictureIsStoredOnceInAPdfHoweverManyPagesShowIt()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString file = dir.filePath(QStringLiteral("logo.png"));
+        QVERIFY(headerPictureFile(file, 60, 30, QColor(20, 120, 220)));
+        WriteWindow w;
+        w.setNotifier([](const QString &, const QString &) {});
+        w.resize(1100, 800);
+        w.show();
+        w.setPictureChooser([file] { return file; });
+        QString text;
+        for (int i = 0; i < 400; ++i) text += QStringLiteral("A line of words for the page.\n");
+        w.view()->insertText(text);
+        w.view()->paginateAll();
+        for (const bool footer : {false, true}) {
+            QVERIFY(w.view()->enterHeaderFooter(0, footer, true));
+            w.refreshNow();
+            w.act("insert.picture")->trigger();
+        }
+        w.view()->leaveHeaderFooter();
+        w.view()->paginateAll();
+        const int pages = w.view()->pageCount();
+        QVERIFY(pages >= 6);
+        QVector<int> all;
+        for (int i = 0; i < pages; ++i) all.push_back(i);
+        QString error;
+        const QByteArray pdf = w.pdfBytes(all, &error);
+        QVERIFY2(!pdf.isEmpty(), qPrintable(error));
+        // (the header's picture and the footer's are the same picture: one image object for the whole file)
+        int images = 0;
+        for (qsizetype at = pdf.indexOf("/Subtype /Image"); at >= 0; at = pdf.indexOf("/Subtype /Image", at + 1)) ++images;
+        QVERIFY2(images <= 2, qPrintable(QStringLiteral("%1 image objects on %2 pages").arg(images).arg(pages)));
+    }
+
     // Pictures of a picture in a header for a person to look at (JO_SHOT_DIR names the folder; nothing is made without it).
     void aPictureInAHeaderScreenshots()
     {
