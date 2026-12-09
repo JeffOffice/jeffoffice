@@ -98,6 +98,27 @@ private Q_SLOTS:
         QVERIFY(r.allows("A2", Value::number(49)) && !r.allows("A2", Value::number(50)));
         QVERIFY(r.allows("A3", Value::number(499)) && !r.allows("A3", Value::number(500)));
     }
+    // The rules of a sheet put in by setValidations (an edit, Undo, or a paste) are the ones looked up afterward, though a cell's rule was looked up before: the lookup is made again, not kept from the old rules.
+    void rulesPutInAreTheOnesLookedUp()
+    {
+        Rules r;
+        QVERIFY(r.open(QString(), rule(QStringLiteral("whole"), QStringLiteral("between"), QStringLiteral("B1:B2"), QStringLiteral("1"), QStringLiteral("5"))));
+        QVERIFY(r.calc->validationAt(0, 0, 1));   // (looked up once: the lookup is made)
+        QVERIFY(!r.calc->validationAt(0, 0, 3));
+        Validation moved = *r.calc->validationAt(0, 0, 1);
+        moved.ranges.clear();
+        CellRange d;
+        d.valid = true;
+        d.row1 = d.row2 = 0;
+        d.col1 = d.col2 = 3;
+        moved.ranges.push_back(d);
+        r.calc->setValidations(0, {moved});
+        QVERIFY(!r.calc->validationAt(0, 0, 1));
+        QVERIFY(r.calc->validationAt(0, 0, 3));
+        QCOMPARE(r.calc->validationAt(0, 0, 3)->formula1, QStringLiteral("1"));
+        r.calc->setValidations(0, {});
+        QVERIFY(!r.calc->validationAt(0, 0, 3));
+    }
     // The rule for a cell is found without looking at every rule: with thousands of rules the ranges looked at for a cell are a few (those in the same rows), a rule over a whole column
     // is found, and of two rules over a cell the first of the file's order is the one.
     void theRuleForACellIsFoundWithoutLookingAtEveryRule()
