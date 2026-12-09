@@ -650,7 +650,7 @@
     <name>jp::Editor</name>
     <message numerus="yes">
         <location filename="../libs/page/app/editor.cpp" line="+1262"/>
-        <location filename="../apps/write/app/pageview_pictures.cpp" line="+1366"/>
+        <location filename="../apps/write/app/pageview_pictures.cpp" line="+1368"/>
         <location line="+33"/>
         <location filename="../apps/write/core/pictureops.cpp" line="+6239"/>
         <location filename="../apps/write/core/writedoc.cpp" line="+512"/>
@@ -902,7 +902,7 @@
 <context>
     <name>jp::WriteWindow</name>
     <message numerus="yes">
-        <location filename="../apps/write/app/writewindow.cpp" line="+915"/>
+        <location filename="../apps/write/app/writewindow.cpp" line="+934"/>
         <source>%1 of %n word(s)</source>
         <translation>
             <numerusform>%1 of %n word</numerusform>
@@ -942,7 +942,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../apps/write/app/writewindow_lists.cpp" line="+310"/>
+        <location filename="../apps/write/app/writewindow_lists.cpp" line="+315"/>
         <source>%n more list styles are in the Styles pane</source>
         <translation>
             <numerusform>%n more list style is in the Styles pane</numerusform>

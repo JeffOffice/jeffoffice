@@ -6088,7 +6088,7 @@ Articolo dell&apos;ultima pagina	4</translation>
     <message>
         <location filename="../libs/page/app/saveoptions.cpp" line="-15"/>
         <location filename="../apps/pub/app/mainwindow.cpp" line="+478"/>
-        <location filename="../apps/write/app/writewindow.cpp" line="+940"/>
+        <location filename="../apps/write/app/writewindow.cpp" line="+959"/>
         <source>Save</source>
         <translation type="unfinished">Salvataggio</translation>
     </message>
@@ -45716,7 +45716,7 @@ Impossibile leggere il file.</translation>
     </message>
     <message numerus="yes">
         <location line="+15"/>
-        <location filename="../apps/write/app/pageview_pictures.cpp" line="+1366"/>
+        <location filename="../apps/write/app/pageview_pictures.cpp" line="+1368"/>
         <location line="+33"/>
         <location filename="../apps/write/core/pictureops.cpp" line="+6239"/>
         <location filename="../apps/write/core/writedoc.cpp" line="+512"/>
@@ -67072,7 +67072,7 @@ Il browser web aprirà LibreTranslate, un servizio di traduzione gratuito e open
 <context>
     <name>jp::WriteWindow</name>
     <message>
-        <location filename="../apps/write/app/writewindow.cpp" line="-846"/>
+        <location filename="../apps/write/app/writewindow.cpp" line="-865"/>
         <source>Document%1</source>
         <translation type="unfinished">Documento%1</translation>
     </message>
@@ -67103,7 +67103,7 @@ Il browser web aprirà LibreTranslate, un servizio di traduzione gratuito e open
         <translation type="unfinished">%1 (%2)</translation>
     </message>
     <message>
-        <location line="+180"/>
+        <location line="+196"/>
         <source> (Protected)</source>
         <translation type="unfinished"> (Protetto)</translation>
     </message>
@@ -68996,7 +68996,7 @@ Il browser web aprirà LibreTranslate, un servizio di traduzione gratuito e open
         <translation type="unfinished">Allineamento cella</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writewindow.cpp" line="+133"/>
+        <location filename="../apps/write/app/writewindow.cpp" line="+136"/>
         <source>This document has the most notes JeffWrite can hold (%1), so no more can be added.</source>
         <translation type="unfinished">Il documento contiene il numero massimo di note supportato da JeffWrite (%1), quindi non è possibile aggiungerne altre.</translation>
     </message>
@@ -69968,7 +69968,7 @@ Impossibile applicare la password al file.</translation>
         <location filename="../apps/write/app/writewindow_insert.cpp" line="-30"/>
         <location filename="../apps/write/app/writewindow_layout.cpp" line="+6"/>
         <location line="+26"/>
-        <location filename="../apps/write/app/writewindow_lists.cpp" line="+118"/>
+        <location filename="../apps/write/app/writewindow_lists.cpp" line="+123"/>
         <location line="+1"/>
         <source>None</source>
         <translation type="unfinished">Nessuna</translation>
@@ -72884,12 +72884,12 @@ Impossibile applicare la password al file.</translation>
         <translation type="unfinished">Conteggio parole</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writewindow_lists.cpp" line="-6"/>
+        <location filename="../apps/write/app/writewindow_lists.cpp" line="-10"/>
         <source>Select Numbers</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+11"/>
         <source>Define New Bullet…</source>
         <translation type="unfinished">Definisci nuovo elenco puntato…</translation>
     </message>
@@ -73236,18 +73236,18 @@ Impossibile applicare la password al file.</translation>
     <message>
         <location line="+91"/>
         <location line="+2"/>
-        <location line="+51"/>
+        <location line="+52"/>
         <source>Repeat</source>
         <translation type="unfinished">Ripeti</translation>
     </message>
     <message>
-        <location line="-36"/>
+        <location line="-37"/>
         <location line="+3"/>
         <source>Typing</source>
         <translation type="unfinished">Digitazione</translation>
     </message>
     <message>
-        <location line="+33"/>
+        <location line="+34"/>
         <source>Repeat %1</source>
         <translation type="unfinished">Ripeti %1</translation>
     </message>
@@ -90046,7 +90046,7 @@ Impossibile applicare la password al file.</translation>
         <translation>Intestazione</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/pageview.cpp" line="+278"/>
+        <location filename="../apps/write/app/pageview.cpp" line="+279"/>
         <source>Place in this document: %1</source>
         <translation type="unfinished">Posizione in questo documento: %1</translation>
     </message>
@@ -90071,13 +90071,13 @@ Impossibile applicare la password al file.</translation>
         <translation type="unfinished">Trascina lungo le linee di una tabella per disegnare o cancellare i suoi bordi.</translation>
     </message>
     <message>
-        <location line="+211"/>
+        <location line="+212"/>
         <source>The numbers of this list level are selected. Choose a font, size, style, or color to change them. Press Escape to go back to the text.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../apps/write/app/pageoutput.cpp" line="+229"/>
-        <location filename="../apps/write/app/pageview.cpp" line="-378"/>
+        <location filename="../apps/write/app/pageview.cpp" line="-379"/>
         <source>Deleted: %1</source>
         <translation type="unfinished">Eliminato: %1</translation>
     </message>
@@ -90344,7 +90344,7 @@ Impossibile applicare la password al file.</translation>
         <translation type="unfinished">Questa casella di testo contiene più di semplici parole (una tabella, un&apos;immagine, un campo o un elenco), quindi le sue parole non possono essere modificate qui.</translation>
     </message>
     <message>
-        <location line="+58"/>
+        <location line="+90"/>
         <location line="+29"/>
         <source>This text box can&apos;t hold that many words (at most 50,000 letters in 2,000 paragraphs), so they are not put in it yet. Take some out, and press Esc again.</source>
         <translation type="unfinished">Questa casella di testo non può contenere così tante parole (al massimo 50.000 lettere in 2.000 paragrafi), quindi non sono ancora state inserite. Elimina alcune e premi di nuovo Esc.</translation>
@@ -90439,7 +90439,7 @@ Impossibile applicare la password al file.</translation>
 <context>
     <name>jp::write::Pictures</name>
     <message>
-        <location filename="../apps/write/app/pageview_pictures.cpp" line="-431"/>
+        <location filename="../apps/write/app/pageview_pictures.cpp" line="-463"/>
         <location line="+38"/>
         <source>That is not a picture JeffWrite can read.</source>
         <translation type="unfinished">Non è un&apos;immagine che JeffWrite è in grado di leggere.</translation>
@@ -91425,7 +91425,7 @@ Impossibile applicare la password al file.</translation>
         <translation type="unfinished">Non ci sono stili da aggiornare qui.</translation>
     </message>
     <message>
-        <location filename="../apps/write/core/editops.cpp" line="+1210"/>
+        <location filename="../apps/write/core/editops.cpp" line="+1228"/>
         <source>The document has too many list styles.</source>
         <translation type="unfinished">Il documento contiene troppi stili elenco.</translation>
     </message>
@@ -92107,7 +92107,7 @@ Impossibile applicare la password al file.</translation>
         <translation type="unfinished">controlli del contenuto (il testo al loro interno viene mantenuto)</translation>
     </message>
     <message>
-        <location filename="../apps/write/core/writedoc_export.cpp" line="+195"/>
+        <location filename="../apps/write/core/writedoc_export.cpp" line="+200"/>
         <source>table styles (the tables are saved without their style)</source>
         <translation type="unfinished">stili delle tabelle (le tabelle vengono salvate senza il loro stile)</translation>
     </message>
@@ -92117,7 +92117,7 @@ Impossibile applicare la password al file.</translation>
         <translation type="unfinished">stili degli elenchi (gli elenchi vengono salvati senza il loro stile)</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+20"/>
         <source>the font, size, style, and color of list numbers and bullets (they are saved with the look of their text)</source>
         <translation type="unfinished"></translation>
     </message>

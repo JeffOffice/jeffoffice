@@ -110,7 +110,7 @@ You can give the numbers or bullets of a list their own font, size, colour, bold
 2. Choose what you want: a font or size on the **Home** tab, **Bold**, **Italic**, **Underline**, a colour, or the **Font** box (**Ctrl+D**), which then shows the numbers' own font.
 3. Press **Escape**, click in the text, or move the caret to go back to the words.
 
-The change is for every number or bullet of that level in that list, and each choice is one step, so one **Undo** takes it back. Any other command, and typing, **Delete**, **Paste**, and **Cut**, first let the numbers go and then work on the words as usual. This works the same for a list in the text, in a table cell, in a header or footer you are editing, and in a footnote or endnote you are editing. The look is kept in `.docx` and `.odt` files. An `.rtf` file does not keep it, and shows the numbers in the look of the text.
+The change is for every number or bullet of that level in that list, and each choice is one step, so one **Undo** takes it back. Any other command, and typing, **Delete**, **Paste**, and **Cut**, first let the numbers go and then work on the words as usual. This works the same for a list in the text, in a table cell, in a header or footer you are editing, in a footnote or endnote you are editing, and in a text box you are typing in. The look is kept in `.docx` and `.odt` files. An `.rtf` file does not keep it, and shows the numbers in the look of the text.
 
 ## Related
 
