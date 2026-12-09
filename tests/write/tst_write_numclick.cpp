@@ -1159,6 +1159,27 @@ void WriteTests::theLookOfTheNumbersInATextBoxIsKeptThroughSaveAndOpenInDocxAndO
     QVERIFY2(notKept.filter(QStringLiteral("list numbers and bullets")).size() == 1, qPrintable(notKept.join(QLatin1Char('|'))));
 }
 
+void WriteTests::largerNumbersInATextBoxGrowByTheSameAtEveryZoom()
+{
+    // The box shows its words at the page's zoom; the numbers' size is kept in the document's own points, so Larger does the same at every zoom.
+    auto sizeAfterGrow = [](double zoom, int times) {
+        auto w = WriteTests::textBoxNumbersWindow();
+        w->view()->setZoom(zoom);
+        w->refreshNow();
+        ShapeTextEdit *box = openBox(*w);
+        if (!box) return -1;
+        QTest::mouseClick(box->viewport(), Qt::LeftButton, Qt::NoModifier, markerOf(box, 1));
+        if (!w->view()->boxNumbersPicked()) return -2;
+        for (int n = 0; n < times; ++n) w->act(QStringLiteral("fmt.grow"))->trigger();
+        const office::wml::Level *l = w->document()->numbering().levelOf(boxNumId(box, 0), 0);
+        return l ? l->rPr.size.value_or(0) : -3;
+    };
+    const int whole = sizeAfterGrow(1.0, 2);
+    QVERIFY(whole > 0);
+    QCOMPARE(sizeAfterGrow(1.5, 2), whole);
+    QCOMPARE(sizeAfterGrow(0.75, 2), whole);
+}
+
 void WriteTests::picturesOfPickedNumbersInATextBox()
 {
     const QString dir = qEnvironmentVariable("JO_SHOT_DIR");

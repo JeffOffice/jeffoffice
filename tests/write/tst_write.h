@@ -1991,6 +1991,7 @@ private Q_SLOTS:
     void aClickOnAListNumberInATextBoxPicksItsNumbersAndTheLookCommandsChangeOnlyThemAsOneStepEach();
     void everyCommandOutsideTheLookCommandsLetsPickedNumbersInATextBoxGoFirstAndEveryKeyDoesToo();
     void theLookOfTheNumbersInATextBoxIsKeptThroughSaveAndOpenInDocxAndOdt();
+    void largerNumbersInATextBoxGrowByTheSameAtEveryZoom();
     void picturesOfPickedNumbersInATextBox();
 
 public:
