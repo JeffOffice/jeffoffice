@@ -1988,8 +1988,13 @@ private Q_SLOTS:
     void theNumbersOfAListInAFootnoteCanBePickedAndFormattedLikeThoseInTheText();
     void picturesOfPickedAndFormattedNumbers();
     void picturesOfPickedNumbersInAHeaderAndAFootnote();
+    void aClickOnAListNumberInATextBoxPicksItsNumbersAndTheLookCommandsChangeOnlyThemAsOneStepEach();
+    void everyCommandOutsideTheLookCommandsLetsPickedNumbersInATextBoxGoFirstAndEveryKeyDoesToo();
+    void theLookOfTheNumbersInATextBoxIsKeptThroughSaveAndOpenInDocxAndOdt();
+    void picturesOfPickedNumbersInATextBox();
 
 public:
     static std::unique_ptr<WriteDoc> speechDoc();
     static std::unique_ptr<WriteWindow> sideNumbersWindow();
+    static std::unique_ptr<WriteWindow> textBoxNumbersWindow();
 };

@@ -10,6 +10,7 @@
 #include "core/spellcheck.h"
 #include "core/barcodeitem.h"
 #include "core/editops.h"
+#include "core/wordformat.h"
 #include "core/textboxops.h"
 #include "core/trackpolicy.h"
 #include "flow/paginator.h"
@@ -24,6 +25,7 @@
 #include <QDropEvent>
 #include <QJsonDocument>
 #include <QTextDocument>
+#include <QTextList>
 #include <QFile>
 #include <QFileInfo>
 #include <QFontMetricsF>
@@ -1564,6 +1566,37 @@ bool PageView::beginShapeTextEdit(const QString &typed)
         if (on) toggleList(*doc, c, false);
         else clearList(*doc, c);
     });
+    // (The numbers of a list in the box can be picked by a click on one: the editor draws the markers and asks; the document's numbering holds their look.)
+    ShapeTextEdit::NumberHooks numberHooks;
+    numberHooks.markerLook = [doc](const QTextBlock &b, QTextCharFormat *look, QString *label) {
+        const QTextBlockFormat bf = b.blockFormat();
+        if (!bf.hasProperty(prop::NumId) || !b.textList()) return false;
+        const office::wml::Level *l = doc->numbering().levelOf(bf.intProperty(prop::NumId), std::clamp(bf.intProperty(prop::NumLevel), 0, 8));
+        if (!l || l->rPr == office::wml::RunProps()) return false;   // (a marker with no look of its own is the editor's)
+        QTextCharFormat f = b.charFormat();
+        if (const QTextBlock::iterator it = b.begin(); !it.atEnd()) f = it.fragment().charFormat();
+        QTextCharFormat run = charFormatOf(l->rPr, doc->theme());
+        run.clearProperty(QTextFormat::FontPointSize);
+        if (l->rPr.size) run.setFontPointSize(*l->rPr.size / 2.0);
+        f.merge(run);
+        *look = f;
+        const QTextListFormat lf = b.textList()->format();
+        if (lf.hasProperty(tp::BulletChar)) *label = lf.stringProperty(tp::BulletChar);
+        else if (lf.style() == QTextListFormat::ListDisc || lf.style() == QTextListFormat::ListCircle || lf.style() == QTextListFormat::ListSquare) *label = QString(QChar(0x2022));
+        else *label = b.textList()->itemText(b);
+        return true;
+    };
+    numberHooks.picked = [this, doc](const QTextBlock &b) {
+        const write::WriteDoc::NumberSelection pick = doc->numberSelection();
+        const QTextBlockFormat bf = b.blockFormat();
+        return pick.numId > 0 && m_shapeEditor && pick.story == m_shapeEditor->document() && bf.hasProperty(prop::NumId) && bf.intProperty(prop::NumId) == pick.numId &&
+               std::clamp(bf.intProperty(prop::NumLevel), 0, 8) == pick.level;
+    };
+    numberHooks.anyPicked = [this] { return boxNumbersPicked(); };
+    numberHooks.release = [this] { releaseNumbers(); };
+    numberHooks.pick = [this](const QTextBlock &b) { pickBoxNumbers(b); };
+    m_shapeEditor->setNumberHooks(std::move(numberHooks));
+    connect(m_shapeEditor, &ShapeTextEdit::formatChanged, this, &PageView::boxEditChanged);
     connect(m_shapeEditor, &ShapeTextEdit::finished, this, [this] { endShapeTextEdit(true); });
     connect(m_shapeEditor, &ShapeTextEdit::focusLeft, this, [this] {
         // (A click on the page puts the words in the shape; a click on a box or a button of the ribbon does not, since its command is for the words.)
@@ -1585,6 +1618,7 @@ bool PageView::endShapeTextEdit(bool keep)
     if (!m_shapeEditor) return true;
     ShapeTextEdit *editor = m_shapeEditor;
     const int position = m_shapeEditorAt;
+    if (boxNumbersPicked()) releaseNumbers();   // (the numbers picked in the words go with the editor)
     if (keep && editor->changed() && m_doc && position >= 0 && isDrawnObjectAt(m_doc->story(), position)) {
         // (the words go in while the editor is open: if the box can't hold them, they are still there to be cut back)
         bool refused = false;

@@ -123,7 +123,7 @@ void WriteWindow::ribbonParts(RibbonParts &parts)
         auto *font = new FontCombo();
         connect(font, &FontCombo::familyChosen, this, [this](const QString &f) {
             changeAndRepeat(tr("Font"), [this, f] {
-                if (auto *typing = m_view->shapeEditor()) typing->setFontFamilyName(f);
+                if (auto *typing = m_view->typingEditor()) typing->setFontFamilyName(f);
                 else if (m_doc) write::setFontFamily(*m_doc, m_view->cursor(), f);
                 m_view->focusText();
             }, true);
@@ -135,7 +135,7 @@ void WriteWindow::ribbonParts(RibbonParts &parts)
         auto *size = new SizeCombo();
         connect(size, &SizeCombo::sizeChosen, this, [this](double s) {
             changeAndRepeat(tr("Font Size"), [this, s] {
-                if (auto *typing = m_view->shapeEditor()) typing->setFontSizePt(s);
+                if (auto *typing = m_view->typingEditor()) typing->setFontSizePt(s);
                 else if (m_doc) write::setFontSize(*m_doc, m_view->cursor(), s);
                 m_view->focusText();
             }, true);
@@ -150,7 +150,7 @@ void WriteWindow::ribbonParts(RibbonParts &parts)
             if (!m_doc) return;
             changeAndRepeat(tr("Font Color"), [this, c] {
                 const QColor color = c.isNone() ? QColor() : c.resolve(fontColorScheme());
-                if (auto *typing = m_view->shapeEditor()) typing->setColor(color.isValid() ? color : QColor(Qt::black));
+                if (auto *typing = m_view->typingEditor()) typing->setColor(color.isValid() ? color : QColor(Qt::black));
                 else write::setTextColorRef(*m_doc, m_view->cursor(), c);
                 m_view->focusText();
             }, true);

@@ -12,6 +12,8 @@
 #include <QHash>
 #include <QPair>
 #include <QPointer>
+#include <QTextBlock>
+#include <QTextCharFormat>
 #include <QTextEdit>
 #include <QTransform>
 #include <QVector>
@@ -84,6 +86,20 @@ public:
     void setBulletMaker(BulletMaker maker) { m_bullets = std::move(maker); }
     int spellMarks() const { return m_marks; }
 
+    // The numbers or bullets of a list (the host's list model): the editor draws its own markers in the story's font, and a host that lets the person pick the numbers of a list (a click on
+    // a marker) gives the editor what it needs to show and take that. Every hook is optional; a story with none of them is edited as before.
+    struct NumberHooks {
+        // The look of one item's marker when it has one of its own: the character format it is drawn in (sizes in the story's points) and its text. False: the marker is the editor's usual.
+        std::function<bool(const QTextBlock &block, QTextCharFormat *look, QString *label)> markerLook;
+        std::function<bool(const QTextBlock &block)> picked;   // whether this item's marker is one of the picked numbers (it is drawn highlighted)
+        std::function<bool()> anyPicked;                       // whether any are picked in this story
+        std::function<void()> release;                         // lets the picked numbers go (asked before a key, a click in the words, or Escape acts)
+        std::function<void(const QTextBlock &block)> pick;     // a click on this item's marker
+    };
+    void setNumberHooks(NumberHooks hooks) { m_numbers = std::move(hooks); viewport()->update(); }
+    // Where the marker of a list item is, in the editor's viewport pixels (the box the click on it is taken in, and the highlight); empty for a paragraph that is no list item, and for words that run turned.
+    QRectF markerRect(const QTextBlock &block) const;
+
 Q_SIGNALS:
     // Esc: the host takes the story and writes it (`keep` is true: Esc keeps the words, as it does in every app).
     void finished(bool keep);
@@ -96,6 +112,8 @@ protected:
     bool event(QEvent *e) override;
     bool viewportEvent(QEvent *e) override;
     void keyPressEvent(QKeyEvent *e) override;
+    void mousePressEvent(QMouseEvent *e) override;
+    void paintEvent(QPaintEvent *e) override;
     void focusOutEvent(QFocusEvent *e) override;
     void resizeEvent(QResizeEvent *e) override;
     void moveEvent(QMoveEvent *e) override;
@@ -114,6 +132,7 @@ private:
     ShapeTextLook m_look;
     SpellCheck m_check;
     BulletMaker m_bullets;
+    NumberHooks m_numbers;
     bool m_changed = false, m_done = false, m_refitting = false;
     int m_marks = 0;
     QPointF m_turnOrigin;   // turned words: where the story's top left is, in the words' own axes (the insets, and the anchor's room)

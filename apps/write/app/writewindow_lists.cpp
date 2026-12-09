@@ -6,6 +6,7 @@
 #include "app/multileveldialog.h"
 #include "app/settings.h"
 #include "app/writewindow.h"
+#include "app/shapetextedit.h"
 #include "core/editops.h"
 #include "core/listpresets.h"
 #include "core/styleops.h"
@@ -112,6 +113,10 @@ void WriteWindow::createListActions()
     // The numbers (or bullets) of the item the caret is in, for the keyboard: the same as a click on one of them. The status line says what is picked, and Escape lets them go.
     mk("list.selectNumbers", tr("Select Numbers"), "", QKeySequence(Qt::ALT | Qt::SHIFT | Qt::Key_N), [this] {
         if (!m_doc || refuseIfReadOnly()) return;
+        if (ShapeTextEdit *box = m_view->shapeEditor()) {   // (the words of a box being typed in: the item the caret is in)
+            if (box->textCursor().block().blockFormat().hasProperty(write::prop::NumId)) m_view->pickBoxNumbers(box->textCursor().block());
+            return;
+        }
         const QTextBlock b = m_view->cursor().block();
         if (b.blockFormat().hasProperty(write::prop::NumId)) m_view->pickNumbers(m_view->cursor().position());
     });

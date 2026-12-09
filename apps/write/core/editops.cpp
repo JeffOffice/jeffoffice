@@ -3470,6 +3470,16 @@ void changeNumbersLook(WriteDoc &doc, const std::function<void(QTextCharFormat &
     if (const Level *old = doc.numbering().levelOf(pick.numId, pick.level); old && old->rPr == level.rPr) return;   // (nothing the level says changed)
     QTextDocument *story = doc.numberStory();
     QTextCursor edit(story);
+    // (The words of a text box are typed in a story of their own, with no history of the document's: the editor's own undo takes the whole change, the renumbering too, as one step.)
+    struct OuterStep {
+        QTextCursor c;
+        bool on;
+        ~OuterStep()
+        {
+            if (on) c.endEditBlock();
+        }
+    } outer{QTextCursor(story), story != doc.story() && !doc.isSideStory(story)};
+    if (outer.on) outer.c.beginEditBlock();
     NumberGuard numbers(doc, story);
     doc.setNumbersOwnEdit(true);   // (the step this makes keeps them picked: it may be added when an outer edit block ends)
     edit.beginEditBlock();
@@ -3492,6 +3502,7 @@ void changeNumbersLook(WriteDoc &doc, const std::function<void(QTextCharFormat &
     edit.endEditBlock();
     if (!linked.isEmpty()) doc.settleStyleEdit();
     doc.selectNumbers(numId, pick.level, story);
+    if (outer.on) doc.setNumbersOwnEdit(false);   // (no step of the document's history is made here to use it up)
 }
 
 bool putBlockInList(WriteDoc &doc, QTextBlock block, int numId, int level)

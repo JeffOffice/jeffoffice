@@ -3,14 +3,18 @@
 #include <QAbstractTextDocumentLayout>
 #include <QFocusEvent>
 #include <QKeyEvent>
+#include <QKeySequence>
 #include <QMouseEvent>
 #include <QPainter>
 #include <QMimeData>
+#include <QFontMetricsF>
 #include <QPalette>
 #include <QScrollBar>
 #include <QTextBlock>
 #include <QTextCursor>
 #include <QTextDocument>
+#include <QTextLayout>
+#include <QTextLine>
 #include <QTextList>
 #include <QToolTip>
 #include "app/plaintext.h"
@@ -589,7 +593,8 @@ bool ShapeTextEdit::event(QEvent *e)
     // The keys of the words are the editor's, whatever a window has them for: they reach it as keys, not as the window's shortcuts.
     if (e->type() == QEvent::ShortcutOverride) {
         auto *k = static_cast<QKeyEvent *>(e);
-        if ((k->modifiers() & ~Qt::KeypadModifier) == Qt::ControlModifier) {
+        // (Picked numbers take the look commands: the keys of those go on to the window's own shortcuts, which change the numbers.)
+        if ((k->modifiers() & ~Qt::KeypadModifier) == Qt::ControlModifier && !(m_numbers.anyPicked && m_numbers.anyPicked())) {
             switch (k->key()) {
             case Qt::Key_B: case Qt::Key_I: case Qt::Key_U: case Qt::Key_E: case Qt::Key_L: case Qt::Key_R: case Qt::Key_J: case Qt::Key_BracketLeft: case Qt::Key_BracketRight:
                 e->accept();
@@ -607,6 +612,19 @@ bool ShapeTextEdit::event(QEvent *e)
 
 void ShapeTextEdit::keyPressEvent(QKeyEvent *e)
 {
+    if (m_numbers.anyPicked && m_numbers.anyPicked()) {
+        // (Escape lets picked numbers go and nothing more; any other key lets them go first and then does what it does. Copy, Undo, and Redo leave them as they are.)
+        const bool plainEscape = e->key() == Qt::Key_Escape && !(e->modifiers() & (Qt::ControlModifier | Qt::ShiftModifier | Qt::AltModifier));
+        if (plainEscape) {
+            m_numbers.release();
+            e->accept();
+            return;
+        }
+        const int k = e->key();
+        const bool modifierOnly = k == Qt::Key_Shift || k == Qt::Key_Control || k == Qt::Key_Alt || k == Qt::Key_Meta || k == Qt::Key_AltGr || k == Qt::Key_CapsLock;
+        const bool keeps = e->matches(QKeySequence::Copy) || e->matches(QKeySequence::Undo) || e->matches(QKeySequence::Redo);
+        if (!modifierOnly && !keeps) m_numbers.release();
+    }
     if (e->key() == Qt::Key_Escape && !(e->modifiers() & (Qt::ControlModifier | Qt::ShiftModifier | Qt::AltModifier))) {
         e->accept();
         Q_EMIT finished(true);
@@ -627,6 +645,120 @@ void ShapeTextEdit::keyPressEvent(QKeyEvent *e)
         }
     }
     QTextEdit::keyPressEvent(e);
+}
+
+} // namespace jp
+
+namespace jp {
+
+namespace {
+
+// The font a list item's marker is set in (the first run of its words, else the paragraph's mark), as the editor draws it.
+QFont markerFontOf(const QTextBlock &block)
+{
+    QTextCharFormat cf = block.charFormat();
+    if (const QTextBlock::iterator it = block.begin(); !it.atEnd()) cf = it.fragment().charFormat();
+    return cf.font();
+}
+
+QString plainMarkerText(const QTextBlock &block)
+{
+    QTextList *list = block.textList();
+    if (!list) return QString();
+    switch (list->format().style()) {
+    case QTextListFormat::ListDisc:
+    case QTextListFormat::ListCircle:
+    case QTextListFormat::ListSquare:
+    case QTextListFormat::ListStyleUndefined: return QString();
+    default: return list->itemText(block);
+    }
+}
+
+} // namespace
+
+// The marker's own box: the editor puts a plain marker (the number, or a bullet a third of a line high) one space left of the words' first line.
+static QRectF plainMarker(const QTextBlock &block, const QPointF &origin, const QTextLine &line)
+{
+    const QFontMetricsF fm(markerFontOf(block));
+    const QString text = plainMarkerText(block);
+    const double width = text.isEmpty() ? fm.lineSpacing() / 3 : fm.horizontalAdvance(text);
+    const double height = text.isEmpty() ? width : fm.height();
+    const double right = origin.x() + line.naturalTextRect().left() - fm.horizontalAdvance(QLatin1Char(' '));
+    return QRectF(right - width, origin.y() + line.y() + (fm.height() - height) / 2, width, height);
+}
+
+QRectF ShapeTextEdit::markerRect(const QTextBlock &block) const
+{
+    if (!m_story || turned() || !block.isValid() || !block.textList() || !block.layout() || block.layout()->lineCount() == 0 || block.textDirection() == Qt::RightToLeft) return QRectF();
+    const QPointF origin = block.layout()->position() - QPointF(horizontalScrollBar()->value(), verticalScrollBar()->value());
+    const QTextLine line = block.layout()->lineAt(0);
+    QRectF r = plainMarker(block, origin, line);
+    QTextCharFormat look;
+    QString label;
+    if (m_numbers.markerLook && m_numbers.markerLook(block, &look, &label)) {
+        QFont f = look.font();
+        if (look.fontPointSize() > 0) f.setPointSizeF(look.fontPointSize() * m_look.zoom);
+        else f = markerFontOf(block);
+        const QFontMetricsF fm(f);
+        const double right = origin.x() + line.naturalTextRect().left() - fm.horizontalAdvance(QLatin1Char(' '));
+        r = r.united(QRectF(right - fm.horizontalAdvance(label), origin.y() + line.y(), fm.horizontalAdvance(label), std::max(fm.height(), line.height())));
+    }
+    return r;
+}
+
+void ShapeTextEdit::paintEvent(QPaintEvent *e)
+{
+    QTextEdit::paintEvent(e);
+    if (!m_story || turned() || (!m_numbers.markerLook && !m_numbers.picked)) return;
+    QPainter p(viewport());
+    const QRect clip = e->rect();
+    for (QTextBlock b = m_story->begin(); b.isValid(); b = b.next()) {
+        if (!b.textList() || !b.layout() || b.layout()->lineCount() == 0) continue;
+        const QRectF all = markerRect(b);
+        if (!all.isValid() || !all.intersects(QRectF(clip).adjusted(-4, -4, 4, 4))) continue;
+        QTextCharFormat look;
+        QString label;
+        QRectF shown = all;
+        if (m_numbers.markerLook && m_numbers.markerLook(b, &look, &label)) {
+            // (The marker has a look of its own: the plain one is covered, and the numbers are drawn in that look, ending where the plain one did.)
+            const QPointF origin = b.layout()->position() - QPointF(horizontalScrollBar()->value(), verticalScrollBar()->value());
+            const QTextLine line = b.layout()->lineAt(0);
+            p.fillRect(plainMarker(b, origin, line).adjusted(-1, -1, 1, 1), Qt::white);
+            QFont f = look.font();
+            if (look.fontPointSize() > 0) f.setPointSizeF(look.fontPointSize() * m_look.zoom);
+            else f = markerFontOf(b);
+            const QFontMetricsF fm(f);
+            const double right = origin.x() + line.naturalTextRect().left() - fm.horizontalAdvance(QLatin1Char(' '));
+            p.setFont(f);
+            p.setPen(look.hasProperty(QTextFormat::ForegroundBrush) ? look.foreground().color() : (m_look.textColor.isValid() ? m_look.textColor : QColor(Qt::black)));
+            p.drawText(QPointF(right - fm.horizontalAdvance(label), origin.y() + line.y() + line.ascent()), label);
+            shown = QRectF(right - fm.horizontalAdvance(label), origin.y() + line.y(), fm.horizontalAdvance(label), std::max(fm.height(), line.height()));
+        }
+        if (m_numbers.picked && m_numbers.picked(b)) {
+            QColor c = palette().color(QPalette::Highlight);
+            p.setPen(c);
+            c.setAlpha(70);
+            p.setBrush(c);
+            p.drawRect(shown.adjusted(-2, -1, 2, 1));
+        }
+    }
+}
+
+void ShapeTextEdit::mousePressEvent(QMouseEvent *e)
+{
+    if (e->button() == Qt::LeftButton && m_story && !turned() && (m_numbers.pick || m_numbers.anyPicked)) {
+        if (m_numbers.pick && !(e->modifiers() & Qt::ShiftModifier)) {
+            const QTextBlock hit = cursorForPosition(e->position().toPoint()).block();
+            const QRectF r = markerRect(hit);
+            if (r.isValid() && r.adjusted(-1, 0, 1, 0).contains(e->position())) {
+                m_numbers.pick(hit);
+                e->accept();
+                return;
+            }
+        }
+        if (m_numbers.anyPicked && m_numbers.release && m_numbers.anyPicked()) m_numbers.release();   // (a click in the words lets picked numbers go, and is a click as before)
+    }
+    QTextEdit::mousePressEvent(e);
 }
 
 } // namespace jp

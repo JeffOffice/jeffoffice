@@ -316,6 +316,19 @@ void WriteWindow::reflectShapeEditor()
 {
     ShapeTextEdit *e = m_view ? m_view->shapeEditor() : nullptr;
     if (!e) return;
+    const QTextBlock caretBlock = e->textCursor().block();
+    act(QStringLiteral("list.selectNumbers"))->setEnabled(!m_view->readOnly() && caretBlock.textList() && caretBlock.blockFormat().hasProperty(write::prop::NumId));
+    if (m_view->boxNumbersPicked()) {   // (the numbers picked out in the words are what the buttons and boxes show)
+        const QTextCharFormat look = write::numbersLook(*m_doc);
+        act("fmt.bold")->setChecked(look.fontWeight() >= QFont::DemiBold);
+        act("fmt.italic")->setChecked(look.fontItalic());
+        act("fmt.underline")->setChecked(look.underlineStyle() != QTextCharFormat::NoUnderline);
+        QString numbersFont = look.fontFamilies().toStringList().value(0);
+        if (numbersFont.isEmpty()) numbersFont = e->document()->defaultFont().family();
+        for (FontCombo *f : m_fontCombos) f->setCurrentFamily(numbersFont);
+        for (SizeCombo *s : m_sizeCombos) s->setSize(look.fontPointSize() > 0 ? look.fontPointSize() : 11);
+        return;
+    }
     const QTextCharFormat cf = e->charFormat();
     act("fmt.bold")->setChecked(cf.fontWeight() >= QFont::DemiBold);
     act("fmt.italic")->setChecked(cf.fontItalic());
@@ -500,9 +513,9 @@ void WriteWindow::createFormatActions()
         });
     }
 
-    mk("fmt.bold", tr("Bold"), "bold", QKeySequence::Bold, [edit, v] { if (auto *typing = v->shapeEditor()) typing->toggleBold(); else edit([](write::WriteDoc &d, QTextCursor &c) { write::toggleBold(d, c); }); }, true);
-    mk("fmt.italic", tr("Italic"), "italic", QKeySequence::Italic, [edit, v] { if (auto *typing = v->shapeEditor()) typing->toggleItalic(); else edit([](write::WriteDoc &d, QTextCursor &c) { write::toggleItalic(d, c); }); }, true);
-    mk("fmt.underline", tr("Underline"), "underline", QKeySequence::Underline, [edit, v] { if (auto *typing = v->shapeEditor()) typing->toggleUnderline(); else edit([](write::WriteDoc &d, QTextCursor &c) { write::toggleUnderline(d, c); }); }, true);
+    mk("fmt.bold", tr("Bold"), "bold", QKeySequence::Bold, [edit, v] { if (auto *typing = v->typingEditor()) typing->toggleBold(); else edit([](write::WriteDoc &d, QTextCursor &c) { write::toggleBold(d, c); }); }, true);
+    mk("fmt.italic", tr("Italic"), "italic", QKeySequence::Italic, [edit, v] { if (auto *typing = v->typingEditor()) typing->toggleItalic(); else edit([](write::WriteDoc &d, QTextCursor &c) { write::toggleItalic(d, c); }); }, true);
+    mk("fmt.underline", tr("Underline"), "underline", QKeySequence::Underline, [edit, v] { if (auto *typing = v->typingEditor()) typing->toggleUnderline(); else edit([](write::WriteDoc &d, QTextCursor &c) { write::toggleUnderline(d, c); }); }, true);
     mk("fmt.strike", tr("Strikethrough"), "strikethrough", QKeySequence(), [edit] { edit([](write::WriteDoc &d, QTextCursor &c) { write::toggleStrike(d, c); }); }, true);
     mk("fmt.subscript", tr("Subscript"), "subscript", QKeySequence(Qt::CTRL | Qt::Key_Equal), [edit] { edit([](write::WriteDoc &d, QTextCursor &c) { write::toggleSubscript(d, c); }); }, true);
     mk("fmt.superscript", tr("Superscript"), "superscript", QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_Equal), [edit] { edit([](write::WriteDoc &d, QTextCursor &c) { write::toggleSuperscript(d, c); }); }, true);
@@ -512,8 +525,8 @@ void WriteWindow::createFormatActions()
             write::setCharBorder(d, c, on);
         });
     }, true);
-    mk("fmt.grow", tr("Increase Font Size"), "a-arrow-up", QKeySequence(Qt::CTRL | Qt::Key_BracketRight), [edit, v] { if (auto *typing = v->shapeEditor()) typing->growFont(1); else edit([](write::WriteDoc &d, QTextCursor &c) { write::changeFontSize(d, c, 1); }); });
-    mk("fmt.shrink", tr("Decrease Font Size"), "a-arrow-down", QKeySequence(Qt::CTRL | Qt::Key_BracketLeft), [edit, v] { if (auto *typing = v->shapeEditor()) typing->growFont(-1); else edit([](write::WriteDoc &d, QTextCursor &c) { write::changeFontSize(d, c, -1); }); });
+    mk("fmt.grow", tr("Increase Font Size"), "a-arrow-up", QKeySequence(Qt::CTRL | Qt::Key_BracketRight), [edit, v] { if (auto *typing = v->typingEditor()) typing->growFont(1); else edit([](write::WriteDoc &d, QTextCursor &c) { write::changeFontSize(d, c, 1); }); });
+    mk("fmt.shrink", tr("Decrease Font Size"), "a-arrow-down", QKeySequence(Qt::CTRL | Qt::Key_BracketLeft), [edit, v] { if (auto *typing = v->typingEditor()) typing->growFont(-1); else edit([](write::WriteDoc &d, QTextCursor &c) { write::changeFontSize(d, c, -1); }); });
     mk("fmt.clear", tr("Clear All Formatting"), "remove-formatting", QKeySequence(Qt::CTRL | Qt::Key_Space), [edit] { edit([](write::WriteDoc &d, QTextCursor &c) { write::clearFormatting(d, c); }); });
 
     mk("fmt.alignLeft", tr("Align Left"), "align-left", QKeySequence(Qt::CTRL | Qt::Key_L), [edit, v] { if (auto *typing = v->shapeEditor()) typing->setAlign(Qt::AlignLeft); else edit([](write::WriteDoc &d, QTextCursor &c) { write::setAlignment(d, c, Qt::AlignLeft); }); }, true);
@@ -753,7 +766,7 @@ void WriteWindow::refreshUi()
     }
     for (SizeCombo *s : m_sizeCombos) s->setSize(cf.fontPointSize() > 0 ? cf.fontPointSize() : 11);
     for (ColorButton *b : m_colorButtons) b->setScheme(m_fontColorButtons.contains(b) ? fontColorScheme() : m_doc->flow().env.colors);
-    if (m_view->shapeEditor()) reflectShapeEditor();   // (what the words being typed in a shape have, not the body's)
+    if (m_view->shapeEditor() && !m_view->numbersPicked()) reflectShapeEditor();   // (what the words being typed in a shape have, not the body's)
 
     // Page setup of the section the caret is in.
     const int section = m_view->cursorSection();

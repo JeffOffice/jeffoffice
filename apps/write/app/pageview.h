@@ -87,6 +87,11 @@ public:
     // Picks out the numbers of the level of the list that the paragraph at `position` is an item of; false where it is none.
     bool pickNumbers(int position);
     void releaseNumbers();
+    // The same for the list item `block` of the words being typed in a text box (the editor draws its own markers, so it asks for the pick); false where the paragraph is no list item.
+    bool pickBoxNumbers(const QTextBlock &block);
+    // The editor of the words of a box when the commands of the look of characters are for them: none while the numbers of a list in the box are picked (those commands change the numbers).
+    ShapeTextEdit *typingEditor() const { return m_shapeEditor && !boxNumbersPicked() ? m_shapeEditor : nullptr; }
+    bool boxNumbersPicked() const;
     // The number or bullet of each list item on a page (in the text, and in the cells of tables): the item's first position, and the marker's rectangle in page coordinates.
     QVector<QPair<int, QRectF>> pageMarkers(int page);
     // The paragraph (where it begins) whose number or bullet is under the point of the view, -1 for none.
@@ -612,6 +617,8 @@ protected:
     bool m_documentDrag = false;   // what is being dragged over is a document file, which the window opens
     bool m_readOnly = false;
     int m_searchBlocks = 0;
+    void announceNumbersPicked();
+    void boxEditChanged();   // (the words of the box changed: a pick of numbers that went with the step is let go)
     int m_numberCaret = -1;   // where the caret was put when the numbers were picked (a move of it lets them go)
     bool m_pickDescribed = false;   // (the description above is the picked numbers')
     QString m_descriptionBeforePick;   // (the view's accessible description while the numbers are picked: it says so, and this is given back)

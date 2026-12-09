@@ -1,4 +1,5 @@
 #include "app/pageview.h"
+#include "app/shapetextedit.h"
 #include <QAccessible>
 #include "flow/borderpaint.h"
 #include "core/items.h"
@@ -1511,14 +1512,58 @@ bool PageView::numbersPicked() const
     return m_doc && m_doc->numberSelection().numId > 0 && !write::numberedParagraphs(*m_doc).isEmpty();
 }
 
+bool PageView::boxNumbersPicked() const
+{
+    return m_shapeEditor && m_doc && m_doc->numberSelection().numId > 0 && m_doc->numberStory() == m_shapeEditor->document() && !write::numberedParagraphs(*m_doc).isEmpty();
+}
+
 void PageView::releaseNumbers()
 {
     if (!m_doc || m_doc->numberSelection().numId <= 0) return;
     m_doc->clearNumberSelection();
     setAccessibleDescription(m_descriptionBeforePick);
+    if (m_shapeEditor) {
+        m_shapeEditor->setAccessibleDescription(QString());
+        m_shapeEditor->viewport()->update();
+    }
     m_pickDescribed = false;
     viewport()->update();
     Q_EMIT caretChanged();
+    if (m_shapeEditor) Q_EMIT shapeTextLookChanged();
+}
+
+void PageView::announceNumbersPicked()
+{
+    const QString said = tr("The numbers of this list level are selected. Choose a font, size, style, or color to change them. Press Escape to go back to the text.");
+    Q_EMIT notice(said);
+    // A screen reader is told the same, and the view's description says it for as long as they are picked.
+    if (m_doc->numberSelection().numId > 0 && accessibleDescription() != said) m_descriptionBeforePick = accessibleDescription();
+    setAccessibleDescription(said);
+    if (m_shapeEditor) m_shapeEditor->setAccessibleDescription(said);
+    m_pickDescribed = true;
+    QAccessibleAnnouncementEvent event(m_shapeEditor ? static_cast<QObject *>(m_shapeEditor) : static_cast<QObject *>(this), said);
+    QAccessible::updateAccessibility(&event);
+}
+
+bool PageView::pickBoxNumbers(const QTextBlock &block)
+{
+    if (!m_doc || !m_shapeEditor || !block.isValid() || block.document() != m_shapeEditor->document()) return false;
+    const QTextBlockFormat bf = block.blockFormat();
+    if (!bf.hasProperty(write::prop::NumId) || !block.textList() || isLocked(block)) return false;
+    QTextCursor at(block);   // (the caret goes to the start of the item: no text is selected)
+    m_shapeEditor->setTextCursor(at);
+    m_doc->selectNumbers(bf.intProperty(write::prop::NumId), std::clamp(bf.intProperty(write::prop::NumLevel), 0, 8), m_shapeEditor->document());
+    m_shapeEditor->viewport()->update();
+    announceNumbersPicked();
+    Q_EMIT shapeTextLookChanged();
+    return true;
+}
+
+void PageView::boxEditChanged()
+{
+    if (!m_shapeEditor || !m_doc || m_doc->numberSelection().numId <= 0 || m_doc->numberStory() != m_shapeEditor->document()) return;
+    if (write::numberedParagraphs(*m_doc).isEmpty()) releaseNumbers();   // (the step that went took the list away)
+    else m_shapeEditor->viewport()->update();
 }
 
 bool PageView::pickNumbers(int position)
@@ -1532,14 +1577,7 @@ bool PageView::pickNumbers(int position)
     m_numberCaret = m_cursor.position();
     m_doc->selectNumbers(bf.intProperty(write::prop::NumId), std::clamp(bf.intProperty(write::prop::NumLevel), 0, 8), story);
     caretMoved();
-    const QString said = tr("The numbers of this list level are selected. Choose a font, size, style, or color to change them. Press Escape to go back to the text.");
-    Q_EMIT notice(said);
-    // A screen reader is told the same, and the view's description says it for as long as they are picked.
-    if (m_doc->numberSelection().numId > 0 && accessibleDescription() != said) m_descriptionBeforePick = accessibleDescription();
-    setAccessibleDescription(said);
-    m_pickDescribed = true;
-    QAccessibleAnnouncementEvent event(this, said);
-    QAccessible::updateAccessibility(&event);
+    announceNumbersPicked();
     return true;
 }
 
@@ -1697,11 +1735,12 @@ void PageView::ensureCaretVisible()
 
 void PageView::caretMoved(bool keepWanted)
 {
-    if (m_doc && m_doc->numberSelection().numId > 0 && (m_cursor.hasSelection() || m_cursor.position() != m_numberCaret || m_cursor.document() != m_doc->numberStory())) {
+    if (m_doc && m_doc->numberSelection().numId > 0 && !(m_shapeEditor && m_doc->numberStory() == m_shapeEditor->document()) && (m_cursor.hasSelection() || m_cursor.position() != m_numberCaret || m_cursor.document() != m_doc->numberStory())) {
         m_doc->clearNumberSelection();
     }
     if (m_pickDescribed && m_doc && m_doc->numberSelection().numId <= 0) {   // (the pick went by a move, or by a step of the history that took the list away)
         setAccessibleDescription(m_descriptionBeforePick);
+        if (m_shapeEditor) m_shapeEditor->setAccessibleDescription(QString());
         m_pickDescribed = false;
     }
     if (!m_formEntry.isNull()) finishFormEntry();
