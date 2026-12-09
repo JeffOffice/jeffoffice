@@ -19,6 +19,7 @@
 #include <QTemporaryDir>
 #include <QtTest>
 
+#include "childreport.h"
 #include "io/zip.h"
 
 namespace stable {
@@ -65,8 +66,9 @@ inline QString firstDifference(const QList<QByteArray> &files)
 }
 
 // Runs the test function `slot` of this program in `runs` processes of their own, each saving to a file, and says which part differs ("" if none; a message starting "child" if one did
-// not run).
-inline QString differenceBetweenProcesses(const QString &slot, int runs = 4)
+// not run, which says why: it did not start, it did not end in the time (`endTimeoutMs`), or it ended with an error, and what it printed: tests/childreport.h). `program` is the
+// program to start (this one when empty; the tests of this header name another).
+inline QString differenceBetweenProcesses(const QString &slot, int runs = 4, const QString &program = QString(), int endTimeoutMs = 300000)
 {
     QTemporaryDir dir;
     if (!dir.isValid()) return QStringLiteral("child: no temporary folder");
@@ -81,14 +83,10 @@ inline QString differenceBetweenProcesses(const QString &slot, int runs = 4)
         if (!env.contains(QStringLiteral("QT_QPA_PLATFORM"))) env.insert(QStringLiteral("QT_QPA_PLATFORM"), QStringLiteral("offscreen"));
         p.setProcessEnvironment(env);
         p.setProcessChannelMode(QProcess::MergedChannels);
-        p.start(QCoreApplication::applicationFilePath(), {slot});
-        if (!p.waitForFinished(300000)) {
-            p.kill();
-            p.waitForFinished();
-            return QStringLiteral("child: timed out");
-        }
+        const QString why = childreport::runToEnd(p, program.isEmpty() ? QCoreApplication::applicationFilePath() : program, {slot}, endTimeoutMs);
+        if (!why.isEmpty()) return QStringLiteral("child %1: %2 (the file it was to save %3)").arg(i + 1).arg(why, QFileInfo::exists(out) ? QStringLiteral("is there") : QStringLiteral("is not there"));
         QFile f(out);
-        if (p.exitCode() != 0 || !f.open(QIODevice::ReadOnly)) return QStringLiteral("child: did not save (%1)").arg(QString::fromUtf8(p.readAll().right(400)));
+        if (!f.open(QIODevice::ReadOnly)) return QStringLiteral("child %1: did not save (%2)").arg(i + 1).arg(childreport::describe(p));
         files << f.readAll();
     }
     return firstDifference(files);

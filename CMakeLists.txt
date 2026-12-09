@@ -354,6 +354,7 @@ qt_add_executable(jptests
   tests/shell/tst_shell_defaults.cpp
   tests/shell/tst_shell_uistyle.cpp
   tests/shell/tst_shell_isolation.cpp
+  tests/shell/tst_shell_childreport.cpp
   tests/shell/tst_shell_grammar.cpp
   tests/shell/tst_shell_grammar_rules.cpp
   tests/shell/tst_shell_keymap.cpp

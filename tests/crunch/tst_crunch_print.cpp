@@ -18,6 +18,7 @@
 #include "../plainpdfwatch.h"
 #include "../emlpdf.h"
 #include "../pdfmarkcheck.h"
+#include "../childreport.h"
 #include "render/pdfpage.h"
 #include <QPointer>
 #include "app/privacy.h"
@@ -4110,15 +4111,9 @@ void CrunchPrintTests::theCommandLineToolsPdfCarriesTheWorkbooksProperties()
     env.insert(QStringLiteral("QT_QPA_PLATFORM"), QStringLiteral("offscreen"));
     env.insert(QStringLiteral("JP_NO_TELEMETRY"), QStringLiteral("1"));
     child.setProcessEnvironment(env);
-    child.start(exe, {QStringLiteral("print-pdf"), book, pdf});
-    QVERIFY(child.waitForStarted());
-    const bool ended = child.waitForFinished(300000);
-    if (!ended) {
-        child.kill();
-        child.waitForFinished();
-    }
-    QVERIFY2(ended, "the tool did not end");
-    QVERIFY2(child.exitCode() == 0, qPrintable(QString::fromUtf8(child.readAllStandardError() + child.readAllStandardOutput())));
+    // (when the tool does not run or does not end well, the failure says how and what it printed: tests/childreport.h)
+    const QString why = childreport::runToEnd(child, exe, {QStringLiteral("print-pdf"), book, pdf}, 300000);
+    QVERIFY2(why.isEmpty(), qPrintable(QStringLiteral("the tool %1").arg(why)));
     QFile f(pdf);
     QVERIFY(f.open(QIODevice::ReadOnly));
     const jp::PdfDocument doc(f.readAll());

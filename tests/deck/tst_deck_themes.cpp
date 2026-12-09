@@ -17,6 +17,7 @@
 #include "core/fonts.h"
 #include "io/zip.h"
 #include "../stablesaves.h"
+#include "../childreport.h"
 
 #include <QProcess>
 #include <cstdio>
@@ -3404,7 +3405,8 @@ private Q_SLOTS:
                 seen += writer.readAllStandardOutput();
                 if (writer.state() == QProcess::NotRunning) break;
             }
-            QString answer = QStringLiteral("the writer did not get ready");
+            // (when a partner does not run, the answer says how it ended and what it printed: tests/childreport.h)
+            QString answer = QStringLiteral("the writer did not get ready (%1; read so far: [%2])").arg(childreport::describe(writer), QString::fromUtf8(seen.right(300)));
             if (seen.contains("JPHELPER ready")) {
                 QProcess reader;
                 env.insert(QStringLiteral("JP_APPDATA_HELPER"), QStringLiteral("read"));
@@ -3412,7 +3414,7 @@ private Q_SLOTS:
                 reader.start(QCoreApplication::applicationFilePath(), args);
                 reader.waitForFinished(120000);
                 const QByteArray out = reader.readAllStandardOutput();
-                answer = out.contains("JPHELPER white") ? QStringLiteral("white") : out.contains("JPHELPER theme") ? QStringLiteral("theme") : QStringLiteral("no answer");
+                answer = out.contains("JPHELPER white") ? QStringLiteral("white") : out.contains("JPHELPER theme") ? QStringLiteral("theme") : QStringLiteral("no answer (%1)").arg(childreport::describe(reader));
             }
             writer.closeWriteChannel();
             if (!writer.waitForFinished(120000)) {
