@@ -14,6 +14,10 @@ For more choices, choose **Bullets and Numbering…** from either menu. The **Bu
 
 **Increase Indent** and **Decrease Indent** move list items in or out a level, a quarter inch at a time. An item moved in starts a list of its own under the one above: numbers there go a. b. c. (then i. ii. iii. a level further), and bullets become circles (then squares). For example, select items 2 and 3 of a numbered list and click **Increase Indent**: they become a. and b. under 1., and the next item stays 2.
 
+## Change how the bullets or numbers look
+
+Click a bullet or number in a list (or put the caret in an item and press **Alt+Shift+N**, or choose **Select Numbers** in the Numbering menu or the right-click menu) to pick the bullets or numbers of that level in the story. Then choose a font, size, or colour, **Grow Font**, **Shrink Font**, or **Clear Formatting**. Only the bullets or numbers change, never the words, and each choice is one **Undo** step. Press **Escape**, or do anything else, to go back to the words. A `.pub` file keeps the size, but not a bullet's colour or the font of a round bullet, and says so when you save.
+
 ## Type a list
 
 - Type `*` or `-` and a space at the start of a paragraph to begin a bulleted list.

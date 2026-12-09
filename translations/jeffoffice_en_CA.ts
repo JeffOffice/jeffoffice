@@ -1076,6 +1076,10 @@ Download it from %2 now? (%3, once.)</translation>
         <source>Text Highlight Color</source>
         <translation>Text Highlight Colour</translation>
     </message>
+    <message>
+        <source>The numbers of this list are selected. Choose a font, size, or color to change them. Press Escape to go back to the text.</source>
+        <translation>The numbers of this list are selected. Choose a font, size, or colour to change them. Press Escape to go back to the text.</translation>
+    </message>
 </context>
 <context>
     <name>jp::FillEditor</name>
@@ -1431,6 +1435,10 @@ Download it from %2 now? (%3, once.)</translation>
     <message>
         <source>the colors of bullets</source>
         <translation>the colours of bullets</translation>
+    </message>
+    <message>
+        <source>the colors of numbers</source>
+        <translation>the colours of numbers</translation>
     </message>
 </context>
 <context>
