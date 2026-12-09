@@ -110,7 +110,9 @@ bool Editor::changeNumberProps(const std::function<void(QTextListFormat &)> &cha
             seen.insert(l);
             lists << l;
         }
+    m_changingNumbers = true;
     beginChange(label);
+    m_changingNumbers = false;
     for (QTextList *l : std::as_const(lists)) {
         QTextListFormat lf = l->format();
         change(lf);

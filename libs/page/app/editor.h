@@ -683,6 +683,7 @@ private:
     QStringList m_sel;
     TextTarget m_text;
     NumberPick m_numberPick;
+    bool m_changingNumbers = false;   // (a change the picked numbers are the target of: beginChange does not let them go for it)
     std::function<bool(const QString &, bool)> m_commandHookForTest;
     bool changeNumbers(const QTextCharFormat &f, const QString &label);
     bool changeNumberProps(const std::function<void(QTextListFormat &)> &change, const QString &label);

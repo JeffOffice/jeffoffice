@@ -4,6 +4,7 @@
 #include "pubhelpers.h"
 
 #include "app/icons.h"
+#include "app/listmenus.h"
 #include "app/theme.h"
 #include "io/importers.h"
 #include "io/jpubfile.h"
@@ -12,6 +13,9 @@
 
 #include <QDir>
 #include <QKeyEvent>
+#include <QMenu>
+#include <QToolButton>
+#include <QWidgetAction>
 #include <QTemporaryDir>
 #include <QTextBlock>
 #include <QTextList>
@@ -287,6 +291,59 @@ private Q_SLOTS:
         const QStringList lost = publisherListLosses(*ed->doc());
         QVERIFY(lost.filter(QStringLiteral("colors of bullets")).size() == 1);
         QVERIFY(lost.filter(QStringLiteral("fonts of round bullets")).size() == 1);
+    }
+
+    void everyListMenuEntryAndStyleRouteLetsGoOfTheNumbers()
+    {
+        MainWindow w;
+        open(w);
+        Editor *ed = w.editor();
+        QStringList wrong;
+        int routes = 0;
+        auto fresh = [&] {
+            auto box = framedLists(w);
+            ed->pickNumbers(box->id, blockWith(ed->doc()->storyDoc(box->storyId), QStringLiteral("first point")).position());
+            return !ed->numberPick().storyId.isEmpty();
+        };
+        auto check = [&](const QString &what, const std::function<void()> &go) {
+            if (!fresh()) { wrong << what + " (no pick)"; return; }
+            go();
+            ++routes;
+            if (!ed->numberPick().storyId.isEmpty()) wrong << what + " kept them";
+        };
+        // The menus: every cell and every entry that does not open a box.
+        std::function<void(QMenu *, const QString &)> walk = [&](QMenu *m, const QString &path) {
+            for (QToolButton *b : m->findChildren<QToolButton *>())
+                check(path + "/cell " + b->text(), [&] { b->click(); });
+            for (QAction *a : m->actions()) {
+                if (a->isSeparator() || a->text().isEmpty() || a->text().contains(QChar(0x2026)) || qobject_cast<QWidgetAction *>(a)) continue;
+                if (a->menu()) walk(a->menu(), path + "/" + a->text());
+                else check(path + "/" + a->text(), [&] { a->trigger(); });
+            }
+        };
+        QMenu *bullets = bulletsMenu(&w, ed);
+        Q_EMIT bullets->aboutToShow();
+        walk(bullets, QStringLiteral("Bullets"));
+        QMenu *numbering = numberingMenu(&w, ed);
+        walk(numbering, QStringLiteral("Numbering"));
+        QMenu *multilevel = multilevelMenu(&w, ed);
+        walk(multilevel, QStringLiteral("Multilevel"));
+        // The styles of the document (the Styles gallery of Pub and the Deck's styles call this), and the paragraph calls the commands make.
+        QStringList styleNames;
+        for (const auto &s : ed->doc()->styles) styleNames << s.name;
+        for (const QString &name : std::as_const(styleNames)) check(QStringLiteral("style ") + name, [&] { ed->applyStyle(name); });
+        check(QStringLiteral("setList"), [&] { ed->setList(0); });
+        check(QStringLiteral("setListLevel"), [&] { ed->setListLevel(1); });
+        check(QStringLiteral("setAlignment"), [&] { ed->setAlignment(Qt::AlignRight); });
+        check(QStringLiteral("changeIndent"), [&] { ed->changeIndent(1); });
+        check(QStringLiteral("setLineSpacing"), [&] { ed->setLineSpacing(1, 1.5); });
+        check(QStringLiteral("setParagraphSpacing"), [&] { ed->setParagraphSpacing(6, 6); });
+        QVERIFY2(wrong.isEmpty(), qPrintable(wrong.join(QLatin1String(", "))));
+        QVERIFY2(routes > 40, qPrintable(QString::number(routes)));
+        // (and what is meant for the numbers still reaches them)
+        QVERIFY(fresh());
+        ed->setFontSize(30);
+        QVERIFY(!ed->numberPick().storyId.isEmpty());
     }
 
     // Pictures for a person to look at (JO_SHOT_DIR names the folder; nothing is made without it): before, picked, and after.

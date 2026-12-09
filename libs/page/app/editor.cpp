@@ -848,6 +848,8 @@ void Editor::beginChange(const QString &label)
 {
     ++s_entries;
     if (m_closed) return;
+    // Every change but the one made to the picked numbers themselves lets them go first: the menus, galleries, and commands reach a change by many routes, and this is where they all pass.
+    if (m_changeDepth == 0 && !m_changingNumbers && !m_numberPick.storyId.isEmpty()) releaseNumbers();
     m_doc->dropChainIndex();
     // A crop in progress is one step of its own: any other change ends it first (its own drags begin theirs with beginCropChange).
     if (m_cropOpen && m_changeDepth == 1) endCrop(true);
