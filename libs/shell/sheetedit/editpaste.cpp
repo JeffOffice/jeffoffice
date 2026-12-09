@@ -863,6 +863,13 @@ EditSession::Outcome EditSession::pasteConds(int sheet, const CellRange &target,
         QVector<CellRange> kept;
         for (const CellRange &x : std::as_const(r.ranges)) rangeLess(x, area, &kept);
         if (kept.isEmpty()) continue;
+        if (!(kept == r.ranges)) {
+            // (a rule that lost cells is made again, in place of the one the file has)
+            r.replaces = r.origPriority;
+            r.uid = ++m_condUid;
+            r.origPriority = 0;
+            r.extId.clear();
+        }
         r.ranges = kept;
         pieces += kept.size();
         after.push_back(std::move(r));

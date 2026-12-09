@@ -596,8 +596,12 @@ void describe(Live &live, State *out)
         QVector<CellRange> merges = calc->mergesOf(sheet);
         for (const CellRange &m : merges) put(QStringLiteral("merge|%1|%2").arg(sheet).arg(rangeName(m)), QString());
         int i = 0;
-        for (const CondRule &rule : model.conditionalFormats)
-            put(QStringLiteral("cf|%1|%2").arg(sheet).arg(i++), QStringLiteral("%1|%2|%3|%4|p%5").arg(rangesText(rule.ranges, QLatin1Char(',')), rule.formula1, rule.formula2, rule.text).arg(rule.priority));
+        // (the priority is compared as its place among the sheet's rules: a rule whose cells a structure edit took away leaves a gap in the numbers that the file closes)
+        for (const CondRule &rule : model.conditionalFormats) {
+            int place = 1;
+            for (const CondRule &other : model.conditionalFormats) place += other.priority < rule.priority ? 1 : 0;
+            put(QStringLiteral("cf|%1|%2").arg(sheet).arg(i++), QStringLiteral("%1|%2|%3|%4|p%5").arg(rangesText(rule.ranges, QLatin1Char(',')), rule.formula1, rule.formula2, rule.text).arg(place));
+        }
         i = 0;
         for (const Validation &v : model.validations) put(QStringLiteral("dv|%1|%2").arg(sheet).arg(i++), QStringLiteral("%1|t%2|%3|%4").arg(rangesText(v.ranges, QLatin1Char(',')), QString::number(int(v.type)), v.formula1, v.formula2));
         const AutoFilter &filter = calc->autoFilterOf(sheet);
