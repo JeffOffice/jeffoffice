@@ -1984,6 +1984,7 @@ private Q_SLOTS:
     void theNumbersOfAListInAHeaderAndAFooterCanBePickedAndFormattedLikeThoseInTheText();
     void theNumbersOfAListInAFootnoteCanBePickedAndFormattedLikeThoseInTheText();
     void picturesOfPickedAndFormattedNumbers();
+    void picturesOfPickedNumbersInAHeaderAndAFootnote();
 
 public:
     static std::unique_ptr<WriteDoc> speechDoc();

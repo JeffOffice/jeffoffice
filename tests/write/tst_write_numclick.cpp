@@ -836,3 +836,33 @@ void WriteTests::picturesOfPickedAndFormattedNumbers()
     setFontSize(*w->document(), view->cursor(), 30);
     w->view()->viewport()->grab().save(QDir(dir).filePath(QStringLiteral("numbers-30pt.png")));
 }
+
+void WriteTests::picturesOfPickedNumbersInAHeaderAndAFootnote()
+{
+    const QString dir = qEnvironmentVariable("JO_SHOT_DIR");
+    if (dir.isEmpty()) QSKIP("JO_SHOT_DIR is not set");
+    jp::applyUiTheme(1);
+    auto w = WriteTests::sideNumbersWindow();
+    PageView *view = w->view();
+    auto shots = [&](const QString &name, QTextDocument *story) {
+        const QList<int> items = itemPositions(story);
+        QRect r;
+        QVERIFY(view->numberRect(items[1], &r));
+        view->viewport()->grab().save(QDir(dir).filePath(name + QStringLiteral("-before.png")));
+        QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier, r.center());
+        QVERIFY(view->numbersPicked());
+        view->viewport()->grab().save(QDir(dir).filePath(name + QStringLiteral("-picked.png")));
+        w->act(QStringLiteral("fmt.bold"))->trigger();
+        setFontSize(*w->document(), view->cursor(), 16);
+        setTextColor(*w->document(), view->cursor(), QColor(0xB0, 0x20, 0x20));
+        view->viewport()->grab().save(QDir(dir).filePath(name + QStringLiteral("-after.png")));
+        QTest::keyClick(view, Qt::Key_Escape);
+    };
+    QVERIFY(view->enterHeaderFooter(0, false));
+    w->refreshNow();
+    shots(QStringLiteral("header"), view->headerFooterEdit().story);
+    view->leaveHeaderFooter();
+    QVERIFY(view->enterFootnote(2));
+    w->refreshNow();
+    shots(QStringLiteral("footnote"), view->noteEdit().story);
+}
