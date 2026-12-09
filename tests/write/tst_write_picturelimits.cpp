@@ -271,7 +271,7 @@ void WriteTests::aHeaderOfTenThousandPicturesOpensWithTheFirstOnesAndSaysSo()
     QVERIFY(story);
     const int shown = story->toPlainText().count(QChar::ObjectReplacementCharacter);
     QVERIFY2(shown > 0 && shown <= 200, qPrintable(QString::number(shown)));
-    QVERIFY2(notes.join(QLatin1Char('|')).contains(QStringLiteral("9800 picture")), qPrintable(notes.join(QLatin1Char('|'))));
+    QVERIFY2(notes.join(QLatin1Char('|')).contains(QStringLiteral("after the first 200")), qPrintable(notes.join(QLatin1Char('|'))));
     QVERIFY(doc->leftSomethingOut());
     const QByteArray saved = doc->toDocx(&error);
     QVERIFY2(!saved.isEmpty(), qPrintable(error));

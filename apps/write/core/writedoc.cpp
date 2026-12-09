@@ -506,7 +506,7 @@ std::unique_ptr<WriteDoc> WriteDoc::fromDocx(const QByteArray &zip, QString *err
     if (!readDocx(zip, &d, error, &rn)) return nullptr;
     if (fillDefaults) fillApplicationRunDefaults(d.styles);
     if (const int dropped = limitHeaderPictures(d); dropped > 0) {
-        rn.notes << QCoreApplication::translate("jp::Editor", "%n picture(s) in a header or footer were left out, because a header or footer shows no more than %1.", nullptr, dropped).arg(kMostPicturesInHeaderPart);
+        rn.notes << QCoreApplication::translate("jp::Editor", "Pictures in a header or footer after the first %1 of each were left out, because a header or footer shows no more than that.").arg(kMostPicturesInHeaderPart);
         rn.leftOut = true;
     }
     if (const int dropped = limitKeptWorkbooks(d); dropped > 0) rn.notes << QCoreApplication::translate("jp::Editor", "%n chart(s) could not keep their workbook, so only the numbers the chart shows are kept.", nullptr, dropped);
@@ -530,7 +530,7 @@ std::unique_ptr<WriteDoc> WriteDoc::fromDoc(const QByteArray &bytes, QString *er
     ReadNotes rn;
     if (!office::doc::readDoc(bytes, &d, error, &rn)) return nullptr;
     if (const int dropped = limitHeaderPictures(d); dropped > 0) {
-        rn.notes << QCoreApplication::translate("jp::Editor", "%n picture(s) in a header or footer were left out, because a header or footer shows no more than %1.", nullptr, dropped).arg(kMostPicturesInHeaderPart);
+        rn.notes << QCoreApplication::translate("jp::Editor", "Pictures in a header or footer after the first %1 of each were left out, because a header or footer shows no more than that.").arg(kMostPicturesInHeaderPart);
         rn.leftOut = true;
     }
     std::unique_ptr<WriteDoc> doc(new WriteDoc());

@@ -419,6 +419,7 @@ void WriteWindow::refreshPictureUi()
             if (name.endsWith(QChar(0x2026))) name.chop(1);
             a->setToolTip(jp::plainToolTip(tr("%1 is off for a picture in a header or footer, because it stays in line with the words there.").arg(name)));
         } else if (a->property("tipBeforeSidePicture").isValid()) {
+            // plain: reviewed: the tip this action had before, set by the program
             a->setToolTip(a->property("tipBeforeSidePicture").toString());
             a->setProperty("tipBeforeSidePicture", QVariant());
         }
