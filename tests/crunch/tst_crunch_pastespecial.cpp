@@ -3,6 +3,7 @@
 #include "app/crunchwindow.h"
 #include "app/pastedefaults.h"
 #include "app/settings.h"
+#include "app/theme.h"
 #include "core/appinfo.h"
 #include "core/fonts.h"
 #include "crunchbooks.h"
@@ -14,6 +15,9 @@
 #include "sheetedit/clipdata.h"
 
 #include <QAction>
+#include <QDialog>
+#include <QRadioButton>
+#include <QTimer>
 #include <QApplication>
 #include <QClipboard>
 #include <QMenu>
@@ -420,6 +424,45 @@ private Q_SLOTS:
         s->undoStack()->undo();
         QVERIFY(ruleAt(e, QStringLiteral("A1")) && ruleAt(e, QStringLiteral("A3")));
         QVERIFY(!ruleAt(e, QStringLiteral("C5"), 1));
+    }
+
+    // The two pictures of Paste Special > Validation for the docs and for a look: the box with the choice, and a pasted cell with its drop-down (JC_SHOT_DIR names the folder; the test is skipped without it).
+    void picturesOfTheChoiceAndOfAPastedCellForTheDocs()
+    {
+        const QString shotDir = QString::fromLocal8Bit(qgetenv("JC_SHOT_DIR"));
+        if (shotDir.isEmpty()) QSKIP("set JC_SHOT_DIR to take the pictures");
+        jp::applyUiTheme(1);
+        EditWindow e;
+        QVERIFY(e.open(sheetOf({"A1=red", "A2=green", "C1=old", "C2=old"})));
+        Validation list;
+        list.type = Validation::Type::List;
+        list.formula1 = QStringLiteral("\"red,green,blue\"");
+        list.ranges.push_back(rangeOf(QStringLiteral("A1:A2")));
+        QVERIFY(e.win.w.session()->setValidations(0, {list}, QStringLiteral("rule")).ok);
+        QVERIFY(e.settle());
+        e.win.w.show();
+        copyRange(e, QStringLiteral("A1:A2"));
+        e.select(QStringLiteral("C1"));
+        bool saved = false;
+        QTimer look;
+        QObject::connect(&look, &QTimer::timeout, &look, [&] {
+            auto *dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+            if (!dialog) return;
+            for (QRadioButton *b : dialog->findChildren<QRadioButton *>())
+                if (b->text() == QLatin1String("Validation")) b->setChecked(true);
+            saved = dialog->grab().save(shotDir + QStringLiteral("/paste-special-validation.png"));
+            look.stop();
+            dialog->accept();
+        });
+        look.start(20);
+        e.win.w.act(QStringLiteral("paste.special"))->trigger();
+        QVERIFY(saved);
+        QVERIFY(e.settle());
+        QVERIFY(ruleAt(e, QStringLiteral("C1")));
+        QCOMPARE(shown(e, QStringLiteral("C1:C2")), QStringLiteral("old|old"));
+        e.select(QStringLiteral("C1"));
+        QVERIFY(QTest::qWaitForWindowExposed(&e.win.w));
+        QVERIFY(e.view()->viewport()->grab().save(shotDir + QStringLiteral("/pasted-cell-drop-down.png")));
     }
 };
 
