@@ -754,6 +754,7 @@ void SheetController::moveDragged(const grid::GridRange &source, const grid::Gri
         if (!m.outcome.confirm) Q_EMIT refused(copy ? QCoreApplication::translate("jp::CrunchWindow", "Copy") : QCoreApplication::translate("jp::CrunchWindow", "Move"), m.outcome.problem);
         return;
     }
+    if (!m.outcome.problem.isEmpty()) Q_EMIT refused(copy ? QCoreApplication::translate("jp::CrunchWindow", "Copy") : QCoreApplication::translate("jp::CrunchWindow", "Move"), m.outcome.problem);   // (done, but what could not go with the cells is told)
     m_p.view->selectRange(target.row1, target.col1, target.row2, target.col2);
     tellCalculationNote();
 }

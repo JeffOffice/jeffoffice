@@ -193,6 +193,7 @@ bool CrunchWindow::dropOnSheetTab(const grid::GridRange &source, bool copy, cons
         if (!o.confirm) notice(copy ? tr("Copy") : tr("Move"), o.problem);
         return true;
     }
+    if (!o.problem.isEmpty()) notice(copy ? tr("Copy") : tr("Move"), o.problem);   // (done, but what could not go with the cells is told)
     if (m_loader.changesMade() != before) m_calculating = true;
     const QString name = m_loaded->book->info().sheets[toSheet].name;
     setStatus(copy ? tr("Copied the cells to the sheet \"%1\".").arg(name) : tr("Moved the cells to the sheet \"%1\".").arg(name));
