@@ -474,7 +474,12 @@ void WriteDoc::pruneLookNumbering(office::wml::Document *out) const
         QRegularExpressionMatchIterator it = ref.globalMatch(QString::fromUtf8(bytes));
         while (it.hasNext()) used.insert(it.next().captured(1).toInt());
     };
-    for (const office::wml::Block &b : std::as_const(out->body)) scan(b.raw);
+    for (const office::wml::Block &b : std::as_const(out->body)) {
+        scan(b.raw);
+        if (!b.isRaw)
+            for (const office::wml::Inline &in : b.para.content)   // (the words of a text box are inside its drawing)
+                if (in.kind == office::wml::Inline::RunAtom && in.raw.contains("numId")) scan(in.raw);
+    }
     for (const auto &part : std::as_const(out->parts)) scan(part.data);
     office::wml::Numbering &n = out->numbering;
     bool changed = false;

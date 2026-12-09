@@ -1130,7 +1130,6 @@ void WriteTests::theLookOfTheNumbersInATextBoxIsKeptThroughSaveAndOpenInDocxAndO
         b.show();
         b.refreshNow();
         const office::wml::Level *l = lookOfBoxList(b);
-        QEXPECT_FAIL("", "the reopened .docx has the box's list items with no numbering (see the report)", Abort);
         QVERIFY(l);
         QVERIFY(l->rPr.bold.value_or(false) && l->rPr.italic.value_or(false));
         QCOMPARE(l->rPr.size.value_or(0), 30);
