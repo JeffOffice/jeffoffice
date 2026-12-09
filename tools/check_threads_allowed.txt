@@ -68,7 +68,7 @@ libs/shell/sheetedit/edittables.cpp | edit session: plans and refusals made on t
 apps/crunch/core/errorcheck.cpp | error checking of typed text: main thread
 apps/crunch/core/printjob.cpp | the print job's labels and tags: made on the main thread
 libs/shell/core/spellwalk.cpp | the proofing language, asked on the main thread before the walk
-apps/crunch/core/validationedit.cpp | validation editing: main thread, reads what the person types
+libs/shell/sheetedit/validationedit.cpp | validation editing: main thread, reads what the person types
 apps/deck/app/animationdialogs.cpp | window and dialog code of an app: main thread
 apps/deck/app/deckwindow_info.cpp | window and dialog code of an app: main thread
 apps/deck/app/deckwindow_media.cpp | window and dialog code of an app: main thread
