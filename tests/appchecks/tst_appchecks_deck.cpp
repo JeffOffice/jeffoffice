@@ -405,7 +405,8 @@ private Q_SLOTS:
             {QStringLiteral("win.moveSplit"), QStringLiteral("it starts a mode in which the arrow keys move a divider, and nothing shows until a key is pressed; the window tests press the keys")},
             {QStringLiteral("win.cascade"), QStringLiteral("it sets the open windows in a stack, and with one window the window keeps its place on the screen the checks run on; the window tests cascade two windows")},
         };
-        m_app.neverRun = {{QStringLiteral("pic.discardRemoval"), QStringLiteral("it works only while Remove Background is open on a picture, which no place here has; DeckRemoveBgTests run it")},
+        m_app.neverRun = {{QStringLiteral("list.selectNumbers"), QStringLiteral("it is on only with the caret in a list item, which no place here has; DeckNumClickTests runs it on one")},
+            {QStringLiteral("pic.discardRemoval"), QStringLiteral("it works only while Remove Background is open on a picture, which no place here has; DeckRemoveBgTests run it")},
                           {QStringLiteral("pic.keepRemoval"), QStringLiteral("it works only while Remove Background is open on a picture, which no place here has; DeckRemoveBgTests run it")},
                           {QStringLiteral("pic.markKeep"), QStringLiteral("it works only while Remove Background is open on a picture, which no place here has; DeckRemoveBgTests run it")},
                           {QStringLiteral("pic.markRemove"), QStringLiteral("it works only while Remove Background is open on a picture, which no place here has; DeckRemoveBgTests run it")},

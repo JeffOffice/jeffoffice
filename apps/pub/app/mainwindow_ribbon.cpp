@@ -1143,6 +1143,7 @@ void MainWindow::refreshUi()
     const QTextCharFormat cf = textish ? ed->currentCharFormat() : QTextCharFormat();
     const QTextBlockFormat bf = textish ? ed->currentBlockFormat() : QTextBlockFormat();
 
+    act("list.selectNumbers")->setEnabled(editing && !ed->cursor().hasSelection() && ed->cursor().block().textList());   // (only with the caret in a list item)
     for (const char *id : {"pic.markKeep", "pic.markRemove", "pic.discardRemoval", "pic.keepRemoval"}) act(id)->setEnabled(!ed->removeBgItem.isEmpty());   // (only while Remove Background is open)
     if (!ed->removeBgItem.isEmpty()) act("pic.change")->setEnabled(false);   // (the picture in the mode is not changed for another, as in JeffDeck)
     act("edit.undo")->setEnabled(ed->undoStack()->canUndo() || editing);

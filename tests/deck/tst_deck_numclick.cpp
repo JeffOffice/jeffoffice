@@ -185,12 +185,14 @@ private Q_SLOTS:
         QAction *pick = w.act(QStringLiteral("list.selectNumbers"));
         QVERIFY(pick);
         QCOMPARE(pick->shortcut(), QKeySequence(Qt::ALT | Qt::SHIFT | Qt::Key_N));
+        QTRY_VERIFY(pick->isEnabled());
         pick->trigger();
         QVERIFY(ed->numbersPicked());
         QCOMPARE(ed->numberPick().level, 0);
         ed->releaseNumbers();
         // In a line that is no list item there is nothing to pick.
         ed->beginTextEdit(bodyOf(ed)->id, blockWith(story, QStringLiteral("Between the lists")).position() + 2);
+        QTRY_VERIFY(!pick->isEnabled());   // (a line that is no list item has nothing to pick)
         pick->trigger();
         QVERIFY(!ed->numbersPicked());
     }

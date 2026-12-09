@@ -428,6 +428,7 @@ void DeckWindow::refreshUi()
     const bool textish = editing || (ed->single() && ed->single()->hasText()) || kind == "multi";
     const QTextCharFormat cf = textish ? ed->currentCharFormat() : QTextCharFormat();
     const QTextBlockFormat bf = textish ? ed->currentBlockFormat() : QTextBlockFormat();
+    act("list.selectNumbers")->setEnabled(editing && !ed->cursor().hasSelection() && ed->cursor().block().textList());   // (only with the caret in a list item)
     for (const char *id : {"edit.cut", "edit.copy", "edit.delete"}) act(id)->setEnabled(sel || (editing && ed->cursor().hasSelection()));
     for (const char *id : {"arr.front", "arr.forward", "arr.backward", "arr.back", "arr.rotR", "arr.rotL", "arr.flipH", "arr.flipV", "arr.rotMore"}) act(id)->setEnabled(sel);
     for (const char *id : {"arr.alignLeft", "arr.alignCenter", "arr.alignRight", "arr.alignTop", "arr.alignMiddle", "arr.alignBottom"}) act(id)->setEnabled(sel);
