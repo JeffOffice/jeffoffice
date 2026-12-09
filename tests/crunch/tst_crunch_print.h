@@ -339,6 +339,7 @@ private Q_SLOTS:
     void theGalleriesWriteReadyFormsAndGoToOpensThePart();
     void theFirstPageHeaderIsTypedInPlace();
     void theTabPutsAPictureInTheHeader();
+    void formatPictureSizesThePictureOfThePartBeingTypedIn();
     void thePageLayoutViewIsSavedAndComesBack();
     void aSheetOfAMillionRowsIsShownAsPagesInSlices();
     void aZoomChangeAloneIsSaved();

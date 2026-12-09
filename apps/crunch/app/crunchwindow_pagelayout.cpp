@@ -8,6 +8,7 @@
 
 #include "app/pagesetupdialog.h"
 #include "app/settings.h"
+#include "app/widgets.h"
 #include "app/ribbon.h"
 #include "sheetedit/editsession.h"
 #include "core/pagenumbers.h"
@@ -19,6 +20,11 @@
 #include <QAction>
 #include <QActionGroup>
 #include <QApplication>
+#include <QCheckBox>
+#include <QDialog>
+#include <QDialogButtonBox>
+#include <QDoubleSpinBox>
+#include <QFormLayout>
 #include <QFileDialog>
 #include <QFocusEvent>
 #include <QLabel>
@@ -165,6 +171,7 @@ void CrunchWindow::createPageLayoutActions()
     mk(QStringLiteral("hf.pageNumberRemove"), tr("Remove Page Numbers"), QStringLiteral("eraser"), QKeySequence(), [this] { removePageNumbers(); });
     m_opsActions << QStringLiteral("hf.pageNumberFormat") << QStringLiteral("hf.pageNumberRemove");
     mk(QStringLiteral("hf.picture"), tr("Add Picture"), QStringLiteral("image"), QKeySequence(), [this] { insertHeaderPicture(); });
+    mk(QStringLiteral("hf.formatPicture"), tr("Format Picture…"), QStringLiteral("image"), QKeySequence(), [this] { formatHeaderPicture(); });
     auto flag = [this](const QString &id, const QString &text, const QString &undo, bool HeaderFooter::*member) {
         mk(id, text, QString(), QKeySequence(), [this, id, undo, member] {
             const bool on = act(id)->isChecked();
@@ -548,6 +555,90 @@ void CrunchWindow::insertHeaderPicture()
                                                                                          part == QLatin1Char('R') ? editor->toPlainText() : QString()),
                                                    part))
         editor->insertPlainText(QStringLiteral("&G"));
+}
+
+// Format Picture: the size of the picture of the part being typed in (the one just added, or the one the sheet has there), its proportions kept unless the person lets go of them. A
+// side is no more than kMostSide points, and the height is no more than the margin has room for, so that the picture does not cover cells.
+void CrunchWindow::formatHeaderPicture()
+{
+    constexpr double kMostSide = 1440;   // (20 inches; the pictures put in by Add Picture are at most 2)
+    if (!m_zoneEditor) {
+        setStatus(tr("Click the top or bottom margin of a page in the Page Layout view first, then choose what to put in."));
+        return;
+    }
+    QString why;
+    if (!m_session || !m_session->canEdit(&why)) {
+        notice(tr("Picture"), why);
+        return;
+    }
+    const QChar part = m_zone.zone == 0 ? QLatin1Char('L') : m_zone.zone == 1 ? QLatin1Char('C') : QLatin1Char('R');
+    const QString place = QString(part) + (m_zone.header ? QLatin1Char('H') : QLatin1Char('F')) + (m_zone.form == 2 ? QStringLiteral("FIRST") : m_zone.form == 1 ? QStringLiteral("EVEN") : QString());
+    const PageSetup own = m_session->pages().sheet(m_sheet);
+    const jp::office::sheet::HeaderPicture *have = nullptr;
+    if (m_zone.hasPicture) have = &m_zone.picture;
+    else
+        for (const jp::office::sheet::HeaderPicture &p : own.headerFooter.pictures)
+            if (p.place.compare(place, Qt::CaseInsensitive) == 0) have = &p;
+    if (!have || have->width <= 0 || have->height <= 0) {
+        setStatus(tr("This part of the header or footer has no picture. Add Picture puts one in."));
+        return;
+    }
+    const double room = std::max(12.0, headerPictureRoom(own.margins, m_zone.header));
+    const double ratio = have->width / have->height;
+    QPlainTextEdit *const editor = m_zoneEditor;
+    QDialog dialog(this);
+    dialog.setObjectName(QStringLiteral("headerPictureDialog"));
+    dialog.setWindowTitle(tr("Format Picture"));
+    auto *form = new QFormLayout(&dialog);
+    auto *width = new QDoubleSpinBox(&dialog), *height = new QDoubleSpinBox(&dialog);
+    width->setObjectName(QStringLiteral("headerPictureWidth"));
+    height->setObjectName(QStringLiteral("headerPictureHeight"));
+    for (QDoubleSpinBox *box : {width, height}) {
+        box->setSuffix(tr(" points"));
+        box->setDecimals(1);
+    }
+    width->setRange(1, kMostSide);
+    height->setRange(1, room);
+    width->setValue(std::min(have->width, kMostSide));
+    height->setValue(std::min(have->height, room));
+    auto *keep = new QCheckBox(tr("Keep the proportions"), &dialog);
+    keep->setObjectName(QStringLiteral("headerPictureKeep"));
+    keep->setChecked(true);
+    form->addRow(tr("Width"), width);
+    form->addRow(tr("Height"), height);
+    form->addRow(keep);
+    auto *buttons = new jp::ButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
+    form->addRow(buttons);
+    connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    // (one side moves the other, held to what each may be: the side that would go past its most stops the pair)
+    connect(width, &QDoubleSpinBox::valueChanged, &dialog, [=](double w) {
+        if (!keep->isChecked() || w / ratio > room) return;
+        const QSignalBlocker block(height);
+        height->setValue(w / ratio);
+    });
+    connect(height, &QDoubleSpinBox::valueChanged, &dialog, [=](double h) {
+        if (!keep->isChecked() || h * ratio > kMostSide) return;
+        const QSignalBlocker block(width);
+        width->setValue(h * ratio);
+    });
+    if (dialog.exec() != QDialog::Accepted) return;
+    const double w = width->value(), h = height->value();
+    if (std::abs(w - have->width) < 0.05 && std::abs(h - have->height) < 0.05) return;   // (the same size is no step)
+    // (The strip may have been finished while the dialog was up: the picture it had is then the sheet's, at its place.)
+    if (m_zoneEditor == editor && m_zone.hasPicture) {
+        m_zone.picture.width = w;   // (kept with the strip, and put in the sheet's setup with the text)
+        m_zone.picture.height = h;
+    } else {
+        changePage(tr("Picture"), [&](PageSetup *s) {
+            for (jp::office::sheet::HeaderPicture &p : s->headerFooter.pictures)
+                if (p.place.compare(place, Qt::CaseInsensitive) == 0) {
+                    p.width = w;
+                    p.height = h;
+                }
+        });
+    }
+    if (m_zoneEditor == editor) editor->setFocus(Qt::OtherFocusReason);
 }
 
 // The choices of the Header and Footer tab show the sheet's setup.

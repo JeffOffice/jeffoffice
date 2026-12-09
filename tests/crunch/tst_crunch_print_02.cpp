@@ -662,6 +662,81 @@ void CrunchPrintTests::theTabPutsAPictureInTheHeader()
 }
 
 
+// Format Picture on the tab sizes the picture of the part being typed in: the one just added goes in with the strip, one the sheet already has is one step of its own; the size is
+// kept by the file and comes back when it is opened again.
+void CrunchPrintTests::formatPictureSizesThePictureOfThePartBeingTypedIn()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString png = dir.filePath(QStringLiteral("logo.png"));
+    QImage img(80, 40, QImage::Format_ARGB32);
+    img.fill(Qt::red);
+    QVERIFY(img.save(png));
+    QByteArray bytes;
+    {
+        EditWindow e;
+        QVERIFY(e.open(rowsWithFormulas(100, {})));
+        CrunchWindow &w = e.win.w;
+        w.setPictureAsker([&] { return png; });
+        w.setViewKind(2);
+        QTRY_VERIFY(w.pageLayoutReady());
+        w.pageView()->drawPagesNow();
+        QTest::mouseClick(w.pageView()->viewport(), Qt::LeftButton, Qt::NoModifier, w.pageView()->zoneRect(0, true, 0).center());
+        QVERIFY(w.zoneEditor());
+        // (no picture yet: nothing to format, and it says so)
+        w.act(QStringLiteral("hf.formatPicture"))->trigger();
+        QVERIFY(w.zoneEditor());
+        const int steps = w.session()->undoStack()->count();
+        w.act(QStringLiteral("hf.picture"))->trigger();
+        // the picture just added: its width, the proportions kept
+        withDialog([&] { w.act(QStringLiteral("hf.formatPicture"))->trigger(); }, QStringLiteral("headerPictureDialog"), [&](QDialog *d) {
+            auto *width = d->findChild<QDoubleSpinBox *>(QStringLiteral("headerPictureWidth"));
+            auto *height = d->findChild<QDoubleSpinBox *>(QStringLiteral("headerPictureHeight"));
+            QVERIFY(width && height);
+            QCOMPARE(width->value(), 60.0);
+            QCOMPARE(height->value(), 30.0);
+            width->setValue(30);
+            QCOMPARE(height->value(), 15.0);
+        });
+        QTest::keyClick(w.zoneEditor(), Qt::Key_Return, Qt::ControlModifier);
+        QCOMPARE(w.session()->undoStack()->count(), steps + 1);
+        const auto &hf = w.session()->pages().sheet(0).headerFooter;
+        QCOMPARE(hf.pictures.size(), 1);
+        QCOMPARE(hf.pictures[0].width, 30.0);
+        QCOMPARE(hf.pictures[0].height, 15.0);
+        // a picture the sheet has: its own step, the proportions let go of
+        QTRY_VERIFY(w.pageLayoutReady());
+        w.pageView()->drawPagesNow();
+        QTest::mouseClick(w.pageView()->viewport(), Qt::LeftButton, Qt::NoModifier, w.pageView()->zoneRect(0, true, 0).center());
+        QVERIFY(w.zoneEditor());
+        const int before = w.session()->undoStack()->count();
+        withDialog([&] { w.act(QStringLiteral("hf.formatPicture"))->trigger(); }, QStringLiteral("headerPictureDialog"), [&](QDialog *d) {
+            auto *keep = d->findChild<QCheckBox *>(QStringLiteral("headerPictureKeep"));
+            QVERIFY(keep);
+            keep->setChecked(false);
+            d->findChild<QDoubleSpinBox *>(QStringLiteral("headerPictureWidth"))->setValue(48);
+            QCOMPARE(d->findChild<QDoubleSpinBox *>(QStringLiteral("headerPictureHeight"))->value(), 15.0);
+        });
+        QCOMPARE(w.session()->undoStack()->count(), before + 1);
+        QCOMPARE(w.session()->pages().sheet(0).headerFooter.pictures[0].width, 48.0);
+        QCOMPARE(w.session()->pages().sheet(0).headerFooter.pictures[0].height, 15.0);
+        QTest::keyClick(w.zoneEditor(), Qt::Key_Escape);
+        // saved and opened again
+        QSignalSpy saved(&w, &CrunchWindow::saved);
+        QVERIFY(w.save());
+        QVERIFY2(savedOk(saved), qPrintable(e.win.told.join(QLatin1Char('|'))));
+        QFile f(e.path);
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        bytes = f.readAll();
+    }
+    EditWindow again;
+    QVERIFY(again.open(bytes));
+    const auto &pics = again.win.w.session()->pages().sheet(0).headerFooter.pictures;
+    QCOMPARE(pics.size(), 1);
+    QVERIFY2(std::abs(pics[0].width - 48.0) < 0.6 && std::abs(pics[0].height - 15.0) < 0.6, qPrintable(QStringLiteral("%1 by %2").arg(pics[0].width).arg(pics[0].height)));
+}
+
+
 // The view of the pages is saved, with the zoom of the pages, and the file opens in it again.
 void CrunchPrintTests::thePageLayoutViewIsSavedAndComesBack()
 {

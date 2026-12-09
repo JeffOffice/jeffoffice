@@ -634,7 +634,8 @@
             {"large": "hf.filePath", "keytip": "Z"},
             {"large": "hf.fileName", "keytip": "F"},
             {"large": "hf.sheetName", "keytip": "A"},
-            {"large": "hf.picture", "keytip": "G"}
+            {"large": "hf.picture", "keytip": "G"},
+            {"large": "hf.formatPicture", "keytip": "FP"}
           ]
         },
         {

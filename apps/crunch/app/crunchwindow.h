@@ -1640,6 +1640,7 @@ private:
     void endZoneEdit(bool keep);
     void insertHeaderCode(const QString &code);
     void insertHeaderPicture();
+    void formatHeaderPicture();
     void updateHeaderFooterActions();
     double viewZoom() const;
     void setViewZoom(double zoom);
