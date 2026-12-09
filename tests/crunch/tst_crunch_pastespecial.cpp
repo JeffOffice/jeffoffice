@@ -314,7 +314,7 @@ private Q_SLOTS:
         EditWindow e;
         QVERIFY(e.open(sheetOf({"A1=h", "A2=5", "A3=20", "A4=7", "A5=30", "A6=1", "J7=x", "J8=y", "J9=z"})));
         crunch::EditSession *s = e.win.w.session();
-        QVERIFY(s->setValidations(0, {wholeNumber(QStringLiteral("J7:J9"), QStringLiteral("1"), QStringLiteral("10")), wholeNumber(QStringLiteral("A1:A6"), QStringLiteral("0"), QStringLiteral("99"), QStringLiteral("Up to 99"))}, QStringLiteral("rules")).ok);
+        QVERIFY(s->setValidations(0, {wholeNumber(QStringLiteral("J7:J9"), QStringLiteral("1"), QStringLiteral("10")), wholeNumber(QStringLiteral("A2:A4"), QStringLiteral("0"), QStringLiteral("99"), QStringLiteral("Up to 99"))}, QStringLiteral("rules")).ok);
         AutoFilter f;
         f.ref = rangeOf(QStringLiteral("A1:A6"));
         FilterColumn c;
@@ -333,12 +333,12 @@ private Q_SLOTS:
         QCOMPARE(s->undoStack()->index(), before + 1);
         for (const char *ref : {"L3", "L5", "L7"}) QVERIFY2(ruleAt(e, QString::fromLatin1(ref)), ref);
         for (const char *ref : {"L2", "L4", "L6", "L8"}) QVERIFY2(!ruleAt(e, QString::fromLatin1(ref)), ref);
-        // A1:A6 copied leaves the rows 2, 4, and 6 out: the rule is on the three rows that show
+        // A1:A6 copied leaves the rows 2, 4, and 6 out: the rule over A2:A4 is on the one of them that shows (A3), the second place of the block
         const crunch::ClipData list = s->copyCells(0, rangeOf(QStringLiteral("A1:A6")), false);
         QVERIFY(s->paste(0, rangeOf(QStringLiteral("N10")), list, o).ok);   // (N10 is not filtered)
-        for (const char *ref : {"N10", "N11", "N12"}) QVERIFY2(ruleAt(e, QString::fromLatin1(ref)), ref);
-        QVERIFY(!ruleAt(e, QStringLiteral("N13")));
-        QCOMPARE(ruleAt(e, QStringLiteral("N12"))->error, QStringLiteral("Up to 99"));
+        QVERIFY(!ruleAt(e, QStringLiteral("N10")) && !ruleAt(e, QStringLiteral("N12")) && !ruleAt(e, QStringLiteral("N13")));
+        QVERIFY(ruleAt(e, QStringLiteral("N11")));
+        QCOMPARE(ruleAt(e, QStringLiteral("N11"))->error, QStringLiteral("Up to 99"));
     }
 
     // Rules that cannot be followed to where a paste turns the cells are left out, and the paste says so; the ones that need no following are turned with the cells.
