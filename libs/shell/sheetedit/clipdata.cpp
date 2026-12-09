@@ -8,6 +8,9 @@
 #include <QDataStream>
 #include <QRegularExpression>
 
+#include <cmath>
+#include <optional>
+
 namespace jp::crunch {
 
 using jp::office::sheet::Calculation;
@@ -65,6 +68,240 @@ bool readValue(QDataStream &s, Value *out)
     return s.status() == QDataStream::Ok;
 }
 
+
+constexpr quint32 kLooksTag = 0x4C4F4F4B;   // "LOOK": what follows the rules when the copy holds looks (a row count of a block is never this large, so a reader can tell it from one)
+
+using jp::office::sheet::BorderSide;
+using jp::office::sheet::BorderStyle;
+using jp::office::sheet::ColorSpec;
+using jp::office::sheet::FillSpec;
+using jp::office::sheet::FormatChange;
+using jp::office::sheet::GradientStop;
+
+template <class T, class Put> void putOptional(QDataStream &s, const std::optional<T> &o, Put put)
+{
+    s << quint8(o.has_value() ? 1 : 0);
+    if (o) put(s, *o);
+}
+
+void putColor(QDataStream &s, const ColorSpec &c) { s << quint8(c.kind) << c.rgb << c.index << c.tint; }
+
+void putFill(QDataStream &s, const FillSpec &f)
+{
+    s << quint8(f.pattern) << f.gradient << f.path << f.degree << f.left << f.right << f.top << f.bottom;
+    putColor(s, f.fg);
+    putColor(s, f.bg);
+    s << quint32(f.stops.size());
+    for (const GradientStop &g : f.stops) {
+        s << g.position;
+        putColor(s, g.color);
+    }
+}
+
+void putSide(QDataStream &s, const BorderSide &b)
+{
+    s << quint8(b.style);
+    putColor(s, b.color);
+}
+
+void putLook(QDataStream &s, const FormatChange &l)
+{
+    auto str = [](QDataStream &o, const QString &v) { o << v; };
+    auto flag = [](QDataStream &o, bool v) { o << v; };
+    auto byte = [](QDataStream &o, auto v) { o << quint8(v); };
+    auto integer = [](QDataStream &o, int v) { o << qint32(v); };
+    putOptional(s, l.fontName, str);
+    putOptional(s, l.fontSize, [](QDataStream &o, double v) { o << v; });
+    putOptional(s, l.bold, flag);
+    putOptional(s, l.italic, flag);
+    putOptional(s, l.strike, flag);
+    putOptional(s, l.underline, byte);
+    putOptional(s, l.vertAlign, byte);
+    putOptional(s, l.fontColor, putColor);
+    putOptional(s, l.fontFamily, integer);
+    putOptional(s, l.fontScheme, str);
+    putOptional(s, l.fill, putFill);
+    putOptional(s, l.left, putSide);
+    putOptional(s, l.right, putSide);
+    putOptional(s, l.top, putSide);
+    putOptional(s, l.bottom, putSide);
+    putOptional(s, l.diagonal, putSide);
+    putOptional(s, l.diagonalUp, flag);
+    putOptional(s, l.diagonalDown, flag);
+    putOptional(s, l.numberFormat, str);
+    putOptional(s, l.horizontal, byte);
+    putOptional(s, l.vertical, byte);
+    putOptional(s, l.wrap, flag);
+    putOptional(s, l.shrink, flag);
+    putOptional(s, l.indent, integer);
+    putOptional(s, l.rotation, integer);
+    putOptional(s, l.readingOrder, integer);
+    putOptional(s, l.locked, flag);
+    putOptional(s, l.formulaHidden, flag);
+    putOptional(s, l.language, str);
+    putOptional(s, l.noProof, flag);
+}
+
+// What a look written by putLook has at least: the byte that says whether each of its fields is there.
+constexpr qint64 kLeastLookBytes = 30;
+
+bool getOptional(QDataStream &s, bool *has)
+{
+    quint8 b = 0;
+    s >> b;
+    *has = b == 1;
+    return s.status() == QDataStream::Ok && b <= 1;
+}
+
+bool getText(QDataStream &s, QString *out)
+{
+    s >> *out;
+    return s.status() == QDataStream::Ok && out->size() <= kMaxClipLookText;
+}
+
+bool getColor(QDataStream &s, ColorSpec *c)
+{
+    quint8 kind = 0;
+    s >> kind >> c->rgb >> c->index >> c->tint;
+    if (s.status() != QDataStream::Ok || kind > quint8(ColorSpec::Kind::Auto) || c->rgb > 0xFFFFFF || !(c->tint >= -1 && c->tint <= 1)) return false;
+    if (c->index < 0 || c->index > 1000) return false;
+    c->kind = ColorSpec::Kind(kind);
+    return true;
+}
+
+bool getFill(QDataStream &s, FillSpec *f)
+{
+    quint8 pattern = 0;
+    quint32 stops = 0;
+    s >> pattern >> f->gradient >> f->path >> f->degree >> f->left >> f->right >> f->top >> f->bottom;
+    if (s.status() != QDataStream::Ok || pattern > quint8(jp::office::sheet::PatternKind::Gray0625)) return false;
+    f->pattern = jp::office::sheet::PatternKind(pattern);
+    for (const double d : {f->degree, f->left, f->right, f->top, f->bottom})
+        if (!std::isfinite(d)) return false;
+    if (!getColor(s, &f->fg) || !getColor(s, &f->bg)) return false;
+    s >> stops;
+    if (s.status() != QDataStream::Ok || stops > quint32(jp::office::sheet::kMaxGradientStops) || qint64(stops) * 22 > s.device()->size() - s.device()->pos()) return false;
+    for (quint32 i = 0; i < stops; ++i) {
+        GradientStop g;
+        s >> g.position;
+        if (s.status() != QDataStream::Ok || !std::isfinite(g.position) || !getColor(s, &g.color)) return false;
+        f->stops.push_back(g);
+    }
+    return true;
+}
+
+bool getSide(QDataStream &s, BorderSide *b)
+{
+    quint8 style = 0;
+    s >> style;
+    if (s.status() != QDataStream::Ok || style > quint8(BorderStyle::SlantDashDot)) return false;
+    b->style = BorderStyle(style);
+    return getColor(s, &b->color);
+}
+
+bool getLook(QDataStream &s, FormatChange *l)
+{
+    bool has = false;
+    auto text = [&](std::optional<QString> *o) {
+        if (!getOptional(s, &has)) return false;
+        if (has) {
+            QString v;
+            if (!getText(s, &v)) return false;
+            *o = v;
+        }
+        return true;
+    };
+    auto flag = [&](std::optional<bool> *o) {
+        if (!getOptional(s, &has)) return false;
+        if (has) {
+            bool v = false;
+            s >> v;
+            if (s.status() != QDataStream::Ok) return false;
+            *o = v;
+        }
+        return true;
+    };
+    // a number held in a byte, no more than `most`
+    auto byte = [&](auto *o, quint8 most) {
+        if (!getOptional(s, &has)) return false;
+        if (has) {
+            quint8 v = 0;
+            s >> v;
+            if (s.status() != QDataStream::Ok || v > most) return false;
+            using T = typename std::remove_reference_t<decltype(*o)>::value_type;
+            *o = T(v);
+        }
+        return true;
+    };
+    auto integer = [&](std::optional<qint32> *o, qint32 low, qint32 high) {
+        if (!getOptional(s, &has)) return false;
+        if (has) {
+            qint32 v = 0;
+            s >> v;
+            if (s.status() != QDataStream::Ok || v < low || v > high) return false;
+            *o = v;
+        }
+        return true;
+    };
+    auto integerOf = [&](std::optional<int> *o, int low, int high) {
+        std::optional<qint32> v;
+        if (!integer(&v, low, high)) return false;
+        if (v) *o = int(*v);
+        return true;
+    };
+    auto side = [&](std::optional<BorderSide> *o) {
+        if (!getOptional(s, &has)) return false;
+        if (has) {
+            BorderSide b;
+            if (!getSide(s, &b)) return false;
+            *o = b;
+        }
+        return true;
+    };
+    if (!text(&l->fontName)) return false;
+    if (!getOptional(s, &has)) return false;
+    if (has) {
+        double v = 0;
+        s >> v;
+        if (s.status() != QDataStream::Ok || !(v >= 1 && v <= 409.5)) return false;
+        l->fontSize = v;
+    }
+    if (!flag(&l->bold) || !flag(&l->italic) || !flag(&l->strike)) return false;
+    if (!byte(&l->underline, quint8(jp::office::sheet::Underline::DoubleAccounting)) || !byte(&l->vertAlign, 2)) return false;
+    if (!getOptional(s, &has)) return false;
+    if (has) {
+        ColorSpec c;
+        if (!getColor(s, &c)) return false;
+        l->fontColor = c;
+    }
+    std::optional<qint32> family;
+    if (!integer(&family, -1, 255)) return false;
+    l->fontFamily = family;
+    if (!text(&l->fontScheme)) return false;
+    if (!getOptional(s, &has)) return false;
+    if (has) {
+        FillSpec f;
+        if (!getFill(s, &f)) return false;
+        l->fill = f;
+    }
+    if (!side(&l->left) || !side(&l->right) || !side(&l->top) || !side(&l->bottom) || !side(&l->diagonal)) return false;
+    if (!flag(&l->diagonalUp) || !flag(&l->diagonalDown) || !text(&l->numberFormat)) return false;
+    if (!byte(&l->horizontal, quint8(jp::office::sheet::HAlign::Distributed)) || !byte(&l->vertical, quint8(jp::office::sheet::VAlign::Distributed))) return false;
+    if (!flag(&l->wrap) || !flag(&l->shrink) || !integerOf(&l->indent, 0, 255) || !integerOf(&l->rotation, 0, 255) || !integerOf(&l->readingOrder, 0, 2)) return false;
+    return flag(&l->locked) && flag(&l->formulaHidden) && text(&l->language) && flag(&l->noProof);
+}
+
+bool sameLook(const FormatChange &a, const FormatChange &b)
+{
+    QByteArray x, y;
+    QDataStream sx(&x, QIODevice::WriteOnly), sy(&y, QIODevice::WriteOnly);
+    sx.setVersion(QDataStream::Qt_6_0);
+    sy.setVersion(QDataStream::Qt_6_0);
+    putLook(sx, a);
+    putLook(sy, b);
+    return x == y;
+}
+
 } // namespace
 
 QByteArray ClipData::toBytes() const
@@ -105,6 +342,17 @@ QByteArray ClipData::toBytes() const
     }
     // (after the rules, and only when they reach past the cells: a copy whose rules lie in its cells is the bytes it always was)
     if (rulesRows() != rows || rulesCols() != cols) s << rulesRows() << rulesCols();
+    // (after all of it, and only when a cell has a look: a copy of cells without looks is the bytes it always was)
+    if (!looks.empty() || looksLeftOut) {
+        s << kLooksTag << looksLeftOut << themeKey << quint32(looks.size());
+        for (size_t i = 0; i < looks.size(); ++i) {
+            putLook(s, looks[i]);
+            const bool resolved = i < resolvedLooks.size() && !sameLook(looks[i], resolvedLooks[i]);
+            s << resolved;
+            if (resolved) putLook(s, resolvedLooks[i]);
+        }
+        for (const ClipCell &c : cells) s << qint32(c.look);
+    }
     return bytes;
 }
 
@@ -228,15 +476,54 @@ bool ClipData::fromBytes(const QByteArray &bytes, ClipData *out)
             }
             d.rules.push_back(std::move(r));
         }
-        if (!s.atEnd()) {
-            s >> d.ruleRows >> d.ruleCols;
+        quint32 next = 0;
+        bool more = !s.atEnd();
+        if (more) {
+            s >> next;
+            if (s.status() != QDataStream::Ok) return false;
+        }
+        if (more && next != kLooksTag) {
+            d.ruleRows = next;
+            s >> d.ruleCols;
             if (s.status() != QDataStream::Ok || d.ruleRows < d.rows || d.ruleCols < d.cols || d.ruleRows > jp::calc::kGridRows || d.ruleCols > jp::calc::kGridCols
                 || qint64(d.ruleRows) * qint64(d.ruleCols) > kMaxClipRuleCells)
                 return false;
+            more = !s.atEnd();
+            if (more) {
+                s >> next;
+                if (s.status() != QDataStream::Ok || next != kLooksTag) return false;
+            }
         }
         for (const ClipRule &r : d.rules)
             for (const CellRange &p : r.rule.ranges)
                 if (p.row2 >= d.rulesRows() || p.col2 >= d.rulesCols()) return false;
+        if (more && next == kLooksTag) {
+            quint32 looks = 0;
+            s >> d.looksLeftOut >> d.themeKey >> looks;
+            if (s.status() != QDataStream::Ok || d.themeKey.size() > 4 * kMaxClipLookText || looks > quint32(kMaxClipLooks) || qint64(looks) * (kLeastLookBytes + 1) > bytes.size() - s.device()->pos())
+                return false;
+            for (quint32 i = 0; i < looks; ++i) {
+                FormatChange look, resolved;
+                bool hasResolved = false;
+                if (!getLook(s, &look)) return false;
+                s >> hasResolved;
+                if (s.status() != QDataStream::Ok) return false;
+                if (hasResolved) {
+                    if (!getLook(s, &resolved)) return false;
+                } else {
+                    resolved = look;
+                }
+                d.looks.push_back(std::move(look));
+                d.resolvedLooks.push_back(std::move(resolved));
+            }
+            if (qint64(d.cells.size()) * 4 > bytes.size() - s.device()->pos()) return false;
+            for (ClipCell &c : d.cells) {
+                qint32 at = -1;
+                s >> at;
+                if (s.status() != QDataStream::Ok || at < -1 || at >= qint32(looks)) return false;
+                c.look = at;
+            }
+        }
     }
     *out = std::move(d);
     return true;

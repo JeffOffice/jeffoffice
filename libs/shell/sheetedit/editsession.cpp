@@ -1575,6 +1575,10 @@ bool EditSession::apply(Step *step, bool forward)
                     ch.after.sharedString = book.addSharedString(ch.after.value.text());
                     ch.textToShare = false;
                 }
+                if (ch.look) {
+                    ch.after.style = book.formatWith(ch.after.style, *ch.look);
+                    ch.look.reset();
+                }
                 if (!ch.formatCode.isEmpty()) {
                     ch.after.style = book.formatWithNumberFormat(ch.after.style, book.numberFormatId(ch.formatCode));
                     ch.formatCode.clear();

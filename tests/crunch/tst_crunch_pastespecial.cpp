@@ -14,6 +14,7 @@
 #include "savedok.h"
 #include "sheet/refshift.h"
 #include "sheetedit/clipdata.h"
+#include "sheetedit/formatfind.h"
 
 #include <QAction>
 #include <QDialog>
@@ -58,6 +59,39 @@ const Validation *ruleAt(EditWindow &e, const QString &ref, int sheet = 0)
     parseCellRef(ref, &r, &c);
     return e.win.w.session()->calculation()->validationAt(sheet, r, c);
 }
+
+// The look a cell has in its workbook, whole.
+FormatChange lookAt(EditWindow &e, const QString &ref)
+{
+    quint32 r = 0, c = 0;
+    parseCellRef(ref, &r, &c);
+    return crunch::fullFormatChange(e.win.w.loaded()->book->styles(), e.win.w.session()->calculation()->content(0, r, c).style);
+}
+
+// A look with something of everything a paste between workbooks is to carry.
+FormatChange busyLook()
+{
+    FormatChange f;
+    f.fontName = QStringLiteral("Arial");
+    f.fontSize = 14.0;
+    f.bold = true;
+    f.italic = true;
+    f.fontColor = ColorSpec::fromRgb(0xC00000);
+    FillSpec fill;
+    fill.pattern = PatternKind::Solid;
+    fill.fg = ColorSpec::fromRgb(0xFFFF00);
+    f.fill = fill;
+    BorderSide side;
+    side.style = BorderStyle::Thin;
+    side.color = ColorSpec::fromRgb(0x0000FF);
+    f.left = f.right = f.top = f.bottom = side;
+    f.horizontal = HAlign::Center;
+    f.wrap = true;
+    f.numberFormat = QStringLiteral("0.00");
+    return f;
+}
+
+void setTheme(EditWindow &e, int place, quint32 rgb) { const_cast<Styles &>(e.win.w.loaded()->book->styles()).theme[place] = rgb; }
 
 }   // namespace
 
@@ -927,6 +961,212 @@ private Q_SLOTS:
         e.select(QStringLiteral("C1"));
         QVERIFY(QTest::qWaitForWindowExposed(&e.win.w));
         QVERIFY(e.view()->viewport()->grab().save(shotDir + QStringLiteral("/pasted-cell-drop-down.png")));
+    }
+
+    // A paste in another workbook brings how the cells look: number format, font, fill, borders, and alignment.
+    void aPasteInAnotherWorkbookKeepsHowTheCellsLook()
+    {
+        EditWindow a, b;
+        QVERIFY(a.open(sheetOf({"A1=2", "B1=3"})));
+        QVERIFY(b.open(sheetOf({"A1=x"})));
+        QVERIFY(a.win.w.session()->formatCells(0, rangeOf(QStringLiteral("A1:B1")), busyLook(), QStringLiteral("look")).ok);
+        QVERIFY(a.settle());
+        copyRange(a, QStringLiteral("A1:B1"));
+        b.win.w.show();
+        const int before = b.win.w.session()->undoStack()->index();
+        paste(b, QStringLiteral("D5"));
+        QCOMPARE(b.win.w.session()->undoStack()->index(), before + 1);
+        QCOMPARE(shown(b, QStringLiteral("D5:E5")), QStringLiteral("2.00|3.00"));
+        for (const char *ref : {"D5", "E5"}) {
+            const FormatChange l = lookAt(b, QString::fromLatin1(ref));
+            QCOMPARE(*l.fontName, QStringLiteral("Arial"));
+            QCOMPARE(*l.fontSize, 14.0);
+            QVERIFY(*l.bold && *l.italic);
+            QCOMPARE(l.fontColor->rgb, 0xC00000u);
+            QCOMPARE(l.fill->fg.rgb, 0xFFFF00u);
+            QCOMPARE(l.left->style, BorderStyle::Thin);
+            QCOMPARE(l.bottom->color.rgb, 0x0000FFu);
+            QCOMPARE(*l.horizontal, HAlign::Center);
+            QVERIFY(*l.wrap);
+            QCOMPARE(*l.numberFormat, QStringLiteral("0.00"));
+        }
+        // one step of Undo takes the cells and their look back
+        pressUndo(b.view());
+        QVERIFY(b.settle());
+        QCOMPARE(shown(b, QStringLiteral("D5:E5")), QStringLiteral("|"));
+        QVERIFY(!lookAt(b, QStringLiteral("D5")).bold.value_or(false));
+        pressRedo(b.view());
+        QVERIFY(b.settle());
+        QVERIFY(*lookAt(b, QStringLiteral("E5")).bold);
+        // the workbook the cells came from is as it was
+        QCOMPARE(lookAt(a, QStringLiteral("A1")).fill->fg.rgb, 0xFFFF00u);
+    }
+
+    // Colors that name the theme arrive as the colors they showed when the two workbooks have different themes, and stay theme colors when the themes are the same.
+    void aThemeColorArrivesAsTheColorItShowed()
+    {
+        EditWindow a, b, c;
+        QVERIFY(a.open(sheetOf({"A1=1"})));
+        QVERIFY(b.open(sheetOf({"A1=x"})));
+        QVERIFY(c.open(sheetOf({"A1=x"})));
+        setTheme(a, 4, 0xFF0000);
+        FormatChange f;
+        FillSpec fill;
+        fill.pattern = PatternKind::Solid;
+        ColorSpec accent;
+        accent.kind = ColorSpec::Kind::Theme;
+        accent.index = 4;
+        fill.fg = accent;
+        f.fill = fill;
+        f.fontColor = accent;
+        QVERIFY(a.win.w.session()->formatCells(0, rangeOf(QStringLiteral("A1")), f, QStringLiteral("look")).ok);
+        QVERIFY(a.settle());
+        setTheme(b, 4, 0x00AA00);   // (another theme)
+        copyRange(a, QStringLiteral("A1"));
+        b.win.w.show();
+        paste(b, QStringLiteral("C3"));
+        FormatChange l = lookAt(b, QStringLiteral("C3"));
+        QCOMPARE(l.fill->fg.kind, ColorSpec::Kind::Rgb);
+        QCOMPARE(l.fill->fg.rgb, 0xFF0000u);
+        QCOMPARE(l.fontColor->kind, ColorSpec::Kind::Rgb);
+        QCOMPARE(l.fontColor->rgb, 0xFF0000u);
+        // the same theme: the color still names it
+        setTheme(c, 4, 0xFF0000);
+        c.win.w.show();
+        paste(c, QStringLiteral("C3"));
+        l = lookAt(c, QStringLiteral("C3"));
+        QCOMPARE(l.fill->fg.kind, ColorSpec::Kind::Theme);
+        QCOMPARE(l.fill->fg.index, 4);
+    }
+
+    // The look is written after everything else, and only when a cell has one: the bytes of cells with no look are what they were, the rest of a copy with looks is unchanged, and bytes
+    // written before looks were (which end where the rules do) still paste.
+    void aCopyWritesItsLooksAfterEverythingElseAndOnlyWhenThereAreSome()
+    {
+        EditWindow a, b;
+        QVERIFY(a.open(sheetOf({"A1=2", "B1=3"})));
+        QVERIFY(b.open(sheetOf({"A1=x"})));
+        crunch::ClipData plain = a.win.w.session()->copyCells(0, rangeOf(QStringLiteral("A1:B1")), false);
+        QVERIFY(plain.looks.empty());
+        QVERIFY(!plain.toBytes().contains("LOOK"));
+        QVERIFY(a.win.w.session()->formatCells(0, rangeOf(QStringLiteral("A1")), busyLook(), QStringLiteral("look")).ok);
+        QVERIFY(a.settle());
+        crunch::ClipData styled = a.win.w.session()->copyCells(0, rangeOf(QStringLiteral("A1:B1")), false);
+        QCOMPARE(int(styled.looks.size()), 1);
+        QCOMPARE(styled.cells[0].look, 0);
+        QCOMPARE(styled.cells[1].look, -1);
+        const QByteArray bytes = styled.toBytes();
+        const int at = bytes.indexOf("LOOK");
+        QVERIFY(at > 0);
+        crunch::ClipData bare = styled;
+        bare.looks.clear();
+        bare.resolvedLooks.clear();
+        bare.themeKey.clear();
+        for (crunch::ClipCell &c : bare.cells) c.look = -1;
+        QCOMPARE(bytes.left(at), bare.toBytes());
+        crunch::ClipData old;
+        QVERIFY(crunch::ClipData::fromBytes(bytes.left(at), &old));   // (bytes as they were written before: no looks)
+        QVERIFY(old.looks.empty());
+        QCOMPARE(int(old.cells.size()), 2);
+        crunch::ClipData back;
+        QVERIFY(crunch::ClipData::fromBytes(bytes, &back));
+        QCOMPARE(int(back.looks.size()), 1);
+        QCOMPARE(back.cells[0].look, 0);
+        QCOMPARE(*back.looks[0].fontName, QStringLiteral("Arial"));
+        QCOMPARE(back.themeKey, styled.themeKey);
+        // old bytes on the clipboard paste as they always did: the values and number formats, no look
+        auto *mime = new QMimeData;
+        mime->setData(QString::fromLatin1(crunch::kClipMime), bytes.left(at));
+        mime->setText(QStringLiteral("2\t3"));
+        QApplication::clipboard()->setMimeData(mime);
+        b.win.w.show();
+        paste(b, QStringLiteral("D5"));
+        QCOMPARE(b.valueAt(QStringLiteral("D5")), QStringLiteral("n:2"));
+        QVERIFY(!lookAt(b, QStringLiteral("D5")).bold.value_or(false));
+    }
+
+    // What the bytes say about looks is not believed: cut short anywhere, a count past the limit, a look that is not there, a color that is not one, or a size that is not a size: no look, nothing
+    // made past the limit, no crash.
+    void aClipboardWithBadLooksIsRefused()
+    {
+        EditWindow a;
+        QVERIFY(a.open(sheetOf({"A1=2", "B1=3"})));
+        QVERIFY(a.win.w.session()->formatCells(0, rangeOf(QStringLiteral("A1")), busyLook(), QStringLiteral("look")).ok);
+        QVERIFY(a.settle());
+        const crunch::ClipData styled = a.win.w.session()->copyCells(0, rangeOf(QStringLiteral("A1:B1")), false);
+        const QByteArray bytes = styled.toBytes();
+        const int at = bytes.indexOf("LOOK");
+        QVERIFY(at > 0);
+        crunch::ClipData out;
+        // (cut anywhere in the looks: never ok with the look half read)
+        for (int n = at + 1; n < bytes.size(); ++n) {
+            crunch::ClipData cut;
+            if (crunch::ClipData::fromBytes(bytes.left(n), &cut)) QVERIFY2(false, qPrintable(QStringLiteral("cut at %1 of %2 was taken").arg(n).arg(bytes.size())));
+        }
+        QVERIFY(crunch::ClipData::fromBytes(bytes, &out));
+        // a look index past the looks there are
+        crunch::ClipData bad = styled;
+        bad.cells[0].look = 5;
+        QVERIFY(!crunch::ClipData::fromBytes(bad.toBytes(), &out));
+        // more looks than a copy holds
+        bad = styled;
+        for (int i = 0; i < crunch::kMaxClipLooks; ++i) {
+            bad.looks.push_back(styled.looks[0]);
+            bad.resolvedLooks.push_back(styled.looks[0]);
+        }
+        QCOMPARE(int(bad.looks.size()), crunch::kMaxClipLooks + 1);
+        QVERIFY(!crunch::ClipData::fromBytes(bad.toBytes(), &out));
+        bad.looks.pop_back();
+        bad.resolvedLooks.pop_back();
+        QVERIFY(crunch::ClipData::fromBytes(bad.toBytes(), &out));
+        QCOMPARE(int(out.looks.size()), crunch::kMaxClipLooks);
+        // a color that is no color, a size that is not a size, a name that is far too long, a gradient with more stops than there can be
+        auto refused = [&](const std::function<void(FormatChange *)> &spoil, const char *what) {
+            crunch::ClipData d = styled;
+            spoil(&d.looks[0]);
+            d.resolvedLooks[0] = d.looks[0];
+            crunch::ClipData o;
+            QVERIFY2(!crunch::ClipData::fromBytes(d.toBytes(), &o), what);
+        };
+        refused([](FormatChange *f) { f->fontColor->tint = 5; }, "tint");
+        refused([](FormatChange *f) { f->fontColor->rgb = 0x1FFFFFF; }, "rgb");
+        refused([](FormatChange *f) { f->fontSize = 100000; }, "size");
+        refused([](FormatChange *f) { f->fontSize = std::nan(""); }, "nan size");
+        refused([](FormatChange *f) { f->fontName = QString(crunch::kMaxClipLookText + 1, QLatin1Char('x')); }, "name");
+        refused([](FormatChange *f) { f->left->style = BorderStyle(200); }, "border");
+        refused([](FormatChange *f) {
+            for (int i = 0; i <= jp::office::sheet::kMaxGradientStops; ++i) f->fill->stops.push_back(jp::office::sheet::GradientStop());
+        }, "stops");
+    }
+
+    // A copy of cells with more looks than a copy holds keeps the first kMaxClipLooks, and the paste says that some cells came without theirs.
+    void moreLooksThanACopyHoldsAreLeftOutAndToldAbout()
+    {
+        EditWindow a, b;
+        const int count = crunch::kMaxClipLooks + 20;
+        QStringList cells;
+        for (int i = 1; i <= count; ++i) cells << QStringLiteral("A%1=1").arg(i);
+        QVERIFY(a.open(sheetOf(cells)));
+        QVERIFY(b.open(sheetOf({"A1=x"})));
+        for (int i = 0; i < count; ++i) {
+            FormatChange f;
+            FillSpec fill;
+            fill.pattern = PatternKind::Solid;
+            fill.fg = ColorSpec::fromRgb(0x100000u + quint32(i));
+            f.fill = fill;
+            QVERIFY(a.win.w.session()->formatCells(0, rangeOf(QStringLiteral("A%1").arg(i + 1)), f, QStringLiteral("look")).ok);
+        }
+        QVERIFY(a.settle());
+        const crunch::ClipData clip = a.win.w.session()->copyCells(0, rangeOf(QStringLiteral("A1:A%1").arg(count)), false);
+        QCOMPARE(int(clip.looks.size()), crunch::kMaxClipLooks);
+        QVERIFY(clip.looksLeftOut);
+        copyRange(a, QStringLiteral("A1:A%1").arg(count));
+        b.win.w.show();
+        paste(b, QStringLiteral("C1"));
+        QCOMPARE(lookAt(b, QStringLiteral("C1")).fill->fg.rgb, 0x100000u);
+        QVERIFY(!lookAt(b, QStringLiteral("C%1").arg(count)).fill || lookAt(b, QStringLiteral("C%1").arg(count)).fill->pattern == PatternKind::None);
+        QTRY_VERIFY(!b.win.told.isEmpty());
+        QVERIFY2(b.win.told.join(QLatin1Char('\n')).contains(QLatin1String("more looks")), qPrintable(b.win.told.join(QLatin1Char('\n'))));
     }
 };
 

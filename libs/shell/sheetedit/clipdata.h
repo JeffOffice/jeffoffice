@@ -5,6 +5,7 @@
 
 #include "sheet/calculation.h"
 #include "sheet/csvimport.h"
+#include "sheet/styles.h"
 
 #include <QByteArray>
 #include <QString>
@@ -25,7 +26,13 @@ struct ClipCell {
     jp::office::sheet::Calculation::CellContent content; // formulas as written for the cell they were copied from
     QString formatCode;                                  // the number format's code ("General" for none): a workbook that does not have the formats takes this
     jp::calc::Value shown;                               // what the cell showed when it was copied: a formula's result
+    qint32 look = -1;                                    // its place in ClipData::looks (-1: the cell had no look of its own)
 };
+
+// The looks of the cells of a copy (fonts, fills, borders, alignment, number format), each as a change that makes that look in any workbook: they do not depend on the workbook the cells
+// came from. A workbook has a few dozen distinct looks and a big one a few hundred; past kMaxClipLooks the cells that have another look are copied without it and the paste says so.
+constexpr int kMaxClipLooks = 1000;
+constexpr qint32 kMaxClipLookText = 512;   // the most characters of a name, code, or tag in a look
 
 // A rule for what may be entered that covers cells of the copy: the rule with its ranges as places in the block (from its first cell), and the cell the rule's formulas were written for
 // (the first cell of its first range on the sheet it was copied from; the formulas are relative to it).
@@ -74,6 +81,12 @@ struct ClipData {
     std::vector<double> columnWidths;                    // the width of each column of the block, in the sheet's units; below 0 for the sheet's usual
     // A copy leaves out the rows that are hidden: the row of the block at `dRow` was this many rows below the first of `source` (empty: every row is there).
     std::vector<quint32> rowOffsets;
+    // Each look the cells have (as the workbook has it: a color that names its theme stays so) and the same with every color as it showed in the workbook it came from (and the font by its
+    // name): a paste in a workbook with the same theme, or one that is to follow its own, takes the first; any other keeps what the cells showed. `themeKey` is that workbook's theme.
+    // Written after everything else, and only when a cell has a look.
+    std::vector<jp::office::sheet::FormatChange> looks, resolvedLooks;
+    QString themeKey;
+    bool looksLeftOut = false;                           // some cell had a look that the copy does not hold (there were more looks than kMaxClipLooks)
     std::vector<ClipRule> rules;                         // the rules for what may be entered that cover the block (Paste Special > Validation)
     bool rulesLeftOut = false;                           // there were more than a copy holds
     // The block the rules are placed in: the cells and every cell a rule covers. Rules on empty cells past the last cell the sheet has are copied too, so this can be larger than `rows` and

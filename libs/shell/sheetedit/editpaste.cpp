@@ -1,6 +1,7 @@
 // Copy, paste, and cut and paste: the cells of a range as the clipboard holds them, and the one step a paste is. See EditSession::paste.
 #include "sheetedit/editcomments.h"
 #include "sheetedit/editsession.h"
+#include "sheetedit/formatfind.h"
 
 #include "sheet/cellref.h"
 #include "sheet/refshift.h"
@@ -135,6 +136,26 @@ ClipData EditSession::copyCells(int sheet, const CellRange &range, bool cut) con
     auto placeOf = [&](quint32 row) { return d.rowOffsets.empty() ? row - range.row1 : quint32(std::lower_bound(d.rowOffsets.begin(), d.rowOffsets.end(), row - range.row1) - d.rowOffsets.begin()); };
     auto isHidden = [&](quint32 row) { return !d.rowOffsets.empty() && std::binary_search(hidden.begin(), hidden.end(), row); };
     const QLocale usual(QLocale::English, QLocale::UnitedStates);
+    const Styles &styles = m_book->book->styles();
+    std::unordered_map<quint32, qint32> lookOf;   // the look of each format of a cell, by its place in this workbook's formats (once for each)
+    auto lookFor = [&](quint32 xf) -> qint32 {
+        const auto found = lookOf.find(xf);
+        if (found != lookOf.end()) return found->second;
+        qint32 at = -1;
+        if (d.looks.size() < size_t(kMaxClipLooks)) {
+            FormatChange look = fullFormatChange(styles, xf);
+            look.namedStyle.reset();   // (the look is carried, not the style it follows: that one is this workbook's)
+            look.numberFormat = styles.formatCode(xf, usual);   // (the date a workbook has by number as the code it means for a person in the United States, which any workbook reads the same)
+            look.diagonalUp = styles.border(styles.format(xf).border).diagonalUp;
+            look.diagonalDown = styles.border(styles.format(xf).border).diagonalDown;
+            d.resolvedLooks.push_back(withColorsResolved(styles, look));
+            d.looks.push_back(std::move(look));
+            at = qint32(d.looks.size() - 1);
+        } else {
+            d.looksLeftOut = true;
+        }
+        return lookOf[xf] = at;
+    };
     s.cells.forEachInRange(range.row1, range.col1, lastRow, lastCol, [&](quint32 row, quint32 col, const Cell &c) {
         if (isHidden(row)) return true;
         ClipCell cc;
@@ -158,11 +179,15 @@ ClipData EditSession::copyCells(int sheet, const CellRange &range, bool cut) con
             cc.content.formula.clear();
             cc.content.value = cc.shown;
         }
-        if (cc.content.style != 0) cc.formatCode = m_book->book->styles().formatCode(cc.content.style, usual);
+        if (cc.content.style != 0) {
+            cc.formatCode = styles.formatCode(cc.content.style, usual);
+            cc.look = lookFor(cc.content.style);
+        }
         cc.content.arrayRange = CellRange();
         d.cells.push_back(std::move(cc));
         return true;
     });
+    if (!d.looks.empty()) d.themeKey = themeKeyOf(styles);
     for (const CellRange &m : s.merges)
         if (m.row1 >= range.row1 && m.row2 <= lastRow && m.col1 >= range.col1 && m.col2 <= lastCol && (d.rowOffsets.empty() || [&] { const auto at = std::lower_bound(hidden.begin(), hidden.end(), m.row1); return at == hidden.end() || *at > m.row2; }())) {
             CellRange r = m;
@@ -311,7 +336,7 @@ EditSession::Outcome EditSession::pasteChanges(int sheet, const CellRange &targe
                     ch.after = ch.before;
                     Outcome problem;
                     if (!make(spot, &ch, &problem)) return problem;
-                    if (sameMeaning(ch.before, ch.after) && ch.formatCode.isEmpty()) continue;
+                    if (sameMeaning(ch.before, ch.after) && ch.formatCode.isEmpty() && !ch.look) continue;
                     if (!ch.before.editable) return refuse(tr("You can't change part of an array or a data table."));
                     if (isLocked(sheet, ch.before.exists ? ch.before.style : implicitStyle(sheet, spot.row, spot.col), spot.row, spot.col)) return refuse(lockedMessage());
                     if (m_book->book->tableHeaderAt(sheet, spot.row, spot.col, nullptr) >= 0)
@@ -383,6 +408,28 @@ EditSession::Outcome EditSession::paste(int sheet, const CellRange &target, cons
     std::unordered_map<quint64, const ClipCell *> at;
     for (const ClipCell &c : clip.cells) at.emplace(placeKey(c.dRow, c.dCol), &c);
     const bool hasShared = !m_book->book->sharedStringsPart().isEmpty();
+    // The looks of the copied cells in this workbook's own terms (a paste from another workbook): colors that name the theme stay so when the two themes are the same or the paste is to follow this
+    // one, and are what they showed otherwise.
+    std::vector<std::shared_ptr<const FormatChange>> lookOf(clip.looks.size());
+    QString lookTold;
+    const bool looksWanted = !same && !clip.looks.empty() && (o.what == What::All || o.what == What::AllExceptBorders || o.what == What::Formats);
+    if (looksWanted) {
+        std::vector<char> used(clip.looks.size(), 0);
+        qint64 usedCount = 0;
+        for (const ClipCell &c : clip.cells)
+            if (c.look >= 0 && size_t(c.look) < used.size() && !used[size_t(c.look)]) {
+                used[size_t(c.look)] = 1;
+                ++usedCount;
+            }
+        if (usedCount > 0 && !m_book->book->styles().formats.isEmpty() && m_book->book->formatRoomFor(usedCount)) {
+            const bool keepAsTheyAre = themeKeyOf(m_book->book->styles()) == clip.themeKey || o.destinationTheme;
+            for (size_t i = 0; i < used.size(); ++i)
+                if (used[i]) lookOf[i] = std::make_shared<const FormatChange>(keepAsTheyAre || i >= clip.resolvedLooks.size() ? clip.looks[i] : clip.resolvedLooks[i]);
+            if (clip.looksLeftOut) lookTold = tr("The copy held more looks (fonts, colors, and borders) than JeffCrunch keeps, so some cells were pasted without their look.");
+        } else if (usedCount > 0) {
+            lookTold = tr("This workbook has no room for more looks (fonts, colors, and borders), so the cells were pasted with the look the cells there had.");
+        }
+    }
     const quint32 blockRows = o.transpose ? clip.cols : clip.rows, blockCols = o.transpose ? clip.rows : clip.cols;
     PasteMaker make = [&](const PasteSpot &spot, CellChange *ch, Outcome *) {
         const quint32 sr = o.transpose ? spot.dCol : spot.dRow, sc = o.transpose ? spot.dRow : spot.dCol;   // the place in the copy
@@ -405,10 +452,20 @@ EditSession::Outcome EditSession::paste(int sheet, const CellRange &target, cons
             } else if (same) {
                 after.style = src ? src->content.style : 0;
             } else if (o.what == What::AllExceptBorders) {
-                if (src && !src->formatCode.isEmpty() && src->formatCode != QLatin1String("General")) ch->formatCode = src->formatCode;
+                const std::shared_ptr<const FormatChange> look = src && src->look >= 0 && size_t(src->look) < lookOf.size() ? lookOf[size_t(src->look)] : nullptr;
+                if (look) {
+                    // (the look of the copy, with the borders the cells have)
+                    after.style = 0;
+                    ch->look = look;
+                    ch->keepBorders = true;
+                } else if (src && !src->formatCode.isEmpty() && src->formatCode != QLatin1String("General")) {
+                    ch->formatCode = src->formatCode;
+                }
             } else {
                 after.style = 0;
-                if (src && !src->formatCode.isEmpty() && src->formatCode != QLatin1String("General")) ch->formatCode = src->formatCode;
+                const std::shared_ptr<const FormatChange> look = src && src->look >= 0 && size_t(src->look) < lookOf.size() ? lookOf[size_t(src->look)] : nullptr;
+                if (look) ch->look = look;
+                else if (src && !src->formatCode.isEmpty() && src->formatCode != QLatin1String("General")) ch->formatCode = src->formatCode;
             }
         };
         auto clearContent = [&] {
@@ -469,7 +526,7 @@ EditSession::Outcome EditSession::paste(int sheet, const CellRange &target, cons
         case What::Formats: setStyleFrom(); break;
         }
         if (after.value.isText() && !after.isFormula) ch->textToShare = hasShared;
-        after.exists = after.isFormula || !after.value.isEmpty() || after.style != 0 || !ch->formatCode.isEmpty();
+        after.exists = after.isFormula || !after.value.isEmpty() || after.style != 0 || !ch->formatCode.isEmpty() || ch->look;
         return true;
     };
     std::vector<CellRange> merges;
@@ -485,8 +542,11 @@ EditSession::Outcome EditSession::paste(int sheet, const CellRange &target, cons
     const bool notes = o.what == What::Comments && (!clip.notes.empty() || threadsToo) && !o.transpose;
     if (!widths && !notes) {
         const bool withThreads = threadsToo && (o.what == What::All || o.what == What::AllExceptBorders);
-        if (!withThreads && !(rulesToo && (!clip.rules.empty() || !validationsOf(sheet).isEmpty())))
-            return pasteChanges(sheet, target, blockRows, blockCols, make, merges, o.what == What::All || o.what == What::AllExceptBorders || o.what == What::Formats, tr("Pasting"));
+        if (!withThreads && !(rulesToo && (!clip.rules.empty() || !validationsOf(sheet).isEmpty()))) {
+            Outcome r = pasteChanges(sheet, target, blockRows, blockCols, make, merges, o.what == What::All || o.what == What::AllExceptBorders || o.what == What::Formats, tr("Pasting"));
+            if (r.ok && !lookTold.isEmpty()) r.problem = r.problem.isEmpty() ? lookTold : r.problem + QLatin1Char(' ') + lookTold;
+            return r;
+        }
         // (everything is pasted, and the threads of comments and the rules for what may be entered with it: one step to undo)
         // (the lock that counts is the one the cells have before the paste: they take the style of the copied cells with it)
         std::unique_ptr<Outcome> lockBefore;
@@ -498,6 +558,7 @@ EditSession::Outcome EditSession::paste(int sheet, const CellRange &target, cons
         m_undo.beginMacro(tr("Pasting"));
         Outcome done = pasteChanges(sheet, target, blockRows, blockCols, make, merges, true, tr("Pasting"));
         if (done.ok && withThreads) done.problem = pasteThreads(sheet, target, clip, blockRows, blockCols);
+        if (done.ok && !lookTold.isEmpty()) done.problem = done.problem.isEmpty() ? lookTold : done.problem + QLatin1Char(' ') + lookTold;
         if (done.ok && rulesToo) {
             QString told;
             const Outcome r = pasteRules(sheet, target, clip, o, o.transpose ? clip.rulesCols() : clip.rulesRows(), o.transpose ? clip.rulesRows() : clip.rulesCols(), &told, lockBefore.get());

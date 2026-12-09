@@ -87,6 +87,9 @@ struct CellChange {
     bool array = false;
     // The format the change gives the cell keeps the borders the cell had (Paste Special > All Except Borders).
     bool keepBorders = false;
+    // A look the cell is given in the workbook (a paste from another workbook), as the format it makes with the cell's own as the base: put when the change is first made, with the number
+    // format after it. Held by the paste, so that every cell of a look shares it.
+    std::shared_ptr<const jp::office::sheet::FormatChange> look;
 };
 
 // A table's column renamed by a step (its header cell is one of the step's cells): the table by its place in the workbook's tables, the column by its place in the table.
@@ -974,6 +977,7 @@ public:
         enum class Operation { None, Add, Subtract, Multiply, Divide } operation = Operation::None;
         bool skipBlanks = false;
         bool transpose = false;
+        bool destinationTheme = false;   // a paste from another workbook: the colors and fonts that name the theme follow this workbook's theme (otherwise the cells keep what they showed there)
         bool useDefault = false; // the window decides `what` when it has read the clipboard (Set Default Paste: by where the cells were copied); not read by the session
         bool fileForm = false;   // pasteText: the texts are in the form a file has them (a point in a number, a formula in its English form), whatever the person's locale
     };
