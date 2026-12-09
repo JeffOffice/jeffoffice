@@ -237,15 +237,13 @@ void WriteTests::aPictureTooBigToDecodeIsShownAsMissingAndItsBytesAreKept()
 
 // A header that repeats one picture 10,000 times: the part is cut at the limit when the file opens, the notes say how many were left out, the document says it left something out, and
 // the saved file has no more than the limit (counts, not time).
-void WriteTests::aHeaderOfTenThousandPicturesOpensWithTheFirstOnesAndSaysSo()
+namespace {
+// A document whose default header holds `inner` (runs), with the picture the runs name as rIdPic.
+QByteArray docxWithHeader(const QByteArray &inner)
 {
     using namespace detail_tst_write;
     const QString rel = QStringLiteral("http://schemas.openxmlformats.org/officeDocument/2006/relationships/");
-    QByteArray header = QByteArray("<w:hdr ") + kNs + " " + kVml + ">";
-    header += "<w:p>";
-    const QByteArray one = "<w:r><w:pict><v:shape id=\"p\" type=\"#_x0000_t75\" style=\"width:10pt;height:5pt\"><v:imagedata r:id=\"rIdPic\"/></v:shape></w:pict></w:r>";
-    for (int i = 0; i < 10000; ++i) header += one;
-    header += "</w:p></w:hdr>";
+    const QByteArray header = QByteArray("<w:hdr ") + kNs + " " + kVml + "><w:p>" + inner + "</w:p></w:hdr>";
     office::PackageWriter w;
     const QByteArray png = colorPng(20, 10);
     w.addPart(QStringLiteral("/word/document.xml"),
@@ -256,9 +254,18 @@ void WriteTests::aHeaderOfTenThousandPicturesOpensWithTheFirstOnesAndSaysSo()
     w.addRelationship(QStringLiteral("/"), rel + QStringLiteral("officeDocument"), QStringLiteral("/word/document.xml"));
     w.addRelationshipWithId(QStringLiteral("/word/document.xml"), QStringLiteral("rIdHdr"), rel + QStringLiteral("header"), QStringLiteral("/word/header1.xml"));
     w.addRelationshipWithId(QStringLiteral("/word/header1.xml"), QStringLiteral("rIdPic"), rel + QStringLiteral("image"), QStringLiteral("/word/media/image1.png"));
+    return w.finish();
+}
+} // namespace
+
+void WriteTests::aHeaderOfTenThousandPicturesOpensWithTheFirstOnesAndSaysSo()
+{
+    const QByteArray one = "<w:r><w:pict><v:shape id=\"p\" type=\"#_x0000_t75\" style=\"width:10pt;height:5pt\"><v:imagedata r:id=\"rIdPic\"/></v:shape></w:pict></w:r>";
+    QByteArray inner;
+    for (int i = 0; i < 10000; ++i) inner += one;
     QString error;
     QStringList notes;
-    std::unique_ptr<WriteDoc> doc = WriteDoc::fromDocx(w.finish(), &error, &notes);
+    std::unique_ptr<WriteDoc> doc = WriteDoc::fromDocx(docxWithHeader(inner), &error, &notes);
     QVERIFY2(doc, qPrintable(error));
     const QTextDocument *story = doc->flow().section(0).header.odd.get();
     QVERIFY(story);
@@ -274,6 +281,26 @@ void WriteTests::aHeaderOfTenThousandPicturesOpensWithTheFirstOnesAndSaysSo()
     for (const QString &name : p.partNames())
         if (name.contains(QLatin1String("/header"))) inHeaders += p.part(name).count("<w:drawing") + p.part(name).count("<w:pict");
     QVERIFY2(inHeaders > 0 && inHeaders <= 200, qPrintable(QString::number(inHeaders)));
+}
+
+// A picture of a header that floats or sits behind the text is written to an .rtf in line with the words, and the notice says so.
+void WriteTests::aFloatingHeaderPictureIsToldWhenAnRtfWritesItInLine()
+{
+    const QByteArray floating = "<w:r><w:drawing><wp:anchor xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\" xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" "
+                                "xmlns:pic=\"http://schemas.openxmlformats.org/drawingml/2006/picture\" distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\" simplePos=\"0\" relativeHeight=\"1\" behindDoc=\"1\" locked=\"0\" "
+                                "layoutInCell=\"1\" allowOverlap=\"1\"><wp:simplePos x=\"0\" y=\"0\"/><wp:positionH relativeFrom=\"page\"><wp:posOffset>900000</wp:posOffset></wp:positionH>"
+                                "<wp:positionV relativeFrom=\"page\"><wp:posOffset>0</wp:posOffset></wp:positionV><wp:extent cx=\"1270000\" cy=\"635000\"/><wp:wrapNone/><wp:docPr id=\"1\" name=\"p\"/>"
+                                "<a:graphic><a:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/picture\"><pic:pic><pic:nvPicPr><pic:cNvPr id=\"0\" name=\"p\"/><pic:cNvPicPr/></pic:nvPicPr>"
+                                "<pic:blipFill><a:blip r:embed=\"rIdPic\"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"1270000\" cy=\"635000\"/></a:xfrm>"
+                                "<a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:anchor></w:drawing></w:r>";
+    QString error;
+    std::unique_ptr<WriteDoc> doc = WriteDoc::fromDocx(docxWithHeader(floating), &error);
+    QVERIFY2(doc, qPrintable(error));
+    QStringList notes;
+    const QByteArray rtf = doc->toRtf(&error, &notes);
+    QVERIFY2(!rtf.isEmpty(), qPrintable(error));
+    QVERIFY2(rtf.contains("\\pngblip"), "the picture is written");
+    QVERIFY2(notes.join(QLatin1Char('|')).contains(QStringLiteral("float or sit behind")), qPrintable(notes.join(QLatin1Char('|'))));
 }
 
 // Pictures that are large and real are shown whole: a 600 dpi letter page photo (5,100 by 6,600, in color) and a 101-megapixel one (a book cover at 300 dpi), opened through the window.
