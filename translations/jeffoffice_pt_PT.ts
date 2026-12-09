@@ -31414,7 +31414,7 @@ Origem: %3</translation>
         <location line="+19"/>
         <location line="+5"/>
         <location line="+12"/>
-        <location line="+50"/>
+        <location line="+51"/>
         <source>Picture</source>
         <translation type="unfinished">Imagem</translation>
     </message>
@@ -32854,7 +32854,7 @@ O ficheiro existente manteve-se inalterado.</translation>
     <message>
         <location line="+9"/>
         <location line="+2"/>
-        <location filename="../apps/crunch/app/crunchwindow_pagelayout.cpp" line="-171"/>
+        <location filename="../apps/crunch/app/crunchwindow_pagelayout.cpp" line="-172"/>
         <source>Page Number</source>
         <translation type="unfinished">Número de Página</translation>
     </message>
@@ -33787,7 +33787,7 @@ O ficheiro existente manteve-se inalterado.</translation>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+8"/>
         <source>Keep the proportions</source>
         <translation type="unfinished">Manter as proporções</translation>
     </message>
@@ -33802,7 +33802,7 @@ O ficheiro existente manteve-se inalterado.</translation>
         <translation>Altura</translation>
     </message>
     <message>
-        <location line="-482"/>
+        <location line="-483"/>
         <location line="+197"/>
         <location line="+125"/>
         <location line="+40"/>
@@ -45701,10 +45701,10 @@ Não é possível ler o ficheiro.</translation>
     </message>
     <message numerus="yes">
         <location line="+15"/>
-        <location filename="../apps/write/app/pageview_pictures.cpp" line="+1313"/>
+        <location filename="../apps/write/app/pageview_pictures.cpp" line="+1366"/>
         <location line="+33"/>
-        <location filename="../apps/write/core/pictureops.cpp" line="+6227"/>
-        <location filename="../apps/write/core/writedoc.cpp" line="+465"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="+6239"/>
+        <location filename="../apps/write/core/writedoc.cpp" line="+512"/>
         <source>%n chart(s) could not keep their workbook, so only the numbers the chart shows are kept.</source>
         <translation type="unfinished">
             <numerusform>%n gráfico não conseguiu manter o seu livro de dados, por isso só são mantidos os números que o gráfico mostra.</numerusform>
@@ -46522,6 +46522,12 @@ Não é possível ler o ficheiro.</translation>
         <location line="+4"/>
         <source>That stroke is too long to be kept, so it was not added. Try shorter strokes.</source>
         <translation type="unfinished">Este traço é demasiado longo para ser mantido, pelo que não foi adicionado. Experimente traços mais curtos.</translation>
+    </message>
+    <message>
+        <location filename="../apps/write/core/writedoc.cpp" line="-3"/>
+        <location line="+24"/>
+        <source>Pictures in a header or footer after the first %1 of each were left out, because a header or footer shows no more than that.</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -68926,7 +68932,7 @@ O seu browser irá abrir o LibreTranslate, um serviço de tradução gratuito e 
         <translation type="unfinished">Selecionar</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writewindow_pictures.cpp" line="+104"/>
+        <location filename="../apps/write/app/writewindow_pictures.cpp" line="+105"/>
         <location filename="../apps/write/app/writewindow_tables.cpp" line="+9"/>
         <source>Fit</source>
         <translation type="unfinished">Ajustar</translation>
@@ -69895,7 +69901,7 @@ Não foi possível aplicar a palavra-passe ao ficheiro.</translation>
     </message>
     <message>
         <location line="+3"/>
-        <location filename="../apps/write/app/writewindow_pictures.cpp" line="+222"/>
+        <location filename="../apps/write/app/writewindow_pictures.cpp" line="+234"/>
         <source>Left</source>
         <translation>Esquerda</translation>
     </message>
@@ -71014,7 +71020,7 @@ Não foi possível aplicar a palavra-passe ao ficheiro.</translation>
         <translation type="unfinished">Inserir nota de fim</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writewindow_pictures.cpp" line="-433"/>
+        <location filename="../apps/write/app/writewindow_pictures.cpp" line="-445"/>
         <source>Square 1:1</source>
         <translation type="unfinished">Quadrado 1:1</translation>
     </message>
@@ -71276,7 +71282,12 @@ Não foi possível aplicar a palavra-passe ao ficheiro.</translation>
         <translation type="unfinished">A imagem na área de transferência é demasiado grande para ser utilizada.</translation>
     </message>
     <message>
-        <location line="+86"/>
+        <location line="+78"/>
+        <source>%1 is off for a picture in a header or footer, because it stays in line with the words there.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+20"/>
         <source>Wrap Text</source>
         <translation type="unfinished">Moldar Texto</translation>
     </message>
@@ -90215,7 +90226,7 @@ Não foi possível aplicar a palavra-passe ao ficheiro.</translation>
         <translation type="unfinished">O JeffWrite abre hiperligações para endereços Web e endereços de correio eletrónico, e apenas documentos ou imagens existentes neste computador.</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/pageview_pictures.cpp" line="-1091"/>
+        <location filename="../apps/write/app/pageview_pictures.cpp" line="-1144"/>
         <source>Select three or more objects first: click one, then hold Ctrl and click the others.</source>
         <translation type="unfinished">Selecione primeiro três ou mais objetos: clique num, depois mantenha premida a tecla Ctrl e clique nos outros.</translation>
     </message>
@@ -90275,7 +90286,7 @@ Não foi possível aplicar a palavra-passe ao ficheiro.</translation>
         <translation type="unfinished">Não há nenhum grupo para repor. Reagrupar funciona depois de Desagrupar, enquanto os seus objetos ainda existirem.</translation>
     </message>
     <message>
-        <location line="+1080"/>
+        <location line="+1133"/>
         <source>This text box holds too many paragraphs to be typed in here.</source>
         <translation type="unfinished">Esta caixa de texto contém parágrafos demais para serem escritos aqui.</translation>
     </message>
@@ -90465,9 +90476,9 @@ Não foi possível aplicar a palavra-passe ao ficheiro.</translation>
     </message>
     <message>
         <location line="+162"/>
-        <location filename="../apps/write/core/pictureops.cpp" line="-5452"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="-5464"/>
         <location line="+362"/>
-        <location line="+2076"/>
+        <location line="+2088"/>
         <location line="+1716"/>
         <location line="+162"/>
         <location line="+1703"/>
@@ -90475,8 +90486,8 @@ Não foi possível aplicar a palavra-passe ao ficheiro.</translation>
         <translation type="unfinished">As imagens deste documento já atingem, no total, o tamanho máximo que o JeffWrite permite num documento, pelo que esta não é adicionada.</translation>
     </message>
     <message>
-        <location filename="../apps/write/core/pictureops.cpp" line="-5643"/>
-        <location line="+825"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="-5655"/>
+        <location line="+837"/>
         <location line="+4082"/>
         <location line="+215"/>
         <location line="+266"/>
@@ -90484,16 +90495,16 @@ Não foi possível aplicar a palavra-passe ao ficheiro.</translation>
         <translation type="unfinished">Ainda não é possível inserir uma imagem num cabeçalho, num rodapé ou numa nota.</translation>
     </message>
     <message>
-        <location line="-5724"/>
+        <location line="-5736"/>
         <location line="+361"/>
-        <location line="+823"/>
+        <location line="+835"/>
         <location line="+4041"/>
         <location line="+522"/>
         <source>A picture can&apos;t be put here, or this document holds as many pictures and drawn objects as JeffWrite can show.</source>
         <translation type="unfinished">Não é possível inserir uma imagem aqui, ou este documento já contém tantas imagens e objetos desenhados quantos o JeffWrite consegue mostrar.</translation>
     </message>
     <message>
-        <location line="-5801"/>
+        <location line="-5813"/>
         <source>A picture can&apos;t be put in a note yet.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -90503,7 +90514,7 @@ Não foi possível aplicar a palavra-passe ao ficheiro.</translation>
         <translation type="unfinished">Este documento contém tantas imagens e objetos desenhados quantos o JeffWrite consegue mostrar. Guarde-o e abra-o novamente para fazer mais alterações.</translation>
     </message>
     <message>
-        <location line="+1619"/>
+        <location line="+1631"/>
         <source>Edit Points is not offered for a shape that is flipped.</source>
         <translation type="unfinished">Editar Pontos não está disponível para uma forma que esteja invertida.</translation>
     </message>
@@ -92021,7 +92032,12 @@ Não foi possível aplicar a palavra-passe ao ficheiro.</translation>
         <translation type="unfinished">caixas de combinação (as palavras escolhidas mantêm-se, mas não a lista de onde escolher)</translation>
     </message>
     <message>
-        <location line="+356"/>
+        <location line="+355"/>
+        <source>pictures in a header or footer that float or sit behind the text (they come back in line with the words, with no wrap)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
         <source>pictures with sharpen, soften, color temperature, or an artistic effect (saved as the finished picture, and the effect can&apos;t be changed or taken off again)</source>
         <translation type="unfinished">imagens com nitidez, suavização, temperatura de cor ou um efeito artístico (guardadas como a imagem final, e o efeito não pode ser alterado nem removido depois)</translation>
     </message>

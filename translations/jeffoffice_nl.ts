@@ -31414,7 +31414,7 @@ Bron: %3</translation>
         <location line="+19"/>
         <location line="+5"/>
         <location line="+12"/>
-        <location line="+50"/>
+        <location line="+51"/>
         <source>Picture</source>
         <translation type="unfinished">Afbeelding</translation>
     </message>
@@ -32854,7 +32854,7 @@ Het bestaande bestand is ongewijzigd gebleven.</translation>
     <message>
         <location line="+9"/>
         <location line="+2"/>
-        <location filename="../apps/crunch/app/crunchwindow_pagelayout.cpp" line="-171"/>
+        <location filename="../apps/crunch/app/crunchwindow_pagelayout.cpp" line="-172"/>
         <source>Page Number</source>
         <translation type="unfinished">Paginanummer</translation>
     </message>
@@ -33787,7 +33787,7 @@ Het bestaande bestand is ongewijzigd gebleven.</translation>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+8"/>
         <source>Keep the proportions</source>
         <translation type="unfinished">Verhoudingen behouden</translation>
     </message>
@@ -33802,7 +33802,7 @@ Het bestaande bestand is ongewijzigd gebleven.</translation>
         <translation>Hoogte</translation>
     </message>
     <message>
-        <location line="-482"/>
+        <location line="-483"/>
         <location line="+197"/>
         <location line="+125"/>
         <location line="+40"/>
@@ -45701,10 +45701,10 @@ Het bestand kan niet worden gelezen.</translation>
     </message>
     <message numerus="yes">
         <location line="+15"/>
-        <location filename="../apps/write/app/pageview_pictures.cpp" line="+1313"/>
+        <location filename="../apps/write/app/pageview_pictures.cpp" line="+1366"/>
         <location line="+33"/>
-        <location filename="../apps/write/core/pictureops.cpp" line="+6227"/>
-        <location filename="../apps/write/core/writedoc.cpp" line="+465"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="+6239"/>
+        <location filename="../apps/write/core/writedoc.cpp" line="+512"/>
         <source>%n chart(s) could not keep their workbook, so only the numbers the chart shows are kept.</source>
         <translation type="unfinished">
             <numerusform>%n grafiek kon de werkmap niet bewaren, dus alleen de getallen die de grafiek toont, zijn bewaard.</numerusform>
@@ -46522,6 +46522,12 @@ Het bestand kan niet worden gelezen.</translation>
         <location line="+4"/>
         <source>That stroke is too long to be kept, so it was not added. Try shorter strokes.</source>
         <translation type="unfinished">Die streek is te lang om te worden behouden, dus is hij niet toegevoegd. Probeer kortere streken.</translation>
+    </message>
+    <message>
+        <location filename="../apps/write/core/writedoc.cpp" line="-3"/>
+        <location line="+24"/>
+        <source>Pictures in a header or footer after the first %1 of each were left out, because a header or footer shows no more than that.</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -68926,7 +68932,7 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
         <translation type="unfinished">Selecteren</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writewindow_pictures.cpp" line="+104"/>
+        <location filename="../apps/write/app/writewindow_pictures.cpp" line="+105"/>
         <location filename="../apps/write/app/writewindow_tables.cpp" line="+9"/>
         <source>Fit</source>
         <translation type="unfinished">Aanpassen</translation>
@@ -69895,7 +69901,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
     </message>
     <message>
         <location line="+3"/>
-        <location filename="../apps/write/app/writewindow_pictures.cpp" line="+222"/>
+        <location filename="../apps/write/app/writewindow_pictures.cpp" line="+234"/>
         <source>Left</source>
         <translation>Links</translation>
     </message>
@@ -71014,7 +71020,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">Eindnoot invoegen</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writewindow_pictures.cpp" line="-433"/>
+        <location filename="../apps/write/app/writewindow_pictures.cpp" line="-445"/>
         <source>Square 1:1</source>
         <translation type="unfinished">Vierkant 1:1</translation>
     </message>
@@ -71276,7 +71282,12 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">De afbeelding op het klembord is te groot om te gebruiken.</translation>
     </message>
     <message>
-        <location line="+86"/>
+        <location line="+78"/>
+        <source>%1 is off for a picture in a header or footer, because it stays in line with the words there.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+20"/>
         <source>Wrap Text</source>
         <translation type="unfinished">Tekstterugloop</translation>
     </message>
@@ -90215,7 +90226,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">JeffWrite opent koppelingen naar webadressen, e-mailadressen en documenten of afbeeldingen op deze computer alleen.</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/pageview_pictures.cpp" line="-1091"/>
+        <location filename="../apps/write/app/pageview_pictures.cpp" line="-1144"/>
         <source>Select three or more objects first: click one, then hold Ctrl and click the others.</source>
         <translation type="unfinished">Selecteer eerst drie of meer objecten: klik op één en houd vervolgens Ctrl ingedrukt terwijl u de andere aanklikt.</translation>
     </message>
@@ -90275,7 +90286,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">Er is geen groep om terug te zetten. Opnieuw groeperen werkt na Groep opheffen, zolang de objecten er nog zijn.</translation>
     </message>
     <message>
-        <location line="+1080"/>
+        <location line="+1133"/>
         <source>This text box holds too many paragraphs to be typed in here.</source>
         <translation type="unfinished">Dit tekstvak bevat te veel alinea&apos;s om hier te worden getypt.</translation>
     </message>
@@ -90465,9 +90476,9 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
     </message>
     <message>
         <location line="+162"/>
-        <location filename="../apps/write/core/pictureops.cpp" line="-5452"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="-5464"/>
         <location line="+362"/>
-        <location line="+2076"/>
+        <location line="+2088"/>
         <location line="+1716"/>
         <location line="+162"/>
         <location line="+1703"/>
@@ -90475,8 +90486,8 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">De afbeeldingen in dit document hebben samen de maximale grootte die JeffWrite in één document toestaat. Deze afbeelding wordt daarom niet toegevoegd.</translation>
     </message>
     <message>
-        <location filename="../apps/write/core/pictureops.cpp" line="-5643"/>
-        <location line="+825"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="-5655"/>
+        <location line="+837"/>
         <location line="+4082"/>
         <location line="+215"/>
         <location line="+266"/>
@@ -90484,16 +90495,16 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">Een afbeelding kan nog niet in een koptekst, voettekst of noot worden ingevoegd.</translation>
     </message>
     <message>
-        <location line="-5724"/>
+        <location line="-5736"/>
         <location line="+361"/>
-        <location line="+823"/>
+        <location line="+835"/>
         <location line="+4041"/>
         <location line="+522"/>
         <source>A picture can&apos;t be put here, or this document holds as many pictures and drawn objects as JeffWrite can show.</source>
         <translation type="unfinished">Een afbeelding kan hier niet worden ingevoegd, of dit document bevat al zoveel afbeeldingen en getekende objecten als JeffWrite kan weergeven.</translation>
     </message>
     <message>
-        <location line="-5801"/>
+        <location line="-5813"/>
         <source>A picture can&apos;t be put in a note yet.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -90503,7 +90514,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">Dit document bevat zoveel afbeeldingen en getekende objecten als JeffWrite kan weergeven. Sla het op en open het opnieuw om meer te wijzigen.</translation>
     </message>
     <message>
-        <location line="+1619"/>
+        <location line="+1631"/>
         <source>Edit Points is not offered for a shape that is flipped.</source>
         <translation type="unfinished">Punten bewerken is niet beschikbaar voor een vorm die is gespiegeld.</translation>
     </message>
@@ -92021,7 +92032,12 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">keuzelijsten (de gekozen woorden blijven, maar niet de lijst om uit te kiezen)</translation>
     </message>
     <message>
-        <location line="+356"/>
+        <location line="+355"/>
+        <source>pictures in a header or footer that float or sit behind the text (they come back in line with the words, with no wrap)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
         <source>pictures with sharpen, soften, color temperature, or an artistic effect (saved as the finished picture, and the effect can&apos;t be changed or taken off again)</source>
         <translation type="unfinished">afbeeldingen met scherper maken, zachter maken, kleurtemperatuur of een artistiek effect (opgeslagen als de voltooide afbeelding, en het effect kan niet meer worden gewijzigd of verwijderd)</translation>
     </message>
