@@ -103,6 +103,8 @@ QByteArray ClipData::toBytes() const
           << r.anchorRow << r.anchorCol << quint32(v.ranges.size());
         for (const CellRange &p : v.ranges) s << p.row1 << p.col1 << p.row2 << p.col2;
     }
+    // (after the rules, and only when they reach past the cells: a copy whose rules lie in its cells is the bytes it always was)
+    if (rulesRows() != rows || rulesCols() != cols) s << rulesRows() << rulesCols();
     return bytes;
 }
 
@@ -221,11 +223,20 @@ bool ClipData::fromBytes(const QByteArray &bytes, ClipData *out)
                 CellRange p;
                 s >> p.row1 >> p.col1 >> p.row2 >> p.col2;
                 p.valid = true;
-                if (s.status() != QDataStream::Ok || p.row1 > p.row2 || p.col1 > p.col2 || p.row2 >= d.rows || p.col2 >= d.cols) return false;
+                if (s.status() != QDataStream::Ok || p.row1 > p.row2 || p.col1 > p.col2 || p.row2 >= jp::calc::kGridRows || p.col2 >= jp::calc::kGridCols) return false;
                 v.ranges.push_back(p);
             }
             d.rules.push_back(std::move(r));
         }
+        if (!s.atEnd()) {
+            s >> d.ruleRows >> d.ruleCols;
+            if (s.status() != QDataStream::Ok || d.ruleRows < d.rows || d.ruleCols < d.cols || d.ruleRows > jp::calc::kGridRows || d.ruleCols > jp::calc::kGridCols
+                || qint64(d.ruleRows) * qint64(d.ruleCols) > kMaxClipRuleCells)
+                return false;
+        }
+        for (const ClipRule &r : d.rules)
+            for (const CellRange &p : r.rule.ranges)
+                if (p.row2 >= d.rulesRows() || p.col2 >= d.rulesCols()) return false;
     }
     *out = std::move(d);
     return true;

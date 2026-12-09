@@ -1618,7 +1618,7 @@ private:
     PasteShape pasteShapeOf(int sheet, const jp::office::sheet::CellRange &target, quint32 blockRows, quint32 blockCols) const;
     // The copy's rules for what may be entered put on the cells a paste wrote (those it had on them are taken off first, as the cells' other contents are written over), as a step of its own to
     // be one step of Undo with the paste. `problem` says what could not be done (nothing is changed then, for the rules).
-    Outcome pasteRules(int sheet, const jp::office::sheet::CellRange &target, const ClipData &clip, const PasteOptions &o, quint32 blockRows, quint32 blockCols, QString *problem);
+    Outcome pasteRules(int sheet, const jp::office::sheet::CellRange &target, const ClipData &clip, const PasteOptions &o, quint32 blockRows, quint32 blockCols, QString *problem, const Outcome *lockBefore = nullptr, bool lockOnly = false);
     Outcome pasteChanges(int sheet, const jp::office::sheet::CellRange &target, quint32 blockRows, quint32 blockCols, const PasteMaker &make, const std::vector<jp::office::sheet::CellRange> &merges,
                          bool withMerges, const QString &text);
     // Whether the rule of validation for a cell allows a value (not ok, with the rule's message, if not).

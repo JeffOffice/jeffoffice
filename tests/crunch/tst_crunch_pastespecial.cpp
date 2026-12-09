@@ -722,6 +722,123 @@ private Q_SLOTS:
         QVERIFY(!ruleAt(e, QStringLiteral("C1")) && ruleAt(e, QStringLiteral("C2")));
     }
 
+    // A copy carries the rules of empty cells too: a column of drop-down lists with nothing entered in it is copied to another column, and every cell has its list. Undo takes them back, and the
+    // file kept in .xlsx and in .ods has them.
+    void aCopyCarriesTheRulesOfEmptyCells()
+    {
+        EditWindow e;
+        QVERIFY(e.open(sheetOf({"A1=1", "A2=2", "A3=3", "A4=4", "A5=5"})));   // (the cells of the sheet end at A5; the lists are on D1:D100, past them)
+        Validation list;
+        list.type = Validation::Type::List;
+        list.formula1 = QStringLiteral("\"red,green\"");
+        list.ranges.push_back(rangeOf(QStringLiteral("D1:D100")));
+        QVERIFY(e.win.w.session()->setValidations(0, {list}, QStringLiteral("rule")).ok);
+        QVERIFY(e.settle());
+        auto ruled = [&](EditWindow &w, const QString &col, int from, int to) {
+            int n = 0;
+            for (int i = from; i <= to; ++i) n += ruleAt(w, col + QString::number(i)) ? 1 : 0;
+            return n;
+        };
+        copyRange(e, QStringLiteral("D1:D100"));
+        const int before = e.win.w.session()->undoStack()->index();
+        paste(e, QStringLiteral("F1"));
+        QCOMPARE(ruled(e, QStringLiteral("F"), 1, 100), 100);
+        QVERIFY(!ruleAt(e, QStringLiteral("F101")));
+        QCOMPARE(ruleAt(e, QStringLiteral("F100"))->formula1, QStringLiteral("\"red,green\""));
+        QVERIFY(e.win.told.isEmpty());
+        QCOMPARE(e.win.w.session()->undoStack()->index(), before + 1);
+        // the cells are what they were: nothing is written past A5 (the copy of cells is the cells the sheet has)
+        QCOMPARE(shown(e, QStringLiteral("F1:F3")), QStringLiteral("||"));
+        // a block of several columns, and one with cells in it: the part past the cells keeps its rules too
+        copyRange(e, QStringLiteral("A1:D100"));
+        paste(e, QStringLiteral("H1"));
+        QCOMPARE(ruled(e, QStringLiteral("K"), 1, 100), 100);
+        QCOMPARE(shown(e, QStringLiteral("H1:H5")), QStringLiteral("1|2|3|4|5"));
+        QCOMPARE(ruled(e, QStringLiteral("H"), 1, 100), 0);
+        // the clipboard's own bytes: a copy whose rules are within its cells is as it was (no more bytes), and one that reaches past them says how far
+        const crunch::ClipData within = e.win.w.session()->copyCells(0, rangeOf(QStringLiteral("A1:A5")), false);
+        QCOMPARE(within.ruleRows, 0u);
+        crunch::ClipData back;
+        QVERIFY(crunch::ClipData::fromBytes(within.toBytes(), &back));
+        QCOMPARE(back.toBytes(), within.toBytes());
+        const crunch::ClipData past = e.win.w.session()->copyCells(0, rangeOf(QStringLiteral("D1:D100")), false);
+        QCOMPARE(past.rulesRows(), 100u);
+        QVERIFY(crunch::ClipData::fromBytes(past.toBytes(), &back));
+        QCOMPARE(back.rulesRows(), 100u);
+        QCOMPARE(back.rows, past.rows);
+        pressUndo(e.view());
+        QVERIFY(e.settle());
+        pressUndo(e.view());
+        QVERIFY(e.settle());
+        QCOMPARE(ruled(e, QStringLiteral("F"), 1, 100), 0);
+        QCOMPARE(ruled(e, QStringLiteral("K"), 1, 100), 0);
+        pressRedo(e.view());
+        QVERIFY(e.settle());
+        QCOMPARE(ruled(e, QStringLiteral("F"), 1, 100), 100);
+        // the file
+        const QString xlsx = e.folder.dir.filePath(QStringLiteral("saved.xlsx"));
+        QSignalSpy saved(&e.win.w, &CrunchWindow::saved);
+        QVERIFY(e.win.w.saveAs(xlsx));
+        QVERIFY(savedOk(saved));
+        EditWindow again;
+        QFile f(xlsx);
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        QVERIFY(again.open(f.readAll(), QStringLiteral("again.xlsx")));
+        QCOMPARE(ruled(again, QStringLiteral("F"), 1, 100), 100);
+        QVERIFY(!ruleAt(again, QStringLiteral("F101")));
+        const QString ods = e.folder.dir.filePath(QStringLiteral("copy.ods"));
+        e.win.w.setSavePicker([&](const QString &, const QString &) { return ods; });
+        QSignalSpy made(&e.win.w, &CrunchWindow::copyExported);
+        QVERIFY(e.win.w.saveCopy());
+        QTRY_COMPARE_WITH_TIMEOUT(made.count(), 1, 20000);
+        QFile g(ods);
+        QVERIFY(g.open(QIODevice::ReadOnly));
+        EditWindow again2;
+        QVERIFY(again2.open(g.readAll(), QStringLiteral("again.ods")));
+        QCOMPARE(ruled(again2, QStringLiteral("F"), 1, 100), 100);
+        QVERIFY(!ruleAt(again2, QStringLiteral("F101")));
+    }
+
+    // A plain paste onto cells that are not locked, on a protected sheet, pastes the rules as it pastes the values: the lock that counts is the one the cells had before the paste, not the one they take
+    // from the copied (locked) cells.
+    void aPlainPasteOntoUnlockedCellsOfAProtectedSheetBringsTheRules()
+    {
+        const QByteArray styles = stylesXml(QString(), QStringLiteral("<xf numFmtId=\"0\"/><xf numFmtId=\"0\" applyProtection=\"1\"><protection locked=\"0\"/></xf>"));
+        const QString rows = QStringLiteral("<row r=\"1\"><c r=\"D1\" s=\"1\"><v>1</v></c><c r=\"E1\"><v>7</v></c></row><row r=\"2\"><c r=\"D2\" s=\"1\"><v>2</v></c><c r=\"E2\"><v>8</v></c></row>");
+        {
+            const bool turned = false;
+            EditWindow e;
+            QVERIFY(e.open(buildXlsx({worksheet(rows)}, QByteArray(), QString(), QString(), styles)));
+            crunch::EditSession *s = e.win.w.session();
+            QVERIFY(s->setValidations(0, {wholeNumber(QStringLiteral("E1:E2"), QStringLiteral("1"), QStringLiteral("10"))}, QStringLiteral("rule")).ok);
+            jp::office::sheet::SheetProtection p;
+            p.enabled = true;
+            QVERIFY(s->setSheetProtection(0, p, QStringLiteral("protect")).ok);
+            QVERIFY(e.settle());
+            QVERIFY(!s->cellIsLocked(0, 0, 3) && s->cellIsLocked(0, 0, 4));
+            copyRange(e, QStringLiteral("E1:E2"));
+            e.win.told.clear();
+            crunch::EditSession::PasteOptions o;
+            o.transpose = turned;
+            const crunch::ClipData clip = s->copyCells(0, rangeOf(QStringLiteral("E1:E2")), false);
+            QVERIFY(s->paste(0, rangeOf(QStringLiteral("D1")), clip, o).ok);
+            QCOMPARE(e.shownAt(QStringLiteral("D1")), QStringLiteral("7"));   // (the values were pasted)
+            QVERIFY(ruleAt(e, QStringLiteral("D1")));                          // (and so were the rules)
+            QVERIFY(ruleAt(e, turned ? QStringLiteral("E1") : QStringLiteral("D2")));
+            // through the window as well
+            if (!turned) {
+                pressUndo(e.view());
+                QVERIFY(e.settle());
+                QVERIFY(!ruleAt(e, QStringLiteral("D1")));
+                e.win.told.clear();
+                paste(e, QStringLiteral("D1"));
+                QVERIFY2(e.win.told.isEmpty(), qPrintable(e.win.told.join(QLatin1Char(' '))));
+                QVERIFY(ruleAt(e, QStringLiteral("D1")) && ruleAt(e, QStringLiteral("D2")));
+                QCOMPARE(e.shownAt(QStringLiteral("D2")), QStringLiteral("8"));
+            }
+        }
+    }
+
     // Paste with Skip blanks leaves what a skipped cell has: its rule too, not only its value.
     void skipBlanksLeavesTheRuleOfASkippedCell()
     {

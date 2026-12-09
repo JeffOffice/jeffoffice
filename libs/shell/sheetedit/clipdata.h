@@ -31,6 +31,7 @@ struct ClipCell {
 // (the first cell of its first range on the sheet it was copied from; the formulas are relative to it).
 constexpr int kMaxClipRules = 200;          // the most rules a copy holds (a block of real sheets is covered by a few; the rest is left out and the paste says so)
 constexpr int kMaxClipRulePlaces = 5000;    // and the most places (ranges of the block) they cover in all
+constexpr qint64 kMaxClipRuleCells = 100000;   // the most cells the block of a copy's rules holds (what a copy of cells holds at most)
 constexpr qsizetype kMaxClipRuleFormula = 8192;
 // What one paste of rules does at most (a copy of real sheets is a few rules of short formulas over some rows; past these the paste leaves its rules out and says so): the places of the rules
 // times the tiles of the paste (and the cells it takes rules off), and the characters of the formulas that are read to follow them.
@@ -75,6 +76,11 @@ struct ClipData {
     std::vector<quint32> rowOffsets;
     std::vector<ClipRule> rules;                         // the rules for what may be entered that cover the block (Paste Special > Validation)
     bool rulesLeftOut = false;                           // there were more than a copy holds
+    // The block the rules are placed in: the cells and every cell a rule covers. Rules on empty cells past the last cell the sheet has are copied too, so this can be larger than `rows` and
+    // `cols` (0: the same). The cells of the copy stay in `rows` by `cols`.
+    quint32 ruleRows = 0, ruleCols = 0;
+    quint32 rulesRows() const { return ruleRows > rows ? ruleRows : rows; }
+    quint32 rulesCols() const { return ruleCols > cols ? ruleCols : cols; }
     quint32 sourceRow(quint32 dRow) const { return source.row1 + (dRow < rowOffsets.size() ? rowOffsets[dRow] : dRow); }
     bool valid() const { return rows > 0 && cols > 0; }
     QByteArray toBytes() const;

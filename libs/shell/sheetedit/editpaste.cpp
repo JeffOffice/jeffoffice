@@ -209,7 +209,26 @@ ClipData EditSession::copyCells(int sheet, const CellRange &range, bool cut) con
             cn.shown = n->shown;
             d.notes.push_back(std::move(cn));
         }
-    clipRulesOf(s.validations, range, lastRow, lastCol, isHidden, placeOf, &d);
+    // (the rules of cells past the last cell the sheet has, such as an empty column of drop-down lists, travel too: the block of the rules reaches over them, as far as a copy of cells may)
+    quint32 ruleLastRow = lastRow, ruleLastCol = lastCol;
+    for (const Validation &v : s.validations)
+        for (const CellRange &r : v.ranges)
+            if (r.valid && r.row1 <= range.row2 && r.row2 >= range.row1 && r.col1 <= range.col2 && r.col2 >= range.col1) {
+                ruleLastRow = std::max(ruleLastRow, std::min(r.row2, range.row2));
+                ruleLastCol = std::max(ruleLastCol, std::min(r.col2, range.col2));
+            }
+    if ((ruleLastRow > lastRow || ruleLastCol > lastCol) && (quint64(ruleLastRow) - range.row1 + 1) * (quint64(ruleLastCol) - range.col1 + 1) <= quint64(kMaxClipRuleCells)) {
+        const std::vector<quint32> hiddenAll = hiddenRowsIn(sheet, range.row1, ruleLastRow, true);
+        const quint64 allRows = quint64(ruleLastRow) - range.row1 + 1;
+        const bool hides = !hiddenAll.empty() && hiddenAll.size() < allRows;
+        auto isHiddenAll = [&](quint32 row) { return hides && std::binary_search(hiddenAll.begin(), hiddenAll.end(), row); };
+        auto placeOfAll = [&](quint32 row) { return hides ? quint32(row - range.row1 - (std::lower_bound(hiddenAll.begin(), hiddenAll.end(), row) - hiddenAll.begin())) : row - range.row1; };
+        d.ruleRows = quint32(allRows - (hides ? hiddenAll.size() : 0));
+        d.ruleCols = ruleLastCol - range.col1 + 1;
+        clipRulesOf(s.validations, range, ruleLastRow, ruleLastCol, isHiddenAll, placeOfAll, &d);
+    } else {
+        clipRulesOf(s.validations, range, lastRow, lastCol, isHidden, placeOf, &d);
+    }
     for (quint32 c = 0; c < d.cols && c < 1000; ++c) {
         const std::vector<ColumnSpan> runs = calc->columnRuns(sheet, range.col1 + c, range.col1 + c);
         d.columnWidths.push_back(!runs.empty() && runs.front().customWidth && runs.front().width >= 0 ? runs.front().width : -1.0);
@@ -356,7 +375,7 @@ EditSession::Outcome EditSession::paste(int sheet, const CellRange &target, cons
     if (o.what == What::Validation) {
         // (only the rules for what may be entered: the cells keep what they hold)
         QString told;
-        Outcome r = pasteRules(sheet, target, clip, o, o.transpose ? clip.cols : clip.rows, o.transpose ? clip.rows : clip.cols, &told);
+        Outcome r = pasteRules(sheet, target, clip, o, o.transpose ? clip.rulesCols() : clip.rulesRows(), o.transpose ? clip.rulesRows() : clip.rulesCols(), &told);
         if (r.ok) r.problem = told;
         return r;
     }
@@ -469,13 +488,19 @@ EditSession::Outcome EditSession::paste(int sheet, const CellRange &target, cons
         if (!withThreads && !(rulesToo && (!clip.rules.empty() || !validationsOf(sheet).isEmpty())))
             return pasteChanges(sheet, target, blockRows, blockCols, make, merges, o.what == What::All || o.what == What::AllExceptBorders || o.what == What::Formats, tr("Pasting"));
         // (everything is pasted, and the threads of comments and the rules for what may be entered with it: one step to undo)
+        // (the lock that counts is the one the cells have before the paste: they take the style of the copied cells with it)
+        std::unique_ptr<Outcome> lockBefore;
+        if (rulesToo && m_book->calc->sheet(sheet).isProtected) {
+            QString unused;
+            lockBefore = std::make_unique<Outcome>(pasteRules(sheet, target, clip, o, o.transpose ? clip.rulesCols() : clip.rulesRows(), o.transpose ? clip.rulesRows() : clip.rulesCols(), &unused, nullptr, true));
+        }
         const int start = m_undo.index();
         m_undo.beginMacro(tr("Pasting"));
         Outcome done = pasteChanges(sheet, target, blockRows, blockCols, make, merges, true, tr("Pasting"));
         if (done.ok && withThreads) done.problem = pasteThreads(sheet, target, clip, blockRows, blockCols);
         if (done.ok && rulesToo) {
             QString told;
-            const Outcome r = pasteRules(sheet, target, clip, o, blockRows, blockCols, &told);
+            const Outcome r = pasteRules(sheet, target, clip, o, o.transpose ? clip.rulesCols() : clip.rulesRows(), o.transpose ? clip.rulesRows() : clip.rulesCols(), &told, lockBefore.get());
             if (!r.ok) told = (told.isEmpty() ? QString() : told + QLatin1Char(' ')) + tr("The cells were pasted, but not their rules for what may be entered. %1").arg(r.problem);
             if (!told.isEmpty()) done.problem = done.problem.isEmpty() ? told : done.problem + QLatin1Char(' ') + told;
         }
@@ -638,7 +663,7 @@ bool sameRuleLists(const QVector<Validation> &a, const QVector<Validation> &b)
 
 }   // namespace
 
-EditSession::Outcome EditSession::pasteRules(int sheet, const CellRange &target, const ClipData &clip, const PasteOptions &o, quint32 blockRows, quint32 blockCols, QString *problem)
+EditSession::Outcome EditSession::pasteRules(int sheet, const CellRange &target, const ClipData &clip, const PasteOptions &o, quint32 blockRows, quint32 blockCols, QString *problem, const Outcome *lockBefore, bool lockOnly)
 {
     Outcome out;
     QString why;
@@ -776,6 +801,7 @@ EditSession::Outcome EditSession::pasteRules(int sheet, const CellRange &target,
             return out;
         }
     }
+    if (lockOnly) return rulesMayChangeOn(sheet, written);
     QVector<Validation> rules = withRulesOff(now, written);
     // each rule of the copy makes ONE rule: its places in every tile, joined where they are next to each other (what its formulas read is followed once, to its first cell)
     for (const ClipRule *cr : follow) {
@@ -821,7 +847,7 @@ EditSession::Outcome EditSession::pasteRules(int sheet, const CellRange &target,
     if (clip.rulesLeftOut) *problem += (problem->isEmpty() ? QString() : QStringLiteral(" ")) + tr("The copy held more rules for what may be entered than JeffCrunch keeps, so some were left out.");
     if (sameRuleLists(now, rules)) return out;
     // (a locked cell's rule is changed no more than its contents are)
-    const Outcome unlocked = rulesMayChangeOn(sheet, written);
+    const Outcome unlocked = lockBefore ? *lockBefore : rulesMayChangeOn(sheet, written);
     if (!unlocked.ok) {
         out.ok = false;
         out.problem = unlocked.problem;
