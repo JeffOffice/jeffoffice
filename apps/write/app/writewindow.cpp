@@ -316,6 +316,9 @@ void WriteWindow::reflectShapeEditor()
 {
     ShapeTextEdit *e = m_view ? m_view->shapeEditor() : nullptr;
     if (!e) return;
+    // (The words of a box are taken back by the box's own history, which Undo and Redo use while it is open.)
+    act("edit.undo")->setEnabled(e->document()->isUndoAvailable() || m_doc->canUndo());
+    act("edit.redo")->setEnabled(e->document()->isRedoAvailable() || m_doc->canRedo());
     const QTextBlock caretBlock = e->textCursor().block();
     act(QStringLiteral("list.selectNumbers"))->setEnabled(!m_view->readOnly() && caretBlock.textList() && caretBlock.blockFormat().hasProperty(write::prop::NumId));
     if (m_view->boxNumbersPicked()) {   // (the numbers picked out in the words are what the buttons and boxes show)
@@ -721,9 +724,12 @@ void WriteWindow::refreshUi()
         return;
     }
     QTextCursor &c = m_view->cursor();
-    act("edit.undo")->setEnabled(m_doc->canUndo());
+    {   // (a box being typed in has its own history, which Undo and Redo use first)
+        const ShapeTextEdit *typing = m_view->shapeEditor();
+        act("edit.undo")->setEnabled(m_doc->canUndo() || (typing && typing->document()->isUndoAvailable()));
+        act("edit.redo")->setEnabled(m_doc->canRedo() || (typing && typing->document()->isRedoAvailable()));
+    }
     act(QStringLiteral("fmt.stopHighlighting"))->setEnabled(m_highlighting);
-    act("edit.redo")->setEnabled(m_doc->canRedo());
     m_repeat->setRedoAvailable(m_doc->canRedo());
     updateRepeatActions();
     for (const char *id : {"edit.cut", "edit.copy"}) act(QString::fromLatin1(id))->setEnabled(c.hasSelection());

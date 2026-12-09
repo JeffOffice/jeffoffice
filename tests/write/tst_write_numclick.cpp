@@ -984,13 +984,19 @@ void WriteTests::aClickOnAListNumberInATextBoxPicksItsNumbersAndTheLookCommandsC
     QVERIFY(!sizes.isEmpty());
     for (SizeCombo *s : sizes) QCOMPARE(s->currentText().toDouble(), size / 2.0);
     QVERIFY(w->act(QStringLiteral("fmt.bold"))->isChecked());
-    // Undo takes back one command at a time: NOT YET (one Undo of the editor does not take the whole change back; see the report).
+    // Undo takes back one command at a time, from the ribbon.
+    QVERIFY(w->act(QStringLiteral("edit.undo"))->isEnabled());
     w->act(QStringLiteral("edit.undo"))->trigger();
-    QEXPECT_FAIL("", "an Undo of the box's editor does not yet take one numbers command back whole", Continue);
-    QCOMPARE(boxNumId(box, 2), second);
-    box->document()->clearUndoRedoStacks();
-    for (int n = 0; n < 3; ++n) QCOMPARE(boxNumId(box, n), third);
+    for (int n = 0; n < 3; ++n) QCOMPARE(boxNumId(box, n), second);
+    QVERIFY(w->act(QStringLiteral("edit.redo"))->isEnabled());
+    w->act(QStringLiteral("edit.undo"))->trigger();
+    for (int n = 0; n < 3; ++n) QCOMPARE(boxNumId(box, n), first);
+    QVERIFY(!w->act(QStringLiteral("edit.undo"))->isEnabled());
+    QCOMPARE(story->availableUndoSteps(), steps);
+    QCOMPARE(story->toPlainText(), words);
     w->act(QStringLiteral("edit.redo"))->trigger();
+    w->act(QStringLiteral("edit.redo"))->trigger();
+    for (int n = 0; n < 3; ++n) QCOMPARE(boxNumId(box, n), third);
     // Escape lets them go and does no more: the box stays open.
     QTest::mouseClick(box->viewport(), Qt::LeftButton, Qt::NoModifier, markerOf(box, 0));
     QVERIFY(view->numbersPicked());

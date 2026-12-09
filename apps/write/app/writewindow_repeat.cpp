@@ -254,8 +254,9 @@ void WriteWindow::runRepeat()
 void WriteWindow::syncHistoryActions()
 {
     if (!m_doc || !m_repeat) return;
-    if (QAction *undo = act("edit.undo")) undo->setEnabled(m_doc->canUndo());
-    if (QAction *redo = act("edit.redo")) redo->setEnabled(m_doc->canRedo());
+    const ShapeTextEdit *typing = m_view ? m_view->shapeEditor() : nullptr;   // (a box being typed in has its own history)
+    if (QAction *undo = act("edit.undo")) undo->setEnabled(m_doc->canUndo() || (typing && typing->document()->isUndoAvailable()));
+    if (QAction *redo = act("edit.redo")) redo->setEnabled(m_doc->canRedo() || (typing && typing->document()->isRedoAvailable()));
     m_repeat->setRedoAvailable(m_doc->canRedo());
     updateRepeatActions();
 }
