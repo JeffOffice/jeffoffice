@@ -763,6 +763,24 @@ bool PageView::rotateHandlePoint(QPointF *point)
 
 PageView::PictureHandle PageView::pictureHandleAt(const QPoint &pos)
 {
+    if (m_hf.active) {
+        // (A picture of a header or footer: the eight handles of its size, and its body.)
+        const int side = selectedSidePicture();
+        QRectF r;
+        if (side < 0 || !sidePictureRect(side, &r)) return PictureHandle::None;
+        if (m_pictureDrag.active) r = m_pictureDrag.now;
+        if (pictureAt(*m_doc, m_hf.story, side).editable)
+            for (PictureHandle h : {PictureHandle::TopLeft, PictureHandle::TopRight, PictureHandle::BottomRight, PictureHandle::BottomLeft, PictureHandle::Top, PictureHandle::Right,
+                                    PictureHandle::Bottom, PictureHandle::Left}) {
+                const bool l = h == PictureHandle::Left || h == PictureHandle::TopLeft || h == PictureHandle::BottomLeft;
+                const bool rt = h == PictureHandle::Right || h == PictureHandle::TopRight || h == PictureHandle::BottomRight;
+                const bool t = h == PictureHandle::Top || h == PictureHandle::TopLeft || h == PictureHandle::TopRight;
+                const bool b = h == PictureHandle::Bottom || h == PictureHandle::BottomLeft || h == PictureHandle::BottomRight;
+                const QPointF at(l ? r.left() : rt ? r.right() : r.center().x(), t ? r.top() : b ? r.bottom() : r.center().y());
+                if (std::abs(pos.x() - at.x()) <= kHandleSize / 2 + 1 && std::abs(pos.y() - at.y()) <= kHandleSize / 2 + 1) return h;
+            }
+        return r.contains(pos) ? PictureHandle::Body : PictureHandle::None;
+    }
     if (selectedPicture() < 0) return PictureHandle::None;
     if (m_editPoints || m_editWrap) {
         const QVector<QPointF> points = pointViewPositions();
@@ -804,8 +822,32 @@ int PageView::pictureAtPoint(const QPoint &pos)
     return -1;
 }
 
+bool PageView::beginSidePictureDrag(QMouseEvent *e)
+{
+    if (!m_doc || !m_hf.active || e->button() != Qt::LeftButton || (e->modifiers() & (Qt::ShiftModifier | Qt::ControlModifier))) return false;
+    const QPoint pos = e->position().toPoint();
+    const PictureHandle handle = pictureHandleAt(pos);
+    // (Only a handle starts a pull; a press on the picture itself selects it, as before.)
+    if (handle == PictureHandle::None || handle == PictureHandle::Body) return false;
+    const int side = selectedSidePicture();
+    QRectF r;
+    if (side < 0 || editsBlockedAtSelection() || !sidePictureRect(side, &r)) return true;   // (a press on a handle keeps the picture selected)
+    m_pictureDrag = PictureDrag();
+    m_pictureDrag.active = true;
+    m_pictureDrag.handle = handle;
+    m_pictureDrag.at = pos;
+    m_pictureDrag.from = pos;
+    m_pictureDrag.position = side;
+    m_pictureDrag.scrollAtStart = QPoint(horizontalScrollBar()->value(), verticalScrollBar()->value());
+    m_pictureDrag.start = m_pictureDrag.now = r;
+    m_pictureDrag.info = pictureAt(*m_doc, m_hf.story, side);
+    m_pictureDragPage = -1;
+    return true;
+}
+
 bool PageView::beginPictureDrag(QMouseEvent *e)
 {
+    if (m_hf.active) return beginSidePictureDrag(e);
     if (!m_doc || editsBlockedAtSelection() || m_hf.active || m_note.active || e->button() != Qt::LeftButton) return false;
     const QPoint pos = e->position().toPoint();
     int target = selectedPicture();
@@ -956,6 +998,12 @@ void PageView::endPictureDrag(const QPoint &pos, Qt::KeyboardModifiers modifiers
     viewport()->update();
     if (!d.moved || !m_doc) return;
     const double s = scale();
+    if (m_hf.active) {
+        // (A header or footer picture's size, in one step; the picture stays selected.)
+        selectSidePicture(d.position);
+        changeSelectedPicture([&](WriteDoc &doc, int position) { return setPictureSize(doc, position, d.now.width() / s, d.now.height() / s); });
+        return;
+    }
     m_doc->pictureNotice.clear();
     bool changed = false;
     int selectAt = d.position;
@@ -1058,6 +1106,11 @@ void PageView::paintPictureHandles(QPainter &p)
         p.setBrush(Qt::NoBrush);
         p.setPen(QPen(accent, 1.5));
         p.drawRect(r);
+        if (m_pictureDrag.active && m_pictureDrag.moved) {
+            p.setPen(QPen(accent, 1, Qt::DashLine));
+            p.drawRect(m_pictureDrag.now);
+            p.setPen(QPen(accent, 1.5));
+        }
         if (pictureAt(*m_doc, m_hf.story, side).editable) {
             p.setBrush(Qt::white);
             p.setPen(QPen(accent, 1));

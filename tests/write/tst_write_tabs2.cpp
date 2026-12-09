@@ -2116,6 +2116,55 @@ private Q_SLOTS:
         QVERIFY(std::abs(pictureAt(*w.document(), story, w.view()->selectedSidePicture()).width - 100) < 0.01);
     }
 
+    // The handles drawn on a selected header picture pull its size: one Undo step, the picture stays selected, and a press on a handle without a pull changes nothing.
+    void theHandlesOfAHeaderPictureResizeIt()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString file = dir.filePath(QStringLiteral("logo.png"));
+        QVERIFY(headerPictureFile(file, 60, 30, QColor(20, 120, 220)));
+        WriteWindow w;
+        w.setNotifier([](const QString &, const QString &) {});
+        w.resize(1100, 800);
+        w.show();
+        w.setPictureChooser([file] { return file; });
+        w.view()->paginateAll();
+        QVERIFY(w.view()->enterHeaderFooter(0, false, true));
+        w.refreshNow();
+        QTextDocument *story = w.view()->headerFooterEdit().story;
+        w.act("insert.picture")->trigger();
+        const int at = w.view()->selectedSidePicture();
+        QVERIFY(at >= 0);
+        QWidget *vp = w.view()->viewport();
+        auto corner = [&] {
+            QRectF r;
+            if (!w.view()->sidePictureRect(w.view()->selectedSidePicture(), &r)) return QPoint();
+            return r.bottomRight().toPoint();
+        };
+        const double was = pictureAt(*w.document(), story, at).width;
+        // a press and release on the handle: nothing changes, the picture stays selected
+        QPoint from = corner();
+        QTest::mousePress(vp, Qt::LeftButton, Qt::NoModifier, from);
+        QTest::mouseRelease(vp, Qt::LeftButton, Qt::NoModifier, from);
+        QCOMPARE(w.view()->selectedSidePicture(), at);
+        QCOMPARE(pictureAt(*w.document(), story, at).width, was);
+        // the pull: the corner keeps the proportions
+        QTest::mousePress(vp, Qt::LeftButton, Qt::NoModifier, from);
+        QTest::mouseMove(vp, from + QPoint(10, 5));
+        QTest::mouseMove(vp, from + QPoint(30, 10));
+        if (const QString shots = qEnvironmentVariable("JO_SHOT_DIR"); !shots.isEmpty()) {
+            jp::applyUiTheme(1);
+            QVERIFY(w.grab().save(QDir(shots).filePath(QStringLiteral("header-picture-mid-resize.png"))));
+        }
+        QTest::mouseRelease(vp, Qt::LeftButton, Qt::NoModifier, from + QPoint(30, 10));
+        QVERIFY(w.view()->selectedSidePicture() >= 0);
+        const PictureInfo now = pictureAt(*w.document(), story, w.view()->selectedSidePicture());
+        QVERIFY2(now.width > was + 10, qPrintable(QString::number(now.width)));
+        QVERIFY(std::abs(now.width / now.height - 2.0) < 0.02);
+        w.act("edit.undo")->trigger();
+        QVERIFY(std::abs(pictureAt(*w.document(), story, w.view()->selectedSidePicture() >= 0 ? w.view()->selectedSidePicture() : at).width - was) < 0.01);
+    }
+
     // Pictures of a picture in a header for a person to look at (JO_SHOT_DIR names the folder; nothing is made without it).
     void aPictureInAHeaderScreenshots()
     {

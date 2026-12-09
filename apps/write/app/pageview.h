@@ -749,6 +749,7 @@ private:
     bool rotateHandlePoint(QPointF *point);
     QPointF turnedAboutCenter(const QPointF &p, const QRectF &frame, double degrees) const;
     bool beginPictureDrag(QMouseEvent *e);
+    bool beginSidePictureDrag(QMouseEvent *e);
     void updatePictureDrag(const QPoint &pos, Qt::KeyboardModifiers modifiers = Qt::NoModifier);
     void endPictureDrag(const QPoint &pos, Qt::KeyboardModifiers modifiers = Qt::NoModifier);
     bool inlinePictureRect(int position, const PictureInfo &info, QRectF *rect);
