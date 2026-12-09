@@ -4894,6 +4894,11 @@ QVector<double> StoryLayout::buildOnce(const QTextDocument *doc, const QVector<F
                         // (A word processor's goes out into the margin as far as its indents say.)
                         indL = env.wordLines ? std::max(leftM + textIndent, -(frames[f].outdentLimit > 0 ? frames[f].outdentLimit : frames[f].size.width())) : std::max(0.0, leftM + textIndent);
                         if (!B->marker.isEmpty()) lead = B->markerSkipsIndent ? leftM + textIndent + markerW - indL : -textIndent;   // (to the number's tab stop, or the indent)
+                        if (!B->marker.isEmpty() && !B->markerSkipsIndent && !env.wordLines && B->markerAdv > lead + 0.01) {
+                            // A bullet or number wider than the hang (one made larger than the words) pushes the text on, to the end of it and its gap, never over it; it stays where the hang puts it.
+                            lead = markerW;
+                            B->markerPush = std::max(0.0, lead + textIndent);
+                        }
                         if (!B->marker.isEmpty() && !B->markerSkipsIndent && env.wordLines && B->markerAdv > lead + 0.01) {
                             // A number wider than the hang (a big one, or "100." in a narrow indent) pushes the text on, as in a word processor: to the number's end when the level puts a space or
                             // nothing after it, else to the first stop past it (one of the paragraph's own, then the default stops), never over the number.

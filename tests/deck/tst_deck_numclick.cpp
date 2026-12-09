@@ -7,6 +7,7 @@
 #include "app/icons.h"
 #include "app/listmenus.h"
 #include "app/theme.h"
+#include "text/textengine.h"
 #include "text/textprops.h"
 
 #include <QDir>
@@ -325,6 +326,53 @@ private Q_SLOTS:
         QVERIFY(fresh());
         ed->setFontSize(30);
         QVERIFY(!ed->numberPick().storyId.isEmpty());
+    }
+
+    // A bullet or number made larger than its hang does not sit over the words: the text starts after it (the layout, as the apps lay a box out).
+    void aLargerNumberPushesTheTextOnAndDoesNotOverprintIt()
+    {
+        auto textStartAndNumberEnd = [](double numberSize, bool numbered, double *numberEnd) {
+            QTextDocument doc;
+            QTextCursor c(&doc);
+            QTextBlockFormat bf;
+            bf.setLeftMargin(18);
+            bf.setTextIndent(-18);
+            c.setBlockFormat(bf);
+            QTextCharFormat cf;
+            cf.setFontFamilies(QStringList{QStringLiteral("Arial")});
+            cf.setFontPointSize(20);
+            c.setCharFormat(cf);
+            QTextListFormat lf;
+            lf.setStyle(numbered ? QTextListFormat::ListDecimal : QTextListFormat::ListDisc);
+            lf.setProperty(tp::ListLevel, 0);
+            if (numbered) lf.setNumberSuffix(QStringLiteral("."));
+            if (numberSize > 0) lf.setProperty(tp::BulletSize, numberSize);
+            c.createList(lf);
+            c.insertText(QStringLiteral("first point"));
+            jp::FrameSpec fs;
+            fs.size = QSizeF(400, 200);
+            fs.insets = QMarginsF(0, 0, 0, 0);
+            jp::LayoutEnv env;
+            env.slideLines = true;
+            jp::StoryLayout lay;
+            lay.build(&doc, {fs}, env);
+            const auto marks = lay.markerRects(0);
+            if (marks.isEmpty()) return -1.0;
+            *numberEnd = marks.first().second.right();
+            int frame = -1;
+            QRectF at;
+            if (!lay.caretRect(0, &frame, &at)) return -1.0;
+            return at.x();
+        };
+        for (const bool numbered : {true, false}) {
+            double end = 0;
+            const double plain = textStartAndNumberEnd(0, numbered, &end);
+            QVERIFY(plain > 0);
+            QCOMPARE(plain, 18.0);   // (a number that fits its hang leaves the text where it was)
+            const double big = textStartAndNumberEnd(60, numbered, &end);
+            QVERIFY2(big >= end - 0.01, qPrintable(QStringLiteral("text starts at %1, number ends at %2").arg(big).arg(end)));
+            QVERIFY(big > plain);
+        }
     }
 
     // Pictures for a person to look at (JO_SHOT_DIR names the folder; nothing is made without it): before, picked, and after.
