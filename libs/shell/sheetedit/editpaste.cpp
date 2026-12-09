@@ -90,7 +90,7 @@ void clipRulesOf(const QVector<Validation> &validations, const CellRange &range,
                         d.rulesLeftOut = true;
                         break;
                     }
-                    cr.rule.ranges.push_back(p);
+                    addJoinedRange(&cr.rule.ranges, p);   // (the places of rows that were hidden lie next to each other in the block)
                 }
                 if (d.rulesLeftOut) break;
             }
@@ -800,7 +800,7 @@ EditSession::Outcome EditSession::pasteRules(int sheet, const CellRange &target,
             unfollowed = true;
             continue;
         }
-        rules.push_back(std::move(v));
+        for (const Validation &piece : fittedRule(v)) rules.push_back(piece);   // (a file keeps only so many ranges of one rule)
     }
     if (unfollowed) *problem += tr("Some rules for what may be entered were not pasted, because they read other cells that could not be followed to the new place (on another sheet or in another workbook, turned around, or past the edge of the sheet).");
     if (clip.rulesLeftOut) *problem += (problem->isEmpty() ? QString() : QStringLiteral(" ")) + tr("The copy held more rules for what may be entered than JeffCrunch keeps, so some were left out.");

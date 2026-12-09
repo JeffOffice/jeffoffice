@@ -19,6 +19,7 @@
 #include <QDialog>
 #include <QElapsedTimer>
 #include <QRadioButton>
+#include <QSignalSpy>
 #include <QTimer>
 #include <QApplication>
 #include <QClipboard>
@@ -614,6 +615,74 @@ private Q_SLOTS:
         QCOMPARE(readBy(e, QStringLiteral("A4")), QStringLiteral("B4>0"));
         QCOMPARE(readBy(e, QStringLiteral("G1")), QStringLiteral("H1>0"));
         QCOMPARE(readBy(e, QStringLiteral("G2")), QStringLiteral("H2>0"));
+    }
+
+    // A rule is kept by a file with at most 64 ranges, so a paste that makes more (the rows of a filtered list are not next to each other) makes several rules: after Save As and open again, in
+    // .xlsx and in .ods, every cell has its rule.
+    void aPasteIntoAFilteredListKeepsEveryCellsRuleInTheFile()
+    {
+        EditWindow e;
+        QStringList cells;
+        for (int i = 1; i <= 400; ++i) cells << QStringLiteral("A%1=%2").arg(i).arg(i);
+        QVERIFY(e.open(sheetOf(cells)));
+        QVERIFY(e.win.w.session()->setValidations(0, {wholeNumber(QStringLiteral("A1:A400"), QStringLiteral("1"), QStringLiteral("10"))}, QStringLiteral("r")).ok);
+        crunch::EditSession::SizeChange hide;
+        hide.setHidden = true;
+        hide.hidden = true;
+        for (int r = 1; r < 400; r += 2) QVERIFY(e.win.w.session()->resizeRows(0, quint32(r), quint32(r), hide, QStringLiteral("hide")).ok);
+        QVERIFY(e.settle());
+        copyRange(e, QStringLiteral("A1:A400"));
+        paste(e, QStringLiteral("C1"));
+        int ruled = 0, most = 0;
+        for (const Validation &v : e.win.w.session()->validationsOf(0)) most = std::max(most, int(v.ranges.size()));
+        for (int i = 1; i <= 400; i += 2) ruled += ruleAt(e, QStringLiteral("C%1").arg(i)) ? 1 : 0;
+        QCOMPARE(ruled, 200);
+        QVERIFY(most <= int(kMaxValidationRanges));
+        QVERIFY(e.win.told.isEmpty());
+        auto kept = [&](EditWindow &again) {
+            int n = 0;
+            for (int i = 1; i <= 400; i += 2) n += ruleAt(again, QStringLiteral("C%1").arg(i)) ? 1 : 0;
+            for (int i = 2; i <= 400; i += 2) n += ruleAt(again, QStringLiteral("C%1").arg(i)) ? 1000 : 0;   // (and none of the rows between)
+            return n;
+        };
+        const QString xlsx = e.folder.dir.filePath(QStringLiteral("saved.xlsx"));
+        QSignalSpy saved(&e.win.w, &CrunchWindow::saved);
+        QVERIFY(e.win.w.saveAs(xlsx));
+        QVERIFY(savedOk(saved));
+        EditWindow again;
+        QFile f(xlsx);
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        QVERIFY(again.open(f.readAll(), QStringLiteral("again.xlsx")));
+        QCOMPARE(kept(again), 200);
+        const QString ods = e.folder.dir.filePath(QStringLiteral("copy.ods"));
+        e.win.w.setSavePicker([&](const QString &, const QString &) { return ods; });
+        QSignalSpy made(&e.win.w, &CrunchWindow::copyExported);
+        QVERIFY(e.win.w.saveCopy());
+        QTRY_COMPARE_WITH_TIMEOUT(made.count(), 1, 20000);
+        QFile g(ods);
+        QVERIFY(g.open(QIODevice::ReadOnly));
+        EditWindow again2;
+        QVERIFY(again2.open(g.readAll(), QStringLiteral("again.ods")));
+        QCOMPARE(kept(again2), 200);
+    }
+
+    // Copied places that lie next to each other are one place, so a copy over a filtered list pasted into plain cells is one range.
+    void placesOfAFilteredCopyAreJoined()
+    {
+        EditWindow e;
+        QStringList cells;
+        for (int i = 1; i <= 400; ++i) cells << QStringLiteral("A%1=%2").arg(i).arg(i);
+        QVERIFY(e.open(sheetOf(cells)));
+        QVERIFY(e.win.w.session()->setValidations(0, {wholeNumber(QStringLiteral("A1:A400"), QStringLiteral("1"), QStringLiteral("10"))}, QStringLiteral("r")).ok);
+        crunch::EditSession::SizeChange hide;
+        hide.setHidden = true;
+        hide.hidden = true;
+        for (int r = 1; r < 400; r += 2) QVERIFY(e.win.w.session()->resizeRows(0, quint32(r), quint32(r), hide, QStringLiteral("hide")).ok);
+        QVERIFY(e.settle());
+        const crunch::ClipData clip = e.win.w.session()->copyCells(0, rangeOf(QStringLiteral("A1:A400")), false);
+        QCOMPARE(int(clip.rules.size()), 1);
+        QCOMPARE(clip.rules.front().rule.ranges.size(), 1);
+        QCOMPARE(clip.rules.front().rule.ranges.front().row2, 199u);
     }
 
     // The two pictures of Paste Special > Validation for the docs and for a look: the box with the choice, and a pasted cell with its drop-down (JC_SHOT_DIR names the folder; the test is skipped without it).

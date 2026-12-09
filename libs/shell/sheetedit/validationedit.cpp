@@ -53,6 +53,11 @@ QVector<Validation> withRulesOff(const QVector<Validation> &rules, const QVector
         // (the formulas are written for the first cell of the first range: when that cell goes, they are written again for the one that is first now, so the cells left read what they read)
         if (!v.ranges.isEmpty() && v.ranges.front().valid && left.front().valid && (left.front().row1 != v.ranges.front().row1 || left.front().col1 != v.ranges.front().col1))
             moveRuleFormulas(&kept, qint32(qint64(left.front().row1) - qint64(v.ranges.front().row1)), qint32(qint64(left.front().col1) - qint64(v.ranges.front().col1)));
+        // (a file keeps only so many ranges of one rule: a rule that holes have cut into more is made several)
+        if (kept.ranges.size() > kMaxValidationRanges) {
+            for (const Validation &piece : fittedRule(kept)) out.append(piece);
+            continue;
+        }
         out.append(kept);
     }
     return out;
