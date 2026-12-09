@@ -3209,7 +3209,7 @@ QByteArray PubWriter::write(QStringList *skipped)
 
 QStringList publisherListLosses(const Document &doc)
 {
-    bool levels = false, colors = false, pictures = false, symbols = false, starts = false, formats = false;
+    bool levels = false, colors = false, fonts = false, pictures = false, symbols = false, starts = false, formats = false;
     for (const QTextDocument *story : doc.storyDocs()) {
         if (!story) continue;
         for (QTextBlock b = story->begin(); b.isValid(); b = b.next()) {
@@ -3222,6 +3222,8 @@ QStringList publisherListLosses(const Document &doc)
             const bool bullet = style == QTextListFormat::ListDisc || style == QTextListFormat::ListCircle || style == QTextListFormat::ListSquare || !custom.isEmpty();
             if (bullet) {
                 colors = colors || !lf.stringProperty(tp::BulletColor).isEmpty();
+                // (A round bullet is a character of the symbol font, so a font chosen for it cannot be kept.)
+                fonts = fonts || (custom.isEmpty() && !lf.stringProperty(tp::BulletFont).isEmpty() && lf.stringProperty(tp::BulletFont).compare(QLatin1String("Symbol"), Qt::CaseInsensitive) != 0 && style != QTextListFormat::ListSquare);
                 pictures = pictures || !lf.property(tp::BulletPicture).toByteArray().isEmpty();
                 if (!custom.isEmpty()) {
                     // (As the writer does it: one character in a symbol font's range, or one a symbol font has; any other comes out as the round bullet.)
@@ -3240,6 +3242,7 @@ QStringList publisherListLosses(const Document &doc)
     QStringList out;
     if (levels) out << QCoreApplication::translate("jp::PubExport", "the levels of list items (every item comes out on one level)");
     if (colors) out << QCoreApplication::translate("jp::PubExport", "the colors of bullets");
+    if (fonts) out << QCoreApplication::translate("jp::PubExport", "the fonts of round bullets");
     if (pictures) out << QCoreApplication::translate("jp::PubExport", "picture bullets");
     if (symbols) out << QCoreApplication::translate("jp::PubExport", "bullets that no symbol font has (they come out as round bullets)");
     if (starts) out << QCoreApplication::translate("jp::PubExport", "the number a list starts at (it starts at 1)");

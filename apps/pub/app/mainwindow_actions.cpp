@@ -288,6 +288,8 @@ void MainWindow::createActions()
     mk("fmt.fontDialog", tr("Font…"), "type", QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_F), [this] { fontDialog(this, m_ed, false); });
 
     // ---------------- Paragraph ----------------
+    // The numbers (or bullets) of the item the caret is in, for the keyboard: the same as a click on one of them. Escape lets them go.
+    mk("list.selectNumbers", tr("Select Numbers"), "", QKeySequence(Qt::ALT | Qt::SHIFT | Qt::Key_N), [ed] { ed->pickNumbersAtCaret(); });
     mk("para.bullets", tr("Bullets"), "list", QKeySequence(), [ed] {
         ed->setList(ed->currentBlockFormat().isValid() && ed->isEditingText() && ed->cursor().block().textList() &&
                             isBulletList(ed->cursor().block().textList()->format().style()) ? 0 : 1);

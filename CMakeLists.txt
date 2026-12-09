@@ -344,6 +344,7 @@ qt_add_executable(jptests
   tests/pub/tst_pub_tables.cpp
   tests/pub/tst_pub_text.cpp
   tests/pub/tst_pub_textbox.cpp
+  tests/pub/tst_pub_numclick.cpp
   tests/pub/tst_pub_update.cpp
   tests/pub/tst_pub_window.cpp
   tests/shell/tst_shell_fileinfo.cpp
