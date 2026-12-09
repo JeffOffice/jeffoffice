@@ -1641,6 +1641,7 @@ private:
     void insertHeaderCode(const QString &code);
     void insertHeaderPicture();
     void formatHeaderPicture();
+    void updateFormatPictureAction();
     void updateHeaderFooterActions();
     double viewZoom() const;
     void setViewZoom(double zoom);
