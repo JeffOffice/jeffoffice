@@ -10266,7 +10266,7 @@ Jetzt von %2 herunterladen? (%3, einmalig.)</translation>
     <message>
         <location filename="../apps/deck/io/odpexport_text.cpp" line="+344"/>
         <source>A bullet or number more than four times as large as its text, or less than a quarter of its size, is saved at that limit in this kind of file.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ein Aufzählungszeichen oder eine Nummer, die mehr als viermal so groß wie ihr Text ist oder weniger als ein Viertel ihrer Größe beträgt, wird in dieser Dateiart auf diesem Grenzwert gespeichert.</translation>
     </message>
     <message>
         <location line="+154"/>
@@ -12181,7 +12181,7 @@ Jetzt von %2 herunterladen? (%3, einmalig.)</translation>
     <message>
         <location line="+19"/>
         <source>A bullet or number more than four times as large as its text, or less than a quarter of its size, is saved at that limit in this kind of file.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ein Aufzählungszeichen oder eine Nummer, die mehr als viermal so groß wie ihr Text ist oder weniger als ein Viertel ihrer Größe beträgt, wird in dieser Dateiart auf diesem Grenzwert gespeichert.</translation>
     </message>
     <message>
         <location line="+2"/>
@@ -16817,7 +16817,7 @@ Jetzt von %2 herunterladen? (%3, einmalig.)</translation>
         <location filename="../libs/shell/app/accessibilitypane.cpp" line="+24"/>
         <location filename="../apps/write/app/homedialogs.cpp" line="+517"/>
         <source>Problems</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Probleme</translation>
     </message>
     <message>
         <location filename="../libs/shell/app/barcodedialog.cpp" line="-89"/>
@@ -16828,17 +16828,17 @@ Jetzt von %2 herunterladen? (%3, einmalig.)</translation>
         <location filename="../libs/shell/app/listdialogs.cpp" line="+231"/>
         <location filename="../apps/write/app/multileveldialog.cpp" line="+49"/>
         <source>Levels</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ebenen</translation>
     </message>
     <message>
         <location filename="../libs/shell/app/widgets.cpp" line="+394"/>
         <source>Color picker</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Farbauswahl</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Click the color you want, or press Escape to cancel.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Klicken Sie auf die gewünschte Farbe, oder drücken Sie Esc, um abzubrechen.</translation>
     </message>
     <message>
         <location filename="../libs/shell/grid/gridview.cpp" line="+52"/>
@@ -16848,7 +16848,7 @@ Jetzt von %2 herunterladen? (%3, einmalig.)</translation>
     <message>
         <location filename="../libs/page/app/iconpicker.cpp" line="-108"/>
         <source>Search icons</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Symbole suchen</translation>
     </message>
     <message>
         <location line="+16"/>
@@ -16860,85 +16860,85 @@ Jetzt von %2 herunterladen? (%3, einmalig.)</translation>
         <location filename="../apps/write/app/homedialogs.cpp" line="-316"/>
         <location filename="../apps/crunch/app/crunchwindow_tabs2.cpp" line="+1142"/>
         <source>Synonyms</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Synonyme</translation>
     </message>
     <message>
         <location filename="../libs/page/app/textdialogs.cpp" line="-363"/>
         <location filename="../apps/write/app/writedialogs.cpp" line="+951"/>
         <source>Line spacing amount</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Wert für Zeilenabstand</translation>
     </message>
     <message>
         <location line="+167"/>
         <source>Bullet style %1</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Aufzählungszeichenformat %1</translation>
     </message>
     <message>
         <location line="+91"/>
         <source>Apply pair kerning from size</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Paarweise Unterschneidung ab Schriftgrad anwenden</translation>
     </message>
     <message>
         <location line="+7"/>
         <location filename="../apps/write/app/writedialogs.cpp" line="-538"/>
         <source>Tracking amount</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Wert für Laufweite</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>Kerning amount</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Wert für Unterschneidung</translation>
     </message>
     <message>
         <location line="+95"/>
         <source>Paste as</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Einfügen als</translation>
     </message>
     <message>
         <location filename="../apps/pub/app/dialogs.cpp" line="-595"/>
         <source>Page to duplicate</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Zu duplizierende Seite</translation>
     </message>
     <message>
         <location filename="../apps/pub/app/mainwindow.cpp" line="-906"/>
         <source>Pages to</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Seiten bis</translation>
     </message>
     <message>
         <location filename="../apps/deck/app/animationpane.cpp" line="+354"/>
         <source>Animation preview</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Animationsvorschau</translation>
     </message>
     <message>
         <location filename="../apps/write/app/fielddialogs.cpp" line="+340"/>
         <location filename="../apps/write/app/refsdialogs.cpp" line="+47"/>
         <source>Tab leader</source>
-        <translation type="unfinished">Füllzeichen</translation>
+        <translation type="unfinished">Füllzeichen für Tabstopp</translation>
     </message>
     <message>
         <location filename="../apps/write/app/homedialogs.cpp" line="+73"/>
         <source>Allowed changes</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Zulässige Änderungen</translation>
     </message>
     <message>
         <location filename="../apps/write/app/layoutdialogs.cpp" line="+104"/>
         <source>Width of column %1</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Breite der Spalte %1</translation>
     </message>
     <message>
         <location filename="../apps/write/app/maildialogs.cpp" line="+111"/>
         <source>Address layout</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Adresslayout</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>Address lines</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Adresszeilen</translation>
     </message>
     <message>
         <location line="+5"/>
         <source>Home country</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Land des Wohnsitzes</translation>
     </message>
     <message>
         <location filename="../apps/write/app/refsdialogs.cpp" line="+203"/>
@@ -16948,39 +16948,39 @@ Jetzt von %2 herunterladen? (%3, einmalig.)</translation>
     <message>
         <location line="+7"/>
         <source>Cross-reference text</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Text des Verweises</translation>
     </message>
     <message>
         <location filename="../apps/write/app/spellpane.cpp" line="+17"/>
         <location line="+21"/>
         <source>Word to check</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Zu prüfendes Wort</translation>
     </message>
     <message>
         <location filename="../apps/write/app/tabledialogs.cpp" line="+232"/>
         <source>Row height rule</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Regel für Zeilenhöhe</translation>
     </message>
     <message>
         <location line="+324"/>
         <source>Compare as</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Vergleichen als</translation>
     </message>
     <message>
         <location filename="../apps/write/app/writedialogs.cpp" line="+510"/>
         <source>Special amount</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Wert für Sondereinzug</translation>
     </message>
     <message>
         <location filename="../apps/crunch/app/condrulesdialog.cpp" line="+327"/>
         <source>%1 value</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Wert %1</translation>
     </message>
     <message>
         <location line="+3"/>
         <location line="+61"/>
         <source>%1 color</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Farbe %1</translation>
     </message>
     <message>
         <location line="-28"/>
@@ -16995,17 +16995,17 @@ Jetzt von %2 herunterladen? (%3, einmalig.)</translation>
     <message>
         <location line="+107"/>
         <source>Type %1</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Typ %1</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>Value %1</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Wert %1</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>Comparison %1</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Vergleich %1</translation>
     </message>
     <message>
         <location line="+114"/>
@@ -17015,7 +17015,7 @@ Jetzt von %2 herunterladen? (%3, einmalig.)</translation>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_pivot.cpp" line="+92"/>
         <source>Range in this workbook</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Bereich in dieser Arbeitsmappe</translation>
     </message>
     <message>
         <location line="+9"/>
@@ -17025,27 +17025,27 @@ Jetzt von %2 herunterladen? (%3, einmalig.)</translation>
     <message>
         <location line="+6"/>
         <source>Range in the other file</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Bereich in der anderen Datei</translation>
     </message>
     <message>
         <location line="+65"/>
         <source>Where to put the table</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Wohin die Tabelle gesetzt werden soll</translation>
     </message>
     <message>
         <location filename="../apps/crunch/app/pagesetupdialog.cpp" line="+565"/>
         <source>%1 page number</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">%1 Seitenzahl</translation>
     </message>
     <message>
         <location filename="../apps/crunch/app/textimportdialog.cpp" line="+147"/>
         <source>Preview of the file</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Vorschau der Datei</translation>
     </message>
     <message>
         <location filename="../apps/crunch/app/watchwindow.cpp" line="+31"/>
         <source>Watched cells</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Beobachtete Zellen</translation>
     </message>
 </context>
 <context>
@@ -17672,7 +17672,7 @@ Open it in your email program, add recipients and send.</source>
     <message>
         <location line="+1"/>
         <source>filters by color, icon, or kind of date, and sorts by color or icon (the buttons and the other conditions are kept)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">filtert nach Farbe, Symbol oder Art des Datums und sortiert nach Farbe oder Symbol (die Schaltflächen und die übrigen Bedingungen bleiben erhalten)</translation>
     </message>
     <message>
         <location line="+2"/>
@@ -17761,7 +17761,7 @@ Open it in your email program, add recipients and send.</source>
     <message>
         <location line="-54"/>
         <source>print settings an .ods file has no place for (black and white, draft quality, how errors print, and comments at the end)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Druckeinstellungen, für die eine .ods-Datei keinen Platz hat (Schwarzweiß, Entwurfsqualität, wie Fehler gedruckt werden und Kommentare am Ende)</translation>
     </message>
     <message>
         <location line="+55"/>
@@ -17968,7 +17968,7 @@ Open it in your email program, add recipients and send.</source>
     <message>
         <location line="+26"/>
         <source>the rows printed again on every page (more than %1 of them)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">die Zeilen, die auf jeder Seite erneut gedruckt werden (mehr als %1 davon)</translation>
     </message>
     <message>
         <location line="+82"/>
@@ -31772,7 +31772,7 @@ Quelle: %3</translation>
         <location filename="../apps/crunch/app/crunchwindow_pasteoffer.cpp" line="+1"/>
         <location line="+24"/>
         <source>Validation</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Validierung</translation>
     </message>
     <message>
         <location line="-326"/>
@@ -33784,7 +33784,7 @@ Die vorhandene Datei bleibt unverändert.</translation>
     <message>
         <location line="+36"/>
         <source>This part of the header or footer has no picture. Add Picture puts one in.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Dieser Teil der Kopf- oder Fußzeile hat kein Bild. Mit Bild einfügen wird eines eingefügt.</translation>
     </message>
     <message>
         <location line="+8"/>
@@ -33794,12 +33794,12 @@ Die vorhandene Datei bleibt unverändert.</translation>
     <message>
         <location line="+6"/>
         <source> points</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished"> Punkte</translation>
     </message>
     <message>
         <location line="+8"/>
         <source>Keep the proportions</source>
-        <translation type="unfinished">Seitenverhältnis beibehalten</translation>
+        <translation type="unfinished">Seitenverhältnis sperren</translation>
     </message>
     <message>
         <location line="+3"/>
@@ -40492,7 +40492,7 @@ Die Datei kann nicht gelesen werden.</translation>
     <message>
         <location line="+6"/>
         <source>Select Numbers</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Zahlen auswählen</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -46545,17 +46545,17 @@ Die Datei kann nicht gelesen werden.</translation>
         <location filename="../apps/write/core/writedoc.cpp" line="-3"/>
         <location line="+24"/>
         <source>Pictures in a header or footer after the first %1 of each were left out, because a header or footer shows no more than that.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Bilder in einer Kopf- oder Fußzeile nach dem ersten %1 jeder Kopf- oder Fußzeile wurden weggelassen, weil eine Kopf- oder Fußzeile nicht mehr als das anzeigt.</translation>
     </message>
     <message>
         <location filename="../libs/page/app/editor_numbers.cpp" line="+23"/>
         <source>The numbers of this list are selected. Choose a font, size, or color to change them. Press Escape to go back to the text.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Die Zahlen dieser Liste sind ausgewählt. Wählen Sie eine Schriftart, Größe oder Farbe, um sie zu ändern. Drücken Sie Esc, um zum Text zurückzukehren.</translation>
     </message>
     <message>
         <location line="+48"/>
         <source>To select the numbers of a list, put the caret in a bullet or numbered line with no words selected, then choose Select Numbers.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Um die Zahlen einer Liste auszuwählen, setzen Sie die Einfügemarke in eine Zeile mit Aufzählungszeichen oder Nummerierung, ohne Wörter zu markieren, und wählen Sie dann Zahlen auswählen.</translation>
     </message>
 </context>
 <context>
@@ -54314,7 +54314,7 @@ Quelle: %3</translation>
     <message>
         <location line="+50"/>
         <source>Select Numbers</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Zahlen auswählen</translation>
     </message>
     <message>
         <location line="+89"/>
@@ -60560,17 +60560,17 @@ Ihr Webbrowser öffnet LibreTranslate, einen kostenlosen Open-Source-Übersetzun
     <message>
         <location line="+1"/>
         <source>the fonts of round bullets</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">die Schriftarten runder Aufzählungszeichen</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>the colors of numbers</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">die Farben von Zahlen</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>the fonts of numbers</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">die Schriftarten von Zahlen</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -71332,7 +71332,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
     <message>
         <location line="+78"/>
         <source>%1 is off for a picture in a header or footer, because it stays in line with the words there.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">%1 ist für ein Bild in einer Kopf- oder Fußzeile ausgeschaltet, weil es dort als Mit Text in Zeile angeordnet bleibt.</translation>
     </message>
     <message>
         <location line="+20"/>
@@ -72886,7 +72886,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
     <message>
         <location filename="../apps/write/app/writewindow_lists.cpp" line="-10"/>
         <source>Select Numbers</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Zahlen auswählen</translation>
     </message>
     <message>
         <location line="+11"/>
@@ -74337,22 +74337,22 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <location line="+403"/>
         <location line="+9"/>
         <source>The cells were pasted, but not their rules for what may be entered. %1</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Die Zellen wurden eingefügt, aber nicht ihre Regeln für zulässige Eingaben. %1</translation>
     </message>
     <message>
         <location line="-226"/>
         <source>There are too many cells and rules for what may be entered to follow, so their rules were not pasted.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Es gibt zu viele Zellen und Regeln für zulässige Eingaben, um sie zu übernehmen, daher wurden deren Regeln nicht eingefügt.</translation>
     </message>
     <message>
         <location line="+156"/>
         <source>Some rules for what may be entered were not pasted, because they read other cells that could not be followed to the new place (on another sheet or in another workbook, turned around, or past the edge of the sheet).</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Einige Regeln für zulässige Eingaben wurden nicht eingefügt, weil sie auf andere Zellen verweisen, die am neuen Ort nicht übernommen werden konnten (auf einem anderen Blatt oder in einer anderen Arbeitsmappe, umgedreht oder über den Blattrand hinaus).</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>The copy held more rules for what may be entered than JeffCrunch keeps, so some were left out.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Die Kopie enthielt mehr Regeln für zulässige Eingaben, als JeffCrunch speichert, daher wurden einige weggelassen.</translation>
     </message>
     <message>
         <location line="+94"/>
@@ -83926,42 +83926,42 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
     <message>
         <location line="+9"/>
         <source>sheets marked not to print, which print in this program</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Blätter, die als nicht druckbar markiert sind, die in diesem Programm gedruckt werden</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>page counts to fit a sheet to in all, which are held as fit to one page wide</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Seitenzahlen, auf die ein Blatt insgesamt angepasst werden soll, die als auf eine Seite breit angepasst gespeichert werden</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>print ranges this program cannot keep (for example whole rows or columns, or more than the most a sheet keeps), which are left out</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Druckbereiche, die dieses Programm nicht speichern kann (zum Beispiel ganze Zeilen oder Spalten oder mehr, als ein Blatt maximal speichert), die weggelassen werden</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>page headers and footers this program cannot keep (for example text styles, pictures, or page styles past the most a file keeps), which are left out</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Kopf- und Fußzeilen auf Seiten, die dieses Programm nicht speichern kann (zum Beispiel Textformatvorlagen, Bilder oder Seitenformatvorlagen über das hinaus, was eine Datei höchstens speichert), werden weggelassen</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>sorts and filters this program cannot keep (for example more than one on a sheet, a range with no filter buttons, or a condition it has no word for), which are left out</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Sortierungen und Filter, die dieses Programm nicht speichern kann (zum Beispiel mehr als einer auf einem Blatt, ein Bereich ohne Filterschaltflächen oder eine Bedingung, für die es keinen Begriff hat), werden weggelassen</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>links past the most a sheet or a workbook keeps, or a second link in one cell, which are left out</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Verknüpfungen über die Höchstzahl hinaus, die ein Blatt oder eine Arbeitsmappe speichert, oder eine zweite Verknüpfung in einer Zelle, werden weggelassen</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>links around none or only a part of a cell&apos;s text, which link the whole cell (or nothing, for a cell with no text)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Verknüpfungen, die keinen oder nur einen Teil des Zellentextes umschließen, verknüpfen die ganze Zelle (oder nichts, bei einer Zelle ohne Text)</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>page breaks past the most a sheet keeps, which are left out</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Seitenumbrüche über die Höchstzahl hinaus, die ein Blatt speichert, werden weggelassen</translation>
     </message>
     <message>
         <location line="+2"/>
@@ -83981,12 +83981,12 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
     <message>
         <location line="+67"/>
         <source>a sheet marked not to print (it prints in the copy)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ein Blatt, das nicht gedruckt werden soll (es wird in der Kopie gedruckt)</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>a page count to fit a sheet to in all (the copy fits it one page wide)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Eine Seitenanzahl, auf die ein Blatt insgesamt angepasst wird (die Kopie passt es auf eine Seite in der Breite an)</translation>
     </message>
     <message>
         <location line="+730"/>
@@ -90073,7 +90073,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
     <message>
         <location line="+212"/>
         <source>The numbers of this list level are selected. Choose a font, size, style, or color to change them. Press Escape to go back to the text.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Die Nummern dieser Listenebene sind ausgewählt. Wählen Sie eine Schriftart, Größe, Formatierung oder Farbe, um sie zu ändern. Drücken Sie Esc, um zum Text zurückzukehren.</translation>
     </message>
     <message>
         <location filename="../apps/write/app/pageoutput.cpp" line="+229"/>
@@ -90554,7 +90554,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
     <message>
         <location line="-5813"/>
         <source>A picture can&apos;t be put in a note yet.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ein Bild kann noch nicht in eine Notiz eingefügt werden.</translation>
     </message>
     <message>
         <location line="+100"/>
@@ -92082,7 +92082,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
     <message>
         <location line="+355"/>
         <source>pictures in a header or footer that float or sit behind the text (they come back in line with the words, with no wrap)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Bilder in einer Kopf- oder Fußzeile, die schweben oder hinter dem Text liegen (sie werden auf „Mit Text in Zeile“ ohne Textumbruch zurückgesetzt)</translation>
     </message>
     <message>
         <location line="+3"/>
@@ -92119,7 +92119,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
     <message>
         <location line="+20"/>
         <source>the font, size, style, and color of list numbers and bullets (they are saved with the look of their text)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Die Schriftart, Größe, Formatierung und Farbe von Listennummern und Aufzählungszeichen (sie werden mit dem Aussehen ihres Textes gespeichert)</translation>
     </message>
     <message>
         <location line="+1"/>

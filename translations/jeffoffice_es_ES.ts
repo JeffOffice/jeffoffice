@@ -426,6 +426,10 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">No se pudo poner la contraseña al fichero.</translation>
     </message>
     <message>
+        <source>A bullet or number more than four times as large as its text, or less than a quarter of its size, is saved at that limit in this kind of file.</source>
+        <translation type="unfinished">Una viñeta o número más de cuatro veces mayor que su texto, o menor que una cuarta parte de su tamaño, se guarda en ese límite en este tipo de fichero.</translation>
+    </message>
+    <message>
         <source>%1: the color an object is dimmed to after its effect has no match in this kind of file, so the object keeps its own color.</source>
         <translation type="unfinished">%1: el color al que se atenúa un objeto después de su efecto no tiene equivalente en este tipo de fichero, así que el objeto conserva su propio color.</translation>
     </message>
@@ -787,6 +791,10 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">La presentación tiene más patrones de diapositivas y diseños de los que un fichero puede numerar.</translation>
     </message>
     <message>
+        <source>A bullet or number more than four times as large as its text, or less than a quarter of its size, is saved at that limit in this kind of file.</source>
+        <translation type="unfinished">Una viñeta o número más de cuatro veces mayor que su texto, o menor que una cuarta parte de su tamaño, se guarda en ese límite en este tipo de fichero.</translation>
+    </message>
+    <message>
         <source>The presentation file could not be put together.</source>
         <translation type="unfinished">No se pudo componer el fichero de presentación.</translation>
     </message>
@@ -997,6 +1005,17 @@ Download it from %2 now? (%3, once.)</source>
     <message>
         <source>The dictionary is a folder, not a file.</source>
         <translation type="unfinished">El diccionario es una carpeta, no un fichero.</translation>
+    </message>
+</context>
+<context>
+    <name>ScreenReader</name>
+    <message>
+        <source>Range in the other file</source>
+        <translation type="unfinished">Rango en el otro fichero</translation>
+    </message>
+    <message>
+        <source>Preview of the file</source>
+        <translation type="unfinished">Vista previa del fichero</translation>
     </message>
 </context>
 <context>
@@ -1274,6 +1293,10 @@ Download it from %2 now? (%3, once.)</source>
     <message>
         <source>the links from tables to the files their rows were loaded from (Refresh needs them)</source>
         <translation type="unfinished">los vínculos de las tablas a los ficheros de los que se cargaron sus filas (Actualizar los necesita)</translation>
+    </message>
+    <message>
+        <source>print settings an .ods file has no place for (black and white, draft quality, how errors print, and comments at the end)</source>
+        <translation type="unfinished">opciones de impresión que un fichero .ods no puede guardar (blanco y negro, calidad borrador, cómo se imprimen los errores y comentarios al final)</translation>
     </message>
     <message>
         <source>links to other workbooks (the formulas and the addresses stay, but the copy does not keep the values they last read from the linked files)</source>
@@ -3623,6 +3646,10 @@ No se pudo aplicar la contraseña al fichero.</translation>
     <message>
         <source>The file is damaged: its sheets cannot be told apart.</source>
         <translation type="unfinished">El fichero está dañado: no se pueden distinguir sus hojas.</translation>
+    </message>
+    <message>
+        <source>page headers and footers this program cannot keep (for example text styles, pictures, or page styles past the most a file keeps), which are left out</source>
+        <translation type="unfinished">encabezados y pies de página que este programa no puede conservar (por ejemplo, estilos de texto, imágenes o estilos de página más allá del máximo que admite un fichero), que se omiten</translation>
     </message>
     <message>
         <source>The sheet has more columns defined than any real file has.</source>
