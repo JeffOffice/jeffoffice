@@ -50,6 +50,9 @@ QVector<Validation> withRulesOff(const QVector<Validation> &rules, const QVector
         if (left.isEmpty()) continue;
         Validation kept = v;
         kept.ranges = left;
+        // (the formulas are written for the first cell of the first range: when that cell goes, they are written again for the one that is first now, so the cells left read what they read)
+        if (!v.ranges.isEmpty() && v.ranges.front().valid && left.front().valid && (left.front().row1 != v.ranges.front().row1 || left.front().col1 != v.ranges.front().col1))
+            moveRuleFormulas(&kept, qint32(qint64(left.front().row1) - qint64(v.ranges.front().row1)), qint32(qint64(left.front().col1) - qint64(v.ranges.front().col1)));
         out.append(kept);
     }
     return out;

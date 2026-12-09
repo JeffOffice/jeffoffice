@@ -12,6 +12,7 @@
 #include "findbooks.h"
 #include "grid/gridview.h"
 #include "savedok.h"
+#include "sheet/refshift.h"
 #include "sheetedit/clipdata.h"
 
 #include <QAction>
@@ -548,6 +549,71 @@ private Q_SLOTS:
             QTRY_VERIFY(!e.win.told.isEmpty());
             QCOMPARE(e.shownAt(QStringLiteral("AAZ1")), QStringLiteral("keep"));
         }
+    }
+
+    // What a rule reads for a cell is written for the first cell of its first range. When a paste or a cut takes that cell out of the rule, the cells that keep the rule go on reading what they read:
+    // each of them, with a relative, a fixed, and a mixed reference, reads the same cell as before.
+    void cellsThatKeepARuleKeepWhatItReads()
+    {
+        const QStringList formulas = {QStringLiteral("B1>0"), QStringLiteral("$B$1>0"), QStringLiteral("$B1>0"), QStringLiteral("B$1>0")};
+        // the formula the rule has for the cell: as written for its first cell, moved to that cell
+        auto readBy = [&](EditWindow &e, const QString &ref) {
+            quint32 r = 0, c = 0;
+            parseCellRef(ref, &r, &c);
+            const Validation *v = ruleAt(e, ref);
+            return v ? offsetFormula(v->formula1, qint32(r) - qint32(v->ranges.front().row1), qint32(c) - qint32(v->ranges.front().col1)) : QStringLiteral("-");
+        };
+        for (const QString &formula : formulas) {
+            for (int how = 0; how < 3; ++how) {
+                EditWindow e;
+                QVERIFY(e.open(sheetOf({"A1=1", "A2=2", "A3=3", "A4=4", "E1=x", "E2=y"})));
+                Validation custom;
+                custom.type = Validation::Type::Custom;
+                custom.formula1 = formula;
+                custom.showError = true;
+                custom.ranges.push_back(rangeOf(QStringLiteral("A1:A4")));
+                QVERIFY(e.win.w.session()->setValidations(0, {custom}, QStringLiteral("rule")).ok);
+                QVERIFY(e.settle());
+                QStringList before;
+                for (int r = 1; r <= 4; ++r) before << readBy(e, QStringLiteral("A%1").arg(r));
+                QStringList kept;   // the rows that keep the rule
+                if (how == 0) {   // cells with no rule pasted over the first two
+                    copyRange(e, QStringLiteral("E1:E2"));
+                    paste(e, QStringLiteral("A1"));
+                    kept = {QStringLiteral("A3"), QStringLiteral("A4")};
+                } else if (how == 1) {   // the first two cut away
+                    copyRange(e, QStringLiteral("A1:A2"), "edit.cut");
+                    paste(e, QStringLiteral("G1"));
+                    kept = {QStringLiteral("A3"), QStringLiteral("A4")};
+                } else {   // the first cell only, with no rule, pasted over
+                    copyRange(e, QStringLiteral("E1"));
+                    paste(e, QStringLiteral("A1"));
+                    kept = {QStringLiteral("A2"), QStringLiteral("A3"), QStringLiteral("A4")};
+                }
+                for (const QString &ref : kept) {
+                    const int row = ref.mid(1).toInt();
+                    QVERIFY2(ruleAt(e, ref), qPrintable(formula + " " + ref));
+                    QCOMPARE(readBy(e, ref), before.at(row - 1));
+                }
+                QVERIFY(!ruleAt(e, QStringLiteral("A1")));
+            }
+        }
+        // a cut from the middle leaves the first cell where it was: nothing is rewritten
+        EditWindow e;
+        QVERIFY(e.open(sheetOf({"A1=1", "A2=2", "A3=3", "A4=4"})));
+        Validation custom;
+        custom.type = Validation::Type::Custom;
+        custom.formula1 = QStringLiteral("B1>0");
+        custom.showError = true;
+        custom.ranges.push_back(rangeOf(QStringLiteral("A1:A4")));
+        QVERIFY(e.win.w.session()->setValidations(0, {custom}, QStringLiteral("rule")).ok);
+        QVERIFY(e.settle());
+        copyRange(e, QStringLiteral("A2:A3"), "edit.cut");
+        paste(e, QStringLiteral("G1"));
+        QCOMPARE(readBy(e, QStringLiteral("A1")), QStringLiteral("B1>0"));
+        QCOMPARE(readBy(e, QStringLiteral("A4")), QStringLiteral("B4>0"));
+        QCOMPARE(readBy(e, QStringLiteral("G1")), QStringLiteral("H1>0"));
+        QCOMPARE(readBy(e, QStringLiteral("G2")), QStringLiteral("H2>0"));
     }
 
     // The two pictures of Paste Special > Validation for the docs and for a look: the box with the choice, and a pasted cell with its drop-down (JC_SHOT_DIR names the folder; the test is skipped without it).
