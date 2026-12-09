@@ -1,4 +1,5 @@
 #include "tst_crunch_print.h"
+#include "app/theme.h"
 #include "../withdialog.h"
 
 
@@ -672,11 +673,13 @@ void CrunchPrintTests::formatPictureSizesThePictureOfThePartBeingTypedIn()
     QImage img(80, 40, QImage::Format_ARGB32);
     img.fill(Qt::red);
     QVERIFY(img.save(png));
+    if (!qEnvironmentVariable("JO_SHOT_DIR").isEmpty()) jp::applyUiTheme(1);
     QByteArray bytes;
     {
         EditWindow e;
         QVERIFY(e.open(rowsWithFormulas(100, {})));
         CrunchWindow &w = e.win.w;
+        if (!qEnvironmentVariable("JO_SHOT_DIR").isEmpty()) w.resize(1100, 900);
         w.setPictureAsker([&] { return png; });
         w.setViewKind(2);
         QTRY_VERIFY(w.pageLayoutReady());
@@ -688,6 +691,7 @@ void CrunchPrintTests::formatPictureSizesThePictureOfThePartBeingTypedIn()
         QVERIFY(w.zoneEditor());
         const int steps = w.session()->undoStack()->count();
         w.act(QStringLiteral("hf.picture"))->trigger();
+        if (const QString shots = qEnvironmentVariable("JO_SHOT_DIR"); !shots.isEmpty()) QVERIFY(w.grab().save(QDir(shots).filePath(QStringLiteral("crunch-header-footer-tab.png"))));
         // the picture just added: its width, the proportions kept
         withDialog([&] { w.act(QStringLiteral("hf.formatPicture"))->trigger(); }, QStringLiteral("headerPictureDialog"), [&](QDialog *d) {
             auto *width = d->findChild<QDoubleSpinBox *>(QStringLiteral("headerPictureWidth"));
@@ -697,6 +701,7 @@ void CrunchPrintTests::formatPictureSizesThePictureOfThePartBeingTypedIn()
             QCOMPARE(height->value(), 30.0);
             width->setValue(30);
             QCOMPARE(height->value(), 15.0);
+            if (const QString shots = qEnvironmentVariable("JO_SHOT_DIR"); !shots.isEmpty()) QVERIFY(d->grab().save(QDir(shots).filePath(QStringLiteral("crunch-format-picture-dialog.png"))));
         });
         QTest::keyClick(w.zoneEditor(), Qt::Key_Return, Qt::ControlModifier);
         QCOMPARE(w.session()->undoStack()->count(), steps + 1);
@@ -704,6 +709,23 @@ void CrunchPrintTests::formatPictureSizesThePictureOfThePartBeingTypedIn()
         QCOMPARE(hf.pictures.size(), 1);
         QCOMPARE(hf.pictures[0].width, 30.0);
         QCOMPARE(hf.pictures[0].height, 15.0);
+        QTRY_VERIFY(w.pageLayoutReady());
+        w.pageView()->drawPagesNow();
+        if (const QString shots = qEnvironmentVariable("JO_SHOT_DIR"); !shots.isEmpty()) {
+            // (the picture is drawn a moment after the page: wait until the page shows its red)
+            QImage shot;
+            QTRY_VERIFY([&] {
+                const QImage pages = w.pageView()->grab().toImage();
+                for (int y = 0; y < pages.height(); ++y)
+                    for (int x = 0; x < pages.width(); ++x)
+                        if (pages.pixelColor(x, y).red() > 220 && pages.pixelColor(x, y).green() < 40) {
+                            shot = w.grab().toImage();
+                            return true;
+                        }
+                return false;
+            }());
+            QVERIFY(shot.save(QDir(shots).filePath(QStringLiteral("crunch-header-picture-formatted.png"))));
+        }
         // a picture the sheet has: its own step, the proportions let go of
         QTRY_VERIFY(w.pageLayoutReady());
         w.pageView()->drawPagesNow();

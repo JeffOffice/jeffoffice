@@ -1939,6 +1939,46 @@ private Q_SLOTS:
         QCOMPARE(story->toPlainText().count(QChar::ObjectReplacementCharacter), 1);
     }
 
+    // Pictures of a picture in a header for a person to look at (JO_SHOT_DIR names the folder; nothing is made without it).
+    void aPictureInAHeaderScreenshots()
+    {
+        const QString dir = qEnvironmentVariable("JO_SHOT_DIR");
+        if (dir.isEmpty()) QSKIP("JO_SHOT_DIR is not set");
+        jp::applyUiTheme(1);
+        QTemporaryDir files;
+        QVERIFY(files.isValid());
+        const QString file = files.filePath(QStringLiteral("logo.png"));
+        QImage logo(240, 96, QImage::Format_ARGB32);
+        logo.fill(QColor(30, 90, 170));
+        for (int y = 0; y < 96; ++y)
+            for (int x = 120; x < 240; ++x) logo.setPixelColor(x, y, QColor(240, 170 - y, 40));
+        QVERIFY(logo.save(file, "PNG"));
+        WriteWindow w;
+        w.setNotifier([](const QString &, const QString &) {});
+        w.resize(1100, 800);
+        w.show();
+        w.setPictureChooser([file] { return file; });
+        w.view()->insertText(QStringLiteral("Quarterly report\n\nThe numbers for the quarter are in the table below."));
+        w.view()->paginateAll();
+        QVERIFY(w.view()->enterHeaderFooter(0, false, true));
+        w.refreshNow();
+        w.view()->insertText(QStringLiteral("Acme Corporation  "));
+        w.act("insert.picture")->trigger();
+        QTRY_VERIFY(w.view()->selectedSidePicture() >= 0);
+        w.refreshNow();
+        QCoreApplication::processEvents();
+        QVERIFY(w.grab().save(QDir(dir).filePath(QStringLiteral("header-picture-selected.png"))));
+        QVERIFY(w.view()->enterHeaderFooter(0, true, true));
+        w.refreshNow();
+        w.act("insert.picture")->trigger();
+        QCoreApplication::processEvents();
+        QVERIFY(w.grab().save(QDir(dir).filePath(QStringLiteral("footer-picture.png"))));
+        w.view()->leaveHeaderFooter();
+        w.view()->goToPage(0);
+        QCoreApplication::processEvents();
+        QVERIFY(w.grab().save(QDir(dir).filePath(QStringLiteral("header-footer-pictures-on-the-page.png"))));
+    }
+
     // ---------------------------------------------------------------- Tables
     void textWrapsRoundATableThatTheTablePropertiesSetAtAPlace()
     {
