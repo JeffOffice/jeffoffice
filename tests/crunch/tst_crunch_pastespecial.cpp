@@ -1451,6 +1451,48 @@ private Q_SLOTS:
         QCOMPARE(int(out.looks.size()), 1);
         QCOMPARE(int(out.conds.size()), 1);
     }
+
+    // Pictures for Jeff (JC_SHOT_DIR): a formatted block in one workbook, the other workbook before the paste, and after it.
+    void picturesOfAFormattedBlockPastedBetweenWorkbooks()
+    {
+        const QString shotDir = QString::fromLocal8Bit(qgetenv("JC_SHOT_DIR"));
+        if (shotDir.isEmpty()) QSKIP("set JC_SHOT_DIR to take the pictures");
+        jp::applyUiTheme(1);
+        EditWindow a, b;
+        QVERIFY(a.open(sheetOf({"A1=Quarter", "B1=Sales", "C1=Share", "A2=Q1", "B2=1250.5", "C2=0.25", "A3=Q2", "B3=3100", "C3=0.5", "A4=Q3", "B4=99.25", "C4=0.1"})));
+        QVERIFY(b.open(sheetOf({"A1=Other workbook", "A2=1", "A3=2"})));
+        FormatChange head = busyLook();
+        head.numberFormat = QStringLiteral("General");
+        head.fontSize = 11.0;
+        head.fontColor = ColorSpec::fromRgb(0xFFFFFF);
+        head.fill->fg = ColorSpec::fromRgb(0x1F4E79);
+        QVERIFY(a.win.w.session()->formatCells(0, rangeOf(QStringLiteral("A1:C1")), head, QStringLiteral("head")).ok);
+        FormatChange money;
+        money.numberFormat = QStringLiteral("#,##0.0");
+        money.italic = true;
+        money.fontName = QStringLiteral("Times New Roman");
+        QVERIFY(a.win.w.session()->formatCells(0, rangeOf(QStringLiteral("B2:B4")), money, QStringLiteral("money")).ok);
+        FormatChange percent;
+        percent.numberFormat = QStringLiteral("0%");
+        percent.horizontal = HAlign::Center;
+        QVERIFY(a.win.w.session()->formatCells(0, rangeOf(QStringLiteral("C2:C4")), percent, QStringLiteral("percent")).ok);
+        QVERIFY(a.win.w.session()->addCondRule(0, greaterThan(QStringLiteral("B2:B4"), QStringLiteral("1000"), 0), filled(0xC6EFCE)).ok);
+        QVERIFY(a.settle());
+        a.win.w.resize(900, 720);
+        b.win.w.resize(900, 720);
+        a.win.w.show();
+        b.win.w.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&a.win.w));
+        QVERIFY(QTest::qWaitForWindowExposed(&b.win.w));
+        QVERIFY(a.view()->viewport()->grab().save(shotDir + QStringLiteral("/block-in-the-first-workbook.png")));
+        QVERIFY(b.view()->viewport()->grab().save(shotDir + QStringLiteral("/other-workbook-before-the-paste.png")));
+        copyRange(a, QStringLiteral("A1:C4"));
+        paste(b, QStringLiteral("C3"));
+        b.select(QStringLiteral("A1"));
+        QVERIFY(QTest::qWaitForWindowExposed(&b.win.w));
+        QVERIFY(b.view()->viewport()->grab().save(shotDir + QStringLiteral("/other-workbook-after-the-paste.png")));
+        jp::applyUiTheme(0);
+    }
 };
 
 JP_TEST_CLASS(CrunchPasteSpecialTests)
