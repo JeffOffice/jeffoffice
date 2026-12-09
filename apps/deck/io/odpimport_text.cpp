@@ -441,6 +441,8 @@ private:
             if (lvl.numFormat.isEmpty()) {
                 xml = QStringLiteral("<a:buNone/>");
             } else {
+                if (double pct = 0; parsePercent(lvl.text.value(QStringLiteral("fo:font-size")), &pct) && pct > 0 && std::fabs(pct - 1) > 0.01)
+                    xml += QStringLiteral("<a:buSzPct val=\"%1\"/>").arg(std::clamp(qint64(std::llround(pct * 100000)), qint64(25000), qint64(400000)));
                 if (!font.isEmpty()) xml += QStringLiteral("<a:buFont typeface=\"%1\"/>").arg(escaped(font));
                 xml += QStringLiteral("<a:buAutoNum type=\"%1\" startAt=\"%2\"/>").arg(numberScheme(lvl)).arg(lvl.startValue);
             }

@@ -3209,7 +3209,7 @@ QByteArray PubWriter::write(QStringList *skipped)
 
 QStringList publisherListLosses(const Document &doc)
 {
-    bool levels = false, colors = false, fonts = false, pictures = false, symbols = false, starts = false, formats = false;
+    bool levels = false, colors = false, fonts = false, numberColors = false, numberFonts = false, pictures = false, symbols = false, starts = false, formats = false;
     for (const QTextDocument *story : doc.storyDocs()) {
         if (!story) continue;
         for (QTextBlock b = story->begin(); b.isValid(); b = b.next()) {
@@ -3232,6 +3232,9 @@ QStringList publisherListLosses(const Document &doc)
                     if (custom.size() > 1 || (u >= 0x100 && !(u >= 0xF020 && u <= 0xF0FF) && !unicodeToSymbol(custom[0], &family))) symbols = true;
                 }
             } else {
+                // (A number's color and font are not kept: the file's numbers take the words' look.)
+                numberColors = numberColors || !lf.stringProperty(tp::BulletColor).isEmpty();
+                numberFonts = numberFonts || !lf.stringProperty(tp::BulletFont).isEmpty();
                 starts = starts || lf.start() > 1;
                 const QString pre = lf.numberPrefix(), suf = lf.numberSuffix();
                 const bool known = (pre.isEmpty() && (suf == QLatin1String(".") || suf == QLatin1String(")"))) || (pre == QLatin1String("(") && suf == QLatin1String(")"));
@@ -3243,6 +3246,8 @@ QStringList publisherListLosses(const Document &doc)
     if (levels) out << QCoreApplication::translate("jp::PubExport", "the levels of list items (every item comes out on one level)");
     if (colors) out << QCoreApplication::translate("jp::PubExport", "the colors of bullets");
     if (fonts) out << QCoreApplication::translate("jp::PubExport", "the fonts of round bullets");
+    if (numberColors) out << QCoreApplication::translate("jp::PubExport", "the colors of numbers");
+    if (numberFonts) out << QCoreApplication::translate("jp::PubExport", "the fonts of numbers");
     if (pictures) out << QCoreApplication::translate("jp::PubExport", "picture bullets");
     if (symbols) out << QCoreApplication::translate("jp::PubExport", "bullets that no symbol font has (they come out as round bullets)");
     if (starts) out << QCoreApplication::translate("jp::PubExport", "the number a list starts at (it starts at 1)");

@@ -2,6 +2,7 @@
 // and what was changed is kept through Save and Open in both formats.
 #include "../isolatesettings.h"
 #include "deckhelpers.h"
+#include "io/odpexport.h"
 #include "io/presentationfile.h"
 
 #include "app/icons.h"
@@ -268,11 +269,27 @@ private Q_SLOTS:
             const QTextListFormat bullets = listOf(story, QStringLiteral("first point")), numbers = listOf(story, QStringLiteral("alpha"));
             for (const QTextListFormat &lf : {bullets, numbers}) {
                 QCOMPARE(lf.stringProperty(tp::BulletFont), QStringLiteral("Verdana"));
-                // (An .odp keeps the size as a share of the words' and opens without it: said in the report as not kept.)
-                if (ending == QLatin1String(".pptx")) QVERIFY2(qAbs(lf.property(tp::BulletSize).toDouble() - 30.0) < 1.0, qPrintable(QString::number(lf.property(tp::BulletSize).toDouble())));
+                // (An .odp keeps the size as a share of the words', for numbers as for bullets.)
+                QVERIFY2(qAbs(lf.property(tp::BulletSize).toDouble() - 30.0) < 1.0, qPrintable(QString::number(lf.property(tp::BulletSize).toDouble())));
                 QCOMPARE(ColorRef::fromString(lf.stringProperty(tp::BulletColor)).rgbValue(), QColor(200, 0, 0));
             }
         }
+    }
+
+    void anOdpSaysWhenANumberIsTooLargeForItsShare()
+    {
+        DeckWindow w;
+        open(w);
+        Editor *ed = w.editor();
+        QStringList said;
+        QVERIFY(!deck::exportOdp(*ed->doc(), false, nullptr, &said).isEmpty());
+        QVERIFY(said.filter(QStringLiteral("four times")).isEmpty());
+        clickMarkerOf(w, QStringLiteral("first point"));
+        ed->setFontSize(100);   // (words of 20 points: five times)
+        ed->releaseNumbers();
+        said.clear();
+        QVERIFY(!deck::exportOdp(*ed->doc(), false, nullptr, &said).isEmpty());
+        QCOMPARE(said.filter(QStringLiteral("four times")).size(), 1);
     }
 
     void everyListMenuEntryAndStyleRouteLetsGoOfTheNumbers()

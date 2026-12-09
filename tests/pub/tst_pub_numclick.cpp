@@ -292,6 +292,8 @@ private Q_SLOTS:
         const QStringList lost = publisherListLosses(*ed->doc());
         QVERIFY(lost.filter(QStringLiteral("colors of bullets")).size() == 1);
         QVERIFY(lost.filter(QStringLiteral("fonts of round bullets")).size() == 1);
+        QVERIFY(lost.filter(QStringLiteral("colors of numbers")).size() == 1);   // (a number's color and font are not written: the person is told)
+        QVERIFY(lost.filter(QStringLiteral("fonts of numbers")).size() == 1);
     }
 
     void everyListMenuEntryAndStyleRouteLetsGoOfTheNumbers()

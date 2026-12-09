@@ -338,7 +338,11 @@ QString Exporter::listLevelXml(int level, const QTextBlockFormat &bf, const QTex
     QString open;
     // The size of the label is a share of the text's; the other suite makes a bullet small where none is said.
     double share = 1.0;
-    if (const double size = lf.property(tp::BulletSize).toDouble(); size > 0 && firstSize > 0) share = std::clamp(size / firstSize, 0.25, 4.0);
+    if (const double size = lf.property(tp::BulletSize).toDouble(); size > 0 && firstSize > 0) {
+        share = std::clamp(size / firstSize, 0.25, 4.0);
+        if (std::fabs(share - size / firstSize) > 0.001)
+            sayOnce(QStringLiteral("labelSize"), QCoreApplication::translate("OdpExport", "A bullet or number more than four times as large as its text, or less than a quarter of its size, is saved at that limit in this kind of file."));
+    }
     if (bullet) {
         if (custom.isEmpty()) custom = style == QTextListFormat::ListCircle ? QStringLiteral("\u25E6") : style == QTextListFormat::ListSquare ? QStringLiteral("\u25AA") : QStringLiteral("\u2022");
         QString mark = custom.left(custom[0].isHighSurrogate() ? 2 : 1);
@@ -364,6 +368,7 @@ QString Exporter::listLevelXml(int level, const QTextBlockFormat &bf, const QTex
         const QString family = interchangeFontName(face);
         textProps += attrOf("fo:font-family", family.contains(QLatin1Char(' ')) ? QLatin1Char('\'') + family + QLatin1Char('\'') : family);
     }
+    if (share != 1.0) textProps += attrOf("fo:font-size", percent(share));
     open = QStringLiteral("<text:list-level-style-number text:level=\"%1\"").arg(level) + attrOf("style:num-format", format);
     if (!prefix.isEmpty()) open += attrOf("style:num-prefix", prefix);
     if (!suffix.isEmpty()) open += attrOf("style:num-suffix", suffix);
