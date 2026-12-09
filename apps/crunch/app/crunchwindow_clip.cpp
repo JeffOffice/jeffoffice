@@ -410,12 +410,12 @@ void CrunchWindow::pasteSpecial()
 bool CrunchWindow::setDefaultPaste()
 {
     using What = crunch::EditSession::PasteOptions::What;
-    int what = std::clamp(Settings::get().value(QStringLiteral("crunch/defaultPaste"), 0).toInt(), 0, int(What::Comments));
+    int what = std::clamp(Settings::get().value(QStringLiteral("crunch/defaultPaste"), 0).toInt(), 0, int(What::Validation));
     const struct {
         What what;
         QString text;
     } kinds[] = {{What::All, tr("All")}, {What::Formulas, tr("Formulas")}, {What::Values, tr("Values")}, {What::Formats, tr("Formatting")}, {What::AllExceptBorders, tr("No Borders")},
-                 {What::FormulasAndNumberFormats, tr("Formulas and Number Formatting")}, {What::ValuesAndNumberFormats, tr("Values and Number Formatting")}, {What::Comments, tr("Comments and Notes")}};
+                 {What::FormulasAndNumberFormats, tr("Formulas and Number Formatting")}, {What::ValuesAndNumberFormats, tr("Values and Number Formatting")}, {What::Comments, tr("Comments and Notes")}, {What::Validation, tr("Validation")}};
     if (m_defaultPasteAsker) {
         if (!m_defaultPasteAsker(&what)) return false;
     } else {
@@ -435,7 +435,7 @@ bool CrunchWindow::setDefaultPaste()
         if (dialog.exec() != QDialog::Accepted) return false;
         what = box->currentData().toInt();
     }
-    Settings::get().setValue(QStringLiteral("crunch/defaultPaste"), std::clamp(what, 0, int(What::Comments)));
+    Settings::get().setValue(QStringLiteral("crunch/defaultPaste"), std::clamp(what, 0, int(What::Validation)));
     return true;
 }
 
@@ -706,7 +706,7 @@ crunch::EditSession::PasteOptions CrunchWindow::defaultPasteOptions(const crunch
     if (!clip) return o;   // (text from another program is only text)
     const QVector<PasteDefaultRow> rows = pasteDefaultRows();
     const PasteDefaultRow *row = PasteDefaultsSection::rowFor(rows, clip->token == m_session->token() ? PasteFrom::SameDocument : PasteFrom::OtherDocument);
-    o.what = Options::What(std::clamp(row ? PasteDefaultsSection::value(*row) : 0, 0, int(Options::What::Comments)));
+    o.what = Options::What(std::clamp(row ? PasteDefaultsSection::value(*row) : 0, 0, int(Options::What::Validation)));
     return o;
 }
 

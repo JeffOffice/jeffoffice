@@ -113,9 +113,10 @@ QVector<PasteDefaultRow> CrunchWindow::pasteDefaultRows()
                                               {QCoreApplication::translate("jp::CrunchWindow", "Formulas and Number Formatting"), int(Options::What::FormulasAndNumberFormats)},
                                               {QCoreApplication::translate("jp::CrunchWindow", "Values and Number Formatting"), int(Options::What::ValuesAndNumberFormats)},
                                               {QCoreApplication::translate("jp::CrunchWindow", "Keep Source Column Widths"), int(Options::What::ColumnWidths)},
-                                              {QCoreApplication::translate("jp::CrunchWindow", "Comments and Notes"), int(Options::What::Comments)}};
+                                              {QCoreApplication::translate("jp::CrunchWindow", "Comments and Notes"), int(Options::What::Comments)},
+                                              {QCoreApplication::translate("jp::CrunchWindow", "Validation"), int(Options::What::Validation)}};
     // (what was kept before there were two: a workbook that has never been given a choice for cells from another follows the first)
-    const int first = std::clamp(Settings::get().value(QStringLiteral("crunch/defaultPaste"), 0).toInt(), 0, int(Options::What::Comments));
+    const int first = std::clamp(Settings::get().value(QStringLiteral("crunch/defaultPaste"), 0).toInt(), 0, int(Options::What::Validation));
     return {PasteDefaultRow{PasteFrom::SameDocument, QCoreApplication::translate("jp::CrunchWindow", "Cells copied in this workbook"), QStringLiteral("crunch/defaultPaste"), choices, int(Options::What::All)},
             PasteDefaultRow{PasteFrom::OtherDocument, QCoreApplication::translate("jp::CrunchWindow", "Cells copied in another workbook"), QStringLiteral("crunch/defaultPasteBetween"), choices, first}};
 }
@@ -137,6 +138,7 @@ QVector<PasteChoice> CrunchWindow::pasteOfferChoices()
     add(tr("Formulas and Number Formatting"), Options::What::FormulasAndNumberFormats, false, true);
     add(tr("Values and Number Formatting"), Options::What::ValuesAndNumberFormats);
     add(tr("Keep Source Column Widths"), Options::What::ColumnWidths);
+    add(tr("Validation"), Options::What::Validation);
     add(tr("Transpose"), Options::What::All, true, true);
     return out;
 }

@@ -9,6 +9,7 @@
 #include <QCoreApplication>
 
 #include <algorithm>
+#include <functional>
 #include <unordered_map>
 
 namespace jp::crunch {
@@ -51,6 +52,55 @@ const char *operatorOf(EditSession::PasteOptions::Operation op)
     case Op::None: break;
     }
     return "+";
+}
+
+// The rules for what may be entered that cover the block, as places in it (the rows a hidden row leaves out split a place).
+void clipRulesOf(const QVector<Validation> &validations, const CellRange &range, quint32 lastRow, quint32 lastCol, const std::function<bool(quint32)> &isHidden, const std::function<quint32(quint32)> &placeOf,
+                 ClipData *out)
+{
+    ClipData &d = *out;
+    {
+        qint64 places = 0;
+        for (const Validation &v : validations) {
+            if (v.ranges.isEmpty() || !v.ranges.front().valid) continue;
+            ClipRule cr;
+            cr.rule = v;
+            cr.rule.ranges.clear();
+            cr.anchorRow = v.ranges.front().row1;
+            cr.anchorCol = v.ranges.front().col1;
+            for (const CellRange &r : v.ranges) {
+                const quint32 r1 = std::max(r.row1, range.row1), r2 = std::min(r.row2, lastRow), c1 = std::max(r.col1, range.col1), c2 = std::min(r.col2, lastCol);
+                if (!r.valid || r1 > r2 || c1 > c2) continue;
+                quint32 row = r1;
+                while (row <= r2) {
+                    while (row <= r2 && isHidden(row)) ++row;
+                    if (row > r2) break;
+                    const quint32 first = row;
+                    while (row + 1 <= r2 && !isHidden(row + 1)) ++row;   // (the run of rows that show)
+                    CellRange p;
+                    p.valid = true;
+                    p.row1 = placeOf(first);
+                    p.row2 = placeOf(row);
+                    p.col1 = c1 - range.col1;
+                    p.col2 = c2 - range.col1;
+                    ++row;
+                    if (++places > kMaxClipRulePlaces) {
+                        d.rulesLeftOut = true;
+                        break;
+                    }
+                    cr.rule.ranges.push_back(p);
+                }
+                if (d.rulesLeftOut) break;
+            }
+            if (cr.rule.ranges.isEmpty()) continue;
+            if (d.rules.size() >= size_t(kMaxClipRules)) {
+                d.rulesLeftOut = true;
+                break;
+            }
+            d.rules.push_back(std::move(cr));
+            if (d.rulesLeftOut) break;
+        }
+    }
 }
 
 } // namespace
@@ -157,49 +207,7 @@ ClipData EditSession::copyCells(int sheet, const CellRange &range, bool cut) con
             cn.shown = n->shown;
             d.notes.push_back(std::move(cn));
         }
-    // the rules for what may be entered that cover the block, as places in it (the rows a hidden row leaves out split a place)
-    {
-        qint64 places = 0;
-        for (const Validation &v : s.validations) {
-            if (v.ranges.isEmpty() || !v.ranges.front().valid) continue;
-            ClipRule cr;
-            cr.rule = v;
-            cr.rule.ranges.clear();
-            cr.anchorRow = v.ranges.front().row1;
-            cr.anchorCol = v.ranges.front().col1;
-            for (const CellRange &r : v.ranges) {
-                const quint32 r1 = std::max(r.row1, range.row1), r2 = std::min(r.row2, lastRow), c1 = std::max(r.col1, range.col1), c2 = std::min(r.col2, lastCol);
-                if (!r.valid || r1 > r2 || c1 > c2) continue;
-                quint32 row = r1;
-                while (row <= r2) {
-                    while (row <= r2 && isHidden(row)) ++row;
-                    if (row > r2) break;
-                    const quint32 first = row;
-                    while (row + 1 <= r2 && !isHidden(row + 1)) ++row;   // (the run of rows that show)
-                    CellRange p;
-                    p.valid = true;
-                    p.row1 = placeOf(first);
-                    p.row2 = placeOf(row);
-                    p.col1 = c1 - range.col1;
-                    p.col2 = c2 - range.col1;
-                    ++row;
-                    if (++places > kMaxClipRulePlaces) {
-                        d.rulesLeftOut = true;
-                        break;
-                    }
-                    cr.rule.ranges.push_back(p);
-                }
-                if (d.rulesLeftOut) break;
-            }
-            if (cr.rule.ranges.isEmpty()) continue;
-            if (d.rules.size() >= size_t(kMaxClipRules)) {
-                d.rulesLeftOut = true;
-                break;
-            }
-            d.rules.push_back(std::move(cr));
-            if (d.rulesLeftOut) break;
-        }
-    }
+    clipRulesOf(s.validations, range, lastRow, lastCol, isHidden, placeOf, &d);
     for (quint32 c = 0; c < d.cols && c < 1000; ++c) {
         const std::vector<ColumnSpan> runs = calc->columnRuns(sheet, range.col1 + c, range.col1 + c);
         d.columnWidths.push_back(!runs.empty() && runs.front().customWidth && runs.front().width >= 0 ? runs.front().width : -1.0);
@@ -721,9 +729,73 @@ EditSession::Outcome EditSession::pasteRules(int sheet, const CellRange &target,
     return out;
 }
 
+// The cells go, and the rules for what may be entered that cover them go with them (those the cells they land on had are gone, and those the cells left behind are no more), as one step of Undo. The
+// rules that lie wholly over the cells are moved by the move itself; those that cover more are cut at the edge of the block, and the part over the block is put again where the block lands, as a paste
+// puts it (so that a rule's formula, relative to its first cell, goes with it).
 EditSession::Outcome EditSession::moveCells(int sheet, const CellRange &source, int toSheet, quint32 toRow, quint32 toCol)
 {
-    return structure(StructEdit::move(sheet, source, toSheet, toRow, toCol), tr("Moving cells"));
+    const StructEdit edit = StructEdit::move(sheet, source, toSheet, toRow, toCol);
+    const int sheets = m_book && m_book->calc ? m_book->calc->sheetCount() : 0;
+    if (!source.valid || sheet < 0 || sheet >= sheets || toSheet < 0 || toSheet >= sheets) return structure(edit, tr("Moving cells"));
+    const quint64 rows = quint64(source.row2) - source.row1 + 1, cols = quint64(source.col2) - source.col1 + 1;
+    if (rows * cols > quint64(kMaxCellsPerEdit) || quint64(toRow) + rows > kMaxRows || quint64(toCol) + cols > kMaxColumns) return structure(edit, tr("Moving cells"));
+    ClipData rules;
+    rules.token = m_token;
+    rules.sheet = sheet;
+    rules.source = source;
+    rules.rows = quint32(rows);
+    rules.cols = quint32(cols);
+    clipRulesOf(validationsOf(sheet), source, source.row2, source.col2, [](quint32) { return false; }, [&](quint32 row) { return row - source.row1; }, &rules);
+    CellRange dest;
+    dest.valid = true;
+    dest.row1 = toRow;
+    dest.row2 = toRow + quint32(rows) - 1;
+    dest.col1 = toCol;
+    dest.col2 = toCol + quint32(cols) - 1;
+    auto covers = [](const QVector<Validation> &list, const CellRange &r) {
+        for (const Validation &v : list)
+            for (const CellRange &x : v.ranges)
+                if (x.valid && x.row1 <= r.row2 && x.row2 >= r.row1 && x.col1 <= r.col2 && x.col2 >= r.col1) return true;
+        return false;
+    };
+    if (rules.rules.empty() && !covers(validationsOf(sheet), source) && !covers(validationsOf(toSheet), dest)) return structure(edit, tr("Moving cells"));
+    const bool nested = m_pairing;   // (the move is the second part of one that makes room: its caller's step holds it, and takes it back if it fails)
+    const int start = m_undo.index();
+    if (!nested) m_undo.beginMacro(tr("Moving cells"));
+    Outcome done = structure(edit, tr("Moving cells"));
+    if (done.ok) {
+        QString told;
+        bool failed = false;
+        const QVector<Validation> before = validationsOf(sheet);
+        const QVector<Validation> cleared = withRuleOn(before, source, std::nullopt);
+        if (!sameRuleLists(before, cleared)) {
+            const Outcome r = setValidations(sheet, cleared, tr("Moving cells"));
+            if (!r.ok) {
+                failed = true;
+                told = tr("The cells were pasted, but not their rules for what may be entered. %1").arg(r.problem);
+            }
+        }
+        if (!failed) {
+            QString problem;
+            PasteOptions o;
+            o.what = PasteOptions::What::Validation;
+            const Outcome r = pasteRules(toSheet, dest, rules, o, rules.rows, rules.cols, &problem);
+            told = problem;
+            if (!r.ok) told = (told.isEmpty() ? QString() : told + QLatin1Char(' ')) + tr("The cells were pasted, but not their rules for what may be entered. %1").arg(r.problem);
+        }
+        done.problem = told;
+    }
+    if (!nested) {
+        m_undo.endMacro();
+        if (!done.ok) {
+            // (what was done is taken back, and nothing is left to redo: see pairedWithRoom)
+            if (m_undo.index() > start) m_undo.undo();
+            auto *nothing = new QUndoCommand;
+            nothing->setObsolete(true);
+            m_undo.push(nothing);
+        }
+    }
+    return done;
 }
 
 EditSession::Outcome EditSession::moveCellsInserting(int sheet, const CellRange &source, quint32 toRow, quint32 toCol, bool shiftDown)
@@ -769,7 +841,7 @@ EditSession::Outcome EditSession::moveCellsInserting(int sheet, const CellRange 
     const StructEdit insert = shiftDown ? StructEdit::insertCellsDown(sheet, target) : StructEdit::insertCellsRight(sheet, target);
     if (!canMove(insert, &why)) return refuse(why);
     const StructEdit moveEdit = StructEdit::move(sheet, source, sheet, toRow, toCol);
-    return pairedWithRoom(insert, &moveEdit, [&] { return structure(StructEdit::move(sheet, from, sheet, toRow, toCol), tr("Moving cells")); }, tr("Moving cells"));
+    return pairedWithRoom(insert, &moveEdit, [&] { return moveCells(sheet, from, sheet, toRow, toCol); }, tr("Moving cells"));
 }
 
 EditSession::Outcome EditSession::insertCellsPasting(int sheet, quint32 row, quint32 col, const ClipData &clip, bool shiftDown, const PasteOptions &options)
@@ -861,6 +933,7 @@ EditSession::Outcome EditSession::pairedWithRoom(const StructEdit &room, const S
     }
     // (what both parts hold is let go of with the steps before, as for one step that is too big)
     if (big) forgetStepsDone();
+    out.problem = done.problem;   // (what the second part had to tell)
     return out;
 }
 

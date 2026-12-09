@@ -1,11 +1,14 @@
 // Tests of Paste Special's Validation, of Paste Special's All Using Source Theme, and of RTF text pasted from other programs, all through the window's own copy and paste commands.
 #include "app/crunchinfo.h"
 #include "app/crunchwindow.h"
+#include "app/pastedefaults.h"
+#include "app/settings.h"
 #include "core/appinfo.h"
 #include "core/fonts.h"
 #include "crunchbooks.h"
 #include "crunchwindowhelpers.h"
 #include "editwindow.h"
+#include "findbooks.h"
 #include "grid/gridview.h"
 #include "savedok.h"
 #include "sheetedit/clipdata.h"
@@ -13,9 +16,11 @@
 #include <QAction>
 #include <QApplication>
 #include <QClipboard>
+#include <QMenu>
 #include <QMimeData>
 #include <QSettings>
 #include <QTemporaryDir>
+#include <QToolButton>
 #include <QUndoStack>
 
 #include "../testrunner.h"
@@ -220,6 +225,201 @@ private Q_SLOTS:
         clip.rules.front().rule.ranges.front().row2 = 0;
         clip.rules.front().rule.formula1 = QString(crunch::kMaxClipRuleFormula + 1, QLatin1Char('1'));
         QVERIFY(!crunch::ClipData::fromBytes(clip.toBytes(), &back));
+    }
+
+    // A cut and paste moves the rules with the cells (the rules the cells to the side keep stay), in the one step that moves them, and Undo gives all back.
+    void aCutAndPasteMovesTheRulesWithTheCells()
+    {
+        EditWindow e;
+        QVERIFY(e.open(sheetOf({"A1=5", "A2=6", "A3=7", "A4=8"})));
+        QVERIFY(e.win.w.session()->setValidations(0, {wholeNumber(QStringLiteral("A1:A4"), QStringLiteral("1"), QStringLiteral("10"))}, QStringLiteral("rule")).ok);
+        QVERIFY(e.settle());
+        copyRange(e, QStringLiteral("A1:A2"), "edit.cut");
+        const int before = e.win.w.session()->undoStack()->index();
+        paste(e, QStringLiteral("C1"));
+        QCOMPARE(e.win.w.session()->undoStack()->index(), before + 1);
+        QCOMPARE(shown(e, QStringLiteral("C1:C2")), QStringLiteral("5|6"));
+        QVERIFY(ruleAt(e, QStringLiteral("C1")) && ruleAt(e, QStringLiteral("C2")));
+        QVERIFY(!ruleAt(e, QStringLiteral("A1")) && !ruleAt(e, QStringLiteral("A2")));
+        QVERIFY(ruleAt(e, QStringLiteral("A3")) && ruleAt(e, QStringLiteral("A4")));
+        QVERIFY(!ruleAt(e, QStringLiteral("C3")));
+        pressUndo(e.view());
+        QVERIFY(e.settle());
+        QVERIFY(ruleAt(e, QStringLiteral("A1")) && ruleAt(e, QStringLiteral("A2")));
+        QVERIFY(!ruleAt(e, QStringLiteral("C1")));
+        pressRedo(e.view());
+        QVERIFY(e.settle());
+        QVERIFY(ruleAt(e, QStringLiteral("C2")) && !ruleAt(e, QStringLiteral("A2")));
+    }
+
+    // The Paste Options button and Set Default Paste have Validation with the other choices.
+    void pasteOptionsAndSetDefaultPasteListValidation()
+    {
+        using What = crunch::EditSession::PasteOptions::What;
+        EditWindow e;
+        QVERIFY(e.open(sheetOf({"A1=5", "A2=6"})));
+        QVERIFY(e.win.w.session()->setValidations(0, {wholeNumber(QStringLiteral("A1:A2"), QStringLiteral("1"), QStringLiteral("10"))}, QStringLiteral("rule")).ok);
+        QVERIFY(e.settle());
+        auto buttonOf = [&] { return e.view()->viewport()->findChild<QToolButton *>(QStringLiteral("pasteOptionsButton")); };
+        copyRange(e, QStringLiteral("A1:A2"));
+        const int stepsBefore = e.win.w.undoStack()->count();
+        paste(e, QStringLiteral("C1"));
+        QVERIFY(buttonOf());
+        QTRY_VERIFY(!buttonOf()->isHidden());
+        QMenu *menu = buttonOf()->menu();
+        menu->popup(buttonOf()->mapToGlobal(QPoint(0, buttonOf()->height())));
+        QTRY_VERIFY(menu->isVisible());
+        QAction *choice = menu->findChild<QAction *>(QStringLiteral("pasteOption%1").arg(int(What::Validation)));
+        QVERIFY(choice);
+        QCOMPARE(choice->text(), QStringLiteral("Validation"));
+        choice->trigger();
+        if (QWidget *p = QApplication::activePopupWidget()) p->close();
+        QTRY_VERIFY(!QApplication::activePopupWidget());
+        QVERIFY(e.settle());
+        QCOMPARE(shown(e, QStringLiteral("C1:C2")), QStringLiteral("|"));   // (the rules only)
+        QVERIFY(ruleAt(e, QStringLiteral("C1")) && ruleAt(e, QStringLiteral("C2")));
+        QCOMPARE(e.win.w.undoStack()->count(), stepsBefore + 1);   // (one step: the first paste taken back and done again)
+        // the default
+        Settings &st = Settings::get();
+        const QVariant was = st.value(QStringLiteral("crunch/defaultPaste"));
+        int asked = -1;
+        e.win.w.setDefaultPasteAsker([&](int *what) {
+            asked = *what;
+            *what = int(What::Validation);
+            return true;
+        });
+        QVERIFY(e.win.w.setDefaultPaste());
+        e.win.w.setDefaultPasteAsker(nullptr);
+        QCOMPARE(st.value(QStringLiteral("crunch/defaultPaste")).toInt(), int(What::Validation));
+        const QVector<PasteDefaultRow> rows = CrunchWindow::pasteDefaultRows();
+        bool listed = !rows.isEmpty();
+        for (const PasteDefaultRow &row : rows) {
+            bool has = false;
+            for (const PasteDefaultChoice &c : row.choices) has = has || c.value == int(What::Validation);
+            listed = listed && has;
+        }
+        QVERIFY(listed);
+        QCOMPARE(PasteDefaultsSection::value(rows.first()), int(What::Validation));
+        copyRange(e, QStringLiteral("A1:A2"));
+        paste(e, QStringLiteral("E1"));
+        QCOMPARE(shown(e, QStringLiteral("E1:E2")), QStringLiteral("|"));
+        QVERIFY(ruleAt(e, QStringLiteral("E1")));
+        if (was.isValid()) st.setValue(QStringLiteral("crunch/defaultPaste"), was);
+        else st.remove(QStringLiteral("crunch/defaultPaste"));
+    }
+
+    // A list that is filtered: the rules go on the rows that show (those the filter hides keep what they have), and a copy of the list leaves the hidden rows out of the rules as it does of the cells.
+    void rulesPastedIntoAndCopiedFromAFilteredListFollowTheRowsThatShow()
+    {
+        EditWindow e;
+        QVERIFY(e.open(sheetOf({"A1=h", "A2=5", "A3=20", "A4=7", "A5=30", "A6=1", "J7=x", "J8=y", "J9=z"})));
+        crunch::EditSession *s = e.win.w.session();
+        QVERIFY(s->setValidations(0, {wholeNumber(QStringLiteral("J7:J9"), QStringLiteral("1"), QStringLiteral("10")), wholeNumber(QStringLiteral("A1:A6"), QStringLiteral("0"), QStringLiteral("99"), QStringLiteral("Up to 99"))}, QStringLiteral("rules")).ok);
+        AutoFilter f;
+        f.ref = rangeOf(QStringLiteral("A1:A6"));
+        FilterColumn c;
+        c.column = 0;
+        c.kind = FilterColumn::Kind::Custom;
+        c.conditions.append({FilterColumn::Op::Greater, QStringLiteral("10")});
+        f.columns.append(c);
+        QVERIFY(s->setFilter(0, f, QStringLiteral("Filtering")).ok);
+        QVERIFY(e.settle());
+        crunch::EditSession::PasteOptions o;
+        o.what = crunch::EditSession::PasteOptions::What::Validation;
+        // J7:J9 go to the next three rows that show from L2: rows 3, 5, and 7
+        const crunch::ClipData three = s->copyCells(0, rangeOf(QStringLiteral("J7:J9")), false);
+        const int before = s->undoStack()->index();
+        QVERIFY(s->paste(0, rangeOf(QStringLiteral("L2")), three, o).ok);
+        QCOMPARE(s->undoStack()->index(), before + 1);
+        for (const char *ref : {"L3", "L5", "L7"}) QVERIFY2(ruleAt(e, QString::fromLatin1(ref)), ref);
+        for (const char *ref : {"L2", "L4", "L6", "L8"}) QVERIFY2(!ruleAt(e, QString::fromLatin1(ref)), ref);
+        // A1:A6 copied leaves the rows 2, 4, and 6 out: the rule is on the three rows that show
+        const crunch::ClipData list = s->copyCells(0, rangeOf(QStringLiteral("A1:A6")), false);
+        QVERIFY(s->paste(0, rangeOf(QStringLiteral("N10")), list, o).ok);   // (N10 is not filtered)
+        for (const char *ref : {"N10", "N11", "N12"}) QVERIFY2(ruleAt(e, QString::fromLatin1(ref)), ref);
+        QVERIFY(!ruleAt(e, QStringLiteral("N13")));
+        QCOMPARE(ruleAt(e, QStringLiteral("N12"))->error, QStringLiteral("Up to 99"));
+    }
+
+    // Rules that cannot be followed to where a paste turns the cells are left out, and the paste says so; the ones that need no following are turned with the cells.
+    void aTurnedPasteMovesTheRulesItCanAndTellsOfTheOthers()
+    {
+        EditWindow e;
+        QVERIFY(e.open(sheetOf({"A1=5", "A2=6", "B1=1", "B2=1"})));
+        Validation list;
+        list.type = Validation::Type::List;
+        list.formula1 = QStringLiteral("\"red,green\"");
+        list.ranges.push_back(rangeOf(QStringLiteral("A1:A2")));
+        Validation custom;
+        custom.type = Validation::Type::Custom;
+        custom.formula1 = QStringLiteral("B1>0");
+        custom.ranges.push_back(rangeOf(QStringLiteral("B1:B2")));
+        crunch::EditSession *s = e.win.w.session();
+        QVERIFY(s->setValidations(0, {list, custom}, QStringLiteral("rules")).ok);
+        QVERIFY(e.settle());
+        const crunch::ClipData clip = s->copyCells(0, rangeOf(QStringLiteral("A1:B2")), false);
+        crunch::EditSession::PasteOptions o;
+        o.what = crunch::EditSession::PasteOptions::What::Validation;
+        o.transpose = true;
+        const crunch::EditSession::Outcome out = s->paste(0, rangeOf(QStringLiteral("D1")), clip, o);
+        QVERIFY(out.ok);
+        QVERIFY2(out.problem.contains(QLatin1String("turned around")), qPrintable(out.problem));
+        QVERIFY(ruleAt(e, QStringLiteral("D1")) && ruleAt(e, QStringLiteral("E1")));   // (A1:A2 turned: the row D1:E1)
+        QCOMPARE(ruleAt(e, QStringLiteral("D1"))->type, Validation::Type::List);
+        QVERIFY(!ruleAt(e, QStringLiteral("D2")) && !ruleAt(e, QStringLiteral("E2")));   // (the rule that reads cells is left out)
+    }
+
+    // Rules a sheet keeps in the file's extension part (a list that reads another sheet): a copy of them goes to another sheet of the workbook; a paste of rules onto that sheet is told, not done silently.
+    void rulesInTheExtensionPartAreCarriedOrTold()
+    {
+        const QString after = QStringLiteral(
+            "<dataValidations count=\"1\"><dataValidation type=\"whole\" sqref=\"B2\" showErrorMessage=\"1\"><formula1>1</formula1><formula2>9</formula2></dataValidation></dataValidations>"
+            "<extLst><ext uri=\"{CCE6A557-97BC-48b1-807F-77E2F8E8F89B}\"><x14:dataValidations xmlns:x14=\"urn:x14\" xmlns:xm=\"urn:xm\" count=\"1\">"
+            "<x14:dataValidation type=\"list\"><x14:formula1><xm:f>Sheet2!$A$1:$A$3</xm:f></x14:formula1><xm:sqref>D2</xm:sqref></x14:dataValidation></x14:dataValidations></ext></extLst>");
+        EditWindow e;
+        QVERIFY(e.open(buildXlsx({worksheet(rowsOfSpecs({"A1=x", "B2=5", "D2=red"}), after), worksheet(rowsOfSpecs({"A1=ann", "A2=bob", "A3=cy"}))}, QByteArray(), QString(), QString(), findStyles())));
+        crunch::EditSession *s = e.win.w.session();
+        QVERIFY(ruleAt(e, QStringLiteral("D2")));
+        crunch::EditSession::PasteOptions o;
+        o.what = crunch::EditSession::PasteOptions::What::Validation;
+        // the copy of D2 goes to the other sheet of the workbook, where the sheet it reads is still there
+        const crunch::ClipData clip = s->copyCells(0, rangeOf(QStringLiteral("D2")), false);
+        QCOMPARE(int(clip.rules.size()), 1);
+        const crunch::EditSession::Outcome there = s->paste(1, rangeOf(QStringLiteral("C1")), clip, o);
+        QVERIFY2(there.ok && there.problem.isEmpty(), qPrintable(there.problem));
+        QVERIFY(ruleAt(e, QStringLiteral("C1"), 1));
+        QCOMPARE(ruleAt(e, QStringLiteral("C1"), 1)->formula1, QStringLiteral("Sheet2!$A$1:$A$3"));
+        // on the sheet that keeps rules in the extension part they cannot be changed: Paste Special says so, and so does a paste of everything (its cells are pasted)
+        copyRange(e, QStringLiteral("B2"));
+        paste(e, QStringLiteral("F2"), "paste.validation");
+        QVERIFY(!e.win.told.isEmpty());
+        QVERIFY2(e.win.told.join(QLatin1Char('\n')).contains(QLatin1String("can't change")), qPrintable(e.win.told.join(QLatin1Char('\n'))));
+        QVERIFY(!ruleAt(e, QStringLiteral("F2")));
+        e.win.told.clear();
+        paste(e, QStringLiteral("F2"));
+        QTRY_COMPARE(shown(e, QStringLiteral("F2")), QStringLiteral("5"));
+        QTRY_VERIFY(!e.win.told.isEmpty());
+        QVERIFY2(e.win.told.join(QLatin1Char('\n')).contains(QLatin1String("were pasted, but not")), qPrintable(e.win.told.join(QLatin1Char('\n'))));
+    }
+
+    // Cells moved to another sheet take their rules with them (the sheet they left has none over them), and Undo gives both back as one step.
+    void cellsMovedToAnotherSheetTakeTheirRules()
+    {
+        EditWindow e;
+        QVERIFY(e.open(bookOfSheets({{"A1=5", "A2=6", "A3=7"}, {"B1=x"}})));
+        crunch::EditSession *s = e.win.w.session();
+        QVERIFY(s->setValidations(0, {wholeNumber(QStringLiteral("A1:A3"), QStringLiteral("1"), QStringLiteral("10"))}, QStringLiteral("rule")).ok);
+        const int before = s->undoStack()->index();
+        const crunch::EditSession::Outcome moved = s->moveCells(0, rangeOf(QStringLiteral("A1:A2")), 1, 4, 2);   // (C5:C6 of the second sheet)
+        QVERIFY2(moved.ok && moved.problem.isEmpty(), qPrintable(moved.problem));
+        QCOMPARE(s->undoStack()->index(), before + 1);
+        QVERIFY(ruleAt(e, QStringLiteral("C5"), 1) && ruleAt(e, QStringLiteral("C6"), 1));
+        QVERIFY(!ruleAt(e, QStringLiteral("C7"), 1));
+        QVERIFY(!ruleAt(e, QStringLiteral("A1")) && !ruleAt(e, QStringLiteral("A2")));
+        QVERIFY(ruleAt(e, QStringLiteral("A3")));
+        s->undoStack()->undo();
+        QVERIFY(ruleAt(e, QStringLiteral("A1")) && ruleAt(e, QStringLiteral("A3")));
+        QVERIFY(!ruleAt(e, QStringLiteral("C5"), 1));
     }
 };
 
