@@ -235,6 +235,47 @@ void WriteTests::aPictureTooBigToDecodeIsShownAsMissingAndItsBytesAreKept()
     }
 }
 
+// A header that repeats one picture 10,000 times: the part is cut at the limit when the file opens, the notes say how many were left out, the document says it left something out, and
+// the saved file has no more than the limit (counts, not time).
+void WriteTests::aHeaderOfTenThousandPicturesOpensWithTheFirstOnesAndSaysSo()
+{
+    using namespace detail_tst_write;
+    const QString rel = QStringLiteral("http://schemas.openxmlformats.org/officeDocument/2006/relationships/");
+    QByteArray header = QByteArray("<w:hdr ") + kNs + " " + kVml + ">";
+    header += "<w:p>";
+    const QByteArray one = "<w:r><w:pict><v:shape id=\"p\" type=\"#_x0000_t75\" style=\"width:10pt;height:5pt\"><v:imagedata r:id=\"rIdPic\"/></v:shape></w:pict></w:r>";
+    for (int i = 0; i < 10000; ++i) header += one;
+    header += "</w:p></w:hdr>";
+    office::PackageWriter w;
+    const QByteArray png = colorPng(20, 10);
+    w.addPart(QStringLiteral("/word/document.xml"),
+              xml(QByteArray("<w:document ") + kNs + "><w:body><w:p><w:r><w:t>Body</w:t></w:r></w:p><w:sectPr><w:headerReference w:type=\"default\" r:id=\"rIdHdr\"/></w:sectPr></w:body></w:document>"),
+              QStringLiteral("application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"));
+    w.addPart(QStringLiteral("/word/header1.xml"), xml(header), QStringLiteral("application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"));
+    w.addPart(QStringLiteral("/word/media/image1.png"), png, QStringLiteral("image/png"));
+    w.addRelationship(QStringLiteral("/"), rel + QStringLiteral("officeDocument"), QStringLiteral("/word/document.xml"));
+    w.addRelationshipWithId(QStringLiteral("/word/document.xml"), QStringLiteral("rIdHdr"), rel + QStringLiteral("header"), QStringLiteral("/word/header1.xml"));
+    w.addRelationshipWithId(QStringLiteral("/word/header1.xml"), QStringLiteral("rIdPic"), rel + QStringLiteral("image"), QStringLiteral("/word/media/image1.png"));
+    QString error;
+    QStringList notes;
+    std::unique_ptr<WriteDoc> doc = WriteDoc::fromDocx(w.finish(), &error, &notes);
+    QVERIFY2(doc, qPrintable(error));
+    const QTextDocument *story = doc->flow().section(0).header.odd.get();
+    QVERIFY(story);
+    const int shown = story->toPlainText().count(QChar::ObjectReplacementCharacter);
+    QVERIFY2(shown > 0 && shown <= 200, qPrintable(QString::number(shown)));
+    QVERIFY2(notes.join(QLatin1Char('|')).contains(QStringLiteral("9800 picture")), qPrintable(notes.join(QLatin1Char('|'))));
+    QVERIFY(doc->leftSomethingOut());
+    const QByteArray saved = doc->toDocx(&error);
+    QVERIFY2(!saved.isEmpty(), qPrintable(error));
+    office::Package p;
+    QVERIFY(p.read(saved));
+    int inHeaders = 0;
+    for (const QString &name : p.partNames())
+        if (name.contains(QLatin1String("/header"))) inHeaders += p.part(name).count("<w:drawing") + p.part(name).count("<w:pict");
+    QVERIFY2(inHeaders > 0 && inHeaders <= 200, qPrintable(QString::number(inHeaders)));
+}
+
 // Pictures that are large and real are shown whole: a 600 dpi letter page photo (5,100 by 6,600, in color) and a 101-megapixel one (a book cover at 300 dpi), opened through the window.
 void WriteTests::bigPicturesThatFitTheLimitsAreShownWhole()
 {

@@ -385,6 +385,49 @@ std::unique_ptr<WriteDoc> WriteDoc::blank()
 
 namespace {
 
+// A header or footer shows at most so many pictures (real ones have one to a dozen, and every page draws them all): the ones after the limit are cut out of its part, whole. How many
+// were left out, over all the header and footer parts of the file.
+constexpr int kMostPicturesInHeaderPart = 200;
+
+int limitHeaderPictures(office::wml::Document &d)
+{
+    static const QRegularExpression tags(QStringLiteral("<(/?)(?:\\w+:)?(?:drawing|pict)(?=[\\s>/])[^>]*?(/?)>"));
+    int left = 0;
+    QSet<QString> seen;
+    for (const office::Relationship &r : std::as_const(d.mainRelationships)) {
+        if (r.external || !(r.type.endsWith(QLatin1String("/header")) || r.type.endsWith(QLatin1String("/footer"))) || seen.contains(r.target)) continue;
+        seen.insert(r.target);
+        for (office::wml::KeptPart &part : d.parts) {
+            if (part.name.compare(r.target, Qt::CaseInsensitive) != 0) continue;
+            const QString xml = QString::fromUtf8(part.data);
+            if (xml.count(QLatin1String("drawing")) + xml.count(QLatin1String("pict")) <= kMostPicturesInHeaderPart) break;
+            // (Pictures inside a picture's own text box are not counted: only the outermost ones, which are cut whole.)
+            QVector<std::pair<qsizetype, qsizetype>> cuts;
+            int depth = 0, count = 0;
+            qsizetype from = 0;
+            for (auto it = tags.globalMatch(xml); it.hasNext();) {
+                const QRegularExpressionMatch m = it.next();
+                const bool closing = !m.captured(1).isEmpty(), selfClosing = !m.captured(2).isEmpty();
+                if (closing) {
+                    if (depth > 0 && --depth == 0 && from >= 0 && count > kMostPicturesInHeaderPart) cuts.push_back({from, m.capturedEnd()});
+                } else if (selfClosing) {
+                    if (depth == 0 && ++count > kMostPicturesInHeaderPart) cuts.push_back({m.capturedStart(), m.capturedEnd()});
+                } else if (depth++ == 0) {
+                    ++count;
+                    from = m.capturedStart();
+                }
+            }
+            if (cuts.isEmpty()) break;
+            QString cut = xml;
+            for (qsizetype i = cuts.size() - 1; i >= 0; --i) cut.remove(cuts[i].first, cuts[i].second - cuts[i].first);
+            part.data = cut.toUtf8();
+            left += int(cuts.size());
+            break;
+        }
+    }
+    return left;
+}
+
 // A document keeps at most so many chart workbooks, and so many bytes of them (as an insert holds it to, and the other programs' files): the charts after the limit lose the link to their workbook, and
 // show the numbers their part stores. How many were let go.
 int limitKeptWorkbooks(office::wml::Document &d)
@@ -462,6 +505,10 @@ std::unique_ptr<WriteDoc> WriteDoc::fromDocx(const QByteArray &zip, QString *err
     ReadNotes rn;
     if (!readDocx(zip, &d, error, &rn)) return nullptr;
     if (fillDefaults) fillApplicationRunDefaults(d.styles);
+    if (const int dropped = limitHeaderPictures(d); dropped > 0) {
+        rn.notes << QCoreApplication::translate("jp::Editor", "%n picture(s) in a header or footer were left out, because a header or footer shows no more than %1.", nullptr, dropped).arg(kMostPicturesInHeaderPart);
+        rn.leftOut = true;
+    }
     if (const int dropped = limitKeptWorkbooks(d); dropped > 0) rn.notes << QCoreApplication::translate("jp::Editor", "%n chart(s) could not keep their workbook, so only the numbers the chart shows are kept.", nullptr, dropped);
     std::unique_ptr<WriteDoc> doc(new WriteDoc());
     // The fonts the file carries are the document's own while it is open (WriteDoc::~WriteDoc lets them go).
@@ -482,6 +529,10 @@ std::unique_ptr<WriteDoc> WriteDoc::fromDoc(const QByteArray &bytes, QString *er
     office::wml::Document d;
     ReadNotes rn;
     if (!office::doc::readDoc(bytes, &d, error, &rn)) return nullptr;
+    if (const int dropped = limitHeaderPictures(d); dropped > 0) {
+        rn.notes << QCoreApplication::translate("jp::Editor", "%n picture(s) in a header or footer were left out, because a header or footer shows no more than %1.", nullptr, dropped).arg(kMostPicturesInHeaderPart);
+        rn.leftOut = true;
+    }
     std::unique_ptr<WriteDoc> doc(new WriteDoc());
     doc->readNotes = rn.notes;
     doc->m_hadMacros = rn.hadMacros;
