@@ -156,6 +156,31 @@ constexpr bool kMemoryChecked = false;
 
 // A picture whose header claims more than a decode may take (here 576 million one-bit pixels, which the toolkit's own limit lets through) is not decoded: the document opens through
 // the window with its text, the picture's frame at its stored size shows the mark of a picture that cannot be shown, and a save writes the picture's bytes as they were.
+// A freed picture's place is reused by another picture of the same size: the new one is drawn, never the old one's decode.
+void WriteTests::aPictureInTheOldOnesPlaceIsNotDrawnAsTheOldOne()
+{
+    auto bmp = [](const QColor &c) {
+        QImage image(37, 23, QImage::Format_RGB32);
+        image.fill(c);
+        QByteArray out;
+        QBuffer b(&out);
+        b.open(QIODevice::WriteOnly);
+        image.save(&b, "BMP");
+        return out;
+    };
+    const QByteArray red = bmp(Qt::red), blue = bmp(Qt::blue);
+    QCOMPARE(red.size(), blue.size());
+    // (bytes that borrow a buffer: the buffer is another picture's after it is written over, at the same place and size)
+    QByteArray buffer(red.constData(), red.size());
+    ImageData a;
+    a.format = QStringLiteral("bmp");
+    a.bytes = QByteArray::fromRawData(buffer.constData(), buffer.size());
+    QCOMPARE(a.image().pixelColor(5, 5), QColor(Qt::red));
+    memcpy(buffer.data(), blue.constData(), size_t(blue.size()));
+    a.cache = QImage();
+    QCOMPARE(a.image().pixelColor(5, 5), QColor(Qt::blue));
+}
+
 void WriteTests::aPictureTooBigToDecodeIsShownAsMissingAndItsBytesAreKept()
 {
     using namespace detail_tst_write;

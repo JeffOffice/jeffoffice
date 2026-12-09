@@ -1952,6 +1952,7 @@ private Q_SLOTS:
     void theGalleryDrawsOnlyWhatIsInViewAndAPickGoesInAsOneStep();
     void thePicturesOfTheSavedBlocksWindows();
     void aPictureTooBigToDecodeIsShownAsMissingAndItsBytesAreKept();
+    void aPictureInTheOldOnesPlaceIsNotDrawnAsTheOldOne();
     void bigPicturesThatFitTheLimitsAreShownWhole();
     void aHostilePictureOpensWithinTheMemoryBound();
     void aBooksCoverPictureIsJudgedBeforeItIsDecoded();

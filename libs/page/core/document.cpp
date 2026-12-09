@@ -21,6 +21,7 @@
 #include <QCoreApplication>
 #include <QBuffer>
 #include <QCache>
+#include <QCryptographicHash>
 #include <QMutex>
 #include <QMutexLocker>
 #include <QCryptographicHash>
@@ -209,7 +210,7 @@ bool ImageData::tooSlowToDecode() const
 }
 
 namespace {
-// The decodes of pictures' bytes, kept by the bytes' place (the bytes are held too, so that the place is theirs alone), up to this much in all (the most that one picture of them may be is half of it).
+// The decodes of pictures' bytes, kept by a hash of the bytes (the bytes are held too, and compared, so that another picture never gets a decode that is not its own), up to this much in all (the most that one picture of them may be is half of it).
 constexpr qint64 kMostSharedDecodeBytes = 128LL * 1024 * 1024;
 struct SharedDecode {
     QByteArray bytes;
@@ -273,10 +274,10 @@ QImage ImageData::image() const
     case PictureKind::Raster: break;
     }
     // A picture that was decoded before, from these same bytes, is the same picture (a header's picture is in the document of each page that shows it: the one decode is shared, so that a PDF stores it once).
-    const QString decodedKey = QStringLiteral("%1/%2").arg(quintptr(bytes.constData())).arg(bytes.size());
+    const QString decodedKey = QString::fromLatin1(QCryptographicHash::hash(bytes, QCryptographicHash::Sha256).toHex());
     {
         QMutexLocker locked(&sharedDecodesLock());
-        if (const SharedDecode *kept = sharedDecodes().object(decodedKey)) {
+        if (const SharedDecode *kept = sharedDecodes().object(decodedKey); kept && kept->bytes == bytes) {
             cache = kept->image;
             return cache;
         }
