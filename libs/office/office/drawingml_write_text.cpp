@@ -410,8 +410,10 @@ void writeBullet(QXmlStreamWriter &w, const QTextBlock &b, QTextList *list, Draw
     if (const double size = bulletSize; size > 0) {
         const double first = firstSizeOf(b);
         if (first > 0) {
+            const qint64 share = percent(size / first);
+            if (ctx.labelClamped && (share < 25000 || share > 400000)) *ctx.labelClamped = true;
             begin(w, "a:buSzPct");
-            attribute(w, "val", std::clamp<qint64>(percent(size / first), 25000, 400000));
+            attribute(w, "val", std::clamp<qint64>(share, 25000, 400000));
         } else {
             begin(w, "a:buSzPts");
             attribute(w, "val", std::clamp<qint64>(rounded(size * 100), 100, 400000));

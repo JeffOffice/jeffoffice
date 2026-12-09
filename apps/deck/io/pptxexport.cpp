@@ -298,7 +298,7 @@ QVector<Level> levelsOf(const QTextDocument *doc, bool heading, const office::Th
 }
 
 // `inList`: the level of a shape's list style, which says nothing where the paragraph had none (no margin: none, and no hanging indent).
-QString levelXml(int level, const Level &l, const office::Theme &theme, bool dark, bool heading, bool body, double defaultSize, bool inList = false)
+QString levelXml(int level, const Level &l, const office::Theme &theme, bool dark, bool heading, bool body, double defaultSize, bool inList = false, bool *labelClamped = nullptr)
 {
     const double marL = l.marL >= 0 ? l.marL : inList ? 0 : body ? 18 + 36 * level : (heading ? 0 : 36 * level);
     const double indent = l.marL >= 0 || !body ? l.indent : inList ? 0 : -18;
@@ -319,7 +319,11 @@ QString levelXml(int level, const Level &l, const office::Theme &theme, bool dar
             out += QStringLiteral("<a:buClr>%1</a:buClr>")
                        .arg(scheme.isEmpty() ? QStringLiteral("<a:srgbClr val=\"%1\"/>").arg(hex(l.bulletColor)) : QStringLiteral("<a:schemeClr val=\"%1\"/>").arg(scheme));
         }
-        if (l.bulletSize > 0) out += QStringLiteral("<a:buSzPct val=\"%1\"/>").arg(std::clamp(int(std::lround(l.bulletSize / size * 100000)), 25000, 400000));
+        if (l.bulletSize > 0) {
+            const int share = int(std::lround(l.bulletSize / size * 100000));
+            if (labelClamped && (share < 25000 || share > 400000)) *labelClamped = true;
+            out += QStringLiteral("<a:buSzPct val=\"%1\"/>").arg(std::clamp(share, 25000, 400000));
+        }
         if (l.bulletFont.isEmpty())
             out += QStringLiteral("<a:buFont typeface=\"Arial\" panose=\"020B0604020202020204\" pitchFamily=\"34\" charset=\"0\"/>");
         else if (isSymbolFont(l.bulletFont))
@@ -590,6 +594,7 @@ private:
     QString titleOf(const Page &slide, int number) const;
     QByteArray thumbnail() const;
     void note(const QString &text) { m_skipped << text; }
+    bool m_labelClamped = false;   // a bullet or number was written at the file's size limit
     int m_droppedLinks = 0;   // links to slides that are gone (see DrawingWriteContext::droppedLinks)
 
     void writeMaster(int i);
@@ -820,6 +825,7 @@ office::DrawingWriteContext Exporter::context(const QString &part)
         return fc.resolve(code);
     };
     ctx.droppedLinks = &m_droppedLinks;
+    ctx.labelClamped = &m_labelClamped;
     ctx.mediaBytes = [this](const QString &mediaId, QString *contentType, QString *extension) {
         const auto it = m_doc.media.constFind(mediaId);
         if (it == m_doc.media.cend()) return QByteArray();
@@ -1602,7 +1608,7 @@ QString Exporter::textStyles(const MasterOut &master)
     static const double bodySizes[9] = {28, 24, 20, 18, 18, 18, 18, 18, 18};
     const bool dark = isDarkBackground(master.page->background);
     QString out = QStringLiteral("<p:txStyles><p:titleStyle>") + levelXml(0, title[0], master.theme, dark, true, false, 44) + QStringLiteral("</p:titleStyle><p:bodyStyle>");
-    for (int i = 0; i < 9; ++i) out += levelXml(i, body[i], master.theme, dark, false, true, bodySizes[i]);
+    for (int i = 0; i < 9; ++i) out += levelXml(i, body[i], master.theme, dark, false, true, bodySizes[i], false, &m_labelClamped);
     return out + QStringLiteral("</p:bodyStyle>") + plainLevels("p:otherStyle", 18) + QStringLiteral("</p:txStyles>");
 }
 
@@ -1710,7 +1716,7 @@ QString Exporter::withLevelStyles(const QString &xml, const MasterPage &page, co
         const QVector<Level> levels = levelsOf(m_doc.storyDoc(body->storyId), false, master.theme, &said);
         QString inner;
         for (int i = 0; i < 9; ++i)
-            if (said[i] && (levels[i].bullet || levels[i].marL >= 0)) inner += levelXml(i, levels[i], master.theme, dark, false, true, bodySizes[i], true);
+            if (said[i] && (levels[i].bullet || levels[i].marL >= 0)) inner += levelXml(i, levels[i], master.theme, dark, false, true, bodySizes[i], true, &m_labelClamped);
         if (!inner.isEmpty()) out.replace(lists[k].at, int(QLatin1String("<a:lstStyle/>").size()), QStringLiteral("<a:lstStyle>") + inner + QStringLiteral("</a:lstStyle>"));
     }
     return out;
@@ -2396,6 +2402,8 @@ QByteArray Exporter::run(QString *error)
     writePresentation();
     // The macro project is kept only in a macro-enabled kind, as it was and never run; in any other kind it is left out.
     if (m_macros) office::writeMacroProject(&m_pkg, kPresentationPart, presentationMacros(m_doc), QStringLiteral("/ppt/"));
+    if (m_labelClamped)
+        note(QCoreApplication::translate("PptxExport", "A bullet or number more than four times as large as its text, or less than a quarter of its size, is saved at that limit in this kind of file."));
     if (m_droppedLinks > 0)
         note(QCoreApplication::translate("PptxExport", "Links to a slide that is no longer in the presentation were left out (%1).").arg(m_droppedLinks));
 

@@ -54,6 +54,8 @@ struct DrawingWriteContext {
     int slideCount = 0;
     // Counts the links to a slide the presentation no longer has, which are not written (the caller says so when it has saved).
     int *droppedLinks = nullptr;
+    // Set when a bullet or number was written at the file's size limit (a quarter to four times its text's), so the caller can say so.
+    bool *labelClamped = nullptr;
     // Pictures already written into the package, by image id, so each is
     // stored once (the part name, "/ppt/media/image3.png"); movies and sounds
     // by "media:" and their media id.

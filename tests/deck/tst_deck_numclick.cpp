@@ -13,6 +13,7 @@
 #include "text/textprops.h"
 
 #include <QDir>
+#include <QFileInfo>
 #include <QKeyEvent>
 #include <QMenu>
 #include <QSignalSpy>
@@ -297,6 +298,29 @@ private Q_SLOTS:
         said.clear();
         QVERIFY(!deck::exportOdp(*ed->doc(), false, nullptr, &said).isEmpty());
         QCOMPARE(said.filter(QStringLiteral("four times")).size(), 1);
+    }
+
+    // A .pptx keeps a number's size only from a quarter to four times its words': Save As says so, as it does for an .odp.
+    void aPptxSaveAsSaysWhenANumberIsTooLargeForItsShare()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        for (const bool tooLarge : {false, true}) {
+            DeckWindow w;
+            open(w);
+            Editor *ed = w.editor();
+            clickMarkerOf(w, QStringLiteral("first point"));
+            ed->setFontSize(tooLarge ? 100 : 30);   // (words of 20 points: five times, or one and a half)
+            ed->releaseNumbers();
+            ed->endTextEdit();
+            QStringList told;
+            w.setNotifier([&](const QString &, const QString &text) { told << text; });
+            const QString path = dir.filePath(QStringLiteral("saved-%1.pptx").arg(int(tooLarge)));
+            w.setSavePathChooser([&](const QString &, const QString &) { return path; });
+            w.act(QStringLiteral("file.saveAs"))->trigger();
+            QTRY_VERIFY(QFileInfo::exists(path));
+            QCOMPARE(told.filter(QStringLiteral("four times")).size(), tooLarge ? 1 : 0);
+        }
     }
 
     // Every route that changes a list or a paragraph lets go of the picked numbers: the menus under Bullets, Numbering, and Multilevel List, the Styles, and each Editor call they and the commands make.
