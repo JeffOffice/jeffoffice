@@ -471,6 +471,13 @@ private Q_SLOTS:
         ed->endTextEdit();
         QApplication::processEvents();
         QVERIFY(w.grab().save(dir + QStringLiteral("/pub-after.png")));
+        // (numbers three times as large as the words: the text starts after them)
+        clickMarkerOf(w, *box, QStringLiteral("first point"));
+        ed->setFontSize(60);
+        ed->releaseNumbers();
+        ed->endTextEdit();
+        QApplication::processEvents();
+        QVERIFY(w.grab().save(dir + QStringLiteral("/pub-3x.png")));
     }
 };
 

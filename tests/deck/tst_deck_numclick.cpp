@@ -487,6 +487,13 @@ private Q_SLOTS:
         ed->endTextEdit();
         QApplication::processEvents();
         QVERIFY(w.grab().save(dir + QStringLiteral("/deck-after.png")));
+        // (numbers three times as large as the words: the text starts after them)
+        clickMarkerOf(w, QStringLiteral("first point"));
+        ed->setFontSize(60);
+        ed->releaseNumbers();
+        ed->endTextEdit();
+        QApplication::processEvents();
+        QVERIFY(w.grab().save(dir + QStringLiteral("/deck-3x.png")));
     }
 };
 
