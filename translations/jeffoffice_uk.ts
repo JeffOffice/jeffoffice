@@ -90074,13 +90074,13 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Перетягуйте вздовж ліній таблиці, щоб малювати або стирати її рамки.</translation>
     </message>
     <message>
-        <location line="+209"/>
+        <location line="+211"/>
         <source>The numbers of this list level are selected. Choose a font, size, style, or color to change them. Press Escape to go back to the text.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../apps/write/app/pageoutput.cpp" line="+229"/>
-        <location filename="../apps/write/app/pageview.cpp" line="-376"/>
+        <location filename="../apps/write/app/pageview.cpp" line="-378"/>
         <source>Deleted: %1</source>
         <translation type="unfinished">Видалено: %1</translation>
     </message>
@@ -90241,7 +90241,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">За текстовим полем можна розмістити лише текстове поле, яке не містить слів і ще не пов&apos;язане з іншими.</translation>
     </message>
     <message>
-        <location line="+431"/>
+        <location line="+438"/>
         <source>Drop the table between paragraphs, not inside a table.</source>
         <translation type="unfinished">Перетягніть таблицю між абзацами, а не всередину таблиці.</translation>
     </message>
@@ -91426,7 +91426,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Тут немає стилю для оновлення.</translation>
     </message>
     <message>
-        <location filename="../apps/write/core/editops.cpp" line="+1209"/>
+        <location filename="../apps/write/core/editops.cpp" line="+1210"/>
         <source>The document has too many list styles.</source>
         <translation type="unfinished">Документ містить забагато стилів списків.</translation>
     </message>
@@ -91666,7 +91666,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Цю зміну не внесено: у рядках міститься забагато таблиць, щоб позначити їх як видалені.</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/pageview_input.cpp" line="-1084"/>
+        <location filename="../apps/write/app/pageview_input.cpp" line="-1091"/>
         <location filename="../apps/write/core/homeops.cpp" line="-62"/>
         <location line="+35"/>
         <source>To paste cells as new columns, click in a table that has room for them.</source>

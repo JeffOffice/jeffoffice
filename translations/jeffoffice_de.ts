@@ -89931,13 +89931,13 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Ziehen Sie entlang der Linien einer Tabelle, um deren Rahmen zu zeichnen oder zu löschen.</translation>
     </message>
     <message>
-        <location line="+209"/>
+        <location line="+211"/>
         <source>The numbers of this list level are selected. Choose a font, size, style, or color to change them. Press Escape to go back to the text.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../apps/write/app/pageoutput.cpp" line="+229"/>
-        <location filename="../apps/write/app/pageview.cpp" line="-376"/>
+        <location filename="../apps/write/app/pageview.cpp" line="-378"/>
         <source>Deleted: %1</source>
         <translation type="unfinished">Gelöscht: %1</translation>
     </message>
@@ -90098,7 +90098,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Auf ein Textfeld kann nur ein Textfeld folgen, das keinen Text enthält und noch in keiner Verknüpfung ist.</translation>
     </message>
     <message>
-        <location line="+431"/>
+        <location line="+438"/>
         <source>Drop the table between paragraphs, not inside a table.</source>
         <translation type="unfinished">Legen Sie die Tabelle zwischen Absätzen ab, nicht innerhalb einer Tabelle.</translation>
     </message>
@@ -91281,7 +91281,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Hier gibt es keine Formatvorlage zum Aktualisieren.</translation>
     </message>
     <message>
-        <location filename="../apps/write/core/editops.cpp" line="+1209"/>
+        <location filename="../apps/write/core/editops.cpp" line="+1210"/>
         <source>The document has too many list styles.</source>
         <translation type="unfinished">Das Dokument enthält zu viele Listenformatvorlagen.</translation>
     </message>
@@ -91521,7 +91521,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Diese Änderung wurde nicht vorgenommen: Die Zeilen enthalten zu viele Tabellen, um sie als gelöscht zu markieren.</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/pageview_input.cpp" line="-1084"/>
+        <location filename="../apps/write/app/pageview_input.cpp" line="-1091"/>
         <location filename="../apps/write/core/homeops.cpp" line="-62"/>
         <location line="+35"/>
         <source>To paste cells as new columns, click in a table that has room for them.</source>

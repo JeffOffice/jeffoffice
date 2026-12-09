@@ -89931,13 +89931,13 @@ A senha não pôde ser aplicada ao arquivo.</translation>
         <translation type="unfinished">Arraste ao longo das linhas de uma tabela para desenhar ou apagar suas bordas.</translation>
     </message>
     <message>
-        <location line="+209"/>
+        <location line="+211"/>
         <source>The numbers of this list level are selected. Choose a font, size, style, or color to change them. Press Escape to go back to the text.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../apps/write/app/pageoutput.cpp" line="+229"/>
-        <location filename="../apps/write/app/pageview.cpp" line="-376"/>
+        <location filename="../apps/write/app/pageview.cpp" line="-378"/>
         <source>Deleted: %1</source>
         <translation type="unfinished">Excluído: %1</translation>
     </message>
@@ -90098,7 +90098,7 @@ A senha não pôde ser aplicada ao arquivo.</translation>
         <translation type="unfinished">Uma caixa de texto só pode ser seguida por outra caixa de texto que não tenha palavras e ainda não esteja em nenhuma cadeia.</translation>
     </message>
     <message>
-        <location line="+431"/>
+        <location line="+438"/>
         <source>Drop the table between paragraphs, not inside a table.</source>
         <translation type="unfinished">Solte a tabela entre parágrafos, não dentro de uma tabela.</translation>
     </message>
@@ -91281,7 +91281,7 @@ A senha não pôde ser aplicada ao arquivo.</translation>
         <translation type="unfinished">Não há estilo para atualizar aqui.</translation>
     </message>
     <message>
-        <location filename="../apps/write/core/editops.cpp" line="+1209"/>
+        <location filename="../apps/write/core/editops.cpp" line="+1210"/>
         <source>The document has too many list styles.</source>
         <translation type="unfinished">O documento tem estilos de lista demais.</translation>
     </message>
@@ -91521,7 +91521,7 @@ A senha não pôde ser aplicada ao arquivo.</translation>
         <translation type="unfinished">Esta alteração não foi feita: as linhas contêm tabelas demais para marcá-las como excluídas.</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/pageview_input.cpp" line="-1084"/>
+        <location filename="../apps/write/app/pageview_input.cpp" line="-1091"/>
         <location filename="../apps/write/core/homeops.cpp" line="-62"/>
         <location line="+35"/>
         <source>To paste cells as new columns, click in a table that has room for them.</source>

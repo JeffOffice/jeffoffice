@@ -89931,13 +89931,13 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">Sleep langs de lijnen van een tabel om de randen ervan te tekenen of te wissen.</translation>
     </message>
     <message>
-        <location line="+209"/>
+        <location line="+211"/>
         <source>The numbers of this list level are selected. Choose a font, size, style, or color to change them. Press Escape to go back to the text.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../apps/write/app/pageoutput.cpp" line="+229"/>
-        <location filename="../apps/write/app/pageview.cpp" line="-376"/>
+        <location filename="../apps/write/app/pageview.cpp" line="-378"/>
         <source>Deleted: %1</source>
         <translation type="unfinished">Verwijderd: %1</translation>
     </message>
@@ -90098,7 +90098,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">Op een tekstvak kan alleen een tekstvak volgen dat geen tekst heeft en nog niet in een keten zit.</translation>
     </message>
     <message>
-        <location line="+431"/>
+        <location line="+438"/>
         <source>Drop the table between paragraphs, not inside a table.</source>
         <translation type="unfinished">Zet de tabel neer tussen alinea&apos;s, niet in een tabel.</translation>
     </message>
@@ -91281,7 +91281,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">Er is hier geen stijl om bij te werken.</translation>
     </message>
     <message>
-        <location filename="../apps/write/core/editops.cpp" line="+1209"/>
+        <location filename="../apps/write/core/editops.cpp" line="+1210"/>
         <source>The document has too many list styles.</source>
         <translation type="unfinished">Het document heeft te veel lijststijlen.</translation>
     </message>
@@ -91521,7 +91521,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">Deze wijziging is niet doorgevoerd: de rijen bevatten te veel tabellen om als verwijderd te markeren.</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/pageview_input.cpp" line="-1084"/>
+        <location filename="../apps/write/app/pageview_input.cpp" line="-1091"/>
         <location filename="../apps/write/core/homeops.cpp" line="-62"/>
         <location line="+35"/>
         <source>To paste cells as new columns, click in a table that has room for them.</source>

@@ -89931,13 +89931,13 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">Arrastre a lo largo de las líneas de una tabla para dibujar o borrar sus bordes.</translation>
     </message>
     <message>
-        <location line="+209"/>
+        <location line="+211"/>
         <source>The numbers of this list level are selected. Choose a font, size, style, or color to change them. Press Escape to go back to the text.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../apps/write/app/pageoutput.cpp" line="+229"/>
-        <location filename="../apps/write/app/pageview.cpp" line="-376"/>
+        <location filename="../apps/write/app/pageview.cpp" line="-378"/>
         <source>Deleted: %1</source>
         <translation type="unfinished">Eliminado: %1</translation>
     </message>
@@ -90098,7 +90098,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">Un cuadro de texto solo puede ir seguido de otro cuadro de texto que no tenga palabras y que todavía no esté en ninguna cadena.</translation>
     </message>
     <message>
-        <location line="+431"/>
+        <location line="+438"/>
         <source>Drop the table between paragraphs, not inside a table.</source>
         <translation type="unfinished">Suelte la tabla entre párrafos, no dentro de una tabla.</translation>
     </message>
@@ -91281,7 +91281,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">Aquí no hay ningún estilo que actualizar.</translation>
     </message>
     <message>
-        <location filename="../apps/write/core/editops.cpp" line="+1209"/>
+        <location filename="../apps/write/core/editops.cpp" line="+1210"/>
         <source>The document has too many list styles.</source>
         <translation type="unfinished">El documento tiene demasiados estilos de lista.</translation>
     </message>
@@ -91521,7 +91521,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">Este cambio no se realizó: las filas contienen demasiadas tablas para marcarlas como eliminadas.</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/pageview_input.cpp" line="-1084"/>
+        <location filename="../apps/write/app/pageview_input.cpp" line="-1091"/>
         <location filename="../apps/write/core/homeops.cpp" line="-62"/>
         <location line="+35"/>
         <source>To paste cells as new columns, click in a table that has room for them.</source>
