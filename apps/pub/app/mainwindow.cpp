@@ -2338,6 +2338,7 @@ void MainWindow::contextMenu(const QPoint &global)
         menu.addAction(act("fmt.fontDialog"));
         menu.addAction(act("para.dialog"));
         menu.addAction(act("para.bulletsDialog"));
+        menu.addAction(act("list.selectNumbers"));
         menu.addSeparator();
         menu.addAction(act("ins.link"));
         menu.addAction(act("rev.thesaurus"));

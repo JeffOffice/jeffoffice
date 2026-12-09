@@ -179,10 +179,10 @@ QVector<MultilevelPick> multilevelPicks()
             {QStringLiteral("bullets"), QCoreApplication::translate("jp::ListMenus", "Bullets, in three shapes"), cycle({bulletLook(QStringLiteral("•")), bulletLook(QStringLiteral("○")), bulletLook(QStringLiteral("■"))})}};
 }
 
-QMenu *bulletsMenu(QWidget *owner, Editor *ed, QAction *more, const ListBoxesChoice &mode)
+QMenu *bulletsMenu(QWidget *owner, Editor *ed, QAction *more, const ListBoxesChoice &mode, QAction *pick)
 {
     auto *m = new QMenu(owner);
-    QObject::connect(m, &QMenu::aboutToShow, m, [m, owner, ed, more, mode] {
+    QObject::connect(m, &QMenu::aboutToShow, m, [m, owner, ed, more, mode, pick] {
         m->clear();
         auto apply = [ed](const ListLevelLook &look) { ed->setListFormat(listFormatOf(look)); };
         QVector<std::pair<QString, QString>> recent;
@@ -217,12 +217,13 @@ QMenu *bulletsMenu(QWidget *owner, Editor *ed, QAction *more, const ListBoxesCho
             rememberBullet(look.text, look.font);
             apply(look);
         });
+        if (pick) m->addAction(pick);
         if (more) m->addAction(more);
     });
     return m;
 }
 
-QMenu *numberingMenu(QWidget *owner, Editor *ed, QAction *more, const ListBoxesChoice &mode)
+QMenu *numberingMenu(QWidget *owner, Editor *ed, QAction *more, const ListBoxesChoice &mode, QAction *pick)
 {
     auto *m = new QMenu(owner);
     m->addSection(QCoreApplication::translate("jp::ListMenus", "Numbering Library"));
@@ -248,6 +249,7 @@ QMenu *numberingMenu(QWidget *owner, Editor *ed, QAction *more, const ListBoxesC
         if (!defineNumberFormatDialog(dialogParent(owner), &look, mode ? mode() : ListBoxes::Plain)) return;
         ed->setListFormat(listFormatOf(look));
     });
+    if (pick) m->addAction(pick);
     if (more) m->addAction(more);
     return m;
 }

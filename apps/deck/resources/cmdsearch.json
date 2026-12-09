@@ -156,6 +156,13 @@
    "numbered list",
    "ordered"
   ],
+  "list.selectNumbers": [
+   "pick bullets",
+   "select bullets",
+   "bullet color",
+   "number size",
+   "number font"
+  ],
   "fmt.highlight": [
    "marker",
    "yellow"

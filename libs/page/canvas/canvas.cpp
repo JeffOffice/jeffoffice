@@ -1450,6 +1450,13 @@ int Canvas::textPosAt(const QString &itemId, const QPointF &page, int row, int c
 QVector<QPair<int, QRectF>> Canvas::numberBoxes(const QString &itemId) const
 {
     QVector<QPair<int, QRectF>> out;
+    for (const auto &m : numberShapes(itemId)) out.push_back({m.first, m.second.boundingRect()});
+    return out;
+}
+
+QVector<QPair<int, QPolygonF>> Canvas::numberShapes(const QString &itemId) const
+{
+    QVector<QPair<int, QPolygonF>> out;
     LayoutCache::Pass pass(&m_ed->cache());
     Item *it = m_ed->doc()->item(itemId);
     if (!it) return out;
@@ -1474,21 +1481,21 @@ QVector<QPair<int, QRectF>> Canvas::numberBoxes(const QString &itemId) const
                 }
                 tf = v * tf;
             }
-            for (const auto &m : fl.layout->markerRects(fi)) out.push_back({m.first, tf.mapRect(m.second.adjusted(-1, 0, 1, 0))});
+            for (const auto &m : fl.layout->markerRects(fi)) out.push_back({m.first, tf.map(QPolygonF(m.second.adjusted(-1, 0, 1, 0)))});
         }
     } else if (it->type() == ItemType::Shape) {
         QPointF o;
         const StoryLayout *lay = Renderer::shapeTextLayout(ctx, *static_cast<ShapeItem *>(it), &o);
         if (!lay) return out;
-        for (const auto &m : lay->markerRects(0)) out.push_back({m.first, it->transform().mapRect(m.second.translated(o).adjusted(-1, 0, 1, 0))});
+        for (const auto &m : lay->markerRects(0)) out.push_back({m.first, it->transform().map(QPolygonF(m.second.translated(o).adjusted(-1, 0, 1, 0)))});
     }
     return out;
 }
 
 int Canvas::numberAt(const QString &itemId, const QPointF &page) const
 {
-    for (const auto &m : numberBoxes(itemId))
-        if (m.second.contains(page)) return m.first;
+    for (const auto &m : numberShapes(itemId))
+        if (m.second.containsPoint(page, Qt::OddEvenFill)) return m.first;
     return -1;
 }
 
@@ -1501,9 +1508,12 @@ void Canvas::paintPickedNumbers(QPainter &p)
     p.setBrush(palette().color(QPalette::Highlight));
     p.setOpacity(0.4);
     const int level = m_ed->numberPick().level;
-    for (const auto &m : numberBoxes(m_ed->numberPick().itemId)) {
+    for (const auto &m : numberShapes(m_ed->numberPick().itemId)) {
         const QTextList *l = story->findBlock(m.first).textList();
-        if (l && std::clamp(l->format().intProperty(tp::ListLevel), 0, 8) == level) p.drawRect(QRectF(pageToView(m.second.topLeft()), pageToView(m.second.bottomRight())));
+        if (!l || std::clamp(l->format().intProperty(tp::ListLevel), 0, 8) != level) continue;
+        QPolygonF shown;
+        for (const QPointF &pt : m.second) shown << pageToView(pt);
+        p.drawPolygon(shown);
     }
     p.restore();
 }

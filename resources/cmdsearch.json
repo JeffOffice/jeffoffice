@@ -121,6 +121,13 @@
    "numbered list",
    "ordered"
   ],
+  "list.selectNumbers": [
+   "pick bullets",
+   "select bullets",
+   "bullet color",
+   "number size",
+   "number font"
+  ],
   "comment.new": [
    "note",
    "annotation"

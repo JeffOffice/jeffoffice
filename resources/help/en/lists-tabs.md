@@ -16,7 +16,7 @@ For more choices, choose **Bullets and Numbering…** from either menu. The **Bu
 
 ## Change how the bullets or numbers look
 
-Click a bullet or number in a list (or put the caret in an item and press **Alt+Shift+N**, **Select Numbers**) to pick the bullets or numbers of that level in the story. Then choose a font, size, or color, **Grow Font**, **Shrink Font**, or **Clear Formatting**. Only the bullets or numbers change, never the words, and each choice is one **Undo** step. Press **Escape**, or do anything else, to go back to the words. A `.pub` file keeps the size, but not a bullet's color or the font of a round bullet, and says so when you save.
+Click a bullet or number in a list (or put the caret in an item and press **Alt+Shift+N**, or choose **Select Numbers** in the Numbering menu or the right-click menu) to pick the bullets or numbers of that level in the story. Then choose a font, size, or color, **Grow Font**, **Shrink Font**, or **Clear Formatting**. Only the bullets or numbers change, never the words, and each choice is one **Undo** step. Press **Escape**, or do anything else, to go back to the words. A `.pub` file keeps the size, but not a bullet's color or the font of a round bullet, and says so when you save.
 
 ## Type a list
 

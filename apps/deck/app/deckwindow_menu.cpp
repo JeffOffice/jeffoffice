@@ -47,7 +47,7 @@ QMenu *DeckWindow::slideContextMenu(QWidget *parent)
         add(nullptr, {"edit.cut", "edit.copy", "edit.paste"});
         pasteOptions();
         menu->addSeparator();
-        add(nullptr, {"fmt.fontDialog", "para.dialog", "para.bullets", "para.numbers"});
+        add(nullptr, {"fmt.fontDialog", "para.dialog", "para.bullets", "para.numbers", "list.selectNumbers"});
         menu->addSeparator();
         add(nullptr, {"insert.link", "review.thesaurus"});
         menu->addSeparator();

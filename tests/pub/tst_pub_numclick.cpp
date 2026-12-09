@@ -1,5 +1,6 @@
 // A click on a bullet or number in a text frame picks the bullets or numbers of that level of its story (JeffPub): the look commands change them alone, every other command and key lets go
 // first, and what was changed is kept through Save and Open in the app's own format and in the .pub export.
+#include "../cmdsearchcheck.h"
 #include "../isolatesettings.h"
 #include "pubhelpers.h"
 
@@ -15,6 +16,7 @@
 #include <QDir>
 #include <QKeyEvent>
 #include <QMenu>
+#include <QSignalSpy>
 #include <QToolButton>
 #include <QWidgetAction>
 #include <QTemporaryDir>
@@ -190,13 +192,18 @@ private Q_SLOTS:
         QAction *pick = w.act(QStringLiteral("list.selectNumbers"));
         QVERIFY(pick);
         QCOMPARE(pick->shortcut(), QKeySequence(Qt::ALT | Qt::SHIFT | Qt::Key_N));
-        QTRY_VERIFY(pick->isEnabled());
-        pick->trigger();
-        QVERIFY(ed->numbersPicked());
+        w.activateWindow();
+        QVERIFY(QTest::qWaitForWindowActive(&w));
+        w.canvas()->setFocus();
+        QTest::keyClick(w.canvas(), Qt::Key_N, Qt::AltModifier | Qt::ShiftModifier);   // (the real key)
+        QTRY_VERIFY(ed->numbersPicked());
         ed->releaseNumbers();
         ed->beginTextEdit(box->id, blockWith(story, QStringLiteral("Between the lists")).position() + 2);
-        QTRY_VERIFY(!pick->isEnabled());   // (a line that is no list item has nothing to pick)
-        pick->trigger();
+        // (the key says why it did nothing)
+        QSignalSpy said(ed, &Editor::status);
+        QTest::keyClick(w.canvas(), Qt::Key_N, Qt::AltModifier | Qt::ShiftModifier);
+        QTRY_VERIFY(!said.isEmpty());
+        QVERIFY(said.last().first().toString().contains(QStringLiteral("Select Numbers")));
         QVERIFY(!ed->numbersPicked());
     }
 
@@ -296,6 +303,20 @@ private Q_SLOTS:
         QVERIFY(lost.filter(QStringLiteral("fonts of numbers")).size() == 1);
     }
 
+    // Every route that changes a list or a paragraph lets go of the picked numbers: the menus under Bullets, Numbering, and Multilevel List, the Styles, and each Editor call they and the commands make.
+    // Select Numbers is in the Numbering menu, so the command search finds it by its name and by words a person would type.
+    void selectNumbersIsFoundByTheCommandSearch()
+    {
+        MainWindow w;
+        w.resize(1000, 700);
+        w.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&w));
+        for (const QString &query : {QStringLiteral("select numbers"), QStringLiteral("number size")}) {
+            const QString problem = jptest::commandSearchProblem(w, QStringLiteral(":/cmdsearch.json"), query, QStringLiteral("Select Numbers"));
+            QVERIFY2(problem.isEmpty(), qPrintable(problem));
+        }
+    }
+
     void everyListMenuEntryAndStyleRouteLetsGoOfTheNumbers()
     {
         MainWindow w;
@@ -393,6 +414,33 @@ private Q_SLOTS:
             const double big = textStartAndNumberEnd(60, numbered, &end);
             QVERIFY2(big >= end - 0.01, qPrintable(QStringLiteral("text starts at %1, number ends at %2").arg(big).arg(end)));
             QVERIFY(big > plain);
+        }
+    }
+
+    // In a turned box the click area and the highlight are the marker's own turned corners: a point in the box round the marker, outside the marker, picks nothing.
+    void aTurnedBoxPicksOnlyWhereTheMarkerIs()
+    {
+        MainWindow w;
+        open(w);
+        auto box = framedLists(w);
+        QTextDocument *story = w.editor()->doc()->storyDoc(box->storyId);
+        const int start = blockWith(story, QStringLiteral("first point")).position();
+        box->rotation = 30;
+        QApplication::processEvents();
+        QPolygonF shape;
+        for (const auto &m : w.canvas()->numberShapes(box->id))
+            if (m.first == start) shape = m.second;
+        QVERIFY(shape.size() >= 4);
+        const QRectF around = shape.boundingRect();
+        QCOMPARE(w.canvas()->numberAt(box->id, around.center()), start);
+        for (const QPointF &corner : {around.topLeft() + QPointF(0.5, 0.5), around.bottomRight() - QPointF(0.5, 0.5), around.topRight() + QPointF(-0.5, 0.5), around.bottomLeft() + QPointF(0.5, -0.5)}) {
+            if (shape.containsPoint(corner, Qt::OddEvenFill)) continue;
+            QVERIFY(w.canvas()->numberAt(box->id, corner) != start);
+            if (w.canvas()->numberAt(box->id, corner) >= 0) continue;   // (the next marker of the turned column is there)
+            // (a real click there is a click in the text)
+            QTest::qWait(QApplication::doubleClickInterval() + 50);
+            QTest::mouseClick(w.canvas()->viewport(), Qt::LeftButton, Qt::NoModifier, w.canvas()->pageToView(corner).toPoint());
+            QVERIFY(!w.editor()->numbersPicked());
         }
     }
 

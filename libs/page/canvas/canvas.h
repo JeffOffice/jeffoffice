@@ -8,6 +8,7 @@
 
 #include <QAbstractScrollArea>
 #include <QPainterPath>
+#include <QPolygonF>
 #include <QElapsedTimer>
 #include <QTimer>
 
@@ -158,7 +159,8 @@ public:
     int textPosAt(const QString &itemId, const QPointF &page, int row = -1, int col = -1, int half = -1) const;
     // The bullets and numbers of a text box's or shape's list items, each as where its paragraph begins (a position of the story) and the box it covers on the page; with nothing in a
     // table cell or in text set on a path. numberAt gives the paragraph of the one under a point of the page (-1 for none).
-    QVector<QPair<int, QRectF>> numberBoxes(const QString &itemId) const;
+    QVector<QPair<int, QRectF>> numberBoxes(const QString &itemId) const;   // (the box round each marker: of a turned item, the box round the turned marker)
+    QVector<QPair<int, QPolygonF>> numberShapes(const QString &itemId) const;   // (the marker's own four corners, turned with its item: what a click and the highlight follow)
     int numberAt(const QString &itemId, const QPointF &page) const;
 
 private:

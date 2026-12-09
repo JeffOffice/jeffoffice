@@ -836,8 +836,8 @@ void MainWindow::ribbonMenuParts(RibbonParts &parts)
     // (Its own .jpub file keeps all of a list: the boxes are the full ones unless the publication is a .pub file, which keeps less, and a save to it says what it loses.)
     const ListBoxesChoice boxes = [this] { return m_ed->filePath().endsWith(QLatin1String(".pub"), Qt::CaseInsensitive) ? ListBoxes::Plain : ListBoxes::Jpub; };
     parts.menus[QStringLiteral("highlightColors")] = [this](QWidget *owner) { return highlightMenu(owner, m_ed, act("fmt.stopHighlighting")); };
-    parts.menus[QStringLiteral("bulletsMenu")] = [this, boxes](QWidget *owner) { return bulletsMenu(owner, m_ed, act("para.bulletsDialog"), boxes); };
-    parts.menus[QStringLiteral("numberingMenu")] = [this, boxes](QWidget *owner) { return numberingMenu(owner, m_ed, act("para.bulletsDialog"), boxes); };
+    parts.menus[QStringLiteral("bulletsMenu")] = [this, boxes](QWidget *owner) { return bulletsMenu(owner, m_ed, act("para.bulletsDialog"), boxes, act("list.selectNumbers")); };
+    parts.menus[QStringLiteral("numberingMenu")] = [this, boxes](QWidget *owner) { return numberingMenu(owner, m_ed, act("para.bulletsDialog"), boxes, act("list.selectNumbers")); };
     parts.menus[QStringLiteral("multilevelMenu")] = [this, boxes](QWidget *owner) { return multilevelMenu(owner, m_ed, boxes); };
     parts.menus[QStringLiteral("businessInfoMenu")] = [this](QWidget *owner) {
         auto *m = new QMenu(owner);
@@ -1143,7 +1143,6 @@ void MainWindow::refreshUi()
     const QTextCharFormat cf = textish ? ed->currentCharFormat() : QTextCharFormat();
     const QTextBlockFormat bf = textish ? ed->currentBlockFormat() : QTextBlockFormat();
 
-    act("list.selectNumbers")->setEnabled(editing && !ed->cursor().hasSelection() && ed->cursor().block().textList());   // (only with the caret in a list item)
     for (const char *id : {"pic.markKeep", "pic.markRemove", "pic.discardRemoval", "pic.keepRemoval"}) act(id)->setEnabled(!ed->removeBgItem.isEmpty());   // (only while Remove Background is open)
     if (!ed->removeBgItem.isEmpty()) act("pic.change")->setEnabled(false);   // (the picture in the mode is not changed for another, as in JeffDeck)
     act("edit.undo")->setEnabled(ed->undoStack()->canUndo() || editing);

@@ -34,8 +34,9 @@ QVector<ListLevelLook> numberPicks();   // the counting styles of the library, a
 // `more`, if given, is the app's own "Bullets and Numbering…" command, added at the end.
 // `mode` says which boxes to open, asked each time (a document's file kind can change under the menu).
 using ListBoxesChoice = std::function<ListBoxes()>;
-QMenu *bulletsMenu(QWidget *owner, Editor *ed, QAction *more = nullptr, const ListBoxesChoice &mode = {});
-QMenu *numberingMenu(QWidget *owner, Editor *ed, QAction *more = nullptr, const ListBoxesChoice &mode = {});
+// `pick`, if given, is the app's Select Numbers command, added above `more` in the Bullets and Numbering menus (so a person and the command search find it there).
+QMenu *bulletsMenu(QWidget *owner, Editor *ed, QAction *more = nullptr, const ListBoxesChoice &mode = {}, QAction *pick = nullptr);
+QMenu *numberingMenu(QWidget *owner, Editor *ed, QAction *more = nullptr, const ListBoxesChoice &mode = {}, QAction *pick = nullptr);
 QMenu *multilevelMenu(QWidget *owner, Editor *ed, const ListBoxesChoice &mode = {});
 
 } // namespace jp

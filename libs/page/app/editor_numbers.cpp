@@ -66,7 +66,11 @@ bool Editor::pickNumbers(const QString &itemId, int position, int row, int col, 
 
 bool Editor::pickNumbersAtCaret()
 {
-    if (!isEditingText() || m_text.itemId.isEmpty() || m_cursor.hasSelection() || !m_cursor.block().textList()) return false;
+    if (!isEditingText() || m_text.itemId.isEmpty() || m_cursor.hasSelection() || !m_cursor.block().textList()) {
+        // (The command stays on, so the key says why it did nothing.)
+        Q_EMIT status(tr("To select the numbers of a list, put the caret in a bullet or numbered line with no words selected, then choose Select Numbers."));
+        return false;
+    }
     return pickNumbers(m_text.itemId, m_cursor.position(), m_text.row, m_text.col, m_text.half);
 }
 
