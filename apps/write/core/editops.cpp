@@ -2018,10 +2018,12 @@ void insertPageNumber(WriteDoc &doc, QTextCursor &c)
     insertFieldAtom(doc, c, field);
 }
 
-bool insertDrawnAtom(WriteDoc &doc, QTextCursor &c, const office::wml::Inline &atom, QTextCharFormat *made)
+bool insertDrawnAtom(WriteDoc &doc, QTextCursor &c, const office::wml::Inline &atom, QTextCharFormat *made, bool allowSide)
 {
     const NoteScopeGuard scopeGuard(doc, c);
-    if (c.document() != doc.story()) return false;   // (a header, a footer, or a note keeps its pictures as pieces it does not edit)
+    // (A header or a footer takes a drawing, its pictures kept by its own part; a note keeps its pictures as pieces it does not edit.)
+    const bool inSide = allowSide && c.document() != doc.story() && doc.isHeaderFooterStory(c.document());
+    if (c.document() != doc.story() && !inSide) return false;
     if (!intoBody(c)) return false;
     if (isLocked(c.block()) && !c.hasSelection()) return false;
     std::optional<NumberGuard> numbers;
@@ -2036,7 +2038,7 @@ bool insertDrawnAtom(WriteDoc &doc, QTextCursor &c, const office::wml::Inline &a
     f.clearProperty(flow::fp::AnchorId);
     f.clearProperty(tp::InlineObject);
     setStored(f, prop::Atom, packAtom(atom));
-    if (!doc.makeDrawnFormat(atom, &f)) {
+    if (!doc.makeDrawnFormat(atom, &f, inSide ? doc.partOfPictureAt(c.document(), c.selectionStart()) : QString())) {
         edit.endEditBlock();
         return false;
     }

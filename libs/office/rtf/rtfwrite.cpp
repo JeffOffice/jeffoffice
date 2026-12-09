@@ -422,6 +422,7 @@ struct Writer {
     }
 
     // ---- a picture of a run
+    const QVector<Relationship> *ownLinks = nullptr;   // the relationships of the header or footer being written (none: the body's)
     bool picture(const QByteArray &raw, QByteArray *out)
     {
         static const QRegularExpression embed(QStringLiteral("r:embed\\s*=\\s*\"([^\"]+)\"")), extent(QStringLiteral("<wp:extent\\s+cx\\s*=\\s*\"(\\d+)\"\\s+cy\\s*=\\s*\"(\\d+)\""));
@@ -429,7 +430,9 @@ struct Writer {
         const QRegularExpressionMatch e = embed.match(xml), x = extent.match(xml);
         if (!e.hasMatch()) return false;
         QString target;
-        for (const Relationship &r : doc.mainRelationships)
+        // (A picture of a header or footer names a relationship of that part's own, not of the body's.)
+        const QVector<Relationship> &links = ownLinks ? *ownLinks : doc.mainRelationships;
+        for (const Relationship &r : links)
             if (r.id == e.captured(1) && !r.external) target = r.target;
         const KeptPart *part = nullptr;
         for (const KeptPart &p : doc.parts)
@@ -642,7 +645,11 @@ struct Writer {
                     if (p.name.compare(target, Qt::CaseInsensitive) != 0 && !p.name.endsWith(QLatin1Char('/') + target, Qt::CaseInsensitive)) continue;
                     QVector<Block> blocks;
                     if (!readBlocks(p.data, &blocks, true)) break;
+                    ownLinks = nullptr;
+                    for (auto links = doc.partRelationships.cbegin(); links != doc.partRelationships.cend(); ++links)
+                        if (links.key().compare(p.name, Qt::CaseInsensitive) == 0) ownLinks = &links.value();
                     QByteArray body = blocksText(blocks, depth + 1);
+                    ownLinks = nullptr;
                     if (body.isEmpty()) body = "\\pard \\par\n";
                     o += "{" + QByteArray(footerKind ? footer[slot] : header[slot]) + " " + body + "}\n";
                     break;

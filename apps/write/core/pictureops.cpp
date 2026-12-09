@@ -663,12 +663,20 @@ PictureResult prepare(const QByteArray &input, Prepared *out)
     return drawn;
 }
 
-// The size a new picture is made at: the one it asks for, no wider than the column or taller than the page's text.
-QSizeF fitted(WriteDoc &doc, int position, QSizeF size)
+// The most of the page's text a picture in a header or footer may be tall (a logo or a rule, not a page; the person sizes it from there).
+constexpr double kHeaderPictureHeightShare = 0.25;
+
+// The size a new picture is made at: the one it asks for, no wider than the column or taller than the page's text (a quarter of it in a header or footer, which is of `story`).
+QSizeF fitted(WriteDoc &doc, int position, QSizeF size, const QTextDocument *story = nullptr)
 {
-    const flow::Section &sec = doc.flow().section(doc.sectionAt(position));
+    int sectionIndex = 0;
+    const bool side = story && story != doc.story();
+    if (side) doc.headerFooterSlotOf(story, &sectionIndex, nullptr, nullptr);
+    else sectionIndex = doc.sectionAt(position);
+    const flow::Section &sec = doc.flow().section(sectionIndex);
     const double maxW = std::max(kLeastPictureSize, std::min(sec.columnWidth(), kMostPictureSize));
-    const double maxH = std::max(kLeastPictureSize, std::min(sec.pageSize().height() - sec.margins.top() - sec.margins.bottom(), kMostPictureSize));
+    const double text = sec.pageSize().height() - sec.margins.top() - sec.margins.bottom();
+    const double maxH = std::max(kLeastPictureSize, std::min(side ? text * kHeaderPictureHeightShare : text, kMostPictureSize));
     double scale = 1;
     if (size.width() > maxW) scale = std::min(scale, maxW / size.width());
     if (size.height() > maxH) scale = std::min(scale, maxH / size.height());
@@ -679,19 +687,24 @@ QSizeF fitted(WriteDoc &doc, int position, QSizeF size)
 PictureResult insertPrepared(WriteDoc &doc, QTextCursor &c, const Prepared &p, const QString &name, PictureWrap wrap, const QString &alt, const PictureWrapDefault *layout = nullptr)
 {
     if (layout) wrap = layout->wrap;
-    if (c.document() != doc.story()) {
-        doc.pictureNotice = QCoreApplication::translate("jp::write::Pictures", "A picture can't be put in a header, a footer, or a note yet.");
+    QTextDocument *where = c.document();
+    // (A header or footer takes a picture in line with its words, kept in the part's own relationships; a note takes none yet.)
+    const bool inSide = where != doc.story() && doc.isHeaderFooterStory(where);
+    if (where != doc.story() && !inSide) {
+        doc.pictureNotice = QCoreApplication::translate("jp::write::Pictures", "A picture can't be put in a note yet.");
         return PictureResult::Refused;
     }
-    const QSizeF size = fitted(doc, c.selectionStart(), p.size);
+    if (inSide) wrap = PictureWrap::Inline;
+    const QString part = inSide ? doc.partOfPictureAt(where, c.selectionStart()) : QString();
+    const QSizeF size = fitted(doc, c.selectionStart(), p.size, where);
     bool added = false, svgAdded = false;
-    const QString rid = doc.addMedia(p.bytes, p.extension, p.contentType, &added);
+    const QString rid = doc.addPartMedia(part, p.bytes, p.extension, p.contentType, &added);
     // (An SVG picture is linked as the SVG itself, with the PNG beside it for the programs that can't draw one.)
-    const QString svgRid = p.svg.isEmpty() ? QString() : doc.addMedia(p.svg, QStringLiteral("svg"), QStringLiteral("image/svg+xml"), &svgAdded);
+    const QString svgRid = p.svg.isEmpty() ? QString() : doc.addPartMedia(part, p.svg, QStringLiteral("svg"), QStringLiteral("image/svg+xml"), &svgAdded);
     // (The pictures of a document come to no more than the total.)
     if ((added || svgAdded) && doc.mediaBytes() > doc.mediaLimit) {
-        if (added) doc.removeMedia(rid);
-        if (svgAdded) doc.removeMedia(svgRid);
+        if (added) doc.removePartMedia(part, rid);
+        if (svgAdded) doc.removePartMedia(part, svgRid);
         doc.pictureNotice = QCoreApplication::translate("jp::write::Pictures", "The pictures in this document are as large together as JeffWrite puts in one, so this one is not added.");
         return PictureResult::TooLarge;
     }
@@ -729,9 +742,9 @@ PictureResult insertPrepared(WriteDoc &doc, QTextCursor &c, const Prepared &p, c
     atom.kind = Inline::RunAtom;
     atom.tag = QStringLiteral("drawing");
     atom.raw = drawingXml(m);
-    if (!insertDrawnAtom(doc, c, atom)) {
-        if (added) doc.removeMedia(rid);
-        if (svgAdded) doc.removeMedia(svgRid);
+    if (!insertDrawnAtom(doc, c, atom, nullptr, true)) {
+        if (added) doc.removePartMedia(part, rid);
+        if (svgAdded) doc.removePartMedia(part, svgRid);
         doc.pictureNotice = QCoreApplication::translate("jp::write::Pictures", "A picture can't be put here, or this document holds as many pictures and drawn objects as JeffWrite can show.");
         return PictureResult::Refused;
     }

@@ -115,6 +115,14 @@ std::unique_ptr<WriteDoc> outlineDoc(const QList<QPair<QString, int>> &paragraph
     return doc;
 }
 
+// A picture file: a PNG of the size and color.
+bool headerPictureFile(const QString &path, int width, int height, const QColor &color)
+{
+    QImage image(width, height, QImage::Format_ARGB32);
+    image.fill(color);
+    return image.save(path, "PNG");
+}
+
 QStringList texts(WriteDoc &doc)
 {
     QStringList out;
@@ -1763,6 +1771,98 @@ private Q_SLOTS:
         at.setPosition(1);
         insertPageBreak(*w.document(), at);
         QVERIFY(!story->toPlainText().contains(QChar(0x000C)));
+    }
+
+    // ---------------------------------------------------------------- Pictures in headers and footers
+    // Insert > Picture works while a header or a footer is edited: the picture is in line with the words there, kept by the header's own part, and saved and opened again in every format.
+    void aPictureGoesInAHeaderAndAFooterAndIsKeptInEveryFormat()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString file = dir.filePath(QStringLiteral("logo.png"));
+        QVERIFY(headerPictureFile(file, 60, 30, QColor(20, 120, 220)));
+        auto objectsIn = [](const QTextDocument *story) { return story ? story->toPlainText().count(QChar::ObjectReplacementCharacter) : -1; };
+        QString docxPath = dir.filePath(QStringLiteral("hp.docx")), odtPath = dir.filePath(QStringLiteral("hp.odt")), rtfPath = dir.filePath(QStringLiteral("hp.rtf"));
+        {
+            WriteWindow w;
+            w.setNotifier([](const QString &, const QString &) {});
+            w.resize(1100, 800);
+            w.show();
+            QVERIFY2(w.ribbonErrors().isEmpty(), qPrintable(w.ribbonErrors()));
+            w.setPictureChooser([file] { return file; });
+            w.view()->paginateAll();
+            for (const bool footer : {false, true}) {
+                QVERIFY(w.view()->enterHeaderFooter(0, footer, true));
+                w.refreshNow();
+                QVERIFY(w.act("insert.picture")->isEnabled());
+                QVERIFY(w.act("insert.pictureClipboard")->isEnabled());
+                QTextDocument *story = w.view()->headerFooterEdit().story;
+                QVERIFY(story);
+                w.act("insert.picture")->trigger();
+                QCOMPARE(objectsIn(story), 1);
+                QVERIFY(story->toPlainText().contains(QChar::ObjectReplacementCharacter));
+                // (the body has none of it)
+                QCOMPARE(objectsIn(w.document()->story()), 0);
+            }
+            // Undo takes the footer's picture out and Redo puts it back, as for the body's
+            QTextDocument *footerStory = w.view()->headerFooterEdit().story;
+            w.act("edit.undo")->trigger();
+            QCOMPARE(objectsIn(footerStory), 0);
+            w.act("edit.redo")->trigger();
+            QCOMPARE(objectsIn(footerStory), 1);
+            w.view()->leaveHeaderFooter();
+            QVERIFY(w.document()->mediaBytes() > 0);
+            // the body's own Picture command still goes to the body
+            w.act("insert.picture")->trigger();
+            QCOMPARE(objectsIn(w.document()->story()), 1);
+            w.setSavePathChooser([&](const QString &, const QString &) { return docxPath; });
+            QVERIFY(w.saveAs());
+            w.setSavePathChooser([&](const QString &, const QString &) { return odtPath; });
+            QVERIFY(w.saveAs());
+            w.setSavePathChooser([&](const QString &, const QString &) { return rtfPath; });
+            QVERIFY(w.saveAs());
+        }
+        // The .docx: each header part has the drawing and a relationship of its own to a picture part that is there
+        {
+            QFile f(docxPath);
+            QVERIFY(f.open(QIODevice::ReadOnly));
+            office::Package pkg;
+            QVERIFY(pkg.read(f.readAll()));
+            int withDrawing = 0;
+            for (const QString &name : pkg.partNames()) {
+                const QString lower = name.toLower();
+                if (!(lower.contains(QLatin1String("/header")) || lower.contains(QLatin1String("/footer"))) || !lower.endsWith(QLatin1String(".xml"))) continue;
+                const QByteArray xml = pkg.part(name);
+                if (!xml.contains("<w:drawing")) continue;
+                ++withDrawing;
+                const QRegularExpressionMatch m = QRegularExpression(QStringLiteral("r:embed=\"([^\"]+)\"")).match(QString::fromUtf8(xml));
+                QVERIFY2(m.hasMatch(), qPrintable(name));
+                bool found = false;
+                for (const office::Relationship &r : pkg.relationships(name))
+                    if (r.id == m.captured(1)) {
+                        found = true;
+                        QVERIFY2(!pkg.part(r.target).isEmpty(), qPrintable(r.target));
+                        QCOMPARE(pkg.contentType(r.target), QStringLiteral("image/png"));
+                    }
+                QVERIFY2(found, qPrintable(name));
+            }
+            QCOMPARE(withDrawing, 2);
+        }
+        for (const QString &path : {docxPath, odtPath, rtfPath}) {
+            WriteWindow w;
+            w.setNotifier([](const QString &, const QString &) {});
+            w.resize(1100, 800);
+            w.show();
+            QVERIFY2(w.openFile(path), qPrintable(path));
+            QCOMPARE(objectsIn(w.document()->story()), 1);
+            w.view()->paginateAll();
+            for (const bool footer : {false, true}) {
+                QVERIFY(w.view()->enterHeaderFooter(0, footer));
+                QVERIFY2(w.view()->headerFooterEdit().story, qPrintable(path));
+                QCOMPARE(objectsIn(w.view()->headerFooterEdit().story), 1);
+                w.view()->leaveHeaderFooter();
+            }
+        }
     }
 
     // ---------------------------------------------------------------- Tables

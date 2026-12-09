@@ -358,9 +358,11 @@ void WriteWindow::showPageSetupDialog()
 void WriteWindow::refreshPictureUi()
 {
     const bool body = m_doc && !m_view->inHeaderFooter() && !m_view->inNote();
-    act("insert.picture")->setEnabled(body);
-    act("insert.pictureClipboard")->setEnabled(body);
-    act("insert.onlinePicture")->setEnabled(body);
+    // (A header or a footer takes a picture from a file, the clipboard, or the online search, in line with its words; the rest wait for a note-free body.)
+    const bool sidePicture = m_doc && !m_view->inNote();
+    act("insert.picture")->setEnabled(sidePicture);
+    act("insert.pictureClipboard")->setEnabled(sidePicture);
+    act("insert.onlinePicture")->setEnabled(sidePicture);
     act("insert.icons")->setEnabled(body);
     act("insert.barcode")->setEnabled(body);
     const int at = m_doc ? m_view->selectedPicture() : -1;
