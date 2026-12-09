@@ -141,7 +141,7 @@ jobs:
 
       - name: Build tools (Linux)
         if: runner.os == 'Linux' && steps.cache.outputs.cache-hit != 'true'
-        run: sudo apt-get update && sudo apt-get install -y nasm xz-utils zlib1g-dev
+        run: sh ffmpeg-src/tools/ci_apt.sh update && sh ffmpeg-src/tools/ci_apt.sh install -y nasm xz-utils zlib1g-dev
 
       - name: Build tools (macOS)
         if: runner.os == 'macOS' && steps.cache.outputs.cache-hit != 'true'
@@ -461,13 +461,13 @@ jobs:
 
       - name: Linux packages
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y ninja-build libgl1-mesa-dev libxkbcommon-dev libfuse2 libpulse-dev libspeechd2
+        run: sh tools/ci_apt.sh update && sh tools/ci_apt.sh install -y ninja-build libgl1-mesa-dev libxkbcommon-dev libfuse2 libpulse-dev libspeechd2
 
       # A compiler cache kept from run to run in GitHub's own cache, so a push recompiles what it changed and what
       # includes that, not everything. Each system's own package manager provides ccache.
       - name: ccache (Linux)
         if: runner.os == 'Linux'
-        run: sudo apt-get install -y ccache
+        run: sh tools/ci_apt.sh install -y ccache
 
       - name: ccache (macOS)
         if: runner.os == 'macOS'

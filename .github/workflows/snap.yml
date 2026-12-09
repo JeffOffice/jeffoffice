@@ -52,7 +52,7 @@ jobs:
           SNAP_FILE: ${{ steps.build.outputs.snap }}
         run: |
           set -x
-          sudo apt-get install -y squashfs-tools
+          sh tools/ci_apt.sh install -y squashfs-tools
           # (a hang here fails in minutes, with the step's own message, instead of holding the run)
           timeout 600 snap download kf6-core24 --channel=latest/stable --basename=kf6-core24 || { echo "::error::could not download the kf6-core24 content snap (exit $?)"; exit 1; }
           ls -la kf6-core24.snap "$SNAP_FILE"
