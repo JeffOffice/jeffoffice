@@ -3405,7 +3405,7 @@ QVector<QTextBlock> numberedParagraphs(WriteDoc &doc)
     QVector<QTextBlock> out;
     const WriteDoc::NumberSelection pick = doc.numberSelection();
     if (pick.numId <= 0) return out;
-    for (QTextBlock b = doc.story()->begin(); b.isValid(); b = b.next()) {
+    for (QTextBlock b = doc.numberStory()->begin(); b.isValid(); b = b.next()) {
         const QTextBlockFormat bf = b.blockFormat();
         if (!isLocked(b) && bf.hasProperty(prop::NumId) && bf.intProperty(prop::NumId) == pick.numId && std::clamp(bf.intProperty(prop::NumLevel), 0, 8) == pick.level) out.push_back(b);
     }
@@ -3418,7 +3418,7 @@ QTextCharFormat numbersLook(const WriteDoc &doc)
     const WriteDoc::NumberSelection pick = doc.numberSelection();
     QTextCharFormat look;
     const Level *l = doc.numbering().levelOf(pick.numId, pick.level);
-    for (QTextBlock b = doc.story()->begin(); b.isValid(); b = b.next()) {
+    for (QTextBlock b = doc.numberStory()->begin(); b.isValid(); b = b.next()) {
         const QTextBlockFormat bf = b.blockFormat();
         if (bf.hasProperty(prop::NumId) && bf.intProperty(prop::NumId) == pick.numId && std::clamp(bf.intProperty(prop::NumLevel), 0, 8) == pick.level) {
             look = markFormat(b);
@@ -3449,14 +3449,15 @@ void changeNumbersLook(WriteDoc &doc, const std::function<void(QTextCharFormat &
     if (clear) level.rPr = RunProps();   // (the numbers' own look goes: they are as their paragraph's mark has them)
     else level.rPr.overlay(now.differences(was));
     if (const Level *old = doc.numbering().levelOf(pick.numId, pick.level); old && old->rPr == level.rPr) return;   // (nothing the level says changed)
-    QTextCursor edit(doc.story());
-    NumberGuard numbers(doc, doc.story());
+    QTextDocument *story = doc.numberStory();
+    QTextCursor edit(story);
+    NumberGuard numbers(doc, story);
     doc.setNumbersOwnEdit(true);   // (the step this makes keeps them picked: it may be added when an outer edit block ends)
     edit.beginEditBlock();
     const int numId = doc.listLike(pick.numId, def);
     // Every paragraph of the old list moves to the new, at its own level, in order (the list's numbers go on as they did).
     QVector<QTextBlock> all;
-    for (QTextBlock b = doc.story()->begin(); b.isValid(); b = b.next())
+    for (QTextBlock b = story->begin(); b.isValid(); b = b.next())
         if (b.blockFormat().hasProperty(prop::NumId) && b.blockFormat().intProperty(prop::NumId) == pick.numId && !isLocked(b)) all.push_back(b);
     // A paragraph style that numbers by the old list now names the new (a paragraph given the style later joins the same list, with the new look).
     QVector<office::wml::Style> linked;
@@ -3471,7 +3472,7 @@ void changeNumbersLook(WriteDoc &doc, const std::function<void(QTextCharFormat &
     if (!linked.isEmpty()) doc.markStyleStep();
     edit.endEditBlock();
     if (!linked.isEmpty()) doc.settleStyleEdit();
-    doc.selectNumbers(numId, pick.level);
+    doc.selectNumbers(numId, pick.level, story);
 }
 
 bool putBlockInList(WriteDoc &doc, QTextBlock block, int numId, int level)

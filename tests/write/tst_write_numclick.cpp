@@ -74,6 +74,50 @@ struct Told {
     QAccessible::UpdateHandler previous = nullptr;
 };
 
+// A window whose header, footer, and first footnote each hold a list of three items (the same numbering as the text's).
+}
+
+std::unique_ptr<WriteWindow> WriteTests::sideNumbersWindow()
+{
+    const QByteArray listed = QByteArray("<w:pPr><w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"1\"/></w:numPr></w:pPr>");
+    auto items = [&](const char *a, const char *b, const char *c) {
+        return QList<QByteArray>{listed + "<w:r><w:t>" + a + "</w:t></w:r>", listed + "<w:r><w:t>" + b + "</w:t></w:r>", listed + "<w:r><w:t>" + c + "</w:t></w:r>"};
+    };
+    // (The note's list items follow its first paragraph: the last paragraph is left open for the part writer to close.)
+    const QByteArray note = WriteTests::plainRun(" the note") + "</w:p>" + itemOf(1, 0, "Uno") + itemOf(1, 0, "Dos") + "<w:p>" + listed + "<w:r><w:t>Tres</w:t></w:r>";
+    const QByteArray sect = sectionNaming({{QStringLiteral("default"), QStringLiteral("rIdheader1")}, {QStringLiteral("f-default"), QStringLiteral("rIdfooter1")}});
+    auto w = std::make_unique<WriteWindow>();
+    w->resize(1000, 800);
+    w->setDocument(open(makeDocxWithParts(WriteTests::citing("Body words", 2), sect,
+                                          {{QStringLiteral("/word/header1.xml"), headerPart("hdr", items("Head one", "Head two", "Head three"))},
+                                           {QStringLiteral("/word/footer1.xml"), headerPart("ftr", items("Foot one", "Foot two", "Foot three"))},
+                                           {QStringLiteral("/word/footnotes.xml"), WriteTests::footnotesPart({{2, note}})}},
+                                          QByteArray(), WriteTests::noteStyles(), QByteArray(kDecimalList))),
+                    QString());
+    w->show();
+    w->refreshNow();
+    w->view()->paginateAll();
+    w->view()->setFocus();
+    return w;
+}
+
+namespace {
+QList<int> itemPositions(QTextDocument *story)
+{
+    QList<int> out;
+    for (QTextBlock b = story->begin(); b.isValid(); b = b.next())
+        if (b.textList() && b.blockFormat().hasProperty(write::prop::NumId)) out << b.position();
+    return out;
+}
+
+QVector<QTextCharFormat> looksIn(QTextDocument *story)
+{
+    QVector<QTextCharFormat> out;
+    for (QTextBlock b = story->begin(); b.isValid(); b = b.next())
+        for (auto it = b.begin(); !it.atEnd(); ++it) out << it.fragment().charFormat();
+    return out;
+}
+
 } // namespace
 
 void WriteTests::aClickOnAListNumberPicksOutItsNumbersAndTheLookCommandsChangeOnlyThemAsOneStepEach()
@@ -634,6 +678,142 @@ void WriteTests::thePickedNumbersAreSaidToAScreenReaderAndTheRealKeyAltShiftNPic
 }
 
 // With JO_SHOT_DIR set: the list with its numbers picked, and then bold, larger, and colored (for the person looking at the round's work); skipped otherwise.
+// The click, the look commands, the one rule for every other command, the screen reader, and Undo, for the list of a story beside the text (`story`, edited now).
+static void checkNumbersOfASideStory(WriteWindow &w, QTextDocument *story)
+{
+    PageView *view = w.view();
+    WriteDoc *doc = w.document();
+    const QList<int> items = itemPositions(story);
+    QCOMPARE(items.size(), 3);
+    const int first = story->findBlock(items[0]).blockFormat().intProperty(write::prop::NumId);
+    const QString words = story->toPlainText();
+    const QVector<QTextCharFormat> plain = looksIn(story);
+    const QString bodyWords = doc->story()->toPlainText();
+    QRect r;
+    QVERIFY(view->numberRect(items[1], &r));
+    const QImage before = view->viewport()->grab().toImage();
+    const int steps = story->availableUndoSteps();
+    QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier, r.center());
+    QVERIFY(view->numbersPicked());
+    QCOMPARE(doc->numberSelection().numId, first);
+    QCOMPARE(doc->numberStory(), story);
+    QVERIFY(!view->cursor().hasSelection());
+    QVERIFY(view->accessibleDescription().contains(QLatin1String("selected")));
+    QCOMPARE(story->availableUndoSteps(), steps);   // (a pick is no step)
+    // The picked numbers show: the picture is not the one before.
+    QVERIFY(view->viewport()->grab().toImage() != before);
+    // Bold: one step of the story, for the numbers of the whole list, and none of its words.
+    w.act(QStringLiteral("fmt.bold"))->trigger();
+    const int second = story->findBlock(items[0]).blockFormat().intProperty(write::prop::NumId);
+    QVERIFY(second != first);
+    for (int at : items) QCOMPARE(story->findBlock(at).blockFormat().intProperty(write::prop::NumId), second);
+    QVERIFY(doc->numbering().levelOf(second, 0) && doc->numbering().levelOf(second, 0)->rPr.bold.value_or(false));
+    QVERIFY(looksIn(story) == plain);
+    QCOMPARE(story->toPlainText(), words);
+    QCOMPARE(doc->story()->toPlainText(), bodyWords);
+    QVERIFY(story->availableUndoSteps() > steps);
+    QVERIFY(view->numbersPicked());
+    QCOMPARE(doc->numberStory(), story);
+    setFontSize(*doc, view->cursor(), 18);
+    const int third = story->findBlock(items[0]).blockFormat().intProperty(write::prop::NumId);
+    QCOMPARE(doc->numbering().levelOf(story->findBlock(items[2]).blockFormat().intProperty(write::prop::NumId), 0)->rPr.size.value_or(0), 36);
+    // The ribbon's Size box shows the numbers' size while they are picked.
+    QVERIFY(w.view()->numbersPicked());
+    // One Undo takes back one command (the size, then the bold); the story stays the one edited.
+    w.act(QStringLiteral("edit.undo"))->trigger();
+    QCOMPARE(doc->numbering().levelOf(story->findBlock(items[0]).blockFormat().intProperty(write::prop::NumId), 0)->rPr.size.value_or(0), 0);
+    QVERIFY(doc->numbering().levelOf(story->findBlock(items[0]).blockFormat().intProperty(write::prop::NumId), 0)->rPr.bold.value_or(false));
+    w.act(QStringLiteral("edit.undo"))->trigger();
+    QCOMPARE(story->findBlock(items[0]).blockFormat().intProperty(write::prop::NumId), first);
+    QCOMPARE(story->availableUndoSteps(), steps);
+    QVERIFY(!view->numbersPicked());
+    QVERIFY(view->accessibleDescription().isEmpty() || !view->accessibleDescription().contains(QLatin1String("selected")));
+    w.act(QStringLiteral("edit.redo"))->trigger();
+    w.act(QStringLiteral("edit.redo"))->trigger();
+    QCOMPARE(story->findBlock(items[0]).blockFormat().intProperty(write::prop::NumId), third);
+    // Escape lets them go.
+    QVERIFY(view->numberRect(items[0], &r));
+    QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier, r.center());
+    QVERIFY(view->numbersPicked());
+    QTest::keyClick(view, Qt::Key_Escape);
+    QVERIFY(!view->numbersPicked());
+    QCOMPARE(story->toPlainText(), words);
+    // A click in the words does not pick them; the keyboard route does.
+    QTextCursor inWords(story);
+    inWords.setPosition(items[1] + 2);
+    view->setCursor(inWords);
+    QTRY_VERIFY(w.act(QStringLiteral("list.selectNumbers"))->isEnabled());
+    w.act(QStringLiteral("list.selectNumbers"))->trigger();
+    QVERIFY(view->numbersPicked());
+    QCOMPARE(doc->numberStory(), story);
+    QTest::keyClick(view, Qt::Key_Escape);
+    // The one rule: every command outside the set lets the numbers go first.
+    static const QSet<QString> forNumbers = {QStringLiteral("fmt.bold"), QStringLiteral("fmt.italic"), QStringLiteral("fmt.underline"), QStringLiteral("fmt.grow"), QStringLiteral("fmt.shrink"),
+                                             QStringLiteral("fmt.clear"), QStringLiteral("fmt.fontDialog"), QStringLiteral("edit.copy"), QStringLiteral("edit.undo"), QStringLiteral("edit.redo"),
+                                             QStringLiteral("list.selectNumbers")};
+    QMap<QString, bool> pickedAtRun;
+    w.setCommandHookForTest([&](const QString &id, bool picked) {
+        pickedAtRun.insert(id, picked);
+        return true;
+    });
+    QVector<QAction *> commands;
+    for (QAction *a : w.findChildren<QAction *>())
+        if (!a->objectName().isEmpty() && a->objectName().contains(QLatin1Char('.'))) commands << a;
+    int outside = 0, inside = 0;
+    for (QAction *a : std::as_const(commands)) {
+        QVERIFY(view->numberRect(items[1], &r));
+        QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier, r.center());
+        QVERIFY(view->numbersPicked());
+        const bool wasEnabled = a->isEnabled();
+        a->setEnabled(true);
+        a->trigger();
+        a->setEnabled(wasEnabled);
+        if (!pickedAtRun.contains(a->objectName())) continue;
+        if (forNumbers.contains(a->objectName())) {
+            QVERIFY2(pickedAtRun.value(a->objectName()), qPrintable(a->objectName()));
+            ++inside;
+        } else {
+            QVERIFY2(!pickedAtRun.value(a->objectName()), qPrintable(a->objectName()));
+            QVERIFY(!view->numbersPicked());
+            ++outside;
+        }
+    }
+    w.setCommandHookForTest(nullptr);
+    QVERIFY(outside > 150);
+    QVERIFY(inside >= 8);
+    QCOMPARE(story->toPlainText(), words);
+}
+
+void WriteTests::theNumbersOfAListInAHeaderAndAFooterCanBePickedAndFormattedLikeThoseInTheText()
+{
+    auto w = WriteTests::sideNumbersWindow();
+    QVERIFY(w->view()->enterHeaderFooter(0, false));
+    QVERIFY(w->view()->inHeaderFooter());
+    w->refreshNow();
+    checkNumbersOfASideStory(*w, w->view()->headerFooterEdit().story);
+    w->view()->leaveHeaderFooter();
+    QVERIFY(!w->view()->numbersPicked());
+    QVERIFY(w->view()->enterHeaderFooter(0, true));
+    w->refreshNow();
+    checkNumbersOfASideStory(*w, w->view()->headerFooterEdit().story);
+    // Leaving the header lets the numbers go.
+    QRect r;
+    const QList<int> items = itemPositions(w->view()->headerFooterEdit().story);
+    QVERIFY(w->view()->numberRect(items[0], &r));
+    QTest::mouseClick(w->view()->viewport(), Qt::LeftButton, Qt::NoModifier, r.center());
+    QVERIFY(w->view()->numbersPicked());
+    w->view()->leaveHeaderFooter();
+    QVERIFY(!w->view()->numbersPicked());
+}
+
+void WriteTests::theNumbersOfAListInAFootnoteCanBePickedAndFormattedLikeThoseInTheText()
+{
+    auto w = WriteTests::sideNumbersWindow();
+    QVERIFY(w->view()->enterFootnote(2));
+    w->refreshNow();
+    checkNumbersOfASideStory(*w, w->view()->noteEdit().story);
+}
+
 void WriteTests::picturesOfPickedAndFormattedNumbers()
 {
     const QString dir = qEnvironmentVariable("JO_SHOT_DIR");

@@ -1513,35 +1513,60 @@ void PageView::releaseNumbers()
     if (!m_doc || m_doc->numberSelection().numId <= 0) return;
     m_doc->clearNumberSelection();
     setAccessibleDescription(m_descriptionBeforePick);
+    m_pickDescribed = false;
     viewport()->update();
     Q_EMIT caretChanged();
 }
 
 bool PageView::pickNumbers(int position)
 {
-    if (!m_doc || m_hf.active || m_note.active || position < 0) return false;
-    const QTextBlock b = m_doc->story()->findBlock(position);
+    if (!m_doc || position < 0) return false;
+    QTextDocument *story = m_cursor.document() ? m_cursor.document() : m_doc->story();   // (the text, or the header, footer, or note being edited)
+    const QTextBlock b = story->findBlock(position);
     const QTextBlockFormat bf = b.blockFormat();
     if (!b.isValid() || !bf.hasProperty(write::prop::NumId) || !b.textList() || isLocked(b)) return false;
     m_cursor.setPosition(b.position());   // (the caret goes to the start of the item: no text is selected)
     m_numberCaret = m_cursor.position();
-    m_doc->selectNumbers(bf.intProperty(write::prop::NumId), std::clamp(bf.intProperty(write::prop::NumLevel), 0, 8));
+    m_doc->selectNumbers(bf.intProperty(write::prop::NumId), std::clamp(bf.intProperty(write::prop::NumLevel), 0, 8), story);
     caretMoved();
     const QString said = tr("The numbers of this list level are selected. Choose a font, size, style, or color to change them. Press Escape to go back to the text.");
     Q_EMIT notice(said);
     // A screen reader is told the same, and the view's description says it for as long as they are picked.
     if (m_doc->numberSelection().numId > 0 && accessibleDescription() != said) m_descriptionBeforePick = accessibleDescription();
     setAccessibleDescription(said);
+    m_pickDescribed = true;
     QAccessibleAnnouncementEvent event(this, said);
     QAccessible::updateAccessibility(&event);
     return true;
 }
+
+static const QVector<flow::MaterializedPage::FurnitureBox> &boxesOf(const flow::MaterializedPage &page, bool note) { return note ? page.noteBoxes : page.furniture; }
 
 QVector<QPair<int, QRectF>> PageView::pageMarkers(int page)
 {
     // The number or bullet of each list item on a page: the position of the item's first character and the marker's rectangle in page coordinates (the story's columns, and the cells of its tables).
     QVector<QPair<int, QRectF>> out;
     const auto r = rendered(page);
+    if (sideStory()) {
+        // A header, a footer, or a note being edited: the numbers of that story where the page being edited sets it.
+        if (!r || !r->page || page != sidePage()) return out;
+        const auto &boxes = boxesOf(*r->page, m_note.active);
+        const bool ofCopy = m_note.active && m_note.number != 0 && std::any_of(boxes.cbegin(), boxes.cend(), [&](const auto &fb) { return fb.source == sideStory() && fb.number == m_note.number; });
+        for (const auto &fb : boxes) {
+            if (fb.source != sideStory() || (ofCopy && fb.number != m_note.number)) continue;
+            for (const auto &it : r->page->doc->pages[0]->items) {
+                if (it->id != fb.itemId || it->type() != ItemType::Text) continue;
+                const auto *box = static_cast<const TextItem *>(it.get());
+                const LayoutCache::FrameLayout fl = r->layouts.textFrame(*r->page->doc, *box, r->page->number, RenderOptions());
+                if (fl.layout)
+                    for (const auto &m : fl.layout->markerRects(0)) out.push_back({m.first + fb.from, m.second.translated(box->rect.topLeft())});
+            }
+        }
+        if (m_hf.active)
+            for (int i = 0; i < r->page->furnitureTables.size(); ++i)
+                if (r->page->furnitureTableSources.value(i) == sideStory()) r->page->furnitureTables[i]->forMarkers([&](int pos, const QRectF &rect) { out.push_back({pos, rect}); });
+        return out;
+    }
     if (!r || !r->page || r->boxes.isEmpty()) return out;
     const LayoutCache::FrameLayout fl = r->layouts.textFrame(*r->page->doc, *r->boxes.first(), r->page->number, RenderOptions());
     if (fl.layout)
@@ -1564,7 +1589,7 @@ int PageView::numberAt(const QPoint &viewPoint)
 
 bool PageView::numberRect(int position, QRect *rect)
 {
-    if (!m_doc || m_hf.active || m_note.active) return false;
+    if (!m_doc) return false;
     for (int page = 0; page < m_rects.size() && page < m_knownPages; ++page)
         for (const auto &m : pageMarkers(page))
             if (m.first == position) {
@@ -1578,14 +1603,16 @@ bool PageView::numberRect(int position, QRect *rect)
 
 void PageView::paintPickedNumbers(QPainter &p, int page)
 {
-    if (!numbersPicked() || m_hf.active || m_note.active) return;
+    if (!numbersPicked()) return;
     const write::WriteDoc::NumberSelection pick = m_doc->numberSelection();
+    QTextDocument *pickStory = m_doc->numberStory();
+    if (pickStory != (sideStory() ? sideStory() : m_doc->story())) return;
     p.save();
     p.setPen(Qt::NoPen);
     p.setBrush(palette().color(QPalette::Highlight));
     p.setOpacity(0.4);
     for (const auto &m : pageMarkers(page)) {
-        const QTextBlockFormat bf = m_doc->story()->findBlock(m.first).blockFormat();
+        const QTextBlockFormat bf = pickStory->findBlock(m.first).blockFormat();
         if (bf.hasProperty(write::prop::NumId) && bf.intProperty(write::prop::NumId) == pick.numId && std::clamp(bf.intProperty(write::prop::NumLevel), 0, 8) == pick.level) p.drawRect(m.second.adjusted(-1, 0, 1, 0));
     }
     p.restore();
@@ -1667,9 +1694,12 @@ void PageView::ensureCaretVisible()
 
 void PageView::caretMoved(bool keepWanted)
 {
-    if (m_doc && m_doc->numberSelection().numId > 0 && (m_cursor.hasSelection() || m_cursor.position() != m_numberCaret || m_cursor.document() != m_doc->story())) {
+    if (m_doc && m_doc->numberSelection().numId > 0 && (m_cursor.hasSelection() || m_cursor.position() != m_numberCaret || m_cursor.document() != m_doc->numberStory())) {
         m_doc->clearNumberSelection();
+    }
+    if (m_pickDescribed && m_doc && m_doc->numberSelection().numId <= 0) {   // (the pick went by a move, or by a step of the history that took the list away)
         setAccessibleDescription(m_descriptionBeforePick);
+        m_pickDescribed = false;
     }
     if (!m_formEntry.isNull()) finishFormEntry();
     // (The endnotes the pages set are not the person's: no caret or selection reaches them. A caret that has gone on past those at the end of a section is at the start of the next
@@ -1969,7 +1999,6 @@ void PageView::followHistory(QTextDocument *story, const QTextCursor &at)
     caretMoved();
 }
 
-static const QVector<flow::MaterializedPage::FurnitureBox> &boxesOf(const flow::MaterializedPage &page, bool note) { return note ? page.noteBoxes : page.furniture; }
 
 // Where the boxes of the edited story on the page being edited put a position: the last box that begins at or before it (a story with tables is a box for each stretch of text).
 bool PageView::hfSpotAt(Rendered &r, int position, FrameSpot *spot)

@@ -1461,6 +1461,13 @@ void PageView::mousePressEvent(QMouseEvent *e)
             leaveNote();
         }
     }
+    if (sideStory() && e->button() == Qt::LeftButton && e->type() != QEvent::MouseButtonDblClick && !m_shapeEditor && !m_readOnly && m_searchBlocks == 0 && !(e->modifiers() & Qt::ShiftModifier)) {
+        // The same click on a number in the header, footer, or note being edited (a click in a note's words has just brought the caret into it).
+        if (const int number = numberAt(e->position().toPoint()); number >= 0 && pickNumbers(number)) {
+            e->accept();
+            return;
+        }
+    }
     int at = positionAt(hit);
     if (at < 0) return;
     // A click in the second or a later copy of an endnote (which the pages show, and no more) is a click at the same place of its first copy, the note's own.

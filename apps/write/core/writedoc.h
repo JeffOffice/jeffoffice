@@ -724,10 +724,18 @@ public:
     void pruneLookNumbering(office::wml::Document *out) const;
     // The numbers of one level of one list, picked out by a click on one of them (as the text is by the caret): the commands of the look of characters then change the numbers, not the text.
     // numId 0: none are. Not part of the document: nothing writes or undoes it.
-    struct NumberSelection { int numId = 0; int level = 0; bool operator==(const NumberSelection &o) const { return numId == o.numId && level == o.level; } };
+    // `story` is the story the list is in: a header, a footer, or a note's own story; null is the text.
+    struct NumberSelection {
+        int numId = 0;
+        int level = 0;
+        QPointer<QTextDocument> story;
+        bool operator==(const NumberSelection &o) const { return numId == o.numId && level == o.level && story == o.story; }
+    };
     NumberSelection numberSelection() const { return m_numberSelection; }
-    void selectNumbers(int numId, int level) { m_numberSelection = {numId, level}; }
+    void selectNumbers(int numId, int level, QTextDocument *story = nullptr) { m_numberSelection = {numId, level, story == this->story() ? nullptr : story}; }
     void clearNumberSelection() { m_numberSelection = {}; }
+    // The story the picked numbers are in.
+    QTextDocument *numberStory() const { return m_numberSelection.story ? m_numberSelection.story.data() : story(); }
     // The next step added is the look of the picked numbers being changed and keeps them picked; any other step of the history lets them go (a safety for edits that reach the story by no command).
     void setNumbersOwnEdit(bool on) { m_numbersOwnEdit = on; }
     // A new numbering id of a definition the document has (by its id), begun at `start` on `level` when given.

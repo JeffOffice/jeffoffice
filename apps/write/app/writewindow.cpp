@@ -714,7 +714,7 @@ void WriteWindow::refreshUi()
     m_repeat->setRedoAvailable(m_doc->canRedo());
     updateRepeatActions();
     for (const char *id : {"edit.cut", "edit.copy"}) act(QString::fromLatin1(id))->setEnabled(c.hasSelection());
-    act(QStringLiteral("list.selectNumbers"))->setEnabled(!c.hasSelection() && c.document() == m_doc->story() && c.block().textList() && c.block().blockFormat().hasProperty(write::prop::NumId) && !m_view->readOnly());
+    act(QStringLiteral("list.selectNumbers"))->setEnabled(!c.hasSelection() && (c.document() == m_doc->story() || (c.document() && m_doc->isSideStory(c.document()))) && c.block().textList() && c.block().blockFormat().hasProperty(write::prop::NumId) && !m_view->readOnly());
     // The look of the selection (of its start, when it is long): checked when all of it has it.
     const bool shortSelection = c.selectionEnd() - c.selectionStart() < 20000;
     auto all = [&](const std::function<bool(const QTextCharFormat &)> &test) {

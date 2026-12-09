@@ -1981,8 +1981,11 @@ private Q_SLOTS:
     void theSelectNumbersCommandPicksTheNumbersOfTheItemTheCaretIsInWithNoMouse();
     void theNumbersOfAListInATableCellCanBePickedAndFormattedLikeThoseOutsideATable();
     void thePickedNumbersAreSaidToAScreenReaderAndTheRealKeyAltShiftNPicksThem();
+    void theNumbersOfAListInAHeaderAndAFooterCanBePickedAndFormattedLikeThoseInTheText();
+    void theNumbersOfAListInAFootnoteCanBePickedAndFormattedLikeThoseInTheText();
     void picturesOfPickedAndFormattedNumbers();
 
 public:
     static std::unique_ptr<WriteDoc> speechDoc();
+    static std::unique_ptr<WriteWindow> sideNumbersWindow();
 };

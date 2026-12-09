@@ -605,6 +605,7 @@ protected:
     bool m_readOnly = false;
     int m_searchBlocks = 0;
     int m_numberCaret = -1;   // where the caret was put when the numbers were picked (a move of it lets them go)
+    bool m_pickDescribed = false;   // (the description above is the picked numbers')
     QString m_descriptionBeforePick;   // (the view's accessible description while the numbers are picked: it says so, and this is given back)
     bool m_formsOnly = false;
     struct FormTyped {
