@@ -4894,9 +4894,9 @@ QVector<double> StoryLayout::buildOnce(const QTextDocument *doc, const QVector<F
                         // (A word processor's goes out into the margin as far as its indents say.)
                         indL = env.wordLines ? std::max(leftM + textIndent, -(frames[f].outdentLimit > 0 ? frames[f].outdentLimit : frames[f].size.width())) : std::max(0.0, leftM + textIndent);
                         if (!B->marker.isEmpty()) lead = B->markerSkipsIndent ? leftM + textIndent + markerW - indL : -textIndent;   // (to the number's tab stop, or the indent)
-                        if (!B->marker.isEmpty() && !B->markerSkipsIndent && !env.wordLines && B->markerAdv > lead + 0.01) {
-                            // A bullet or number wider than the hang (one made larger than the words) pushes the text on, to the end of it and its gap, never over it; it stays where the hang puts it.
-                            lead = markerW;
+                        if (!B->marker.isEmpty() && !B->markerSkipsIndent && !env.wordLines && B->markerAdv > lead + 0.01 && b.textList() && b.textList()->format().property(tp::BulletSize).toDouble() > rawFirstSize(b) + 0.01) {
+                            // A bullet or number the list makes larger than its words, and wider than the hang, pushes the text on by the overlap only, to the marker's end, never over it. (One as large as the words stays where the hang puts it, as files made so were laid out.)
+                            lead = B->markerAdv;
                             B->markerPush = std::max(0.0, lead + textIndent);
                         }
                         if (!B->marker.isEmpty() && !B->markerSkipsIndent && env.wordLines && B->markerAdv > lead + 0.01) {
