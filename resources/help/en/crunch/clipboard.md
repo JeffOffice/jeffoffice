@@ -19,7 +19,8 @@ When you cut cells and paste them, the cells really move. Every formula that poi
 
 **Ctrl+Alt+V**, or the arrow under **Paste** on the Home tab, lets you choose what to paste:
 
-- **All**, **Formulas**, **Values**, or **Formats**. *Values* turns a formula into the number or text it shows.
+- **All**, **Formulas**, **Values**, or **Formats**. *Values* turns a formula into the number or text it shows. Cells you copied in another workbook come with how they look (fonts, colors, fills, borders, alignment, and number formats), as they showed there, so a table you copy between two workbooks looks the same in both.
+- **Match Destination Theme**: everything, but the colors and fonts that come from the workbook's theme (such as *Accent 1* or the body font) follow the workbook you paste into instead of keeping the colors and fonts they showed in the workbook you copied from. Example: a cell filled with *Accent 1*, which is blue in the first workbook and green in the second, lands green. When both workbooks have the same theme, it makes no difference.
 - **All Except Borders**: everything, but the cells keep the borders they had.
 - **Formulas and Number Formats**, or **Values and Number Formats**: the formulas (or the values) come with how the numbers are shown, such as percent or a date, but not the colors, fonts, or borders. The cells keep the look they had.
 - **Column Widths**: the columns you paste into get the widths of the columns you copied.
@@ -30,7 +31,7 @@ When you cut cells and paste them, the cells really move. Every formula that poi
 
 ## The Paste Options button
 
-Right after you paste cells you copied in JeffCrunch, a small **Paste Options** button shows up by the last cell you pasted. Click it to pick another way to put the same cells in: **Keep Source Formatting** (everything), **Values**, **Formulas**, **Formatting**, **No Borders**, **Formulas and Number Formatting**, **Values and Number Formatting**, **Keep Source Column Widths**, or **Transpose**. JeffCrunch takes the paste back and does it again that way. The change is one step: a single **Undo** takes the whole paste back, however many times you changed your mind. Example: copy A1:B2, where B1 is **=A1*2**, and paste at F5. Choose **Values** and G5 holds the number 2 instead of **=F5*2**; choose **Keep Source Formatting** and the formula is back.
+Right after you paste cells you copied in JeffCrunch, a small **Paste Options** button shows up by the last cell you pasted. Click it to pick another way to put the same cells in: **Keep Source Formatting** (everything), **Values**, **Formulas**, **Formatting**, **No Borders**, **Match Destination Theme**, **Formulas and Number Formatting**, **Values and Number Formatting**, **Keep Source Column Widths**, or **Transpose**. JeffCrunch takes the paste back and does it again that way. The change is one step: a single **Undo** takes the whole paste back, however many times you changed your mind. Example: copy A1:B2, where B1 is **=A1*2**, and paste at F5. Choose **Values** and G5 holds the number 2 instead of **=F5*2**; choose **Keep Source Formatting** and the formula is back.
 
 From the keyboard, tap the **Ctrl** key (the **Control** key on a Mac) after a paste to open the button's menu, then use the arrow keys and **Enter** to choose. The button goes away when you change a cell or anything else in the workbook, copy something else, press **Esc**, or scroll the last pasted cell out of sight (it comes back when you scroll back). It is not offered after a cut and paste, or for text from another program.
 
@@ -64,13 +65,13 @@ The same choice is on the **Editing** page of **Options**, in two boxes: one for
 
 ## The Paste menu and pictures
 
-The arrow under **Paste** lists the usual choices, and also **No Borders**, **Formulas and Number Formatting**, **Values and Number Formatting**, **Keep Source Column Widths**, and **Comments and Notes**. They are the same as the choices in Paste Special, one click each.
+The arrow under **Paste** lists the usual choices, and also **No Borders**, **Match Destination Theme**, **Formulas and Number Formatting**, **Values and Number Formatting**, **Keep Source Column Widths**, and **Comments and Notes**. They are the same as the choices in Paste Special, one click each.
 
 The arrow next to **Copy** has **Copy as Picture** and **Copy as Bitmap**. Each puts a picture of the selected cells on the clipboard, drawn as you see them, with the gridlines. A bitmap is the size of the screen. A picture has twice as many dots, so it stays sharp when it is made larger. **Copy as Printed Picture** draws the cells as the paper would show them: the gridlines are there only if the page setup prints them. Paste it into JeffWrite or JeffDeck as an image. If the cells do not fit in one picture, select fewer.
 
 ## Between programs
 
-When you copy, JeffCrunch also puts the cells on the clipboard as text (cells apart by tabs, one row to a line) and as a table for web pages, so other programs can take them. When you paste something that did not come from JeffCrunch, text with tabs, or a table from a web page or another spreadsheet, each piece goes into its own cell and is read as if you typed it: numbers, dates, and formulas that start with an equals sign. Copying from another workbook open in JeffCrunch brings values, formulas, and number formats, but not the other formatting. Paste them in JeffDeck or JeffPub, and they land as a table that keeps the fonts, shades, borders, and the numbers as they show (see **Paste cells as a table** in their Help).
+When you copy, JeffCrunch also puts the cells on the clipboard as text (cells apart by tabs, one row to a line) and as a table for web pages, so other programs can take them. When you paste something that did not come from JeffCrunch, text with tabs, or a table from a web page or another spreadsheet, each piece goes into its own cell and is read as if you typed it: numbers, dates, and formulas that start with an equals sign. Copying from another workbook open in JeffCrunch brings values, formulas, and how the cells look (number formats, fonts, fills, borders, and alignment). Paste them in JeffDeck or JeffPub, and they land as a table that keeps the fonts, shades, borders, and the numbers as they show (see **Paste cells as a table** in their Help).
 
 ## What can't be pasted
 
