@@ -43,6 +43,7 @@ Click in a paragraph, or select several. Then use the **Home > Paragraph** group
 
 - **Bullets** and **Numbering** turn a list on or off. The arrow beside each opens a choice of styles. Bullets can be a disc, circle, square, diamond, arrow, check mark, star, or dash. Numbering can be 1. 2. 3., a. b. c., A. B. C., i. ii. iii., I. II. III., 1) 2) 3), or (1) (2) (3). **Bullets and Numbering…** opens a window with more choices.
 - **Decrease List Level** and **Increase List Level** move a line out or in one level. Each level is indented further. In the text place of a slide, a line that moves takes the bullet, indent, and size that the slide's layout has for the new level, so it looks like the sample lines on the layout.
+- **Change how bullets or numbers look:** click a bullet or number in a text place (or put the caret in an item and press **Alt+Shift+N**, **Select Numbers**) to pick the bullets or numbers of that level in that place. Then choose a font, size, or color, **Grow Font**, **Shrink Font**, or **Clear Formatting**. Only the bullets or numbers change, never the words, and each choice is one step you can undo. Press **Esc**, or do anything else, to go back to the words. A `.pptx` file keeps the look; an `.odp` file keeps the font and color, but not the size.
 - **Line Spacing** has 1, 1.15, 1.5, 2, 2.5, and 3, and **Paragraph…** for more.
 - **Align Left** (Ctrl+L), **Center** (Ctrl+E), **Align Right** (Ctrl+R), and **Justify** (Ctrl+J).
 

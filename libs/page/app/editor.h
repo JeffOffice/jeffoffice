@@ -199,6 +199,30 @@ public:
     void clearReadHighlight() { setReadHighlight(QString(), -1, -1); }
     bool hasReadHighlight() const { return !m_readStory.isEmpty(); }
     const TextTarget &textTarget() const { return m_text; }
+    // ---- the numbers of a list (a click on a bullet or a number) ----
+    // The bullets or numbers of one level of the list in the words being edited, picked out: Font, Size, Grow Font, Shrink Font, Font Color, the Font box, and Clear Formatting then change how
+    // those bullets or numbers look (the font, size, and color the list says for them: every list of that level in the story, one step of Undo each) and not the words. A command or key
+    // outside that short set lets go of them first (numbersLetGoBefore, releaseNumbers) and then does as it does at the caret.
+    struct NumberPick {
+        QString itemId, storyId;
+        int level = 0;
+    };
+    bool numbersPicked() const;
+    const NumberPick &numberPick() const { return m_numberPick; }
+    // Begins editing `itemId` (if it is not being edited) and picks the numbers of the level of the list item that begins at `position` of its story; false where that is no list item.
+    bool pickNumbers(const QString &itemId, int position, int row = -1, int col = -1, int half = 0);
+    // The numbers of the list item the caret is in (no words selected): the keyboard's way to the same pick.
+    bool pickNumbersAtCaret();
+    void releaseNumbers();
+    // What the picked numbers look like: the font, size, and color the list gives them, else the words' own.
+    QTextCharFormat numbersLook() const;
+    // The paragraphs of the picked level of the story (where each begins), in order.
+    QVector<int> numberedParagraphs() const;
+    // Called as each command is dispatched, with its id: lets go of the picked numbers unless the command is one of the short set above. True when a test hook took the command.
+    bool numbersLetGoBefore(const QString &commandId);
+    void setCommandHookForTest(std::function<bool(const QString &, bool)> hook) { m_commandHookForTest = std::move(hook); }
+    // Said (to a screen reader and the status bar) when the numbers are picked.
+    static QString numbersPickedNotice();
     QTextCursor &cursor() { return m_cursor; }
     QTextDocument *editDoc() const;
     void beginTextEdit(const QString &itemId, int pos = -1, int row = -1, int col = -1, int half = 0);
@@ -587,6 +611,7 @@ Q_SIGNALS:
     void highlighterChanged();
     void status(const QString &message);
     void modifiedChanged(bool);
+    void numbersPickChanged(bool picked);
 
 private:
     bool m_highlighterOn = false;
@@ -657,6 +682,10 @@ private:
     int m_mergeRecord = -1;
     QStringList m_sel;
     TextTarget m_text;
+    NumberPick m_numberPick;
+    std::function<bool(const QString &, bool)> m_commandHookForTest;
+    bool changeNumbers(const QTextCharFormat &f, const QString &label);
+    bool changeNumberProps(const std::function<void(QTextListFormat &)> &change, const QString &label);
     QString m_readStory;
     int m_readFrom = -1, m_readTo = -1;
     QTextCursor m_cursor;

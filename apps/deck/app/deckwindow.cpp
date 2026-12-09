@@ -299,6 +299,7 @@ QAction *DeckWindow::mk(const QString &id, const QString &text, const QString &i
     a->setCheckable(checkable);
     // Each command counts by its id for the usage statistics (when they're on).
     connect(a, &QAction::triggered, this, [this, fn, id] {
+        if (m_ed && m_ed->numbersLetGoBefore(id)) return;
         if (isReadOnly() && !commandAllowedReadOnly(id)) {
             refuseReadOnlyChange();
             return;

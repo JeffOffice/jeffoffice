@@ -155,6 +155,8 @@ void DeckWindow::createFormatActions()
     }
 
     // ---------------- Paragraph ----------------
+    // The numbers (or bullets) of the item the caret is in, for the keyboard: the same as a click on one of them. Escape lets them go.
+    mk("list.selectNumbers", tr("Select Numbers"), "", QKeySequence(Qt::ALT | Qt::SHIFT | Qt::Key_N), [ed] { ed->pickNumbersAtCaret(); });
     mk("para.bullets", tr("Bullets"), "list", QKeySequence(), [ed] { ed->setList(inList(ed, true) ? 0 : 1); }, true);
     mk("para.numbers", tr("Numbering"), "list-ordered", QKeySequence(), [ed] { ed->setList(inList(ed, false) ? 0 : 2, 1); }, true);
     ed->changeListLevelHook = [ed](int dir) { changeLevel(ed, dir); };   // (Tab and Shift+Tab at the start of a list item)

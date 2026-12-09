@@ -68,6 +68,7 @@ QVector<QTextCursor> Editor::formatTargets() const
 
 QTextCharFormat Editor::currentCharFormat() const
 {
+    if (numbersPicked()) return numbersLook();   // (the numbers picked out are what the Font and Size boxes show)
     if (isEditingText()) {
         QTextCursor c = m_cursor;
         if (c.hasSelection() && c.position() > c.anchor()) {
@@ -155,6 +156,7 @@ static void setBlockDirect(QTextBlock b, QTextBlockFormat bf)
 
 void Editor::mergeCharFormat(const QTextCharFormat &f, const QString &label)
 {
+    if (changeNumbers(f, label)) return;
     auto targets = formatTargets();
     if (targets.isEmpty()) return;
     beginChange(label);
@@ -206,6 +208,14 @@ void Editor::setCharProperty(int prop, const QVariant &v, const QString &label)
 
 void Editor::clearCharProperty(int prop, const QString &label)
 {
+    if (numbersPicked()) {
+        const bool family = prop == QTextFormat::FontFamilies || prop == QTextFormat::FontFamily, size = prop == QTextFormat::FontPointSize, color = prop == tp::ColorRefP;
+        if (family || size || color) {
+            changeNumberProps([&](QTextListFormat &lf) { lf.clearProperty(family ? tp::BulletFont : size ? tp::BulletSize : tp::BulletColor); }, label);
+            return;
+        }
+        releaseNumbers();
+    }
     auto targets = formatTargets();
     if (targets.isEmpty()) return;
     beginChange(label);
@@ -364,6 +374,7 @@ void Editor::setFontFamily(const QString &family)
 {
     QTextCharFormat f;
     if (family.startsWith(QLatin1String("+"))) {
+        releaseNumbers();   // (a font that follows the theme is the words')
         // "+Heading" / "+Body": follow the font scheme.
         f.setProperty(tp::ThemeFont, family == QLatin1String("+Heading") ? QStringLiteral("major") : QStringLiteral("minor"));
         // (one step of Undo: the families go and the scheme's font comes)
@@ -387,6 +398,12 @@ void Editor::setFontSize(double pt)
 
 void Editor::growFont(int dir)
 {
+    if (numbersPicked()) {
+        const QTextCharFormat look = numbersLook();
+        const double next = nextFontSize(look.hasProperty(QTextFormat::FontPointSize) ? look.fontPointSize() : 11, dir);
+        changeNumberProps([&](QTextListFormat &lf) { lf.setProperty(tp::BulletSize, next); }, dir > 0 ? tr("Grow Font") : tr("Shrink Font"));
+        return;
+    }
     auto targets = formatTargets();
     if (targets.isEmpty()) return;
     beginChange(dir > 0 ? tr("Grow Font") : tr("Shrink Font"));
@@ -416,6 +433,11 @@ void Editor::growFont(int dir)
 
 void Editor::clearFormatting()
 {
+    if (numbersPicked()) {
+        // (The numbers' own look goes, and they are the words' again.)
+        changeNumberProps([](QTextListFormat &lf) { lf.clearProperty(tp::BulletFont); lf.clearProperty(tp::BulletSize); lf.clearProperty(tp::BulletColor); }, tr("Clear All Formatting"));
+        return;
+    }
     auto targets = formatTargets();
     if (targets.isEmpty()) return;
     beginChange(tr("Clear All Formatting"));

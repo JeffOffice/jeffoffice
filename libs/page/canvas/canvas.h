@@ -156,6 +156,10 @@ public:
     QString itemAt(const QPointF &page, bool enterGroups = false, int *row = nullptr, int *col = nullptr, bool *textInterior = nullptr) const;
     // half: the half of a divided cell (-1: the one the point is in).
     int textPosAt(const QString &itemId, const QPointF &page, int row = -1, int col = -1, int half = -1) const;
+    // The bullets and numbers of a text box's or shape's list items, each as where its paragraph begins (a position of the story) and the box it covers on the page; with nothing in a
+    // table cell or in text set on a path. numberAt gives the paragraph of the one under a point of the page (-1 for none).
+    QVector<QPair<int, QRectF>> numberBoxes(const QString &itemId) const;
+    int numberAt(const QString &itemId, const QPointF &page) const;
 
 private:
     enum class Drag { None, Pending, Move, Resize, Rotate, LineEnd, LineBend, Free, Adjust, Marquee, Draw, TableLine, TextSelect, CellBlock, TextMove, Guide, Crop, CropMove, ColResize, RowResize, Pan, Point, WrapPoint, RemoveBg };
@@ -179,6 +183,8 @@ private:
     QPointF m_commentDragFrom, m_commentDragOffset, m_commentDragAt;
     bool m_commentDragMoved = false;
     void paintPageSlot(QPainter &p, const Slot &s, bool current);
+    void paintPickedNumbers(QPainter &p);
+    QString m_descriptionBeforePick;   // (the canvas's accessible description while numbers are picked: it says so, and this is given back)
     void paintGuides(QPainter &p, const Slot &s);
     void paintCatalogArea(QPainter &p, const Slot &s);
     void paintPrompts(QPainter &p, const Slot &s);

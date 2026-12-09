@@ -201,6 +201,18 @@ Canvas::Canvas(Editor *ed, QWidget *parent) : QAbstractScrollArea(parent), m_ed(
         m_vRuler->update();
     };
     connect(ed, &Editor::changed, this, refresh);
+    // The numbers picked out are said to a screen reader, and the canvas's description says so for as long as they are picked.
+    connect(ed, &Editor::numbersPickChanged, this, [this](bool picked) {
+        const QString said = Editor::numbersPickedNotice();
+        if (!picked) {
+            if (accessibleDescription() == said) setAccessibleDescription(m_descriptionBeforePick);
+            return;
+        }
+        if (accessibleDescription() != said) m_descriptionBeforePick = accessibleDescription();
+        setAccessibleDescription(said);
+        QAccessibleAnnouncementEvent event(this, said);
+        QAccessible::updateAccessibility(&event);
+    });
     connect(ed, &Editor::selectionChanged, this, refresh);
     // Screen readers follow the selection, and the text while typing.
     connect(ed, &Editor::selectionChanged, this, &Canvas::announceFocus);
@@ -1034,6 +1046,7 @@ void Canvas::paintOverlay(QPainter &p)
             p.drawLine(pageToView(l.p1()), pageToView(l.p2()));
         }
     }
+    paintPickedNumbers(p);
     // Caret.
     if (m_ed->isEditingText() && m_caretOn && hasFocus()) {
         const QRectF cr = caretViewRect();
@@ -1434,6 +1447,67 @@ int Canvas::textPosAt(const QString &itemId, const QPointF &page, int row, int c
     return -1;
 }
 
+QVector<QPair<int, QRectF>> Canvas::numberBoxes(const QString &itemId) const
+{
+    QVector<QPair<int, QRectF>> out;
+    LayoutCache::Pass pass(&m_ed->cache());
+    Item *it = m_ed->doc()->item(itemId);
+    if (!it) return out;
+    PaintContext ctx = paintContext();
+    if (it->type() == ItemType::Text) {
+        auto *t = static_cast<TextItem *>(it);
+        const auto fl = m_ed->cache().textFrame(*m_ed->doc(), *t, m_ed->surfacePageNumber(), ctx.opt);
+        if (!fl.layout) return out;
+        const auto chain = m_ed->doc()->chainOf(t->id);
+        for (int fi = 0; fi < chain.size(); ++fi) {
+            const TextItem *frame = chain[fi];
+            if (m_ed->doc()->find(frame->id).page != m_ed->doc()->find(t->id).page) continue;   // (a box on another page is not on this one)
+            QTransform tf = frame->transform();
+            if (frame->vertical) {
+                QTransform v;
+                if (frame->turnedBack) {
+                    v.translate(0, frame->rect.height());
+                    v.rotate(-90);
+                } else {
+                    v.translate(frame->rect.width(), 0);
+                    v.rotate(90);
+                }
+                tf = v * tf;
+            }
+            for (const auto &m : fl.layout->markerRects(fi)) out.push_back({m.first, tf.mapRect(m.second.adjusted(-1, 0, 1, 0))});
+        }
+    } else if (it->type() == ItemType::Shape) {
+        QPointF o;
+        const StoryLayout *lay = Renderer::shapeTextLayout(ctx, *static_cast<ShapeItem *>(it), &o);
+        if (!lay) return out;
+        for (const auto &m : lay->markerRects(0)) out.push_back({m.first, it->transform().mapRect(m.second.translated(o).adjusted(-1, 0, 1, 0))});
+    }
+    return out;
+}
+
+int Canvas::numberAt(const QString &itemId, const QPointF &page) const
+{
+    for (const auto &m : numberBoxes(itemId))
+        if (m.second.contains(page)) return m.first;
+    return -1;
+}
+
+void Canvas::paintPickedNumbers(QPainter &p)
+{
+    if (!m_ed->numbersPicked()) return;
+    const QTextDocument *story = m_ed->editDoc();
+    p.save();
+    p.setPen(Qt::NoPen);
+    p.setBrush(palette().color(QPalette::Highlight));
+    p.setOpacity(0.4);
+    const int level = m_ed->numberPick().level;
+    for (const auto &m : numberBoxes(m_ed->numberPick().itemId)) {
+        const QTextList *l = story->findBlock(m.first).textList();
+        if (l && std::clamp(l->format().intProperty(tp::ListLevel), 0, 8) == level) p.drawRect(QRectF(pageToView(m.second.topLeft()), pageToView(m.second.bottomRight())));
+    }
+    p.restore();
+}
+
 // ---------------- snapping ----------------
 // The multiple of the grid's spacing nearest to `v` (a spacing under a point is taken as a point).
 static double gridNearest(double v, double spacing)
@@ -1800,6 +1874,12 @@ void Canvas::mousePressEvent(QMouseEvent *e)
                 return;
             }
         }
+        // A click on a bullet or a number picks the numbers of that level.
+        if (m_clicks == 1 && !(e->modifiers() & (Qt::ShiftModifier | Qt::ControlModifier)) && !it->locked &&
+            (it->type() == ItemType::Text || (it->type() == ItemType::Shape && (m_ed->selection().contains(h.id) || m_ed->textTarget().itemId == h.id)))) {
+            if (const int at = numberAt(h.id, m_pressPage); at >= 0 && m_ed->pickNumbers(h.id, at)) return;
+        }
+        if (m_ed->numbersPicked()) m_ed->releaseNumbers();   // (a click anywhere else lets them go, and is a click in the text as before)
         // Clicking in the text of the box being edited moves the caret.
         if (m_ed->isEditingText() && m_ed->textTarget().itemId == h.id &&
             (h.textInterior || it->type() == ItemType::Shape) && (it->type() != ItemType::Table || (h.row == m_ed->textTarget().row && h.col == m_ed->textTarget().col && h.half == m_ed->textTarget().half))) {
@@ -2954,6 +3034,15 @@ void Canvas::keyPressEvent(QKeyEvent *e)
     if (m_ed->readOnly()) {
         e->ignore();
         return;
+    }
+    if (m_ed->numbersPicked()) {
+        // Escape goes back to the text; any other key lets the numbers go and then does as it always does.
+        const int k = e->key();
+        if (k == Qt::Key_Escape) {
+            m_ed->releaseNumbers();
+            return;
+        }
+        if (k != Qt::Key_Shift && k != Qt::Key_Control && k != Qt::Key_Alt && k != Qt::Key_Meta && k != Qt::Key_AltGr) m_ed->releaseNumbers();
     }
     if (m_ed->isEditingText()) {
         handleTextKey(e);

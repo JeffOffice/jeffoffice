@@ -676,6 +676,7 @@ void Editor::beginTextEdit(const QString &itemId, int pos, int row, int col, int
     flushTyping();
     leaveCrop();   // typing is not part of a crop
     m_block = CellBlock();
+    releaseNumbers();
     m_text = TextTarget{itemId, story, row, col, half};
     m_cursor = QTextCursor(m_doc->storyDoc(story));
     if (pos >= 0) m_cursor.setPosition(std::clamp(pos, 0, m_doc->storyDoc(story)->characterCount() - 1));
@@ -699,6 +700,7 @@ void Editor::beginStoryEdit(const QString &storyId, int pos)
     flushTyping();
     leaveCrop();
     m_block = CellBlock();
+    releaseNumbers();
     m_text = TextTarget{QString(), storyId, -1, -1, 0};
     m_cursor = QTextCursor(sd);
     if (pos >= 0) m_cursor.setPosition(std::clamp(pos, 0, sd->characterCount() - 1));
@@ -728,6 +730,7 @@ void Editor::endTextEdit()
     if (visitEnds) visitEnds();
     if (!isEditingText()) return;
     flushTyping();
+    releaseNumbers();
     m_text = TextTarget();
     m_cursor = QTextCursor();
     Q_EMIT textCursorChanged();
@@ -736,6 +739,7 @@ void Editor::endTextEdit()
 
 void Editor::setCursor(const QTextCursor &c)
 {
+    if (m_cursor.position() != c.position() || m_cursor.anchor() != c.anchor() || m_cursor.document() != c.document()) releaseNumbers();
     m_cursor = c;
     Q_EMIT textCursorChanged();
 }
@@ -743,6 +747,7 @@ void Editor::setCursor(const QTextCursor &c)
 void Editor::textEdited()
 {
     // Called after typing; groups keystrokes into one undo step.
+    releaseNumbers();
     m_typingTimer.start();
     if (Item *it = m_doc->item(m_text.itemId)) {
         if (it->type() == ItemType::Text) {
@@ -917,6 +922,7 @@ void Editor::undo()
 {
     Q_EMIT historyAboutToChange();
     flushTyping();
+    releaseNumbers();
     if (m_cropOpen) {
         endCrop(false);   // Undo while cropping takes the crop back
         return;
@@ -930,6 +936,7 @@ void Editor::redo()
     Q_EMIT historyAboutToChange();
     flushTyping();
     leaveCrop();
+    releaseNumbers();
     if (m_changeDepth) return;
     m_undo.redo();
 }
