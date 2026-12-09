@@ -763,7 +763,7 @@ bool isShapeGraphic(const QByteArray &graphic)
 // Gives the character after `position` the picture `change` makes of its model: the element written again and the form the pages show, as one change of its format.
 bool changePicture(WriteDoc &doc, int position, const std::function<bool(Model &)> &change, bool groupsToo = false, QTextDocument *where = nullptr, bool evenLocked = false, bool deletedToo = false)
 {
-    QTextDocument *story = where ? where : doc.story();
+    QTextDocument *story = where ? where : doc.pictureStory();
     if (position < 0 || position + 1 > story->characterCount() - 1) return false;
     if (!evenLocked && isLocked(story->findBlock(position))) return false;
     QTextCharFormat cf = formatAfter(story, position);

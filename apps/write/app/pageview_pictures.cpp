@@ -70,6 +70,51 @@ void PageView::selectPicture(int position)
     caretMoved();
 }
 
+int PageView::selectedSidePicture() const
+{
+    if (!m_doc || !m_hf.active || m_cursor.isNull() || m_cursor.document() != m_hf.story || !m_cursor.hasSelection()) return -1;
+    const int from = m_cursor.selectionStart();
+    if (m_cursor.selectionEnd() != from + 1) return -1;
+    return isDrawnObjectAt(m_hf.story, from) ? from : -1;
+}
+
+void PageView::selectSidePicture(int position)
+{
+    if (!m_doc || !m_hf.active || !isDrawnObjectAt(m_hf.story, position)) return;
+    m_cursor.setPosition(position);
+    m_cursor.setPosition(position + 1, QTextCursor::KeepAnchor);
+    caretMoved();
+}
+
+// Where an inline picture of the header or footer being edited is drawn, in the window's pixels (the same way a picture in the text is placed on its line).
+bool PageView::sidePictureRect(int position, QRectF *rect)
+{
+    if (!m_doc || !m_hf.active || !isDrawnObjectAt(m_hf.story, position)) return false;
+    const PictureInfo info = pictureAt(*m_doc, m_hf.story, position);
+    if (!info.valid || info.floating) return false;
+    int page = 0;
+    QLineF line;
+    if (!caretLine(position, &page, &line) || page < 0 || page >= m_rects.size()) return false;
+    const double descent = QFontMetricsF(charFormatAt(m_hf.story, position).font()).descent();
+    const double s = scale();
+    const QRectF pr = m_rects[page].translated(-horizontalScrollBar()->value(), -verticalScrollBar()->value());
+    *rect = QRectF(pr.left() + line.x1() * s, pr.top() + (line.y2() - descent - info.height) * s, info.width * s, info.height * s);
+    return true;
+}
+
+int PageView::sidePictureAtPoint(const QPoint &pos)
+{
+    if (!m_doc || !m_hf.active || m_rects.isEmpty()) return -1;
+    const Hit hit = hitAt(pos);
+    if (hit.page < 0) return -1;
+    const int at = positionAt(hit);
+    for (const int p : {at, at - 1}) {
+        QRectF r;
+        if (p >= 0 && sidePictureRect(p, &r) && r.contains(pos)) return p;
+    }
+    return -1;
+}
+
 QVector<int> PageView::selectedObjects() const
 {
     const int first = selectedPicture();
@@ -1002,6 +1047,27 @@ void PageView::endPictureDrag(const QPoint &pos, Qt::KeyboardModifiers modifiers
 
 void PageView::paintPictureHandles(QPainter &p)
 {
+    if (m_hf.active) {
+        // (A picture in line with the words of a header or footer: its outline and the eight handles of its size.)
+        const int side = selectedSidePicture();
+        QRectF r;
+        if (side < 0 || !sidePictureRect(side, &r)) return;
+        p.save();
+        p.setRenderHint(QPainter::Antialiasing, false);
+        const QColor accent = uiAccent();
+        p.setBrush(Qt::NoBrush);
+        p.setPen(QPen(accent, 1.5));
+        p.drawRect(r);
+        if (pictureAt(*m_doc, m_hf.story, side).editable) {
+            p.setBrush(Qt::white);
+            p.setPen(QPen(accent, 1));
+            for (const QPointF &c : {r.topLeft(), QPointF(r.center().x(), r.top()), r.topRight(), QPointF(r.right(), r.center().y()), r.bottomRight(), QPointF(r.center().x(), r.bottom()), r.bottomLeft(),
+                                      QPointF(r.left(), r.center().y())})
+                p.drawRect(QRectF(c.x() - kHandleSize / 2, c.y() - kHandleSize / 2, kHandleSize, kHandleSize));
+        }
+        p.restore();
+        return;
+    }
     const int position = selectedPicture();
     if (position < 0 || m_hf.active || m_note.active) return;
     QRectF r;
@@ -1068,7 +1134,8 @@ bool PageView::insertPictureBytes(const QByteArray &bytes, const QString &name, 
     const PictureResult result = insertPicture(*m_doc, c, bytes, name, wrap, QString(), wrap == PictureWrap::Inline && layout.wrap != PictureWrap::Inline ? &layout : nullptr);
     if (result == PictureResult::Ok) {
         m_cursor = c;
-        selectPicture(c.position() - 1);
+        if (m_hf.active) selectSidePicture(c.position() - 1);
+        else selectPicture(c.position() - 1);
         Q_EMIT contentChanged();
         return true;
     }
@@ -1105,7 +1172,8 @@ bool PageView::insertOnlinePictureBytes(const QByteArray &bytes, const QString &
     const PictureResult result = insertOnlinePicture(*m_doc, c, bytes, title, credit);
     if (result == PictureResult::Ok) {
         m_cursor = c;
-        selectPicture(at);
+        if (m_hf.active) selectSidePicture(at);
+        else selectPicture(at);
         Q_EMIT contentChanged();
         return true;
     }
@@ -1124,7 +1192,8 @@ bool PageView::insertPictureImage(const QImage &image, PictureWrap wrap)
     const PictureResult result = write::insertPictureImage(*m_doc, c, image, wrap, wrap == PictureWrap::Inline && layout.wrap != PictureWrap::Inline ? &layout : nullptr);
     if (result == PictureResult::Ok) {
         m_cursor = c;
-        selectPicture(c.position() - 1);
+        if (m_hf.active) selectSidePicture(c.position() - 1);
+        else selectPicture(c.position() - 1);
         Q_EMIT contentChanged();
         return true;
     }
@@ -1264,14 +1333,15 @@ bool PageView::insertChartFromFile(const jp::ChartFile &file, int index, QString
 
 bool PageView::changeSelectedPicture(const std::function<bool(WriteDoc &, int)> &change)
 {
-    const int position = selectedPicture();
+    const int position = selectedPictureForCommands();
     if (position < 0 || !m_doc || editsBlockedAtSelection()) return false;
     m_doc->pictureNotice.clear();
     m_doc->chartsLeftWorkbook = 0;
     const bool changed = change(*m_doc, position);
     if (!changed && !m_doc->pictureNotice.isEmpty()) Q_EMIT notice(m_doc->pictureNotice);
     if (changed) {
-        selectPicture(position);
+        if (m_hf.active) selectSidePicture(position);
+        else selectPicture(position);
         Q_EMIT contentChanged();
         if (m_doc->chartsLeftWorkbook > 0) Q_EMIT notice(QCoreApplication::translate("jp::Editor", "%n chart(s) could not keep their workbook, so only the numbers the chart shows are kept.", nullptr, m_doc->chartsLeftWorkbook));
     }

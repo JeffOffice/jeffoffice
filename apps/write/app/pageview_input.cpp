@@ -1487,6 +1487,13 @@ void PageView::mousePressEvent(QMouseEvent *e)
         return;
     }
     if (e->button() != Qt::LeftButton) return;
+    // A click on a picture in line with the words of a header or footer selects it (its size and alt text are then the Picture Format tab's).
+    if (m_hf.active && !(e->modifiers() & Qt::ShiftModifier)) {
+        if (const int picture = sidePictureAtPoint(e->position().toPoint()); picture >= 0) {
+            selectSidePicture(picture);
+            return;
+        }
+    }
     // Ctrl+click on a link inside the text (a reference or a table of contents line with its link, or a link to a bookmark) goes to what it names.
     if (((e->modifiers() & Qt::ControlModifier) || (!m_linkNeedsCtrl && !(e->modifiers() & Qt::ShiftModifier))) && followLinkAt(at)) return;
     const qint64 now = QDateTime::currentMSecsSinceEpoch();

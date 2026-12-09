@@ -148,14 +148,14 @@ void WriteWindow::createPictureActions()
         });
     }
     mk("picture.altText", tr("Alt Text…"), "captions", QKeySequence(), [this] {
-        const int at = m_view->selectedPicture();
+        const int at = m_view->selectedPictureForCommands();
         if (!m_doc || at < 0) return;
-        QString alt = write::pictureAt(*m_doc, m_doc->story(), at).alt;
+        QString alt = write::pictureAt(*m_doc, m_doc->pictureStory(), at).alt;
         if (write::altTextDialog(this, &alt)) m_view->changeSelectedPicture([alt](write::WriteDoc &d, int position) { return write::setPictureAltText(d, position, alt); });
         m_view->setFocus(Qt::OtherFocusReason);
     });
     mk("picture.decorative", tr("Mark as Decorative"), "eye-off", QKeySequence(), [this] {
-        const int at = m_view->selectedPicture();
+        const int at = m_view->selectedPictureForCommands();
         if (!m_doc || at < 0) return;
         const bool on = act("picture.decorative")->isChecked();
         m_view->changeSelectedPicture([on](write::WriteDoc &d, int position) { return write::setPictureDecorative(d, position, on); });
@@ -205,9 +205,9 @@ void WriteWindow::pictureRibbonParts(RibbonParts &parts)
             spin->setAccessibleName(which == 0 ? tr("Picture height") : tr("Picture width"));
             m_pictureFields << spin;
             connect(spin, &QDoubleSpinBox::editingFinished, this, [this, spin, which] {
-                const int at = m_view->selectedPicture();
+                const int at = m_view->selectedPictureForCommands();
                 if (m_updatingFields || !m_doc || at < 0) return;
-                const write::PictureInfo now = write::pictureAt(*m_doc, m_doc->story(), at);
+                const write::PictureInfo now = write::pictureAt(*m_doc, m_doc->pictureStory(), at);
                 if (!now.valid || now.width <= 0 || now.height <= 0) return;
                 double w = now.width, h = now.height;
                 const double v = spin->value();
@@ -365,8 +365,10 @@ void WriteWindow::refreshPictureUi()
     act("insert.onlinePicture")->setEnabled(sidePicture);
     act("insert.icons")->setEnabled(body);
     act("insert.barcode")->setEnabled(body);
-    const int at = m_doc ? m_view->selectedPicture() : -1;
-    const write::PictureInfo info = at >= 0 ? write::pictureAt(*m_doc, m_doc->story(), at) : write::PictureInfo();
+    // (A picture in line with the words of a header or footer being edited has the tab's size, alt text, and decorative commands; the others are for the text's pictures.)
+    const bool inSide = m_doc && m_view->inHeaderFooter();
+    const int at = m_doc ? m_view->selectedPictureForCommands() : -1;
+    const write::PictureInfo info = at >= 0 ? write::pictureAt(*m_doc, m_doc->pictureStory(), at) : write::PictureInfo();
     // (A graphic, an SVG picture, has the Graphics Format tab first and the Picture Format tab too: its crop, border, corrections, recolor, compression, and alt text are the picture's.)
     m_ribbon->setContextVisible(QStringLiteral("Picture Tools"), info.valid && info.kind == write::DrawnKind::Picture, false);
     const bool editable = info.valid && info.editable;
@@ -403,8 +405,14 @@ void WriteWindow::refreshPictureUi()
         m_pictureFields[1]->setPoints(info.width);
     }
     m_updatingFields = false;
+    if (inSide) {
+        for (QAction *a : m_actions) {
+            const QString id = a->objectName();
+            if (id.startsWith(QLatin1String("picture.")) && id != QLatin1String("picture.altText") && id != QLatin1String("picture.decorative") && id != QLatin1String("picture.lockAspect")) a->setEnabled(false);
+        }
+    }
     refreshShapeUi();
-    refreshGraphicsUi(info);
+    refreshGraphicsUi(inSide ? write::PictureInfo() : info);
 }
 
 void WriteWindow::addPictureContextMenu(QMenu &menu)

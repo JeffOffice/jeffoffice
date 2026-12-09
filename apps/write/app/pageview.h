@@ -389,6 +389,14 @@ public:
     int cursorSection();
 
     // ---- pictures
+    // A picture in line with the words of the header or footer being edited: selected when the selection is the one character that is a picture there. Only the commands that
+    // hold for it (its size, alt text, and Delete) reach it; the rest of the picture commands are for the text's pictures.
+    int selectedSidePicture() const;
+    void selectSidePicture(int position);
+    bool sidePictureRect(int position, QRectF *rect);
+    int sidePictureAtPoint(const QPoint &pos);
+    // The picture the size, alt text, and decorative commands are for: the text's, or the header's or footer's being edited.
+    int selectedPictureForCommands() const { return m_hf.active ? selectedSidePicture() : selectedPicture(); }
     // A picture is selected when the selection is the one character that is a picture; handles at its corners and sides then change its size, and a drag on it moves it (a
     // picture in line goes to another place in the text, one set at a place on the page to another place there). Each is one step.
     enum class PictureHandle { None, TopLeft, Top, TopRight, Right, BottomRight, Bottom, BottomLeft, Left, Body, Rotate, Adjust, Point };

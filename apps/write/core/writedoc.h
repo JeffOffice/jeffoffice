@@ -332,6 +332,9 @@ public:
     QVector<QByteArray> boxParagraphsOfStory(QTextDocument *story);
     // Whether the story is a header's or a footer's, and which section and slot first has it (-1 for none).
     bool isHeaderFooterStory(const QTextDocument *story) const;
+    // The story the picture commands act on: the text's, or, while the window edits a header or footer, that one (the window says so, and takes it back when the editing ends).
+    QTextDocument *pictureStory() const { return m_pictureStory ? m_pictureStory.data() : story(); }
+    void setPictureStory(QTextDocument *story) { m_pictureStory = story; }
     bool headerFooterSlotOf(const QTextDocument *story, int *section, bool *footer, int *slot) const;
 
     // ---- footnotes
@@ -1133,6 +1136,7 @@ private:
         bool unreadable = false;            // the part is there but could not be read (not XML): it is kept as it is
         bool missing = false;               // the file has no such part: the reference to it names nothing
     };
+    QPointer<QTextDocument> m_pictureStory;                           // see pictureStory()
     QHash<QString, HeaderPart> m_headerParts;                          // by part name
     // The history: a step is a story and the number that tells it from the others.
     // (`raw`: the story's count of undo commands when the step was logged; Qt says twice of a step that an edit joined to the block of the one before it, and the entry of commands

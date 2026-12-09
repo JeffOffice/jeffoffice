@@ -35,6 +35,7 @@
 #include "office/package.h"
 #include <QAction>
 #include <QListWidget>
+#include <QPlainTextEdit>
 #include <QTextBrowser>
 #include <QToolButton>
 #include <QUrlQuery>
@@ -1863,6 +1864,79 @@ private Q_SLOTS:
                 w.view()->leaveHeaderFooter();
             }
         }
+    }
+
+    // A picture in a header is selected by the click that lands on it and by Insert; the Picture Format tab's size and alt text change it, as one step each, and Delete takes it out.
+    void aPictureInAHeaderIsSelectedSizedDescribedAndDeleted()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString file = dir.filePath(QStringLiteral("logo.png"));
+        QVERIFY(headerPictureFile(file, 80, 40, QColor(200, 60, 20)));
+        WriteWindow w;
+        w.setNotifier([](const QString &, const QString &) {});
+        w.resize(1100, 800);
+        w.show();
+        QVERIFY2(w.ribbonErrors().isEmpty(), qPrintable(w.ribbonErrors()));
+        w.setPictureChooser([file] { return file; });
+        w.view()->paginateAll();
+        QVERIFY(w.view()->enterHeaderFooter(0, false, true));
+        w.refreshNow();
+        QTextDocument *story = w.view()->headerFooterEdit().story;
+        QVERIFY(story);
+        w.act("insert.picture")->trigger();
+        // selected as it goes in: its commands are the tab's, and only those that hold for a picture there
+        const int at = w.view()->selectedSidePicture();
+        QVERIFY(at >= 0);
+        QCOMPARE(w.view()->selectedPicture(), -1);   // (the text's selection is the text's)
+        w.refreshNow();
+        QVERIFY(w.act("picture.altText")->isEnabled());
+        QVERIFY(w.act("picture.decorative")->isEnabled());
+        QVERIFY(!w.act("picture.wrap.square")->isEnabled());
+        QVERIFY(!w.act("picture.order.front")->isEnabled());
+        auto *height = w.findChild<MeasureSpin *>(QStringLiteral("pictureHeightField"));
+        auto *width = w.findChild<MeasureSpin *>(QStringLiteral("pictureWidthField"));
+        QVERIFY(height && width);
+        const double was = width->value();
+        QVERIFY(was > 0);
+        // size: the width field, the proportions kept
+        width->setValue(was / 2);
+        Q_EMIT width->editingFinished();
+        QVERIFY(std::abs(pictureAt(*w.document(), story, w.view()->selectedSidePicture()).width - was / 2) < 0.01);
+        QVERIFY(std::abs(pictureAt(*w.document(), story, w.view()->selectedSidePicture()).height * 2 - pictureAt(*w.document(), story, w.view()->selectedSidePicture()).width) < 0.01);
+        w.act("edit.undo")->trigger();
+        QVERIFY(std::abs(pictureAt(*w.document(), story, at).width - was) < 0.01);
+        w.act("edit.redo")->trigger();
+        QVERIFY(std::abs(pictureAt(*w.document(), story, at).width - was / 2) < 0.01);
+        // alt text (the selection is put back first: Undo and Redo moved the caret)
+        w.view()->selectSidePicture(at);
+        withDialog([&] { w.act("picture.altText")->trigger(); }, QStringLiteral("altTextDialog"), [&](QDialog *d) { d->findChild<QPlainTextEdit *>(QStringLiteral("altText"))->setPlainText(QStringLiteral("The company logo")); });
+        QCOMPARE(pictureAt(*w.document(), story, at).alt, QStringLiteral("The company logo"));
+        // the text has none of it
+        QCOMPARE(w.document()->story()->toPlainText().count(QChar::ObjectReplacementCharacter), 0);
+        // saved: the size and the words are in the header part
+        office::Package pkg;
+        QVERIFY(pkg.read(w.document()->toDocx()));
+        bool described = false;
+        for (const QString &name : pkg.partNames())
+            if (name.toLower().contains(QLatin1String("header")) && pkg.part(name).contains("The company logo")) described = true;
+        QVERIFY(described);
+        // a click on the picture selects it again, after the caret has moved off it
+        w.view()->headerFooterEdit();
+        QTextCursor &cursor = w.view()->cursor();
+        cursor.setPosition(0);
+        w.view()->viewport()->update();
+        QVERIFY(w.view()->selectedSidePicture() < 0);
+        QRectF rect;
+        QVERIFY(w.view()->sidePictureRect(at, &rect));
+        const QPoint centre = rect.center().toPoint();
+        QTest::mouseClick(w.view()->viewport(), Qt::LeftButton, Qt::NoModifier, centre);
+        QCOMPARE(w.view()->selectedSidePicture(), at);
+        // Delete takes it out, as one step
+        w.view()->typeKey(Qt::Key_Delete, Qt::NoModifier);
+        QCOMPARE(story->toPlainText().count(QChar::ObjectReplacementCharacter), 0);
+        w.act("edit.undo")->trigger();
+        QCOMPARE(story->toPlainText().count(QChar::ObjectReplacementCharacter), 1);
     }
 
     // ---------------------------------------------------------------- Tables
