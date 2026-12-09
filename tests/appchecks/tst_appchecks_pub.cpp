@@ -563,6 +563,7 @@ private Q_SLOTS:
         };
         m_app.skipped = {};
         m_app.quiet = {
+            {QStringLiteral("list.selectNumbers"), QStringLiteral("with the caret in no list item (every place here) it only says in the status bar what to do; PubNumClickTests runs it on one")},
             {QStringLiteral("chart.type.stockHighLowClose"), QStringLiteral("it needs the chart's series in the order the form asks for (the sample chart has two), and says so in a message when they are not; the chart and chart-maker tests run it with series that fit")},
             {QStringLiteral("chart.type.stockOpenHighLowClose"), QStringLiteral("it needs the chart's series in the order the form asks for (the sample chart has two), and says so in a message when they are not; the chart and chart-maker tests run it with series that fit")},
             {QStringLiteral("chart.type.stockVolumeHighLowClose"), QStringLiteral("it needs the chart's series in the order the form asks for (the sample chart has two), and says so in a message when they are not; the chart and chart-maker tests run it with series that fit")},
@@ -572,7 +573,7 @@ private Q_SLOTS:
             {QStringLiteral("arr.relMargins"), QStringLiteral("a setting that only the next Align reads: its check mark is all of it")},
             {QStringLiteral("win.cascade"), QStringLiteral("it places the open windows, and there is one")},
         };
-        m_app.neverRun = {{QStringLiteral("list.selectNumbers"), QStringLiteral("it is on only with the caret in a list item, which no place here has; PubNumClickTests runs it on one")},
+        m_app.neverRun = {
             
             {QStringLiteral("mm.formatField"), QStringLiteral("it works only with the caret in a merge field, which no place here has; the Format Merge Field test runs it on one")},
             {QStringLiteral("pic.markKeep"), QStringLiteral("it works only while Remove Background is open on a picture, which no place here has; the Remove Background tests run it")},

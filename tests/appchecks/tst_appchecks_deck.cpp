@@ -392,6 +392,7 @@ private Q_SLOTS:
         };
         m_app.skipped = {};
         m_app.quiet = {
+            {QStringLiteral("list.selectNumbers"), QStringLiteral("with the caret in no list item (every place here) it only says in the status bar what to do; DeckNumClickTests runs it on one")},
             {QStringLiteral("design.slideSize"), QStringLiteral("the name of the Slide Size menu: its choices are the commands, and it has none of its own")},
             {QStringLiteral("chart.type.stockHighLowClose"), QStringLiteral("it needs the chart's series in the order the form asks for (the sample chart has two), and says so in a message when they are not; the chart and chart-maker tests run it with series that fit")},
             {QStringLiteral("chart.type.stockOpenHighLowClose"), QStringLiteral("it needs the chart's series in the order the form asks for (the sample chart has two), and says so in a message when they are not; the chart and chart-maker tests run it with series that fit")},
@@ -405,7 +406,7 @@ private Q_SLOTS:
             {QStringLiteral("win.moveSplit"), QStringLiteral("it starts a mode in which the arrow keys move a divider, and nothing shows until a key is pressed; the window tests press the keys")},
             {QStringLiteral("win.cascade"), QStringLiteral("it sets the open windows in a stack, and with one window the window keeps its place on the screen the checks run on; the window tests cascade two windows")},
         };
-        m_app.neverRun = {{QStringLiteral("list.selectNumbers"), QStringLiteral("it is on only with the caret in a list item, which no place here has; DeckNumClickTests runs it on one")},
+        m_app.neverRun = {
             {QStringLiteral("pic.discardRemoval"), QStringLiteral("it works only while Remove Background is open on a picture, which no place here has; DeckRemoveBgTests run it")},
                           {QStringLiteral("pic.keepRemoval"), QStringLiteral("it works only while Remove Background is open on a picture, which no place here has; DeckRemoveBgTests run it")},
                           {QStringLiteral("pic.markKeep"), QStringLiteral("it works only while Remove Background is open on a picture, which no place here has; DeckRemoveBgTests run it")},
