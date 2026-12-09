@@ -12,7 +12,11 @@ namespace jp::crunch {
 // The cells of `from` that are not in `taken`, as up to four blocks (none when `taken` covers all of it).
 QVector<jp::office::sheet::CellRange> subtractRange(const jp::office::sheet::CellRange &from, const jp::office::sheet::CellRange &taken);
 
-// `rules` with the cells of `where` taken out of every rule (a rule left with no cells is dropped), and `rule` (if any) added for them, last. A rule of type Any with no messages is no rule:
+// `rules` with the cells of every range of `where` taken out of every rule (a rule left with no cells is dropped). A rule whose first cell goes keeps its meaning: its formulas are written again for
+// the first cell that is left (see withRuleOn). A rule left with more ranges than a file keeps is made several.
+QVector<jp::office::sheet::Validation> withRulesOff(const QVector<jp::office::sheet::Validation> &rules, const QVector<jp::office::sheet::CellRange> &where);
+
+// `rules` with the cells of `where` taken out of every rule (a rule left with no cells is dropped; one whose first cell goes keeps its meaning, as in withRulesOff), and `rule` (if any) added for them, last. A rule of type Any with no messages is no rule:
 // it takes the cells' rules away and adds none.
 QVector<jp::office::sheet::Validation> withRuleOn(const QVector<jp::office::sheet::Validation> &rules, const jp::office::sheet::CellRange &where, const std::optional<jp::office::sheet::Validation> &rule);
 

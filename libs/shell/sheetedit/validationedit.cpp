@@ -1,6 +1,7 @@
 #include "sheetedit/validationedit.h"
 
 #include "calc/dates.h"
+#include "sheet/validationfit.h"
 
 #include <QDate>
 #include <QLocale>
@@ -35,15 +36,28 @@ QVector<CellRange> subtractRange(const CellRange &from, const CellRange &taken)
     return out;
 }
 
-QVector<Validation> withRuleOn(const QVector<Validation> &rules, const CellRange &where, const std::optional<Validation> &rule)
+QVector<Validation> withRulesOff(const QVector<Validation> &rules, const QVector<CellRange> &where)
 {
     QVector<Validation> out;
     for (const Validation &v : rules) {
+        QVector<CellRange> left = v.ranges;
+        for (const CellRange &w : where) {
+            QVector<CellRange> next;
+            for (const CellRange &r : std::as_const(left)) next += subtractRange(r, w);
+            left = std::move(next);
+            if (left.isEmpty()) break;
+        }
+        if (left.isEmpty()) continue;
         Validation kept = v;
-        kept.ranges.clear();
-        for (const CellRange &r : v.ranges) kept.ranges += subtractRange(r, where);
-        if (!kept.ranges.isEmpty()) out.append(kept);
+        kept.ranges = left;
+        out.append(kept);
     }
+    return out;
+}
+
+QVector<Validation> withRuleOn(const QVector<Validation> &rules, const CellRange &where, const std::optional<Validation> &rule)
+{
+    QVector<Validation> out = withRulesOff(rules, {where});
     if (rule && !(rule->type == Validation::Type::Any && !rule->showInput && !rule->showError)) {
         Validation added = *rule;
         added.ranges = {where};

@@ -18,6 +18,7 @@
 #include "sheet/odscondfmt.h"
 #include "sheet/odsprint.h"
 #include "sheet/odsvalidation.h"
+#include "sheet/validationfit.h"
 #include "sheet/links.h"
 #include "sheet/xlsformula.h"
 #include "sheet/refshift.h"
@@ -2620,11 +2621,7 @@ private:
                 }
                 Validation one = model;
                 one.ranges = v.ranges.mid(from, kMaxValidationRanges);
-                if (hasBase && (one.ranges[0].row1 != baseRow || one.ranges[0].col1 != baseCol) && one.type != Validation::Type::Any && !(one.type == Validation::Type::List && one.formula1.startsWith(QLatin1Char('"')))) {
-                    const qint32 dRow = qint32(one.ranges[0].row1) - qint32(baseRow), dCol = qint32(one.ranges[0].col1) - qint32(baseCol);
-                    one.formula1 = offsetFormula(one.formula1, dRow, dCol);
-                    if (!one.formula2.isEmpty()) one.formula2 = offsetFormula(one.formula2, dRow, dCol);
-                }
+                if (hasBase) moveRuleFormulas(&one, qint32(one.ranges[0].row1) - qint32(baseRow), qint32(one.ranges[0].col1) - qint32(baseCol));
                 m_s.validations.append(one);
             }
         }

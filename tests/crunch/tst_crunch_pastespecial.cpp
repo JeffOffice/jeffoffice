@@ -16,6 +16,7 @@
 
 #include <QAction>
 #include <QDialog>
+#include <QElapsedTimer>
 #include <QRadioButton>
 #include <QTimer>
 #include <QApplication>
@@ -424,6 +425,129 @@ private Q_SLOTS:
         s->undoStack()->undo();
         QVERIFY(ruleAt(e, QStringLiteral("A1")) && ruleAt(e, QStringLiteral("A3")));
         QVERIFY(!ruleAt(e, QStringLiteral("C5"), 1));
+    }
+
+    // A paste that repeats the copied cells (the selection is a whole number of times the block) makes ONE rule for each copied rule, over all the cells, not one rule for each repeat.
+    void aRepeatedPasteMakesOneRuleForEachCopiedRule()
+    {
+        EditWindow e;
+        QVERIFY(e.open(sheetOf({"A1=5"})));
+        Validation custom;
+        custom.type = Validation::Type::Custom;
+        custom.formula1 = QStringLiteral("B1>0");
+        custom.showError = true;
+        custom.ranges.push_back(rangeOf(QStringLiteral("A1")));
+        QVERIFY(e.win.w.session()->setValidations(0, {custom}, QStringLiteral("rule")).ok);
+        QVERIFY(e.settle());
+        copyRange(e, QStringLiteral("A1"));
+        const int before = e.win.w.session()->undoStack()->index();
+        const CellRange to = rangeOf(QStringLiteral("C1:E1000"));
+        e.view()->selectRange(to.row1, to.col1, to.row2, to.col2);
+        e.win.w.act(QStringLiteral("edit.paste"))->trigger();
+        QVERIFY(e.settle());
+        QCOMPARE(e.win.w.session()->undoStack()->index(), before + 1);
+        const QVector<Validation> rules = e.win.w.session()->validationsOf(0);
+        QCOMPARE(rules.size(), 2);   // (the one on A1, and the one on all the cells pasted)
+        QCOMPARE(rules.back().ranges.size(), 1);
+        QCOMPARE(rules.back().formula1, QStringLiteral("D1>0"));
+        QVERIFY(ruleAt(e, QStringLiteral("E1000")));
+        QVERIFY(!ruleAt(e, QStringLiteral("F1000")) && !ruleAt(e, QStringLiteral("C1001")));
+        QVERIFY(e.win.told.isEmpty());
+    }
+
+    // What one paste of rules may cost is bounded in the places of the rules times the repeats, and in the characters of the formulas that are read; past a bound the rules are left out and the person is told.
+    void aPasteOfManyRulesIsBoundedAndTold()
+    {
+        EditWindow e;
+        QVERIFY(e.open(sheetOf({"A1=5", "AAZ1=keep"})));
+        QVERIFY(e.settle());
+        auto clipOf = [&](int rules, const QString &f1, const QString &f2) {
+            crunch::ClipData d;
+            d.token = e.win.w.session()->token();
+            d.serial = 12345;
+            d.source = rangeOf(QStringLiteral("A1"));
+            d.rows = d.cols = 1;
+            for (int i = 0; i < rules; ++i) {
+                crunch::ClipRule r;
+                r.rule = wholeNumber(QStringLiteral("A1"), f1, f2);
+                d.rules.push_back(r);
+            }
+            auto *md = new QMimeData;
+            md->setData(QLatin1String(crunch::kClipMime), d.toBytes());
+            QApplication::clipboard()->setMimeData(md);
+        };
+        auto pasteInto = [&](const QString &range) {
+            const CellRange r = rangeOf(range);
+            e.view()->selectRange(r.row1, r.col1, r.row2, r.col2);
+            e.win.told.clear();
+            e.win.w.act(QStringLiteral("edit.paste"))->trigger();
+            QVERIFY(e.settle());
+        };
+        // 200 rules over 4,990 repeats: inside the bound, 200 rules over the one range
+        clipOf(crunch::kMaxClipRules, QStringLiteral("1"), QStringLiteral("10"));
+        pasteInto(QStringLiteral("C1:C4990"));
+        QCOMPARE(e.win.w.session()->validationsOf(0).size(), crunch::kMaxClipRules);
+        QVERIFY(e.win.told.isEmpty());
+        QVERIFY(ruleAt(e, QStringLiteral("C4990")));
+        pressUndo(e.view());
+        QVERIFY(e.settle());
+        QCOMPARE(e.win.w.session()->validationsOf(0).size(), 0);
+        // and past it: nothing of the rules is pasted, and the person is told
+        pasteInto(QStringLiteral("C1:C5010"));
+        QCOMPARE(e.win.w.session()->validationsOf(0).size(), 0);
+        QTRY_VERIFY(e.win.told.join(QLatin1Char(' ')).contains(QLatin1String("too many cells and rules")));
+        QCOMPARE(e.shownAt(QStringLiteral("AAZ1")), QStringLiteral("keep"));
+        // formulas that are long are read once for each rule: 100 of 1,200 characters are inside the bound, 200 are not
+        QString read;
+        while (read.size() < 1200) read += QStringLiteral("B1+");
+        read += QStringLiteral("1");
+        clipOf(100, read, QString());
+        pasteInto(QStringLiteral("C1:C3"));
+        QCOMPARE(e.win.w.session()->validationsOf(0).size(), 100);
+        pressUndo(e.view());
+        QVERIFY(e.settle());
+        clipOf(200, read, QString());
+        pasteInto(QStringLiteral("C1:C3"));
+        QCOMPARE(e.win.w.session()->validationsOf(0).size(), 0);
+        QTRY_VERIFY(e.win.told.join(QLatin1Char(' ')).contains(QLatin1String("too many cells and rules")));
+    }
+
+    // The clipboards that froze the window for minutes (200 rules with the longest formulas, pasted over tens of thousands of cells) are left out at once and the person is told: the rules
+    // that read another workbook are not even read, and the ones that are read are counted before any is.
+    void aHostileClipboardIsLeftOutAtOnce()
+    {
+        EditWindow e;
+        QVERIFY(e.open(sheetOf({"A1=5", "AAZ1=keep"})));
+        QVERIFY(e.settle());
+        for (const bool other : {true, false}) {
+            QString f = other ? QStringLiteral("Other!A1+") : QString();
+            while (f.size() < crunch::kMaxClipRuleFormula - 3) f += QStringLiteral("A1+");
+            f += QStringLiteral("1");
+            crunch::ClipData d;
+            d.token = other ? 0 : e.win.w.session()->token();
+            d.serial = 12345;
+            d.source = rangeOf(QStringLiteral("A1"));
+            d.rows = d.cols = 1;
+            for (int i = 0; i < crunch::kMaxClipRules; ++i) {
+                crunch::ClipRule r;
+                r.rule = wholeNumber(QStringLiteral("A1"), f, f);
+                d.rules.push_back(r);
+            }
+            auto *md = new QMimeData;
+            md->setData(QLatin1String(crunch::kClipMime), d.toBytes());
+            QApplication::clipboard()->setMimeData(md);
+            const CellRange to = rangeOf(QStringLiteral("C1:C20000"));
+            e.view()->selectRange(to.row1, to.col1, to.row2, to.col2);
+            e.win.told.clear();
+            QElapsedTimer timer;
+            timer.start();
+            e.win.w.act(QStringLiteral("edit.paste"))->trigger();
+            QVERIFY(e.settle());
+            qInfo() << "hostile paste" << (other ? "other workbook" : "own workbook") << timer.elapsed() << "ms";
+            QCOMPARE(e.win.w.session()->validationsOf(0).size(), 0);
+            QTRY_VERIFY(!e.win.told.isEmpty());
+            QCOMPARE(e.shownAt(QStringLiteral("AAZ1")), QStringLiteral("keep"));
+        }
     }
 
     // The two pictures of Paste Special > Validation for the docs and for a look: the box with the choice, and a pasted cell with its drop-down (JC_SHOT_DIR names the folder; the test is skipped without it).

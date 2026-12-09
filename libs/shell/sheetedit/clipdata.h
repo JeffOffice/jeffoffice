@@ -32,6 +32,10 @@ struct ClipCell {
 constexpr int kMaxClipRules = 200;          // the most rules a copy holds (a block of real sheets is covered by a few; the rest is left out and the paste says so)
 constexpr int kMaxClipRulePlaces = 5000;    // and the most places (ranges of the block) they cover in all
 constexpr qsizetype kMaxClipRuleFormula = 8192;
+// What one paste of rules does at most (a copy of real sheets is a few rules of short formulas over some rows; past these the paste leaves its rules out and says so): the places of the rules
+// times the tiles of the paste (and the cells it takes rules off), and the characters of the formulas that are read to follow them.
+constexpr quint64 kMostRulePasteWork = 1000000;
+constexpr qint64 kMostRuleFormulaChars = 200000;
 struct ClipRule {
     jp::office::sheet::Validation rule;                   // `ranges`: the places in the block
     quint32 anchorRow = 0, anchorCol = 0;
