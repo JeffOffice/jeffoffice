@@ -2165,6 +2165,36 @@ private Q_SLOTS:
         QVERIFY(std::abs(pictureAt(*w.document(), story, w.view()->selectedSidePicture() >= 0 ? w.view()->selectedSidePicture() : at).width - was) < 0.01);
     }
 
+    // A Picture Format command that stays off for a header picture says why in its tip, and has its own tip again once the selection is elsewhere.
+    void aCommandOffForAHeaderPictureSaysWhy()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString file = dir.filePath(QStringLiteral("logo.png"));
+        QVERIFY(headerPictureFile(file, 60, 30, QColor(20, 120, 220)));
+        WriteWindow w;
+        w.setNotifier([](const QString &, const QString &) {});
+        w.resize(1100, 800);
+        w.show();
+        w.setPictureChooser([file] { return file; });
+        w.view()->paginateAll();
+        const QString own = w.act("picture.wrap.square")->toolTip();
+        QVERIFY(w.view()->enterHeaderFooter(0, false, true));
+        w.refreshNow();
+        w.act("insert.picture")->trigger();
+        QVERIFY(w.view()->selectedSidePicture() >= 0);
+        w.refreshNow();
+        for (const char *id : {"picture.wrap.square", "picture.order.front", "picture.wrap.distance"}) {
+            QVERIFY2(!w.act(id)->isEnabled(), id);
+            QVERIFY2(w.act(id)->toolTip().contains(QStringLiteral("header or footer")), id);
+        }
+        QVERIFY(w.act("picture.altText")->isEnabled());
+        QVERIFY(!w.act("picture.altText")->toolTip().contains(QStringLiteral("is off for")));
+        w.view()->leaveHeaderFooter();
+        w.refreshNow();
+        QCOMPARE(w.act("picture.wrap.square")->toolTip(), own);
+    }
+
     // Pictures of a picture in a header for a person to look at (JO_SHOT_DIR names the folder; nothing is made without it).
     void aPictureInAHeaderScreenshots()
     {

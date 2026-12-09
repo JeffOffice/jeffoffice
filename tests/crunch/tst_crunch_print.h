@@ -340,6 +340,7 @@ private Q_SLOTS:
     void theFirstPageHeaderIsTypedInPlace();
     void theTabPutsAPictureInTheHeader();
     void formatPictureSizesThePictureOfThePartBeingTypedIn();
+    void noKeyTipOfTheHeaderAndFooterTabIsTheStartOfAnother();
     void formatPictureLeftAloneChangesNothingEvenWhenThePictureIsTallerThanTheMargin();
     void thePageLayoutViewIsSavedAndComesBack();
     void aSheetOfAMillionRowsIsShownAsPagesInSlices();

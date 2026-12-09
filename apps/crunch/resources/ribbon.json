@@ -635,25 +635,25 @@
             {"large": "hf.fileName", "keytip": "F"},
             {"large": "hf.sheetName", "keytip": "A"},
             {"large": "hf.picture", "keytip": "G"},
-            {"large": "hf.formatPicture", "keytip": "FP"}
+            {"large": "hf.formatPicture", "keytip": "R"}
           ]
         },
         {
           "name": "Choices",
           "keytip": "ZC",
           "items": [
-            {"small": "hf.differentFirst", "keytip": "DF"},
-            {"small": "hf.differentOddEven", "keytip": "DO"},
+            {"small": "hf.differentFirst", "keytip": "EF"},
+            {"small": "hf.differentOddEven", "keytip": "EO"},
             {"small": "hf.scaleWithDoc", "keytip": "SD"},
-            {"small": "hf.alignWithMargins", "keytip": "AM"}
+            {"small": "hf.alignWithMargins", "keytip": "MA"}
           ]
         },
         {
           "name": "Go To",
           "keytip": "ZG",
           "items": [
-            {"small": "hf.goHeader", "keytip": "GH"},
-            {"small": "hf.goFooter", "keytip": "GF"}
+            {"small": "hf.goHeader", "keytip": "OH"},
+            {"small": "hf.goFooter", "keytip": "OF"}
           ]
         }
       ]

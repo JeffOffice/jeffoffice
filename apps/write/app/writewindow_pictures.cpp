@@ -2,6 +2,7 @@
 // the document is core/pictureops.h, core/pagesetup.h, and core/rulerops.h).
 
 #include "render/pictureguard.h"
+#include "app/plaintext.h"
 #include "app/writewindow.h"
 
 #include "app/barcodedialog.h"
@@ -405,10 +406,21 @@ void WriteWindow::refreshPictureUi()
         m_pictureFields[1]->setPoints(info.width);
     }
     m_updatingFields = false;
-    if (inSide) {
-        for (QAction *a : m_actions) {
-            const QString id = a->objectName();
-            if (id.startsWith(QLatin1String("picture.")) && id != QLatin1String("picture.altText") && id != QLatin1String("picture.decorative") && id != QLatin1String("picture.lockAspect")) a->setEnabled(false);
+    // (What a picture in a header or footer cannot have is off, and its tip says why; the tip it had is put back when the selection is anywhere else.)
+    for (QAction *a : m_actions) {
+        const QString id = a->objectName();
+        if (!id.startsWith(QLatin1String("picture."))) continue;
+        const bool off = inSide && id != QLatin1String("picture.altText") && id != QLatin1String("picture.decorative") && id != QLatin1String("picture.lockAspect");
+        if (off) {
+            a->setEnabled(false);
+            if (!a->property("tipBeforeSidePicture").isValid()) a->setProperty("tipBeforeSidePicture", a->toolTip());
+            QString name = a->text();
+            name.remove(QLatin1Char('&'));
+            if (name.endsWith(QChar(0x2026))) name.chop(1);
+            a->setToolTip(jp::plainToolTip(tr("%1 is off for a picture in a header or footer, because it stays in line with the words there.").arg(name)));
+        } else if (a->property("tipBeforeSidePicture").isValid()) {
+            a->setToolTip(a->property("tipBeforeSidePicture").toString());
+            a->setProperty("tipBeforeSidePicture", QVariant());
         }
     }
     refreshShapeUi();

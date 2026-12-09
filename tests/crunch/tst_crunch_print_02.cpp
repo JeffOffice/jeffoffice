@@ -1,3 +1,6 @@
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include "tst_crunch_print.h"
 #include "app/theme.h"
 #include "../withdialog.h"
@@ -791,6 +794,26 @@ void CrunchPrintTests::formatPictureLeftAloneChangesNothingEvenWhenThePictureIsT
     QCOMPARE(w.session()->undoStack()->count(), steps);
     QCOMPARE(w.session()->pages().sheet(0).headerFooter.pictures[0].height, 400.0);
     QCOMPARE(w.session()->pages().sheet(0).headerFooter.pictures[0].width, 400.0);
+}
+
+
+// The letters of the controls shown together on the Header and Footer tab: typing the letters of one that begins another would use the shorter at once, so the longer could never be reached.
+void CrunchPrintTests::noKeyTipOfTheHeaderAndFooterTabIsTheStartOfAnother()
+{
+    QFile f(QStringLiteral(":/crunch/ribbon.json"));
+    QVERIFY(f.open(QIODevice::ReadOnly));
+    const QJsonArray tabs = QJsonDocument::fromJson(f.readAll()).object().value(QStringLiteral("tabs")).toArray();
+    QStringList tips;
+    for (const QJsonValue &t : tabs) {
+        if (t.toObject().value(QStringLiteral("name")).toString() != QLatin1String("Header and Footer")) continue;
+        for (const QJsonValue &g : t.toObject().value(QStringLiteral("groups")).toArray())
+            for (const QJsonValue &item : g.toObject().value(QStringLiteral("items")).toArray())
+                if (const QString k = item.toObject().value(QStringLiteral("keytip")).toString(); !k.isEmpty()) tips << k;
+    }
+    QVERIFY(tips.size() > 10);
+    for (int i = 0; i < tips.size(); ++i)
+        for (int j = 0; j < tips.size(); ++j)
+            if (i != j) QVERIFY2(!tips[j].startsWith(tips[i]), qPrintable(tips[i] + QLatin1String(" begins ") + tips[j]));
 }
 
 
