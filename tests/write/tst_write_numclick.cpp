@@ -952,6 +952,7 @@ void WriteTests::aClickOnAListNumberInATextBoxPicksItsNumbersAndTheLookCommandsC
     QVERIFY(!view->numbersPicked());
     const QImage before = box->viewport()->grab().toImage();
     const int steps = story->availableUndoSteps();
+    const int wordsAt = box->cursorRect(QTextCursor(itemIn(box, 1))).left();
     QTest::mouseClick(box->viewport(), Qt::LeftButton, Qt::NoModifier, markerOf(box, 1));
     QVERIFY(view->numbersPicked());
     QVERIFY(view->boxNumbersPicked());
@@ -979,6 +980,9 @@ void WriteTests::aClickOnAListNumberInATextBoxPicksItsNumbersAndTheLookCommandsC
     const int size = doc->numbering().levelOf(third, 0)->rPr.size.value_or(0);
     QVERIFY(size > 22);
     QVERIFY(boxLooks(box) == plain);
+    // The words stay where they were (a new list for the numbers must not indent them one step more each time).
+    QCOMPARE(itemIn(box, 1).blockFormat().indent(), 0);
+    QCOMPARE(box->cursorRect(QTextCursor(itemIn(box, 1))).left(), wordsAt);
     w->refreshNow();
     const QList<SizeCombo *> sizes = w->ribbon()->findChildren<SizeCombo *>();
     QVERIFY(!sizes.isEmpty());

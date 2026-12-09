@@ -3404,7 +3404,8 @@ static void setBlockList(WriteDoc &doc, QTextBlock block, int numId, int level, 
             }
         }
     }
-    if (QTextList *old = block.textList()) old->remove(block);
+    const int indentBefore = block.blockFormat().indent();
+    if (QTextList *old = block.textList()) old->remove(block);   // (Qt adds the list's indent step to the paragraph's own when it takes it out)
     QTextBlockFormat nf = block.blockFormat();
     nf.setObjectIndex(-1);
     nf.setProperty(prop::NumId, numId);
@@ -3417,6 +3418,12 @@ static void setBlockList(WriteDoc &doc, QTextBlock block, int numId, int level, 
     t.setBlockFormat(nf);
     if (join) join->add(block);
     else t.createList(lf);
+    // (The editor of a text box lays the words out by Qt's own rules, which add a block's indent step to its list's: a paragraph moved to a new list must not be left one step further in.)
+    if (const QTextDocument *d = block.document(); d != doc.story() && !doc.isSideStory(d) && t.blockFormat().indent() != indentBefore) {
+        QTextBlockFormat same = t.blockFormat();
+        same.setIndent(indentBefore);
+        t.setBlockFormat(same);
+    }
 }
 
 QVector<QTextBlock> numberedParagraphs(WriteDoc &doc)
