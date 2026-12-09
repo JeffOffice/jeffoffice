@@ -171,7 +171,7 @@ void CrunchWindow::createPageLayoutActions()
     mk(QStringLiteral("hf.pageNumberRemove"), tr("Remove Page Numbers"), QStringLiteral("eraser"), QKeySequence(), [this] { removePageNumbers(); });
     m_opsActions << QStringLiteral("hf.pageNumberFormat") << QStringLiteral("hf.pageNumberRemove");
     mk(QStringLiteral("hf.picture"), tr("Add Picture"), QStringLiteral("image"), QKeySequence(), [this] { insertHeaderPicture(); });
-    mk(QStringLiteral("hf.formatPicture"), tr("Format Picture…"), QStringLiteral("image"), QKeySequence(), [this] { formatHeaderPicture(); })->setEnabled(false);
+    mk(QStringLiteral("hf.formatPicture"), tr("Format Picture…"), QStringLiteral("image"), QKeySequence(), [this] { formatHeaderPicture(); });
     auto flag = [this](const QString &id, const QString &text, const QString &undo, bool HeaderFooter::*member) {
         mk(id, text, QString(), QKeySequence(), [this, id, undo, member] {
             const bool on = act(id)->isChecked();
@@ -261,7 +261,6 @@ void CrunchWindow::showPageLayout(bool on)
     m_cellEditor->setParent(on ? m_pageView->viewport() : m_view->viewport());
     m_cellEditor->hide();
     if (m_ribbon) m_ribbon->setContextVisible(QStringLiteral("Header and Footer"), false);
-    updateFormatPictureAction();
     refreshOutline(true);   // (the margins of the outline are the grid's, not the pages')
     if (on) {
         syncPageViewSelection();
@@ -358,8 +357,7 @@ void CrunchWindow::zoneClicked(int page, bool header, int zone)
     m_zoneEditor = editor;
     if (m_ribbon) {
         m_ribbon->setContextVisible(QStringLiteral("Header and Footer"), true);
-        updateFormatPictureAction();
-        if (RibbonTab *tab = m_ribbon->tab(QStringLiteral("Header and Footer"))) m_ribbon->showTab(tab);
+            if (RibbonTab *tab = m_ribbon->tab(QStringLiteral("Header and Footer"))) m_ribbon->showTab(tab);
     }
     updateHeaderFooterActions();
 }
@@ -374,7 +372,6 @@ void CrunchWindow::endZoneEdit(bool keep)
     editor->hide();
     editor->deleteLater();
     if (m_ribbon) m_ribbon->setContextVisible(QStringLiteral("Header and Footer"), false);
-    updateFormatPictureAction();
     const ZoneEdit zone = m_zone;
     m_zone = ZoneEdit();
     if (!keep || !m_session) {
@@ -558,22 +555,6 @@ void CrunchWindow::insertHeaderPicture()
                                                                                          part == QLatin1Char('R') ? editor->toPlainText() : QString()),
                                                    part))
         editor->insertPlainText(QStringLiteral("&G"));
-    updateFormatPictureAction();
-}
-
-// Format Picture is on while a part is typed in and has a picture (the one just added, or the sheet's own).
-void CrunchWindow::updateFormatPictureAction()
-{
-    QAction *a = act(QStringLiteral("hf.formatPicture"));
-    if (!a) return;
-    bool has = false;
-    if (m_zoneEditor && m_session && m_sheet >= 0 && m_sheet < m_session->pages().sheetCount()) {
-        const QChar part = m_zone.zone == 0 ? QLatin1Char('L') : m_zone.zone == 1 ? QLatin1Char('C') : QLatin1Char('R');
-        const QString place = QString(part) + (m_zone.header ? QLatin1Char('H') : QLatin1Char('F')) + (m_zone.form == 2 ? QStringLiteral("FIRST") : m_zone.form == 1 ? QStringLiteral("EVEN") : QString());
-        has = m_zone.hasPicture;
-        for (const jp::office::sheet::HeaderPicture &p : m_session->pages().sheet(m_sheet).headerFooter.pictures) has = has || p.place.compare(place, Qt::CaseInsensitive) == 0;
-    }
-    a->setEnabled(has);
 }
 
 // Format Picture: the size of the picture of the part being typed in (the one just added, or the one the sheet has there), its proportions kept unless the person lets go of them. A
@@ -582,7 +563,7 @@ void CrunchWindow::formatHeaderPicture()
 {
     constexpr double kMostSide = 1440;   // (20 inches; the pictures put in by Add Picture are at most 2)
     if (!m_zoneEditor) {
-        setStatus(tr("Click the top or bottom margin of a page in the Page Layout view first, then choose what to put in."));
+        notice(tr("Picture"), tr("Click the top or bottom margin of a page in the Page Layout view first, then choose what to put in."));
         return;
     }
     QString why;
@@ -599,7 +580,7 @@ void CrunchWindow::formatHeaderPicture()
         for (const jp::office::sheet::HeaderPicture &p : own.headerFooter.pictures)
             if (p.place.compare(place, Qt::CaseInsensitive) == 0) have = &p;
     if (!have || have->width <= 0 || have->height <= 0) {
-        setStatus(tr("This part of the header or footer has no picture. Add Picture puts one in."));
+        notice(tr("Picture"), tr("This part of the header or footer has no picture. Add Picture puts one in."));
         return;
     }
     const double room = std::max(12.0, headerPictureRoom(own.margins, m_zone.header));
