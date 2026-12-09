@@ -2256,6 +2256,12 @@ static QTextDocumentFragment bracketed(const QTextDocumentFragment &fragment, bo
     return QTextDocumentFragment(&scratch);
 }
 
+// The part a header's or a footer's story is of (its pictures are named by that part's own relationships); empty for any other story.
+static QString sidePartOf(const WriteDoc &doc, const QTextDocument *story)
+{
+    return doc.isHeaderFooterStory(story) ? doc.storyPartName(story) : QString();
+}
+
 Clip copySelection(const WriteDoc &doc, const QTextCursor &whole, bool keepChangedTables)
 {
     Clip clip;
@@ -2344,8 +2350,16 @@ Clip copySelection(const WriteDoc &doc, const QTextCursor &whole, bool keepChang
             collect(unpackAtom(storedBytes(f.charFormat(), prop::Atom)).raw);
         }
     }
+    clip.sourcePart = sidePartOf(doc, d);
+    const QVector<Relationship> sourceLinks = clip.sourcePart.isEmpty() ? QVector<Relationship>() : doc.storyRelationships(d);
     for (const QString &id : std::as_const(ids)) {
-        const Relationship r = doc.mainRelationship(id);
+        Relationship r;
+        if (clip.sourcePart.isEmpty()) {
+            r = doc.mainRelationship(id);
+        } else {
+            for (const Relationship &o : sourceLinks)
+                if (o.id == id) r = o;
+        }
         if (r.id.isEmpty()) continue;
         Clip::Link link;
         link.id = r.id;
@@ -2414,6 +2428,9 @@ bool pasteClip(WriteDoc &doc, QTextCursor &c, const Clip &clip)
     NumberGuard numbers(doc, c.document());
     if (clip.isEmpty()) return true;
     const bool same = clip.source == doc.id();
+    // (A picture copied between the body, a header, and a footer names its image by the relationship of the part it came from: it is made over in the part it goes into.)
+    const QString here = sidePartOf(doc, c.document());
+    const bool relink = !same || clip.sourcePart != here;
     if (!same && clip.generation != byteStoreGeneration()) {
         pasteText(doc, c, plainTextOf(clip.fragment));   // (the kept bytes its formats stood for are gone)
         return true;
@@ -2473,7 +2490,7 @@ bool pasteClip(WriteDoc &doc, QTextCursor &c, const Clip &clip)
     QTextCursor pastedFrom(c.document()), pastedTo(c.document());
     pastedFrom.setPosition(from);
     pastedTo.setPosition(to);
-    if (same) {
+    if (!relink) {
         // The drawn forms the pasted pictures had are the ones the document may have let go since the copy: they are made again from the drawings (the same form, while it is held).
         struct Redo { int from, to; QTextCharFormat format; };
         QVector<Redo> redo;
@@ -2495,7 +2512,7 @@ bool pasteClip(WriteDoc &doc, QTextCursor &c, const Clip &clip)
                     setStored(nf, prop::Atom, packAtom(copy));
                     nf.clearProperty(tp::InlineObject);
                     nf.clearProperty(flow::fp::AnchorId);
-                    if (doc.makeDrawnFormat(copy, &nf)) redo.push_back({at, at + 1, nf});
+                    if (doc.makeDrawnFormat(copy, &nf, here)) redo.push_back({at, at + 1, nf});
                 }
             }
         for (int i = int(redo.size()) - 1; i >= 0; --i) {
@@ -2528,10 +2545,10 @@ bool pasteClip(WriteDoc &doc, QTextCursor &c, const Clip &clip)
                     id = doc.addExternalLink(link->type, link->target);
                 } else if (link->type.endsWith(QLatin1String("/image")) && !link->data.isEmpty()) {
                     bool added = false;
-                    id = doc.addMedia(link->data, link->target.section(QLatin1Char('.'), -1).toLower(), link->contentType, &added);
+                    id = doc.addPartMedia(here, link->data, link->target.section(QLatin1Char('.'), -1).toLower(), link->contentType, &added);
                     // (The pictures of a document come to no more than the total, a paste too.)
                     if (added && doc.mediaBytes() > doc.mediaLimit) {
-                        doc.removeMedia(id);
+                        doc.removePartMedia(here, id);
                         doc.pictureNotice = QCoreApplication::translate("jp::write::Pictures", "The pictures in this document are as large together as JeffWrite puts in one, so this one is not added.");
                         *ok = false;
                         return raw;
@@ -2599,7 +2616,7 @@ bool pasteClip(WriteDoc &doc, QTextCursor &c, const Clip &clip)
             Inline a;
             const bool atom = f.charFormat().hasProperty(prop::Atom);
             if (atom) a = unpackAtom(storedBytes(f.charFormat(), prop::Atom));
-            if (referenceToNote || (atom && (a.tag == QLatin1String("footnoteReference") || a.tag == QLatin1String("endnoteReference")))) {
+            if (!same && (referenceToNote || (atom && (a.tag == QLatin1String("footnoteReference") || a.tag == QLatin1String("endnoteReference"))))) {
                 fixes.push_back({f.position(), f.position() + f.length(), QTextCharFormat(), true});
                 continue;
             }
@@ -2633,7 +2650,7 @@ bool pasteClip(WriteDoc &doc, QTextCursor &c, const Clip &clip)
                         setStored(df, prop::Atom, packAtom(copy));
                         df.clearProperty(tp::InlineObject);
                         df.clearProperty(flow::fp::AnchorId);
-                        doc.makeDrawnFormat(copy, &df);
+                        doc.makeDrawnFormat(copy, &df, here);
                         fixes.push_back({at, at + 1, df, false});
                     }
                     continue;

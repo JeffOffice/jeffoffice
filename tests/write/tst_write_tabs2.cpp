@@ -1939,6 +1939,113 @@ private Q_SLOTS:
         QCOMPARE(story->toPlainText().count(QChar::ObjectReplacementCharacter), 1);
     }
 
+    // A picture copied or cut from the text, a header, or a footer and pasted into another of them is saved with its own image part, in .docx and .odt, and opens again.
+    void aPictureCopiedBetweenTheTextAndAHeaderOrFooterIsSavedWhole_data()
+    {
+        QTest::addColumn<int>("from");   // 0 the text, 1 a header, 2 a footer
+        QTest::addColumn<int>("to");
+        QTest::addColumn<bool>("cut");
+        const char *names[] = {"text", "header", "footer"};
+        for (int from = 0; from < 3; ++from)
+            for (int to = 0; to < 3; ++to)
+                for (const bool cut : {false, true})
+                    if (from != to) QTest::addRow("%s to %s, %s", names[from], names[to], cut ? "cut" : "copy") << from << to << cut;
+    }
+
+    void aPictureCopiedBetweenTheTextAndAHeaderOrFooterIsSavedWhole()
+    {
+        QFETCH(int, from);
+        QFETCH(int, to);
+        QFETCH(bool, cut);
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString file = dir.filePath(QStringLiteral("logo.png"));
+        QVERIFY(headerPictureFile(file, 60, 30, QColor(20, 120, 220)));
+        auto objectsIn = [](const QTextDocument *story) { return story ? story->toPlainText().count(QChar::ObjectReplacementCharacter) : -1; };
+        const QString docxPath = dir.filePath(QStringLiteral("pc.docx")), odtPath = dir.filePath(QStringLiteral("pc.odt"));
+        auto enter = [](WriteWindow &w, int place) {
+            if (place == 0) w.view()->leaveHeaderFooter();
+            else QVERIFY(w.view()->enterHeaderFooter(0, place == 2, true));
+            w.refreshNow();
+        };
+        auto storyOf = [](WriteWindow &w, int place) { return place == 0 ? w.document()->story() : w.view()->headerFooterEdit().story; };
+        {
+            WriteWindow w;
+            w.setNotifier([](const QString &, const QString &) {});
+            w.resize(1100, 800);
+            w.show();
+            w.setPictureChooser([file] { return file; });
+            w.view()->insertText(QStringLiteral("Some words."));
+            w.view()->paginateAll();
+            enter(w, from);
+            w.act("insert.picture")->trigger();
+            if (from == 0) {
+                QTextCursor &c = w.view()->cursor();
+                const int at = int(w.document()->story()->toPlainText().indexOf(QChar::ObjectReplacementCharacter));
+                QVERIFY(at >= 0);
+                c.setPosition(at);
+                c.setPosition(at + 1, QTextCursor::KeepAnchor);
+            } else {
+                const int at = w.view()->selectedSidePicture();
+                QVERIFY(at >= 0);
+                w.view()->selectSidePicture(at);
+            }
+            w.refreshNow();
+            QVERIFY(w.act(cut ? "edit.cut" : "edit.copy")->isEnabled());
+            w.act(cut ? "edit.cut" : "edit.copy")->trigger();
+            QCOMPARE(objectsIn(storyOf(w, from)), cut ? 0 : 1);
+            enter(w, to);
+            if (to == 0) w.view()->cursor().movePosition(QTextCursor::End);
+            w.refreshNow();
+            QVERIFY(w.act("edit.paste")->isEnabled());
+            w.act("edit.paste")->trigger();
+            QCOMPARE(objectsIn(storyOf(w, to)), 1);
+            for (const QString &path : {docxPath, odtPath}) {
+                w.setSavePathChooser([&](const QString &, const QString &) { return path; });
+                QVERIFY(w.saveAs());
+            }
+        }
+        {
+            QFile f(docxPath);
+            QVERIFY(f.open(QIODevice::ReadOnly));
+            office::Package pkg;
+            QVERIFY(pkg.read(f.readAll()));
+            int drawings = 0;
+            for (const QString &name : pkg.partNames()) {
+                const QString lower = name.toLower();
+                if (!lower.endsWith(QLatin1String(".xml")) || !(lower.endsWith(QLatin1String("/document.xml")) || lower.contains(QLatin1String("/header")) || lower.contains(QLatin1String("/footer")))) continue;
+                const QString xml = QString::fromUtf8(pkg.part(name));
+                drawings += int(xml.count(QLatin1String("<w:drawing")));
+                QRegularExpressionMatchIterator it = QRegularExpression(QStringLiteral("r:embed=\"([^\"]+)\"")).globalMatch(xml);
+                while (it.hasNext()) {
+                    const QString id = it.next().captured(1);
+                    bool found = false;
+                    for (const office::Relationship &r : pkg.relationships(name))
+                        if (r.id == id) {
+                            found = true;
+                            QVERIFY2(r.type.endsWith(QLatin1String("/image")), qPrintable(name + QLatin1Char(' ') + id + QLatin1Char(' ') + r.type));
+                            QVERIFY2(!pkg.part(r.target).isEmpty(), qPrintable(r.target));
+                        }
+                    QVERIFY2(found, qPrintable(name + QLatin1Char(' ') + id));
+                }
+            }
+            QCOMPARE(drawings, cut ? 1 : 2);
+        }
+        for (const QString &path : {docxPath, odtPath}) {
+            WriteWindow w;
+            w.setNotifier([](const QString &, const QString &) {});
+            w.resize(1100, 800);
+            w.show();
+            QVERIFY2(w.openFile(path), qPrintable(path));
+            w.view()->paginateAll();
+            for (int place = 0; place < 3; ++place) {
+                enter(w, place);
+                const int expected = (place == to ? 1 : 0) + (place == from && !cut ? 1 : 0);
+                QCOMPARE(objectsIn(storyOf(w, place)), expected);
+            }
+        }
+    }
+
     // Pictures of a picture in a header for a person to look at (JO_SHOT_DIR names the folder; nothing is made without it).
     void aPictureInAHeaderScreenshots()
     {

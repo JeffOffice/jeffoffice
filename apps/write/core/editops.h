@@ -183,6 +183,7 @@ struct Clip {
     };
     QTextDocumentFragment fragment;
     quint64 source = 0;             // the document it was copied from
+    QString sourcePart;             // the part of a header or a footer it was copied from (empty: the text); the Ids of its links are that part's
     std::shared_ptr<void> pin;      // holds the store of kept bytes its formats refer to, so a paste still finds them when every document it was copied from is closed
     quint64 generation = 0;         // the store of kept bytes its formats refer to (when the last document is closed, those are gone)
     QVector<Link> links;
