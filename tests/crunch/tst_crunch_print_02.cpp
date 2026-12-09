@@ -759,6 +759,41 @@ void CrunchPrintTests::formatPictureSizesThePictureOfThePartBeingTypedIn()
 }
 
 
+// A picture a file brought in is taller than the margin has room for: the dialog shows it held to the room, and Ok with nothing changed is no change and no step.
+void CrunchPrintTests::formatPictureLeftAloneChangesNothingEvenWhenThePictureIsTallerThanTheMargin()
+{
+    EditWindow e;
+    QVERIFY(e.open(rowsWithFormulas(100, {})));
+    CrunchWindow &w = e.win.w;
+    w.setPageSetupAsker([&](PageSetupRequest *r) {
+        r->setup.headerFooter.oddHeader = QStringLiteral("&C&G");
+        jp::office::sheet::HeaderPicture p;
+        p.place = QStringLiteral("CH");
+        p.image = drawtest::pngBytes(8, 8, Qt::red);
+        p.extension = QStringLiteral("png");
+        p.width = 400;
+        p.height = 400;
+        r->setup.headerFooter.pictures = {p};
+        return true;
+    });
+    w.pageSetupDialog(2);
+    w.setViewKind(2);
+    QTRY_VERIFY(w.pageLayoutReady());
+    w.pageView()->drawPagesNow();
+    QTest::mouseClick(w.pageView()->viewport(), Qt::LeftButton, Qt::NoModifier, w.pageView()->zoneRect(0, true, 1).center());
+    QVERIFY(w.zoneEditor());
+    const int steps = w.session()->undoStack()->count();
+    double shown = 0;
+    withDialog([&] { w.act(QStringLiteral("hf.formatPicture"))->trigger(); }, QStringLiteral("headerPictureDialog"), [&](QDialog *d) {
+        shown = d->findChild<QDoubleSpinBox *>(QStringLiteral("headerPictureHeight"))->value();
+    });
+    QVERIFY2(shown < 400, "the dialog holds the height to the room the margin has");
+    QCOMPARE(w.session()->undoStack()->count(), steps);
+    QCOMPARE(w.session()->pages().sheet(0).headerFooter.pictures[0].height, 400.0);
+    QCOMPARE(w.session()->pages().sheet(0).headerFooter.pictures[0].width, 400.0);
+}
+
+
 // The view of the pages is saved, with the zoom of the pages, and the file opens in it again.
 void CrunchPrintTests::thePageLayoutViewIsSavedAndComesBack()
 {

@@ -1147,6 +1147,18 @@ bool setPictureBox(WriteDoc &doc, int position, double width, double height, con
     if (!std::isfinite(width) || !std::isfinite(height)) return false;
     if (pageTopLeft && (!std::isfinite(pageTopLeft->x()) || !std::isfinite(pageTopLeft->y()))) return false;
     const bool keepSize = width <= 0 || height <= 0;
+    // (A picture in a header or footer is no wider than its page and no taller than the share Insert Picture gives it, as fitted() does at insert.)
+    if (!keepSize) {
+        const QTextDocument *story = doc.pictureStory();
+        if (story != doc.story() && doc.isHeaderFooterStory(story)) {
+            int sectionIndex = 0;
+            doc.headerFooterSlotOf(story, &sectionIndex, nullptr, nullptr);
+            const flow::Section &sec = doc.flow().section(sectionIndex);
+            const double scale = std::min({1.0, sec.pageSize().width() / width, (sec.pageSize().height() - sec.margins.top() - sec.margins.bottom()) * kHeaderPictureHeightShare / height});
+            width *= scale;
+            height *= scale;
+        }
+    }
     return changePicture(doc, position, [&](Model &m) {
         bool changed = false;
         const qint64 cx = keepSize ? m.cx : emuOf(std::clamp(width, kLeastPictureSize, kMostPictureSize)), cy = keepSize ? m.cy : emuOf(std::clamp(height, kLeastPictureSize, kMostPictureSize));

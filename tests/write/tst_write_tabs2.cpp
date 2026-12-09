@@ -2082,6 +2082,40 @@ private Q_SLOTS:
         QVERIFY2(images <= 2, qPrintable(QStringLiteral("%1 image objects on %2 pages").arg(images).arg(pages)));
     }
 
+    // A header or footer picture is not made larger than its page has room for: no wider than the page, no taller than a quarter of the text height, its proportions kept.
+    void aHeaderPictureCannotBeSizedPastThePage()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString file = dir.filePath(QStringLiteral("logo.png"));
+        QVERIFY(headerPictureFile(file, 60, 30, QColor(20, 120, 220)));
+        WriteWindow w;
+        w.setNotifier([](const QString &, const QString &) {});
+        w.resize(1100, 800);
+        w.show();
+        w.setPictureChooser([file] { return file; });
+        w.view()->paginateAll();
+        QVERIFY(w.view()->enterHeaderFooter(0, false, true));
+        w.refreshNow();
+        QTextDocument *story = w.view()->headerFooterEdit().story;
+        QVERIFY(story);
+        w.act("insert.picture")->trigger();
+        const int at = w.view()->selectedSidePicture();
+        QVERIFY(at >= 0);
+        auto *width = w.findChild<MeasureSpin *>(QStringLiteral("pictureWidthField"));
+        QVERIFY(width);
+        width->setValue(width->maximum());
+        Q_EMIT width->editingFinished();
+        const PictureInfo now = pictureAt(*w.document(), story, w.view()->selectedSidePicture());
+        const auto &sec = w.document()->flow().section(0);
+        const double textHeight = sec.pageSize().height() - sec.margins.top() - sec.margins.bottom();
+        QVERIFY2(now.width <= sec.pageSize().width() + 0.01 && now.height <= textHeight / 4 + 0.01, qPrintable(QStringLiteral("%1 by %2").arg(now.width).arg(now.height)));
+        QVERIFY(std::abs(now.width / now.height - 2.0) < 0.01);
+        // (the body's own pictures are not held to the header's share)
+        QVERIFY(setPictureSize(*w.document(), w.view()->selectedSidePicture(), 100, 50));
+        QVERIFY(std::abs(pictureAt(*w.document(), story, w.view()->selectedSidePicture()).width - 100) < 0.01);
+    }
+
     // Pictures of a picture in a header for a person to look at (JO_SHOT_DIR names the folder; nothing is made without it).
     void aPictureInAHeaderScreenshots()
     {

@@ -601,6 +601,7 @@ void CrunchWindow::formatHeaderPicture()
     height->setRange(1, room);
     width->setValue(std::min(have->width, kMostSide));
     height->setValue(std::min(have->height, room));
+    const double startWidth = width->value(), startHeight = height->value();
     auto *keep = new QCheckBox(tr("Keep the proportions"), &dialog);
     keep->setObjectName(QStringLiteral("headerPictureKeep"));
     keep->setChecked(true);
@@ -624,7 +625,7 @@ void CrunchWindow::formatHeaderPicture()
     });
     if (dialog.exec() != QDialog::Accepted) return;
     const double w = width->value(), h = height->value();
-    if (std::abs(w - have->width) < 0.05 && std::abs(h - have->height) < 0.05) return;   // (the same size is no step)
+    if (std::abs(w - startWidth) < 0.05 && std::abs(h - startHeight) < 0.05) return;   // (what the dialog showed, left alone, is no step)
     // (The strip may have been finished while the dialog was up: the picture it had is then the sheet's, at its place.)
     if (m_zoneEditor == editor && m_zone.hasPicture) {
         m_zone.picture.width = w;   // (kept with the strip, and put in the sheet's setup with the text)
