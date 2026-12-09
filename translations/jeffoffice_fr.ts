@@ -2263,7 +2263,7 @@ Article de dernière page	4</translation>
         <translation type="unfinished">%1 (ombre %2 %)</translation>
     </message>
     <message>
-        <location filename="../libs/page/core/document.cpp" line="+568"/>
+        <location filename="../libs/page/core/document.cpp" line="+604"/>
         <source>Organization Name</source>
         <translation type="unfinished">Nom de l&apos;organisation</translation>
     </message>
@@ -31409,8 +31409,12 @@ Source : %3</translation>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="+1071"/>
         <location filename="../apps/crunch/app/crunchwindow_embeds.cpp" line="+89"/>
-        <location filename="../apps/crunch/app/crunchwindow_pagelayout.cpp" line="+531"/>
+        <location filename="../apps/crunch/app/crunchwindow_pagelayout.cpp" line="+538"/>
         <location line="+9"/>
+        <location line="+19"/>
+        <location line="+5"/>
+        <location line="+12"/>
+        <location line="+50"/>
         <source>Picture</source>
         <translation type="unfinished">Image</translation>
     </message>
@@ -32850,7 +32854,7 @@ Le fichier existant n&apos;a pas été modifié.</translation>
     <message>
         <location line="+9"/>
         <location line="+2"/>
-        <location filename="../apps/crunch/app/crunchwindow_pagelayout.cpp" line="-85"/>
+        <location filename="../apps/crunch/app/crunchwindow_pagelayout.cpp" line="-171"/>
         <source>Page Number</source>
         <translation type="unfinished">Numéro de page</translation>
     </message>
@@ -33601,7 +33605,7 @@ Le fichier existant n&apos;a pas été modifié.</translation>
         <translation type="unfinished">(aucune fonction utilisée pour l&apos;instant)</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_pagelayout.cpp" line="-338"/>
+        <location filename="../apps/crunch/app/crunchwindow_pagelayout.cpp" line="-339"/>
         <source>Page Layout</source>
         <translation type="unfinished">Mise en page</translation>
     </message>
@@ -33698,14 +33702,19 @@ Le fichier existant n&apos;a pas été modifié.</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+321"/>
+        <location line="+322"/>
         <source>Remove Page Numbers</source>
         <translation type="unfinished">Supprimer les numéros de page</translation>
     </message>
     <message>
-        <location line="-319"/>
+        <location line="-320"/>
         <source>Add Picture</source>
         <translation type="unfinished">Ajouter une image</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Format Picture…</source>
+        <translation type="unfinished">Format de l&apos;image…</translation>
     </message>
     <message>
         <location line="+8"/>
@@ -33763,8 +33772,38 @@ Le fichier existant n&apos;a pas été modifié.</translation>
         <translation type="unfinished">Cette image rendrait les images du classeur (arrière-plans, en-têtes et pieds de page) plus volumineuses que ce qu&apos;un fichier peut contenir, soit %1 Mo. Supprimez d&apos;abord une image inutile.</translation>
     </message>
     <message>
-        <location line="-420"/>
-        <location line="+196"/>
+        <location line="+36"/>
+        <source>This part of the header or footer has no picture. Add Picture puts one in.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Format Picture</source>
+        <translation type="unfinished">Format de l&apos;image</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source> points</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Keep the proportions</source>
+        <translation type="unfinished">Conserver les proportions</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Width</source>
+        <translation>Largeur</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Height</source>
+        <translation>Hauteur</translation>
+    </message>
+    <message>
+        <location line="-482"/>
+        <location line="+197"/>
         <location line="+125"/>
         <location line="+40"/>
         <source>Header and Footer</source>
@@ -33801,11 +33840,12 @@ Le fichier existant n&apos;a pas été modifié.</translation>
         <location line="+23"/>
         <location line="+77"/>
         <location line="+11"/>
+        <location line="+39"/>
         <source>Click the top or bottom margin of a page in the Page Layout view first, then choose what to put in.</source>
         <translation type="unfinished">Cliquez d&apos;abord sur la marge supérieure ou inférieure d&apos;une page en mode Mise en page, puis choisissez l&apos;élément à insérer.</translation>
     </message>
     <message>
-        <location line="-65"/>
+        <location line="-104"/>
         <source>That part of the header or footer already has text. Replace it with the page number, or keep it and add the number?</source>
         <translation type="unfinished">Cette partie de l&apos;en-tête ou du pied de page contient déjà du texte. Le remplacer par le numéro de page, ou le conserver et ajouter le numéro ?</translation>
     </message>
@@ -45661,9 +45701,9 @@ Le fichier est illisible.</translation>
     </message>
     <message numerus="yes">
         <location line="+15"/>
-        <location filename="../apps/write/app/pageview_pictures.cpp" line="+1244"/>
-        <location line="+32"/>
-        <location filename="../apps/write/core/pictureops.cpp" line="+6214"/>
+        <location filename="../apps/write/app/pageview_pictures.cpp" line="+1313"/>
+        <location line="+33"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="+6227"/>
         <location filename="../apps/write/core/writedoc.cpp" line="+465"/>
         <source>%n chart(s) could not keep their workbook, so only the numbers the chart shows are kept.</source>
         <translation type="unfinished">
@@ -69855,7 +69895,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
     </message>
     <message>
         <location line="+3"/>
-        <location filename="../apps/write/app/writewindow_pictures.cpp" line="+212"/>
+        <location filename="../apps/write/app/writewindow_pictures.cpp" line="+222"/>
         <source>Left</source>
         <translation>Gauche</translation>
     </message>
@@ -70974,7 +71014,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation type="unfinished">Insérer une note de fin</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writewindow_pictures.cpp" line="-423"/>
+        <location filename="../apps/write/app/writewindow_pictures.cpp" line="-433"/>
         <source>Square 1:1</source>
         <translation type="unfinished">Carré 1:1</translation>
     </message>
@@ -71236,7 +71276,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation type="unfinished">L&apos;image du presse-papiers est trop grande pour être utilisée.</translation>
     </message>
     <message>
-        <location line="+76"/>
+        <location line="+86"/>
         <source>Wrap Text</source>
         <translation type="unfinished">Habillage du texte</translation>
     </message>
@@ -73760,7 +73800,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <location line="+98"/>
         <location line="+81"/>
         <location line="+65"/>
-        <location filename="../libs/shell/sheetedit/editpaste.cpp" line="+1009"/>
+        <location filename="../libs/shell/sheetedit/editpaste.cpp" line="+1035"/>
         <location filename="../libs/shell/sheetedit/editquick.cpp" line="+6"/>
         <location line="+1"/>
         <location filename="../libs/shell/sheetedit/editsession.cpp" line="-276"/>
@@ -73931,7 +73971,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
     </message>
     <message>
         <location line="+85"/>
-        <location filename="../libs/shell/sheetedit/editpaste.cpp" line="-713"/>
+        <location filename="../libs/shell/sheetedit/editpaste.cpp" line="-720"/>
         <location filename="../libs/shell/sheetedit/editsession.cpp" line="-658"/>
         <location line="+759"/>
         <location line="+27"/>
@@ -74207,13 +74247,13 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
     <message>
         <location filename="../libs/shell/sheetedit/editpaste.cpp" line="-51"/>
         <location line="+5"/>
-        <location line="+253"/>
-        <location line="+473"/>
+        <location line="+259"/>
+        <location line="+474"/>
         <source>That would go past the edge of the sheet. Select a cell nearer its start.</source>
         <translation type="unfinished">Cela dépasserait le bord de la feuille. Sélectionnez une cellule plus proche de son début.</translation>
     </message>
     <message>
-        <location line="-723"/>
+        <location line="-730"/>
         <source>That is more cells than JeffCrunch pastes at once (%1). Paste into fewer.</source>
         <translation type="unfinished">Cela représente plus de cellules que JeffCrunch ne peut coller en une fois (%1). Collez dans moins de cellules.</translation>
     </message>
@@ -74229,24 +74269,24 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
     </message>
     <message>
         <location line="+41"/>
-        <location line="+616"/>
+        <location line="+623"/>
         <source>There is nothing to paste.</source>
         <translation type="unfinished">Il n&apos;y a rien à coller.</translation>
     </message>
     <message>
-        <location line="-482"/>
-        <location line="+402"/>
+        <location line="-483"/>
+        <location line="+403"/>
         <location line="+9"/>
         <source>The cells were pasted, but not their rules for what may be entered. %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-225"/>
+        <location line="-226"/>
         <source>There are too many cells and rules for what may be entered to follow, so their rules were not pasted.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+155"/>
+        <location line="+156"/>
         <source>Some rules for what may be entered were not pasted, because they read other cells that could not be followed to the new place (on another sheet or in another workbook, turned around, or past the edge of the sheet).</source>
         <translation type="unfinished"></translation>
     </message>
@@ -74281,8 +74321,8 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
     </message>
     <message>
         <location filename="../libs/shell/sheetedit/editlinks.cpp" line="+332"/>
-        <location filename="../libs/shell/sheetedit/editpaste.cpp" line="-758"/>
-        <location line="+201"/>
+        <location filename="../libs/shell/sheetedit/editpaste.cpp" line="-765"/>
+        <location line="+207"/>
         <location filename="../libs/shell/sheetedit/editrecommend.cpp" line="+18"/>
         <location filename="../libs/shell/sheetedit/editsession.cpp" line="-782"/>
         <location filename="../libs/shell/sheetedit/sheettransfer.cpp" line="-66"/>
@@ -74291,25 +74331,25 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation type="unfinished">Le classeur est encore en cours d&apos;ouverture. Vous pourrez le modifier une fois qu&apos;il sera ouvert.</translation>
     </message>
     <message>
-        <location filename="../libs/shell/sheetedit/editpaste.cpp" line="-81"/>
-        <location line="+3"/>
+        <location filename="../libs/shell/sheetedit/editpaste.cpp" line="-87"/>
+        <location line="+9"/>
         <location line="+1"/>
         <location line="+41"/>
         <location line="+8"/>
         <location line="+7"/>
         <location line="+77"/>
-        <location line="+223"/>
+        <location line="+224"/>
         <location line="+277"/>
         <source>Pasting</source>
         <translation type="unfinished">Collage</translation>
     </message>
     <message>
-        <location line="-599"/>
+        <location line="-600"/>
         <source>That is more than JeffCrunch pastes at once. Paste into fewer cells.</source>
         <translation type="unfinished">Cela dépasse ce que JeffCrunch peut coller d&apos;un coup. Collez dans moins de cellules.</translation>
     </message>
     <message>
-        <location line="+337"/>
+        <location line="+338"/>
         <location line="+2"/>
         <location line="+20"/>
         <location line="+3"/>
@@ -82423,7 +82463,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
 <context>
     <name>jp::crunch::TextOptions</name>
     <message>
-        <location filename="../libs/shell/sheetedit/clipdata.cpp" line="+575"/>
+        <location filename="../libs/shell/sheetedit/clipdata.cpp" line="+586"/>
         <source>The separator is empty. Use comma, semicolon, tab, space, bar, or one character.</source>
         <translation type="unfinished">Le séparateur est vide. Utilisez la virgule, le point-virgule, la tabulation, l&apos;espace, la barre verticale ou un seul caractère.</translation>
     </message>
@@ -89947,7 +89987,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation>En-tête</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/pageview.cpp" line="+275"/>
+        <location filename="../apps/write/app/pageview.cpp" line="+278"/>
         <source>Place in this document: %1</source>
         <translation type="unfinished">Emplacement dans ce document : %1</translation>
     </message>
@@ -90139,7 +90179,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation type="unfinished">Une zone de texte ne peut être suivie que d&apos;une zone de texte sans contenu et qui ne fait encore partie d&apos;aucune chaîne.</translation>
     </message>
     <message>
-        <location line="+438"/>
+        <location line="+445"/>
         <source>Drop the table between paragraphs, not inside a table.</source>
         <translation type="unfinished">Déposez le tableau entre des paragraphes, et non à l&apos;intérieur d&apos;un tableau.</translation>
     </message>
@@ -90175,7 +90215,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation type="unfinished">JeffWrite ouvre uniquement les liens vers des adresses web, des adresses e-mail, ainsi que des documents ou des images de cet ordinateur.</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/pageview_pictures.cpp" line="-1066"/>
+        <location filename="../apps/write/app/pageview_pictures.cpp" line="-1091"/>
         <source>Select three or more objects first: click one, then hold Ctrl and click the others.</source>
         <translation type="unfinished">Sélectionnez d&apos;abord trois objets ou plus : cliquez sur un, puis maintenez Ctrl enfoncé et cliquez sur les autres.</translation>
     </message>
@@ -90235,7 +90275,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation type="unfinished">Il n&apos;y a aucun groupe à rétablir. Le regroupement fonctionne après la dissociation, tant que ses objets sont encore présents.</translation>
     </message>
     <message>
-        <location line="+1055"/>
+        <location line="+1080"/>
         <source>This text box holds too many paragraphs to be typed in here.</source>
         <translation type="unfinished">Cette zone de texte contient trop de paragraphes pour être saisie ici.</translation>
     </message>
@@ -90340,31 +90380,31 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
 <context>
     <name>jp::write::Pictures</name>
     <message>
-        <location filename="../apps/write/app/pageview_pictures.cpp" line="-428"/>
-        <location line="+37"/>
+        <location filename="../apps/write/app/pageview_pictures.cpp" line="-431"/>
+        <location line="+38"/>
         <source>That is not a picture JeffWrite can read.</source>
         <translation type="unfinished">Ce n&apos;est pas une image que JeffWrite peut lire.</translation>
     </message>
     <message>
-        <location line="-36"/>
+        <location line="-37"/>
         <source>That SVG picture refers to files outside itself, so JeffWrite does not put it in a document.</source>
         <translation type="unfinished">Cette image SVG fait référence à des fichiers externes ; JeffWrite ne l&apos;insère donc pas dans un document.</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+36"/>
-        <location line="+19"/>
-        <location line="+249"/>
+        <location line="+37"/>
+        <location line="+20"/>
+        <location line="+250"/>
         <source>That picture is too large to put in a document.</source>
         <translation type="unfinished">Cette image est trop volumineuse pour être insérée dans un document.</translation>
     </message>
     <message>
-        <location line="-286"/>
+        <location line="-289"/>
         <source>That is not a barcode JeffWrite can draw.</source>
         <translation type="unfinished">Ce n&apos;est pas un code-barres que JeffWrite peut dessiner.</translation>
     </message>
     <message>
-        <location line="+36"/>
+        <location line="+38"/>
         <source>There is no picture on the clipboard that JeffWrite can read.</source>
         <translation type="unfinished">Le presse-papiers ne contient aucune image que JeffWrite peut lire.</translation>
     </message>
@@ -90408,12 +90448,12 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation type="unfinished">Un graphique ne peut pas être placé ici.</translation>
     </message>
     <message>
-        <location line="+135"/>
+        <location line="+136"/>
         <source>%1 can&apos;t be opened as a picture.</source>
         <translation type="unfinished">Impossible d&apos;ouvrir %1 en tant qu&apos;image.</translation>
     </message>
     <message>
-        <location filename="../apps/write/core/editops.cpp" line="+2372"/>
+        <location filename="../apps/write/core/editops.cpp" line="+2388"/>
         <source>Nothing is pasted, because the clipboard history let go of a picture, chart, or object in this copy to stay small. Copy it again.</source>
         <translation type="unfinished">Rien n&apos;est collé, car l&apos;historique du presse-papiers a abandonné une image, un graphique ou un objet de cette copie afin de rester léger. Copiez-le à nouveau.</translation>
     </message>
@@ -90424,7 +90464,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation type="unfinished">Rien n&apos;est collé, car un graphique de cette copie fait référence à un composant absent du document d&apos;origine.</translation>
     </message>
     <message>
-        <location line="+159"/>
+        <location line="+162"/>
         <location filename="../apps/write/core/pictureops.cpp" line="-5452"/>
         <location line="+362"/>
         <location line="+2076"/>
@@ -90435,8 +90475,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation type="unfinished">Les images de ce document atteignent déjà la taille totale maximale que JeffWrite accepte dans un document ; celle-ci n&apos;est donc pas ajoutée.</translation>
     </message>
     <message>
-        <location filename="../apps/write/core/pictureops.cpp" line="-6031"/>
-        <location line="+388"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="-5643"/>
         <location line="+825"/>
         <location line="+4082"/>
         <location line="+215"/>
@@ -90454,7 +90493,12 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation type="unfinished">Impossible d&apos;insérer une image ici, ou ce document contient déjà autant d&apos;images et d&apos;objets dessinés que JeffWrite peut en afficher.</translation>
     </message>
     <message>
-        <location line="-5701"/>
+        <location line="-5801"/>
+        <source>A picture can&apos;t be put in a note yet.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+100"/>
         <source>This document holds as many pictures and drawn objects as JeffWrite can show. Save it, and open it again, to change more.</source>
         <translation type="unfinished">Ce document contient autant d&apos;images et d&apos;objets dessinés que JeffWrite peut en afficher. Enregistrez-le, puis rouvrez-le pour effectuer d&apos;autres modifications.</translation>
     </message>
@@ -91562,7 +91606,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation type="unfinished">Cette modification n&apos;a pas été effectuée : les lignes contiennent trop de tableaux pour être marquées comme supprimées.</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/pageview_input.cpp" line="-1091"/>
+        <location filename="../apps/write/app/pageview_input.cpp" line="-1098"/>
         <location filename="../apps/write/core/homeops.cpp" line="-62"/>
         <location line="+35"/>
         <source>To paste cells as new columns, click in a table that has room for them.</source>
@@ -91977,7 +92021,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation type="unfinished">zones de liste déroulante (les mots choisis sont conservés, mais pas la liste de choix)</translation>
     </message>
     <message>
-        <location line="+353"/>
+        <location line="+356"/>
         <source>pictures with sharpen, soften, color temperature, or an artistic effect (saved as the finished picture, and the effect can&apos;t be changed or taken off again)</source>
         <translation type="unfinished">images avec netteté, adoucissement, température des couleurs ou effet artistique (enregistrées sous forme d&apos;image finale, et l&apos;effet ne peut plus être modifié ni retiré)</translation>
     </message>
@@ -91994,7 +92038,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
     </message>
     <message>
         <location line="+5"/>
-        <location line="+258"/>
+        <location line="+262"/>
         <source>content controls (the text in them is kept)</source>
         <translation type="unfinished">contrôles de contenu (le texte qu&apos;ils contiennent est conservé)</translation>
     </message>
