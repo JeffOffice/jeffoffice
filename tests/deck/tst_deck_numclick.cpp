@@ -4,6 +4,7 @@
 #include "deckhelpers.h"
 #include "io/presentationfile.h"
 
+#include "app/icons.h"
 #include "app/theme.h"
 #include "text/textprops.h"
 
@@ -85,8 +86,6 @@ QString shotDir()
 class DeckNumClickTests : public QObject {
     Q_OBJECT
 private Q_SLOTS:
-    void init() { jp::applyUiTheme(0); }
-
     void aClickOnABulletPicksTheBulletsOfThatLevelAndTheLookCommandsChangeThemAlone()
     {
         DeckWindow w;
@@ -276,6 +275,10 @@ private Q_SLOTS:
     {
         const QString dir = shotDir();
         if (dir.isEmpty()) QSKIP("JO_SHOT_DIR is not set");
+        // (The theme is the whole application's: put back what the other classes expect.)
+        const QString sheet = qApp->styleSheet();
+        const QPalette palette = qApp->palette();
+        struct Restore { QString sheet; QPalette palette; ~Restore() { qApp->setStyleSheet(sheet); qApp->setPalette(palette); jp::updateNumberBoxInsets(); } } restore{sheet, palette};
         jp::applyUiTheme(1);
         DeckWindow w;
         open(w);

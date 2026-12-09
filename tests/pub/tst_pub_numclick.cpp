@@ -3,6 +3,7 @@
 #include "../isolatesettings.h"
 #include "pubhelpers.h"
 
+#include "app/icons.h"
 #include "app/theme.h"
 #include "io/importers.h"
 #include "io/jpubfile.h"
@@ -104,8 +105,6 @@ void open(MainWindow &w)
 class PubNumClickTests : public QObject {
     Q_OBJECT
 private Q_SLOTS:
-    void init() { jp::applyUiTheme(0); }
-
     void aClickOnABulletPicksTheBulletsOfThatLevelAndTheLookCommandsChangeThemAlone()
     {
         MainWindow w;
@@ -296,6 +295,10 @@ private Q_SLOTS:
         const QString dir = qEnvironmentVariable("JO_SHOT_DIR");
         if (dir.isEmpty()) QSKIP("JO_SHOT_DIR is not set");
         QDir().mkpath(dir);
+        // (The theme is the whole application's: put back what the other classes expect.)
+        const QString sheet = qApp->styleSheet();
+        const QPalette palette = qApp->palette();
+        struct Restore { QString sheet; QPalette palette; ~Restore() { qApp->setStyleSheet(sheet); qApp->setPalette(palette); jp::updateNumberBoxInsets(); } } restore{sheet, palette};
         jp::applyUiTheme(1);
         MainWindow w;
         open(w);
