@@ -1168,6 +1168,76 @@ private Q_SLOTS:
         QTRY_VERIFY(!b.win.told.isEmpty());
         QVERIFY2(b.win.told.join(QLatin1Char('\n')).contains(QLatin1String("more looks")), qPrintable(b.win.told.join(QLatin1Char('\n'))));
     }
+
+    // Paste Special > Match Destination Theme: the colors and the fonts that name the theme follow the workbook pasted in, and the rest of the look is as the copy had it. The same choice is in the
+    // Paste Options button and in Set Default Paste. A paste of everything keeps what the theme colors showed.
+    void matchDestinationThemeMakesThemeColorsAndFontsFollowThisWorkbook()
+    {
+        EditWindow a, b;
+        QVERIFY(a.open(sheetOf({"A1=1"})));
+        QVERIFY(b.open(sheetOf({"A1=x"})));
+        setTheme(a, 4, 0xFF0000);
+        const_cast<Styles &>(a.win.w.loaded()->book->styles()).minorFont = QStringLiteral("SourceBody");
+        setTheme(b, 4, 0x00AA00);
+        const_cast<Styles &>(b.win.w.loaded()->book->styles()).minorFont = QStringLiteral("DestinationBody");
+        FormatChange f = busyLook();
+        ColorSpec accent;
+        accent.kind = ColorSpec::Kind::Theme;
+        accent.index = 4;
+        f.fill->fg = accent;
+        f.fontColor = accent;
+        f.fontName = QStringLiteral("SourceBody");
+        f.fontScheme = QStringLiteral("minor");
+        QVERIFY(a.win.w.session()->formatCells(0, rangeOf(QStringLiteral("A1")), f, QStringLiteral("look")).ok);
+        QVERIFY(a.settle());
+        QCOMPARE(*lookAt(a, QStringLiteral("A1")).fontName, QStringLiteral("SourceBody"));
+        copyRange(a, QStringLiteral("A1"));
+        b.win.w.show();
+        paste(b, QStringLiteral("B2"));   // (Keep Source Formatting is what a paste does)
+        FormatChange l = lookAt(b, QStringLiteral("B2"));
+        QCOMPARE(l.fill->fg.kind, ColorSpec::Kind::Rgb);
+        QCOMPARE(l.fill->fg.rgb, 0xFF0000u);
+        QCOMPARE(*l.fontName, QStringLiteral("SourceBody"));
+        paste(b, QStringLiteral("C3"), "paste.matchTheme");
+        l = lookAt(b, QStringLiteral("C3"));
+        QCOMPARE(l.fill->fg.kind, ColorSpec::Kind::Theme);
+        QCOMPARE(l.fill->fg.index, 4);
+        QCOMPARE(l.fontColor->kind, ColorSpec::Kind::Theme);
+        QCOMPARE(*l.fontName, QStringLiteral("DestinationBody"));
+        QCOMPARE(*l.fontSize, 14.0);   // (the rest of the look is the copy's)
+        QVERIFY(*l.bold);
+        QCOMPARE(l.left->color.rgb, 0x0000FFu);
+        QCOMPARE(*l.horizontal, HAlign::Center);
+        QCOMPARE(shown(b, QStringLiteral("C3")), QStringLiteral("1.00"));
+        QCOMPARE(b.win.w.session()->undoStack()->undoText(), QStringLiteral("Pasting"));
+        // the choice is in Set Default Paste
+        bool listed = true;
+        for (const PasteDefaultRow &row : CrunchWindow::pasteDefaultRows()) {
+            bool has = false;
+            for (const PasteDefaultChoice &c : row.choices) has = has || c.value == int(crunch::EditSession::PasteOptions::What::MatchDestinationTheme);
+            listed = listed && has;
+        }
+        QVERIFY(listed);
+        // and in the Paste Options button, which pastes the first paste again that way (one step)
+        copyRange(a, QStringLiteral("A1"));
+        const int stepsBefore = b.win.w.undoStack()->count();
+        paste(b, QStringLiteral("E5"));
+        auto buttonOf = [&] { return b.view()->viewport()->findChild<QToolButton *>(QStringLiteral("pasteOptionsButton")); };
+        QVERIFY(buttonOf());
+        QTRY_VERIFY(!buttonOf()->isHidden());
+        QMenu *menu = buttonOf()->menu();
+        menu->popup(buttonOf()->mapToGlobal(QPoint(0, buttonOf()->height())));
+        QTRY_VERIFY(menu->isVisible());
+        QAction *choice = menu->findChild<QAction *>(QStringLiteral("pasteOption%1").arg(int(crunch::EditSession::PasteOptions::What::MatchDestinationTheme)));
+        QVERIFY(choice);
+        QCOMPARE(choice->text(), QStringLiteral("Match Destination Theme"));
+        choice->trigger();
+        if (QWidget *p = QApplication::activePopupWidget()) p->close();
+        QTRY_VERIFY(!QApplication::activePopupWidget());
+        QVERIFY(b.settle());
+        QCOMPARE(lookAt(b, QStringLiteral("E5")).fill->fg.kind, ColorSpec::Kind::Theme);
+        QCOMPARE(b.win.w.undoStack()->count(), stepsBefore + 1);
+    }
 };
 
 JP_TEST_CLASS(CrunchPasteSpecialTests)

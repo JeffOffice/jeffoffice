@@ -381,8 +381,13 @@ EditSession::Outcome EditSession::pasteChanges(int sheet, const CellRange &targe
     return out;
 }
 
-EditSession::Outcome EditSession::paste(int sheet, const CellRange &target, const ClipData &clip, const PasteOptions &o)
+EditSession::Outcome EditSession::paste(int sheet, const CellRange &target, const ClipData &clip, const PasteOptions &options)
 {
+    PasteOptions o = options;
+    if (o.what == PasteOptions::What::MatchDestinationTheme) {
+        o.what = PasteOptions::What::All;
+        o.destinationTheme = true;
+    }
     Outcome out;
     if (!clip.valid()) {
         out.ok = false;

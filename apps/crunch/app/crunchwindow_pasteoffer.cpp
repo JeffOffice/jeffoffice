@@ -114,9 +114,10 @@ QVector<PasteDefaultRow> CrunchWindow::pasteDefaultRows()
                                               {QCoreApplication::translate("jp::CrunchWindow", "Values and Number Formatting"), int(Options::What::ValuesAndNumberFormats)},
                                               {QCoreApplication::translate("jp::CrunchWindow", "Keep Source Column Widths"), int(Options::What::ColumnWidths)},
                                               {QCoreApplication::translate("jp::CrunchWindow", "Comments and Notes"), int(Options::What::Comments)},
-                                              {QCoreApplication::translate("jp::CrunchWindow", "Validation"), int(Options::What::Validation)}};
+                                              {QCoreApplication::translate("jp::CrunchWindow", "Validation"), int(Options::What::Validation)},
+                                              {QCoreApplication::translate("jp::CrunchWindow", "Match Destination Theme"), int(Options::What::MatchDestinationTheme)}};
     // (what was kept before there were two: a workbook that has never been given a choice for cells from another follows the first)
-    const int first = std::clamp(Settings::get().value(QStringLiteral("crunch/defaultPaste"), 0).toInt(), 0, int(Options::What::Validation));
+    const int first = std::clamp(Settings::get().value(QStringLiteral("crunch/defaultPaste"), 0).toInt(), 0, int(Options::What::MatchDestinationTheme));
     return {PasteDefaultRow{PasteFrom::SameDocument, QCoreApplication::translate("jp::CrunchWindow", "Cells copied in this workbook"), QStringLiteral("crunch/defaultPaste"), choices, int(Options::What::All)},
             PasteDefaultRow{PasteFrom::OtherDocument, QCoreApplication::translate("jp::CrunchWindow", "Cells copied in another workbook"), QStringLiteral("crunch/defaultPasteBetween"), choices, first}};
 }
@@ -135,6 +136,7 @@ QVector<PasteChoice> CrunchWindow::pasteOfferChoices()
     add(tr("Formulas"), Options::What::Formulas);
     add(tr("Formatting"), Options::What::Formats);
     add(tr("No Borders"), Options::What::AllExceptBorders);
+    add(tr("Match Destination Theme"), Options::What::MatchDestinationTheme);
     add(tr("Formulas and Number Formatting"), Options::What::FormulasAndNumberFormats, false, true);
     add(tr("Values and Number Formatting"), Options::What::ValuesAndNumberFormats);
     add(tr("Keep Source Column Widths"), Options::What::ColumnWidths);

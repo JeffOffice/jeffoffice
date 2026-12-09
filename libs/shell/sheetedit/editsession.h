@@ -973,11 +973,12 @@ public:
     // What a paste puts: everything the cells have (All), their formulas or values, their values (a formula's result), or their formats; an operation made with the cells already there (the
     // numbers of the copy added to them, ...); the cells that are empty in the copy left alone; the block turned over (rows become columns).
     struct PasteOptions {
-        enum class What { All, Formulas, Values, Formats, AllExceptBorders, FormulasAndNumberFormats, ValuesAndNumberFormats, ColumnWidths, Comments, Validation } what = What::All;
+        enum class What { All, Formulas, Values, Formats, AllExceptBorders, FormulasAndNumberFormats, ValuesAndNumberFormats, ColumnWidths, Comments, Validation, MatchDestinationTheme } what = What::All;
         enum class Operation { None, Add, Subtract, Multiply, Divide } operation = Operation::None;
         bool skipBlanks = false;
         bool transpose = false;
-        bool destinationTheme = false;   // a paste from another workbook: the colors and fonts that name the theme follow this workbook's theme (otherwise the cells keep what they showed there)
+        // (MatchDestinationTheme is All, with the colors and fonts that name the theme following this workbook's theme: otherwise a paste from another workbook keeps what the cells showed there)
+        bool destinationTheme = false;   // the session's own: set from MatchDestinationTheme
         bool useDefault = false; // the window decides `what` when it has read the clipboard (Set Default Paste: by where the cells were copied); not read by the session
         bool fileForm = false;   // pasteText: the texts are in the form a file has them (a point in a number, a formula in its English form), whatever the person's locale
     };

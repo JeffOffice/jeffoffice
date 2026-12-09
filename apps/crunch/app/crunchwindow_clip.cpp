@@ -89,6 +89,7 @@ void CrunchWindow::createClipboardActions()
     gallery("paste.widths", tr("Keep Source Column Widths"), Options::What::ColumnWidths);
     gallery("paste.notes", tr("Comments and Notes"), Options::What::Comments);
     gallery("paste.validation", tr("Validation"), Options::What::Validation);
+    gallery("paste.matchTheme", tr("Match Destination Theme"), Options::What::MatchDestinationTheme);
     mk("edit.copyPicture", tr("Copy as Picture"), "image", QKeySequence(), [this] { copyAsPicture(false); });
     mk("edit.copyBitmap", tr("Copy as Bitmap"), "image", QKeySequence(), [this] { copyAsPicture(true); });
     mk("edit.copyPicturePrinted", tr("Copy as Printed Picture"), "image", QKeySequence(), [this] { copyAsPicture(false, true); });
@@ -370,7 +371,7 @@ void CrunchWindow::pasteSpecial()
         auto *what = new jp::Section(tr("Paste"));
         auto *whatLayout = new QVBoxLayout(what);
         auto *whatGroup = new QButtonGroup(&dialog);
-        const QStringList whatNames = {tr("All"), tr("Formulas"), tr("Values"), tr("Formats"), tr("All Except Borders"), tr("Formulas and Number Formats"), tr("Values and Number Formats"), tr("Column Widths"), tr("Comments and Notes"), tr("Validation")};
+        const QStringList whatNames = {tr("All"), tr("Formulas"), tr("Values"), tr("Formats"), tr("All Except Borders"), tr("Formulas and Number Formats"), tr("Values and Number Formats"), tr("Column Widths"), tr("Comments and Notes"), tr("Validation"), tr("Match Destination Theme")};
         for (int i = 0; i < whatNames.size(); ++i) {
             auto *b = new QRadioButton(whatNames[i]);
             b->setChecked(i == 0);
@@ -410,12 +411,12 @@ void CrunchWindow::pasteSpecial()
 bool CrunchWindow::setDefaultPaste()
 {
     using What = crunch::EditSession::PasteOptions::What;
-    int what = std::clamp(Settings::get().value(QStringLiteral("crunch/defaultPaste"), 0).toInt(), 0, int(What::Validation));
+    int what = std::clamp(Settings::get().value(QStringLiteral("crunch/defaultPaste"), 0).toInt(), 0, int(What::MatchDestinationTheme));
     const struct {
         What what;
         QString text;
     } kinds[] = {{What::All, tr("All")}, {What::Formulas, tr("Formulas")}, {What::Values, tr("Values")}, {What::Formats, tr("Formatting")}, {What::AllExceptBorders, tr("No Borders")},
-                 {What::FormulasAndNumberFormats, tr("Formulas and Number Formatting")}, {What::ValuesAndNumberFormats, tr("Values and Number Formatting")}, {What::Comments, tr("Comments and Notes")}, {What::Validation, tr("Validation")}};
+                 {What::FormulasAndNumberFormats, tr("Formulas and Number Formatting")}, {What::ValuesAndNumberFormats, tr("Values and Number Formatting")}, {What::Comments, tr("Comments and Notes")}, {What::Validation, tr("Validation")}, {What::MatchDestinationTheme, tr("Match Destination Theme")}};
     if (m_defaultPasteAsker) {
         if (!m_defaultPasteAsker(&what)) return false;
     } else {
@@ -435,7 +436,7 @@ bool CrunchWindow::setDefaultPaste()
         if (dialog.exec() != QDialog::Accepted) return false;
         what = box->currentData().toInt();
     }
-    Settings::get().setValue(QStringLiteral("crunch/defaultPaste"), std::clamp(what, 0, int(What::Validation)));
+    Settings::get().setValue(QStringLiteral("crunch/defaultPaste"), std::clamp(what, 0, int(What::MatchDestinationTheme)));
     return true;
 }
 
@@ -706,7 +707,7 @@ crunch::EditSession::PasteOptions CrunchWindow::defaultPasteOptions(const crunch
     if (!clip) return o;   // (text from another program is only text)
     const QVector<PasteDefaultRow> rows = pasteDefaultRows();
     const PasteDefaultRow *row = PasteDefaultsSection::rowFor(rows, clip->token == m_session->token() ? PasteFrom::SameDocument : PasteFrom::OtherDocument);
-    o.what = Options::What(std::clamp(row ? PasteDefaultsSection::value(*row) : 0, 0, int(Options::What::Validation)));
+    o.what = Options::What(std::clamp(row ? PasteDefaultsSection::value(*row) : 0, 0, int(Options::What::MatchDestinationTheme)));
     return o;
 }
 
