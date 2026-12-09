@@ -197,6 +197,69 @@ ClipData EditSession::copyCells(int sheet, const CellRange &range, bool cut) con
             r.col2 -= range.col1;
             d.merges.push_back(r);
         }
+    // the conditional formats that cover the block, as places in it (a rule with settings of its own that a copy does not hold, or past the limits, is left out and the paste says so)
+    {
+        auto shows = [&](ColorSpec &c) {
+            if (c.kind == ColorSpec::Kind::Theme || c.kind == ColorSpec::Kind::Indexed) c = ColorSpec::fromRgb(styles.resolve(c, 0));
+        };
+        qint64 places = 0;
+        for (const CondRule &rule : s.conditionalFormats) {
+            if (rule.ranges.isEmpty()) continue;
+            ClipCond cc;
+            cc.rule = rule;
+            cc.rule.ranges.clear();
+            bool opaque = false;
+            for (const CellRange &r : rule.ranges) {
+                const quint32 r1 = std::max(r.row1, range.row1), r2 = std::min(r.row2, lastRow), c1 = std::max(r.col1, range.col1), c2 = std::min(r.col2, lastCol);
+                if (!r.valid || r1 > r2 || c1 > c2) continue;
+                quint32 row = r1;
+                while (row <= r2) {
+                    while (row <= r2 && isHidden(row)) ++row;
+                    if (row > r2) break;
+                    const quint32 first = row;
+                    while (row + 1 <= r2 && !isHidden(row + 1)) ++row;
+                    CellRange p;
+                    p.valid = true;
+                    p.row1 = placeOf(first);
+                    p.row2 = placeOf(row);
+                    p.col1 = c1 - range.col1;
+                    p.col2 = c2 - range.col1;
+                    ++row;
+                    if (++places > kMaxClipCondPlaces) {
+                        opaque = true;
+                        break;
+                    }
+                    addJoinedRange(&cc.rule.ranges, p);
+                }
+                if (opaque) break;
+            }
+            if (opaque) {
+                d.condsLeftOut = true;
+                break;
+            }
+            if (cc.rule.ranges.isEmpty()) continue;
+            if (!rule.extId.isEmpty() || rule.values.size() > kMaxClipCondValues || rule.colors.size() > kMaxClipCondValues || rule.formula1.size() > kMaxClipCondFormula || rule.formula2.size() > kMaxClipCondFormula
+                || d.conds.size() >= size_t(kMaxClipConds)) {
+                d.condsLeftOut = true;
+                continue;
+            }
+            cc.anchorRow = rule.ranges.front().row1;
+            cc.anchorCol = rule.ranges.front().col1;
+            cc.look = condLookOf(rule);
+            cc.look.baseEntry = -1;
+            shows(cc.look.fontColor);
+            shows(cc.look.fill.fg);
+            shows(cc.look.fill.bg);
+            for (GradientStop &g : cc.look.fill.stops) shows(g.color);
+            for (BorderSide *b : {&cc.look.border.left, &cc.look.border.right, &cc.look.border.top, &cc.look.border.bottom, &cc.look.border.diagonal}) shows(b->color);
+            for (ColorSpec &k : cc.rule.colors) shows(k);
+            for (ColorSpec *k : {&cc.rule.negativeColor, &cc.rule.borderColor, &cc.rule.negativeBorderColor, &cc.rule.axisColor}) shows(*k);
+            cc.rule.dxf = -1;
+            cc.rule.uid = 0;
+            cc.rule.origPriority = cc.rule.replaces = 0;
+            d.conds.push_back(std::move(cc));
+        }
+    }
     for (quint32 r = 0; r < d.rows; ++r)
         for (quint32 c = 0; c < d.cols; ++c) {
             const NoteInfo *n = m_anchors.noteAt(sheet, d.sourceRow(r), range.col1 + c);
@@ -410,6 +473,7 @@ EditSession::Outcome EditSession::paste(int sheet, const CellRange &target, cons
         return r;
     }
     const bool rulesToo = o.operation == Op::None && (o.what == What::All || o.what == What::AllExceptBorders);
+    const bool condsToo = o.operation == Op::None && (o.what == What::All || o.what == What::AllExceptBorders || o.what == What::Formats) && (!clip.conds.empty() || !condRules(sheet).isEmpty());
     std::unordered_map<quint64, const ClipCell *> at;
     for (const ClipCell &c : clip.cells) at.emplace(placeKey(c.dRow, c.dCol), &c);
     const bool hasShared = !m_book->book->sharedStringsPart().isEmpty();
@@ -547,7 +611,7 @@ EditSession::Outcome EditSession::paste(int sheet, const CellRange &target, cons
     const bool notes = o.what == What::Comments && (!clip.notes.empty() || threadsToo) && !o.transpose;
     if (!widths && !notes) {
         const bool withThreads = threadsToo && (o.what == What::All || o.what == What::AllExceptBorders);
-        if (!withThreads && !(rulesToo && (!clip.rules.empty() || !validationsOf(sheet).isEmpty()))) {
+        if (!withThreads && !condsToo && !(rulesToo && (!clip.rules.empty() || !validationsOf(sheet).isEmpty()))) {
             Outcome r = pasteChanges(sheet, target, blockRows, blockCols, make, merges, o.what == What::All || o.what == What::AllExceptBorders || o.what == What::Formats, tr("Pasting"));
             if (r.ok && !lookTold.isEmpty()) r.problem = r.problem.isEmpty() ? lookTold : r.problem + QLatin1Char(' ') + lookTold;
             return r;
@@ -568,6 +632,12 @@ EditSession::Outcome EditSession::paste(int sheet, const CellRange &target, cons
             QString told;
             const Outcome r = pasteRules(sheet, target, clip, o, o.transpose ? clip.rulesCols() : clip.rulesRows(), o.transpose ? clip.rulesRows() : clip.rulesCols(), &told, lockBefore.get());
             if (!r.ok) told = (told.isEmpty() ? QString() : told + QLatin1Char(' ')) + tr("The cells were pasted, but not their rules for what may be entered. %1").arg(r.problem);
+            if (!told.isEmpty()) done.problem = done.problem.isEmpty() ? told : done.problem + QLatin1Char(' ') + told;
+        }
+        if (done.ok && condsToo) {
+            QString told;
+            const Outcome r = pasteConds(sheet, target, clip, o, blockRows, blockCols, &told);
+            if (!r.ok) told = (told.isEmpty() ? QString() : told + QLatin1Char(' ')) + tr("The cells were pasted, but not their conditional formats. %1").arg(r.problem);
             if (!told.isEmpty()) done.problem = done.problem.isEmpty() ? told : done.problem + QLatin1Char(' ') + told;
         }
         m_undo.endMacro();
@@ -728,6 +798,150 @@ bool sameRuleLists(const QVector<Validation> &a, const QVector<Validation> &b)
 }
 
 }   // namespace
+
+// The part of `r` that lies outside `hole` (up to four blocks).
+static void rangeLess(const CellRange &r, const CellRange &hole, QVector<CellRange> *out)
+{
+    if (!hole.valid || hole.row2 < r.row1 || hole.row1 > r.row2 || hole.col2 < r.col1 || hole.col1 > r.col2) {
+        out->append(r);
+        return;
+    }
+    auto piece = [&](quint32 r1, quint32 r2, quint32 c1, quint32 c2) {
+        CellRange p = r;
+        p.row1 = r1;
+        p.row2 = r2;
+        p.col1 = c1;
+        p.col2 = c2;
+        out->append(p);
+    };
+    if (hole.row1 > r.row1) piece(r.row1, hole.row1 - 1, r.col1, r.col2);
+    if (hole.row2 < r.row2) piece(hole.row2 + 1, r.row2, r.col1, r.col2);
+    const quint32 top = std::max(r.row1, hole.row1), bottom = std::min(r.row2, hole.row2);
+    if (hole.col1 > r.col1) piece(top, bottom, r.col1, hole.col1 - 1);
+    if (hole.col2 < r.col2) piece(top, bottom, hole.col2 + 1, r.col2);
+}
+
+EditSession::Outcome EditSession::pasteConds(int sheet, const CellRange &target, const ClipData &clip, const PasteOptions &o, quint32 blockRows, quint32 blockCols, QString *problem)
+{
+    Outcome out;
+    auto say = [&](const QString &text) { *problem += (problem->isEmpty() ? QString() : QStringLiteral(" ")) + text; };
+    if (blockRows == 0 || blockCols == 0 || !target.valid) return out;
+    const bool same = clip.token == m_token && clip.token != 0;
+    if (o.transpose) {
+        if (!clip.conds.empty()) say(tr("The cells were pasted, but not their conditional formats, which are not turned around with them."));
+        return out;
+    }
+    if (const QString no = condRulesRefusal(sheet); !no.isEmpty()) {
+        if (!clip.conds.empty()) say(tr("The cells were pasted, but not their conditional formats. %1").arg(no));
+        return out;
+    }
+    const PasteShape shape = pasteShapeOf(sheet, target, blockRows, blockCols);
+    if (!shape.problem.isEmpty()) return out;   // (the cells were refused with the same words)
+    const quint64 tiles = quint64(shape.tilesRows) * shape.tilesCols;
+    // what a paste of rules can multiply is counted before any of it is made: the places of the rules times the tiles, and the characters of the formulas
+    quint64 work = 0;
+    qint64 chars = 0;
+    for (const ClipCond &c : clip.conds) {
+        work += quint64(c.rule.ranges.size()) * tiles;
+        chars += c.rule.formula1.size() + c.rule.formula2.size() + c.rule.text.size();
+    }
+    if (work > kMostCondPasteWork || chars > kMostCondFormulaChars) {
+        say(tr("There are too many cells and conditional formats to follow, so their conditional formats were not pasted."));
+        return out;
+    }
+    ensureCondUids(sheet);
+    QVector<CondRule> after;
+    // the rules the cells had keep the cells outside the paste
+    CellRange area;
+    area.valid = true;
+    area.row1 = target.row1;
+    area.col1 = target.col1;
+    area.row2 = shape.row(target, shape.totalRows - 1);
+    area.col2 = target.col1 + quint32(shape.totalCols) - 1;
+    qint64 pieces = 0;
+    for (CondRule r : condRules(sheet)) {
+        QVector<CellRange> kept;
+        for (const CellRange &x : std::as_const(r.ranges)) rangeLess(x, area, &kept);
+        if (kept.isEmpty()) continue;
+        r.ranges = kept;
+        pieces += kept.size();
+        after.push_back(std::move(r));
+    }
+    QVector<CondRule> added;
+    bool unfollowed = false, tooMany = false;
+    {
+        std::unique_ptr<WorkbookLoader::Hold> hold = m_loader->hold();
+        if (!hold) {
+            if (!clip.conds.empty()) say(tr("The cells were pasted, but not their conditional formats, because the workbook was busy."));
+            return out;
+        }
+        for (const ClipCond &c : clip.conds) {
+            CondRule r = c.rule;
+            r.ranges.clear();
+            for (quint32 tc = 0; tc < shape.tilesCols; ++tc)
+                for (quint32 tr_ = 0; tr_ < shape.tilesRows; ++tr_)
+                    for (const CellRange &p : c.rule.ranges)
+                        for (quint64 place = quint64(tr_) * blockRows + p.row1; place <= quint64(tr_) * blockRows + p.row2 && place < shape.totalRows;) {
+                            quint64 last = place;
+                            while (last < quint64(tr_) * blockRows + p.row2 && last + 1 < shape.totalRows && shape.row(target, last + 1) == shape.row(target, last) + 1) ++last;
+                            CellRange d;
+                            d.valid = true;
+                            d.row1 = shape.row(target, place);
+                            d.row2 = shape.row(target, last);
+                            d.col1 = target.col1 + tc * blockCols + p.col1;
+                            d.col2 = target.col1 + tc * blockCols + p.col2;
+                            addJoinedRange(&r.ranges, d);
+                            place = last + 1;
+                        }
+            if (r.ranges.isEmpty()) continue;
+            if (r.ranges.size() > jp::office::sheet::kMaxCondRanges || after.size() + added.size() >= jp::office::sheet::kMaxCondRules) {
+                tooMany = true;
+                continue;
+            }
+            // the formulas are written for the first cell of the first range: they move with it
+            const qint64 dRow = qint64(r.ranges.front().row1) - qint64(c.anchorRow), dCol = qint64(r.ranges.front().col1) - qint64(c.anchorCol);
+            bool canFollow = true;
+            for (QString *f : {&r.formula1, &r.formula2}) {
+                if (f->isEmpty()) continue;
+                if (!same && f->contains(QLatin1Char('!'))) canFollow = false;
+                else if (dRow != 0 || dCol != 0) {
+                    const QString moved = offsetFormula(*f, int(dRow), int(dCol));
+                    if (moved.contains(QLatin1String("#REF!")) && !f->contains(QLatin1String("#REF!"))) canFollow = false;
+                    else *f = moved;
+                }
+            }
+            if (!canFollow) {
+                unfollowed = true;
+                continue;
+            }
+            r.dxf = c.look.isEmpty() ? -1 : m_book->book->dxfFor(c.look);
+            r.uid = ++m_condUid;
+            pieces += r.ranges.size();
+            added.push_back(std::move(r));
+        }
+    }
+    if (pieces > jp::office::sheet::kMaxCondRanges * 200) {
+        say(tr("There are too many cells and conditional formats to follow, so their conditional formats were not pasted."));
+        return out;
+    }
+    // (the pasted rules go first, in the order they had, and the rest follow)
+    QVector<CondRule> rules = added;
+    rules += after;
+    for (int i = 0; i < rules.size(); ++i) rules[i].priority = i + 1;
+    if (unfollowed) say(tr("Some conditional formats were not pasted, because they read cells that could not be followed to the new place (on another sheet or in another workbook, or past the edge of the sheet)."));
+    if (tooMany) say(tr("Some conditional formats were not pasted, because there would be more than a sheet holds."));
+    if (clip.condsLeftOut) say(tr("The copy held more conditional formats than JeffCrunch keeps, or some with settings of their own, so some were left out."));
+    const QVector<CondRule> now = condRules(sheet);
+    bool same_ = now.size() == rules.size();
+    for (int i = 0; same_ && i < now.size(); ++i) same_ = now[i].ranges == rules[i].ranges && now[i].uid == rules[i].uid && now[i].priority == rules[i].priority;
+    if (same_) return out;
+    const Outcome set = putCondRules(sheet, rules, tr("Pasting"));
+    if (!set.ok) {
+        out.ok = false;
+        out.problem = set.problem;
+    }
+    return out;
+}
 
 EditSession::Outcome EditSession::pasteRules(int sheet, const CellRange &target, const ClipData &clip, const PasteOptions &o, quint32 blockRows, quint32 blockCols, QString *problem, const Outcome *lockBefore, bool lockOnly)
 {

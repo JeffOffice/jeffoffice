@@ -350,6 +350,20 @@ EditSession::Outcome EditSession::addCondRule(int sheet, CondRule rule, const Di
     return out;
 }
 
+// The sheet's rules given as `after` (what a paste of cells with rules made of them): one step, `after` holding the sheet's rules as they are to be (their priorities, uids, and looks put in).
+EditSession::Outcome EditSession::putCondRules(int sheet, const QVector<CondRule> &after, const QString &text)
+{
+    Outcome out;
+    QString why;
+    if (!canEdit(&why) || !canEditSheet(sheet, &why)) {
+        out.ok = false;
+        out.problem = why;
+        return out;
+    }
+    m_undo.push(new CondChange(this, sheet, condRules(sheet), after, text, m_undoBytes));
+    return out;
+}
+
 DifferentialFormat EditSession::condLookOf(const CondRule &rule) const
 {
     if (rule.dxf < 0 || !m_book) return DifferentialFormat();

@@ -1231,6 +1231,8 @@ public:
         jp::office::sheet::DifferentialFormat look;
     };
     Outcome setManagedCondRules(int sheet, const QVector<CondManaged> &list);
+    // The sheet's rules as `after`, one step (a paste of cells with rules).
+    Outcome putCondRules(int sheet, const QVector<jp::office::sheet::CondRule> &after, const QString &text);
     // The look (differential format) a rule has, or an empty one.
     jp::office::sheet::DifferentialFormat condLookOf(const jp::office::sheet::CondRule &rule) const;
     // (what a step of the rules does, and what the save puts in the file)
@@ -1623,6 +1625,8 @@ private:
     PasteShape pasteShapeOf(int sheet, const jp::office::sheet::CellRange &target, quint32 blockRows, quint32 blockCols) const;
     // The copy's rules for what may be entered put on the cells a paste wrote (those it had on them are taken off first, as the cells' other contents are written over), as a step of its own to
     // be one step of Undo with the paste. `problem` says what could not be done (nothing is changed then, for the rules).
+    // The conditional formats of the copy put on the cells pasted over (those the cells had there are taken off them), as one step; `problem` gets what could not be followed.
+    Outcome pasteConds(int sheet, const jp::office::sheet::CellRange &target, const ClipData &clip, const PasteOptions &o, quint32 blockRows, quint32 blockCols, QString *problem);
     Outcome pasteRules(int sheet, const jp::office::sheet::CellRange &target, const ClipData &clip, const PasteOptions &o, quint32 blockRows, quint32 blockCols, QString *problem, const Outcome *lockBefore = nullptr, bool lockOnly = false);
     Outcome pasteChanges(int sheet, const jp::office::sheet::CellRange &target, quint32 blockRows, quint32 blockCols, const PasteMaker &make, const std::vector<jp::office::sheet::CellRange> &merges,
                          bool withMerges, const QString &text);

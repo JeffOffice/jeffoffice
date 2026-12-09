@@ -91,6 +91,39 @@ FormatChange busyLook()
     return f;
 }
 
+
+CondRule greaterThan(const QString &where, const QString &limit, quint32 fill)
+{
+    CondRule r;
+    r.type = CondRule::Type::CellIs;
+    r.op = CondRule::Operator::GreaterThan;
+    r.formula1 = limit;
+    r.ranges.push_back(rangeOf(where));
+    return r;
+}
+
+DifferentialFormat filled(quint32 rgb)
+{
+    DifferentialFormat f;
+    f.hasFill = true;
+    f.fill.pattern = PatternKind::Solid;
+    f.fill.fg = ColorSpec::fromRgb(rgb);
+    f.bold = true;
+    return f;
+}
+
+// The rule of the sheet that covers the cell, and the look it gives.
+const CondRule *condAt(EditWindow &e, const QString &ref, QVector<CondRule> *keep)
+{
+    quint32 r = 0, c = 0;
+    parseCellRef(ref, &r, &c);
+    *keep = e.win.w.session()->condRules(0);
+    for (const CondRule &rule : std::as_const(*keep))
+        for (const CellRange &x : rule.ranges)
+            if (x.row1 <= r && x.row2 >= r && x.col1 <= c && x.col2 >= c) return &rule;
+    return nullptr;
+}
+
 void setTheme(EditWindow &e, int place, quint32 rgb) { const_cast<Styles &>(e.win.w.loaded()->book->styles()).theme[place] = rgb; }
 
 }   // namespace
@@ -1237,6 +1270,186 @@ private Q_SLOTS:
         QVERIFY(b.settle());
         QCOMPARE(lookAt(b, QStringLiteral("E5")).fill->fg.kind, ColorSpec::Kind::Theme);
         QCOMPARE(b.win.w.undoStack()->count(), stepsBefore + 1);
+    }
+
+    // Merged cells and conditional formats inside the copied block go to another workbook: the merge is made again, and the rule is put on the cells pasted at, with its formula moved and the look
+    // it gave in the workbook it came from. The rule covers only the cells that were copied, and the rules the cells had there are taken off them. One step of Undo.
+    void mergedCellsAndConditionalFormatsGoToAnotherWorkbook()
+    {
+        EditWindow a, b;
+        QVERIFY(a.open(sheetOf({"A1=title", "A2=3", "A3=9", "B2=1", "B3=1", "A4=9"})));
+        QVERIFY(b.open(sheetOf({"D5=old", "D6=old"})));
+        QVERIFY(a.win.w.session()->mergeCells(0, rangeOf(QStringLiteral("A1:B1")), crunch::EditSession::MergeKind::Merge).ok);
+        QVERIFY(a.win.w.session()->addCondRule(0, greaterThan(QStringLiteral("A2:A4"), QStringLiteral("5"), 0), filled(0x00FF00)).ok);   // (one cell is not copied)
+        CondRule expr;
+        expr.type = CondRule::Type::Expression;
+        expr.formula1 = QStringLiteral("B2>0");
+        expr.ranges.push_back(rangeOf(QStringLiteral("A2:A3")));
+        QVERIFY(a.win.w.session()->addCondRule(0, expr, filled(0x0000FF)).ok);
+        QVERIFY(a.settle());
+        // a rule of the other workbook that lies over the cells pasted on and past them
+        QVERIFY(b.win.w.session()->addCondRule(0, greaterThan(QStringLiteral("D5:D9"), QStringLiteral("1"), 0), filled(0x123456)).ok);
+        QVERIFY(b.settle());
+        copyRange(a, QStringLiteral("A1:B3"));
+        b.win.w.show();
+        const int before = b.win.w.session()->undoStack()->index();
+        paste(b, QStringLiteral("D5"));
+        QCOMPARE(b.win.w.session()->undoStack()->index(), before + 1);
+        // the merge
+        const auto merges = b.win.w.session()->calculation()->mergesOf(0);
+        QCOMPARE(merges.size(), 1);
+        QCOMPARE(merges[0].row1, 4u);
+        QCOMPARE(merges[0].col2, 4u);
+        // the rules
+        QVector<CondRule> keep;
+        QVector<CondRule> all = b.win.w.session()->condRules(0);
+        const CondRule *great = nullptr;
+        for (const CondRule &r : std::as_const(all))
+            if (r.formula1 == QLatin1String("5")) great = &r;
+        QVERIFY(great);
+        QCOMPARE(great->type, CondRule::Type::CellIs);
+        QCOMPARE(great->formula1, QStringLiteral("5"));
+        QCOMPARE(b.win.w.session()->condLookOf(*great).fill.fg.rgb, 0x00FF00u);
+        QCOMPARE(great->ranges.size(), 1);
+        QCOMPARE(great->ranges.front().row1, 5u);   // (D6:D7: the rows of A2:A3, not A4)
+        QCOMPARE(great->ranges.front().row2, 6u);
+        bool found = false;
+        for (const CondRule &r : std::as_const(all))
+            if (r.type == CondRule::Type::Expression) {
+                found = true;
+                QCOMPARE(r.formula1, QStringLiteral("E6>0"));   // (the cell beside the first cell of the rule, as it was)
+                QCOMPARE(b.win.w.session()->condLookOf(r).fill.fg.rgb, 0x0000FFu);
+            }
+        QVERIFY(found);
+        // the rule the cells had: gone from the cells pasted on, kept below them
+        bool oldKept = false, oldOnPasted = false;
+        for (const CondRule &r : std::as_const(all))
+            if (r.formula1 == QLatin1String("1"))
+                for (const CellRange &x : r.ranges) {
+                    oldKept = oldKept || (x.row1 == 7 && x.row2 == 8);   // (D8:D9)
+                    oldOnPasted = oldOnPasted || (x.row1 <= 6 && x.row2 >= 4 && x.col1 <= 4 && x.col2 >= 3);
+                }
+        QVERIFY(oldKept);
+        QVERIFY(!oldOnPasted);
+        // Undo takes all of it back in one step
+        pressUndo(b.view());
+        QVERIFY(b.settle());
+        QCOMPARE(b.win.w.session()->condRules(0).size(), 1);
+        QCOMPARE(b.win.w.session()->condRules(0).front().ranges.front().row1, 4u);
+        QCOMPARE(b.win.w.session()->calculation()->mergesOf(0).size(), 0);
+        pressRedo(b.view());
+        QVERIFY(b.settle());
+        QCOMPARE(b.win.w.session()->condRules(0).size(), 3);
+    }
+
+    // A rule that reads another sheet cannot follow its cells to another workbook: it is not pasted, and the person is told. Cells pasted by Values bring no rules.
+    void aConditionalFormatThatReadsASheetIsToldAbout()
+    {
+        EditWindow a, b;
+        QVERIFY(a.open(sheetOf({"A1=3", "A2=9"})));
+        QVERIFY(b.open(sheetOf({"A1=x"})));
+        CondRule reads;
+        reads.type = CondRule::Type::Expression;
+        reads.formula1 = QStringLiteral("Sheet2!A1>0");
+        reads.ranges.push_back(rangeOf(QStringLiteral("A1")));
+        QVERIFY(a.win.w.session()->addCondRule(0, reads, filled(0xFF0000)).ok);
+        QVERIFY(a.win.w.session()->addCondRule(0, greaterThan(QStringLiteral("A2"), QStringLiteral("5"), 0), filled(0x00FF00)).ok);
+        QVERIFY(a.settle());
+        copyRange(a, QStringLiteral("A1:A2"));
+        b.win.w.show();
+        paste(b, QStringLiteral("C1"), "paste.values");
+        QCOMPARE(b.win.w.session()->condRules(0).size(), 0);
+        paste(b, QStringLiteral("C1"));
+        QVector<CondRule> keep;
+        QVERIFY(!condAt(b, QStringLiteral("C1"), &keep));
+        QVERIFY(condAt(b, QStringLiteral("C2"), &keep));
+        QTRY_VERIFY(!b.win.told.isEmpty());
+        QVERIFY2(b.win.told.join(QLatin1Char('\n')).contains(QLatin1String("conditional formats were not pasted")), qPrintable(b.win.told.join(QLatin1Char('\n'))));
+    }
+
+    // The same cells pasted in the workbook they were copied in bring their rules too, and a paste of Formats brings them (the look of the cells and of the rule go together).
+    void aPasteInTheSameWorkbookBringsTheConditionalFormatsToo()
+    {
+        EditWindow e;
+        QVERIFY(e.open(sheetOf({"A1=3", "A2=9"})));
+        QVERIFY(e.win.w.session()->addCondRule(0, greaterThan(QStringLiteral("A1:A2"), QStringLiteral("5"), 0), filled(0x00FF00)).ok);
+        QVERIFY(e.settle());
+        copyRange(e, QStringLiteral("A1:A2"));
+        paste(e, QStringLiteral("C1"), "paste.formats");
+        QVector<CondRule> keep;
+        QVERIFY(condAt(e, QStringLiteral("C2"), &keep));
+        paste(e, QStringLiteral("E1"));
+        QVERIFY(condAt(e, QStringLiteral("E2"), &keep));
+        QCOMPARE(keep.size(), 3);
+        QVERIFY(condAt(e, QStringLiteral("A2"), &keep));   // (the copied cells keep theirs)
+    }
+
+    // What the bytes say about rules is not believed: cut short anywhere, a count past the limit, a place outside the block, or a kind that is not one: refused. A copy holds at most kMaxClipConds.
+    void aClipboardWithBadConditionalFormatsIsRefusedAndTheLimitHolds()
+    {
+        EditWindow a;
+        const int count = crunch::kMaxClipConds + 20;
+        QStringList cells;
+        for (int i = 1; i <= count; ++i) cells << QStringLiteral("A%1=1").arg(i);
+        QVERIFY(a.open(sheetOf(cells)));
+        const DifferentialFormat look = filled(0x00FF00);
+        for (int i = 0; i < count; ++i) QVERIFY(a.win.w.session()->addCondRule(0, greaterThan(QStringLiteral("A%1").arg(i + 1), QString::number(i), 0), look).ok);
+        QVERIFY(a.settle());
+        const crunch::ClipData big = a.win.w.session()->copyCells(0, rangeOf(QStringLiteral("A1:A%1").arg(count)), false);
+        QCOMPARE(int(big.conds.size()), crunch::kMaxClipConds);
+        QVERIFY(big.condsLeftOut);
+        copyRange(a, QStringLiteral("A1:A%1").arg(count));
+        EditWindow b;
+        QVERIFY(b.open(sheetOf({"A1=x"})));
+        b.win.w.show();
+        paste(b, QStringLiteral("C1"));
+        QCOMPARE(b.win.w.session()->condRules(0).size(), crunch::kMaxClipConds);
+        QTRY_VERIFY(!b.win.told.isEmpty());
+        QVERIFY2(b.win.told.join(QLatin1Char('\n')).contains(QLatin1String("more conditional formats")), qPrintable(b.win.told.join(QLatin1Char('\n'))));
+        // bytes
+        EditWindow c;
+        QVERIFY(c.open(sheetOf({"A1=5"})));
+        QVERIFY(c.win.w.session()->addCondRule(0, greaterThan(QStringLiteral("A1"), QStringLiteral("1"), 0), filled(0x00FF00)).ok);
+        const crunch::ClipData one = c.win.w.session()->copyCells(0, rangeOf(QStringLiteral("A1")), false);
+        QCOMPARE(int(one.conds.size()), 1);
+        const QByteArray bytes = one.toBytes();
+        const int at = bytes.indexOf("COND");
+        QVERIFY(at > 0);
+        crunch::ClipData out;
+        QVERIFY(crunch::ClipData::fromBytes(bytes, &out));
+        QCOMPARE(int(out.conds.size()), 1);
+        QCOMPARE(out.conds.front().rule.formula1, QStringLiteral("1"));
+        QCOMPARE(out.conds.front().look.fill.fg.rgb, 0x00FF00u);
+        crunch::ClipData bare = one;
+        bare.conds.clear();
+        QCOMPARE(bytes.left(at), bare.toBytes());   // (the bytes before the rules are what they were)
+        for (int n = at + 1; n < bytes.size(); ++n) {
+            crunch::ClipData cut;
+            if (crunch::ClipData::fromBytes(bytes.left(n), &cut)) QVERIFY2(false, qPrintable(QStringLiteral("cut at %1 of %2 was taken").arg(n).arg(bytes.size())));
+        }
+        crunch::ClipData bad = one;
+        bad.conds.front().rule.ranges.front().row2 = 5000000;
+        QVERIFY(!crunch::ClipData::fromBytes(bad.toBytes(), &out));
+        bad = one;
+        bad.conds.front().rule.type = CondRule::Type(200);
+        QVERIFY(!crunch::ClipData::fromBytes(bad.toBytes(), &out));
+        bad = one;
+        bad.conds.front().rule.rank = -4;
+        QVERIFY(!crunch::ClipData::fromBytes(bad.toBytes(), &out));
+        bad = one;
+        for (int i = 0; i < crunch::kMaxClipCondValues + 1; ++i) bad.conds.front().rule.colors.push_back(ColorSpec::fromRgb(1));
+        QVERIFY(!crunch::ClipData::fromBytes(bad.toBytes(), &out));
+        bad = one;
+        for (int i = 0; i < crunch::kMaxClipConds; ++i) bad.conds.push_back(one.conds.front());
+        QVERIFY(!crunch::ClipData::fromBytes(bad.toBytes(), &out));   // (one more than a copy holds)
+        // looks and rules together
+        crunch::ClipData both = one;
+        both.looks.push_back(busyLook());
+        both.resolvedLooks.push_back(busyLook());
+        both.cells.front().look = 0;
+        QVERIFY(crunch::ClipData::fromBytes(both.toBytes(), &out));
+        QCOMPARE(int(out.looks.size()), 1);
+        QCOMPARE(int(out.conds.size()), 1);
     }
 };
 

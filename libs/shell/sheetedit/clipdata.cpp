@@ -291,6 +291,159 @@ bool getLook(QDataStream &s, FormatChange *l)
     return flag(&l->locked) && flag(&l->formulaHidden) && text(&l->language) && flag(&l->noProof);
 }
 
+constexpr quint32 kCondsTag = 0x434F4E44;   // "COND": the conditional formats of a copy, after its looks
+
+using jp::office::sheet::CondRule;
+using jp::office::sheet::CondValue;
+using jp::office::sheet::DifferentialFormat;
+
+void putCond(QDataStream &s, const ClipCond &c)
+{
+    const CondRule &r = c.rule;
+    s << quint8(r.type) << quint8(r.op) << r.stopIfTrue << r.formula1 << r.formula2 << r.text << r.timePeriod << qint32(r.rank) << r.percent << r.bottom << r.above << r.equalAverage << qint32(r.stdDev);
+    s << quint32(r.values.size());
+    for (const CondValue &v : r.values) s << quint8(v.type) << v.value << v.gte;
+    s << quint32(r.colors.size());
+    for (const ColorSpec &k : r.colors) putColor(s, k);
+    s << r.iconSet << r.reverse << r.showValue << qint32(r.minLength) << qint32(r.maxLength) << r.gradient << r.border << r.negativeSameColor << quint8(r.axis) << r.rightToLeft;
+    for (const ColorSpec *k : {&r.negativeColor, &r.borderColor, &r.negativeBorderColor, &r.axisColor}) putColor(s, *k);
+    s << c.anchorRow << c.anchorCol << quint32(r.ranges.size());
+    for (const CellRange &p : r.ranges) s << p.row1 << p.col1 << p.row2 << p.col2;
+    const DifferentialFormat &d = c.look;
+    auto flag = [](QDataStream &o, bool v) { o << v; };
+    putOptional(s, d.bold, flag);
+    putOptional(s, d.italic, flag);
+    putOptional(s, d.strike, flag);
+    putOptional(s, d.underline, [](QDataStream &o, jp::office::sheet::Underline v) { o << quint8(v); });
+    putColor(s, d.fontColor);
+    s << d.hasFill << d.hasBorder;
+    if (d.hasFill) putFill(s, d.fill);
+    if (d.hasBorder) {
+        for (const BorderSide *b : {&d.border.left, &d.border.right, &d.border.top, &d.border.bottom, &d.border.diagonal}) putSide(s, *b);
+        s << d.border.diagonalUp << d.border.diagonalDown;
+    }
+    putOptional(s, d.numberFormat, [](QDataStream &o, const QString &v) { o << v; });
+}
+
+// What a rule written by putCond has at least (its fixed fields, with empty texts and lists).
+constexpr qint64 kLeastCondBytes = 120;
+
+bool getCond(QDataStream &s, ClipCond *out)
+{
+    CondRule &r = out->rule;
+    quint8 type = 0, op = 0, axis = 0;
+    qint32 rank = 0, stdDev = 0, minLength = 0, maxLength = 0;
+    quint32 values = 0, colors = 0, places = 0;
+    s >> type >> op >> r.stopIfTrue >> r.formula1 >> r.formula2 >> r.text >> r.timePeriod >> rank >> r.percent >> r.bottom >> r.above >> r.equalAverage >> stdDev >> values;
+    if (s.status() != QDataStream::Ok || type > quint8(CondRule::Type::AboveAverage) || op > quint8(CondRule::Operator::NotBetween) || r.formula1.size() > kMaxClipCondFormula
+        || r.formula2.size() > kMaxClipCondFormula || r.text.size() > kMaxClipCondFormula || r.timePeriod.size() > kMaxClipLookText || values > quint32(kMaxClipCondValues) || rank < 0 || rank > 1000000
+        || stdDev < 0 || stdDev > 1000)
+        return false;
+    r.type = CondRule::Type(type);
+    r.op = CondRule::Operator(op);
+    r.rank = rank;
+    r.stdDev = stdDev;
+    for (quint32 i = 0; i < values; ++i) {
+        CondValue v;
+        quint8 vt = 0;
+        s >> vt >> v.value >> v.gte;
+        if (s.status() != QDataStream::Ok || vt > quint8(CondValue::Type::AutoMax) || v.value.size() > kMaxClipCondFormula) return false;
+        v.type = CondValue::Type(vt);
+        r.values.push_back(v);
+    }
+    s >> colors;
+    if (s.status() != QDataStream::Ok || colors > quint32(kMaxClipCondValues)) return false;
+    for (quint32 i = 0; i < colors; ++i) {
+        ColorSpec k;
+        if (!getColor(s, &k)) return false;
+        r.colors.push_back(k);
+    }
+    s >> r.iconSet >> r.reverse >> r.showValue >> minLength >> maxLength >> r.gradient >> r.border >> r.negativeSameColor >> axis >> r.rightToLeft;
+    if (s.status() != QDataStream::Ok || r.iconSet.size() > kMaxClipLookText || minLength < 0 || minLength > 100 || maxLength < 0 || maxLength > 100 || axis > quint8(CondRule::Axis::None)) return false;
+    r.minLength = minLength;
+    r.maxLength = maxLength;
+    r.axis = CondRule::Axis(axis);
+    for (ColorSpec *k : {&r.negativeColor, &r.borderColor, &r.negativeBorderColor, &r.axisColor})
+        if (!getColor(s, k)) return false;
+    s >> out->anchorRow >> out->anchorCol >> places;
+    if (s.status() != QDataStream::Ok || out->anchorRow >= jp::calc::kGridRows || out->anchorCol >= jp::calc::kGridCols || places == 0 || places > quint32(kMaxClipCondPlaces)
+        || qint64(places) * 16 > s.device()->size() - s.device()->pos())
+        return false;
+    for (quint32 i = 0; i < places; ++i) {
+        CellRange p;
+        s >> p.row1 >> p.col1 >> p.row2 >> p.col2;
+        p.valid = true;
+        if (s.status() != QDataStream::Ok || p.row1 > p.row2 || p.col1 > p.col2 || p.row2 >= jp::calc::kGridRows || p.col2 >= jp::calc::kGridCols) return false;
+        r.ranges.push_back(p);
+    }
+    DifferentialFormat &d = out->look;
+    bool has = false;
+    auto flag = [&](std::optional<bool> *o) {
+        if (!getOptional(s, &has)) return false;
+        if (has) {
+            bool v = false;
+            s >> v;
+            if (s.status() != QDataStream::Ok) return false;
+            *o = v;
+        }
+        return true;
+    };
+    if (!flag(&d.bold) || !flag(&d.italic) || !flag(&d.strike) || !getOptional(s, &has)) return false;
+    if (has) {
+        quint8 u = 0;
+        s >> u;
+        if (s.status() != QDataStream::Ok || u > quint8(jp::office::sheet::Underline::DoubleAccounting)) return false;
+        d.underline = jp::office::sheet::Underline(u);
+    }
+    if (!getColor(s, &d.fontColor)) return false;
+    s >> d.hasFill >> d.hasBorder;
+    if (s.status() != QDataStream::Ok) return false;
+    if (d.hasFill && !getFill(s, &d.fill)) return false;
+    if (d.hasBorder) {
+        for (BorderSide *b : {&d.border.left, &d.border.right, &d.border.top, &d.border.bottom, &d.border.diagonal})
+            if (!getSide(s, b)) return false;
+        s >> d.border.diagonalUp >> d.border.diagonalDown;
+        if (s.status() != QDataStream::Ok) return false;
+    }
+    if (!getOptional(s, &has)) return false;
+    if (has) {
+        QString v;
+        if (!getText(s, &v)) return false;
+        d.numberFormat = v;
+    }
+    return true;
+}
+
+bool readLooks(QDataStream &s, const QByteArray &bytes, ClipData *out)
+{
+    ClipData &d = *out;
+    quint32 looks = 0;
+    s >> d.looksLeftOut >> d.themeKey >> looks;
+    if (s.status() != QDataStream::Ok || d.themeKey.size() > 4 * kMaxClipLookText || looks > quint32(kMaxClipLooks) || qint64(looks) * (kLeastLookBytes + 1) > bytes.size() - s.device()->pos()) return false;
+    for (quint32 i = 0; i < looks; ++i) {
+        FormatChange look, resolved;
+        bool hasResolved = false;
+        if (!getLook(s, &look)) return false;
+        s >> hasResolved;
+        if (s.status() != QDataStream::Ok) return false;
+        if (hasResolved) {
+            if (!getLook(s, &resolved)) return false;
+        } else {
+            resolved = look;
+        }
+        d.looks.push_back(std::move(look));
+        d.resolvedLooks.push_back(std::move(resolved));
+    }
+    if (qint64(d.cells.size()) * 4 > bytes.size() - s.device()->pos()) return false;
+    for (ClipCell &c : d.cells) {
+        qint32 at = -1;
+        s >> at;
+        if (s.status() != QDataStream::Ok || at < -1 || at >= qint32(looks)) return false;
+        c.look = at;
+    }
+    return true;
+}
+
 bool sameLook(const FormatChange &a, const FormatChange &b)
 {
     QByteArray x, y;
@@ -352,6 +505,10 @@ QByteArray ClipData::toBytes() const
             if (resolved) putLook(s, resolvedLooks[i]);
         }
         for (const ClipCell &c : cells) s << qint32(c.look);
+    }
+    if (!conds.empty() || condsLeftOut) {
+        s << kCondsTag << condsLeftOut << quint32(conds.size());
+        for (const ClipCond &c : conds) putCond(s, c);
     }
     return bytes;
 }
@@ -482,7 +639,7 @@ bool ClipData::fromBytes(const QByteArray &bytes, ClipData *out)
             s >> next;
             if (s.status() != QDataStream::Ok) return false;
         }
-        if (more && next != kLooksTag) {
+        if (more && next != kLooksTag && next != kCondsTag) {
             d.ruleRows = next;
             s >> d.ruleCols;
             if (s.status() != QDataStream::Ok || d.ruleRows < d.rows || d.ruleCols < d.cols || d.ruleRows > jp::calc::kGridRows || d.ruleCols > jp::calc::kGridCols
@@ -491,37 +648,36 @@ bool ClipData::fromBytes(const QByteArray &bytes, ClipData *out)
             more = !s.atEnd();
             if (more) {
                 s >> next;
-                if (s.status() != QDataStream::Ok || next != kLooksTag) return false;
+                if (s.status() != QDataStream::Ok || (next != kLooksTag && next != kCondsTag)) return false;
             }
         }
         for (const ClipRule &r : d.rules)
             for (const CellRange &p : r.rule.ranges)
                 if (p.row2 >= d.rulesRows() || p.col2 >= d.rulesCols()) return false;
-        if (more && next == kLooksTag) {
-            quint32 looks = 0;
-            s >> d.looksLeftOut >> d.themeKey >> looks;
-            if (s.status() != QDataStream::Ok || d.themeKey.size() > 4 * kMaxClipLookText || looks > quint32(kMaxClipLooks) || qint64(looks) * (kLeastLookBytes + 1) > bytes.size() - s.device()->pos())
-                return false;
-            for (quint32 i = 0; i < looks; ++i) {
-                FormatChange look, resolved;
-                bool hasResolved = false;
-                if (!getLook(s, &look)) return false;
-                s >> hasResolved;
-                if (s.status() != QDataStream::Ok) return false;
-                if (hasResolved) {
-                    if (!getLook(s, &resolved)) return false;
-                } else {
-                    resolved = look;
+        // (what follows is sections, each by its tag: the looks of the cells, then the conditional formats)
+        bool seenLooks = false, seenConds = false;
+        while (more) {
+            if (next == kLooksTag && !seenLooks && !seenConds) {
+                seenLooks = true;
+                if (!readLooks(s, bytes, &d)) return false;
+            } else if (next == kCondsTag && !seenConds) {
+                seenConds = true;
+                quint32 conds = 0;
+                s >> d.condsLeftOut >> conds;
+                if (s.status() != QDataStream::Ok || conds > quint32(kMaxClipConds) || qint64(conds) * kLeastCondBytes > bytes.size() - s.device()->pos()) return false;
+                qint64 places = 0;
+                for (quint32 i = 0; i < conds; ++i) {
+                    ClipCond c;
+                    if (!getCond(s, &c) || (places += c.rule.ranges.size()) > kMaxClipCondPlaces) return false;
+                    d.conds.push_back(std::move(c));
                 }
-                d.looks.push_back(std::move(look));
-                d.resolvedLooks.push_back(std::move(resolved));
+            } else {
+                return false;
             }
-            if (qint64(d.cells.size()) * 4 > bytes.size() - s.device()->pos()) return false;
-            for (ClipCell &c : d.cells) {
-                qint32 at = -1;
-                s >> at;
-                if (s.status() != QDataStream::Ok || at < -1 || at >= qint32(looks)) return false;
-                c.look = at;
+            more = !s.atEnd();
+            if (more) {
+                s >> next;
+                if (s.status() != QDataStream::Ok) return false;
             }
         }
     }

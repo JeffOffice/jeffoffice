@@ -49,6 +49,21 @@ struct ClipRule {
     quint32 anchorRow = 0, anchorCol = 0;
 };
 
+// A rule of conditional formatting that covers cells of the copy: the rule with its ranges as places in the block (from its first cell), the look it gives (the workbook's own list of looks is
+// not carried, so the look is), and the cell its formulas were written for (the first cell of its first range on the sheet it was copied from). Colors are the colors they showed.
+constexpr int kMaxClipConds = 200;            // the most rules a copy holds (a block of real sheets is covered by a few; the rest is left out and the paste says so)
+constexpr int kMaxClipCondPlaces = 5000;      // and the most places (ranges of the block) they cover in all
+constexpr int kMaxClipCondValues = 16;        // the most values or colors of one rule (a color scale has three, an icon set five)
+constexpr qsizetype kMaxClipCondFormula = 8192;
+// What one paste of rules does at most: the places of the rules times the tiles of the paste, and the characters of the formulas that are read to follow them.
+constexpr quint64 kMostCondPasteWork = 1000000;
+constexpr qint64 kMostCondFormulaChars = 200000;
+struct ClipCond {
+    jp::office::sheet::CondRule rule;                    // `ranges`: the places in the block; `dxf` is not used
+    jp::office::sheet::DifferentialFormat look;
+    quint32 anchorRow = 0, anchorCol = 0;
+};
+
 struct ClipNote {
     quint32 dRow = 0, dCol = 0;
     QString text, author;
@@ -85,6 +100,8 @@ struct ClipData {
     // name): a paste in a workbook with the same theme, or one that is to follow its own, takes the first; any other keeps what the cells showed. `themeKey` is that workbook's theme.
     // Written after everything else, and only when a cell has a look.
     std::vector<jp::office::sheet::FormatChange> looks, resolvedLooks;
+    std::vector<ClipCond> conds;                         // the conditional formats that cover the block (a paste of everything, or of formats, brings them)
+    bool condsLeftOut = false;                           // there were more than a copy holds, or some a copy cannot hold (a data bar with settings of its own)
     QString themeKey;
     bool looksLeftOut = false;                           // some cell had a look that the copy does not hold (there were more looks than kMaxClipLooks)
     std::vector<ClipRule> rules;                         // the rules for what may be entered that cover the block (Paste Special > Validation)
