@@ -722,6 +722,57 @@ private Q_SLOTS:
         QVERIFY(!ruleAt(e, QStringLiteral("C1")) && ruleAt(e, QStringLiteral("C2")));
     }
 
+    // Paste with Skip blanks leaves what a skipped cell has: its rule too, not only its value.
+    void skipBlanksLeavesTheRuleOfASkippedCell()
+    {
+        for (const bool turned : {false, true}) {
+            EditWindow e;
+            QVERIFY(e.open(sheetOf({"A1=5", "C1=1", "C2=2", "D1=3", "D2=4"})));
+            crunch::EditSession *s = e.win.w.session();
+            QVERIFY(s->setValidations(0, {wholeNumber(QStringLiteral("A1:A2"), QStringLiteral("1"), QStringLiteral("10")), wholeNumber(QStringLiteral("C1:D2"), QStringLiteral("100"), QStringLiteral("200"))}, QStringLiteral("rules")).ok);
+            QVERIFY(e.settle());
+            // A1 holds 5 and A2 is blank: the paste takes A1's value and rule, and leaves what C2 (or D1, turned) holds, with its rule
+            const crunch::ClipData clip = s->copyCells(0, rangeOf(QStringLiteral("A1:A2")), false);
+            crunch::EditSession::PasteOptions o;
+            o.skipBlanks = true;
+            o.transpose = turned;
+            QVERIFY(s->paste(0, rangeOf(QStringLiteral("C1")), clip, o).ok);
+            QCOMPARE(e.shownAt(QStringLiteral("C1")), QStringLiteral("5"));
+            const QString skipped = turned ? QStringLiteral("D1") : QStringLiteral("C2");
+            QCOMPARE(e.shownAt(skipped), turned ? QStringLiteral("3") : QStringLiteral("2"));
+            QVERIFY(ruleAt(e, QStringLiteral("C1")));
+            QCOMPARE(ruleAt(e, QStringLiteral("C1"))->formula1, QStringLiteral("1"));   // (the rule of A1)
+            QVERIFY(ruleAt(e, skipped));
+            QCOMPARE(ruleAt(e, skipped)->formula1, QStringLiteral("100"));   // (and the skipped cell's own)
+            QCOMPARE(ruleAt(e, QStringLiteral("D2"))->formula1, QStringLiteral("100"));
+            // the same without skipping: the blank cell's rule (A2's) goes onto the cell
+            crunch::EditSession::PasteOptions all;
+            all.transpose = turned;
+            QVERIFY(s->paste(0, rangeOf(QStringLiteral("C1")), clip, all).ok);
+            QCOMPARE(ruleAt(e, skipped)->formula1, QStringLiteral("1"));
+        }
+    }
+
+    // After a cut and paste on a sheet that keeps some rules where JeffCrunch can't change them, the person is told the rules were not pasted only when they were not: the rule of a cell that moves
+    // is moved with it, so there is nothing to tell.
+    void aCutOnASheetWithRulesInTheExtensionPartTellsNothingFalse()
+    {
+        const QString after = QStringLiteral(
+            "<dataValidations count=\"1\"><dataValidation type=\"whole\" sqref=\"B2\" showErrorMessage=\"1\"><formula1>1</formula1><formula2>9</formula2></dataValidation></dataValidations>"
+            "<extLst><ext uri=\"{CCE6A557-97BC-48b1-807F-77E2F8E8F89B}\"><x14:dataValidations xmlns:x14=\"urn:x14\" xmlns:xm=\"urn:xm\" count=\"1\">"
+            "<x14:dataValidation type=\"list\"><x14:formula1><xm:f>Sheet2!$A$1:$A$3</xm:f></x14:formula1><xm:sqref>D2</xm:sqref></x14:dataValidation></x14:dataValidations></ext></extLst>");
+        EditWindow e;
+        QVERIFY(e.open(buildXlsx({worksheet(rowsOfSpecs({"A1=x", "B2=5", "D2=red"}), after), worksheet(rowsOfSpecs({"A1=ann", "A2=bob", "A3=cy"}))}, QByteArray(), QString(), QString(), findStyles())));
+        QVERIFY(ruleAt(e, QStringLiteral("B2")));
+        copyRange(e, QStringLiteral("B2"), "edit.cut");
+        e.win.told.clear();
+        paste(e, QStringLiteral("F2"));
+        QCOMPARE(e.shownAt(QStringLiteral("F2")), QStringLiteral("5"));
+        QVERIFY(ruleAt(e, QStringLiteral("F2")));
+        QVERIFY(!ruleAt(e, QStringLiteral("B2")));
+        QVERIFY2(e.win.told.isEmpty(), qPrintable(e.win.told.join(QLatin1Char('\n'))));
+    }
+
     // The two pictures of Paste Special > Validation for the docs and for a look: the box with the choice, and a pasted cell with its drop-down (JC_SHOT_DIR names the folder; the test is skipped without it).
     void picturesOfTheChoiceAndOfAPastedCellForTheDocs()
     {

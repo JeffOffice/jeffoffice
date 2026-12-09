@@ -609,16 +609,31 @@ EditSession::Outcome EditSession::pasteText(int sheet, const CellRange &target, 
 
 namespace {
 
+bool sameRule(const Validation &x, const Validation &y)
+{
+    return x.type == y.type && x.style == y.style && x.compare == y.compare && x.allowBlank == y.allowBlank && x.dropDown == y.dropDown && x.showError == y.showError && x.showInput == y.showInput
+           && x.errorTitle == y.errorTitle && x.error == y.error && x.promptTitle == y.promptTitle && x.prompt == y.prompt && x.formula1 == y.formula1 && x.formula2 == y.formula2 && x.ranges == y.ranges;
+}
+
+// Whether the two lists have the same rules (in the same order, or else the same rules in another order: a rule that a move has already put where it goes is put again at the end of the list).
 bool sameRuleLists(const QVector<Validation> &a, const QVector<Validation> &b)
 {
     if (a.size() != b.size()) return false;
-    for (int i = 0; i < a.size(); ++i) {
-        const Validation &x = a[i], &y = b[i];
-        if (!(x.type == y.type && x.style == y.style && x.compare == y.compare && x.allowBlank == y.allowBlank && x.dropDown == y.dropDown && x.showError == y.showError && x.showInput == y.showInput
-              && x.errorTitle == y.errorTitle && x.error == y.error && x.promptTitle == y.promptTitle && x.prompt == y.prompt && x.formula1 == y.formula1 && x.formula2 == y.formula2 && x.ranges == y.ranges))
-            return false;
-    }
-    return true;
+    bool inOrder = true;
+    for (int i = 0; i < a.size() && inOrder; ++i) inOrder = sameRule(a[i], b[i]);
+    if (inOrder) return true;
+    auto key = [](const Validation &v) {
+        QString k = QString::number(int(v.type)) + QLatin1Char('|') + QString::number(int(v.style)) + QLatin1Char('|') + QString::number(int(v.compare)) + QLatin1Char('|') + QString::number(int(v.allowBlank) | int(v.dropDown) << 1 | int(v.showError) << 2 | int(v.showInput) << 3);
+        for (const QString &t : {v.errorTitle, v.error, v.promptTitle, v.prompt, v.formula1, v.formula2}) k += QLatin1Char('\x1f') + t;
+        for (const CellRange &r : v.ranges) k += QStringLiteral("\x1f%1,%2,%3,%4,%5").arg(r.valid).arg(r.row1).arg(r.col1).arg(r.row2).arg(r.col2);
+        return k;
+    };
+    QStringList ka, kb;
+    for (const Validation &v : a) ka << key(v);
+    for (const Validation &v : b) kb << key(v);
+    ka.sort();
+    kb.sort();
+    return ka == kb;
 }
 
 }   // namespace
