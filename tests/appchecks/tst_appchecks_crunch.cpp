@@ -485,6 +485,20 @@ private Q_SLOTS:
                 waitFor([&] { return !pages->zoneRect(0, true, 1).isEmpty(); });
                 Q_EMIT pages->zoneClicked(0, true, 1);
             }),
+            in(QStringLiteral("the header of a page being typed in, with a picture put in"), [](CrunchWindow *w) {
+                static QTemporaryDir folder;
+                const QString path = folder.filePath(QStringLiteral("logo.png"));
+                QImage logo(40, 20, QImage::Format_RGB32);
+                logo.fill(Qt::darkBlue);
+                logo.save(path);
+                w->setPictureAsker([path] { return path; });
+                w->act(QStringLiteral("view.pageLayout"))->trigger();
+                auto *pages = w->findChild<grid::PageLayoutView *>();
+                if (!pages) return;
+                waitFor([&] { return !pages->zoneRect(0, true, 1).isEmpty(); });
+                Q_EMIT pages->zoneClicked(0, true, 1);
+                w->act(QStringLiteral("hf.picture"))->trigger();
+            }),
             in(QStringLiteral("a cell being typed in"), [](CrunchWindow *w) {
                 w->view()->selectCell(5, 5);
                 QTest::keyClick(w->view(), Qt::Key_Equal);
@@ -573,6 +587,7 @@ private Q_SLOTS:
             {QStringLiteral("fill.flash"), {QStringLiteral("two examples typed beside a column of data")}},
             {QStringLiteral("pivot.reportPages"), {QStringLiteral("the cursor in a pivot table that has a filter")}},
             {QStringLiteral("hf."), {QStringLiteral("the header of a page being typed in")}},
+            {QStringLiteral("hf.formatPicture"), {QStringLiteral("the header of a page being typed in, with a picture put in")}},
             {QStringLiteral("notes."), {QStringLiteral("a note in two cells, the later one selected"), QStringLiteral("a note in two cells, the earlier one selected"), QStringLiteral("a cell with a note"), QStringLiteral("a shown note with a box of its own")}},
             {QStringLiteral("object."), {QStringLiteral("two charts, the later one selected"), QStringLiteral("a shape selected"), QStringLiteral("a picture selected")}},
             {QStringLiteral("object.dir"), {QStringLiteral("a text box selected")}},
