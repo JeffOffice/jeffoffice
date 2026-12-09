@@ -30,7 +30,7 @@
 #include "core/sheetobjects.h"
 #include "core/spellwalk.h"
 #include "core/subtotal.h"
-#include "core/validationedit.h"
+#include "sheetedit/validationedit.h"
 #include "core/workbookstats.h"
 #include "sheet/calculation.h"
 #include "sheet/cellref.h"

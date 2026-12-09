@@ -27,6 +27,16 @@ struct ClipCell {
     jp::calc::Value shown;                               // what the cell showed when it was copied: a formula's result
 };
 
+// A rule for what may be entered that covers cells of the copy: the rule with its ranges as places in the block (from its first cell), and the cell the rule's formulas were written for
+// (the first cell of its first range on the sheet it was copied from; the formulas are relative to it).
+constexpr int kMaxClipRules = 200;          // the most rules a copy holds (a block of real sheets is covered by a few; the rest is left out and the paste says so)
+constexpr int kMaxClipRulePlaces = 5000;    // and the most places (ranges of the block) they cover in all
+constexpr qsizetype kMaxClipRuleFormula = 8192;
+struct ClipRule {
+    jp::office::sheet::Validation rule;                   // `ranges`: the places in the block
+    quint32 anchorRow = 0, anchorCol = 0;
+};
+
 struct ClipNote {
     quint32 dRow = 0, dCol = 0;
     QString text, author;
@@ -59,6 +69,8 @@ struct ClipData {
     std::vector<double> columnWidths;                    // the width of each column of the block, in the sheet's units; below 0 for the sheet's usual
     // A copy leaves out the rows that are hidden: the row of the block at `dRow` was this many rows below the first of `source` (empty: every row is there).
     std::vector<quint32> rowOffsets;
+    std::vector<ClipRule> rules;                         // the rules for what may be entered that cover the block (Paste Special > Validation)
+    bool rulesLeftOut = false;                           // there were more than a copy holds
     quint32 sourceRow(quint32 dRow) const { return source.row1 + (dRow < rowOffsets.size() ? rowOffsets[dRow] : dRow); }
     bool valid() const { return rows > 0 && cols > 0; }
     QByteArray toBytes() const;

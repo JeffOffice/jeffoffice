@@ -88,6 +88,7 @@ void CrunchWindow::createClipboardActions()
     gallery("paste.valueFormats", tr("Values and Number Formatting"), Options::What::ValuesAndNumberFormats);
     gallery("paste.widths", tr("Keep Source Column Widths"), Options::What::ColumnWidths);
     gallery("paste.notes", tr("Comments and Notes"), Options::What::Comments);
+    gallery("paste.validation", tr("Validation"), Options::What::Validation);
     mk("edit.copyPicture", tr("Copy as Picture"), "image", QKeySequence(), [this] { copyAsPicture(false); });
     mk("edit.copyBitmap", tr("Copy as Bitmap"), "image", QKeySequence(), [this] { copyAsPicture(true); });
     mk("edit.copyPicturePrinted", tr("Copy as Printed Picture"), "image", QKeySequence(), [this] { copyAsPicture(false, true); });
@@ -369,7 +370,7 @@ void CrunchWindow::pasteSpecial()
         auto *what = new jp::Section(tr("Paste"));
         auto *whatLayout = new QVBoxLayout(what);
         auto *whatGroup = new QButtonGroup(&dialog);
-        const QStringList whatNames = {tr("All"), tr("Formulas"), tr("Values"), tr("Formats"), tr("All Except Borders"), tr("Formulas and Number Formats"), tr("Values and Number Formats"), tr("Column Widths"), tr("Comments and Notes")};
+        const QStringList whatNames = {tr("All"), tr("Formulas"), tr("Values"), tr("Formats"), tr("All Except Borders"), tr("Formulas and Number Formats"), tr("Values and Number Formats"), tr("Column Widths"), tr("Comments and Notes"), tr("Validation")};
         for (int i = 0; i < whatNames.size(); ++i) {
             auto *b = new QRadioButton(whatNames[i]);
             b->setChecked(i == 0);

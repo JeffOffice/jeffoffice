@@ -970,7 +970,7 @@ public:
     // What a paste puts: everything the cells have (All), their formulas or values, their values (a formula's result), or their formats; an operation made with the cells already there (the
     // numbers of the copy added to them, ...); the cells that are empty in the copy left alone; the block turned over (rows become columns).
     struct PasteOptions {
-        enum class What { All, Formulas, Values, Formats, AllExceptBorders, FormulasAndNumberFormats, ValuesAndNumberFormats, ColumnWidths, Comments } what = What::All;
+        enum class What { All, Formulas, Values, Formats, AllExceptBorders, FormulasAndNumberFormats, ValuesAndNumberFormats, ColumnWidths, Comments, Validation } what = What::All;
         enum class Operation { None, Add, Subtract, Multiply, Divide } operation = Operation::None;
         bool skipBlanks = false;
         bool transpose = false;
@@ -1604,6 +1604,19 @@ private:
         quint32 dRow, dCol;    // and its place in the block
     };
     using PasteMaker = std::function<bool(const PasteSpot &spot, CellChange *change, Outcome *problem)>;
+    // Where a block put at the first cell of `target` lands: how many times it is tiled over the target, and the sheet's row each row of it is at (the rows a filter hides are passed over; empty when none
+    // are in the way). `problem` is set when it would go past the edge of the sheet or is more cells than are pasted at once.
+    struct PasteShape {
+        quint32 tilesRows = 1, tilesCols = 1;
+        quint64 totalRows = 0, totalCols = 0;
+        std::vector<quint32> rowAt;
+        QString problem;
+        quint32 row(const jp::office::sheet::CellRange &target, quint64 place) const { return rowAt.empty() ? quint32(target.row1 + place) : rowAt[size_t(place)]; }
+    };
+    PasteShape pasteShapeOf(int sheet, const jp::office::sheet::CellRange &target, quint32 blockRows, quint32 blockCols) const;
+    // The copy's rules for what may be entered put on the cells a paste wrote (those it had on them are taken off first, as the cells' other contents are written over), as a step of its own to
+    // be one step of Undo with the paste. `problem` says what could not be done (nothing is changed then, for the rules).
+    Outcome pasteRules(int sheet, const jp::office::sheet::CellRange &target, const ClipData &clip, const PasteOptions &o, quint32 blockRows, quint32 blockCols, QString *problem);
     Outcome pasteChanges(int sheet, const jp::office::sheet::CellRange &target, quint32 blockRows, quint32 blockCols, const PasteMaker &make, const std::vector<jp::office::sheet::CellRange> &merges,
                          bool withMerges, const QString &text);
     // Whether the rule of validation for a cell allows a value (not ok, with the rule's message, if not).

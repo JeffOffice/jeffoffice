@@ -1,7 +1,7 @@
 #include "app/uistyle.h"
 #include "app/validationdialog.h"
 
-#include "core/validationedit.h"
+#include "sheetedit/validationedit.h"
 
 #include <QCheckBox>
 #include <QComboBox>

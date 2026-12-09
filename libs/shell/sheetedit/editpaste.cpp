@@ -3,6 +3,8 @@
 #include "sheetedit/editsession.h"
 
 #include "sheet/cellref.h"
+#include "sheet/refshift.h"
+#include "sheetedit/validationedit.h"
 
 #include <QCoreApplication>
 
@@ -155,11 +157,91 @@ ClipData EditSession::copyCells(int sheet, const CellRange &range, bool cut) con
             cn.shown = n->shown;
             d.notes.push_back(std::move(cn));
         }
+    // the rules for what may be entered that cover the block, as places in it (the rows a hidden row leaves out split a place)
+    {
+        qint64 places = 0;
+        for (const Validation &v : s.validations) {
+            if (v.ranges.isEmpty() || !v.ranges.front().valid) continue;
+            ClipRule cr;
+            cr.rule = v;
+            cr.rule.ranges.clear();
+            cr.anchorRow = v.ranges.front().row1;
+            cr.anchorCol = v.ranges.front().col1;
+            for (const CellRange &r : v.ranges) {
+                const quint32 r1 = std::max(r.row1, range.row1), r2 = std::min(r.row2, lastRow), c1 = std::max(r.col1, range.col1), c2 = std::min(r.col2, lastCol);
+                if (!r.valid || r1 > r2 || c1 > c2) continue;
+                quint32 row = r1;
+                while (row <= r2) {
+                    while (row <= r2 && isHidden(row)) ++row;
+                    if (row > r2) break;
+                    const quint32 first = row;
+                    while (row + 1 <= r2 && !isHidden(row + 1)) ++row;   // (the run of rows that show)
+                    CellRange p;
+                    p.valid = true;
+                    p.row1 = placeOf(first);
+                    p.row2 = placeOf(row);
+                    p.col1 = c1 - range.col1;
+                    p.col2 = c2 - range.col1;
+                    ++row;
+                    if (++places > kMaxClipRulePlaces) {
+                        d.rulesLeftOut = true;
+                        break;
+                    }
+                    cr.rule.ranges.push_back(p);
+                }
+                if (d.rulesLeftOut) break;
+            }
+            if (cr.rule.ranges.isEmpty()) continue;
+            if (d.rules.size() >= size_t(kMaxClipRules)) {
+                d.rulesLeftOut = true;
+                break;
+            }
+            d.rules.push_back(std::move(cr));
+            if (d.rulesLeftOut) break;
+        }
+    }
     for (quint32 c = 0; c < d.cols && c < 1000; ++c) {
         const std::vector<ColumnSpan> runs = calc->columnRuns(sheet, range.col1 + c, range.col1 + c);
         d.columnWidths.push_back(!runs.empty() && runs.front().customWidth && runs.front().width >= 0 ? runs.front().width : -1.0);
     }
     return d;
+}
+
+EditSession::PasteShape EditSession::pasteShapeOf(int sheet, const CellRange &target, quint32 blockRows, quint32 blockCols) const
+{
+    PasteShape shape;
+    // (the rows a filter hides are passed over: the block goes into the rows that show, one after another)
+    const std::vector<quint32> hiddenRows = hiddenRowsIn(sheet, target.row1, std::min<quint64>(kMaxRows - 1, quint64(target.row2) + qint64(blockRows) * 4 + 1000000));
+    const quint32 targetRows = target.row2 - target.row1 + 1 - quint32(std::upper_bound(hiddenRows.begin(), hiddenRows.end(), target.row2) - hiddenRows.begin()), targetCols = target.col2 - target.col1 + 1;
+    if (targetRows >= blockRows && targetCols >= blockCols && targetRows % blockRows == 0 && targetCols % blockCols == 0) {
+        shape.tilesRows = targetRows / blockRows;
+        shape.tilesCols = targetCols / blockCols;
+    }
+    shape.totalRows = quint64(blockRows) * shape.tilesRows;
+    shape.totalCols = quint64(blockCols) * shape.tilesCols;
+    // the sheet's row each row of the paste is at
+    if (!hiddenRows.empty()) {
+        quint64 row = target.row1;
+        size_t skip = 0;
+        while (shape.rowAt.size() < shape.totalRows && row < kMaxRows) {
+            while (skip < hiddenRows.size() && hiddenRows[skip] < row) ++skip;
+            if (skip < hiddenRows.size() && hiddenRows[skip] == row) {
+                ++row;
+                continue;
+            }
+            shape.rowAt.push_back(quint32(row++));
+        }
+        if (shape.rowAt.size() < shape.totalRows) {
+            shape.problem = tr("That would go past the edge of the sheet. Select a cell nearer its start.");
+            return shape;
+        }
+    }
+    if (target.row1 + shape.totalRows > kMaxRows || target.col1 + shape.totalCols > kMaxColumns) {
+        shape.problem = tr("That would go past the edge of the sheet. Select a cell nearer its start.");
+        return shape;
+    }
+    if (shape.totalRows * shape.totalCols > quint64(kMaxCellsPerEdit)) shape.problem = tr("That is more cells than JeffCrunch pastes at once (%1). Paste into fewer.").arg(QLocale().toString(kMaxCellsPerEdit));
+    return shape;
 }
 
 EditSession::Outcome EditSession::pasteChanges(int sheet, const CellRange &target, quint32 blockRows, quint32 blockCols, const PasteMaker &make, const std::vector<CellRange> &merges, bool withMerges,
@@ -174,34 +256,11 @@ EditSession::Outcome EditSession::pasteChanges(int sheet, const CellRange &targe
     };
     if (!canEdit(&why) || !canEditSheet(sheet, &why)) return refuse(why);
     if (blockRows == 0 || blockCols == 0 || !target.valid) return out;
-    // (the rows a filter hides are passed over: the block goes into the rows that show, one after another)
-    const std::vector<quint32> hiddenRows = hiddenRowsIn(sheet, target.row1, std::min<quint64>(kMaxRows - 1, quint64(target.row2) + qint64(blockRows) * 4 + 1000000));
-    const quint32 targetRows = target.row2 - target.row1 + 1 - quint32(std::upper_bound(hiddenRows.begin(), hiddenRows.end(), target.row2) - hiddenRows.begin()), targetCols = target.col2 - target.col1 + 1;
-    quint32 tilesRows = 1, tilesCols = 1;
-    if (targetRows >= blockRows && targetCols >= blockCols && targetRows % blockRows == 0 && targetCols % blockCols == 0) {
-        tilesRows = targetRows / blockRows;
-        tilesCols = targetCols / blockCols;
-    }
-    const quint64 totalRows = quint64(blockRows) * tilesRows, totalCols = quint64(blockCols) * tilesCols;
-    // the sheet's row each row of the paste is at
-    std::vector<quint32> rowAt;
-    if (!hiddenRows.empty()) {
-        quint64 row = target.row1;
-        size_t skip = 0;
-        while (rowAt.size() < totalRows && row < kMaxRows) {
-            while (skip < hiddenRows.size() && hiddenRows[skip] < row) ++skip;
-            if (skip < hiddenRows.size() && hiddenRows[skip] == row) {
-                ++row;
-                continue;
-            }
-            rowAt.push_back(quint32(row++));
-        }
-        if (rowAt.size() < totalRows) return refuse(tr("That would go past the edge of the sheet. Select a cell nearer its start."));
-    }
-    auto sheetRow = [&](quint64 place) { return rowAt.empty() ? quint32(target.row1 + place) : rowAt[size_t(place)]; };
-    if (target.row1 + totalRows > kMaxRows || target.col1 + totalCols > kMaxColumns) return refuse(tr("That would go past the edge of the sheet. Select a cell nearer its start."));
-    if (totalRows * totalCols > quint64(kMaxCellsPerEdit))
-        return refuse(tr("That is more cells than JeffCrunch pastes at once (%1). Paste into fewer.").arg(QLocale().toString(kMaxCellsPerEdit)));
+    const PasteShape shape = pasteShapeOf(sheet, target, blockRows, blockCols);
+    if (!shape.problem.isEmpty()) return refuse(shape.problem);
+    const quint32 tilesRows = shape.tilesRows, tilesCols = shape.tilesCols;
+    const quint64 totalRows = shape.totalRows, totalCols = shape.totalCols;
+    auto sheetRow = [&](quint64 place) { return shape.row(target, place); };
     const Calculation *calc = m_book->calc.get();
     Step step;
     std::shared_ptr<void> held = holdForReads();   // (the nodes of the cells pasted over are read for Undo; let go before the step is pushed)
@@ -284,6 +343,14 @@ EditSession::Outcome EditSession::paste(int sheet, const CellRange &target, cons
     const bool same = clip.token == m_token && clip.token != 0;
     using What = PasteOptions::What;
     using Op = PasteOptions::Operation;
+    if (o.what == What::Validation) {
+        // (only the rules for what may be entered: the cells keep what they hold)
+        QString told;
+        Outcome r = pasteRules(sheet, target, clip, o, o.transpose ? clip.cols : clip.rows, o.transpose ? clip.rows : clip.cols, &told);
+        if (r.ok) r.problem = told;
+        return r;
+    }
+    const bool rulesToo = o.operation == Op::None && (o.what == What::All || o.what == What::AllExceptBorders);
     std::unordered_map<quint64, const ClipCell *> at;
     for (const ClipCell &c : clip.cells) at.emplace(placeKey(c.dRow, c.dCol), &c);
     const bool hasShared = !m_book->book->sharedStringsPart().isEmpty();
@@ -323,7 +390,7 @@ EditSession::Outcome EditSession::paste(int sheet, const CellRange &target, cons
             after.sharedString = -1;
             after.hasStored = false;
         };
-        if (o.what == What::ColumnWidths || o.what == What::Comments) return true;   // (no cell changes: the widths and the notes are made after)
+        if (o.what == What::ColumnWidths || o.what == What::Comments || o.what == What::Validation) return true;   // (no cell changes: the widths and the notes are made after)
         if (o.operation != Op::None && o.what != What::Formats) {
             // the copy's number is made with what is there
             const Value given = src ? (src->content.isFormula ? src->shown : src->content.value) : Value();
@@ -340,7 +407,8 @@ EditSession::Outcome EditSession::paste(int sheet, const CellRange &target, cons
         }
         switch (o.what) {
         case What::ColumnWidths:
-        case What::Comments: break;
+        case What::Comments:
+        case What::Validation: break;
         case What::All:
         case What::AllExceptBorders:
         case What::Formulas:
@@ -388,12 +456,19 @@ EditSession::Outcome EditSession::paste(int sheet, const CellRange &target, cons
     const bool notes = o.what == What::Comments && (!clip.notes.empty() || threadsToo) && !o.transpose;
     if (!widths && !notes) {
         const bool withThreads = threadsToo && (o.what == What::All || o.what == What::AllExceptBorders);
-        if (!withThreads) return pasteChanges(sheet, target, blockRows, blockCols, make, merges, o.what == What::All || o.what == What::AllExceptBorders || o.what == What::Formats, tr("Pasting"));
-        // (everything is pasted, and the threads of comments with it: one step to undo)
+        if (!withThreads && !(rulesToo && (!clip.rules.empty() || !validationsOf(sheet).isEmpty())))
+            return pasteChanges(sheet, target, blockRows, blockCols, make, merges, o.what == What::All || o.what == What::AllExceptBorders || o.what == What::Formats, tr("Pasting"));
+        // (everything is pasted, and the threads of comments and the rules for what may be entered with it: one step to undo)
         const int start = m_undo.index();
         m_undo.beginMacro(tr("Pasting"));
         Outcome done = pasteChanges(sheet, target, blockRows, blockCols, make, merges, true, tr("Pasting"));
-        if (done.ok) done.problem = pasteThreads(sheet, target, clip, blockRows, blockCols);
+        if (done.ok && withThreads) done.problem = pasteThreads(sheet, target, clip, blockRows, blockCols);
+        if (done.ok && rulesToo) {
+            QString told;
+            const Outcome r = pasteRules(sheet, target, clip, o, blockRows, blockCols, &told);
+            if (!r.ok) told = (told.isEmpty() ? QString() : told + QLatin1Char(' ')) + tr("The cells were pasted, but not their rules for what may be entered. %1").arg(r.problem);
+            if (!told.isEmpty()) done.problem = done.problem.isEmpty() ? told : done.problem + QLatin1Char(' ') + told;
+        }
         m_undo.endMacro();
         if (!done.ok) while (m_undo.index() > start) m_undo.undo();
         return done;
@@ -466,7 +541,7 @@ EditSession::Outcome EditSession::pasteText(int sheet, const CellRange &target, 
         if (!out.ok) out.problem = tr("The workbook is still being opened. It can be changed when it is open.");
         return out;
     }
-    if (o.what == PasteOptions::What::Formats || o.what == PasteOptions::What::ColumnWidths || o.what == PasteOptions::What::Comments) return out;   // (text has no formats, widths, or notes)
+    if (o.what == PasteOptions::What::Formats || o.what == PasteOptions::What::ColumnWidths || o.what == PasteOptions::What::Comments || o.what == PasteOptions::What::Validation) return out;   // (text has no formats, widths, notes, or rules)
     quint32 width = 0;
     for (const QStringList &row : table) width = std::max<quint32>(width, quint32(row.size()));
     const quint32 blockRows = o.transpose ? width : quint32(table.size()), blockCols = o.transpose ? quint32(table.size()) : width;
@@ -520,6 +595,130 @@ EditSession::Outcome EditSession::pasteText(int sheet, const CellRange &target, 
         return true;
     };
     return pasteChanges(sheet, target, blockRows, blockCols, make, {}, false, tr("Pasting"));
+}
+
+namespace {
+
+bool sameRuleLists(const QVector<Validation> &a, const QVector<Validation> &b)
+{
+    if (a.size() != b.size()) return false;
+    for (int i = 0; i < a.size(); ++i) {
+        const Validation &x = a[i], &y = b[i];
+        if (!(x.type == y.type && x.style == y.style && x.compare == y.compare && x.allowBlank == y.allowBlank && x.dropDown == y.dropDown && x.showError == y.showError && x.showInput == y.showInput
+              && x.errorTitle == y.errorTitle && x.error == y.error && x.promptTitle == y.promptTitle && x.prompt == y.prompt && x.formula1 == y.formula1 && x.formula2 == y.formula2 && x.ranges == y.ranges))
+            return false;
+    }
+    return true;
+}
+
+}   // namespace
+
+EditSession::Outcome EditSession::pasteRules(int sheet, const CellRange &target, const ClipData &clip, const PasteOptions &o, quint32 blockRows, quint32 blockCols, QString *problem)
+{
+    Outcome out;
+    QString why;
+    if (!canEdit(&why) || !canEditSheet(sheet, &why)) {
+        out.ok = false;
+        out.problem = why;
+        return out;
+    }
+    if (blockRows == 0 || blockCols == 0 || !target.valid) return out;
+    const PasteShape shape = pasteShapeOf(sheet, target, blockRows, blockCols);
+    if (!shape.problem.isEmpty()) {
+        out.ok = false;
+        out.problem = shape.problem;
+        return out;
+    }
+    out.range = target;
+    out.range.row1 = target.row1;
+    out.range.col1 = target.col1;
+    out.range.row2 = shape.row(target, shape.totalRows - 1);
+    out.range.col2 = target.col1 + quint32(shape.totalCols) - 1;
+    const bool same = clip.token == m_token && clip.token != 0;
+    const QVector<Validation> &now = validationsOf(sheet);
+    // the cells the paste wrote, as runs of rows (the rows a filter hides are not among them)
+    std::vector<CellRange> written;
+    for (quint64 place = 0; place < shape.totalRows;) {
+        quint64 last = place;
+        while (last + 1 < shape.totalRows && shape.row(target, last + 1) == shape.row(target, last) + 1) ++last;
+        CellRange w;
+        w.valid = true;
+        w.row1 = shape.row(target, place);
+        w.row2 = shape.row(target, last);
+        w.col1 = target.col1;
+        w.col2 = target.col1 + quint32(shape.totalCols) - 1;
+        written.push_back(w);
+        place = last + 1;
+    }
+    constexpr quint64 kMostRuleWork = 4000000;   // (runs of rows times rules, and rows looked at: a filtered paste of real sheets is some thousands)
+    if (quint64(written.size()) * quint64(now.size() + 1) > kMostRuleWork) {
+        *problem += tr("There are too many cells and rules for what may be entered to follow, so their rules were not pasted.");
+        return out;
+    }
+    QVector<Validation> rules = now;
+    for (const CellRange &w : written) rules = withRuleOn(rules, w, std::nullopt);
+    bool unfollowed = false;
+    quint64 work = 0;
+    for (quint32 tr_ = 0; tr_ < shape.tilesRows && rules.size() <= kMaxValidationRules; ++tr_)
+        for (quint32 tc = 0; tc < shape.tilesCols && rules.size() <= kMaxValidationRules; ++tc)
+            for (const ClipRule &cr : clip.rules) {
+                Validation v = cr.rule;
+                v.ranges.clear();
+                for (const CellRange &p : cr.rule.ranges) {
+                    // the place in the block that is pasted: turned when the paste is
+                    const quint32 pr1 = o.transpose ? p.col1 : p.row1, pr2 = o.transpose ? p.col2 : p.row2, pc1 = o.transpose ? p.row1 : p.col1, pc2 = o.transpose ? p.row2 : p.col2;
+                    quint64 place = quint64(tr_) * blockRows + pr1;
+                    const quint64 end = quint64(tr_) * blockRows + pr2;
+                    while (place <= end && place < shape.totalRows) {
+                        quint64 last = place;
+                        while (last < end && last + 1 < shape.totalRows && shape.row(target, last + 1) == shape.row(target, last) + 1) ++last;
+                        work += last - place + 1;
+                        CellRange d;
+                        d.valid = true;
+                        d.row1 = shape.row(target, place);
+                        d.row2 = shape.row(target, last);
+                        d.col1 = target.col1 + tc * blockCols + pc1;
+                        d.col2 = target.col1 + tc * blockCols + pc2;
+                        v.ranges.push_back(d);
+                        place = last + 1;
+                    }
+                    if (work > kMostRuleWork) break;
+                }
+                if (work > kMostRuleWork) {
+                    *problem += tr("There are too many cells and rules for what may be entered to follow, so their rules were not pasted.");
+                    return out;
+                }
+                if (v.ranges.isEmpty()) continue;
+                // the formulas are written for the first cell of the first range: they move with it. What they read can be followed only on the sheet they are for.
+                const qint64 dRow = qint64(v.ranges.front().row1) - qint64(cr.anchorRow), dCol = qint64(v.ranges.front().col1) - qint64(cr.anchorCol);
+                bool follow = true;
+                for (QString *f : {&v.formula1, &v.formula2}) {
+                    if (f->isEmpty()) continue;
+                    bool changed = false;
+                    offsetFormula(*f, 1, 1, &changed);   // (whether it reads a cell by a relative reference)
+                    if (!same && f->contains(QLatin1Char('!'))) follow = false;
+                    else if (o.transpose && changed) follow = false;
+                    else if (dRow != 0 || dCol != 0) {
+                        const QString moved = offsetFormula(*f, int(dRow), int(dCol));
+                        if (moved.contains(QLatin1String("#REF!")) && !f->contains(QLatin1String("#REF!"))) follow = false;
+                        else *f = moved;
+                    }
+                }
+                if (!follow) {
+                    unfollowed = true;
+                    continue;
+                }
+                rules.push_back(std::move(v));
+            }
+    if (unfollowed) *problem += tr("Some rules for what may be entered were not pasted, because they read other cells that could not be followed to the new place (on another sheet or in another workbook, turned around, or past the edge of the sheet).");
+    if (clip.rulesLeftOut) *problem += (problem->isEmpty() ? QString() : QStringLiteral(" ")) + tr("The copy held more rules for what may be entered than JeffCrunch keeps, so some were left out.");
+    if (sameRuleLists(now, rules)) return out;
+    const Outcome set = setValidations(sheet, rules, tr("Pasting"));
+    if (!set.ok) {
+        out.ok = false;
+        out.problem = set.problem;
+    }
+    return out;
 }
 
 EditSession::Outcome EditSession::moveCells(int sheet, const CellRange &source, int toSheet, quint32 toRow, quint32 toCol)

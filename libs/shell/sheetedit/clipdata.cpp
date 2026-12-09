@@ -95,6 +95,14 @@ QByteArray ClipData::toBytes() const
     // (after the threads, for the same reason)
     s << quint32(rowOffsets.size());
     for (const quint32 o : rowOffsets) s << o;
+    // (after the offsets, for the same reason)
+    s << quint32(rules.size()) << rulesLeftOut;
+    for (const ClipRule &r : rules) {
+        const jp::office::sheet::Validation &v = r.rule;
+        s << quint8(v.type) << quint8(v.style) << quint8(v.compare) << v.allowBlank << v.dropDown << v.showError << v.showInput << v.errorTitle << v.error << v.promptTitle << v.prompt << v.formula1 << v.formula2
+          << r.anchorRow << r.anchorCol << quint32(v.ranges.size());
+        for (const CellRange &p : v.ranges) s << p.row1 << p.col1 << p.row2 << p.col2;
+    }
     return bytes;
 }
 
@@ -186,6 +194,37 @@ bool ClipData::fromBytes(const QByteArray &bytes, ClipData *out)
             s >> o;
             if (s.status() != QDataStream::Ok || qint64(d.source.row1) + o > d.source.row2) return false;
             d.rowOffsets.push_back(o);
+        }
+    }
+    if (!s.atEnd()) {
+        quint32 rules = 0;
+        s >> rules >> d.rulesLeftOut;
+        constexpr qint64 kLeastRuleBytes = 40;
+        if (s.status() != QDataStream::Ok || rules > quint32(kMaxClipRules) || qint64(rules) > (bytes.size() - s.device()->pos()) / kLeastRuleBytes) return false;
+        qint64 places = 0;
+        for (quint32 i = 0; i < rules; ++i) {
+            ClipRule r;
+            jp::office::sheet::Validation &v = r.rule;
+            quint8 type = 0, style = 0, compare = 0;
+            quint32 count = 0;
+            s >> type >> style >> compare >> v.allowBlank >> v.dropDown >> v.showError >> v.showInput >> v.errorTitle >> v.error >> v.promptTitle >> v.prompt >> v.formula1 >> v.formula2 >> r.anchorRow >> r.anchorCol >> count;
+            if (s.status() != QDataStream::Ok || type > quint8(jp::office::sheet::Validation::Type::Custom) || style > quint8(jp::office::sheet::Validation::Style::Information)
+                || compare > quint8(jp::office::sheet::Validation::Compare::LessEqual) || v.formula1.size() > kMaxClipRuleFormula || v.formula2.size() > kMaxClipRuleFormula
+                || v.errorTitle.size() > jp::office::sheet::kMaxValidationTitle || v.promptTitle.size() > jp::office::sheet::kMaxValidationTitle || v.error.size() > jp::office::sheet::kMaxValidationMessage
+                || v.prompt.size() > jp::office::sheet::kMaxValidationMessage || r.anchorRow >= jp::calc::kGridRows || r.anchorCol >= jp::calc::kGridCols || count == 0 || (places += count) > kMaxClipRulePlaces
+                || qint64(count) * 16 > bytes.size() - s.device()->pos())
+                return false;
+            v.type = jp::office::sheet::Validation::Type(type);
+            v.style = jp::office::sheet::Validation::Style(style);
+            v.compare = jp::office::sheet::Validation::Compare(compare);
+            for (quint32 k = 0; k < count; ++k) {
+                CellRange p;
+                s >> p.row1 >> p.col1 >> p.row2 >> p.col2;
+                p.valid = true;
+                if (s.status() != QDataStream::Ok || p.row1 > p.row2 || p.col1 > p.col2 || p.row2 >= d.rows || p.col2 >= d.cols) return false;
+                v.ranges.push_back(p);
+            }
+            d.rules.push_back(std::move(r));
         }
     }
     *out = std::move(d);
