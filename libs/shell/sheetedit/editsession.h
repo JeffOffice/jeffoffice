@@ -1129,6 +1129,8 @@ public:
     const QVector<jp::office::sheet::Validation> &validationsOf(int sheet) const;
     static constexpr int kMaxValidationRules = 5000;
     Outcome setValidations(int sheet, QVector<jp::office::sheet::Validation> rules, const QString &text);
+    // Whether the rules of the cells in `where` may be changed: not ok, with the message the app gives for a protected cell, when the sheet is protected and one of the cells is locked.
+    Outcome rulesMayChangeOn(int sheet, const QVector<jp::office::sheet::CellRange> &where) const;
     // The checks of Error Checking left out for cells (kept in the file as `ignoredErrors`), and the same changed: one step.
     const QVector<jp::office::sheet::IgnoredError> &ignoredErrorsOf(int sheet) const;
     Outcome setIgnoredErrors(int sheet, QVector<jp::office::sheet::IgnoredError> list, const QString &text);

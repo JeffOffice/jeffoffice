@@ -800,6 +800,12 @@ bool CrunchWindow::setValidationOn(const jp::office::sheet::CellRange &where, co
 {
     if (!m_session || !editingAllowed()) return false;
     const qint64 before = m_loader.changesMade();
+    // (a locked cell's rule is changed no more than its contents are)
+    const crunch::EditSession::Outcome unlocked = m_session->rulesMayChangeOn(m_sheet, {where});
+    if (!unlocked.ok) {
+        notice(tr("Data Validation"), unlocked.problem);
+        return false;
+    }
     const crunch::EditSession::Outcome o = m_session->setValidations(m_sheet, crunch::withRuleOn(m_session->validationsOf(m_sheet), where, rule), tr("Data Validation"));
     if (m_loader.changesMade() != before) m_calculating = true;
     if (!o.ok) {

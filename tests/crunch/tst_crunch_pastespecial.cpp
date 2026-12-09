@@ -622,27 +622,31 @@ private Q_SLOTS:
     void aPasteIntoAFilteredListKeepsEveryCellsRuleInTheFile()
     {
         EditWindow e;
-        QStringList cells;
-        for (int i = 1; i <= 400; ++i) cells << QStringLiteral("A%1=%2").arg(i).arg(i);
+        QStringList cells = {QStringLiteral("B1=h")};
+        for (int i = 2; i <= 400; ++i) cells << QStringLiteral("B%1=%2").arg(i).arg(i % 2 == 0 ? 20 : 5);   // (the filter keeps the even rows)
         QVERIFY(e.open(sheetOf(cells)));
         QVERIFY(e.win.w.session()->setValidations(0, {wholeNumber(QStringLiteral("A1:A400"), QStringLiteral("1"), QStringLiteral("10"))}, QStringLiteral("r")).ok);
-        crunch::EditSession::SizeChange hide;
-        hide.setHidden = true;
-        hide.hidden = true;
-        for (int r = 1; r < 400; r += 2) QVERIFY(e.win.w.session()->resizeRows(0, quint32(r), quint32(r), hide, QStringLiteral("hide")).ok);
+        AutoFilter filter;
+        filter.ref = rangeOf(QStringLiteral("B1:B400"));
+        FilterColumn column;
+        column.column = 0;
+        column.kind = FilterColumn::Kind::Custom;
+        column.conditions.append({FilterColumn::Op::Greater, QStringLiteral("10")});
+        filter.columns.append(column);
+        QVERIFY(e.win.w.session()->setFilter(0, filter, QStringLiteral("Filtering")).ok);
         QVERIFY(e.settle());
         copyRange(e, QStringLiteral("A1:A400"));
         paste(e, QStringLiteral("C1"));
         int ruled = 0, most = 0;
         for (const Validation &v : e.win.w.session()->validationsOf(0)) most = std::max(most, int(v.ranges.size()));
-        for (int i = 1; i <= 400; i += 2) ruled += ruleAt(e, QStringLiteral("C%1").arg(i)) ? 1 : 0;
-        QCOMPARE(ruled, 200);
+        for (int i = 1; i <= 400; i += (i == 1 ? 1 : 2)) ruled += ruleAt(e, QStringLiteral("C%1").arg(i)) ? 1 : 0;
+        QCOMPARE(ruled, 201);   // (the first row, and the 200 even rows)
         QVERIFY(most <= int(kMaxValidationRanges));
         QVERIFY(e.win.told.isEmpty());
         auto kept = [&](EditWindow &again) {
             int n = 0;
-            for (int i = 1; i <= 400; i += 2) n += ruleAt(again, QStringLiteral("C%1").arg(i)) ? 1 : 0;
-            for (int i = 2; i <= 400; i += 2) n += ruleAt(again, QStringLiteral("C%1").arg(i)) ? 1000 : 0;   // (and none of the rows between)
+            for (int i = 1; i <= 400; i += (i == 1 ? 1 : 2)) n += ruleAt(again, QStringLiteral("C%1").arg(i)) ? 1 : 0;
+            for (int i = 3; i <= 399; i += 2) n += ruleAt(again, QStringLiteral("C%1").arg(i)) ? 1000 : 0;   // (and none of the rows the filter hides)
             return n;
         };
         const QString xlsx = e.folder.dir.filePath(QStringLiteral("saved.xlsx"));
@@ -653,7 +657,7 @@ private Q_SLOTS:
         QFile f(xlsx);
         QVERIFY(f.open(QIODevice::ReadOnly));
         QVERIFY(again.open(f.readAll(), QStringLiteral("again.xlsx")));
-        QCOMPARE(kept(again), 200);
+        QCOMPARE(kept(again), 201);
         const QString ods = e.folder.dir.filePath(QStringLiteral("copy.ods"));
         e.win.w.setSavePicker([&](const QString &, const QString &) { return ods; });
         QSignalSpy made(&e.win.w, &CrunchWindow::copyExported);
@@ -663,7 +667,7 @@ private Q_SLOTS:
         QVERIFY(g.open(QIODevice::ReadOnly));
         EditWindow again2;
         QVERIFY(again2.open(g.readAll(), QStringLiteral("again.ods")));
-        QCOMPARE(kept(again2), 200);
+        QCOMPARE(kept(again2), 201);
     }
 
     // Copied places that lie next to each other are one place, so a copy over a filtered list pasted into plain cells is one range.
@@ -683,6 +687,39 @@ private Q_SLOTS:
         QCOMPARE(int(clip.rules.size()), 1);
         QCOMPARE(clip.rules.front().rule.ranges.size(), 1);
         QCOMPARE(clip.rules.front().rule.ranges.front().row2, 199u);
+    }
+
+    // On a protected sheet the rule of a locked cell is as fixed as what it holds: Paste Special > Validation, a plain paste, and the Data Validation dialog all refuse, and say why.
+    void aLockedCellsRuleIsNotChangedOnAProtectedSheet()
+    {
+        EditWindow e;
+        QVERIFY(e.open(sheetOf({"A1=5", "C1=1", "C2=2", "E1=7"})));
+        crunch::EditSession *s = e.win.w.session();
+        QVERIFY(s->setValidations(0, {wholeNumber(QStringLiteral("C1:C2"), QStringLiteral("100"), QStringLiteral("200"))}, QStringLiteral("rule")).ok);
+        jp::office::sheet::SheetProtection p;
+        p.enabled = true;
+        QVERIFY(s->setSheetProtection(0, p, QStringLiteral("protect")).ok);
+        QVERIFY(e.settle());
+        const QVector<Validation> before = s->validationsOf(0);
+        auto unchanged = [&] { return s->validationsOf(0).size() == before.size() && s->validationsOf(0).front().ranges == before.front().ranges && s->validationsOf(0).front().formula1 == before.front().formula1; };
+        for (const char *action : {"paste.validation", "edit.paste"}) {
+            copyRange(e, QStringLiteral("E1"));
+            e.win.told.clear();
+            paste(e, QStringLiteral("C1"), action);
+            QTRY_VERIFY(!e.win.told.isEmpty());
+            QVERIFY2(e.win.told.join(QLatin1Char(' ')).contains(QLatin1String("protected")), action);
+            QVERIFY2(unchanged(), action);
+        }
+        // the dialog's own change: taking the rule off C1 is refused
+        e.win.told.clear();
+        QVERIFY(!e.win.w.setValidationOn(rangeOf(QStringLiteral("C1")), std::nullopt));
+        QVERIFY(e.win.told.join(QLatin1Char(' ')).contains(QLatin1String("protected")));
+        QVERIFY(unchanged());
+        // and with the sheet not protected the same changes go through
+        QVERIFY(s->setSheetProtection(0, jp::office::sheet::SheetProtection(), QStringLiteral("unprotect")).ok);
+        QVERIFY(e.settle());
+        QVERIFY(e.win.w.setValidationOn(rangeOf(QStringLiteral("C1")), std::nullopt));
+        QVERIFY(!ruleAt(e, QStringLiteral("C1")) && ruleAt(e, QStringLiteral("C2")));
     }
 
     // The two pictures of Paste Special > Validation for the docs and for a look: the box with the choice, and a pasted cell with its drop-down (JC_SHOT_DIR names the folder; the test is skipped without it).

@@ -602,6 +602,27 @@ const QVector<jp::office::sheet::Validation> &EditSession::validationsOf(int she
     return m_book && m_book->calc && sheet >= 0 && sheet < m_book->calc->sheetCount() ? m_book->calc->sheet(sheet).validations : none;
 }
 
+EditSession::Outcome EditSession::rulesMayChangeOn(int sheet, const QVector<jp::office::sheet::CellRange> &where) const
+{
+    Outcome out;
+    if (!m_book || !m_book->calc || !m_book->book || sheet < 0 || sheet >= m_book->calc->sheetCount() || !m_book->calc->sheet(sheet).isProtected) return out;
+    constexpr quint64 kMostCellsLooked = 2000000;   // (a rule over a whole column is a million cells; past this the cells are not looked at one by one, and are taken as locked)
+    quint64 looked = 0;
+    for (const jp::office::sheet::CellRange &r : where) {
+        if (!r.valid) continue;
+        for (quint32 row = r.row1; row <= r.row2; ++row)
+            for (quint32 col = r.col1; col <= r.col2; ++col) {
+                const Calculation::CellContent c = m_book->calc->content(sheet, row, col, false);
+                if (++looked > kMostCellsLooked || isLocked(sheet, c.exists ? c.style : implicitStyle(sheet, row, col), row, col)) {
+                    out.ok = false;
+                    out.problem = lockedMessage();
+                    return out;
+                }
+            }
+    }
+    return out;
+}
+
 EditSession::Outcome EditSession::setValidations(int sheet, QVector<jp::office::sheet::Validation> rules, const QString &text)
 {
     Outcome out;

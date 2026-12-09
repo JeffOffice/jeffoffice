@@ -805,6 +805,13 @@ EditSession::Outcome EditSession::pasteRules(int sheet, const CellRange &target,
     if (unfollowed) *problem += tr("Some rules for what may be entered were not pasted, because they read other cells that could not be followed to the new place (on another sheet or in another workbook, turned around, or past the edge of the sheet).");
     if (clip.rulesLeftOut) *problem += (problem->isEmpty() ? QString() : QStringLiteral(" ")) + tr("The copy held more rules for what may be entered than JeffCrunch keeps, so some were left out.");
     if (sameRuleLists(now, rules)) return out;
+    // (a locked cell's rule is changed no more than its contents are)
+    const Outcome unlocked = rulesMayChangeOn(sheet, written);
+    if (!unlocked.ok) {
+        out.ok = false;
+        out.problem = unlocked.problem;
+        return out;
+    }
     const Outcome set = setValidations(sheet, rules, tr("Pasting"));
     if (!set.ok) {
         out.ok = false;
