@@ -24,6 +24,9 @@ namespace jp::crunch {
 
 // The most bytes of Rich Text Format that are read from the clipboard (JeffWrite's own limit; a table of a thousand rows is about a tenth of a megabyte).
 constexpr qint64 kMostPastedRtf = qint64(16) << 20;
+// The most paragraphs (the ends of paragraphs and cells counted in the bytes, before anything is read) of a copy that is read: the reader holds about 3 KB for each, so what it would hold is bounded by this and not
+// by its own limit (450,000: about 1.5 GB). A table of 50,000 cells, the most the reader keeps, is a third of it; real copies are under 15,000. A copy past it is told, and its text pasted as rows when it is on the clipboard.
+constexpr qint64 kMostPastedParagraphs = 150000;
 // The most characters of text, in all the cells (and the paragraphs of a paste that has no table) that are kept; a table of twenty thousand cells of twenty characters is a tenth of it.
 constexpr qint64 kMaxRtfChars = 4000000;
 

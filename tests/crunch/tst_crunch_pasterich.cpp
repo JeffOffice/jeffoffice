@@ -448,6 +448,22 @@ private Q_SLOTS:
         QVERIFY2(toldAll(e).contains(QLatin1String("can hold up to")), qPrintable(toldAll(e)));
     }
 
+    // A copy with more paragraphs than are pasted is not read at all (the reader would hold about 3 KB for each): it is told, and its text goes in as rows.
+    void aCopyWithTooManyParagraphsIsNotReadAndIsTold()
+    {
+        EditWindow e;
+        QVERIFY(e.open(sheetOf({"A1=1"})));
+        QByteArray many;
+        for (qint64 i = 0; i < crunch::kMostPastedParagraphs + 10; ++i) many += "1\\par ";
+        putClipboard(rtfDoc(many), QStringLiteral("text rows"));
+        crunch::RichTable t;
+        QVERIFY(!crunch::parseRtfTable(rtfDoc(many), &t));
+        QVERIFY(t.refused);
+        paste(e, QStringLiteral("C3"));
+        QCOMPARE(e.shownAt(QStringLiteral("C3")), QStringLiteral("text rows"));
+        QVERIFY2(toldAll(e).contains(QLatin1String("pasted as rows")), qPrintable(toldAll(e)));
+    }
+
     // The bytes are held to the most that is read: a table past it is not pasted (the text offered with it is, as before).
     void rtfPastTheLimitIsNotRead()
     {

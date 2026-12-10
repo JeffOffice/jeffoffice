@@ -9,6 +9,7 @@
 #include <QStringList>
 
 #include <algorithm>
+#include <cstring>
 #include <optional>
 
 namespace jp::crunch {
@@ -434,10 +435,32 @@ private:
 
 }   // namespace
 
+// The paragraph and cell ends in the bytes (\par, \cell, \nestcell, \row: one more than there are paragraphs read, at most), counted without reading anything; stops past `most`.
+static qint64 paragraphEnds(const QByteArray &rtf, qint64 most)
+{
+    qint64 n = 0;
+    const char *d = rtf.constData();
+    const qsizetype size = rtf.size();
+    auto word = [&](qsizetype at, const char *w, qsizetype len) {
+        if (at + 1 + len > size || memcmp(d + at + 1, w, size_t(len)) != 0) return false;
+        const char next = at + 1 + len < size ? d[at + 1 + len] : ' ';
+        return !((next >= 'a' && next <= 'z') || (next >= 'A' && next <= 'Z'));
+    };
+    for (qsizetype i = 0; i < size && n <= most; ++i) {
+        if (d[i] != '\\') continue;
+        if (word(i, "par", 3) || word(i, "cell", 4) || word(i, "nestcell", 8) || word(i, "row", 3)) ++n;
+    }
+    return n;
+}
+
 bool parseRtfTable(const QByteArray &rtf, RichTable *out)
 {
     *out = RichTable();
     if (rtf.size() > kMostPastedRtf || !jp::office::rtf::looksLikeRtf(rtf)) return false;
+    if (paragraphEnds(rtf, kMostPastedParagraphs) > kMostPastedParagraphs) {
+        out->refused = true;
+        return false;
+    }
     jp::office::wml::Document doc;
     jp::office::wml::ReadNotes notes;
     QString error;
