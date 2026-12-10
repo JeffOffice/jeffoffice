@@ -9,6 +9,7 @@
 #include "savedok.h"
 #include "app/picturetools.h"
 #include "app/objectpicker.h"
+#include "app/theme.h"
 #include "office/drawingml_write.h"
 
 #include "app/chartdialogs.h"
@@ -4371,6 +4372,55 @@ private Q_SLOTS:
         QVERIFY(picker->cropId() >= 0);
         QTest::mouseClick(vp, Qt::LeftButton, Qt::NoModifier, QPoint(vp->width() - 5, vp->height() - 5));
         QCOMPARE(picker->cropId(), -1);
+    }
+
+    // A picture of the window with a picture mid-crop, when JC_SHOT_DIR names a folder.
+    void cropWithHandlesPictureForTheDocs()
+    {
+        const QString shotDir = QString::fromLocal8Bit(qgetenv("JC_SHOT_DIR"));
+        if (shotDir.isEmpty()) QSKIP("set JC_SHOT_DIR to take the picture");
+        jp::applyUiTheme(1);
+        const auto systemTheme = qScopeGuard([] { jp::applyUiTheme(0); });
+        QImage image(960, 480, QImage::Format_ARGB32);
+        QPainter painter(&image);
+        QLinearGradient g(0, 0, 960, 480);
+        g.setColorAt(0, QColor(0x2E, 0x75, 0xB6));
+        g.setColorAt(1, QColor(0xF0, 0xA0, 0x30));
+        painter.fillRect(image.rect(), g);
+        painter.setBrush(QColor(255, 255, 255, 200));
+        painter.setPen(Qt::NoPen);
+        painter.drawEllipse(QPoint(480, 240), 150, 150);
+        painter.end();
+        QByteArray png;
+        QBuffer buffer(&png);
+        buffer.open(QIODevice::WriteOnly);
+        image.save(&buffer, "PNG");
+        EditWindow e;
+        QVERIFY(e.open(plainBook()));
+        QVERIFY(e.settle());
+        QTRY_VERIFY(e.win.w.objects()->shownSheet() == 0);
+        crunch::SheetObjects *o = e.win.w.objects();
+        QVERIFY(e.win.w.insertPictureFile(e.folder.write(QStringLiteral("shot.png"), png)));
+        e.win.w.resize(1000, 640);
+        e.win.w.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&e.win.w));
+        e.win.w.act(QStringLiteral("object.cropDrag"))->trigger();
+        QWidget *vp = e.view()->viewport();
+        QRect r = o->layer()->deviceRect(o->layer()->selectedId(), grid::Pane::Body);
+        QPoint right(r.x() + r.width(), r.center().y());
+        QTest::mousePress(vp, Qt::LeftButton, Qt::NoModifier, right);
+        QTest::mouseMove(vp, right - QPoint(100, 0));
+        QTest::mouseMove(vp, right - QPoint(160, 0));
+        QTest::mouseRelease(vp, Qt::LeftButton, Qt::NoModifier, right - QPoint(160, 0));
+        r = o->layer()->deviceRect(o->layer()->selectedId(), grid::Pane::Body);
+        const QPoint left(r.x(), r.center().y());
+        QTest::mousePress(vp, Qt::LeftButton, Qt::NoModifier, left);
+        QTest::mouseMove(vp, left + QPoint(40, 0));
+        QTest::mouseMove(vp, left + QPoint(90, 0));
+        o->layer()->prepareAll();
+        QVERIFY(e.win.w.grab().save(shotDir + QStringLiteral("/crunch-crop-with-handles.png")));
+        QTest::mouseRelease(vp, Qt::LeftButton, Qt::NoModifier, left + QPoint(90, 0));
+        QTest::keyClick(e.view(), Qt::Key_Escape);
     }
 
     // Fit shows the whole picture (the frame takes its shape), Fill covers the frame, Crop to Shape saves the picture's shape; each is one step of Undo, and the saved drawing says it.

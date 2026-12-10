@@ -2919,6 +2919,54 @@ private Q_SLOTS:
         QCOMPARE(info().cropLeft, 0.0);
     }
 
+    // A picture of the window with a picture mid-crop, when JO_SHOT_DIR names a folder.
+    void cropWithHandlesPictureForTheDocs()
+    {
+        const QString dir = qEnvironmentVariable("JO_SHOT_DIR");
+        if (dir.isEmpty()) QSKIP("JO_SHOT_DIR names the folder for the picture");
+        jp::applyUiTheme(1);
+        const auto systemTheme = qScopeGuard([] { jp::applyUiTheme(0); });
+        QImage image(480, 240, QImage::Format_ARGB32);
+        QPainter painter(&image);
+        QLinearGradient g(0, 0, 480, 240);
+        g.setColorAt(0, QColor(0x2E, 0x75, 0xB6));
+        g.setColorAt(1, QColor(0xF0, 0xA0, 0x30));
+        painter.fillRect(image.rect(), g);
+        painter.setBrush(QColor(255, 255, 255, 200));
+        painter.setPen(Qt::NoPen);
+        painter.drawEllipse(QPoint(240, 120), 80, 80);
+        painter.end();
+        QByteArray png;
+        QBuffer buffer(&png);
+        buffer.open(QIODevice::WriteOnly);
+        image.save(&buffer, "PNG");
+        Win win;
+        win.w.resize(1000, 760);
+        win.w.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&win.w));
+        QVERIFY(win.w.view()->insertPictureBytes(png, QStringLiteral("p")));
+        const int at = win.w.view()->selectedPicture();
+        QTRY_VERIFY(win.w.act("picture.cropHandles")->isEnabled());
+        win.w.act("picture.cropHandles")->trigger();
+        QWidget *vp = win.w.view()->viewport();
+        const double s = win.w.view()->zoom() * 96.0 / 72.0;
+        QRectF r;
+        QTRY_VERIFY(win.w.view()->pictureRect(at, &r));
+        QPoint from(int(r.right()), int(r.center().y()));
+        QTest::mousePress(vp, Qt::LeftButton, Qt::NoModifier, from);
+        QTest::mouseMove(vp, from - QPoint(int(30 * s), 0));
+        QTest::mouseMove(vp, from - QPoint(int(60 * s), 0));
+        QTest::mouseRelease(vp, Qt::LeftButton, Qt::NoModifier, from - QPoint(int(60 * s), 0));
+        QTRY_VERIFY(win.w.view()->pictureRect(at, &r));
+        from = QPoint(int(r.left()), int(r.center().y()));
+        QTest::mousePress(vp, Qt::LeftButton, Qt::NoModifier, from);
+        QTest::mouseMove(vp, from + QPoint(int(20 * s), 0));
+        QTest::mouseMove(vp, from + QPoint(int(40 * s), 0));
+        QVERIFY(win.w.grab().save(dir + QStringLiteral("/write-crop-with-handles.png")));
+        QTest::mouseRelease(vp, Qt::LeftButton, Qt::NoModifier, from + QPoint(int(40 * s), 0));
+        QTest::keyClick(vp, Qt::Key_Escape);
+    }
+
     void aShapesCornerKeepsItsProportionsWithShiftAndIsFreeWithout()
     {
         Win win;
