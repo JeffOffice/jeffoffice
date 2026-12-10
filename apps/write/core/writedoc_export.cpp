@@ -645,6 +645,8 @@ QByteArray WriteDoc::toRtf(QString *error, QStringList *notes)
     if (notes && !rtf.isEmpty()) {
         if (aTableHasItsOwnStyle(*this)) *notes << QCoreApplication::translate("rtf", "table styles (the tables are saved without their style)");
         if (!listStyleEntries().isEmpty()) *notes << QCoreApplication::translate("rtf", "list styles (the lists are saved without their style)");
+        // (The file has no place for what limits editing, so it opens with no protection, and a password does not stay.)
+        if (m_protection && m_protection->enforced) *notes << QCoreApplication::translate("rtf", "document protection (restricted editing and its password)");
         // (A list's numbers or bullets with a look of their own: the .rtf writer has no place for it, so they are saved with the look of their text.)
         bool numbersLook = false;
         for (const office::wml::Block &b : std::as_const(out.body))

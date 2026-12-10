@@ -3072,6 +3072,37 @@ private Q_SLOTS:
         QCOMPARE(lines(*back.document())[1], QStringLiteral("Fixed second"));
     }
 
+    // A protected form saved to a format that cannot hold its protection says so before anything is written (the password named); .docx is not asked. Fails when off: yes.
+    void savingAProtectedFormToAFormatThatDropsTheProtectionSaysSoFirst()
+    {
+        const QByteArray withPassword = "<w:documentProtection w:edit=\"forms\" w:enforcement=\"1\" w:hashValue=\"AAAA\" w:saltValue=\"BBBB\" w:algorithmName=\"SHA-512\" w:spinCount=\"100000\"/>";
+        for (const QByteArray &settings : {kFormsProtection, withPassword}) {   // (the notice names the password either way: the one line says what the file loses)
+            for (const char *ending : {"odt", "rtf", "docx"}) {
+                auto w = windowOn(kControlForm, settings);
+                QVERIFY(w);
+                QStringList asked;
+                w->setFormatAsker([&](const QStringList &lost) {
+                    asked = lost;
+                    return WriteWindow::FormatChoice::Cancel;
+                });
+                QTemporaryDir dir;
+                QVERIFY(dir.isValid());
+                const QString path = dir.filePath(QStringLiteral("form.") + QLatin1String(ending));
+                const bool saved = w->saveTo(path, true);
+                if (QLatin1String(ending) == QLatin1String("docx")) {
+                    QVERIFY(saved);
+                    QVERIFY(asked.isEmpty());
+                } else {
+                    QVERIFY(!saved);   // (Cancel: nothing written)
+                    QVERIFY(!QFileInfo::exists(path));
+                    const QString said = asked.join(QLatin1Char(' '));
+                    QVERIFY2(said.contains(QLatin1String("protection")), qPrintable(said));
+                    QVERIFY2(said.contains(QLatin1String("document protection (restricted editing and its password)")), qPrintable(said));
+                }
+            }
+        }
+    }
+
     void picturesOfAProtectedFormBeingFilledIn()
     {
         const QString dir = qEnvironmentVariable("JO_SHOT_DIR");
