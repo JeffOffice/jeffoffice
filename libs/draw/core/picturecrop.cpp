@@ -70,4 +70,60 @@ CropPlan planCropFit(const QSizeF &frame, const QSizeF &picture, bool room)
     return plan;
 }
 
+QPointF cropHandlePoint(const QRectF &f, int handle)
+{
+    static const int hx[kCropHandles] = {-1, 0, 1, 1, 1, 0, -1, -1}, hy[kCropHandles] = {-1, -1, -1, 0, 1, 1, 1, 0};
+    const int i = std::clamp(handle, 0, kCropHandles - 1);
+    return QPointF(hx[i] < 0 ? f.left() : hx[i] > 0 ? f.right() : f.center().x(), hy[i] < 0 ? f.top() : hy[i] > 0 ? f.bottom() : f.center().y());
+}
+
+CropView cropByHandle(const CropView &start, int handle, const QPointF &pointer)
+{
+    static const int hx[kCropHandles] = {-1, 0, 1, 1, 1, 0, -1, -1}, hy[kCropHandles] = {-1, -1, -1, 0, 1, 1, 1, 0};
+    if (handle < 0 || handle >= kCropHandles || !std::isfinite(pointer.x()) || !std::isfinite(pointer.y())) return start;
+    double x0 = start.frame.left(), x1 = start.frame.right(), y0 = start.frame.top(), y1 = start.frame.bottom();
+    if (hx[handle] == 1) x1 = std::max(x0 + kLeastCropFrame, pointer.x());
+    else if (hx[handle] == -1) x0 = std::min(x1 - kLeastCropFrame, pointer.x());
+    if (hy[handle] == 1) y1 = std::max(y0 + kLeastCropFrame, pointer.y());
+    else if (hy[handle] == -1) y0 = std::min(y1 - kLeastCropFrame, pointer.y());
+    CropView out = start;
+    out.frame = QRectF(QPointF(x0, y0), QPointF(x1, y1));
+    return out;
+}
+
+CropView cropMoveImage(const CropView &start, const QPointF &delta)
+{
+    CropView out = start;
+    if (std::isfinite(delta.x()) && std::isfinite(delta.y())) out.image.translate(delta);
+    return out;
+}
+
+CropPlan cropPlanOf(const CropView &v)
+{
+    CropPlan plan;
+    if (!usable(v.frame.size()) || !usable(v.image.size())) return plan;
+    plan.frame = v.frame.size();
+    plan.shares.left = (v.frame.left() - v.image.left()) / v.image.width();
+    plan.shares.right = (v.image.right() - v.frame.right()) / v.image.width();
+    plan.shares.top = (v.frame.top() - v.image.top()) / v.image.height();
+    plan.shares.bottom = (v.image.bottom() - v.frame.bottom()) / v.image.height();
+    plan.valid = 1.0 - plan.shares.left - plan.shares.right >= kLeastPictureShown && 1.0 - plan.shares.top - plan.shares.bottom >= kLeastPictureShown
+                 && plan.shares.left >= -kMostRoomShare && plan.shares.right >= -kMostRoomShare && plan.shares.top >= -kMostRoomShare && plan.shares.bottom >= -kMostRoomShare;
+    return plan;
+}
+
+CropView cropViewOf(const QSizeF &frame, const CropShares &s)
+{
+    CropView v;
+    v.frame = QRectF(QPointF(0, 0), frame);
+    const double showW = 1.0 - s.left - s.right, showH = 1.0 - s.top - s.bottom;
+    if (!usable(frame) || showW < kLeastPictureShown || showH < kLeastPictureShown) {
+        v.image = v.frame;
+        return v;
+    }
+    const double w = frame.width() / showW, h = frame.height() / showH;
+    v.image = QRectF(-s.left * w, -s.top * h, w, h);
+    return v;
+}
+
 } // namespace jp

@@ -1,4 +1,5 @@
 #include "core/pathpoints.h"
+#include "core/picturecrop.h"
 #include "canvas/canvas.h"
 #include "office/connectionsites.h"
 #include "canvas/canvasaccessible.h"
@@ -2267,13 +2268,8 @@ void Canvas::mouseMoveEvent(QMouseEvent *e)
         if (!pic) return;
         restoreItem(pic, m_orig[pic->id]);
         const QTransform T0 = pic->transform();
-        const int hx[8] = {-1, 0, 1, 1, 1, 0, -1, -1}, hy[8] = {-1, -1, -1, 0, 1, 1, 1, 0};
-        const int i = m_hit.index;
         const QPointF pl = T0.inverted().map(page);
-        double x0 = 0, x1 = pic->rect.width(), y0 = 0, y1 = pic->rect.height();
-        if (hx[i] == 1) x1 = std::max(x0 + 2, pl.x()); else if (hx[i] == -1) x0 = std::min(x1 - 2, pl.x());
-        if (hy[i] == 1) y1 = std::max(y0 + 2, pl.y()); else if (hy[i] == -1) y0 = std::min(y1 - 2, pl.y());
-        const QRectF L(QPointF(x0, y0), QPointF(x1, y1));
+        const QRectF L = cropByHandle(CropView{QRectF(QPointF(0, 0), pic->rect.size()), pic->imgRect}, m_hit.index, pl).frame;   // (core/picturecrop.h: the one rule every app's crop follows)
         const QPointF c = T0.map(L.center());
         const QRectF oldImg = pic->imgRect;
         pic->rect = QRectF(c - QPointF(L.width() / 2, L.height() / 2), L.size());

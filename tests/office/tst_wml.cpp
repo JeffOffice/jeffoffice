@@ -3612,6 +3612,51 @@ private Q_SLOTS:
         QCOMPARE(wide.shares.top, 0.0);
     }
 
+    // Crop by dragging: the frame's sides follow the pointer, the picture stays, and the shares come back from the frame and the picture.
+    void aCropDragMovesTheFrameSidesAndTheSharesFollow()
+    {
+        const jp::CropView whole = jp::cropViewOf(QSizeF(200, 100), jp::CropShares());
+        QCOMPARE(whole.image, QRectF(0, 0, 200, 100));
+        // The right handle (3) pulled in to 150, the top handle (1) down to 20: the picture does not move.
+        jp::CropView v = jp::cropByHandle(whole, 3, QPointF(150, 40));
+        QCOMPARE(v.frame, QRectF(0, 0, 150, 100));
+        QCOMPARE(v.image, whole.image);
+        v = jp::cropByHandle(v, 1, QPointF(70, 20));
+        QCOMPARE(v.frame, QRectF(0, 20, 150, 80));
+        jp::CropPlan plan = jp::cropPlanOf(v);
+        QVERIFY(plan.valid);
+        QCOMPARE(plan.frame, QSizeF(150, 80));
+        QCOMPARE(plan.shares.left, 0.0);
+        QCOMPARE(plan.shares.right, 0.25);
+        QCOMPARE(plan.shares.top, 0.2);
+        QCOMPARE(plan.shares.bottom, 0.0);
+        // A corner (4, bottom right) moves two sides; one pulled past the opposite side stops 2 short of it.
+        v = jp::cropByHandle(whole, 4, QPointF(-50, 30));
+        QCOMPARE(v.frame, QRectF(0, 0, jp::kLeastCropFrame, 30));
+        // Out past the picture leaves room: a negative share, but not past one picture's width.
+        v = jp::cropByHandle(whole, 3, QPointF(260, 0));
+        plan = jp::cropPlanOf(v);
+        QVERIFY(plan.valid);
+        QCOMPARE(plan.shares.right, -0.3);
+        QVERIFY(!jp::cropPlanOf(jp::cropByHandle(whole, 3, QPointF(500, 0))).valid);
+        // The picture dragged inside the frame: the frame stays, the shares slide.
+        v = jp::cropMoveImage(jp::cropViewOf(QSizeF(100, 100), jp::CropShares{0.25, 0, 0.25, 0}), QPointF(-20, 0));
+        plan = jp::cropPlanOf(v);
+        QCOMPARE(plan.frame, QSizeF(100, 100));
+        QCOMPARE(plan.shares.left, 0.35);
+        QCOMPARE(plan.shares.right, 0.15);
+        // A view made from shares gives them back; nothing usable gives no plan.
+        const jp::CropShares in{0.1, 0.2, -0.1, 0.05};
+        const jp::CropPlan back = jp::cropPlanOf(jp::cropViewOf(QSizeF(90, 70), in));
+        QVERIFY(back.valid);
+        QVERIFY(qAbs(back.shares.left - in.left) < 1e-12 && qAbs(back.shares.top - in.top) < 1e-12);
+        QVERIFY(qAbs(back.shares.right - in.right) < 1e-12 && qAbs(back.shares.bottom - in.bottom) < 1e-12);
+        QVERIFY(!jp::cropPlanOf(jp::CropView{QRectF(), QRectF(0, 0, 10, 10)}).valid);
+        QCOMPARE(jp::cropHandlePoint(QRectF(10, 20, 100, 60), 4), QPointF(110, 80));
+        QCOMPARE(jp::cropHandlePoint(QRectF(10, 20, 100, 60), 7), QPointF(10, 50));
+        QCOMPARE(jp::cropByHandle(whole, 9, QPointF(1, 1)).frame, whole.frame);
+    }
+
     // ---- spreadsheet cells on the clipboard
     void clipboardCellsComeFromAnHtmlTableOrTabSeparatedLines()
     {
