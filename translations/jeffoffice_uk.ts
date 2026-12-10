@@ -7412,8 +7412,13 @@ Back page story	4</source>
         <source>an RGB color space JeffPub couldn&apos;t convert</source>
         <translation type="unfinished">колірний простір RGB, який JeffPub не вдалося перетворити</translation>
     </message>
+    <message>
+        <location filename="../apps/pub/io/pubexport.cpp" line="+2456"/>
+        <source>the fonts stored in the file that can&apos;t be kept (%1)</source>
+        <translation type="unfinished"></translation>
+    </message>
     <message numerus="yes">
-        <location filename="../apps/pub/io/pubexport.cpp" line="+2433"/>
+        <location line="+1"/>
         <source>%n object(s) couldn&apos;t be saved to .pub</source>
         <translation type="unfinished">
             <numerusform>%n об&apos;єкт не вдалося зберегти у форматі .pub</numerusform>
@@ -9344,12 +9349,12 @@ Open them with your email program to send.</source>
         <translation type="unfinished">Вміст публікації пошкоджено: %1</translation>
     </message>
     <message>
-        <location filename="../apps/pub/io/pubimport.cpp" line="+1308"/>
+        <location filename="../apps/pub/io/pubimport.cpp" line="+1323"/>
         <source>A %1 picture could not be displayed.</source>
         <translation type="unfinished">Не вдалося показати малюнок у форматі %1.</translation>
     </message>
     <message>
-        <location line="+354"/>
+        <location line="+361"/>
         <source>This is not a .pub publication file.</source>
         <translation type="unfinished">Це не файл публікації .pub.</translation>
     </message>
@@ -60789,7 +60794,17 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
 <context>
     <name>jp::PubExport</name>
     <message>
-        <location filename="../apps/pub/io/pubexport.cpp" line="+792"/>
+        <location filename="../apps/pub/io/pubexport.cpp" line="-1702"/>
+        <source>some fonts</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>%1, and more</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2513"/>
         <source>the levels of list items (every item comes out on one level)</source>
         <translation type="unfinished">рівні елементів списку (кожен елемент виходить на одному рівні)</translation>
     </message>
@@ -60839,12 +60854,17 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
         <translation type="unfinished">макропроєкт, що містився у файлі (він ніколи не запускається, а новий файл %1 його не зберігає)</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+3"/>
+        <source>the fonts stored in the file that can&apos;t be kept (%1)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
         <source>the fonts stored in the file (they are used while it is open, and a new %1 file does not keep them)</source>
         <translation type="unfinished">шрифти, вбудовані у файл (вони використовуються, поки файл відкрито, а новий файл %1 їх не зберігає)</translation>
     </message>
     <message>
-        <location line="+24"/>
+        <location line="+25"/>
         <source>worksheets and other embedded objects (the .pub format keeps the picture each one shows, not the object, so it can&apos;t be edited there)</source>
         <translation type="unfinished">таблиці та інші вбудовані об&apos;єкти (формат .pub зберігає малюнок, який показує кожен із них, а не сам об&apos;єкт, тому редагувати його там не можна)</translation>
     </message>
@@ -85631,7 +85651,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Прочитано лише перші %1 вбудованих шрифтів.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../libs/office/office/embeddedfonts.cpp" line="+105"/>
+        <location filename="../libs/office/office/embeddedfonts.cpp" line="+124"/>
         <location filename="../libs/office/office/pptfonts.cpp" line="-1"/>
         <source>%n embedded font(s) in the file can&apos;t be used: %1</source>
         <translation type="unfinished">

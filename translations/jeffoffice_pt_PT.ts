@@ -7410,8 +7410,13 @@ Artigo da contracapa	4</translation>
         <source>not a PDF this program wrote</source>
         <translation type="unfinished">não é um PDF criado por este programa</translation>
     </message>
+    <message>
+        <location filename="../apps/pub/io/pubexport.cpp" line="+2456"/>
+        <source>the fonts stored in the file that can&apos;t be kept (%1)</source>
+        <translation type="unfinished"></translation>
+    </message>
     <message numerus="yes">
-        <location filename="../apps/pub/io/pubexport.cpp" line="+2433"/>
+        <location line="+1"/>
         <source>%n object(s) couldn&apos;t be saved to .pub</source>
         <translation type="unfinished">
             <numerusform>Não foi possível guardar %n objeto em .pub</numerusform>
@@ -9307,12 +9312,12 @@ Abra-os com o seu programa de correio eletrónico para os enviar.</translation>
         <translation type="unfinished">O conteúdo da publicação está danificado: %1</translation>
     </message>
     <message>
-        <location filename="../apps/pub/io/pubimport.cpp" line="+1308"/>
+        <location filename="../apps/pub/io/pubimport.cpp" line="+1323"/>
         <source>A %1 picture could not be displayed.</source>
         <translation type="unfinished">Não foi possível apresentar uma imagem %1.</translation>
     </message>
     <message>
-        <location line="+354"/>
+        <location line="+361"/>
         <source>This is not a .pub publication file.</source>
         <translation type="unfinished">Este não é um ficheiro de publicação .pub.</translation>
     </message>
@@ -60701,7 +60706,17 @@ O seu browser irá abrir o LibreTranslate, um serviço de tradução gratuito e 
 <context>
     <name>jp::PubExport</name>
     <message>
-        <location filename="../apps/pub/io/pubexport.cpp" line="+792"/>
+        <location filename="../apps/pub/io/pubexport.cpp" line="-1702"/>
+        <source>some fonts</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>%1, and more</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2513"/>
         <source>the levels of list items (every item comes out on one level)</source>
         <translation type="unfinished">os níveis dos itens da lista (todos os itens ficam num único nível)</translation>
     </message>
@@ -60751,12 +60766,17 @@ O seu browser irá abrir o LibreTranslate, um serviço de tradução gratuito e 
         <translation type="unfinished">o projeto de macros que o ficheiro continha (nunca é executado, e um novo ficheiro %1 não o mantém)</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+3"/>
+        <source>the fonts stored in the file that can&apos;t be kept (%1)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
         <source>the fonts stored in the file (they are used while it is open, and a new %1 file does not keep them)</source>
         <translation type="unfinished">os tipos de letra guardados no ficheiro (são utilizados enquanto estiver aberto, e um novo ficheiro %1 não os mantém)</translation>
     </message>
     <message>
-        <location line="+24"/>
+        <location line="+25"/>
         <source>worksheets and other embedded objects (the .pub format keeps the picture each one shows, not the object, so it can&apos;t be edited there)</source>
         <translation type="unfinished">folhas de cálculo e outros objetos incorporados (o formato .pub guarda a imagem que cada um mostra, não o objeto, por isso não pode ser editado aí)</translation>
     </message>
@@ -85494,7 +85514,7 @@ Não foi possível aplicar a palavra-passe ao ficheiro.</translation>
         <translation type="unfinished">Só são lidos os primeiros %1 tipos de letra incorporados.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../libs/office/office/embeddedfonts.cpp" line="+105"/>
+        <location filename="../libs/office/office/embeddedfonts.cpp" line="+124"/>
         <location filename="../libs/office/office/pptfonts.cpp" line="-1"/>
         <source>%n embedded font(s) in the file can&apos;t be used: %1</source>
         <translation type="unfinished">
