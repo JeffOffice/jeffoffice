@@ -6,6 +6,7 @@
 
 #include "app/crunchinfo.h"
 #include "app/crunchwindow.h"
+#include "app/objectpicker.h"
 #include "app/filescreen.h"
 #include "app/getdata.h"
 #include "app/ribbon.h"
@@ -178,6 +179,7 @@ private Q_SLOTS:
             }
             s += w->view()->inNoteKeys() ? QStringLiteral("|notekeys%1,%2").arg(w->view()->noteKeysBox().x()).arg(w->view()->noteKeysBox().y()) : QStringLiteral("|notekeys-");   // (a note's box taken by the keys)
             const grid::GridView::ViewState v = w->view()->viewState();
+            s += QStringLiteral("|crop%1").arg(w->objectPicker() ? w->objectPicker()->cropId() : -1);   // (Crop shows handles: what the window shows, not the sheet)
             s += QStringLiteral("|arrows%1|formulas%2|breaks%3,%4|painter%5").arg(w->arrowCount()).arg(w->view()->sheet().showFormulas()).arg(w->view()->pageBreakRows().size()).arg(w->view()->pageBreakCols().size()).arg(w->formatPainterActive());
             return s + QStringLiteral("|%1|%2,%3|%4,%5|%6,%7|%8").arg(w->view()->zoom()).arg(v.frozenRows).arg(v.frozenCols).arg(v.scrollX).arg(v.scrollY).arg(v.gridlines).arg(v.headings).arg(w->view()->rangeName());
         };
