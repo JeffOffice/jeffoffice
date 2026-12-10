@@ -6088,7 +6088,7 @@ Matéria da última página	4</translation>
     <message>
         <location filename="../libs/page/app/saveoptions.cpp" line="-15"/>
         <location filename="../apps/pub/app/mainwindow.cpp" line="+478"/>
-        <location filename="../apps/write/app/writewindow.cpp" line="+959"/>
+        <location filename="../apps/write/app/writewindow.cpp" line="+965"/>
         <source>Save</source>
         <translation type="unfinished">Salvar</translation>
     </message>
@@ -28937,7 +28937,7 @@ Fonte: %3</translation>
         <location filename="../apps/crunch/app/crunchwindow_clip.cpp" line="+4"/>
         <location line="+331"/>
         <location line="+140"/>
-        <location line="+149"/>
+        <location line="+155"/>
         <location line="+12"/>
         <location line="+31"/>
         <location line="+7"/>
@@ -31692,7 +31692,7 @@ Fonte: %3</translation>
         <translation type="unfinished">Esse local não existe mais nesta pasta de trabalho.</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_clip.cpp" line="-730"/>
+        <location filename="../apps/crunch/app/crunchwindow_clip.cpp" line="-736"/>
         <location line="+323"/>
         <location line="+46"/>
         <location filename="../apps/crunch/app/crunchwindow_pasteoffer.cpp" line="+110"/>
@@ -31963,7 +31963,17 @@ Fonte: %3</translation>
         <translation type="unfinished">São mais de 2.000 células. Copie menos células e tente novamente.</translation>
     </message>
     <message>
-        <location line="+83"/>
+        <location line="+85"/>
+        <source>The formatted copy is larger than JeffCrunch can paste, so it was not pasted.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Its plain text was pasted instead.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
         <source>The copied table is larger than JeffCrunch can paste as cells, or is in a form it cannot read, so it was not pasted as a table.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -31973,7 +31983,8 @@ Fonte: %3</translation>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+0"/>
+        <location line="-4"/>
+        <location line="+4"/>
         <source>Nothing was pasted.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -31998,19 +32009,19 @@ Fonte: %3</translation>
         <translation type="unfinished">Células recortadas só podem ser colocadas entre outras na planilha de origem. Para movê-las para outra planilha, use Colar.</translation>
     </message>
     <message>
-        <location line="-378"/>
+        <location line="-384"/>
         <location filename="../apps/crunch/app/crunchwindow_tables.cpp" line="-228"/>
         <source>None</source>
         <translation type="unfinished">Nenhum</translation>
     </message>
     <message>
         <location line="-347"/>
-        <location line="+687"/>
+        <location line="+693"/>
         <source>Insert Cut or Copied Cells</source>
         <translation type="unfinished">Inserir Células Recortadas ou Copiadas</translation>
     </message>
     <message>
-        <location line="-678"/>
+        <location line="-684"/>
         <source>Clipboard</source>
         <translation type="unfinished">Área de Transferência</translation>
     </message>
@@ -40026,7 +40037,7 @@ Não é possível ler o arquivo.</translation>
     <message>
         <location line="+1"/>
         <location filename="../apps/deck/app/deckwindow_output.cpp" line="+1"/>
-        <location filename="../apps/deck/app/deckwindow_ribbon.cpp" line="+129"/>
+        <location filename="../apps/deck/app/deckwindow_ribbon.cpp" line="+130"/>
         <source>Outline</source>
         <translation type="unfinished">Estrutura de Tópicos</translation>
     </message>
@@ -53108,7 +53119,7 @@ Fonte: %3</translation>
     </message>
     <message>
         <location line="+37"/>
-        <location filename="../apps/pub/app/mainwindow_ribbon.cpp" line="+351"/>
+        <location filename="../apps/pub/app/mainwindow_ribbon.cpp" line="+352"/>
         <location line="+1"/>
         <location line="+729"/>
         <source>Zoom</source>
@@ -67104,7 +67115,7 @@ Seu navegador da Web abrirá o LibreTranslate, um serviço de tradução gratuit
 <context>
     <name>jp::WriteWindow</name>
     <message>
-        <location filename="../apps/write/app/writewindow.cpp" line="-865"/>
+        <location filename="../apps/write/app/writewindow.cpp" line="-871"/>
         <source>Document%1</source>
         <translation type="unfinished">Documento%1</translation>
     </message>
@@ -67435,12 +67446,12 @@ Seu navegador da Web abrirá o LibreTranslate, um serviço de tradução gratuit
         <translation type="unfinished">Envelope C5</translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+12"/>
         <source>Print Layout</source>
         <translation type="unfinished">Layout de Impressão</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+6"/>
         <source>Show/Hide ¶</source>
         <translation type="unfinished">Mostrar/Ocultar ¶</translation>
     </message>
@@ -68980,7 +68991,7 @@ Seu navegador da Web abrirá o LibreTranslate, um serviço de tradução gratuit
         <translation type="unfinished">Tabelas Prontas</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writewindow_ribbon.cpp" line="+164"/>
+        <location filename="../apps/write/app/writewindow_ribbon.cpp" line="+165"/>
         <location line="+4"/>
         <location filename="../apps/write/app/writewindow_tables.cpp" line="+38"/>
         <source>Shading</source>
@@ -72715,7 +72726,7 @@ A senha não pôde ser aplicada ao arquivo.</translation>
         <translation type="unfinished">Estrutura de Tópicos</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+1"/>
         <source>Web Layout</source>
         <translation type="unfinished">Layout da Web</translation>
     </message>
@@ -73891,7 +73902,7 @@ A senha não pôde ser aplicada ao arquivo.</translation>
         <location line="+98"/>
         <location line="+81"/>
         <location line="+65"/>
-        <location filename="../libs/shell/sheetedit/editpaste.cpp" line="+1579"/>
+        <location filename="../libs/shell/sheetedit/editpaste.cpp" line="+1581"/>
         <location filename="../libs/shell/sheetedit/editquick.cpp" line="+6"/>
         <location line="+1"/>
         <location filename="../libs/shell/sheetedit/editsession.cpp" line="-276"/>
@@ -74522,12 +74533,7 @@ A senha não pôde ser aplicada ao arquivo.</translation>
         <translation type="unfinished">Algumas regras para o que pode ser digitado não foram coladas, porque se referem a outras células que não puderam ser acompanhadas até o novo local (em outra planilha ou em outra pasta de trabalho, invertidas ou além da borda da planilha).</translation>
     </message>
     <message>
-        <location line="+1"/>
-        <source>The copy held more rules for what may be entered than JeffCrunch keeps, so some were left out.</source>
-        <translation type="unfinished">A cópia continha mais regras para o que pode ser digitado do que o JeffCrunch mantém, então algumas foram omitidas.</translation>
-    </message>
-    <message>
-        <location line="+94"/>
+        <location line="+95"/>
         <source>There is nothing to move.</source>
         <translation type="unfinished">Não há nada para mover.</translation>
     </message>
@@ -74583,7 +74589,12 @@ A senha não pôde ser aplicada ao arquivo.</translation>
         <translation type="unfinished">Isso é mais do que o JeffCrunch cola de uma vez. Cole em menos células.</translation>
     </message>
     <message>
-        <location line="+715"/>
+        <location line="+691"/>
+        <source>Some rules for what may be entered were left out, because the copy held more of them, or covered more cells, than JeffCrunch pastes.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+24"/>
         <location line="+2"/>
         <location line="+20"/>
         <location line="+3"/>
@@ -83392,7 +83403,7 @@ A senha não pôde ser aplicada ao arquivo.</translation>
     <name>jp::office::rtf</name>
     <message>
         <location filename="../libs/office/rtf/rtfparse.cpp" line="+248"/>
-        <location filename="../libs/shell/sheetedit/rtftable.cpp" line="+469"/>
+        <location filename="../libs/shell/sheetedit/rtftable.cpp" line="+480"/>
         <source>The document is larger than the limit, so the rest of it was left out.</source>
         <translation type="unfinished">O documento é maior que o limite, por isso o restante foi omitido.</translation>
     </message>
