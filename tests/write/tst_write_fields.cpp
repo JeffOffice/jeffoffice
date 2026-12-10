@@ -2994,6 +2994,32 @@ private Q_SLOTS:
         QVERIFY2(ran > 600, qPrintable(QString::number(ran)));
         QVERIFY2(changed.isEmpty(), qPrintable(changed.join(QLatin1Char(' '))));
     }
+
+    // A filled form is saved through the window's own Save As and opens again as it was filled, still protected.
+    void aFilledProtectedFormIsSavedAndOpensAgainFilledAndStillProtected()
+    {
+        auto w = windowOn(kControlForm, kFormsProtection);
+        QVERIFY(w);
+        PageView *view = w->view();
+        WriteDoc *doc = w->document();
+        caretAt(view, controlNumber(*doc, 0).end);
+        QTest::keyClicks(view, "ie");
+        caretAt(view, controlNumber(*doc, 1).start + 1);
+        QTest::keyClick(view, Qt::Key_Space);
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString path = dir.filePath(QStringLiteral("form.docx"));
+        QVERIFY(w->saveTo(path, true));
+        if (qEnvironmentVariableIsSet("JO_KEEP_FORM")) QFile::copy(path, qEnvironmentVariable("JO_KEEP_FORM"));
+        WriteWindow back;
+        back.setNotifier([](const QString &, const QString &) {});
+        back.resize(900, 700);
+        QVERIFY(back.openFile(path));
+        QVERIFY(back.view()->readOnly() && back.view()->formsOnly());
+        QCOMPARE(controlNumber(*back.document(), 0).text, QStringLiteral("Annie"));
+        QVERIFY(controlNumber(*back.document(), 1).props.checked);
+        QCOMPARE(lines(*back.document())[1], QStringLiteral("Fixed second"));
+    }
 };
 
 QTEST_MAIN(FieldTests)
