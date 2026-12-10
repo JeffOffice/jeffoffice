@@ -2915,6 +2915,42 @@ private Q_SLOTS:
         QVERIFY(steps >= 4 && steps < 40);
         QCOMPARE(documentXml(doc->toDocx()), original);
     }
+
+    void tabGoesThroughTheControlsAndTheFieldsOfAProtectedFormInTheOrderOfTheText()
+    {
+        const QByteArray body = para(run("A ") + kTextControl + run(" B ") + formField("F", "<w:textInput/>", "FORMTEXT", run("fld")) + run(" C ") + kCheckControl + run(" D ") + kLockedControl + run(" E ") + kDropControl) + para(run("Fixed second"));
+        auto w = windowOn(body, kFormsProtection);
+        QVERIFY(w);
+        PageView *view = w->view();
+        WriteDoc *doc = w->document();
+        const QByteArray original = documentXml(doc->toDocx());
+        caretAt(view, 0);
+        auto where = [&]() -> QString {
+            const int at = view->cursor().selectionStart();
+            if (const FormField f = formFieldAt(doc->story(), at); f.valid()) return QStringLiteral("field");
+            const ContentControl c = contentControlAt(*doc, at);
+            return c.valid() ? c.props.title : QString();
+        };
+        for (const QString &want : {QStringLiteral("Name"), QStringLiteral("field"), QStringLiteral("Agree"), QStringLiteral("Color"), QStringLiteral("Name")}) {
+            QTest::keyClick(view, Qt::Key_Tab);
+            QCOMPARE(where(), want);
+        }
+        QTest::keyClick(view, Qt::Key_Tab, Qt::ShiftModifier);
+        QCOMPARE(where(), QStringLiteral("Color"));
+        QTest::keyClick(view, Qt::Key_Tab, Qt::ShiftModifier);
+        QCOMPARE(where(), QStringLiteral("Agree"));
+        // What is typed after a Tab to a text control replaces what it held.
+        QTest::keyClick(view, Qt::Key_Tab, Qt::ShiftModifier);
+        QTest::keyClick(view, Qt::Key_Tab, Qt::ShiftModifier);
+        QCOMPARE(where(), QStringLiteral("Name"));
+        QTest::keyClicks(view, "Bo");
+        QCOMPARE(controlNumber(*doc, 0).text, QStringLiteral("Bo"));
+        QTest::keyClick(view, Qt::Key_Tab);
+        QCOMPARE(where(), QStringLiteral("field"));
+        // Tab changes no text.
+        view->undo();
+        QCOMPARE(documentXml(doc->toDocx()), original);
+    }
 };
 
 QTEST_MAIN(FieldTests)

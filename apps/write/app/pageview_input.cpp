@@ -2281,12 +2281,45 @@ void PageView::goToFormField(const write::FormField &here, bool backward)
         if (!fits) Q_EMIT notice(tr("What you typed doesn't fit this field's format."));
         else write::fillFormText(*m_doc, story, here.begin, finished, true);
     }
-    const write::FormField next = write::nextFormField(story, here.valid() ? here.begin : m_cursor.selectionStart() - 1, backward);
-    if (next.valid()) {
-        write::selectFormField(m_cursor, next);
-        caretMoved();
-        viewport()->update();
+    // The places to go to: the form fields and the content controls that are filled in, in the order of the text.
+    struct Stop {
+        int at;
+        write::FormField field;
+        write::ContentControl control;
+    };
+    QVector<Stop> stops;
+    for (const write::FormField &f : write::formFields(story))
+        if (f.fillable()) stops.push_back({f.begin, f, write::ContentControl()});
+    if (m_formsOnly && story == m_doc->story())
+        for (const write::ContentControl &c : write::contentControls(*m_doc))
+            if (write::controlFillOpen(*m_doc, story, c.start + 1, c.start + 1)) stops.push_back({c.start, write::FormField(), c});
+    std::stable_sort(stops.begin(), stops.end(), [](const Stop &a, const Stop &b) { return a.at < b.at; });
+    if (stops.isEmpty()) return;
+    int ref = here.valid() ? here.begin : m_cursor.selectionStart() - 1;
+    if (!here.valid() && m_formsOnly && story == m_doc->story()) {
+        const write::ContentControl in = write::contentControlAt(*m_doc, m_cursor.selectionStart(), story);
+        if (in.valid() && in.contains(m_cursor.selectionStart()) && write::controlFillOpen(*m_doc, story, in.start + 1, in.start + 1)) ref = in.start;
     }
+    const Stop *next = nullptr;
+    if (!backward) {
+        for (const Stop &st : std::as_const(stops))
+            if (st.at > ref) { next = &st; break; }
+        if (!next) next = &stops.first();
+    } else {
+        for (int i = int(stops.size()) - 1; i >= 0; --i)
+            if (stops[i].at < ref) { next = &stops[i]; break; }
+        if (!next) next = &stops.last();
+    }
+    if (next->field.valid()) {
+        write::selectFormField(m_cursor, next->field);
+    } else {
+        const write::ContentControl &c = next->control;
+        const bool text = c.props.kind == write::ControlKind::PlainText || c.props.kind == write::ControlKind::RichText || c.props.kind == write::ControlKind::ComboBox;
+        if (text && c.end > c.start + 1) write::selectControlContents(m_cursor, c);
+        else m_cursor.setPosition(c.start + 1);
+    }
+    caretMoved();
+    viewport()->update();
 }
 
 bool PageView::formKey(QKeyEvent *e)
