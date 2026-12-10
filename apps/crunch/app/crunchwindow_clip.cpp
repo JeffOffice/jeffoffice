@@ -640,8 +640,10 @@ void CrunchWindow::pasteClipboard(const crunch::EditSession::PasteOptions &given
     // Format was; Paste Special > Formatted Text reads the Rich Text Format whatever else is offered.
     crunch::RichTable richTable;
     bool richRead = false;
+    bool rtfTooBig = false;
     if (!rich && (!md->hasHtml() || options.richText)) {
         const QByteArray bytes = crunch::rtfOfClipboard(md);   // (read once)
+        rtfTooBig = bytes.isEmpty() && crunch::rtfTooLarge(md);
         richRead = !bytes.isEmpty() && crunch::parseRtfTable(bytes, &richTable);
         if (richRead && (richTable.fromTable || options.richText)) table = richTable.rows;
     }
@@ -650,6 +652,10 @@ void CrunchWindow::pasteClipboard(const crunch::EditSession::PasteOptions &given
     // What is told when the Rich Text Format is not what got pasted as cells (the reader's limits, or its refusal, left the table out): never a paste of nothing that says nothing.
     auto rtfNotPasted = [&](bool textPasted) {
         QString told;
+        if (rtfTooBig) {
+            told = tr("The formatted copy is larger than JeffCrunch can paste, so it was not pasted.") + QLatin1Char(' ')
+                   + (textPasted ? tr("Its plain text was pasted instead.") : tr("Nothing was pasted."));
+        }
         if (richTable.refused) {
             told = tr("The copied table is larger than JeffCrunch can paste as cells, or is in a form it cannot read, so it was not pasted as a table.") + QLatin1Char(' ')
                    + (textPasted ? tr("Its text was pasted as rows instead.") : tr("Nothing was pasted."));

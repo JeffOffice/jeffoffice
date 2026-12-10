@@ -464,7 +464,7 @@ private Q_SLOTS:
         QVERIFY2(toldAll(e).contains(QLatin1String("pasted as rows")), qPrintable(toldAll(e)));
     }
 
-    // The bytes are held to the most that is read: a table past it is not pasted (the text offered with it is, as before).
+    // The bytes are held to the most that is read: a table past it is not pasted (the text offered with it is, as before), and the paste says so.
     void rtfPastTheLimitIsNotRead()
     {
         EditWindow e;
@@ -475,7 +475,9 @@ private Q_SLOTS:
         putClipboard(big, QStringLiteral("text words"));
         paste(e, QStringLiteral("C3"));
         QCOMPARE(e.shownAt(QStringLiteral("C3")), QStringLiteral("text words"));
-        QVERIFY(e.win.told.isEmpty());
+        QVERIFY2(toldAll(e).contains(QLatin1String("formatted copy is larger")), qPrintable(toldAll(e)));
+        QVERIFY2(toldAll(e).contains(QLatin1String("plain text was pasted instead")), qPrintable(toldAll(e)));
+        QCOMPARE(e.win.told.size(), 1);
     }
 
     // Text past the most characters is left out and the paste says so.

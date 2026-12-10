@@ -53,6 +53,8 @@ struct RichTable {
 
 // The bytes of Rich Text Format a mime object holds (the formats other programs name it by), empty when it holds none or more than kMostPastedRtf.
 QByteArray rtfOfClipboard(const QMimeData *mime);
+// Whether it holds one of those formats with more than kMostPastedRtf bytes (so rtfOfClipboard gave nothing for that reason, and a paste tells it).
+bool rtfTooLarge(const QMimeData *mime);
 // Whether it names one (without reading it).
 bool hasRtfFormat(const QMimeData *mime);
 

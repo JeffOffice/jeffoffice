@@ -32,6 +32,17 @@ QByteArray rtfOfClipboard(const QMimeData *mime)
     return {};
 }
 
+bool rtfTooLarge(const QMimeData *mime)
+{
+    if (!mime) return false;
+    static const QStringList names = {QStringLiteral("text/rtf"), QStringLiteral("application/rtf"), QStringLiteral("text/richtext"),
+                                      QStringLiteral("application/x-qt-windows-mime;value=\"Rich Text Format\"")};
+    const QStringList have = mime->formats();
+    for (const QString &name : names)
+        if (have.contains(name) && mime->data(name).size() > kMostPastedRtf) return true;
+    return false;
+}
+
 bool hasRtfFormat(const QMimeData *mime)
 {
     return !rtfOfClipboard(mime).isEmpty();
