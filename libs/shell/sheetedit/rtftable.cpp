@@ -144,7 +144,13 @@ public:
                 ++m_rowNo;
                 m_looseEnd = text.isEmpty() ? m_looseEnd + 1 : 0;
             } else if (depth == 1 && inFirst && m_inCell) {
+                if (m_cellChars >= jp::office::sheet::kMaxCellChars) {   // (a cell holds no more: the rest of its paragraphs are not read)
+                    m_out->cellsCut = true;
+                    continue;
+                }
+                const qsizetype had = m_cell.paragraphs.size();
                 paragraph(b.para, &m_cell, true);
+                if (m_cell.paragraphs.size() > had) m_cellChars += m_cell.paragraphs.last().size() + 1;
             } else if (depth > 1) {
                 m_out->nestedTables = true;   // (the words of a table in a cell are left out with it)
             }
@@ -193,6 +199,7 @@ private:
         if (!m_rowOpen) startRow(nullptr);
         m_inCell = true;
         m_cell = CellPart();
+        m_cellChars = 0;
         m_cellMark = mark;
     }
 
@@ -207,11 +214,13 @@ private:
         const bool continues = vMerge == QLatin1String("continue") && m_open.contains(m_col);
         while (!m_cell.paragraphs.isEmpty() && m_cell.paragraphs.last().isEmpty()) m_cell.paragraphs.removeLast();
         QString text = m_cell.paragraphs.join(QLatin1Char('\n'));
+        cutToACell(&text);
         if (continues) {
             const VMerge &v = m_open[m_col];
             if (!text.isEmpty() && v.row1 < quint32(m_out->rows.size()) && v.col1 < quint32(m_out->rows[int(v.row1)].size())) {
                 QString &above = m_out->rows[int(v.row1)][int(v.col1)];
                 above += (above.isEmpty() ? QString() : QStringLiteral("\n")) + text;
+                cutToACell(&above);
             }
             text.clear();
         }
@@ -240,6 +249,14 @@ private:
             else if (span > 1) m_merges.push_back(CellRange{row, col, row, quint32(col + span - 1), true});
         }
         m_col += span;
+    }
+
+    // A cell holds up to kMaxCellChars characters (the limit typing in a cell has): what is longer is cut, and the paste says so.
+    void cutToACell(QString *text)
+    {
+        if (text->size() <= jp::office::sheet::kMaxCellChars) return;
+        text->truncate(jp::office::sheet::kMaxCellChars);
+        m_out->cellsCut = true;
     }
 
     // A merge that ran down from a cell ends at the cell that does not continue it: it is a merge if it covers more than the one cell.
@@ -411,6 +428,7 @@ private:
     std::vector<CellRange> m_merges;
     QHash<QString, qint32> m_lookAt;
     qint64 m_chars = 0;
+    qint64 m_cellChars = 0;  // the characters the cell being read holds so far
     qint64 m_looseEnd = 0;   // the empty paragraphs outside a table at the end of the rows so far
 };
 

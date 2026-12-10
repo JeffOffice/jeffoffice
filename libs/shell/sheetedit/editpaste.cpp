@@ -4,6 +4,7 @@
 #include "sheetedit/formatfind.h"
 
 #include "sheet/cellref.h"
+#include "sheet/entry.h"
 #include "sheet/links.h"
 #include "sheet/links.h"
 #include "sheet/refshift.h"
@@ -11,6 +12,7 @@
 #include "sheetedit/validationedit.h"
 
 #include <QCoreApplication>
+#include <QLocale>
 
 #include <algorithm>
 #include <functional>
@@ -749,6 +751,7 @@ static QString richLeftOut(const RichTable &rich)
     }
     if (rich.tooMuch) told << EditSession::tr("The copy held more text than JeffCrunch pastes, so some of it was left out.");
     if (rich.looksLeftOut) told << EditSession::tr("The copy held more looks (fonts, colors, and borders) than JeffCrunch keeps, so some cells were pasted without their look.");
+    if (rich.cellsCut) told << EditSession::tr("A cell can hold up to %1 characters, so the text of a cell that was longer was cut.").arg(QLocale().toString(jp::office::sheet::kMaxCellChars));
     for (const QString &note : rich.limitNotes) told << note;   // (what was cut at the reader's limits: rows, columns, cells, paragraphs)
     return told.join(QLatin1Char(' '));
 }

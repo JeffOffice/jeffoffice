@@ -432,6 +432,22 @@ private Q_SLOTS:
         QVERIFY2(!toldAll(e).isEmpty(), "a refused copy is told");
     }
 
+    // A cell holds what a cell holds (the limit typing has): a cell of many paragraphs is cut there, the paste says so, and the cell after it is whole.
+    void aCellOfManyParagraphsIsCutToACellAndTold()
+    {
+        EditWindow e;
+        QVERIFY(e.open(sheetOf({"A1=1"})));
+        QByteArray many;
+        for (int i = 0; i < 2 * kMaxCellChars / 10; ++i) many += "0123456789\\par ";
+        putClipboard(rtfDoc(rtfTable({{{many, {}}, {"after", {}}}})));
+        paste(e, QStringLiteral("C3"));
+        const QString cell = e.valueAt(QStringLiteral("C3"));
+        QVERIFY2(cell.startsWith(QLatin1String("s:0123456789")), "words pasted");
+        QCOMPARE(int(cell.size()) - 2, int(kMaxCellChars));   // (past the "s:")
+        QCOMPARE(e.shownAt(QStringLiteral("D3")), QStringLiteral("after"));
+        QVERIFY2(toldAll(e).contains(QLatin1String("can hold up to")), qPrintable(toldAll(e)));
+    }
+
     // The bytes are held to the most that is read: a table past it is not pasted (the text offered with it is, as before).
     void rtfPastTheLimitIsNotRead()
     {

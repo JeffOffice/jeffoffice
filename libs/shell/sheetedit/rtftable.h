@@ -42,9 +42,10 @@ struct RichTable {
     bool otherThings = false;        // a note, a text box, or anything else that a cell cannot hold was left out
     bool tooMuch = false;            // text past kMaxRtfChars was left out
     bool looksLeftOut = false;       // more looks than kMaxClipLooks: the cells past them have none
+    bool cellsCut = false;           // a cell's text was cut to what a cell holds (kMaxCellChars)
     bool refused = false;            // the reader's limits (or its refusal) left the table out whole: nothing of it is rows here
     QStringList limitNotes;          // what the reader said of its own limits (a table, the text, the paragraphs, the nesting) that it left part of the copy out
-    bool leftOutAny() const { return refused || !limitNotes.isEmpty() || pictures || nestedTables || fields || otherTables || otherThings || tooMuch || looksLeftOut; }
+    bool leftOutAny() const { return cellsCut || refused || !limitNotes.isEmpty() || pictures || nestedTables || fields || otherTables || otherThings || tooMuch || looksLeftOut; }
 };
 
 // The bytes of Rich Text Format a mime object holds (the formats other programs name it by), empty when it holds none or more than kMostPastedRtf.
