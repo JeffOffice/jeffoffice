@@ -44,7 +44,7 @@ These follow the cells too: formulas on every sheet, names (such as print areas 
 ## What can't be done
 
 - Cells can't be inserted or deleted through part of an **array formula** or a data table. Move them whole, or leave them alone. A cell that a data table reads for its input can't be deleted either.
-- A **pivot table** can't be moved or cut through yet: rows, columns, or cells can't be inserted or deleted where that would move it or change it, and cells can't be cut out of it or onto it. The rest of the sheet can be changed as usual. A pivot table is changed with the commands of the **Pivot Table** tab (refresh, change data source, fields, and layout), not by typing in its cells.
+- A **pivot table** moves with the cells round it: rows, columns, or cells inserted or deleted above it or to its left push it along, with the filters above it, and the data it is made from follows too. A pivot table can't be changed in pieces, so JeffCrunch refuses, and tells you, when an insert or delete would cut through it, take part of it away, or push it off the sheet, and when cells are cut out of it or onto it. Use rows or columns beside it, or choose **Move Pivot Table…** first. A pivot table is changed with the commands of the **Pivot Table** tab (refresh, change data source, fields, and layout), not by typing in its cells.
 - A **table** can't be cut across: you can't insert a column inside it, and you can't delete its header row or all of its rows. Insert or delete rows inside it, or change the cells around it.
 - A **protected sheet** can't have rows, columns, or cells inserted or deleted. To do that, choose Unprotect Sheet on the Review tab.
 - Cells at the end of the sheet that hold something can't be pushed off the edge. Delete them first.

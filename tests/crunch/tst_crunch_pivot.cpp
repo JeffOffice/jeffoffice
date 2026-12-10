@@ -2626,6 +2626,12 @@ private Q_SLOTS:
             finish(e);
             e.select(QStringLiteral("F7"));
             shot(e, QStringLiteral("item3-pivot-follows-inserted-rows.png"));
+            // the same workbook as the file formats hold it, for the other suite to open (the lead's check with its own program)
+            QVERIFY(saveNow(e));
+            QFile::remove(shotDir + QStringLiteral("/moved-pivot.xlsx"));
+            QVERIFY(QFile::copy(e.path, shotDir + QStringLiteral("/moved-pivot.xlsx")));
+            QSignalSpy exported(&e.win.w, &CrunchWindow::copyExported);
+            QVERIFY(e.win.w.exportCopy(shotDir + QStringLiteral("/moved-pivot.ods")) && exported.wait(60000) && exported.last().value(1).toBool());
         }
         jp::applyUiTheme(0);
     }
