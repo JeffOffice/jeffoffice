@@ -4421,6 +4421,9 @@ private Q_SLOTS:
         QVERIFY(e.win.w.grab().save(shotDir + QStringLiteral("/crunch-crop-with-handles.png")));
         QTest::mouseRelease(vp, Qt::LeftButton, Qt::NoModifier, left + QPoint(90, 0));
         QTest::keyClick(e.view(), Qt::Key_Escape);
+        // (the saved file, for opening in another program)
+        QVERIFY(save(e));
+        QVERIFY(QFile::copy(e.path, shotDir + QStringLiteral("/crunch-cropped.xlsx")) || (QFile::remove(shotDir + QStringLiteral("/crunch-cropped.xlsx")) && QFile::copy(e.path, shotDir + QStringLiteral("/crunch-cropped.xlsx"))));
     }
 
     // Fit shows the whole picture (the frame takes its shape), Fill covers the frame, Crop to Shape saves the picture's shape; each is one step of Undo, and the saved drawing says it.

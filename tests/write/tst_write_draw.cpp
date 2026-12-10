@@ -2965,6 +2965,10 @@ private Q_SLOTS:
         QVERIFY(win.w.grab().save(dir + QStringLiteral("/write-crop-with-handles.png")));
         QTest::mouseRelease(vp, Qt::LeftButton, Qt::NoModifier, from + QPoint(int(40 * s), 0));
         QTest::keyClick(vp, Qt::Key_Escape);
+        // (the saved file, for opening in another program)
+        QFile out(dir + QStringLiteral("/write-cropped.docx"));
+        QVERIFY(out.open(QIODevice::WriteOnly));
+        out.write(win.w.document()->toDocx());
     }
 
     void aShapesCornerKeepsItsProportionsWithShiftAndIsFreeWithout()
