@@ -26126,7 +26126,7 @@ Source: %3</source>
         <location line="+24"/>
         <location filename="../apps/pub/app/mainwindow_actions.cpp" line="+159"/>
         <location filename="../apps/deck/app/deckwindow.cpp" line="+352"/>
-        <location filename="../apps/crunch/app/crunchwindow_clip.cpp" line="+55"/>
+        <location filename="../apps/crunch/app/crunchwindow_clip.cpp" line="+56"/>
         <source>Paste All</source>
         <translation type="unfinished">Вставити все</translation>
     </message>
@@ -27924,7 +27924,7 @@ Source: %3</source>
         <location line="+304"/>
         <location filename="../apps/crunch/app/crunchwindow_calc.cpp" line="+195"/>
         <location filename="../apps/crunch/app/crunchwindow_cells.cpp" line="+117"/>
-        <location filename="../apps/crunch/app/crunchwindow_clip.cpp" line="+140"/>
+        <location filename="../apps/crunch/app/crunchwindow_clip.cpp" line="+146"/>
         <location line="+125"/>
         <location line="+5"/>
         <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="+208"/>
@@ -29034,7 +29034,7 @@ Source: %3</source>
         <location line="+109"/>
         <location line="+41"/>
         <location line="+11"/>
-        <location filename="../apps/crunch/app/crunchwindow_clip.cpp" line="+396"/>
+        <location filename="../apps/crunch/app/crunchwindow_clip.cpp" line="+433"/>
         <location line="+5"/>
         <location line="+15"/>
         <location line="+3"/>
@@ -29846,7 +29846,7 @@ Source: %3</source>
         <translation type="unfinished">«%1» не є однією коміркою, яку може знайти JeffCrunch. Запишіть її у вигляді =Sheet1!$A$1.</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_clip.cpp" line="-359"/>
+        <location filename="../apps/crunch/app/crunchwindow_clip.cpp" line="-396"/>
         <location filename="../apps/crunch/app/crunchwindow_tables.cpp" line="-1"/>
         <source>None</source>
         <translation type="unfinished">Немає</translation>
@@ -29930,8 +29930,8 @@ Source: %3</source>
         <location line="+3"/>
         <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="-10"/>
         <location line="+27"/>
-        <location filename="../apps/crunch/app/crunchwindow_clip.cpp" line="-344"/>
-        <location line="+237"/>
+        <location filename="../apps/crunch/app/crunchwindow_clip.cpp" line="-350"/>
+        <location line="+243"/>
         <location line="+41"/>
         <location filename="../apps/crunch/app/crunchwindow_ops.cpp" line="-231"/>
         <location line="+7"/>
@@ -29994,11 +29994,13 @@ Source: %3</source>
         <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="+30"/>
         <location line="+17"/>
         <location line="+12"/>
-        <location filename="../apps/crunch/app/crunchwindow_clip.cpp" line="-273"/>
-        <location line="+325"/>
-        <location line="+138"/>
-        <location line="+161"/>
-        <location line="+3"/>
+        <location filename="../apps/crunch/app/crunchwindow_clip.cpp" line="-279"/>
+        <location line="+331"/>
+        <location line="+140"/>
+        <location line="+149"/>
+        <location line="+12"/>
+        <location line="+31"/>
+        <location line="+7"/>
         <source>Paste</source>
         <translation type="unfinished">Вставити</translation>
     </message>
@@ -30035,25 +30037,25 @@ Source: %3</source>
         <translation type="unfinished">Діаграму вставлено з числами, які вона показувала: вона не читає комірки цієї книги.</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_clip.cpp" line="-631"/>
+        <location filename="../apps/crunch/app/crunchwindow_clip.cpp" line="-674"/>
         <source>Cut</source>
         <translation type="unfinished">Вирізати</translation>
     </message>
     <message>
         <location line="+2"/>
-        <location line="+644"/>
+        <location line="+687"/>
         <source>Insert Cut or Copied Cells</source>
         <translation type="unfinished">Вставити вирізані або скопійовані комірки</translation>
     </message>
     <message>
-        <location line="-635"/>
+        <location line="-678"/>
         <source>Clipboard</source>
         <translation type="unfinished">Буфер обміну</translation>
     </message>
     <message>
         <location line="+4"/>
-        <location line="+317"/>
-        <location line="+44"/>
+        <location line="+323"/>
+        <location line="+46"/>
         <location filename="../apps/crunch/app/crunchwindow_pasteoffer.cpp" line="+110"/>
         <location line="+25"/>
         <location filename="../apps/crunch/app/crunchwindow_pivot.cpp" line="-51"/>
@@ -30062,9 +30064,9 @@ Source: %3</source>
     </message>
     <message>
         <location filename="../apps/crunch/app/crunchwindow.cpp" line="-724"/>
-        <location filename="../apps/crunch/app/crunchwindow_clip.cpp" line="-356"/>
-        <location line="+312"/>
-        <location line="+44"/>
+        <location filename="../apps/crunch/app/crunchwindow_clip.cpp" line="-364"/>
+        <location line="+318"/>
+        <location line="+46"/>
         <location filename="../apps/crunch/app/crunchwindow_find.cpp" line="+53"/>
         <location filename="../apps/crunch/app/crunchwindow_pasteoffer.cpp" line="-26"/>
         <location line="+27"/>
@@ -30073,46 +30075,46 @@ Source: %3</source>
         <translation type="unfinished">Формули</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_clip.cpp" line="-351"/>
-        <location line="+351"/>
+        <location filename="../apps/crunch/app/crunchwindow_clip.cpp" line="-359"/>
+        <location line="+359"/>
         <location filename="../apps/crunch/app/crunchwindow_pasteoffer.cpp" line="+1"/>
         <location filename="../apps/crunch/app/crunchwindow_quick.cpp" line="-64"/>
         <source>Formatting</source>
         <translation>Форматування</translation>
     </message>
     <message>
-        <location line="-346"/>
-        <location line="+322"/>
+        <location line="-354"/>
+        <location line="+328"/>
         <location filename="../apps/crunch/app/crunchwindow_pasteoffer.cpp" line="+7"/>
         <source>Transpose</source>
         <translation type="unfinished">Транспонувати</translation>
     </message>
     <message>
-        <location line="-308"/>
-        <location line="+332"/>
+        <location line="-314"/>
+        <location line="+340"/>
         <location filename="../apps/crunch/app/crunchwindow_pasteoffer.cpp" line="-32"/>
         <location line="+26"/>
         <source>No Borders</source>
         <translation type="unfinished">Без рамок</translation>
     </message>
     <message>
-        <location line="-331"/>
-        <location line="+332"/>
+        <location line="-339"/>
+        <location line="+340"/>
         <location filename="../apps/crunch/app/crunchwindow_pasteoffer.cpp" line="-25"/>
         <location line="+27"/>
         <source>Formulas and Number Formatting</source>
         <translation type="unfinished">Формули та числовий формат</translation>
     </message>
     <message>
-        <location line="-331"/>
-        <location line="+331"/>
+        <location line="-339"/>
+        <location line="+339"/>
         <location filename="../apps/crunch/app/crunchwindow_pasteoffer.cpp" line="-26"/>
         <location line="+27"/>
         <source>Values and Number Formatting</source>
         <translation type="unfinished">Значення та числовий формат</translation>
     </message>
     <message>
-        <location line="-330"/>
+        <location line="-338"/>
         <location filename="../apps/crunch/app/crunchwindow_pasteoffer.cpp" line="-26"/>
         <location line="+27"/>
         <source>Keep Source Column Widths</source>
@@ -30120,32 +30122,38 @@ Source: %3</source>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+284"/>
-        <location line="+45"/>
+        <location line="+290"/>
+        <location line="+47"/>
         <location filename="../apps/crunch/app/crunchwindow_pasteoffer.cpp" line="-26"/>
         <source>Comments and Notes</source>
         <translation type="unfinished">Коментарі та примітки</translation>
     </message>
     <message>
-        <location line="-328"/>
-        <location line="+283"/>
-        <location line="+45"/>
+        <location line="-336"/>
+        <location line="+289"/>
+        <location line="+47"/>
         <location filename="../apps/crunch/app/crunchwindow_pasteoffer.cpp" line="+1"/>
         <location line="+26"/>
         <source>Validation</source>
         <translation type="unfinished">Перевірка даних</translation>
     </message>
     <message>
-        <location line="-327"/>
-        <location line="+282"/>
-        <location line="+45"/>
+        <location line="-335"/>
+        <location line="+288"/>
+        <location line="+47"/>
         <location filename="../apps/crunch/app/crunchwindow_pasteoffer.cpp" line="-25"/>
         <location line="+21"/>
         <source>Match Destination Theme</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-326"/>
+        <location line="-334"/>
+        <location line="+287"/>
+        <source>Formatted Text</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-281"/>
         <location line="+37"/>
         <location line="+5"/>
         <location line="+8"/>
@@ -30169,14 +30177,14 @@ Source: %3</source>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+438"/>
+        <location line="+440"/>
         <location line="+11"/>
         <source>Paste Link</source>
         <translation type="unfinished">Вставити посилання</translation>
     </message>
     <message>
-        <location line="-448"/>
-        <location line="+461"/>
+        <location line="-450"/>
+        <location line="+463"/>
         <location line="+2"/>
         <location line="+5"/>
         <location line="+14"/>
@@ -30187,7 +30195,7 @@ Source: %3</source>
         <translation type="unfinished">Вставити як гіперпосилання</translation>
     </message>
     <message>
-        <location line="-498"/>
+        <location line="-500"/>
         <source>Set Default Paste…</source>
         <translation type="unfinished">Встановити типову вставку…</translation>
     </message>
@@ -30239,12 +30247,12 @@ Source: %3</source>
     </message>
     <message>
         <location line="+5"/>
-        <location line="+44"/>
+        <location line="+46"/>
         <source>All</source>
         <translation type="unfinished">Усе</translation>
     </message>
     <message>
-        <location line="-44"/>
+        <location line="-46"/>
         <source>Formats</source>
         <translation type="unfinished">Формати</translation>
     </message>
@@ -30299,7 +30307,7 @@ Source: %3</source>
         <translation type="unfinished">Пропускати порожні</translation>
     </message>
     <message>
-        <location line="+31"/>
+        <location line="+33"/>
         <source>Set Default Paste</source>
         <translation type="unfinished">Встановити типову вставку</translation>
     </message>
@@ -30341,7 +30349,22 @@ Source: %3</source>
         <translation type="unfinished">Це більше ніж 2 000 комірок. Скопіюйте менше комірок і повторіть спробу.</translation>
     </message>
     <message>
-        <location line="+126"/>
+        <location line="+83"/>
+        <source>The copied table is larger than JeffCrunch can paste as cells, or is in a form it cannot read, so it was not pasted as a table.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Its text was pasted as rows instead.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Nothing was pasted.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+77"/>
         <source>Insert Cut Cells</source>
         <translation type="unfinished">Вставити вирізані комірки</translation>
     </message>
@@ -73934,7 +73957,7 @@ The password couldn&apos;t be put on the file.</source>
         <location line="+98"/>
         <location line="+81"/>
         <location line="+65"/>
-        <location filename="../libs/shell/sheetedit/editpaste.cpp" line="+1536"/>
+        <location filename="../libs/shell/sheetedit/editpaste.cpp" line="+1579"/>
         <location filename="../libs/shell/sheetedit/editquick.cpp" line="+6"/>
         <location line="+1"/>
         <location filename="../libs/shell/sheetedit/editsession.cpp" line="+660"/>
@@ -74306,7 +74329,7 @@ The password couldn&apos;t be put on the file.</source>
     </message>
     <message>
         <location line="+85"/>
-        <location filename="../libs/shell/sheetedit/editpaste.cpp" line="-1111"/>
+        <location filename="../libs/shell/sheetedit/editpaste.cpp" line="-1152"/>
         <location filename="../libs/shell/sheetedit/editsession.cpp" line="-754"/>
         <location line="+759"/>
         <location line="+27"/>
@@ -74812,12 +74835,12 @@ The password couldn&apos;t be put on the file.</source>
         <location filename="../libs/shell/sheetedit/editpaste.cpp" line="-51"/>
         <location line="+5"/>
         <location line="+314"/>
-        <location line="+810"/>
+        <location line="+851"/>
         <source>That would go past the edge of the sheet. Select a cell nearer its start.</source>
         <translation type="unfinished">Це вийде за межі аркуша. Виберіть комірку ближче до його початку.</translation>
     </message>
     <message>
-        <location line="-1121"/>
+        <location line="-1162"/>
         <source>That is more cells than JeffCrunch pastes at once (%1). Paste into fewer.</source>
         <translation type="unfinished">Це більше комірок, ніж JeffCrunch вставляє одночасно (%1). Вставте в меншу кількість.</translation>
     </message>
@@ -74833,35 +74856,91 @@ The password couldn&apos;t be put on the file.</source>
     </message>
     <message>
         <location line="+46"/>
-        <location line="+1009"/>
+        <location line="+1050"/>
         <source>There is nothing to paste.</source>
         <translation type="unfinished">Нема чого вставляти.</translation>
     </message>
     <message>
-        <location line="-969"/>
+        <location line="-1010"/>
+        <location line="+232"/>
         <source>The copy held more looks (fonts, colors, and borders) than JeffCrunch keeps, so some cells were pasted without their look.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="-230"/>
         <source>This workbook has no room for more looks (fonts, colors, and borders), so the cells were pasted with the look the cells there had.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+142"/>
-        <location line="+745"/>
+        <location line="+786"/>
         <location line="+9"/>
         <source>The cells were pasted, but not their rules for what may be entered. %1</source>
         <translation type="unfinished">Комірки вставлено, але не їхні правила щодо введення. %1</translation>
     </message>
     <message>
-        <location line="-748"/>
-        <location line="+437"/>
+        <location line="-789"/>
+        <location line="+478"/>
         <source>The cells were pasted, but not their conditional formats. %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-123"/>
+        <location line="-407"/>
+        <source>pictures and other objects</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>tables inside cells</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>fields and links (the words they show were pasted)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>tables after the first</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>notes, text boxes, and other things a cell cannot hold</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source> and </source>
+        <translation type="unfinished"> і </translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>, </source>
+        <translation type="unfinished">, </translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>, and </source>
+        <translation type="unfinished">, і </translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The cells were pasted, but a cell cannot hold some of what was copied, so these were left out: %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>The copy held more text than JeffCrunch pastes, so some of it was left out.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>A cell can hold up to %1 characters, so the text of a cell that was longer was cut.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+272"/>
         <source>The cells were pasted, but not their links and notes, which are not turned around with them.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -74969,8 +75048,8 @@ The password couldn&apos;t be put on the file.</source>
     </message>
     <message>
         <location filename="../libs/shell/sheetedit/editlinks.cpp" line="-276"/>
-        <location filename="../libs/shell/sheetedit/editpaste.cpp" line="-1151"/>
-        <location line="+257"/>
+        <location filename="../libs/shell/sheetedit/editpaste.cpp" line="-1192"/>
+        <location line="+278"/>
         <location filename="../libs/shell/sheetedit/editrecommend.cpp" line="+18"/>
         <location filename="../libs/shell/sheetedit/editsession.cpp" line="-14"/>
         <location filename="../libs/shell/sheetedit/sheettransfer.cpp" line="-66"/>
@@ -74979,14 +75058,14 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Книга ще відкривається. Її можна змінювати після відкриття.</translation>
     </message>
     <message>
-        <location filename="../libs/shell/sheetedit/editpaste.cpp" line="-102"/>
+        <location filename="../libs/shell/sheetedit/editpaste.cpp" line="-123"/>
         <location line="+12"/>
         <location line="+1"/>
         <location line="+53"/>
         <location line="+8"/>
         <location line="+7"/>
-        <location line="+77"/>
-        <location line="+274"/>
+        <location line="+116"/>
+        <location line="+276"/>
         <location line="+15"/>
         <location line="+148"/>
         <location line="+123"/>
@@ -74995,12 +75074,12 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Вставлення</translation>
     </message>
     <message>
-        <location line="-936"/>
+        <location line="-977"/>
         <source>That is more than JeffCrunch pastes at once. Paste into fewer cells.</source>
         <translation type="unfinished">Це більше, ніж JeffCrunch вставляє одночасно. Вставте в меншу кількість комірок.</translation>
     </message>
     <message>
-        <location line="+674"/>
+        <location line="+715"/>
         <location line="+2"/>
         <location line="+20"/>
         <location line="+3"/>
@@ -83439,23 +83518,27 @@ The password couldn&apos;t be put on the file.</source>
     <name>jp::office::rtf</name>
     <message>
         <location filename="../libs/office/rtf/rtfparse.cpp" line="+248"/>
+        <location filename="../libs/shell/sheetedit/rtftable.cpp" line="+469"/>
         <source>The document is larger than the limit, so the rest of it was left out.</source>
         <translation type="unfinished">Документ більший за ліміт, тож решту його пропущено.</translation>
     </message>
     <message>
         <location line="+13"/>
         <location line="+131"/>
+        <location filename="../libs/shell/sheetedit/rtftable.cpp" line="+1"/>
         <source>The text is longer than the limit, so the rest of it was left out.</source>
         <translation type="unfinished">Текст довший за ліміт, тож решту його пропущено.</translation>
     </message>
     <message>
         <location line="+300"/>
+        <location filename="../libs/shell/sheetedit/rtftable.cpp" line="+1"/>
         <source>The document has more paragraphs than the limit, so the rest of it was left out.</source>
         <translation type="unfinished">У документі більше абзаців, ніж дозволяє ліміт, тож решту його пропущено.</translation>
     </message>
     <message>
         <location line="+41"/>
         <location line="+22"/>
+        <location filename="../libs/shell/sheetedit/rtftable.cpp" line="-3"/>
         <source>A table is larger than the limit, so part of it was left out.</source>
         <translation type="unfinished">Таблиця більша за ліміт, тож частину її пропущено.</translation>
     </message>
@@ -83466,6 +83549,7 @@ The password couldn&apos;t be put on the file.</source>
     </message>
     <message>
         <location line="+20"/>
+        <location filename="../libs/shell/sheetedit/rtftable.cpp" line="+4"/>
         <source>Some text is nested more deeply than the limit, and was left out.</source>
         <translation type="unfinished">Деякий текст вкладено глибше, ніж дозволяє ліміт, тож його пропущено.</translation>
     </message>

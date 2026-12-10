@@ -26082,7 +26082,7 @@ Origem: %3</translation>
         <location line="+24"/>
         <location filename="../apps/pub/app/mainwindow_actions.cpp" line="+159"/>
         <location filename="../apps/deck/app/deckwindow.cpp" line="+352"/>
-        <location filename="../apps/crunch/app/crunchwindow_clip.cpp" line="+55"/>
+        <location filename="../apps/crunch/app/crunchwindow_clip.cpp" line="+56"/>
         <source>Paste All</source>
         <translation type="unfinished">Colar Tudo</translation>
     </message>
@@ -27852,7 +27852,7 @@ Origem: %3</translation>
         <location line="+304"/>
         <location filename="../apps/crunch/app/crunchwindow_calc.cpp" line="+195"/>
         <location filename="../apps/crunch/app/crunchwindow_cells.cpp" line="+117"/>
-        <location filename="../apps/crunch/app/crunchwindow_clip.cpp" line="+140"/>
+        <location filename="../apps/crunch/app/crunchwindow_clip.cpp" line="+146"/>
         <location line="+125"/>
         <location line="+5"/>
         <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="+210"/>
@@ -28747,8 +28747,8 @@ Origem: %3</translation>
         <location line="+3"/>
         <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="-10"/>
         <location line="+27"/>
-        <location filename="../apps/crunch/app/crunchwindow_clip.cpp" line="-284"/>
-        <location line="+237"/>
+        <location filename="../apps/crunch/app/crunchwindow_clip.cpp" line="-290"/>
+        <location line="+243"/>
         <location line="+41"/>
         <location filename="../apps/crunch/app/crunchwindow_ops.cpp" line="+149"/>
         <location line="+7"/>
@@ -28925,7 +28925,7 @@ Origem: %3</translation>
         <translation type="unfinished">Ajuda</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_clip.cpp" line="-277"/>
+        <location filename="../apps/crunch/app/crunchwindow_clip.cpp" line="-283"/>
         <source>Cut</source>
         <translation type="unfinished">Cortar</translation>
     </message>
@@ -28935,10 +28935,12 @@ Origem: %3</translation>
         <location line="+17"/>
         <location line="+12"/>
         <location filename="../apps/crunch/app/crunchwindow_clip.cpp" line="+4"/>
-        <location line="+325"/>
-        <location line="+138"/>
-        <location line="+161"/>
-        <location line="+3"/>
+        <location line="+331"/>
+        <location line="+140"/>
+        <location line="+149"/>
+        <location line="+12"/>
+        <location line="+31"/>
+        <location line="+7"/>
         <source>Paste</source>
         <translation type="unfinished">Colar</translation>
     </message>
@@ -31690,9 +31692,9 @@ Origem: %3</translation>
         <translation type="unfinished">Esse local já não existe neste livro.</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_clip.cpp" line="-687"/>
-        <location line="+317"/>
-        <location line="+44"/>
+        <location filename="../apps/crunch/app/crunchwindow_clip.cpp" line="-730"/>
+        <location line="+323"/>
+        <location line="+46"/>
         <location filename="../apps/crunch/app/crunchwindow_pasteoffer.cpp" line="+110"/>
         <location line="+25"/>
         <location filename="../apps/crunch/app/crunchwindow_pivot.cpp" line="+107"/>
@@ -31701,9 +31703,9 @@ Origem: %3</translation>
     </message>
     <message>
         <location filename="../apps/crunch/app/crunchwindow.cpp" line="+146"/>
-        <location filename="../apps/crunch/app/crunchwindow_clip.cpp" line="-356"/>
-        <location line="+312"/>
-        <location line="+44"/>
+        <location filename="../apps/crunch/app/crunchwindow_clip.cpp" line="-364"/>
+        <location line="+318"/>
+        <location line="+46"/>
         <location filename="../apps/crunch/app/crunchwindow_find.cpp" line="-113"/>
         <location filename="../apps/crunch/app/crunchwindow_pasteoffer.cpp" line="-26"/>
         <location line="+27"/>
@@ -31712,46 +31714,46 @@ Origem: %3</translation>
         <translation type="unfinished">Fórmulas</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_clip.cpp" line="-351"/>
-        <location line="+351"/>
+        <location filename="../apps/crunch/app/crunchwindow_clip.cpp" line="-359"/>
+        <location line="+359"/>
         <location filename="../apps/crunch/app/crunchwindow_pasteoffer.cpp" line="+1"/>
         <location filename="../apps/crunch/app/crunchwindow_quick.cpp" line="+181"/>
         <source>Formatting</source>
         <translation>Formatação</translation>
     </message>
     <message>
-        <location line="-346"/>
-        <location line="+322"/>
+        <location line="-354"/>
+        <location line="+328"/>
         <location filename="../apps/crunch/app/crunchwindow_pasteoffer.cpp" line="+7"/>
         <source>Transpose</source>
         <translation type="unfinished">Transpor</translation>
     </message>
     <message>
-        <location line="-308"/>
-        <location line="+332"/>
+        <location line="-314"/>
+        <location line="+340"/>
         <location filename="../apps/crunch/app/crunchwindow_pasteoffer.cpp" line="-32"/>
         <location line="+26"/>
         <source>No Borders</source>
         <translation type="unfinished">Sem Limites</translation>
     </message>
     <message>
-        <location line="-331"/>
-        <location line="+332"/>
+        <location line="-339"/>
+        <location line="+340"/>
         <location filename="../apps/crunch/app/crunchwindow_pasteoffer.cpp" line="-25"/>
         <location line="+27"/>
         <source>Formulas and Number Formatting</source>
         <translation type="unfinished">Fórmulas e Formatação de Números</translation>
     </message>
     <message>
-        <location line="-331"/>
-        <location line="+331"/>
+        <location line="-339"/>
+        <location line="+339"/>
         <location filename="../apps/crunch/app/crunchwindow_pasteoffer.cpp" line="-26"/>
         <location line="+27"/>
         <source>Values and Number Formatting</source>
         <translation type="unfinished">Valores e Formatação de Números</translation>
     </message>
     <message>
-        <location line="-330"/>
+        <location line="-338"/>
         <location filename="../apps/crunch/app/crunchwindow_pasteoffer.cpp" line="-26"/>
         <location line="+27"/>
         <source>Keep Source Column Widths</source>
@@ -31759,32 +31761,38 @@ Origem: %3</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+284"/>
-        <location line="+45"/>
+        <location line="+290"/>
+        <location line="+47"/>
         <location filename="../apps/crunch/app/crunchwindow_pasteoffer.cpp" line="-26"/>
         <source>Comments and Notes</source>
         <translation type="unfinished">Comentários e Notas</translation>
     </message>
     <message>
-        <location line="-328"/>
-        <location line="+283"/>
-        <location line="+45"/>
+        <location line="-336"/>
+        <location line="+289"/>
+        <location line="+47"/>
         <location filename="../apps/crunch/app/crunchwindow_pasteoffer.cpp" line="+1"/>
         <location line="+26"/>
         <source>Validation</source>
         <translation type="unfinished">Validação</translation>
     </message>
     <message>
-        <location line="-327"/>
-        <location line="+282"/>
-        <location line="+45"/>
+        <location line="-335"/>
+        <location line="+288"/>
+        <location line="+47"/>
         <location filename="../apps/crunch/app/crunchwindow_pasteoffer.cpp" line="-25"/>
         <location line="+21"/>
         <source>Match Destination Theme</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-326"/>
+        <location line="-334"/>
+        <location line="+287"/>
+        <source>Formatted Text</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-281"/>
         <location line="+37"/>
         <location line="+5"/>
         <location line="+8"/>
@@ -31808,14 +31816,14 @@ Origem: %3</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+438"/>
+        <location line="+440"/>
         <location line="+11"/>
         <source>Paste Link</source>
         <translation type="unfinished">Colar Ligação</translation>
     </message>
     <message>
-        <location line="-448"/>
-        <location line="+461"/>
+        <location line="-450"/>
+        <location line="+463"/>
         <location line="+2"/>
         <location line="+5"/>
         <location line="+14"/>
@@ -31826,7 +31834,7 @@ Origem: %3</translation>
         <translation type="unfinished">Colar como Hiperligação</translation>
     </message>
     <message>
-        <location line="-498"/>
+        <location line="-500"/>
         <source>Set Default Paste…</source>
         <translation type="unfinished">Definir Colagem Predefinida…</translation>
     </message>
@@ -31878,12 +31886,12 @@ Origem: %3</translation>
     </message>
     <message>
         <location line="+5"/>
-        <location line="+44"/>
+        <location line="+46"/>
         <source>All</source>
         <translation type="unfinished">Tudo</translation>
     </message>
     <message>
-        <location line="-44"/>
+        <location line="-46"/>
         <source>Formats</source>
         <translation type="unfinished">Formatos</translation>
     </message>
@@ -31913,7 +31921,7 @@ Origem: %3</translation>
         <translation type="unfinished">Operação</translation>
     </message>
     <message>
-        <location line="+42"/>
+        <location line="+44"/>
         <source>Set Default Paste</source>
         <translation type="unfinished">Definir Colagem Predefinida</translation>
     </message>
@@ -31955,7 +31963,22 @@ Origem: %3</translation>
         <translation type="unfinished">São mais de 2.000 células. Copie menos células e tente novamente.</translation>
     </message>
     <message>
-        <location line="+126"/>
+        <location line="+83"/>
+        <source>The copied table is larger than JeffCrunch can paste as cells, or is in a form it cannot read, so it was not pasted as a table.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Its text was pasted as rows instead.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Nothing was pasted.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+77"/>
         <source>Insert Cut Cells</source>
         <translation type="unfinished">Inserir Células Recortadas</translation>
     </message>
@@ -31975,24 +31998,24 @@ Origem: %3</translation>
         <translation type="unfinished">As células recortadas só podem ser colocadas entre outras na folha de origem. Para as mover para outra folha, use Colar.</translation>
     </message>
     <message>
-        <location line="-341"/>
+        <location line="-378"/>
         <location filename="../apps/crunch/app/crunchwindow_tables.cpp" line="-228"/>
         <source>None</source>
         <translation type="unfinished">Nenhum</translation>
     </message>
     <message>
-        <location line="-341"/>
-        <location line="+644"/>
+        <location line="-347"/>
+        <location line="+687"/>
         <source>Insert Cut or Copied Cells</source>
         <translation type="unfinished">Inserir Células Recortadas ou Copiadas</translation>
     </message>
     <message>
-        <location line="-635"/>
+        <location line="-678"/>
         <source>Clipboard</source>
         <translation type="unfinished">Área de transferência</translation>
     </message>
     <message>
-        <location line="+332"/>
+        <location line="+338"/>
         <source>Add</source>
         <translation type="unfinished">Adicionar</translation>
     </message>
@@ -73868,7 +73891,7 @@ Não foi possível aplicar a palavra-passe ao ficheiro.</translation>
         <location line="+98"/>
         <location line="+81"/>
         <location line="+65"/>
-        <location filename="../libs/shell/sheetedit/editpaste.cpp" line="+1536"/>
+        <location filename="../libs/shell/sheetedit/editpaste.cpp" line="+1579"/>
         <location filename="../libs/shell/sheetedit/editquick.cpp" line="+6"/>
         <location line="+1"/>
         <location filename="../libs/shell/sheetedit/editsession.cpp" line="-276"/>
@@ -74039,7 +74062,7 @@ Não foi possível aplicar a palavra-passe ao ficheiro.</translation>
     </message>
     <message>
         <location line="+85"/>
-        <location filename="../libs/shell/sheetedit/editpaste.cpp" line="-1111"/>
+        <location filename="../libs/shell/sheetedit/editpaste.cpp" line="-1152"/>
         <location filename="../libs/shell/sheetedit/editsession.cpp" line="-658"/>
         <location line="+759"/>
         <location line="+27"/>
@@ -74316,12 +74339,12 @@ Não foi possível aplicar a palavra-passe ao ficheiro.</translation>
         <location filename="../libs/shell/sheetedit/editpaste.cpp" line="-51"/>
         <location line="+5"/>
         <location line="+314"/>
-        <location line="+810"/>
+        <location line="+851"/>
         <source>That would go past the edge of the sheet. Select a cell nearer its start.</source>
         <translation type="unfinished">Isso ultrapassaria o limite da folha. Selecione uma célula mais próxima do início.</translation>
     </message>
     <message>
-        <location line="-1121"/>
+        <location line="-1162"/>
         <source>That is more cells than JeffCrunch pastes at once (%1). Paste into fewer.</source>
         <translation type="unfinished">São mais células do que o JeffCrunch consegue colar de uma só vez (%1). Cole em menos células.</translation>
     </message>
@@ -74337,35 +74360,91 @@ Não foi possível aplicar a palavra-passe ao ficheiro.</translation>
     </message>
     <message>
         <location line="+46"/>
-        <location line="+1009"/>
+        <location line="+1050"/>
         <source>There is nothing to paste.</source>
         <translation type="unfinished">Não há nada para colar.</translation>
     </message>
     <message>
-        <location line="-969"/>
+        <location line="-1010"/>
+        <location line="+232"/>
         <source>The copy held more looks (fonts, colors, and borders) than JeffCrunch keeps, so some cells were pasted without their look.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="-230"/>
         <source>This workbook has no room for more looks (fonts, colors, and borders), so the cells were pasted with the look the cells there had.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+142"/>
-        <location line="+745"/>
+        <location line="+786"/>
         <location line="+9"/>
         <source>The cells were pasted, but not their rules for what may be entered. %1</source>
         <translation type="unfinished">As células foram coladas, mas não as respetivas regras sobre o que pode ser introduzido. %1</translation>
     </message>
     <message>
-        <location line="-748"/>
-        <location line="+437"/>
+        <location line="-789"/>
+        <location line="+478"/>
         <source>The cells were pasted, but not their conditional formats. %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-123"/>
+        <location line="-407"/>
+        <source>pictures and other objects</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>tables inside cells</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>fields and links (the words they show were pasted)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>tables after the first</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>notes, text boxes, and other things a cell cannot hold</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source> and </source>
+        <translation type="unfinished"> e </translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>, </source>
+        <translation type="unfinished">, </translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>, and </source>
+        <translation type="unfinished">, e </translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The cells were pasted, but a cell cannot hold some of what was copied, so these were left out: %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>The copy held more text than JeffCrunch pastes, so some of it was left out.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>A cell can hold up to %1 characters, so the text of a cell that was longer was cut.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+272"/>
         <source>The cells were pasted, but not their links and notes, which are not turned around with them.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -74473,8 +74552,8 @@ Não foi possível aplicar a palavra-passe ao ficheiro.</translation>
     </message>
     <message>
         <location filename="../libs/shell/sheetedit/editlinks.cpp" line="+332"/>
-        <location filename="../libs/shell/sheetedit/editpaste.cpp" line="-1151"/>
-        <location line="+257"/>
+        <location filename="../libs/shell/sheetedit/editpaste.cpp" line="-1192"/>
+        <location line="+278"/>
         <location filename="../libs/shell/sheetedit/editrecommend.cpp" line="+18"/>
         <location filename="../libs/shell/sheetedit/editsession.cpp" line="-782"/>
         <location filename="../libs/shell/sheetedit/sheettransfer.cpp" line="-66"/>
@@ -74483,14 +74562,14 @@ Não foi possível aplicar a palavra-passe ao ficheiro.</translation>
         <translation type="unfinished">O livro ainda está a ser aberto. Poderá ser alterado quando estiver aberto.</translation>
     </message>
     <message>
-        <location filename="../libs/shell/sheetedit/editpaste.cpp" line="-102"/>
+        <location filename="../libs/shell/sheetedit/editpaste.cpp" line="-123"/>
         <location line="+12"/>
         <location line="+1"/>
         <location line="+53"/>
         <location line="+8"/>
         <location line="+7"/>
-        <location line="+77"/>
-        <location line="+274"/>
+        <location line="+116"/>
+        <location line="+276"/>
         <location line="+15"/>
         <location line="+148"/>
         <location line="+123"/>
@@ -74499,12 +74578,12 @@ Não foi possível aplicar a palavra-passe ao ficheiro.</translation>
         <translation type="unfinished">A colar</translation>
     </message>
     <message>
-        <location line="-936"/>
+        <location line="-977"/>
         <source>That is more than JeffCrunch pastes at once. Paste into fewer cells.</source>
         <translation type="unfinished">Isto é mais do que o JeffCrunch cola de uma só vez. Cole em menos células.</translation>
     </message>
     <message>
-        <location line="+674"/>
+        <location line="+715"/>
         <location line="+2"/>
         <location line="+20"/>
         <location line="+3"/>
@@ -83313,23 +83392,27 @@ Não foi possível aplicar a palavra-passe ao ficheiro.</translation>
     <name>jp::office::rtf</name>
     <message>
         <location filename="../libs/office/rtf/rtfparse.cpp" line="+248"/>
+        <location filename="../libs/shell/sheetedit/rtftable.cpp" line="+469"/>
         <source>The document is larger than the limit, so the rest of it was left out.</source>
         <translation type="unfinished">O documento excede o limite, pelo que o resto foi omitido.</translation>
     </message>
     <message>
         <location line="+13"/>
         <location line="+131"/>
+        <location filename="../libs/shell/sheetedit/rtftable.cpp" line="+1"/>
         <source>The text is longer than the limit, so the rest of it was left out.</source>
         <translation type="unfinished">O texto excede o limite, pelo que o resto foi omitido.</translation>
     </message>
     <message>
         <location line="+300"/>
+        <location filename="../libs/shell/sheetedit/rtftable.cpp" line="+1"/>
         <source>The document has more paragraphs than the limit, so the rest of it was left out.</source>
         <translation type="unfinished">O documento tem mais parágrafos do que o limite, pelo que o resto foi omitido.</translation>
     </message>
     <message>
         <location line="+41"/>
         <location line="+22"/>
+        <location filename="../libs/shell/sheetedit/rtftable.cpp" line="-3"/>
         <source>A table is larger than the limit, so part of it was left out.</source>
         <translation type="unfinished">Uma tabela excede o limite, pelo que parte dela foi omitida.</translation>
     </message>
@@ -83340,6 +83423,7 @@ Não foi possível aplicar a palavra-passe ao ficheiro.</translation>
     </message>
     <message>
         <location line="+20"/>
+        <location filename="../libs/shell/sheetedit/rtftable.cpp" line="+4"/>
         <source>Some text is nested more deeply than the limit, and was left out.</source>
         <translation type="unfinished">Algum texto está aninhado a uma profundidade superior ao limite e foi omitido.</translation>
     </message>
