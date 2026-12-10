@@ -13,6 +13,7 @@
 #include "sheetedit/formatfind.h"
 #include "sheetedit/clipdata.h"
 #include "sheetedit/rtftable.h"
+#include "wml/wml.h"
 
 #include <QAction>
 #include <QApplication>
@@ -375,6 +376,60 @@ private Q_SLOTS:
         QCOMPARE(t.merges.size(), size_t(1));
         QCOMPARE(t.merges[0].row1, quint32(0));
         QCOMPARE(t.merges[0].row2, quint32(2));
+    }
+
+    // What the reader's limits cut is told: rows past the most are left out and the rest is pasted; the cut is never silent.
+    void rowsAndColumnsPastTheReadersLimitsAreToldNotSilent()
+    {
+        EditWindow e;
+        QVERIFY(e.open(sheetOf({"A1=1"})));
+        QByteArray rows;
+        for (int i = 0; i < jp::office::wml::kMaxTableRows + 5; ++i) rows += "\\trowd\\cellx1000\\pard\\intbl r" + QByteArray::number(i) + "\\cell\\row\n";
+        putClipboard(rtfDoc(rows));
+        paste(e, QStringLiteral("A1"));
+        QCOMPARE(e.shownAt(QStringLiteral("A1")), QStringLiteral("r0"));
+        QCOMPARE(e.shownAt(cellName(quint32(jp::office::wml::kMaxTableRows - 1), 0)), QStringLiteral("r%1").arg(jp::office::wml::kMaxTableRows - 1));
+        QCOMPARE(e.shownAt(cellName(quint32(jp::office::wml::kMaxTableRows), 0)), QString());
+        QVERIFY2(toldAll(e).contains(QLatin1String("larger than the limit")), qPrintable(toldAll(e)));
+        // columns
+        e.win.told.clear();
+        QByteArray wide = "\\trowd";
+        for (int i = 1; i <= jp::office::wml::kMaxTableColumns + 44; ++i) wide += "\\cellx" + QByteArray::number(i * 100);
+        for (int i = 0; i < jp::office::wml::kMaxTableColumns + 44; ++i) wide += "\\pard\\intbl c" + QByteArray::number(i) + "\\cell";
+        wide += "\\row\n";
+        putClipboard(rtfDoc(wide));
+        paste(e, QStringLiteral("A30000"));
+        QCOMPARE(e.shownAt(QStringLiteral("A30000")), QStringLiteral("c0"));
+        QVERIFY2(!e.shownAt(cellName(29999, quint32(jp::office::wml::kMaxTableColumns + 1))).contains(QLatin1String("c2")), "past the most columns");
+        QVERIFY2(!toldAll(e).isEmpty(), "columns cut and told");
+    }
+
+    // A table that the reader refuses whole (more cells than it holds) says so: with the text on the clipboard its words go in as rows; without, nothing is pasted and the person is told.
+    void aTablePastTheCellLimitIsToldAndItsTextPastedAsRows()
+    {
+        EditWindow e;
+        QVERIFY(e.open(sheetOf({"A1=1"})));
+        QByteArray row = "\\trowd";
+        for (int i = 1; i <= 60; ++i) row += "\\cellx" + QByteArray::number(i * 10);
+        for (int i = 0; i < 60; ++i) row += "\\pard\\intbl a\\cell";
+        row += "\\row\n";
+        const QByteArray big = rtfDoc(row.repeated(1000));   // 60,000 cells
+        putClipboard(big, QStringLiteral("text one\ntext two"));
+        paste(e, QStringLiteral("C3"));
+        QCOMPARE(e.shownAt(QStringLiteral("C3")), QStringLiteral("text one"));
+        QCOMPARE(e.shownAt(QStringLiteral("C4")), QStringLiteral("text two"));
+        QVERIFY2(toldAll(e).contains(QLatin1String("was not pasted as a table")), qPrintable(toldAll(e)));
+        QVERIFY2(toldAll(e).contains(QLatin1String("pasted as rows")), qPrintable(toldAll(e)));
+        e.win.told.clear();
+        putClipboard(big);
+        paste(e, QStringLiteral("F10"));
+        QCOMPARE(e.shownAt(QStringLiteral("F10")), QString());
+        QVERIFY2(toldAll(e).contains(QLatin1String("Nothing was pasted")), qPrintable(toldAll(e)));
+        // a copy the reader cannot make anything of (groups nested past its limit) says so too
+        e.win.told.clear();
+        putClipboard(rtfDoc(QByteArray("{").repeated(5000) + rtfTable({plainRow({QStringLiteral("deep")})}) + QByteArray("}").repeated(5000)));
+        paste(e, QStringLiteral("F20"));
+        QVERIFY2(!toldAll(e).isEmpty(), "a refused copy is told");
     }
 
     // The bytes are held to the most that is read: a table past it is not pasted (the text offered with it is, as before).

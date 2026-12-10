@@ -647,12 +647,24 @@ void CrunchWindow::pasteClipboard(const crunch::EditSession::PasteOptions &given
     }
     const bool richTableHere = richRead && !table.isEmpty();
     bool fromRich = richTableHere;
+    // What is told when the Rich Text Format is not what got pasted as cells (the reader's limits, or its refusal, left the table out): never a paste of nothing that says nothing.
+    auto rtfNotPasted = [&](bool textPasted) {
+        QString told;
+        if (richTable.refused) {
+            told = tr("The copied table is larger than JeffCrunch can paste as cells, or is in a form it cannot read, so it was not pasted as a table.") + QLatin1Char(' ')
+                   + (textPasted ? tr("Its text was pasted as rows instead.") : tr("Nothing was pasted."));
+        }
+        if (!richTable.limitNotes.isEmpty() && !richTable.refused) told = richTable.limitNotes.join(QLatin1Char(' '));
+        return told;
+    };
     if (!rich && !richTableHere) {
         const QString text = md->hasText() ? md->text() : QString();   // (read once)
         // Text that is clearly commas, semicolons, bars, or columns of fixed width asks in the import window; a plain Paste only (Paste Special keeps its choice), and a tab in the
         // text keeps it going straight into cells.
         const bool plain = options.what == Options::What::All && options.operation == Options::Operation::None && !options.skipBlanks && !options.transpose;
         if (plain && !text.isEmpty() && text.size() <= crunch::kMostPastedChars && crunch::guessDelimitedText(text, &guessed, true)) {
+            const QString cut = rtfNotPasted(true);
+            if (!cut.isEmpty()) notice(tr("Paste"), cut);
             importPastedText(text, false);
             return;
         }
@@ -662,7 +674,11 @@ void CrunchWindow::pasteClipboard(const crunch::EditSession::PasteOptions &given
             table = richTable.rows;   // (paragraphs of Rich Text Format and no other words: a row each)
             fromRich = true;
         }
-        if (table.isEmpty()) return;
+        if (table.isEmpty()) {
+            const QString cut = rtfNotPasted(false);
+            if (!cut.isEmpty()) notice(tr("Paste"), cut);
+            return;
+        }
     }
     auto run = [&](const Options &opt) {
         crunch::EditSession::Outcome result;
@@ -693,6 +709,10 @@ void CrunchWindow::pasteClipboard(const crunch::EditSession::PasteOptions &given
     if (!o.ok) {
         if (!o.confirm) notice(tr("Paste"), o.problem);
         return;
+    }
+    if (!rich && !fromRich) {
+        const QString cut = rtfNotPasted(true);
+        if (!cut.isEmpty()) o.problem = o.problem.isEmpty() ? cut : o.problem + QLatin1Char(' ') + cut;
     }
     if (!o.problem.isEmpty()) notice(tr("Paste"), o.problem);   // (done, but the threads past the limit are not pasted)
     if (m_loader.changesMade() != before) m_calculating = true;

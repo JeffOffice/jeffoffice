@@ -4,6 +4,7 @@
 #include "sheet/entry.h"
 #include "wml/wml.h"
 
+#include <QCoreApplication>
 #include <QMimeData>
 #include <QStringList>
 
@@ -422,13 +423,23 @@ bool parseRtfTable(const QByteArray &rtf, RichTable *out)
     jp::office::wml::Document doc;
     jp::office::wml::ReadNotes notes;
     QString error;
-    if (!jp::office::rtf::readRtf(rtf, &doc, &error, &notes)) return false;
-    Walker(doc, out).run();
-    if (out->rows.isEmpty()) {
-        *out = RichTable();
-        return false;
-    }
-    return true;
+    // (the reader's sentences about its own limits, as it says them in this language)
+    const QString tableLimit = QCoreApplication::translate("jp::office::rtf", "A table is larger than the limit, so part of it was left out.");
+    const QStringList limits = {QCoreApplication::translate("jp::office::rtf", "The document is larger than the limit, so the rest of it was left out."), tableLimit,
+                                QCoreApplication::translate("jp::office::rtf", "The text is longer than the limit, so the rest of it was left out."),
+                                QCoreApplication::translate("jp::office::rtf", "The document has more paragraphs than the limit, so the rest of it was left out."),
+                                QCoreApplication::translate("jp::office::rtf", "Some text is nested more deeply than the limit, and was left out.")};
+    const bool read = jp::office::rtf::readRtf(rtf, &doc, &error, &notes);
+    QStringList told;
+    for (const QString &n : notes.notes)
+        if (limits.contains(n) && !told.contains(n)) told << n;
+    if (read) Walker(doc, out).run();
+    const bool none = out->rows.isEmpty();
+    const bool tableCut = !out->fromTable && told.contains(tableLimit);
+    if (none) *out = RichTable();
+    out->limitNotes = told;
+    out->refused = !read || none || tableCut;
+    return !none;
 }
 
 }   // namespace jp::crunch
