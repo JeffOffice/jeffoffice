@@ -1333,6 +1333,17 @@ void PageView::keyPressEvent(QKeyEvent *e)
         e->accept();
         return;
     }
+    if (cropOn() && (e->key() == Qt::Key_Escape || e->key() == Qt::Key_Return || e->key() == Qt::Key_Enter)) {
+        // (Esc in a pull lets the pull go and stays in the crop; otherwise Esc or Enter ends the crop, which stays as it was cropped)
+        if (m_cropDrag.active && e->key() == Qt::Key_Escape) {
+            m_cropDrag = CropDrag();
+            viewport()->update();
+        } else {
+            setCropMode(false);
+        }
+        e->accept();
+        return;
+    }
     if (e->key() == Qt::Key_Escape && m_pictureDrag.active) {
         // (a pull of an object, or a size of it, is let go: it stays where it was, with no step to undo)
         m_pictureDrag = PictureDrag();
@@ -1488,6 +1499,10 @@ void PageView::mousePressEvent(QMouseEvent *e)
             e->accept();
             return;
         }
+    }
+    if (e->button() == Qt::LeftButton && e->type() != QEvent::MouseButtonDblClick && cropOn() && beginCropDrag(e)) {
+        e->accept();
+        return;
     }
     if (e->button() == Qt::LeftButton && e->type() != QEvent::MouseButtonDblClick && beginPictureDrag(e)) {
         e->accept();
@@ -1702,6 +1717,10 @@ void PageView::mouseMoveEvent(QMouseEvent *e)
         m_columnDrag.nowX = hit.point.x();
         m_columnDrag.nowY = hit.point.y();
         viewport()->update();
+        return;
+    }
+    if (m_cropDrag.active) {
+        updateCropDrag(e->position().toPoint());
         return;
     }
     if (m_pictureDrag.active) {
@@ -1949,6 +1968,10 @@ void PageView::mouseReleaseEvent(QMouseEvent *e)
         return;
     }
     m_columnDrag.pending = false;
+    if (m_cropDrag.active) {
+        endCropDrag(e->position().toPoint());
+        return;
+    }
     if (m_pictureDrag.active) {
         endPictureDrag(e->position().toPoint(), e->modifiers());
         return;

@@ -2806,6 +2806,119 @@ private Q_SLOTS:
         QVERIFY(!win.w.view()->drawingShape());
     }
 
+    // Crop With Handles: real presses and moves on the frame's handles and inside it. Each drag is one step, the cut is the picture's srcRect, and Undo gives the whole picture back.
+    void aPictureInTheTextIsCroppedByDraggingItsHandles()
+    {
+        Win win;
+        write::WriteDoc *doc = win.w.document();
+        QVERIFY(win.w.view()->insertPictureBytes(pngOf(240, 120), QStringLiteral("p")));
+        const int at = win.w.view()->selectedPicture();
+        QVERIFY(at >= 0);
+        auto info = [&] { return pictureAt(*doc, doc->story(), at); };
+        const double whole = info().width, high = info().height;
+        QTRY_VERIFY(win.w.act("picture.cropHandles")->isEnabled());
+        win.w.act("picture.cropHandles")->trigger();
+        QVERIFY(win.w.view()->cropMode());
+        QWidget *vp = win.w.view()->viewport();
+        const double s = win.w.view()->zoom() * 96.0 / 72.0;
+        auto frame = [&] {
+            QRectF r;
+            win.w.view()->pictureRect(at, &r);
+            return r;
+        };
+        auto drag = [&](const QPointF &from, const QPointF &to) {
+            const QPoint a = from.toPoint(), b = to.toPoint();
+            QTest::mousePress(vp, Qt::LeftButton, Qt::NoModifier, a);
+            QTest::mouseMove(vp, a + (b - a) / 3);
+            QTest::mouseMove(vp, a + (b - a) * 2 / 3);
+            QTest::mouseMove(vp, b);
+            QTest::mouseRelease(vp, Qt::LeftButton, Qt::NoModifier, b);
+        };
+        // The right handle in by 60 points: a share of the picture is cut, the frame is that much narrower, the picture keeps its scale.
+        QRectF r = frame();
+        drag(QPointF(r.right(), r.center().y()), QPointF(r.right() - 60 * s, r.center().y()));
+        QVERIFY(win.w.view()->cropMode());
+        QVERIFY(std::abs(info().cropRight - 60 / whole) < 0.01);
+        QVERIFY(std::abs(info().width - (whole - 60)) < 1.0);
+        QCOMPARE(info().height, high);
+        // The left handle in by 30 points.
+        r = frame();
+        drag(QPointF(r.left(), r.center().y()), QPointF(r.left() + 30 * s, r.center().y()));
+        QVERIFY(std::abs(info().cropLeft - 30 / whole) < 0.01);
+        QVERIFY(std::abs(info().width - (whole - 90)) < 1.0);
+        // A drag inside the frame moves the picture in it: the frame stays, 10 points of the picture go from the right cut to the left.
+        r = frame();
+        const double widthBefore = info().width;
+        drag(r.center(), r.center() - QPointF(10 * s, 0));
+        QVERIFY(std::abs(info().width - widthBefore) < 0.5);
+        QVERIFY(std::abs(info().cropLeft - (30 + 10) / whole) < 0.01);
+        QVERIFY(std::abs(info().cropRight - (60 - 10) / whole) < 0.01);
+        // A side pulled past the picture leaves room round it, which a crop can hold.
+        r = frame();
+        drag(QPointF(r.center().x(), r.bottom()), QPointF(r.center().x(), r.bottom() + 24 * s));
+        QVERIFY(info().cropBottom < -0.1);
+        // Saved in the document as the picture's srcRect.
+        const QByteArray xml = documentXml(doc->toDocx());
+        QVERIFY(xml.contains("<a:srcRect"));
+        {
+            const int tag = xml.indexOf("<a:srcRect"), end = xml.indexOf("/>", tag), rAt = xml.indexOf(" r=\"", tag);
+            QVERIFY(tag >= 0 && rAt > tag && rAt < end);
+            QVERIFY(std::abs(xml.mid(rAt + 4, xml.indexOf('"', rAt + 4) - rAt - 4).toDouble() / 100000.0 - (60 - 10) / whole) < 0.01);
+        }
+        // Esc ends the crop (nothing more to undo); the four drags are four steps, and four Undos give the whole picture back.
+        QTest::keyClick(vp, Qt::Key_Escape);
+        QVERIFY(!win.w.view()->cropMode());
+        for (int i = 0; i < 4; ++i) QVERIFY(doc->undo());
+        QCOMPARE(info().cropLeft, 0.0);
+        QCOMPARE(info().cropRight, 0.0);
+        QCOMPARE(info().cropBottom, 0.0);
+        QVERIFY(std::abs(info().width - whole) < 0.5);
+        // Another selection ends the crop; a turned picture is told, not cropped with handles.
+        win.w.view()->selectPicture(at);
+        QTRY_VERIFY(win.w.act("picture.cropHandles")->isEnabled());
+        win.w.act("picture.cropHandles")->trigger();
+        QVERIFY(win.w.view()->cropMode());
+        QTest::mouseClick(vp, Qt::LeftButton, Qt::NoModifier, QPoint(vp->width() / 2, 12));
+        QVERIFY(!win.w.view()->cropMode());
+        QVERIFY(setShapeRotation(*doc, at, 90));
+        win.w.view()->selectPicture(at);
+        win.w.act("picture.cropHandles")->trigger();
+        QVERIFY(!win.w.view()->cropMode());
+    }
+
+    // A picture set at a place on the page keeps what shows where it is while the left or top handle moves.
+    void aFloatingPictureKeepsWhatShowsInPlaceWhenItsLeftHandleIsDragged()
+    {
+        Win win;
+        write::WriteDoc *doc = win.w.document();
+        QVERIFY(win.w.view()->insertPictureBytes(pngOf(240, 120), QStringLiteral("p")));
+        const int at = win.w.view()->selectedPicture();
+        QVERIFY(setPictureWrap(*doc, at, PictureWrap::InFrontOfText));
+        QVERIFY(setPicturePlace(*doc, at, 150, 200));
+        win.w.view()->refresh();
+        win.w.view()->selectPicture(at);
+        auto info = [&] { return pictureAt(*doc, doc->story(), at); };
+        QVERIFY(info().floating);
+        QTRY_VERIFY(win.w.act("picture.cropHandles")->isEnabled());
+        win.w.act("picture.cropHandles")->trigger();
+        QVERIFY(win.w.view()->cropMode());
+        QWidget *vp = win.w.view()->viewport();
+        const double s = win.w.view()->zoom() * 96.0 / 72.0;
+        QRectF r;
+        QTRY_VERIFY(win.w.view()->pictureRect(at, &r));
+        const QPoint from(int(r.left()), int(r.center().y()));
+        QTest::mousePress(vp, Qt::LeftButton, Qt::NoModifier, from);
+        QTest::mouseMove(vp, from + QPoint(int(20 * s), 0));
+        QTest::mouseMove(vp, from + QPoint(int(40 * s), 0));
+        QTest::mouseRelease(vp, Qt::LeftButton, Qt::NoModifier, from + QPoint(int(40 * s), 0));
+        QVERIFY(std::abs(info().left - 190) < 1.5);
+        QVERIFY(std::abs(info().top - 200) < 1.5);
+        QVERIFY(info().cropLeft > 0.1);
+        QVERIFY(doc->undo());
+        QVERIFY(std::abs(info().left - 150) < 1.5);
+        QCOMPARE(info().cropLeft, 0.0);
+    }
+
     void aShapesCornerKeepsItsProportionsWithShiftAndIsFreeWithout()
     {
         Win win;

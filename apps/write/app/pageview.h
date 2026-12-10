@@ -19,6 +19,7 @@ namespace jp { class ShapeTextEdit; }
 #include "core/editops.h"
 #include "core/formfieldops.h"
 #include "core/pictureops.h"
+#include "core/picturecrop.h"
 #include "core/tableops.h"
 #include "core/pathops.h"
 #include "core/writedoc.h"
@@ -415,6 +416,11 @@ public:
     // A picture is selected when the selection is the one character that is a picture; handles at its corners and sides then change its size, and a drag on it moves it (a
     // picture in line goes to another place in the text, one set at a place on the page to another place there). Each is one step.
     enum class PictureHandle { None, TopLeft, Top, TopRight, Right, BottomRight, Bottom, BottomLeft, Left, Body, Rotate, Adjust, Point };
+    // Crop With Handles on the selected picture of the text (the rule every app's crop follows, core/picturecrop.h): the picture shows its frame's eight handles; a drag of one moves that side
+    // of the frame, a drag inside moves the picture in its frame, and each drag is one step when the button is let go. Enter, Esc, a click away, or another selection ends it. False where the
+    // picture can't be cropped this way (not a picture, one that can't be changed, or one turned or flipped, whose handles would not lie on its sides).
+    bool setCropMode(bool on);
+    bool cropMode() const { return cropOn(); }
     // The place in the text of the selected picture, -1 for none.
     int selectedPicture() const;
     void selectPicture(int position);
@@ -906,6 +912,21 @@ private:
     } m_reviewCache;
     const ReviewCache::PageMarks &reviewMarksOf(int storyFrom, int lo, int hi);
     int m_pictureDragPage = -1;
+    bool m_cropMode = false;
+    int m_cropPosition = -1;
+    bool cropOn() const { return m_cropMode && selectedPicture() == m_cropPosition && m_cropPosition >= 0 && !m_hf.active && !m_note.active; }
+    struct CropDrag {
+        bool active = false, moved = false, floating = false;
+        int handle = -1;   // -1: the picture inside its frame
+        int position = -1, page = -1;
+        QPointF from;
+        QPoint scrollAtStart;
+        jp::CropView start, now;
+    } m_cropDrag;
+    bool beginCropDrag(QMouseEvent *e);
+    void updateCropDrag(const QPoint &pos);
+    void endCropDrag(const QPoint &pos);
+    void paintCropHandles(QPainter &p, const QRectF &frame);
     SnapOptions m_snap;
     int m_snapGathers = 0, m_snapSteps = 0;
     // The targets of the page of a drag (its edges, margins, and the other objects on it, in points on the page), and the snap of a box in the window as the drag carries or sizes it.

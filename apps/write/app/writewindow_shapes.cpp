@@ -801,7 +801,11 @@ void WriteWindow::createPictureAdjustActions()
             else statusBar()->showMessage(tr("An equation can't be put here."), 6000);
             m_view->setFocus(Qt::OtherFocusReason);
         });
-    mk("picture.crop", tr("Crop…"), "crop", QKeySequence(), [this] { cropSelectedPicture(); });
+    mk("picture.cropHandles", tr("Crop"), "crop", QKeySequence(), [this] {
+        if (!m_view->setCropMode(true)) statusBar()->showMessage(tr("This picture can't be cropped with handles. Set a turned or flipped picture upright first, or use Crop by Percent."), 8000);
+        m_view->setFocus(Qt::OtherFocusReason);
+    });
+    mk("picture.crop", tr("Crop by Percent…"), "crop", QKeySequence(), [this] { cropSelectedPicture(); });
     mk("picture.reset", tr("Reset Picture"), "refresh-ccw", QKeySequence(), [this] {
         m_view->changeSelectedPicture([](write::WriteDoc &d, int position) { return write::resetPicture(d, position); });
         m_view->setFocus(Qt::OtherFocusReason);
@@ -1331,7 +1335,7 @@ void WriteWindow::refreshShapeUi()
         if (name.startsWith(QLatin1String("shape.weight.")) || name.startsWith(QLatin1String("shape.dash."))) a->setEnabled(drawn && info.kind != write::DrawnKind::Chart);
         if (name.startsWith(QLatin1String("shape.rotate."))) a->setEnabled(drawn && info.kind != write::DrawnKind::Chart && !isReadOnly());
         if (name.startsWith(QLatin1String("arrange."))) a->setEnabled(drawn);
-        if (name == QLatin1String("picture.crop") || name == QLatin1String("picture.reset") || name == QLatin1String("picture.change") || name == QLatin1String("picture.compress") || name.startsWith(QLatin1String("picture.correct.")) ||
+        if (name == QLatin1String("picture.crop") || name == QLatin1String("picture.cropHandles") || name == QLatin1String("picture.reset") || name == QLatin1String("picture.change") || name == QLatin1String("picture.compress") || name.startsWith(QLatin1String("picture.correct.")) ||
             name.startsWith(QLatin1String("picture.recolor.")) || name.startsWith(QLatin1String("picture.aspect.")) || name == QLatin1String("picture.fill") || name == QLatin1String("picture.fit"))
             a->setEnabled(picture);
     }

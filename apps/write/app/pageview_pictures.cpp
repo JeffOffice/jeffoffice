@@ -1095,6 +1095,137 @@ void PageView::endPictureDrag(const QPoint &pos, Qt::KeyboardModifiers modifiers
     Q_EMIT caretChanged();
 }
 
+// ---- Crop With Handles
+
+bool PageView::setCropMode(bool on)
+{
+    m_cropDrag = CropDrag();
+    if (!on) {
+        const bool was = m_cropMode;
+        m_cropMode = false;
+        m_cropPosition = -1;
+        if (was) {
+            viewport()->update();
+            Q_EMIT caretChanged();
+        }
+        return true;
+    }
+    const int position = selectedPicture();
+    if (!m_doc || position < 0 || m_hf.active || m_note.active || editsBlockedAtSelection()) return false;
+    const PictureInfo info = pictureAt(*m_doc, m_doc->story(), position);
+    if (!info.valid || !info.editable || info.kind != DrawnKind::Picture || std::abs(std::remainder(info.rotation, 360.0)) > 0.01 || info.flipH || info.flipV) return false;
+    m_cropMode = true;
+    m_cropPosition = position;
+    viewport()->update();
+    Q_EMIT caretChanged();
+    return true;
+}
+
+bool PageView::beginCropDrag(QMouseEvent *e)
+{
+    if (!cropOn() || e->button() != Qt::LeftButton) return false;
+    const QPoint pos = e->position().toPoint();
+    QRectF r;
+    if (!pictureRect(m_cropPosition, &r)) return false;
+    const PictureInfo info = pictureAt(*m_doc, m_doc->story(), m_cropPosition);
+    jp::CropView view = jp::cropViewOf(r.size(), jp::CropShares{info.cropLeft, info.cropTop, info.cropRight, info.cropBottom});
+    view.frame.translate(r.topLeft());
+    view.image.translate(r.topLeft());
+    int handle = -2;
+    for (int i = 0; i < jp::kCropHandles && handle == -2; ++i) {
+        const QPointF at = jp::cropHandlePoint(view.frame, i);
+        if (std::abs(pos.x() - at.x()) <= kHandleSize / 2 + 2 && std::abs(pos.y() - at.y()) <= kHandleSize / 2 + 2) handle = i;
+    }
+    if (handle == -2 && r.contains(pos)) handle = -1;
+    if (handle == -2) {
+        setCropMode(false);   // a click away ends the crop, which stays; the click goes on
+        return false;
+    }
+    m_cropDrag = CropDrag();
+    m_cropDrag.active = true;
+    m_cropDrag.handle = handle;
+    m_cropDrag.position = m_cropPosition;
+    m_cropDrag.from = pos;
+    m_cropDrag.start = m_cropDrag.now = view;
+    m_cropDrag.scrollAtStart = QPoint(horizontalScrollBar()->value(), verticalScrollBar()->value());
+    m_cropDrag.floating = info.floating;
+    if (info.floating) {
+        QRectF onPage;
+        floatingPictureRect(m_cropPosition, &onPage, &m_cropDrag.page);
+    }
+    return true;
+}
+
+void PageView::updateCropDrag(const QPoint &pos)
+{
+    CropDrag &d = m_cropDrag;
+    if (!d.active) return;
+    const QPointF delta = QPointF(pos) - d.from;
+    if (!d.moved && std::abs(delta.x()) < kDragStart && std::abs(delta.y()) < kDragStart) return;
+    d.moved = true;
+    const jp::CropView next = d.handle >= 0 ? jp::cropByHandle(d.start, d.handle, QPointF(pos)) : jp::cropMoveImage(d.start, delta);
+    if (jp::cropPlanOf(next).valid) d.now = next;   // (a cut that would leave none of the picture, or more room than the picture, is not followed)
+    viewport()->update();
+}
+
+void PageView::endCropDrag(const QPoint &pos)
+{
+    if (!m_cropDrag.active) return;
+    updateCropDrag(pos);
+    const CropDrag d = m_cropDrag;
+    m_cropDrag = CropDrag();
+    viewport()->update();
+    if (!d.moved || !m_doc || d.position != selectedPicture()) return;
+    const jp::CropPlan plan = jp::cropPlanOf(d.now);
+    if (!plan.valid) return;
+    const double s = scale();
+    const bool movesLeft = d.handle == 0 || d.handle == 6 || d.handle == 7, movesTop = d.handle == 0 || d.handle == 1 || d.handle == 2;
+    std::optional<QPointF> place;
+    if (d.floating && (movesLeft || movesTop) && d.page >= 0 && d.page < m_rects.size()) {
+        const QRectF pr = m_rects[d.page].translated(-d.scrollAtStart.x(), -d.scrollAtStart.y());
+        place = QPointF((d.now.frame.left() - pr.left()) / s, (d.now.frame.top() - pr.top()) / s);
+    }
+    changeSelectedPicture([&](WriteDoc &doc, int position) {
+        const WriteDoc::StepGroup step(doc);
+        const bool done = setPictureCrop(doc, position, plan.shares.left, plan.shares.top, plan.shares.right, plan.shares.bottom);
+        if (done && place) setPicturePlace(doc, position, place->x(), place->y());
+        return done;
+    });
+}
+
+void PageView::paintCropHandles(QPainter &p, const QRectF &frame)
+{
+    const int position = m_cropPosition;
+    const PictureInfo info = pictureAt(*m_doc, m_doc->story(), position);
+    jp::CropView view = m_cropDrag.active ? m_cropDrag.now : jp::cropViewOf(frame.size(), jp::CropShares{info.cropLeft, info.cropTop, info.cropRight, info.cropBottom});
+    if (!m_cropDrag.active) {
+        view.frame.translate(frame.topLeft());
+        view.image.translate(frame.topLeft());
+    }
+    p.save();
+    p.setRenderHint(QPainter::Antialiasing, false);
+    // What the frame cuts off of the picture, shaded; what shows is clear.
+    QPainterPath cut;
+    cut.addRect(view.image);
+    QPainterPath shows;
+    shows.addRect(view.frame);
+    p.setPen(Qt::NoPen);
+    p.setBrush(QColor(0, 0, 0, 90));
+    p.drawPath(cut.subtracted(shows));
+    p.setBrush(Qt::NoBrush);
+    p.setPen(QPen(QColor(0x20, 0x20, 0x20), 1, Qt::DashLine));
+    p.drawRect(view.image);
+    p.setPen(QPen(Qt::black, 1.5));
+    p.drawRect(view.frame);
+    p.setBrush(Qt::black);
+    p.setPen(QPen(Qt::white, 1));
+    for (int i = 0; i < jp::kCropHandles; ++i) {
+        const QPointF c = jp::cropHandlePoint(view.frame, i);
+        p.drawRect(QRectF(c.x() - kHandleSize / 2, c.y() - kHandleSize / 2, kHandleSize, kHandleSize));
+    }
+    p.restore();
+}
+
 void PageView::paintPictureHandles(QPainter &p)
 {
     if (m_hf.active) {
@@ -1127,6 +1258,10 @@ void PageView::paintPictureHandles(QPainter &p)
     if (position < 0 || m_hf.active || m_note.active) return;
     QRectF r;
     if (!pictureRect(position, &r)) return;
+    if (cropOn()) {
+        paintCropHandles(p, r);
+        return;
+    }
     p.save();
     p.setRenderHint(QPainter::Antialiasing, false);
     const QColor accent = uiAccent();

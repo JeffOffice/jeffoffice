@@ -2443,8 +2443,12 @@
               "keytip": "LA"
             },
             {
-              "large": "picture.crop",
+              "large": "picture.cropHandles",
               "keytip": "CR"
+            },
+            {
+              "small": "picture.crop",
+              "keytip": "CP"
             },
             {
               "widget": "pictureCropShape",
