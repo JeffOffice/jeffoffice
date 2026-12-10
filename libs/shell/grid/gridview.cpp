@@ -3,6 +3,7 @@
 
 #include "app/icons.h"
 #include "core/threadtime.h"
+#include "grid/gridaccessible.h"
 #include "grid/hfpicturecache.h"
 #include "grid/textwalk.h"
 #include "sheet/cellref.h"
@@ -49,6 +50,7 @@ private:
 GridView::GridView(QWidget *parent) : QAbstractScrollArea(parent)
 {
     setObjectName(QStringLiteral("gridView"));
+    installGridAccessibility();
     setAccessibleName(QCoreApplication::translate("ScreenReader", "Sheet"));
     setProperty("jpOwnFocus", true);   // the selection shows the focus: no focus ring around the sheet
     setFocusPolicy(Qt::StrongFocus);
@@ -141,6 +143,7 @@ void GridView::setData(const GridData &data, bool keepView)
     m_jump.reset();
     m_statsWalk.reset();
     m_sheet.setData(data);
+    announceGridReset(this);
     if (!keepView) {
         m_followed.clear();
         m_unfollowed.clear();
@@ -636,6 +639,7 @@ bool GridView::valuesChanged(int sheetIndex, const std::vector<ValueStore::Item>
     if (all) viewport()->update();
     else if (!dirty.isEmpty()) viewport()->update(mirror(dirty));
     if (inSelection) startStats();
+    if (active) announceGridCellChanged(this);
     return active;
 }
 
@@ -735,8 +739,16 @@ void GridView::setSelectionInternal(const Selection &s, bool keepActiveInView)
     dirty += QRect(0, 0, L.headerWidth(), viewport()->height());
     viewport()->update(mirror(dirty));
     Q_EMIT selectionChanged();
+    announceGridSelection(this);
     startStats();
     if (m_drag == Drag::None) Q_EMIT selectionSettled();
+}
+
+const GridView::HeaderButton *GridView::headerButtonAt(qint64 row, qint64 col) const
+{
+    for (const HeaderButton &b : m_headerButtons)
+        if (b.row == row && b.col == col) return &b;
+    return nullptr;
 }
 
 QString GridView::selectionName() const

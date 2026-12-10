@@ -746,6 +746,7 @@ public:
     // Also in Display: whether the sheet tabs and the scroll bars are shown, and how notes are shown (0: a mark on the cell, and the note when the pointer rests on it; 1: the mark only; 2: neither).
     // They are kept for the person, not in the workbook.
     bool sheetTabsShown() const;
+    QStringList cellFacts(qint64 row, qint64 col) const;
     void setSheetTabsShown(bool on);
     bool scrollBarsShown() const;
     void setScrollBarsShown(bool on);

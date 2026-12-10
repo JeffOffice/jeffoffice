@@ -1,0 +1,388 @@
+// Tests of what a screen reader gets from the grid: the sheet as a table, a cell made for any row and column on demand (and no more than a few kept), each cell named by its address and
+// what it shows, what is said about it besides, and the cell the selection moves to told as the focus. They ask the way a client does, through QAccessible, and record what is sent to a
+// client with an update handler. Every workbook is built here.
+#include "app/anchordialogs.h"
+#include "app/crunchinfo.h"
+#include "app/crunchwindow.h"
+#include "app/sheettabs.h"
+#include "core/appinfo.h"
+#include "core/fonts.h"
+#include "crunchbooks.h"
+#include "editwindow.h"
+#include "grid/gridaccessible.h"
+#include "grid/gridview.h"
+#include "testrunner.h"
+
+#include <QAccessible>
+#include <QAction>
+#include <QSettings>
+#include <QTemporaryDir>
+#include <QtTest>
+
+using namespace jp;
+using namespace crunchtest;
+using jp::grid::GridAccessible;
+
+namespace {
+
+struct Heard {
+    QAccessible::Event type;
+    QString role;
+    QString name;
+};
+
+QList<Heard> g_heard;
+
+void record(QAccessibleEvent *event)
+{
+    Heard h{event->type(), QString(), QString()};
+    if (QAccessibleInterface *i = event->accessibleInterface()) {
+        h.role = QString::number(int(i->role()));
+        h.name = i->text(QAccessible::Name);
+    }
+    g_heard.append(h);
+}
+
+// A screen reader attached for the life of the object: the application says it is active and the events go to `record`; both are put back.
+struct ScreenReader {
+    bool wasActive;
+    QAccessible::UpdateHandler old;
+    ScreenReader() : wasActive(QAccessible::isActive())
+    {
+        g_heard.clear();
+        QAccessible::setActive(true);
+        old = QAccessible::installUpdateHandler(record);
+    }
+    ~ScreenReader()
+    {
+        QAccessible::installUpdateHandler(old);
+        QAccessible::setActive(wasActive);
+        g_heard.clear();
+    }
+    static QStringList focused()
+    {
+        QStringList out;
+        for (const Heard &h : std::as_const(g_heard))
+            if (h.type == QAccessible::Focus) out << h.name;
+        return out;
+    }
+    static int count(QAccessible::Event type)
+    {
+        int n = 0;
+        for (const Heard &h : std::as_const(g_heard)) n += h.type == type;
+        return n;
+    }
+};
+
+QAccessibleInterface *tableOf(EditWindow &e) { return QAccessible::queryAccessibleInterface(e.view()); }
+
+QString nameAt(EditWindow &e, const QString &ref)
+{
+    quint32 r = 0, c = 0;
+    parseCellRef(ref, &r, &c);
+    return tableOf(e)->tableInterface()->cellAt(int(r), int(c))->text(QAccessible::Name);
+}
+
+QString descriptionAt(EditWindow &e, const QString &ref)
+{
+    quint32 r = 0, c = 0;
+    parseCellRef(ref, &r, &c);
+    return tableOf(e)->tableInterface()->cellAt(int(r), int(c))->text(QAccessible::Description);
+}
+
+// A1 1, B1 a formula, C1 text, A2 an error (a formula), B2 and C2 merged with A3.. (B2:C3), E1 a list of choices, F1 a link, G1 a number. The rows below are for the sheet to be long.
+QByteArray describedBook()
+{
+    const QString rows = QStringLiteral("<row r=\"1\"><c r=\"A1\"><v>1</v></c><c r=\"B1\"><f>A1*2</f><v>2</v></c><c r=\"C1\" t=\"inlineStr\"><is><t>hello</t></is></c><c r=\"E1\"><v>1</v></c><c r=\"F1\"><v>2</v></c><c r=\"G1\"><v>1234.5</v></c></row>"
+                                         "<row r=\"2\"><c r=\"A2\"><f>1/0</f></c><c r=\"B2\"><v>7</v></c></row><row r=\"3\"><c r=\"A3\"><v>3</v></c></row>");
+    const QString after = QStringLiteral("<mergeCells count=\"1\"><mergeCell ref=\"B2:C3\"/></mergeCells>"
+                                         "<dataValidations count=\"1\"><dataValidation type=\"list\" sqref=\"E1\"><formula1>\"a,b\"</formula1></dataValidation></dataValidations>"
+                                         "<hyperlinks><hyperlink ref=\"F1\" location=\"Sheet1!A1\"/></hyperlinks>");
+    return buildXlsx({worksheet(rows, after)});
+}
+
+} // namespace
+
+class CrunchGridAccessTests : public QObject {
+    Q_OBJECT
+
+private Q_SLOTS:
+    void initTestCase()
+    {
+        static QTemporaryDir settings;
+        QSettings::setPath(QSettings::NativeFormat, QSettings::UserScope, settings.path());
+        QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, settings.path());
+        Q_INIT_RESOURCE(resources);
+        Q_INIT_RESOURCE(crunch);
+        setAppInfo(crunchAppInfo());
+        initCore();
+        m_oldLocale = QLocale();
+        QLocale::setDefault(QLocale(QLocale::English, QLocale::UnitedStates));
+    }
+    void cleanupTestCase() { QLocale::setDefault(m_oldLocale); }
+
+    // The grid is a table with a row and a column for each of the sheet's, and it is still named for what it is.
+    void theGridIsATable()
+    {
+        EditWindow e;
+        QVERIFY(e.open(editBook()));
+        QAccessibleInterface *t = tableOf(e);
+        QVERIFY(t);
+        QCOMPARE(t->role(), QAccessible::Table);
+        QVERIFY(t->tableInterface());
+        QCOMPARE(t->tableInterface()->rowCount(), int(e.view()->sheet().layout().rows.count()));
+        QCOMPARE(t->tableInterface()->columnCount(), int(e.view()->sheet().layout().cols.count()));
+        QVERIFY(t->tableInterface()->rowCount() > 1000);
+        QCOMPARE(t->text(QAccessible::Name), QStringLiteral("Sheet"));
+    }
+
+    // A cell is named by its address and what it shows; an empty one says so; the headers say which row and column they are.
+    void cellsAreNamedByAddressAndText()
+    {
+        EditWindow e;
+        QVERIFY(e.open(editBook()));
+        QVERIFY(e.settle());
+        QCOMPARE(nameAt(e, QStringLiteral("A1")), QStringLiteral("A1, 1"));
+        QCOMPARE(nameAt(e, QStringLiteral("C1")), QStringLiteral("C1, hello"));
+        QCOMPARE(nameAt(e, QStringLiteral("B1")), QStringLiteral("B1, 2"));
+        QCOMPARE(nameAt(e, QStringLiteral("A3")), QStringLiteral("A3, ") + e.shownAt(QStringLiteral("A3")));
+        QVERIFY(nameAt(e, QStringLiteral("A3")).endsWith(QLatin1Char('%')));
+        QCOMPARE(nameAt(e, QStringLiteral("E5")), QStringLiteral("E5, empty"));
+        QAccessibleInterface *cell = tableOf(e)->tableInterface()->cellAt(2, 1);   // B3
+        QCOMPARE(cell->role(), QAccessible::Cell);
+        QCOMPARE(cell->text(QAccessible::Value), e.shownAt(QStringLiteral("B3")));
+        QCOMPARE(cell->tableCellInterface()->rowIndex(), 2);
+        QCOMPARE(cell->tableCellInterface()->columnIndex(), 1);
+        QCOMPARE(cell->tableCellInterface()->table(), tableOf(e));
+        QCOMPARE(cell->parent(), tableOf(e));
+        const auto columns = cell->tableCellInterface()->columnHeaderCells(), rows = cell->tableCellInterface()->rowHeaderCells();
+        QCOMPARE(columns.size(), 1);
+        QCOMPARE(rows.size(), 1);
+        QCOMPARE(columns[0]->text(QAccessible::Name), QStringLiteral("Column B"));
+        QCOMPARE(rows[0]->text(QAccessible::Name), QStringLiteral("Row 3"));
+        QCOMPARE(columns[0]->role(), QAccessible::ColumnHeader);
+        QCOMPARE(rows[0]->role(), QAccessible::RowHeader);
+        QCOMPARE(tableOf(e)->tableInterface()->columnDescription(27), QStringLiteral("Column AB"));
+        QCOMPARE(tableOf(e)->tableInterface()->rowDescription(0), QStringLiteral("Row 1"));
+    }
+
+    // The cell with the cursor is the focused one, the cells of the selection are selected, a cell in the window has a place, and one far off the screen is told to be off it.
+    void statesFollowTheSelection()
+    {
+        EditWindow e;
+        QVERIFY(e.open(editBook()));
+        QAccessibleInterface *t = tableOf(e);
+        e.select(QStringLiteral("B2"));
+        QAccessibleInterface *b2 = t->tableInterface()->cellAt(1, 1), *a1 = t->tableInterface()->cellAt(0, 0);
+        QVERIFY(b2->state().focused);
+        QVERIFY(b2->state().selected);
+        QVERIFY(!a1->state().selected);
+        QVERIFY(!a1->state().focused);
+        QVERIFY(b2->state().selectable);
+        QVERIFY(!b2->rect().isEmpty());
+        QVERIFY(!b2->state().offscreen);
+        e.view()->selectRange(1, 1, 2, 2);
+        QCOMPARE(t->tableInterface()->selectedCellCount(), 4);
+        QCOMPARE(t->tableInterface()->selectedCells().size(), 4);
+        QVERIFY(t->tableInterface()->cellAt(2, 2)->state().selected);
+        QVERIFY(!t->tableInterface()->cellAt(0, 2)->state().selected);
+        QAccessibleInterface *far = t->tableInterface()->cellAt(500000, 3);
+        QVERIFY(far->state().offscreen);
+        QVERIFY(far->rect().isEmpty());
+        e.view()->selectColumns(2, 2);
+        QVERIFY(t->tableInterface()->isColumnSelected(2));
+        QVERIFY(t->tableInterface()->cellAt(0, 2)->tableCellInterface()->columnHeaderCells()[0]->state().selected);
+    }
+
+    // The table's children are what the window shows, not what the sheet holds, and the objects kept are few however many cells are asked for.
+    void aMillionRowsCostWhatTheWindowShows()
+    {
+        EditWindow e;
+        QVERIFY(e.open(editBook()));
+        QAccessibleInterface *t = tableOf(e);
+        auto *table = static_cast<GridAccessible *>(t);
+        QVERIFY(t->tableInterface()->rowCount() > 1000000 - 1);
+        const int children = t->childCount();
+        QVERIFY(children > 10);
+        QVERIFY2(children < 200000, qPrintable(QString::number(children)));
+        for (int i = 0; i < children; i += qMax(1, children / 300)) {
+            QAccessibleInterface *c = t->child(i);
+            QVERIFY2(c, qPrintable(QString::number(i)));
+            QCOMPARE(t->indexOfChild(c), i);
+        }
+        for (int r = 0; r < 20000; r += 7) QVERIFY(t->tableInterface()->cellAt(r * 40 % 1000000, r % 16000));
+        QVERIFY(table->objectsKeptForTest() <= GridAccessible::kMaxKeptObjects);
+        QVERIFY(table->objectsMadeForTest() > GridAccessible::kMaxKeptObjects);
+        // a cell that was let go of is made again, with its words
+        QCOMPARE(t->tableInterface()->cellAt(0, 0)->text(QAccessible::Name), QStringLiteral("A1, 1"));
+        // the cell at a point of the screen is the one drawn there
+        const QRect r = e.view()->cellRect(1, 1);
+        const QPoint global = e.view()->viewport()->mapToGlobal(r.center());
+        QAccessibleInterface *hit = t->childAt(global.x(), global.y());
+        QVERIFY(hit);
+        QVERIFY(hit->text(QAccessible::Name).startsWith(QLatin1String("B2")));
+    }
+
+    // Keys, a click, Go To, and a range told as it grows: each sends the focus for the cell the cursor is on, and a range says its corners.
+    void movingTheSelectionTellsTheCell()
+    {
+        EditWindow e;
+        QVERIFY(e.open(editBook()));
+        QVERIFY(e.settle());
+        e.select(QStringLiteral("A1"));
+        ScreenReader reader;
+        QTest::keyClick(e.view(), Qt::Key_Down);
+        QCOMPARE(ScreenReader::focused(), QStringList{QStringLiteral("A2, 10")});
+        QTest::keyClick(e.view(), Qt::Key_Right);
+        QCOMPARE(ScreenReader::focused().last(), QStringLiteral("B2, 11"));
+        QVERIFY(ScreenReader::count(QAccessible::Selection) >= 2);
+        // a click
+        g_heard.clear();
+        const QRect r = e.view()->cellRect(0, 2);
+        QTest::mouseClick(e.view()->viewport(), Qt::LeftButton, Qt::NoModifier, r.center());
+        QCOMPARE(ScreenReader::focused(), QStringList{QStringLiteral("C1, hello")});
+        // Go To
+        g_heard.clear();
+        QVERIFY(e.win.w.goToReference(QStringLiteral("D2")));
+        QVERIFY(!ScreenReader::focused().isEmpty());
+        QVERIFY2(ScreenReader::focused().last().startsWith(QLatin1String("D2, ")), qPrintable(ScreenReader::focused().join('|')));
+        // a range: the cursor stays at its first cell and the corners are in its description
+        e.select(QStringLiteral("A1"));
+        g_heard.clear();
+        QTest::keyClick(e.view(), Qt::Key_Down, Qt::ShiftModifier);
+        QTest::keyClick(e.view(), Qt::Key_Right, Qt::ShiftModifier);
+        QVERIFY(ScreenReader::count(QAccessible::SelectionWithin) >= 2);
+        QCOMPARE(descriptionAt(e, QStringLiteral("A1")), QStringLiteral("Selection from A1 to B2"));
+        QVERIFY(!descriptionAt(e, QStringLiteral("B2")).contains(QLatin1String("Selection from")));
+        // a value that changes where the cursor is, from a sort, a paste, or an edit, is told as the cell's new words
+        e.select(QStringLiteral("A1"));
+        g_heard.clear();
+        e.enter(QStringLiteral("42"));
+        QVERIFY(e.settle());
+        QTRY_VERIFY(ScreenReader::count(QAccessible::NameChanged) >= 1);
+    }
+
+    // With no screen reader attached the grid sends nothing and makes no object; with one, a move costs a few objects whatever the sheet's size.
+    void noReaderNoCostAndAReaderABoundedOne()
+    {
+        EditWindow e;
+        QVERIFY(e.open(editBook()));
+        QVERIFY(!QAccessible::isActive());
+        e.select(QStringLiteral("A1"));
+        for (int i = 0; i < 20; ++i) QTest::keyClick(e.view(), Qt::Key_Down);
+        QTest::keyClick(e.view(), Qt::Key_End, Qt::ControlModifier);
+        e.win.w.goToReference(QStringLiteral("B50"));
+        QCOMPARE(e.view()->accessibleEventsForTest(), qint64(0));
+        auto *table = static_cast<GridAccessible *>(tableOf(e));
+        QCOMPARE(table->objectsMadeForTest(), qint64(0));
+        {
+            ScreenReader reader;
+            const qint64 before = table->objectsMadeForTest();
+            for (int i = 0; i < 100; ++i) QTest::keyClick(e.view(), Qt::Key_Down);
+            QVERIFY(e.view()->accessibleEventsForTest() >= 100);
+            QVERIFY2(table->objectsMadeForTest() - before <= 100 + 10, qPrintable(QString::number(table->objectsMadeForTest() - before)));
+            QVERIFY(table->objectsKeptForTest() <= GridAccessible::kMaxKeptObjects);
+        }
+        QVERIFY(!QAccessible::isActive());
+    }
+
+    // What a sighted person sees beside the words is said in the description: a formula, an error, merged cells, a list of choices, a link, a note, a filter button.
+    void descriptionsSayWhatASightedPersonSees()
+    {
+        EditWindow e;
+        QVERIFY(e.open(describedBook()));
+        QVERIFY(e.settle());
+        QCOMPARE(descriptionAt(e, QStringLiteral("A1")), QString());
+        QCOMPARE(descriptionAt(e, QStringLiteral("B1")), QStringLiteral("Holds a formula"));
+        QCOMPARE(descriptionAt(e, QStringLiteral("A2")), QStringLiteral("Holds a formula. Shows an error"));
+        QVERIFY(nameAt(e, QStringLiteral("A2")).startsWith(QLatin1String("A2, #")));
+        QCOMPARE(descriptionAt(e, QStringLiteral("B2")), QStringLiteral("Merged cells, B2 to C3"));
+        QCOMPARE(descriptionAt(e, QStringLiteral("C3")), QStringLiteral("Merged cells, B2 to C3"));
+        QCOMPARE(nameAt(e, QStringLiteral("C3")), QStringLiteral("C3, 7"));
+        QAccessibleInterface *merged = tableOf(e)->tableInterface()->cellAt(1, 1);
+        QCOMPARE(merged->tableCellInterface()->rowExtent(), 2);
+        QCOMPARE(merged->tableCellInterface()->columnExtent(), 2);
+        QCOMPARE(descriptionAt(e, QStringLiteral("E1")), QStringLiteral("Has a list of choices"));
+        QCOMPARE(descriptionAt(e, QStringLiteral("F1")), QStringLiteral("Has a link"));
+        QCOMPARE(nameAt(e, QStringLiteral("G1")), QStringLiteral("G1, ") + e.shownAt(QStringLiteral("G1")));
+        // a note
+        e.select(QStringLiteral("G1"));
+        e.win.w.anchorHooks().noteAsker = [](NoteRequest *r) {
+            r->text = QStringLiteral("check this");
+            return true;
+        };
+        e.win.w.act(QStringLiteral("notes.edit"))->trigger();
+        QCOMPARE(descriptionAt(e, QStringLiteral("G1")), QStringLiteral("Has a note"));
+        // a filter button
+        e.select(QStringLiteral("A1"));
+        e.win.w.act(QStringLiteral("filter.toggle"))->trigger();
+        QTRY_COMPARE(descriptionAt(e, QStringLiteral("A1")), QStringLiteral("Filter button"));
+    }
+
+    // While a cell is being typed in, its editor is an editable text with what has been typed, and it is among the table's children.
+    void theEditorIsAnEditableText()
+    {
+        EditWindow e;
+        QVERIFY(e.open(editBook()));
+        e.select(QStringLiteral("C1"));
+        QTest::keyClick(e.view(), Qt::Key_F2);
+        QVERIFY(e.win.w.cellEditor()->isVisible());
+        QAccessibleInterface *editor = QAccessible::queryAccessibleInterface(e.win.w.cellEditor());
+        QVERIFY(editor);
+        QCOMPARE(editor->role(), QAccessible::EditableText);
+        QCOMPARE(editor->text(QAccessible::Value), QStringLiteral("hello"));
+        QVERIFY(editor->textInterface());
+        QCOMPARE(editor->textInterface()->text(0, editor->textInterface()->characterCount()), QStringLiteral("hello"));
+        QTest::keyClicks(e.win.w.cellEditor(), QStringLiteral("!"));
+        QCOMPARE(editor->text(QAccessible::Value), QStringLiteral("hello!"));
+        // reachable from the table, so that a client walking the tree finds where the typing goes
+        bool found = false;
+        std::function<void(QAccessibleInterface *, int)> walk = [&](QAccessibleInterface *i, int depth) {
+            if (i == editor) found = true;
+            if (depth > 3 || found) return;
+            for (int k = qMax(0, i->childCount() - 8); k < i->childCount(); ++k)   // (the cells come first: the window's own widgets are last)
+                if (QAccessibleInterface *c = i->child(k)) walk(c, depth + 1);
+        };
+        walk(tableOf(e), 0);
+        QVERIFY(found);
+        QTest::keyClick(e.win.w.cellEditor(), Qt::Key_Escape);
+    }
+
+    // The sheet tabs have a tab for each sheet named for it, and the one shown is the chosen one.
+    void sheetTabsSayWhichIsCurrent()
+    {
+        EditWindow e;
+        QVERIFY(e.open(buildXlsx({worksheet(QStringLiteral("<row r=\"1\"><c r=\"A1\"><v>1</v></c></row>")), worksheet(QStringLiteral("<row r=\"1\"><c r=\"A1\"><v>2</v></c></row>"))})));
+        auto *tabs = e.win.w.sheetTabs();
+        QAccessibleInterface *t = QAccessible::queryAccessibleInterface(tabs);
+        QVERIFY(t);
+        QCOMPARE(tabs->count(), 2);
+        QStringList names;
+        int current = -1;
+        for (int i = 0; i < t->childCount(); ++i) {
+            QAccessibleInterface *c = t->child(i);
+            if (c->role() != QAccessible::PageTab) continue;
+            names << c->text(QAccessible::Name);
+            if (c->state().selected || c->state().checked) current = names.size() - 1;
+        }
+        QCOMPARE(names, QStringList({tabs->tabText(0), tabs->tabText(1)}));
+        QCOMPARE(current, tabs->currentIndex());
+        tabs->setCurrentIndex(1);
+        QTRY_COMPARE(e.win.w.view()->sheet().data().sheetIndex, 1);
+        current = -1;
+        int n = 0;
+        for (int i = 0; i < t->childCount(); ++i) {
+            QAccessibleInterface *c = t->child(i);
+            if (c->role() != QAccessible::PageTab) continue;
+            if (c->state().selected || c->state().checked) current = n;
+            ++n;
+        }
+        QCOMPARE(current, 1);
+    }
+
+private:
+    QLocale m_oldLocale;
+};
+
+JP_TEST_CLASS(CrunchGridAccessTests)
+#include "tst_crunch_gridaccess.moc"

@@ -283,6 +283,21 @@ bool CrunchWindow::askAboutRule(const crunch::EditSession::Outcome &o)
     return box.exec() == (o.ruleStyle == int(Style::Warning) ? QMessageBox::Yes : QMessageBox::Ok);
 }
 
+// What a person who cannot see the sheet is told about a cell besides its words: it has a note, a link, or a list of choices.
+QStringList CrunchWindow::cellFacts(qint64 row, qint64 col) const
+{
+    QStringList facts;
+    if (!m_session || m_sheet < 0 || m_chartSheetShown || row < 0 || col < 0) return facts;
+    const crunch::CellAnchors &a = m_session->anchors();
+    if (a.noteAt(m_sheet, quint32(row), quint32(col))) facts << tr("Has a note");
+    if (a.linkAt(m_sheet, quint32(row), quint32(col))) facts << tr("Has a link");
+    if (m_haveCalc && m_loaded && m_loaded->calc && m_loaded->problem.isEmpty()) {
+        const jp::office::sheet::Validation *rule = m_loaded->calc->validationAt(m_sheet, quint32(row), quint32(col));
+        if (rule && rule->type == jp::office::sheet::Validation::Type::List) facts << tr("Has a list of choices");
+    }
+    return facts;
+}
+
 // The cell with the cursor has a list to choose from: the button is on it.
 void CrunchWindow::updateDropDown()
 {

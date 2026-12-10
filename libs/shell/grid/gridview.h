@@ -286,6 +286,15 @@ public:
     static constexpr size_t kMaxHeaderButtons = 16384;
     void setHeaderButtons(std::vector<HeaderButton> buttons);
     size_t headerButtonCount() const { return m_headerButtons.size(); }
+    // The filter button on the cell, or null (what a screen reader is told about the cell).
+    const HeaderButton *headerButtonAt(qint64 row, qint64 col) const;
+    // Plain words about a cell that only the window knows (it has a note, a link, a list of choices), as a screen reader is told them; asked only for the cell being read.
+    using CellFacts = std::function<QStringList(qint64 row, qint64 col)>;
+    void setCellFacts(CellFacts facts) { m_cellFacts = std::move(facts); }
+    QStringList cellFacts(qint64 row, qint64 col) const { return m_cellFacts ? m_cellFacts(row, col) : QStringList(); }
+    // How many times the view told a screen reader something (for a test: none while no screen reader is attached).
+    qint64 accessibleEventsForTest() const { return m_accessEvents; }
+    void countAccessibleEvent() const { ++m_accessEvents; }
     QRect headerButtonRect(qint64 row, qint64 col) const;   // in the viewport's pixels; empty when the cell is out of sight or too small
     // Lines where the pages of a printed sheet begin: a horizontal line above row `before` across the columns `from` to `to` (a row break), or a vertical line left of column `before`
     // across the rows `from` to `to`; a break a person set is drawn solid and one the program worked out dashed. Each list is in order of `before`. Drawn over the cells, clipped to
@@ -522,6 +531,8 @@ private:
     bool m_endMode = false;           // the key End was pressed: the next arrow goes to the edge of the data
     bool m_adding = false;            // a press with Ctrl: the drag that follows makes one more range
     std::vector<quint64> m_noteCells;
+    CellFacts m_cellFacts;
+    mutable qint64 m_accessEvents = 0;
     std::vector<ShownNote> m_shownNotes;
     qint64 m_pickRow = -1, m_pickCol = -1;   // the note picked
     int m_noteHandle = -1;                   // the handle being dragged (-1: the box itself)

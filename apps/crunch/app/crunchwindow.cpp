@@ -438,6 +438,7 @@ void CrunchWindow::buildCentral()
     v->addWidget(m_formulaRow);
     m_view = new grid::GridView(central);
     setSheetAccessibleText();
+    m_view->setCellFacts([this](qint64 row, qint64 col) { return cellFacts(row, col); });
     m_view->setDragEditing(Settings::get().value(QStringLiteral("crunch/dragEditing"), true).toBool());
     m_errorRules = Settings::get().value(QStringLiteral("crunch/errorRules"), int(crunch::kDefaultErrorRules)).toUInt() & crunch::kAllErrorRules;
     v->addWidget(buildOutlineGutters(central), 1);
