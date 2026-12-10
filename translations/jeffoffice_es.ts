@@ -27950,7 +27950,7 @@ Origen: %3</translation>
         <location line="+149"/>
         <location line="+15"/>
         <location line="+40"/>
-        <location filename="../apps/crunch/app/crunchwindow_filter.cpp" line="+243"/>
+        <location filename="../apps/crunch/app/crunchwindow_filter.cpp" line="+255"/>
         <location filename="../apps/crunch/app/crunchwindow_find.cpp" line="+178"/>
         <location line="+19"/>
         <location line="+134"/>
@@ -27959,7 +27959,7 @@ Origen: %3</translation>
         <location filename="../apps/crunch/app/crunchwindow_notes.cpp" line="+163"/>
         <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="+370"/>
         <location filename="../apps/crunch/app/crunchwindow_savecopy.cpp" line="+157"/>
-        <location filename="../apps/crunch/app/crunchwindow_sort.cpp" line="+298"/>
+        <location filename="../apps/crunch/app/crunchwindow_sort.cpp" line="+308"/>
         <location line="+22"/>
         <location filename="../apps/crunch/app/crunchwindow_versions.cpp" line="+98"/>
         <source>Ready</source>
@@ -29293,7 +29293,7 @@ Origen: %3</translation>
         <location filename="../libs/shell/sheetedit/sheetcontroller.cpp" line="+22"/>
         <location line="+4"/>
         <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="+95"/>
-        <location filename="../apps/crunch/app/crunchwindow_filter.cpp" line="-215"/>
+        <location filename="../apps/crunch/app/crunchwindow_filter.cpp" line="-227"/>
         <location filename="../apps/crunch/app/crunchwindow_format.cpp" line="-236"/>
         <location line="+1"/>
         <location filename="../apps/crunch/app/crunchwindow_pivot.cpp" line="+335"/>
@@ -31000,13 +31000,15 @@ Origen: %3</translation>
     </message>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_cells.cpp" line="+88"/>
-        <location filename="../apps/crunch/app/crunchwindow_sort.cpp" line="-254"/>
+        <location filename="../apps/crunch/app/crunchwindow_sort.cpp" line="-264"/>
         <location line="+14"/>
         <location line="+14"/>
         <location line="+4"/>
         <location line="+10"/>
         <location line="+12"/>
-        <location line="+100"/>
+        <location line="+21"/>
+        <location line="+1"/>
+        <location line="+88"/>
         <location line="+73"/>
         <location line="+14"/>
         <location line="+10"/>
@@ -33413,7 +33415,8 @@ El archivo existente no se ha modificado.</translation>
     </message>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_filter.cpp" line="-1"/>
-        <location line="+111"/>
+        <location line="+107"/>
+        <location line="+16"/>
         <location line="+14"/>
         <location line="+4"/>
         <location line="+6"/>
@@ -33423,7 +33426,7 @@ El archivo existente no se ha modificado.</translation>
         <translation>Filtro</translation>
     </message>
     <message>
-        <location line="-203"/>
+        <location line="-215"/>
         <location line="+3"/>
         <source>Clearing the filter</source>
         <translation type="unfinished">Borrando el filtro</translation>
@@ -33449,7 +33452,12 @@ El archivo existente no se ha modificado.</translation>
         <translation type="unfinished">Se encontraron %1 de %2 registros</translation>
     </message>
     <message>
-        <location line="+27"/>
+        <location line="+19"/>
+        <source>Click the name of an item in a pivot table to filter its field. The filters are in Field Settings.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+20"/>
         <source>Turning the filter off</source>
         <translation type="unfinished">Desactivando el filtro</translation>
     </message>
@@ -34155,7 +34163,7 @@ Este archivo está protegido con contraseña. Contraseña:</translation>
         <translation type="unfinished">Esta hoja está protegida y no permite seleccionar celdas desbloqueadas.</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_sort.cpp" line="-120"/>
+        <location filename="../apps/crunch/app/crunchwindow_sort.cpp" line="-130"/>
         <source>Sort and Pick Rows</source>
         <translation type="unfinished">Ordenar y filtrar</translation>
     </message>
@@ -34201,7 +34209,12 @@ Este archivo está protegido con contraseña. Contraseña:</translation>
         <translation type="unfinished">Hay datos junto a las celdas seleccionadas. No se ordenarían con ellas y las filas dejarían de coincidir. ¿Desea ordenar todo el bloque de datos?</translation>
     </message>
     <message>
-        <location line="+42"/>
+        <location line="+21"/>
+        <source>A pivot table is put in order by its fields. Click an item of the field, then choose Sort A–Z or Sort Z–A.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+31"/>
         <source>Row %1</source>
         <translation type="unfinished">Fila %1</translation>
     </message>
@@ -74006,7 +74019,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <location filename="../libs/shell/sheetedit/editsheets.cpp" line="+94"/>
         <location line="+290"/>
         <location filename="../libs/shell/sheetedit/editsize.cpp" line="+295"/>
-        <location filename="../libs/shell/sheetedit/editstruct.cpp" line="+233"/>
+        <location filename="../libs/shell/sheetedit/editstruct.cpp" line="+215"/>
         <location filename="../libs/shell/sheetedit/edittables.cpp" line="+413"/>
         <location line="+89"/>
         <location line="+127"/>
@@ -75364,18 +75377,18 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">Ajustando filas a su contenido</translation>
     </message>
     <message>
-        <location filename="../libs/shell/sheetedit/editstruct.cpp" line="-35"/>
-        <source>That would move or change a pivot table, which JeffCrunch can&apos;t do yet. Change cells that are not part of it.</source>
-        <translation type="unfinished">Esto movería o cambiaría una tabla dinámica, algo que JeffCrunch todavía no puede hacer. Cambie celdas que no formen parte de ella.</translation>
-    </message>
-    <message>
         <location filename="../libs/shell/sheetedit/editpaste.cpp" line="+68"/>
-        <location filename="../libs/shell/sheetedit/editstruct.cpp" line="+44"/>
+        <location filename="../libs/shell/sheetedit/editstruct.cpp" line="+9"/>
         <source>This can&apos;t be undone, and neither can what you did before it. Do you want to go on?</source>
         <translation type="unfinished">Esta acción no se puede deshacer, ni tampoco lo que hizo antes. ¿Desea continuar?</translation>
     </message>
     <message>
-        <location filename="../libs/shell/sheetedit/editstruct.cpp" line="+32"/>
+        <location filename="../libs/shell/sheetedit/editstruct.cpp" line="-44"/>
+        <source>That would cut through a pivot table, or push it off the sheet, and a pivot table can&apos;t be changed in pieces. Use rows or columns beside it, or move the pivot table first.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+76"/>
         <source>Inserting a row</source>
         <translation type="unfinished">Insertando una fila</translation>
     </message>
@@ -76309,14 +76322,15 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">No hay nada que deshacer.</translation>
     </message>
     <message>
-        <location filename="../libs/shell/sheetedit/editpivot.cpp" line="+102"/>
+        <location filename="../libs/shell/sheetedit/editpivot.cpp" line="+91"/>
         <location line="+257"/>
         <location line="+697"/>
+        <location line="+844"/>
         <source>JeffCrunch can&apos;t read this pivot table.</source>
         <translation type="unfinished">JeffCrunch no puede leer esta tabla dinámica.</translation>
     </message>
     <message>
-        <location line="-950"/>
+        <location line="-1794"/>
         <source>This pivot table has lost the data it is made from.</source>
         <translation type="unfinished">Esta tabla dinámica ha perdido los datos de origen.</translation>
     </message>
@@ -76400,19 +76414,19 @@ No se pudo aplicar la contraseña al archivo.</translation>
     </message>
     <message>
         <location line="+15"/>
-        <location line="+1416"/>
+        <location line="+1511"/>
         <location line="+21"/>
         <source>The pivot table would go past the edge of the sheet.</source>
         <translation type="unfinished">La tabla dinámica sobrepasaría el borde de la hoja.</translation>
     </message>
     <message>
-        <location line="-1387"/>
-        <location line="+1427"/>
+        <location line="-1482"/>
+        <location line="+1522"/>
         <source>The pivot table would cover cells that have something in them (%1). Clear those cells, or move the pivot table, and try again.</source>
         <translation type="unfinished">La tabla dinámica cubriría celdas que tienen contenido (%1). Borre esas celdas o mueva la tabla dinámica e inténtelo de nuevo.</translation>
     </message>
     <message>
-        <location line="-1410"/>
+        <location line="-1505"/>
         <source>The pivot table would be larger than JeffCrunch changes at once.</source>
         <translation type="unfinished">La tabla dinámica sería más grande de lo que JeffCrunch puede cambiar de una vez.</translation>
     </message>
@@ -76562,7 +76576,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <location line="+51"/>
         <location line="+87"/>
         <location line="+65"/>
-        <location line="+70"/>
+        <location line="+165"/>
         <location line="+93"/>
         <location line="+30"/>
         <location line="+41"/>
@@ -76571,7 +76585,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">Aquí no hay ninguna tabla dinámica.</translation>
     </message>
     <message>
-        <location line="-1019"/>
+        <location line="-1114"/>
         <source>Refresh Pivot Table</source>
         <translation type="unfinished">Actualizar tabla dinámica</translation>
     </message>
@@ -76943,6 +76957,27 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <location line="+0"/>
         <source>Drill Up</source>
         <translation type="unfinished">Contraer</translation>
+    </message>
+    <message>
+        <location line="+86"/>
+        <location line="+4"/>
+        <source>Click the name of an item in a pivot table, or one of its totals, to put the items in order.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-1"/>
+        <source>The rows of a pivot table are put in order by its totals. Click a value in a Grand Total column.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>JeffCrunch can&apos;t put these items in order.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Sort</source>
+        <translation type="unfinished">Ordenar</translation>
     </message>
     <message>
         <location line="+25"/>

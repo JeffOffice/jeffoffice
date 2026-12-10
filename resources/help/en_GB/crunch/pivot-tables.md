@@ -100,6 +100,12 @@ A filter sits above a pivot table and lets you look at one item at a time, such 
 
 When a report has more than one field in its rows, an item of the first field can be opened or shut. Click the cell with the item's name and choose **Drill Up** to shut it: the lines of the next field under it are hidden and only its total stays. **Drill Down** opens it again. An item of the last field has nothing under it. Each is one **Undo**.
 
+## Sort and filter from the report
+
+Click the name of an item in the report (a name down the side or across the top, or the caption of a field down the side) and choose **Sort A–Z** or **Sort Z–A** to put that field's items in order. Click a number in a **Grand Total** column to put the lines in order by that value instead. The cells are never sorted one by one: the report is worked out again in the new order, as one step of **Undo**. To sort by a value in another column, open **Field Settings**. If you click somewhere that is no item, JeffCrunch tells you what to click.
+
+**Filter** on the Data tab, with the cursor on an item, opens **Field Settings** for that field, where the filters are. It puts no filter on the cells of the sheet.
+
 ## Select and move
 
 **Select** on the **Pivot Table** tab selects part of the report: **Entire Pivot Table**, **Values** (the numbers), or **Labels** (the names down the side; if the report has none down the side, the names across the top). **Move Pivot Table…** asks for a cell on the same sheet and draws the report again with its first cell there. The cells it leaves are emptied. Formulas that point at the report's cells follow them, as they do when you cut and paste. If the new place has something in it, JeffCrunch does not move the report and tells you. One **Undo** moves it back.

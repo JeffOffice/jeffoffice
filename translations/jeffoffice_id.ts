@@ -27928,7 +27928,7 @@ Sumber: %3</translation>
         <location line="+149"/>
         <location line="+15"/>
         <location line="+40"/>
-        <location filename="../apps/crunch/app/crunchwindow_filter.cpp" line="+243"/>
+        <location filename="../apps/crunch/app/crunchwindow_filter.cpp" line="+255"/>
         <location filename="../apps/crunch/app/crunchwindow_find.cpp" line="+178"/>
         <location line="+19"/>
         <location line="+134"/>
@@ -27937,7 +27937,7 @@ Sumber: %3</translation>
         <location filename="../apps/crunch/app/crunchwindow_notes.cpp" line="+163"/>
         <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="+370"/>
         <location filename="../apps/crunch/app/crunchwindow_savecopy.cpp" line="+157"/>
-        <location filename="../apps/crunch/app/crunchwindow_sort.cpp" line="+298"/>
+        <location filename="../apps/crunch/app/crunchwindow_sort.cpp" line="+308"/>
         <location line="+22"/>
         <location filename="../apps/crunch/app/crunchwindow_versions.cpp" line="+98"/>
         <source>Ready</source>
@@ -29213,13 +29213,15 @@ Sumber: %3</translation>
     </message>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_cells.cpp" line="+88"/>
-        <location filename="../apps/crunch/app/crunchwindow_sort.cpp" line="-254"/>
+        <location filename="../apps/crunch/app/crunchwindow_sort.cpp" line="-264"/>
         <location line="+14"/>
         <location line="+14"/>
         <location line="+4"/>
         <location line="+10"/>
         <location line="+12"/>
-        <location line="+100"/>
+        <location line="+21"/>
+        <location line="+1"/>
+        <location line="+88"/>
         <location line="+73"/>
         <location line="+14"/>
         <location line="+10"/>
@@ -31171,7 +31173,7 @@ File yang ada sebelumnya tidak berubah.</translation>
         <location filename="../libs/shell/sheetedit/sheetcontroller.cpp" line="+248"/>
         <location line="+4"/>
         <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="+82"/>
-        <location filename="../apps/crunch/app/crunchwindow_filter.cpp" line="-364"/>
+        <location filename="../apps/crunch/app/crunchwindow_filter.cpp" line="-376"/>
         <location filename="../apps/crunch/app/crunchwindow_format.cpp" line="-377"/>
         <location line="+1"/>
         <location filename="../apps/crunch/app/crunchwindow_pivot.cpp" line="-103"/>
@@ -31339,7 +31341,8 @@ Berkas ini dilindungi kata sandi. Kata sandi:</translation>
     </message>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_filter.cpp" line="-1"/>
-        <location line="+111"/>
+        <location line="+107"/>
+        <location line="+16"/>
         <location line="+14"/>
         <location line="+4"/>
         <location line="+6"/>
@@ -31349,7 +31352,7 @@ Berkas ini dilindungi kata sandi. Kata sandi:</translation>
         <translation>Filter</translation>
     </message>
     <message>
-        <location line="-203"/>
+        <location line="-215"/>
         <location line="+3"/>
         <source>Clearing the filter</source>
         <translation type="unfinished">Menghapus filter</translation>
@@ -31375,7 +31378,12 @@ Berkas ini dilindungi kata sandi. Kata sandi:</translation>
         <translation type="unfinished">%1 dari %2 rekaman ditemukan</translation>
     </message>
     <message>
-        <location line="+27"/>
+        <location line="+19"/>
+        <source>Click the name of an item in a pivot table to filter its field. The filters are in Field Settings.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+20"/>
         <source>Turning the filter off</source>
         <translation type="unfinished">Mematikan filter</translation>
     </message>
@@ -36104,7 +36112,7 @@ Berkas ini dilindungi kata sandi. Kata sandi:</translation>
         <translation type="unfinished">Tidak ada lembar tersembunyi</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_sort.cpp" line="-120"/>
+        <location filename="../apps/crunch/app/crunchwindow_sort.cpp" line="-130"/>
         <source>Sort and Pick Rows</source>
         <translation type="unfinished">Urutkan dan Pilih Baris</translation>
     </message>
@@ -36150,7 +36158,12 @@ Berkas ini dilindungi kata sandi. Kata sandi:</translation>
         <translation type="unfinished">Ada data di sebelah sel yang Anda pilih. Data tersebut tidak akan ikut diurutkan, dan baris tidak akan lagi sesuai. Urutkan seluruh blok data sebagai gantinya?</translation>
     </message>
     <message>
-        <location line="+42"/>
+        <location line="+21"/>
+        <source>A pivot table is put in order by its fields. Click an item of the field, then choose Sort A–Z or Sort Z–A.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+31"/>
         <source>Row %1</source>
         <translation type="unfinished">Baris %1</translation>
     </message>
@@ -74129,7 +74142,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <location filename="../libs/shell/sheetedit/editsheets.cpp" line="+94"/>
         <location line="+290"/>
         <location filename="../libs/shell/sheetedit/editsize.cpp" line="+295"/>
-        <location filename="../libs/shell/sheetedit/editstruct.cpp" line="+233"/>
+        <location filename="../libs/shell/sheetedit/editstruct.cpp" line="+215"/>
         <location filename="../libs/shell/sheetedit/edittables.cpp" line="+413"/>
         <location line="+89"/>
         <location line="+127"/>
@@ -75195,14 +75208,15 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Memindahkan sel</translation>
     </message>
     <message>
-        <location filename="../libs/shell/sheetedit/editpivot.cpp" line="+102"/>
+        <location filename="../libs/shell/sheetedit/editpivot.cpp" line="+91"/>
         <location line="+257"/>
         <location line="+697"/>
+        <location line="+844"/>
         <source>JeffCrunch can&apos;t read this pivot table.</source>
         <translation type="unfinished">JeffCrunch tidak dapat membaca tabel pivot ini.</translation>
     </message>
     <message>
-        <location line="-950"/>
+        <location line="-1794"/>
         <source>This pivot table has lost the data it is made from.</source>
         <translation type="unfinished">Tabel pivot ini telah kehilangan data tempat ia dibuat.</translation>
     </message>
@@ -75286,19 +75300,19 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     </message>
     <message>
         <location line="+15"/>
-        <location line="+1416"/>
+        <location line="+1511"/>
         <location line="+21"/>
         <source>The pivot table would go past the edge of the sheet.</source>
         <translation type="unfinished">Tabel pivot akan melewati tepi lembar.</translation>
     </message>
     <message>
-        <location line="-1387"/>
-        <location line="+1427"/>
+        <location line="-1482"/>
+        <location line="+1522"/>
         <source>The pivot table would cover cells that have something in them (%1). Clear those cells, or move the pivot table, and try again.</source>
         <translation type="unfinished">Tabel pivot akan menimpa sel yang berisi sesuatu (%1). Kosongkan sel tersebut, atau pindahkan tabel pivot, lalu coba lagi.</translation>
     </message>
     <message>
-        <location line="-1410"/>
+        <location line="-1505"/>
         <source>The pivot table would be larger than JeffCrunch changes at once.</source>
         <translation type="unfinished">Tabel pivot akan lebih besar daripada perubahan yang dapat dilakukan JeffCrunch sekaligus.</translation>
     </message>
@@ -75448,7 +75462,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <location line="+51"/>
         <location line="+87"/>
         <location line="+65"/>
-        <location line="+70"/>
+        <location line="+165"/>
         <location line="+93"/>
         <location line="+30"/>
         <location line="+41"/>
@@ -75457,7 +75471,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Tidak ada tabel pivot di sini.</translation>
     </message>
     <message>
-        <location line="-1019"/>
+        <location line="-1114"/>
         <source>Refresh Pivot Table</source>
         <translation type="unfinished">Segarkan Tabel Pivot</translation>
     </message>
@@ -75828,6 +75842,27 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <location line="+0"/>
         <source>Drill Up</source>
         <translation type="unfinished">Telusuri ke Atas</translation>
+    </message>
+    <message>
+        <location line="+86"/>
+        <location line="+4"/>
+        <source>Click the name of an item in a pivot table, or one of its totals, to put the items in order.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-1"/>
+        <source>The rows of a pivot table are put in order by its totals. Click a value in a Grand Total column.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>JeffCrunch can&apos;t put these items in order.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Sort</source>
+        <translation type="unfinished">Urutkan</translation>
     </message>
     <message>
         <location line="+25"/>
@@ -76371,18 +76406,18 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Sel berisi teks terlalu banyak untuk diurutkan sekaligus. Pilih lebih sedikit.</translation>
     </message>
     <message>
-        <location filename="../libs/shell/sheetedit/editstruct.cpp" line="-35"/>
-        <source>That would move or change a pivot table, which JeffCrunch can&apos;t do yet. Change cells that are not part of it.</source>
-        <translation type="unfinished">Tindakan itu akan memindahkan atau mengubah tabel pivot, yang belum dapat dilakukan JeffCrunch. Ubah sel yang bukan bagiannya.</translation>
-    </message>
-    <message>
         <location filename="../libs/shell/sheetedit/editpaste.cpp" line="+68"/>
-        <location filename="../libs/shell/sheetedit/editstruct.cpp" line="+44"/>
+        <location filename="../libs/shell/sheetedit/editstruct.cpp" line="+9"/>
         <source>This can&apos;t be undone, and neither can what you did before it. Do you want to go on?</source>
         <translation type="unfinished">Ini tidak dapat dibatalkan, begitu pula apa yang Anda lakukan sebelumnya. Apakah Anda ingin melanjutkan?</translation>
     </message>
     <message>
-        <location filename="../libs/shell/sheetedit/editstruct.cpp" line="+32"/>
+        <location filename="../libs/shell/sheetedit/editstruct.cpp" line="-44"/>
+        <source>That would cut through a pivot table, or push it off the sheet, and a pivot table can&apos;t be changed in pieces. Use rows or columns beside it, or move the pivot table first.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+76"/>
         <source>Inserting a row</source>
         <translation type="unfinished">Menyisipkan baris</translation>
     </message>

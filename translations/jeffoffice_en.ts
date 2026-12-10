@@ -1057,7 +1057,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../libs/shell/sheetedit/editpivot.cpp" line="+1366"/>
+        <location filename="../libs/shell/sheetedit/editpivot.cpp" line="+1355"/>
         <source>%n pivot table(s) were not read again when the file opened: there is too much data. Use Refresh All.</source>
         <translation>
             <numerusform>%n pivot table was not read again when the file opened: there is too much data. Use Refresh All.</numerusform>
