@@ -119,6 +119,24 @@ QString storeDiffers(EditWindow &e)
     return QString();
 }
 
+// The sheet text without the results of formulas (a result is the engine's, whenever it worked the cell out; the fixture's are not).
+QString withoutResults(QString xml)
+{
+    static const QRegularExpression result(QStringLiteral("(</f>)<v>[^<]*</v>"));
+    return xml.replace(result, QStringLiteral("\\1"));
+}
+
+// What differs between two sheet texts, as the elements that only one of them has ("was" is the first text's, "now" the second's); empty when they are the same.
+QString sheetDifference(const QString &was, const QString &now)
+{
+    QStringList a = was.split(QStringLiteral("><")), b = now.split(QStringLiteral("><"));
+    QStringList onlyWas, onlyNow;
+    for (const QString &t : a)
+        if (!b.removeOne(t)) onlyWas << t;
+    onlyNow = b;
+    return onlyWas.isEmpty() && onlyNow.isEmpty() ? QString() : QStringLiteral("only in the first: ") + onlyWas.join(QLatin1Char(' ')) + QStringLiteral(" || only in the second: ") + onlyNow.join(QLatin1Char(' '));
+}
+
 QString savedSheetText(const QString &path)
 {
     QFile f(path);
@@ -142,7 +160,7 @@ struct Lcg {
 };
 
 // A workbook of eight rows (A a number, B three times it, C and D formulas that read them), edited in this order: a few rows (or columns) inserted, a cell typed, the edit `kind` (0 a column inserted,
-// 1 cells shifted down, 2 cells moved, 3 a row inserted; a step that deleted cells is not undone after a save, so a kept edit that is is not used), then one more insert of rows (or of columns, for kind 3) that, with `limited`, finds the order of ids full and puts it back to one run
+// 1 cells shifted down, 2 cells moved, 3 a row inserted), then one more insert of rows (or of columns, for kind 3) that, with `limited`, finds the order of ids full and puts it back to one run
 // (renumbering every id there is). Saved, then Undo of those two and saved, then Redo of them and saved: the three saved sheets are returned, and what the window shows is checked at each.
 QStringList rebaseScript(bool limited, int kind, bool *rebased, QString *problem)
 {
@@ -771,9 +789,8 @@ private Q_SLOTS:
         }
     }
 
-    // A step that deleted rows, columns, or cells is the one thing the saved file cannot take back (what was on them is gone from it): after a save, Undo goes back as far as that step
-    // and no further, and the save says so; what is done after it is undone as ever.
-    void aDeleteBeforeASaveIsNotUndoneAfterItAndTheSaveSaysSo()
+    // A step that deleted rows, columns, or cells is undone after a save as any other is (what was on them is written to the file again by the next save), and the save does not say it can't be.
+    void aDeleteBeforeASaveIsUndoneAfterIt()
     {
         EditWindow e;
         QVERIFY(e.open(sheetOf({"A1=1", "A2=2", "A3=3"})));
@@ -785,9 +802,9 @@ private Q_SLOTS:
         QSignalSpy saved(&e.win.w, &CrunchWindow::saved);
         QVERIFY(e.win.w.save());
         QVERIFY2(savedOk(saved), "the save failed");
-        QVERIFY(e.win.w.session()->stepsForgottenBySave() > 0);
-        QVERIFY2(e.win.w.statusText().contains(QStringLiteral("can't be undone")), qPrintable(e.win.w.statusText()));
-        QVERIFY(!e.win.w.session()->canUndo());
+        QCOMPARE(e.win.w.session()->stepsForgottenBySave(), 0);
+        QVERIFY2(!e.win.w.statusText().contains(QStringLiteral("can't be undone")), qPrintable(e.win.w.statusText()));
+        QVERIFY(e.win.w.session()->canUndo());
         // typing after the save is undone as ever
         e.select(QStringLiteral("D2"));
         e.enter(QStringLiteral("7"));
@@ -796,7 +813,12 @@ private Q_SLOTS:
         e.win.w.act(QStringLiteral("edit.undo"))->trigger();
         QVERIFY(e.settle());
         QCOMPARE(e.valueAt(QStringLiteral("D2")), QStringLiteral("-"));
-        QVERIFY(!e.win.w.session()->canUndo());
+        // and so is the delete
+        QVERIFY(e.win.w.session()->canUndo());
+        e.win.w.act(QStringLiteral("edit.undo"))->trigger();
+        QVERIFY(e.settle());
+        QCOMPARE(e.valueAt(QStringLiteral("A2")), QStringLiteral("n:2"));
+        QCOMPARE(e.valueAt(QStringLiteral("A3")), QStringLiteral("n:3"));
     }
 
     // A step that cannot be undone (the workbook cannot be held) does not leave Undo as if it had been: the person is told, Undo and Redo are given up, and the workbook is still modified.
@@ -1335,8 +1357,8 @@ private Q_SLOTS:
         QCOMPARE(e.valueAt(QStringLiteral("A1")), QStringLiteral("-"));
         QVERIFY(save());
         QVERIFY(view() != inserted);
-        QVERIFY(s->stepsForgottenBySave() > 0);   // (a delete before a save is not undone after it)
-        QVERIFY(!s->canUndo());
+        QCOMPARE(s->stepsForgottenBySave(), 0);   // (a delete before a save is undone after it too)
+        QVERIFY(s->canUndo());
         QVERIFY(s->insertRows(0, 0, 1).ok);       // (what is done after the save is undone as ever)
         QVERIFY(e.settle());
         e.win.w.undoStack()->undo();
@@ -1350,6 +1372,14 @@ private Q_SLOTS:
         QVERIFY(e.settle());
         QVERIFY(save());
         QVERIFY(storeDiffers(e).isEmpty());
+        // the delete before the save is undone against the saved file, and the file saved after is the one that was before it
+        e.win.w.undoStack()->undo();              // (the typing)
+        QVERIFY(e.settle());
+        e.win.w.undoStack()->undo();              // (the delete that was saved)
+        QVERIFY(e.settle());
+        QCOMPARE(e.valueAt(QStringLiteral("A1")), QStringLiteral("n:1"));
+        QVERIFY(save());
+        QCOMPARE(view(), inserted);
     }
 
     // Tables: rows inserted inside one make it longer, rows or columns before it move it, the header row and the columns can't be cut through; the saved part has its place.
@@ -1479,9 +1509,139 @@ private Q_SLOTS:
         QCOMPARE(formulaOf(e, QStringLiteral("E1")), QStringLiteral("=SUM(Sales[Q1])"));
     }
 
-    // After a save, Undo does not go back over a delete of rows, columns, or cells made before it (the file has lost what was in them), but goes on over what came after, a row inserted among
-    // it included (that Undo is made against the saved file); Redo of what was undone works.
-    void undoAfterASaveStopsAtTheLastDeleteSaved()
+    // A delete of rows, columns, or cells is undone after a save as any other step is: the cells come back as they were (formulas too), Redo deletes them again, and a save after the Undo
+    // writes the sheet the file had before the delete. Through the window's own commands, for every kind of delete.
+    void aDeleteIsUndoneAfterASaveAndTheNextSaveGivesTheFileBack()
+    {
+        using Way = CrunchWindow::ShiftRequest::Way;
+        struct Kind {
+            const char *name;
+            const char *action;
+            Way way;
+            int row1, col1, row2, col2;   // the selection
+        };
+        const Kind kinds[] = {{"rows", "cells.delete", Way::Rows, 1, 0, 2, 0},       // (a whole row selected: no question)
+                              {"columns", "cells.delete", Way::Columns, 0, 1, 0, 2},
+                              {"cells up", "cells.delete.cells", Way::Up, 1, 0, 2, 1},
+                              {"cells left", "cells.delete.cells", Way::Left, 1, 0, 2, 1}};
+        for (const Kind &k : kinds) {
+            QByteArray book = sheetOf({"A1=1", "A2=2", "A3=3", "A4=4", "B1=10", "B2=20", "B3=30", "B4=40", "C1==SUM(A1:A4)", "C4==B4+A4", "D2==A2*2", "E1==C4", "F3=text"});
+            EditWindow e;
+            QVERIFY2(e.open(book), k.name);
+            crunch::EditSession *s = e.win.w.session();
+            e.win.w.setShiftAsker([&](CrunchWindow::ShiftRequest *r) {
+                r->way = k.way;
+                return true;
+            });
+            QVERIFY(e.settle());
+            auto save = [&] {
+                QSignalSpy spy(&e.win.w, &CrunchWindow::saved);
+                return e.win.w.save() && savedOk(spy, 20000);
+            };
+            QVERIFY(s->type(0, 5, 5, QStringLiteral("9")).ok);   // (a file that is not changed is not saved)
+            QVERIFY(e.settle());
+            QVERIFY2(save(), k.name);
+            const QString before = savedSheetText(e.path);
+            Window original;
+            QVERIFY(original.open(e.copyOfFile()));
+            const QString what = QString::fromLatin1(k.name);
+            // the delete, as the person does it: select, choose Delete
+            if (k.way == Way::Rows) e.view()->selectRows(quint32(k.row1), quint32(k.row2));
+            else if (k.way == Way::Columns) e.view()->selectColumns(quint32(k.col1), quint32(k.col2));
+            else e.view()->selectRange(quint32(k.row1), quint32(k.col1), quint32(k.row2), quint32(k.col2));
+            const int steps = s->undoStack()->count();
+            e.win.w.act(QString::fromLatin1(k.action))->trigger();
+            QVERIFY(e.settle());
+            QCOMPARE(s->undoStack()->count(), steps + 1);
+            QVERIFY2(!differences(e.win.w.calculation(), original.w.calculation(), {}).isEmpty(), qPrintable(what));
+            QVERIFY2(save(), k.name);
+            QVERIFY2(savedSheetText(e.path) != before, qPrintable(what));
+            Window second;
+            QVERIFY(second.open(e.copyOfFile()));
+            QCOMPARE(differences(e.win.w.calculation(), second.w.calculation(), {}), QString());
+            const QString shownAfterDelete = shown(e, QStringLiteral("A1:F5"));
+            // Undo after the save: the step is there to undo, and the cells are as they were
+            QVERIFY2(s->canUndo(), qPrintable(what));
+            e.win.w.act(QStringLiteral("edit.undo"))->trigger();
+            QVERIFY(e.settle());
+            QCOMPARE(differences(e.win.w.calculation(), original.w.calculation(), {}), QString());
+            QCOMPARE(formulaOf(e, QStringLiteral("C1")), QStringLiteral("=SUM(A1:A4)"));
+            QCOMPARE(formulaOf(e, QStringLiteral("C4")), QStringLiteral("=B4+A4"));
+            QVERIFY(e.win.w.isModified());
+            // Redo deletes again
+            e.win.w.act(QStringLiteral("edit.redo"))->trigger();
+            QVERIFY(e.settle());
+            QCOMPARE(shown(e, QStringLiteral("A1:F5")), shownAfterDelete);
+            e.win.w.act(QStringLiteral("edit.undo"))->trigger();
+            QVERIFY(e.settle());
+            QCOMPARE(differences(e.win.w.calculation(), original.w.calculation(), {}), QString());
+            // the save after the Undo is the file from before the delete
+            QVERIFY2(save(), k.name);
+            QVERIFY2(sheetDifference(withoutResults(before), withoutResults(savedSheetText(e.path))).isEmpty(), qPrintable(what + QLatin1Char(' ') + sheetDifference(withoutResults(before), withoutResults(savedSheetText(e.path)))));
+            Window third;
+            QVERIFY(third.open(e.copyOfFile()));
+            QCOMPARE(differences(third.w.calculation(), original.w.calculation(), {}), QString());
+            QCOMPARE(third.w.session()->editText(0, 3, 0), QStringLiteral("4"));
+        }
+    }
+
+    // What the deleted rows or columns carried (a height or a width, a merged range, a rule of looks, a rule of validation, a link) is back in the file the next save writes, as it was.
+    void whatADeletedRowOrColumnCarriedIsBackInTheNextSave()
+    {
+        const QString rule = QStringLiteral("<conditionalFormatting sqref=\"%1\"><cfRule type=\"cellIs\" operator=\"greaterThan\" priority=\"1\"><formula>4</formula></cfRule></conditionalFormatting>"
+                                            "<dataValidations count=\"1\"><dataValidation type=\"whole\" sqref=\"%2\"><formula1>0</formula1><formula2>100</formula2></dataValidation></dataValidations>"
+                                            "<hyperlinks><hyperlink ref=\"%3\" location=\"Sheet1!A1\" display=\"x\"/></hyperlinks>");
+        auto cell = [](const char *ref, int v) { return QStringLiteral("<c r=\"%1\"><v>%2</v></c>").arg(QLatin1String(ref)).arg(v); };
+        struct Kind {
+            const char *name;
+            QByteArray book;
+            const char *action;
+            int first, last;
+        };
+        const QString rows = QStringLiteral("<row r=\"1\">%1%2</row><row r=\"2\" ht=\"30\" customHeight=\"1\">%3%4</row><row r=\"3\">%5%6</row><row r=\"4\">%7</row><row r=\"5\">%8</row>")
+                                 .arg(cell("A1", 1), cell("B1", 2), cell("A2", 3), cell("B2", 4), cell("A3", 5), cell("B3", 6), cell("A4", 7), cell("A5", 8));
+        const QString cols = QStringLiteral("<row r=\"1\">%1%2%3%4%5</row><row r=\"2\">%6%7</row>").arg(cell("A1", 1), cell("B1", 2), cell("C1", 3), cell("D1", 4), cell("E1", 5), cell("B2", 6), cell("D2", 7));
+        const Kind kinds[] = {{"rows", buildXlsx({worksheet(rows, QStringLiteral("<mergeCells count=\"1\"><mergeCell ref=\"A2:B2\"/></mergeCells>") + rule.arg(QStringLiteral("A3:A5"), QStringLiteral("A3:A4"), QStringLiteral("A3")))}), "cells.delete", 1, 2},
+                              {"columns", buildXlsx({worksheet(cols, QStringLiteral("<mergeCells count=\"1\"><mergeCell ref=\"B1:C1\"/></mergeCells>") + rule.arg(QStringLiteral("B1:D1"), QStringLiteral("B1:C1"), QStringLiteral("B1")),
+                                                               QStringLiteral("<cols><col min=\"2\" max=\"2\" width=\"22\" customWidth=\"1\"/></cols>"))}), "cells.delete", 1, 2}};
+        for (const Kind &k : kinds) {
+            const QString what = QString::fromLatin1(k.name);
+            EditWindow e;
+            QVERIFY2(e.open(k.book), qPrintable(what));
+            crunch::EditSession *s = e.win.w.session();
+            QVERIFY(e.settle());
+            auto save = [&] {
+                QSignalSpy spy(&e.win.w, &CrunchWindow::saved);
+                return e.win.w.save() && savedOk(spy, 20000);
+            };
+            QVERIFY(s->type(0, 9, 9, QStringLiteral("9")).ok);   // (a file that is not changed is not saved)
+            QVERIFY(e.settle());
+            QVERIFY2(save(), qPrintable(what));
+            const QString before = savedSheetText(e.path);
+            QVERIFY2(before.contains(QLatin1String("<mergeCell ")) && before.contains(QLatin1String("<dataValidation ")) && before.contains(QLatin1String("<hyperlink ")) && before.contains(QLatin1String("<cfRule ")), qPrintable(what + before));
+            if (what == QLatin1String("rows")) e.view()->selectRows(quint32(k.first), quint32(k.last));
+            else e.view()->selectColumns(quint32(k.first), quint32(k.last));
+            e.win.w.act(QString::fromLatin1(k.action))->trigger();
+            QVERIFY(e.settle());
+            QVERIFY2(save(), qPrintable(what));
+            const QString afterDelete = savedSheetText(e.path);
+            QVERIFY2(afterDelete != before, qPrintable(what));
+            QVERIFY2(s->canUndo(), qPrintable(what));
+            e.win.w.act(QStringLiteral("edit.undo"))->trigger();
+            QVERIFY(e.settle());
+            QVERIFY2(save(), qPrintable(what));
+            const QString again = savedSheetText(e.path);
+            QVERIFY2(sheetDifference(withoutResults(before), withoutResults(again)).isEmpty(), qPrintable(what + QLatin1Char(' ') + sheetDifference(withoutResults(before), withoutResults(again))));
+            // and the file as another program reads it again is the one that was first
+            Window second;
+            QVERIFY(second.open(e.copyOfFile()));
+            QCOMPARE(differences(e.win.w.calculation(), second.w.calculation(), {}), QString());
+        }
+    }
+
+    // After a save, Undo goes back over every step made before it, a delete of rows, columns, or cells and a row inserted after it included (the edit that undoes a step is made against the saved
+    // file); Redo of what was undone works, and the file saved after is the one the steps made.
+    void undoAfterASaveGoesBackOverTheDeletesSavedToo()
     {
         EditWindow e;
         QVERIFY(e.open(sheetOf({"A1=1", "A2=2", "A3=3", "B1==A3"})));
@@ -1502,21 +1662,22 @@ private Q_SLOTS:
         QVERIFY(e.settle());
         QCOMPARE(formulaOf(e, QStringLiteral("B1")), QStringLiteral("=A2"));
         QVERIFY(!e.win.w.isModified());
-        QVERIFY(s->canUndo());                                                   // the typing (3) came after the delete (1) and can be undone
-        pressUndo(&e.win.w);
+        QVERIFY(s->canUndo());
+        pressUndo(&e.win.w);                                                     // 3 undone
         QVERIFY(e.settle());
         QCOMPARE(e.valueAt(QStringLiteral("A1")), QStringLiteral("n:1"));
         QVERIFY2(s->canUndo(), "the row inserted (2) is undone against the saved file, though the file has it");
-        pressUndo(&e.win.w);
+        pressUndo(&e.win.w);                                                     // 2 undone
         QVERIFY(e.settle());
         QVERIFY(e.win.w.isModified());
-        QVERIFY(!s->canUndo());                                                  // the delete (1) is in the file
-        pressUndo(&e.win.w);
-        QCOMPARE(e.win.w.undoStack()->index(), 1);
-        pressRedo(&e.win.w);
-        pressRedo(&e.win.w);
-        pressRedo(&e.win.w);
-        pressRedo(&e.win.w);
+        QVERIFY2(s->canUndo(), "the delete (1) is undone against the saved file, though the file has it");
+        pressUndo(&e.win.w);                                                     // 1 undone: the rows are back, and B1 reads the row it did
+        QVERIFY(e.settle());
+        QVERIFY(!s->canUndo());
+        QCOMPARE(e.valueAt(QStringLiteral("A2")), QStringLiteral("n:2"));
+        QCOMPARE(formulaOf(e, QStringLiteral("B1")), QStringLiteral("=A3"));
+        QCOMPARE(e.win.w.undoStack()->index(), 0);
+        for (int i = 0; i < 5; ++i) pressRedo(&e.win.w);
         QVERIFY(e.settle());
         QCOMPARE(e.win.w.undoStack()->index(), 5);
         QVERIFY(e.win.w.isModified());

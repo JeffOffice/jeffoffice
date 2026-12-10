@@ -230,16 +230,13 @@ public:
             if (e.adds()) return true;
         return false;
     }
-    // Whether the step deleted rows, columns, or cells.
+    // Whether the step took away an object of the file that an Undo after a save could not put back into it. (Rows, columns, and cells deleted are not that: see forgetDeletesInFile.)
     bool deletes() const
     {
         if (!m_forgotten)
             for (const ObjectEdit &e : m_step.objects)
                 if (e.deletes() && !e.after.revive && !e.before.madeHere) return true;   // (an object of the file taken away with nothing kept of it: an Undo of it could not give it back to the file)
-        if (m_forgotten || !m_step.structure) return false;
-        using K = jp::office::sheet::StructEdit::Kind;
-        const K k = m_step.structure->edit.kind;
-        return k == K::DeleteRows || k == K::DeleteColumns || k == K::DeleteCellsUp || k == K::DeleteCellsLeft;
+        return false;
     }
     // The bytes the step holds (what a move of cells keeps is known when it is done).
     void recount()
@@ -394,10 +391,9 @@ int EditSession::firstHeldStep() const
 
 void EditSession::forgetDeletesInFile()
 {
-    // (the same for the sheets added, copied, renamed, deleted, and moved: the saved file has them as they are, and the parts of it that name a sheet were written with the names of the time)
-    // (the saved file has lost what was in the rows, columns, and cells that were deleted: the parts of it that name cells were made smaller, and what was on the deleted cells (a note, a
-    // link, a picture) is not in it, so an Undo of the delete could not give it back to the file. Undo goes back as far as the last delete saved, no further. Every other step, those that
-    // move cells included, stays: Undo of it is made against the saved file.)
+    // (a delete of rows, columns, or cells is not forgotten: the saved file has lost what was in them, and an Undo of it, made against the saved file, writes it all again (see followEdit). What is
+    // forgotten is what the file has no way to take back: a sheet added, copied, renamed, deleted, or moved (the parts of it that name a sheet were written with the names of the time), and an object
+    // of the file taken away with nothing kept of it. Undo goes back as far as the last of those saved, no further. Every other step stays.)
     int last = -1;
     for (int i = m_undo.index() - 1; i >= 0 && last < 0; --i)
         eachStep(m_undo.command(i), [&](ChangeCells *step) {
@@ -2023,8 +2019,8 @@ bool EditSession::takeSnapshot(Snapshot *out, QString *why, bool pivotParts, con
     bool bySaver = false;   // (the saver writes the formulas that the edits changed: see below)
     // The formulas are held in ids, and an edit of whole rows or columns writes none of them again: the text of a formula that read what moved is made when the file is written, from the file's own
     // text and the edits (the saver replays them on the order of the file's rows and columns: docs/jeffcrunch-rowids.md, round 7), so none is among the cells that changed, and a formula that
-    // reads nothing that moved keeps its bytes (shared, its volatile mark, its result). (An Undo made after a save is of rows that were put in, since a step that deleted is let go of by the save:
-    // it is a delete in the list, and the window's lines it kills are those the replay deletes.) A map that cannot take an edit (it is full: the window makes its order again then) cannot be
+    // reads nothing that moved keeps its bytes (shared, its volatile mark, its result). (An Undo made after a save is of rows that were put in or taken out: it is a delete or an insert in the list, and
+    // the window's lines it kills are those the replay deletes.) A map that cannot take an edit (it is full: the window makes its order again then) cannot be
     // replayed, and the formulas of the sheets whose rows or columns were edited, and of those that name them, are written whole, from the window.
     QStringList fileNames;
     for (const jp::office::sheet::SheetEntry &se : book.info().sheets) fileNames << (se.isNew ? QString() : se.fileName);
@@ -2217,12 +2213,6 @@ bool EditSession::takeSnapshot(Snapshot *out, QString *why, bool pivotParts, con
             sc.replaceScenarios = true;
             sc.scenarios = calc->sheet(sheet).scenarios;
         }
-        for (const int sheet : m_validationsChanged) {
-            if (!written(sheet)) continue;
-            SheetChanges &sc = changes.sheets[sheet];
-            sc.replaceValidations = true;
-            sc.validations = calc->sheet(sheet).validations;
-        }
         for (const int sheet : m_sparklinesChanged) {
             if (!written(sheet)) continue;
             SheetChanges &sc = changes.sheets[sheet];
@@ -2251,6 +2241,13 @@ bool EditSession::takeSnapshot(Snapshot *out, QString *why, bool pivotParts, con
                 changes.sheets[sheet].tabSelected = want;
             }
         }
+    }
+    // the rules of validation of the sheets a step changed (an edit of rules, or an Undo of a delete that took cells out of the rules' ranges, after a save)
+    for (const int sheet : m_validationsChanged) {
+        if (!written(sheet)) continue;
+        SheetChanges &sc = changes.sheets[sheet];
+        sc.replaceValidations = true;
+        sc.validations = calc->sheet(sheet).validations;
     }
     // the runs of columns of the sheets whose columns were sized or inserted or deleted, as the sheet has them now; and the sizes of the rows a step changed
     {

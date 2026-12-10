@@ -352,6 +352,10 @@ void CellAnchors::undoEdit(const std::shared_ptr<AnchorDelta> &delta, const Stru
             }
             d.linkTouched = std::move(ranges);
         }
+        // (and the notes and links the edit took away, or cut down, are what the file has lost: they are put back by Undo, and written whole)
+        for (const AnchorDelta::Note &n : delta->notes)
+            if (n.gone) sheetData(n.sheet).noteTouched.insert(n.from);
+        for (const AnchorDelta::Link &l : delta->links) sheetData(l.sheet).linkTouched.insert(keyOf(l.before.range));
     }
 }
 

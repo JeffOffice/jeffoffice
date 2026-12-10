@@ -264,6 +264,7 @@ struct StructChange {
     qint64 bytes() const;
     std::shared_ptr<AnchorDelta> anchors;                                // what the edit moved or took away of the notes and links
     int savedGen = 0;                                                    // how many saves had been made when it was done (an Undo after a later save is made against the saved file)
+    int undoneGen = -1;                                                  // how many saves had been made when it was undone against the saved file (-1: not, or since done again after a later save)
 };
 
 // A cell whose cell format a step changed, and nothing else of it (a formatting command's: it is what a format given to a million cells holds, so it is small): where it is, and the
@@ -1669,8 +1670,8 @@ private:
     void followEdit(const jp::office::sheet::StructEdit &edit, StructChange *change, bool forward);
     // Puts in the step the change a sort makes to the state its filter or its table keeps (nothing if it is not inside one, or the state is as it was).
     void addSortState(const SortPlan &plan, Step *step);
-    // After a save: forgets the steps up to the last one that deleted rows, columns, or cells (the saved file has lost what was in them, and Undo could not give it back to the file). Every
-    // other step stays: Undo of it is made against the saved file (the edit that undoes it goes in the list for the file).
+    // After a save: forgets the steps up to the last one the saved file can't take back (a sheet added, copied, renamed, deleted, or moved, or an object of the file taken away with nothing kept of it). Every
+    // other step stays, rows, columns, and cells deleted among them: Undo of it is made against the saved file (the edit that undoes it goes in the list for the file, and what the file lost is written).
     void forgetDeletesInFile();
     // Puts a step on the undo stack (done, as pushed) and keeps the stack within its bytes.
     // `alreadyDone`: the step was put in a slice at a time already (see SlicedPush): it is put on the stack and not done again.

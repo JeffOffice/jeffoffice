@@ -597,7 +597,10 @@ void EditSession::followEdit(const StructEdit &edit, StructChange *sc, bool forw
         });
     };
     if (forward) {
-        sc->savedGen = m_saveGen;
+        // (a step that is done again after it was undone against the saved file is still in the file: the file's own edits, which the Undo put the one that undoes it in, have both now, and an Undo of
+        // it again is against the file as before)
+        if (sc->undoneGen != m_saveGen) sc->savedGen = m_saveGen;
+        sc->undoneGen = -1;
         sc->touchedGone.clear();
         sc->resultsGone.clear();
         sc->engineGone.clear();
@@ -645,8 +648,9 @@ void EditSession::followEdit(const StructEdit &edit, StructChange *sc, bool forw
         forgetNotes();
     } else if (sc->savedGen != m_saveGen) {
         // The file was saved since the edit was done, so it has the edit: the edit that undoes it is made against the saved file (it goes in the list for the file), and the cells that come back, and
-        // those that were written over, are written whole. (A step that deleted cells is not undone after a save: see forgetDeletesInFile.)
+        // those that were written over, are written whole. (The rows, columns, and cells a step deleted are put back into the file the same way: what the file lost with them is written again.)
         const StructEdit back = edit.inverse();
+        sc->undoneGen = m_saveGen;
         if (!lines) {
             m_marksFollowed += qint64(m_touched.size() + m_results.size() + m_engineAtStart.size() + m_fileResults.size());
             if (edit.kind != K::Move) {
@@ -673,6 +677,42 @@ void EditSession::followEdit(const StructEdit &edit, StructChange *sc, bool forw
             if (edit.kind == K::Move || adjustCell(back, &sheet, &row, &col) != RefFate::Gone) mark(markOf(sheet, row, col));
         }
         markShifted(back, [&](quint64 key) { mark(key); });
+        if (edit.kind == K::DeleteRows || edit.kind == K::DeleteColumns || edit.kind == K::DeleteCellsUp || edit.kind == K::DeleteCellsLeft) {
+            // What the saved file has of the cells the step deleted, it has as the delete left it: the rules of looks and of validation that named them were cut down or taken out, and are written from the
+            // workbook, where Undo has put them back as they were.
+            m_condTouched.insert(edit.sheet);
+            m_validationsChanged.insert(edit.sheet);
+        }
+        if (edit.kind == K::DeleteRows || edit.kind == K::DeleteColumns) {
+            // The formulas that read the rows or columns are in the file with the error their text was given (the saver follows the edits in the file's own text, which cannot give a reference back that was
+            // lost): they are written whole, as the sheets are written when their edits cannot be followed.
+            QStringList names;
+            if (edit.sheet >= 0 && edit.sheet < m_book->book->info().sheets.size()) names << m_book->book->info().sheets[edit.sheet].name;
+            for (int si = 0; si < calc.sheetCount(); ++si) {
+                if (si != edit.sheet && !calc.formulasNameSheets(si, names)) continue;
+                calc.sheet(si).cells.forEach([&](quint32, quint32, const Cell &c) {
+                    if (c.hasFormula() && !(c.flags & (ArrayMember | DataTable))) mark(keyOf(si, c.rowId, c.colId));
+                });
+            }
+            // The saved file has lost the rows or columns the step deleted, and with them the cells in them that nothing changed (so none is marked): what is in them now that Undo has given them
+            // back is written whole, into the rows or columns the edit that undoes the step puts in.
+            const bool rows = edit.kind == K::DeleteRows;
+            const quint32 last = edit.first + edit.count - 1;
+            calc.sheet(edit.sheet).cells.forEachInRange(rows ? edit.first : 0, rows ? 0 : edit.first, rows ? last : kMaxRows - 1, rows ? kMaxColumns - 1 : last, [&](quint32, quint32, const Cell &c) {
+                mark(keyOf(edit.sheet, c.rowId, c.colId));
+                return true;
+            });
+            // (and the heights, hiding, and looks of the rows, or the widths of the columns, that the file lost with them)
+            const CellStore &store = calc.sheet(edit.sheet).cells;
+            if (rows) {
+                for (const jp::office::sheet::RowSpec &spec : calc.rowSpecsIn(edit.sheet, edit.first, last)) {
+                    const quint32 id = store.rowIdAt(spec.row);
+                    if (id != CellStore::kNoLine && id < (quint32(1) << 24)) m_rowsResized.insert(keyOf(edit.sheet, id, 0));
+                }
+            } else if (const quint32 id = store.colIdAt(edit.first); id != CellStore::kNoLine) {
+                m_columnsResized.insert(keyOf(edit.sheet, 0, id));
+            }
+        }
         if (edit.kind == K::Move) {
             // the cells that went to the new place are not there any more
             const qint64 dRow = qint64(edit.toRow) - edit.row1, dCol = qint64(edit.toCol) - edit.col1;
