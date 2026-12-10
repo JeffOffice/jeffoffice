@@ -202,12 +202,17 @@ private:
         const int span = std::clamp(m_cellMark ? m_cellMark->span : 1, 1, wml::kMaxTableColumns);
         const QString vMerge = m_cellMark ? m_cellMark->vMerge : QString();
         const quint32 row = quint32(m_rowNo), col = quint32(m_col);
-        // (what a vertical merge continues is the cell above it: its words, if it has some, are not kept, as a merged cell holds its first cell's)
+        // (what a vertical merge continues is the cell above it: the words of the cell that continues it are joined to that cell's, after a line break, as the merged cell shows the first cell's)
         const bool continues = vMerge == QLatin1String("continue") && m_open.contains(m_col);
-        QString text;
-        if (!continues) {
-            while (!m_cell.paragraphs.isEmpty() && m_cell.paragraphs.last().isEmpty()) m_cell.paragraphs.removeLast();
-            text = m_cell.paragraphs.join(QLatin1Char('\n'));
+        while (!m_cell.paragraphs.isEmpty() && m_cell.paragraphs.last().isEmpty()) m_cell.paragraphs.removeLast();
+        QString text = m_cell.paragraphs.join(QLatin1Char('\n'));
+        if (continues) {
+            const VMerge &v = m_open[m_col];
+            if (!text.isEmpty() && v.row1 < quint32(m_out->rows.size()) && v.col1 < quint32(m_out->rows[int(v.row1)].size())) {
+                QString &above = m_out->rows[int(v.row1)][int(v.col1)];
+                above += (above.isEmpty() ? QString() : QStringLiteral("\n")) + text;
+            }
+            text.clear();
         }
         qint32 look = -1;
         if (!continues) {

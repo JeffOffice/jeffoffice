@@ -355,6 +355,28 @@ private Q_SLOTS:
         QCOMPARE(t.merges[0].col2, quint32(1));
     }
 
+    // The words of a cell that continues a merge down are kept: joined to the words of the cell the merge shows, after a line break.
+    void wordsOfAContinuedMergeAreKept()
+    {
+        EditWindow e;
+        QVERIFY(e.open(sheetOf({"A1=1"})));
+        const QByteArray table = rtfTable({{{"top", "\\clvmgf"}, {"x", {}}},
+                                           {{"under words", "\\clvmrg"}, {"y", {}}},
+                                           {{"", "\\clvmrg"}, {"z", {}}}});
+        putClipboard(rtfDoc(table));
+        paste(e, QStringLiteral("C3"));
+        QCOMPARE(e.shownAt(QStringLiteral("C3")), QStringLiteral("top\nunder words"));
+        QCOMPARE(e.shownAt(QStringLiteral("C4")), QString());
+        QCOMPARE(e.shownAt(QStringLiteral("D4")), QStringLiteral("y"));
+        QCOMPARE(e.shownAt(QStringLiteral("D5")), QStringLiteral("z"));
+        QVERIFY2(e.win.told.isEmpty(), qPrintable(toldAll(e)));
+        crunch::RichTable t;
+        QVERIFY(crunch::parseRtfTable(rtfDoc(table), &t));
+        QCOMPARE(t.merges.size(), size_t(1));
+        QCOMPARE(t.merges[0].row1, quint32(0));
+        QCOMPARE(t.merges[0].row2, quint32(2));
+    }
+
     // The bytes are held to the most that is read: a table past it is not pasted (the text offered with it is, as before).
     void rtfPastTheLimitIsNotRead()
     {
