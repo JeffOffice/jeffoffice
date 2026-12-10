@@ -42,6 +42,7 @@
 #include <QMenu>
 #include <QSignalSpy>
 #include <QMouseEvent>
+#include <QDialog>
 #include <QSet>
 #include <QTemporaryDir>
 #include <QTest>
@@ -3033,46 +3034,74 @@ private Q_SLOTS:
     }
 
     // Every command of the window, run with the caret or a selection in held text and in a control that is filled in: the document protected for forms is not changed by any of them (a fill is made by
-    // typing, ticking, and choosing, which are no commands), and no step is left to undo.
+    // typing, ticking, and choosing, which are no commands), and no step is left to undo. Once with every dialog a command opens cancelled, and once with each one accepted (so the commands that act on
+    // OK run too); the only commands that may change anything are the two that stop the protection itself (it has no password here).
     void noCommandChangesAProtectedFormOutsideItsFieldsWhereverTheCaretIs()
     {
         const QByteArray body = para(run("alpha beta ") + kTextControl + run(" ") + formField("F", "<w:textInput/>", "FORMTEXT", run("fld")) + run(" ") + kCheckControl + run(" ") + kDropControl + run(" ") + kLockedControl) +
                                 para(run("gamma delta"));
         auto w = windowOn(body, kFormsProtection);
         QVERIFY(w);
+        bool accept = false;
+        int answered = 0, answeredNow = 0, seen = 0;
         QTimer closer;
-        QObject::connect(&closer, &QTimer::timeout, [] {
-            if (QWidget *m = QApplication::activeModalWidget()) m->close();
+        QObject::connect(&closer, &QTimer::timeout, [&] {
+            QWidget *m = QApplication::activeModalWidget();
+            if (!m) return;
+            ++seen;
+            // (A dialog that comes back after it was accepted, because what it was given is not enough, is closed the next time: no command is left waiting.)
+            if (QDialog *d = qobject_cast<QDialog *>(m); d && accept && answeredNow < 3) {
+                ++answered;
+                ++answeredNow;
+                d->accept();
+            } else {
+                m->close();
+            }
         });
         closer.start(20);
-        WriteDoc *doc = w->document();
-        const QByteArray original = documentXml(doc->toDocx());
+        const QByteArray original = documentXml(w->document()->toDocx());
         const QStringList ids = w->actionIds();
         QVERIFY(ids.size() > 500);
-        QStringList changed;
-        int ran = 0;
-        for (int scenario = 0; scenario < 3; ++scenario) {
-            for (const QString &id : ids) {
-                if (id.startsWith(QLatin1String("file.")) || id.startsWith(QLatin1String("view.fullScreen"))) continue;
-                QAction *a = w->act(id);
-                if (!a || !a->isEnabled()) continue;
-                WriteDoc *d = w->document();
-                if (scenario == 0) caretAt(w->view(), 2, 8);   // a word of held text
-                else if (scenario == 1) caretAt(w->view(), controlNumber(*d, 0).end, controlNumber(*d, 0).start + 1);   // the contents of a text control
-                else caretAt(w->view(), d->story()->characterCount() - 2, d->story()->characterCount() - 8);   // held text of the second paragraph
-                a->trigger();
-                ++ran;
-                const QByteArray after = documentXml(w->document()->toDocx());
-                if (after != original || w->document()->canUndo() || !w->view()->formsOnly()) {
-                    changed << id + QLatin1Char('0' + scenario);
-                    w->setDocument(open(makeDocx(body, kFormsProtection)), QString());
-                    QVERIFY(w->view()->formsOnly());
+        const QStringList stopsProtection = {QStringLiteral("review.restrictEditing"), QStringLiteral("review.lockTracking")};
+        for (const bool acceptDialogs : {false, true}) {
+            accept = acceptDialogs;
+            QStringList changed;
+            QSet<QString> answeredIds, shownIds;
+            int ran = 0;
+            for (int scenario = 0; scenario < 3; ++scenario) {
+                for (const QString &id : ids) {
+                    if (id.startsWith(QLatin1String("file.")) || id.startsWith(QLatin1String("view.fullScreen"))) continue;
+                    QAction *a = w->act(id);
+                    if (!a || !a->isEnabled()) continue;
+                    WriteDoc *d = w->document();
+                    if (scenario == 0) caretAt(w->view(), 2, 8);   // a word of held text
+                    else if (scenario == 1) caretAt(w->view(), controlNumber(*d, 0).end, controlNumber(*d, 0).start + 1);   // the contents of a text control
+                    else caretAt(w->view(), d->story()->characterCount() - 2, d->story()->characterCount() - 8);   // held text of the second paragraph
+                    const int before = answered, shownBefore = seen;
+                    answeredNow = 0;
+                    if (qEnvironmentVariableIsSet("JO_WALK_TRACE")) qInfo("walk %s %d accept=%d", qPrintable(id), scenario, int(acceptDialogs));
+                    a->trigger();
+                    ++ran;
+                    if (answered > before) answeredIds.insert(id);
+                    if (seen > shownBefore) shownIds.insert(id);
+                    const QByteArray after = documentXml(w->document()->toDocx());
+                    if (after != original || w->document()->canUndo() || !w->view()->formsOnly()) {
+                        changed << id + QLatin1Char('0' + scenario);
+                        w->setDocument(open(makeDocx(body, kFormsProtection)), QString());
+                        QVERIFY(w->view()->formsOnly());
+                    }
                 }
             }
+            QVERIFY2(ran > 600, qPrintable(QString::number(ran)));
+            // (Printed so that the run says how many commands really ran: with the dialogs accepted, those that opened one and acted on it.)
+            qInfo("commands run: %d, opened a dialog: %d, accepted: %d (accept=%d) %s", ran, int(shownIds.size()), int(answeredIds.size()), int(acceptDialogs), qPrintable(answeredIds.values().join(QLatin1Char(' '))));
+            QStringList surprises;
+            for (const QString &c : changed)
+                if (!(acceptDialogs && stopsProtection.contains(c.chopped(1)))) surprises << c;
+            QVERIFY2(surprises.isEmpty(), qPrintable(surprises.join(QLatin1Char(' '))));
+            if (acceptDialogs) QVERIFY(!answeredIds.isEmpty());
         }
         closer.stop();
-        QVERIFY2(ran > 600, qPrintable(QString::number(ran)));
-        QVERIFY2(changed.isEmpty(), qPrintable(changed.join(QLatin1Char(' '))));
     }
 
     // A filled form is saved through the window's own Save As and opens again as it was filled, still protected.
