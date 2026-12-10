@@ -893,6 +893,48 @@ private Q_SLOTS:
         QVERIFY(!b.win.told.isEmpty());
     }
 
+    // Paste All with Skip blanks leaves a skipped cell's own conditional format where it is, and puts the copy's on the cells that were written only.
+    void skipBlanksLeavesTheConditionalFormatOfASkippedCell()
+    {
+        EditWindow e;
+        QVERIFY(e.open(sheetOf({"C1=1", "C2=1", "C3=1", "C4=1", "C5=1", "C6=1", "E1=9", "E2=9", "E4=9"})));
+        crunch::EditSession *s = e.win.w.session();
+        QVERIFY(s->addCondRule(0, greaterThan(QStringLiteral("C1:C6"), QStringLiteral("100"), 0), filled(0x00FF00)).ok);
+        QVERIFY(s->addCondRule(0, greaterThan(QStringLiteral("E1:E4"), QStringLiteral("8"), 0), filled(0xFF0000)).ok);
+        QVERIFY(e.settle());
+        const crunch::ClipData clip = s->copyCells(0, rangeOf(QStringLiteral("E1:E4")), false);   // (E3 is blank)
+        crunch::EditSession::PasteOptions o;
+        o.skipBlanks = true;
+        QVERIFY(s->paste(0, rangeOf(QStringLiteral("C1")), clip, o).ok);
+        QCOMPARE(e.shownAt(QStringLiteral("C3")), QStringLiteral("1"));
+        QVector<CondRule> keep;
+        for (const char *ref : {"C1", "C2", "C4"}) {
+            const CondRule *r = condAt(e, QString::fromLatin1(ref), &keep);
+            QVERIFY2(r, ref);
+            QCOMPARE(r->formula1, QStringLiteral("8"));
+        }
+        const CondRule *skipped = condAt(e, QStringLiteral("C3"), &keep);
+        QVERIFY(skipped);
+        QCOMPARE(skipped->formula1, QStringLiteral("100"));   // (its own)
+        for (const char *ref : {"C5", "C6"}) QCOMPARE(condAt(e, QString::fromLatin1(ref), &keep)->formula1, QStringLiteral("100"));
+        s->undoStack()->undo();
+        QCOMPARE(condAt(e, QStringLiteral("C1"), &keep)->formula1, QStringLiteral("100"));
+    }
+
+    // Every workbook window names its copies with a number of its own that no other program running at the same time makes (a counter that starts at 1 in every program does not).
+    void everyWorkbookWindowHasAClipboardNameOfItsOwn()
+    {
+        std::vector<qint64> seen;
+        for (int i = 0; i < 6; ++i) {
+            EditWindow e;
+            QVERIFY(e.open(sheetOf({"A1=1"})));
+            const qint64 token = e.win.w.session()->token();
+            QVERIFY(token > (qint64(1) << 32));
+            for (qint64 t : seen) QVERIFY(t != token);
+            seen.push_back(token);
+        }
+    }
+
     // A rule is kept by a file with at most 64 ranges, so a paste that makes more (the rows of a filtered list are not next to each other) makes several rules: after Save As and open again, in
     // .xlsx and in .ods, every cell has its rule.
     void aPasteIntoAFilteredListKeepsEveryCellsRuleInTheFile()
@@ -1402,6 +1444,8 @@ private Q_SLOTS:
         const crunch::ClipData clip = a.win.w.session()->copyCells(0, rangeOf(QStringLiteral("A1:A%1").arg(count)), false);
         QCOMPARE(int(clip.looks.size()), crunch::kMaxClipLooks);
         QVERIFY(clip.looksLeftOut);
+        QVERIFY(crunch::kMaxClipLooks >= 4000);   // (the most one sheet of the practice files uses is 618)
+        QVERIFY(clip.cells[3999].look >= 0 && clip.cells[4000].look < 0);   // (look 4,001 on is the first that is left out)
         copyRange(a, QStringLiteral("A1:A%1").arg(count));
         b.win.w.show();
         paste(b, QStringLiteral("C1"));
@@ -1638,6 +1682,12 @@ private Q_SLOTS:
         }
         crunch::ClipData bad = one;
         bad.conds.front().rule.ranges.front().row2 = 5000000;
+        QVERIFY(!crunch::ClipData::fromBytes(bad.toBytes(), &out));
+        bad = one;   // (a place outside the block, inside the sheet: past its rows, past its columns)
+        bad.conds.front().rule.ranges.front().row2 = 1;
+        QVERIFY(!crunch::ClipData::fromBytes(bad.toBytes(), &out));
+        bad = one;
+        bad.conds.front().rule.ranges.front().col2 = 16383;
         QVERIFY(!crunch::ClipData::fromBytes(bad.toBytes(), &out));
         bad = one;
         bad.conds.front().rule.type = CondRule::Type(200);

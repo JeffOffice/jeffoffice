@@ -30,8 +30,8 @@ struct ClipCell {
 };
 
 // The looks of the cells of a copy (fonts, fills, borders, alignment, number format), each as a change that makes that look in any workbook: they do not depend on the workbook the cells
-// came from. A workbook has a few dozen distinct looks and a big one a few hundred; past kMaxClipLooks the cells that have another look are copied without it and the paste says so.
-constexpr int kMaxClipLooks = 1000;
+// came from. A workbook has a few dozen distinct looks and a big one a few hundred (the most one sheet of 1,408 practice files uses is 618); past kMaxClipLooks the cells that have another look are copied without it and the paste says so.
+constexpr int kMaxClipLooks = 4000;
 constexpr qint32 kMaxClipLookText = 512;   // the most characters of a name, code, or tag in a look
 
 // A rule for what may be entered that covers cells of the copy: the rule with its ranges as places in the block (from its first cell), and the cell the rule's formulas were written for

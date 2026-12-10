@@ -676,6 +676,8 @@ bool ClipData::fromBytes(const QByteArray &bytes, ClipData *out)
                 for (quint32 i = 0; i < conds; ++i) {
                     ClipCond c;
                     if (!getCond(s, &c) || (places += c.rule.ranges.size()) > kMaxClipCondPlaces) return false;
+                    for (const CellRange &p : c.rule.ranges)   // (a place is in the block, as a place of the rules for what may be entered is)
+                        if (p.row2 >= d.rows || p.col2 >= d.cols) return false;
                     d.conds.push_back(std::move(c));
                 }
             } else if (next == kLinksTag && !seenLinks) {

@@ -13,6 +13,7 @@
 #include <QElapsedTimer>
 #include <QFileInfo>
 #include <QThread>
+#include <QRandomGenerator>
 #include <QUndoCommand>
 
 #include <algorithm>
@@ -298,11 +299,13 @@ private:
 };
 
 namespace {
-// Every session has a name of its own on the clipboard.
+// Every session has a name of its own on the clipboard: a random number made when the workbook's window is made (never 0), so that a copy made in another JeffCrunch running at the same time
+// is never taken for one made here.
 qint64 nextToken()
 {
-    static std::atomic<qint64> next{1};
-    return next++;
+    qint64 token = 0;
+    while (token == 0) token = qint64(QRandomGenerator::system()->generate64() >> 1);
+    return token;
 }
 } // namespace
 

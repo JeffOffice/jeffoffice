@@ -870,6 +870,81 @@ static QVector<CellRange> shownRuns(const Shape &shape, const CellRange &target)
     return runs;
 }
 
+// The blocks of the copy (in the block's own rows and columns) that a paste writes: all of it, or, when blanks are skipped, the runs of cells that hold something. True when some cell is skipped.
+static bool keptBlocks(const ClipData &clip, const EditSession::PasteOptions &o, quint32 blockRows, quint32 blockCols, std::vector<CellRange> *keepOut)
+{
+    std::vector<CellRange> &keep = *keepOut;
+    bool skipSome = false;
+    std::vector<char> filled;
+    const quint64 area = quint64(blockRows) * blockCols;
+    if (o.skipBlanks && area <= quint64(kMaxCellsPerEdit)) {
+        filled.assign(size_t(area), 0);
+        quint64 count = 0;
+        for (const ClipCell &c : clip.cells) {
+            if (!c.content.exists || !(c.content.isFormula || !c.content.value.isEmpty())) continue;
+            const quint32 r = o.transpose ? c.dCol : c.dRow, k = o.transpose ? c.dRow : c.dCol;
+            if (r >= blockRows || k >= blockCols || filled[size_t(quint64(r) * blockCols + k)]) continue;
+            filled[size_t(quint64(r) * blockCols + k)] = 1;
+            ++count;
+        }
+        skipSome = count < area;
+    }
+    if (!skipSome) {
+        CellRange all;
+        all.valid = true;
+        all.row2 = blockRows - 1;
+        all.col2 = blockCols - 1;
+        keep.push_back(all);
+    } else {
+        std::map<std::pair<quint32, quint32>, size_t> before;   // the blocks of the column before, by their rows
+        for (quint32 col = 0; col < blockCols; ++col) {
+            std::map<std::pair<quint32, quint32>, size_t> here;
+            for (quint32 row = 0; row < blockRows; ++row) {
+                if (!filled[size_t(quint64(row) * blockCols + col)]) continue;
+                const quint32 first = row;
+                while (row + 1 < blockRows && filled[size_t(quint64(row + 1) * blockCols + col)]) ++row;
+                const auto key = std::make_pair(first, row);
+                const auto next = before.find(key);
+                if (next != before.end()) {
+                    keep[next->second].col2 = col;
+                    here[key] = next->second;
+                } else {
+                    CellRange r;
+                    r.valid = true;
+                    r.row1 = first;
+                    r.row2 = row;
+                    r.col1 = r.col2 = col;
+                    here[key] = keep.size();
+                    keep.push_back(r);
+                }
+            }
+            before.swap(here);
+        }
+    }
+
+    return skipSome;
+}
+
+// A block of the paste (in the block's own rows and columns, in the tile at `tr_` and `tc`) as ranges of the sheet, put at the end of `to`: the rows a filter hides cut it.
+template <class Shape>
+static void blockOnSheet(const Shape &shape, const CellRange &target, quint32 blockRows, quint32 blockCols, quint32 tr_, quint32 tc, quint32 r1, quint32 r2, quint32 c1, quint32 c2, QVector<CellRange> *to)
+{
+    quint64 place = quint64(tr_) * blockRows + r1;
+    const quint64 end = quint64(tr_) * blockRows + r2;
+    while (place <= end && place < shape.totalRows) {
+        quint64 last = place;
+        while (last < end && last + 1 < shape.totalRows && shape.row(target, last + 1) == shape.row(target, last) + 1) ++last;
+        CellRange d;
+        d.valid = true;
+        d.row1 = shape.row(target, place);
+        d.row2 = shape.row(target, last);
+        d.col1 = target.col1 + tc * blockCols + c1;
+        d.col2 = target.col1 + tc * blockCols + c2;
+        addJoinedRange(to, d);
+        place = last + 1;
+    }
+}
+
 // Whether a link that says a place in a workbook can be followed in this one: the sheet it names is here (a name of the workbook it came from is not).
 static bool placeIsHere(const QString &location, const WorkbookInfo &info)
 {
@@ -1034,11 +1109,14 @@ EditSession::Outcome EditSession::pasteConds(int sheet, const CellRange &target,
     const PasteShape shape = pasteShapeOf(sheet, target, blockRows, blockCols);
     if (!shape.problem.isEmpty()) return out;   // (the cells were refused with the same words)
     const quint64 tiles = quint64(shape.tilesRows) * shape.tilesCols;
+    // the cells of the block that are written: all of it, or without those a paste that skips blanks leaves as they are
+    std::vector<CellRange> keep;
+    const bool skipSome = keptBlocks(clip, o, blockRows, blockCols, &keep);
     // what a paste of rules can multiply is counted before any of it is made: the places of the rules times the tiles, and the characters of the formulas
     quint64 work = 0;
     qint64 chars = 0;
     for (const ClipCond &c : clip.conds) {
-        work += quint64(c.rule.ranges.size()) * tiles;
+        work += quint64(c.rule.ranges.size()) * tiles * (skipSome ? keep.size() : 1);
         chars += c.rule.formula1.size() + c.rule.formula2.size() + c.rule.text.size();
     }
     if (work > kMostCondPasteWork || chars > kMostCondFormulaChars) {
@@ -1048,8 +1126,19 @@ EditSession::Outcome EditSession::pasteConds(int sheet, const CellRange &target,
     ensureCondUids(sheet);
     QVector<CondRule> after;
     // the rules the cells had keep the cells outside the paste
-    // (only the cells written: the rows a filter hides keep theirs)
-    const QVector<CellRange> area = shownRuns(shape, target);
+    // (only the cells written: the rows a filter hides keep theirs, and so do the cells a paste that skips blanks leaves as they are)
+    QVector<CellRange> area;
+    if (!skipSome) {
+        area = shownRuns(shape, target);
+    } else {
+        if (quint64(keep.size()) * tiles > kMostCondPasteWork) {
+            say(tr("There are too many cells and conditional formats to follow, so their conditional formats were not pasted."));
+            return out;
+        }
+        for (quint32 tc = 0; tc < shape.tilesCols; ++tc)
+            for (quint32 tr_ = 0; tr_ < shape.tilesRows; ++tr_)
+                for (const CellRange &k : keep) blockOnSheet(shape, target, blockRows, blockCols, tr_, tc, k.row1, k.row2, k.col1, k.col2, &area);
+    }
     if (quint64(area.size()) * (quint64(condRules(sheet).size()) + 1) > kMostCondPasteWork) {   // (a list the filter has cut into very many runs, and very many rules)
         say(tr("There are too many cells and conditional formats to follow, so their conditional formats were not pasted."));
         return out;
@@ -1090,19 +1179,16 @@ EditSession::Outcome EditSession::pasteConds(int sheet, const CellRange &target,
             r.ranges.clear();
             for (quint32 tc = 0; tc < shape.tilesCols; ++tc)
                 for (quint32 tr_ = 0; tr_ < shape.tilesRows; ++tr_)
-                    for (const CellRange &p : c.rule.ranges)
-                        for (quint64 place = quint64(tr_) * blockRows + p.row1; place <= quint64(tr_) * blockRows + p.row2 && place < shape.totalRows;) {
-                            quint64 last = place;
-                            while (last < quint64(tr_) * blockRows + p.row2 && last + 1 < shape.totalRows && shape.row(target, last + 1) == shape.row(target, last) + 1) ++last;
-                            CellRange d;
-                            d.valid = true;
-                            d.row1 = shape.row(target, place);
-                            d.row2 = shape.row(target, last);
-                            d.col1 = target.col1 + tc * blockCols + p.col1;
-                            d.col2 = target.col1 + tc * blockCols + p.col2;
-                            addJoinedRange(&r.ranges, d);
-                            place = last + 1;
+                    for (const CellRange &p : c.rule.ranges) {
+                        if (!skipSome) {
+                            blockOnSheet(shape, target, blockRows, blockCols, tr_, tc, p.row1, p.row2, p.col1, p.col2, &r.ranges);
+                            continue;
                         }
+                        for (const CellRange &k : keep) {   // (a cell that is skipped has no rule from the copy)
+                            const quint32 r1 = std::max(p.row1, k.row1), r2 = std::min(p.row2, k.row2), c1 = std::max(p.col1, k.col1), c2 = std::min(p.col2, k.col2);
+                            if (r1 <= r2 && c1 <= c2) blockOnSheet(shape, target, blockRows, blockCols, tr_, tc, r1, r2, c1, c2, &r.ranges);
+                        }
+                    }
             if (r.ranges.isEmpty()) continue;
             if (r.ranges.size() > jp::office::sheet::kMaxCondRanges || after.size() + added.size() >= jp::office::sheet::kMaxCondRules) {
                 tooMany = true;
@@ -1180,73 +1266,9 @@ EditSession::Outcome EditSession::pasteRules(int sheet, const CellRange &target,
     const QString tooMany = tr("There are too many cells and rules for what may be entered to follow, so their rules were not pasted.");
     // the cells of the block that are written: all of it, or without those a paste that skips blanks leaves as they are
     std::vector<CellRange> keep;
-    bool skipSome = false;
-    {
-        std::vector<char> filled;
-        const quint64 area = quint64(blockRows) * blockCols;
-        if (o.skipBlanks && area <= quint64(kMaxCellsPerEdit)) {
-            filled.assign(size_t(area), 0);
-            quint64 count = 0;
-            for (const ClipCell &c : clip.cells) {
-                if (!c.content.exists || !(c.content.isFormula || !c.content.value.isEmpty())) continue;
-                const quint32 r = o.transpose ? c.dCol : c.dRow, k = o.transpose ? c.dRow : c.dCol;
-                if (r >= blockRows || k >= blockCols || filled[size_t(quint64(r) * blockCols + k)]) continue;
-                filled[size_t(quint64(r) * blockCols + k)] = 1;
-                ++count;
-            }
-            skipSome = count < area;
-        }
-        if (!skipSome) {
-            CellRange all;
-            all.valid = true;
-            all.row2 = blockRows - 1;
-            all.col2 = blockCols - 1;
-            keep.push_back(all);
-        } else {
-            std::map<std::pair<quint32, quint32>, size_t> before;   // the blocks of the column before, by their rows
-            for (quint32 col = 0; col < blockCols; ++col) {
-                std::map<std::pair<quint32, quint32>, size_t> here;
-                for (quint32 row = 0; row < blockRows; ++row) {
-                    if (!filled[size_t(quint64(row) * blockCols + col)]) continue;
-                    const quint32 first = row;
-                    while (row + 1 < blockRows && filled[size_t(quint64(row + 1) * blockCols + col)]) ++row;
-                    const auto key = std::make_pair(first, row);
-                    const auto next = before.find(key);
-                    if (next != before.end()) {
-                        keep[next->second].col2 = col;
-                        here[key] = next->second;
-                    } else {
-                        CellRange r;
-                        r.valid = true;
-                        r.row1 = first;
-                        r.row2 = row;
-                        r.col1 = r.col2 = col;
-                        here[key] = keep.size();
-                        keep.push_back(r);
-                    }
-                }
-                before.swap(here);
-            }
-        }
-    }
+    const bool skipSome = keptBlocks(clip, o, blockRows, blockCols, &keep);
     const quint64 tiles = quint64(shape.tilesRows) * shape.tilesCols;
-    // a block of the paste (in the block's own rows and columns, in the tile at `tr_` and `tc`) as ranges of the sheet, put at the end of `to`: the rows a filter hides cut it
-    auto putBlock = [&](quint32 tr_, quint32 tc, quint32 r1, quint32 r2, quint32 c1, quint32 c2, QVector<CellRange> *to) {
-        quint64 place = quint64(tr_) * blockRows + r1;
-        const quint64 end = quint64(tr_) * blockRows + r2;
-        while (place <= end && place < shape.totalRows) {
-            quint64 last = place;
-            while (last < end && last + 1 < shape.totalRows && shape.row(target, last + 1) == shape.row(target, last) + 1) ++last;
-            CellRange d;
-            d.valid = true;
-            d.row1 = shape.row(target, place);
-            d.row2 = shape.row(target, last);
-            d.col1 = target.col1 + tc * blockCols + c1;
-            d.col2 = target.col1 + tc * blockCols + c2;
-            addJoinedRange(to, d);
-            place = last + 1;
-        }
-    };
+    auto putBlock = [&](quint32 tr_, quint32 tc, quint32 r1, quint32 r2, quint32 c1, quint32 c2, QVector<CellRange> *to) { blockOnSheet(shape, target, blockRows, blockCols, tr_, tc, r1, r2, c1, c2, to); };
     // the cells the paste wrote, as ranges (the rows a filter hides are not among them)
     QVector<CellRange> written;
     if (!skipSome) {
