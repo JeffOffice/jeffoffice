@@ -75073,7 +75073,7 @@ Não foi possível aplicar a palavra-passe ao ficheiro.</translation>
         <translation type="unfinished">o livro</translation>
     </message>
     <message>
-        <location line="+178"/>
+        <location line="+180"/>
         <source>There is no workbook to save.</source>
         <translation type="unfinished">Não há nenhum livro para guardar.</translation>
     </message>
@@ -81411,7 +81411,7 @@ Não foi possível aplicar a palavra-passe ao ficheiro.</translation>
         <translation type="unfinished">O livro não tem folhas.</translation>
     </message>
     <message>
-        <location line="+80"/>
+        <location line="+81"/>
         <source>This workbook has more than %1 cells in all its sheets, which is too many to edit here.</source>
         <translation type="unfinished">Este livro de trabalho tem mais de %1 células no total em todas as suas folhas, o que é demasiado para ser editado aqui.</translation>
     </message>

@@ -75073,7 +75073,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">el libro</translation>
     </message>
     <message>
-        <location line="+178"/>
+        <location line="+180"/>
         <source>There is no workbook to save.</source>
         <translation type="unfinished">No hay ningún libro que guardar.</translation>
     </message>
@@ -81411,7 +81411,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">El libro no tiene hojas.</translation>
     </message>
     <message>
-        <location line="+80"/>
+        <location line="+81"/>
         <source>This workbook has more than %1 cells in all its sheets, which is too many to edit here.</source>
         <translation type="unfinished">Este libro tiene más de %1 celdas en todas sus hojas, que son demasiadas para editarlo aquí.</translation>
     </message>

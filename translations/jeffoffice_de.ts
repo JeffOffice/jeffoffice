@@ -75073,7 +75073,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">die Arbeitsmappe</translation>
     </message>
     <message>
-        <location line="+178"/>
+        <location line="+180"/>
         <source>There is no workbook to save.</source>
         <translation type="unfinished">Es gibt keine Arbeitsmappe zum Speichern.</translation>
     </message>
@@ -81411,7 +81411,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Die Arbeitsmappe enthält keine Blätter.</translation>
     </message>
     <message>
-        <location line="+80"/>
+        <location line="+81"/>
         <source>This workbook has more than %1 cells in all its sheets, which is too many to edit here.</source>
         <translation type="unfinished">Diese Arbeitsmappe enthält in allen ihren Blättern mehr als %1 Zellen, was hier zu viele sind, um sie zu bearbeiten.</translation>
     </message>

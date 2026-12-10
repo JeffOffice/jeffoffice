@@ -75073,7 +75073,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation type="unfinished">le classeur</translation>
     </message>
     <message>
-        <location line="+178"/>
+        <location line="+180"/>
         <source>There is no workbook to save.</source>
         <translation type="unfinished">Aucun classeur à enregistrer.</translation>
     </message>
@@ -81411,7 +81411,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation type="unfinished">Le classeur ne contient aucune feuille.</translation>
     </message>
     <message>
-        <location line="+80"/>
+        <location line="+81"/>
         <source>This workbook has more than %1 cells in all its sheets, which is too many to edit here.</source>
         <translation type="unfinished">Ce classeur contient plus de %1 cellules au total dans toutes ses feuilles, ce qui est trop pour être modifié ici.</translation>
     </message>

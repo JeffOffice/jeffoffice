@@ -74050,7 +74050,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">buku kerja</translation>
     </message>
     <message>
-        <location line="+178"/>
+        <location line="+180"/>
         <source>There is no workbook to save.</source>
         <translation type="unfinished">Tidak ada buku kerja untuk disimpan.</translation>
     </message>
@@ -74138,7 +74138,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <location filename="../libs/shell/sheetedit/editpaste.cpp" line="+1581"/>
         <location filename="../libs/shell/sheetedit/editquick.cpp" line="+6"/>
         <location line="+1"/>
-        <location filename="../libs/shell/sheetedit/editsession.cpp" line="-784"/>
+        <location filename="../libs/shell/sheetedit/editsession.cpp" line="-786"/>
         <location filename="../libs/shell/sheetedit/editsheets.cpp" line="+94"/>
         <location line="+290"/>
         <location filename="../libs/shell/sheetedit/editsize.cpp" line="+295"/>
@@ -81292,7 +81292,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Buku kerja tidak memiliki lembar.</translation>
     </message>
     <message>
-        <location line="+80"/>
+        <location line="+81"/>
         <source>This workbook has more than %1 cells in all its sheets, which is too many to edit here.</source>
         <translation type="unfinished">Buku kerja ini memiliki lebih dari %1 sel di semua lembarnya, yang terlalu banyak untuk diedit di sini.</translation>
     </message>

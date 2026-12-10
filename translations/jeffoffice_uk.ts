@@ -76259,7 +76259,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">книга</translation>
     </message>
     <message>
-        <location line="+178"/>
+        <location line="+180"/>
         <source>There is no workbook to save.</source>
         <translation type="unfinished">Немає книги для збереження.</translation>
     </message>
@@ -81530,7 +81530,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">У книзі немає аркушів.</translation>
     </message>
     <message>
-        <location line="+80"/>
+        <location line="+81"/>
         <source>This workbook has more than %1 cells in all its sheets, which is too many to edit here.</source>
         <translation type="unfinished">Книга містить понад %1 комірок у всіх своїх аркушах, що забагато для редагування тут.</translation>
     </message>

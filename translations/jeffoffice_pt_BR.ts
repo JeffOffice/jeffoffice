@@ -75073,7 +75073,7 @@ A senha não pôde ser aplicada ao arquivo.</translation>
         <translation type="unfinished">a pasta de trabalho</translation>
     </message>
     <message>
-        <location line="+178"/>
+        <location line="+180"/>
         <source>There is no workbook to save.</source>
         <translation type="unfinished">Não há pasta de trabalho para salvar.</translation>
     </message>
@@ -81411,7 +81411,7 @@ A senha não pôde ser aplicada ao arquivo.</translation>
         <translation type="unfinished">A pasta de trabalho não tem planilhas.</translation>
     </message>
     <message>
-        <location line="+80"/>
+        <location line="+81"/>
         <source>This workbook has more than %1 cells in all its sheets, which is too many to edit here.</source>
         <translation type="unfinished">Esta pasta de trabalho tem mais de %1 células em todas as suas planilhas, o que é demais para editar aqui.</translation>
     </message>

@@ -75073,7 +75073,7 @@ Impossibile applicare la password al file.</translation>
         <translation type="unfinished">la cartella di lavoro</translation>
     </message>
     <message>
-        <location line="+178"/>
+        <location line="+180"/>
         <source>There is no workbook to save.</source>
         <translation type="unfinished">Nessuna cartella di lavoro da salvare.</translation>
     </message>
@@ -81411,7 +81411,7 @@ Impossibile applicare la password al file.</translation>
         <translation type="unfinished">La cartella di lavoro non contiene fogli.</translation>
     </message>
     <message>
-        <location line="+80"/>
+        <location line="+81"/>
         <source>This workbook has more than %1 cells in all its sheets, which is too many to edit here.</source>
         <translation type="unfinished">Questa cartella di lavoro contiene più di %1 celle in tutti i suoi fogli, troppe per essere modificate qui.</translation>
     </message>

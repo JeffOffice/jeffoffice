@@ -74282,7 +74282,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">книга</translation>
     </message>
     <message>
-        <location line="+178"/>
+        <location line="+180"/>
         <source>There is no workbook to save.</source>
         <translation type="unfinished">Нет книги для сохранения.</translation>
     </message>
@@ -74370,7 +74370,7 @@ The password couldn&apos;t be put on the file.</source>
         <location filename="../libs/shell/sheetedit/editpaste.cpp" line="+1581"/>
         <location filename="../libs/shell/sheetedit/editquick.cpp" line="+6"/>
         <location line="+1"/>
-        <location filename="../libs/shell/sheetedit/editsession.cpp" line="-784"/>
+        <location filename="../libs/shell/sheetedit/editsession.cpp" line="-786"/>
         <location filename="../libs/shell/sheetedit/editsheets.cpp" line="+94"/>
         <location line="+290"/>
         <location filename="../libs/shell/sheetedit/editsize.cpp" line="+295"/>
@@ -81530,7 +81530,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">В книге нет листов.</translation>
     </message>
     <message>
-        <location line="+80"/>
+        <location line="+81"/>
         <source>This workbook has more than %1 cells in all its sheets, which is too many to edit here.</source>
         <translation type="unfinished">Во всех листах этой книги больше %1 ячеек, что слишком много для редактирования здесь.</translation>
     </message>
