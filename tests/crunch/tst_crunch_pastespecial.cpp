@@ -763,6 +763,39 @@ private Q_SLOTS:
         QCOMPARE(readBy(e, QStringLiteral("D10")), QStringLiteral("C10>0"));
     }
 
+    // A paste into a filtered list is over the rows that show only: the conditional formats and the looks of the rows the filter hides stay as they were (and show again when the filter is cleared).
+    void aPasteIntoAFilteredListLeavesTheHiddenRowsConditionalFormatsAndLooks()
+    {
+        EditWindow e;
+        QVERIFY(e.open(sheetOf({"A1=h", "A2=5", "A3=10", "A4=15", "A5=200", "A6=300", "A7=400", "A8=500", "A9=600", "E2=p", "E3=q", "E4=r"})));
+        crunch::EditSession *s = e.win.w.session();
+        QVERIFY(s->addCondRule(0, greaterThan(QStringLiteral("A2:A9"), QStringLiteral("100"), 0), filled(0x00FF00)).ok);
+        QVERIFY(s->formatCells(0, rangeOf(QStringLiteral("A2:A4")), busyLook(), QStringLiteral("look")).ok);
+        AutoFilter f;
+        f.ref = rangeOf(QStringLiteral("A1:A9"));
+        FilterColumn c;
+        c.column = 0;
+        c.kind = FilterColumn::Kind::Custom;
+        c.conditions.append({FilterColumn::Op::Greater, QStringLiteral("20")});
+        f.columns.append(c);
+        QVERIFY(s->setFilter(0, f, QStringLiteral("Filtering")).ok);
+        QVERIFY(e.settle());
+        copyRange(e, QStringLiteral("E2:E4"));
+        paste(e, QStringLiteral("A2"));   // (lands on A5:A7)
+        QVERIFY(e.settle());
+        QCOMPARE(e.shownAt(QStringLiteral("A5")), QStringLiteral("p"));
+        QCOMPARE(e.shownAt(QStringLiteral("A4")), QStringLiteral("15.00"));
+        QVector<CondRule> keep;
+        for (const char *ref : {"A2", "A3", "A4", "A8", "A9"}) QVERIFY2(condAt(e, QString::fromLatin1(ref), &keep), ref);   // (the hidden rows, and the rows below the paste)
+        for (const char *ref : {"A5", "A6", "A7"}) QVERIFY2(!condAt(e, QString::fromLatin1(ref), &keep), ref);
+        for (const char *ref : {"A2", "A3", "A4"}) QVERIFY2(lookAt(e, QString::fromLatin1(ref)).bold.value_or(false), ref);
+        for (const char *ref : {"A5", "A6", "A7"}) QVERIFY2(!lookAt(e, QString::fromLatin1(ref)).bold.value_or(false), ref);
+        // one step of Undo takes it all back
+        e.win.w.session()->undoStack()->undo();
+        QVERIFY(e.settle());
+        for (const char *ref : {"A5", "A6", "A7", "A8", "A9"}) QVERIFY2(condAt(e, QString::fromLatin1(ref), &keep), ref);
+    }
+
     // A rule is kept by a file with at most 64 ranges, so a paste that makes more (the rows of a filtered list are not next to each other) makes several rules: after Save As and open again, in
     // .xlsx and in .ods, every cell has its rule.
     void aPasteIntoAFilteredListKeepsEveryCellsRuleInTheFile()

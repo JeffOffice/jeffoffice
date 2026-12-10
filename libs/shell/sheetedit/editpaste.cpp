@@ -821,6 +821,26 @@ static void rangeLess(const CellRange &r, const CellRange &hole, QVector<CellRan
     if (hole.col2 < r.col2) piece(top, bottom, hole.col2 + 1, r.col2);
 }
 
+// The cells a paste writes when it skips nothing, as ranges: the rows a filter hides are not among them (runs of rows that are next to each other are one range).
+template <class Shape>
+static QVector<CellRange> shownRuns(const Shape &shape, const CellRange &target)
+{
+    QVector<CellRange> runs;
+    for (quint64 place = 0; place < shape.totalRows;) {
+        quint64 last = place;
+        while (last + 1 < shape.totalRows && shape.row(target, last + 1) == shape.row(target, last) + 1) ++last;
+        CellRange w;
+        w.valid = true;
+        w.row1 = shape.row(target, place);
+        w.row2 = shape.row(target, last);
+        w.col1 = target.col1;
+        w.col2 = target.col1 + quint32(shape.totalCols) - 1;
+        runs.push_back(w);
+        place = last + 1;
+    }
+    return runs;
+}
+
 EditSession::Outcome EditSession::pasteConds(int sheet, const CellRange &target, const ClipData &clip, const PasteOptions &o, quint32 blockRows, quint32 blockCols, QString *problem)
 {
     Outcome out;
@@ -852,16 +872,21 @@ EditSession::Outcome EditSession::pasteConds(int sheet, const CellRange &target,
     ensureCondUids(sheet);
     QVector<CondRule> after;
     // the rules the cells had keep the cells outside the paste
-    CellRange area;
-    area.valid = true;
-    area.row1 = target.row1;
-    area.col1 = target.col1;
-    area.row2 = shape.row(target, shape.totalRows - 1);
-    area.col2 = target.col1 + quint32(shape.totalCols) - 1;
+    // (only the cells written: the rows a filter hides keep theirs)
+    const QVector<CellRange> area = shownRuns(shape, target);
+    if (quint64(area.size()) * (quint64(condRules(sheet).size()) + 1) > kMostCondPasteWork) {   // (a list the filter has cut into very many runs, and very many rules)
+        say(tr("There are too many cells and conditional formats to follow, so their conditional formats were not pasted."));
+        return out;
+    }
     qint64 pieces = 0;
     for (CondRule r : condRules(sheet)) {
-        QVector<CellRange> kept;
-        for (const CellRange &x : std::as_const(r.ranges)) rangeLess(x, area, &kept);
+        QVector<CellRange> kept = r.ranges;
+        for (const CellRange &hole : area) {
+            QVector<CellRange> next;
+            for (const CellRange &x : std::as_const(kept)) rangeLess(x, hole, &next);
+            kept = std::move(next);
+            if (kept.isEmpty()) break;
+        }
         if (kept.isEmpty()) continue;
         if (!(kept == r.ranges)) {
             // (a rule that lost cells is made again, in place of the one the file has)
@@ -1049,18 +1074,7 @@ EditSession::Outcome EditSession::pasteRules(int sheet, const CellRange &target,
     // the cells the paste wrote, as ranges (the rows a filter hides are not among them)
     QVector<CellRange> written;
     if (!skipSome) {
-        for (quint64 place = 0; place < shape.totalRows;) {
-            quint64 last = place;
-            while (last + 1 < shape.totalRows && shape.row(target, last + 1) == shape.row(target, last) + 1) ++last;
-            CellRange w;
-            w.valid = true;
-            w.row1 = shape.row(target, place);
-            w.row2 = shape.row(target, last);
-            w.col1 = target.col1;
-            w.col2 = target.col1 + quint32(shape.totalCols) - 1;
-            written.push_back(w);
-            place = last + 1;
-        }
+        written = shownRuns(shape, target);
     } else {
         if (quint64(keep.size()) * tiles > kMostRulePasteWork) {
             *problem += tooMany;
