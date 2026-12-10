@@ -158,11 +158,12 @@ QString formatForMime(const QString &mime)
     return "bin";
 }
 
-// A publication is never saved back with its fonts as the file had them, so the parts are not kept.
+// A publication is saved back to .pub with the fonts it stores as the file had them (even one whose license forbids embedding: it was not made here), so the parts are kept.
 static office::EmbeddedFontLimits pubFontLimits()
 {
     office::EmbeddedFontLimits limits;
-    limits.keepParts = false;
+    limits.keepParts = true;
+    limits.keepForbidden = true;
     return limits;
 }
 
@@ -170,7 +171,12 @@ class Collector : public librevenge::RVNGDrawingInterface {
 public:
     Collector(Document &d, PubImportReport &r) : m_doc(d), m_rep(r) {}
     // The fonts the file carried, with what couldn't be taken added to the report's warnings.
-    QVector<office::EmbeddedFace> takeFonts() { return m_fontIntake.take(&m_rep.warnings); }
+    QVector<office::EmbeddedFace> takeFonts()
+    {
+        return m_fontIntake.take(&m_rep.warnings);
+    }
+    // The stored fonts a .pub save can't write back (their names; an empty name says there are more that were not looked at).
+    const QStringList &fontsNotKept() const { return m_fontsNotKept; }
 
     void startDocument(const RVNGPropertyList &p) override
     {
@@ -189,7 +195,16 @@ public:
         m_doc.props.keywords = str(p["meta:keyword"]);
         m_doc.props.comments = str(p["dc:description"]);
     }
-    void defineEmbeddedFont(const RVNGPropertyList &p) override { takePubEmbeddedFont(m_fontIntake, p); }
+    void defineEmbeddedFont(const RVNGPropertyList &p) override
+    {
+        const int had = m_fontIntake.faceCount();
+        ++m_rep.fontRecordsSeen;
+        if (const librevenge::RVNGProperty *data = p["office:binary-data"]) m_rep.fontBytesSeen += qint64(data->getStr().size()) / 4 * 3;
+        takePubEmbeddedFont(m_fontIntake, p);
+        if (m_fontIntake.faceCount() > had) return;
+        notKept(str(p["librevenge:name"]));
+        if (m_fontIntake.countUsedUp()) notKept(QString());
+    }
 
     void startPage(const RVNGPropertyList &p) override
     {
@@ -1593,6 +1608,13 @@ private:
     int m_fillOnlyCount = 0;
     PubImportReport &m_rep;
     office::EmbeddedFaceIntake m_fontIntake{pubFontLimits()};
+    QStringList m_fontsNotKept;
+    void notKept(const QString &name)
+    {
+        // (a hostile file's thousands of names are cut: the names are for the person to read)
+        if ((m_fontsNotKept.size() >= 64 && !name.isEmpty()) || m_fontsNotKept.contains(name)) return;
+        m_fontsNotKept << name;
+    }
     Page *m_page = nullptr;
     MasterPage *m_master = nullptr;       // set while a master page's objects arrive
     QHash<int, QString> m_masterIds;      // .pub master page sequence number -> master id
@@ -1699,6 +1721,7 @@ std::unique_ptr<Document> importPublisher(const QByteArray &data, QString *error
     doc->inferDirectFormatting();
     doc->props.created = QDateTime::currentDateTime();
     rep.embeddedFaces = c.takeFonts();
+    doc->pubFontsNotKept = c.fontsNotKept();
     return doc;
 }
 
@@ -1706,11 +1729,28 @@ bool takePubEmbeddedFont(office::EmbeddedFaceIntake &intake, const librevenge::R
 {
     const librevenge::RVNGProperty *data = p["office:binary-data"];
     if (!data) return false;
+    // A record the file was not read for (past what a file may hold) comes with the size it says it has: the intake says why it is left out.
+    if (const librevenge::RVNGProperty *declared = p["jp:declared-size"]) {
+        if (!intake.wouldTake(declared->getInt())) return false;
+    }
     const librevenge::RVNGString text = data->getStr();
     // Base64 is 4 characters for 3 bytes: asked before the text is decoded, so a part the limits have no room for (too large, too many, or too many tried) is left as text.
     if (!intake.wouldTake(qint64(text.size()) / 4 * 3)) return false;
     const QByteArray bytes = QByteArray::fromBase64(QByteArray::fromRawData(text.cstr(), qsizetype(text.size())));
-    intake.add(str(p["librevenge:name"]), -1, bytes);
+    // What the file has around the record (a .pub save writes it back as it was); one that is not whole is no frame.
+    auto raw = [&](const char *key) {
+        const librevenge::RVNGProperty *v = p[key];
+        if (!v) return QByteArray();
+        const librevenge::RVNGString t = v->getStr();
+        return QByteArray::fromBase64(QByteArray::fromRawData(t.cstr(), qsizetype(t.size())));
+    };
+    office::PartFrame frame;
+    frame.head = raw("jp:block-head");
+    frame.before = raw("jp:entry-before");
+    frame.after = raw("jp:entry-after");
+    if (const librevenge::RVNGProperty *type = p["jp:entry-type"]) frame.entryType = type->getInt();
+    const bool framed = p["jp:entry-type"] && frame.head.size() == 6;
+    intake.add(str(p["librevenge:name"]), -1, bytes, framed ? &frame : nullptr);
     return true;
 }
 

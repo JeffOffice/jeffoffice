@@ -115,6 +115,8 @@ public:
   // Microsoft "Embedded OpenType" ... need to figure out how to convert
   // this to a sane format and how to get LibreOffice to understand embedded fonts.
   void addEOTFont(const librevenge::RVNGString &name, const librevenge::RVNGBinaryData &data);
+  // JeffPub patch: the same with the entry's frame (see EmbeddedFontInfo) and the size the record says it has.
+  void addEOTFont(const EmbeddedFontInfo &info);
 
   void beginGroup();
   bool endGroup();

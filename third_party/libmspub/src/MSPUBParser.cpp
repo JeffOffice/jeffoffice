@@ -674,10 +674,68 @@ bool MSPUBParser::parseDocumentChunk(librevenge::RVNGInputStream *input, const C
   return true; //FIXME: return false for failure
 }
 
+namespace
+{
+// JeffPub patch: what a file's stored fonts may take while they are read (the importer holds the file to its own limits afterwards; these keep a hostile
+// file from filling memory first). Real files: a record is a font and its header (a few hundred KB), a publication stores a handful, and the bytes around
+// a record in its entry are a few dozen.
+const unsigned long kMaxStoredFontRecord = 33554432UL + 65536UL;   // one record: a 32 MB font and its header
+const unsigned long kMaxStoredFontsTotal = 268435456UL;            // the records read, together: 256 MB
+const unsigned kMaxStoredFontRecords = 256;                        // records read; one more is told of (empty), the rest are not looked at
+const unsigned long kMaxStoredFontFraming = 65536UL;               // before and after a record in its entry
+unsigned long g_testRecord = 0, g_testTotal = 0;                   // set by tests only (0: the limit above)
+unsigned g_testRecords = 0;
+
+void readRaw(librevenge::RVNGInputStream *input, unsigned long at, unsigned long n, librevenge::RVNGBinaryData &out)
+{
+  input->seek((long)at, librevenge::RVNG_SEEK_SET);
+  unsigned long toRead = n;
+  while (toRead > 0 && !input->isEnd())
+  {
+    unsigned long got = 0;
+    const unsigned char *buf = input->read(toRead, got);
+    if (!buf || got == 0)
+      break;
+    out.append(buf, got);
+    toRead -= got;
+  }
+}
+
+// How many bytes after the length the record has: its own size when the first four bytes and the header's magic say it is an Embedded OpenType that fits
+// the entry, else what the block's length says (at most what the entry holds).
+unsigned long storedFontSize(librevenge::RVNGInputStream *input, unsigned long dataOffset, unsigned long entryEnd, unsigned long declared)
+{
+  const unsigned long start = dataOffset + 4;
+  const unsigned long avail = entryEnd > start ? entryEnd - start : 0;
+  if (avail >= 36)
+  {
+    input->seek((long)start, librevenge::RVNG_SEEK_SET);
+    const unsigned long size = readU32(input);
+    input->seek((long)(start + 34), librevenge::RVNG_SEEK_SET);
+    const unsigned magic = readU16(input);
+    if (magic == 0x504C && size >= 36 && size <= avail)
+      return size;
+  }
+  return declared < avail ? declared : avail;
+}
+}
+
+void setStoredFontLimitsForTest(unsigned long record, unsigned long total, unsigned records)
+{
+  g_testRecord = record;
+  g_testTotal = total;
+  g_testRecords = records;
+}
+
 bool MSPUBParser::parseFontChunk(
   librevenge::RVNGInputStream *input, const ContentChunkReference &chunk)
 {
   unsigned length = readU32(input);
+  unsigned long readBytes = 0;
+  unsigned records = 0;
+  const unsigned long maxRecord = g_testRecord ? g_testRecord : kMaxStoredFontRecord;
+  const unsigned long maxTotal = g_testTotal ? g_testTotal : kMaxStoredFontsTotal;
+  const unsigned maxRecords = g_testRecords ? g_testRecords : kMaxStoredFontRecords;
   while (stillReading(input, chunk.offset + length))
   {
     MSPUBBlockInfo info = parseBlock(input, true);
@@ -692,6 +750,10 @@ bool MSPUBParser::parseFontChunk(
           boost::optional<librevenge::RVNGString> name;
           boost::optional<unsigned> eotOffset;
           unsigned eotLength = 0;
+          unsigned long eotStart = 0;
+          const unsigned long entryBody = subInfo.dataOffset + 4;
+          const unsigned long entryEnd = subInfo.dataOffset + subInfo.dataLength;
+          unsigned long eotSize = 0;
           input->seek(subInfo.dataOffset + 4, librevenge::RVNG_SEEK_SET);
           while (stillReading(input, subInfo.dataOffset + subInfo.dataLength))
           {
@@ -713,24 +775,43 @@ bool MSPUBParser::parseFontChunk(
             {
               eotOffset = subSubInfo.dataOffset;
               eotLength = subSubInfo.dataLength;
+              eotStart = subSubInfo.startPosition;
+              // JeffPub patch: the record ends where its own header says (a stored font is the block's id, type, and length, then exactly the
+              // record), so the entry's other blocks are found after it whatever the block's length field holds.
+              eotSize = storedFontSize(input, subSubInfo.dataOffset, entryEnd, eotLength);
+              if (eotStart + 6 + eotSize <= entryEnd)
+                input->seek((long)(eotStart + 6 + eotSize), librevenge::RVNG_SEEK_SET);
             }
           }
           if (bool(name) && bool(eotOffset))
           {
-            // skip length, we've already read that
-            // TODO: Why do we not read the data as part of the block info?
-            input->seek(eotOffset.get() + 4, librevenge::RVNG_SEEK_SET);
-            librevenge::RVNGBinaryData data;
-            unsigned long toRead = eotLength;
-            while (toRead > 0 && stillReading(input, (unsigned long)-1))
+            EmbeddedFontInfo font(name.get(), librevenge::RVNGBinaryData());
+            if (records <= maxRecords)
+              ++records;
+            const bool room = records <= maxRecords && eotSize <= maxRecord && readBytes + eotSize <= maxTotal;
+            if (room)
             {
-              unsigned long howManyRead = 0;
-              const unsigned char *buf = input->read(toRead, howManyRead);
-              data.append(buf, howManyRead);
-              toRead -= howManyRead;
+              // skip length, we've already read that
+              readRaw(input, eotOffset.get() + 4, eotSize, font.m_blob);
+              readBytes += eotSize;
+              // The entry around it, kept to be written back as it was.
+              if (eotStart >= entryBody && eotStart + 6 + eotSize <= entryEnd
+                  && eotStart - entryBody <= kMaxStoredFontFraming && entryEnd - (eotStart + 6 + eotSize) <= kMaxStoredFontFraming
+                  && font.m_blob.size() == eotSize)
+              {
+                readRaw(input, entryBody, eotStart - entryBody, font.m_before);
+                readRaw(input, eotStart, 6, font.m_head);
+                readRaw(input, eotStart + 6 + eotSize, entryEnd - (eotStart + 6 + eotSize), font.m_after);
+                font.m_hasFrame = font.m_head.size() == 6;
+                font.m_entryType = subInfo.type;
+              }
             }
-            m_collector->addEOTFont(name.get(), data);
+            else
+              font.m_declared = 0x7fffffffUL;   // (told of, not read: the importer says it was left out for its size, or because there were too many)
+            m_collector->addEOTFont(font);
             input->seek(subInfo.dataOffset + subInfo.dataLength, librevenge::RVNG_SEEK_SET);
+            if (records > maxRecords)
+              return true;   // the rest are not looked at
           }
         }
       }

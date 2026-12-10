@@ -3159,8 +3159,10 @@ void PubFileTests::aPubFileSaysWhatItDropsOfMacrosAndStoredFonts()
     QVERIFY2(marked, qPrintable(err));
     QVERIFY(marked->pubMacros);
     QVERIFY(has(jp::publisherLosses(*marked), "macro project"));
-    // (the fonts a file stored are in the publication's aliases while it is open)
+    // (a .pub save writes the fonts a file stored back as they were: it says only the ones it can't)
     marked->fontAliases.insert(QStringLiteral("somefont"), QStringLiteral("private-somefont"));
+    QVERIFY(!has(jp::publisherLosses(*marked), "fonts stored"));
+    marked->pubFontsNotKept << QStringLiteral("Somefont");
     QVERIFY(has(jp::publisherLosses(*marked), "fonts stored"));
     // Alternative text and the links of objects are not written to a .pub file either, and are said.
     auto *first = fresh->pages[0]->items[0].get();

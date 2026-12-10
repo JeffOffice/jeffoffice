@@ -18,8 +18,15 @@ struct EmbeddedFontInfo
 {
   librevenge::RVNGString m_name;
   librevenge::RVNGBinaryData m_blob;
+  // JeffPub patch: the font table's entry as the file has it, around the font's block, so that a save can write it back byte for byte:
+  // what comes before the block (in the entry's body), the block's own id, type, and length (6 bytes), and what follows it.
+  bool m_hasFrame;
+  unsigned m_entryType;
+  librevenge::RVNGBinaryData m_before, m_head, m_after;
+  // The size the font's record says it has (its blob is empty when that is past what is read).
+  unsigned long m_declared;
   EmbeddedFontInfo(const librevenge::RVNGString &name, const librevenge::RVNGBinaryData &data) :
-    m_name(name), m_blob(data)
+    m_name(name), m_blob(data), m_hasFrame(false), m_entryType(0), m_before(), m_head(), m_after(), m_declared(0)
   {
   }
 };

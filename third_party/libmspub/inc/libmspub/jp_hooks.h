@@ -17,6 +17,9 @@ unsigned long long calculationsDoneForTest();
 unsigned long long tokensLookedAtForTest();
 // How many table cell formats (fills and rules) the table writer has looked at since the program began: a count for tests of cost.
 unsigned long long tableFormatsLookedAtForTest();
+// For a test: what a file's stored fonts may take while they are read (one record's bytes, all the records' bytes, how many records), or 0 for the program's own
+// limit. Set before a file is read and put back to 0 after.
+void setStoredFontLimitsForTest(unsigned long record, unsigned long total, unsigned records);
 }
 
 #endif

@@ -421,6 +421,11 @@ void MSPUBCollector::addEOTFont(const librevenge::RVNGString &name, const librev
   m_embeddedFonts.push_back(EmbeddedFontInfo(name, data));
 }
 
+void MSPUBCollector::addEOTFont(const EmbeddedFontInfo &info)
+{
+  m_embeddedFonts.push_back(info);
+}
+
 void MSPUBCollector::setShapePictureRecolor(unsigned seqNum,
                                             const ColorReference &recolor)
 {
@@ -2593,6 +2598,17 @@ bool MSPUBCollector::go()
     props.insert("librevenge:name", i->m_name);
     props.insert("librevenge:mime-type", "application/vnd.ms-fontobject");
     props.insert("office:binary-data",i->m_blob);
+    if (i->m_declared)
+      props.insert("jp:declared-size", int(i->m_declared > 0x7fffffff ? 0x7fffffff : i->m_declared));
+    if (i->m_hasFrame)
+    {
+      props.insert("jp:entry-type", int(i->m_entryType));
+      props.insert("jp:block-head", i->m_head);
+      if (i->m_before.size())
+        props.insert("jp:entry-before", i->m_before);
+      if (i->m_after.size())
+        props.insert("jp:entry-after", i->m_after);
+    }
     m_painter->defineEmbeddedFont(props);
   }
 

@@ -68,7 +68,7 @@ bool EmbeddedFaceIntake::wouldTake(qint64 bytes)
     return true;
 }
 
-void EmbeddedFaceIntake::add(const QString &typeface, int slot, QByteArrayView part)
+void EmbeddedFaceIntake::add(const QString &typeface, int slot, QByteArrayView part, const PartFrame *frame)
 {
     if (!wouldTake(part.size())) return;
     ++m_tried;
@@ -83,6 +83,20 @@ void EmbeddedFaceIntake::add(const QString &typeface, int slot, QByteArrayView p
     }
     if (!fontMayBeShown(face.info)) {
         ++m_forbidden;
+        if (!m_limits.keepForbidden || !m_limits.keepParts) return;
+        // (kept as it came, for a format that writes the part back: it is never drawn with, and nothing is added to it)
+        face.typeface = typeface.left(m_limits.nameChars).trimmed();
+        if (face.typeface.isEmpty()) face.typeface = face.info.family;
+        face.slot = slot >= 0 && slot < 4 ? FontSlot(slot) : fontSlot(face.info.bold, face.info.italic);
+        face.font.clear();
+        face.forbidden = true;
+        face.part = QByteArray(part.data(), part.size());
+        if (frame) {
+            face.frame = *frame;
+            face.hasFrame = true;
+            m_total += frame->before.size() + frame->head.size() + frame->after.size();
+        }
+        m_faces << std::move(face);
         return;
     }
     if (m_total + m_whole + face.font.size() > m_limits.totalBytes) {   // (a compressed font is several times its part)
@@ -94,6 +108,11 @@ void EmbeddedFaceIntake::add(const QString &typeface, int slot, QByteArrayView p
     if (face.typeface.isEmpty()) face.typeface = face.info.family;
     face.slot = slot >= 0 && slot < 4 ? FontSlot(slot) : fontSlot(face.info.bold, face.info.italic);
     if (m_limits.keepParts) face.part = QByteArray(part.data(), part.size());
+    if (frame && m_limits.keepParts) {
+        face.frame = *frame;
+        face.hasFrame = true;
+        m_total += frame->before.size() + frame->head.size() + frame->after.size();
+    }
     face.pitchFamily = face.info.pitchFamily();
     face.charset = face.info.charset();
     m_faces << std::move(face);

@@ -194,4 +194,10 @@ private Q_SLOTS:
     void aPublicationsEmbeddedFontsAreTakenWithinTheLimits();
     void aHostilePublicationFontListIsBounded();
     void aPublicationFontIsNotDecodedWhenTheIntakeHasNoRoomForIt();
+    void aStoredFontGoesBackToAPubFileAsTheFileHadIt();
+    void aStoredFontTheTextUsesKeepsItsOwnEntry();
+    void aStoredFontThatCannotBeKeptIsSaid();
+    void aStoredFontWhoseLicenseForbidsEmbeddingIsWrittenBackAsItCame();
+    void aPublicationWithNoStoredFontStoresNone();
+    void hostileStoredFontRecordsAreBounded();
 };

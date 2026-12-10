@@ -36,6 +36,13 @@ inline FontSlot fontSlot(bool bold, bool italic) { return FontSlot((bold ? 1 : 0
 // preview and print, editable, and installable all let it be drawn.
 inline bool fontMayBeShown(const FontFileInfo &info) { return (info.fsType & 0x000E) != 0x0002; }
 
+// How a .pub file holds a stored font: the font table's entry around the font's block, as the file has them (the bytes before the block in the entry's body,
+// the block's id, type, and length, and the bytes after it), so that a save writes the entry back byte for byte.
+struct PartFrame {
+    QByteArray before, head, after;
+    int entryType = 0;
+};
+
 // One face of an embedded font as the file lists it.
 struct EmbeddedFace {
     QString typeface;             // the file's name for the family
@@ -46,6 +53,9 @@ struct EmbeddedFace {
     QByteArray part;              // the font part as the file has it (an EOT, usually compressed), kept to be written back
     QByteArray font;              // the font file inside it, when it could be read (empty after use() takes it)
     FontFileInfo info;
+    bool forbidden = false;       // the font's license does not let any copy of it be embedded: `part` is kept as it came, but the font is never drawn with (`font` is empty)
+    bool hasFrame = false;        // a .pub's stored font: `frame` is what is around it in the file
+    PartFrame frame;
 };
 
 // What one document may carry in fonts (the defaults are the limits every reader holds a file to; a test may lower them).
@@ -55,6 +65,7 @@ struct EmbeddedFontLimits {
     qint64 partBytes = kMaxEmbeddedFontBytes + 65536;  // one part as the file has it (a wrapper's header comes on top of the font)
     qint64 totalBytes = kMaxEmbeddedFontsTotal;        // what is held at most: the parts and the fonts made whole, counted together
     bool keepParts = true;                             // keep each part as the file has it, to write it back (a reader that never writes it back turns this off)
+    bool keepForbidden = false;                        // keep a part whose license forbids embedding too (as it came, never drawn with), for a format that writes every part back as it was
     int nameChars = 255;                               // a typeface name is cut to this
 };
 
@@ -65,7 +76,8 @@ class EmbeddedFaceIntake {
 public:
     explicit EmbeddedFaceIntake(const EmbeddedFontLimits &limits = EmbeddedFontLimits()) : m_limits(limits) {}
     // `slot` is the style the file gives the part (0 to 3), or -1 to take it from the font itself.
-    void add(const QString &typeface, int slot, QByteArrayView part);
+    // `frame` is what a .pub holds around the part, kept with the face.
+    void add(const QString &typeface, int slot, QByteArrayView part, const PartFrame *frame = nullptr);
     // Asked before a part of about `bytes` is made ready (decoded from text, say): false when the count is used up, too many parts were tried, or the part
     // would pass what may be held. The part is then to be left alone, and the person is told as add() would tell.
     bool wouldTake(qint64 bytes);
@@ -74,6 +86,10 @@ public:
     // For a test: how many parts were decoded (looked at past the limits), and how many bytes the faces taken hold (parts and fonts).
     int decodedCount() const { return m_decoded; }
     qint64 heldBytes() const { return m_total + m_whole; }
+    // How many faces are held now (a part that was left out is not one).
+    int faceCount() const { return int(m_faces.size()); }
+    // Whether a part was left out because the count was used up (more parts may follow that were never looked at).
+    bool countUsedUp() const { return m_tooMany || m_tooManyTried; }
 
 private:
     EmbeddedFontLimits m_limits;

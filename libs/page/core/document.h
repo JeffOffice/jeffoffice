@@ -393,6 +393,9 @@ public:
     QStringList pubFonts;
     // The .pub file this came from held a macro project (never run, and never kept when saved): Check Compatibility says so. Not saved.
     bool pubMacros = false;
+    // The fonts the .pub file this came from stores that a save back to .pub can't write as they were (a limit was past, or the record wasn't one this program understands): their names,
+    // and an empty name when more were not looked at. Not saved.
+    QStringList pubFontsNotKept;
     // Where the publication is saved, when it is: a linked picture's path
     // relative to it is kept, and wins when the publication and its pictures
     // were moved together.

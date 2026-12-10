@@ -22,6 +22,9 @@ struct PubImportReport {
     QStringList warnings;
     // The fonts the file carries (EmbeddedFonts::use makes them the publication's own while it is open); none unless the import succeeded.
     QVector<office::EmbeddedFace> embeddedFaces;
+    // How many stored-font records the reader handed over and how many bytes of font they held (what it was held to before the importer's own limits).
+    int fontRecordsSeen = 0;
+    qint64 fontBytesSeen = 0;
 };
 
 // A font the file carries, as libmspub hands it over (the name, and the Embedded OpenType as base64 in "office:binary-data"): taken by `intake`

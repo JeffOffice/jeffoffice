@@ -6,6 +6,7 @@
 
 #include "io/importers.h"
 #include "office/connectionsites.h"
+#include "office/embeddedfonts.h"
 
 #include "core/comments.h"
 #include "core/document.h"
@@ -763,6 +764,20 @@ QByteArray guidBytes(quint32 a, quint16 b, quint16 c, const QByteArray &d8)
     return o;
 }
 
+// Stored fonts named for a message: the first few, then "and more" (an empty name says more were not looked at).
+QString storedFontNames(const QStringList &names)
+{
+    QStringList shown;
+    bool more = false;
+    for (const QString &n : names) {
+        if (n.isEmpty() || shown.size() >= 6) more = true;
+        else shown << n;
+    }
+    if (shown.isEmpty()) return QCoreApplication::translate("jp::PubExport", "some fonts");
+    const QString list = shown.join(QStringLiteral(", "));
+    return more ? QCoreApplication::translate("jp::PubExport", "%1, and more").arg(list) : list;
+}
+
 bool g_oldTableFillForm = false;   // set by tests only
 int g_cellFormatLimit = 1000;   // one id block's worth; raised by tests only
 
@@ -1386,6 +1401,14 @@ QByteArray PubWriter::write(QStringList *skipped)
     const QSizeF ps = m_doc.pageSize();
     const qint64 pw = emu(ps.width()), ph = emu(ps.height());
     const QMarginsF mg = m_doc.setup.margins;
+    // The fonts the file this came from stores, as it had them (a face that isn't whole, or has no entry to write back, is said in what is skipped).
+    QVector<office::EmbeddedFace> stored;
+    QStringList storedLost;
+    for (const office::EmbeddedFace &f : office::EmbeddedFonts::facesOf(&m_doc)) {
+        const bool whole = f.hasFrame && f.frame.head.size() == 6 && fixedSize(quint8(f.frame.entryType)) < 0;
+        if (whole) stored << f;
+        else storedLost << f.typeface;
+    }
 
     // ---- plan sequence numbers: the fixed set every publication has, then
     // extra pages and objects.
@@ -2430,6 +2453,7 @@ QByteArray PubWriter::write(QStringList *skipped)
             }
         }
     }
+    if (skipped && !storedLost.isEmpty()) *skipped << QCoreApplication::translate("Export", "the fonts stored in the file that can't be kept (%1)").arg(storedFontNames(storedLost));
     if (skipped && skippedCount) *skipped << QCoreApplication::translate("Export", "%n object(s) couldn't be saved to .pub", nullptr, skippedCount);
     if (skipped && filteredPictures) *skipped << QCoreApplication::translate("Export", "pictures with sharpen, soften, color temperature, or an artistic effect were saved as the finished pictures, so the effect can't be changed or taken off in a .pub file");
     if (skipped && removedBackgrounds) *skipped << QCoreApplication::translate("Export", "pictures whose background was removed were saved as the finished pictures, so the background can't be brought back or marked again in a .pub file");
@@ -2477,6 +2501,21 @@ QByteArray PubWriter::write(QStringList *skipped)
     const QStringList numberStyles{QString(), QStringLiteral("ROMAN"), QStringLiteral("roman"), QStringLiteral("ALPHA"), QStringLiteral("alpha")};
     const int numberStyle = int(numberStyles.indexOf(m_doc.setup.pageNumberFormat));
     const quint32 sectionSeq = m_doc.setup.firstPageNumber != 1 || numberStyle > 0 || m_doc.sectionCount() > 1 ? next++ : 0;
+    // Each stored font is written back as the file had it (never lost, whether or not the text still uses it; a font that is not in the file is never stored:
+    // nothing here makes a record). It takes the font table's entry of its name, or an entry of its own after the rest.
+    QVector<int> storedAt;   // the entry in the font table for each
+    {
+        QSet<int> used;
+        for (const office::EmbeddedFace &f : std::as_const(stored)) {
+            int at = m_fonts.indexOf(f.typeface);
+            if (at < 0 || used.contains(at)) {
+                m_fonts << f.typeface;
+                at = m_fonts.size() - 1;
+            }
+            used.insert(at);
+            storedAt << at;
+        }
+    }
     const quint32 fontSeq = m_fonts.isEmpty() && m_textIds.isEmpty() ? 0 : next++;
     // Fonts the style sheet names, so the font table, written first, has them.
     for (const QString &name : styleNames())
@@ -2702,7 +2741,13 @@ QByteArray PubWriter::write(QStringList *skipped)
     // Fonts used by the text.
     if (fontSeq) {
         QVector<B> fonts;
-        for (const QString &f : m_fonts) {
+        for (int fi = 0; fi < m_fonts.size(); ++fi) {
+            const QString &f = m_fonts[fi];
+            if (const int sk = int(storedAt.indexOf(fi)); sk >= 0) {
+                const office::EmbeddedFace &sf = stored[sk];
+                fonts << rawCont(0x00, quint8(sf.frame.entryType), sf.frame.before + sf.frame.head + sf.part + sf.frame.after);
+                continue;
+            }
             QByteArray ranges(24, '\0'), panose(10, '\0');
             QRawFont raw = QRawFont::fromFont(QFont(f));
             const QByteArray os2 = raw.isValid() ? raw.fontTable("OS/2") : QByteArray();
@@ -3259,7 +3304,12 @@ QStringList publisherFileLosses(const Document &doc, const QString &kind)
 {
     QStringList phrases;
     if (doc.pubMacros) phrases << QCoreApplication::translate("jp::PubExport", "the macro project the file held (it is never run, and a new %1 file does not keep it)").arg(kind);
-    if (!doc.fontAliases.isEmpty()) phrases << QCoreApplication::translate("jp::PubExport", "the fonts stored in the file (they are used while it is open, and a new %1 file does not keep them)").arg(kind);
+    // A .pub save writes the fonts the file stores back as they were (PubWriter): what is said is what it can't (the writer's own count is in what it skips).
+    if (kind == QLatin1String(".pub")) {
+        if (!doc.pubFontsNotKept.isEmpty()) phrases << QCoreApplication::translate("jp::PubExport", "the fonts stored in the file that can't be kept (%1)").arg(storedFontNames(doc.pubFontsNotKept));
+    } else if (!doc.fontAliases.isEmpty()) {
+        phrases << QCoreApplication::translate("jp::PubExport", "the fonts stored in the file (they are used while it is open, and a new %1 file does not keep them)").arg(kind);
+    }
     return phrases;
 }
 

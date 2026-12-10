@@ -2503,3 +2503,359 @@ void PubFileTests::aPublicationFontIsNotDecodedWhenTheIntakeHasNoRoomForIt()
     QCOMPARE(faces.size(), 1);
     QVERIFY(faces[0].part.isEmpty());
 }
+
+
+// ---- fonts a .pub stores: kept as the file had them, and written back as they were
+// The fixture is built here from a font the program ships (Lato, SIL Open Font License 1.1, embedding bits 0 = installable), renamed so that it is nobody's
+// font but this test's, and wrapped as the format holds a stored font (an Embedded OpenType, every byte of the font XOR 0x50, flag 0x10000000).
+namespace {
+QByteArray le32(quint32 v)
+{
+    QByteArray b(4, '\0');
+    qToLittleEndian<quint32>(v, b.data());
+    return b;
+}
+QByteArray pubBlock(quint8 id, quint8 type, const QByteArray &body)
+{
+    QByteArray b;
+    b.append(char(id));
+    b.append(char(type));
+    b += le32(quint32(body.size() + 4));
+    b += body;
+    return b;
+}
+QByteArray pubUtf16z(const QString &s)
+{
+    QByteArray b;
+    for (QChar c : s) {
+        b.append(char(c.unicode() & 0xff));
+        b.append(char(c.unicode() >> 8));
+    }
+    return b + QByteArray(2, '\0');
+}
+QByteArray storedFixtureFont(quint16 fsType = 0)
+{
+    QByteArray font = jp::fontWithFamilyName(pubLatoFile(false), QStringLiteral("Zobster"));
+    for (int i = 0, n = qFromBigEndian<quint16>(font.constData() + 4); i < n; ++i)
+        if (font.mid(12 + 16 * i, 4) == "OS/2") qToBigEndian<quint16>(fsType, font.data() + int(qFromBigEndian<quint32>(font.constData() + 12 + 16 * i + 8)) + 8);
+    return font;
+}
+QByteArray storedFixtureEot(const QByteArray &font)
+{
+    QByteArray eot = jp::office::makeEot(font);
+    for (int i = eot.size() - font.size(); i < eot.size(); ++i) eot[i] = char(eot[i] ^ 0x50);
+    qToLittleEndian<quint32>(qFromLittleEndian<quint32>(eot.constData() + 12) | 0x10000000u, eot.data() + 12);
+    return eot;
+}
+// What the font table's entry holds around the block: a name and two numbers before, a number after; the block's length as `lengthExtra` says.
+jp::office::PartFrame storedFixtureFrame(const QString &name, const QByteArray &eot, int lengthExtra = 4)
+{
+    jp::office::PartFrame f;
+    f.before = pubBlock(0x04, 0xc0, pubUtf16z(name)) + QByteArray::fromHex("0620") + le32(0x001000ff) + QByteArray::fromHex("0720") + le32(376323);
+    f.head = QByteArray::fromHex("0c80") + le32(quint32(eot.size() + lengthExtra));
+    f.after = QByteArray::fromHex("0e20") + le32(5120);
+    f.entryType = 0x88;
+    return f;
+}
+QByteArray storedFixtureBytes(const jp::office::PartFrame &f, const QByteArray &eot) { return f.before + f.head + eot + f.after; }
+// What libmspub hands over for it.
+librevenge::RVNGPropertyList storedFixtureProps(const QString &name, const QByteArray &eot, const jp::office::PartFrame &f)
+{
+    auto bin = [](const QByteArray &b) { return librevenge::RVNGBinaryData(reinterpret_cast<const unsigned char *>(b.constData()), static_cast<unsigned long>(b.size())); };
+    librevenge::RVNGPropertyList p = pubFontProps(name, eot);
+    p.insert("jp:entry-type", f.entryType);
+    p.insert("jp:block-head", bin(f.head));
+    p.insert("jp:entry-before", bin(f.before));
+    p.insert("jp:entry-after", bin(f.after));
+    return p;
+}
+jp::office::EmbeddedFontLimits pubLikeLimits()
+{
+    jp::office::EmbeddedFontLimits limits;
+    limits.keepForbidden = true;
+    return limits;
+}
+// A publication of one text box, carrying `faces` as the file it was opened from did.
+std::unique_ptr<jp::Document> publicationCarrying(const QVector<jp::office::EmbeddedFace> &faces, const QString &textFont = QString())
+{
+    auto doc = jp::Document::blank(QSizeF(612, 792));
+    auto t = std::make_shared<jp::TextItem>();
+    t->rect = QRectF(72, 72, 300, 40);
+    t->storyId = doc->createStory(QStringLiteral("A stored font test"));
+    if (!textFont.isEmpty()) {
+        QTextCursor c(doc->storyDoc(t->storyId));
+        c.select(QTextCursor::Document);
+        QTextCharFormat f;
+        f.setFontFamilies(QStringList{textFont});
+        c.mergeCharFormat(f);
+        doc->pubFonts = QStringList{textFont};
+    }
+    doc->pages[0]->items.push_back(t);
+    jp::office::EmbeddedFonts::use(doc.get(), faces);
+    return doc;
+}
+QVector<jp::office::EmbeddedFace> storedFaces(const QString &name, const QByteArray &eot, int lengthExtra = 4)
+{
+    jp::office::EmbeddedFaceIntake intake(pubLikeLimits());
+    jp::takePubEmbeddedFont(intake, storedFixtureProps(name, eot, storedFixtureFrame(name, eot, lengthExtra)));
+    return intake.take(nullptr);
+}
+QByteArray pubContents(const QString &path) { return jp::cfb::readStream(path, QStringLiteral("Contents")); }
+int countOf(const QByteArray &whole, const QByteArray &part)
+{
+    int n = 0;
+    for (qsizetype at = whole.indexOf(part); at >= 0; at = whole.indexOf(part, at + 1)) ++n;
+    return n;
+}
+// A face the intake would not make (a record that is not a font, set in a frame), to put a record in a file that no font could be read from.
+jp::office::EmbeddedFace junkFace(const QString &name, const QByteArray &part, int lengthExtra = 4)
+{
+    jp::office::EmbeddedFace f;
+    f.typeface = name;
+    f.part = part;
+    f.frame = storedFixtureFrame(name, part, lengthExtra);
+    f.hasFrame = true;
+    return f;
+}
+} // namespace
+
+// The record a .pub stores a font in goes back into the file byte for byte, in the entry the file had for it, and a save, an open, and a save again leave the same file.
+// (The block's length as the sample of the program that makes these files has it, the record's size plus 2, and as the other blocks have it, plus 4: either is written back as it came.)
+void PubFileTests::aStoredFontGoesBackToAPubFileAsTheFileHadIt()
+{
+    const QByteArray eot = storedFixtureEot(storedFixtureFont());
+    QVERIFY(!eot.isEmpty());
+    for (int extra : {4, 2}) {
+        QTemporaryDir dir;
+        const auto frame = storedFixtureFrame(QStringLiteral("Zobster"), eot, extra);
+        const QByteArray record = storedFixtureBytes(frame, eot);
+        auto faces = storedFaces(QStringLiteral("Zobster"), eot, extra);
+        QCOMPARE(faces.size(), 1);
+        QVERIFY(faces[0].hasFrame && !faces[0].forbidden);
+        QCOMPARE(faces[0].part, eot);
+        const QString p1 = dir.filePath(QStringLiteral("one.pub")), p2 = dir.filePath(QStringLiteral("two.pub"));
+        const QString p3 = p2;   // (the file's name is in the file: the third save is over the second)
+        QString err;
+        {
+            auto doc = publicationCarrying(faces);
+            QVERIFY2(jp::exportPublisher(*doc, p1, &err), qPrintable(err));
+            QVERIFY2(err.isEmpty(), qPrintable(err));   // every stored font written: nothing left out
+        }
+        const QByteArray c1 = pubContents(p1);
+        QCOMPARE(countOf(c1, record), 1);
+        QCOMPARE(countOf(c1, eot), 1);
+        // The app's own open and .pub save.
+        {
+            jp::MainWindow w;
+            QVERIFY(w.openFile(p1));
+            QVERIFY(w.editor()->doc()->pubFontsNotKept.isEmpty());
+            const auto kept = jp::office::EmbeddedFonts::facesOf(w.editor()->doc());
+            QCOMPARE(kept.size(), 1);
+            QCOMPARE(kept[0].part, eot);
+            QCOMPARE(kept[0].frame.before, frame.before);
+            QCOMPARE(kept[0].frame.head, frame.head);
+            QCOMPARE(kept[0].frame.after, frame.after);
+            QVERIFY(w.saveTo(p2));
+            QVERIFY2(!w.statusBar()->currentMessage().contains(QLatin1String("stored")), qPrintable(w.statusBar()->currentMessage()));
+        }
+        const QByteArray c2 = pubContents(p2);
+        QCOMPARE(countOf(c2, record), 1);
+        {
+            jp::MainWindow w;
+            QVERIFY(w.openFile(p2));
+            QVERIFY(w.saveTo(p3));
+        }
+        QCOMPARE(pubContents(p3), c2);   // stable: save, open, save
+        QCOMPARE(countOf(pubContents(p3), record), 1);
+    }
+}
+
+// A font the text no longer uses is kept (never lose); one it does use is the entry the text names, not a second one; and the publication still says which fonts its text uses.
+void PubFileTests::aStoredFontTheTextUsesKeepsItsOwnEntry()
+{
+    const QByteArray eot = storedFixtureEot(storedFixtureFont());
+    const auto frame = storedFixtureFrame(QStringLiteral("Zobster"), eot);
+    const QByteArray record = storedFixtureBytes(frame, eot);
+    QTemporaryDir dir;
+    QString err;
+    const QString used = dir.filePath(QStringLiteral("used.pub")), unused = dir.filePath(QStringLiteral("unused.pub"));
+    {
+        auto doc = publicationCarrying(storedFaces(QStringLiteral("Zobster"), eot), QStringLiteral("Zobster"));
+        QVERIFY2(jp::exportPublisher(*doc, used, &err), qPrintable(err));
+        auto plain = publicationCarrying(storedFaces(QStringLiteral("Zobster"), eot));
+        QVERIFY2(jp::exportPublisher(*plain, unused, &err), qPrintable(err));
+    }
+    jp::PubImportReport rep;
+    auto back = jp::importPublisherFile(used, &err, &rep);
+    QVERIFY2(back, qPrintable(err));
+    QVERIFY(rep.fontsUsed.contains(QStringLiteral("Zobster")));
+    QCOMPARE(rep.embeddedFaces.size(), 1);
+    QCOMPARE(countOf(pubContents(used), record), 1);
+    // (its entry is the file's: the name the text uses is the stored one, so the table has one entry of that name)
+    QCOMPARE(countOf(pubContents(used), pubBlock(0x04, 0xc0, pubUtf16z(QStringLiteral("Zobster")))), 1);
+    jp::PubImportReport rep2;
+    QVERIFY2(jp::importPublisherFile(unused, &err, &rep2), qPrintable(err));
+    QVERIFY(!rep2.fontsUsed.contains(QStringLiteral("Zobster")));
+    QCOMPARE(rep2.embeddedFaces.size(), 1);
+    QCOMPARE(countOf(pubContents(unused), record), 1);
+}
+
+// What can't be kept is said by name on the save and in the compatibility check, and what can is not.
+void PubFileTests::aStoredFontThatCannotBeKeptIsSaid()
+{
+    const QByteArray eot = storedFixtureEot(storedFixtureFont());
+    QTemporaryDir dir;
+    QString err;
+    const QString path = dir.filePath(QStringLiteral("junk.pub"));
+    {
+        QVector<jp::office::EmbeddedFace> faces = storedFaces(QStringLiteral("Zobster"), eot);
+        faces << junkFace(QStringLiteral("Wobbler"), QByteArray(500, 'j'));
+        auto doc = publicationCarrying(faces);
+        QVERIFY2(jp::exportPublisher(*doc, path, &err), qPrintable(err));
+        QVERIFY2(err.isEmpty(), qPrintable(err));
+        // A face with no entry to write back is told when the writer meets it.
+        faces << jp::office::EmbeddedFace{QStringLiteral("Loose"), QString(), 0, 0, jp::office::RegularSlot, eot, QByteArray(), {}};
+        auto loose = publicationCarrying(faces);
+        QVERIFY(jp::exportPublisher(*loose, dir.filePath(QStringLiteral("loose.pub")), &err));
+        QVERIFY2(err.contains(QStringLiteral("can't be kept (Loose)")), qPrintable(err));
+        QVERIFY(jp::publisherLosses(*loose).join(QLatin1Char('|')).contains(QStringLiteral("can't be kept (Loose)")));
+    }
+    // The junk record is not one this program understands: it is named when the file is opened and when it is saved.
+    jp::PubImportReport rep;
+    auto back = jp::importPublisherFile(path, &err, &rep);
+    QVERIFY2(back, qPrintable(err));
+    QCOMPARE(rep.embeddedFaces.size(), 1);
+    QCOMPARE(back->pubFontsNotKept, QStringList{QStringLiteral("Wobbler")});
+    const QString said = jp::publisherLosses(*back).join(QLatin1Char('|'));
+    QVERIFY2(said.contains(QStringLiteral("Wobbler")) && said.contains(QStringLiteral("can't be kept")), qPrintable(said));
+    // A file whose stored fonts were all kept says nothing about them.
+    back->pubFontsNotKept.clear();
+    QVERIFY(!jp::publisherLosses(*back).join(QLatin1Char('|')).contains(QStringLiteral("stored")));
+    // (the other formats still say the stored fonts are not kept)
+    back->fontAliases.insert(QStringLiteral("zobster"), QStringLiteral("private"));
+    QVERIFY(jp::publisherFileLosses(*back, QStringLiteral(".jpub")).join(QLatin1Char('|')).contains(QStringLiteral("a new .jpub file does not keep them")));
+    QVERIFY(jp::publisherFileLosses(*back, QStringLiteral(".pub")).isEmpty());
+}
+
+// A record whose license forbids embedding came from the file, not from us: it goes back as it was, and is never drawn with.
+// Embedding bits of the test fonts: Lato 0 (installable); the same font set to 2 (restricted license), 4 (preview and print), and 8 (editable).
+void PubFileTests::aStoredFontWhoseLicenseForbidsEmbeddingIsWrittenBackAsItCame()
+{
+    QTemporaryDir dir;
+    QString err;
+    for (quint16 bits : {quint16(2), quint16(4), quint16(8), quint16(0)}) {
+        const QByteArray eot = storedFixtureEot(storedFixtureFont(bits));
+        const auto frame = storedFixtureFrame(QStringLiteral("Zobster"), eot);
+        const QByteArray record = storedFixtureBytes(frame, eot);
+        auto faces = storedFaces(QStringLiteral("Zobster"), eot);
+        QCOMPARE(faces.size(), 1);
+        QCOMPARE(faces[0].forbidden, bits == 2);
+        QCOMPARE(faces[0].font.isEmpty(), bits == 2);   // (the font of a forbidden one is never held)
+        QCOMPARE(faces[0].part, eot);
+        const QString p1 = dir.filePath(QStringLiteral("bits%1.pub").arg(bits)), p2 = dir.filePath(QStringLiteral("again%1.pub").arg(bits));
+        {
+            auto doc = publicationCarrying(faces);
+            QVERIFY2(jp::exportPublisher(*doc, p1, &err), qPrintable(err));
+        }
+        QCOMPARE(countOf(pubContents(p1), record), 1);
+        jp::MainWindow w;
+        QVERIFY(w.openFile(p1));
+        const auto kept = jp::office::EmbeddedFonts::facesOf(w.editor()->doc());
+        QCOMPARE(kept.size(), 1);
+        QCOMPARE(kept[0].forbidden, bits == 2);
+        if (bits == 2) QVERIFY(w.editor()->doc()->fontAliases.isEmpty());   // never drawn with
+        QVERIFY(w.saveTo(p2));
+        QCOMPARE(countOf(pubContents(p2), record), 1);
+        QVERIFY(w.editor()->doc()->pubFontsNotKept.isEmpty());
+    }
+}
+
+// Nothing is stored that the file did not store: a publication set in a font the program ships, saved to .pub, holds no record.
+void PubFileTests::aPublicationWithNoStoredFontStoresNone()
+{
+    auto doc = publicationCarrying({}, QStringLiteral("Lato"));
+    QTemporaryDir dir;
+    const QString path = dir.filePath(QStringLiteral("plain.pub"));
+    QString err;
+    QVERIFY2(jp::exportPublisher(*doc, path, &err), qPrintable(err));
+    QVERIFY2(err.isEmpty(), qPrintable(err));
+    jp::PubImportReport rep;
+    QVERIFY2(jp::importPublisherFile(path, &err, &rep), qPrintable(err));
+    QCOMPARE(rep.fontRecordsSeen, 0);
+    QCOMPARE(rep.embeddedFaces.size(), 0);
+}
+
+// Records a file may hold as many of as it likes, or says are larger than the file: the reader takes none past its limits, tells the person, and never fails.
+void PubFileTests::hostileStoredFontRecordsAreBounded()
+{
+    const QByteArray eot = storedFixtureEot(storedFixtureFont());
+    QTemporaryDir dir;
+    QString err;
+    struct Reset {
+        ~Reset() { libmspub::setStoredFontLimitsForTest(0, 0, 0); }
+    } reset;
+    // A record that says it is far larger than the file (its header claims 200 MB, the block's length 2 GB), and one that is nothing at all.
+    {
+        QByteArray cut = eot.left(1000);
+        qToLittleEndian<quint32>(209715200u, cut.data());
+        QVector<jp::office::EmbeddedFace> faces{junkFace(QStringLiteral("Huge"), cut), junkFace(QStringLiteral("Empty"), QByteArray())};
+        faces[0].frame.head = QByteArray::fromHex("0c80") + le32(0x7fffffffu);
+        auto doc = publicationCarrying(faces);
+        const QString path = dir.filePath(QStringLiteral("claims.pub"));
+        QVERIFY2(jp::exportPublisher(*doc, path, &err), qPrintable(err));
+        jp::PubImportReport rep;
+        auto back = jp::importPublisherFile(path, &err, &rep);
+        QVERIFY2(back, qPrintable(err));
+        QCOMPARE(rep.embeddedFaces.size(), 0);
+        QCOMPARE(back->pubFontsNotKept.size(), 2);
+        QVERIFY(rep.fontBytesSeen <= 1100);
+    }
+    // Ten thousand records: the reader hands over the most it keeps, one more to say there are others, and no more.
+    {
+        QVector<jp::office::EmbeddedFace> faces;
+        for (int i = 0; i < 10000; ++i) faces << junkFace(QStringLiteral("J%1").arg(i), QByteArray(60, 'j'));
+        auto doc = publicationCarrying(faces);
+        const QString path = dir.filePath(QStringLiteral("many.pub"));
+        QVERIFY2(jp::exportPublisher(*doc, path, &err), qPrintable(err));
+        jp::PubImportReport rep;
+        auto back = jp::importPublisherFile(path, &err, &rep);
+        QVERIFY2(back, qPrintable(err));
+        QCOMPARE(rep.fontRecordsSeen, 257);
+        QCOMPARE(rep.embeddedFaces.size(), 0);
+        QVERIFY(back->pubFontsNotKept.size() <= 65);
+        QVERIFY(back->pubFontsNotKept.contains(QString()));   // (more were not looked at)
+        QVERIFY2(rep.warnings.join(QLatin1Char('|')).contains(QStringLiteral("embedded font")), qPrintable(rep.warnings.join(QLatin1Char('|'))));
+        // (the limit is what held it to that)
+        libmspub::setStoredFontLimitsForTest(0, 0, 20000);
+        jp::PubImportReport open;
+        QVERIFY2(jp::importPublisherFile(path, &err, &open), qPrintable(err));
+        QCOMPARE(open.fontRecordsSeen, 10000);
+        libmspub::setStoredFontLimitsForTest(0, 0, 0);
+    }
+    // One record larger than a record may be, and records that together pass the total.
+    {
+        QVector<jp::office::EmbeddedFace> faces = storedFaces(QStringLiteral("One"), eot);
+        faces << storedFaces(QStringLiteral("Two"), eot);
+        QVERIFY(faces.size() == 2);
+        auto doc = publicationCarrying(faces);
+        const QString path = dir.filePath(QStringLiteral("big.pub"));
+        QVERIFY2(jp::exportPublisher(*doc, path, &err), qPrintable(err));
+        libmspub::setStoredFontLimitsForTest(eot.size() - 1, 0, 0);
+        jp::PubImportReport rep;
+        auto back = jp::importPublisherFile(path, &err, &rep);
+        QVERIFY2(back, qPrintable(err));
+        QCOMPARE(rep.fontBytesSeen, qint64(0));
+        QCOMPARE(rep.embeddedFaces.size(), 0);
+        QVERIFY2(rep.warnings.join(QLatin1Char('|')).contains(QStringLiteral("too large")), qPrintable(rep.warnings.join(QLatin1Char('|'))));
+        libmspub::setStoredFontLimitsForTest(0, eot.size() + eot.size() / 2, 0);
+        jp::PubImportReport total;
+        auto again = jp::importPublisherFile(path, &err, &total);
+        QVERIFY2(again, qPrintable(err));
+        QCOMPARE(total.embeddedFaces.size(), 1);
+        QCOMPARE(again->pubFontsNotKept.size(), 1);
+        libmspub::setStoredFontLimitsForTest(0, 0, 0);
+        jp::PubImportReport whole;
+        QVERIFY2(jp::importPublisherFile(path, &err, &whole), qPrintable(err));
+        QCOMPARE(whole.embeddedFaces.size(), 2);
+    }
+}
