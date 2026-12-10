@@ -34,6 +34,7 @@
 #include <QDropEvent>
 #include <QElapsedTimer>
 #include <QGuiApplication>
+#include <QAccessible>
 #include <QInputMethodEvent>
 #include <QLineEdit>
 #include <QMimeData>
@@ -200,6 +201,20 @@ ContentControl controlNumber(WriteDoc &doc, int n)
     return n < all.size() ? all[n] : ContentControl();
 }
 
+} // namespace
+
+namespace {
+// Counts the announcements an accessibility client would get.
+struct Said {
+    static inline QStringList words;
+    static void see(QAccessibleEvent *event)
+    {
+        if (event->type() == QAccessible::Announcement) words << static_cast<QAccessibleAnnouncementEvent *>(event)->message();
+    }
+    Said() { words.clear(); previous = QAccessible::installUpdateHandler(&see); }
+    ~Said() { QAccessible::installUpdateHandler(previous); }
+    QAccessible::UpdateHandler previous = nullptr;
+};
 } // namespace
 
 class FieldTests : public QObject {
@@ -3001,6 +3016,20 @@ private Q_SLOTS:
         }
         QCOMPARE(lines(*doc)[1], QStringLiteral("Second"));
         QVERIFY(lines(*doc)[0].startsWith(QStringLiteral("Before ")) && lines(*doc)[0].endsWith(QStringLiteral(" after")));
+    }
+
+    // Tab landing on a control or a field gives a screen reader its name (title, else tag, else kind) and kind. Fails when off: yes.
+    void tabTellsAScreenReaderWhereItLanded()
+    {
+        const QByteArray tagged = sdt("<w:tag w:val=\"Nickname\"/><w:text/>", run("x"));
+        const QByteArray bare = sdt("<w:text/>", run("y"));
+        const QByteArray body = para(run("A ") + kTextControl + run(" ") + tagged + run(" ") + bare + run(" ") + kCheckControl + run(" ") + kDropControl + run(" ") + formField("F", "<w:textInput/>", "FORMTEXT", run("fld")));
+        auto w = windowOn(body, kFormsProtection);
+        QVERIFY(w);
+        caretAt(w->view(), 0);
+        Said said;
+        for (int i = 0; i < 6; ++i) QTest::keyClick(w->view(), Qt::Key_Tab);
+        QCOMPARE(Said::words, (QStringList{QStringLiteral("Name, text"), QStringLiteral("Nickname, text"), QStringLiteral("text"), QStringLiteral("Agree, check box"), QStringLiteral("Color, drop-down list"), QStringLiteral("F, text")}));
     }
 
     // Every command of the window, run with the caret or a selection in held text and in a control that is filled in: the document protected for forms is not changed by any of them (a fill is made by

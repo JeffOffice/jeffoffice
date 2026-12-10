@@ -29,6 +29,7 @@
 #include "core/writeprops.h"
 #include "wml/htmlguard.h"
 
+#include <QAccessible>
 #include <QApplication>
 #include <QClipboard>
 #include <QContextMenuEvent>
@@ -2327,14 +2328,34 @@ void PageView::goToFormField(const write::FormField &here, bool backward)
     }
     if (next->field.valid()) {
         write::selectFormField(m_cursor, next->field);
+        const QString kind = next->field.kind == write::FormKind::CheckBox ? tr("check box") : next->field.kind == write::FormKind::DropDown ? tr("drop-down list") : tr("text");
+        announceFormStop(next->field.name, kind);
     } else {
         const write::ContentControl &c = next->control;
         const bool text = c.props.kind == write::ControlKind::PlainText || c.props.kind == write::ControlKind::RichText || c.props.kind == write::ControlKind::ComboBox;
         if (text && c.end > c.start + 1) write::selectControlContents(m_cursor, c);
         else m_cursor.setPosition(c.start + 1);
+        QString kind = tr("text");
+        switch (c.props.kind) {
+        case write::ControlKind::RichText: kind = tr("rich text"); break;
+        case write::ControlKind::ComboBox: kind = tr("combo box"); break;
+        case write::ControlKind::DropDown: kind = tr("drop-down list"); break;
+        case write::ControlKind::Date: kind = tr("date"); break;
+        case write::ControlKind::CheckBox: kind = tr("check box"); break;
+        default: break;
+        }
+        announceFormStop(!c.props.title.isEmpty() ? c.props.title : c.props.tag, kind);
     }
     caretMoved();
     viewport()->update();
+}
+
+// The name of the place Tab came to (its title, else its tag, else only its kind) is given to a screen reader as an announcement.
+void PageView::announceFormStop(const QString &name, const QString &kind)
+{
+    const QString said = name.isEmpty() ? kind : tr("%1, %2").arg(name, kind);
+    QAccessibleAnnouncementEvent event(this, said);
+    QAccessible::updateAccessibility(&event);
 }
 
 bool PageView::formKey(QKeyEvent *e)

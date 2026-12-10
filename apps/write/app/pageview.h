@@ -248,6 +248,7 @@ public:
     bool formKey(QKeyEvent *e);
     bool formHistoryOpen(bool redo) const;
     void goToFormField(const write::FormField &here, bool backward);
+    void announceFormStop(const QString &name, const QString &kind);   // what a screen reader is told when Tab lands on a field or a control
     bool formEntryField(write::FormField *out) const;
     void enterInFormField(const write::FormField &field, int key, const QString &typed);
     bool pasteIntoFormField();
