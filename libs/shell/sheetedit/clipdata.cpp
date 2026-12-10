@@ -1,5 +1,6 @@
 #include "sheetedit/clipdata.h"
 
+#include "sheet/links.h"
 #include "sheet/notes.h"
 
 #include <QBuffer>
@@ -291,6 +292,7 @@ bool getLook(QDataStream &s, FormatChange *l)
     return flag(&l->locked) && flag(&l->formulaHidden) && text(&l->language) && flag(&l->noProof);
 }
 
+constexpr quint32 kLinksTag = 0x4C494E4B;   // "LINK": the links of the cells of a copy, after its conditional formats
 constexpr quint32 kCondsTag = 0x434F4E44;   // "COND": the conditional formats of a copy, after its looks
 
 using jp::office::sheet::CondRule;
@@ -510,6 +512,11 @@ QByteArray ClipData::toBytes() const
         s << kCondsTag << condsLeftOut << quint32(conds.size());
         for (const ClipCond &c : conds) putCond(s, c);
     }
+    // (after the conditional formats, and only when the cells have links)
+    if (!links.empty()) {
+        s << kLinksTag << quint32(links.size());
+        for (const ClipLink &l : links) s << l.place.row1 << l.place.col1 << l.place.row2 << l.place.col2 << l.target << l.location << l.display << l.tip;
+    }
     return bytes;
 }
 
@@ -639,7 +646,7 @@ bool ClipData::fromBytes(const QByteArray &bytes, ClipData *out)
             s >> next;
             if (s.status() != QDataStream::Ok) return false;
         }
-        if (more && next != kLooksTag && next != kCondsTag) {
+        if (more && next != kLooksTag && next != kCondsTag && next != kLinksTag) {
             d.ruleRows = next;
             s >> d.ruleCols;
             if (s.status() != QDataStream::Ok || d.ruleRows < d.rows || d.ruleCols < d.cols || d.ruleRows > jp::calc::kGridRows || d.ruleCols > jp::calc::kGridCols
@@ -648,19 +655,19 @@ bool ClipData::fromBytes(const QByteArray &bytes, ClipData *out)
             more = !s.atEnd();
             if (more) {
                 s >> next;
-                if (s.status() != QDataStream::Ok || (next != kLooksTag && next != kCondsTag)) return false;
+                if (s.status() != QDataStream::Ok || (next != kLooksTag && next != kCondsTag && next != kLinksTag)) return false;
             }
         }
         for (const ClipRule &r : d.rules)
             for (const CellRange &p : r.rule.ranges)
                 if (p.row2 >= d.rulesRows() || p.col2 >= d.rulesCols()) return false;
         // (what follows is sections, each by its tag: the looks of the cells, then the conditional formats)
-        bool seenLooks = false, seenConds = false;
+        bool seenLooks = false, seenConds = false, seenLinks = false;
         while (more) {
-            if (next == kLooksTag && !seenLooks && !seenConds) {
+            if (next == kLooksTag && !seenLooks && !seenConds && !seenLinks) {
                 seenLooks = true;
                 if (!readLooks(s, bytes, &d)) return false;
-            } else if (next == kCondsTag && !seenConds) {
+            } else if (next == kCondsTag && !seenConds && !seenLinks) {
                 seenConds = true;
                 quint32 conds = 0;
                 s >> d.condsLeftOut >> conds;
@@ -670,6 +677,22 @@ bool ClipData::fromBytes(const QByteArray &bytes, ClipData *out)
                     ClipCond c;
                     if (!getCond(s, &c) || (places += c.rule.ranges.size()) > kMaxClipCondPlaces) return false;
                     d.conds.push_back(std::move(c));
+                }
+            } else if (next == kLinksTag && !seenLinks) {
+                seenLinks = true;
+                quint32 links = 0;
+                s >> links;
+                constexpr qint64 kLeastLinkBytes = 32;
+                if (s.status() != QDataStream::Ok || qint64(links) > jp::office::sheet::kMaxLinks || qint64(links) * kLeastLinkBytes > bytes.size() - s.device()->pos()) return false;
+                for (quint32 i = 0; i < links; ++i) {
+                    ClipLink l;
+                    s >> l.place.row1 >> l.place.col1 >> l.place.row2 >> l.place.col2 >> l.target >> l.location >> l.display >> l.tip;
+                    l.place.valid = true;
+                    if (s.status() != QDataStream::Ok || l.place.row1 > l.place.row2 || l.place.col1 > l.place.col2 || l.place.row2 >= d.rows || l.place.col2 >= d.cols
+                        || l.target.size() > jp::office::sheet::kMaxLinkTarget || l.location.size() > jp::office::sheet::kMaxLinkTarget || l.display.size() > jp::office::sheet::kMaxLinkText
+                        || l.tip.size() > jp::office::sheet::kMaxLinkText || (l.target.isEmpty() && l.location.isEmpty()))
+                        return false;
+                    d.links.push_back(std::move(l));
                 }
             } else {
                 return false;

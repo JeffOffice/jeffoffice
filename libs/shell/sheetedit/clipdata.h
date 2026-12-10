@@ -64,6 +64,13 @@ struct ClipCond {
     quint32 anchorRow = 0, anchorCol = 0;
 };
 
+// A link on cells of the copy (a web address, a file, or a place in a workbook): the link with its place in the block (from its first cell). A sheet holds at most
+// jp::office::sheet::kMaxLinks links, so a copy holds no more.
+struct ClipLink {
+    jp::office::sheet::CellRange place;
+    QString target, location, display, tip;
+};
+
 struct ClipNote {
     quint32 dRow = 0, dCol = 0;
     QString text, author;
@@ -100,6 +107,7 @@ struct ClipData {
     // name): a paste in a workbook with the same theme, or one that is to follow its own, takes the first; any other keeps what the cells showed. `themeKey` is that workbook's theme.
     // Written after everything else, and only when a cell has a look.
     std::vector<jp::office::sheet::FormatChange> looks, resolvedLooks;
+    std::vector<ClipLink> links;                         // the links on the cells (a paste of everything brings them; written after the conditional formats)
     std::vector<ClipCond> conds;                         // the conditional formats that cover the block (a paste of everything, or of formats, brings them)
     bool condsLeftOut = false;                           // there were more than a copy holds, or some a copy cannot hold (a data bar with settings of its own)
     QString themeKey;

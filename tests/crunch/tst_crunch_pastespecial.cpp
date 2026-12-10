@@ -796,6 +796,103 @@ private Q_SLOTS:
         for (const char *ref : {"A5", "A6", "A7", "A8", "A9"}) QVERIFY2(condAt(e, QString::fromLatin1(ref), &keep), ref);
     }
 
+    // A paste of everything brings the link and the note of a cell, within one workbook and into another, as one step of Undo; the cells pasted over lose the link they had; what a kind of paste leaves
+    // out by its nature (Values, Formulas, Formats) is not told as lost. A link to a place in the workbook it came from is not made where that place is not.
+    void aPasteOfEverythingBringsALinkAndANote()
+    {
+        auto link = [](const QString &target, const QString &location = QString()) {
+            LinkSpec l;
+            l.target = target;
+            l.location = location;
+            l.tip = QStringLiteral("tip");
+            return l;
+        };
+        auto linkText = [](EditWindow &e, const QString &ref) {
+            quint32 r = 0, c = 0;
+            parseCellRef(ref, &r, &c);
+            const LinkSpec *l = e.win.w.session()->anchors().linkAt(0, r, c);
+            return l ? l->target + QLatin1Char('|') + l->location + QLatin1Char('|') + l->tip : QStringLiteral("-");
+        };
+        auto noteText = [](EditWindow &e, const QString &ref) {
+            quint32 r = 0, c = 0;
+            parseCellRef(ref, &r, &c);
+            const NoteInfo *n = e.win.w.session()->anchors().noteAt(0, r, c);
+            return n ? n->text : QStringLiteral("-");
+        };
+        auto fill = [&](EditWindow &a) {
+            QVERIFY(a.open(sheetOf({"A1=site", "A2=ten", "A3=place", "C1=old", "C2=keep"})));
+            crunch::EditSession *s = a.win.w.session();
+            QVERIFY(s->setLink(0, rangeOf(QStringLiteral("A1")), link(QStringLiteral("https://example.org/")), QStringLiteral("link")).ok);
+            QVERIFY(s->setNote(0, 1, 0, QStringLiteral("a note"), QStringLiteral("Ann"), false, QStringLiteral("Note")).ok);
+            QVERIFY(s->setLink(0, rangeOf(QStringLiteral("A3")), link(QString(), QStringLiteral("Sheet1!B2")), QStringLiteral("link")).ok);
+            QVERIFY(s->setLink(0, rangeOf(QStringLiteral("C1")), link(QStringLiteral("https://old.example/")), QStringLiteral("link")).ok);
+            QVERIFY(a.settle());
+        };
+        // within one workbook (the pasted cell with no link takes the link off the one it lands on)
+        {
+            EditWindow e;
+            fill(e);
+            copyRange(e, QStringLiteral("A1:A3"));
+            const int before = e.win.w.session()->undoStack()->index();
+            e.win.told.clear();
+            paste(e, QStringLiteral("C1"));
+            QCOMPARE(e.win.w.session()->undoStack()->index(), before + 1);
+            QCOMPARE(linkText(e, QStringLiteral("C1")), QStringLiteral("https://example.org/||tip"));
+            QCOMPARE(linkText(e, QStringLiteral("C3")), QStringLiteral("|Sheet1!B2|tip"));
+            QCOMPARE(noteText(e, QStringLiteral("C2")), QStringLiteral("a note"));
+            QVERIFY2(e.win.told.isEmpty(), qPrintable(e.win.told.join(QLatin1Char('\n'))));
+            e.win.w.session()->undoStack()->undo();
+            QCOMPARE(linkText(e, QStringLiteral("C1")), QStringLiteral("https://old.example/||tip"));
+            QCOMPARE(linkText(e, QStringLiteral("C3")), QStringLiteral("-"));
+            QCOMPARE(noteText(e, QStringLiteral("C2")), QStringLiteral("-"));
+            // a plain cell pasted over a cell that has a link takes the link off it
+            copyRange(e, QStringLiteral("A2"));
+            paste(e, QStringLiteral("C1"));
+            QCOMPARE(linkText(e, QStringLiteral("C1")), QStringLiteral("-"));
+            // the kinds that leave them out by their nature
+            for (const char *kind : {"paste.values", "paste.formulas", "paste.formats"}) {
+                EditWindow v;
+                fill(v);
+                copyRange(v, QStringLiteral("A1:A3"));
+                v.win.told.clear();
+                paste(v, QStringLiteral("E1"), kind);
+                QCOMPARE(linkText(v, QStringLiteral("E1")), QStringLiteral("-"));
+                QVERIFY2(v.win.told.isEmpty(), kind);
+            }
+        }
+        // into another workbook, and saved and opened again
+        EditWindow a, b;
+        fill(a);
+        QVERIFY(b.open(sheetOf({"A1=x"})));
+        copyRange(a, QStringLiteral("A1:A3"));
+        b.win.told.clear();
+        paste(b, QStringLiteral("B1"));
+        QCOMPARE(linkText(b, QStringLiteral("B1")), QStringLiteral("https://example.org/||tip"));
+        QCOMPARE(linkText(b, QStringLiteral("B3")), QStringLiteral("|Sheet1!B2|tip"));   // (this workbook has a Sheet1 too)
+        QCOMPARE(noteText(b, QStringLiteral("B2")), QStringLiteral("a note"));
+        QVERIFY2(b.win.told.isEmpty(), qPrintable(b.win.told.join(QLatin1Char('\n'))));
+        const QString xlsx = b.folder.dir.filePath(QStringLiteral("saved.xlsx"));
+        QSignalSpy saved(&b.win.w, &CrunchWindow::saved);
+        QVERIFY(b.win.w.saveAs(xlsx));
+        QVERIFY(savedOk(saved));
+        EditWindow again;
+        QFile f(xlsx);
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        QVERIFY(again.open(f.readAll(), QStringLiteral("again.xlsx")));
+        QCOMPARE(linkText(again, QStringLiteral("B1")), QStringLiteral("https://example.org/||tip"));
+        QCOMPARE(noteText(again, QStringLiteral("B2")), QStringLiteral("a note"));
+        // a link to a place in a sheet this workbook does not have is left out, and the paste says so
+        EditWindow c;
+        QVERIFY(c.open(sheetOf({"A1=x"})));
+        QVERIFY(c.win.w.session()->setLink(0, rangeOf(QStringLiteral("A1")), link(QString(), QStringLiteral("Elsewhere!A1")), QStringLiteral("link")).ok);
+        copyRange(c, QStringLiteral("A1"));
+        QCOMPARE(linkText(b, QStringLiteral("D1")), QStringLiteral("-"));
+        b.win.told.clear();
+        paste(b, QStringLiteral("D1"));
+        QCOMPARE(linkText(b, QStringLiteral("D1")), QStringLiteral("-"));
+        QVERIFY(!b.win.told.isEmpty());
+    }
+
     // A rule is kept by a file with at most 64 ranges, so a paste that makes more (the rows of a filtered list are not next to each other) makes several rules: after Save As and open again, in
     // .xlsx and in .ods, every cell has its rule.
     void aPasteIntoAFilteredListKeepsEveryCellsRuleInTheFile()

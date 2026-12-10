@@ -4,6 +4,8 @@
 #include "sheetedit/formatfind.h"
 
 #include "sheet/cellref.h"
+#include "sheet/links.h"
+#include "sheet/links.h"
 #include "sheet/refshift.h"
 #include "sheet/validationfit.h"
 #include "sheetedit/validationedit.h"
@@ -14,6 +16,8 @@
 #include <functional>
 #include <map>
 #include <unordered_map>
+#include <unordered_set>
+#include <unordered_set>
 
 namespace jp::crunch {
 
@@ -297,6 +301,24 @@ ClipData EditSession::copyCells(int sheet, const CellRange &range, bool cut) con
             cn.shown = n->shown;
             d.notes.push_back(std::move(cn));
         }
+    // the links on the cells, as places in the block (the rows a copy leaves out are not in it)
+    for (const jp::office::sheet::LinkSpec &l : m_anchors.links(sheet)) {
+        if (!l.range.valid || l.range.row2 < range.row1 || l.range.row1 > lastRow || l.range.col2 < range.col1 || l.range.col1 > lastCol || d.links.size() >= size_t(jp::office::sheet::kMaxLinks)) continue;
+        const quint32 r1 = std::max(l.range.row1, range.row1), r2 = std::min(l.range.row2, lastRow);
+        const quint32 top = placeOf(r1), after = r2 + 1 > lastRow ? d.rows : placeOf(r2 + 1);
+        if (after <= top) continue;
+        ClipLink cl;
+        cl.place.valid = true;
+        cl.place.row1 = top;
+        cl.place.row2 = after - 1;
+        cl.place.col1 = std::max(l.range.col1, range.col1) - range.col1;
+        cl.place.col2 = std::min(l.range.col2, lastCol) - range.col1;
+        cl.target = l.target;
+        cl.location = l.location;
+        cl.display = l.display;
+        cl.tip = l.tip;
+        d.links.push_back(std::move(cl));
+    }
     // (the rules of cells past the last cell the sheet has, such as an empty column of drop-down lists, travel too: the block of the rules reaches over them, as far as a copy of cells may)
     quint32 ruleLastRow = lastRow, ruleLastCol = lastCol;
     for (const Validation &v : s.validations)
@@ -611,7 +633,9 @@ EditSession::Outcome EditSession::paste(int sheet, const CellRange &target, cons
     const bool notes = o.what == What::Comments && (!clip.notes.empty() || threadsToo) && !o.transpose;
     if (!widths && !notes) {
         const bool withThreads = threadsToo && (o.what == What::All || o.what == What::AllExceptBorders);
-        if (!withThreads && !condsToo && !(rulesToo && (!clip.rules.empty() || !validationsOf(sheet).isEmpty()))) {
+        // (a paste of everything brings the links and the notes of the cells too, and the links the cells had are replaced)
+        const bool linksToo = rulesToo && (!clip.links.empty() || !clip.notes.empty() || !m_anchors.links(sheet).empty());
+        if (!withThreads && !linksToo && !condsToo && !(rulesToo && (!clip.rules.empty() || !validationsOf(sheet).isEmpty()))) {
             Outcome r = pasteChanges(sheet, target, blockRows, blockCols, make, merges, o.what == What::All || o.what == What::AllExceptBorders || o.what == What::Formats, tr("Pasting"));
             if (r.ok && !lookTold.isEmpty()) r.problem = r.problem.isEmpty() ? lookTold : r.problem + QLatin1Char(' ') + lookTold;
             return r;
@@ -627,6 +651,11 @@ EditSession::Outcome EditSession::paste(int sheet, const CellRange &target, cons
         m_undo.beginMacro(tr("Pasting"));
         Outcome done = pasteChanges(sheet, target, blockRows, blockCols, make, merges, true, tr("Pasting"));
         if (done.ok && withThreads) done.problem = pasteThreads(sheet, target, clip, blockRows, blockCols);
+        if (done.ok && linksToo) {
+            QString told;
+            pasteLinksAndNotes(sheet, target, clip, o, blockRows, blockCols, &told);
+            if (!told.isEmpty()) done.problem = done.problem.isEmpty() ? told : done.problem + QLatin1Char(' ') + told;
+        }
         if (done.ok && !lookTold.isEmpty()) done.problem = done.problem.isEmpty() ? lookTold : done.problem + QLatin1Char(' ') + lookTold;
         if (done.ok && rulesToo) {
             QString told;
@@ -839,6 +868,153 @@ static QVector<CellRange> shownRuns(const Shape &shape, const CellRange &target)
         place = last + 1;
     }
     return runs;
+}
+
+// Whether a link that says a place in a workbook can be followed in this one: the sheet it names is here (a name of the workbook it came from is not).
+static bool placeIsHere(const QString &location, const WorkbookInfo &info)
+{
+    QString sheetName;
+    if (location.startsWith(QLatin1Char('\''))) {
+        QString name;
+        int i = 1;
+        for (; i < location.size(); ++i) {
+            if (location[i] == QLatin1Char('\'')) {
+                if (i + 1 < location.size() && location[i + 1] == QLatin1Char('\'')) {
+                    name += QLatin1Char('\'');
+                    ++i;
+                    continue;
+                }
+                break;
+            }
+            name += location[i];
+        }
+        if (i + 1 >= location.size() || location[i + 1] != QLatin1Char('!')) return false;
+        sheetName = name;
+    } else {
+        const qsizetype bang = location.indexOf(QLatin1Char('!'));
+        if (bang <= 0) return false;   // (a name the other workbook defined)
+        sheetName = location.left(bang);
+    }
+    for (const SheetEntry &e : info.sheets)
+        if (!e.deleted && e.name.compare(sheetName, Qt::CaseInsensitive) == 0) return true;
+    return false;
+}
+
+void EditSession::pasteLinksAndNotes(int sheet, const CellRange &target, const ClipData &clip, const PasteOptions &o, quint32 blockRows, quint32 blockCols, QString *problem)
+{
+    auto say = [&](const QString &text) { *problem += (problem->isEmpty() ? QString() : QStringLiteral(" ")) + text; };
+    if (blockRows == 0 || blockCols == 0 || !target.valid) return;
+    if (o.transpose) {
+        if (!clip.links.empty() || !clip.notes.empty()) say(tr("The cells were pasted, but not their links and notes, which are not turned around with them."));
+        return;
+    }
+    const bool same = clip.token == m_token && clip.token != 0;
+    const PasteShape shape = pasteShapeOf(sheet, target, blockRows, blockCols);
+    if (!shape.problem.isEmpty()) return;   // (the cells were refused with the same words)
+    // the cells of the copy that are written: all of them, or those that hold something when blanks are skipped
+    std::unordered_set<quint64> filled;
+    if (o.skipBlanks)
+        for (const ClipCell &c : clip.cells)
+            if (c.content.exists && (c.content.isFormula || !c.content.value.isEmpty())) filled.insert(placeKey(c.dRow, c.dCol));
+    auto written = [&](quint32 dRow, quint32 dCol) { return !o.skipBlanks || filled.count(placeKey(dRow, dCol)) > 0; };
+    const quint64 tiles = quint64(shape.tilesRows) * shape.tilesCols;
+    // ---- the links
+    if (!clip.links.empty() || !m_anchors.links(sheet).empty()) {
+        const Outcome allowed = checkLink(sheet, target, [] {
+            jp::office::sheet::LinkSpec l;
+            l.target = QStringLiteral("a");
+            return l;
+        }());
+        const QVector<CellRange> runs = shownRuns(shape, target);
+        if (!allowed.ok) {
+            if (!clip.links.empty()) say(tr("The cells were pasted, but not their links. %1").arg(allowed.problem));
+        } else if (quint64(clip.links.size()) * tiles * (o.skipBlanks ? blockRows * blockCols : 1) > quint64(jp::office::sheet::kMaxLinks) * 4) {
+            say(tr("There are too many cells and links to follow, so their links were not pasted."));
+        } else {
+            SideEdit edit;
+            edit.sheet = sheet;
+            // (the links wholly over the cells written are replaced: a cell that was pasted over keeps no link of the cell it had)
+            for (const jp::office::sheet::LinkSpec &l : m_anchors.links(sheet)) {
+                if (!l.range.valid) continue;
+                for (const CellRange &w : runs)
+                    if (l.range.row1 >= w.row1 && l.range.row2 <= w.row2 && l.range.col1 >= w.col1 && l.range.col2 <= w.col2) {
+                        edit.linksRemoved.push_back(l);
+                        break;
+                    }
+            }
+            bool leftOut = false;
+            auto put = [&](const jp::office::sheet::LinkSpec &spec, quint32 tr_, quint32 tc, quint32 r1, quint32 r2, quint32 c1, quint32 c2) {
+                quint64 place = quint64(tr_) * blockRows + r1;
+                const quint64 end = quint64(tr_) * blockRows + r2;
+                while (place <= end && place < shape.totalRows) {
+                    quint64 last = place;
+                    while (last < end && last + 1 < shape.totalRows && shape.row(target, last + 1) == shape.row(target, last) + 1) ++last;
+                    jp::office::sheet::LinkSpec made = spec;
+                    made.range.valid = true;
+                    made.range.row1 = shape.row(target, place);
+                    made.range.row2 = shape.row(target, last);
+                    made.range.col1 = target.col1 + tc * blockCols + c1;
+                    made.range.col2 = target.col1 + tc * blockCols + c2;
+                    edit.linksAdded.push_back(std::move(made));
+                    place = last + 1;
+                }
+            };
+            for (quint32 tc = 0; tc < shape.tilesCols; ++tc)
+                for (quint32 tr_ = 0; tr_ < shape.tilesRows; ++tr_)
+                    for (const ClipLink &cl : clip.links) {
+                        jp::office::sheet::LinkSpec spec;
+                        spec.target = cl.target;
+                        spec.location = cl.location;
+                        spec.display = cl.display;
+                        spec.tip = cl.tip;
+                        if (!same && spec.target.isEmpty() && !placeIsHere(spec.location, m_book->book->info())) {
+                            leftOut = true;
+                            continue;
+                        }
+                        CellRange at1 = target;
+                        at1.row2 = at1.row1;
+                        at1.col2 = at1.col1;
+                        if (!checkLink(sheet, at1, spec).ok) {
+                            leftOut = true;
+                            continue;
+                        }
+                        if (!o.skipBlanks) {
+                            put(spec, tr_, tc, cl.place.row1, cl.place.row2, cl.place.col1, cl.place.col2);
+                            continue;
+                        }
+                        for (quint32 r = cl.place.row1; r <= cl.place.row2; ++r)
+                            for (quint32 c = cl.place.col1; c <= cl.place.col2; ++c)
+                                if (written(r, c)) put(spec, tr_, tc, r, r, c, c);
+                    }
+            if (qint64(m_anchors.links(sheet).size()) - qint64(edit.linksRemoved.size()) + qint64(edit.linksAdded.size()) > jp::office::sheet::kMaxLinks) {
+                say(tr("A sheet can have up to %1 links, so the links of the cells were not pasted.").arg(jp::office::sheet::kMaxLinks));
+            } else {
+                if (leftOut) say(tr("Some links were not pasted, because they go to a place in another workbook or cannot be made here."));
+                if (!edit.empty()) {
+                    Step step;
+                    step.sides.push_back(std::move(edit));
+                    pushNoGrowth(std::move(step), tr("Pasting"));
+                }
+            }
+        }
+    }
+    // ---- the notes
+    if (!clip.notes.empty()) {
+        if (qint64(clip.notes.size()) * qint64(tiles) > jp::office::sheet::kMaxNotes) {
+            say(tr("That is more notes than JeffCrunch pastes at once, so the notes were not pasted."));
+            return;
+        }
+        for (quint32 tr_ = 0; tr_ < shape.tilesRows; ++tr_)
+            for (quint32 tc = 0; tc < shape.tilesCols; ++tc)
+                for (const ClipNote &n : clip.notes) {
+                    if (!written(n.dRow, n.dCol)) continue;
+                    const Outcome r = setNote(sheet, shape.row(target, quint64(tr_) * blockRows + n.dRow), target.col1 + tc * blockCols + n.dCol, n.text, n.author, n.shown, tr("Pasting"));
+                    if (!r.ok) {
+                        say(tr("The cells were pasted, but not their notes. %1").arg(r.problem));
+                        return;
+                    }
+                }
+    }
 }
 
 EditSession::Outcome EditSession::pasteConds(int sheet, const CellRange &target, const ClipData &clip, const PasteOptions &o, quint32 blockRows, quint32 blockCols, QString *problem)

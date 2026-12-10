@@ -1627,6 +1627,9 @@ private:
     // be one step of Undo with the paste. `problem` says what could not be done (nothing is changed then, for the rules).
     // The conditional formats of the copy put on the cells pasted over (those the cells had there are taken off them), as one step; `problem` gets what could not be followed.
     Outcome pasteConds(int sheet, const jp::office::sheet::CellRange &target, const ClipData &clip, const PasteOptions &o, quint32 blockRows, quint32 blockCols, QString *problem);
+    // The links and the notes of the copy put on the cells pasted over (a paste of everything: the links those cells had are taken off them first), the links as one step; `problem` gets what
+    // could not be done. The cells have been pasted before.
+    void pasteLinksAndNotes(int sheet, const jp::office::sheet::CellRange &target, const ClipData &clip, const PasteOptions &o, quint32 blockRows, quint32 blockCols, QString *problem);
     Outcome pasteRules(int sheet, const jp::office::sheet::CellRange &target, const ClipData &clip, const PasteOptions &o, quint32 blockRows, quint32 blockCols, QString *problem, const Outcome *lockBefore = nullptr, bool lockOnly = false);
     Outcome pasteChanges(int sheet, const jp::office::sheet::CellRange &target, quint32 blockRows, quint32 blockCols, const PasteMaker &make, const std::vector<jp::office::sheet::CellRange> &merges,
                          bool withMerges, const QString &text);
