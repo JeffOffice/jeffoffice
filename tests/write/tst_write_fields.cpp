@@ -2951,6 +2951,49 @@ private Q_SLOTS:
         view->undo();
         QCOMPARE(documentXml(doc->toDocx()), original);
     }
+
+    // Every command of the window, run with the caret or a selection in held text and in a control that is filled in: the document protected for forms is not changed by any of them (a fill is made by
+    // typing, ticking, and choosing, which are no commands), and no step is left to undo.
+    void noCommandChangesAProtectedFormOutsideItsFieldsWhereverTheCaretIs()
+    {
+        const QByteArray body = para(run("alpha beta ") + kTextControl + run(" ") + formField("F", "<w:textInput/>", "FORMTEXT", run("fld")) + run(" ") + kCheckControl + run(" ") + kDropControl + run(" ") + kLockedControl) +
+                                para(run("gamma delta"));
+        auto w = windowOn(body, kFormsProtection);
+        QVERIFY(w);
+        QTimer closer;
+        QObject::connect(&closer, &QTimer::timeout, [] {
+            if (QWidget *m = QApplication::activeModalWidget()) m->close();
+        });
+        closer.start(20);
+        WriteDoc *doc = w->document();
+        const QByteArray original = documentXml(doc->toDocx());
+        const QStringList ids = w->actionIds();
+        QVERIFY(ids.size() > 500);
+        QStringList changed;
+        int ran = 0;
+        for (int scenario = 0; scenario < 3; ++scenario) {
+            for (const QString &id : ids) {
+                if (id.startsWith(QLatin1String("file.")) || id.startsWith(QLatin1String("view.fullScreen"))) continue;
+                QAction *a = w->act(id);
+                if (!a || !a->isEnabled()) continue;
+                WriteDoc *d = w->document();
+                if (scenario == 0) caretAt(w->view(), 2, 8);   // a word of held text
+                else if (scenario == 1) caretAt(w->view(), controlNumber(*d, 0).end, controlNumber(*d, 0).start + 1);   // the contents of a text control
+                else caretAt(w->view(), d->story()->characterCount() - 2, d->story()->characterCount() - 8);   // held text of the second paragraph
+                a->trigger();
+                ++ran;
+                const QByteArray after = documentXml(w->document()->toDocx());
+                if (after != original || w->document()->canUndo() || !w->view()->formsOnly()) {
+                    changed << id + QLatin1Char('0' + scenario);
+                    w->setDocument(open(makeDocx(body, kFormsProtection)), QString());
+                    QVERIFY(w->view()->formsOnly());
+                }
+            }
+        }
+        closer.stop();
+        QVERIFY2(ran > 600, qPrintable(QString::number(ran)));
+        QVERIFY2(changed.isEmpty(), qPrintable(changed.join(QLatin1Char(' '))));
+    }
 };
 
 QTEST_MAIN(FieldTests)
