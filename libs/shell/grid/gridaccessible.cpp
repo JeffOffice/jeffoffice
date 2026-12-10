@@ -73,8 +73,6 @@ void announceGridCellChanged(GridView *view)
     view->countAccessibleEvent();
     QAccessibleEvent name(cell, QAccessible::NameChanged);
     QAccessible::updateAccessibility(&name);
-    QAccessibleValueChangeEvent value(cell, cell->text(QAccessible::Value));
-    QAccessible::updateAccessibility(&value);
 }
 
 void announceGridReset(GridView *view)
@@ -136,10 +134,10 @@ QString GridCellAccessible::text(QAccessible::Text t) const
     const QString address = cellName(quint32(m_row), quint32(m_col));
     switch (t) {
     case QAccessible::Name: {
+        // (what the cell shows first, then where it is: said once, as the Value would repeat it; an empty cell says its address first)
         const QString shown = shownText();
-        return shown.isEmpty() ? QCoreApplication::translate("GridAccessible", "%1, empty").arg(address) : QCoreApplication::translate("GridAccessible", "%1, %2").arg(address, shown);
+        return shown.isEmpty() ? QCoreApplication::translate("GridAccessible", "%1, empty").arg(address) : QCoreApplication::translate("GridAccessible", "%1, %2").arg(shown, address);
     }
-    case QAccessible::Value: return shownText();
     case QAccessible::Description: return describe();
     default: return QString();
     }
@@ -237,19 +235,10 @@ bool GridCellAccessible::isSelected() const
     return false;
 }
 
-QList<QAccessibleInterface *> GridCellAccessible::columnHeaderCells() const
-{
-    GridAccessible *t = static_cast<GridAccessible *>(parent());
-    QAccessibleInterface *h = t ? t->objectFor(GridPart::ColumnHeader, 0, m_col) : nullptr;
-    return h ? QList<QAccessibleInterface *>{h} : QList<QAccessibleInterface *>{};
-}
-
-QList<QAccessibleInterface *> GridCellAccessible::rowHeaderCells() const
-{
-    GridAccessible *t = static_cast<GridAccessible *>(parent());
-    QAccessibleInterface *h = t ? t->objectFor(GridPart::RowHeader, m_row, 0) : nullptr;
-    return h ? QList<QAccessibleInterface *>{h} : QList<QAccessibleInterface *>{};
-}
+// A reader says a cell's row and column numbers itself; headers named "Row 3" and "Column B" on top of that make it say each twice, so a cell names none (the headers are still the table's
+// children, with their names, for a reader that walks them).
+QList<QAccessibleInterface *> GridCellAccessible::columnHeaderCells() const { return {}; }
+QList<QAccessibleInterface *> GridCellAccessible::rowHeaderCells() const { return {}; }
 
 int GridCellAccessible::columnExtent() const
 {

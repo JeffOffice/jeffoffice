@@ -200,26 +200,32 @@ private Q_SLOTS:
         EditWindow e;
         QVERIFY(e.open(editBook()));
         QVERIFY(e.settle());
-        QCOMPARE(nameAt(e, QStringLiteral("A1")), QStringLiteral("A1, 1"));
-        QCOMPARE(nameAt(e, QStringLiteral("C1")), QStringLiteral("C1, hello"));
-        QCOMPARE(nameAt(e, QStringLiteral("B1")), QStringLiteral("B1, 2"));
-        QCOMPARE(nameAt(e, QStringLiteral("A3")), QStringLiteral("A3, ") + e.shownAt(QStringLiteral("A3")));
-        QVERIFY(nameAt(e, QStringLiteral("A3")).endsWith(QLatin1Char('%')));
+        QCOMPARE(nameAt(e, QStringLiteral("A1")), QStringLiteral("1, A1"));
+        QCOMPARE(nameAt(e, QStringLiteral("C1")), QStringLiteral("hello, C1"));
+        QCOMPARE(nameAt(e, QStringLiteral("B1")), QStringLiteral("2, B1"));
+        QCOMPARE(nameAt(e, QStringLiteral("A3")), e.shownAt(QStringLiteral("A3")) + QStringLiteral(", A3"));
+        QVERIFY(nameAt(e, QStringLiteral("A3")).endsWith(QLatin1String("%, A3")));
         QCOMPARE(nameAt(e, QStringLiteral("E5")), QStringLiteral("E5, empty"));
         QAccessibleInterface *cell = tableOf(e)->tableInterface()->cellAt(2, 1);   // B3
         QCOMPARE(cell->role(), QAccessible::Cell);
-        QCOMPARE(cell->text(QAccessible::Value), e.shownAt(QStringLiteral("B3")));
+        // (said once: in the name, not again as a value)
+        QCOMPARE(cell->text(QAccessible::Name), e.shownAt(QStringLiteral("B3")) + QStringLiteral(", B3"));
+        QVERIFY(cell->text(QAccessible::Value).isEmpty());
         QCOMPARE(cell->tableCellInterface()->rowIndex(), 2);
         QCOMPARE(cell->tableCellInterface()->columnIndex(), 1);
         QCOMPARE(cell->tableCellInterface()->table(), tableOf(e));
         QCOMPARE(cell->parent(), tableOf(e));
-        const auto columns = cell->tableCellInterface()->columnHeaderCells(), rows = cell->tableCellInterface()->rowHeaderCells();
-        QCOMPARE(columns.size(), 1);
-        QCOMPARE(rows.size(), 1);
-        QCOMPARE(columns[0]->text(QAccessible::Name), QStringLiteral("Column B"));
-        QCOMPARE(rows[0]->text(QAccessible::Name), QStringLiteral("Row 3"));
-        QCOMPARE(columns[0]->role(), QAccessible::ColumnHeader);
-        QCOMPARE(rows[0]->role(), QAccessible::RowHeader);
+        // a cell names no header cells (a reader would say the row and the column twice); the headers are the table's children, named for their row and column
+        QVERIFY(cell->tableCellInterface()->columnHeaderCells().isEmpty());
+        QVERIFY(cell->tableCellInterface()->rowHeaderCells().isEmpty());
+        auto *table = static_cast<GridAccessible *>(tableOf(e));
+        QAccessibleInterface *column = table->objectFor(jp::grid::GridPart::ColumnHeader, 0, 1), *row = table->objectFor(jp::grid::GridPart::RowHeader, 2, 0);
+        QCOMPARE(column->text(QAccessible::Name), QStringLiteral("Column B"));
+        QCOMPARE(row->text(QAccessible::Name), QStringLiteral("Row 3"));
+        QCOMPARE(column->role(), QAccessible::ColumnHeader);
+        QCOMPARE(row->role(), QAccessible::RowHeader);
+        QVERIFY(tableOf(e)->indexOfChild(column) >= 0);
+        QVERIFY(tableOf(e)->indexOfChild(row) >= 0);
         QCOMPARE(tableOf(e)->tableInterface()->columnDescription(27), QStringLiteral("Column AB"));
         QCOMPARE(tableOf(e)->tableInterface()->rowDescription(0), QStringLiteral("Row 1"));
     }
@@ -249,7 +255,7 @@ private Q_SLOTS:
         QVERIFY(far->rect().isEmpty());
         e.view()->selectColumns(2, 2);
         QVERIFY(t->tableInterface()->isColumnSelected(2));
-        QVERIFY(t->tableInterface()->cellAt(0, 2)->tableCellInterface()->columnHeaderCells()[0]->state().selected);
+        QVERIFY(static_cast<GridAccessible *>(t)->objectFor(jp::grid::GridPart::ColumnHeader, 0, 2)->state().selected);
     }
 
     // The table's children are what the window shows, not what the sheet holds, and the objects kept are few however many cells are asked for.
@@ -272,13 +278,13 @@ private Q_SLOTS:
         QVERIFY(table->objectsKeptForTest() <= GridAccessible::kMaxKeptObjects);
         QVERIFY(table->objectsMadeForTest() > GridAccessible::kMaxKeptObjects);
         // a cell that was let go of is made again, with its words
-        QCOMPARE(t->tableInterface()->cellAt(0, 0)->text(QAccessible::Name), QStringLiteral("A1, 1"));
+        QCOMPARE(t->tableInterface()->cellAt(0, 0)->text(QAccessible::Name), QStringLiteral("1, A1"));
         // the cell at a point of the screen is the one drawn there
         const QRect r = e.view()->cellRect(1, 1);
         const QPoint global = e.view()->viewport()->mapToGlobal(r.center());
         QAccessibleInterface *hit = t->childAt(global.x(), global.y());
         QVERIFY(hit);
-        QVERIFY(hit->text(QAccessible::Name).startsWith(QLatin1String("B2")));
+        QVERIFY(hit->text(QAccessible::Name).endsWith(QLatin1String(", B2")));
     }
 
     // Keys, a click, Go To, and a range told as it grows: each sends the focus for the cell the cursor is on, and a range says its corners.
@@ -290,20 +296,20 @@ private Q_SLOTS:
         e.select(QStringLiteral("A1"));
         ScreenReader reader;
         QTest::keyClick(e.view(), Qt::Key_Down);
-        QCOMPARE(ScreenReader::focused(), QStringList{QStringLiteral("A2, 10")});
+        QCOMPARE(ScreenReader::focused(), QStringList{QStringLiteral("10, A2")});
         QTest::keyClick(e.view(), Qt::Key_Right);
-        QCOMPARE(ScreenReader::focused().last(), QStringLiteral("B2, 11"));
+        QCOMPARE(ScreenReader::focused().last(), QStringLiteral("11, B2"));
         QVERIFY(ScreenReader::count(QAccessible::Selection) >= 2);
         // a click
         g_heard.clear();
         const QRect r = e.view()->cellRect(0, 2);
         QTest::mouseClick(e.view()->viewport(), Qt::LeftButton, Qt::NoModifier, r.center());
-        QCOMPARE(ScreenReader::focused(), QStringList{QStringLiteral("C1, hello")});
+        QCOMPARE(ScreenReader::focused(), QStringList{QStringLiteral("hello, C1")});
         // Go To
         g_heard.clear();
         QVERIFY(e.win.w.goToReference(QStringLiteral("D2")));
         QVERIFY(!ScreenReader::focused().isEmpty());
-        QVERIFY2(ScreenReader::focused().last().startsWith(QLatin1String("D2, ")), qPrintable(ScreenReader::focused().join('|')));
+        QVERIFY2(ScreenReader::focused().last().endsWith(QLatin1String(", D2")), qPrintable(ScreenReader::focused().join('|')));
         // a range: the cursor stays at its first cell and the corners are in its description
         e.select(QStringLiteral("A1"));
         g_heard.clear();
@@ -317,8 +323,8 @@ private Q_SLOTS:
         g_heard.clear();
         e.enter(QStringLiteral("42"));
         QVERIFY(e.settle());
-        QTRY_VERIFY(std::any_of(g_heard.cbegin(), g_heard.cend(), [](const Heard &h) { return h.type == QAccessible::NameChanged && h.name == QLatin1String("A1, 42"); }));
-        QTRY_VERIFY(std::any_of(g_heard.cbegin(), g_heard.cend(), [](const Heard &h) { return h.type == QAccessible::ValueChanged; }));
+        QTRY_VERIFY(std::any_of(g_heard.cbegin(), g_heard.cend(), [](const Heard &h) { return h.type == QAccessible::NameChanged && h.name == QLatin1String("42, A1"); }));
+        QCOMPARE(ScreenReader::count(QAccessible::ValueChanged), 0);   // (the words are the name: a value event too would be heard as them again)
     }
 
     // With no screen reader attached the grid sends nothing and makes no object; with one, a move costs a few objects whatever the sheet's size.
@@ -354,16 +360,17 @@ private Q_SLOTS:
         QCOMPARE(descriptionAt(e, QStringLiteral("A1")), QString());
         QCOMPARE(descriptionAt(e, QStringLiteral("B1")), QStringLiteral("Holds a formula"));
         QCOMPARE(descriptionAt(e, QStringLiteral("A2")), QStringLiteral("Holds a formula. Shows an error"));
-        QVERIFY(nameAt(e, QStringLiteral("A2")).startsWith(QLatin1String("A2, #")));
+        QVERIFY(nameAt(e, QStringLiteral("A2")).startsWith(QLatin1String("#")));
+        QVERIFY(nameAt(e, QStringLiteral("A2")).endsWith(QLatin1String(", A2")));
         QCOMPARE(descriptionAt(e, QStringLiteral("B2")), QStringLiteral("Merged cells, B2 to C3"));
         QCOMPARE(descriptionAt(e, QStringLiteral("C3")), QStringLiteral("Merged cells, B2 to C3"));
-        QCOMPARE(nameAt(e, QStringLiteral("C3")), QStringLiteral("C3, 7"));
+        QCOMPARE(nameAt(e, QStringLiteral("C3")), QStringLiteral("7, C3"));
         QAccessibleInterface *merged = tableOf(e)->tableInterface()->cellAt(1, 1);
         QCOMPARE(merged->tableCellInterface()->rowExtent(), 2);
         QCOMPARE(merged->tableCellInterface()->columnExtent(), 2);
         QCOMPARE(descriptionAt(e, QStringLiteral("E1")), QStringLiteral("Has a list of choices"));
         QCOMPARE(descriptionAt(e, QStringLiteral("F1")), QStringLiteral("Has a link"));
-        QCOMPARE(nameAt(e, QStringLiteral("G1")), QStringLiteral("G1, ") + e.shownAt(QStringLiteral("G1")));
+        QCOMPARE(nameAt(e, QStringLiteral("G1")), e.shownAt(QStringLiteral("G1")) + QStringLiteral(", G1"));
         // a note
         e.select(QStringLiteral("G1"));
         e.win.w.anchorHooks().noteAsker = [](NoteRequest *r) {
