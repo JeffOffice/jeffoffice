@@ -282,6 +282,27 @@ private Q_SLOTS:
         QVERIFY2(e.win.told.join(QLatin1Char('\n')).contains(QLatin1String("left out")), qPrintable(e.win.told.join(QLatin1Char('\n'))));
     }
 
+    // A rule over a whole column is more cells than a copy carries rules for: the paste says that it was left out (a rule within the copy's reach is carried, and nothing is said).
+    void aRuleOverAWholeColumnIsToldWhenItIsLeftOut()
+    {
+        EditWindow e;
+        QVERIFY(e.open(sheetOf({"A1=1", "A2=2"})));
+        Validation list;
+        list.type = Validation::Type::List;
+        list.formula1 = QStringLiteral("\"red,green\"");
+        list.ranges.push_back(rangeOf(QStringLiteral("D1:D1048576")));
+        QVERIFY(e.win.w.session()->setValidations(0, {list}, QStringLiteral("rule")).ok);
+        QVERIFY(e.settle());
+        QVERIFY(!e.win.w.session()->copyCells(0, rangeOf(QStringLiteral("D1:D100")), false).rulesLeftOut);
+        QVERIFY(e.win.w.session()->copyCells(0, rangeOf(QStringLiteral("D1:D1048576")), false).rulesLeftOut);
+        copyRange(e, QStringLiteral("D1:D1048576"));
+        paste(e, QStringLiteral("F1"));
+        QTRY_VERIFY(!e.win.told.isEmpty());
+        const QString told = e.win.told.join(QLatin1Char('\n'));
+        QVERIFY2(told.contains(QLatin1String("rules for what may be entered were left out")), qPrintable(told));
+        QCOMPARE(e.win.told.size(), 1);
+    }
+
     // What another program (or a damaged clipboard) says about rules is not believed: a count past the limit, or a place outside the block, is refused.
     void aClipboardWithBadRulesIsRefused()
     {

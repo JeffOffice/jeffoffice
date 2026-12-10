@@ -339,6 +339,8 @@ ClipData EditSession::copyCells(int sheet, const CellRange &range, bool cut) con
         d.ruleCols = ruleLastCol - range.col1 + 1;
         clipRulesOf(s.validations, range, ruleLastRow, ruleLastCol, isHiddenAll, placeOfAll, &d);
     } else {
+        // (a rule that reaches past the cells over more than a copy holds, such as one over a whole column, is cut at the cells: the paste says so)
+        if (ruleLastRow > lastRow || ruleLastCol > lastCol) d.rulesLeftOut = true;
         clipRulesOf(s.validations, range, lastRow, lastCol, isHidden, placeOf, &d);
     }
     for (quint32 c = 0; c < d.cols && c < 1000; ++c) {
@@ -1388,7 +1390,7 @@ EditSession::Outcome EditSession::pasteRules(int sheet, const CellRange &target,
         for (const Validation &piece : fittedRule(v)) rules.push_back(piece);   // (a file keeps only so many ranges of one rule)
     }
     if (unfollowed) *problem += tr("Some rules for what may be entered were not pasted, because they read other cells that could not be followed to the new place (on another sheet or in another workbook, turned around, or past the edge of the sheet).");
-    if (clip.rulesLeftOut) *problem += (problem->isEmpty() ? QString() : QStringLiteral(" ")) + tr("The copy held more rules for what may be entered than JeffCrunch keeps, so some were left out.");
+    if (clip.rulesLeftOut) *problem += (problem->isEmpty() ? QString() : QStringLiteral(" ")) + tr("Some rules for what may be entered were left out, because the copy held more of them, or covered more cells, than JeffCrunch pastes.");
     if (sameRuleLists(now, rules)) return out;
     // (a locked cell's rule is changed no more than its contents are)
     const Outcome unlocked = lockBefore ? *lockBefore : rulesMayChangeOn(sheet, written);
