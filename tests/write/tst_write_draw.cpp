@@ -652,7 +652,7 @@ struct DiagramFile {
     QByteArray docx;
     QByteArray drawing;
 };
-DiagramFile diagramDocx(bool withDrawing, bool inlineInText = true, const QByteArray &fallbackPng = QByteArray(), const QByteArray &drawingXml = diagramtest::diagramDrawingXml(), int widthPoints = 288, int heightPoints = 108)
+DiagramFile diagramDocx(bool withDrawing, bool inlineInText = true, const QByteArray &fallbackPng = QByteArray(), const QByteArray &drawingXml = diagramtest::diagramDrawingXml(), int widthPoints = 288, int heightPoints = 108, bool withBinding = false)
 {
     using namespace diagramtest;
     office::PackageWriter w;
@@ -681,9 +681,20 @@ DiagramFile diagramDocx(bool withDrawing, bool inlineInText = true, const QByteA
               "<w:pict xmlns:v=\"urn:schemas-microsoft-com:vml\"><v:shape id=\"d\" type=\"#t\" style=\"width:" + QByteArray::number(widthPoints) + "pt;height:" + QByteArray::number(heightPoints) +
               "pt\"><v:imagedata r:id=\"rIdFb\"/></v:shape></w:pict></mc:Fallback></mc:AlternateContent></w:r>";
     }
+    // (A content control bound to a value in a custom XML part, as a form's field is: the binding names the part by its store item id and the path of the value.)
+    QByteArray bound;
+    if (withBinding) {
+        w.addPart(QStringLiteral("/customXml/item1.xml"), QByteArray("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><root xmlns=\"urn:jeff:test\"><who>Ada</who></root>"), QStringLiteral("application/xml"));
+        w.addPart(QStringLiteral("/customXml/itemProps1.xml"), QByteArray("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><ds:datastoreItem xmlns:ds=\"http://schemas.openxmlformats.org/officeDocument/2006/customXml\" ds:itemID=\"{6A1B2C3D-0000-4000-8000-00000000AB12}\"/>"),
+                  QStringLiteral("application/vnd.openxmlformats-officedocument.customXmlProperties+xml"));
+        w.addRelationship(QStringLiteral("/customXml/item1.xml"), relBase() + QStringLiteral("customXmlProps"), QStringLiteral("/customXml/itemProps1.xml"));
+        w.addRelationshipWithId(QStringLiteral("/word/document.xml"), QStringLiteral("rIdCx"), relBase() + QStringLiteral("customXml"), QStringLiteral("/customXml/item1.xml"));
+        bound = "<w:p><w:sdt><w:sdtPr><w:alias w:val=\"Who\"/><w:tag w:val=\"who\"/><w:id w:val=\"4242\"/><w:dataBinding w:prefixMappings=\"xmlns:t='urn:jeff:test'\" w:xpath=\"/t:root[1]/t:who[1]\" w:storeItemID=\"{6A1B2C3D-0000-4000-8000-00000000AB12}\"/><w:text/></w:sdtPr>"
+                "<w:sdtContent><w:r><w:t>Ada</w:t></w:r></w:sdtContent></w:sdt></w:p>";
+    }
     w.addPart(QStringLiteral("/word/document.xml"),
               QByteArray("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\r\n<w:document ") + kNs + " xmlns:dgm=\"" + dgmNs().toUtf8() + "\"><w:body><w:p><w:r><w:t xml:space=\"preserve\">Diagram: </w:t></w:r>" + run +
-                  "</w:p><w:p><w:r><w:t>After.</w:t></w:r></w:p></w:body></w:document>",
+                  "</w:p>" + bound + "<w:p><w:r><w:t>After.</w:t></w:r></w:p></w:body></w:document>",
               QStringLiteral("application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"));
     return {w.finish(), drawingXml};
 }
@@ -12927,6 +12938,64 @@ private Q_SLOTS:
             QVERIFY(p.hasPart(QStringLiteral("/word/diagrams/data1.xml")));
             QVERIFY(p.hasPart(QStringLiteral("/word/diagrams/layout1.xml")));
         }
+    }
+
+    // Nothing in a file is lost: a diagram (its five parts) and a content control bound to a custom XML value, opened by the window and saved by its own Save in each format the program saves, come
+    // back whole in the formats that hold them (.docx, .docm, .dotx, .dotm), and the others tell the person what they leave out.
+    void aDiagramAndAControlsBindingAreKeptByTheWindowsOwnOpenAndSave()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString source = dir.filePath(QStringLiteral("kept.docx"));
+        {
+            QFile f(source);
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            f.write(diagramDocx(true, true, QByteArray(), diagramtest::diagramDrawingXml(), 288, 108, true).docx);
+        }
+        WriteWindow w;
+        QStringList said, told;
+        w.setNotifier([&](const QString &, const QString &text) { said << text; });
+        w.setFormatAsker([&](const QStringList &lost) {
+            told << lost;
+            return WriteWindow::FormatChoice::Keep;
+        });
+        w.setTextFormChooser([](write::TextForm *, const QByteArray *) { return true; });
+        QVERIFY(w.openFile(source));
+        QCOMPARE(pictureAt(*w.document(), w.document()->story(), 9).kind, DrawnKind::Diagram);
+        QCOMPARE(contentControls(*w.document()).size(), 1);
+        const QStringList partNames = {QStringLiteral("/word/diagrams/data1.xml"), QStringLiteral("/word/diagrams/layout1.xml"), QStringLiteral("/word/diagrams/quickStyle1.xml"),
+                                       QStringLiteral("/word/diagrams/colors1.xml"), QStringLiteral("/word/diagrams/drawing1.xml")};
+        for (const QString &ending : {QStringLiteral("docx"), QStringLiteral("docm"), QStringLiteral("dotx"), QStringLiteral("dotm")}) {
+            const QString path = dir.filePath(QStringLiteral("again.") + ending);
+            QVERIFY2(w.saveTo(path, true), qPrintable(ending));
+            QFile f(path);
+            QVERIFY(f.open(QIODevice::ReadOnly));
+            office::Package p;
+            QVERIFY2(p.read(f.readAll()), qPrintable(ending));
+            for (const QString &part : partNames) QVERIFY2(p.hasPart(part), qPrintable(ending + QLatin1Char(' ') + part));
+            QVERIFY2(p.hasPart(QStringLiteral("/customXml/item1.xml")), qPrintable(ending));
+            QVERIFY2(QString::fromUtf8(p.part(QStringLiteral("/customXml/item1.xml"))).contains(QLatin1String("<who>Ada</who>")), qPrintable(ending));
+            const QByteArray body = p.part(QStringLiteral("/word/document.xml"));
+            QVERIFY2(body.contains("<dgm:relIds"), qPrintable(ending));
+            QVERIFY2(body.contains("<w:dataBinding") && body.contains("w:xpath=\"/t:root[1]/t:who[1]\"") && body.contains("{6A1B2C3D-0000-4000-8000-00000000AB12}"), qPrintable(ending));
+            // The file the save wrote opens again, with the diagram and the control where they were.
+            WriteWindow again;
+            again.setNotifier([](const QString &, const QString &) {});
+            QVERIFY2(again.openFile(path), qPrintable(ending));
+            QCOMPARE(pictureAt(*again.document(), again.document()->story(), 9).kind, DrawnKind::Diagram);
+            QCOMPARE(contentControls(*again.document()).size(), 1);
+        }
+        // The formats that cannot hold a diagram or a binding say so: the save is made, the file opens again, and the person was told of what it leaves out.
+        for (const QString &ending : {QStringLiteral("odt"), QStringLiteral("ott"), QStringLiteral("rtf"), QStringLiteral("txt")}) {
+            const QString path = dir.filePath(QStringLiteral("less.") + ending);
+            QVERIFY2(w.saveTo(path, true), qPrintable(ending));
+            QVERIFY2(QFileInfo(path).size() > 0, qPrintable(ending));
+            WriteWindow again;
+            again.setNotifier([](const QString &, const QString &) {});
+            QVERIFY2(again.openFile(path), qPrintable(ending));
+        }
+        const QString toldAll = told.join(QLatin1Char('|')) + QLatin1Char('|') + said.join(QLatin1Char('|'));
+        QVERIFY2(toldAll.contains(QLatin1String("diagram"), Qt::CaseInsensitive) || toldAll.contains(QLatin1String("drawings"), Qt::CaseInsensitive), qPrintable(toldAll));
     }
 
     // A drawing nested far deeper than any diagram is, or with a great many shapes, or whose links lead round in a circle, neither hangs nor crashes; the shapes drawn are capped.

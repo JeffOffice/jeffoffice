@@ -332,6 +332,7 @@ private Q_SLOTS:
     void aCopyOfASheetWithHeaderPicturesHasThemToo();
     void aJobSaysWhereTheCellsOfAPageAre();
     void thePageLayoutViewShowsThePages();
+    void thePageLayoutRulerIsDrawnAndTurnsOffAndOnForEachSheet();
     void cellsCanBeChosenAndMovedOnThePages();
     void cellsAreEditedOnThePages();
     void aHeaderIsTypedInPlace();

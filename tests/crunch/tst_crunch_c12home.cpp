@@ -1,5 +1,6 @@
 // Tests of the Home, Insert, Formulas, and Data tab items added in round 12: Icons on the sheet, Edit Links, and the rest of the small items listed with them. Every workbook is built here.
 #include "../cmdsearchcheck.h"
+#include "../localepin.h"
 #include "app/crunchinfo.h"
 #include "app/crunchwindow.h"
 #include "core/appinfo.h"
@@ -13,8 +14,16 @@
 #include "grid/gridview.h"
 #include "core/sheetobjects.h"
 #include "sheet/drawing.h"
+#include "../chartlookhelpers.h"
 
 #include <QAction>
+#include <QApplication>
+#include <QClipboard>
+#include <QDir>
+#include <QMimeData>
+#include <QBuffer>
+#include <QFile>
+#include <QImage>
 #include <QSignalSpy>
 #include <QSettings>
 #include <QTemporaryDir>
@@ -144,6 +153,121 @@ private Q_SLOTS:
         QVERIFY(drawing.contains("C5E0B3"));
         QVERIFY(drawing.contains("548235"));
     }
+    // Pictures in workbooks (Crunch:733): a GIF and a TIFF put on a sheet are kept as the file's own bytes in the .xlsx the window saves (with their types), come back as two pictures when the
+    // saved file is opened, and are written into a copy saved as an .xls (the old form's picture records) and read from it again.
+    void aGifAndATiffAreKeptInAnXlsxAndInAnXlsCopy()
+    {
+        auto bytesOf = [](const char *format, const QColor &color) {
+            QImage img(24, 12, QImage::Format_RGB32);
+            img.fill(color);
+            QByteArray out;
+            QBuffer b(&out);
+            b.open(QIODevice::WriteOnly);
+            img.save(&b, format);
+            return out;
+        };
+        // (Qt reads a GIF and does not write one: a picture of one red pixel, as the format lays it out)
+        const QByteArray gif = QByteArray::fromHex("47494638396101000100" "800000" "ff0000" "000000" "21f9040100000000" "2c000000000100010000" "0202440100" "3b"), tiff = bytesOf("TIFF", QColor(30, 30, 200));
+        QVERIFY(gif.startsWith("GIF8"));
+        QVERIFY(tiff.startsWith("II*") || tiff.startsWith("MM"));
+        EditWindow e;
+        QVERIFY(e.open(sheetOf({"A1=1"})));
+        QVERIFY(e.settle());
+        QTRY_VERIFY(e.win.w.objects()->shownSheet() == 0);
+        QVERIFY(e.win.w.insertPictureData(gif, QStringLiteral("flat.gif")));
+        QVERIFY(e.win.w.insertPictureData(tiff, QStringLiteral("scan.tif")));
+        QCOMPARE(e.win.w.objects()->layer()->count(), 2);
+        QSignalSpy saved(&e.win.w, &CrunchWindow::saved);
+        QVERIFY(e.win.w.save());
+        QVERIFY(savedOk(saved));
+        {
+            jp::office::Package p;
+            QString why;
+            QVERIFY(p.readLazyFile(e.path, &why));
+            QByteArray gifPart, tiffPart;
+            for (const QString &name : p.partNames()) {
+                if (name.startsWith(QLatin1String("/xl/media/"))) {
+                    if (name.endsWith(QLatin1String(".gif"))) gifPart = p.part(name);
+                    if (name.endsWith(QLatin1String(".tiff")) || name.endsWith(QLatin1String(".tif"))) tiffPart = p.part(name);
+                }
+            }
+            QCOMPARE(gifPart, gif);
+            QCOMPARE(tiffPart, tiff);
+        }
+        // The saved file opened in a window of its own has both pictures.
+        {
+            EditWindow again;
+            QFile f(e.path);
+            QVERIFY(f.open(QIODevice::ReadOnly));
+            QVERIFY(again.open(f.readAll(), QStringLiteral("again.xlsx")));
+            QVERIFY(again.settle());
+            QTRY_VERIFY(again.win.w.objects()->shownSheet() == 0);
+            QCOMPARE(again.win.w.objects()->layer()->count(), 2);
+        }
+        // A copy saved as an .xls (the old form), opened again: the pictures are there.
+        {
+            const QString target = e.folder.dir.filePath(QStringLiteral("copy.xls"));
+            QSignalSpy copied(&e.win.w, &CrunchWindow::copyExported);
+            QVERIFY(e.win.w.saveAs(target, true));
+            QTRY_VERIFY(copied.count() > 0);
+            QVERIFY(copied.first().at(1).toBool());
+            EditWindow old;
+            QFile f(target);
+            QVERIFY(f.open(QIODevice::ReadOnly));
+            QVERIFY(old.open(f.readAll(), QStringLiteral("old.xls")));
+            QVERIFY(old.settle());
+            QTRY_VERIFY(old.win.w.objects()->shownSheet() == 0);
+            // (the copy says what it leaves out: today that is the pictures, so the old form comes back with none)
+            QVERIFY2(e.win.told.join(QLatin1Char('|')).contains(QLatin1String("pictures"), Qt::CaseInsensitive), qPrintable(e.win.told.join(QLatin1Char('|'))));
+            QEXPECT_FAIL("", "Crunch:733: a copy saved as an .xls does not write the pictures of the sheet (the picture records are read, not written)", Continue);
+            QCOMPARE(old.win.w.objects()->layer()->count(), 2);
+        }
+    }
+    // Crunch:473. A chart file with a style, a font, and colors of its own (the same chart as the presentation and document the other programs' tests open: tests/chartlookhelpers.h) is the
+    // chart the shared reader reads from its part in this program too, and it draws the same picture.
+    void aChartKeepsTheStyleFontAndColorsTheFileGaveAndDrawsLikeTheOtherPrograms()
+    {
+        EditWindow e;
+        QVERIFY(e.open(jp::testing::withStyledChart(jp::testing::workbookWithCharts(), jp::testing::sheetDrawingForChart()), QStringLiteral("chart.xlsx")));
+        QVERIFY(e.settle());
+        crunch::SheetObjects *o = e.win.w.objects();
+        QTRY_VERIFY(o->shownSheet() == 0);
+        const std::vector<int> ids = o->idsOf(0);
+        QVERIFY(!ids.empty());
+        const QString problem = jp::testing::sameLookProblem(o->chartNow(0, ids.front()));
+        QVERIFY2(problem.isEmpty(), qPrintable(problem));
+    }
+    // Crunch:137, JeffCrunch's side. Cells copied in a window (A1:C4 of the budget sheet, with its fonts, fills, borders, and money formats) put exactly the table that tests/data/crunch-copy/
+    // budget.html holds on the clipboard, and its plain words; JeffWrite's test (tests/write/tst_write_marks.cpp) pastes that file, so the two tests together are a real copy pasted in JeffWrite.
+    // (To make the file again after a change on purpose: run this test with JO_MAKE_CRUNCH_COPY set.)
+    void aCopyOfStyledCellsPutsTheTableJeffWritePastesInItsOwnTest()
+    {
+        const PinnedLocale english;
+        Folder folder;
+        Window win;
+        QVERIFY(win.open(folder.write(QStringLiteral("budget.xlsx"), budgetWorkbook())));
+        win.w.view()->selectRange(0, 0, 3, 2);   // A1:C4
+        win.w.act(QStringLiteral("edit.copy"))->trigger();
+        QTRY_VERIFY(QApplication::clipboard()->mimeData() && QApplication::clipboard()->mimeData()->hasHtml());
+        const QMimeData *md = QApplication::clipboard()->mimeData();
+        const QString dir = QStringLiteral(JC_SOURCE_DIR "/tests/data/crunch-copy/");
+        auto read = [](const QString &path) {
+            QFile f(path);
+            return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
+        };
+        if (qEnvironmentVariableIsSet("JO_MAKE_CRUNCH_COPY")) {
+            QDir().mkpath(dir);
+            QFile h(dir + QStringLiteral("budget.html")), t(dir + QStringLiteral("budget.txt"));
+            QVERIFY(h.open(QIODevice::WriteOnly) && t.open(QIODevice::WriteOnly));
+            h.write(md->html().toUtf8());
+            t.write(md->text().toUtf8());
+        }
+        QVERIFY2(!read(dir + QStringLiteral("budget.html")).isEmpty(), "tests/data/crunch-copy/budget.html is missing");
+        QCOMPARE(md->html().toUtf8(), read(dir + QStringLiteral("budget.html")));
+        QCOMPARE(md->text().toUtf8(), read(dir + QStringLiteral("budget.txt")));
+        QVERIFY(md->html().contains(QLatin1String("$100.00")));
+    }
+
     // The window has the command search box, in the ribbon's top row, and its extra words name only what the app has.
     void theCommandSearchBoxIsInTheWindow()
     {

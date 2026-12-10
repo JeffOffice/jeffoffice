@@ -1,5 +1,6 @@
 // JeffDeck's tests of charts the person makes: Insert > Chart, the Chart tab's changes, and how they are saved.
 #include "deckhelpers.h"
+#include "../chartlookhelpers.h"
 #include "../chartmenu.h"
 #include "../withdialog.h"
 #include "../chartsheethelpers.h"
@@ -96,6 +97,36 @@ private:
     }
 
 private Q_SLOTS:
+    // Crunch:473 in JeffDeck. A presentation with a chart that has a style, a font, and colors of its own (the same chart as the document and workbook the other programs' tests open:
+    // tests/chartlookhelpers.h) holds the chart the shared reader reads from its part, and draws the same picture.
+    void aChartKeepsTheStyleFontAndColorsTheFileGaveAndDrawsLikeTheOtherPrograms()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString made = dir.filePath(QStringLiteral("made.pptx")), path = dir.filePath(QStringLiteral("chart.pptx"));
+        {
+            // (a presentation of the program's own making holds the chart; its chart part is then the styled one)
+            DeckWindow first;
+            first.act(QStringLiteral("insert.chart.column"))->trigger();
+            QVERIFY(first.saveTo(made));
+        }
+        QFile in(made), f(path);
+        QVERIFY(in.open(QIODevice::ReadOnly) && f.open(QIODevice::WriteOnly));
+        f.write(jp::testing::withStyledChart(in.readAll()));
+        f.close();
+        DeckWindow w;
+        QStringList said;
+        w.setNotifier([&](const QString &, const QString &text) { said << text; });
+        QVERIFY2(w.openFile(path), qPrintable(said.join(QLatin1Char('|'))));
+        Editor *ed = w.editor();
+        const QVector<PictureItem *> charts = chartsOn(*ed->doc(), 0);
+        QVERIFY2(!charts.isEmpty(), qPrintable(said.join(QLatin1Char('|'))));
+        office::Chart held;
+        QVERIFY(readChartOf(*ed->doc(), *charts.first(), &held));
+        const QString problem = jp::testing::sameLookProblem(held);
+        QVERIFY2(problem.isEmpty(), qPrintable(problem));
+    }
+
     // Insert, undo, redo: the chart is a selected object of the slide with the sample data, and each change of it is one step.
     void insertChartThenUndoAndRedo()
     {

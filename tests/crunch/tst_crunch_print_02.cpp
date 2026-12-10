@@ -365,6 +365,32 @@ void CrunchPrintTests::aJobSaysWhereTheCellsOfAPageAre()
 }
 
 
+// The ruler of the Page Layout view (Crunch:392): it is drawn along the top and the left, and it can be turned off and on for each sheet, the choice kept as saved. (Today it is drawn always and
+// the window has no command for it: the check for the command is an expected failure, and the drawing is tested as it is.)
+void CrunchPrintTests::thePageLayoutRulerIsDrawnAndTurnsOffAndOnForEachSheet()
+{
+    EditWindow e;
+    QVERIFY(e.open(rowsWithFormulas(100, {})));
+    CrunchWindow &w = e.win.w;
+    w.setViewKind(2);
+    QTRY_VERIFY(w.pageLayoutReady());
+    w.pageView()->drawPagesNow();
+    // The ruler's strip along the top is not the color of the room around the pages: it has its own ticks and numbers.
+    const QImage shot = w.pageView()->viewport()->grab().toImage();
+    const int ruler = jp::grid::PageLayoutView::kRuler;
+    QSet<QRgb> colors;
+    for (int x = ruler; x < shot.width(); ++x)
+        for (int y = 0; y < ruler; ++y) colors.insert(shot.pixel(x, y));
+    QVERIFY2(colors.size() >= 2, "the ruler along the top is drawn");
+    // Turning it off and on, for each sheet, kept as saved.
+    const QStringList ids = w.actionIds();
+    QStringList rulerCommands;
+    for (const QString &id : ids)
+        if (id.contains(QLatin1String("ruler"), Qt::CaseInsensitive)) rulerCommands << id;
+    QEXPECT_FAIL("", "Crunch:392: the Page Layout ruler cannot be turned off; the view always draws it", Abort);
+    QVERIFY2(!rulerCommands.isEmpty(), "a command that turns the ruler off and on");
+}
+
 // The Page Layout view takes the grid's place: the pages one below the other (three here, on letter paper), drawn when in view, with the gap between them in another color than the paper.
 void CrunchPrintTests::thePageLayoutViewShowsThePages()
 {
