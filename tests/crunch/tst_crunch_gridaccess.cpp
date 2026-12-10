@@ -259,7 +259,8 @@ private Q_SLOTS:
         g_heard.clear();
         e.enter(QStringLiteral("42"));
         QVERIFY(e.settle());
-        QTRY_VERIFY(ScreenReader::count(QAccessible::NameChanged) >= 1);
+        QTRY_VERIFY(std::any_of(g_heard.cbegin(), g_heard.cend(), [](const Heard &h) { return h.type == QAccessible::NameChanged && h.name == QLatin1String("A1, 42"); }));
+        QTRY_VERIFY(std::any_of(g_heard.cbegin(), g_heard.cend(), [](const Heard &h) { return h.type == QAccessible::ValueChanged; }));
     }
 
     // With no screen reader attached the grid sends nothing and makes no object; with one, a move costs a few objects whatever the sheet's size.
