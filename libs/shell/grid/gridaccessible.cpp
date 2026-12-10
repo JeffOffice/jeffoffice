@@ -92,6 +92,7 @@ void announceGridSelection(GridView *view)
     if (!view || !QAccessible::isActive()) return;
     GridAccessible *table = tableOf(view);
     if (!table) return;
+    table->saySheet(false);
     qint64 row = 0, col = 0;
     focusCell(view, &row, &col);
     QAccessibleInterface *cell = table->focusObject(row, col);
@@ -130,6 +131,24 @@ void announceGridReset(GridView *view)
     view->countAccessibleEvent();
     QAccessibleTableModelChangeEvent reset(table, QAccessibleTableModelChangeEvent::ModelReset);
     QAccessible::updateAccessibility(&reset);
+}
+
+void announceGridSheet(GridView *view)
+{
+    if (!view || !QAccessible::isActive()) return;
+    GridAccessible *table = tableOf(view);
+    if (!table) return;
+    view->countAccessibleEvent();
+    QAccessibleEvent name(table, QAccessible::NameChanged);
+    QAccessible::updateAccessibility(&name);
+    table->saySheet(true);   // (a reader does not say the name of the table again, as it is the one it was in: the cell says which sheet it is on)
+    qint64 row = 0, col = 0;
+    focusCell(view, &row, &col);
+    if (QAccessibleInterface *cell = table->focusObject(row, col)) {
+        view->countAccessibleEvent();
+        QAccessibleEvent focus(cell, QAccessible::Focus);
+        QAccessible::updateAccessibility(&focus);
+    }
 }
 
 // ---------------- one cell ----------------
@@ -211,10 +230,13 @@ QString GridCellAccessible::describe() const
         facts << (b->filtered ? QCoreApplication::translate("GridAccessible", "Filter button, a filter is on") : QCoreApplication::translate("GridAccessible", "Filter button"));
         if (b->sort != 0) facts << QCoreApplication::translate("GridAccessible", "Sorted by this column");
     }
-    // What is selected, said at the cell the selection reached.
+    // What is selected, said at the cell the selection reached, and the sheet when it has just been shown.
     qint64 focusRow = 0, focusCol = 0;
     focusCell(m_view, &focusRow, &focusCol);
     if (m_row == focusRow && m_col == focusCol && selectionIsRange(m_view)) facts << rangeWords(m_view);
+    if (m_row == focusRow && m_col == focusCol)
+        if (const auto *table = static_cast<GridAccessible *>(QAccessible::queryAccessibleInterface(m_view.data())))
+            if (table->sayingSheet() && !table->sheetName().isEmpty()) facts.prepend(QCoreApplication::translate("GridAccessible", "On sheet %1").arg(table->sheetName()));
     return facts.join(QStringLiteral(". "));
 }
 
@@ -357,6 +379,21 @@ QAccessible::State GridAccessible::state() const
     QAccessible::State st = QAccessibleWidget::state();
     st.multiSelectable = st.extSelectable = true;
     return st;
+}
+
+QString GridAccessible::sheetName() const
+{
+    const GridData &d = view()->sheet().data();
+    return d.sheetIndex >= 0 && d.sheetIndex < d.sheetNames.size() ? d.sheetNames[d.sheetIndex] : QString();
+}
+
+QString GridAccessible::text(QAccessible::Text t) const
+{
+    if (t == QAccessible::Name) {
+        const QString name = sheetName();
+        if (!name.isEmpty()) return name;
+    }
+    return QAccessibleWidget::text(t);
 }
 
 void *GridAccessible::interface_cast(QAccessible::InterfaceType t)
@@ -521,10 +558,19 @@ QList<QAccessibleInterface *> GridAccessible::selectedCells() const
     return out;
 }
 
-int GridAccessible::selectedColumnCount() const { return selectedColumns().size(); }
-int GridAccessible::selectedRowCount() const { return selectedRows().size(); }
+// Only whole columns (rows) count as selected. The counts are the real ones (a whole sheet is 1,048,576 rows and 16,384 columns); the lists hold no more than the window's worth.
+int GridAccessible::selectedColumnCount() const
+{
+    const Selection &sel = view()->selection();
+    return sel.whole == Selection::Whole::Columns || sel.whole == Selection::Whole::All ? clampInt(sel.range.cols()) : 0;
+}
 
-// Only whole columns (rows) count as selected, and no more than the window's worth are listed.
+int GridAccessible::selectedRowCount() const
+{
+    const Selection &sel = view()->selection();
+    return sel.whole == Selection::Whole::Rows || sel.whole == Selection::Whole::All ? clampInt(sel.range.rows()) : 0;
+}
+
 QList<int> GridAccessible::selectedColumns() const
 {
     QList<int> out;

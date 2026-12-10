@@ -204,7 +204,10 @@ private Q_SLOTS:
         QCOMPARE(t->tableInterface()->rowCount(), int(e.view()->sheet().layout().rows.count()));
         QCOMPARE(t->tableInterface()->columnCount(), int(e.view()->sheet().layout().cols.count()));
         QVERIFY(t->tableInterface()->rowCount() > 1000);
-        QCOMPARE(t->text(QAccessible::Name), QStringLiteral("Sheet"));
+        // (named for the sheet it shows, not "Sheet")
+        const QString sheetName = e.view()->sheet().data().sheetNames.value(e.view()->sheet().data().sheetIndex);
+        QVERIFY(!sheetName.isEmpty());
+        QCOMPARE(t->text(QAccessible::Name), sheetName);
     }
 
     // A cell is named by its address and what it shows; an empty one says so; the headers say which row and column they are.
@@ -391,6 +394,75 @@ private Q_SLOTS:
         QVERIFY2(ScreenReader::lastFocus().description.endsWith(QLatin1String("Columns B through C")), qPrintable(ScreenReader::lastFocus().description));
         e.view()->selectColumns(3, 3);
         QVERIFY2(ScreenReader::lastFocus().description.endsWith(QLatin1String("Column D")), qPrintable(ScreenReader::lastFocus().description));
+    }
+
+    // Showing another sheet names it (the grid is named for the sheet) and tells the cell with the cursor there as the focus; showing the same sheet again says nothing.
+    void changingSheetSaysTheSheetAndTheCell()
+    {
+        EditWindow e;
+        QVERIFY(e.open(buildXlsx({worksheet(QStringLiteral("<row r=\"1\"><c r=\"A1\"><v>1</v></c></row>")), worksheet(QStringLiteral("<row r=\"1\"><c r=\"A1\"><v>2</v></c></row><row r=\"2\"><c r=\"B2\"><v>5</v></c></row>"))},
+            QByteArray(), QString(), QString(), QByteArray(), QStringList({QStringLiteral("Totals"), QStringLiteral("Second")}))));
+        QVERIFY(e.settle());
+        QCOMPARE(tableOf(e)->text(QAccessible::Name), QStringLiteral("Totals"));
+        ScreenReader reader;
+        auto *tabs = e.win.w.sheetTabs();
+        tabs->setCurrentIndex(1);
+        QTRY_COMPARE(e.win.w.view()->sheet().data().sheetIndex, 1);
+        QCOMPARE(tableOf(e)->text(QAccessible::Name), QStringLiteral("Second"));
+        QVERIFY(std::any_of(g_heard.cbegin(), g_heard.cend(), [](const Heard &h) { return h.type == QAccessible::NameChanged && h.name == QLatin1String("Second") && h.role == QString::number(int(QAccessible::Table)); }));
+        QCOMPARE(ScreenReader::lastFocus().name, QStringLiteral("2, A1"));
+        QVERIFY(ScreenReader::lastFocus().focused);
+        // (a reader does not say the table's name again, as the focus was in the table: the cell says which sheet it is on, until the selection next moves)
+        QCOMPARE(ScreenReader::focused(), QStringList{QStringLiteral("2, A1")});
+        QVERIFY2(ScreenReader::lastFocus().description.startsWith(QLatin1String("On sheet Second")), qPrintable(ScreenReader::lastFocus().description));
+        QCOMPARE(descriptionAt(e, QStringLiteral("A1")), QStringLiteral("On sheet Second"));
+        QTest::keyClick(e.view(), Qt::Key_Down);
+        QCOMPARE(descriptionAt(e, QStringLiteral("A1")), QString());
+        QVERIFY(!ScreenReader::lastFocus().description.contains(QLatin1String("On sheet")));
+        // the cursor is where it was left on that sheet, and the name and the cell come together on the way back
+        e.select(QStringLiteral("B2"));
+        g_heard.clear();
+        tabs->setCurrentIndex(0);
+        QTRY_COMPARE(e.win.w.view()->sheet().data().sheetIndex, 0);
+        QCOMPARE(ScreenReader::lastFocus().name, QStringLiteral("1, A1"));
+        QCOMPARE(ScreenReader::lastFocus().description, QStringLiteral("On sheet Totals"));
+        QVERIFY(std::any_of(g_heard.cbegin(), g_heard.cend(), [](const Heard &h) { return h.type == QAccessible::NameChanged && h.name == QLatin1String("Totals"); }));
+        tabs->setCurrentIndex(1);
+        QTRY_COMPARE(e.win.w.view()->sheet().data().sheetIndex, 1);
+        QCOMPARE(ScreenReader::lastFocus().name, QStringLiteral("5, B2"));
+        // the same sheet again
+        g_heard.clear();
+        e.view()->announceSheetShown();
+        QCOMPARE(ScreenReader::count(QAccessible::Focus), 0);
+        QCOMPARE(ScreenReader::count(QAccessible::NameChanged), 0);
+    }
+
+    // After a whole sheet, rows, or columns are selected the table counts what is selected as it is, not the most it lists.
+    void selectedCountsAreTheRealOnes()
+    {
+        EditWindow e;
+        QVERIFY(e.open(editBook()));
+        QAccessibleInterface *t = tableOf(e);
+        QAccessibleTableInterface *table = t->tableInterface();
+        const qint64 rows = e.view()->sheet().layout().rows.count(), cols = e.view()->sheet().layout().cols.count();
+        QVERIFY(rows > GridAccessible::kMaxWindowRows * 4);
+        e.select(QStringLiteral("B2"));
+        QCOMPARE(table->selectedRowCount(), 0);
+        QCOMPARE(table->selectedColumnCount(), 0);
+        QCOMPARE(table->selectedCellCount(), 1);
+        QTest::keyClick(e.view(), Qt::Key_A, Qt::ControlModifier);   // (the block around the cursor)
+        QTest::keyClick(e.view(), Qt::Key_A, Qt::ControlModifier);   // (the sheet)
+        QCOMPARE(qint64(table->selectedRowCount()), rows);
+        QCOMPARE(qint64(table->selectedColumnCount()), cols);
+        QVERIFY(table->selectedCellCount() > 1000000);   // (more than a count can hold: the most it holds)
+        QVERIFY(table->selectedRows().size() <= GridAccessible::kMaxWindowRows * 4);   // (the lists are cut, the counts are not)
+        QVERIFY(table->selectedColumns().size() <= GridAccessible::kMaxWindowCols * 4);
+        e.view()->selectRows(10, 5000);
+        QCOMPARE(table->selectedRowCount(), 4991);
+        QCOMPARE(table->selectedColumnCount(), 0);
+        e.view()->selectColumns(2, 8);
+        QCOMPARE(table->selectedColumnCount(), 7);
+        QCOMPARE(table->selectedRowCount(), 0);
     }
 
     // With no screen reader attached the grid sends nothing and makes no object; with one, a move costs a few objects whatever the sheet's size.

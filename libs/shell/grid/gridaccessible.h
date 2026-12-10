@@ -32,6 +32,8 @@ void announceGridSelection(GridView *view);
 void announceGridCellChanged(GridView *view);
 // The sheet shown is another, or its rows and columns changed.
 void announceGridReset(GridView *view);
+// Another sheet is shown and the view has its cursor where it goes: the name of the sheet changed, and the cell with the cursor is the focus.
+void announceGridSheet(GridView *view);
 
 enum class GridPart : quint8 { Cell, ColumnHeader, RowHeader };
 
@@ -103,6 +105,13 @@ public:
     QAccessibleInterface *focusChild() const override;
     QAccessible::State state() const override;
     void *interface_cast(QAccessible::InterfaceType t) override;
+    // The name is the name of the sheet shown.
+    QString text(QAccessible::Text t) const override;
+    // The name of the sheet shown (empty when it has none), and whether the cell with the cursor says it for now (from another sheet being shown until the selection next moves: a reader
+    // says the name of a thing only when the focus comes to it, and the table is the same one as before).
+    QString sheetName() const;
+    bool sayingSheet() const { return m_sayingSheet; }
+    void saySheet(bool on) { m_sayingSheet = on; }
 
     // The table.
     QAccessibleInterface *caption() const override { return nullptr; }
@@ -151,6 +160,7 @@ private:
     void retire(QAccessible::Id id) const;
     void forget(quint64 key) const;
     mutable quint64 m_lastFocus = ~quint64(0);
+    bool m_sayingSheet = false;
     mutable qint64 m_made = 0;
     mutable InWindow m_window;
     mutable std::vector<qint64> m_windowKey;

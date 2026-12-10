@@ -515,6 +515,7 @@ void CrunchWindow::afterSheetShown(int sheetIndex, bool inPlace)
     refreshAnchors();
     scheduleAutoHeights();
     updateBars();
+    if (!inPlace) m_view->announceSheetShown();   // (the sheet's name and the cell with the cursor, for a screen reader)
 }
 
 void CrunchWindow::rememberView()

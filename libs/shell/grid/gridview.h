@@ -294,6 +294,8 @@ public:
     QStringList cellFacts(qint64 row, qint64 col) const { return m_cellFacts ? m_cellFacts(row, col) : QStringList(); }
     // How many times the view told a screen reader something (for a test: none while no screen reader is attached).
     qint64 accessibleEventsForTest() const { return m_accessEvents; }
+    // The window has finished showing a sheet: when it is another than the last, a screen reader is told its name and the cell with the cursor. Nothing, at no cost, while none is attached.
+    void announceSheetShown();
     void countAccessibleEvent() const { ++m_accessEvents; }
     QRect headerButtonRect(qint64 row, qint64 col) const;   // in the viewport's pixels; empty when the cell is out of sight or too small
     // Lines where the pages of a printed sheet begin: a horizontal line above row `before` across the columns `from` to `to` (a row break), or a vertical line left of column `before`
@@ -533,6 +535,7 @@ private:
     std::vector<quint64> m_noteCells;
     CellFacts m_cellFacts;
     mutable qint64 m_accessEvents = 0;
+    int m_announcedSheet = -1;   // the sheet a screen reader was last told of
     std::vector<ShownNote> m_shownNotes;
     qint64 m_pickRow = -1, m_pickCol = -1;   // the note picked
     int m_noteHandle = -1;                   // the handle being dragged (-1: the box itself)

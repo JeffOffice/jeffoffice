@@ -137,6 +137,14 @@ void GridView::setViewState(const ViewState &v)
     startStats();
 }
 
+void GridView::announceSheetShown()
+{
+    const int sheet = m_sheet.data().sheetIndex;
+    if (sheet == m_announcedSheet) return;   // (the same sheet shown again, after an edit: nothing new to say)
+    m_announcedSheet = sheet;
+    announceGridSheet(this);
+}
+
 void GridView::setData(const GridData &data, bool keepView)
 {
     const ViewState kept = viewState();
