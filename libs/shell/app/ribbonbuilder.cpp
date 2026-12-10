@@ -190,7 +190,14 @@ private:
         auto *a = new QAction(tr(text), m_owner);
         if (!iconName.isEmpty()) a->setIcon(icon(iconName));
         a->setObjectName(id);   // the command's id, as for every other command
-        if (const auto fn = m_p.triggers.value(id)) QObject::connect(a, &QAction::triggered, a, [fn] { fn(); });
+        // (a ribbon-only command goes through the same first step as every other command, even one that does nothing but open a menu)
+        const auto fn = m_p.triggers.value(id);
+        const auto before = m_p.beforeCommand;
+        if (fn || before)
+            QObject::connect(a, &QAction::triggered, a, [fn, before, id] {
+                if (before && before(id)) return;
+                if (fn) fn();
+            });
         m_inline.insert(id, a);
         return a;
     }

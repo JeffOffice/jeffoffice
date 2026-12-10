@@ -471,6 +471,7 @@ void WriteTests::everyCommandOutsideTheLookCommandsLetsPickedNumbersGoBeforeItDo
     static const QSet<QString> forNumbers = {QStringLiteral("fmt.bold"), QStringLiteral("fmt.italic"), QStringLiteral("fmt.underline"), QStringLiteral("fmt.grow"), QStringLiteral("fmt.shrink"),
                                              QStringLiteral("fmt.clear"), QStringLiteral("fmt.fontDialog"), QStringLiteral("edit.copy"), QStringLiteral("edit.undo"), QStringLiteral("edit.redo"),
                                              QStringLiteral("list.selectNumbers")};
+    static const QSet<QString> neverACommand = {QStringLiteral("edit.repeat.ctrlY")};   // (the key Repeat shares with Redo: it is no action of its own)
     // (The hook sees each command as it is dispatched and runs nothing of it: the walk reaches every command without a dialog or a save.)
     QMap<QString, bool> pickedAtRun;
     w->setCommandHookForTest([&](const QString &id, bool picked) {
@@ -490,7 +491,9 @@ void WriteTests::everyCommandOutsideTheLookCommandsLetsPickedNumbersGoBeforeItDo
         a->setEnabled(true);
         a->trigger();
         a->setEnabled(wasEnabled);
-        if (!pickedAtRun.contains(a->objectName())) continue;   // (a command that a checkable action or another connection gives no dispatch is none)
+        // (A command that never reaches the dispatch is a command that skips the rule: only what is not a command at all may be left out.)
+        if (neverACommand.contains(a->objectName())) continue;
+        QVERIFY2(pickedAtRun.contains(a->objectName()), qPrintable(a->objectName() + QStringLiteral(" skips the dispatch")));
         if (forNumbers.contains(a->objectName())) {
             QVERIFY2(pickedAtRun.value(a->objectName()), qPrintable(a->objectName()));
             ++inside;
@@ -754,6 +757,7 @@ static void checkNumbersOfASideStory(WriteWindow &w, QTextDocument *story)
     static const QSet<QString> forNumbers = {QStringLiteral("fmt.bold"), QStringLiteral("fmt.italic"), QStringLiteral("fmt.underline"), QStringLiteral("fmt.grow"), QStringLiteral("fmt.shrink"),
                                              QStringLiteral("fmt.clear"), QStringLiteral("fmt.fontDialog"), QStringLiteral("edit.copy"), QStringLiteral("edit.undo"), QStringLiteral("edit.redo"),
                                              QStringLiteral("list.selectNumbers")};
+    static const QSet<QString> neverACommand = {QStringLiteral("edit.repeat.ctrlY")};   // (the key Repeat shares with Redo: it is no action of its own)
     QMap<QString, bool> pickedAtRun;
     w.setCommandHookForTest([&](const QString &id, bool picked) {
         pickedAtRun.insert(id, picked);
@@ -771,7 +775,9 @@ static void checkNumbersOfASideStory(WriteWindow &w, QTextDocument *story)
         a->setEnabled(true);
         a->trigger();
         a->setEnabled(wasEnabled);
-        if (!pickedAtRun.contains(a->objectName())) continue;
+        // (A command that never reaches the dispatch is a command that skips the rule: only what is not a command at all may be left out.)
+        if (neverACommand.contains(a->objectName())) continue;
+        QVERIFY2(pickedAtRun.contains(a->objectName()), qPrintable(a->objectName() + QStringLiteral(" skips the dispatch")));
         if (forNumbers.contains(a->objectName())) {
             QVERIFY2(pickedAtRun.value(a->objectName()), qPrintable(a->objectName()));
             ++inside;

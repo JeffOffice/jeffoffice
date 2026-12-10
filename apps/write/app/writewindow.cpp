@@ -624,7 +624,13 @@ void WriteWindow::createLayoutActions()
 void WriteWindow::createViewActions()
 {
     write::PageView *v = m_view;
-    mk("view.printLayout", tr("Print Layout"), "file-text", QKeySequence(), [] {}, true)->setChecked(true);
+    // Print Layout is the other view: choosing it leaves the outline.
+    mk("view.printLayout", tr("Print Layout"), "file-text", QKeySequence(), [this] {
+        setOutlineMode(false);
+        setDraftView(false);
+        setWebView(false);
+        act("view.printLayout")->setChecked(true);
+    }, true)->setChecked(true);
     mk("view.marks", tr("Show/Hide ¶"), "pilcrow", QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_8), [this] { m_view->setShowMarks(act("view.marks")->isChecked()); }, true);
     mk("view.ruler", tr("Ruler"), "ruler", QKeySequence(), [this] { m_ruler->setVisible(act("view.ruler")->isChecked()); }, true)->setChecked(true);
     mk("view.verticalRuler", tr("Vertical Ruler"), "ruler", QKeySequence(), [this] { syncVerticalRuler(); }, true);

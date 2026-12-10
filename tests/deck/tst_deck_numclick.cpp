@@ -227,9 +227,20 @@ private Q_SLOTS:
             pickedAtCall = picked;
             return true;   // (the command itself does not run: this is the dispatch only)
         });
-        for (const QString &id : w.actionIds()) {
-            QAction *a = w.act(id);
-            if (!a) continue;
+        // (every command: those the window makes, and those only the ribbon has, such as the buttons that open a menu)
+        QMap<QString, QAction *> commands;
+        for (const QString &id : w.actionIds())
+            if (QAction *a = w.act(id)) commands.insert(id, a);
+        int ribbonOnly = 0;
+        for (QAction *a : w.findChildren<QAction *>())
+            if (a->objectName().contains(QLatin1Char('.')) && !commands.contains(a->objectName())) {
+                commands.insert(a->objectName(), a);
+                ++ribbonOnly;
+            }
+        QVERIFY(ribbonOnly > 0);
+        for (auto it = commands.cbegin(); it != commands.cend(); ++it) {
+            const QString id = it.key();
+            QAction *a = it.value();
             // (the click itself is proved by the other tests: here the numbers are picked at once, for the many commands)
             ed->pickNumbers(bodyOf(ed)->id, deckhelp::bodyOfSlide(*ed->doc(), 0)->findBlockByNumber(1).position());
             if (!ed->numbersPicked()) { wrong << id + " (no pick)"; continue; }

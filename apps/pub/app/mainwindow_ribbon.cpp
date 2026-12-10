@@ -116,6 +116,7 @@ void MainWindow::buildRibbon()
     RibbonParts parts;
     // Not act(): an unknown id is the loader's to report, once, with where it was used.
     parts.action = [this](const QString &id) { return m_actions.value(id); };
+    parts.beforeCommand = [this](const QString &id) { return m_ed && m_ed->numbersLetGoBefore(id); };   // (a ribbon-only command lets picked list numbers go like the rest)
     ribbonControlParts(parts);
     ribbonGalleryParts(parts);
     ribbonMenuParts(parts);

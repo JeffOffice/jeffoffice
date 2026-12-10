@@ -75,6 +75,7 @@ void WriteWindow::buildRibbon()
 {
     RibbonParts parts;
     parts.action = [this](const QString &id) { return m_actions.value(id); };
+    parts.beforeCommand = [this](const QString &id) { return numbersLetGoBefore(id); };   // (a ribbon-only command lets picked list numbers go like the rest)
     ribbonParts(parts);
     parts.colors[QStringLiteral("headerFooter")] = QColor(0x2E, 0x8B, 0x57);
     parts.colors[QStringLiteral("table")] = QColor(0x9B, 0x59, 0xB6);

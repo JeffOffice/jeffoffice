@@ -73,6 +73,7 @@ struct RibbonParts {
     QHash<QString, std::function<QMenu *(QWidget *owner)>> menus;        // menus built in code; `owner` parents the menu
     QHash<QString, std::function<void()>> launchers;                     // dialog launchers
     QHash<QString, std::function<void()>> triggers;                      // what a ribbon-only command does, by its id
+    std::function<bool(const QString &id)> beforeCommand;                // run first by every ribbon-only command, as by the others (true: the command is not run)
     QHash<QString, QColor> colors;                                       // contextual tab colors by name
 };
 

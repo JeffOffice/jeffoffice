@@ -23,14 +23,6 @@ namespace jp {
 void WriteWindow::createOutlineActions()
 {
     mk("view.outline", tr("Outline"), "list-tree", QKeySequence(), [this] { setOutlineMode(act("view.outline")->isChecked()); }, true);
-    // Print Layout is the other view: choosing it leaves the outline.
-    disconnect(act("view.printLayout"), &QAction::triggered, nullptr, nullptr);
-    connect(act("view.printLayout"), &QAction::triggered, this, [this] {
-        setOutlineMode(false);
-        setDraftView(false);
-        setWebView(false);
-        act("view.printLayout")->setChecked(true);
-    });
     mk("view.webLayout", tr("Web Layout"), "globe", QKeySequence(), [this] { setWebView(act("view.webLayout")->isChecked()); }, true);
     mk("view.draft", tr("Draft"), "scroll-text", QKeySequence(), [this] { setDraftView(act("view.draft")->isChecked()); }, true);
     auto onRows = [this](const std::function<void(write::WriteDoc &, int, int)> &run) {

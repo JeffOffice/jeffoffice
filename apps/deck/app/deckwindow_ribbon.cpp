@@ -36,6 +36,7 @@ void DeckWindow::buildRibbon()
 {
     RibbonParts parts;
     parts.action = [this](const QString &id) { return m_actions.value(id); };
+    parts.beforeCommand = [this](const QString &id) { return m_ed && m_ed->numbersLetGoBefore(id); };   // (a ribbon-only command lets picked list numbers go like the rest)
     ribbonControlParts(parts);
     ribbonGalleryParts(parts);
     ribbonMenuParts(parts);
