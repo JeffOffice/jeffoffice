@@ -19,6 +19,8 @@
 #include <QTemporaryDir>
 #include <QtTest>
 
+#include <memory>
+
 using namespace jp;
 using namespace crunchtest;
 using jp::grid::GridAccessible;
@@ -36,6 +38,11 @@ QList<Heard> g_heard;
 void record(QAccessibleEvent *event)
 {
     Heard h{event->type(), QString(), QString()};
+    // (an object that is being destroyed is not asked: its widget is half gone)
+    if (event->type() == QAccessible::ObjectDestroyed) {
+        g_heard.append(h);
+        return;
+    }
     if (QAccessibleInterface *i = event->accessibleInterface()) {
         h.role = QString::number(int(i->role()));
         h.name = i->text(QAccessible::Name);
@@ -100,6 +107,57 @@ QByteArray describedBook()
                                          "<hyperlinks><hyperlink ref=\"F1\" location=\"Sheet1!A1\"/></hyperlinks>");
     return buildXlsx({worksheet(rows, after)});
 }
+
+// Asks a (stale) interface everything a client can ask; it must answer without trouble and say it is invalid.
+void touchAll(QAccessibleInterface *i)
+{
+    QVERIFY(i);
+    QVERIFY2(!i->isValid(), qPrintable(QString::number(int(i->role()))));
+    QVERIFY(i->state().invalid);
+    for (QAccessible::Text t : {QAccessible::Name, QAccessible::Description, QAccessible::Value, QAccessible::Help, QAccessible::Accelerator, QAccessible::DebugDescription})
+        QVERIFY(i->text(t).isEmpty() || t == QAccessible::DebugDescription);
+    (void)i->rect();
+    (void)i->role();
+    (void)i->window();
+    (void)i->object();
+    (void)i->parent();
+    (void)i->childCount();
+    (void)i->child(0);
+    (void)i->indexOfChild(i);
+    (void)i->childAt(1, 1);
+    (void)i->focusChild();
+    if (QAccessibleTableCellInterface *c = i->tableCellInterface()) {
+        (void)c->isSelected();
+        QVERIFY(c->columnHeaderCells().isEmpty());
+        QVERIFY(c->rowHeaderCells().isEmpty());
+        (void)c->columnIndex();
+        (void)c->rowIndex();
+        (void)c->columnExtent();
+        (void)c->rowExtent();
+        QVERIFY(!c->table());
+    }
+}
+
+// A cell, a column header, and a row header, held the way a client holds them: by pointer, with the id the toolkit gave.
+struct Held {
+    QAccessibleInterface *iface[3];
+    QAccessible::Id id[3];
+    explicit Held(GridAccessible *table)
+    {
+        iface[0] = table->objectFor(jp::grid::GridPart::Cell, 2, 1);
+        iface[1] = table->objectFor(jp::grid::GridPart::ColumnHeader, 0, 1);
+        iface[2] = table->objectFor(jp::grid::GridPart::RowHeader, 2, 0);
+        for (int k = 0; k < 3; ++k) id[k] = QAccessible::uniqueId(iface[k]);
+    }
+    // Still registered (the toolkit has not freed them), so a call on them is safe, and they say they are invalid.
+    void checkStale() const
+    {
+        for (int k = 0; k < 3; ++k) {
+            QVERIFY(QAccessible::accessibleInterface(id[k]) == iface[k]);
+            touchAll(iface[k]);
+        }
+    }
+};
 
 } // namespace
 
@@ -379,6 +437,67 @@ private Q_SLOTS:
             ++n;
         }
         QCOMPARE(current, 1);
+    }
+
+    // An object a client holds is never freed under it: after rows are deleted, another sheet is shown, or a walk of thousands of cells has made the table let go of the old objects, a held
+    // cell, row header, and column header are still there to be asked, and each says it is invalid. When the workbook is closed the toolkit frees them (their ids answer nothing).
+    void heldObjectsSayInvalidAndAreNeverFreedUnderAClient()
+    {
+        ScreenReader reader;
+        const QByteArray two = buildXlsx({worksheet(QStringLiteral("<row r=\"1\"><c r=\"A1\"><v>1</v></c></row>")), worksheet(QStringLiteral("<row r=\"1\"><c r=\"A1\"><v>2</v></c></row>"))});
+        {   // rows deleted
+            EditWindow e;
+            QVERIFY(e.open(editBook()));
+            auto *table = static_cast<GridAccessible *>(tableOf(e));
+            Held held(table);
+            QVERIFY(held.iface[0]->isValid());
+            QVERIFY(held.iface[1]->isValid());
+            QVERIFY(held.iface[2]->isValid());
+            e.view()->selectRows(1, 1);
+            e.win.w.act(QStringLiteral("cells.delete.rows"))->trigger();
+            QVERIFY(e.settle());
+            QTRY_VERIFY(!held.iface[0]->isValid());   // (the sheet is read again when the worker has changed it)
+            held.checkStale();
+        }
+        {   // another sheet shown
+            EditWindow e;
+            QVERIFY(e.open(two));
+            auto *table = static_cast<GridAccessible *>(tableOf(e));
+            Held held(table);
+            e.win.w.sheetTabs()->setCurrentIndex(1);
+            QTRY_COMPARE(e.win.w.view()->sheet().data().sheetIndex, 1);
+            held.checkStale();
+        }
+        {   // a walk of 5,000 cells; a list of what a client was given is all still there to ask; and the retired are few
+            EditWindow e;
+            QVERIFY(e.open(editBook()));
+            auto *table = static_cast<GridAccessible *>(tableOf(e));
+            Held held(table);
+            QList<QAccessibleInterface *> given;
+            QList<QAccessible::Id> ids;
+            for (int r = 0; r < 5000; ++r) {
+                QAccessibleInterface *c = table->cellAt(r, r % 40);
+                given << c;
+                ids << QAccessible::uniqueId(c);
+            }
+            QVERIFY(table->objectsKeptForTest() <= GridAccessible::kMaxKeptObjects);
+            held.checkStale();
+            for (int k = 0; k < given.size(); ++k) QVERIFY2(QAccessible::accessibleInterface(ids[k]) == given[k], qPrintable(QString::number(k)));
+            for (int k = 0; k < given.size() - GridAccessible::kMaxKeptObjects; ++k) touchAll(given[k]);
+            // (the most that are kept registered; the oldest are freed past it)
+            for (int r = 0; r < GridAccessible::kMaxRetiredObjects + GridAccessible::kMaxKeptObjects; ++r) table->cellAt(r + 5000, 3);
+            QVERIFY(table->objectsRetiredForTest() <= GridAccessible::kMaxRetiredObjects);
+            QVERIFY(!QAccessible::accessibleInterface(ids[0]));
+        }
+        {   // the workbook closed: nothing is left registered
+            auto e = std::make_unique<EditWindow>();
+            QVERIFY(e->open(editBook()));
+            Held held(static_cast<GridAccessible *>(tableOf(*e)));
+            const QAccessible::Id tableId = QAccessible::uniqueId(tableOf(*e));
+            e.reset();
+            for (int k = 0; k < 3; ++k) QVERIFY(!QAccessible::accessibleInterface(held.id[k]));
+            QVERIFY(!QAccessible::accessibleInterface(tableId));
+        }
     }
 
 private:

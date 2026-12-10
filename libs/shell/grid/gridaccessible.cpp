@@ -82,6 +82,7 @@ void announceGridReset(GridView *view)
     if (!view || !QAccessible::isActive()) return;
     GridAccessible *table = tableOf(view);
     if (!table) return;
+    table->retireAll();
     view->countAccessibleEvent();
     QAccessibleTableModelChangeEvent reset(table, QAccessibleTableModelChangeEvent::ModelReset);
     QAccessible::updateAccessibility(&reset);
@@ -90,7 +91,7 @@ void announceGridReset(GridView *view)
 // ---------------- one cell ----------------
 bool GridCellAccessible::isValid() const
 {
-    if (!m_view) return false;
+    if (m_retired || !m_view) return false;
     const GridLayout &L = m_view->sheet().layout();
     if (m_row < 0 || m_col < 0) return false;
     switch (m_part) {
@@ -103,7 +104,7 @@ bool GridCellAccessible::isValid() const
 
 QWindow *GridCellAccessible::window() const { return m_view && m_view->window() ? m_view->window()->windowHandle() : nullptr; }
 
-QAccessibleInterface *GridCellAccessible::parent() const { return m_view ? QAccessible::queryAccessibleInterface(m_view.data()) : nullptr; }
+QAccessibleInterface *GridCellAccessible::parent() const { return isValid() ? QAccessible::queryAccessibleInterface(m_view.data()) : nullptr; }
 
 QString GridCellAccessible::shownText() const
 {
@@ -274,6 +275,25 @@ GridAccessible::GridAccessible(GridView *view) : QAccessibleWidget(view, QAccess
 GridAccessible::~GridAccessible()
 {
     for (QAccessible::Id id : std::as_const(m_ids)) QAccessible::deleteAccessibleInterface(id);
+    for (QAccessible::Id id : std::as_const(m_retired)) QAccessible::deleteAccessibleInterface(id);
+}
+
+// An object a client may hold is made to say it is invalid and left registered; the oldest retired ones are freed only when there are very many.
+void GridAccessible::retire(QAccessible::Id id) const
+{
+    if (auto *cell = dynamic_cast<GridCellAccessible *>(QAccessible::accessibleInterface(id))) cell->retire();
+    m_retired.push_back(id);
+    while (int(m_retired.size()) > kMaxRetiredObjects) {
+        QAccessible::deleteAccessibleInterface(m_retired.front());
+        m_retired.pop_front();
+    }
+}
+
+void GridAccessible::retireAll()
+{
+    for (const QAccessible::Id id : std::as_const(m_ids)) retire(id);
+    m_ids.clear();
+    m_order.clear();
 }
 
 GridView *GridAccessible::view() const { return static_cast<GridView *>(widget()); }
@@ -338,13 +358,15 @@ QAccessibleInterface *GridAccessible::objectFor(GridPart part, qint64 row, qint6
     if (part == GridPart::RowHeader) col = 0;
     const quint64 key = keyOf(part, row, col);
     const auto found = m_ids.constFind(key);
-    if (found != m_ids.constEnd())
+    if (found != m_ids.constEnd()) {
         if (QAccessibleInterface *iface = QAccessible::accessibleInterface(*found)) return iface;
-    // (the oldest objects go when there are too many: a client holding one asks again)
+        m_ids.erase(found);   // (the toolkit let it go)
+    }
+    // (the oldest objects are retired when there are too many: they say they are invalid, and a client holding one asks again)
     while (int(m_order.size()) >= kMaxKeptObjects) {
-        const auto old = m_ids.find(m_order.front());
-        if (old != m_ids.end()) {
-            QAccessible::deleteAccessibleInterface(old.value());
+        const auto old = m_ids.constFind(m_order.front());
+        if (old != m_ids.constEnd()) {
+            retire(*old);
             m_ids.erase(old);
         }
         m_order.pop_front();

@@ -1090,6 +1090,7 @@ bool GridView::followEdit(const jp::office::sheet::StructEdit &edit)
     const qint64 top = axis.indexAt(origin + scroll);
     const qint64 into = top >= 0 ? origin + scroll - axis.position(top) : 0;
     if (!m_sheet.followEdit(edit)) return false;
+    announceGridReset(this);   // (the objects a screen reader holds are of the lines as they were)
     m_jump.reset();
     m_statsWalk.reset();
     const bool hadExtra = !m_extra.empty();

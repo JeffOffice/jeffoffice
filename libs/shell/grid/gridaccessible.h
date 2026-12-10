@@ -4,6 +4,11 @@
 // for and only the last few are kept, so a sheet of a million rows costs what the window shows. A cell is named by its address and what it shows ("B3, 1,234.50", "C7, empty"), and
 // its description says what a person sees beside the words (a formula, an error, a note, a link, a list of choices, merged cells, a filter button, the corners of a selection). When the
 // selection moves, the cell it lands on is told as the focus.
+//
+// An object a client may still hold is never deleted under it. A client call that collects a list keeps plain pointers, and the toolkit's own table views never free a cell while the
+// table lives (they let go of all of them when the model is reset, and the table's death takes the rest). Here, when the objects kept are too many, or the sheet is shown again or
+// changed, the object is retired: it says it is invalid (and has nothing else to say) and is left registered in the toolkit's cache, which frees it later, when a great many retired
+// ones have piled up or the table dies.
 
 #include "core/export.h"
 
@@ -35,6 +40,9 @@ class GridCellAccessible : public QAccessibleInterface, public QAccessibleTableC
 public:
     GridCellAccessible(GridView *view, GridPart part, qint64 row, qint64 col) : m_view(view), m_part(part), m_row(row), m_col(col) {}
     GridPart part() const { return m_part; }
+    // Makes the object say it is invalid from now on (it stays registered and safe to ask).
+    void retire() { m_retired = true; }
+    bool isRetired() const { return m_retired; }
     qint64 row() const { return m_row; }
     qint64 col() const { return m_col; }
 
@@ -71,6 +79,7 @@ private:
     QPointer<GridView> m_view;
     GridPart m_part;
     qint64 m_row, m_col;
+    bool m_retired = false;
 };
 
 // The sheet as a table.
@@ -78,6 +87,8 @@ class JO_COMMON_EXPORT GridAccessible : public QAccessibleWidget, public QAccess
 public:
     // The most cells (and headers) kept as objects, the most rows and columns taken for the window, and the most cells told as selected.
     static constexpr int kMaxKeptObjects = 1024;
+    // The most retired objects left registered. A single client call hands out at most one object for each column of the sheet (16,384), so this is four times more than that.
+    static constexpr int kMaxRetiredObjects = 65536;
     static constexpr int kMaxWindowRows = 1000;
     static constexpr int kMaxWindowCols = 256;
     static constexpr int kMaxSelectedCells = 500;
@@ -120,6 +131,9 @@ public:
     // How many objects have been made since the table was, and how many are kept now (for tests).
     qint64 objectsMadeForTest() const { return m_made; }
     int objectsKeptForTest() const { return int(m_ids.size()); }
+    int objectsRetiredForTest() const { return int(m_retired.size()); }
+    // The sheet shown is another, or its rows and columns changed: every object made says it is invalid from now on.
+    void retireAll();
 
 private:
     GridView *view() const;
@@ -130,6 +144,8 @@ private:
     int ownCount() const;
     mutable QHash<quint64, QAccessible::Id> m_ids;
     mutable std::deque<quint64> m_order;
+    mutable std::deque<QAccessible::Id> m_retired;
+    void retire(QAccessible::Id id) const;
     mutable qint64 m_made = 0;
     mutable InWindow m_window;
     mutable std::vector<qint64> m_windowKey;
