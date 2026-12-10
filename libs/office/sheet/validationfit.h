@@ -12,6 +12,11 @@ namespace jp::office::sheet {
 // formulas to move (type Any, or a list written out in quotes) is left as it is.
 void moveRuleFormulas(Validation *rule, qint32 dRow, qint32 dCol);
 
+// The rule (of validation or of conditional formatting) now kept for `rule->ranges` instead of `was`: when the first cell of the first range is not the one it was, the formulas are written again
+// for the first cell that is first now, so every cell left reads what it read before. The ranges of the rule are the new ones (set before the call).
+void followFirstCell(Validation *rule, const QVector<CellRange> &was);
+void followFirstCell(CondRule *rule, const QVector<CellRange> &was);
+
 // `range` put at the end of `ranges`, joined to the last one when it is next to it (the same rows and the next column, or the same columns and the next row).
 void addJoinedRange(QVector<CellRange> *ranges, const CellRange &range);
 

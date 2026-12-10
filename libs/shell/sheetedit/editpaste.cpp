@@ -870,7 +870,9 @@ EditSession::Outcome EditSession::pasteConds(int sheet, const CellRange &target,
             r.origPriority = 0;
             r.extId.clear();
         }
+        const QVector<CellRange> was = r.ranges;
         r.ranges = kept;
+        followFirstCell(&r, was);
         pieces += kept.size();
         after.push_back(std::move(r));
     }

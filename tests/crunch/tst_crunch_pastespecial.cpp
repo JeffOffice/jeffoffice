@@ -684,6 +684,85 @@ private Q_SLOTS:
         QCOMPARE(readBy(e, QStringLiteral("G2")), QStringLiteral("H2>0"));
     }
 
+    // A conditional format keeps its meaning when a paste, a cut, or a clear takes its first cells: it is written for its first cell, so the cells left read what they read before. In the file too.
+    void aConditionalFormatThatLosesItsFirstCellsKeepsWhatItReads()
+    {
+        // the formula the rule has for the cell: as written for its first cell, moved to that cell
+        auto readBy = [&](EditWindow &e, const QString &ref) {
+            quint32 r = 0, c = 0;
+            parseCellRef(ref, &r, &c);
+            QVector<CondRule> keep;
+            const CondRule *rule = condAt(e, ref, &keep);
+            if (!rule) return QStringLiteral("-");
+            const CellRange &first = rule->ranges.front();
+            return offsetFormula(rule->formula1, qint32(r) - qint32(first.row1), qint32(c) - qint32(first.col1));
+        };
+        auto ruled = [&](EditWindow &e, const QString &formula, const QString &where) {
+            CondRule rule;
+            rule.type = CondRule::Type::Expression;
+            rule.formula1 = formula;
+            rule.ranges.push_back(rangeOf(where));
+            return e.win.w.session()->addCondRule(0, rule, filled(0x00FF00)).ok && e.settle();
+        };
+        auto cells = [&]() {
+            QStringList list = {QStringLiteral("E1=x"), QStringLiteral("E2=y")};
+            for (int i = 1; i <= 10; ++i) list << QStringLiteral("B%1=1").arg(i);
+            return list;
+        };
+        const QStringList formulas = {QStringLiteral("B1>0"), QStringLiteral("$B$1>0"), QStringLiteral("$B1>0"), QStringLiteral("B$1>0")};
+        for (const QString &formula : formulas) {
+            for (int how = 0; how < 4; ++how) {
+                EditWindow e;
+                QVERIFY(e.open(sheetOf(cells())));
+                QVERIFY(ruled(e, formula, QStringLiteral("C1:C10")));
+                QStringList before;
+                for (int r = 1; r <= 10; ++r) before << readBy(e, QStringLiteral("C%1").arg(r));
+                QStringList kept;
+                if (how == 0) {   // cells with no rule pasted over the first two
+                    copyRange(e, QStringLiteral("E1:E2"));
+                    paste(e, QStringLiteral("C1"));
+                    kept = {QStringLiteral("C3"), QStringLiteral("C10")};
+                } else if (how == 1) {   // the first two cut away: a cut leaves a rule that is larger than the cells as it is
+                    copyRange(e, QStringLiteral("C1:C2"), "edit.cut");
+                    paste(e, QStringLiteral("G1"));
+                    kept = {QStringLiteral("C1"), QStringLiteral("C3"), QStringLiteral("C10")};
+                } else if (how == 2) {   // a cut from the middle: the first cell stays
+                    copyRange(e, QStringLiteral("C4:C5"), "edit.cut");
+                    paste(e, QStringLiteral("G1"));
+                    kept = {QStringLiteral("C1"), QStringLiteral("C3"), QStringLiteral("C6"), QStringLiteral("C10")};
+                } else {   // Clear Rules from the first two
+                    QVERIFY(e.win.w.session()->clearCondRules(0, rangeOf(QStringLiteral("C1:C2"))).ok);
+                    kept = {QStringLiteral("C3"), QStringLiteral("C10")};
+                }
+                QVERIFY(e.settle());
+                for (const QString &ref : kept) QCOMPARE(readBy(e, ref), before.at(ref.mid(1).toInt() - 1));
+                if (how == 0 || how == 3) {
+                    QVector<CondRule> keep;
+                    QVERIFY2(!condAt(e, QStringLiteral("C1"), &keep), qPrintable(formula + QString::number(how) + [&] { QString t; for (const CondRule &r : keep) for (const CellRange &x : r.ranges) t += QStringLiteral(" [%1:%2,%3:%4 %5]").arg(x.row1).arg(x.col1).arg(x.row2).arg(x.col2).arg(r.formula1); return t; }()));
+                }
+                // and in the file
+                const QString xlsx = e.folder.dir.filePath(QStringLiteral("saved.xlsx"));
+                QSignalSpy saved(&e.win.w, &CrunchWindow::saved);
+                QVERIFY(e.win.w.saveAs(xlsx));
+                QVERIFY(savedOk(saved));
+                EditWindow again;
+                QFile f(xlsx);
+                QVERIFY(f.open(QIODevice::ReadOnly));
+                QVERIFY(again.open(f.readAll(), QStringLiteral("again.xlsx")));
+                for (const QString &ref : kept) QCOMPARE(readBy(again, ref), before.at(ref.mid(1).toInt() - 1));
+            }
+        }
+        // two columns: the first cell goes and the second column keeps the rule it had for D
+        EditWindow e;
+        QVERIFY(e.open(sheetOf(cells())));
+        QVERIFY(ruled(e, QStringLiteral("B1>0"), QStringLiteral("C1:D10")));
+        copyRange(e, QStringLiteral("E1:E2"));
+        paste(e, QStringLiteral("C1"));
+        QCOMPARE(readBy(e, QStringLiteral("C3")), QStringLiteral("B3>0"));
+        QCOMPARE(readBy(e, QStringLiteral("D1")), QStringLiteral("C1>0"));
+        QCOMPARE(readBy(e, QStringLiteral("D10")), QStringLiteral("C10>0"));
+    }
+
     // A rule is kept by a file with at most 64 ranges, so a paste that makes more (the rows of a filtered list are not next to each other) makes several rules: after Save As and open again, in
     // .xlsx and in .ods, every cell has its rule.
     void aPasteIntoAFilteredListKeepsEveryCellsRuleInTheFile()

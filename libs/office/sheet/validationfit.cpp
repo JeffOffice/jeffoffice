@@ -12,6 +12,35 @@ void moveRuleFormulas(Validation *rule, qint32 dRow, qint32 dCol)
     if (!rule->formula2.isEmpty()) rule->formula2 = offsetFormula(rule->formula2, dRow, dCol);
 }
 
+namespace {
+
+bool firstCellMoved(const QVector<CellRange> &was, const QVector<CellRange> &now, qint32 *dRow, qint32 *dCol)
+{
+    if (was.isEmpty() || now.isEmpty() || !was.front().valid || !now.front().valid) return false;
+    if (now.front().row1 == was.front().row1 && now.front().col1 == was.front().col1) return false;
+    *dRow = qint32(qint64(now.front().row1) - qint64(was.front().row1));
+    *dCol = qint32(qint64(now.front().col1) - qint64(was.front().col1));
+    return true;
+}
+
+}   // namespace
+
+void followFirstCell(Validation *rule, const QVector<CellRange> &was)
+{
+    qint32 dRow = 0, dCol = 0;
+    if (firstCellMoved(was, rule->ranges, &dRow, &dCol)) moveRuleFormulas(rule, dRow, dCol);
+}
+
+void followFirstCell(CondRule *rule, const QVector<CellRange> &was)
+{
+    qint32 dRow = 0, dCol = 0;
+    if (!firstCellMoved(was, rule->ranges, &dRow, &dCol)) return;
+    rule->formula1 = offsetFormula(rule->formula1, dRow, dCol);
+    if (!rule->formula2.isEmpty()) rule->formula2 = offsetFormula(rule->formula2, dRow, dCol);
+    for (CondValue &v : rule->values)
+        if (v.type == CondValue::Type::Formula) v.value = offsetFormula(v.value, dRow, dCol);
+}
+
 void addJoinedRange(QVector<CellRange> *ranges, const CellRange &r)
 {
     if (!ranges->isEmpty() && r.valid && ranges->back().valid) {

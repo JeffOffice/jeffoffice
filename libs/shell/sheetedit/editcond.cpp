@@ -1,6 +1,7 @@
 // The rules of conditional formatting a person makes or clears: Highlight Cells Rules and Top/Bottom Rules from the Home tab, and Clear Rules. A rule goes first (it has the highest
 // priority); each change is one step of Undo; the file gets the sheet's rules written anew (core of the sheet's patch: sheetpatch.cpp) when the sheet is saved.
 #include "sheetedit/editsession.h"
+#include "sheet/validationfit.h"
 
 #include <QUndoCommand>
 
@@ -482,6 +483,7 @@ EditSession::Outcome EditSession::clearCondRules(int sheet, const CellRange &ran
         if (left.isEmpty()) continue;
         CondRule kept = r;
         kept.ranges = left;
+        followFirstCell(&kept, r.ranges);   // (the formulas are written for the first cell of the first range)
         after.append(kept);
     }
     if (!changed) return out;   // (nothing to clear)
