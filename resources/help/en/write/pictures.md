@@ -40,7 +40,9 @@ Each change is one step to undo.
 
 ## Crop a picture
 
-To **crop** a picture is to cut off part of its edges. Select the picture and click **Picture Format > Crop**. Type how much to cut off the left, top, right, and bottom, as a percent of the whole picture. Click **OK**.
+To **crop** a picture is to cut off part of its edges. Select the picture and click **Picture Format > Crop**. Black handles appear on the frame. Drag a handle in to cut off that side, or drag inside the frame to slide the picture within it. The part that is cut off shows shaded. Each drag is one step you can undo. Press **Enter** or **Esc**, or click away from the picture, when you are done. A picture that is turned or flipped can't be cropped with handles: set it upright first, or use **Crop by Percent**.
+
+To cut exact amounts instead, click **Crop by Percent…**. Type how much to cut off the left, top, right, and bottom, as a percent of the whole picture. Click **OK**.
 
 The picture frame gets smaller by the same amount, so the part that is left keeps its size. Crop again later and you start from the whole picture, so you can always get back what you cut. A number below zero leaves empty room around the picture. The cut on two opposite sides can add up to no more than 98 percent.
 
