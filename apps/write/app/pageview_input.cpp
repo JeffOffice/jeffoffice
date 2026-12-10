@@ -866,9 +866,18 @@ void PageView::selectAll()
     caretMoved();
 }
 
-void PageView::insertText(const QString &text)
+void PageView::insertText(const QString &typed)
 {
     if (!m_doc) return;
+    QString text = typed;
+    // (Words that arrive with a line or paragraph break or a tab, from an input method or typing from afar, go into a control of a protected form without them: the control holds the words of one paragraph.)
+    if (m_formsOnly && m_cursor.document() == m_doc->story() && write::controlFillOpen(*m_doc, m_cursor.document(), m_cursor.selectionStart(), m_cursor.selectionEnd())) {
+        QString kept;
+        for (const QChar ch : typed)
+            if (ch != QLatin1Char('\n') && ch != QLatin1Char('\r') && ch != QLatin1Char('\t') && ch != QChar(QChar::ParagraphSeparator) && ch != QChar(QChar::LineSeparator)) kept += ch;
+        if (kept.isEmpty()) return;
+        text = kept;
+    }
     releaseNumbers();   // (typed text goes where the caret is: the picked numbers are let go first)
     {
         // (The place the letters land: the selection they replace, else the caret, with overtype as far as the letters it takes.)

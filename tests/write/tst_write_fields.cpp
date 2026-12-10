@@ -2980,6 +2980,29 @@ private Q_SLOTS:
         }
     }
 
+    // Text that arrives with a line break or a tab (an input method, typing from afar) does not split the paragraph of a control of a protected form or take the control away. Fails when off: yes.
+    void textWithABreakInItDoesNotSplitAControlOfAProtectedForm()
+    {
+        auto w = windowOn(para(run("Before ") + kTextControl + run(" after")) + para(run("Second")), kFormsProtection);
+        QVERIFY(w);
+        PageView *view = w->view();
+        WriteDoc *doc = w->document();
+        const int controls = int(contentControls(*doc).size());
+        const int blocks = int(doc->story()->blockCount());
+        for (const QString &arrives : {QStringLiteral("ab\ncd\tef"), QStringLiteral("ab\r\ncd"), QStringLiteral("ab") + QChar(QChar::ParagraphSeparator) + QStringLiteral("cd"), QStringLiteral("ab") + QChar(QChar::LineSeparator) + QStringLiteral("cd")}) {
+            const ContentControl c = controlNumber(*doc, 0);
+            caretAt(view, c.end, c.start + 1);
+            QKeyEvent e(QEvent::KeyPress, 0, Qt::NoModifier, arrives);
+            QApplication::sendEvent(view, &e);
+            QCOMPARE(int(contentControls(*doc).size()), controls);
+            QCOMPARE(int(doc->story()->blockCount()), blocks);
+            QVERIFY2(controlNumber(*doc, 0).text.startsWith(QStringLiteral("ab")), qPrintable(controlNumber(*doc, 0).text));
+            QVERIFY(!controlNumber(*doc, 0).text.contains(QLatin1Char('\n')) && !controlNumber(*doc, 0).text.contains(QLatin1Char('\t')));
+        }
+        QCOMPARE(lines(*doc)[1], QStringLiteral("Second"));
+        QVERIFY(lines(*doc)[0].startsWith(QStringLiteral("Before ")) && lines(*doc)[0].endsWith(QStringLiteral(" after")));
+    }
+
     // Every command of the window, run with the caret or a selection in held text and in a control that is filled in: the document protected for forms is not changed by any of them (a fill is made by
     // typing, ticking, and choosing, which are no commands), and no step is left to undo.
     void noCommandChangesAProtectedFormOutsideItsFieldsWhereverTheCaretIs()
