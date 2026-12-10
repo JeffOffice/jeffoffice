@@ -198,6 +198,7 @@ private Q_SLOTS:
     void aStoredFontTheTextUsesKeepsItsOwnEntry();
     void aStoredFontThatCannotBeKeptIsSaid();
     void aStoredFontWhoseLicenseForbidsEmbeddingIsWrittenBackAsItCame();
+    void theCommandLineRouteKeepsStoredFontsAsTheWindowDoes();
     void aPublicationWithNoStoredFontStoresNone();
     void hostileStoredFontRecordsAreBounded();
 };

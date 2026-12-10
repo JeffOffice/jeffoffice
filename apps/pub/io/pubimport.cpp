@@ -1754,6 +1754,12 @@ bool takePubEmbeddedFont(office::EmbeddedFaceIntake &intake, const librevenge::R
     return true;
 }
 
+void keepStoredFonts(Document &doc, PubImportReport &report)
+{
+    if (report.embeddedFaces.isEmpty()) return;   // (a .jpub's own fonts are kept already, by the open)
+    doc.fontAliases = office::EmbeddedFonts::use(&doc, std::move(report.embeddedFaces));
+}
+
 std::unique_ptr<Document> importPublisherFile(const QString &path, QString *error, PubImportReport *report, qint64 most)
 {
     QByteArray bytes;

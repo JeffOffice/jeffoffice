@@ -334,6 +334,8 @@ int main(int argc, char **argv)
         out << "FAIL\t" << in << "\t" << err << "\n";
         return 1;
     }
+    // (the stored fonts of a .pub are kept as the window keeps them, so `topub` writes what the window's save writes)
+    keepStoredFonts(*doc, rep);
     out << "OK\t" << in << "\tpages=" << doc->pages.size() << " size=" << doc->pageSize().width() << "x" << doc->pageSize().height()
         << " text=" << rep.textBoxes << " pictures=" << rep.pictures << " shapes=" << rep.shapes << " tables=" << rep.tables
         << " chains=" << rep.linkedChains << " attached=" << rep.attachedEnds << " inline=" << rep.inlineObjects << " masters=" << doc->masters.size() << " ms=" << t.elapsed() << "\n";

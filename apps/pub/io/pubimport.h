@@ -31,6 +31,10 @@ struct PubImportReport {
 // within its limits (a part is not even decoded from its text when the intake has no room for it). True when the text was decoded.
 bool takePubEmbeddedFont(office::EmbeddedFaceIntake &intake, const librevenge::RVNGPropertyList &p);
 
+// Makes the fonts a .pub carries the publication's own while it exists, and keeps them for a .pub save to write back: what every way of opening a .pub does after
+// importPublisherFile (the window, the command-line tool).
+void keepStoredFonts(Document &doc, PubImportReport &report);
+
 bool isPublisherFile(const QByteArray &head);
 std::unique_ptr<Document> importPublisher(const QByteArray &data, QString *error, PubImportReport *report = nullptr);
 std::unique_ptr<Document> importPublisherFile(const QString &path, QString *error, PubImportReport *report = nullptr, qint64 most = office::kMaxOpenFileBytes);

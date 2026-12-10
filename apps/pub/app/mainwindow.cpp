@@ -698,7 +698,7 @@ bool MainWindow::openFile(const QString &path, OpenHow how)
     m_versions.reset(wasProtected ? openedWith : QString());
     crypto::wipe(openedWith);
     // The fonts the file carries are the publication's own while it exists: they go with it (core/document.cpp).
-    doc->fontAliases = office::EmbeddedFonts::use(doc.get(), std::move(rep.embeddedFaces));
+    keepStoredFonts(*doc, rep);
     if (how == OpenHow::Copy || repairing) {
         // The file's contents as a new publication that has no file yet (Save asks where); the file is never written.
         m_ed->setDocument(std::move(doc));

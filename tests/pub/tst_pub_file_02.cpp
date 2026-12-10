@@ -2770,6 +2770,41 @@ void PubFileTests::aStoredFontWhoseLicenseForbidsEmbeddingIsWrittenBackAsItCame(
     }
 }
 
+// The command-line tool opens a .pub the way the window does (the same call takes the stored fonts), so `topub` writes the file the window's save writes.
+void PubFileTests::theCommandLineRouteKeepsStoredFontsAsTheWindowDoes()
+{
+    const QByteArray eot = storedFixtureEot(storedFixtureFont());
+    const QByteArray record = storedFixtureBytes(storedFixtureFrame(QStringLiteral("Zobster"), eot), eot);
+    QTemporaryDir dir;
+    QString err;
+    const QString source = dir.filePath(QStringLiteral("source.pub"));
+    {
+        auto doc = publicationCarrying(storedFaces(QStringLiteral("Zobster"), eot));
+        QVERIFY2(jp::exportPublisher(*doc, source, &err), qPrintable(err));
+    }
+    const QString out = dir.filePath(QStringLiteral("out.pub"));   // (the file's own name is in the file: both routes save over it)
+    {
+        jp::MainWindow w;
+        QVERIFY(w.openFile(source));
+        QVERIFY(w.saveTo(out));
+    }
+    const QByteArray viaWindow = pubContents(out);
+    {
+        jp::PubImportReport rep;
+        auto doc = jp::importPublisherFile(source, &err, &rep);
+        QVERIFY2(doc, qPrintable(err));
+        if (doc->props.title.isEmpty()) doc->props.title = QFileInfo(source).completeBaseName();   // (what the window adds)
+        jp::keepStoredFonts(*doc, rep);
+        QCOMPARE(jp::office::EmbeddedFonts::facesOf(doc.get()).size(), 1);
+        QVERIFY2(jp::exportPublisher(*doc, out, &err), qPrintable(err));
+        QVERIFY2(err.isEmpty(), qPrintable(err));
+    }
+    const QByteArray viaTool = pubContents(out);
+    QCOMPARE(countOf(viaWindow, record), 1);
+    QCOMPARE(countOf(viaTool, record), 1);
+    QCOMPARE(viaTool, viaWindow);
+}
+
 // Nothing is stored that the file did not store: a publication set in a font the program ships, saved to .pub, holds no record.
 void PubFileTests::aPublicationWithNoStoredFontStoresNone()
 {
