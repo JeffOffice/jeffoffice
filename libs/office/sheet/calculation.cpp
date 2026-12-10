@@ -621,7 +621,7 @@ void Calculation::classify(quint32 id, const Cell &cell, const Formula &f)
                 if (!p.unknownFunctions.isEmpty()) kept = 'U';
                 else if (p.external && (!m_options.externals || cell.hasResult())) kept = 'E';
                 else if (p.structured && !m_options.workOutTables) kept = 'T';
-                else if (slot.changesByItself) kept = 'V';
+                else if (slot.changesByItself && !m_options.workOutVolatile) kept = 'V';
                 else if (slot.iterative) kept = 'R';
                 else if (!cell.hasResult() && !m_options.workOutWhatHasNoResult) kept = 'N';
                 else if (m_options.keepStoredFirst && cell.hasResult() && keepsStoredFirst(p)) kept = 'S';
@@ -3746,6 +3746,15 @@ quint32 Calculation::nodeAt(int sheet, quint32 row, quint32 col) const
     if (!c || !c->hasFormula() || c->formula < 0) return kNone;
     const SheetState &st = m_state[size_t(sheet)];
     return size_t(c->formula) < st.nodeOf.size() ? st.nodeOf[size_t(c->formula)] : kNone;
+}
+
+bool Calculation::worksOutEachTime(int sheet, const Cell &cell) const
+{
+    if (sheet < 0 || sheet >= int(m_sheets.size()) || !cell.hasFormula() || cell.formula < 0) return false;
+    const SheetState &st = m_state[size_t(sheet)];
+    if (size_t(cell.formula) >= st.nodeOf.size()) return false;
+    const quint32 id = st.nodeOf[size_t(cell.formula)];
+    return id != kNone && (m_nodes[id].flags & Always) != 0;
 }
 
 bool Calculation::staleResult(int sheet, quint32 rowId, quint32 colId, quint32 epoch, Target *redo) const

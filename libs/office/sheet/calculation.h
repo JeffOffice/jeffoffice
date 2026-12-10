@@ -61,6 +61,7 @@ struct CalcOptions {
                                       // they are given 0, or, with keepApart, kept apart as the file has them
     bool workOutWhatHasNoResult = false;   // with keepApart: a formula the file stored no result for is worked out (the yardstick keeps it apart, for want of a result to compare with; a window has nothing else to show)
     bool keepStoredFirst = false;     // with keepApart: a formula of FORECAST.ETS and its companions keeps the result the file stored until a cell it reads changes (a window opening a file)
+    bool workOutVolatile = false;     // with keepApart: a formula that changes by itself (NOW, TODAY, RAND) is worked out when the workbook is read, not kept as the file stored it (a window shows the answer of the moment)
     bool lazyGraph = true;            // load() tells the dependency graph what the formulas read when it is first needed (an edit, a recalculation that marks from it, a question), not while the workbook is read
     qint64 workLimit = 0;             // steps for one formula; 0: the engine's own
     qint64 recalcWorkLimit = 0;       // the most steps a recalculation takes in all its slices; 0: kMaxRecalcWork
@@ -827,6 +828,8 @@ public:
     bool readersOf(const jp::calc::CellArea &places, std::vector<quint32> *out, const std::atomic<bool> *stop = nullptr) const;
     // The number of the formula in the cell (the graph's name for it); 0xFFFFFFFF if the cell holds none.
     quint32 nodeAt(int sheet, quint32 row, quint32 col) const;
+    // Whether the formula of the cell (found by ids) is worked out in every recalculation (NOW, TODAY, RAND, OFFSET, INDIRECT: its result changes with no cell changing).
+    bool worksOutEachTime(int sheet, const Cell &cell) const;
     // Where the formula numbered `node` is (false if the number is none, or the formula is gone): for what the graph names.
     bool formulaPlace(quint32 node, int *sheet, quint32 *row, quint32 *col) const;
     bool isCircular(int sheet, quint32 row, quint32 col) const;

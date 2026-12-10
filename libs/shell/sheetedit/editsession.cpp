@@ -1942,12 +1942,14 @@ bool EditSession::storedEquals(int sheet, quint32 rowId, quint32 colId, const Va
 
 void EditSession::noteResults(const std::vector<ValueStore::Item> &items)
 {
-    if (!m_tracking || !m_book || !m_book->calc) return;
+    if (!m_book || !m_book->calc) return;
     for (const ValueStore::Item &it : items) {
         const quint64 key = keyOf(it.sheet, it.row, it.col);
         if (m_touched.count(key)) continue;
         const Sheet &s = m_book->calc->sheet(it.sheet);
         const std::optional<Cell> c = s.cells.findById(it.row, it.col);
+        // (before any edit only a formula that is worked out each time is followed: the answer of the moment, which a save writes in place of the one the file stored)
+        if (!m_tracking && !(c && m_book->calc->worksOutEachTime(it.sheet, *c))) continue;
         if (it.value.isEmpty() && (!c || !(c->hasFormula() || (c->flags & (ArrayMember | Tainted))))) {
             // (a cell a formula that spills filled and no longer fills: it holds nothing now, and the file's cell for it is taken out)
             Value was;

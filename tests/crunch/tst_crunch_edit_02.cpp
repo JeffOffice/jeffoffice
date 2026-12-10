@@ -3472,7 +3472,7 @@ void CrunchEditTests::aRowPutInAndSavedThenUndoneWritesTheFormulasAsTheyWere()
 // After a save the next edits are made against the file as it is: a row put in, saved, and another put in, saved, is what one save of both would give.
 void CrunchEditTests::twoSavesOfRowsPutInGiveWhatOneSaveGives()
 {
-    QByteArray last;
+    QString last;
     {
         for (const int stages : {1, 2}) {
             EditWindow e;
@@ -3489,8 +3489,11 @@ void CrunchEditTests::twoSavesOfRowsPutInGiveWhatOneSaveGives()
             QVERIFY(saveParts(e, &parts));
             const QByteArray sheet = parts.value(QStringLiteral("xl/worksheets/sheet1.xml"));
             QVERIFY2(sheet.contains("<f>A9+1</f><v>7</v>") && sheet.contains("<f>SUM(A3:A5)</f><v>6</v>") && sheet.contains("ca=\"1\""), sheet.constData());
-            if (stages == 1) last = sheet;
-            else QCOMPARE(sheet, last);
+            // (the answer NOW gives is the one of the moment of each save, so it is left out of the comparison)
+            QString same = QString::fromUtf8(sheet);
+            same.replace(QRegularExpression(QStringLiteral("(NOW\\(\\)</f><v>)[^<]*")), QStringLiteral("\\1-"));
+            if (stages == 1) last = same;
+            else QCOMPARE(same, last);
         }
     }
 }
