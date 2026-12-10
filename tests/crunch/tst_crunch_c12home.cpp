@@ -247,8 +247,9 @@ private Q_SLOTS:
         Window win;
         QVERIFY(win.open(folder.write(QStringLiteral("budget.xlsx"), budgetWorkbook())));
         win.w.view()->selectRange(0, 0, 3, 2);   // A1:C4
+        QApplication::clipboard()->clear();
         win.w.act(QStringLiteral("edit.copy"))->trigger();
-        QTRY_VERIFY(QApplication::clipboard()->mimeData() && QApplication::clipboard()->mimeData()->hasHtml());
+        QTRY_VERIFY(QApplication::clipboard()->mimeData() && QApplication::clipboard()->mimeData()->html().contains(QLatin1String("Household")));
         const QMimeData *md = QApplication::clipboard()->mimeData();
         const QString dir = QStringLiteral(JC_SOURCE_DIR "/tests/data/crunch-copy/");
         auto read = [](const QString &path) {
@@ -266,6 +267,7 @@ private Q_SLOTS:
         QCOMPARE(md->html().toUtf8(), read(dir + QStringLiteral("budget.html")));
         QCOMPARE(md->text().toUtf8(), read(dir + QStringLiteral("budget.txt")));
         QVERIFY(md->html().contains(QLatin1String("$100.00")));
+        QApplication::clipboard()->clear();
     }
 
     // The window has the command search box, in the ribbon's top row, and its extra words name only what the app has.
