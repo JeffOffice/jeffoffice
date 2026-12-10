@@ -2429,6 +2429,160 @@ private Q_SLOTS:
         QVERIFY(!s->calculation()->autoFilterOf(0).valid());
     }
 
+    // Rows or columns inserted or deleted beside a pivot table move it whole (the cells, its place in the file, and the data range its cache reads) and one step of Undo puts everything back, to the byte
+    // of the file's own table part; an edit that cuts through it (or its filters) is refused in words, with nothing changed.
+    void aPivotTableFollowsRowsAndColumnsInsertedOrDeleted()
+    {
+        const QByteArray book = pivotWorkbook();
+        Parts original;
+        readZip(book, original);
+        const QByteArray ownPart = original.value(QStringLiteral("xl/pivotTables/pivotTable1.xml"));
+        QVERIFY(!ownPart.isEmpty());
+        const QString start = QStringLiteral("Sum of Amount|Month||\nRegion|Jan|Feb|Grand Total\nEast|15|20|35\nWest|7|7|14\nGrand Total|22|27|49");
+        EditWindow e;
+        QVERIFY(e.open(book));
+        crunch::EditSession *s = e.win.w.session();
+        auto place = [&] { return rangeName(s->workbook()->pivots().locationOf(0)); };
+        QCOMPARE(place(), QStringLiteral("E3:H7"));
+        // a row inserted above the table (and the data): the table is a row lower, its data range too, and Refresh reads the data where it is
+        const int steps = s->undoStack()->count();
+        e.view()->selectRows(0, 0);
+        e.win.w.act(QStringLiteral("cells.insert"))->trigger();
+        finish(e);
+        QCOMPARE(s->undoStack()->count(), steps + 1);
+        QCOMPARE(place(), QStringLiteral("E4:H8"));
+        QCOMPARE(pivotShown(e, QStringLiteral("E4:H8")), start);
+        QCOMPARE(s->pivotSourceText(0), QStringLiteral("Sheet1!A2:C8"));
+        e.select(QStringLiteral("F6"));
+        e.win.w.act(QStringLiteral("pivot.refresh"))->trigger();
+        finish(e);
+        QCOMPARE(pivotShown(e, QStringLiteral("E4:H8")), start);
+        QCOMPARE(place(), QStringLiteral("E4:H8"));
+        QVERIFY(e.win.told.isEmpty());
+        // a column inserted left of it
+        e.view()->selectColumns(3, 3);
+        e.win.w.act(QStringLiteral("cells.insert"))->trigger();
+        finish(e);
+        QCOMPARE(place(), QStringLiteral("F4:I8"));
+        QCOMPARE(pivotShown(e, QStringLiteral("F4:I8")), start);
+        // the empty column deleted again
+        e.view()->selectColumns(3, 3);
+        e.win.w.act(QStringLiteral("cells.delete"))->trigger();
+        finish(e);
+        QCOMPARE(place(), QStringLiteral("E4:H8"));
+        // Undo takes every step back (one step is the Refresh), and a save then writes the file's own table part again, to the byte
+        while (s->undoStack()->canUndo()) {
+            s->undoStack()->undo();
+            finish(e);
+        }
+        QCOMPARE(place(), QStringLiteral("E3:H7"));
+        QCOMPARE(pivotShown(e), start);
+        QCOMPARE(s->pivotSourceText(0), QStringLiteral("Sheet1!A1:C7"));
+        QVERIFY(saveNow(e));
+        QVERIFY(readParts(e.path).value(QStringLiteral("xl/pivotTables/pivotTable1.xml")) == ownPart);
+        // Redo moves it again
+        while (s->undoStack()->canRedo()) {
+            s->undoStack()->redo();
+            finish(e);
+        }
+        QCOMPARE(place(), QStringLiteral("E4:H8"));
+        // saved: the table is where the cells are, the cache reads the data where it is, and it is read back so
+        QVERIFY(saveNow(e));
+        const Parts saved = readParts(e.path);
+        checkShapes(saved);
+        const QString tablePart = QString::fromUtf8(saved.value(QStringLiteral("xl/pivotTables/pivotTable1.xml")));
+        QVERIFY2(QRegularExpression(QStringLiteral("<location [^>]*ref=\"E4:H8\"")).match(tablePart).hasMatch(), qPrintable(tablePart));
+        QVERIFY(saved.value(QStringLiteral("xl/pivotCache/pivotCacheDefinition1.xml")).contains("ref=\"A2:C8\""));
+        EditWindow again;
+        QFile in(e.path);
+        QVERIFY(in.open(QIODevice::ReadOnly));
+        QVERIFY(again.open(in.readAll()));
+        QCOMPARE(rangeName(again.win.w.session()->workbook()->pivots().locationOf(0)), QStringLiteral("E4:H8"));
+        QCOMPARE(pivotShown(again, QStringLiteral("E4:H8")), start);
+    }
+
+    void anEditThatCutsThroughAPivotTableIsRefused()
+    {
+        EditWindow e;
+        QVERIFY(e.open(pivotWorkbook()));
+        crunch::EditSession *s = e.win.w.session();
+        const QString start = QStringLiteral("Sum of Amount|Month||\nRegion|Jan|Feb|Grand Total\nEast|15|20|35\nWest|7|7|14\nGrand Total|22|27|49");
+        const int steps = s->undoStack()->count();
+        struct Edit {
+            const char *name;
+            std::function<crunch::EditSession::Outcome()> run;
+        };
+        const jp::office::sheet::CellRange inside = [] { jp::office::sheet::CellRange r; parseRangeRef(QStringLiteral("F4:G5"), &r); return r; }();
+        const jp::office::sheet::CellRange across = [] { jp::office::sheet::CellRange r; parseRangeRef(QStringLiteral("G4:K5"), &r); return r; }();
+        const Edit edits[] = {
+            {"insert a row inside", [&] { return s->insertRows(0, 4, 1); }},
+            {"insert a row at its last row", [&] { return s->insertRows(0, 6, 1); }},
+            {"delete a row inside", [&] { return s->deleteRows(0, 5, 1); }},
+            {"delete the rows round it", [&] { return s->deleteRows(0, 0, 8); }},
+            {"insert a column inside", [&] { return s->insertColumns(0, 6, 1); }},
+            {"delete a column inside", [&] { return s->deleteColumns(0, 5, 1); }},
+            {"insert cells down inside", [&] { return s->insertCells(0, inside, true); }},
+            {"delete cells up inside", [&] { return s->deleteCells(0, inside, true); }},
+            {"insert cells right across its edge", [&] { return s->insertCells(0, across, false); }},
+            {"delete cells left across its edge", [&] { return s->deleteCells(0, across, false); }},
+        };
+        for (const Edit &edit : edits) {
+            const auto o = edit.run();
+            QVERIFY2(!o.ok, edit.name);
+            QVERIFY2(o.problem.contains(QLatin1String("pivot table")), edit.name);
+            QVERIFY2(o.problem.contains(QLatin1String("can't be changed in pieces")), qPrintable(o.problem));
+            QCOMPARE(s->undoStack()->count(), steps);
+            QCOMPARE(rangeName(s->workbook()->pivots().locationOf(0)), QStringLiteral("E3:H7"));
+            QCOMPARE(pivotShown(e), start);
+        }
+        // the window says so in words (a row of the table inserted by the command)
+        e.view()->selectRows(4, 4);
+        e.win.w.act(QStringLiteral("cells.insert"))->trigger();
+        finish(e);
+        QVERIFY(!e.win.told.isEmpty());
+        QVERIFY(e.win.told.last().contains(QLatin1String("pivot table")));
+        QCOMPARE(s->undoStack()->count(), steps);
+        // beside it, below it, and right of it, an edit changes nothing of it
+        QVERIFY(s->insertRows(0, 8, 2).ok);
+        QVERIFY(s->insertColumns(0, 9, 1).ok);
+        finish(e);
+        QCOMPARE(rangeName(s->workbook()->pivots().locationOf(0)), QStringLiteral("E3:H7"));
+        QCOMPARE(pivotShown(e), start);
+    }
+
+    // A table with a filter above it moves with the filter; an edit between the filter and the table cuts through the two, and is refused.
+    void aPivotTableMovesWithItsFiltersAndTheCellsBetweenAreNotCut()
+    {
+        EditWindow e;
+        QVERIFY(e.open(pivotWorkbook()));
+        crunch::EditSession *s = e.win.w.session();
+        jp::office::sheet::PivotTable t = *s->workbook()->pivots().table(0).table;
+        t.colFields.clear();
+        jp::office::sheet::PivotPageField page;
+        page.fld = 1;
+        t.pageFields.append(page);
+        QVERIFY2(s->setPivot(0, t, true, QStringLiteral("Filter")).ok, "filter");
+        finish(e);
+        const CellRange area = s->workbook()->pivots().areaOf(0), loc = s->workbook()->pivots().locationOf(0);
+        QVERIFY(area.row1 < loc.row1);
+        // between the filter and the table: refused
+        const auto cut = s->insertRows(0, loc.row1 - 1, 1);
+        QVERIFY(!cut.ok);
+        QVERIFY(cut.problem.contains(QLatin1String("pivot table")));
+        // above the filter: both go down
+        const int steps = s->undoStack()->count();
+        const auto above = s->insertRows(0, area.row1, 1);
+        QVERIFY2(above.ok, qPrintable(above.problem));
+        finish(e);
+        QCOMPARE(s->undoStack()->count(), steps + 1);
+        QCOMPARE(s->workbook()->pivots().locationOf(0).row1, loc.row1 + 1);
+        QCOMPARE(s->workbook()->pivots().areaOf(0).row1, area.row1 + 1);
+        QVERIFY(s->valueAt(0, area.row1 + 1, 4).isText());   // (the filter's caption moved with the table)
+        s->undoStack()->undo();
+        finish(e);
+        QCOMPARE(s->workbook()->pivots().locationOf(0).row1, loc.row1);
+    }
+
     // Pictures of the window for the lead (JC_SHOT_DIR names the folder; skipped otherwise): the table after a sort by its cell, and after a filter by its cell.
     void pivotSortAndFilterPicturesForTheLead()
     {
@@ -2463,6 +2617,15 @@ private Q_SLOTS:
             e.win.w.act(QStringLiteral("filter.toggle"))->trigger();
             finish(e);
             shot(e, QStringLiteral("item2-filter-on-cell.png"));
+        }
+        {
+            EditWindow e;
+            QVERIFY(e.open(pivotWorkbook()));
+            e.view()->selectRows(0, 1);
+            e.win.w.act(QStringLiteral("cells.insert"))->trigger();
+            finish(e);
+            e.select(QStringLiteral("F7"));
+            shot(e, QStringLiteral("item3-pivot-follows-inserted-rows.png"));
         }
         jp::applyUiTheme(0);
     }

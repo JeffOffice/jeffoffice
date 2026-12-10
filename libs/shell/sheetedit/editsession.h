@@ -258,6 +258,7 @@ struct StructChange {
     jp::office::sheet::Calculation::EditRecord record;
     std::vector<jp::office::sheet::TablePlace> tables;                   // the tables it moved, where they were
     std::vector<jp::office::sheet::PivotBook::SourcePlace> pivotSources;   // the pivot caches whose source it moved, where each was
+    std::vector<jp::office::sheet::PivotBook::TablePlaceWas> pivotTables;   // the pivot tables it moved, where each was
     std::vector<quint64> touchedGone, touchedAdded;                     // cells marked as changed that it deleted (cells shifted one by one: whole rows and columns are marked by ids, which they do not change), and those it marked
     std::vector<std::pair<quint64, jp::calc::Value>> resultsGone, engineGone, fileGone, keptGone;   // the results kept by cell that it deleted (the same)
     qint64 bytes() const;

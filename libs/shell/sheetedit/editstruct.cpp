@@ -168,36 +168,18 @@ bool EditSession::canMove(const StructEdit &edit, QString *why) const
         const std::shared_ptr<void> held = holdForReads();   // (it may tell the graph what was left for later: the worker's)
         if (!m_book->calc->canApply(edit, why)) return false;
     }
-    // a pivot table sits on the cells of its sheet, where the file says: what would move it or cut through it is not done (the file would have it where it was); the rest of the sheet is
-    // edited as ever
+    // a pivot table is at the cells where the file says: an edit that moves the cells round it moves it whole (above or left of the edit, or below or right of it), and one that would cut through it,
+    // take part of it away, or cover it is refused, with nothing done (the table is not changed in pieces)
     using K = StructEdit::Kind;
-    auto touches = [&](int sheet, const CellRange &pivot) {
-        const quint32 f = edit.first;
-        switch (edit.kind) {
-        case K::InsertRows:
-        case K::DeleteRows: return sheet == edit.sheet && pivot.row2 >= f;
-        case K::InsertColumns:
-        case K::DeleteColumns: return sheet == edit.sheet && pivot.col2 >= f;
-        case K::InsertCellsDown:
-        case K::DeleteCellsUp: return sheet == edit.sheet && pivot.col2 >= edit.col1 && pivot.col1 <= edit.col2 && pivot.row2 >= edit.row1;
-        case K::InsertCellsRight:
-        case K::DeleteCellsLeft: return sheet == edit.sheet && pivot.row2 >= edit.row1 && pivot.row1 <= edit.row2 && pivot.col2 >= edit.col1;
-        case K::Move: {
-            const quint32 toRow2 = edit.toRow + (edit.row2 - edit.row1), toCol2 = edit.toCol + (edit.col2 - edit.col1);
-            const bool fromHere = sheet == edit.sheet && !(pivot.row2 < edit.row1 || pivot.row1 > edit.row2 || pivot.col2 < edit.col1 || pivot.col1 > edit.col2);
-            const bool toHere = sheet == edit.toSheet && !(pivot.row2 < edit.toRow || pivot.row1 > toRow2 || pivot.col2 < edit.toCol || pivot.col1 > toCol2);
-            return fromHere || toHere;
-        }
-        default: return false;
-        }
-    };
-    for (const int sheet : {edit.sheet, edit.kind == K::Move ? edit.toSheet : edit.sheet}) {
-        for (const CellRange &pivot : m_book->book->pivotTablesOn(sheet)) {
-            if (!touches(sheet, pivot)) continue;
-            if (m_movingPivot && edit.kind == K::Move) continue;   // (Move Pivot Table moves the cells, then draws the table where they went)
-            if (why) *why = tr("That would move or change a pivot table, which JeffCrunch can't do yet. Change cells that are not part of it.");
-            return false;
-        }
+    {
+        const PivotBook &pb = m_book->book->pivots();
+        for (const int sheet : {edit.sheet, edit.kind == K::Move ? edit.toSheet : edit.sheet})
+            for (int i : pb.tablesOn(sheet)) {
+                if (m_movingPivot && edit.kind == K::Move) continue;   // (Move Pivot Table moves the cells, then draws the table where they went)
+                if (pb.effectOf(edit, i) != PivotBook::EditEffect::Cuts) continue;
+                if (why) *why = tr("That would cut through a pivot table, or push it off the sheet, and a pivot table can't be changed in pieces. Use rows or columns beside it, or move the pivot table first.");
+                return false;
+            }
     }
     return m_book->book->tablesAllow(edit, why);
 }
@@ -755,12 +737,14 @@ bool EditSession::applyStructure(Step *step, bool forward)
         if (ok) {
             sc.tables = book.moveTables(sc.edit);
             sc.pivotSources = book.pivots().moveSources(sc.edit);
+            sc.pivotTables = book.pivots().moveTables(sc.edit);
         }
     } else {
         ok = calc->undoEdit(sc.record, &undone);
         if (ok) {
             book.putTablesBack(sc.tables);
             book.pivots().putSourcesBack(sc.pivotSources);
+            book.pivots().putTablesBack(sc.pivotTables);
         }
     }
     if (!ok) return false;

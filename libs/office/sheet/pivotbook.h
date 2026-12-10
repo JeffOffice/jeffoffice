@@ -19,6 +19,9 @@ namespace jp::office::sheet {
 
 class Workbook;
 
+// The cells above a table's own where its filters are (empty when it has none, or has no room for them above).
+CellRange pivotPageArea(const PivotTable &table, const CellRange &location);
+
 // The cells a table or a defined name of a pivot table's data stands for: a table (without its row of totals), a name of one range of a sheet, or a name that is another name (followed up to 8 deep, so
 // that a name that names itself ends). False for what is not found, a sheet that is deleted or is not a worksheet, or a name that is not one range.
 bool pivotNameSource(const Workbook &book, const QString &name, int *sheet, CellRange *range, int depth = 0);
@@ -97,6 +100,20 @@ public:
     };
     std::vector<SourcePlace> moveSources(const StructEdit &edit);
     void putSourcesBack(const std::vector<SourcePlace> &places);
+    // The cells a table takes: its own, and the filters above them.
+    CellRange areaOf(int i) const;
+    // What an edit of the cells does to a table: nothing, moves it whole (`dRow` and `dCol` say how far: a table beside or below the cells that move goes with them), or cuts through it, takes
+    // part of it away, or would push it off the sheet (a table is not changed in pieces: such an edit is refused). A table that can't be read, or an .ods table that covers cells besides its own, can only be left where it is.
+    enum class EditEffect : quint8 { None, Moves, Cuts };
+    EditEffect effectOf(const StructEdit &edit, int table, qint64 *dRow = nullptr, qint64 *dCol = nullptr) const;
+    // The tables that the edit moves are put at their new cells (one change of the table each, so that a table that stays is still the file's own to the byte); what each was, for putTablesBack.
+    struct TablePlaceWas {
+        int table;
+        std::shared_ptr<const PivotTable> was;
+        bool structureChanged;
+    };
+    std::vector<TablePlaceWas> moveTables(const StructEdit &edit);
+    void putTablesBack(const std::vector<TablePlaceWas> &places);
 
     // The same parts, to be made later by the thread that writes the file: what is needed is taken now (the files' own small parts, the table and cache as they are), and the work, which for
     // a cache with many records is long, is done by the caller of each function.

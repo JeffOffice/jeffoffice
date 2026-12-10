@@ -43,18 +43,7 @@ constexpr int kMaxPivotTablesRefreshed = 5000;
 constexpr qint64 kMaxPivotCellsRefreshedOnOpen = 20000000;
 qint64 gRefreshOnOpenLimit = 0;
 
-CellRange pageArea(const PivotTable &t, const CellRange &loc)
-{
-    CellRange r;
-    const int n = int(t.pageFields.size());
-    if (n == 0 || !loc.valid || loc.row1 < quint32(n) + 1) return r;
-    r.valid = true;
-    r.row1 = loc.row1 - 1 - quint32(n);
-    r.row2 = loc.row1 - 2;
-    r.col1 = loc.col1;
-    r.col2 = loc.col1 + 1;
-    return r;
-}
+CellRange pageArea(const PivotTable &t, const CellRange &loc) { return pivotPageArea(t, loc); }
 
 bool overlap(const CellRange &a, const CellRange &b) { return a.valid && b.valid && !(a.row2 < b.row1 || a.row1 > b.row2 || a.col2 < b.col1 || a.col1 > b.col2); }
 

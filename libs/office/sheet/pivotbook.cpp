@@ -371,6 +371,154 @@ std::vector<PivotBook::SourcePlace> PivotBook::moveSources(const StructEdit &edi
     return before;
 }
 
+CellRange pivotPageArea(const PivotTable &t, const CellRange &loc)
+{
+    CellRange r;
+    const int n = int(t.pageFields.size());
+    if (n == 0 || !loc.valid || loc.row1 < quint32(n) + 1) return r;
+    r.valid = true;
+    r.row1 = loc.row1 - 1 - quint32(n);
+    r.row2 = loc.row1 - 2;
+    r.col1 = loc.col1;
+    r.col2 = loc.col1 + 1;
+    return r;
+}
+
+CellRange PivotBook::areaOf(int i) const
+{
+    std::lock_guard<std::recursive_mutex> lock(m_lock);
+    loadTable(i);
+    CellRange r = locationOf(i);
+    const PivotTableEntry &e = m_tables[size_t(i)];
+    if (!r.valid || !e.table) return r;
+    const CellRange page = pivotPageArea(*e.table, r);
+    if (page.valid) {
+        r.row1 = std::min(r.row1, page.row1);
+        r.col1 = std::min(r.col1, page.col1);
+        r.row2 = std::max(r.row2, page.row2);
+        r.col2 = std::max(r.col2, page.col2);
+    }
+    return r;
+}
+
+PivotBook::EditEffect PivotBook::effectOf(const StructEdit &edit, int i, qint64 *dRow, qint64 *dCol) const
+{
+    using K = StructEdit::Kind;
+    if (dRow) *dRow = 0;
+    if (dCol) *dCol = 0;
+    std::lock_guard<std::recursive_mutex> lock(m_lock);
+    loadTable(i);
+    const PivotTableEntry &e = m_tables[size_t(i)];
+    const bool movesSheet = edit.kind == K::Move && edit.toSheet == e.sheet;
+    if (e.sheet != edit.sheet && !movesSheet) return EditEffect::None;
+    if (edit.kind == K::Offset) return EditEffect::None;
+    const CellRange a = areaOf(i);
+    // (a table that can't be read, or that an .ods file placed over more cells than it draws, is left where it is: nothing that would move it is done)
+    if (!a.valid) return EditEffect::Cuts;   // (where it is is not known: nothing is done on its sheet)
+    const bool fixed = !e.table || !e.table->coverRef.isEmpty();
+    auto overlaps = [&](quint32 r1, quint32 c1, quint32 r2, quint32 c2) { return !(a.row2 < r1 || a.row1 > r2 || a.col2 < c1 || a.col1 > c2); };
+    constexpr qint64 kRows = 1048576, kCols = 16384;
+    qint64 dr = 0, dc = 0;
+    EditEffect effect = EditEffect::None;
+    auto shift = [&](qint64 r, qint64 c) {
+        dr = r;
+        dc = c;
+        effect = EditEffect::Moves;
+    };
+    switch (edit.kind) {
+    case K::InsertRows:
+        if (edit.first > a.row2) break;
+        if (edit.first <= a.row1) shift(edit.count, 0);
+        else effect = EditEffect::Cuts;
+        break;
+    case K::DeleteRows:
+        if (edit.first > a.row2) break;
+        if (qint64(edit.first) + edit.count - 1 < a.row1) shift(-qint64(edit.count), 0);
+        else effect = EditEffect::Cuts;
+        break;
+    case K::InsertColumns:
+        if (edit.first > a.col2) break;
+        if (edit.first <= a.col1) shift(0, edit.count);
+        else effect = EditEffect::Cuts;
+        break;
+    case K::DeleteColumns:
+        if (edit.first > a.col2) break;
+        if (qint64(edit.first) + edit.count - 1 < a.col1) shift(0, -qint64(edit.count));
+        else effect = EditEffect::Cuts;
+        break;
+    case K::InsertCellsDown:
+    case K::DeleteCellsUp: {
+        // (the cells of the block's columns, from its first row down, move)
+        if (a.col2 < edit.col1 || a.col1 > edit.col2 || a.row2 < edit.row1) break;
+        const qint64 h = qint64(edit.row2) - edit.row1 + 1;
+        const bool whole = a.col1 >= edit.col1 && a.col2 <= edit.col2;
+        if (!whole) effect = EditEffect::Cuts;
+        else if (edit.kind == K::InsertCellsDown) {
+            if (edit.row1 <= a.row1) shift(h, 0);
+            else effect = EditEffect::Cuts;
+        } else if (a.row1 > edit.row2) shift(-h, 0);
+        else effect = EditEffect::Cuts;
+        break;
+    }
+    case K::InsertCellsRight:
+    case K::DeleteCellsLeft: {
+        if (a.row2 < edit.row1 || a.row1 > edit.row2 || a.col2 < edit.col1) break;
+        const qint64 w = qint64(edit.col2) - edit.col1 + 1;
+        const bool whole = a.row1 >= edit.row1 && a.row2 <= edit.row2;
+        if (!whole) effect = EditEffect::Cuts;
+        else if (edit.kind == K::InsertCellsRight) {
+            if (edit.col1 <= a.col1) shift(0, w);
+            else effect = EditEffect::Cuts;
+        } else if (a.col1 > edit.col2) shift(0, -w);
+        else effect = EditEffect::Cuts;
+        break;
+    }
+    case K::Move: {
+        const quint32 toRow2 = edit.toRow + (edit.row2 - edit.row1), toCol2 = edit.toCol + (edit.col2 - edit.col1);
+        const bool fromHere = e.sheet == edit.sheet && overlaps(edit.row1, edit.col1, edit.row2, edit.col2);
+        const bool toHere = e.sheet == edit.toSheet && overlaps(edit.toRow, edit.toCol, toRow2, toCol2);
+        if (fromHere || toHere) effect = EditEffect::Cuts;
+        break;
+    }
+    default: break;
+    }
+    if (effect == EditEffect::Moves) {
+        if (fixed || qint64(a.row2) + dr >= kRows || qint64(a.col2) + dc >= kCols || qint64(a.row1) + dr < 0 || qint64(a.col1) + dc < 0) return EditEffect::Cuts;
+        if (dRow) *dRow = dr;
+        if (dCol) *dCol = dc;
+    }
+    if (effect == EditEffect::Cuts) return EditEffect::Cuts;
+    return effect;
+}
+
+std::vector<PivotBook::TablePlaceWas> PivotBook::moveTables(const StructEdit &edit)
+{
+    std::lock_guard<std::recursive_mutex> lock(m_lock);
+    std::vector<TablePlaceWas> before;
+    for (size_t i = 0; i < m_tables.size(); ++i) {
+        loadTable(int(i));
+        qint64 dr = 0, dc = 0;
+        if (effectOf(edit, int(i), &dr, &dc) != EditEffect::Moves) continue;
+        PivotTableEntry &e = m_tables[i];
+        CellRange loc;
+        if (!e.table || !parseRangeRef(e.table->ref, &loc)) continue;
+        auto moved = std::make_shared<PivotTable>(*e.table);
+        moved->ref = pivotRangeRef(quint32(qint64(loc.row1) + dr), quint32(qint64(loc.col1) + dc), quint32(qint64(loc.row2) + dr), quint32(qint64(loc.col2) + dc));
+        before.push_back({int(i), e.table, e.structureChanged});
+        e.table = std::move(moved);
+    }
+    return before;
+}
+
+void PivotBook::putTablesBack(const std::vector<TablePlaceWas> &places)
+{
+    std::lock_guard<std::recursive_mutex> lock(m_lock);
+    for (const TablePlaceWas &p : places) {
+        m_tables[size_t(p.table)].table = p.was;
+        m_tables[size_t(p.table)].structureChanged = p.structureChanged;
+    }
+}
+
 void PivotBook::putSourcesBack(const std::vector<SourcePlace> &places)
 {
     for (const SourcePlace &p : places) m_caches[size_t(p.cache)].source = p.was;
