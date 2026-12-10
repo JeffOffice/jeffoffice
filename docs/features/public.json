@@ -3,8 +3,8 @@
   "jeffcrunch": {
    "name": "JeffCrunch",
    "reviewed": {
-    "day": "23",
-    "month": "November",
+    "day": "10",
+    "month": "December",
     "year": "2026"
    },
    "state": "beta",
@@ -238,7 +238,7 @@
         {
          "hide_soon": true,
          "status": "done",
-         "text": "ea6eb80d8e1c6f010e4066d5d1e4e87ce6987025098371bc52403a08c3725ba7"
+         "text": "f424b9802657f0f7d7d378e2bce1e4b100c55b4ab54866ecabbbd4822fbe932c"
         }
        ]
       },
@@ -392,12 +392,14 @@
        "heading": "a29fab786be6ae254dffc39fb5b00576c6453857b3d938a6f0f8201db0e7af54",
        "items": [
         {
-         "status": "partly",
-         "text": "abe85a2f5fc4d60119661b55e3f70b59681a24acd7ce40c0972259575f0f0923"
+         "hide_soon": true,
+         "status": "done",
+         "text": "592e86ffef791e11f2176d0f2a84862e05151dcad241c02699b1c6798ce49f13"
         },
         {
-         "status": "partly",
-         "text": "9cafd28ea5cb0b248652a46d200e1a5619817b105691666b30b9376fc903e6c8"
+         "hide_soon": true,
+         "status": "done",
+         "text": "020dd93f396cece1ee17f1adffd1bb0c1e745e63b742c3e83268371c6ee62e12"
         },
         {
          "status": "partly",
@@ -659,7 +661,12 @@
         },
         {
          "status": "partly",
-         "text": "1d45741a0b38459a182cfbd49012dc3aa791410e3bb7b84d5f25c468e8beae2b"
+         "text": "604db3ed2214a90f1dd5c9aa23babf2140925e66ff53cf10e29355b6a26e7708"
+        },
+        {
+         "hide_soon": true,
+         "status": "done",
+         "text": "f0acfc2dcbbd09cf329f533d509904199683dca2cc62e0ce7a22b874e7858f55"
         },
         {
          "hide_soon": true,
@@ -1618,7 +1625,7 @@
         },
         {
          "status": "partly",
-         "text": "ecc7de4d86ee11544c06a197818b455aeeae7ceffb8a2c613f99ae15345229fa"
+         "text": "ab5fb02e77bc5e658b65daa5d28473dac7eba6cec2b4383a10a5f042090db5b9"
         },
         {
          "hide_soon": true,
@@ -2080,8 +2087,8 @@
          "text": "f583069d68a2eb19df52865d61a8719ed3e3d2b308fe0152001085d5cb3e04e5"
         },
         {
-         "status": "todo",
-         "text": "39c675d014a882061dc67286bbed3958082bfe964c8f27797a85a3c4115cb272"
+         "status": "partly",
+         "text": "972a30d40d3fe1acf28635cc3b84ab4edec23fb3e9647b76676090f963297458"
         }
        ]
       }
@@ -2269,12 +2276,12 @@
        "items": [
         {
          "status": "partly",
-         "text": "354895287ff41635abef91d21e189c0a83ce87672dea79f7635061d474f6d3f5"
+         "text": "ad4599ec5666b2f068a051bb54f10a375c864d1037a02a002e34f3ccba33101a"
         },
         {
          "hide_soon": true,
          "status": "done",
-         "text": "42949f76aace550a7155ab1dc2ddb0b5b4f7c32484ac7a8e5a5fe06811f1ff34"
+         "text": "bf99c39803e7e6b246003208a88bd35dabe8966167df9cbc97f4554f50ab1b4c"
         },
         {
          "hide_soon": true,
@@ -2355,8 +2362,8 @@
   "jeffdeck": {
    "name": "JeffDeck",
    "reviewed": {
-    "day": "23",
-    "month": "November",
+    "day": "10",
+    "month": "December",
     "year": "2026"
    },
    "state": "beta",
@@ -2739,8 +2746,8 @@
          "text": "e3e58fd9f3cd115c92764d71d161873ab44440823e90d6a1e20d17365f812b04"
         },
         {
-         "status": "todo",
-         "text": "7fbac5c115a214a9b1c4e3c83450b580810066cb1e48c90c807bb8b43c2ab42f"
+         "status": "partly",
+         "text": "828ab8254b7dd3815e8a6ea8d8ce7d2715aecb4fbf9f0bbcf6e5dc3b516e99e8"
         }
        ]
       },
@@ -2890,6 +2897,11 @@
          "hide_soon": true,
          "status": "done",
          "text": "f7b5ca003c1fe6389956641a205f0c187c11f4b3baf2fb756e9ae0c0921dbf20"
+        },
+        {
+         "hide_soon": true,
+         "status": "done",
+         "text": "e44f597d1ed3d5ec724726c3dd151c062b2f348c3634ed247ef61c48e7289db3"
         },
         {
          "hide_soon": true,
@@ -3374,7 +3386,7 @@
       },
       {
        "status": "partly",
-       "text": "eeb7398dc80b2f9dad024cddbe2cb5303a02ee93d0d14d64e63dd5a23025ac3e"
+       "text": "569d8a68cb9115fb6c4e75bbce9ba1f167192e5b8e0bb6c136b0c2f7ca820945"
       },
       {
        "hide_soon": true,
@@ -4281,7 +4293,7 @@
         {
          "hide_soon": true,
          "status": "done",
-         "text": "1c4e6112b53705ca74a23115ace906859a38cdfa772096e959d1c60c9b608458"
+         "text": "5e74adcb77ad1852191d035c500a329fd223f9e5b09abd4980669b3ed07b096c"
         },
         {
          "hide_soon": true,
@@ -4338,14 +4350,14 @@
         {
          "hide_soon": true,
          "status": "done",
-         "text": "78950b2c02a572599ad6f091f8444701f265d2b1e21161df61cc4672b5f0afa0"
+         "text": "33b23e6452cd293d86fb4eeead0e66cebc84ecbbc94eb08b2831995f91e8feb4"
         },
         {
          "status": "todo",
          "text": "30e832b8536d273b1f568071645bfaeed855cb48cf5edc1f8c73e0ddf860a42f"
         },
         {
-         "status": "todo",
+         "status": "partly",
          "text": "457246cc447e4218eaa09cf832e820d9a9259de5b5b9cf63a82fe341f08ee5c1"
         },
         {
@@ -4423,8 +4435,8 @@
   "jeffpub": {
    "name": "JeffPub",
    "reviewed": {
-    "day": "23",
-    "month": "November",
+    "day": "10",
+    "month": "December",
     "year": "2026"
    },
    "state": "beta",
@@ -5621,6 +5633,11 @@
       {
        "hide_soon": true,
        "status": "done",
+       "text": "cdb56fbc92a11c5f627556db5574eb73f00b98d400e513a5a53cdee011a40c99"
+      },
+      {
+       "hide_soon": true,
+       "status": "done",
        "text": "5147484bc4fc44ba16b54d0d278401effdd3b4ca62929748098756ebb1e312f6"
       },
       {
@@ -5747,7 +5764,7 @@
       {
        "hide_soon": true,
        "status": "done",
-       "text": "13581f50b006848b72e44f8a5b8e49667b7f00b5002e8a643ba6d1e350f8a54e"
+       "text": "374a17c1d4fe979262003d9d7729350e8b2ffa8a0056346e705b5b5acb376963"
       },
       {
        "hide_soon": true,
@@ -5932,8 +5949,8 @@
   "jeffwrite": {
    "name": "JeffWrite",
    "reviewed": {
-    "day": "23",
-    "month": "November",
+    "day": "10",
+    "month": "December",
     "year": "2026"
    },
    "state": "beta",
@@ -6458,6 +6475,11 @@
          "hide_soon": true,
          "status": "done",
          "text": "1b65d5b76607edffbfff571e5bc7b6967584597dd879df6cfe3d4c6c91521064"
+        },
+        {
+         "hide_soon": true,
+         "status": "done",
+         "text": "e3b3dc752b2ae7c8d36de2a74535704cb977fa563c31e6a25b7b817389feb64a"
         },
         {
          "hide_soon": true,
@@ -7036,7 +7058,8 @@
          "text": "36f0d05ce9af61775b1cbd65aab824d04ec0a2632dfa28e28fb5da744cbe7f8a"
         },
         {
-         "status": "partly",
+         "hide_soon": true,
+         "status": "done",
          "text": "9c27c17fd70db978264ee6ebeb886bc03a9da939c3f66eef51e090e4c02543f4"
         },
         {
@@ -7388,8 +7411,9 @@
          "text": "f4df4cd8c1c2a6aea9606f094fafc8a7f5f97ad8094a7d379ffd4932b7ac8fc1"
         },
         {
-         "status": "partly",
-         "text": "cb81360d202d242a77408c151a9ba149b97e2d33dfc92b841d02a3909c0a8184"
+         "hide_soon": true,
+         "status": "done",
+         "text": "380ae2c62a098f6fcd531c376752349a7cfc6f254b0456153fd513d562161a62"
         },
         {
          "hide_soon": true,
@@ -7777,7 +7801,7 @@
        "items": [
         {
          "status": "partly",
-         "text": "60b3913d622eb1f69fc10ab28c877413b0ff9380803e5ae968385d9ed7465b32"
+         "text": "556ed632f5c8dda06b69eb63a1244d1067edc83b38e4ba4963d9edb38574ca76"
         },
         {
          "status": "partly",
@@ -7796,7 +7820,7 @@
         {
          "hide_soon": true,
          "status": "done",
-         "text": "a8e3e66605e8cdb6bf8760f7dfe06ba293773a1d680be4e5f5e757d21e34e7b9"
+         "text": "10012065a80051dc851e8bfc0cb2fce3b3148f995336c7ad470ff6dc45c51e34"
         },
         {
          "hide_soon": true,
@@ -8111,6 +8135,18 @@
    "en": "Open an HTML page (`.html` or `.htm`) as a document, with headings, bold, italic, underline, strike-through, superscript, subscript, color, alignment, bulleted and numbered lists, links, tables, and pictures held in the page or in its folder. Save a document as a single-file web page or a filtered web page.",
    "es": "Abra una página HTML (`.html` o `.htm`) como documento, con encabezados, negrita, cursiva, subrayado, tachado, superíndice, subíndice, color, alineación, listas con viñetas y numeradas, vínculos, tablas e imágenes incluidas en la página o en su carpeta. Guarde un documento como página web de un solo archivo o como página web filtrada.",
    "fr": "Ouvrez une page HTML (`.html` ou `.htm`) comme document, avec titres, gras, italique, souligné, barré, exposant, indice, couleur, alignement, listes à puces et numérotées, liens, tableaux et images contenues dans la page ou dans son dossier. Enregistrez un document sous forme de page web en fichier unique ou de page web filtrée.",
+   "soon": {
+    "drop": true,
+    "en": "",
+    "es": "",
+    "fr": ""
+   }
+  },
+  "020dd93f396cece1ee17f1adffd1bb0c1e745e63b742c3e83268371c6ee62e12": {
+   "drop": false,
+   "en": "Paste Special offers all, formulas, values, formats, comments and notes, validation, Match Destination Theme, all except borders, column widths, formulas with number formats, and values with number formats. It also supports operations (add, subtract, multiply, divide), skip blanks, and transpose.",
+   "es": "Pegado especial ofrece todo, fórmulas, valores, formatos, comentarios y notas, validación, coincidir con el tema de destino, todo excepto bordes, anchos de columna, fórmulas con formatos de número y valores con formatos de número. También admite operaciones (sumar, restar, multiplicar, dividir), omitir celdas en blanco y transponer.",
+   "fr": "Le collage spécial propose tout, formules, valeurs, formats, commentaires et notes, validation, adapter au thème de destination, tout sauf les bordures, largeurs de colonnes, formules avec formats de nombre et valeurs avec formats de nombre. Il prend aussi en charge les opérations (addition, soustraction, multiplication, division), l’omission des cellules vides et la transposition.",
    "soon": {
     "drop": true,
     "en": "",
@@ -9210,6 +9246,18 @@
     "fr": "Davantage de fonctions"
    }
   },
+  "10012065a80051dc851e8bfc0cb2fce3b3148f995336c7ad470ff6dc45c51e34": {
+   "drop": false,
+   "en": "Opens `.docm` and `.dotm` files and never runs their macros. Saving as `.docx` leaves them out and says so.",
+   "es": "Abre archivos `.docm` y `.dotm` y nunca ejecuta sus macros. Al guardar como `.docx` se omiten y se avisa.",
+   "fr": "Ouvre les fichiers `.docm` et `.dotm` sans jamais exécuter leurs macros. L’enregistrement en `.docx` les omet et le signale.",
+   "soon": {
+    "drop": false,
+    "en": "Save as `.docm` and `.dotm` with macros kept",
+    "es": "Guardar como `.docm` y `.dotm` conservando las macros",
+    "fr": "Enregistrement en `.docm` et `.dotm` avec conservation des macros"
+   }
+  },
   "102b122b81a9e221543c19ee46aeefba41193f35385d0688eb372b1559900811": {
    "drop": false,
    "en": "A backup copy is kept on every save. Turn it on in Options > General.",
@@ -9575,18 +9623,6 @@
    "en": "Editing",
    "es": "Edición",
    "fr": "Édition",
-   "soon": {
-    "drop": true,
-    "en": "",
-    "es": "",
-    "fr": ""
-   }
-  },
-  "13581f50b006848b72e44f8a5b8e49667b7f00b5002e8a643ba6d1e350f8a54e": {
-   "drop": false,
-   "en": "Screen readers: every control in the window (the ribbon’s tabs, buttons, galleries, and color buttons, the page list, the page, the task panes, and the status bar) has a name and a description. Objects on the page are read by kind and by text or alt text, with where they are and how big (\"Text box: Spring sale\", \"Picture: a red barn\", \"Picture, no alt text\"); the selected object is the focus, and the text being typed is read with its cursor and selection.",
-   "es": "Lectores de pantalla: cada control de la ventana (las pestañas, botones, galerías y botones de color de la cinta de opciones, la lista de páginas, la página, los paneles de tareas y la barra de estado) tiene un nombre y una descripción. Los objetos de la página se leen por tipo y por su texto o texto alternativo, con su ubicación y tamaño (\"Cuadro de texto: Spring sale\", \"Imagen: a red barn\", \"Imagen, sin texto alternativo\"); el objeto seleccionado es el foco, y el texto que se escribe se lee con su cursor y su selección.",
-   "fr": "Lecteurs d’écran : chaque contrôle de la fenêtre (onglets, boutons, galeries et boutons de couleur du ruban, liste des pages, page, volets de tâches et barre d’état) a un nom et une description. Les objets de la page sont lus par type et par texte ou texte de remplacement, avec leur position et leur taille (« Zone de texte : Spring sale », « Image : a red barn », « Image, sans texte de remplacement ») ; l’objet sélectionné prend le focus, et le texte saisi est lu avec son curseur et sa sélection.",
    "soon": {
     "drop": true,
     "en": "",
@@ -10110,18 +10146,6 @@
     "fr": ""
    }
   },
-  "1c4e6112b53705ca74a23115ace906859a38cdfa772096e959d1c60c9b608458": {
-   "drop": false,
-   "en": "Open and save `.pptm`, `.ppsm`, and `.potm` files. The macro project is kept unchanged and is never run.",
-   "es": "Abra y guarde archivos `.pptm`, `.ppsm` y `.potm`. El proyecto de macros se conserva sin cambios y nunca se ejecuta.",
-   "fr": "Ouvrez et enregistrez des fichiers `.pptm`, `.ppsm` et `.potm`. Le projet de macros est conservé sans modification et n’est jamais exécuté.",
-   "soon": {
-    "drop": true,
-    "en": "",
-    "es": "",
-    "fr": ""
-   }
-  },
   "1c5990c6b6143c8b5b6b4ee2557f607c67ded4c40df4daa6d38f8b6b9ec67b6c": {
    "drop": false,
    "en": "Recover the text and pictures that can be read from a damaged `.docx` or `.doc` file with Open and Repair. The result opens as a copy, and the app says what was cut or left out and warns where pieces were joined by guess.",
@@ -10192,18 +10216,6 @@
     "en": "",
     "es": "",
     "fr": ""
-   }
-  },
-  "1d45741a0b38459a182cfbd49012dc3aa791410e3bb7b84d5f25c468e8beae2b": {
-   "drop": false,
-   "en": "Insert a pivot table from a range, a table, or a range in another file (.xlsx, .xlsm, .xls, .ods, or .csv), onto a new sheet or at a cell, with the field list pane. Refresh reads the source again, and the pivot table is saved in .xlsx files. Insert is one undo step.",
-   "es": "Inserte una tabla dinámica desde un rango, una tabla o un rango de otro archivo (.xlsx, .xlsm, .xls, .ods o .csv), en una hoja nueva o en una celda, con el panel de lista de campos. Actualizar vuelve a leer el origen y la tabla dinámica se guarda en archivos .xlsx. Insertar es un solo paso de deshacer.",
-   "fr": "Insérez un tableau croisé dynamique à partir d’une plage, d’un tableau ou d’une plage d’un autre fichier (.xlsx, .xlsm, .xls, .ods ou .csv), dans une nouvelle feuille ou à une cellule, avec le volet de liste de champs. Actualiser relit la source, et le tableau croisé dynamique est enregistré dans les fichiers .xlsx. L’insertion est une seule étape d’annulation.",
-   "soon": {
-    "drop": false,
-    "en": "Pivot table saved in .xls and .ods copies",
-    "es": "Tabla dinámica guardada en copias .xls y .ods",
-    "fr": "Tableau croisé dynamique enregistré dans les copies .xls et .ods"
    }
   },
   "1d55b6a515cddda234fb3e9758e85f86c642911dd2064037687ab9d48361dd93": {
@@ -12318,6 +12330,18 @@
     "fr": "Pas à pas détaillé dans une fonction qui désigne la cellule d’une autre formule"
    }
   },
+  "33b23e6452cd293d86fb4eeead0e66cebc84ecbbc94eb08b2831995f91e8feb4": {
+   "drop": false,
+   "en": "Read back everything the app writes to `.pptx` and `.odp` files, including comments with replies, effects, motion paths, custom shows, and how the show plays.",
+   "es": "Vuelva a leer todo lo que la aplicación escribe en archivos `.pptx` y `.odp`, incluidos comentarios con respuestas, efectos, trayectorias de movimiento, presentaciones personalizadas y la forma de reproducir la presentación.",
+   "fr": "Relisez tout ce que l’application écrit dans les fichiers `.pptx` et `.odp`, y compris les commentaires avec réponses, les effets, les trajectoires, les diaporamas personnalisés et le mode de lecture du diaporama.",
+   "soon": {
+    "drop": true,
+    "en": "",
+    "es": "",
+    "fr": ""
+   }
+  },
   "33ddb192eaf524a0b70a2adad50dc6d8901a2bada94aaf1292fae4db1ab41c24": {
    "drop": false,
    "en": "Make a sound keep playing across slides with the Play Across Slides box on the Playback tab.",
@@ -12448,18 +12472,6 @@
     "en": "",
     "es": "",
     "fr": ""
-   }
-  },
-  "354895287ff41635abef91d21e189c0a83ce87672dea79f7635061d474f6d3f5": {
-   "drop": false,
-   "en": "Open `.ods` and `.ots` files, including cells of every value type, formulas with their stored results, merged cells, number formats, cell styles, named ranges, filters and sorts, hyperlinks, print ranges, page styles with headers and footers, protection, and view settings such as zoom and frozen panes. Pictures, shapes, text boxes, text styles, groups, lines, charts, comments, data validation, conditional formats, and basic pivot tables are read and kept when saved as `.xlsx` or `.ods`. Password-protected `.ods` files open.",
-   "es": "Abra archivos `.ods` y `.ots`, con celdas de todos los tipos de valor, fórmulas con sus resultados almacenados, celdas combinadas, formatos numéricos, estilos de celda, rangos con nombre, filtros y ordenaciones, hipervínculos, áreas de impresión, estilos de página con encabezados y pies de página, protección y ajustes de vista como el zoom y los paneles inmovilizados. Las imágenes, formas, cuadros de texto, estilos de texto, grupos, líneas, gráficos, comentarios, validación de datos, formatos condicionales y tablas dinámicas básicas se leen y se conservan al guardar como `.xlsx` o `.ods`. Los archivos `.ods` protegidos con contraseña se abren.",
-   "fr": "Ouvrez des fichiers `.ods` et `.ots`, avec des cellules de tous les types de valeur, des formules et leurs résultats enregistrés, des cellules fusionnées, des formats numériques, des styles de cellule, des plages nommées, des filtres et des tris, des liens hypertexte, des zones d’impression, des styles de page avec en-têtes et pieds de page, la protection et les réglages d’affichage comme le zoom et les volets figés. Les images, formes, zones de texte, styles de texte, groupes, lignes, graphiques, commentaires, validations de données, mises en forme conditionnelles et tableaux croisés dynamiques simples sont lus et conservés à l’enregistrement en `.xlsx` ou `.ods`. Les fichiers `.ods` protégés par mot de passe s’ouvrent.",
-   "soon": {
-    "drop": false,
-    "en": "Form controls, freehand shapes, and macros in `.ods` files: read",
-    "es": "Controles de formulario, formas a mano alzada y macros en archivos `.ods`: lectura",
-    "fr": "Contrôles de formulaire, formes à main levée et macros dans les fichiers `.ods` : lecture"
    }
   },
   "35d755aadb9a81fa2c77f8ab28ab243d0db5bcba6cbc250b00a1060507c93e50": {
@@ -12594,6 +12606,18 @@
     "fr": "Enregistrer une copie et enregistrer comme modèle"
    }
   },
+  "374a17c1d4fe979262003d9d7729350e8b2ffa8a0056346e705b5b5acb376963": {
+   "drop": false,
+   "en": "Screen readers can read every control in the window, including the ribbon, the page list, the task panes, and the status bar, and every dialog. Objects on the page are read by kind, text or alt text, position, and size, and the text being typed is read with its cursor and selection.",
+   "es": "Los lectores de pantalla pueden leer todos los controles de la ventana, incluidos la cinta de opciones, la lista de páginas, los paneles de tareas y la barra de estado, y todos los cuadros de diálogo. Los objetos de la página se leen por tipo, texto o texto alternativo, posición y tamaño, y el texto que se escribe se lee con su cursor y su selección.",
+   "fr": "Les lecteurs d’écran peuvent lire chaque commande de la fenêtre, y compris le ruban, la liste des pages, les volets de tâches et la barre d’état, ainsi que chaque boîte de dialogue. Les objets de la page sont lus avec leur type, leur texte ou texte de remplacement, leur position et leur taille, et le texte saisi est lu avec son curseur et sa sélection.",
+   "soon": {
+    "drop": true,
+    "en": "",
+    "es": "",
+    "fr": ""
+   }
+  },
   "374ea75affcbb0cc44cdec029c05f193dadf5699e2be05fea42904485dad0263": {
    "drop": true,
    "en": "",
@@ -12652,6 +12676,18 @@
     "en": "Insert slicer for a table",
     "es": "Insertar segmentación de datos para una tabla",
     "fr": "Insertion d’un segment pour un tableau"
+   }
+  },
+  "380ae2c62a098f6fcd531c376752349a7cfc6f254b0456153fd513d562161a62": {
+   "drop": false,
+   "en": "Page numbers and fields can be inserted in headers and footers.",
+   "es": "Se pueden insertar números de página y campos en los encabezados y pies de página.",
+   "fr": "Il est possible d’insérer des numéros de page et des champs dans les en-têtes et pieds de page.",
+   "soon": {
+    "drop": false,
+    "en": "Insert Date and Time, Document Info, building blocks, and pictures in headers and footers",
+    "es": "Insertar fecha y hora, información del documento, bloques de creación e imágenes en encabezados y pies de página",
+    "fr": "Insertion de la date et de l’heure, des informations du document, de blocs de construction et d’images dans les en-têtes et pieds de page"
    }
   },
   "38193b2d61751d5f6f294a6614a563522e863fb3e63cfffe4c10a846f1af281d": {
@@ -12748,18 +12784,6 @@
     "en": "",
     "es": "",
     "fr": ""
-   }
-  },
-  "39c675d014a882061dc67286bbed3958082bfe964c8f27797a85a3c4115cb272": {
-   "drop": true,
-   "en": "",
-   "es": "",
-   "fr": "",
-   "soon": {
-    "drop": false,
-    "en": "Screen reader support: every menu, button, and dialog is named, and the cell address and value are read as the selection moves",
-    "es": "Compatibilidad con lectores de pantalla: cada menú, botón y cuadro de diálogo tiene nombre, y se leen la dirección y el valor de la celda al mover la selección",
-    "fr": "Prise en charge des lecteurs d’écran : chaque menu, bouton et boîte de dialogue est nommé, et l’adresse et la valeur de la cellule sont lues lorsque la sélection se déplace"
    }
   },
   "39cdc953e4801895244ddd7a2bc4e680311704928f62ff33a62749f00522ce07": {
@@ -13420,18 +13444,6 @@
     "en": "Mirror indents and the ruler’s indent markers",
     "es": "Sangrías simétricas y marcadores de sangría de la regla",
     "fr": "Retraits en miroir et marqueurs de retrait de la règle"
-   }
-  },
-  "42949f76aace550a7155ab1dc2ddb0b5b4f7c32484ac7a8e5a5fe06811f1ff34": {
-   "drop": false,
-   "en": "Save `.ods` files with formulas written in OpenFormula and results stored, so other office suites open them as they look here. Pictures, shapes, text boxes, text styles, groups, lines, and charts are saved with their place, size, and outline.",
-   "es": "Guarde archivos `.ods` con fórmulas escritas en OpenFormula y resultados almacenados, de modo que otras suites ofimáticas los abran tal como se ven aquí. Las imágenes, formas, cuadros de texto, estilos de texto, grupos, líneas y gráficos se guardan con su posición, tamaño y contorno.",
-   "fr": "Enregistrez des fichiers `.ods` avec des formules écrites en OpenFormula et les résultats stockés, afin que d’autres suites bureautiques les ouvrent tels qu’ils apparaissent ici. Les images, formes, zones de texte, styles de texte, groupes, lignes et graphiques sont enregistrés avec leur position, leur taille et leur contour.",
-   "soon": {
-    "drop": true,
-    "en": "",
-    "es": "",
-    "fr": ""
    }
   },
   "42b7ba4c25cc2c8c715c1a590ce2401c634aef93846d67c3d4be1fc507413208": {
@@ -14934,6 +14946,18 @@
     "fr": ""
    }
   },
+  "556ed632f5c8dda06b69eb63a1244d1067edc83b38e4ba4963d9edb38574ca76": {
+   "drop": false,
+   "en": "Open `.docx` files with body text and formatting, styles, numbering, sections and page setup, headers and footers, notes, fields, bookmarks, links, tables, pictures, shapes and text boxes, equations, charts, content controls, comments, tracked changes, properties, themes, settings, and embedded fonts.",
+   "es": "Abra archivos `.docx` con texto y formato, estilos, numeración, secciones y configuración de página, encabezados y pies de página, notas, campos, marcadores, vínculos, tablas, imágenes, formas y cuadros de texto, ecuaciones, gráficos, controles de contenido, comentarios, cambios con control de cambios, propiedades, temas, configuraciones y fuentes incrustadas.",
+   "fr": "Ouvrez des fichiers `.docx` avec texte et mise en forme, styles, numérotation, sections et mise en page, en-têtes et pieds de page, notes, champs, signets, liens, tableaux, images, formes et zones de texte, équations, graphiques, contrôles de contenu, commentaires, suivi des modifications, propriétés, thèmes, paramètres et polices incorporées.",
+   "soon": {
+    "drop": true,
+    "en": "",
+    "es": "",
+    "fr": ""
+   }
+  },
   "55afbb57e4ed60e5702c5edb10f2ac08e381ef266b83f7fa2c2c7f0cd4512fef": {
    "drop": false,
    "en": "Use the Navigation pane to browse Headings, Pages, and Results. Click, drag to reorder, promote, demote, and collapse headings; Pages shows thumbnails, and Results lists where a word appears.",
@@ -14968,6 +14992,18 @@
     "en": "",
     "es": "",
     "fr": ""
+   }
+  },
+  "569d8a68cb9115fb6c4e75bbce9ba1f167192e5b8e0bb6c136b0c2f7ca820945": {
+   "drop": false,
+   "en": "Start an effect when a shape is clicked; a click on the shape, or `Tab` and `Enter`, plays its effects in the show and in Reading View. Triggers are kept in `.pptx` and `.odp` files and are listed and managed in the Animation Pane.",
+   "es": "Inicie un efecto al hacer clic en una forma; un clic en la forma, o `Tab` y `Enter`, reproduce sus efectos en la presentación y en la vista de lectura. Los desencadenadores se conservan en archivos `.pptx` y `.odp` y se muestran y administran en el panel de animación.",
+   "fr": "Démarrez un effet en cliquant sur une forme ; un clic sur la forme, ou `Tab` et `Entrée`, lance ses effets dans le diaporama et en mode lecture. Les déclencheurs sont conservés dans les fichiers `.pptx` et `.odp` et sont listés et gérés dans le volet Animation.",
+   "soon": {
+    "drop": false,
+    "en": "Triggers: start an effect when a movie bookmark is reached",
+    "es": "Desencadenadores: iniciar un efecto al llegar a un marcador de video",
+    "fr": "Déclencheurs : démarrer un effet à l’atteinte d’un signet de vidéo"
    }
   },
   "56ce6ae88dea6594e09db596253eb03b1a917a1e935add3e08fb058e9d581628": {
@@ -15095,6 +15131,18 @@
    "en": "Behind the scenes: the text engine on slides",
    "es": "Detrás de escena: el motor de texto en las diapositivas",
    "fr": "Dans les coulisses : le moteur de texte des diapositives",
+   "soon": {
+    "drop": true,
+    "en": "",
+    "es": "",
+    "fr": ""
+   }
+  },
+  "592e86ffef791e11f2176d0f2a84862e05151dcad241c02699b1c6798ce49f13": {
+   "drop": false,
+   "en": "Cut, copy, and paste cells. A copied range shows a moving border until `Esc`; pasted formulas shift relative references and keep absolute ones. Text from other programs (plain, tab-separated, HTML tables, and RTF) lands in cells.",
+   "es": "Corte, copie y pegue celdas. Un rango copiado muestra un borde móvil hasta que se pulsa `Esc`; las fórmulas pegadas desplazan las referencias relativas y conservan las absolutas. El texto de otros programas (texto sin formato, separado por tabulaciones, tablas HTML y RTF) se coloca en las celdas.",
+   "fr": "Coupez, copiez et collez des cellules. Une plage copiée affiche une bordure animée jusqu’à `Échap` ; les formules collées décalent les références relatives et conservent les références absolues. Le texte d’autres programmes (brut, séparé par des tabulations, tableaux HTML et RTF) est placé dans les cellules.",
    "soon": {
     "drop": true,
     "en": "",
@@ -15594,6 +15642,18 @@
     "fr": ""
    }
   },
+  "5e74adcb77ad1852191d035c500a329fd223f9e5b09abd4980669b3ed07b096c": {
+   "drop": false,
+   "en": "Open and save `.pptm`, `.ppsm`, and `.potm`, keeping the macro project untouched and never running it",
+   "es": "Abra y guarde archivos `.pptm`, `.ppsm` y `.potm`, conservando el proyecto de macros intacto y sin ejecutarlo nunca.",
+   "fr": "Ouvrez et enregistrez des fichiers `.pptm`, `.ppsm` et `.potm` en conservant le projet de macros intact et sans jamais l’exécuter.",
+   "soon": {
+    "drop": true,
+    "en": "",
+    "es": "",
+    "fr": ""
+   }
+  },
   "5e9957a5d07fe0a4835f015c77ca5d64911b3614dea42b7de476fdeb49b19fd7": {
    "drop": false,
    "en": "Behind the scenes: color and graphics",
@@ -15726,6 +15786,18 @@
     "fr": ""
    }
   },
+  "604db3ed2214a90f1dd5c9aa23babf2140925e66ff53cf10e29355b6a26e7708": {
+   "drop": false,
+   "en": "Insert a pivot table from a range, a table, or a range in another file, onto a new sheet or an existing one, with the field list. Refresh reads the source again, and pivot tables are saved in `.xlsx` files and basic ones in `.ods` copies.",
+   "es": "Inserte una tabla dinámica a partir de un rango, una tabla o un rango de otro archivo, en una hoja nueva o en una existente, con la lista de campos. Actualizar vuelve a leer el origen, y las tablas dinámicas se guardan en archivos `.xlsx` y las básicas en copias `.ods`.",
+   "fr": "Insérez un tableau croisé dynamique à partir d’une plage, d’un tableau ou d’une plage d’un autre fichier, dans une nouvelle feuille ou une feuille existante, avec la liste des champs. Actualiser relit la source, et les tableaux croisés sont enregistrés dans les fichiers `.xlsx` et les tableaux simples dans les copies `.ods`.",
+   "soon": {
+    "drop": false,
+    "en": "Pivot tables kept in `.xls` copies",
+    "es": "Tablas dinámicas conservadas en copias `.xls`",
+    "fr": "Tableaux croisés dynamiques conservés dans les copies `.xls`"
+   }
+  },
   "6053d660074c5b2b80cb435b8c4a91f26ffaed9d686ff39ec723c5651a50ba7d": {
    "drop": false,
    "en": "Edit the points of a freeform shape, and merge shapes with union, combine, fragment, intersect, and subtract. The new shape keeps the look, link, and animations of the first selected shape; merging works on up to 64 shapes at a time, and a fragment makes up to 256 pieces.",
@@ -15767,18 +15839,6 @@
    "en": "Info",
    "es": "Información",
    "fr": "Informations",
-   "soon": {
-    "drop": true,
-    "en": "",
-    "es": "",
-    "fr": ""
-   }
-  },
-  "60b3913d622eb1f69fc10ab28c877413b0ff9380803e5ae968385d9ed7465b32": {
-   "drop": false,
-   "en": "Open `.docx` files with body text and formatting, styles, numbering, sections and page setup, headers and footers, notes, fields, bookmarks, links, tables, pictures, shapes and text boxes, equations, charts, content controls, comments, tracked changes, properties, themes, settings, and embedded fonts.",
-   "es": "Abra archivos `.docx` con texto y formato, estilos, numeración, secciones y configuración de página, encabezados y pies de página, notas, campos, marcadores, vínculos, tablas, imágenes, formas y cuadros de texto, ecuaciones, gráficos, controles de contenido, comentarios, cambios con seguimiento, propiedades, temas, configuración y fuentes incrustadas.",
-   "fr": "Ouvrez des fichiers `.docx` avec texte et mise en forme, styles, numérotation, sections et mise en page, en-têtes et pieds de page, notes, champs, signets, liens, tableaux, images, formes et zones de texte, équations, graphiques, contrôles de contenu, commentaires, modifications suivies, propriétés, thèmes, paramètres et polices incorporées.",
    "soon": {
     "drop": true,
     "en": "",
@@ -17634,18 +17694,6 @@
     "fr": ""
    }
   },
-  "78950b2c02a572599ad6f091f8444701f265d2b1e21161df61cc4672b5f0afa0": {
-   "drop": false,
-   "en": "Save a presentation as `.odp` and reopen it with its comments, replies, authors, and dates, its standard animation effects, its custom shows, and its slide show settings intact. Motion paths are not included.",
-   "es": "Guarde una presentación como `.odp` y vuelva a abrirla con sus comentarios, respuestas, autores y fechas, sus efectos de animación estándar, sus presentaciones personalizadas y sus ajustes de la presentación con diapositivas intactos. Las trayectorias de movimiento no se incluyen.",
-   "fr": "Enregistrez une présentation au format `.odp` et rouvrez-la avec ses commentaires, réponses, auteurs et dates, ses effets d’animation standard, ses diaporamas personnalisés et ses réglages de diaporama intacts. Les trajectoires de déplacement ne sont pas incluses.",
-   "soon": {
-    "drop": true,
-    "en": "",
-    "es": "",
-    "fr": ""
-   }
-  },
   "78b02c756cfe62d93a6846cc045c72aeeedfea4ec45b714fe1e8d8a654967267": {
    "drop": false,
    "en": "Free and open source (GPL-3.0), with no license fee, subscription, or account.",
@@ -18138,18 +18186,6 @@
     "fr": ""
    }
   },
-  "7fbac5c115a214a9b1c4e3c83450b580810066cb1e48c90c807bb8b43c2ab42f": {
-   "drop": true,
-   "en": "",
-   "es": "",
-   "fr": "",
-   "soon": {
-    "drop": false,
-    "en": "Screen reader support: every menu, button, and dialog is named, and the text of each slide is read",
-    "es": "Compatibilidad con lectores de pantalla: cada menú, botón y cuadro de diálogo tiene nombre, y se lee el texto de cada diapositiva",
-    "fr": "Prise en charge des lecteurs d’écran : chaque menu, bouton et boîte de dialogue est nommé, et le texte de chaque diapositive est lu"
-   }
-  },
   "7fe3ce35dc04491f67fd92f4a5e482fe5e9af5b848c9c1b2655a63485e97d9ef": {
    "drop": false,
    "en": "Themes and Variants",
@@ -18304,6 +18340,18 @@
     "en": "",
     "es": "",
     "fr": ""
+   }
+  },
+  "828ab8254b7dd3815e8a6ea8d8ce7d2715aecb4fbf9f0bbcf6e5dc3b516e99e8": {
+   "drop": false,
+   "en": "Every menu, button, and dialog has a name for screen readers.",
+   "es": "Cada menú, botón y cuadro de diálogo tiene un nombre para los lectores de pantalla.",
+   "fr": "Chaque menu, bouton et boîte de dialogue a un nom pour les lecteurs d’écran.",
+   "soon": {
+    "drop": false,
+    "en": "Screen reader reading of the text of each slide",
+    "es": "Lectura con lector de pantalla del texto de cada diapositiva",
+    "fr": "Lecture par lecteur d’écran du texte de chaque diapositive"
    }
   },
   "829b541552b0c3843343c26b9dc1ee8ce6045c04050ae6a6be025f088afb4b6c": {
@@ -19674,6 +19722,18 @@
     "fr": ""
    }
   },
+  "972a30d40d3fe1acf28635cc3b84ab4edec23fb3e9647b76676090f963297458": {
+   "drop": false,
+   "en": "Every menu, button, and dialog has a name for screen readers.",
+   "es": "Cada menú, botón y cuadro de diálogo tiene un nombre para los lectores de pantalla.",
+   "fr": "Chaque menu, bouton et boîte de dialogue a un nom pour les lecteurs d’écran.",
+   "soon": {
+    "drop": false,
+    "en": "Screen reader reading of the cell address and value as the selection moves",
+    "es": "Lectura con lector de pantalla de la dirección y el valor de la celda al mover la selección",
+    "fr": "Lecture par lecteur d’écran de l’adresse et de la valeur de la cellule lors du déplacement de la sélection"
+   }
+  },
   "973a16406b9b58a415423aee42652b2b72521493185af842c0265a1ff375bc8e": {
    "drop": false,
    "en": "Save the active sheet as `.csv`, `.tsv`, or Unicode text. Choose the separator, encoding, line ends, and whether cells are written as shown or as stored. A warning names the sheets that are not saved, and formula cells are written as their results.",
@@ -20140,18 +20200,6 @@
     "en": "",
     "es": "",
     "fr": ""
-   }
-  },
-  "9cafd28ea5cb0b248652a46d200e1a5619817b105691666b30b9376fc903e6c8": {
-   "drop": false,
-   "en": "Paste Special offers all, formulas, values, formats, all except borders, formulas and number formats, values and number formats, column widths, and comments and notes. It also has the four operations, skip blanks, and transpose. Pasted widths or notes and the paste are one step of Undo.",
-   "es": "Pegado especial ofrece todo, fórmulas, valores, formatos, todo excepto bordes, fórmulas y formatos de número, valores y formatos de número, anchos de columna, y comentarios y notas. También incluye las cuatro operaciones, omitir celdas en blanco y transponer. Los anchos o notas pegados y el pegado son un solo paso de Deshacer.",
-   "fr": "Collage spécial propose tout, formules, valeurs, formats, tout sauf les bordures, formules et formats de nombre, valeurs et formats de nombre, largeurs de colonnes, et commentaires et notes. Il comprend aussi les quatre opérations, ignorer les cellules vides et transposer. Les largeurs ou notes collées et le collage forment une seule étape d’annulation.",
-   "soon": {
-    "drop": false,
-    "en": "Paste Special for validation, and all using the source theme",
-    "es": "Pegado especial de validación y de todo con el tema de origen",
-    "fr": "Collage spécial de la validation et de tout avec le thème source"
    }
   },
   "9cbb0ec7e024d8dd5746a5427cbe2303c870d572cf5413379e63d9bff4422989": {
@@ -20838,18 +20886,6 @@
     "fr": ""
    }
   },
-  "a8e3e66605e8cdb6bf8760f7dfe06ba293773a1d680be4e5f5e757d21e34e7b9": {
-   "drop": false,
-   "en": "Opens `.docm` and `.dotm` files and never runs their macros. Saving as `.docx` leaves them out and says so.",
-   "es": "Abre archivos `.docm` y `.dotm` y nunca ejecuta sus macros. Al guardar como `.docx`, las macros se omiten y se le avisa.",
-   "fr": "Ouvre les fichiers `.docm` et `.dotm` sans jamais exécuter leurs macros. L’enregistrement en `.docx` les laisse de côté et vous en informe.",
-   "soon": {
-    "drop": false,
-    "en": "Save as `.docm` and `.dotm` with macros kept",
-    "es": "Guardar como `.docm` y `.dotm` conservando las macros",
-    "fr": "Enregistrement en `.docm` et `.dotm` avec conservation des macros"
-   }
-  },
   "a966f17e43e787982650e8eddd1b2f14a16dda87a31cd0584466f5ac8a5a5437": {
    "drop": false,
    "en": "On a picture, shape, or text box, the right-click menu has Wrap Text, Alt Text, Group, and Ungroup. On a chart, it also has chart data, swap rows and columns, chart kind, chart part formatting, and the two axes.",
@@ -21006,6 +21042,18 @@
     "fr": ""
    }
   },
+  "ab5fb02e77bc5e658b65daa5d28473dac7eba6cec2b4383a10a5f042090db5b9": {
+   "drop": false,
+   "en": "Header and footer galleries of ready-made forms, insert buttons for page number, number of pages, date, time, file path, file name, sheet name, and picture, Format Picture to set a picture’s width and height, and Go to Header and Go to Footer.",
+   "es": "Galerías de encabezado y pie de página con formas predefinidas, botones para insertar número de página, número de páginas, fecha, hora, ruta del archivo, nombre del archivo, nombre de la hoja e imagen, Formato de imagen para fijar el ancho y el alto de una imagen, e Ir al encabezado e Ir al pie de página.",
+   "fr": "Galeries d’en-têtes et de pieds de page prêts à l’emploi, boutons d’insertion du numéro de page, du nombre de pages, de la date, de l’heure, du chemin du fichier, du nom du fichier, du nom de la feuille et d’une image, Format de l’image pour régler la largeur et la hauteur d’une image, et Atteindre l’en-tête et Atteindre le pied de page.",
+   "soon": {
+    "drop": true,
+    "en": "",
+    "es": "",
+    "fr": ""
+   }
+  },
   "ab67eee0cd587c7011b8d13213b3e8389c2038426557dbc3ba0d4ba0619188bc": {
    "drop": false,
    "en": "Bundled open fonts include stand-ins with the same letter widths as common fonts, so column widths and wrapped text fall in the same places.",
@@ -21090,18 +21138,6 @@
     "fr": ""
    }
   },
-  "abe85a2f5fc4d60119661b55e3f70b59681a24acd7ce40c0972259575f0f0923": {
-   "drop": false,
-   "en": "Cut, copy, and paste cells with values, formulas, formats, and merged cells, within and between workbooks. A copied range shows a moving border, relative references shift, and tab-separated text and HTML tables paste into cells. The Paste Options button offers choices such as Values, Formulas, Formatting, and Transpose.",
-   "es": "Corte, copie y pegue celdas con valores, fórmulas, formatos y celdas combinadas, dentro de un libro y entre libros. Un rango copiado muestra un borde móvil, las referencias relativas se desplazan y el texto separado por tabulaciones y las tablas HTML se pegan en celdas. El botón Opciones de pegado ofrece opciones como Valores, Fórmulas, Formato y Transponer.",
-   "fr": "Coupez, copiez et collez des cellules avec valeurs, formules, formats et cellules fusionnées, dans un classeur et entre classeurs. Une plage copiée affiche une bordure mobile, les références relatives se décalent, et le texte séparé par des tabulations et les tableaux HTML se collent dans des cellules. Le bouton Options de collage propose des choix tels que Valeurs, Formules, Mise en forme et Transposer.",
-   "soon": {
-    "drop": false,
-    "en": "RTF text pasted into cells",
-    "es": "Texto RTF pegado en celdas",
-    "fr": "Texte RTF collé dans des cellules"
-   }
-  },
   "abf752aae5ece59643098476273bc9e503b26f28113ab732508509544c8fb38f": {
    "drop": false,
    "en": "Tables show borders, fills, and text as the file defines them, using table styles from the theme, and rows grow to fit their text.",
@@ -21172,6 +21208,18 @@
     "en": "",
     "es": "",
     "fr": ""
+   }
+  },
+  "ad4599ec5666b2f068a051bb54f10a375c864d1037a02a002e34f3ccba33101a": {
+   "drop": false,
+   "en": "Open `.ods` and `.ots` files with cells of every value type, formulas with stored results, merges, number formats, styles, named ranges, filters and sorts, hyperlinks, print ranges, page styles with headers and footers, protection, and view settings. Pictures, shapes, text boxes, text styles, charts, comments, data validation, conditional formats, and basic pivot tables are read too, and password-protected files open.",
+   "es": "Abra archivos `.ods` y `.ots` con celdas de todos los tipos de valor, fórmulas con resultados almacenados, celdas combinadas, formatos de número, estilos, rangos con nombre, filtros y ordenaciones, hipervínculos, áreas de impresión, estilos de página con encabezados y pies de página, protección y configuración de vista. También se leen imágenes, formas, cuadros de texto, estilos de texto, gráficos, comentarios, validación de datos, formatos condicionales y tablas dinámicas básicas, y se abren los archivos protegidos con contraseña.",
+   "fr": "Ouvrez des fichiers `.ods` et `.ots` avec des cellules de tous types de valeur, des formules avec résultats stockés, des fusions, des formats de nombre, des styles, des plages nommées, des filtres et tris, des liens hypertextes, des zones d’impression, des styles de page avec en-têtes et pieds de page, la protection et les paramètres d’affichage. Les images, formes, zones de texte, styles de texte, graphiques, commentaires, validations de données, mises en forme conditionnelles et tableaux croisés dynamiques simples sont aussi lus, et les fichiers protégés par mot de passe s’ouvrent.",
+   "soon": {
+    "drop": false,
+    "en": "Form controls, freehand shapes, and macros: read",
+    "es": "Controles de formulario, formas a mano alzada y macros: lectura",
+    "fr": "Contrôles de formulaire, formes à main levée et macros : lecture"
    }
   },
   "ad687f25f724809e5747eee5d42638c5b54ac975749745dc47c99f6ee1695527": {
@@ -22290,6 +22338,18 @@
     "fr": ""
    }
   },
+  "bf99c39803e7e6b246003208a88bd35dabe8966167df9cbc97f4554f50ab1b4c": {
+   "drop": false,
+   "en": "Save `.ods` files with every property explicit, with formulas in OpenFormula and results stored. A copy keeps cell links, print setup, page breaks, filters and sorts, pictures, shapes, charts, and basic pivot tables.",
+   "es": "Guarde archivos `.ods` con todas las propiedades explícitas, con fórmulas en OpenFormula y resultados almacenados. Una copia conserva los vínculos de celdas, la configuración de impresión, los saltos de página, los filtros y ordenaciones, las imágenes, las formas, los gráficos y las tablas dinámicas básicas.",
+   "fr": "Enregistrez des fichiers `.ods` avec toutes les propriétés explicites, avec des formules en OpenFormula et les résultats stockés. Une copie conserve les liens de cellules, la mise en page d’impression, les sauts de page, les filtres et tris, les images, les formes, les graphiques et les tableaux croisés dynamiques simples.",
+   "soon": {
+    "drop": true,
+    "en": "",
+    "es": "",
+    "fr": ""
+   }
+  },
   "bfcb190aa034111c244a97b55c02f703497f9c3ff6a8a79fd3cdf169766a58a7": {
    "drop": false,
    "en": "Choose whether a chart, picture, or shape moves and sizes with its cells, moves but doesn’t size, or does neither, and whether it prints. The choices are saved in the file.",
@@ -23166,18 +23226,6 @@
     "fr": ""
    }
   },
-  "cb81360d202d242a77408c151a9ba149b97e2d33dfc92b841d02a3909c0a8184": {
-   "drop": false,
-   "en": "Page numbers and fields can be inserted in headers and footers.",
-   "es": "Se pueden insertar números de página y campos en encabezados y pies de página.",
-   "fr": "Vous pouvez insérer des numéros de page et des champs dans les en-têtes et les pieds de page.",
-   "soon": {
-    "drop": false,
-    "en": "Insert Date and Time, Document Info, building blocks, and pictures in headers and footers",
-    "es": "Insertar fecha y hora, información del documento, bloques de creación e imágenes en encabezados y pies de página",
-    "fr": "Insertion de la date et l’heure, des informations du document, de blocs de construction et d’images dans les en-têtes et les pieds de page"
-   }
-  },
   "cb853a0d5adab0f0922757bab82aa5d49b4eb2f7d12bae03ef8b1885772e7fbb": {
    "drop": false,
    "en": "Get & Transform Data and Connections",
@@ -23339,6 +23387,18 @@
    "en": "Text that looks like a number becomes a number in arithmetic (`\"3\"+\"4\"` is 7), true and false become 1 and 0, and an empty cell is 0 in arithmetic and empty text in joining. Typed text is parsed by the locale, such as `1,5` in German.",
    "es": "El texto que parece un número se convierte en número en las operaciones aritméticas (`\"3\"+\"4\"` es 7), verdadero y falso pasan a ser 1 y 0, y una celda vacía vale 0 en aritmética y texto vacío al unir. El texto escrito se interpreta según la configuración regional, por ejemplo `1,5` en alemán.",
    "fr": "Le texte qui ressemble à un nombre devient un nombre dans les calculs (`\"3\"+\"4\"` vaut 7), vrai et faux deviennent 1 et 0, et une cellule vide vaut 0 en arithmétique et un texte vide en concaténation. Le texte saisi est interprété selon les paramètres régionaux, par exemple `1,5` en allemand.",
+   "soon": {
+    "drop": true,
+    "en": "",
+    "es": "",
+    "fr": ""
+   }
+  },
+  "cdb56fbc92a11c5f627556db5574eb73f00b98d400e513a5a53cdee011a40c99": {
+   "drop": false,
+   "en": "Click a bullet or number in a text frame to change how the bullets or numbers of that level look. The font, size, and color commands change only the bullets or numbers, not the words; `Alt+Shift+N` picks the numbers of the item the cursor is in.",
+   "es": "Haga clic en una viñeta o un número de un marco de texto para cambiar el aspecto de las viñetas o los números de ese nivel. Los comandos de fuente, tamaño y color cambian solo las viñetas o los números, no las palabras; `Alt+Shift+N` selecciona los números del elemento donde está el cursor.",
+   "fr": "Cliquez sur une puce ou un numéro dans un cadre de texte pour modifier l’apparence des puces ou des numéros de ce niveau. Les commandes de police, de taille et de couleur ne modifient que les puces ou les numéros, pas les mots ; `Alt+Shift+N` sélectionne les numéros de l’élément où se trouve le curseur.",
    "soon": {
     "drop": true,
     "en": "",
@@ -25146,6 +25206,18 @@
     "fr": ""
    }
   },
+  "e3b3dc752b2ae7c8d36de2a74535704cb977fa563c31e6a25b7b817389feb64a": {
+   "drop": false,
+   "en": "Click a list’s number or bullet to change how the numbers look. The font, size, color, bold, italic, and underline commands change only the numbers, not the words; `Alt+Shift+N` picks the numbers of the item the cursor is in. This works in text, tables, headers, footers, footnotes, and text boxes, and the look is kept in `.docx` and `.odt` files.",
+   "es": "Haga clic en el número o la viñeta de una lista para cambiar el aspecto de los números. Los comandos de fuente, tamaño, color, negrita, cursiva y subrayado cambian solo los números, no las palabras; `Alt+Shift+N` selecciona los números del elemento donde está el cursor. Funciona en el texto, las tablas, los encabezados, los pies de página, las notas al pie y los cuadros de texto, y el aspecto se conserva en archivos `.docx` y `.odt`.",
+   "fr": "Cliquez sur le numéro ou la puce d’une liste pour modifier l’apparence des numéros. Les commandes de police, de taille, de couleur, de gras, d’italique et de soulignement ne modifient que les numéros, pas les mots ; `Alt+Shift+N` sélectionne les numéros de l’élément où se trouve le curseur. Cela fonctionne dans le texte, les tableaux, les en-têtes, les pieds de page, les notes de bas de page et les zones de texte, et l’apparence est conservée dans les fichiers `.docx` et `.odt`.",
+   "soon": {
+    "drop": true,
+    "en": "",
+    "es": "",
+    "fr": ""
+   }
+  },
   "e3b8c5587bd18288ebce80d8ac32b623a87fd39985f6a43f3d2b5321bd19eb17": {
    "drop": false,
    "en": "Add a dropped drop cap with options for the number of lines, the number of letters, and its own font. It is saved with the file and undone in one step.",
@@ -25211,6 +25283,18 @@
    "en": "Set a custom slide size from half an inch to 56 inches, choose landscape or portrait, set the first slide number, and set the orientation of notes and handouts.",
    "es": "Defina un tamaño de diapositiva personalizado de media pulgada a 56 pulgadas, elija horizontal o vertical, indique el número de la primera diapositiva y defina la orientación de las notas y los folletos.",
    "fr": "Définissez une taille de diapositive personnalisée de un demi-pouce à 56 pouces, choisissez paysage ou portrait, indiquez le numéro de la première diapositive et définissez l’orientation des notes et des documents.",
+   "soon": {
+    "drop": true,
+    "en": "",
+    "es": "",
+    "fr": ""
+   }
+  },
+  "e44f597d1ed3d5ec724726c3dd151c062b2f348c3634ed247ef61c48e7289db3": {
+   "drop": false,
+   "en": "Click a bullet or number in a slide’s text to change how the bullets or numbers of that level look. The font, size, and color commands change only the bullets or numbers, not the words; `Alt+Shift+N` picks the numbers of the item the cursor is in. The look is kept in `.pptx` and `.odp` files.",
+   "es": "Haga clic en una viñeta o un número del texto de una diapositiva para cambiar el aspecto de las viñetas o los números de ese nivel. Los comandos de fuente, tamaño y color cambian solo las viñetas o los números, no las palabras; `Alt+Shift+N` selecciona los números del elemento donde está el cursor. El aspecto se conserva en archivos `.pptx` y `.odp`.",
+   "fr": "Cliquez sur une puce ou un numéro dans le texte d’une diapositive pour modifier l’apparence des puces ou des numéros de ce niveau. Les commandes de police, de taille et de couleur ne modifient que les puces ou les numéros, pas les mots ; `Alt+Shift+N` sélectionne les numéros de l’élément où se trouve le curseur. L’apparence est conservée dans les fichiers `.pptx` et `.odp`.",
    "soon": {
     "drop": true,
     "en": "",
@@ -25686,18 +25770,6 @@
     "fr": ""
    }
   },
-  "ea6eb80d8e1c6f010e4066d5d1e4e87ce6987025098371bc52403a08c3725ba7": {
-   "drop": false,
-   "en": "Open `.xlsm` and `.xltm` files with the macro project kept untouched and never run, and save them back the same way.",
-   "es": "Abra archivos `.xlsm` y `.xltm` con el proyecto de macros intacto y sin ejecutarlo nunca, y guárdelos de la misma forma.",
-   "fr": "Ouvrez des fichiers `.xlsm` et `.xltm` avec le projet de macros intact et jamais exécuté, et enregistrez-les de la même façon.",
-   "soon": {
-    "drop": true,
-    "en": "",
-    "es": "",
-    "fr": ""
-   }
-  },
   "eaa35d48afd67e16465c4a2bf78b576ae50c046b331c81410aec3f9dc04fa5fe": {
    "drop": false,
    "en": "Calculation modes (automatic, automatic except data tables, and manual) and calculating before save are kept as saved. In manual mode the status bar shows \"Manual calculation\", says when results are out of date, and a click on it calculates.",
@@ -25828,18 +25900,6 @@
     "en": "",
     "es": "",
     "fr": ""
-   }
-  },
-  "ecc7de4d86ee11544c06a197818b455aeeae7ceffb8a2c613f99ae15345229fa": {
-   "drop": false,
-   "en": "Pick header and footer forms from galleries and use the insert buttons for page number, number of pages, date, time, file path, file name, sheet name, and picture. Go to the header or footer, and add page number designs as plain, Page X of Y, or bold, at the left, center, or right.",
-   "es": "Elija formas de encabezado y pie de página en las galerías y use los botones de inserción para número de página, número de páginas, fecha, hora, ruta del archivo, nombre del archivo, nombre de la hoja e imagen. Vaya al encabezado o al pie de página y agregue diseños de número de página simples, Página X de Y o en negrita, a la izquierda, al centro o a la derecha.",
-   "fr": "Choisissez des modèles d’en-tête et de pied de page dans les galeries et utilisez les boutons d’insertion pour le numéro de page, le nombre de pages, la date, l’heure, le chemin du fichier, le nom du fichier, le nom de la feuille et l’image. Accédez à l’en-tête ou au pied de page et ajoutez des numéros de page simples, Page X sur Y ou en gras, à gauche, au centre ou à droite.",
-   "soon": {
-    "drop": false,
-    "en": "Format Picture for header and footer pictures",
-    "es": "Formato de imagen para las imágenes del encabezado y del pie de página",
-    "fr": "Format de l’image pour les images d’en-tête et de pied de page"
    }
   },
   "eccbf06eb89b41df891e1bd6a2015d3f4b110b40d5df28b3ae1e218adff8f5b2": {
@@ -26022,18 +26082,6 @@
     "fr": ""
    }
   },
-  "eeb7398dc80b2f9dad024cddbe2cb5303a02ee93d0d14d64e63dd5a23025ac3e": {
-   "drop": false,
-   "en": "Start an effect when a shape is clicked, with a click, or with `Tab` and `Enter`, in the slide show and Reading View. Triggers are made with the Start box and listed in the Animation Pane, where they can be moved, reordered, and removed. They are kept in `.pptx` and written to `.odp`.",
-   "es": "Inicie un efecto al hacer clic en una forma, con un clic o con `Tab` y `Enter`, en la presentación y en la vista de lectura. Los desencadenadores se crean con el cuadro Inicio y aparecen en el panel de animación, donde se pueden mover, reordenar y quitar. Se conservan en `.pptx` y se escriben en `.odp`.",
-   "fr": "Démarrez un effet lorsqu’une forme est cliquée, par un clic ou avec `Tab` et `Entrée`, dans le diaporama et en mode Lecture. Les déclencheurs se créent avec la zone Démarrer et figurent dans le volet Animation, où on peut les déplacer, les réorganiser et les supprimer. Ils sont conservés dans `.pptx` et écrits dans `.odp`.",
-   "soon": {
-    "drop": false,
-    "en": "Effects started by a movie bookmark",
-    "es": "Efectos iniciados por un marcador de video",
-    "fr": "Effets déclenchés par un signet de vidéo"
-   }
-  },
   "eed310de942dd127bb1801c1f59eb181b3ed57227c706f790e1065289c55cfde": {
    "drop": false,
    "en": "Press `F5` to go to a page by typing its number into a window.",
@@ -26147,6 +26195,18 @@
    "en": "Print crop marks, bleed marks, registration marks, density bars, color bars, and job information, and allow bleeds.",
    "es": "Imprima marcas de corte, marcas de sangrado, marcas de registro, barras de densidad, barras de color e información del trabajo, y permita sangrados.",
    "fr": "Imprimez des traits de coupe, des repères de fond perdu, des repères de registre, des barres de densité, des barres de couleur et les informations du travail, et autorisez les fonds perdus.",
+   "soon": {
+    "drop": true,
+    "en": "",
+    "es": "",
+    "fr": ""
+   }
+  },
+  "f0acfc2dcbbd09cf329f533d509904199683dca2cc62e0ce7a22b874e7858f55": {
+   "drop": false,
+   "en": "Basic pivot tables in `.ods` files are read as pivot tables, refreshed like any other, and written back to `.ods` and `.xlsx` files.",
+   "es": "Las tablas dinámicas básicas de archivos `.ods` se leen como tablas dinámicas, se actualizan como cualquier otra y se vuelven a escribir en archivos `.ods` y `.xlsx`.",
+   "fr": "Les tableaux croisés dynamiques simples des fichiers `.ods` sont lus comme tels, actualisés comme les autres et réécrits dans les fichiers `.ods` et `.xlsx`.",
    "soon": {
     "drop": true,
     "en": "",
@@ -26435,6 +26495,18 @@
    "en": "Export PDF with a bookmark for each sheet, tags for screen readers, and PDF/A-1b. Cells are tagged as a table with header cells for print titles and spans for merged ranges.",
    "es": "Exporte PDF con un marcador por cada hoja, etiquetas para lectores de pantalla y PDF/A-1b. Las celdas se etiquetan como una tabla, con celdas de encabezado para los títulos de impresión y intervalos para los rangos combinados.",
    "fr": "Exportez en PDF avec un signet par feuille, des balises pour les lecteurs d’écran et PDF/A-1b. Les cellules sont balisées comme un tableau, avec des cellules d’en-tête pour les titres d’impression et des étendues pour les plages fusionnées.",
+   "soon": {
+    "drop": true,
+    "en": "",
+    "es": "",
+    "fr": ""
+   }
+  },
+  "f424b9802657f0f7d7d378e2bce1e4b100c55b4ab54866ecabbbd4822fbe932c": {
+   "drop": false,
+   "en": "Open `.xlsm` and `.xltm` macro-enabled files, keeping the macro project untouched and never running it, and save them back the same way.",
+   "es": "Abra archivos `.xlsm` y `.xltm` con macros, conservando el proyecto de macros intacto y sin ejecutarlo nunca, y guárdelos de la misma forma.",
+   "fr": "Ouvrez des fichiers `.xlsm` et `.xltm` avec macros en conservant le projet de macros intact et sans jamais l’exécuter, et enregistrez-les de la même manière.",
    "soon": {
     "drop": true,
     "en": "",
