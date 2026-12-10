@@ -2326,6 +2326,98 @@ private Q_SLOTS:
     }
 
     // Field Settings: a custom name, a sort, a filter by a value (the items it leaves out are hidden), and the items that show; the options of the table; each one step of Undo.
+    // Sort A-Z and Z-A with the cursor on a cell of a pivot table put the items of that field in order, never the cells; a value in a Grand Total column puts the rows in order by it; what can't be
+    // said is refused in words with nothing changed. Saved, and read back, the table has the order.
+    void sortOnAPivotCellSortsItsItemsNotItsCells()
+    {
+        const QString start = QStringLiteral("Sum of Amount|Month||\nRegion|Jan|Feb|Grand Total\nEast|15|20|35\nWest|7|7|14\nGrand Total|22|27|49");
+        EditWindow e;
+        QVERIFY(e.open(pivotWorkbook()));
+        crunch::EditSession *s = e.win.w.session();
+        const int steps = s->undoStack()->count();
+        // the name of a row item, Z to A
+        e.select(QStringLiteral("E5"));
+        e.win.w.act(QStringLiteral("sort.descending"))->trigger();
+        finish(e);
+        QCOMPARE(s->undoStack()->count(), steps + 1);
+        QCOMPARE(pivotShown(e), QStringLiteral("Sum of Amount|Month||\nRegion|Jan|Feb|Grand Total\nWest|7|7|14\nEast|15|20|35\nGrand Total|22|27|49"));
+        // the data the table is made from is not touched
+        QCOMPARE(pivotShown(e, QStringLiteral("A2:C3")), QStringLiteral("East|Jan|10\nEast|Jan|5"));
+        // a month in the columns, A to Z (Feb before Jan)
+        e.select(QStringLiteral("F4"));
+        e.win.w.act(QStringLiteral("sort.ascending"))->trigger();
+        finish(e);
+        QCOMPARE(s->undoStack()->count(), steps + 2);
+        QCOMPARE(pivotShown(e), QStringLiteral("Sum of Amount|Month||\nRegion|Feb|Jan|Grand Total\nWest|7|7|14\nEast|20|15|35\nGrand Total|27|22|49"));
+        // the caption of the rows' field, A to Z again
+        e.select(QStringLiteral("E4"));
+        e.win.w.act(QStringLiteral("sort.ascending"))->trigger();
+        finish(e);
+        QCOMPARE(pivotShown(e), QStringLiteral("Sum of Amount|Month||\nRegion|Feb|Jan|Grand Total\nEast|20|15|35\nWest|7|7|14\nGrand Total|27|22|49"));
+        // a value in the Grand Total column: the rows by it, the least first, and then the most first
+        e.select(QStringLiteral("H5"));
+        e.win.w.act(QStringLiteral("sort.ascending"))->trigger();
+        finish(e);
+        QCOMPARE(pivotShown(e), QStringLiteral("Sum of Amount|Month||\nRegion|Feb|Jan|Grand Total\nWest|7|7|14\nEast|20|15|35\nGrand Total|27|22|49"));
+        e.select(QStringLiteral("H5"));
+        e.win.w.act(QStringLiteral("sort.descending"))->trigger();
+        finish(e);
+        QCOMPARE(pivotShown(e), QStringLiteral("Sum of Amount|Month||\nRegion|Feb|Jan|Grand Total\nEast|20|15|35\nWest|7|7|14\nGrand Total|27|22|49"));
+        const int sorted = s->undoStack()->count();
+        // what is refused: a value that is not in a Grand Total column, a grand total line, a corner cell, and the custom sort; each says what to do, and changes nothing
+        const std::pair<const char *, const char *> refused[] = {{"G5", "sort.ascending"}, {"E7", "sort.descending"}, {"E3", "sort.ascending"}, {"F5", "sort.custom"}};
+        for (const auto &r : refused) {
+            const qsizetype told = e.win.told.size();
+            e.select(QString::fromLatin1(r.first));
+            e.win.w.act(QString::fromLatin1(r.second))->trigger();
+            finish(e);
+            QVERIFY2(e.win.told.size() > told, r.first);
+            QCOMPARE(s->undoStack()->count(), sorted);
+            QCOMPARE(pivotShown(e), QStringLiteral("Sum of Amount|Month||\nRegion|Feb|Jan|Grand Total\nEast|20|15|35\nWest|7|7|14\nGrand Total|27|22|49"));
+        }
+        // saved and read back through the window's own save and open: the order stays, the table is as the schema has it
+        QVERIFY(saveNow(e));
+        const Parts saved = readParts(e.path);
+        checkShapes(saved);
+        QVERIFY(saved.value(QStringLiteral("xl/pivotTables/pivotTable1.xml")).contains("<autoSortScope>"));
+        EditWindow again;
+        QFile in(e.path);
+        QVERIFY(in.open(QIODevice::ReadOnly));
+        QVERIFY(again.open(in.readAll()));
+        QCOMPARE(pivotShown(again), QStringLiteral("Sum of Amount|Month||\nRegion|Feb|Jan|Grand Total\nEast|20|15|35\nWest|7|7|14\nGrand Total|27|22|49"));
+        // Undo takes every sort back
+        while (s->undoStack()->count() > steps && s->undoStack()->canUndo()) {
+            s->undoStack()->undo();
+            finish(e);
+        }
+        QCOMPARE(pivotShown(e), start);
+    }
+
+    // Pictures of the window for the lead (JC_SHOT_DIR names the folder; skipped otherwise): the table after a sort by its cell.
+    void pivotSortAndFilterPicturesForTheLead()
+    {
+        const QString shotDir = QString::fromLocal8Bit(qgetenv("JC_SHOT_DIR"));
+        if (shotDir.isEmpty()) QSKIP("set JC_SHOT_DIR to take the pictures");
+        jp::applyUiTheme(1);
+        auto shot = [&](EditWindow &e, const QString &name) {
+            e.win.w.resize(1100, 600);
+            e.win.w.show();
+            QVERIFY(e.settle());
+            QCoreApplication::processEvents();
+            QVERIFY(e.win.w.grab().save(shotDir + QLatin1Char('/') + name));
+        };
+        {
+            EditWindow e;
+            QVERIFY(e.open(pivotWorkbook()));
+            e.select(QStringLiteral("H5"));
+            e.win.w.act(QStringLiteral("sort.ascending"))->trigger();
+            finish(e);
+            e.select(QStringLiteral("E5"));
+            shot(e, QStringLiteral("item1-sort-by-total.png"));
+        }
+        jp::applyUiTheme(0);
+    }
+
     void aFieldIsSortedFilteredAndNamedAndTheOptionsAreSet()
     {
         EditWindow e;

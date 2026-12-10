@@ -133,6 +133,16 @@ void CrunchWindow::sortSelection(int mode)
 {
     if (m_edit.active) commitEdit(CellEditor::Way::Stay);
     if (m_edit.active || !editingAllowed() || m_sortPlan) return;
+    // in a pivot table the items of a field are put in order, never the cells (the table is worked out from its fields again)
+    if (m_session && m_loaded && m_haveCalc && !m_chartSheetShown) {
+        const grid::Selection &at = m_view->selection();
+        const quint32 atRow = quint32(std::max<qint64>(0, at.activeRow)), atCol = quint32(std::max<qint64>(0, at.activeCol));
+        if (m_session->pivotAt(m_sheet, atRow, atCol) >= 0) {
+            if (mode == 2) notice(tr("Sort"), tr("A pivot table is put in order by its fields. Click an item of the field, then choose Sort A–Z or Sort Z–A."));
+            else pivotProblem(tr("Sort"), m_session->sortPivotAt(m_sheet, atRow, atCol, mode == 1));
+            return;
+        }
+    }
     CellRange range;
     int key = 0;
     bool expanded = false;

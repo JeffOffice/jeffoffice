@@ -460,6 +460,11 @@ public:
     // Drill Down and Drill Up: the item named by the label cell at (row, col) is opened (the lines of the next field under it are shown) or shut (only its total). Not ok if the cell is not the
     // name of an item of the rows that has another field under it.
     Outcome drillPivotItem(int sheet, quint32 row, quint32 col, bool open);
+    // Sort A to Z or Z to A with the cursor on a cell of a pivot table: the items of the field the cell belongs to are put in order, never the cells. The cell is an item's name in the rows or the
+    // columns, the caption of a field of the rows, or a value in a Grand Total column (the rows are then put in order by that value). One step of Undo; not ok, and nothing changed, for any other cell.
+    Outcome sortPivotAt(int sheet, quint32 row, quint32 col, bool descending);
+    // The field of the table's cache that the cell stands for (the item's or caption's field, or the row field a value's line is of), or -1; for Field Settings and Filter on a cell of a table.
+    int pivotFieldAt(int sheet, quint32 row, quint32 col, int *table = nullptr) const;
     // Move pivot table: the table drawn again with its first cell at (row, col) of its own sheet, the cells it left emptied; one step of Undo. Not ok, and nothing changed, if what is there is in the way.
     Outcome movePivot(int table, quint32 row, quint32 col);
     // The pivot tables whose cache says to refresh when the file opens are refreshed, as one step (nothing is done when there are none, or when the calculation has not finished).

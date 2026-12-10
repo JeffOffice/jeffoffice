@@ -1817,6 +1817,101 @@ EditSession::Outcome EditSession::drillPivotItem(int sheet, quint32 row, quint32
     return setPivot(view.index, changed, true, open ? tr("Drill Down") : tr("Drill Up"));
 }
 
+namespace {
+
+// What a cell of a worked-out pivot table is: the field it names (`field`, a place among the table's fields), on which axis, and for a value the data field and whether the column it is in is a
+// total of all columns (so that the rows can be put in order by it).
+struct PivotCellMeaning {
+    enum Kind { None, RowItem, ColumnItem, RowCaption, Value } kind = None;
+    int field = -1;
+    int dataField = 0;
+    bool wholeColumn = true;
+};
+
+PivotCellMeaning pivotCellMeaning(const PivotTable &t, const PivotGrid &g, int gridRow, int gridCol)
+{
+    PivotCellMeaning m;
+    if (gridRow < 0 || gridCol < 0 || gridRow >= g.rows || gridCol >= g.cols) return m;
+    const bool oneColumn = t.compact && !t.outline;
+    const int ri = gridRow - g.firstDataRow, ci = gridCol - g.firstDataCol;
+    if (gridRow >= g.firstDataRow && gridCol < g.firstDataCol && ri < g.rowItems.size()) {
+        const PivotAxisItem &line = g.rowItems[ri];
+        if (line.x.isEmpty() || line.t == QLatin1String("grand")) return m;
+        const int level = oneColumn ? line.r + int(line.x.size()) - 1 : gridCol;
+        if (level < line.r || level >= line.r + int(line.x.size()) || level >= t.rowFields.size() || t.rowFields[level] < 0) return m;
+        m.kind = PivotCellMeaning::RowItem;
+        m.field = t.rowFields[level];
+        return m;
+    }
+    if (gridRow >= g.firstHeaderRow && gridRow < g.firstDataRow && gridCol >= g.firstDataCol && ci < g.colItems.size()) {
+        const PivotAxisItem &line = g.colItems[ci];
+        const int level = gridRow - g.firstHeaderRow;
+        if (level < line.r || level >= line.r + int(line.x.size()) || level >= t.colFields.size() || t.colFields[level] < 0) return m;
+        m.kind = PivotCellMeaning::ColumnItem;
+        m.field = t.colFields[level];
+        return m;
+    }
+    if (gridRow == g.firstHeaderRow && gridCol < g.firstDataCol && !oneColumn && gridCol < t.rowFields.size() && t.rowFields[gridCol] >= 0) {
+        m.kind = PivotCellMeaning::RowCaption;
+        m.field = t.rowFields[gridCol];
+        return m;
+    }
+    if (gridRow >= g.firstDataRow && gridCol >= g.firstDataCol && ri < g.rowItems.size() && ci < g.colItems.size() && g.at(gridRow, gridCol).isValue) {
+        const PivotAxisItem &line = g.rowItems[ri], &col = g.colItems[ci];
+        if (line.x.isEmpty() || line.t == QLatin1String("grand")) return m;
+        const int level = line.r + int(line.x.size()) - 1;
+        if (level >= t.rowFields.size() || t.rowFields[level] < 0) return m;
+        m.kind = PivotCellMeaning::Value;
+        m.field = t.rowFields[level];
+        // (a column is a total of all the columns when it is the grand total, or names only the values, or the table has no fields in its columns)
+        m.wholeColumn = col.t == QLatin1String("grand") || col.x.isEmpty();
+        if (!m.wholeColumn && col.t.isEmpty())
+            m.wholeColumn = std::all_of(t.colFields.cbegin(), t.colFields.cend(), [](int f) { return f == -2; });
+        // (the data field: the column's when the values are on the columns, else the row's)
+        m.dataField = t.dataOnRows ? line.i : col.i;
+        return m;
+    }
+    return m;
+}
+
+} // namespace
+
+int EditSession::pivotFieldAt(int sheet, quint32 row, quint32 col, int *table) const
+{
+    if (table) *table = -1;
+    PivotBook::View view;
+    if (!m_book || !m_book->book || !m_book->book->pivots().viewAt(sheet, row, col, &view) || !view.where.valid || !view.table || !view.grid || row < view.where.row1 || col < view.where.col1) return -1;
+    if (table) *table = view.index;
+    return pivotCellMeaning(*view.table, *view.grid, int(row - view.where.row1), int(col - view.where.col1)).field;
+}
+
+EditSession::Outcome EditSession::sortPivotAt(int sheet, quint32 row, quint32 col, bool descending)
+{
+    Outcome out;
+    auto refuse = [&](const QString &why) {
+        out.ok = false;
+        out.problem = why;
+        return out;
+    };
+    QString why;
+    if (!canEdit(&why) || !canEditSheet(sheet, &why) || !allows(sheet, Allow::Pivot, &why)) return refuse(why);
+    PivotBook::View view;
+    if (!m_book || !m_book->book || !m_book->book->pivots().viewAt(sheet, row, col, &view) || !view.where.valid || !view.table || !view.cache || !view.grid || row < view.where.row1 || col < view.where.col1)
+        return refuse(tr("JeffCrunch can't read this pivot table."));
+    const PivotCellMeaning m = pivotCellMeaning(*view.table, *view.grid, int(row - view.where.row1), int(col - view.where.col1));
+    if (m.kind == PivotCellMeaning::None || m.field >= view.cache->fields.size())
+        return refuse(tr("Click the name of an item in a pivot table, or one of its totals, to put the items in order."));
+    PivotTable changed = *view.table;
+    if (m.kind == PivotCellMeaning::Value) {
+        if (!m.wholeColumn) return refuse(tr("The rows of a pivot table are put in order by its totals. Click a value in a Grand Total column."));
+        if (m.dataField < 0 || m.dataField >= changed.dataFields.size()) return refuse(tr("Click the name of an item in a pivot table, or one of its totals, to put the items in order."));
+        if (!pivotSortFieldByValue(&changed, m.field, m.dataField, descending)) return refuse(tr("JeffCrunch can't put these items in order."));
+    } else {
+        pivotSortField(&changed, *view.cache, m.field, descending ? PivotSort::Descending : PivotSort::Ascending);
+    }
+    return setPivot(view.index, changed, true, tr("Sort"));
+}
+
 EditSession::Outcome EditSession::movePivot(int table, quint32 row, quint32 col)
 {
     Outcome out;
