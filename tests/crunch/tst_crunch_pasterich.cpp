@@ -310,7 +310,8 @@ private Q_SLOTS:
         QVERIFY2(e.shownAt(QStringLiteral("C3")).startsWith(QLatin1String("keep")), qPrintable(e.shownAt(QStringLiteral("C3"))));
         QCOMPARE(e.shownAt(QStringLiteral("D3")), QStringLiteral("shown words"));
         QCOMPARE(e.shownAt(QStringLiteral("E3")), QStringLiteral("outer"));
-        QCOMPARE(e.shownAt(QStringLiteral("C4")), QString());
+        QCOMPARE(e.shownAt(QStringLiteral("C4")), QStringLiteral("second table words"));   // (the paragraph between the tables is a row; the second table's cells are not)
+        QCOMPARE(e.shownAt(QStringLiteral("C5")), QString());
         QCOMPARE(e.win.told.size(), 1);
         const QString told = toldAll(e);
         QVERIFY2(told.contains(QLatin1String("picture")), qPrintable(told));
@@ -325,6 +326,33 @@ private Q_SLOTS:
         paste(e, QStringLiteral("C8"));
         if (!e.win.told.isEmpty()) QVERIFY2(toldAll(e).contains(QLatin1String("inside cells")), qPrintable(toldAll(e)));
         QVERIFY(!e.shownAt(QStringLiteral("C8")).contains(QLatin1String("inner cell")) || !e.win.told.isEmpty());
+    }
+
+    // Paragraphs before and after the table are rows above and below its rows, in the order of the document (as the text of a copied page with a table is pasted); merges stay with their rows.
+    void paragraphsAroundATableAreRowsAboveAndBelow()
+    {
+        EditWindow e;
+        QVERIFY(e.open(sheetOf({"A1=1"})));
+        QByteArray body = "\\pard Intro line\\par \\pard Second intro\\par ";
+        body += rtfTable({plainRow({QStringLiteral("h1"), QStringLiteral("h2")}), {{"merged", "\\clmgf"}, {"", "\\clmrg"}}});
+        body += "\\pard Trailing line\\par \\pard Last line\\par ";
+        putClipboard(rtfDoc(body));
+        paste(e, QStringLiteral("C3"));
+        QCOMPARE(e.shownAt(QStringLiteral("C3")), QStringLiteral("Intro line"));
+        QCOMPARE(e.shownAt(QStringLiteral("C4")), QStringLiteral("Second intro"));
+        QCOMPARE(e.shownAt(QStringLiteral("C5")), QStringLiteral("h1"));
+        QCOMPARE(e.shownAt(QStringLiteral("D5")), QStringLiteral("h2"));
+        QCOMPARE(e.shownAt(QStringLiteral("C6")), QStringLiteral("merged"));
+        QCOMPARE(e.shownAt(QStringLiteral("C7")), QStringLiteral("Trailing line"));
+        QCOMPARE(e.shownAt(QStringLiteral("C8")), QStringLiteral("Last line"));
+        QCOMPARE(e.shownAt(QStringLiteral("C9")), QString());
+        QVERIFY2(e.win.told.isEmpty(), qPrintable(toldAll(e)));
+        crunch::RichTable t;
+        QVERIFY(crunch::parseRtfTable(rtfDoc(body), &t));
+        QCOMPARE(t.merges.size(), size_t(1));
+        QCOMPARE(t.merges[0].row1, quint32(3));
+        QCOMPARE(t.merges[0].row2, quint32(3));
+        QCOMPARE(t.merges[0].col2, quint32(1));
     }
 
     // The bytes are held to the most that is read: a table past it is not pasted (the text offered with it is, as before).

@@ -100,7 +100,6 @@ public:
         m_base = base;
         int depth = 0, tables = 0;
         bool inFirst = false;
-        QStringList loose;   // the paragraphs outside any table
         for (const wml::Block &b : m_doc.body) {
             if (b.isRaw) {
                 if (b.tag == QLatin1String("tbl")) {
@@ -138,7 +137,11 @@ public:
                 paragraph(b.para, &part, false);
                 const QString text = part.paragraphs.value(0);
                 m_chars += text.size() + 1;
-                loose << text;
+                // (a row each, above and below the table's rows in the order of the document, as the text of a copied page with a table is pasted)
+                m_out->rows.append(QStringList{text});
+                m_out->lookAt.append(QVector<qint32>{-1});
+                ++m_rowNo;
+                m_looseEnd = text.isEmpty() ? m_looseEnd + 1 : 0;
             } else if (depth == 1 && inFirst && m_inCell) {
                 paragraph(b.para, &m_cell, true);
             } else if (depth > 1) {
@@ -146,16 +149,13 @@ public:
             }
         }
         if (m_rowOpen) endRow();
-        if (tables > 0) {
-            finishTable();
-        } else {
-            // paragraphs only: a row each, the empty ones at the end dropped
-            while (!loose.isEmpty() && loose.last().isEmpty()) loose.removeLast();
-            for (const QString &t : loose) {
-                m_out->rows.append(QStringList{t});
-                m_out->lookAt.append(QVector<qint32>{-1});
-            }
+        // (the empty paragraphs at the end are dropped)
+        while (m_looseEnd > 0 && !m_out->rows.isEmpty()) {
+            m_out->rows.removeLast();
+            m_out->lookAt.removeLast();
+            --m_looseEnd;
         }
+        if (tables > 0) finishTable();
     }
 
 private:
@@ -184,6 +184,7 @@ private:
         m_out->rows.append(m_row);
         m_out->lookAt.append(m_rowLooks);
         ++m_rowNo;
+        m_looseEnd = 0;
     }
 
     void startCell(const std::shared_ptr<const wml::TableMark> &mark)
@@ -404,6 +405,7 @@ private:
     std::vector<CellRange> m_merges;
     QHash<QString, qint32> m_lookAt;
     qint64 m_chars = 0;
+    qint64 m_looseEnd = 0;   // the empty paragraphs outside a table at the end of the rows so far
 };
 
 }   // namespace
