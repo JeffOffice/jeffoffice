@@ -11,6 +11,7 @@
 #include "core/tocops.h"
 #include "app/pageview.h"
 #include "app/settings.h"
+#include "app/theme.h"
 #include "app/writeinfo.h"
 #include "app/writewindow.h"
 #include "core/appinfo.h"
@@ -3019,6 +3020,29 @@ private Q_SLOTS:
         QCOMPARE(controlNumber(*back.document(), 0).text, QStringLiteral("Annie"));
         QVERIFY(controlNumber(*back.document(), 1).props.checked);
         QCOMPARE(lines(*back.document())[1], QStringLiteral("Fixed second"));
+    }
+
+    void picturesOfAProtectedFormBeingFilledIn()
+    {
+        const QString dir = qEnvironmentVariable("JO_SHOT_DIR");
+        if (dir.isEmpty()) QSKIP("JO_SHOT_DIR is not set");
+        jp::applyUiTheme(1);
+        auto w = windowOn(kControlForm, kFormsProtection);
+        QVERIFY(w);
+        PageView *view = w->view();
+        WriteDoc *doc = w->document();
+        w->resize(1100, 700);
+        QTest::qWait(100);
+        w->grab().save(QDir(dir).filePath(QStringLiteral("form-before.png")));
+        caretAt(view, 0);
+        QTest::keyClick(view, Qt::Key_Tab);
+        QTest::keyClicks(view, "Mary");
+        QTest::keyClick(view, Qt::Key_Tab);
+        QTest::keyClick(view, Qt::Key_Space);
+        QTest::qWait(100);
+        w->grab().save(QDir(dir).filePath(QStringLiteral("form-filled.png")));
+        QCOMPARE(controlNumber(*doc, 0).text, QStringLiteral("Mary"));
+        jp::applyUiTheme(0);
     }
 };
 
