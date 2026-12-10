@@ -1532,7 +1532,7 @@ private Q_SLOTS:
 
     // A pivot table sits on the cells of its sheet, where the file says: an edit that would move it or cut through it is refused (in plain words), and the rest of the sheet is edited as
     // ever.
-    void aPivotTableIsNotMovedButTheRestOfItsSheetIs()
+    void aPivotTableMovesWithItsSheetAndIsNotCutThrough()
     {
         QByteArray book = sheetOf({"A1=1", "A2=2"});
         book = withParts(book, {{QStringLiteral("xl/pivotTables/pivotTable1.xml"), QByteArray("<pivotTableDefinition name=\"p\"><location ref=\"B3:E8\" firstHeaderRow=\"1\" firstDataRow=\"2\" firstDataCol=\"1\"/></pivotTableDefinition>"),
@@ -1549,10 +1549,10 @@ private Q_SLOTS:
         QVERIFY(s->canMove(StructEdit::deleteColumns(0, 8, 1), &why));
         QVERIFY(!s->canMove(StructEdit::insertRows(0, 5, 1), &why));     // inside it
         QVERIFY2(why.contains(QStringLiteral("pivot table")) && !why.contains(QStringLiteral("PivotTable")), qPrintable(why));
-        QVERIFY(!s->canMove(StructEdit::insertRows(0, 0, 1), &why));     // above it: it would move
-        QVERIFY(!s->canMove(StructEdit::deleteRows(0, 0, 1), &why));
-        QVERIFY(!s->canMove(StructEdit::insertColumns(0, 0, 1), &why));
-        QVERIFY(!s->canMove(StructEdit::deleteColumns(0, 3, 1), &why));
+        QVERIFY(s->canMove(StructEdit::insertRows(0, 0, 1), &why));      // above it: it moves with the cells
+        QVERIFY(s->canMove(StructEdit::deleteRows(0, 0, 1), &why));
+        QVERIFY(s->canMove(StructEdit::insertColumns(0, 0, 1), &why));
+        QVERIFY(!s->canMove(StructEdit::deleteColumns(0, 3, 1), &why));  // through it
         CellRange block;
         block.valid = true;
         block.row1 = block.row2 = 9;
@@ -1569,7 +1569,7 @@ private Q_SLOTS:
         block.col1 = block.col2 = 3;   // D1:D2: the cells below in column D, which has the pivot table
         QVERIFY(!s->canMove(StructEdit::insertCellsDown(0, block), &why));
         // the window says it in words
-        e.view()->selectRows(0, 0);
+        e.view()->selectRows(4, 4);
         e.win.told.clear();
         e.win.w.act(QStringLiteral("cells.insert"))->trigger();
         QCOMPARE(e.win.w.undoStack()->count(), 0);
