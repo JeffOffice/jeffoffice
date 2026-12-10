@@ -8777,6 +8777,88 @@ Ohne Sicherung speichern?</translation>
     </message>
 </context>
 <context>
+    <name>GridAccessible</name>
+    <message>
+        <location filename="../libs/shell/grid/gridaccessible.cpp" line="+68"/>
+        <source>All cells</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <location line="+125"/>
+        <location line="+345"/>
+        <source>Row %1</source>
+        <translation type="unfinished">Zeile %1</translation>
+    </message>
+    <message>
+        <location line="-470"/>
+        <source>Rows %1 through %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <location line="+120"/>
+        <location line="+347"/>
+        <source>Column %1</source>
+        <translation type="unfinished">Spalte %1</translation>
+    </message>
+    <message>
+        <location line="-466"/>
+        <source>Columns %1 through %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>%1 through %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+128"/>
+        <source>%1, empty</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>%1, %2</source>
+        <translation type="unfinished">%1, %2</translation>
+    </message>
+    <message>
+        <location line="+16"/>
+        <source>Merged cells, %1 to %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Holds a formula</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Shows an error</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Filter button, a filter is on</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Filter button</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Sorted by this column</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>On sheet %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>GridView</name>
     <message>
         <location filename="../libs/shell/grid/gridview_breaks.cpp" line="+205"/>
@@ -16841,7 +16923,7 @@ Jetzt von %2 herunterladen? (%3, einmalig.)</translation>
         <translation type="unfinished">Klicken Sie auf die gewünschte Farbe, oder drücken Sie Esc, um abzubrechen.</translation>
     </message>
     <message>
-        <location filename="../libs/shell/grid/gridview.cpp" line="+52"/>
+        <location filename="../libs/shell/grid/gridview.cpp" line="+54"/>
         <source>Sheet</source>
         <translation type="unfinished">Blatt</translation>
     </message>
@@ -27823,7 +27905,7 @@ Quelle: %3</translation>
     </message>
     <message>
         <location filename="../libs/shell/sheetedit/sheetpane.cpp" line="+9"/>
-        <location filename="../apps/crunch/app/crunchwindow.cpp" line="+61"/>
+        <location filename="../apps/crunch/app/crunchwindow.cpp" line="+62"/>
         <source>Cell editor</source>
         <translation type="unfinished">Zelleneditor</translation>
     </message>
@@ -27848,8 +27930,8 @@ Quelle: %3</translation>
         <translation>Maximum</translation>
     </message>
     <message>
-        <location line="-285"/>
-        <location line="+304"/>
+        <location line="-286"/>
+        <location line="+305"/>
         <location filename="../apps/crunch/app/crunchwindow_calc.cpp" line="+195"/>
         <location filename="../apps/crunch/app/crunchwindow_cells.cpp" line="+117"/>
         <location filename="../apps/crunch/app/crunchwindow_clip.cpp" line="+146"/>
@@ -27865,7 +27947,7 @@ Quelle: %3</translation>
         <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="+139"/>
         <location line="+223"/>
         <location line="+78"/>
-        <location line="+148"/>
+        <location line="+149"/>
         <location line="+15"/>
         <location line="+40"/>
         <location filename="../apps/crunch/app/crunchwindow_filter.cpp" line="+243"/>
@@ -27884,12 +27966,12 @@ Quelle: %3</translation>
         <translation type="unfinished">Bereit</translation>
     </message>
     <message>
-        <location line="-304"/>
+        <location line="-305"/>
         <source>End</source>
         <translation type="unfinished">Ende</translation>
     </message>
     <message>
-        <location line="+341"/>
+        <location line="+342"/>
         <source>Zoom</source>
         <translation>Zoom</translation>
     </message>
@@ -27906,7 +27988,7 @@ Quelle: %3</translation>
     <message>
         <location line="+9"/>
         <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="+1029"/>
-        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-468"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-469"/>
         <location line="+112"/>
         <location line="+77"/>
         <location line="+77"/>
@@ -29876,7 +29958,7 @@ Quelle: %3</translation>
         <location line="+76"/>
         <location filename="../apps/crunch/app/crunchwindow_calc.cpp" line="-12"/>
         <location line="+118"/>
-        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="+195"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="+196"/>
         <source>Calculation</source>
         <translation type="unfinished">Berechnung</translation>
     </message>
@@ -30771,7 +30853,22 @@ Quelle: %3</translation>
         <translation type="unfinished">Zellen nach oben verschieben</translation>
     </message>
     <message>
-        <location line="+112"/>
+        <location line="+82"/>
+        <source>Has a note</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Has a link</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Has a list of choices</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+41"/>
         <source>Message for this cell</source>
         <translation type="unfinished">Meldung für diese Zelle</translation>
     </message>
@@ -32179,7 +32276,7 @@ Quelle: %3</translation>
         <translation type="unfinished">Rückgängig gemacht: %1</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-460"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-461"/>
         <source>%1 can&apos;t open &quot;%2&quot;.
 The file isn&apos;t there.</source>
         <translation type="unfinished">%1 kann „%2“ nicht öffnen.
@@ -32250,7 +32347,7 @@ Die Datei ist nicht vorhanden.</translation>
 %2</translation>
     </message>
     <message>
-        <location line="+91"/>
+        <location line="+92"/>
         <source>That sheet is hidden. Use Unhide Sheet to show it first.</source>
         <translation type="unfinished">Dieses Blatt ist ausgeblendet. Blenden Sie es zuerst mit Blatt einblenden ein.</translation>
     </message>
@@ -32491,7 +32588,7 @@ Die Datei ist nicht vorhanden.</translation>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_calc.cpp" line="-172"/>
         <location filename="../apps/crunch/app/crunchwindow_csv.cpp" line="-59"/>
-        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-404"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-405"/>
         <location filename="../apps/crunch/app/crunchwindow_print.cpp" line="+39"/>
         <location filename="../apps/crunch/app/crunchwindow_protect.cpp" line="+68"/>
         <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="-63"/>

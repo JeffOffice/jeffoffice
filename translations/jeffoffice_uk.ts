@@ -8783,6 +8783,88 @@ Save without a backup?</source>
     </message>
 </context>
 <context>
+    <name>GridAccessible</name>
+    <message>
+        <location filename="../libs/shell/grid/gridaccessible.cpp" line="+68"/>
+        <source>All cells</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <location line="+125"/>
+        <location line="+345"/>
+        <source>Row %1</source>
+        <translation type="unfinished">Рядок %1</translation>
+    </message>
+    <message>
+        <location line="-470"/>
+        <source>Rows %1 through %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <location line="+120"/>
+        <location line="+347"/>
+        <source>Column %1</source>
+        <translation type="unfinished">Стовпець %1</translation>
+    </message>
+    <message>
+        <location line="-466"/>
+        <source>Columns %1 through %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>%1 through %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+128"/>
+        <source>%1, empty</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>%1, %2</source>
+        <translation type="unfinished">%1, %2</translation>
+    </message>
+    <message>
+        <location line="+16"/>
+        <source>Merged cells, %1 to %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Holds a formula</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Shows an error</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Filter button, a filter is on</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Filter button</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Sorted by this column</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>On sheet %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>GridView</name>
     <message>
         <location filename="../libs/shell/grid/gridview_breaks.cpp" line="+205"/>
@@ -16871,7 +16953,7 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">Клацніть потрібний колір або натисніть Esc, щоб скасувати.</translation>
     </message>
     <message>
-        <location filename="../libs/shell/grid/gridview.cpp" line="+52"/>
+        <location filename="../libs/shell/grid/gridview.cpp" line="+54"/>
         <source>Sheet</source>
         <translation type="unfinished">Аркуш</translation>
     </message>
@@ -27870,7 +27952,7 @@ Source: %3</source>
     </message>
     <message>
         <location filename="../libs/shell/sheetedit/sheetpane.cpp" line="+9"/>
-        <location filename="../apps/crunch/app/crunchwindow.cpp" line="+61"/>
+        <location filename="../apps/crunch/app/crunchwindow.cpp" line="+62"/>
         <source>Cell editor</source>
         <translation type="unfinished">Редактор комірки</translation>
     </message>
@@ -27920,8 +28002,8 @@ Source: %3</source>
         <translation type="unfinished">Сума</translation>
     </message>
     <message>
-        <location line="-285"/>
-        <location line="+304"/>
+        <location line="-286"/>
+        <location line="+305"/>
         <location filename="../apps/crunch/app/crunchwindow_calc.cpp" line="+195"/>
         <location filename="../apps/crunch/app/crunchwindow_cells.cpp" line="+117"/>
         <location filename="../apps/crunch/app/crunchwindow_clip.cpp" line="+146"/>
@@ -27937,7 +28019,7 @@ Source: %3</source>
         <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="+139"/>
         <location line="+223"/>
         <location line="+78"/>
-        <location line="+148"/>
+        <location line="+149"/>
         <location line="+15"/>
         <location line="+40"/>
         <location filename="../apps/crunch/app/crunchwindow_filter.cpp" line="+243"/>
@@ -27973,7 +28055,7 @@ Source: %3</source>
     <message>
         <location line="+9"/>
         <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="+1029"/>
-        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-468"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-469"/>
         <location line="+112"/>
         <location line="+77"/>
         <location line="+77"/>
@@ -28164,12 +28246,12 @@ Source: %3</source>
         <translation type="unfinished">Пропонувати завершити текст із комірок вище й нижче (автозавершення)</translation>
     </message>
     <message>
-        <location line="-546"/>
+        <location line="-547"/>
         <source>End</source>
         <translation type="unfinished">Кінець</translation>
     </message>
     <message>
-        <location line="+404"/>
+        <location line="+405"/>
         <location line="+2"/>
         <source>Repeat</source>
         <translation type="unfinished">Повторити</translation>
@@ -28845,7 +28927,7 @@ Source: %3</source>
         <location line="+76"/>
         <location filename="../apps/crunch/app/crunchwindow_calc.cpp" line="+5"/>
         <location line="+118"/>
-        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="+195"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="+196"/>
         <source>Calculation</source>
         <translation type="unfinished">Обчислення</translation>
     </message>
@@ -29205,7 +29287,22 @@ Source: %3</source>
         <translation type="unfinished">Зсунути комірки вгору</translation>
     </message>
     <message>
-        <location line="+112"/>
+        <location line="+82"/>
+        <source>Has a note</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Has a link</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Has a list of choices</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+41"/>
         <source>Message for this cell</source>
         <translation type="unfinished">Повідомлення для цієї комірки</translation>
     </message>
@@ -31226,7 +31323,7 @@ The file that was there is as it was.</source>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_calc.cpp" line="-172"/>
         <location filename="../apps/crunch/app/crunchwindow_csv.cpp" line="+3"/>
-        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-347"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-348"/>
         <location filename="../apps/crunch/app/crunchwindow_print.cpp" line="+68"/>
         <location filename="../apps/crunch/app/crunchwindow_protect.cpp" line="+68"/>
         <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="-126"/>
@@ -31778,7 +31875,7 @@ This file is protected with a password. Password:</source>
 %2</translation>
     </message>
     <message>
-        <location line="+91"/>
+        <location line="+92"/>
         <source>That sheet is hidden. Use Unhide Sheet to show it first.</source>
         <translation type="unfinished">Цей аркуш приховано. Спершу використайте команду «Показати аркуш».</translation>
     </message>
@@ -36169,7 +36266,7 @@ This file is protected with a password. Password:</source>
         <translation type="unfinished">Копію вашої незбереженої роботи не вдалося зберегти для відновлення. %1</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-264"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-265"/>
         <location filename="../apps/crunch/app/crunchwindow_recover.cpp" line="+41"/>
         <location line="+4"/>
         <location line="+42"/>
