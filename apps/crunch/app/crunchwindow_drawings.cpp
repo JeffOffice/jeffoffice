@@ -95,6 +95,7 @@ void CrunchWindow::setupObjects()
         for (const int id : ids) deleteObject(id);
         stack->endMacro();
     });
+    connect(m_picker, &ObjectPicker::cropDragged, this, [this](int id, const jp::CropShares &shares, const QRectF &frame) { applyCropDrag(id, shares, frame); });
     m_objects->layer()->setDeleteHook([this](int id) { deleteObject(id); });
     m_objects->layer()->setTextEditHook([this](int id, const QString &typed) {
         m_shapeTextRefused = false;

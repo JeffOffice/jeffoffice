@@ -4,6 +4,7 @@
 // cell, in it with F2 or a double click, or in the formula bar), clears them with Delete, undoes and redoes, and saves the workbook as it was read with only what changed put in.
 
 #include "app/appwindow.h"
+#include "core/picturecrop.h"
 #include "app/compatdialog.h"
 #include "app/getdata.h"
 #include <atomic>
@@ -1808,6 +1809,9 @@ public:
     bool setObjectOutlineStyle(double weightPoints, const QString &dash);
     bool rotateObject(int quarterTurns, bool flipH, bool flipV);
     bool cropObject(int width, int height);
+    // Crop With Handles: the handles show on the picked picture (ObjectPicker::setCrop), and each drag of one is a step (applyCropDrag).
+    bool startCropDrag();
+    bool applyCropDrag(int id, const jp::CropShares &shares, const QRectF &frame);
     bool fillOrFitObject(bool fill);
     bool cropObjectToShape(const QString &shapeId);
     // Picture Format > Picture Styles, Picture Effects, Change Picture, and Reset Picture on the picked picture; each is one step of Undo (the picture is made again with its place, name, and order).

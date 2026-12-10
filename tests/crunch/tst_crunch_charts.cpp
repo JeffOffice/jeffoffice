@@ -8,6 +8,7 @@
 #include "editwindow.h"
 #include "savedok.h"
 #include "app/picturetools.h"
+#include "app/objectpicker.h"
 #include "office/drawingml_write.h"
 
 #include "app/chartdialogs.h"
@@ -4275,6 +4276,101 @@ private Q_SLOTS:
         for (auto it = parts.begin(); it != parts.end(); ++it)
             if (it.key().startsWith(QLatin1String("xl/media/"))) ++media;
         QCOMPARE(media, 1);
+    }
+
+    // Crop With Handles: real presses and moves on the frame's handles and inside it. Each drag is one step, kept as the picture's srcRect, and Undo gives the whole picture back.
+    void aPictureIsCroppedByDraggingItsHandles()
+    {
+        EditWindow e;
+        QVERIFY(e.open(plainBook()));
+        QVERIFY(e.settle());
+        QTRY_VERIFY(e.win.w.objects()->shownSheet() == 0);
+        crunch::SheetObjects *o = e.win.w.objects();
+        QVERIFY(e.win.w.insertPictureFile(e.folder.write(QStringLiteral("wide.png"), pngBytes(960, 480, Qt::green))));
+        QVERIFY(e.win.w.act(QStringLiteral("object.cropDrag"))->isEnabled());
+        const grid::ObjectBox was = o->layer()->boxNow(o->layer()->selectedId());
+        QWidget *vp = e.view()->viewport();
+        const int steps = e.win.w.undoStack()->count();
+        e.win.w.act(QStringLiteral("object.cropDrag"))->trigger();
+        jp::ObjectPicker *picker = e.win.w.objectPicker();
+        QCOMPARE(picker->cropId(), o->layer()->selectedId());
+        auto frame = [&] { return o->layer()->deviceRect(o->layer()->selectedId(), grid::Pane::Body); };
+        auto drag = [&](const QPoint &from, const QPoint &to) {
+            QTest::mousePress(vp, Qt::LeftButton, Qt::NoModifier, from);
+            QTest::mouseMove(vp, from + (to - from) / 3);
+            QTest::mouseMove(vp, from + (to - from) * 2 / 3);
+            QTest::mouseMove(vp, to);
+            QTest::mouseRelease(vp, Qt::LeftButton, Qt::NoModifier, to);
+        };
+        const QRect r0 = frame();
+        const double s = double(r0.width()) / was.w;   // pixels to a unit of the grid
+        // The right handle in by 120 pixels: the frame is that much narrower, the picture keeps its size, one step; the crop goes on.
+        const QPoint right(r0.x() + r0.width(), r0.center().y());
+        drag(right, right - QPoint(120, 0));
+        grid::ObjectBox now = o->layer()->boxNow(o->layer()->selectedId());
+        QVERIFY(std::abs(now.w - (was.w - 120 / s)) < 1.0);
+        QCOMPARE(now.h, was.h);
+        QCOMPARE(now.x, was.x);
+        QCOMPARE(e.win.w.undoStack()->count(), steps + 1);
+        QCOMPARE(picker->cropId(), o->layer()->selectedId());
+        // The left handle in by 60 pixels: the frame's left edge moves with it, and what shows stays where it was.
+        const QRect r1 = frame();
+        const QPoint left(r1.x(), r1.center().y());
+        drag(left, left + QPoint(60, 0));
+        const grid::ObjectBox cut = o->layer()->boxNow(o->layer()->selectedId());
+        QVERIFY(std::abs(cut.x - (was.x + 60 / s)) < 1.0);
+        QVERIFY(std::abs(cut.w - (was.w - 180 / s)) < 1.5);
+        QCOMPARE(e.win.w.undoStack()->count(), steps + 2);
+        // A drag inside the frame moves the picture in it: the frame does not change.
+        const QRect r2 = frame();
+        drag(r2.center(), r2.center() - QPoint(20, 0));
+        const grid::ObjectBox moved = o->layer()->boxNow(o->layer()->selectedId());
+        QCOMPARE(moved.x, cut.x);
+        QCOMPARE(moved.w, cut.w);
+        QCOMPARE(e.win.w.undoStack()->count(), steps + 3);
+        // A drag that would take a side past the picture leaves room, which a sheet's crop can't hold: nothing changes.
+        const QRect r3 = frame();
+        const QPoint bottom(r3.center().x(), r3.y() + r3.height());
+        drag(bottom, bottom + QPoint(0, 60));
+        QCOMPARE(e.win.w.undoStack()->count(), steps + 3);
+        QCOMPARE(o->layer()->boxNow(o->layer()->selectedId()).h, was.h);
+        // Saved: the three cuts are the picture's srcRect (thousandths of a percent of the whole picture), and its bytes are the one picture.
+        QVERIFY(save(e));
+        const QByteArray drawing = partsOf(e.path).value(QStringLiteral("xl/drawings/drawing1.xml"));
+        QRegularExpressionMatch m = QRegularExpression(QStringLiteral("<a:srcRect[^>]*>")).match(QString::fromUtf8(drawing));
+        QVERIFY2(m.hasMatch(), drawing.constData());
+        auto share = [&](const char *name) {
+            const QRegularExpressionMatch v = QRegularExpression(QStringLiteral("\\b%1=\"(\\d+)\"").arg(QLatin1String(name))).match(m.captured());
+            return v.hasMatch() ? v.captured(1).toDouble() / 100000.0 : 0.0;
+        };
+        QVERIFY(std::abs(share("l") - (60 + 20) / s / was.w) < 0.01);
+        QVERIFY(std::abs(share("r") - (120 - 20) / s / was.w) < 0.01);
+        QCOMPARE(share("t"), 0.0);
+        // Esc ends the crop and is no step; a key at the cells goes to the cells again.
+        QTest::keyClick(e.view(), Qt::Key_Escape);
+        QCOMPARE(picker->cropId(), -1);
+        QCOMPARE(e.win.w.undoStack()->count(), steps + 3);
+        // Undo three times: the whole picture, as it was.
+        for (int i = 0; i < 3; ++i) pressUndo(&e.win.w);
+        int live = -1;   // (Undo puts the picture back without picking it)
+        for (int i = 0; i < o->layer()->count(); ++i)
+            if (!o->layer()->isDeleted(o->layer()->object(i).id)) live = o->layer()->object(i).id;
+        QVERIFY(live >= 0);
+        const grid::ObjectBox back = o->layer()->boxNow(live);
+        QVERIFY(std::abs(back.w - was.w) < 1.0 && std::abs(back.x - was.x) < 1.0);
+        QVERIFY(save(e));
+        QVERIFY(!partsOf(e.path).value(QStringLiteral("xl/drawings/drawing1.xml")).contains("srcRect"));
+        o->layer()->select(live);
+        // A turned picture is told, not cropped by handles.
+        QVERIFY(e.win.w.rotateObject(1, false, false));
+        e.win.w.act(QStringLiteral("object.cropDrag"))->trigger();
+        QCOMPARE(picker->cropId(), -1);
+        // A click away ends a crop (the cells see the click).
+        QVERIFY(e.win.w.rotateObject(-1, false, false));
+        e.win.w.act(QStringLiteral("object.cropDrag"))->trigger();
+        QVERIFY(picker->cropId() >= 0);
+        QTest::mouseClick(vp, Qt::LeftButton, Qt::NoModifier, QPoint(vp->width() - 5, vp->height() - 5));
+        QCOMPARE(picker->cropId(), -1);
     }
 
     // Fit shows the whole picture (the frame takes its shape), Fill covers the frame, Crop to Shape saves the picture's shape; each is one step of Undo, and the saved drawing says it.

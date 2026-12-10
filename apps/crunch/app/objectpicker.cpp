@@ -21,6 +21,7 @@ void ObjectPicker::changed(const std::vector<int> &ids)
 {
     if (ids == m_picked) return;
     m_picked = ids;
+    if (m_cropId >= 0 && !(ids.size() == 1 && ids.front() == m_cropId)) endCrop();
     Q_EMIT pickedChanged();
     requestRepaint();
 }
@@ -34,6 +35,84 @@ void ObjectPicker::setPicked(const std::vector<int> &ids)
     m_layer->select(clean.size() == 1 ? clean.front() : -1);
     m_syncing = false;
     changed(clean);
+}
+
+void ObjectPicker::setCrop(int id, const jp::CropShares &shares, const QImage &whole)
+{
+    m_cropDrag = CropDrag();
+    m_cropId = id;
+    m_cropShares = shares;
+    m_cropWhole = id >= 0 ? whole : QImage();
+    requestRepaint();
+}
+
+void ObjectPicker::endCrop()
+{
+    if (m_cropId < 0) return;
+    setCrop(-1, jp::CropShares());
+    Q_EMIT cropEnded();
+}
+
+// The frame as it is on the screen and the whole picture round it, in the viewport's pixels.
+jp::CropView ObjectPicker::cropStartView() const
+{
+    const QRect f = m_layer->deviceRect(m_cropId, grid::Pane::Body);
+    jp::CropView v = jp::cropViewOf(QSizeF(f.size()), m_cropShares);
+    v.frame.translate(f.topLeft());
+    v.image.translate(f.topLeft());
+    return v;
+}
+
+namespace {
+constexpr Qt::CursorShape kCursors[8] = {Qt::SizeFDiagCursor, Qt::SizeVerCursor, Qt::SizeBDiagCursor, Qt::SizeHorCursor, Qt::SizeFDiagCursor, Qt::SizeVerCursor, Qt::SizeBDiagCursor, Qt::SizeHorCursor};
+constexpr int kCropGrab = 6;   // how near a handle's middle a press takes it (pixels)
+}
+
+bool ObjectPicker::cropPress(const QPoint &point)
+{
+    const QRect f = m_layer->deviceRect(m_cropId, grid::Pane::Body);
+    if (f.isEmpty()) {
+        endCrop();
+        return false;
+    }
+    const jp::CropView v = cropStartView();
+    for (int i = 0; i < jp::kCropHandles; ++i) {
+        if (QRectF(jp::cropHandlePoint(v.frame, i) - QPointF(kCropGrab, kCropGrab), QSizeF(2 * kCropGrab, 2 * kCropGrab)).contains(point)) {
+            m_cropDrag = CropDrag{true, false, i, point, v, v};
+            return true;
+        }
+    }
+    if (f.contains(point)) {
+        m_cropDrag = CropDrag{true, false, -1, point, v, v};
+        return true;
+    }
+    endCrop();   // a click away ends the crop (what is cropped stays) and picks what is there
+    return false;
+}
+
+void ObjectPicker::paintCropHandlesAndGhost(QPainter *painter) const
+{
+    const jp::CropView v = m_cropDrag.active ? m_cropDrag.now : cropStartView();
+    painter->save();
+    // The cut-off part: the whole picture dim over the cells, the frame's part at full strength.
+    if (!m_cropWhole.isNull()) {
+        painter->setOpacity(0.45);
+        painter->drawImage(v.image, m_cropWhole);
+        painter->setOpacity(1.0);
+        painter->setClipRect(v.frame);
+        painter->drawImage(v.image, m_cropWhole);
+        painter->setClipping(false);
+    }
+    painter->setPen(QPen(Qt::black, 1));
+    painter->setBrush(Qt::NoBrush);
+    painter->drawRect(v.frame.adjusted(0, 0, -1, -1));
+    painter->setBrush(Qt::black);
+    painter->setPen(QPen(Qt::white, 1));
+    for (int i = 0; i < jp::kCropHandles; ++i) {
+        const QPointF c = jp::cropHandlePoint(v.frame, i);
+        painter->drawRect(QRectF(c - QPointF(3.5, 3.5), QSizeF(7, 7)));
+    }
+    painter->restore();
 }
 
 void ObjectPicker::setBoxMode(bool on)
@@ -59,6 +138,7 @@ void ObjectPicker::paint(QPainter *painter, const grid::GridLayout &layout, grid
         }
         painter->restore();
     }
+    if (m_cropId >= 0 && pane == grid::Pane::Body) paintCropHandlesAndGhost(painter);
     if (m_dragging && pane == grid::Pane::Body) {
         painter->save();
         painter->setPen(QPen(QColor(0x2E, 0x75, 0xB6), 1, Qt::DotLine));
@@ -72,6 +152,7 @@ bool ObjectPicker::press(const QPoint &point, const grid::GridLayout &layout, Qt
 {
     // (a box being drawn takes every press, whatever is under it)
     if (m_layer->boxArmed()) return m_layer->press(point, layout, modifiers);
+    if (m_cropId >= 0 && cropPress(point)) return true;
     // (a handle of the one object picked is the layer's: Shift on a corner keeps the proportions)
     if ((modifiers & (Qt::ShiftModifier | Qt::ControlModifier)) && m_layer->handleAt(point) < 0) {
         const int hit = m_layer->objectAt(point);
@@ -99,6 +180,18 @@ bool ObjectPicker::press(const QPoint &point, const grid::GridLayout &layout, Qt
 
 bool ObjectPicker::mouseMove(const QPoint &point, const grid::GridLayout &layout, Qt::MouseButtons buttons, Qt::KeyboardModifiers modifiers)
 {
+    if (m_cropDrag.active) {
+        const jp::CropView next = m_cropDrag.handle >= 0 ? jp::cropByHandle(m_cropDrag.start, m_cropDrag.handle, QPointF(point))
+                                                         : jp::cropMoveImage(m_cropDrag.start, QPointF(point - m_cropDrag.from));
+        const jp::CropPlan plan = jp::cropPlanOf(next);
+        const jp::CropShares &s = plan.shares;
+        if (plan.valid && s.left >= 0 && s.top >= 0 && s.right >= 0 && s.bottom >= 0) {
+            m_cropDrag.now = next;
+            m_cropDrag.changed = next.frame != m_cropDrag.start.frame || next.image != m_cropDrag.start.image;
+            requestRepaint();
+        }
+        return true;
+    }
     if (m_dragging) {
         m_to = point;
         requestRepaint();
@@ -109,6 +202,20 @@ bool ObjectPicker::mouseMove(const QPoint &point, const grid::GridLayout &layout
 
 bool ObjectPicker::mouseRelease(const QPoint &point, const grid::GridLayout &layout, Qt::KeyboardModifiers modifiers)
 {
+    if (m_cropDrag.active) {
+        const CropDrag d = m_cropDrag;
+        m_cropDrag = CropDrag();
+        requestRepaint();
+        bool ok = false;
+        const grid::ObjectBox box = m_layer->boxNow(m_cropId, &ok);
+        const QRectF now = d.now.frame, was = d.start.frame;
+        if (d.changed && ok && was.width() > 0 && was.height() > 0) {
+            const double sx = box.w / was.width(), sy = box.h / was.height();   // the grid's units for a pixel
+            const QRectF units(box.x + (now.left() - was.left()) * sx, box.y + (now.top() - was.top()) * sy, now.width() * sx, now.height() * sy);
+            Q_EMIT cropDragged(m_cropId, jp::cropPlanOf(d.now).shares, units);
+        }
+        return true;
+    }
     if (m_dragging) {
         m_dragging = false;
         m_to = point;
@@ -131,6 +238,13 @@ bool ObjectPicker::mouseRelease(const QPoint &point, const grid::GridLayout &lay
 std::optional<Qt::CursorShape> ObjectPicker::cursorAt(const QPoint &point, const grid::GridLayout &layout)
 {
     if (m_boxMode && m_layer->objectUnder(point) < 0) return Qt::CrossCursor;
+    if (m_cropId >= 0) {
+        const jp::CropView v = m_cropDrag.active ? m_cropDrag.now : cropStartView();
+        for (int i = 0; i < jp::kCropHandles; ++i)
+            if (QRectF(jp::cropHandlePoint(v.frame, i) - QPointF(kCropGrab, kCropGrab), QSizeF(2 * kCropGrab, 2 * kCropGrab)).contains(point))
+                return kCursors[i];
+        if (v.frame.contains(point)) return Qt::OpenHandCursor;
+    }
     return m_layer->cursorAt(point, layout);
 }
 
@@ -140,6 +254,14 @@ bool ObjectPicker::wheel(const QPoint &point, const grid::GridLayout &layout, do
 
 bool ObjectPicker::key(QKeyEvent *event)
 {
+    if (m_cropId >= 0 && (event->key() == Qt::Key_Escape || event->key() == Qt::Key_Return || event->key() == Qt::Key_Enter)) {
+        if (m_cropDrag.active) {   // (Esc in the middle of a drag gives the drag up; Enter ends the crop with the drag let go where it is)
+            m_cropDrag = CropDrag();
+            requestRepaint();
+        }
+        endCrop();
+        return true;
+    }
     if (m_picked.size() > 1 && event->key() == Qt::Key_Delete) {
         Q_EMIT deleteRequested();
         return true;

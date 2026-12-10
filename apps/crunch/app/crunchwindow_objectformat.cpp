@@ -22,6 +22,8 @@
 #include "app/picturetools.h"
 #include "core/picturestyles.h"
 #include "core/picturecrop.h"
+#include "core/svg.h"
+#include "app/objectpicker.h"
 #include "office/drawingml_geometry.h"
 #include "app/icons.h"
 #include "app/plaintext.h"
@@ -777,6 +779,67 @@ bool CrunchWindow::cropObject(int width, int height)
     }, true);
 }
 
+// Crop With Handles: the picked picture shows the crop handles (ObjectPicker::setCrop); a drag of a handle or of the picture inside its frame is one step, made when the button is let go. A turned
+// or mirrored picture is left to the crop commands of the menu (its handles would not lie on its sides), and a picture the sheet can't change is told.
+bool CrunchWindow::startCropDrag()
+{
+    const int id = pickedObject();
+    if (id < 0 || !m_session || !m_objects || !m_picker || m_chartSheetShown || m_objects->kindOf(m_sheet, id) != ObjectKind::Picture) return false;
+    if (m_edit.active) commitEdit(CellEditor::Way::Stay);
+    if (m_edit.active || !editingAllowed()) return false;
+    QString why;
+    crunch::ObjectClip clip;
+    if (!m_objects->canDelete(m_sheet, id, &why) || !m_objects->copyElement(m_sheet, id, &clip, &why)) {
+        notice(tr("Crop"), why.isEmpty() ? tr("This picture can't be changed here.") : why);
+        return false;
+    }
+    const QByteArray wrapped = "<w xmlns:xdr=\"" + kXdr.toUtf8() + "\" xmlns:a=\"" + kA.toUtf8() + "\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\"" + clip.namespaces
+                               + ">" + clip.elementXml + "</w>";
+    QDomDocument doc;
+    if (!doc.setContent(wrapped, QDomDocument::ParseOption::UseNamespaceProcessing)) {
+        notice(tr("Crop"), tr("This picture can't be changed here."));
+        return false;
+    }
+    const QDomElement el = doc.documentElement().firstChildElement();
+    const QDomElement xfrm = el.isNull() ? QDomElement() : childNamed(spPrOf(el), QStringLiteral("xfrm"));
+    const auto on = [&](const char *name) { const QString v = xfrm.attribute(QLatin1String(name)); return v == QLatin1String("1") || v == QLatin1String("true"); };
+    if (el.isNull() || childNamed(el, QStringLiteral("blipFill")).isNull()) return false;
+    if (!xfrm.isNull() && (xfrm.attribute(QStringLiteral("rot"), QStringLiteral("0")).toLongLong() != 0 || on("flipH") || on("flipV"))) {
+        notice(tr("Crop"), tr("A turned or flipped picture can't be cropped with handles. Turn it back to upright first, or use the choices in the Crop menu."));
+        return false;
+    }
+    const Crop now = cropOf(el);
+    const jp::CropShares shares{double(now.l) / 100000.0, double(now.t) / 100000.0, double(now.r) / 100000.0, double(now.b) / 100000.0};
+    QImage whole;
+    if (clip.media.size() == 1 && !jp::svg::startsLikeSvg(clip.media[0].bytes)) whole = QImage::fromData(clip.media[0].bytes);
+    m_picker->setCrop(id, shares, whole);
+    return true;
+}
+
+// A drag of the crop ended: the picture is made again with the crop and the frame the drag left (one step), and the crop goes on with it.
+bool CrunchWindow::applyCropDrag(int id, const jp::CropShares &shares, const QRectF &frame)
+{
+    if (!m_picker || m_picker->cropId() != id) return false;
+    const Crop next = cropOfShares(shares);
+    const bool done = restyleObject(tr("Crop"), [&](QDomElement &el, grid::ObjectBox *box) {
+        box->x = frame.x();
+        box->y = frame.y();
+        box->w = std::max(4.0, frame.width());
+        box->h = std::max(4.0, frame.height());
+        return setCrop(el, next);
+    }, true, id);
+    const int again = pickedObject();
+    if (again >= 0 && done) {
+        const jp::CropShares kept{double(next.l) / 100000.0, double(next.t) / 100000.0, double(next.r) / 100000.0, double(next.b) / 100000.0};
+        QImage whole;
+        crunch::ObjectClip clip;
+        QString why;
+        if (m_objects->copyElement(m_sheet, again, &clip, &why) && clip.media.size() == 1 && !jp::svg::startsLikeSvg(clip.media[0].bytes)) whole = QImage::fromData(clip.media[0].bytes);
+        m_picker->setCrop(again, kept, whole);
+    }
+    return done;
+}
+
 // Fill (the frame stays, the picture covers it) and Fit (the whole picture shows, and the frame takes its shape), worked out from the picture's size in its file.
 bool CrunchWindow::fillOrFitObject(bool fill)
 {
@@ -1319,6 +1382,7 @@ void CrunchWindow::createObjectFormatActions()
     mkObject("object.rotateLeft", tr("Rotate Left 90°"), "rotate-ccw", [this] { rotateObject(-1, false, false); });
     mkObject("object.flipH", tr("Flip Horizontal"), "flip-horizontal", [this] { rotateObject(0, true, false); });
     mkObject("object.flipV", tr("Flip Vertical"), "flip-vertical", [this] { rotateObject(0, false, true); });
+    mkObject("object.cropDrag", tr("Crop With Handles"), "crop", [this] { startCropDrag(); });
     mkObject("object.cropSquare", tr("Square (1:1)"), "crop", [this] { cropObject(1, 1); });
     mkObject("object.crop43", tr("Landscape 4:3"), "crop", [this] { cropObject(4, 3); });
     mkObject("object.crop34", tr("Portrait 3:4"), "crop", [this] { cropObject(3, 4); });

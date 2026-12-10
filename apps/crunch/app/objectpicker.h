@@ -3,7 +3,11 @@
 // picks more: Shift or Ctrl and a click adds an object to the picked ones (or takes it off), and, with Select Objects on, a drag over empty cells draws a box and picks the objects inside it.
 // With one object picked the layer draws its handles; with more, each picked object gets a dashed frame here.
 
+#include "core/picturecrop.h"
 #include "grid/objectlayer.h"
+
+#include <QImage>
+#include <QRectF>
 
 #include <QObject>
 
@@ -23,6 +27,12 @@ public:
     void setBoxMode(bool on);
     bool boxMode() const { return m_boxMode; }
 
+    // Crop mode (Picture Format > Crop > Crop With Handles): the picture `id` shows its crop handles (the rule of every app's crop, core/picturecrop.h), with the whole picture drawn dim
+    // behind the frame (`whole`, none for a picture that can't be drawn here). A drag of a handle moves that side of the frame, a drag inside moves the picture in its frame; each is told
+    // by cropDragged when the button is let go, and the window makes it one step. A shade of the cut is never negative here (the file's crop has no room round the picture). id -1 ends it.
+    void setCrop(int id, const jp::CropShares &shares, const QImage &whole = QImage());
+    int cropId() const { return m_cropId; }
+
     void paint(QPainter *painter, const grid::GridLayout &layout, grid::Pane pane, const QRect &clip) override;
     bool press(const QPoint &point, const grid::GridLayout &layout, Qt::KeyboardModifiers modifiers) override;
     bool mouseMove(const QPoint &point, const grid::GridLayout &layout, Qt::MouseButtons buttons, Qt::KeyboardModifiers modifiers) override;
@@ -39,10 +49,27 @@ Q_SIGNALS:
     void pickedChanged();
     // Delete was pressed with more than one object picked.
     void deleteRequested();
+    // A crop drag ended: the shares of the whole picture cut off each side, and where the frame is now (the grid's units).
+    void cropDragged(int id, const jp::CropShares &shares, const QRectF &box);
+    // Crop mode ended (Enter, Esc, a click away, or another pick).
+    void cropEnded();
 
 private:
     void changed(const std::vector<int> &ids);
+    bool cropPress(const QPoint &point);
+    void paintCropHandlesAndGhost(QPainter *painter) const;
+    void endCrop();
+    jp::CropView cropStartView() const;
     grid::ObjectLayer *m_layer;
+    int m_cropId = -1;
+    jp::CropShares m_cropShares;
+    QImage m_cropWhole;
+    struct CropDrag {
+        bool active = false, changed = false;
+        int handle = -1;   // -1: the picture inside the frame
+        QPoint from;
+        jp::CropView start, now;
+    } m_cropDrag;
     std::vector<int> m_picked;
     bool m_boxMode = false, m_syncing = false;
     bool m_dragging = false;
