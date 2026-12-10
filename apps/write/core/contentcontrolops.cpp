@@ -802,6 +802,18 @@ ContentControl contentControlAt(WriteDoc &doc, int position, QTextDocument *stor
     return innermostAt(story->findBlock(position), position);
 }
 
+bool controlFillOpen(WriteDoc &doc, QTextDocument *story, int from, int to)
+{
+    if (story != doc.story()) return false;
+    if (to < from) std::swap(from, to);
+    const ContentControl c = contentControlAt(doc, from, story);
+    if (!c.valid() || !c.editable || c.block || c.props.lockContents || !c.contains(from) || to > c.end) return false;
+    switch (c.props.kind) {
+    case ControlKind::PlainText: case ControlKind::RichText: case ControlKind::ComboBox: case ControlKind::DropDown: case ControlKind::Date: case ControlKind::CheckBox: return true;
+    default: return false;
+    }
+}
+
 bool insertContentControl(WriteDoc &doc, QTextCursor &c, ControlKind kind, QString *problem)
 {
     QTextDocument *story = doc.story();

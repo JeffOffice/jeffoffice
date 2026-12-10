@@ -97,7 +97,8 @@ void WriteWindow::createControlActions()
         menu->popup(global);
     });
     connect(m_view, &write::PageView::controlChoiceWanted, this, [this](int start, const QPoint &global) {
-        if (!m_doc || refuseIfReadOnly()) return;
+        // (A document protected for forms is held read only, and the view has judged that this control is one to fill in.)
+        if (!m_doc || (!(formsHeld() && !searchBlocked()) && refuseIfReadOnly())) return;
         QMenu *menu = write::controlChoicesMenu(this, m_doc.get(), start, [this] {
             m_view->setFocus(Qt::OtherFocusReason);
             m_view->viewport()->update();

@@ -98,7 +98,11 @@ public:
     int numberAt(const QPoint &viewPoint);
     // Where the number or bullet of the paragraph at `position` is in the view (false where the page that has it is not laid out, or it has none).
     bool numberRect(int position, QRect *rect);
-    bool keyEditsBlocked(int key, Qt::KeyboardModifiers m) const;
+    // `entry`: the key puts a letter in or takes one out (a document protected for forms lets that be done inside a content control that a person fills in).
+    bool keyEditsBlocked(int key, Qt::KeyboardModifiers m, bool entry = false) const;
+    // What typing, choosing, or ticking that lands on the range from..to asks: held as editsBlockedAt says, except inside a content control that is filled in (a document protected for forms).
+    bool fillBlockedAt(QTextDocument *story, int from, int to) const;
+    bool fillBlockedAtSelection() const { return fillBlockedAt(m_cursor.document(), m_cursor.selectionStart(), m_cursor.selectionEnd()); }
     // The tools that put something where a press lands (a shape, a table line) are held as above; in a document protected for forms each press is judged at the place it begins.
     bool toolsBlocked() const { return m_searchBlocks > 0 || (m_readOnly && !m_formsOnly); }
     bool editsBlockedAtSelection() const { return editsBlockedAt(m_cursor.document(), m_cursor.selectionStart(), m_cursor.selectionEnd()); }

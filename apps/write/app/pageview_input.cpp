@@ -878,7 +878,7 @@ void PageView::insertText(const QString &text)
             const QTextBlock b = m_cursor.block();
             to = from + std::max(0, std::min<int>(b.position() + b.length() - 1 - from, int(text.size())));
         }
-        if (editsBlockedAt(m_cursor.document(), from, to)) return;
+        if (fillBlockedAt(m_cursor.document(), from, to)) return;
     }
     if (m_cursor.hasSelection() && !m_typingReplaces) {
         m_cursor.setPosition(m_cursor.selectionEnd());
@@ -973,7 +973,7 @@ void PageView::typeKey(int key, Qt::KeyboardModifiers m)
             return;
         }
     }
-    if (keyEditsBlocked(key, m)) {   // (only the keys that move the caret)
+    if (keyEditsBlocked(key, m, key == Qt::Key_Backspace || key == Qt::Key_Delete)) {   // (only the keys that move the caret)
         switch (key) {
         case Qt::Key_Left: case Qt::Key_Right: case Qt::Key_Up: case Qt::Key_Down: case Qt::Key_Home: case Qt::Key_End: case Qt::Key_PageUp: case Qt::Key_PageDown: break;
         default: return;
@@ -1258,7 +1258,8 @@ void PageView::keyPressEvent(QKeyEvent *e)
         e->accept();
         return;
     }
-    if (keyEditsBlocked(e->key(), e->modifiers())) {
+    const bool entersText = e->key() == Qt::Key_Backspace || e->key() == Qt::Key_Delete || (!e->text().isEmpty() && e->text()[0].isPrint() && !(e->modifiers() & (Qt::ControlModifier | Qt::MetaModifier)));
+    if (keyEditsBlocked(e->key(), e->modifiers(), entersText)) {
         // (only the keys that move the caret)
         switch (e->key()) {
         case Qt::Key_Left: case Qt::Key_Right: case Qt::Key_Up: case Qt::Key_Down: case Qt::Key_Home: case Qt::Key_End: case Qt::Key_PageUp: case Qt::Key_PageDown:
@@ -2100,7 +2101,7 @@ bool PageView::putInPictureControl(int at, const QByteArray &bytes, const QStrin
 
 bool PageView::clickInControl(int at, const QPoint &viewportPos, const QPoint &globalPos, int clicks)
 {
-    if (!m_doc || editsBlockedAt(m_cursor.document(), at, at) || m_hf.active || m_note.active || m_cursor.document() != m_doc->story() || at < 0) return false;
+    if (!m_doc || fillBlockedAt(m_cursor.document(), at, at) || m_hf.active || m_note.active || m_cursor.document() != m_doc->story() || at < 0) return false;
     if (clicks == 1 && clickOnAddItem(viewportPos)) return true;
     const write::ContentControl c = controlUnder(at, viewportPos);
     if (!c.valid() || !c.editable || (clicks > 1 && c.props.kind != write::ControlKind::CheckBox && c.props.kind != write::ControlKind::ComboBox)) return false;   // (a check box flips at each click, however quick; the others are a double click's word)
@@ -2145,7 +2146,7 @@ bool PageView::clickInControl(int at, const QPoint &viewportPos, const QPoint &g
 
 bool PageView::activateControlAtCaret(int key, const QPoint &globalPos)
 {
-    if (!m_doc || editsBlockedAtSelection() || m_hf.active || m_note.active || m_cursor.document() != m_doc->story() || m_cursor.hasSelection()) return false;
+    if (!m_doc || fillBlockedAtSelection() || m_hf.active || m_note.active || m_cursor.document() != m_doc->story() || m_cursor.hasSelection()) return false;
     const write::ContentControl c = write::contentControlAt(*m_doc, m_cursor.position());
     if (!c.valid() || !c.editable || c.props.lockContents) return false;
     if (c.props.kind == write::ControlKind::CheckBox && key == Qt::Key_Space) {
@@ -2187,7 +2188,7 @@ bool PageView::formHistoryOpen(bool redo) const
 
 // Whether the key would change text it must not: the place it lands is the selection, and, for Backspace and Delete with nothing selected, the character (or with Ctrl the words, held to the
 // paragraph) that goes.
-bool PageView::keyEditsBlocked(int key, Qt::KeyboardModifiers m) const
+bool PageView::keyEditsBlocked(int key, Qt::KeyboardModifiers m, bool entry) const
 {
     int from = m_cursor.selectionStart(), to = m_cursor.selectionEnd();
     if (!m_cursor.hasSelection()) {
@@ -2196,7 +2197,13 @@ bool PageView::keyEditsBlocked(int key, Qt::KeyboardModifiers m) const
         if (key == Qt::Key_Backspace) from = ctrl && from > b.position() ? b.position() : std::max(0, from - 1);
         else if (key == Qt::Key_Delete) to = ctrl && to < b.position() + b.length() - 1 ? b.position() + b.length() - 1 : to + 1;
     }
-    return editsBlockedAt(m_cursor.document(), from, to);
+    return entry ? fillBlockedAt(m_cursor.document(), from, to) : editsBlockedAt(m_cursor.document(), from, to);
+}
+
+bool PageView::fillBlockedAt(QTextDocument *story, int from, int to) const
+{
+    if (!editsBlockedAt(story, from, to)) return false;
+    return !(m_formsOnly && m_readOnly && m_searchBlocks == 0 && m_doc && story == m_doc->story() && !write::formStructureCut(story, from, to) && write::controlFillOpen(*m_doc, story, from, to));
 }
 
 bool PageView::editsBlockedAt(QTextDocument *story, int from, int to) const

@@ -4,6 +4,7 @@
 #include "../isolatesettings.h"
 #include "fields/fieldcode.h"
 #include "core/fieldops.h"
+#include "core/contentcontrolops.h"
 #include "core/formfieldops.h"
 #include "core/refops.h"
 #include "core/reviewops.h"
@@ -178,6 +179,24 @@ bool dropTextAt(PageView *view, const QPoint &at, const QString &text)
     drop.setAccepted(false);
     QApplication::sendEvent(view->viewport(), &drop);
     return drop.isAccepted();
+}
+
+// A content control (w:sdt) round runs, with the namespace of the check box declared on it.
+QByteArray sdt(const QByteArray &props, const QByteArray &content)
+{
+    return "<w:sdt xmlns:w14=\"http://schemas.microsoft.com/office/word/2010/wordml\"><w:sdtPr>" + props + "</w:sdtPr><w:sdtContent>" + content + "</w:sdtContent></w:sdt>";
+}
+const QByteArray kTextControl = sdt("<w:alias w:val=\"Name\"/><w:text/>", run("Ann"));
+const QByteArray kLockedControl = sdt("<w:alias w:val=\"Fixed\"/><w:lock w:val=\"contentLocked\"/><w:text/>", run("Locked"));
+const QByteArray kCheckControl = sdt("<w:alias w:val=\"Agree\"/><w14:checkbox><w14:checked w14:val=\"0\"/><w14:checkedState w14:val=\"2612\" w14:font=\"MS Gothic\"/><w14:uncheckedState w14:val=\"2610\" w14:font=\"MS Gothic\"/></w14:checkbox>", run("\xE2\x98\x90"));
+const QByteArray kDropControl = sdt("<w:alias w:val=\"Color\"/><w:showingPlcHdr/><w:dropDownList><w:listItem w:displayText=\"Red\" w:value=\"r\"/><w:listItem w:displayText=\"Green\" w:value=\"g\"/></w:dropDownList>", run("Choose an item"));
+// One paragraph of text and controls, then a closed paragraph.
+const QByteArray kControlForm = para(run("Fixed before ") + kTextControl + run(" | ") + kCheckControl + run(" | ") + kDropControl + run(" | ") + kLockedControl + run(" after")) + para(run("Fixed second"));
+
+ContentControl controlNumber(WriteDoc &doc, int n)
+{
+    const QVector<ContentControl> all = contentControls(doc);
+    return n < all.size() ? all[n] : ContentControl();
 }
 
 } // namespace
@@ -2833,6 +2852,68 @@ private Q_SLOTS:
         updateFields(*opened);
         QCOMPARE(formFields(opened->story())[0].result, QStringLiteral("typed by a person"));
         QCOMPARE(formFields(opened->story())[1].result, QStringLiteral("stored result"));
+    }
+
+    // ---- content controls in a document protected for filling in forms
+    void controlsOfAProtectedFormAreFilledInAndEverythingElseStaysHeld()
+    {
+        auto w = windowOn(kControlForm, kFormsProtection);
+        QVERIFY(w);
+        PageView *view = w->view();
+        WriteDoc *doc = w->document();
+        QVERIFY(view->readOnly() && view->formsOnly());
+        QCOMPARE(int(contentControls(*doc).size()), 4);
+        const QByteArray original = documentXml(doc->toDocx());
+        const QStringList text = lines(*doc);
+        // Text outside the controls is held, and so is a control whose contents are locked.
+        caretAt(view, 2);
+        QTest::keyClicks(view, "zz");
+        QTest::keyClick(view, Qt::Key_Backspace);
+        const ContentControl locked = controlNumber(*doc, 3);
+        caretAt(view, locked.end);
+        QTest::keyClicks(view, "zz");
+        QTest::keyClick(view, Qt::Key_Backspace);
+        QCOMPARE(lines(*doc), text);
+        QVERIFY(!doc->canUndo());
+        // Typing in a text control fills it in; Backspace takes a letter back.
+        caretAt(view, controlNumber(*doc, 0).end);
+        QTest::keyClicks(view, "nie");
+        QCOMPARE(controlNumber(*doc, 0).text, QStringLiteral("Annnie"));
+        QTest::keyClick(view, Qt::Key_Backspace);
+        QCOMPARE(controlNumber(*doc, 0).text, QStringLiteral("Annni"));
+        // A selection that reaches out of the control is not typed over.
+        const ContentControl name = controlNumber(*doc, 0);
+        caretAt(view, name.end + 3, name.start + 2);
+        QTest::keyClicks(view, "q");
+        QTest::keyClick(view, Qt::Key_Delete);
+        QCOMPARE(controlNumber(*doc, 0).text, QStringLiteral("Annni"));
+        QCOMPARE(lines(*doc)[1], text[1]);
+        // The check box flips with Space.
+        const ContentControl box = controlNumber(*doc, 1);
+        QVERIFY(!box.props.checked);
+        caretAt(view, box.start + 1);
+        QTest::keyClick(view, Qt::Key_Space);
+        QVERIFY(controlNumber(*doc, 1).props.checked);
+        // The drop-down list opens from the keyboard and takes the item chosen.
+        caretAt(view, controlNumber(*doc, 2).start + 1);
+        QTest::keyClick(view, Qt::Key_Down, Qt::AltModifier);
+        QMenu *menu = nullptr;
+        QTRY_VERIFY((menu = w->findChild<QMenu *>(QStringLiteral("controlChoices"))) != nullptr);
+        QCOMPARE(int(menu->actions().size()), 2);
+        menu->actions()[1]->trigger();
+        QCOMPARE(controlNumber(*doc, 2).text, QStringLiteral("Green"));
+        // Nothing else changed: the text round the controls is as it was.
+        QCOMPARE(lines(*doc)[1], text[1]);
+        QVERIFY(lines(*doc)[0].startsWith(QStringLiteral("Fixed before ")) && lines(*doc)[0].endsWith(QStringLiteral(" after")));
+        QVERIFY(lines(*doc)[0].contains(QStringLiteral("Locked")));
+        // Undo takes the fills back, one by one, to the file as it was.
+        int steps = 0;
+        while (doc->canUndo() && steps < 40) {
+            view->undo();
+            ++steps;
+        }
+        QVERIFY(steps >= 4 && steps < 40);
+        QCOMPARE(documentXml(doc->toDocx()), original);
     }
 };
 

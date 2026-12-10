@@ -130,6 +130,11 @@ bool restoreEmptyPlaceholder(WriteDoc &doc, int position);
 // For tests: how many times the start of a control has been read (what is read once is kept).
 int controlParsesForTest();
 
+// Whether the range from..to is inside the contents of one control that a person fills in (a text control of either kind, a combo box, a drop-down list, a date picker, or a check box) that is
+// not locked: what a document protected for filling in forms lets be typed in, chosen, or ticked. A control that holds whole paragraphs, a picture control, a repeating section, and a control
+// the program does not know are none of them. Locks are still checked by contentControlsAllow, in the edit itself.
+bool controlFillOpen(WriteDoc &doc, QTextDocument *story, int from, int to);
+
 // Whether an edit may be made: removing the text from `from` to `to` (when they differ) or putting text in at `from`. A control that can't be deleted keeps both its atoms, one whose contents
 // are locked keeps what it holds, and the check box and the drop-down list hold only what is chosen for them. `typing`: text goes in (else it comes out).
 bool contentControlsAllow(WriteDoc &doc, QTextDocument *story, int from, int to, bool typing);
