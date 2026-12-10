@@ -647,6 +647,7 @@ bool ControlProps::operator==(const ControlProps &o) const
 
 namespace {
 int s_parses = 0;
+int s_lookups = 0;   // how many times a control list or one control was asked for (a test counts them)
 constexpr qsizetype kMostStartXml = 65536;   // a start tag longer than this is kept as it is and not read
 constexpr qsizetype kMostText = 4096;        // a title, tag, or item longer than this makes the control one that is kept and not read
 
@@ -659,6 +660,7 @@ Parsed parseProps(const QByteArray &startXml);
 } // namespace
 
 int controlParsesForTest() { return s_parses; }
+int controlLookupsForTest() { return s_lookups; }
 
 ControlProps controlPropsOf(const QByteArray &startXml, bool *ok, bool *placeholder)
 {
@@ -788,6 +790,7 @@ QVector<ContentControl> contentControlsOf(const QTextBlock &block)
 
 QVector<ContentControl> contentControls(WriteDoc &doc)
 {
+    ++s_lookups;
     QVector<ContentControl> out;
     int budget = kMostControls;
     for (QTextBlock b = doc.story()->begin(); b.isValid() && budget > 0; b = b.next())
@@ -797,9 +800,19 @@ QVector<ContentControl> contentControls(WriteDoc &doc)
 
 ContentControl contentControlAt(WriteDoc &doc, int position, QTextDocument *story)
 {
+    ++s_lookups;
     if (!story) story = doc.story();
     if (position < 0 || position >= story->characterCount()) return ContentControl();
     return innermostAt(story->findBlock(position), position);
+}
+
+bool controlFillOpenFor(const ContentControl &c)
+{
+    if (!c.valid() || !c.editable || c.block || c.props.lockContents) return false;
+    switch (c.props.kind) {
+    case ControlKind::PlainText: case ControlKind::RichText: case ControlKind::ComboBox: case ControlKind::DropDown: case ControlKind::Date: case ControlKind::CheckBox: return true;
+    default: return false;
+    }
 }
 
 bool controlFillOpen(WriteDoc &doc, QTextDocument *story, int from, int to)
@@ -807,11 +820,7 @@ bool controlFillOpen(WriteDoc &doc, QTextDocument *story, int from, int to)
     if (story != doc.story()) return false;
     if (to < from) std::swap(from, to);
     const ContentControl c = contentControlAt(doc, from, story);
-    if (!c.valid() || !c.editable || c.block || c.props.lockContents || !c.contains(from) || to > c.end) return false;
-    switch (c.props.kind) {
-    case ControlKind::PlainText: case ControlKind::RichText: case ControlKind::ComboBox: case ControlKind::DropDown: case ControlKind::Date: case ControlKind::CheckBox: return true;
-    default: return false;
-    }
+    return controlFillOpenFor(c) && c.contains(from) && to <= c.end;
 }
 
 bool insertContentControl(WriteDoc &doc, QTextCursor &c, ControlKind kind, QString *problem)

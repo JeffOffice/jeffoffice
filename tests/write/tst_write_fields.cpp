@@ -2953,6 +2953,33 @@ private Q_SLOTS:
         QCOMPARE(documentXml(doc->toDocx()), original);
     }
 
+    // Tab asks for the controls once, not once for each of them (counted: the time depends on the machine).
+    void tabReadsTheControlsOfAProtectedFormOncePerKey()
+    {
+        for (const int perParagraph : {5000, 5}) {
+            const int total = perParagraph == 5000 ? 5000 : 100000;
+            QByteArray content;
+            QByteArray body;
+            for (int i = 0; i < total; ++i) {
+                content += kTextControl + run(" ");
+                if ((i + 1) % perParagraph == 0) {
+                    body += para(content);
+                    content.clear();
+                }
+            }
+            auto w = windowOn(body, kFormsProtection);
+            QVERIFY(w);
+            PageView *view = w->view();
+            caretAt(view, 0);
+            const int before = controlLookupsForTest();
+            for (int i = 0; i < 3; ++i) QTest::keyClick(view, Qt::Key_Tab);
+            QVERIFY2(controlLookupsForTest() - before <= 3 * 4, qPrintable(QString::number(controlLookupsForTest() - before)));
+            QVERIFY(view->cursor().selectionStart() > 0);
+            QTest::keyClick(view, Qt::Key_Tab, Qt::ShiftModifier);
+            QVERIFY(contentControlAt(*w->document(), view->cursor().selectionStart()).valid());
+        }
+    }
+
     // Every command of the window, run with the caret or a selection in held text and in a control that is filled in: the document protected for forms is not changed by any of them (a fill is made by
     // typing, ticking, and choosing, which are no commands), and no step is left to undo.
     void noCommandChangesAProtectedFormOutsideItsFieldsWhereverTheCaretIs()

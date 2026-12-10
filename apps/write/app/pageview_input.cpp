@@ -2288,11 +2288,17 @@ void PageView::goToFormField(const write::FormField &here, bool backward)
         write::ContentControl control;
     };
     QVector<Stop> stops;
-    for (const write::FormField &f : write::formFields(story))
+    // (Both lists are read once, and what is asked of a control is asked of the one in hand; at most kMostStops places are walked.)
+    constexpr int kMostStops = 20000;
+    for (const write::FormField &f : write::formFields(story)) {
+        if (stops.size() >= kMostStops) break;
         if (f.fillable()) stops.push_back({f.begin, f, write::ContentControl()});
+    }
     if (m_formsOnly && story == m_doc->story())
-        for (const write::ContentControl &c : write::contentControls(*m_doc))
-            if (write::controlFillOpen(*m_doc, story, c.start + 1, c.start + 1)) stops.push_back({c.start, write::FormField(), c});
+        for (const write::ContentControl &c : write::contentControls(*m_doc)) {
+            if (stops.size() >= 2 * kMostStops) break;
+            if (write::controlFillOpenFor(c)) stops.push_back({c.start, write::FormField(), c});
+        }
     std::stable_sort(stops.begin(), stops.end(), [](const Stop &a, const Stop &b) { return a.at < b.at; });
     if (stops.isEmpty()) return;
     int ref = here.valid() ? here.begin : m_cursor.selectionStart() - 1;
