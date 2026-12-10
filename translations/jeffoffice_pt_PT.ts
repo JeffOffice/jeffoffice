@@ -22650,7 +22650,7 @@ Paginação eletrónica</translation>
 <context>
     <name>WriteWindow</name>
     <message>
-        <location filename="../apps/write/app/pageview_input.cpp" line="+555"/>
+        <location filename="../apps/write/app/pageview_input.cpp" line="+556"/>
         <location line="+143"/>
         <source>The picture on the clipboard is too large to use.</source>
         <translation type="unfinished">A imagem na área de transferência é demasiado grande para ser utilizada.</translation>
@@ -86167,7 +86167,7 @@ Não foi possível aplicar a palavra-passe ao ficheiro.</translation>
         <translation type="unfinished">Adicionar uma imagem</translation>
     </message>
     <message>
-        <location line="+349"/>
+        <location line="+370"/>
         <location line="+774"/>
         <source>A content control goes in the text, not in a header, a footer, or a note.</source>
         <translation type="unfinished">Um controlo de conteúdo vai no texto, não num cabeçalho, num rodapé ou numa nota.</translation>
@@ -90526,7 +90526,7 @@ Não foi possível aplicar a palavra-passe ao ficheiro.</translation>
         <translation type="unfinished">Como o conteúdo colado é mantido. Prima a tecla %1 após colar para o abrir.</translation>
     </message>
     <message>
-        <location line="+54"/>
+        <location line="+63"/>
         <source>Typing</source>
         <translation type="unfinished">Escrita</translation>
     </message>
@@ -90546,7 +90546,7 @@ Não foi possível aplicar a palavra-passe ao ficheiro.</translation>
         <translation type="unfinished">Opções de Colagem. Use as teclas de seta e Enter para escolher, ou Esc para as deixar.</translation>
     </message>
     <message>
-        <location line="+152"/>
+        <location line="+153"/>
         <source>Overtype: typing replaces the letters after the caret. Press Insert to go back.</source>
         <translation type="unfinished">Substituição: escrever substitui as letras após o cursor. Prima Insert para voltar atrás.</translation>
     </message>
@@ -90586,13 +90586,51 @@ Não foi possível aplicar a palavra-passe ao ficheiro.</translation>
         <translation type="unfinished">O ficheiro</translation>
     </message>
     <message>
-        <location line="+165"/>
+        <location line="+171"/>
         <location line="+12"/>
         <source>What you typed doesn&apos;t fit this field&apos;s format.</source>
         <translation type="unfinished">O que escreveu não corresponde ao formato deste campo.</translation>
     </message>
     <message>
-        <location line="+140"/>
+        <location line="+40"/>
+        <location line="+13"/>
+        <source>check box</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-13"/>
+        <location line="+11"/>
+        <source>drop-down list</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-11"/>
+        <location line="+7"/>
+        <source>text</source>
+        <translation type="unfinished">texto</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>rich text</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>combo box</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>date</source>
+        <translation type="unfinished">data</translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>%1, %2</source>
+        <translation type="unfinished">%1, %2</translation>
+    </message>
+    <message>
+        <location line="+134"/>
         <source>JeffWrite opens links to web addresses, email addresses, and documents or pictures on this computer only.</source>
         <translation type="unfinished">O JeffWrite abre hiperligações para endereços Web e endereços de correio eletrónico, e apenas documentos ou imagens existentes neste computador.</translation>
     </message>
@@ -90791,7 +90829,7 @@ Não foi possível aplicar a palavra-passe ao ficheiro.</translation>
         <translation type="unfinished">Não existe nenhuma imagem na área de transferência que o JeffWrite consiga ler.</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/pageview_input.cpp" line="-692"/>
+        <location filename="../apps/write/app/pageview_input.cpp" line="-757"/>
         <location filename="../apps/write/app/pageview_pictures.cpp" line="+18"/>
         <location filename="../apps/write/core/pictureops.cpp" line="-3945"/>
         <source>That shape can&apos;t be put here.</source>
@@ -91988,7 +92026,7 @@ Não foi possível aplicar a palavra-passe ao ficheiro.</translation>
         <translation type="unfinished">Esta alteração não foi feita: as linhas contêm tabelas demasiadas para as marcar como eliminadas.</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/pageview_input.cpp" line="-1098"/>
+        <location filename="../apps/write/app/pageview_input.cpp" line="-1108"/>
         <location filename="../apps/write/core/homeops.cpp" line="-62"/>
         <location line="+35"/>
         <source>To paste cells as new columns, click in a table that has room for them.</source>
@@ -92438,6 +92476,11 @@ Não foi possível aplicar a palavra-passe ao ficheiro.</translation>
         <location line="+1"/>
         <source>list styles (the lists are saved without their style)</source>
         <translation type="unfinished">estilos de lista (as listas são guardadas sem o respetivo estilo)</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>document protection (restricted editing and its password)</source>
+        <translation type="unfinished">proteção do documento (edição restrita e respetiva palavra-passe)</translation>
     </message>
     <message>
         <location line="+20"/>

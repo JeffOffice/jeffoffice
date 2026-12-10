@@ -22650,7 +22650,7 @@ Desktop publishing</translation>
 <context>
     <name>WriteWindow</name>
     <message>
-        <location filename="../apps/write/app/pageview_input.cpp" line="+555"/>
+        <location filename="../apps/write/app/pageview_input.cpp" line="+556"/>
         <location line="+143"/>
         <source>The picture on the clipboard is too large to use.</source>
         <translation type="unfinished">L&apos;immagine negli Appunti è troppo grande per essere usata.</translation>
@@ -86167,7 +86167,7 @@ Impossibile applicare la password al file.</translation>
         <translation type="unfinished">Aggiungi un&apos;immagine</translation>
     </message>
     <message>
-        <location line="+349"/>
+        <location line="+370"/>
         <location line="+774"/>
         <source>A content control goes in the text, not in a header, a footer, or a note.</source>
         <translation type="unfinished">Un controllo del contenuto va inserito nel testo, non in un&apos;intestazione, in un piè di pagina o in una nota.</translation>
@@ -90526,7 +90526,7 @@ Impossibile applicare la password al file.</translation>
         <translation type="unfinished">Come viene mantenuto il contenuto incollato. Dopo aver incollato, premi il tasto %1 per aprirlo.</translation>
     </message>
     <message>
-        <location line="+54"/>
+        <location line="+63"/>
         <source>Typing</source>
         <translation type="unfinished">Digitazione</translation>
     </message>
@@ -90546,7 +90546,7 @@ Impossibile applicare la password al file.</translation>
         <translation type="unfinished">Opzioni incolla. Usa i tasti freccia e Invio per scegliere, oppure Esc per uscire.</translation>
     </message>
     <message>
-        <location line="+152"/>
+        <location line="+153"/>
         <source>Overtype: typing replaces the letters after the caret. Press Insert to go back.</source>
         <translation type="unfinished">Sovrascrittura: la digitazione sostituisce i caratteri dopo il punto di inserimento. Premi Inserisci per tornare indietro.</translation>
     </message>
@@ -90586,13 +90586,51 @@ Impossibile applicare la password al file.</translation>
         <translation type="unfinished">Il file</translation>
     </message>
     <message>
-        <location line="+165"/>
+        <location line="+171"/>
         <location line="+12"/>
         <source>What you typed doesn&apos;t fit this field&apos;s format.</source>
         <translation type="unfinished">Il contenuto digitato non corrisponde al formato di questo campo.</translation>
     </message>
     <message>
-        <location line="+140"/>
+        <location line="+40"/>
+        <location line="+13"/>
+        <source>check box</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-13"/>
+        <location line="+11"/>
+        <source>drop-down list</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-11"/>
+        <location line="+7"/>
+        <source>text</source>
+        <translation type="unfinished">testo</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>rich text</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>combo box</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>date</source>
+        <translation type="unfinished">data</translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>%1, %2</source>
+        <translation type="unfinished">%1, %2</translation>
+    </message>
+    <message>
+        <location line="+134"/>
         <source>JeffWrite opens links to web addresses, email addresses, and documents or pictures on this computer only.</source>
         <translation type="unfinished">JeffWrite apre i collegamenti a indirizzi web, indirizzi email e documenti o immagini presenti solo su questo computer.</translation>
     </message>
@@ -90791,7 +90829,7 @@ Impossibile applicare la password al file.</translation>
         <translation type="unfinished">Negli Appunti non è presente un&apos;immagine che JeffWrite è in grado di leggere.</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/pageview_input.cpp" line="-692"/>
+        <location filename="../apps/write/app/pageview_input.cpp" line="-757"/>
         <location filename="../apps/write/app/pageview_pictures.cpp" line="+18"/>
         <location filename="../apps/write/core/pictureops.cpp" line="-3945"/>
         <source>That shape can&apos;t be put here.</source>
@@ -91988,7 +92026,7 @@ Impossibile applicare la password al file.</translation>
         <translation type="unfinished">Questa modifica non è stata applicata: le righe contengono troppe tabelle da contrassegnare come eliminate.</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/pageview_input.cpp" line="-1098"/>
+        <location filename="../apps/write/app/pageview_input.cpp" line="-1108"/>
         <location filename="../apps/write/core/homeops.cpp" line="-62"/>
         <location line="+35"/>
         <source>To paste cells as new columns, click in a table that has room for them.</source>
@@ -92438,6 +92476,11 @@ Impossibile applicare la password al file.</translation>
         <location line="+1"/>
         <source>list styles (the lists are saved without their style)</source>
         <translation type="unfinished">stili degli elenchi (gli elenchi vengono salvati senza il loro stile)</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>document protection (restricted editing and its password)</source>
+        <translation type="unfinished">protezione del documento (modifica limitata e relativa password)</translation>
     </message>
     <message>
         <location line="+20"/>

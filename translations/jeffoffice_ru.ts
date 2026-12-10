@@ -22692,7 +22692,7 @@ Desktop publishing</source>
 <context>
     <name>WriteWindow</name>
     <message>
-        <location filename="../apps/write/app/pageview_input.cpp" line="+555"/>
+        <location filename="../apps/write/app/pageview_input.cpp" line="+556"/>
         <location line="+143"/>
         <source>The picture on the clipboard is too large to use.</source>
         <translation type="unfinished">Рисунок в буфере обмена слишком большой для использования.</translation>
@@ -86309,7 +86309,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Добавить рисунок</translation>
     </message>
     <message>
-        <location line="+349"/>
+        <location line="+370"/>
         <location line="+774"/>
         <source>A content control goes in the text, not in a header, a footer, or a note.</source>
         <translation type="unfinished">Элемент управления содержимым размещается в тексте, но не в колонтитуле и не в сноске.</translation>
@@ -90669,7 +90669,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Способ сохранения вставленного содержимого. После вставки нажмите клавишу %1, чтобы открыть его.</translation>
     </message>
     <message>
-        <location line="+54"/>
+        <location line="+63"/>
         <source>Typing</source>
         <translation type="unfinished">Ввод текста</translation>
     </message>
@@ -90689,7 +90689,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Параметры вставки. Используйте клавиши со стрелками и Enter для выбора или Esc, чтобы выйти из них.</translation>
     </message>
     <message>
-        <location line="+152"/>
+        <location line="+153"/>
         <source>Overtype: typing replaces the letters after the caret. Press Insert to go back.</source>
         <translation type="unfinished">Замена: при вводе текст заменяет буквы после курсора. Нажмите Insert, чтобы вернуться.</translation>
     </message>
@@ -90729,13 +90729,51 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Файл</translation>
     </message>
     <message>
-        <location line="+165"/>
+        <location line="+171"/>
         <location line="+12"/>
         <source>What you typed doesn&apos;t fit this field&apos;s format.</source>
         <translation type="unfinished">Введённое вами значение не соответствует формату этого поля.</translation>
     </message>
     <message>
-        <location line="+140"/>
+        <location line="+40"/>
+        <location line="+13"/>
+        <source>check box</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-13"/>
+        <location line="+11"/>
+        <source>drop-down list</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-11"/>
+        <location line="+7"/>
+        <source>text</source>
+        <translation type="unfinished">текст</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>rich text</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>combo box</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>date</source>
+        <translation type="unfinished">дата</translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>%1, %2</source>
+        <translation type="unfinished">%1, %2</translation>
+    </message>
+    <message>
+        <location line="+134"/>
         <source>JeffWrite opens links to web addresses, email addresses, and documents or pictures on this computer only.</source>
         <translation type="unfinished">JeffWrite открывает ссылки только на веб-адреса, адреса электронной почты и документы или рисунки на этом компьютере.</translation>
     </message>
@@ -90934,7 +90972,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">В буфере обмена нет рисунка, который может открыть JeffWrite.</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/pageview_input.cpp" line="-692"/>
+        <location filename="../apps/write/app/pageview_input.cpp" line="-757"/>
         <location filename="../apps/write/app/pageview_pictures.cpp" line="+18"/>
         <location filename="../apps/write/core/pictureops.cpp" line="-3945"/>
         <source>That shape can&apos;t be put here.</source>
@@ -92133,7 +92171,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Изменение не выполнено: строки содержат слишком много таблиц, чтобы пометить их как удалённые.</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/pageview_input.cpp" line="-1098"/>
+        <location filename="../apps/write/app/pageview_input.cpp" line="-1108"/>
         <location filename="../apps/write/core/homeops.cpp" line="-62"/>
         <location line="+35"/>
         <source>To paste cells as new columns, click in a table that has room for them.</source>
@@ -92583,6 +92621,11 @@ The password couldn&apos;t be put on the file.</source>
         <location line="+1"/>
         <source>list styles (the lists are saved without their style)</source>
         <translation type="unfinished">стили списков (списки сохраняются без своего стиля)</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>document protection (restricted editing and its password)</source>
+        <translation type="unfinished">защита документа (ограничение редактирования и его пароль)</translation>
     </message>
     <message>
         <location line="+20"/>
