@@ -26,7 +26,7 @@ class GridView;
 // Registers the grid's accessibility (once; the grid's constructor calls it).
 void installGridAccessibility();
 
-// The selection of the view moved or changed: a screen reader is told the cell it is on (does nothing, at no cost, while none is attached).
+// The selection of the view moved or changed: a screen reader is told the cell the selection reached, and a range says its corners (does nothing, at no cost, while none is attached).
 void announceGridSelection(GridView *view);
 // What the cell with the cursor shows has changed.
 void announceGridCellChanged(GridView *view);
@@ -128,6 +128,9 @@ public:
 
     // The object for a cell or a header (made once, then kept while it is among the last kept).
     QAccessibleInterface *objectFor(GridPart part, qint64 row, qint64 col) const;
+    // The cell to tell as the focus. A reader drops a focus on the object it already has, so when the cell is the one last told (a whole sheet selected with the cursor where it was, say) it
+    // gets a new object, which the reader hears as a new thing.
+    QAccessibleInterface *focusObject(qint64 row, qint64 col);
     // How many objects have been made since the table was, and how many are kept now (for tests).
     qint64 objectsMadeForTest() const { return m_made; }
     int objectsKeptForTest() const { return int(m_ids.size()); }
@@ -146,6 +149,8 @@ private:
     mutable std::deque<quint64> m_order;
     mutable std::deque<QAccessible::Id> m_retired;
     void retire(QAccessible::Id id) const;
+    void forget(quint64 key) const;
+    mutable quint64 m_lastFocus = ~quint64(0);
     mutable qint64 m_made = 0;
     mutable InWindow m_window;
     mutable std::vector<qint64> m_windowKey;

@@ -31,6 +31,51 @@ GridAccessible *tableOf(GridView *view)
 
 int clampInt(qint64 n) { return int(std::min<qint64>(n, std::numeric_limits<int>::max())); }
 
+// Whether more than the cell with the cursor is selected (a merged range selected whole is one cell to a listener).
+bool selectionIsRange(const GridView *view)
+{
+    const Selection &sel = view->selection();
+    if (sel.whole == Selection::Whole::None && sel.isOneCell()) return false;
+    if (sel.whole == Selection::Whole::None && sel.activeRow >= 0 && sel.activeCol >= 0) {
+        const GridLayout &L = view->sheet().layout();
+        const int merge = L.merges.at(quint32(sel.activeRow), quint32(sel.activeCol));
+        if (merge >= 0) {
+            const jp::office::sheet::CellRange &r = L.merges.range(merge);
+            if (sel.range.row1 == r.row1 && sel.range.row2 == r.row2 && sel.range.col1 == r.col1 && sel.range.col2 == r.col2) return false;
+        }
+    }
+    return true;
+}
+
+// The cell the selection reached: the corner that moves when a range is extended (the cursor stays at the other), and the cursor cell when a whole row, column, or sheet is selected.
+void focusCell(const GridView *view, qint64 *row, qint64 *col)
+{
+    const Selection &sel = view->selection();
+    *row = std::max<qint64>(0, sel.activeRow);
+    *col = std::max<qint64>(0, sel.activeCol);
+    if (sel.whole == Selection::Whole::None && selectionIsRange(view)) {
+        *row = std::max<qint64>(0, sel.headRow);
+        *col = std::max<qint64>(0, sel.headCol);
+    }
+}
+
+// What a range is, in the words a listener wants: the corners, or the rows or columns, or all of it.
+QString rangeWords(const GridView *view)
+{
+    const Selection &sel = view->selection();
+    const GridRange &r = sel.range;
+    switch (sel.whole) {
+    case Selection::Whole::All: return QCoreApplication::translate("GridAccessible", "All cells");
+    case Selection::Whole::Rows:
+        return r.row1 == r.row2 ? QCoreApplication::translate("GridAccessible", "Row %1").arg(r.row1 + 1) : QCoreApplication::translate("GridAccessible", "Rows %1 through %2").arg(r.row1 + 1).arg(r.row2 + 1);
+    case Selection::Whole::Columns:
+        return r.col1 == r.col2 ? QCoreApplication::translate("GridAccessible", "Column %1").arg(columnName(quint32(r.col1)))
+                                : QCoreApplication::translate("GridAccessible", "Columns %1 through %2").arg(columnName(quint32(r.col1)), columnName(quint32(r.col2)));
+    case Selection::Whole::None: break;
+    }
+    return QCoreApplication::translate("GridAccessible", "%1 through %2").arg(cellName(quint32(r.row1), quint32(r.col1)), cellName(quint32(r.row2), quint32(r.col2)));
+}
+
 } // namespace
 
 void installGridAccessibility()
@@ -47,13 +92,14 @@ void announceGridSelection(GridView *view)
     if (!view || !QAccessible::isActive()) return;
     GridAccessible *table = tableOf(view);
     if (!table) return;
-    const Selection &sel = view->selection();
-    QAccessibleInterface *cell = table->objectFor(GridPart::Cell, std::max<qint64>(0, sel.activeRow), std::max<qint64>(0, sel.activeCol));
+    qint64 row = 0, col = 0;
+    focusCell(view, &row, &col);
+    QAccessibleInterface *cell = table->focusObject(row, col);
     if (!cell) return;
     view->countAccessibleEvent();
     QAccessibleEvent focus(cell, QAccessible::Focus);
     QAccessible::updateAccessibility(&focus);
-    if (sel.isOneCell() && sel.whole == Selection::Whole::None) {
+    if (!selectionIsRange(view)) {
         QAccessibleEvent chosen(cell, QAccessible::Selection);
         QAccessible::updateAccessibility(&chosen);
     } else {
@@ -165,13 +211,10 @@ QString GridCellAccessible::describe() const
         facts << (b->filtered ? QCoreApplication::translate("GridAccessible", "Filter button, a filter is on") : QCoreApplication::translate("GridAccessible", "Filter button"));
         if (b->sort != 0) facts << QCoreApplication::translate("GridAccessible", "Sorted by this column");
     }
-    // The corners of a selection of more than one cell, said at the cell with the cursor.
-    const Selection &sel = m_view->selection();
-    if (m_row == sel.activeRow && m_col == sel.activeCol && !(sel.isOneCell() && sel.whole == Selection::Whole::None)) {
-        const bool oneMerge = merge >= 0 && sel.range.rows() == sheet.layout().merges.range(merge).row2 - sheet.layout().merges.range(merge).row1 + 1
-            && sel.range.cols() == sheet.layout().merges.range(merge).col2 - sheet.layout().merges.range(merge).col1 + 1;
-        if (!oneMerge) facts << QCoreApplication::translate("GridAccessible", "Selection from %1 to %2").arg(cellName(quint32(sel.range.row1), quint32(sel.range.col1)), cellName(quint32(sel.range.row2), quint32(sel.range.col2)));
-    }
+    // What is selected, said at the cell the selection reached.
+    qint64 focusRow = 0, focusCol = 0;
+    focusCell(m_view, &focusRow, &focusCol);
+    if (m_row == focusRow && m_col == focusCol && selectionIsRange(m_view)) facts << rangeWords(m_view);
     return facts.join(QStringLiteral(". "));
 }
 
@@ -203,8 +246,9 @@ QAccessible::State GridCellAccessible::state() const
     if (m_part == GridPart::Cell) {
         st.focusable = st.selectable = st.multiSelectable = st.extSelectable = true;
         if (isSelected()) st.selected = true;
-        const Selection &sel = m_view->selection();
-        if (m_row == sel.activeRow && m_col == sel.activeCol) st.focused = true;
+        qint64 focusRow = 0, focusCol = 0;
+        focusCell(m_view, &focusRow, &focusCol);
+        if (m_row == focusRow && m_col == focusCol) st.focused = true;
         if (!m_view->isEnabled()) st.disabled = true;
         if (rect().isEmpty()) st.offscreen = true;
     } else {
@@ -283,6 +327,27 @@ void GridAccessible::retireAll()
     for (const QAccessible::Id id : std::as_const(m_ids)) retire(id);
     m_ids.clear();
     m_order.clear();
+    m_lastFocus = ~quint64(0);
+}
+
+// The object for the key is let go of (retired), and no longer in the order of those kept.
+void GridAccessible::forget(quint64 key) const
+{
+    const auto found = m_ids.constFind(key);
+    if (found != m_ids.constEnd()) {
+        retire(*found);
+        m_ids.erase(found);
+    }
+    const auto at = std::find(m_order.begin(), m_order.end(), key);
+    if (at != m_order.end()) m_order.erase(at);
+}
+
+QAccessibleInterface *GridAccessible::focusObject(qint64 row, qint64 col)
+{
+    const quint64 key = keyOf(GridPart::Cell, row, col);
+    if (key == m_lastFocus) forget(key);
+    m_lastFocus = key;
+    return objectFor(GridPart::Cell, row, col);
 }
 
 GridView *GridAccessible::view() const { return static_cast<GridView *>(widget()); }
@@ -350,6 +415,8 @@ QAccessibleInterface *GridAccessible::objectFor(GridPart part, qint64 row, qint6
     if (found != m_ids.constEnd()) {
         if (QAccessibleInterface *iface = QAccessible::accessibleInterface(*found)) return iface;
         m_ids.erase(found);   // (the toolkit let it go)
+        const auto at = std::find(m_order.begin(), m_order.end(), key);
+        if (at != m_order.end()) m_order.erase(at);
     }
     // (the oldest objects are retired when there are too many: they say they are invalid, and a client holding one asks again)
     while (int(m_order.size()) >= kMaxKeptObjects) {
@@ -422,8 +489,9 @@ QAccessibleInterface *GridAccessible::focusChild() const
 {
     GridView *v = view();
     if (!v->hasFocus()) return QAccessibleWidget::focusChild();
-    const Selection &sel = v->selection();
-    return objectFor(GridPart::Cell, std::max<qint64>(0, sel.activeRow), std::max<qint64>(0, sel.activeCol));
+    qint64 row = 0, col = 0;
+    focusCell(v, &row, &col);
+    return objectFor(GridPart::Cell, row, col);
 }
 
 QAccessibleInterface *GridAccessible::cellAt(int row, int column) const { return objectFor(GridPart::Cell, row, column); }

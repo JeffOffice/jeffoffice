@@ -31,6 +31,9 @@ struct Heard {
     QAccessible::Event type;
     QString role;
     QString name;
+    QString description;
+    QAccessible::Id id = 0;
+    bool focused = false, selected = false;
 };
 
 QList<Heard> g_heard;
@@ -46,6 +49,10 @@ void record(QAccessibleEvent *event)
     if (QAccessibleInterface *i = event->accessibleInterface()) {
         h.role = QString::number(int(i->role()));
         h.name = i->text(QAccessible::Name);
+        h.description = i->text(QAccessible::Description);
+        h.id = QAccessible::uniqueId(i);
+        h.focused = i->state().focused;
+        h.selected = i->state().selected;
     }
     g_heard.append(h);
 }
@@ -72,6 +79,12 @@ struct ScreenReader {
         for (const Heard &h : std::as_const(g_heard))
             if (h.type == QAccessible::Focus) out << h.name;
         return out;
+    }
+    static Heard lastFocus()
+    {
+        for (int k = int(g_heard.size()) - 1; k >= 0; --k)
+            if (g_heard[k].type == QAccessible::Focus) return g_heard[k];
+        return Heard{QAccessible::Focus, QString(), QString(), QString(), 0, false, false};
     }
     static int count(QAccessible::Event type)
     {
@@ -310,14 +323,23 @@ private Q_SLOTS:
         QVERIFY(e.win.w.goToReference(QStringLiteral("D2")));
         QVERIFY(!ScreenReader::focused().isEmpty());
         QVERIFY2(ScreenReader::focused().last().endsWith(QLatin1String(", D2")), qPrintable(ScreenReader::focused().join('|')));
-        // a range: the cursor stays at its first cell and the corners are in its description
+        // a range: the cell the selection reached is told as the focus, and says the corners
         e.select(QStringLiteral("A1"));
         g_heard.clear();
         QTest::keyClick(e.view(), Qt::Key_Down, Qt::ShiftModifier);
+        QCOMPARE(ScreenReader::focused(), QStringList{QStringLiteral("10, A2")});
+        QCOMPARE(ScreenReader::lastFocus().description, QStringLiteral("A1 through A2"));
+        QVERIFY(ScreenReader::lastFocus().focused);
+        QVERIFY(ScreenReader::lastFocus().selected);
         QTest::keyClick(e.view(), Qt::Key_Right, Qt::ShiftModifier);
+        QCOMPARE(ScreenReader::focused().last(), QStringLiteral("11, B2"));
+        QVERIFY2(ScreenReader::lastFocus().description.endsWith(QLatin1String("A1 through B2")), qPrintable(ScreenReader::lastFocus().description));   // (B2 holds a formula: that is said first)
         QVERIFY(ScreenReader::count(QAccessible::SelectionWithin) >= 2);
-        QCOMPARE(descriptionAt(e, QStringLiteral("A1")), QStringLiteral("Selection from A1 to B2"));
-        QVERIFY(!descriptionAt(e, QStringLiteral("B2")).contains(QLatin1String("Selection from")));
+        QVERIFY(descriptionAt(e, QStringLiteral("B2")).endsWith(QLatin1String("A1 through B2")));
+        QVERIFY(descriptionAt(e, QStringLiteral("A1")).isEmpty());
+        QAccessibleInterface *a1 = tableOf(e)->tableInterface()->cellAt(0, 0);
+        QVERIFY(a1->state().selected);
+        QVERIFY(!a1->state().focused);
         // a value that changes where the cursor is, from a sort, a paste, or an edit, is told as the cell's new words
         e.select(QStringLiteral("A1"));
         g_heard.clear();
@@ -325,6 +347,50 @@ private Q_SLOTS:
         QVERIFY(e.settle());
         QTRY_VERIFY(std::any_of(g_heard.cbegin(), g_heard.cend(), [](const Heard &h) { return h.type == QAccessible::NameChanged && h.name == QLatin1String("42, A1"); }));
         QCOMPARE(ScreenReader::count(QAccessible::ValueChanged), 0);   // (the words are the name: a value event too would be heard as them again)
+    }
+
+    // A whole sheet, a run of rows or columns, and a range made with Ctrl+Shift+End say what they are, and a reader that drops a focus on the object it already has still hears them: the
+    // cell told is a new object when it is the one told last.
+    void wholeSelectionsAreSpoken()
+    {
+        EditWindow e;
+        QVERIFY(e.open(editBook()));
+        QVERIFY(e.settle());
+        ScreenReader reader;
+        e.select(QStringLiteral("B2"));
+        const Heard first = ScreenReader::lastFocus();
+        QCOMPARE(first.name, nameAt(e, QStringLiteral("B2")));
+        g_heard.clear();
+        QTest::keyClick(e.view(), Qt::Key_A, Qt::ControlModifier);   // (in data the first press takes the block around the cursor)
+        QVERIFY2(ScreenReader::lastFocus().description.contains(QLatin1String(" through ")), qPrintable(ScreenReader::lastFocus().description));
+        const Heard block = ScreenReader::lastFocus();
+        QTest::keyClick(e.view(), Qt::Key_A, Qt::ControlModifier);   // (and the next the whole sheet)
+        const Heard all = ScreenReader::lastFocus();
+        QCOMPARE(all.name, nameAt(e, QStringLiteral("B2")));
+        QVERIFY2(all.description.endsWith(QLatin1String("All cells")), qPrintable(all.description));
+        QVERIFY(all.id != 0 && all.id != block.id);   // (the focus moved from the block's corner to the cursor cell)
+        QVERIFY(all.selected);
+        // the cell told is the one told last: a reader would drop it, so it is a new object
+        e.select(QStringLiteral("A2"));
+        const Heard before = ScreenReader::lastFocus();
+        e.view()->selectRows(1, 1);
+        QCOMPARE(ScreenReader::lastFocus().name, before.name);
+        QVERIFY2(ScreenReader::lastFocus().description.endsWith(QLatin1String("Row 2")), qPrintable(ScreenReader::lastFocus().description));
+        QVERIFY(ScreenReader::lastFocus().id != before.id);
+        e.select(QStringLiteral("A1"));
+        g_heard.clear();
+        QTest::keyClick(e.view(), Qt::Key_End, Qt::ControlModifier | Qt::ShiftModifier);
+        QCOMPARE(ScreenReader::lastFocus().name, QStringLiteral("D3, empty"));
+        QCOMPARE(ScreenReader::lastFocus().description, QStringLiteral("A1 through D3"));
+        g_heard.clear();
+        e.view()->selectRows(1, 2);
+        QVERIFY2(ScreenReader::lastFocus().description.endsWith(QLatin1String("Rows 2 through 3")), qPrintable(ScreenReader::lastFocus().description));
+        e.view()->selectRows(4, 4);
+        QVERIFY2(ScreenReader::lastFocus().description.endsWith(QLatin1String("Row 5")), qPrintable(ScreenReader::lastFocus().description));
+        e.view()->selectColumns(1, 2);
+        QVERIFY2(ScreenReader::lastFocus().description.endsWith(QLatin1String("Columns B through C")), qPrintable(ScreenReader::lastFocus().description));
+        e.view()->selectColumns(3, 3);
+        QVERIFY2(ScreenReader::lastFocus().description.endsWith(QLatin1String("Column D")), qPrintable(ScreenReader::lastFocus().description));
     }
 
     // With no screen reader attached the grid sends nothing and makes no object; with one, a move costs a few objects whatever the sheet's size.
