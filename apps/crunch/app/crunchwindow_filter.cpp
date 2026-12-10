@@ -124,6 +124,18 @@ void CrunchWindow::toggleFilter()
 {
     if (m_edit.active) commitEdit(CellEditor::Way::Stay);
     if (m_edit.active || !editingAllowed() || m_filterPlan) return;
+    // a pivot table filters its fields' items, never the rows of the sheet: the filters of the field the cell belongs to are in Field Settings
+    if (m_session && m_loaded && m_haveCalc && !m_chartSheetShown) {
+        const grid::Selection &at = m_view->selection();
+        const quint32 atRow = quint32(std::max<qint64>(0, at.activeRow)), atCol = quint32(std::max<qint64>(0, at.activeCol));
+        if (m_session->pivotAt(m_sheet, atRow, atCol) >= 0) {
+            const int field = m_session->pivotFieldAt(m_sheet, atRow, atCol);
+            if (field >= 0) askFieldSettings(field);
+            else notice(tr("Filter"), tr("Click the name of an item in a pivot table to filter its field. The filters are in Field Settings."));
+            updateFilterButtons();
+            return;
+        }
+    }
     if (const int table = selectedTable(); table >= 0) {
         // (a table has buttons of its own: the command turns them on and off)
         const jp::office::sheet::Table &t = m_session->workbook()->tables()[table];

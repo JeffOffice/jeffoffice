@@ -2393,7 +2393,43 @@ private Q_SLOTS:
         QCOMPARE(pivotShown(e), start);
     }
 
-    // Pictures of the window for the lead (JC_SHOT_DIR names the folder; skipped otherwise): the table after a sort by its cell.
+    // The filter command with the cursor in a pivot table puts no filter on the cells of the sheet: it opens Field Settings for the field the cell belongs to (where the table's filters are), and
+    // says where they are for a cell that belongs to no field.
+    void filterOnAPivotCellOpensTheFieldsSettings()
+    {
+        EditWindow e;
+        QVERIFY(e.open(pivotWorkbook()));
+        crunch::EditSession *s = e.win.w.session();
+        int asked = -1;
+        e.win.w.setFieldSettingsAsker([&](FieldSettings *f) {
+            asked = f->field;
+            f->filter.kind = jp::office::sheet::PivotFilter::LabelEquals;
+            f->filter.text = QStringLiteral("West");
+            return true;
+        });
+        const int steps = s->undoStack()->count();
+        e.select(QStringLiteral("E5"));
+        e.win.w.act(QStringLiteral("filter.toggle"))->trigger();
+        finish(e);
+        QCOMPARE(asked, 0);   // (Region)
+        QCOMPARE(s->undoStack()->count(), steps + 1);
+        QCOMPARE(pivotShown(e, QStringLiteral("E4:H6")), QStringLiteral("Region|Jan|Feb|Grand Total\nWest|7|7|14\nGrand Total|7|7|14"));
+        QVERIFY(!e.win.w.act(QStringLiteral("filter.toggle"))->isChecked());   // (no filter was put on the sheet)
+        QVERIFY(!s->calculation()->autoFilterOf(0).valid());
+        // a corner cell: nothing is opened, and the words say where the filters are
+        asked = -1;
+        const qsizetype told = e.win.told.size();
+        e.select(QStringLiteral("E3"));
+        e.win.w.act(QStringLiteral("filter.toggle"))->trigger();
+        finish(e);
+        QCOMPARE(asked, -1);
+        QVERIFY(e.win.told.size() > told);
+        QVERIFY(e.win.told.last().contains(QLatin1String("Field Settings")));
+        QCOMPARE(s->undoStack()->count(), steps + 1);
+        QVERIFY(!s->calculation()->autoFilterOf(0).valid());
+    }
+
+    // Pictures of the window for the lead (JC_SHOT_DIR names the folder; skipped otherwise): the table after a sort by its cell, and after a filter by its cell.
     void pivotSortAndFilterPicturesForTheLead()
     {
         const QString shotDir = QString::fromLocal8Bit(qgetenv("JC_SHOT_DIR"));
@@ -2414,6 +2450,19 @@ private Q_SLOTS:
             finish(e);
             e.select(QStringLiteral("E5"));
             shot(e, QStringLiteral("item1-sort-by-total.png"));
+        }
+        {
+            EditWindow e;
+            QVERIFY(e.open(pivotWorkbook()));
+            e.win.w.setFieldSettingsAsker([](FieldSettings *f) {
+                f->filter.kind = jp::office::sheet::PivotFilter::LabelEquals;
+                f->filter.text = QStringLiteral("West");
+                return true;
+            });
+            e.select(QStringLiteral("E5"));
+            e.win.w.act(QStringLiteral("filter.toggle"))->trigger();
+            finish(e);
+            shot(e, QStringLiteral("item2-filter-on-cell.png"));
         }
         jp::applyUiTheme(0);
     }
