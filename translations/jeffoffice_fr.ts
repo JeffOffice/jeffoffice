@@ -27852,7 +27852,7 @@ Source : %3</translation>
         <location line="+304"/>
         <location filename="../apps/crunch/app/crunchwindow_calc.cpp" line="+195"/>
         <location filename="../apps/crunch/app/crunchwindow_cells.cpp" line="+117"/>
-        <location filename="../apps/crunch/app/crunchwindow_clip.cpp" line="+139"/>
+        <location filename="../apps/crunch/app/crunchwindow_clip.cpp" line="+140"/>
         <location line="+125"/>
         <location line="+5"/>
         <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="+210"/>
@@ -28747,8 +28747,8 @@ Source : %3</translation>
         <location line="+3"/>
         <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="-10"/>
         <location line="+27"/>
-        <location filename="../apps/crunch/app/crunchwindow_clip.cpp" line="-283"/>
-        <location line="+236"/>
+        <location filename="../apps/crunch/app/crunchwindow_clip.cpp" line="-284"/>
+        <location line="+237"/>
         <location line="+41"/>
         <location filename="../apps/crunch/app/crunchwindow_ops.cpp" line="+149"/>
         <location line="+7"/>
@@ -28925,7 +28925,7 @@ Source : %3</translation>
         <translation type="unfinished">Aide</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_clip.cpp" line="-276"/>
+        <location filename="../apps/crunch/app/crunchwindow_clip.cpp" line="-277"/>
         <source>Cut</source>
         <translation type="unfinished">Couper</translation>
     </message>
@@ -28935,7 +28935,7 @@ Source : %3</translation>
         <location line="+17"/>
         <location line="+12"/>
         <location filename="../apps/crunch/app/crunchwindow_clip.cpp" line="+4"/>
-        <location line="+324"/>
+        <location line="+325"/>
         <location line="+138"/>
         <location line="+161"/>
         <location line="+3"/>
@@ -31690,89 +31690,98 @@ Source : %3</translation>
         <translation type="unfinished">Cet emplacement n&apos;existe plus dans ce classeur.</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_clip.cpp" line="-686"/>
-        <location line="+316"/>
+        <location filename="../apps/crunch/app/crunchwindow_clip.cpp" line="-687"/>
+        <location line="+317"/>
         <location line="+44"/>
         <location filename="../apps/crunch/app/crunchwindow_pasteoffer.cpp" line="+110"/>
-        <location line="+24"/>
+        <location line="+25"/>
         <location filename="../apps/crunch/app/crunchwindow_pivot.cpp" line="+107"/>
         <source>Values</source>
         <translation type="unfinished">Valeurs</translation>
     </message>
     <message>
         <location filename="../apps/crunch/app/crunchwindow.cpp" line="+146"/>
-        <location filename="../apps/crunch/app/crunchwindow_clip.cpp" line="-355"/>
-        <location line="+311"/>
+        <location filename="../apps/crunch/app/crunchwindow_clip.cpp" line="-356"/>
+        <location line="+312"/>
         <location line="+44"/>
         <location filename="../apps/crunch/app/crunchwindow_find.cpp" line="-113"/>
-        <location filename="../apps/crunch/app/crunchwindow_pasteoffer.cpp" line="-25"/>
-        <location line="+26"/>
+        <location filename="../apps/crunch/app/crunchwindow_pasteoffer.cpp" line="-26"/>
+        <location line="+27"/>
         <location filename="../apps/crunch/app/crunchwindow_tabs2.cpp" line="-1006"/>
         <source>Formulas</source>
         <translation type="unfinished">Formules</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_clip.cpp" line="-350"/>
-        <location line="+350"/>
+        <location filename="../apps/crunch/app/crunchwindow_clip.cpp" line="-351"/>
+        <location line="+351"/>
         <location filename="../apps/crunch/app/crunchwindow_pasteoffer.cpp" line="+1"/>
         <location filename="../apps/crunch/app/crunchwindow_quick.cpp" line="+181"/>
         <source>Formatting</source>
         <translation>Mise en forme</translation>
     </message>
     <message>
-        <location line="-345"/>
-        <location line="+321"/>
-        <location filename="../apps/crunch/app/crunchwindow_pasteoffer.cpp" line="+6"/>
+        <location line="-346"/>
+        <location line="+322"/>
+        <location filename="../apps/crunch/app/crunchwindow_pasteoffer.cpp" line="+7"/>
         <source>Transpose</source>
         <translation type="unfinished">Transposer</translation>
     </message>
     <message>
-        <location line="-307"/>
-        <location line="+331"/>
-        <location filename="../apps/crunch/app/crunchwindow_pasteoffer.cpp" line="-30"/>
-        <location line="+25"/>
+        <location line="-308"/>
+        <location line="+332"/>
+        <location filename="../apps/crunch/app/crunchwindow_pasteoffer.cpp" line="-32"/>
+        <location line="+26"/>
         <source>No Borders</source>
         <translation type="unfinished">Sans bordures</translation>
     </message>
     <message>
-        <location line="-330"/>
-        <location line="+331"/>
-        <location filename="../apps/crunch/app/crunchwindow_pasteoffer.cpp" line="-24"/>
-        <location line="+25"/>
+        <location line="-331"/>
+        <location line="+332"/>
+        <location filename="../apps/crunch/app/crunchwindow_pasteoffer.cpp" line="-25"/>
+        <location line="+27"/>
         <source>Formulas and Number Formatting</source>
         <translation type="unfinished">Formules et mise en forme des nombres</translation>
     </message>
     <message>
-        <location line="-330"/>
-        <location line="+330"/>
-        <location filename="../apps/crunch/app/crunchwindow_pasteoffer.cpp" line="-24"/>
-        <location line="+25"/>
+        <location line="-331"/>
+        <location line="+331"/>
+        <location filename="../apps/crunch/app/crunchwindow_pasteoffer.cpp" line="-26"/>
+        <location line="+27"/>
         <source>Values and Number Formatting</source>
         <translation type="unfinished">Valeurs et mise en forme des nombres</translation>
     </message>
     <message>
-        <location line="-329"/>
-        <location filename="../apps/crunch/app/crunchwindow_pasteoffer.cpp" line="-24"/>
-        <location line="+25"/>
+        <location line="-330"/>
+        <location filename="../apps/crunch/app/crunchwindow_pasteoffer.cpp" line="-26"/>
+        <location line="+27"/>
         <source>Keep Source Column Widths</source>
         <translation type="unfinished">Conserver les largeurs de colonnes source</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+283"/>
+        <location line="+284"/>
         <location line="+45"/>
-        <location filename="../apps/crunch/app/crunchwindow_pasteoffer.cpp" line="-24"/>
+        <location filename="../apps/crunch/app/crunchwindow_pasteoffer.cpp" line="-26"/>
         <source>Comments and Notes</source>
         <translation type="unfinished">Commentaires et notes</translation>
+    </message>
+    <message>
+        <location line="-328"/>
+        <location line="+283"/>
+        <location line="+45"/>
+        <location filename="../apps/crunch/app/crunchwindow_pasteoffer.cpp" line="+1"/>
+        <location line="+26"/>
+        <source>Validation</source>
+        <translation type="unfinished">Validation</translation>
     </message>
     <message>
         <location line="-327"/>
         <location line="+282"/>
         <location line="+45"/>
-        <location filename="../apps/crunch/app/crunchwindow_pasteoffer.cpp" line="+1"/>
-        <location line="+24"/>
-        <source>Validation</source>
-        <translation type="unfinished">Validation</translation>
+        <location filename="../apps/crunch/app/crunchwindow_pasteoffer.cpp" line="-25"/>
+        <location line="+21"/>
+        <source>Match Destination Theme</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="-326"/>
@@ -31972,18 +31981,18 @@ Source : %3</translation>
         <translation type="unfinished">Aucune</translation>
     </message>
     <message>
-        <location line="-340"/>
-        <location line="+643"/>
+        <location line="-341"/>
+        <location line="+644"/>
         <source>Insert Cut or Copied Cells</source>
         <translation type="unfinished">Insérer les cellules coupées ou copiées</translation>
     </message>
     <message>
-        <location line="-634"/>
+        <location line="-635"/>
         <source>Clipboard</source>
         <translation type="unfinished">Presse-papiers</translation>
     </message>
     <message>
-        <location line="+331"/>
+        <location line="+332"/>
         <source>Add</source>
         <translation type="unfinished">Addition</translation>
     </message>
@@ -38525,7 +38534,7 @@ Le fichier est illisible.</translation>
         <translation type="unfinished">Polices du thème</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_pasteoffer.cpp" line="-114"/>
+        <location filename="../apps/crunch/app/crunchwindow_pasteoffer.cpp" line="-112"/>
         <source>Paste Options. Use the arrow keys and Enter to choose, or Esc to leave them.</source>
         <translation type="unfinished">Options de collage. Utilisez les touches fléchées et Entrée pour choisir, ou Échap pour quitter.</translation>
     </message>
@@ -38545,7 +38554,7 @@ Le fichier est illisible.</translation>
         <translation type="unfinished">Mise en forme uniquement</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+10"/>
         <source>Cells copied in this workbook</source>
         <translation type="unfinished">Cellules copiées dans ce classeur</translation>
     </message>
@@ -73692,7 +73701,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
 <context>
     <name>jp::crunch::EditSession</name>
     <message numerus="yes">
-        <location filename="../libs/shell/sheetedit/editsession.cpp" line="+1486"/>
+        <location filename="../libs/shell/sheetedit/editsession.cpp" line="+1489"/>
         <source>Clearing %n cell(s)</source>
         <translation type="unfinished">
             <numerusform>Effacement de %n cellule</numerusform>
@@ -73821,31 +73830,31 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation type="unfinished">Cette feuille est protégée : le verrouillage de ses cellules et le masquage de leurs formules ne peuvent pas être modifiés. Ôtez d&apos;abord la protection de la feuille (Révision, Ôter la protection de la feuille).</translation>
     </message>
     <message>
-        <location filename="../libs/shell/sheetedit/editcond.cpp" line="+309"/>
+        <location filename="../libs/shell/sheetedit/editcond.cpp" line="+310"/>
         <source>Conditional formatting of a workbook opened from this kind of file is kept when it is saved as an .xlsx workbook. Save it as one, and then change rules.</source>
         <translation type="unfinished">La mise en forme conditionnelle d&apos;un classeur ouvert à partir de ce type de fichier est conservée lorsqu&apos;il est enregistré au format de classeur .xlsx. Enregistrez-le sous ce format, puis modifiez les règles.</translation>
     </message>
     <message>
         <location line="+5"/>
-        <location line="+61"/>
+        <location line="+75"/>
         <source>This sheet has more rules than JeffCrunch changes (%1).</source>
         <translation type="unfinished">Cette feuille contient plus de règles que JeffCrunch n&apos;en modifie (%1).</translation>
     </message>
     <message>
-        <location line="-63"/>
+        <location line="-77"/>
         <source>This sheet has rules of conditional formatting in a form JeffCrunch keeps as they are (more than it reads, or with a priority another rule has). It doesn&apos;t change the rules of the sheet.</source>
         <translation type="unfinished">Cette feuille contient des règles de mise en forme conditionnelle dans un format que JeffCrunch conserve tel quel (plus qu&apos;il n&apos;en lit, ou avec une priorité qu&apos;une autre règle possède déjà). Il ne modifie pas les règles de la feuille.</translation>
     </message>
     <message>
         <location line="+16"/>
-        <location line="+73"/>
+        <location line="+87"/>
         <location filename="../libs/shell/sheetedit/editquick.cpp" line="+280"/>
         <source>Select the cells the rule is for.</source>
         <translation type="unfinished">Sélectionnez les cellules concernées par la règle.</translation>
     </message>
     <message>
-        <location line="-64"/>
-        <location line="+48"/>
+        <location line="-78"/>
+        <location line="+62"/>
         <location filename="../libs/shell/sheetedit/editdata.cpp" line="+492"/>
         <location filename="../libs/shell/sheetedit/editformat.cpp" line="-1233"/>
         <location line="+454"/>
@@ -73859,7 +73868,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <location line="+98"/>
         <location line="+81"/>
         <location line="+65"/>
-        <location filename="../libs/shell/sheetedit/editpaste.cpp" line="+1035"/>
+        <location filename="../libs/shell/sheetedit/editpaste.cpp" line="+1536"/>
         <location filename="../libs/shell/sheetedit/editquick.cpp" line="+6"/>
         <location line="+1"/>
         <location filename="../libs/shell/sheetedit/editsession.cpp" line="-276"/>
@@ -73875,20 +73884,20 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation type="unfinished">Le classeur est occupé. Réessayez dans un instant.</translation>
     </message>
     <message>
-        <location line="-43"/>
-        <location line="+56"/>
+        <location line="-57"/>
+        <location line="+70"/>
         <location filename="../libs/shell/sheetedit/editquick.cpp" line="+4"/>
         <source>This workbook has no place to keep the look of a rule.</source>
         <translation type="unfinished">Ce classeur ne dispose pas d&apos;emplacement pour conserver l&apos;apparence d&apos;une règle.</translation>
     </message>
     <message>
-        <location line="-49"/>
-        <location line="+59"/>
+        <location line="-63"/>
+        <location line="+73"/>
         <source>Conditional Formatting</source>
         <translation type="unfinished">Mise en forme conditionnelle</translation>
     </message>
     <message>
-        <location line="+70"/>
+        <location line="+71"/>
         <source>Clearing there would split the rules into more than %1 blocks of cells. Clear a larger part of the sheet at once.</source>
         <translation type="unfinished">Effacer ici diviserait les règles en plus de %1 blocs de cellules. Effacez une partie plus grande de la feuille à la fois.</translation>
     </message>
@@ -74030,7 +74039,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
     </message>
     <message>
         <location line="+85"/>
-        <location filename="../libs/shell/sheetedit/editpaste.cpp" line="-720"/>
+        <location filename="../libs/shell/sheetedit/editpaste.cpp" line="-1111"/>
         <location filename="../libs/shell/sheetedit/editsession.cpp" line="-658"/>
         <location line="+759"/>
         <location line="+27"/>
@@ -74306,13 +74315,13 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
     <message>
         <location filename="../libs/shell/sheetedit/editpaste.cpp" line="-51"/>
         <location line="+5"/>
-        <location line="+259"/>
-        <location line="+474"/>
+        <location line="+314"/>
+        <location line="+810"/>
         <source>That would go past the edge of the sheet. Select a cell nearer its start.</source>
         <translation type="unfinished">Cela dépasserait le bord de la feuille. Sélectionnez une cellule plus proche de son début.</translation>
     </message>
     <message>
-        <location line="-730"/>
+        <location line="-1121"/>
         <source>That is more cells than JeffCrunch pastes at once (%1). Paste into fewer.</source>
         <translation type="unfinished">Cela représente plus de cellules que JeffCrunch ne peut coller en une fois (%1). Collez dans moins de cellules.</translation>
     </message>
@@ -74327,25 +74336,109 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation type="unfinished">Cela créerait plus de cellules fusionnées que JeffCrunch ne peut en créer en une fois. Collez dans moins de cellules.</translation>
     </message>
     <message>
-        <location line="+41"/>
-        <location line="+623"/>
+        <location line="+46"/>
+        <location line="+1009"/>
         <source>There is nothing to paste.</source>
         <translation type="unfinished">Il n&apos;y a rien à coller.</translation>
     </message>
     <message>
-        <location line="-483"/>
-        <location line="+403"/>
+        <location line="-969"/>
+        <source>The copy held more looks (fonts, colors, and borders) than JeffCrunch keeps, so some cells were pasted without their look.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>This workbook has no room for more looks (fonts, colors, and borders), so the cells were pasted with the look the cells there had.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+142"/>
+        <location line="+745"/>
         <location line="+9"/>
         <source>The cells were pasted, but not their rules for what may be entered. %1</source>
         <translation type="unfinished">Les cellules ont été collées, mais pas leurs règles de saisie. %1</translation>
     </message>
     <message>
-        <location line="-226"/>
+        <location line="-748"/>
+        <location line="+437"/>
+        <source>The cells were pasted, but not their conditional formats. %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-123"/>
+        <source>The cells were pasted, but not their links and notes, which are not turned around with them.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+22"/>
+        <source>The cells were pasted, but not their links. %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>There are too many cells and links to follow, so their links were not pasted.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+58"/>
+        <source>A sheet can have up to %1 links, so the links of the cells were not pasted.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Some links were not pasted, because they go to a place in another workbook or cannot be made here.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>That is more notes than JeffCrunch pastes at once, so the notes were not pasted.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>The cells were pasted, but not their notes. %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>The cells were pasted, but not their conditional formats, which are not turned around with them.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+21"/>
+        <location line="+12"/>
+        <location line="+8"/>
+        <location line="+77"/>
+        <source>There are too many cells and conditional formats to follow, so their conditional formats were not pasted.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-46"/>
+        <source>The cells were pasted, but not their conditional formats, because the workbook was busy.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+53"/>
+        <source>Some conditional formats were not pasted, because they read cells that could not be followed to the new place (on another sheet or in another workbook, or past the edge of the sheet).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Some conditional formats were not pasted, because there would be more than a sheet holds.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The copy held more conditional formats than JeffCrunch keeps, or some with settings of their own, so some were left out.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+37"/>
         <source>There are too many cells and rules for what may be entered to follow, so their rules were not pasted.</source>
         <translation type="unfinished">Il y a trop de cellules et de règles de saisie pour être suivies, donc leurs règles n&apos;ont pas été collées.</translation>
     </message>
     <message>
-        <location line="+156"/>
+        <location line="+81"/>
         <source>Some rules for what may be entered were not pasted, because they read other cells that could not be followed to the new place (on another sheet or in another workbook, turned around, or past the edge of the sheet).</source>
         <translation type="unfinished">Certaines règles de saisie n&apos;ont pas été collées, car elles font référence à d&apos;autres cellules qui ne peuvent pas être suivies au nouvel emplacement (sur une autre feuille ou dans un autre classeur, retournées, ou au-delà du bord de la feuille).</translation>
     </message>
@@ -74380,8 +74473,8 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
     </message>
     <message>
         <location filename="../libs/shell/sheetedit/editlinks.cpp" line="+332"/>
-        <location filename="../libs/shell/sheetedit/editpaste.cpp" line="-765"/>
-        <location line="+207"/>
+        <location filename="../libs/shell/sheetedit/editpaste.cpp" line="-1151"/>
+        <location line="+257"/>
         <location filename="../libs/shell/sheetedit/editrecommend.cpp" line="+18"/>
         <location filename="../libs/shell/sheetedit/editsession.cpp" line="-782"/>
         <location filename="../libs/shell/sheetedit/sheettransfer.cpp" line="-66"/>
@@ -74390,25 +74483,28 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation type="unfinished">Le classeur est encore en cours d&apos;ouverture. Vous pourrez le modifier une fois qu&apos;il sera ouvert.</translation>
     </message>
     <message>
-        <location filename="../libs/shell/sheetedit/editpaste.cpp" line="-87"/>
-        <location line="+9"/>
+        <location filename="../libs/shell/sheetedit/editpaste.cpp" line="-102"/>
+        <location line="+12"/>
         <location line="+1"/>
-        <location line="+41"/>
+        <location line="+53"/>
         <location line="+8"/>
         <location line="+7"/>
         <location line="+77"/>
-        <location line="+224"/>
+        <location line="+274"/>
+        <location line="+15"/>
+        <location line="+148"/>
+        <location line="+123"/>
         <location line="+277"/>
         <source>Pasting</source>
         <translation type="unfinished">Collage</translation>
     </message>
     <message>
-        <location line="-600"/>
+        <location line="-936"/>
         <source>That is more than JeffCrunch pastes at once. Paste into fewer cells.</source>
         <translation type="unfinished">Cela dépasse ce que JeffCrunch peut coller d&apos;un coup. Collez dans moins de cellules.</translation>
     </message>
     <message>
-        <location line="+338"/>
+        <location line="+674"/>
         <location line="+2"/>
         <location line="+20"/>
         <location line="+3"/>
@@ -74772,7 +74868,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation type="unfinished">Effacement de %1</translation>
     </message>
     <message>
-        <location line="+322"/>
+        <location line="+326"/>
         <source>the workbook</source>
         <translation type="unfinished">le classeur</translation>
     </message>
@@ -82522,7 +82618,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
 <context>
     <name>jp::crunch::TextOptions</name>
     <message>
-        <location filename="../libs/shell/sheetedit/clipdata.cpp" line="+586"/>
+        <location filename="../libs/shell/sheetedit/clipdata.cpp" line="+1054"/>
         <source>The separator is empty. Use comma, semicolon, tab, space, bar, or one character.</source>
         <translation type="unfinished">Le séparateur est vide. Utilisez la virgule, le point-virgule, la tabulation, l&apos;espace, la barre verticale ou un seul caractère.</translation>
     </message>

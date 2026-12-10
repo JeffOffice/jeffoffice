@@ -1771,6 +1771,14 @@ Download it from %2 now? (%3, once.)</translation>
         <translation>Merging and centring</translation>
     </message>
     <message>
+        <source>The copy held more looks (fonts, colors, and borders) than JeffCrunch keeps, so some cells were pasted without their look.</source>
+        <translation>The copy held more looks (fonts, colours, and borders) than JeffCrunch keeps, so some cells were pasted without their look.</translation>
+    </message>
+    <message>
+        <source>This workbook has no room for more looks (fonts, colors, and borders), so the cells were pasted with the look the cells there had.</source>
+        <translation>This workbook has no room for more looks (fonts, colours, and borders), so the cells were pasted with the look the cells there had.</translation>
+    </message>
+    <message>
         <source>Tab Color</source>
         <translation>Tab Colour</translation>
     </message>
