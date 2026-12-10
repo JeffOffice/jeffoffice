@@ -13,6 +13,7 @@
 #include "sheetedit/resultmap.h"
 #include "sheetedit/anchors.h"
 #include "sheetedit/clipdata.h"
+#include "sheetedit/rtftable.h"
 #include "sheetedit/keyset.h"
 #include "sheetedit/slicerface.h"
 #include "sheetedit/pagesettings.h"
@@ -981,6 +982,7 @@ public:
         bool destinationTheme = false;   // the session's own: set from MatchDestinationTheme
         bool useDefault = false; // the window decides `what` when it has read the clipboard (Set Default Paste: by where the cells were copied); not read by the session
         bool fileForm = false;   // pasteText: the texts are in the form a file has them (a point in a number, a formula in its English form), whatever the person's locale
+        bool richText = false;   // Paste Special > Formatted Text: a table of Rich Text Format is read even where the clipboard offers HTML too (the window reads it; the session does not)
     };
     // This workbook's name for the clipboard: a copy made here carries it.
     qint64 token() const { return m_token; }
@@ -992,8 +994,9 @@ public:
     // Pastes at the first cell of `target` (or, if `target` is a whole number of times the block, over all of it): one step. Not ok, and nothing changed, if a cell it would change is part of
     // an array or a table's header or locked, or there are too many.
     Outcome paste(int sheet, const jp::office::sheet::CellRange &target, const ClipData &clip, const PasteOptions &options);
-    // The same for texts in a table (from another program), entered as if typed.
-    Outcome pasteText(int sheet, const jp::office::sheet::CellRange &target, const QVector<QStringList> &table, const PasteOptions &options);
+    // The same for texts in a table (from another program), entered as if typed. `rich` (a table of Rich Text Format, whose rows are `table`) brings each cell's look and the merged cells with the
+    // words, as a paste of everything does (not under Values, Formulas, or an operation), and says what the table had that cells cannot take.
+    Outcome pasteText(int sheet, const jp::office::sheet::CellRange &target, const QVector<QStringList> &table, const PasteOptions &options, const RichTable *rich = nullptr);
     // Cut and paste: the cells of the block go to the other place over what is there, and what refers to them follows. One step.
     Outcome moveCells(int sheet, const jp::office::sheet::CellRange &source, int toSheet, quint32 toRow, quint32 toCol);
     // The same, but the cells in the way are not written over: room is made for the block first (the cells at its place move down, or right), and the block goes there. One step; what points at

@@ -7,6 +7,7 @@
 #include "app/settings.h"
 
 #include "app/textimportdialog.h"
+#include "sheetedit/rtftable.h"
 #include "core/printjob.h"
 #include "sheet/cellref.h"
 
@@ -90,6 +91,12 @@ void CrunchWindow::createClipboardActions()
     gallery("paste.notes", tr("Comments and Notes"), Options::What::Comments);
     gallery("paste.validation", tr("Validation"), Options::What::Validation);
     gallery("paste.matchTheme", tr("Match Destination Theme"), Options::What::MatchDestinationTheme);
+    mk("paste.formattedText", tr("Formatted Text"), "", QKeySequence(), [this] {
+        Options o;
+        o.richText = true;
+        pasteClipboard(o);
+    });
+    m_opsActions << QStringLiteral("paste.formattedText");
     mk("edit.copyPicture", tr("Copy as Picture"), "image", QKeySequence(), [this] { copyAsPicture(false); });
     mk("edit.copyBitmap", tr("Copy as Bitmap"), "image", QKeySequence(), [this] { copyAsPicture(true); });
     mk("edit.copyPicturePrinted", tr("Copy as Printed Picture"), "image", QKeySequence(), [this] { copyAsPicture(false, true); });
@@ -371,7 +378,7 @@ void CrunchWindow::pasteSpecial()
         auto *what = new jp::Section(tr("Paste"));
         auto *whatLayout = new QVBoxLayout(what);
         auto *whatGroup = new QButtonGroup(&dialog);
-        const QStringList whatNames = {tr("All"), tr("Formulas"), tr("Values"), tr("Formats"), tr("All Except Borders"), tr("Formulas and Number Formats"), tr("Values and Number Formats"), tr("Column Widths"), tr("Comments and Notes"), tr("Validation"), tr("Match Destination Theme")};
+        const QStringList whatNames = {tr("All"), tr("Formulas"), tr("Values"), tr("Formats"), tr("All Except Borders"), tr("Formulas and Number Formats"), tr("Values and Number Formats"), tr("Column Widths"), tr("Comments and Notes"), tr("Validation"), tr("Match Destination Theme"), tr("Formatted Text")};
         for (int i = 0; i < whatNames.size(); ++i) {
             auto *b = new QRadioButton(whatNames[i]);
             b->setChecked(i == 0);
@@ -399,7 +406,9 @@ void CrunchWindow::pasteSpecial()
         connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
         connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
         if (dialog.exec() != QDialog::Accepted) return;
-        o.what = Options::What(whatGroup->checkedId());
+        // (the last choice is the table another program put on the clipboard as Rich Text Format: a paste of everything, from it)
+        o.richText = whatGroup->checkedId() >= whatNames.size() - 1;
+        o.what = Options::What(o.richText ? 0 : whatGroup->checkedId());
         o.operation = Options::Operation(opGroup->checkedId());
         o.skipBlanks = blanks->isChecked();
         o.transpose = transpose->isChecked();
@@ -627,7 +636,18 @@ void CrunchWindow::pasteClipboard(const crunch::EditSession::PasteOptions &given
     if (options.useDefault) options = defaultPasteOptions(rich ? &clip : nullptr);
     QVector<QStringList> table;
     jp::office::sheet::CsvImport guessed;
-    if (!rich) {
+    // A table another program puts on the clipboard as Rich Text Format is read as one (its cells, merges, and look). Where HTML is offered too, the HTML is what is read, as it was before Rich Text
+    // Format was; Paste Special > Formatted Text reads the Rich Text Format whatever else is offered.
+    crunch::RichTable richTable;
+    bool richRead = false;
+    if (!rich && (!md->hasHtml() || options.richText)) {
+        const QByteArray bytes = crunch::rtfOfClipboard(md);   // (read once)
+        richRead = !bytes.isEmpty() && crunch::parseRtfTable(bytes, &richTable);
+        if (richRead && (richTable.fromTable || options.richText)) table = richTable.rows;
+    }
+    const bool richTableHere = richRead && !table.isEmpty();
+    bool fromRich = richTableHere;
+    if (!rich && !richTableHere) {
         const QString text = md->hasText() ? md->text() : QString();   // (read once)
         // Text that is clearly commas, semicolons, bars, or columns of fixed width asks in the import window; a plain Paste only (Paste Special keeps its choice), and a tab in the
         // text keeps it going straight into cells.
@@ -638,11 +658,15 @@ void CrunchWindow::pasteClipboard(const crunch::EditSession::PasteOptions &given
         }
         if (!text.isEmpty()) table = crunch::parseTabSeparated(text);
         if (table.isEmpty() && md->hasHtml()) table = crunch::parseHtmlTable(md->html());
+        if (table.isEmpty() && richRead) {
+            table = richTable.rows;   // (paragraphs of Rich Text Format and no other words: a row each)
+            fromRich = true;
+        }
         if (table.isEmpty()) return;
     }
     auto run = [&](const Options &opt) {
         crunch::EditSession::Outcome result;
-        if (!rich) return m_session->pasteText(m_sheet, target, table, opt);
+        if (!rich) return m_session->pasteText(m_sheet, target, table, opt, fromRich ? &richTable : nullptr);
         const bool plain = opt.what == Options::What::All && opt.operation == Options::Operation::None && !opt.skipBlanks && !opt.transpose;
         const bool mine = clip.token == m_session->token() && m_clip.valid() && clip.serial == m_clip.serial;
         if (clip.cut && mine && plain) {

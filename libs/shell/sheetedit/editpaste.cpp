@@ -733,7 +733,26 @@ EditSession::Outcome EditSession::paste(int sheet, const CellRange &target, cons
     return result;
 }
 
-EditSession::Outcome EditSession::pasteText(int sheet, const CellRange &target, const QVector<QStringList> &table, const PasteOptions &o)
+// What a table of Rich Text Format had that a cell cannot take, as one message ("" when it had nothing of the kind).
+static QString richLeftOut(const RichTable &rich)
+{
+    QStringList items;
+    if (rich.pictures) items << EditSession::tr("pictures and other objects");
+    if (rich.nestedTables) items << EditSession::tr("tables inside cells");
+    if (rich.fields) items << EditSession::tr("fields and links (the words they show were pasted)");
+    if (rich.otherTables) items << EditSession::tr("tables after the first");
+    if (rich.otherThings) items << EditSession::tr("notes, text boxes, and other things a cell cannot hold");
+    QStringList told;
+    if (!items.isEmpty()) {
+        QString list = items.size() == 1 ? items[0] : items.size() == 2 ? items[0] + EditSession::tr(" and ") + items[1] : items.mid(0, items.size() - 1).join(EditSession::tr(", ")) + EditSession::tr(", and ") + items.last();
+        told << EditSession::tr("The cells were pasted, but a cell cannot hold some of what was copied, so these were left out: %1.").arg(list);
+    }
+    if (rich.tooMuch) told << EditSession::tr("The copy held more text than JeffCrunch pastes, so some of it was left out.");
+    if (rich.looksLeftOut) told << EditSession::tr("The copy held more looks (fonts, colors, and borders) than JeffCrunch keeps, so some cells were pasted without their look.");
+    return told.join(QLatin1Char(' '));
+}
+
+EditSession::Outcome EditSession::pasteText(int sheet, const CellRange &target, const QVector<QStringList> &table, const PasteOptions &o, const RichTable *rich)
 {
     Outcome out;
     if (!m_book || !m_book->book || !m_book->calc || table.isEmpty()) {
@@ -757,9 +776,13 @@ EditSession::Outcome EditSession::pasteText(int sheet, const CellRange &target, 
         FileForm(bool &f, bool on) : flag(f), was(f) { flag = on; }
         ~FileForm() { flag = was; }
     } fileForm(m_entryInFileForm, o.fileForm || m_entryInFileForm);
+    // (the look and the merges of a table of Rich Text Format come with a paste of everything; not with values, formulas, number formats, or an operation)
+    const bool looksWanted = rich && o.operation == Op::None && (o.what == PasteOptions::What::All || o.what == PasteOptions::What::AllExceptBorders) && !rich->looks.empty();
+    const bool mergesWanted = rich && rich->fromTable && o.operation == Op::None && o.what == PasteOptions::What::All;
     PasteMaker make = [&](const PasteSpot &spot, CellChange *ch, Outcome *) {
         const quint32 sr = o.transpose ? spot.dCol : spot.dRow, sc = o.transpose ? spot.dRow : spot.dCol;
         const QString text = sr < quint32(table.size()) && sc < quint32(table[int(sr)].size()) ? table[int(sr)][int(sc)] : QString();
+        const qint32 lookIndex = looksWanted && sr < quint32(rich->lookAt.size()) && sc < quint32(rich->lookAt[int(sr)].size()) ? rich->lookAt[int(sr)][int(sc)] : -1;
         if (o.skipBlanks && text.isEmpty()) return true;
         CellChange typed;
         bool none = false;
@@ -792,9 +815,25 @@ EditSession::Outcome EditSession::pasteText(int sheet, const CellRange &target, 
             return true;
         }
         *ch = typed;
+        if (lookIndex >= 0 && size_t(lookIndex) < rich->looks.size()) {
+            ch->look = rich->looks[size_t(lookIndex)];
+            ch->after.exists = true;   // (a cell with no words still has its look)
+            ch->keepBorders = o.what == PasteOptions::What::AllExceptBorders;
+        }
         return true;
     };
-    return pasteChanges(sheet, target, blockRows, blockCols, make, {}, false, tr("Pasting"));
+    std::vector<CellRange> merges;
+    if (mergesWanted) {
+        merges = rich->merges;
+        if (o.transpose)
+            for (CellRange &m : merges) {
+                std::swap(m.row1, m.col1);
+                std::swap(m.row2, m.col2);
+            }
+    }
+    Outcome done = pasteChanges(sheet, target, blockRows, blockCols, make, merges, mergesWanted, tr("Pasting"));
+    if (done.ok && rich) done.problem = richLeftOut(*rich);
+    return done;
 }
 
 namespace {
