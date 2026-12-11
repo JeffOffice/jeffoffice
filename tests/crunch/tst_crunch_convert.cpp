@@ -551,6 +551,31 @@ private Q_SLOTS:
         QVERIFY2(widths[0][2] > 8.43 && widths[0][2] <= 60, qPrintable(QString::number(widths[0][2])));   // (a 300-character note in row 7 asks for the most a column gets, not more)
     }
 
+    // A file of 16,000 columns: the widths look at the first 256 only. A long value in column 10 widens it; the same value in column 300, 5,000, or 15,999 asks for nothing (the columns are never indexed past what is looked at).
+    void aTextFileOf16000ColumnsWidensOnlyTheFirst256()
+    {
+        LocaleScope locale(QLocale(QLocale::English, QLocale::UnitedStates));
+        const QByteArray wide(30, 'w');
+        QByteArray t;
+        for (int row = 0; row < 3; ++row) {
+            for (int c = 0; c < 16000; ++c) {
+                if (c) t += ',';
+                t += (c == 10 || c == 300 || c == 5000 || c == 15999) ? wide : QByteArray("1");
+            }
+            t += '\n';
+        }
+        Win o;
+        QVERIFY(o.open(t, QStringLiteral("columns.csv")));
+        QVERIFY(o.settle());
+        auto widthOf = [&](quint32 col) {
+            const auto runs = o.w.session()->calculation()->columnRuns(0, col, col);
+            return runs.empty() || runs.front().width < 0 ? 8.43 : runs.front().width;
+        };
+        QVERIFY2(widthOf(10) > 20, qPrintable(QString::number(widthOf(10))));
+        for (const quint32 col : {256u, 300u, 5000u, 15999u}) QVERIFY2(widthOf(col) <= 8.43, qPrintable(QString::number(col) + QLatin1Char(' ') + QString::number(widthOf(col))));
+        QCOMPARE(widthOf(255), 8.43);   // (the last column looked at holds a short value: nothing is wide by a count that slipped)
+    }
+
     // A picture of the made-up report as it opens (a developer tool: nothing is checked without JO_SHOT_DIR; the name says which build it is).
     void grabAMadeUpTextFileAsItOpens()
     {
