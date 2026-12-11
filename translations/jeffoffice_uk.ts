@@ -12081,7 +12081,7 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">Розмір слайдів у файлі не можна використати, тому слайди мають розмір 13,333 × 7,5 дюйма.</translation>
     </message>
     <message>
-        <location line="+599"/>
+        <location line="+602"/>
         <source>Only the first %1 slide masters are read.</source>
         <translation type="unfinished">Прочитано лише перші %1 зразків слайдів.</translation>
     </message>

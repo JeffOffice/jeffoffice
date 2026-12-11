@@ -12007,7 +12007,7 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+599"/>
+        <location line="+602"/>
         <source>Only the first %1 slide masters are read.</source>
         <translation type="unfinished"></translation>
     </message>

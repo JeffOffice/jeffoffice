@@ -12055,7 +12055,7 @@ Scaricarlo ora da %2? (%3, una sola volta.)</translation>
         <translation type="unfinished">Le dimensioni diapositiva indicate nel file non sono utilizzabili, quindi le diapositive misurano 13,333 x 7,5 pollici.</translation>
     </message>
     <message>
-        <location line="+599"/>
+        <location line="+602"/>
         <source>Only the first %1 slide masters are read.</source>
         <translation type="unfinished">Vengono letti solo i primi %1 schemi diapositiva.</translation>
     </message>

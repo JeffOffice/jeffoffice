@@ -12055,7 +12055,7 @@ Jetzt von %2 herunterladen? (%3, einmalig.)</translation>
         <translation type="unfinished">Die Foliengröße in der Datei kann nicht verwendet werden, daher sind die Folien 13,333 × 7,5 Zoll groß.</translation>
     </message>
     <message>
-        <location line="+599"/>
+        <location line="+602"/>
         <source>Only the first %1 slide masters are read.</source>
         <translation type="unfinished">Nur die ersten %1 Folienmaster werden gelesen.</translation>
     </message>

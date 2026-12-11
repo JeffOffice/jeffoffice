@@ -12055,7 +12055,7 @@ Pretende transferi-lo de %2 agora? (%3, uma única vez.)</translation>
         <translation type="unfinished">Não é possível utilizar o tamanho do diapositivo indicado no ficheiro, pelo que os diapositivos têm 13,333 por 7,5 polegadas.</translation>
     </message>
     <message>
-        <location line="+599"/>
+        <location line="+602"/>
         <source>Only the first %1 slide masters are read.</source>
         <translation type="unfinished">Só são lidos os primeiros %1 modelos globais de diapositivos.</translation>
     </message>

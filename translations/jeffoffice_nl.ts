@@ -12055,7 +12055,7 @@ Nu downloaden van %2? (%3, eenmalig.)</translation>
         <translation type="unfinished">Het diaformaat in het bestand is onbruikbaar; de dia&apos;s zijn daarom 13,333 bij 7,5 inch.</translation>
     </message>
     <message>
-        <location line="+599"/>
+        <location line="+602"/>
         <source>Only the first %1 slide masters are read.</source>
         <translation type="unfinished">Alleen de eerste %1 diamodellen worden gelezen.</translation>
     </message>

@@ -12055,7 +12055,7 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">No se puede usar el tamaño de diapositiva del archivo, por lo que las diapositivas miden 13,333 por 7,5 pulgadas.</translation>
     </message>
     <message>
-        <location line="+599"/>
+        <location line="+602"/>
         <source>Only the first %1 slide masters are read.</source>
         <translation type="unfinished">Solo se leen los primeros %1 patrones de diapositivas.</translation>
     </message>
