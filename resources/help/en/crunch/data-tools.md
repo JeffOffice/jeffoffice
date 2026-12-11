@@ -60,6 +60,10 @@ If a workbook has formulas that read another workbook (such as ='[Prices.xlsx]Sh
 - **Open Source** opens the chosen source in a new window, when it can be found.
 - **Break Link** turns every cell that reads the chosen source into the value it shows now, and a name that stood for a place in it into **#REF!**. JeffCrunch asks first. Break Link is one step, so **Undo** brings the formulas, the names, and the links back, until you save the workbook. When no link is left, the file is saved without the parts that held them.
 
+### Typing a link to another workbook
+
+You can type the name of a workbook in a formula, such as `=[Prices.xlsx]Sheet1!A1*10`, or with a folder, such as `='Budgets/[Prices.xlsx]Sheet1'!A1` or `='/home/me/Budgets/[Prices.xlsx]Sheet1'!A1`. If that workbook is open, the formula reads it. If it is not open, JeffCrunch looks in the folder of this workbook (or the folder you typed), and nothing is read until a box shows you the whole path of the file and you click **Read the File**. If you click **Don't Read**, or the file is not there, the formula is not entered and a message says why. A workbook you have not saved yet has no folder, so save it first. The answer is remembered in the same way as for the links of a workbook you open (see Security). A web address is never read, and a workbook on another computer is not read from a formula: use **Edit Links** for that. A workbook that is opened from a copy JeffCrunch kept after a crash never reads its links when it opens; the values stored in it are shown, and **Update Values** is yours to click.
+
 ## Form
 
 **Form** (in the **Data Tools** group, and in the search box) shows one row of a list at a time, as a small form. A list is a table, or a block of cells with a row of names on top and a row of data under each name. Click any cell of the list first.

@@ -25,7 +25,7 @@ The pairs are kept only in your own settings on this computer, never in a workbo
 
 **Options > Security** shows how many pairs are remembered (**Remembered approvals**). Click **Forget All** to forget every one of them at once. No workbook is changed, and each one asks again the next time.
 
-A workbook that says "never" in its own **Startup prompt** (**Data > Edit Links**) is always left alone. A workbook on another computer is never read when a file opens, whatever you choose. You can still use **Update Values** in **Edit Links** yourself at any time.
+A workbook that says "never" in its own **Startup prompt** (**Data > Edit Links**) is always left alone. A workbook on another computer is never read when a file opens, whatever you choose. You can still use **Update Values** in **Edit Links** yourself at any time. A workbook opened from a copy that JeffCrunch kept after a crash is treated the same way: it asks about no file and reads none when it opens.
 
 ## Linked movies and sounds
 
