@@ -60,6 +60,12 @@ EditSession::Outcome EditSession::setNote(int sheet, quint32 row, quint32 col, c
     now.author = was ? was->author : author;
     if (was && was->text == text) now.date = was->date;   // (the date stays with the words it was written for)
     if (was) now.box = was->box;
+    if (was) {
+        // (the formatted text and the shape the note has in the file go on with it: they are written while the words are those they were read with)
+        now.runs = was->runs;
+        now.runsFor = was->runsFor;
+        now.shape = was->shape;
+    }
     if (was && *was == now) return Outcome();   // (nothing to change)
     SideEdit edit;
     edit.sheet = sheet;

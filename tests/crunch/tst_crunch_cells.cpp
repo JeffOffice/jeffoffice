@@ -2550,6 +2550,27 @@ private Q_SLOTS:
         QCOMPARE(now.runs, was.runs);
     }
 
+    // Showing a note all the time (the same words) keeps the formatted text it has in the file.
+    void aNoteShownAllTheTimeKeepsItsFormattedText()
+    {
+        EditWindow e;
+        QVERIFY(e.open(kindBook(QStringLiteral("notes"))));
+        crunch::EditSession *s = e.win.w.session();
+        QVERIFY(e.settle());
+        const quint64 key = office::sheet::noteKey(2, 2);
+        const office::sheet::NoteInfo was = s->anchors().notes(0).at(key);
+        QVERIFY(!was.shown && !was.runs.isEmpty());
+        QVERIFY(s->setNote(0, 2, 2, was.text, was.author, true, QStringLiteral("Show")).ok);
+        QVERIFY(e.settle());
+        QSignalSpy spy(&e.win.w, &CrunchWindow::saved);
+        QVERIFY(e.win.w.save() && savedOk(spy, 20000));
+        const QMap<QString, QString> runs = commentRunsOf(savedParts(e.path));
+        QVERIFY2(runs.values().join(QString()).contains(QLatin1String("Tahoma")), "the formatted text is written");
+        Window again;
+        QVERIFY(again.open(e.copyOfFile()));
+        QVERIFY(again.w.session()->anchors().notes(0).at(key).shown);
+    }
+
     // The compare of meaning is strict: after a delete is undone, each single field of what a kind holds is changed in a copy of the model, one at a time, and the compare tells it. (Nothing is
     // told for the copy that is not changed.)
     void theCompareOfMeaningSeesEverySingleFieldChange_data()
