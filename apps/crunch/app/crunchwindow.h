@@ -5,6 +5,7 @@
 
 #include "app/appwindow.h"
 #include "core/picturecrop.h"
+#include "office/bodyoptions.h"
 #include "app/compatdialog.h"
 #include "app/getdata.h"
 #include <atomic>
@@ -1770,6 +1771,11 @@ public:
     // the object is no text box or already runs so).
     bool pickedTextBoxDirection(jp::TextDirection *direction);
     bool setTextBoxDirection(jp::TextDirection direction);
+    // Shape Format > Text Options: how the words of the picked shape or text box sit in it (up and down, fit, wrap, margins, columns). pickedTextOptions says them (false when the picked object is no shape that
+    // holds words); setTextOptions patches only the body properties that differ, as one step of Undo (false, and no step, when none do); editTextOptions asks with the shared box.
+    bool pickedTextOptions(jp::office::TextBodyOptions *options);
+    bool setTextOptions(const jp::office::TextBodyOptions &options);
+    void editTextOptions();
     // Insert > Form Controls: a control of the kind at the cell with the cursor (one step of Undo). Format Control: the cell, range, and limits of a control of the layer (the ids of controls start
     // at crunch::kControlIdBase); a click's result is carried out as one step (a cell typed, or the controls' own states).
     bool insertFormControl(jp::office::sheet::ControlKind kind);

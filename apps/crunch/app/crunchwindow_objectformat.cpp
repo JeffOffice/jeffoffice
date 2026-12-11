@@ -13,6 +13,8 @@
 #include "office/drawingml.h"
 #include "office/drawingml_color.h"
 #include "app/shapetextedit.h"
+#include "app/bodyoptionsdialog.h"
+#include "office/bodyoptions.h"
 #include "app/spelling.h"
 #include "app/settings.h"
 #include "app/crunchwindow.h"
@@ -1052,6 +1054,68 @@ bool CrunchWindow::setTextBoxDirection(TextDirection direction)
     });
 }
 
+namespace {
+
+// A shape that holds words (a line or a connector holds none, and Text Art's words are bent into its shape): its body, where it has one.
+bool takesTextOptions(const QDomElement &sp)
+{
+    if (sp.localName() != QLatin1String("sp") || !firstNamed(sp, QStringLiteral("prstTxWarp")).isNull()) return false;
+    const QString prst = firstNamed(childNamed(sp, QStringLiteral("spPr")), QStringLiteral("prstGeom")).attribute(QStringLiteral("prst"));
+    return !prst.contains(QLatin1String("Connector")) && prst != QLatin1String("line");
+}
+
+} // namespace
+
+bool CrunchWindow::pickedTextOptions(jp::office::TextBodyOptions *options)
+{
+    const int id = pickedObject();
+    if (id < 0 || !m_objects || pickedObjects().size() != 1 || m_objects->kindOf(m_sheet, id) != ObjectKind::Shape) return false;
+    crunch::ObjectClip clip;
+    if (!m_objects->copyElement(m_sheet, id, &clip, nullptr)) return false;
+    const QByteArray wrapped = "<w xmlns:xdr=\"" + kXdr.toUtf8() + "\" xmlns:a=\"" + kA.toUtf8() + "\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\"" + clip.namespaces + ">" + clip.elementXml + "</w>";
+    QDomDocument doc;
+    if (!doc.setContent(wrapped, QDomDocument::ParseOption::UseNamespaceProcessing)) return false;
+    const QDomElement sp = doc.documentElement().firstChildElement();
+    if (!takesTextOptions(sp)) return false;
+    if (options) *options = jp::office::readTextBodyOptions(childNamed(childNamed(sp, QStringLiteral("txBody")), QStringLiteral("bodyPr")));
+    return true;
+}
+
+bool CrunchWindow::setTextOptions(const jp::office::TextBodyOptions &options)
+{
+    return restyleObject(tr("Text Options"), [&](QDomElement &el, grid::ObjectBox *) {
+        if (!takesTextOptions(el)) return false;
+        QDomDocument doc = el.ownerDocument();
+        QDomElement body = childNamed(el, QStringLiteral("txBody"));
+        if (body.isNull()) {
+            // (a shape with no words yet: its body is made, as Edit Text makes it, and holds one empty paragraph)
+            body = doc.createElementNS(kXdr, QStringLiteral("xdr:txBody"));
+            body.appendChild(newA(doc, "bodyPr"));
+            body.appendChild(newA(doc, "lstStyle"));
+            body.appendChild(newA(doc, "p"));
+            el.appendChild(body);
+        }
+        QDomElement props = childNamed(body, QStringLiteral("bodyPr"));
+        if (props.isNull()) {
+            props = newA(doc, "bodyPr");
+            body.insertBefore(props, body.firstChild());
+        }
+        return jp::office::applyTextBodyOptions(props, options, [&](const QString &name) { return doc.createElementNS(kA, QStringLiteral("a:") + name); });
+    });
+}
+
+void CrunchWindow::editTextOptions()
+{
+    jp::office::TextBodyOptions options;
+    if (!pickedTextOptions(&options)) {
+        notice(tr("Text Options"), tr("Text goes in a shape or a text box. Pick one first."));
+        return;
+    }
+    if (m_shapeEditor) endShapeTextEdit(true);
+    if (!jp::textOptionsDialog(this, &options)) return;
+    setTextOptions(options);
+}
+
 bool CrunchWindow::setObjectText(const ShapeTextChoices &choices)
 {
     return restyleObject(tr("Edit Text"), [&](QDomElement &el, grid::ObjectBox *) { return setText(el, choices); });
@@ -1371,6 +1435,7 @@ void CrunchWindow::createObjectFormatActions()
     mkObject("object.resetPicture", tr("Reset Picture"), "rotate-ccw", [this] { resetPicture(false); });
     mkObject("object.resetPictureSize", tr("Reset Picture & Size"), "rotate-ccw", [this] { resetPicture(true); });
     mkObject("object.editText", tr("Edit Text…"), "text-cursor-input", [this] { editObjectText(); });
+    mkObject("object.textOptions", tr("Text Options…"), "sliders-horizontal", [this] { editTextOptions(); });
     {
         static const std::pair<const char *, TextDirection> directions[] = {{"object.dir.horz", TextDirection::Horizontal}, {"object.dir.r90", TextDirection::Rotate90}, {"object.dir.r270", TextDirection::Rotate270}};
         for (const auto &d : directions) {

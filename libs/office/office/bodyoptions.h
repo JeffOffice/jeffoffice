@@ -1,0 +1,40 @@
+#pragma once
+// What a drawing's text body says about how its words sit in the shape or text box (a:bodyPr): where they sit up and down, whether the shape shrinks them or grows to hold them, whether
+// lines break at the sides, the room at the edges, and the columns. Read and changed once here for JeffCrunch and JeffWrite, so that one file's body reads the same in each; a value
+// this program does not know, and every other part of the body, stays as the file had it.
+
+#include <QByteArray>
+#include <QDomElement>
+#include <QMarginsF>
+
+#include <functional>
+
+namespace jp::office {
+
+struct TextBodyOptions {
+    enum class Fit { None, Shrink, Grow };
+    int anchor = 0;                                      // 0 top, 1 middle, 2 bottom
+    Fit fit = Fit::None;
+    bool wrap = true;
+    QMarginsF insets = QMarginsF(7.2, 3.6, 7.2, 3.6);    // points: left, top, right, bottom
+    int columns = 1;
+    double columnSpacing = 0;                            // points
+    bool operator==(const TextBodyOptions &o) const;
+};
+
+// The most columns a body has (the file format's own limit), and the most a margin or the space between columns is, in points.
+constexpr int kMaxBodyColumns = 16;
+constexpr double kMaxBodyLength = 1000;
+
+// What the body element (a:bodyPr, or the drawing's own kind of it, matched by its local name) says; a missing value is the usual one.
+TextBodyOptions readTextBodyOptions(const QDomElement &bodyPr);
+
+// Makes the body say `want`: only the parts that differ from what it says now are written, so the rest of the body (a value this program doesn't know, a font scale, a warp) stays. `make`
+// makes an element of the drawing's main namespace by its local name ("normAutofit") for the autofit choice. False when nothing changed.
+bool applyTextBodyOptions(QDomElement &bodyPr, const TextBodyOptions &want, const std::function<QDomElement(const QString &)> &make);
+
+// The same for the bytes of a drawing's body element, from its start tag to its end tag (or the empty tag): the new bytes, or empty when the element can't be read or nothing changed.
+// `autofitPrefix` is the prefix the drawing's main namespace has there ("a").
+QByteArray applyTextBodyOptionsToXml(const QByteArray &element, const TextBodyOptions &want, const QByteArray &autofitPrefix = "a");
+
+} // namespace jp::office

@@ -1,0 +1,263 @@
+// Tests of the text inside a shape or text box in JeffCrunch: what the box's body properties (margins, wrap, autofit, columns) do to the words the sheet shows, and the commands that set them.
+#include "../sheet/drawinghelpers.h"
+#include "../testrunner.h"
+#include "../withdialog.h"
+#include "savedok.h"
+#include "crunchbooks.h"
+#include "crunchwindowhelpers.h"
+#include "editwindow.h"
+
+#include "app/crunchwindow.h"
+#include "app/theme.h"
+#include "core/sheetobjects.h"
+#include "core/fonts.h"
+#include "io/zip.h"
+
+#include <QApplication>
+#include <QDir>
+#include <functional>
+#include <QCheckBox>
+#include <QComboBox>
+#include <QDoubleSpinBox>
+#include <QFile>
+#include <QSignalSpy>
+#include <QSpinBox>
+#include <QUndoStack>
+
+using namespace crunchtest;
+using namespace jp;
+using namespace drawtest;
+
+namespace {
+
+const char *kWords = "Alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho sigma tau upsilon phi chi psi omega alpha beta gamma delta epsilon zeta eta theta";
+
+// A workbook whose only drawing is one text box 240 by 120 points at the top left of the cells, with these body properties and words (no fill, black words, so the ink is the words).
+QByteArray boxBook(const QString &bodyAttributes, const QString &bodyChildren = QString(), const QString &words = QString::fromLatin1(kWords))
+{
+    const QString sp = QStringLiteral("<xdr:sp macro=\"\" textlink=\"\"><xdr:nvSpPr><xdr:cNvPr id=\"2\" name=\"Box\"/><xdr:cNvSpPr txBox=\"1\"/></xdr:nvSpPr><xdr:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"3048000\" cy=\"1524000\"/></a:xfrm>"
+                                       "<a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom><a:noFill/></xdr:spPr><xdr:txBody><a:bodyPr %1>%2</a:bodyPr><a:lstStyle/><a:p><a:r><a:rPr lang=\"en-US\" sz=\"1000\"><a:solidFill><a:srgbClr val=\"000000\"/></a:solidFill></a:rPr><a:t>%3</a:t></a:r></a:p></xdr:txBody></xdr:sp>")
+                           .arg(bodyAttributes, bodyChildren, words);
+    const QString rows = QStringLiteral("<row r=\"1\"><c r=\"Z1\"><v>1</v></c></row>");
+    return bookWithDrawing({worksheet(rows)}, drawingPart(absolute(0, 0, 3048000, 1524000, sp)), {});
+}
+
+struct Ink {
+    QRect box;   // where the ink is (empty: none)
+    int dark = 0;
+    int middle = 0;   // dark pixels in the 9 pixel strip down the middle of the frame (columns leave their gap there)
+};
+
+}
+
+class CrunchShapeTextTests : public QObject {
+    Q_OBJECT
+
+    static bool open(EditWindow &e, const QByteArray &book)
+    {
+        e.win.w.resize(1100, 700);
+        if (!e.open(book) || !e.settle()) return false;
+        e.view()->setZoom(1.0);
+        e.win.w.objects()->layer()->prepareAll();
+        QApplication::processEvents();
+        return true;
+    }
+    static QString elementOf(EditWindow &e, int id)
+    {
+        crunch::ObjectClip clip;
+        QString why;
+        return e.win.w.objects()->copyElement(0, id, &clip, &why) ? QString::fromUtf8(clip.elementXml) : QString();
+    }
+    static bool pick(EditWindow &e)
+    {
+        e.win.w.objects()->layer()->select(liveId(e));
+        return e.settle();
+    }
+    // Text Options opened on the picked shape, `fill` sets the boxes, OK.
+    static void textOptions(EditWindow &e, const std::function<void(QDialog *)> &fill)
+    {
+        withDialog([&] { e.win.w.act(QStringLiteral("object.textOptions"))->trigger(); }, QStringLiteral("textOptionsDialog"), fill);
+        e.settle();
+    }
+    template<class T> static T *field(QDialog *d, const char *name)
+    {
+        T *w = d->findChild<T *>(QString::fromLatin1(name));
+        Q_ASSERT(w);
+        return w;
+    }
+    static int liveId(EditWindow &e)
+    {
+        const grid::ObjectLayer *layer = e.win.w.objects()->layer();
+        for (int i = 0; i < layer->count(); ++i)
+            if (!layer->isDeleted(layer->object(i).id)) return layer->object(i).id;
+        return -1;
+    }
+    // The dark pixels inside the shape's frame.
+    static Ink inkOf(EditWindow &e)
+    {
+        e.win.w.objects()->layer()->prepareAll();
+        QApplication::processEvents();
+        e.view()->viewport()->repaint();
+        const QImage img = e.view()->viewport()->grab().toImage();
+        const QRect frame = e.win.w.objects()->layer()->deviceRect(liveId(e), grid::Pane::Body);
+        const qreal r = img.devicePixelRatio();
+        Ink ink;
+        for (int y = frame.top(); y <= frame.bottom(); ++y)
+            for (int x = frame.left(); x <= frame.right(); ++x) {
+                const QPoint p(qRound(x * r), qRound(y * r));
+                if (!img.rect().contains(p) || qGray(img.pixel(p)) > 110 || qBlue(img.pixel(p)) - qRed(img.pixel(p)) > 30) continue;
+                ++ink.dark;
+                if (qAbs(x - frame.center().x()) <= 4) ++ink.middle;
+                ink.box = ink.box.isNull() ? QRect(x - frame.left(), y - frame.top(), 1, 1) : ink.box.united(QRect(x - frame.left(), y - frame.top(), 1, 1));
+            }
+        return ink;
+    }
+
+private Q_SLOTS:
+    void marginsAreOneStepThatUndoesAndTheSheetShowsThem()
+    {
+        EditWindow e;
+        QVERIFY(open(e, boxBook(QString())));
+        QVERIFY(pick(e));
+        QUndoStack *stack = e.win.w.session()->undoStack();
+        const Ink before = inkOf(e);
+        const int steps = stack->count();
+        QTRY_VERIFY(e.win.w.act(QStringLiteral("object.textOptions"))->isEnabled());
+        // Margins: the left one 50 points and the top one 30 push the words in.
+        textOptions(e, [](QDialog *d) {
+            field<QDoubleSpinBox>(d, "marginLeft")->setValue(50);
+            field<QDoubleSpinBox>(d, "marginTop")->setValue(30);
+        });
+        QCOMPARE(stack->count(), steps + 1);
+        const QString xml = elementOf(e, liveId(e));
+        QVERIFY2(xml.contains(QStringLiteral("lIns=\"635000\"")) && xml.contains(QStringLiteral("tIns=\"381000\"")), qPrintable(xml));
+        QVERIFY(!xml.contains(QStringLiteral("rIns=")) && !xml.contains(QStringLiteral("bIns=")));   // (what was not changed is not written)
+        const Ink moved = inkOf(e);
+        QVERIFY2(moved.box.left() >= before.box.left() + 50, qPrintable(QStringLiteral("%1 vs %2").arg(moved.box.left()).arg(before.box.left())));
+        QVERIFY(moved.box.top() >= before.box.top() + 25);
+        stack->undo();
+        QVERIFY(e.settle());
+        QVERIFY(!elementOf(e, liveId(e)).contains(QStringLiteral("lIns=")));
+        QCOMPARE(inkOf(e).box, before.box);
+        stack->redo();
+        QVERIFY(e.settle());
+        QCOMPARE(inkOf(e).box, moved.box);
+    }
+
+    void columnsFitAndWrapChangeHowTheWordsLie()
+    {
+        const QString lots = QString::fromLatin1(kWords).repeated(4);
+        // Two columns: the words that ran past the box's foot go on in a second column.
+        EditWindow oneCol;
+        QVERIFY(open(oneCol, boxBook(QString(), QString(), lots)));
+        QVERIFY(pick(oneCol));
+        const Ink single = inkOf(oneCol);
+        textOptions(oneCol, [](QDialog *d) {
+            field<QSpinBox>(d, "textColumns")->setValue(2);
+            QVERIFY(field<QDoubleSpinBox>(d, "columnSpacing")->isEnabled());
+            field<QDoubleSpinBox>(d, "columnSpacing")->setValue(10);
+        });
+        const QString xml = elementOf(oneCol, liveId(oneCol));
+        QVERIFY2(xml.contains(QStringLiteral("numCol=\"2\"")) && xml.contains(QStringLiteral("spcCol=\"127000\"")), qPrintable(xml));
+        const Ink two = inkOf(oneCol);
+        // (the gap between the columns is down the middle)
+        QVERIFY2(single.middle > 20 && two.middle == 0, qPrintable(QStringLiteral("%1 vs %2").arg(two.middle).arg(single.middle)));
+        QVERIFY(two.box.right() > 200);   // (the second column is in the frame)
+        // Fit: shrinking the words makes the rest of them show.
+        textOptions(oneCol, [](QDialog *d) { field<QComboBox>(d, "textFit")->setCurrentIndex(1); });
+        QVERIFY(elementOf(oneCol, liveId(oneCol)).contains(QStringLiteral("normAutofit")));
+        QVERIFY(!elementOf(oneCol, liveId(oneCol)).contains(QStringLiteral("noAutofit")));
+        QVERIFY(inkOf(oneCol).dark > two.dark);
+        // Wrap off: one line.
+        EditWindow wrapped;
+        QVERIFY(open(wrapped, boxBook(QString())));
+        QVERIFY(pick(wrapped));
+        const Ink wrappedInk = inkOf(wrapped);
+        textOptions(wrapped, [](QDialog *d) { field<QCheckBox>(d, "textWrap")->setChecked(false); });
+        QVERIFY(elementOf(wrapped, liveId(wrapped)).contains(QStringLiteral("wrap=\"none\"")));
+        const Ink line = inkOf(wrapped);
+        QVERIFY(line.box.height() < wrappedInk.box.height() / 2);
+    }
+
+    void whatTheBodyHoldsThatTheBoxDoesNotAskIsKept()
+    {
+        EditWindow e;
+        QVERIFY(open(e, boxBook(QStringLiteral("vert=\"vert\" rtlCol=\"1\" anchorCtr=\"1\" fromWordArt=\"0\""), QStringLiteral("<a:normAutofit fontScale=\"85000\" lnSpcReduction=\"10000\"/>"))));
+        QVERIFY(pick(e));
+        QUndoStack *stack = e.win.w.session()->undoStack();
+        const int steps = stack->count();
+        // An accept that changes nothing is no step.
+        textOptions(e, [](QDialog *) {});
+        QCOMPARE(stack->count(), steps);
+        textOptions(e, [](QDialog *d) { field<QDoubleSpinBox>(d, "marginBottom")->setValue(20); });
+        QCOMPARE(stack->count(), steps + 1);
+        const QString xml = elementOf(e, liveId(e));
+        for (const char *kept : {"vert=\"vert\"", "rtlCol=\"1\"", "anchorCtr=\"1\"", "fromWordArt=\"0\"", "fontScale=\"85000\"", "lnSpcReduction=\"10000\"", "bIns=\"254000\""})
+            QVERIFY2(xml.contains(QString::fromLatin1(kept)), kept);
+    }
+
+    void aSavedWorkbookKeepsTheOptionsAndOpensWithThem()
+    {
+        EditWindow e;
+        QVERIFY(open(e, boxBook(QString())));
+        QVERIFY(pick(e));
+        textOptions(e, [](QDialog *d) {
+            field<QComboBox>(d, "textAnchor")->setCurrentIndex(1);
+            field<QSpinBox>(d, "textColumns")->setValue(3);
+            field<QDoubleSpinBox>(d, "marginRight")->setValue(0);
+            field<QComboBox>(d, "textFit")->setCurrentIndex(2);
+        });
+        QSignalSpy saved(&e.win.w, &CrunchWindow::saved);
+        QVERIFY(e.win.w.save() && savedOk(saved));
+        QFile f(e.path);
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        const QByteArray bytes = f.readAll();
+        f.close();
+        EditWindow again;
+        QVERIFY(open(again, bytes));
+        QVERIFY(pick(again));
+        const QString xml = elementOf(again, liveId(again));
+        for (const char *want : {"anchor=\"ctr\"", "numCol=\"3\"", "rIns=\"0\"", "spAutoFit"}) QVERIFY2(xml.contains(QString::fromLatin1(want)), want);
+        jp::office::TextBodyOptions o;
+        QTRY_VERIFY(again.win.w.pickedTextOptions(&o));
+        QCOMPARE(o.anchor, 1);
+        QCOMPARE(o.columns, 3);
+        QCOMPARE(int(o.fit), int(jp::office::TextBodyOptions::Fit::Grow));
+    }
+
+    void theCommandIsForAShapeThatHoldsWordsAndNoOther()
+    {
+        EditWindow e;
+        QVERIFY(open(e, boxBook(QString())));
+        QVERIFY(pick(e));
+        QTRY_VERIFY(e.win.w.act(QStringLiteral("object.textOptions"))->isEnabled());
+        e.win.w.objects()->layer()->select(-1);
+        QVERIFY(e.settle());
+        QTRY_VERIFY(!e.win.w.act(QStringLiteral("object.textOptions"))->isEnabled());
+    }
+
+    // Pictures for a person to look at: the box and the sheet with a two-column text box (JO_SHOT_DIR names the folder; nothing is made without it).
+    void aTextOptionsScreenshot()
+    {
+        const QString dir = qEnvironmentVariable("JO_SHOT_DIR");
+        if (dir.isEmpty()) QSKIP("JO_SHOT_DIR is not set");
+        jp::applyUiTheme(1);
+        QDir().mkpath(dir);
+        EditWindow e;
+        QVERIFY(open(e, boxBook(QString(), QString(), QString::fromLatin1(kWords).repeated(3))));
+        QVERIFY(pick(e));
+        textOptions(e, [&](QDialog *d) {
+            field<QSpinBox>(d, "textColumns")->setValue(2);
+            field<QDoubleSpinBox>(d, "columnSpacing")->setValue(14);
+            field<QDoubleSpinBox>(d, "marginLeft")->setValue(20);
+            field<QComboBox>(d, "textFit")->setCurrentIndex(1);
+            shotOf(d, QStringLiteral("crunch-text-options-dialog"));
+        });
+        e.win.w.objects()->layer()->prepareAll();
+        QApplication::processEvents();
+        QVERIFY(e.win.w.grab().save(dir + QStringLiteral("/crunch-text-options-sheet.png")));
+    }
+};
+
+JP_TEST_CLASS(CrunchShapeTextTests)
+#include "tst_crunch_shapetext.moc"
