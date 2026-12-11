@@ -288,10 +288,10 @@ bool clipFromRtf(const QByteArray &bytes, Clip *out, QString *problem)
     return !out->isEmpty();
 }
 
-bool clipFromHtmlTable(const QString &html, Clip *out, QString *leftOut)
+bool clipFromHtmlTable(const QString &html, Clip *out, QString *leftOut, int widthTwips)
 {
     office::wml::ClipPage table;
-    if (!office::wml::readClipPage(html, &table)) return false;
+    if (!office::wml::readClipPage(html, &table, widthTwips)) return false;
     std::unique_ptr<WriteDoc> other = WriteDoc::fromWml(std::move(table.doc));
     if (!other) return false;
     QTextCursor all(other->story());

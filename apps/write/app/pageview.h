@@ -965,6 +965,7 @@ private:
         QString html, text;
         QString rawHtml;   // the page as it came (made safe, within the size a table is read from): a table's column widths are in the tags the guarded page leaves out
         bool tableDone = false;
+        int tableWidth = 0;          // the width (twentieths of a point) that table was made to fit
         std::optional<Clip> table;   // the page's tables as a table that keeps their look, when it has one
         QString tableLeftOut;        // what that left out, in words
     };

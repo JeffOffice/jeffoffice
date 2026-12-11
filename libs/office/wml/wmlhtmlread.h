@@ -61,7 +61,10 @@ constexpr int kMostClipLookCells = 31500;       // cells of the page's tables to
 // and some hundreds of paragraphs (a copy at the cell limits has a paragraph in each cell); the page's size (kMostClipHtmlBytes) bounds the rest.
 constexpr qint64 kMostClipPageChars = 1 << 20;
 constexpr int kMostClipPageParagraphs = 100000;
-bool readClipPage(const QString &html, ClipPage *out);
+// The tables are made no wider than `widthTwips` (the text width of the place they land in, in twentieths of a point): wider ones are scaled down, keeping the columns' proportions; columns the page gives no
+// width are 1.5 inches each (less where the place is narrower), and a table in a cell fits that cell.
+constexpr int kClipPageWidthTwips = 9360;
+bool readClipPage(const QString &html, ClipPage *out, int widthTwips = kClipPageWidthTwips);
 // How many times readClipPage has parsed a clipboard (the tests count what a paste costs).
 int clipLookParses();
 // The page made into a new document (newDocument()'s styles and page); false, with the reason, when it is too large.

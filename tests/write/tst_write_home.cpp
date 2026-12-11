@@ -4182,6 +4182,73 @@ private Q_SLOTS:
         QCOMPARE(cellTexts(w), QStringList());
     }
 
+    // The widths (twentieths of a point) of the columns of the first table the document saves.
+    static QVector<int> gridOf(WriteWindow &w)
+    {
+        QVector<int> out;
+        const QByteArray xml = savedBody(w);
+        const qsizetype end = xml.indexOf("</w:tblGrid>");
+        for (qsizetype at = xml.indexOf("<w:gridCol w:w=\""); at >= 0 && at < end; at = xml.indexOf("<w:gridCol w:w=\"", at + 1)) out << xml.mid(at + 16, xml.indexOf('"', at + 16) - at - 16).toInt();
+        return out;
+    }
+
+    static QString columnsPage(const QStringList &widths)
+    {
+        QString h = QStringLiteral("<html><body><table>");
+        for (const QString &w : widths) h += QStringLiteral("<colgroup width=\"") + w + QStringLiteral("\"></colgroup>");
+        h += QStringLiteral("<tr>");
+        for (int i = 0; i < widths.size(); ++i) h += QStringLiteral("<td>c") + QString::number(i) + QStringLiteral("</td>");
+        return h + QStringLiteral("</tr><tr><td>a</td><td>b</td><td>c</td></tr></table></body></html>");
+    }
+
+    // A pasted table fits the text width of the place it lands in (A4 and Letter, wide margins, a column of a two-column page), keeps the proportions of its columns, and a narrow copy keeps its natural width.
+    void aPastedTableFitsTheTextWidthOfWhereItLands()
+    {
+        struct Place { const char *name; QByteArray sect; int width; };
+        const QByteArray tail = "<w:cols w:space=\"720\"/></w:sectPr>";
+        const QVector<Place> places = {
+            {"letter", "<w:sectPr><w:pgSz w:w=\"12240\" w:h=\"15840\"/><w:pgMar w:top=\"1440\" w:right=\"1440\" w:bottom=\"1440\" w:left=\"1440\" w:header=\"720\" w:footer=\"720\" w:gutter=\"0\"/>" + tail, 9360},
+            {"a4 1.25 inch margins", "<w:sectPr><w:pgSz w:w=\"11906\" w:h=\"16838\"/><w:pgMar w:top=\"1440\" w:right=\"1800\" w:bottom=\"1440\" w:left=\"1800\" w:header=\"720\" w:footer=\"720\" w:gutter=\"0\"/>" + tail, 8306},
+            {"letter 2.25 inch margins", "<w:sectPr><w:pgSz w:w=\"12240\" w:h=\"15840\"/><w:pgMar w:top=\"1440\" w:right=\"3240\" w:bottom=\"1440\" w:left=\"3240\" w:header=\"720\" w:footer=\"720\" w:gutter=\"0\"/>" + tail, 5760},
+            {"two columns", "<w:sectPr><w:pgSz w:w=\"12240\" w:h=\"15840\"/><w:pgMar w:top=\"1440\" w:right=\"1440\" w:bottom=\"1440\" w:left=\"1440\" w:header=\"720\" w:footer=\"720\" w:gutter=\"0\"/><w:cols w:num=\"2\" w:space=\"720\"/></w:sectPr>", 4320},
+        };
+        for (const Place &place : places) {
+            const QByteArray what = place.name;
+            // wider than the place, three columns of 3:1:1 (a page's own widths)
+            {
+                WriteWindow w;
+                w.setNotifier([](const QString &, const QString &) {});
+                w.show();
+                w.setDocument(open(makeDocx(para(QByteArray()) + place.sect)), QString());
+                auto *mime = new QMimeData;
+                mime->setHtml(columnsPage({QStringLiteral("900"), QStringLiteral("300"), QStringLiteral("300")}));
+                mime->setText(QStringLiteral("c0\tc1\tc2\na\tb\tc\n"));
+                QApplication::clipboard()->setMimeData(mime);
+                pasteInWindow(w);
+                const QVector<int> grid = gridOf(w);
+                QCOMPARE(grid.size(), 3);
+                const int sum = grid[0] + grid[1] + grid[2];
+                QVERIFY2(sum <= place.width && sum >= place.width - 3, what + " " + QByteArray::number(sum));
+                QVERIFY2(std::abs(grid[0] - 3 * grid[1]) <= 3 && std::abs(grid[1] - grid[2]) <= 1, what);
+            }
+            // a narrow copy with no widths of its own stays at its natural width
+            {
+                WriteWindow w;
+                w.setNotifier([](const QString &, const QString &) {});
+                w.show();
+                w.setDocument(open(makeDocx(para(QByteArray()) + place.sect)), QString());
+                auto *mime = new QMimeData;
+                mime->setHtml(QStringLiteral("<table><tr><td>a</td><td>b</td></tr><tr><td>c</td><td>d</td></tr></table>"));
+                mime->setText(QStringLiteral("a\tb\nc\td\n"));
+                QApplication::clipboard()->setMimeData(mime);
+                pasteInWindow(w);
+                const QVector<int> grid = gridOf(w);
+                QCOMPARE(grid.size(), 2);
+                QVERIFY2(grid[0] + grid[1] <= place.width && grid[0] + grid[1] == 2 * std::min(2160, place.width / 2), what);
+            }
+        }
+    }
+
     // The picture of the styled range of tests/data/crunch-copy pasted in a window, with its Paste Options (JW_SHOT_DIR names the folder).
     void pictureOfThePastedStyledRange()
     {
@@ -4204,6 +4271,34 @@ private Q_SLOTS:
             menu->close();
         }
         jp::applyUiTheme(0);
+    }
+
+    // The picture of a wide table pasted in a page with wide margins, and in a column of a two-column page (JW_SHOT_DIR names the folder).
+    void pictureOfAPastedTableFittedToItsPlace()
+    {
+        const QString dir = qEnvironmentVariable("JW_SHOT_DIR");
+        if (dir.isEmpty()) QSKIP("JW_SHOT_DIR names no folder");
+        jp::applyUiTheme(1);
+        struct Restore { ~Restore() { jp::applyUiTheme(0); } } restore;
+        const QByteArray pgTemplate = "<w:pgSz w:w=\"12240\" w:h=\"15840\"/><w:pgMar w:top=\"1440\" w:right=\"%1\" w:bottom=\"1440\" w:left=\"%1\" w:header=\"720\" w:footer=\"720\" w:gutter=\"0\"/>";
+        auto pg = [&](int side) { return QByteArray(pgTemplate).replace("%1", QByteArray::number(side)); };
+        const QVector<QPair<QString, QByteArray>> cases = {{QStringLiteral("write-pasted-wide-margins.png"), "<w:sectPr>" + pg(3240) + "<w:cols w:space=\"720\"/></w:sectPr>"},
+                                                           {QStringLiteral("write-pasted-two-columns.png"), "<w:sectPr>" + pg(1440) + "<w:cols w:num=\"2\" w:space=\"720\"/></w:sectPr>"}};
+        for (const auto &one : cases) {
+            WriteWindow w;
+            w.setNotifier([](const QString &, const QString &) {});
+            w.show();
+            w.setDocument(open(makeDocx(para(QByteArray()) + one.second)), QString());
+            w.resize(1000, 620);
+            auto *mime = new QMimeData;
+            mime->setHtml(columnsPage({QStringLiteral("900"), QStringLiteral("300"), QStringLiteral("300")}));
+            mime->setText(QStringLiteral("c0\tc1\tc2\na\tb\tc\n"));
+            QApplication::clipboard()->setMimeData(mime);
+            pasteInWindow(w);
+            QTest::qWait(300);
+            QDir().mkpath(dir);
+            QVERIFY(w.grab().save(dir + QLatin1Char('/') + one.first));
+        }
     }
 
     void picturesOfThePasteOptions()

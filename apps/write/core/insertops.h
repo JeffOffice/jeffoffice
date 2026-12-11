@@ -4,6 +4,8 @@
 #include <QByteArray>
 #include <QString>
 
+#include "wml/wmlhtmlread.h"
+
 class QMimeData;
 class QTextCursor;
 
@@ -54,6 +56,7 @@ struct Clip;
 bool clipFromRtf(const QByteArray &bytes, Clip *out, QString *problem = nullptr);
 // A clipboard's HTML that has a table in it as a copy that pastes as a table with the look the page gave it (see office::wml::readClipPage). False when the HTML is not such a table.
 // `leftOut` is the words of what was left out (pictures in cells, cells past the limits), empty when nothing was.
-bool clipFromHtmlTable(const QString &html, Clip *out, QString *leftOut = nullptr);
+// The tables are no wider than `widthTwips`, the text width of the place they are pasted into (twentieths of a point).
+bool clipFromHtmlTable(const QString &html, Clip *out, QString *leftOut = nullptr, int widthTwips = office::wml::kClipPageWidthTwips);
 
 } // namespace jp::write

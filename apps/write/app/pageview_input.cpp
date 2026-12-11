@@ -461,11 +461,16 @@ const std::optional<Clip> &PageView::tableClipOf(const PasteSource &from) const
     htmlOf(from);
     Fetched &f = *from.fetched;
     if (f.rawHtml.isEmpty()) return none;
-    if (!f.tableDone) {
+    // (the table is made to fit the place the caret is in: made again when that is another width)
+    const int width = int(std::lround(textWidthAt(*m_doc, m_cursor.selectionStart()) * 20));
+    if (!f.tableDone || f.tableWidth != width) {
         f.tableDone = true;
+        f.tableWidth = width;
+        f.table.reset();
+        f.tableLeftOut.clear();
         Clip clip;
         QString left;
-        if (clipFromHtmlTable(f.rawHtml, &clip, &left)) {
+        if (clipFromHtmlTable(f.rawHtml, &clip, &left, width)) {
             f.table = clip;
             f.tableLeftOut = left;
         }

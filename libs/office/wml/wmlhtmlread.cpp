@@ -27,6 +27,7 @@ namespace jp::office::wml {
 
 namespace {
 
+constexpr int kCellMargin = 108;   // the left and the right of a cell (twentieths of a point), as a table without margins of its own has them
 const QString kRelBase = QStringLiteral("http://schemas.openxmlformats.org/officeDocument/2006/relationships/");
 
 struct Reader {
@@ -43,6 +44,7 @@ struct Reader {
     bool truncated = false, leftOutPictures = false, cutSize = false, cutText = false, cutNesting = false;
     int lookCells = 0, tablesRead = 0;
     qint64 pageChars = 0, pageParas = 0;   // the words and paragraphs inside the page's tables, all together
+    int avail = 9360;                // the width in twentieths of a point the tables being read have to fit in (the place's text width, or the cell they are in)
     QVector<double> sourceColumns;   // the widths (pixels) a page gives its columns in <col> tags (0: not given)
 
     // The bytes of a picture an address names: a data: address (base64), or a file under the page's folder that a relative or file: address names. Never the network.
@@ -348,10 +350,13 @@ struct Reader {
         return QByteArray("<w:") + side + " w:val=\"" + b.val.toLatin1() + "\" w:sz=\"" + QByteArray::number(b.size) + "\" w:space=\"0\" w:color=\"" + b.color.toLatin1() + "\"/>";
     }
 
-    // The columns' widths in twentieths of a point: the page's where it gives them, else even; no wider than 6.5 inches in all.
+    // The columns' widths in twentieths of a point: the page's where it gives them, else each a natural 1.5 inches (an even share where that is more than the place has); the whole is scaled to fit
+    // `avail` (the text width of the place the table lands in) when it is wider, keeping the columns' proportions, and never wider than that.
     QVector<int> lookGrid(QTextTable *t, int cols) const
     {
-        constexpr int total = 9360, least = 360;
+        const int total = avail;
+        const int least = std::min(360, total / cols);
+        constexpr int natural = 2160;
         QVector<double> want(cols, 0);
         const QList<QTextLength> given = t->format().columnWidthConstraints();
         for (int c = 0; c < cols; ++c) {
@@ -366,7 +371,7 @@ struct Reader {
             if (w > 0) ++known, sum += w;
         QVector<int> out(cols);
         if (known == 0) {
-            for (int c = 0; c < cols; ++c) out[c] = std::max(least, total / cols);
+            for (int c = 0; c < cols; ++c) out[c] = std::max(least, std::min(natural, total / cols));
             return out;
         }
         // (a column the page gives nothing for takes what the given ones have on average)
@@ -376,7 +381,16 @@ struct Reader {
         double all = 0;
         for (double w : std::as_const(want)) all += w;
         const double scale = all > total ? total / all : 1.0;
-        for (int c = 0; c < cols; ++c) out[c] = std::max(least, int(want[c] * scale));
+        qint64 made = 0;
+        for (int c = 0; c < cols; ++c) made += out[c] = std::max(least, int(want[c] * scale));
+        // (a column kept at the least takes from the widest, so the whole still fits)
+        while (made > total) {
+            const int widest = int(std::max_element(out.begin(), out.end()) - out.begin());
+            const int take = int(std::min<qint64>(made - total, std::max(0, out[widest] - least)));
+            if (take <= 0) break;
+            out[widest] -= take;
+            made -= take;
+        }
         return out;
     }
 
@@ -427,8 +441,11 @@ struct Reader {
         out->push_back(part(QStringLiteral("tc"), Inline::Open, tc, cm));
         const qsizetype before = out->size();
         const bool inCell = look;
+        const int outer = avail;
         look = true;
+        avail = std::max(720, width - 2 * kCellMargin);   // (a table in this cell fits what is left of it)
         if (!continued) frameContent(cell.begin(), cell.end(), out, depth);
+        avail = outer;
         look = inCell;
         bool content = false;
         for (qsizetype i = before; i < out->size() && !content; ++i) content = !(*out)[i].isRaw;
@@ -754,7 +771,7 @@ static QVector<double> sourceColumnWidths(const QString &html)
     return out;
 }
 
-bool readClipPage(const QString &html, ClipPage *result)
+bool readClipPage(const QString &html, ClipPage *result, int widthTwips)
 {
     ++g_clipLookParses;
     if (html.isEmpty() || html.size() > kMostClipHtmlBytes || !html.contains(QLatin1String("<table"), Qt::CaseInsensitive)) return false;
@@ -778,6 +795,7 @@ bool readClipPage(const QString &html, ClipPage *result)
     out.doc = newDocument();
     Reader r{&out.doc};
     r.lookTables = true;
+    r.avail = std::clamp(widthTwips, 720, 200000);
     r.sourceColumns = sourceColumnWidths(html);
     QVector<Block> body;
     r.frameContent(page.rootFrame()->begin(), page.rootFrame()->end(), &body, 0);
