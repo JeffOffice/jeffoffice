@@ -1351,6 +1351,77 @@ private Q_SLOTS:
         QCOMPARE(s->editText(0, 1, 1), QStringLiteral("=[1]Sheet1!A1*10"));
     }
 
+    // What a typed workbook name is, told from its text alone (nothing is looked at): the forms of a drive letter, a mapped drive, a share, a device path, a long-path prefix, and slashes of both kinds mixed.
+    // A mapped network drive (Z:\x) cannot be told from a local drive by its name, so it is a file on this computer to this function: it is looked at once, to show the person where it is, and read after a
+    // yes like a local file (the question shows the path the system gives for it). The Windows run of the landing executes the Windows-only lines.
+    void aTypedWorkbookNameIsClassifiedFromItsTextAlone()
+    {
+        using jp::office::sheet::classifyTypedBookName;
+        using Kind = jp::office::sheet::TypedBookName::Kind;
+        const QString base = QDir::cleanPath(QDir::tempPath());
+        struct Case {
+            QString name;
+            Kind kind;
+        };
+        const std::vector<Case> cases = {
+            {QString(), Kind::Nothing},
+            {QStringLiteral("   "), Kind::Nothing},
+            // the web, in every form that reaches it
+            {QStringLiteral("http://127.0.0.1:1/x.xlsx"), Kind::Web},
+            {QStringLiteral("HTTPS://example.invalid/x.xlsx"), Kind::Web},
+            {QStringLiteral("ftp://example.invalid/x.xlsx"), Kind::Web},
+            {QStringLiteral("\\\\host@SSL\\share\\x.xlsx"), Kind::Web},
+            {QStringLiteral("\\\\host\\DavWWWRoot\\x.xlsx"), Kind::Web},
+            // another computer: a share, with the slashes either way and mixed, a file: address with a host, the long form of a share
+            {QStringLiteral("\\\\host\\share\\x.xlsx"), Kind::OtherComputer},
+            {QStringLiteral("//host/share/x.xlsx"), Kind::OtherComputer},
+            {QStringLiteral("\\\\host/share\\x.xlsx"), Kind::OtherComputer},
+            {QStringLiteral("/\\host/share/x.xlsx"), Kind::OtherComputer},
+            {QStringLiteral("\\/host\\share/x.xlsx"), Kind::OtherComputer},
+            {QStringLiteral("file://host/share/x.xlsx"), Kind::OtherComputer},
+            {QStringLiteral("\\\\?\\UNC\\host\\share\\x.xlsx"), Kind::OtherComputer},
+            {QStringLiteral("//?/UNC/host/share/x.xlsx"), Kind::OtherComputer},
+            // a name this program does not read: a long-path or device prefix (also of a drive), and a device name
+            {QStringLiteral("\\\\?\\C:\\x\\b.xlsx"), Kind::NotRead},
+            {QStringLiteral("\\\\.\\C:\\x\\b.xlsx"), Kind::NotRead},
+            {QStringLiteral("//?/C:/x/b.xlsx"), Kind::NotRead},
+            {QStringLiteral("\\\\.\\PhysicalDrive0"), Kind::NotRead},
+            {QStringLiteral("CON.xlsx"), Kind::NotRead},
+            {QStringLiteral("sub/NUL.xlsx"), Kind::NotRead},
+            {QStringLiteral("sub\\com1.xlsx"), Kind::NotRead},
+            {QStringLiteral("C:\\x\\LPT3.xlsx"), Kind::NotRead},
+            // files on this computer, by name: a drive letter with either slash or both, a mapped drive (not told from a local one), a folder from the workbook's, and a bare name
+            {QStringLiteral("C:\\x\\b.xlsx"), Kind::Local},
+            {QStringLiteral("C:/x/b.xlsx"), Kind::Local},
+            {QStringLiteral("c:\\x/y\\b.xlsx"), Kind::Local},
+            {QStringLiteral("Z:\\share\\b.xlsx"), Kind::Local},
+            {QStringLiteral("file:///C:/x/b.xlsx"), Kind::Local},
+            {QStringLiteral("sub\\b.xlsx"), Kind::Local},
+            {QStringLiteral("sub/b.xlsx"), Kind::Local},
+            {QStringLiteral("..\\b.xlsx"), Kind::Local},
+            {QStringLiteral("b.xlsx"), Kind::Local}};
+        for (const Case &c : cases) {
+            const jp::office::sheet::TypedBookName got = classifyTypedBookName(c.name, base);
+            QVERIFY2(got.kind == c.kind, qPrintable(QStringLiteral("%1: kind %2, wanted %3").arg(c.name).arg(int(got.kind)).arg(int(c.kind))));
+            QVERIFY2((got.kind == Kind::Local) == !got.path.isEmpty(), qPrintable(c.name));
+        }
+        // the path of a name beside the workbook is in its folder; a drive letter is a whole path only where there are drive letters
+        QCOMPARE(classifyTypedBookName(QStringLiteral("b.xlsx"), base).path, QDir(base).filePath(QStringLiteral("b.xlsx")));
+        QCOMPARE(classifyTypedBookName(QStringLiteral("sub\\b.xlsx"), base).kind, Kind::Local);
+#ifdef Q_OS_WIN
+        QCOMPARE(QDir::fromNativeSeparators(classifyTypedBookName(QStringLiteral("C:\\x/y\\b.xlsx"), base).path), QStringLiteral("C:/x/y/b.xlsx"));
+        QCOMPARE(QDir::fromNativeSeparators(classifyTypedBookName(QStringLiteral("Z:\\share\\b.xlsx"), base).path), QStringLiteral("Z:/share/b.xlsx"));
+        QCOMPARE(classifyTypedBookName(QStringLiteral("x.xlsx:stream"), base).kind, Kind::NotRead);
+#else
+        // (here "C:\x\b.xlsx" is a plain name with odd characters, found beside the workbook)
+        QVERIFY(classifyTypedBookName(QStringLiteral("C:\\x\\b.xlsx"), base).path.startsWith(base));
+#endif
+        // nothing is looked at: the classification of a name does not count as a touch of any file (a look is made by lookUpFile, and counted)
+        jp::office::sheet::ExternalBooks links;
+        QCOMPARE(links.fileTouches(), 0);
+        QVERIFY(links.lookUpFile(QDir(base).filePath(QStringLiteral("no-such-workbook-1f3a.xlsx"))).isEmpty());
+        QCOMPARE(links.fileLookUps(), 1);
+    }
     void probeUntouchedNotModified()
     {
         for (const bool answer : {false, true}) {
