@@ -24,6 +24,7 @@ struct TextBodyOptions {
     // and a text box that centers the block of its words). The reading and writing here leave them alone.
     int direction = 0;
     bool centerBlock = false;
+    // (the body's own parts: the direction and the centered block are not in it)
     bool operator==(const TextBodyOptions &o) const;
 };
 

@@ -131,7 +131,7 @@ bool editTextOptions(QWidget *parent, Editor *ed, bool bestFit)
     const office::TextBodyOptions was = textOptionsOf(*boxes.first(), bestFit);
     office::TextBodyOptions want = was;
     if (!textOptionsDialog(parent, &want, textOptionsAbilitiesFor(ed, boxes, bestFit))) return false;
-    if (want == was) return false;
+    if (want == was && want.direction == was.direction && want.centerBlock == was.centerBlock) return false;
     ed->change(QCoreApplication::translate("jp::TextOptions", "Text Options"), [&] {
         for (Item *it : boxes) applyTextOptions(ed, *it, was, want);
     });

@@ -40,7 +40,7 @@ bool same(double a, double b) { return std::abs(a - b) < 0.005; }
 
 bool TextBodyOptions::operator==(const TextBodyOptions &o) const
 {
-    return anchor == o.anchor && fit == o.fit && direction == o.direction && centerBlock == o.centerBlock && wrap == o.wrap && columns == o.columns && same(columnSpacing, o.columnSpacing) && same(insets.left(), o.insets.left()) && same(insets.top(), o.insets.top())
+    return anchor == o.anchor && fit == o.fit && wrap == o.wrap && columns == o.columns && same(columnSpacing, o.columnSpacing) && same(insets.left(), o.insets.left()) && same(insets.top(), o.insets.top())
            && same(insets.right(), o.insets.right()) && same(insets.bottom(), o.insets.bottom());
 }
 

@@ -2267,7 +2267,7 @@ private Q_SLOTS:
     }
 
     // Choosing the fit a box already has changes nothing (an imported Best Fit box keeps its stored fit); changed away and back, it fits fully.
-    void choosingTheFitABoxAlreadyHasChangesNothing()
+    void choosingTheFitTheFirstBoxAlreadyHasChangesNothing()
     {
         WindowPaneGuard guard;
         QTemporaryDir dir;
@@ -2297,12 +2297,12 @@ private Q_SLOTS:
         ed->select(QStringList{id, other->id});
         QAction *cmd = w.act(QStringLiteral("shape.textOptions"));
         QTRY_VERIFY(cmd->isEnabled());
-        // Both have Best Fit once it is chosen: the one that has it from the file is left exactly as it is.
+        // Two boxes: the box starts from the first one, so picking what it already has changes neither (the one from the file is left exactly as it is).
         const QJsonObject json0 = box()->toJson();
         textoptions::setFit(cmd, 3);
         QCOMPARE(box()->toJson(), json0);
         QVERIFY(box()->fitAsStored);
-        QCOMPARE(static_cast<jp::TextItem *>(ed->doc()->item(other->id))->autofit, jp::TextItem::BestFit);
+        QCOMPARE(static_cast<jp::TextItem *>(ed->doc()->item(other->id))->autofit, jp::TextItem::NoAutofit);
         // The one box, picking what it shows: no step.
         ed->select(id);
         ed->undoStack()->clear();

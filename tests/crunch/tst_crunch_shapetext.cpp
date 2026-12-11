@@ -190,8 +190,9 @@ private Q_SLOTS:
         QUndoStack *stack = e.win.w.session()->undoStack();
         const int steps = stack->count();
         // An accept that changes nothing is no step.
+        const QString xmlBefore = elementOf(e, liveId(e));
         textOptions(e, [](QDialog *) {});
-        QCOMPARE(stack->count(), steps);
+        QVERIFY2(stack->count() == steps, qPrintable(xmlBefore + "\n--\n" + elementOf(e, liveId(e))));
         textOptions(e, [](QDialog *d) { field<QDoubleSpinBox>(d, "marginBottom")->setValue(20); });
         QCOMPARE(stack->count(), steps + 1);
         const QString xml = elementOf(e, liveId(e));
