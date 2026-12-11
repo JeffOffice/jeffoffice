@@ -4177,7 +4177,7 @@ private Q_SLOTS:
         m2->setText(QStringLiteral("d\tcore\n"));
         QApplication::clipboard()->setMimeData(m2);
         pasteInWindow(w);
-        QVERIFY(count(w, "<w:tbl>") >= 1 && count(w, "<w:tbl>") <= 3);
+        QVERIFY(count(w, "<w:tbl>") >= 1 && count(w, "<w:tbl>") <= office::wml::kMaxTableDepth);
         QVERIFY(w.document()->undo());
         QCOMPARE(cellTexts(w), QStringList());
     }

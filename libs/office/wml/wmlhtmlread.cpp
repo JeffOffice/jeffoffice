@@ -27,7 +27,6 @@ namespace jp::office::wml {
 
 namespace {
 
-constexpr int kLookNesting = 3;   // tables inside tables of a clipboard table that are read
 const QString kRelBase = QStringLiteral("http://schemas.openxmlformats.org/officeDocument/2006/relationships/");
 
 struct Reader {
@@ -41,8 +40,9 @@ struct Reader {
     // A clipboard table's look (readClipPage): cells keep their fills, borders, alignments, fonts, and sizes; a picture is left out; a cell and the cells all together are bounded.
     bool lookTables = false;   // the page's tables are read with their look
     bool look = false;         // reading inside a cell of such a table
-    bool truncated = false, leftOutPictures = false;
-    int lookCells = 0, cellChars = 0, cellParas = 0, tablesRead = 0;
+    bool truncated = false, leftOutPictures = false, cutSize = false, cutText = false, cutNesting = false;
+    int lookCells = 0, tablesRead = 0;
+    qint64 pageChars = 0, pageParas = 0;   // the words and paragraphs inside the page's tables, all together
     QVector<double> sourceColumns;   // the widths (pixels) a page gives its columns in <col> tags (0: not given)
 
     // The bytes of a picture an address names: a data: address (base64), or a file under the page's folder that a relative or file: address names. Never the network.
@@ -156,9 +156,12 @@ struct Reader {
 
     void paragraph(const QTextBlock &b, QVector<Block> *out)
     {
-        if (++blocks > kMostHtmlBlocks) return;
-        if (look && ++cellParas > kMostClipCellParagraphs) {
-            truncated = true;
+        if (++blocks > kMostHtmlBlocks) {
+            if (look) truncated = cutText = true;
+            return;
+        }
+        if (look && ++pageParas > kMostClipPageParagraphs) {
+            truncated = cutText = true;
             return;
         }
         Block blk;
@@ -230,11 +233,11 @@ struct Reader {
             text.remove(QChar::ObjectReplacementCharacter);
             text.replace(QChar::ParagraphSeparator, QChar(QChar::LineSeparator));
             if (look) {
-                if (cellChars + text.size() > kMostClipCellChars) {
-                    text.truncate(std::max(0, kMostClipCellChars - cellChars));
-                    truncated = true;
+                if (pageChars + text.size() > kMostClipPageChars) {
+                    text.truncate(int(std::max<qint64>(0, kMostClipPageChars - pageChars)));
+                    truncated = cutText = true;
                 }
-                cellChars += text.size();
+                pageChars += text.size();
             }
             if (text.isEmpty()) continue;
             Inline in;
@@ -306,12 +309,10 @@ struct Reader {
                 paragraph(it.currentBlock(), out);
             } else if (auto *table = qobject_cast<QTextTable *>(it.currentFrame())) {
                 if (lookTables) {
-                    if (depth < kLookNesting) {
-                        const int cellChars0 = cellChars, cellParas0 = cellParas;
+                    if (depth < kMaxTableDepth) {
                         lookTableBlocks(table, out, depth + 1);
-                        cellChars = cellChars0, cellParas = cellParas0;
                     } else {
-                        truncated = true;
+                        truncated = cutNesting = true;
                     }
                 } else if (depth < kMaxTableDepth) {
                     tableBlocks(table, out, depth + 1);
@@ -425,8 +426,6 @@ struct Reader {
         tc += "</w:tcPr>";
         out->push_back(part(QStringLiteral("tc"), Inline::Open, tc, cm));
         const qsizetype before = out->size();
-        cellChars = 0;
-        cellParas = 0;
         const bool inCell = look;
         look = true;
         if (!continued) frameContent(cell.begin(), cell.end(), out, depth);
@@ -446,9 +445,9 @@ struct Reader {
     {
         const int rows = std::min(t->rows(), kMostClipRows), cols = std::min(t->columns(), kMostClipColumns);
         if (rows <= 0 || cols <= 0) return;
-        if (rows < t->rows() || cols < t->columns()) truncated = true;
+        if (rows < t->rows() || cols < t->columns()) truncated = cutSize = true;
         if (lookCells + qint64(rows) * cols > kMostClipLookCells) {
-            truncated = true;
+            truncated = cutSize = true;
             return;
         }
         lookCells += rows * cols;
@@ -786,6 +785,7 @@ bool readClipPage(const QString &html, ClipPage *result)
     if (body.isEmpty()) body.push_back(Block());
     out.doc.body = body;
     out.truncated = r.truncated;
+    out.cutSize = r.cutSize, out.cutText = r.cutText, out.cutNesting = r.cutNesting;
     // (the guard keeps a picture only when it is held in the page: any other is gone before the reader sees it, and still is left out)
     out.leftOutPictures = r.leftOutPictures || html.contains(QLatin1String("<img"), Qt::CaseInsensitive);
     *result = std::move(out);

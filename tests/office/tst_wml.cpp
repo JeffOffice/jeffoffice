@@ -3783,22 +3783,32 @@ private Q_SLOTS:
         QVERIFY(readClipPage(h, &page));
         QVERIFY(page.truncated);
         QCOMPARE(lookCellsOf(page.doc).size(), kMostClipRows * kMostClipColumns);
-        QString words = QStringLiteral("<table><tr><td>") + QString(kMostClipCellChars + 500, QLatin1Char('w')) + QStringLiteral("</td><td>");
-        for (int i = 0; i < kMostClipCellParagraphs + 50; ++i) words += QStringLiteral("<p>p</p>");
+        QVERIFY(page.cutSize && !page.cutText && !page.cutNesting);
+        // a cell holds a whole article: 4,400 characters and 150 paragraphs arrive whole
+        QString words = QStringLiteral("<table><tr><td>menu</td><td>") + QString(4400, QLatin1Char('w')) + QStringLiteral("</td><td>");
+        for (int i = 0; i < 150; ++i) words += QStringLiteral("<p>p</p>");
         words += QStringLiteral("</td></tr></table>");
         QVERIFY(readClipPage(words, &page));
-        QVERIFY(page.truncated);
-        const QVector<LookCell> cells = lookCellsOf(page.doc);
-        QCOMPARE(cells[0].text.size(), kMostClipCellChars);
-        QCOMPARE(cells[1].text.size(), kMostClipCellParagraphs);
-        // tables inside tables: deeper than three are left out, and the whole page is bounded by its size
+        QVERIFY(!page.truncated);
+        QVector<LookCell> cells = lookCellsOf(page.doc);
+        QCOMPARE(cells[1].text.size(), 4400);
+        QCOMPARE(cells[2].text.size(), 150);
+        // the words of all the tables together are bounded, and the notice's reason is the words
+        QString lots = QStringLiteral("<table><tr><td>a</td><td>");
+        for (int i = 0; i < kMostClipPageParagraphs + 50; ++i) lots += QStringLiteral("<p>p</p>");
+        lots += QStringLiteral("</td></tr></table>");
+        QVERIFY(readClipPage(lots, &page));
+        QVERIFY(page.cutText && !page.cutSize && !page.cutNesting);
+        cells = lookCellsOf(page.doc);
+        QCOMPARE(cells[1].text.size(), kMostClipPageParagraphs - 1);
+        // tables inside tables stand as deep as a document allows; deeper are left out
         QString deep;
         for (int i = 0; i < 12; ++i) deep += QStringLiteral("<table><tr><td>d") + QString::number(i) + QStringLiteral("</td><td>");
         deep += QStringLiteral("core");
         for (int i = 0; i < 12; ++i) deep += QStringLiteral("</td></tr></table>");
         QVERIFY(readClipPage(deep, &page));
-        QVERIFY(page.truncated);
-        QCOMPARE(lookCellsOf(page.doc).size(), 3 * 2);   // (three tables, two cells each: the fourth and the ones inside it are left out)
+        QVERIFY(page.cutNesting && !page.cutSize && !page.cutText);
+        QCOMPARE(lookCellsOf(page.doc).size(), kMaxTableDepth * 2);
         QVERIFY(!readClipPage(QString(kMostClipHtmlBytes + 1, QLatin1Char(' ')) + QStringLiteral("<table><tr><td>a</td><td>b</td></tr></table>"), &page));
         // the count of cells of all the tables together is a limit of its own
         QString many;

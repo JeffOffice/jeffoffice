@@ -303,7 +303,9 @@ bool clipFromHtmlTable(const QString &html, Clip *out, QString *leftOut)
     if (leftOut) {
         QStringList said;
         if (table.leftOutPictures) said << QCoreApplication::translate("jp::write::Tables", "Pictures in the pasted cells were left out.");
-        if (table.truncated) said << QCoreApplication::translate("jp::write::Tables", "Some of the pasted cells were left out: a pasted table has at most 500 rows, 63 columns, and 4,000 characters in a cell.");
+        if (table.cutSize) said << QCoreApplication::translate("jp::write::Tables", "Some of the pasted cells were left out: a pasted table has at most %1 rows and %2 columns, and the tables of one paste at most %3 cells.").arg(office::wml::kMostClipRows).arg(office::wml::kMostClipColumns).arg(office::wml::kMostClipLookCells);
+        if (table.cutText) said << QCoreApplication::translate("jp::write::Tables", "Some of the words in the pasted tables were left out: a paste can hold at most %1 characters and %2 paragraphs in its tables.").arg(office::wml::kMostClipPageChars).arg(office::wml::kMostClipPageParagraphs);
+        if (table.cutNesting) said << QCoreApplication::translate("jp::write::Tables", "Some tables inside tables were left out: a table can stand at most %1 levels deep.").arg(office::wml::kMaxTableDepth);
         *leftOut = said.join(QLatin1Char(' '));
     }
     return true;
