@@ -297,7 +297,7 @@ inline constexpr CutKindInfo kCutKinds[] = {
     {CutPageBreaks, "pagebreaks", true, "aKindOnTheListComesBackExactlyAfterADeleteUndoneAfterASave"},
     {CutTables, "tables", true, "aKindProvenByMeaningComesBackEqualAfterADeleteUndoneAfterASave"},   // by meaning: every table (its cells, columns, style, totals, filter) comes back equal (window and saved file) for the deletes the book allows
     {CutFilter, "filter", true, "aKindProvenByMeaningComesBackEqualAfterADeleteUndoneAfterASave"},   // by meaning: the range and every column's criteria come back equal (window and saved file) for rows, columns, cells up and left, a cut through the middle, and all of it; the writer adds filterMode and the _FilterDatabase name, equal in meaning
-    {CutSort, "sort", false, "aBookHoldingAKindNotProvenStopsUndoAtTheSave"},   // NOT PROVEN (by meaning): after cells shifted up, Save, Undo, Save the file keeps the sort state as the delete left it
+    {CutSort, "sort", true, "aKindProvenByMeaningComesBackEqualAfterADeleteUndoneAfterASave"},   // by meaning: the sort state the filter keeps comes back equal (window and saved file) for every delete
     {CutSparklines, "sparklines", false, "aBookHoldingAKindNotProvenStopsUndoAtTheSave"},   // NOT PROVEN: the sparkline part is kept as the file has it, and not given back
     {CutControls, "controls", false, "aBookHoldingAKindNotProvenStopsUndoAtTheSave"},   // NOT PROVEN: no code gives the controls' anchors back
     {CutSlicers, "slicers", false, "aBookHoldingAKindNotProvenStopsUndoAtTheSave"},   // NOT PROVEN: no code gives slicers back

@@ -801,7 +801,8 @@ void EditSession::followEdit(const StructEdit &edit, StructChange *sc, bool forw
             m_condTouched.insert(edit.sheet);
             m_validationsChanged.insert(edit.sheet);
             // (and the filter, with the criteria of the columns that were deleted, which the file's own filter lost: it is written from the workbook, where Undo has put it back as it was)
-            if (sc->record.filterSaved) m_filtersChanged.insert(edit.sheet);
+            // (and the sort the filter keeps: the saved file moved it with the cells and cannot move it back; the workbook never moved it, so what it has is what the sheet had)
+            if (sc->record.filterSaved || !calc.autoFilterOf(edit.sheet).sortState.isEmpty()) m_filtersChanged.insert(edit.sheet);
         }
         if (edit.kind == K::DeleteRows || edit.kind == K::DeleteColumns) {
             // The formulas that read the rows or columns are in the file with the error their text was given (the saver follows the edits in the file's own text, which cannot give a reference back that was

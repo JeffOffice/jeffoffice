@@ -2398,6 +2398,7 @@ private Q_SLOTS:
         QTest::newRow("a note's formatted text, columns") << "notes" << 1;
         QTest::newRow("a table, columns") << "tables" << 1;
         QTest::newRow("a table, the first column") << "tables" << 9;
+        QTest::newRow("sort, cells up") << "sort" << 2;
     }
     void aDeleteUndoneWithNoSaveBetweenGivesTheFileBack()
     {
@@ -2409,29 +2410,6 @@ private Q_SLOTS:
         if (QTest::currentTestFailed()) return;
         QVERIFY(!refused);
         QVERIFY2(difference.isEmpty(), qPrintable(difference));
-    }
-
-    // The faults this found (a kind not proven: the delete undone after a Save does not come back as it was) stay told: each case is still different in meaning. When one is fixed this fails,
-    // and the kind goes on the list (kCutKinds) with the test above.
-    void theFaultsFoundByTheMeaningProofStayTold_data()
-    {
-        QTest::addColumn<QString>("kind");
-        QTest::addColumn<int>("way");
-        QTest::addColumn<QString>("told");
-        QTest::newRow("the file keeps the sort of cells shifted up") << "sort" << 2 << "sort";
-    }
-    void theFaultsFoundByTheMeaningProofStayTold()
-    {
-        QFETCH(QString, kind);
-        QFETCH(int, way);
-        QFETCH(QString, told);
-        QString difference;
-        bool refused = false;
-        meaningCase(kind, way, &difference, &refused);
-        if (QTest::currentTestFailed()) return;
-        QVERIFY(!refused);
-        QVERIFY2(difference.contains(told), qPrintable(difference));
-        QVERIFY2(difference.startsWith(QLatin1String("in the saved file")), qPrintable(difference));
     }
 
     // The compare of meaning is strict: after a delete is undone, each single field of what a kind holds is changed in a copy of the model, one at a time, and the compare tells it. (Nothing is
