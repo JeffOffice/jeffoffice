@@ -614,10 +614,11 @@ private Q_SLOTS:
     // A history past the limit of what is held (or a file with a million records) is counted, and is left out of a copy with the words "too many to keep"; the file is still copied.
     void aHistoryPastTheLimitIsLeftOutOfACopyAndSaid()
     {
-        // the limit as the program has it: a million records of about 85 bytes each come to more than it
+        // a limit of one megabyte in place of the program's 64 (a hundred megabytes of records took longer than the open may wait when the checked build ran beside others): 20,000 records of about 85 bytes each come to more than it
+        office::sheet::setTrackedLimitsForTest(0, 0, 0, 1 << 20);
         QString many;
-        many.reserve(100'000'000);
-        for (int i = 0; i < 1'000'000; ++i) many += QStringLiteral("<table:insertion table:id=\"c%1\" table:type=\"row\" table:position=\"2\" table:table=\"0\"/>").arg(i);
+        many.reserve(2'000'000);
+        for (int i = 0; i < 20'000; ++i) many += QStringLiteral("<table:insertion table:id=\"c%1\" table:type=\"row\" table:position=\"2\" table:table=\"0\"/>").arg(i);
         {
             Win o;
             QVERIFY(o.open(odsBook(trackedXml(many)), QStringLiteral("big.ods")));
