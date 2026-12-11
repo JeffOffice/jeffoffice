@@ -1792,8 +1792,9 @@ EditSession::Outcome EditSession::drillPivotItem(int sheet, quint32 row, quint32
     const PivotAxisItem &line = g.rowItems[ri];
     const PivotTable &t = *view.table;
     if (!line.t.isEmpty() || line.labelOnly || line.x.isEmpty()) return refuse(tr("Click the name of an item in the rows of a pivot table first."));
-    // (in the compact form every level is in the first column, the line's last item; otherwise the column says which level the cell names, if the line holds it)
-    const bool oneColumn = t.compact && !t.outline;
+    // (in the compact form every level is in the first column, the line's last item; otherwise the column says which level the cell names, if the line holds it. The form is the one the table is
+    // drawn in, the first row field's own, which the table's own flags may not say)
+    const bool oneColumn = g.rowsCompact;
     const int level = oneColumn ? line.r + int(line.x.size()) - 1 : gridCol;
     if (!oneColumn && (level < line.r || level >= line.r + int(line.x.size()))) return refuse(tr("Click the name of an item in the rows of a pivot table first."));
     const int place = oneColumn ? line.x.back() : line.x[level - line.r];
@@ -1822,7 +1823,7 @@ PivotCellMeaning pivotCellMeaning(const PivotTable &t, const PivotGrid &g, int g
 {
     PivotCellMeaning m;
     if (gridRow < 0 || gridCol < 0 || gridRow >= g.rows || gridCol >= g.cols) return m;
-    const bool oneColumn = t.compact && !t.outline;
+    const bool oneColumn = g.rowsCompact;
     const int ri = gridRow - g.firstDataRow, ci = gridCol - g.firstDataCol;
     if (gridRow >= g.firstDataRow && gridCol < g.firstDataCol && ri < g.rowItems.size()) {
         const PivotAxisItem &line = g.rowItems[ri];

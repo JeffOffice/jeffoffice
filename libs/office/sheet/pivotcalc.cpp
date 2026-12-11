@@ -883,6 +883,7 @@ bool computePivot(const PivotTable &t, const PivotCache &c, PivotGrid *out, QStr
     const int lastItemsRow = headerRows - 1;
     out->firstDataRow = headerRows;
     out->firstDataCol = labelCols;
+    out->rowsCompact = compact;
     out->firstHeaderRow = nC == 0 ? headerRows : captionRow;
     out->rows = headerRows + nRI;
     out->cols = std::max(labelCols + nCI, (tabular && captionRow > 0) ? labelCols + nC : 0);

@@ -224,6 +224,7 @@ struct PivotGrid {
     int rows = 0, cols = 0;
     QVector<PivotCell> cells;    // rows * cols, by row
     int firstHeaderRow = 1, firstDataRow = 1, firstDataCol = 1;
+    bool rowsCompact = false;    // the row fields are drawn in the compact form (all their items in the first column), by the first row field's own layout
     QVector<PivotAxisItem> rowItems, colItems;
     QVector<PivotCell> pageLabels;   // the page fields: a field's caption and its value, as two cells each, in order
     const PivotCell &at(int r, int c) const { return cells[qsizetype(r) * cols + c]; }

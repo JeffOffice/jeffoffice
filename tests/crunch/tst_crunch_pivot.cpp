@@ -3344,6 +3344,85 @@ private Q_SLOTS:
         QVERIFY2(labels().contains(QStringLiteral("East|West|Jan|Feb|West Total")), qPrintable(labels()));
     }
 
+    // Sort and Drill name the field of an item by the layout the table is drawn in, which is the first row field's own (what the table's flags say can differ from it): a table that says compact over
+    // fields drawn in the tabular form has one column for each field, and a table that says tabular over fields drawn compact has them all in one.
+    void sortAndDrillFollowTheLayoutTheTableIsDrawnIn()
+    {
+        struct Case {
+            const char *what;
+            bool tableCompact, fieldsCompact;
+        };
+        for (const Case &c : {Case{"table compact, fields tabular", true, false}, Case{"table tabular, fields compact", false, true}}) {
+            const QString what = QString::fromLatin1(c.what);
+            EditWindow e;
+            QVERIFY(e.open(pivotWorkbook()));
+            crunch::EditSession *s = e.win.w.session();
+            jp::office::sheet::PivotTable two = *s->workbook()->pivots().table(0).table;
+            two.colFields.clear();
+            two.rowFields = {0, 1};
+            two.compact = c.tableCompact;
+            two.outline = false;
+            for (const int f : two.rowFields) {
+                two.fields[f].compact = c.fieldsCompact;
+                two.fields[f].outline = false;
+            }
+            QVERIFY(s->setPivot(0, two, true, QStringLiteral("Two rows")).ok);
+            finish(e);
+            // the text of the label cells (the first two columns), in order: the items of both fields are in the first in the compact form, and in one each in the tabular
+            auto firstColumn = [&] {
+                QStringList out;
+                for (quint32 r = 2; r < 16; ++r)
+                    for (quint32 c = 4; c < 6; ++c) {
+                        const jp::calc::Value v = s->valueAt(0, r, c);
+                        if (v.isText() && !v.text().trimmed().isEmpty()) out << v.text().trimmed();
+                    }
+                return out;
+            };
+            // the cell of an item, as its name for a cell in the sheet ("" for none)
+            auto cellOf = [&](const QString &item) {
+                for (quint32 r = 2; r < 16; ++r)
+                    for (quint32 c = 4; c < 6; ++c)
+                        if (s->valueAt(0, r, c).isText() && s->valueAt(0, r, c).text().trimmed() == item) return cellName(r, c);
+                return QString();
+            };
+            const QStringList start = firstColumn();
+            QVERIFY2(start.indexOf(QStringLiteral("East")) >= 0 && start.indexOf(QStringLiteral("East")) < start.indexOf(QStringLiteral("West")), qPrintable(what + start.join(QLatin1Char('|'))));
+            const int steps = s->undoStack()->count();
+            // Z to A on an item of the outer field puts the outer field's items in order (East and West), whatever the table's flags say
+            QVERIFY(!cellOf(QStringLiteral("East")).isEmpty());
+            e.select(cellOf(QStringLiteral("East")));
+            const qsizetype told = e.win.told.size();
+            e.win.w.act(QStringLiteral("sort.descending"))->trigger();
+            finish(e);
+            QCOMPARE(e.win.told.size(), told);
+            QCOMPARE(s->undoStack()->count(), steps + 1);
+            QStringList sorted = firstColumn();
+            QVERIFY2(sorted.indexOf(QStringLiteral("West")) >= 0 && sorted.indexOf(QStringLiteral("West")) < sorted.indexOf(QStringLiteral("East")), qPrintable(what + QLatin1Char(' ') + sorted.join(QLatin1Char('|'))));
+            // and the months are still Jan before Feb under each (the inner field was not the one sorted)
+            QVERIFY2(sorted.indexOf(QStringLiteral("Jan")) < sorted.indexOf(QStringLiteral("Feb")), qPrintable(what + QLatin1Char(' ') + sorted.join(QLatin1Char('|'))));
+            // A to Z on an item of the inner field puts its items in order (February before January)
+            QVERIFY(!cellOf(QStringLiteral("Jan")).isEmpty());
+            e.select(cellOf(QStringLiteral("Jan")));
+            e.win.w.act(QStringLiteral("sort.ascending"))->trigger();
+            finish(e);
+            QCOMPARE(e.win.told.size(), told);
+            QCOMPARE(s->undoStack()->count(), steps + 2);
+            sorted = firstColumn();
+            QVERIFY2(sorted.indexOf(QStringLiteral("Feb")) >= 0 && sorted.indexOf(QStringLiteral("Feb")) < sorted.indexOf(QStringLiteral("Jan")), qPrintable(what + QLatin1Char(' ') + sorted.join(QLatin1Char('|'))));
+            QVERIFY2(sorted.indexOf(QStringLiteral("West")) < sorted.indexOf(QStringLiteral("East")), qPrintable(what + QLatin1Char(' ') + sorted.join(QLatin1Char('|'))));
+            // Drill Up on the outer item shuts it (its months are not shown), and on an item of the inner field it says there is nothing under it
+            QVERIFY(!cellOf(QStringLiteral("West")).isEmpty());
+            e.select(cellOf(QStringLiteral("West")));
+            const int before = s->undoStack()->count();
+            e.win.w.act(QStringLiteral("pivot.drillUp"))->trigger();
+            finish(e);
+            QCOMPARE(s->undoStack()->count(), before + 1);
+            QVERIFY2(firstColumn().indexOf(QStringLiteral("West")) >= 0, qPrintable(what));
+            const QStringList shut = firstColumn();
+            QVERIFY2(shut.size() < sorted.size(), qPrintable(what + QLatin1Char(' ') + shut.join(QLatin1Char('|'))));
+        }
+    }
+
     // A pivot table with a filter above it moves with it: the old area, filter included, is empty, and a formula that pointed at the filter's cell follows.
     void aPivotTableIsMovedWithItsFilters()
     {
