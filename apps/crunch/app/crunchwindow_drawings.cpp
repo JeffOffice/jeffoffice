@@ -200,8 +200,8 @@ void CrunchWindow::connectObjects()
     m_session->setObjectForgetHook([this](int sheet, int id) {
         if (m_objects) m_objects->releaseDead(sheet, id);
     });
-    // (a delete takes the objects' places and the charts' data ranges, which the program does not give back into a saved file: see CutKind)
-    m_session->setCutHook([this](const jp::office::sheet::StructEdit &) -> unsigned { return m_objects && m_objects->hasObjects() ? unsigned(crunch::CutObjects) : 0u; });
+    // (a delete takes the objects' places, the embedded objects' too, and the charts' data ranges: the kind is not proven to come back exactly into a saved file: see kCutKinds)
+    m_session->setCutHook([this](const jp::office::sheet::StructEdit &) -> unsigned { return m_objects && (m_objects->hasObjects() || m_objects->embeds()->liveCount() > 0) ? unsigned(crunch::CutObjects) : 0u; });
     m_session->setObjectHook([this](const crunch::ObjectEdit &edit, bool forward) {
         if (m_objects) m_objects->applyState(edit.sheet, edit.id, forward ? edit.after : edit.before);
         updateChartState();

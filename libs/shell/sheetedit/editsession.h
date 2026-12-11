@@ -250,7 +250,7 @@ struct LineDrops {
 // saves, undoes, saves, closes, and opens again, and the file is equal to the one from before the delete (the test is named in the table, and it runs for every kind marked proven). This
 // table is the one place that says which kinds Undo may give back into a saved file. A delete that cut or shifted a kind on a sheet that is not proven is forgotten at the save (Undo stops
 // there, as it does for a sheet), so the file and the screen can never disagree about it. A kind is marked proven only with the test that shows it.
-enum CutKind : unsigned {
+enum CutKind {
     CutObjects = 1u << 0,           // pictures, shapes, and charts (and a chart's data ranges)
     CutArrays = 1u << 1,            // array formulas and data tables
     CutSizes = 1u << 2,             // heights, widths, hidden lines, and outline groups

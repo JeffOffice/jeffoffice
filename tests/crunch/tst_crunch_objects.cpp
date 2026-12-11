@@ -321,18 +321,11 @@ void lineDeleteMovesObject(bool rows, bool ours)
             QCOMPARE(saved, QList<QList<qint64>>{flat(embeds->anchorOf(0, id))});
             QCOMPARE(saved.first()[rows ? 2 : 0], qint64(2));
         }
-        // the delete is undone against the saved file: the object goes back with the cells, and the next save has it where it was
-        QCOMPARE(e.win.w.session()->stepsForgottenBySave(), 0);
-        while (e.win.w.undoStack()->index() > base) e.win.w.undoStack()->undo();
-        QTRY_COMPARE(line(embeds->anchorOf(0, id)), 3);
-        QCOMPARE(embeds->countOf(0), 1);
-        QMap<QString, QByteArray> again;
-        QVERIFY(saveAndRead(e, &again));
-        if (!ours) {
-            const QList<QList<qint64>> saved = savedAnchors(again.value(QStringLiteral("xl/worksheets/sheet1.xml")));
-            QCOMPARE(saved, QList<QList<qint64>>{flat(embeds->anchorOf(0, id))});
-            QCOMPARE(saved.first()[rows ? 2 : 0], qint64(3));
-        }
+        // a book with a drawing holds a kind that no test proves comes back exactly (the object kind of crunch::kCutKinds): the save forgets the delete, the object is where the delete put it,
+        // and the file says the same
+        QVERIFY(e.win.w.session()->stepsForgottenBySave() >= 1);
+        while (e.win.w.session()->canUndo()) e.win.w.undoStack()->undo();   // (what is left to undo is the typing after the save)
+        QCOMPARE(line(embeds->anchorOf(0, id)), 2);
     }
 }
 
