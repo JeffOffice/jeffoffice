@@ -5,6 +5,7 @@
 #include "../textoptionsdrive.h"
 
 #include "app/theme.h"
+#include "app/settings.h"
 #include "app/highlightmenu.h"
 #include <QMenu>
 #include <QStatusBar>
@@ -16,6 +17,7 @@
 #include <QDir>
 #include <QKeyEvent>
 #include <QLabel>
+#include <QLineEdit>
 #include <QPushButton>
 #include <QTemporaryDir>
 
@@ -521,6 +523,36 @@ private Q_SLOTS:
         // A margin set to the first box's value goes to the others too.
         textoptions::drive(cmd, [](QDialog *d) { field<QDoubleSpinBox>(d, "marginLeft")->setValue(5); });
         for (int i = 0; i < 3; ++i) QCOMPARE(live(i)->insets.left(), 5.0);
+    }
+
+    // The lengths of the box are in the unit the program is set to: 0.04 inch shows as that, 0.5 inch typed is 36 points, and in centimeters the same box shows centimeters.
+    void theBoxMeasuresInTheProgramsUnit()
+    {
+        const jp::Unit was = Settings::get().unit();
+        const auto restore = qScopeGuard([was] { Settings::get().setUnit(was); });
+        MainWindow w;
+        w.resize(1200, 900);
+        w.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&w));
+        Editor *ed = w.editor();
+        auto box = std::static_pointer_cast<TextItem>(ed->newTextBox(QRectF(72, 72, 300, 100), QStringLiteral("One two three")));
+        ed->addItem(box);
+        ed->select(box->id);
+        QAction *cmd = w.act(QStringLiteral("shape.textOptions"));
+        QTRY_VERIFY(cmd->isEnabled());
+        using textoptions::field;
+        Settings::get().setUnit(jp::Unit::Inch);
+        textoptions::drive(cmd, [](QDialog *d) {
+            auto *left = field<QDoubleSpinBox>(d, "marginLeft");
+            QVERIFY2(left->text().contains(QLatin1Char('"')) && left->text().startsWith(QStringLiteral("0.04")), qPrintable(left->text()));
+            left->selectAll();
+            QTest::keyClicks(left, QStringLiteral("0.5\""));
+            left->interpretText();
+            QCOMPARE(left->value(), 36.0);
+        });
+        QCOMPARE(static_cast<TextItem *>(ed->doc()->item(box->id))->insets.left(), 36.0);
+        Settings::get().setUnit(jp::Unit::Centimeter);
+        textoptions::drive(cmd, [](QDialog *d) { QVERIFY2(field<QDoubleSpinBox>(d, "marginLeft")->text().contains(QStringLiteral("cm")), qPrintable(field<QDoubleSpinBox>(d, "marginLeft")->text())); }, false);
     }
 
     // A .pub file has no place for columns, a box that doesn't break lines, or a centered block of words: the save says so, only when a box has one, and a .jpub keeps all three.

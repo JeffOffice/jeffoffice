@@ -27,6 +27,8 @@ struct TextOptionsAbilities {
     TextOptionsWhy direction = TextOptionsWhy::None;
     TextOptionsWhy centerBlock = TextOptionsWhy::NoBlockCenter;
     int maxColumns = office::kMaxBodyColumns;
+    // Lengths in the unit the program measures in (its Options setting); false for a program that works in points (JeffCrunch's objects), which shows them in points.
+    bool inUnits = true;
 };
 
 // The choices of the box, one bit each: which ones differ among the boxes picked (`mixed`), and which ones the person set (`touched`).

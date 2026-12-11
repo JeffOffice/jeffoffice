@@ -1,5 +1,6 @@
 #include "app/bodyoptionsdialog.h"
 #include "app/plaintext.h"
+#include "app/widgets.h"
 #include "app/uistyle.h"
 #include "core/textdirection.h"
 
@@ -23,13 +24,20 @@ namespace jp {
 
 namespace {
 
-QDoubleSpinBox *lengthBox(QDialog *d, const char *name, const QString &label, double points)
+// A length in points, shown in the unit the program is set to measure in (inches, centimeters, and so on) where the program follows that setting, else in points.
+QDoubleSpinBox *lengthBox(QDialog *d, const char *name, const QString &label, double points, bool inUnits)
 {
-    auto *box = new QDoubleSpinBox(d);
+    QDoubleSpinBox *box = nullptr;
+    if (inUnits) {
+        box = new MeasureSpin(d);
+        box->setFixedWidth(110);
+    } else {
+        box = new QDoubleSpinBox(d);
+        box->setDecimals(1);
+        box->setSuffix(TO(" pt"));
+    }
     box->setObjectName(QString::fromLatin1(name));
     box->setRange(0, office::kMaxBodyLength);
-    box->setDecimals(1);
-    box->setSuffix(TO(" pt"));
     box->setValue(points);
     box->setAccessibleName(fieldName(label));
     return box;
@@ -134,10 +142,10 @@ bool textOptionsDialog(QWidget *parent, office::TextBodyOptions *options, const 
     wrap->setChecked(options->wrap);
     form->addRow(wrap);
     watchCheck(wrap, FieldWrap);
-    QDoubleSpinBox *left = lengthBox(&d, "marginLeft", TO("Left margin"), options->insets.left());
-    QDoubleSpinBox *right = lengthBox(&d, "marginRight", TO("Right margin"), options->insets.right());
-    QDoubleSpinBox *top = lengthBox(&d, "marginTop", TO("Top margin"), options->insets.top());
-    QDoubleSpinBox *bottom = lengthBox(&d, "marginBottom", TO("Bottom margin"), options->insets.bottom());
+    QDoubleSpinBox *left = lengthBox(&d, "marginLeft", TO("Left margin"), options->insets.left(), abilities.inUnits);
+    QDoubleSpinBox *right = lengthBox(&d, "marginRight", TO("Right margin"), options->insets.right(), abilities.inUnits);
+    QDoubleSpinBox *top = lengthBox(&d, "marginTop", TO("Top margin"), options->insets.top(), abilities.inUnits);
+    QDoubleSpinBox *bottom = lengthBox(&d, "marginBottom", TO("Bottom margin"), options->insets.bottom(), abilities.inUnits);
     form->addRow(TO("Left margin"), left);
     form->addRow(TO("Right margin"), right);
     form->addRow(TO("Top margin"), top);
@@ -167,7 +175,7 @@ bool textOptionsDialog(QWidget *parent, office::TextBodyOptions *options, const 
         columns->setValue(0);
     }
     QObject::connect(columns, &QSpinBox::valueChanged, columns, [&touched](int v) { if (v >= 1) touched |= FieldColumns; });
-    QDoubleSpinBox *spacing = lengthBox(&d, "columnSpacing", TO("Space between columns"), options->columnSpacing);
+    QDoubleSpinBox *spacing = lengthBox(&d, "columnSpacing", TO("Space between columns"), options->columnSpacing, abilities.inUnits);
     spacing->setEnabled(options->columns > 1 || isMixed(FieldColumns) || isMixed(FieldColumnSpacing));
     QObject::connect(columns, &QSpinBox::valueChanged, spacing, [spacing](int n) { spacing->setEnabled(n > 1); });
     form->addRow(TO("Space between columns"), spacing);

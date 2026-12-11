@@ -1126,6 +1126,7 @@ void CrunchWindow::editTextOptions()
     if (m_shapeEditor) endShapeTextEdit(true);
     jp::TextOptionsAbilities can;
     can.grow = jp::TextOptionsWhy::NoShapeResize;
+    can.inUnits = false;   // (this program sizes its objects in points)
     TextDirection direction = TextDirection::Horizontal;
     if (!pickedTextBoxDirection(&direction)) can.direction = jp::TextOptionsWhy::ShapeRunsAcross;
     if (!jp::textOptionsDialog(this, &options, can)) return;
