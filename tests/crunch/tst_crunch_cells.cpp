@@ -2554,6 +2554,39 @@ private Q_SLOTS:
         QVERIFY(tried > 2);
     }
 
+    // What the window shows after a Save that forgot a delete (Undo is grey): pictures of the window and of the Edit menu, for the report (a shot folder test: it skips unless JC_SHOT_DIR is set).
+    void pictureOfTheWindowAfterASaveThatForgotADelete()
+    {
+        const QString dir = qEnvironmentVariable("JC_SHOT_DIR");
+        if (dir.isEmpty()) QSKIP("a shot folder test");
+        jp::applyUiTheme(1);
+        EditWindow e;
+        QVERIFY(e.open(kindBook(QStringLiteral("objects"))));
+        e.win.w.resize(1100, 700);
+        e.win.w.show();
+        QVERIFY(e.settle());
+        crunch::EditSession *s = e.win.w.session();
+        e.view()->selectRows(1, 2);
+        e.win.w.act(QStringLiteral("cells.delete"))->trigger();
+        QVERIFY(e.settle());
+        QVERIFY(s->canUndo());
+        e.win.w.grab().save(dir + QStringLiteral("/undo-before-save.png"));
+        QSignalSpy spy(&e.win.w, &CrunchWindow::saved);
+        QVERIFY(e.win.w.save() && savedOk(spy, 20000));
+        QVERIFY(!s->canUndo());
+        QTest::qWait(500);
+        e.win.w.grab().save(dir + QStringLiteral("/undo-after-save.png"));
+        QMenu *edit = nullptr;
+        for (QMenu *m : e.win.w.findChildren<QMenu *>())
+            if (m->actions().contains(e.win.w.act(QStringLiteral("edit.undo")))) edit = m;
+        if (edit) {
+            edit->show();
+            edit->grab().save(dir + QStringLiteral("/undo-edit-menu.png"));
+            edit->hide();
+        }
+        qInfo() << "status:" << e.win.w.statusText() << "undo enabled:" << e.win.w.act(QStringLiteral("edit.undo"))->isEnabled() << "tooltip:" << e.win.w.act(QStringLiteral("edit.undo"))->toolTip() << "text:" << e.win.w.act(QStringLiteral("edit.undo"))->text() << "menu found:" << (edit != nullptr);
+    }
+
     // A book that holds a kind that is not marked proven stops Undo at the save of a delete that is made in it: the delete, and the steps before it, are forgotten as they were before Undo went
     // back over a save, so the file and the screen agree. (The same kind in the list would be undone.) Each kind not proven has a book; the delete is of rows, columns, or cells, as the book allows.
     void aBookHoldingAKindNotProvenStopsUndoAtTheSave_data()
