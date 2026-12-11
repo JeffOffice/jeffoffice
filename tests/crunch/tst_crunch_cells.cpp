@@ -27,6 +27,8 @@
 #include <QSettings>
 #include <QSignalSpy>
 #include <QTemporaryDir>
+#include <QTimer>
+#include <QMessageBox>
 #include <QStatusBar>
 #include <QToolButton>
 #include <QLabel>
@@ -458,6 +460,8 @@ QByteArray kindBook(const QString &kind, const QByteArray &commentsPart = QByteA
         after = QStringLiteral("<autoFilter ref=\"A1:E6\"><filterColumn colId=\"0\"><filters><filter val=\"10\"/><filter val=\"20\"/></filters></filterColumn><filterColumn colId=\"2\"><customFilters and=\"1\"><customFilter operator=\"greaterThan\" val=\"5\"/><customFilter operator=\"lessThan\" val=\"99\"/></customFilters></filterColumn><filterColumn colId=\"4\"><top10 top=\"0\" val=\"3\"/></filterColumn></autoFilter>");
     } else if (kind == QLatin1String("sort")) {
         after = QStringLiteral("<autoFilter ref=\"A1:E6\"><sortState ref=\"A2:E6\"><sortCondition ref=\"B2:B6\"/><sortCondition descending=\"1\" ref=\"D2:D6\"/></sortState></autoFilter>");
+    } else if (kind == QLatin1String("sortx")) {
+        after = QStringLiteral("<autoFilter ref=\"A1:E6\"><filterColumn colId=\"0\"><filters><filter val=\"10\"/><filter val=\"20\"/></filters></filterColumn><sortState ref=\"A2:E6\"><sortCondition ref=\"B2:B6\"/></sortState></autoFilter>");
     } else if (kind == QLatin1String("sparklines")) {
         after = sparks;
     } else if (kind == QLatin1String("controls")) {
@@ -2569,6 +2573,54 @@ private Q_SLOTS:
         Window again;
         QVERIFY(again.open(e.copyOfFile()));
         QVERIFY(again.w.session()->anchors().notes(0).at(key).shown);
+    }
+
+    // What a save writes for a sheet's sort after Undo is what a save writes for the same filter after any filter change with no Undo (the sheet's flag for a filter with criteria, and the name the filter has
+    // in the workbook): the file Undo writes is not one that only Undo makes.
+    void aSortSavedAfterUndoIsWrittenAsAnyFilterSaveWritesIt_data()
+    {
+        QTest::addColumn<QString>("kind");
+        QTest::newRow("sort") << "sort";
+        QTest::newRow("sortx") << "sortx";
+    }
+    void aSortSavedAfterUndoIsWrittenAsAnyFilterSaveWritesIt()
+    {
+        QFETCH(QString, kind);
+        auto facts = [](const QMap<QString, QByteArray> &p) {
+            const QString sheet = QString::fromUtf8(p.value(QStringLiteral("xl/worksheets/sheet1.xml")));
+            const QString book = QString::fromUtf8(p.value(QStringLiteral("xl/workbook.xml")));
+            QRegularExpression pr(QStringLiteral("<sheetPr[^>]*>")), af(QStringLiteral("<autoFilter.*?</autoFilter>|<autoFilter[^>]*/>"));
+            return QStringLiteral("sheetPr=%1 autoFilter=%2 filterDatabase=%3").arg(pr.match(sheet).captured(), af.match(sheet).captured(), book.contains(QLatin1String("_FilterDatabase")) ? QStringLiteral("yes") : QStringLiteral("no"));
+        };
+        EditWindow e;
+        QVERIFY(e.open(kindBook(kind)));
+        crunch::EditSession *s = e.win.w.session();
+        QVERIFY(e.settle());
+        auto save = [&] {
+            QSignalSpy spy(&e.win.w, &CrunchWindow::saved);
+            return e.win.w.save() && savedOk(spy, 20000);
+        };
+        QVERIFY(s->type(0, 15, 15, QStringLiteral("9")).ok);
+        QVERIFY(e.settle());
+        QVERIFY(save());
+        // the same filter put again with no Undo (a filter edit marks the sheet's filter for writing, as Undo does)
+        const office::sheet::AutoFilter now = s->calculation()->autoFilterOf(0);
+        office::sheet::AutoFilter other = now;
+        other.ref.row2 += 1;
+        QVERIFY(s->setFilter(0, other, QStringLiteral("a")).ok);
+        QVERIFY(s->setFilter(0, now, QStringLiteral("b")).ok);
+        QVERIFY(e.settle());
+        QVERIFY(save());
+        const QString afterEdit = facts(savedParts(e.path));
+        QVERIFY(s->deleteRows(0, 1, 2).ok);
+        QVERIFY(e.settle());
+        QVERIFY(save());
+        e.win.w.act(QStringLiteral("edit.undo"))->trigger();
+        QVERIFY(e.settle());
+        QVERIFY(s->type(0, 17, 17, QStringLiteral("3")).ok);
+        QVERIFY(e.settle());
+        QVERIFY(save());
+        QCOMPARE(facts(savedParts(e.path)), afterEdit);
     }
 
     // The compare of meaning is strict: after a delete is undone, each single field of what a kind holds is changed in a copy of the model, one at a time, and the compare tells it. (Nothing is
