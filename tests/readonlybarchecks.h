@@ -10,6 +10,8 @@
 #include <cmath>
 #include <QAction>
 #include <QApplication>
+#include <QGuiApplication>
+#include <QStyleHints>
 #include <QDockWidget>
 #include <QPointer>
 #include <QLabel>
@@ -92,18 +94,31 @@ inline double contrastOf(const QColor &a, const QColor &b)
     return (std::max(x, y) + 0.05) / (std::min(x, y) + 0.05);
 }
 
+// Switching the theme in a test must not leave the program's style sheet and palette changed for the tests that run after it in the same process (a window's ribbon is measured with the style
+// there is): what was there is put back.
+struct ThemeKeeper {
+    QString sheet = qApp->styleSheet();
+    QPalette palette = qApp->palette();
+    bool dark = jp::uiDark(), contrast = jp::uiHighContrast();
+    ~ThemeKeeper()
+    {
+        qunsetenv("JP_HIGH_CONTRAST");
+        QGuiApplication::styleHints()->setColorScheme(Qt::ColorScheme::Unknown);
+        qApp->setStyleSheet(sheet);
+        qApp->setPalette(palette);
+        jp::setUiDark(dark);
+        jp::setUiHighContrast(contrast);
+        jp::updateNumberBoxInsets();
+        Q_EMIT jp::UiTheme::instance()->changed();
+    }
+};
+
 // The bar stands out from the window around it, in the light theme, the dark theme, and high contrast: its background is the tint (not the window's own color), the text on it reads at
 // 4.5 to 1 or better (counted from the colors the bar's own labels use), the edge line shows against it, the lead word is bold, and the Information sign is drawn in the theme's text color
 // (a picture drawn for the other theme is invisible).
 inline void checkBarLook(jp::AppWindow *w)
 {
-    struct Restore {
-        ~Restore()
-        {
-            qunsetenv("JP_HIGH_CONTRAST");
-            jp::applyUiTheme(1);
-        }
-    } restore;
+    ThemeKeeper keeper;
     for (int mode = 0; mode < 3; ++mode) {   // light, dark, high contrast
         if (mode == 2) qputenv("JP_HIGH_CONTRAST", "1");
         jp::applyUiTheme(mode == 1 ? 2 : 1);
@@ -170,6 +185,7 @@ inline void checkAnnouncedOnce(jp::AppWindow *w, jp::AppWindow::ReadOnlyWhy why)
     QCOMPARE(iface->role(), QAccessible::StaticText);
     QCOMPARE(iface->text(QAccessible::Name), jp::AppWindow::readOnlyWhyText(why));
     // Many repaints and a changed theme: no more alerts.
+    ThemeKeeper keeper;
     AlertCount count;
     for (int i = 0; i < 3; ++i) {
         w->hide();
