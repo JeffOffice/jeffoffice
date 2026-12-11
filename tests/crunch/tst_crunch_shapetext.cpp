@@ -266,6 +266,25 @@ private Q_SLOTS:
         });
     }
 
+    // The text box's direction is in the box and goes in the same step as the other choices.
+    void theDirectionIsInTheBoxAndInTheSameStep()
+    {
+        EditWindow e;
+        QVERIFY(open(e, boxBook(QString())));
+        QVERIFY(pick(e));
+        QUndoStack *stack = e.win.w.session()->undoStack();
+        const int steps = stack->count();
+        textOptions(e, [](QDialog *d) {
+            field<QComboBox>(d, "textDirection")->setCurrentIndex(2);
+            field<QComboBox>(d, "textAnchor")->setCurrentIndex(1);
+        });
+        QCOMPARE(stack->count(), steps + 1);
+        const QString xml = elementOf(e, liveId(e));
+        QVERIFY2(xml.contains(QStringLiteral("vert=\"vert270\"")) && xml.contains(QStringLiteral("anchor=\"ctr\"")), qPrintable(xml));
+        textOptions(e, [](QDialog *d) { QCOMPARE(field<QComboBox>(d, "textDirection")->currentIndex(), 2); });
+        QCOMPARE(stack->count(), steps + 1);
+    }
+
     void theCommandIsForAShapeThatHoldsWordsAndNoOther()
     {
         EditWindow e;
