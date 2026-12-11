@@ -1223,6 +1223,21 @@ private Q_SLOTS:
         QVERIFY2(r.told.isEmpty(), qPrintable(r.told.join(QLatin1Char('\n'))));
     }
 
+    // A picture of the first kind (one-byte operations after the version byte 1, with no header) is drawn as one of the second is: this one sets
+    // the pen's color (operation 0x0E, red) and paints a rectangle over its frame, which is red on the slide, and stays red after Save As to .pptx.
+    void aMacintoshPictureOfTheFirstKindShowsOnTheSlide()
+    {
+        const QByteArray red = QByteArray("\x0E", 1) + pictBE(0) + pictBE(205);
+        const PictureShown r = showMacintoshPicture(pptOfMacintoshPictures({pictOf(red + QByteArray("\x31", 1) + pictRectOf(0, 0, 100, 200), true)}));
+        QCOMPARE(r.pictures, 1);
+        QVERIFY2(r.opened.isValid(), "the picture is not on the slide");
+        QCOMPARE(r.opened.red(), 255);
+        QCOMPARE(r.opened.green(), 0);
+        QCOMPARE(r.opened.blue(), 0);
+        QVERIFY2(r.reopened.isValid() && r.reopened.red() > 240 && r.reopened.green() < 10, "the saved file lost the picture");
+        QVERIFY2(r.told.isEmpty(), qPrintable(r.told.join(QLatin1Char('\n'))));
+    }
+
     // The notes pages that slides name are found by their slide id in one step: 8,000 slides naming pages in a list of 500,000 each had
     // the list gone through for it (a file of 15 MB took fifteen seconds).
     void binaryPresentationFindsNotesWithoutScanningTheList()

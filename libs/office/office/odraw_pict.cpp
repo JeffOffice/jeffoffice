@@ -181,11 +181,18 @@ private:
         r.skip(2);
         QRectF f = r.rect();
         if (r.bad || f.width() < 1 || f.height() < 1 || f.width() > kMaxFrame || f.height() > kMaxFrame) return QImage();
-        if (r.u16() != 0x0011 || r.u16() != 0x02FF) return QImage();
+        // A picture of the first kind has one-byte operations and no header: its version operation is 0x11 and the version byte 1.
+        const qsizetype start = r.p;
+        if (r.u8() == 0x11 && r.u8() == 0x01) {
+            oneByte = true;
+        } else {
+            r.p = start;
+            if (r.u16() != 0x0011 || r.u16() != 0x02FF) return QImage();
+        }
         // The header that follows tells, for a picture of a finer grid than points (its resolution), the rectangle its operations' numbers
         // are in; the image is that rectangle, whatever the frame is.
         const qsizetype afterVersion = r.p;
-        if (r.u16() == 0x0C00) {
+        if (!oneByte && r.u16() == 0x0C00) {
             const int version = r.u16();
             r.skip(2 + 4 + 4);
             const QRectF source = r.rect();
@@ -211,7 +218,7 @@ private:
         for (int i = 0; i < kMaxOperations && !r.bad && work >= 0 && r.p + 2 <= r.n; ++i) {
             charge(1);
             if (work < 0 || !operation()) break;
-            r.p += r.p & 1;   // each one starts on an even offset
+            if (!oneByte) r.p += r.p & 1;   // each one starts on an even offset (of the second kind)
         }
         p->end();
         p = nullptr;
@@ -234,8 +241,8 @@ private:
     // One operation. False when the picture ends, or goes on in a way this can't follow.
     bool operation()
     {
-        const int op = r.u16();
-        if (op == 0x00FF) return false;
+        const int op = oneByte ? r.u8() : r.u16();
+        if (op == (oneByte ? 0xFF : 0x00FF)) return false;
         // The shapes: rectangles, rounded rectangles, ovals, arcs, polygons, and regions.
         if (op >= 0x30 && op <= 0x8F) return shape(op);
         switch (op) {
@@ -724,6 +731,7 @@ private:
     qint64 bitmapPixels = 0;
     bool drew = false;
     QColor fore = Qt::black, back = Qt::white;
+    bool oneByte = false;   // a picture of the first kind: its operations are one byte
     QColor penColor, fillColor, bkColor;   // what a pixel pattern of the second kind sets for the pen, the fill, and the background (invalid for none)
     Pattern penPattern = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF}, fillPattern = penPattern, bkPattern{};
     QSizeF penSize{1, 1}, oval{0, 0};
