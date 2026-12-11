@@ -13,6 +13,8 @@
 #include "core/sheetobjects.h"
 #include "core/fonts.h"
 #include "io/zip.h"
+#include "text/dictionaries.h"
+#include "text/hyphenation.h"
 
 #include <QApplication>
 #include <QDir>
@@ -507,9 +509,12 @@ private Q_SLOTS:
         QCOMPARE(frameImage(e), frameImage(box));
     }
 
-    // A shape's words are not hyphenated, as a text box's from a workbook are not.
+    // A shape's words are not hyphenated, as a text box's from a workbook are not (with the English patterns the repository carries in place: a computer without them hyphenates nothing, and the test would say nothing).
     void aShapesWordsAreNotHyphenated()
     {
+        jp::dict::setRootOverride(QDir::cleanPath(QStringLiteral(JC_SOURCE_DIR "/resources/dict")));
+        const auto restoreRoot = qScopeGuard([] { jp::dict::setRootOverride(QString()); });
+        QVERIFY(!jp::hyphenationPoints(QStringLiteral("responsibilities"), QStringLiteral("en-US")).isEmpty());
         const QString words = QStringLiteral("Internationalization responsibilities characteristically misunderstanding electromagnetic unquestionably ").repeated(3);
         EditWindow shape, box;
         QVERIFY(open(shape, boxBook(QStringLiteral("rIns=\"1270000\""), QString(), words, false, QString(), white(), square())));
