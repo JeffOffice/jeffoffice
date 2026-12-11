@@ -2575,6 +2575,99 @@ private Q_SLOTS:
         QVERIFY(again.w.session()->anchors().notes(0).at(key).shown);
     }
 
+    // The proven kinds through the other save forms: the book saved as .ods and as .xls, opened from that file, and then Delete, Save (a book read from either is saved under a new name, as .xlsx), Undo, Save, reopen; the model
+    // of the window and of the file read again mean what the book did before the delete. (.xlsm is not a form the program saves a book as unless the book has macros: not reachable here.)
+    void aProvenKindComesBackEqualInTheOtherSaveForms_data()
+    {
+        QTest::addColumn<QString>("kind");
+        QTest::addColumn<QString>("ext");
+        QTest::addColumn<int>("way");
+        for (const char *kind : {"tables", "sort", "notes", "filter"})
+            for (const char *ext : {"ods", "xls"})
+                for (int way : {0, 1, 2}) QTest::addRow("%s %s way %d", kind, ext, way) << QString::fromLatin1(kind) << QString::fromLatin1(ext) << way;
+    }
+    void aProvenKindComesBackEqualInTheOtherSaveForms()
+    {
+        QFETCH(QString, kind);
+        QFETCH(QString, ext);
+        QFETCH(int, way);
+        // (a question the program asks while it writes is answered with its Save choice, and what it said is kept)
+        QStringList said;
+        QTimer answer;
+        answer.setInterval(20);
+        connect(&answer, &QTimer::timeout, this, [&] {
+            QWidget *w = QApplication::activeModalWidget();
+            if (!w) return;
+            auto *box = qobject_cast<QMessageBox *>(w);
+            if (!box) {
+                said << QString::fromLatin1(w->metaObject()->className());
+                w->close();
+                return;
+            }
+            said << box->text();
+            for (QAbstractButton *b : box->buttons())
+                if (box->buttonRole(b) == QMessageBox::AcceptRole) {
+                    b->click();
+                    return;
+                }
+            box->reject();
+        });
+        answer.start();
+        // the book, saved in the other form by the program
+        QByteArray converted;
+        {
+            EditWindow first;
+            QVERIFY(first.open(kindBook(kind)));
+            QVERIFY(first.settle());
+            const QString target = first.folder.dir.filePath(QStringLiteral("converted.") + ext);
+            if (!first.win.w.saveAs(target, true)) QSKIP(qPrintable(QStringLiteral("the program does not save this book as .%1: %2").arg(ext, said.join(QLatin1Char('|')))));
+            QTRY_VERIFY_WITH_TIMEOUT(QFileInfo(target).size() > 0 && !first.win.w.isSaving(), 20000);
+            QFile f(target);
+            QVERIFY(f.open(QIODevice::ReadOnly));
+            converted = f.readAll();
+        }
+        EditWindow e;
+        QVERIFY(e.open(converted, QStringLiteral("book.") + ext));
+        crunch::EditSession *s = e.win.w.session();
+        s->setRestoredCuts(crunch::kRestoredCuts | cutBitOf(kind));
+        QVERIFY(e.settle());
+        // (a book read from an .ods or an .xls is saved under a new name, as .xlsx: the first Save does that, with the name given, and the next ones write that file)
+        QString written = e.path;
+        auto save = [&] {
+            QSignalSpy spy(&e.win.w, &CrunchWindow::saved);
+            if (ext != QLatin1String("xlsm") && written == e.path) {
+                written = e.folder.dir.filePath(QStringLiteral("moved.xlsx"));
+                return e.win.w.saveAs(written) && savedOk(spy, 20000);
+            }
+            return e.win.w.save() && savedOk(spy, 20000);
+        };
+        QVERIFY(s->type(0, 15, 15, QStringLiteral("9")).ok);
+        QVERIFY(e.settle());
+        QVERIFY(save());
+        Meaning was = meaningOf(s);
+        bool ok = false;
+        if (way == 0) ok = s->deleteRows(0, 1, 2).ok;
+        else if (way == 1) ok = s->deleteColumns(0, 1, 2).ok;
+        else ok = s->deleteCells(0, rangeOf(QStringLiteral("A2:B3")), true).ok;
+        if (!ok) QSKIP("the book refuses this delete");
+        QVERIFY(e.settle());
+        QVERIFY(save());
+        if (!s->canUndo()) QSKIP("Undo is off after the Save (some kind of the form is not proven there)");
+        e.win.w.act(QStringLiteral("edit.undo"))->trigger();
+        QVERIFY(e.settle());
+        const QString live = meaningDifference(kind, was, meaningOf(s));
+        QVERIFY2(live.isEmpty(), qPrintable(QStringLiteral("window: ") + live));
+        QVERIFY(s->type(0, 16, 16, QStringLiteral("1")).ok);
+        QVERIFY(e.settle());
+        QVERIFY(save());
+        Window again;
+        QFile file(written);
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        QVERIFY(again.open(e.folder.write(QStringLiteral("copy.") + QFileInfo(written).suffix(), file.readAll())));
+        const QString back = meaningDifference(kind, was, meaningOf(again.w.session()));
+        QVERIFY2(back.isEmpty(), qPrintable(QStringLiteral("file: ") + back));
+    }
+
     // What a save writes for a sheet's sort after Undo is what a save writes for the same filter after any filter change with no Undo (the sheet's flag for a filter with criteria, and the name the filter has
     // in the workbook): the file Undo writes is not one that only Undo makes.
     void aSortSavedAfterUndoIsWrittenAsAnyFilterSaveWritesIt_data()
@@ -2621,6 +2714,32 @@ private Q_SLOTS:
         QVERIFY(e.settle());
         QVERIFY(save());
         QCOMPARE(facts(savedParts(e.path)), afterEdit);
+    }
+
+    // A real thread of comments beside a note: the book refuses Undo after a Save (threads are not proven).
+    void aThreadBesideANoteKeepsUndoOffAfterASave()
+    {
+        const QByteArray comments = "<?xml version=\"1.0\"?><comments xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><authors><author>tc={AAAAAAAA-0000-0000-0000-000000000001}</author><author>a</author></authors><commentList>"
+                                    "<comment ref=\"B2\" authorId=\"0\"><text><t>[Threaded comment] hello</t></text></comment><comment ref=\"C3\" authorId=\"1\"><text><r><rPr><b/></rPr><t>two</t></r></text></comment></commentList></comments>";
+        QVector<ExtraPart> thread;
+        thread.append({QStringLiteral("xl/threadedComments/threadedComment1.xml"),
+                       "<ThreadedComments xmlns=\"http://schemas.microsoft.com/office/spreadsheetml/2018/threadedcomments\"><threadedComment ref=\"B2\" dT=\"2024-01-01T10:00:00.00\" personId=\"{BBBBBBBB-0000-0000-0000-000000000001}\" id=\"{AAAAAAAA-0000-0000-0000-000000000001}\"><text>hello</text></threadedComment></ThreadedComments>",
+                       QStringLiteral("application/vnd.ms-excel.threadedcomments+xml"), 0, QStringLiteral("rIdT"), QStringLiteral("threadedComment"), QStringLiteral("../threadedComments/threadedComment1.xml")});
+        EditWindow e;
+        QVERIFY(e.open(withParts(kindBook(QStringLiteral("notes"), comments), thread)));
+        crunch::EditSession *s = e.win.w.session();
+        QVERIFY(e.settle());
+        QVERIFY2(s->anchors().notes(0).at(office::sheet::noteKey(1, 1)).threaded, "the book has a real thread");
+        QVERIFY(s->type(0, 15, 15, QStringLiteral("9")).ok);
+        QVERIFY(e.settle());
+        QSignalSpy spy(&e.win.w, &CrunchWindow::saved);
+        QVERIFY(e.win.w.save() && savedOk(spy, 20000));
+        QVERIFY(s->deleteRows(0, 1, 2).ok);
+        QVERIFY(e.settle());
+        QVERIFY2(s->canUndo(), "Undo works before a Save");
+        QSignalSpy spy2(&e.win.w, &CrunchWindow::saved);
+        QVERIFY(e.win.w.save() && savedOk(spy2, 20000));
+        QVERIFY2(!s->canUndo(), "Undo stays off after a Save when a thread was deleted");
     }
 
     // The compare of meaning is strict: after a delete is undone, each single field of what a kind holds is changed in a copy of the model, one at a time, and the compare tells it. (Nothing is
