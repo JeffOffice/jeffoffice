@@ -2129,6 +2129,47 @@ private Q_SLOTS:
         QVERIFY2(done > 0, qPrintable(kind));
     }
 
+    // A book that holds a kind that is not marked proven stops Undo at the save of a delete that is made in it: the delete, and the steps before it, are forgotten as they were before Undo went
+    // back over a save, so the file and the screen agree. (The same kind in the list would be undone.) Each kind not proven has a book; the delete is of rows, columns, or cells, as the book allows.
+    void aBookHoldingAKindNotProvenStopsUndoAtTheSave_data()
+    {
+        QTest::addColumn<QString>("kind");
+        for (const crunch::CutKindInfo &k : crunch::kCutKinds)
+            if (!k.proven) QTest::newRow(k.name) << QString::fromLatin1(k.name);
+    }
+    void aBookHoldingAKindNotProvenStopsUndoAtTheSave()
+    {
+        QFETCH(QString, kind);
+        int done = 0;
+        for (int way = 0; way < 4; ++way) {
+            EditWindow e;
+            QVERIFY2(e.open(kindBook(kind)), qPrintable(kind));
+            crunch::EditSession *s = e.win.w.session();
+            QVERIFY(e.settle());
+            auto save = [&] {
+                QSignalSpy spy(&e.win.w, &CrunchWindow::saved);
+                return e.win.w.save() && savedOk(spy, 20000);
+            };
+            bool ok = false;
+            if (way == 0) ok = s->deleteRows(0, 1, 2).ok;
+            else if (way == 1) ok = s->deleteColumns(0, 1, 2).ok;
+            else ok = s->deleteCells(0, rangeOf(way == 2 ? QStringLiteral("A2:B3") : QStringLiteral("B2:C3")), way == 2).ok;
+            if (!ok) continue;
+            ++done;
+            const QString what = kind + QLatin1Char('/') + QString::number(way);
+            QVERIFY(e.settle());
+            QVERIFY2(s->canUndo(), qPrintable(what));
+            QVERIFY2(save(), qPrintable(what));
+            QVERIFY2(!s->canUndo(), qPrintable(what + QStringLiteral(": Undo goes back over the saved delete")));
+            QVERIFY2(s->stepsForgottenBySave() >= 1, qPrintable(what));
+            QVERIFY(!e.win.w.isModified());
+            Window again;
+            QVERIFY(again.open(e.copyOfFile()));
+            QCOMPARE(differences(e.win.w.calculation(), again.w.calculation(), {}), QString());
+        }
+        QVERIFY2(done > 0, qPrintable(kind));
+    }
+
     // A pivot table sits on the cells of its sheet, where the file says: an edit that would move it or cut through it is refused (in plain words), and the rest of the sheet is edited as
     // ever.
     void aPivotTableMovesWithItsSheetAndIsNotCutThrough()

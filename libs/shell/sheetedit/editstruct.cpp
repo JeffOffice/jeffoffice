@@ -3,6 +3,9 @@
 #include "sheetedit/editsession.h"
 
 #include <QElapsedTimer>
+#include <QHash>
+#include <QSet>
+#include <QXmlStreamReader>
 
 #include <algorithm>
 #include <map>
@@ -580,6 +583,121 @@ std::vector<ValueStore::Item> EditSession::placed(const std::vector<ValueStore::
     return out;
 }
 
+// What the file's own part of the sheet, and the parts it is related to, hold that a delete can cut or shift (the CutKind bits), read from the part's elements that follow its cells and from its
+// relationships: a name the table does not know is CutOther.
+unsigned EditSession::cutKindsOn(int sheet) const
+{
+    if (!m_book || !m_book->calc || !m_book->book || sheet < 0 || sheet >= m_book->calc->sheetCount()) return CutOther;
+    const Sheet &s = m_book->calc->sheet(sheet);
+    unsigned kinds = 0;
+    // what the program holds of the sheet
+    if (!s.ranges.isEmpty()) kinds |= CutArrays;
+    if (!s.columns.isEmpty() || !s.placedRowSpecs().isEmpty()) kinds |= CutSizes;
+    if (s.mergeCount > 0 || !s.merges.isEmpty()) kinds |= CutMerges;
+    if (!s.conditionalFormats.isEmpty()) kinds |= CutCondFormats;
+    if (!s.validations.isEmpty() || s.validationsInExtension) kinds |= CutValidation;
+    if (!s.links.isEmpty()) kinds |= CutLinks;
+    if (s.autoFilter.valid()) kinds |= CutFilter;
+    if (!s.autoFilter.sortState.isEmpty()) kinds |= CutSort;
+    if (!s.sparklineGroups.isEmpty()) kinds |= CutSparklines;
+    if (s.sparklinesLossy || !s.notKept.isEmpty()) kinds |= CutOther;
+    if (!s.page.rowBreaks.isEmpty() || !s.page.colBreaks.isEmpty()) kinds |= CutPageBreaks;
+    if (!s.page.printArea.isEmpty() || s.page.titles.hasRows || s.page.titles.hasCols) kinds |= CutPrintSetup;
+    if (!s.protection.editRanges.isEmpty()) kinds |= CutProtectedRanges;
+    if (!s.scenarios.isEmpty()) kinds |= CutScenarios;
+    if (!s.ignoredErrors.isEmpty()) kinds |= CutIgnoredErrors;
+    if (!s.importedNotes.isEmpty()) kinds |= CutNotes;
+    if (!s.importedCharts.isEmpty()) kinds |= CutObjects;
+    bool cannot = false;
+    const auto notes = notesOf(sheet, &cannot);
+    if (cannot || (notes && !notes->empty())) kinds |= CutNotes;
+    // what is in the workbook and may name this sheet's cells
+    const Workbook &book = *m_book->book;
+    for (const DefinedName &n : book.info().definedNames) {
+        if (n.name.startsWith(QLatin1String("_xlnm.Print_"))) kinds |= CutPrintSetup;
+        else if (n.name == QLatin1String("_xlnm._FilterDatabase")) kinds |= CutFilter;
+        else if (n.name.startsWith(QLatin1String("_xlnm."))) kinds |= CutOther;
+        else kinds |= CutNames;
+    }
+    const Package &package = book.package();
+    for (const QString &name : package.partNames()) {
+        if (name.startsWith(QLatin1String("xl/charts/")) || name.startsWith(QLatin1String("xl/chartsheets/"))) kinds |= CutObjects;
+        else if (name.startsWith(QLatin1String("xl/pivotTables/")) || name.startsWith(QLatin1String("xl/pivotCache/"))) kinds |= CutPivots;
+        else if (name.startsWith(QLatin1String("xl/slicers/")) || name.startsWith(QLatin1String("xl/slicerCaches/")) || name.startsWith(QLatin1String("xl/timelines/")) || name.startsWith(QLatin1String("xl/timelineCaches/"))) kinds |= CutSlicers;
+        else if (name.startsWith(QLatin1String("xl/queryTables/")) || name.startsWith(QLatin1String("xl/model/")) || name == QLatin1String("xl/connections.xml")) kinds |= CutDataLinks;
+    }
+    // what the sheet's part and its relationships say
+    const QString part = sheet < book.info().sheets.size() ? book.info().sheets[sheet].part : QString();
+    if (part.isEmpty() || !package.hasPart(part)) return kinds;
+    const qint64 size = package.partSize(part);
+    auto cached = m_rawCuts.find(sheet);
+    if (cached != m_rawCuts.end() && cached->second.first == size) return kinds | cached->second.second;
+    unsigned raw = 0;
+    for (const Relationship &r : package.relationships(part)) {
+        const QString type = r.type.mid(r.type.lastIndexOf(QLatin1Char('/')) + 1);
+        if (type == QLatin1String("drawing")) raw |= CutObjects;
+        else if (type == QLatin1String("comments")) raw |= CutNotes;
+        else if (type == QLatin1String("table")) raw |= CutTables;
+        else if (type == QLatin1String("pivotTable")) raw |= CutPivots;
+        else if (type == QLatin1String("ctrlProp")) raw |= CutControls;
+        else if (type == QLatin1String("threadedComment")) raw |= CutThreads;
+        else if (type == QLatin1String("slicer") || type == QLatin1String("timeline")) raw |= CutSlicers;
+        else if (type == QLatin1String("queryTable")) raw |= CutDataLinks;
+        else if (type == QLatin1String("hyperlink")) raw |= CutLinks;
+        else if (type == QLatin1String("printerSettings") || type == QLatin1String("image")) continue;
+        else if (type == QLatin1String("vmlDrawing")) {
+            // (a drawing of notes only is notes; one with form controls has them; any other shape in it is not a thing the program knows)
+            const QString vml = QString::fromUtf8(package.part(r.target)).toLower();
+            const qsizetype shapes = vml.count(QLatin1String("<v:shape ")), notes = vml.count(QLatin1String("objecttype=\"note\""));
+            const qsizetype typed = vml.count(QLatin1String("objecttype=\""));
+            if (shapes == notes) raw |= CutNotes;
+            else if (typed > notes) raw |= CutControls;
+            else raw |= CutOther;
+        } else {
+            raw |= CutOther;
+        }
+    }
+    // the elements after the cells (a part with no cells has them all)
+    const QByteArray bytes = package.part(part);
+    qsizetype from = bytes.lastIndexOf("</sheetData>");
+    from = from >= 0 ? from + 12 : qMax<qsizetype>(0, bytes.indexOf("<sheetData/>") >= 0 ? bytes.indexOf("<sheetData/>") + 12 : 0);
+    const QByteArray tail = bytes.mid(from, bytes.lastIndexOf("</worksheet>") >= from ? bytes.lastIndexOf("</worksheet>") - from : -1);
+    QXmlStreamReader xml("<w>" + tail + "</w>");
+    xml.setNamespaceProcessing(false);
+    // (the kinds the part has, which the model may not hold whole; an element that names none of these, nor is one that is held by a relationship or is no cell's, is CutOther)
+    static const QHash<QString, unsigned> named = {
+        {QStringLiteral("protectedRanges"), CutProtectedRanges}, {QStringLiteral("sortState"), CutSort}, {QStringLiteral("controls"), CutControls}, {QStringLiteral("oleObjects"), CutControls},
+        {QStringLiteral("rowBreaks"), CutPageBreaks}, {QStringLiteral("colBreaks"), CutPageBreaks}, {QStringLiteral("scenarios"), CutScenarios}, {QStringLiteral("ignoredErrors"), CutIgnoredErrors},
+        {QStringLiteral("autoFilter"), CutFilter}, {QStringLiteral("mergeCells"), CutMerges}, {QStringLiteral("conditionalFormatting"), CutCondFormats}, {QStringLiteral("dataValidations"), CutValidation},
+        {QStringLiteral("hyperlinks"), CutLinks}, {QStringLiteral("tableParts"), CutTables},
+        // (nothing a delete cuts: the sheet's settings, and the parts the relationships name, which are looked at above)
+        {QStringLiteral("sheetProtection"), 0}, {QStringLiteral("printOptions"), 0}, {QStringLiteral("pageMargins"), 0}, {QStringLiteral("pageSetup"), 0}, {QStringLiteral("headerFooter"), 0},
+        {QStringLiteral("sheetCalcPr"), 0}, {QStringLiteral("picture"), 0}, {QStringLiteral("drawing"), 0}, {QStringLiteral("legacyDrawing"), 0}, {QStringLiteral("extLst"), 0}};
+    int depth = 0;
+    bool inExtensions = false;
+    while (!xml.atEnd()) {
+        const QXmlStreamReader::TokenType t = xml.readNext();
+        if (t == QXmlStreamReader::EndElement) {
+            if (depth == 2) inExtensions = false;
+            --depth;
+            continue;
+        }
+        if (t != QXmlStreamReader::StartElement) continue;
+        ++depth;
+        const QString name = xml.name().toString();
+        if (depth == 2) {
+            inExtensions = name == QLatin1String("extLst");
+            const auto it = named.constFind(name);
+            raw |= it == named.constEnd() ? unsigned(CutOther) : *it;
+        } else if (depth == 4 && inExtensions) {
+            raw |= name == QLatin1String("x14:sparklineGroups") ? unsigned(CutSparklines) : unsigned(CutOther);   // (an extension that is not the sparklines)
+        }
+    }
+    if (xml.hasError()) raw |= CutOther;
+    m_rawCuts[sheet] = {size, raw};
+    return kinds | raw;
+}
+
 void EditSession::followEdit(const StructEdit &edit, StructChange *sc, bool forward)
 {
     // cells moved one by one, across the rows or columns of the file's sheet, are written whole where they are now
@@ -832,7 +950,7 @@ bool EditSession::applyStructure(Step *step, bool forward)
     hold.reset();
     m_tracking = true;
     Q_EMIT cellsMoved(now);
-    if (forward) sc.cutKinds = m_cutHook ? m_cutHook(sc.edit) : 0;
+    if (forward) sc.cutKinds = cutKindsOn(sc.edit.sheet) | (m_cutHook ? m_cutHook(sc.edit) : 0u);
     if (!sc.tables.empty()) Q_EMIT tablesChanged(sc.edit.sheet);
     return true;
 }
