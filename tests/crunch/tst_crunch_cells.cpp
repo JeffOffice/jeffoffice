@@ -2396,6 +2396,8 @@ private Q_SLOTS:
         QTest::addColumn<int>("way");
         QTest::newRow("a note's formatted text, rows") << "notes" << 0;
         QTest::newRow("a note's formatted text, columns") << "notes" << 1;
+        QTest::newRow("a table, columns") << "tables" << 1;
+        QTest::newRow("a table, the first column") << "tables" << 9;
     }
     void aDeleteUndoneWithNoSaveBetweenGivesTheFileBack()
     {
@@ -2416,8 +2418,6 @@ private Q_SLOTS:
         QTest::addColumn<QString>("kind");
         QTest::addColumn<int>("way");
         QTest::addColumn<QString>("told");
-        QTest::newRow("the file keeps a table cut by a column delete") << "tables" << 1 << "column names";
-        QTest::newRow("the file keeps a table cut by a delete of the first column") << "tables" << 9 << "column names";
         QTest::newRow("the file keeps the sort of cells shifted up") << "sort" << 2 << "sort";
     }
     void theFaultsFoundByTheMeaningProofStayTold()

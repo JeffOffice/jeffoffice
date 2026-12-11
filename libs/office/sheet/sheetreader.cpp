@@ -4260,7 +4260,28 @@ void Workbook::putTablesBack(const std::vector<TablePlace> &places)
         if (p.table < 0 || p.table >= m_tables.size()) continue;
         Table &t = m_tables[p.table];
         if (p.whole) {
+            // (the copy was made when the edit was done and says what the file had then; if a save came since, the file has the table the edit left, and that is what the live table says of it)
+            const Table live = std::move(t);
             t = *p.whole;
+            if (live.fileSignature != t.fileSignature) {
+                t.fileSignature = live.fileSignature;
+                t.copyOfPart = live.copyOfPart;
+                t.fileColumns = live.fileColumns;
+                t.fileRow1 = live.fileRow1;
+                t.fileCol1 = live.fileCol1;
+                t.fileRow2 = live.fileRow2;
+                t.fileCol2 = live.fileCol2;
+                t.fileTotalsRows = live.fileTotalsRows;
+                // (a column the part still has keeps its element; one it lost is made again)
+                for (TableColumnInfo &ci : t.info) {
+                    ci.src = -1;
+                    for (const TableColumnInfo &now : live.info)
+                        if (now.id == ci.id) {
+                            ci.src = now.src;
+                            break;
+                        }
+                }
+            }
             continue;
         }
         t.row1 = p.row1;
@@ -4377,6 +4398,7 @@ void Workbook::savedTo(const Package &package, const SavedCounts &counts)
             m_tablePartSet.insert(t.part);
             t.fileSignature = tableSignature(t);
             t.copyOfPart.clear();
+            for (int i = 0; i < t.info.size(); ++i) t.info[i].src = i;   // (the part has the columns in the order the table has them now)
             t.fileColumns = t.columns;
             t.fileRow1 = t.row1;
             t.fileCol1 = t.col1;
