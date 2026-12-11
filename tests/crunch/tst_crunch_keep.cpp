@@ -1121,6 +1121,13 @@ private Q_SLOTS:
         QVERIFY(e.settle());
         QTRY_COMPARE(e.valueAt(QStringLiteral("F1")), QStringLiteral("n:70"));
         QVERIFY(e.win.w.grab().save(shotDir + QStringLiteral("/typed-closed-workbook-after-yes.png")));
+        // the file the window saves (for the other suite to open)
+        QSignalSpy saved(&e.win.w, &CrunchWindow::saved);
+        QVERIFY(e.win.w.save());
+        QVERIFY2(savedOk(saved), "the save failed");
+        QFile::remove(shotDir + QStringLiteral("/main-with-link.xlsx"));
+        QVERIFY(QFile::copy(e.path, shotDir + QStringLiteral("/main-with-link.xlsx")));
+        QVERIFY(QFile::copy(e.folder.dir.filePath(QStringLiteral("prices.xlsx")), shotDir + QStringLiteral("/prices.xlsx")) || QFileInfo::exists(shotDir + QStringLiteral("/prices.xlsx")));
     }
 
     // A copy kept for recovery is opened as unsaved work: it asks about no file its links name and reads none (the stored values show), whatever "update" the file or Options says; the status bar
@@ -1170,6 +1177,14 @@ private Q_SLOTS:
             const std::optional<grid::Cell> cell = host.w.view()->sheet().cellAt(5, 0);
             QVERIFY(cell.has_value());
             QCOMPARE(host.w.view()->sheet().textOf(5, 0, *cell), QStringLiteral("6"));
+            if (const QString shotDir = QString::fromLocal8Bit(qgetenv("JC_SHOT_DIR")); !shotDir.isEmpty() && choice == trust::Choice::Yes) {
+                jp::applyUiTheme(1);
+                host.w.show();
+                host.w.resize(1000, 640);
+                QVERIFY(QTest::qWaitForWindowExposed(&host.w));
+                QVERIFY(host.w.grab().save(shotDir + QStringLiteral("/recovered-copy-links-not-read.png")));
+                jp::applyUiTheme(0);
+            }
             host.w.setAsker([](const QString &, const QString &) { return CrunchWindow::Answer::Discard; });
             o.win.w.setAsker([](const QString &, const QString &) { return CrunchWindow::Answer::Discard; });
         }
