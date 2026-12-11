@@ -229,6 +229,25 @@ ItemPtr TextItem::clone() const
 static QJsonArray pathJson(const QPainterPath &p);
 static QPainterPath pathFrom(const QJsonArray &a);
 
+QMarginsF TextItem::textAreaMargins() const
+{
+    const QSizeF size = rect.size();
+    double l = 0, top = 0, r = 0, b = 0;
+    if (!customPath.isEmpty()) {
+        l = textArea.left(); top = textArea.top(); r = textArea.right(); b = textArea.bottom();
+    } else if (!shape.isEmpty() && shapeDef(shape)) {
+        const QRectF tr = shapeTextRect(shape, size, adj);
+        l = tr.left(); top = tr.top(); r = size.width() - tr.right(); b = size.height() - tr.bottom();
+    }
+    // (An area that is not a number, lies outside the frame, or leaves no room is the frame.)
+    auto side = [](double v) { return std::isfinite(v) ? std::max(0.0, v) : 0.0; };
+    l = side(l); top = side(top); r = side(r); b = side(b);
+    if (l + r >= size.width() || top + b >= size.height()) l = top = r = b = 0;
+    return QMarginsF(l, top, r, b);
+}
+
+QRectF TextItem::textRoom() const { return QRectF(QPointF(0, 0), rect.size()).marginsRemoved(textAreaMargins()); }
+
 void TextItem::scaleInto(const QRectF &from, const QRectF &to)
 {
     const QSizeF before = rect.size();

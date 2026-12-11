@@ -492,18 +492,8 @@ static QPainterPath boxOutline(const TextItem &t)
 // How far the outline's text area is inside the box's frame, on each side as the text is laid out (a box whose text is turned is laid out on its side).
 static QMarginsF boxTextArea(const TextItem &t)
 {
-    const QSizeF size = t.rect.size();
-    double l = 0, top = 0, r = 0, b = 0;
-    if (!t.customPath.isEmpty()) {
-        l = t.textArea.left(); top = t.textArea.top(); r = t.textArea.right(); b = t.textArea.bottom();
-    } else if (!t.shape.isEmpty() && shapeDef(t.shape)) {
-        const QRectF tr = shapeTextRect(t.shape, size, t.adj);
-        l = tr.left(); top = tr.top(); r = size.width() - tr.right(); b = size.height() - tr.bottom();
-    }
-    // (An area that is not a number, lies outside the frame, or leaves no room is the frame.)
-    auto side = [](double v) { return std::isfinite(v) ? std::max(0.0, v) : 0.0; };
-    l = side(l); top = side(top); r = side(r); b = side(b);
-    if (l + r >= size.width() || top + b >= size.height()) l = top = r = b = 0;
+    const QMarginsF m = t.textAreaMargins();
+    const double l = m.left(), top = m.top(), r = m.right(), b = m.bottom();
     if (!t.vertical) return QMarginsF(l, top, r, b);
     return t.turnedBack ? QMarginsF(b, l, top, r) : QMarginsF(top, r, b, l);
 }
@@ -529,34 +519,14 @@ TextBody Renderer::bodyOf(const Document &doc, const TextItem &t)
 
 TextBody Renderer::bodyOf(const Document &doc, const ShapeItem &s, QPointF *origin)
 {
-    const QRectF r(QPointF(0, 0), s.rect.size());
-    const QRectF tr = s.customPath.isEmpty() ? shapeTextRect(s.shape, r.size(), s.adj) : r;
-    TextBody b;
-    b.size = tr.size();
-    b.insets = s.insets;
-    if (const double d = s.stroke.textShift(); d > 0 && !doc.wordText) b.insets += QMarginsF(d, d, d, d);
-    b.valign = s.valign;
-    b.noWrap = s.noWrap;
-    b.centerBlock = s.centerBlock;
-    b.columns = std::max(1, s.columns);
-    if (s.columns > 1) b.gap = s.columnGap;
-    // A slide's shape shows all its text, running out of the shape that is too small for it, as a slide's text box does, and it isn't hyphenated.
-    b.runsOver = doc.slideText;
-    b.hyphenate = doc.shapesHyphenate();
-    if (origin) *origin = tr.topLeft();
-    // A shape that says its text shrinks to fit has it at the scale the file gives (and the spacing taken off), as a text box's does; unless the file's own fit is kept,
-    // it is fitted in the program's steps. A document that is not a slide shrinks it by the search a text box's words are, if its policy says so
-    // (else the setting is kept and the words are set at their size).
-    if (doc.shapesShrinkWords() && s.shrinks) {
-        if (doc.slideText) {
-            b.fit.kind = s.fitAsStored ? FitRule::AsStored : FitRule::Steps;
-            b.fit.scale = std::clamp(s.fitScale, 0.01, 1.0);
-            b.fit.cut = std::clamp(s.fitLineCut, 0.0, 99.0);
-        } else {
-            b.fit.kind = FitRule::Search;
-        }
-    }
-    return b;
+    // A slide's shape shows all its text, running out of the shape that is too small for it, and is not hyphenated; elsewhere the document's policy says whether a shape's
+    // words are hyphenated and whether its Shrink is drawn (by the search a text box's are fitted by).
+    BodyKind kind;
+    kind.wordText = doc.wordText;
+    kind.slideText = doc.slideText;
+    kind.hyphenates = doc.shapesHyphenate();
+    kind.shrinkDrawn = doc.shapesShrinkWords();
+    return shapeBody(s, kind, origin);
 }
 
 FrameSpec Renderer::frameSpec(const Document &doc, const TextItem &t, int pageNumber, const RenderOptions &opt, LayoutCache *cache)
@@ -1256,10 +1226,11 @@ static void paintText(QPainter *p, const PaintContext &ctx, const TextItem &t)
         if (ctx.opt.found.contains(sid)) po.found = ctx.opt.found.value(sid);
         p->save();
         if (t.upright && (t.flipH || t.flipV)) {
-            // (The box is mirrored but its words are not: they are set back the way round about the middle of the frame.)
-            p->translate(r.center());
+            // (The box is mirrored but its words are not: they are set back the way round about the middle of their room, so that they sit in the room the flip puts the outline's text area in.)
+            const QPointF c = t.textRoom().center();
+            p->translate(c);
             p->scale(t.flipH ? -1 : 1, t.flipV ? -1 : 1);
-            p->translate(-r.center());
+            p->translate(-c);
         }
         if (t.vertical) {
             if (t.turnedBack) {

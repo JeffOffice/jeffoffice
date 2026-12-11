@@ -1,4 +1,5 @@
 #include "core/drawnitems.h"
+#include "render/textbody.h"
 #include "core/items.h"
 
 #include "core/shapetypes.h"
@@ -291,31 +292,12 @@ void applyDrawnLook(TextItem &box, const Item &ref, const Shape &s)
     box.upright = true;
     if (ref.type() == ItemType::Shape) {
         const auto &from = static_cast<const ShapeItem &>(ref);
-        // (A plain rectangle stays the plain box.)
-        if (from.shape != QLatin1String("rect") || !from.customPath.isEmpty()) {
-            box.shape = from.shape;
-            box.adj = from.adj;
-            box.customPath = from.customPath;
-        }
-        // (A file's own outline names its text area: the shared reader added it to the insets it read, which are the body's own beside it.)
-        box.textArea = QMarginsF(std::max(0.0, from.insets.left() - s.inset[0]), std::max(0.0, from.insets.top() - s.inset[1]), std::max(0.0, from.insets.right() - s.inset[2]),
-                                 std::max(0.0, from.insets.bottom() - s.inset[3]));
-        // (A preset's edited outline that names no area of its own keeps the preset's text rectangle.)
-        if (!box.customPath.isEmpty() && box.textArea.isNull() && shapeDef(from.shape)) {
-            const QRectF tr = shapeTextRect(from.shape, from.rect.size(), from.adj);
-            box.textArea = QMarginsF(tr.left(), tr.top(), from.rect.width() - tr.right(), from.rect.height() - tr.bottom());
-        }
-        box.valign = from.valign;
-        box.noWrap = from.noWrap;
-        // (the file's columns, and its words shrunk to fit: the page draws them as the file says; growing the shape to its words is not done here)
-        box.columns = from.columns;
-        box.columnGap = from.columnGap;
-        if (from.shrinks) {
-            box.autofit = TextItem::ShrinkOnOverflow;
-            box.fitScale = from.fitScale;
-            box.fitLineCut = from.fitLineCut;
-            box.fitAsStored = from.fitAsStored;
-        }
+        // (A word processor's page draws a shape's Shrink as a text box's, and its line takes no room from the words.)
+        BodyKind kind;
+        kind.wordText = true;
+        kind.shrinkDrawn = true;
+        kind.hyphenates = false;   // (the page's own boxes and shapes are not hyphenated: Paginator::addObjects)
+        shapeAsBox(box, from, kind, QMarginsF(s.inset[0], s.inset[1], s.inset[2], s.inset[3]));
     } else if (ref.type() == ItemType::Text) {
         const auto &from = static_cast<const TextItem &>(ref);
         box.valign = from.valign;

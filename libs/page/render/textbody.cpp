@@ -1,5 +1,8 @@
 #include "render/textbody.h"
 
+#include "core/items.h"
+#include "render/shapes.h"
+
 #include <QTextDocument>
 #include <algorithm>
 #include <iterator>
@@ -20,6 +23,71 @@ FrameSpec TextBody::spec() const
     s.noWrap = noWrap;
     s.centerBlock = centerBlock;
     return s;
+}
+
+TextBody shapeBody(const ShapeItem &s, const BodyKind &kind, QPointF *origin)
+{
+    const QRectF r(QPointF(0, 0), s.rect.size());
+    const QRectF tr = s.customPath.isEmpty() ? shapeTextRect(s.shape, r.size(), s.adj) : r;
+    TextBody b;
+    b.size = tr.size();
+    b.insets = s.insets;
+    if (const double d = s.stroke.textShift(); d > 0 && !kind.wordText) b.insets += QMarginsF(d, d, d, d);
+    b.valign = s.valign;
+    b.noWrap = s.noWrap;
+    b.centerBlock = s.centerBlock;
+    b.columns = std::max(1, s.columns);
+    if (s.columns > 1) b.gap = s.columnGap;
+    // A slide's shape shows all its text, running out of the shape that is too small for it, as a slide's text box does, and it isn't hyphenated.
+    b.runsOver = kind.slideText;
+    b.hyphenate = kind.hyphenates && !kind.slideText;
+    if (origin) *origin = tr.topLeft();
+    // A shape that says its text shrinks to fit has it at the scale the file gives (and the spacing taken off), as a text box's does; unless the file's own fit is kept,
+    // it is fitted in the program's steps. Elsewhere it is drawn only where `shrinkDrawn` says, by the search a text box's words are fitted by; otherwise the setting is kept
+    // and the words are set at their size.
+    if (s.shrinks && (kind.slideText || kind.shrinkDrawn)) {
+        b.fit.kind = kind.slideText ? (s.fitAsStored ? FitRule::AsStored : FitRule::Steps) : FitRule::Search;
+        b.fit.scale = std::clamp(s.fitScale, 0.01, 1.0);
+        b.fit.cut = std::clamp(s.fitLineCut, 0.0, 99.0);
+        b.fit.fromFile = s.fitAsStored;
+    }
+    return b;
+}
+
+void takeBody(TextItem &box, const TextBody &body)
+{
+    box.columns = body.columns;
+    if (body.columns > 1) box.columnGap = body.gap;
+    box.valign = body.valign;
+    box.noWrap = body.noWrap;
+    box.centerBlock = body.centerBlock;
+    box.hyphenate = body.hyphenate;
+    box.hyphenZone = body.hyphenZone;
+    if (body.fit.kind != FitRule::None) {
+        box.autofit = TextItem::ShrinkOnOverflow;
+        box.fitScale = body.fit.scale;
+        box.fitLineCut = body.fit.cut;
+        box.fitAsStored = body.fit.fromFile;
+    }
+}
+
+void shapeAsBox(TextItem &box, const ShapeItem &from, const BodyKind &kind, const QMarginsF &ownInsets)
+{
+    // (A plain rectangle stays the plain box.)
+    if (from.shape != QLatin1String("rect") || !from.customPath.isEmpty()) {
+        box.shape = from.shape;
+        box.adj = from.adj;
+        box.customPath = from.customPath;
+    }
+    // (A file's own outline names its text area: the shared reader added it to the insets it read, which are the body's own beside it.)
+    box.textArea = QMarginsF(std::max(0.0, from.insets.left() - ownInsets.left()), std::max(0.0, from.insets.top() - ownInsets.top()), std::max(0.0, from.insets.right() - ownInsets.right()),
+                             std::max(0.0, from.insets.bottom() - ownInsets.bottom()));
+    // (A preset's edited outline that names no area of its own keeps the preset's text rectangle.)
+    if (!box.customPath.isEmpty() && box.textArea.isNull() && shapeDef(from.shape)) {
+        const QRectF tr = shapeTextRect(from.shape, from.rect.size(), from.adj);
+        box.textArea = QMarginsF(tr.left(), tr.top(), from.rect.width() - tr.right(), from.rect.height() - tr.bottom());
+    }
+    takeBody(box, shapeBody(from, kind));
 }
 
 bool framesOverflow(const StoryLayout &lay, const QVector<FrameSpec> &specs)

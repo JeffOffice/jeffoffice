@@ -125,14 +125,20 @@ public:
         turnedBack = direction == TextDirection::Rotate270;
         keptVert.clear();
     }
-    // Where the box's text is on the page: the box's own turn and place, and its flip only when the words are mirrored with it.
+    // The room the outline gives the words, in the box's own coordinates: the outline's text area (a shape's text rectangle, or the area a file's or edited outline names),
+    // the whole frame for a plain box or an area that leaves no room.
+    QRectF textRoom() const;
+    QMarginsF textAreaMargins() const;   // how far the room is inside the frame on each side
+    // Where the box's text is on the page: the box's own turn and place. A flip mirrors the box but not its words (upright): they stay readable and sit in the room the flip
+    // puts the outline's text area in, so the flip is taken back about the middle of that room.
     QTransform textTransform() const
     {
         if (!upright || (!flipH && !flipV)) return transform();
-        QTransform t;
-        t.translate(rect.center().x(), rect.center().y());
-        t.rotate(rotation);
-        t.translate(-rect.width() / 2, -rect.height() / 2);
+        const QPointF c = textRoom().center();
+        QTransform t = transform();
+        t.translate(c.x(), c.y());
+        t.scale(flipH ? -1 : 1, flipV ? -1 : 1);
+        t.translate(-c.x(), -c.y());
         return t;
     }
     // A point of the box (its own coordinates) in the coordinates the text is laid out in (turned text is laid out on its side).
