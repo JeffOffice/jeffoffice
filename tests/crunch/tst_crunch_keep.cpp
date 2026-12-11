@@ -1,6 +1,7 @@
 // What a save keeps (the keep-on-save audit of the beta): every part of a workbook that JeffCrunch does not edit is written back as it was, byte for byte, and the sheet that was edited
 // keeps all that is not a cell. Each kind of part is tried in a workbook made here, with a cell edited elsewhere; a macro project is kept as a macro project is.
 #include "../heldtext.h"
+#include "app/textimportdialog.h"
 #include "app/trust.h"
 #include "app/theme.h"
 #include "app/settings.h"
@@ -1919,6 +1920,27 @@ private Q_SLOTS:
                 QVERIFY2(!readonlybar::barOf(&w.win.w), label.constData());
                 QVERIFY2(w.shownAt(QStringLiteral("A1")).startsWith(QStringLiteral("name")), label.constData());
             }
+    }
+
+    // A person who ticks Read formulas for a downloaded text file asks for its formulas to act: that file is held. The tick is for that file only: the next file's window starts with it off, and opens for changes.
+    void aDownloadedTextFileIsHeldWhenReadFormulasIsTicked()
+    {
+        struct Reset {
+            ~Reset() { trust::setOutsideStandIn({}); }
+        } reset;
+        trust::setOutsideStandIn([](const QString &) { return true; });
+        for (const bool ticked : {true, false, false}) {
+            EditWindow w;
+            w.win.w.setPromptForText(true);
+            w.win.w.anchorHooks().textImportAsker = [ticked](TextImportRequest *r) {
+                if (ticked) r->choices.readFormulas = true;
+                return true;
+            };
+            QVERIFY(w.open("f,g\n=1+1,1\n", QStringLiteral("f.csv")));
+            QCOMPARE(w.win.w.isReadOnly(), ticked);
+            QCOMPARE(bool(readonlybar::barOf(&w.win.w)), ticked);
+            QCOMPARE(w.shownAt(QStringLiteral("A2")), ticked ? QStringLiteral("2") : QStringLiteral("=1+1"));
+        }
     }
 
     // The bar of a workbook held back has Enable Editing: that file only, for the session.

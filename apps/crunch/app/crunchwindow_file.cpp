@@ -219,14 +219,14 @@ bool CrunchWindow::openFile(const QString &path, OpenHow how)
         if (!askTextImport(path, &csv)) return false;
     }
     // A file from the internet or another computer opens for reading first (Options > Security), unless this program's reader of delimited text is the one that reads it: the file is read once here for that, the reader
-    // decides on those bytes, and the worker reads those same bytes.
+    // decides on those bytes, and the worker reads those same bytes. A person who ticked Read formulas for the file asked for its formulas to act, so it is held then.
     bool heldBack = false;
     std::shared_ptr<const QByteArray> read;
     bool asText = false;
     if (jp::office::sheet::isDelimitedName(path) && trust::holdApplies(path, how)) {
         QByteArray bytes;
         if (office::readWholeFile(path, &bytes, nullptr)) {
-            asText = jp::office::sheet::readsAsDelimitedText(bytes, path);
+            asText = jp::office::sheet::readsAsDelimitedText(bytes, path) && !(csv && csv->readFormulas);
             read = std::make_shared<const QByteArray>(std::move(bytes));
         }
     }

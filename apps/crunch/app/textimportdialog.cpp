@@ -182,7 +182,7 @@ TextImportDialog::TextImportDialog(const TextImportRequest &request, QWidget *pa
     if (!request.marks) form->setRowVisible(marks, false);
     m_formulas = new QCheckBox(tr("Read formulas"), this);
     m_formulas->setObjectName(QStringLiteral("textImportReadFormulas"));
-    m_formulas->setToolTip(tr("A field that begins with an equals sign becomes a formula. Leave this off for a file you did not make, because a formula can be written to do harm."));
+    m_formulas->setToolTip(tr("A field that begins with an equals sign becomes a formula instead of text, and a formula can make a link that opens when you click it. A file that came from the internet opens for reading only while this is ticked."));
     m_formulas->setChecked(request.choices.readFormulas);
     form->addRow(QString(), m_formulas);
     m_start = new QSpinBox(this);
