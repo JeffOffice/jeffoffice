@@ -1650,6 +1650,9 @@ QString Importer::pictureId(int blipIndex)
         if (spent) ++m_doc.imagesLeftOut;
         const QByteArray bytes = blip.isEmpty() || spent ? QByteArray() : office::odrawBlip(blip, &format, &m_pictureWork);
         if (!bytes.isEmpty() && m_pictureIds.size() < 20000) id = m_doc.addImage(bytes, format);
+        // A picture the file holds that can't be made is told to the person, in the note of pictures left out (one that is too big for the
+        // document, or too slow, was counted where it was left).
+        else if (!spent && !blip.isEmpty() && bytes.isEmpty()) ++m_doc.imagesLeftOut;
         if (inStream) m_pictureAtOffset.insert(e.delayOffset, id);
     }
     m_pictureIds.insert(blipIndex, id);

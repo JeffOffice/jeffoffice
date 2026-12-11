@@ -1090,7 +1090,9 @@ private Q_SLOTS:
 
     // The Macintosh pictures of a presentation are drawn from what they may do between them: pictures that are as slow as one may be, six of
     // them (a polygon of 16,001 points that crosses itself, which took 15 seconds to paint), use up the file's share by the fourth, and the
-    // fifth and sixth are left out, with the note of pictures that were. Three of them are within it, and need no note.
+    // fifth and sixth are never started. A picture that is as slow as these is not drawn either (the first four run out of their own share and
+    // draw nothing), so each is told: the note counts all six (the first four ran out of time, the other two were left out whole), and the
+    // three of the file that has only three are told as three.
     void binaryPresentationLeavesMacintoshPicturesOutWhenTheyHaveDoneTooMuch()
     {
         auto big = [](int value) { QByteArray b(2, '\0'); qToBigEndian<quint16>(quint16(value), b.data()); return b; };
@@ -1122,9 +1124,9 @@ private Q_SLOTS:
         };
         decltype(import(6)) six = import(6), three = import(3);
         QVERIFY2(six.first, qPrintable(six.second));
-        QVERIFY2(six.second.contains(QStringLiteral("2 pictures were left out")), qPrintable(six.second));
+        QVERIFY2(six.second.contains(QStringLiteral("6 pictures were left out")), qPrintable(six.second));
         QVERIFY2(three.first, qPrintable(three.second));
-        QVERIFY2(!three.second.contains(QStringLiteral("were left out")), qPrintable(three.second));
+        QVERIFY2(three.second.contains(QStringLiteral("3 pictures were left out")), qPrintable(three.second));
     }
 
     // ---- Macintosh pictures on an old presentation's slide: built whole, opened through the window, and saved and opened again
@@ -1236,6 +1238,27 @@ private Q_SLOTS:
         QCOMPARE(r.opened.blue(), 0);
         QVERIFY2(r.reopened.isValid() && r.reopened.red() > 240 && r.reopened.green() < 10, "the saved file lost the picture");
         QVERIFY2(r.told.isEmpty(), qPrintable(r.told.join(QLatin1Char('\n'))));
+    }
+
+    // A Macintosh picture that can't be drawn (here, a pen pixel pattern of the first kind, which is a picture of its own, ends it before it paints
+    // anything) is told to the person when the file is opened, once for each picture; the one that can be drawn is not told. Two pictures that
+    // can't, and one that can: "2 pictures were left out".
+    void aMacintoshPictureThatCannotBeDrawnIsToldWhenTheFileIsOpened()
+    {
+        const QByteArray whole = pictBE(0x0031) + pictRectOf(0, 0, 100, 200);
+        const QByteArray cannot = pictOf(pictBE(0x0013) + pictBE(1) + QByteArray(40, '\0') + whole);
+        const QByteArray can = pictOf(pictBE(0x001A) + pictBE(0xFFFF) + pictBE(0) + pictBE(0) + whole);
+        QByteArray other = cannot;
+        other[other.size() - 3] = '\x01';   // (a different picture: pictures that are alike are one picture)
+        const PictureShown r = showMacintoshPicture(pptOfMacintoshPictures({cannot, can, other}));
+        QCOMPARE(r.pictures, 3);
+        QCOMPARE(r.told.size(), 1);
+        QVERIFY2(r.told.first().contains(QStringLiteral("2 pictures were left out")), qPrintable(r.told.first()));
+        const PictureShown one = showMacintoshPicture(pptOfMacintoshPictures({can}));
+        QVERIFY2(one.told.isEmpty(), qPrintable(one.told.join(QLatin1Char('\n'))));
+        const PictureShown single = showMacintoshPicture(pptOfMacintoshPictures({cannot}));
+        QCOMPARE(single.told.size(), 1);
+        QVERIFY2(single.told.first().contains(QStringLiteral("A picture was left out")), qPrintable(single.told.first()));
     }
 
     // The notes pages that slides name are found by their slide id in one step: 8,000 slides naming pages in a list of 500,000 each had
