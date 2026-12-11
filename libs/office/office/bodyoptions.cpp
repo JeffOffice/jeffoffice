@@ -100,11 +100,18 @@ bool applyTextBodyOptions(QDomElement &bodyPr, const TextBodyOptions &want, cons
     return true;
 }
 
+TextBodyOptions readTextBodyOptionsFromXml(const QByteArray &element)
+{
+    QDomDocument doc;
+    if (!doc.setContent(QByteArrayLiteral("<r>") + element + QByteArrayLiteral("</r>"), QDomDocument::ParseOption::Default)) return TextBodyOptions();
+    return readTextBodyOptions(doc.documentElement().firstChildElement());
+}
+
 QByteArray applyTextBodyOptionsToXml(const QByteArray &element, const TextBodyOptions &want, const QByteArray &autofitPrefix)
 {
     // (read without namespaces: the prefixes stay as the file wrote them, and the element goes back out as it came in but for what changed)
     QDomDocument doc;
-    if (!doc.setContent(QByteArrayLiteral("<r>") + element + QByteArrayLiteral("</r>"))) return QByteArray();
+    if (!doc.setContent(QByteArrayLiteral("<r>") + element + QByteArrayLiteral("</r>"), QDomDocument::ParseOption::Default)) return QByteArray();
     QDomElement body = doc.documentElement().firstChildElement();
     if (body.isNull() || localName(body) != QLatin1String("bodyPr") || !body.nextSiblingElement().isNull()) return QByteArray();
     const QString prefix = QString::fromLatin1(autofitPrefix);

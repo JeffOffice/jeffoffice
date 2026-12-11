@@ -230,7 +230,77 @@ QByteArray drawingWithDirection(const QByteArray &raw, TextDirection d)
     return raw.left(t.begin + 11) + " vert=\"" + value + "\"" + raw.mid(t.begin + 11);
 }
 
+// The element of the shape's own body, from its start tag to its end tag: [begin, end) of its bytes, or -1.
+struct Span {
+    qsizetype begin = -1, end = -1;
+};
+
+Span ownBodyElement(const QByteArray &x)
+{
+    const Tag t = ownBodyTag(x);
+    if (t.begin < 0 || t.end < 0) return {};
+    if (x[t.end - 1] == '/') return {t.begin, t.end + 1};
+    const qsizetype close = x.indexOf("</wps:bodyPr>", t.end);
+    return close < 0 ? Span() : Span{t.begin, close + 13};
+}
+
+// Whether the drawing is a shape of the drawing format's own that holds words of its own kind.
+bool takesBodyOptions(const Inline &atom)
+{
+    if (atom.tag == QLatin1String("pict") || atom.raw.contains("<wpg:wgp") || atom.raw.contains("<c:chart") || atom.raw.contains("<pic:pic") || !atom.raw.contains("<wps:wsp") || atom.raw.contains("<a:prstTxWarp")) return false;
+    return !atom.raw.contains("<wps:cNvCnPr") && !atom.raw.contains("prst=\"line\"") && !atom.raw.contains("Connector");
+}
+
 } // namespace
+
+bool textBoxTakesOptions(const WriteDoc &doc, int position)
+{
+    Inline atom;
+    return drawnAtomAt(doc.story(), position, &atom) && takesBodyOptions(atom);
+}
+
+office::TextBodyOptions textBoxOptions(const WriteDoc &doc, int position)
+{
+    Inline atom;
+    if (!drawnAtomAt(doc.story(), position, &atom) || !takesBodyOptions(atom)) return {};
+    const Span s = ownBodyElement(atom.raw);
+    return s.begin < 0 ? office::TextBodyOptions() : office::readTextBodyOptionsFromXml(atom.raw.mid(s.begin, s.end - s.begin));
+}
+
+bool setTextBoxOptions(WriteDoc &doc, int position, const office::TextBodyOptions &options)
+{
+    QTextDocument *story = doc.story();
+    Inline atom;
+    if (!drawnAtomAt(story, position, &atom) || isLocked(story->findBlock(position)) || !takesBodyOptions(atom)) return false;
+    const QByteArray before = atom.raw;
+    Span s = ownBodyElement(atom.raw);
+    if (s.begin < 0) {
+        // (a shape with no body yet: an empty one is put in at the end of the shape, where the schema has it)
+        if (ownBodyTag(atom.raw).begin >= 0) return false;
+        const qsizetype wsp = atom.raw.lastIndexOf("</wps:wsp>");
+        if (wsp < 0) return false;
+        atom.raw = atom.raw.left(wsp) + "<wps:bodyPr/>" + atom.raw.mid(wsp);
+        s = ownBodyElement(atom.raw);
+        if (s.begin < 0) return false;
+    }
+    const QByteArray changed = office::applyTextBodyOptionsToXml(atom.raw.mid(s.begin, s.end - s.begin), options);
+    if (changed.isEmpty()) return false;
+    atom.raw = atom.raw.left(s.begin) + changed + atom.raw.mid(s.end);
+    if (atom.raw == before) return false;
+    QTextCharFormat cf = charFormatAt(story, position);
+    cf.clearProperty(flow::fp::AnchorId);
+    cf.clearProperty(tp::InlineObject);
+    setStored(cf, prop::Atom, packAtom(atom));
+    if (!doc.makeDrawnFormat(atom, &cf)) return false;
+    QTextCursor edit(story);
+    edit.setPosition(position);
+    edit.setPosition(position + 1, QTextCursor::KeepAnchor);
+    const QTextCharFormat was = charFormatAt(story, position);
+    edit.setCharFormat(cf);
+    doc.retireDrawnForm(was);
+    doc.keepObjectsForTheHistory();
+    return true;
+}
 
 TextDirection textBoxDirection(const WriteDoc &doc, int position)
 {

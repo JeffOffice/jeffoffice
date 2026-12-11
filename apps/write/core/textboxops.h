@@ -3,6 +3,7 @@
 
 #include "core/pictureops.h"
 #include "core/textdirection.h"
+#include "office/bodyoptions.h"
 
 #include <QPointF>
 
@@ -21,5 +22,12 @@ TextDirection textBoxDirection(const WriteDoc &doc, int position);
 // Sets it, as one step that undoes: only the body's `vert` (a box of the older drawing format, its `layout-flow`) is written again, the rest of the drawing is kept; the frame is as it was. A
 // box that is linked on keeps its link. False (and no step) when the object takes no words, is locked, or already runs so.
 bool setTextBoxDirection(WriteDoc &doc, int position, TextDirection direction);
+
+// How the words sit in the shape or text box after `position` (office/bodyoptions.h: up and down, fit, wrap, margins, columns), and whether it takes words at all (a line, a picture, a chart, a group,
+// Text Art, and a box of the older drawing format hold none that these can set).
+bool textBoxTakesOptions(const WriteDoc &doc, int position);
+office::TextBodyOptions textBoxOptions(const WriteDoc &doc, int position);
+// Sets them as one step that undoes: only the body properties that differ are written again, the rest of the drawing is kept. False (and no step) when the object takes none, is locked, or already says so.
+bool setTextBoxOptions(WriteDoc &doc, int position, const office::TextBodyOptions &options);
 
 } // namespace jp::write

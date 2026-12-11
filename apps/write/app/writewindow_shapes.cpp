@@ -10,6 +10,7 @@
 #include <QScrollBar>
 #include "app/pageview.h"
 #include "app/shapetools.h"
+#include "app/bodyoptionsdialog.h"
 #include "app/uistyle.h"
 #include "app/ribbon.h"
 #include "app/filedialogs.h"
@@ -211,6 +212,14 @@ void WriteWindow::createShapeActions()
             }, true);
         }
     }
+    mk("shape.textOptions", tr("Text Options…"), "sliders-horizontal", QKeySequence(), [this] {
+        const int at = m_view->selectedPicture();
+        if (!m_doc || at < 0 || !write::textBoxTakesOptions(*m_doc, at)) return;
+        office::TextBodyOptions options = write::textBoxOptions(*m_doc, at);
+        if (!jp::textOptionsDialog(this, &options)) return;
+        m_view->changeSelectedPicture([options](write::WriteDoc &doc, int position) { return write::setTextBoxOptions(doc, position, options); });
+        m_view->setFocus(Qt::OtherFocusReason);
+    });
     mk("shape.editPoints", tr("Edit Points"), "spline", QKeySequence(), [this] {
         if (!m_doc) return;
         m_view->setEditPoints(act("shape.editPoints")->isChecked());
@@ -1401,6 +1410,7 @@ void WriteWindow::refreshShapeUi()
     }
     if (!act("shape.editPoints")->isEnabled() || !m_view->editingShapePoints()) act("shape.editPoints")->setChecked(m_view->editingShapePoints());
     act("shape.editText")->setEnabled(editable && write::textBoxText(*m_doc, at).has_value());
+    act("shape.textOptions")->setEnabled(editable && write::textBoxTakesOptions(*m_doc, at));
     {
         const write::TextDirection now = editable ? write::textBoxDirection(*m_doc, at) : write::TextDirection::Horizontal;
         const bool takesWords = editable && write::textBoxText(*m_doc, at).has_value();

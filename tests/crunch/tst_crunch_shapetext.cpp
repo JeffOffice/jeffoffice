@@ -205,7 +205,7 @@ private Q_SLOTS:
             field<QComboBox>(d, "textAnchor")->setCurrentIndex(1);
             field<QSpinBox>(d, "textColumns")->setValue(3);
             field<QDoubleSpinBox>(d, "marginRight")->setValue(0);
-            field<QComboBox>(d, "textFit")->setCurrentIndex(2);
+            field<QComboBox>(d, "textFit")->setCurrentIndex(1);
         });
         QSignalSpy saved(&e.win.w, &CrunchWindow::saved);
         QVERIFY(e.win.w.save() && savedOk(saved));
@@ -217,12 +217,28 @@ private Q_SLOTS:
         QVERIFY(open(again, bytes));
         QVERIFY(pick(again));
         const QString xml = elementOf(again, liveId(again));
-        for (const char *want : {"anchor=\"ctr\"", "numCol=\"3\"", "rIns=\"0\"", "spAutoFit"}) QVERIFY2(xml.contains(QString::fromLatin1(want)), want);
+        for (const char *want : {"anchor=\"ctr\"", "numCol=\"3\"", "rIns=\"0\"", "normAutofit"}) QVERIFY2(xml.contains(QString::fromLatin1(want)), want);
         jp::office::TextBodyOptions o;
         QTRY_VERIFY(again.win.w.pickedTextOptions(&o));
         QCOMPARE(o.anchor, 1);
         QCOMPARE(o.columns, 3);
-        QCOMPARE(int(o.fit), int(jp::office::TextBodyOptions::Fit::Grow));
+        QCOMPARE(int(o.fit), int(jp::office::TextBodyOptions::Fit::Shrink));
+    }
+
+    // A file whose shape grows to its words keeps saying so through a change of something else, and the box shows the choice it can't do here.
+    void aFilesGrowToFitIsShownAndKept()
+    {
+        EditWindow e;
+        QVERIFY(open(e, boxBook(QString(), QStringLiteral("<a:spAutoFit/>"))));
+        QVERIFY(pick(e));
+        textOptions(e, [](QDialog *d) {
+            QCOMPARE(field<QComboBox>(d, "textFit")->count(), 3);
+            QCOMPARE(field<QComboBox>(d, "textFit")->currentIndex(), 2);
+            field<QDoubleSpinBox>(d, "marginTop")->setValue(10);
+        });
+        QVERIFY(elementOf(e, liveId(e)).contains(QStringLiteral("spAutoFit")));
+        textOptions(e, [](QDialog *d) { field<QComboBox>(d, "textFit")->setCurrentIndex(0); });
+        QVERIFY2(!elementOf(e, liveId(e)).contains(QStringLiteral("spAutoFit")) && elementOf(e, liveId(e)).contains(QStringLiteral("noAutofit")), qPrintable(elementOf(e, liveId(e))));
     }
 
     void theCommandIsForAShapeThatHoldsWordsAndNoOther()

@@ -44,6 +44,11 @@
 #include "app/onlinepictures.h"
 #include "app/pageview.h"
 #include "app/shapetextedit.h"
+#include "core/textboxops.h"
+#include <QCheckBox>
+#include <QComboBox>
+#include <QDoubleSpinBox>
+#include <QSpinBox>
 #include "app/theme.h"
 #include "app/settings.h"
 #include "app/widgets.h"
@@ -1476,6 +1481,13 @@ QByteArray scribbleShape(int id, quint32 seed, double x, double y)
 bool redAt(const QImage &page, double scale, double x, double y) { return hasColorAt(page, scale, x, y, QColor(255, 0, 0)); }
 
 } // namespace
+
+template<class T> T *optionBox(QDialog *d, const char *name)
+{
+    T *w = d->findChild<T *>(QString::fromLatin1(name));
+    Q_ASSERT(w);
+    return w;
+}
 
 class DrawTests : public QObject {
     Q_OBJECT
@@ -14455,6 +14467,127 @@ private Q_SLOTS:
         win.w.refreshNow();
         QDir().mkpath(dir);
         QVERIFY(win.w.grab().save(dir + QStringLiteral("/tight-ellipse.png")));
+    }
+
+    // ---------------------------------------------------------------- Text Options: how the words sit in a shape or text box
+    static QByteArray optionsBody(const QByteArray &bodyAttributes = QByteArray(), const QByteArray &bodyChildren = QByteArray())
+    {
+        QByteArray shape = wordShape(5, "rect", "Words in a box", bodyAttributes, 100, 100, 240, 120);
+        if (!bodyChildren.isEmpty()) shape.replace("<wps:bodyPr " + bodyAttributes + "/>", "<wps:bodyPr " + bodyAttributes + ">" + bodyChildren + "</wps:bodyPr>");
+        return "<w:p><w:r><w:t>Before</w:t></w:r>" + shape + "</w:p>";
+    }
+    static void textOptionsFill(Win &win, const std::function<void(QDialog *)> &fill)
+    {
+        withDialog([&] { win.w.act("shape.textOptions")->trigger(); }, QStringLiteral("textOptionsDialog"), fill);
+    }
+    static int pickShape(Win &win)
+    {
+        win.w.view()->refresh();
+        win.w.view()->selectPicture(6);   // (after the six letters of "Before")
+        win.w.refreshNow();
+        return win.w.view()->selectedPicture();
+    }
+
+    void textOptionsSetEveryChoiceAsOneStepAndTheBoxShowsThem()
+    {
+        Win win(optionsBody());
+        write::WriteDoc *doc = win.w.document();
+        const int at = pickShape(win);
+        QVERIFY(at >= 0);
+        QTRY_VERIFY(win.w.act("shape.textOptions")->isEnabled());
+        const QByteArray before = documentXml(doc->toDocx());
+        textOptionsFill(win, [](QDialog *d) {
+            optionBox<QComboBox>(d, "textAnchor")->setCurrentIndex(1);
+            optionBox<QComboBox>(d, "textFit")->setCurrentIndex(1);
+            optionBox<QCheckBox>(d, "textWrap")->setChecked(false);
+            optionBox<QDoubleSpinBox>(d, "marginLeft")->setValue(50);
+            optionBox<QDoubleSpinBox>(d, "marginTop")->setValue(30);
+            optionBox<QSpinBox>(d, "textColumns")->setValue(2);
+            optionBox<QDoubleSpinBox>(d, "columnSpacing")->setValue(10);
+        });
+        const QByteArray xml = documentXml(doc->toDocx());
+        for (const char *want : {"anchor=\"ctr\"", "wrap=\"none\"", "lIns=\"635000\"", "tIns=\"381000\"", "numCol=\"2\"", "spcCol=\"127000\"", "<a:normAutofit/>"})
+            QVERIFY2(xml.contains(want), want);
+        QVERIFY(!xml.contains("rIns=") && !xml.contains("bIns="));   // (what was not changed is not written)
+        {
+            const ItemList items = objectsOfPage(*doc);
+            QCOMPARE(items.size(), 1);
+            const auto &box = static_cast<const TextItem &>(*items[0]);
+            QCOMPARE(box.insets.left(), 50.0);
+            QCOMPARE(box.insets.top(), 30.0);
+            QCOMPARE(box.columns, 2);
+            QCOMPARE(box.columnGap, 10.0);
+            QCOMPARE(int(box.autofit), int(TextItem::ShrinkOnOverflow));
+            QCOMPARE(int(box.valign), int(VAlign::Middle));
+        }
+        // One step: a single Undo gives the file's bytes back, and Redo the choices.
+        QVERIFY(doc->undo());
+        QCOMPARE(documentXml(doc->toDocx()), before);
+        QVERIFY(doc->redo());
+        QCOMPARE(documentXml(doc->toDocx()), xml);
+        // Saved and opened again (the window's own path: the bytes of the saved file) says the same.
+        auto again = open(doc->toDocx());
+        QVERIFY(again);
+        const ItemList items = objectsOfPage(*again);
+        QCOMPARE(items.size(), 1);
+        const auto &box = static_cast<const TextItem &>(*items[0]);
+        QCOMPARE(box.columns, 2);
+        QCOMPARE(box.insets.left(), 50.0);
+        QCOMPARE(int(box.autofit), int(TextItem::ShrinkOnOverflow));
+        // And the box asks with what it says: opened again, it shows these choices.
+        write::WriteDoc *d2 = again.get();
+        const office::TextBodyOptions o = write::textBoxOptions(*d2, 6);
+        QCOMPARE(o.columns, 2);
+        QCOMPARE(o.anchor, 1);
+        QVERIFY(!o.wrap);
+    }
+
+    void textOptionsKeepWhatTheBodyHoldsThatTheBoxDoesNotAskAndAnAcceptThatChangesNothingIsNoStep()
+    {
+        Win win(optionsBody("vert=\"vert\" rtlCol=\"1\" anchorCtr=\"1\" fromWordArt=\"0\"", "<a:normAutofit fontScale=\"85000\" lnSpcReduction=\"10000\"/>"));
+        write::WriteDoc *doc = win.w.document();
+        QVERIFY(pickShape(win) >= 0);
+        QTRY_VERIFY(win.w.act("shape.textOptions")->isEnabled());
+        const QByteArray before = documentXml(doc->toDocx());
+        textOptionsFill(win, [](QDialog *) {});
+        QCOMPARE(documentXml(doc->toDocx()), before);
+        textOptionsFill(win, [](QDialog *d) { optionBox<QDoubleSpinBox>(d, "marginBottom")->setValue(20); });
+        const QByteArray xml = documentXml(doc->toDocx());
+        for (const char *kept : {"vert=\"vert\"", "rtlCol=\"1\"", "anchorCtr=\"1\"", "fromWordArt=\"0\"", "fontScale=\"85000\"", "lnSpcReduction=\"10000\"", "bIns=\"254000\""})
+            QVERIFY2(xml.contains(kept), kept);
+        QVERIFY(doc->undo());
+        QCOMPARE(documentXml(doc->toDocx()), before);
+    }
+
+    void textOptionsAreForAShapeThatHoldsWordsAndNoOther()
+    {
+        Win win(optionsBody());
+        QVERIFY(win.w.view()->insertShapeObject(QStringLiteral("line")));
+        win.w.refreshNow();
+        QVERIFY(!win.w.act("shape.textOptions")->isEnabled());
+        QVERIFY(win.w.view()->insertShapeObject(QStringLiteral("star5")));
+        win.w.refreshNow();
+        QTRY_VERIFY(win.w.act("shape.textOptions")->isEnabled());
+    }
+
+    // Pictures for a person to look at (JO_SHOT_DIR names the folder; nothing is made without it).
+    void aTextOptionsScreenshot()
+    {
+        const QString dir = qEnvironmentVariable("JO_SHOT_DIR");
+        if (dir.isEmpty()) QSKIP("JO_SHOT_DIR is not set");
+        jp::applyUiTheme(1);
+        QDir().mkpath(dir);
+        Win win(optionsBody());
+        QVERIFY(pickShape(win) >= 0);
+        textOptionsFill(win, [](QDialog *d) {
+            optionBox<QSpinBox>(d, "textColumns")->setValue(2);
+            optionBox<QDoubleSpinBox>(d, "columnSpacing")->setValue(14);
+            optionBox<QDoubleSpinBox>(d, "marginLeft")->setValue(20);
+            optionBox<QComboBox>(d, "textFit")->setCurrentIndex(1);
+            shotOf(d, QStringLiteral("write-text-options-dialog"));
+        });
+        win.w.refreshNow();
+        QVERIFY(win.w.grab().save(dir + QStringLiteral("/write-text-options-page.png")));
     }
 };
 

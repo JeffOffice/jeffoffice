@@ -45,7 +45,9 @@ bool textOptionsDialog(QWidget *parent, office::TextBodyOptions *options)
     form->addRow(QCoreApplication::translate("jp::TextOptions", "Up and down"), anchor);
     auto *fit = new QComboBox(&d);
     fit->setObjectName(QStringLiteral("textFit"));
-    fit->addItems({QCoreApplication::translate("jp::TextOptions", "Leave the text as it is"), QCoreApplication::translate("jp::TextOptions", "Shrink the text to fit the shape"), QCoreApplication::translate("jp::TextOptions", "Make the shape fit the text")});
+    fit->addItems({QCoreApplication::translate("jp::TextOptions", "Leave the text as it is"), QCoreApplication::translate("jp::TextOptions", "Shrink the text to fit the shape")});
+    // (A file that makes the shape fit its words keeps saying so, but neither app resizes a shape as the words change: the choice is shown only for a file that has it, and says what is so.)
+    if (options->fit == TextBodyOptions::Fit::Grow) fit->addItem(QCoreApplication::translate("jp::TextOptions", "Make the shape fit the text (the file says so; not done here)"));
     fit->setCurrentIndex(int(options->fit));
     fit->setAccessibleName(fieldName(QCoreApplication::translate("jp::TextOptions", "When the text doesn't fit")));
     form->addRow(QCoreApplication::translate("jp::TextOptions", "When the text doesn't fit"), fit);

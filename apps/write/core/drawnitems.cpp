@@ -307,10 +307,27 @@ void applyDrawnLook(TextItem &box, const Item &ref, const Shape &s)
         }
         box.valign = from.valign;
         box.noWrap = from.noWrap;
+        // (the file's columns, and its words shrunk to fit: the page draws them as the file says; growing the shape to its words is not done here)
+        box.columns = from.columns;
+        box.columnGap = from.columnGap;
+        if (from.shrinks) {
+            box.autofit = TextItem::ShrinkOnOverflow;
+            box.fitScale = from.fitScale;
+            box.fitLineCut = from.fitLineCut;
+            box.fitAsStored = from.fitAsStored;
+        }
     } else if (ref.type() == ItemType::Text) {
         const auto &from = static_cast<const TextItem &>(ref);
         box.valign = from.valign;
         box.noWrap = from.noWrap;
+        box.columns = from.columns;
+        box.columnGap = from.columnGap;
+        if (from.autofit == TextItem::ShrinkOnOverflow) {
+            box.autofit = TextItem::ShrinkOnOverflow;
+            box.fitScale = from.fitScale;
+            box.fitLineCut = from.fitLineCut;
+            box.fitAsStored = from.fitAsStored;
+        }
     }
     const int direction = bodyDirection(s);
     box.vertical = direction != 0;

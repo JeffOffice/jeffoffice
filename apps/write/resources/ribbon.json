@@ -2678,6 +2678,10 @@
               "keytip": "ET"
             },
             {
+              "large": "shape.textOptions",
+              "keytip": "TO"
+            },
+            {
               "large": {
                 "id": "ribbon.textDirection",
                 "text": "Text Direction",

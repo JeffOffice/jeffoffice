@@ -33,6 +33,9 @@ TextBodyOptions readTextBodyOptions(const QDomElement &bodyPr);
 // makes an element of the drawing's main namespace by its local name ("normAutofit") for the autofit choice. False when nothing changed.
 bool applyTextBodyOptions(QDomElement &bodyPr, const TextBodyOptions &want, const std::function<QDomElement(const QString &)> &make);
 
+// What the bytes of a body element say (the usual values when they can't be read).
+TextBodyOptions readTextBodyOptionsFromXml(const QByteArray &element);
+
 // The same for the bytes of a drawing's body element, from its start tag to its end tag (or the empty tag): the new bytes, or empty when the element can't be read or nothing changed.
 // `autofitPrefix` is the prefix the drawing's main namespace has there ("a").
 QByteArray applyTextBodyOptionsToXml(const QByteArray &element, const TextBodyOptions &want, const QByteArray &autofitPrefix = "a");

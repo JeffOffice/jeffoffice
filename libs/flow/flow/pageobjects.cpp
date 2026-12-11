@@ -508,7 +508,11 @@ void Paginator::addObjects(Document *d, const QVector<Anchor> &anchors, const Se
                 d->stories.insert(s->id, s);
                 box->storyId = s->id;
                 box->insets = o.insets;
-                box->columns = 1;
+                // (A file's columns and shrunk words are the box's own: not for a chain of linked boxes, whose share of the words is set at one width, or for a box with a table in it.)
+                if (o.linkId >= 0 || storyHasTables(o.story.get())) {
+                    box->columns = 1;
+                    box->autofit = TextItem::NoAutofit;
+                }
                 box->hyphenate = false;
             }
             // The text goes round the objects the page was laid out with as walls (and only those: the pages' lines, and so the page layer's, are of them). A wall is a shape of its
