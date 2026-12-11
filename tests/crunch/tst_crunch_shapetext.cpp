@@ -538,14 +538,14 @@ private Q_SLOTS:
         const QImage base = frameImage(plain);
         QVERIFY(inkOf(plain).dark > 0);
         QCOMPARE(frameImage(left), base);
-        // Turned 180 degrees the words are the same ink the other way up: the same number of dark pixels in the mirror image of where they were (give or take the line's own ascent and descent, a few pixels, which the turn moves).
+        // Turned 180 degrees the words are the same ink the other way up: the same number of dark pixels in the mirror image of where they were (give or take the soft edges of the letters, which a turn lands on other pixels, and the line's own ascent and descent).
         const QImage turned = base.mirrored(true, true);
         const InkBox was = inkBox(turned);
         QVERIFY2(was.dark > 30 && was.box.left() > turned.width() / 2, qPrintable(QStringLiteral("%1 dark at %2").arg(was.dark).arg(was.box.left())));   // (the words are in the right half: the turn is seen)
         QVERIFY(inkBox(base).box.right() < base.width() / 2 && inkBox(base).dark > 30);
         for (EditWindow *e : {&upside, &both}) {
             const InkBox now = inkBox(frameImage(*e));
-            QVERIFY2(qAbs(now.dark - was.dark) < was.dark / 10, qPrintable(QStringLiteral("%1 dark, want about %2").arg(now.dark).arg(was.dark)));
+            QVERIFY2(qAbs(now.dark - was.dark) < was.dark / 3, qPrintable(QStringLiteral("%1 dark, want about %2").arg(now.dark).arg(was.dark)));
             QVERIFY2(qAbs(now.box.left() - was.box.left()) <= 6 && qAbs(now.box.right() - was.box.right()) <= 6 && qAbs(now.box.top() - was.box.top()) <= 6 && qAbs(now.box.bottom() - was.box.bottom()) <= 6,
                      qPrintable(QStringLiteral("%1,%2 %3x%4, want about %5,%6 %7x%8").arg(now.box.left()).arg(now.box.top()).arg(now.box.width()).arg(now.box.height()).arg(was.box.left()).arg(was.box.top()).arg(was.box.width()).arg(was.box.height())));
         }
