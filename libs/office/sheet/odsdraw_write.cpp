@@ -328,7 +328,8 @@ private:
         if (it != m_styleOf.cend()) return it.value();
         const QString n = name("g");
         m_styleOf.insert(key, n);
-        m_out->styles += QStringLiteral("<style:style style:name=\"%1\" style:family=\"graphic\"><style:graphic-properties%2>%3</style:graphic-properties></style:style>").arg(n, props, children);
+        if (children.isEmpty()) m_out->styles += QStringLiteral("<style:style style:name=\"%1\" style:family=\"graphic\"><style:graphic-properties%2/></style:style>").arg(n, props);
+        else m_out->styles += QStringLiteral("<style:style style:name=\"%1\" style:family=\"graphic\"><style:graphic-properties%2>%3</style:graphic-properties></style:style>").arg(n, props, children);
         return n;
     }
 

@@ -2504,7 +2504,7 @@ QByteArray PubWriter::write(QStringList *skipped)
     if (skipped && chartPictures) *skipped << QCoreApplication::translate("Export", "charts were saved as pictures, so their data can't be edited in a .pub file");
     if (skipped && equationsAsPictures) *skipped << QCoreApplication::translate("Export", "equations were saved to .pub as pictures, because .pub has no equations");
     if (skipped && m_droppedBodyOptions)
-        *skipped << QCoreApplication::translate("Export", "%n text box(es) or shape(s) whose words sit in columns, don't break at the sides, are centered as a block, or make the shape fit them couldn't be saved to .pub", nullptr, m_droppedBodyOptions);
+        *skipped << QCoreApplication::translate("Export", "text boxes and shapes whose words sit in columns, don't break at the sides, are centered as a block, or make the shape fit them couldn't be saved to .pub");
     if (skipped && m_droppedHighlight) *skipped << QCoreApplication::translate("Export", "text highlight colors couldn't be saved to .pub");
     if (skipped && droppedCells) *skipped << QCoreApplication::translate("Export", "%n table cell(s) couldn't be saved to .pub", nullptr, droppedCells);
     if (skipped && droppedHalves)

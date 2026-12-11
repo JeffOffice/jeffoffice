@@ -584,7 +584,7 @@ private Q_SLOTS:
     // A .pub file has no place for columns, a box that doesn't break lines, or a centered block of words: the save says so, only when a box has one, and a .jpub keeps all three.
     void aPubSaveNamesTheBoxSettingsItCantKeep()
     {
-        const QString key = QStringLiteral("text box(es) or shape(s) whose words sit in columns");
+        const QString key = QStringLiteral("text boxes and shapes whose words sit in columns");
         auto lossesWith = [&](const std::function<void(TextItem &)> &set) {
             MainWindow w;
             auto box = std::static_pointer_cast<TextItem>(w.editor()->newTextBox(QRectF(72, 72, 400, 200), QStringLiteral("AAAA BBBB")));
@@ -592,10 +592,10 @@ private Q_SLOTS:
             w.editor()->addItem(box);
             return w.pubLosses().join(QLatin1Char('\n'));
         };
-        QVERIFY2(!lossesWith([](TextItem &) {}).contains(key), "a plain box");
-        QVERIFY2(lossesWith([](TextItem &t) { t.columns = 2; }).contains(key), "columns");
-        QVERIFY2(lossesWith([](TextItem &t) { t.noWrap = true; }).contains(key), "no wrap");
-        QVERIFY2(lossesWith([](TextItem &t) { t.centerBlock = true; }).contains(key), "center block");
+        QVERIFY2(!lossesWith([](TextItem &) {}).contains(key, Qt::CaseInsensitive), "a plain box");
+        QVERIFY2(lossesWith([](TextItem &t) { t.columns = 2; }).contains(key, Qt::CaseInsensitive), "columns");
+        QVERIFY2(lossesWith([](TextItem &t) { t.noWrap = true; }).contains(key, Qt::CaseInsensitive), "no wrap");
+        QVERIFY2(lossesWith([](TextItem &t) { t.centerBlock = true; }).contains(key, Qt::CaseInsensitive), "center block");
     }
 
     // A .pub file has no place for a highlight: the save warning and Check Compatibility name it, and only when some text has one. EPUB keeps it as a
