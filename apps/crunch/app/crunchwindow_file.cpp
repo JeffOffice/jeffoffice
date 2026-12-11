@@ -8,6 +8,8 @@
 
 #include "io/crypto.h"
 #include "sheet/csv.h"
+#include "sheet/csvimport.h"
+#include "sheet/sheetreader.h"
 #include "sheet/sheetcrypt.h"
 
 #include "app/crunchfilescreen.h"
@@ -208,9 +210,6 @@ bool CrunchWindow::openFile(const QString &path, OpenHow how)
         w->close();   // (it was made for this file: a window with nothing in it is not left)
         return false;
     }
-    // A file from the internet or another computer opens for reading first (Options > Security).
-    bool heldBack = false;
-    how = trust::openHowFor(path, how, &heldBack);
     // a text file of values: how it is read is asked first (the window that opens it asks)
     std::shared_ptr<const jp::office::sheet::CsvImport> csv;
     if (m_textImport && jp::office::sheet::isDelimitedName(path) && !m_forceTextPrompt) {
@@ -219,6 +218,19 @@ bool CrunchWindow::openFile(const QString &path, OpenHow how)
         m_forceTextPrompt = false;
         if (!askTextImport(path, &csv)) return false;
     }
+    // A file from the internet or another computer opens for reading first (Options > Security), unless this program's reader of delimited text is the one that reads it: the file is read once here for that, the reader
+    // decides on those bytes, and the worker reads those same bytes.
+    bool heldBack = false;
+    std::shared_ptr<const QByteArray> read;
+    bool asText = false;
+    if (jp::office::sheet::isDelimitedName(path) && trust::holdApplies(path, how)) {
+        QByteArray bytes;
+        if (office::readWholeFile(path, &bytes, nullptr)) {
+            asText = jp::office::sheet::readsAsDelimitedText(bytes, path);
+            read = std::make_shared<const QByteArray>(std::move(bytes));
+        }
+    }
+    how = trust::openHowFor(path, how, &heldBack, asText ? read.get() : nullptr);
     // Open and Repair: what can be read of a damaged package is made into a package (kept in a file of its own for the reader), and what was left out is said when it is open.
     QString loadPath = path;
     if (how == OpenHow::Repair) {
@@ -264,7 +276,7 @@ bool CrunchWindow::openFile(const QString &path, OpenHow how)
     m_longestBatchMicros = m_batches = m_longestBatchItems = 0;
     m_loadProblem.clear();
     // (a file that is protected with a password is refused by the read, which says so: the window asks for the password then, and reads again)
-    m_loader.start(loadPath, csv);
+    m_loader.start(loadPath, csv, QString(), read);
     setStatus(tr("Opening %1…").arg(name));
     updateTitle();
     hideFileScreen();

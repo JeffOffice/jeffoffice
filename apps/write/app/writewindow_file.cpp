@@ -169,10 +169,7 @@ void WriteWindow::applyReadOnly()
 
 bool WriteWindow::openFile(const QString &path, OpenHow how)
 {
-    // A file from the internet or another computer opens for reading first (Options > Security); a template is not opened for reading, it makes a new document.
     bool heldBack = false;
-    if (const QString suffix = QFileInfo(path).suffix().toLower(); suffix != QLatin1String("dotx") && suffix != QLatin1String("dotm") && suffix != QLatin1String("dot") && suffix != QLatin1String("ott"))
-        how = trust::openHowFor(path, how, &heldBack);
     QApplication::setOverrideCursor(Qt::WaitCursor);
     QByteArray bytes;
     QString err;
@@ -187,7 +184,12 @@ bool WriteWindow::openFile(const QString &path, OpenHow how)
     write::TextForm textForm;
     bool textFormChosen = false;
     const bool readIt = office::readWholeFile(path, &bytes, &err);
-    if (readIt && textFile && write::looksLikePlainText(bytes)) {
+    const bool readAsText = readIt && textFile && write::looksLikePlainText(bytes);
+    // A file from the internet or another computer opens for reading first (Options > Security); a template is not opened for reading, it makes a new document. Only a file that is read as plain text, from the very bytes
+    // read here, is let open for changes: this is the one read and the one decision.
+    if (const QString suffix = QFileInfo(path).suffix().toLower(); suffix != QLatin1String("dotx") && suffix != QLatin1String("dotm") && suffix != QLatin1String("dot") && suffix != QLatin1String("ott"))
+        how = trust::openHowFor(path, how, &heldBack, readAsText ? &bytes : nullptr);
+    if (readAsText) {
         // A plain text file is read in the encoding the person confirms (the one its first bytes point to is offered).
         textForm = write::detectTextForm(bytes);
         QApplication::restoreOverrideCursor();

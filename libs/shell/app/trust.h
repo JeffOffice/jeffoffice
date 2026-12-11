@@ -56,10 +56,15 @@ JO_COMMON_EXPORT void setOutsideFilesReadOnly(bool on);
 JO_COMMON_EXPORT bool fromOutside(const QString &path);
 // A test stands in for the system's mark of a download (set to an empty function: the system is asked).
 JO_COMMON_EXPORT void setOutsideStandIn(const std::function<bool(const QString &path)> &standIn);
-// A file of plain text (named .csv, .tsv, or .txt, and text inside; a workbook or document renamed so is not one): it is never held back, since nothing in it can reach out of the file.
-JO_COMMON_EXPORT bool isPlainTextFile(const QString &path);
-// How a file is opened: a normal open of a file from outside is a read-only open when the choice says so, except for plain text (isPlainTextFile). `held` says it was; the other ways to open (a copy, a repair, read-only) stay as asked.
-JO_COMMON_EXPORT OpenHow openHowFor(const QString &path, OpenHow how, bool *held = nullptr);
+// Whether a normal open of this file would be held back (it is from outside, the choice says so, and the person has not enabled editing of it): the question a window asks before it reads a file only to decide this.
+JO_COMMON_EXPORT bool holdApplies(const QString &path, OpenHow how);
+// Whether bytes that a reader chose to read as plain text hold only text: a name ending .csv, .tsv, or .txt, no zero byte (but in text with a UTF-16 mark), and after any mark and blank space (read as UTF-16 when it
+// is) nothing that begins a package, an old binary file, a PDF, a rich text file, or markup. It only ever refuses more than the reader that chose; it never grants.
+JO_COMMON_EXPORT bool isPlainText(const QByteArray &bytes, const QString &path);
+// How a file is opened: a normal open of a file from outside is a read-only open when the choice says so. `held` says it was; the other ways to open (a copy, a repair, read-only) stay as asked.
+// The one exception: `readAsText`, the whole bytes of the file when the app's own reader has chosen its plain-text importer for those very bytes (and not otherwise: a null pointer), and they are plain text
+// (isPlainText). The window that gives them reads them, and no others: one read, one decision.
+JO_COMMON_EXPORT OpenHow openHowFor(const QString &path, OpenHow how, bool *held = nullptr, const QByteArray *readAsText = nullptr);
 // What the bar under a file held back says, for every app.
 JO_COMMON_EXPORT QString heldBackText();
 // "Enable Editing" on that bar: this file, until the program closes, opens as any file does (a window that has it open is made ordinary by the caller).

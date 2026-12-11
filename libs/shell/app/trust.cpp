@@ -12,6 +12,7 @@
 #include <QCryptographicHash>
 #include <QRegularExpression>
 #include <QSet>
+#include <QStringConverter>
 #include <QFileInfo>
 #include <QFormLayout>
 #include <QHBoxLayout>
@@ -181,31 +182,48 @@ bool fromOutside(const QString &path)
     return markedAsDownloaded(path);
 }
 
-// Whether the file is plain text of values or words that every app reads as text: a name ending .csv, .tsv, or .txt, and a beginning that is text (not a package, an old binary file, a PDF, a rich text file,
-// or markup), because the apps read a file by what is in it, and a workbook renamed .csv is still a workbook. A file on another computer is never looked at. Nothing in such a file can reach
-// outside it: a field that begins with an equals sign is kept as text, and no link is made.
-bool isPlainTextFile(const QString &path)
+bool isPlainText(const QByteArray &bytes, const QString &path)
 {
     static const QStringList endings = {QStringLiteral("csv"), QStringLiteral("tsv"), QStringLiteral("txt")};
     if (isOnAnotherComputer(path) || !endings.contains(QFileInfo(path).suffix().toLower())) return false;
-    QFile f(path);
-    if (!f.open(QIODevice::ReadOnly)) return false;
-    const QByteArray head = f.read(8192);
+    const QByteArray head = bytes.left(16384);
     for (const char *signature : {"PK", "%PDF", "{\\rtf", "\xD0\xCF\x11\xE0"})
         if (head.startsWith(signature)) return false;
     const bool wide = head.startsWith("\xFF\xFE") || head.startsWith("\xFE\xFF");
-    if (!wide && head.contains('\0')) return false;
-    QByteArrayView rest(head);
-    if (rest.startsWith("\xEF\xBB\xBF")) rest = rest.mid(3);
-    while (!rest.isEmpty() && (rest.front() == ' ' || rest.front() == '\t' || rest.front() == '\r' || rest.front() == '\n')) rest = rest.mid(1);
-    return wide || !rest.startsWith("<");
+    if (!wide && bytes.left(8192).contains('\0')) return false;
+    // (the beginning that an app's reader may look at after a mark and blank space: read as the letters it is, as a UTF-16 text is)
+    QString letters;
+    if (wide) {
+        QStringDecoder decode(head.startsWith("\xFF\xFE") ? QStringConverter::Utf16LE : QStringConverter::Utf16BE);
+        letters = decode(QByteArrayView(head).mid(2));
+    } else {
+        QByteArrayView rest(head);
+        if (rest.startsWith("\xEF\xBB\xBF")) rest = rest.mid(3);
+        letters = QString::fromLatin1(rest);
+    }
+    // (text of letters has no control characters but the blanks: a UTF-16 mark in front of the bytes of a package or an old file is not text)
+    if (wide)
+        for (const QChar c : QStringView(letters).left(8192))
+            if (c.unicode() < 0x20 && !(c.unicode() >= 9 && c.unicode() <= 13)) return false;
+    qsizetype at = 0;
+    while (at < letters.size() && (letters[at].isSpace() || letters[at] == QChar(0xFEFF))) ++at;   // (space, tab, line ends, and the vertical tab and form feed that some readers skip)
+    const QStringView rest = QStringView(letters).mid(at);
+    for (const QLatin1String signature : {QLatin1String("<"), QLatin1String("PK"), QLatin1String("%PDF"), QLatin1String("{\\rtf")})
+        if (rest.startsWith(signature)) return false;
+    // (a stream of the older binary form begins with the record of the start of a workbook)
+    return !(head.size() >= 2 && quint8(head[0]) == 0x09 && (quint8(head[1]) == 0x00 || quint8(head[1]) == 0x02 || quint8(head[1]) == 0x04 || quint8(head[1]) == 0x08));
 }
 
-OpenHow openHowFor(const QString &path, OpenHow how, bool *held)
+bool holdApplies(const QString &path, OpenHow how)
+{
+    return how == OpenHow::Normal && outsideFilesReadOnly() && !editingAllowed(path) && fromOutside(path);
+}
+
+OpenHow openHowFor(const QString &path, OpenHow how, bool *held, const QByteArray *readAsText)
 {
     if (held) *held = false;
-    if (how != OpenHow::Normal || !outsideFilesReadOnly() || editingAllowed(path) || !fromOutside(path)) return how;
-    if (isPlainTextFile(path)) return how;   // (text of values or words holds nothing that reaches out of the file: the hold would only cost the person edits)
+    if (!holdApplies(path, how)) return how;
+    if (readAsText && isPlainText(*readAsText, path)) return how;   // (the reader read these bytes as text and no other kind, and nothing in text reaches out of the file: the hold would only cost the person edits)
     if (held) *held = true;
     return OpenHow::ReadOnly;
 }

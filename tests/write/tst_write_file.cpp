@@ -19,6 +19,7 @@
 #include "app/printpage.h"
 #include "app/privacy.h"
 #include "app/trust.h"
+#include "../heldtext.h"
 #include "../readonlybarchecks.h"
 #include "app/pageview.h"
 #include "app/writefindpane.h"
@@ -4974,6 +4975,65 @@ private Q_SLOTS:
         Quiet quiet(w);
         QVERIFY(w.openFile(renamed));
         QVERIFY(w.isReadOnly());
+    }
+
+    // A downloaded file that this program does not read as plain text is held back whatever it is called (a package behind a text beginning, rich text after a mark or a space, a web page after a vertical tab or
+    // a form feed, UTF-16 with markup): only a .txt that is read as plain text from the bytes the window read is let open for changes. A .csv or .tsv is never read as plain text here: it stays held.
+    void aDownloadedFileThatIsNotReadAsPlainTextIsHeldWhateverItIsCalled()
+    {
+        struct Reset {
+            ~Reset() { trust::setOutsideStandIn({}); }
+        } reset;
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        trust::setOutsideStandIn([](const QString &) { return true; });
+        int opened = 0;
+        // (a file that can't be opened says so in a message box of its own: every 20 ms the one that is up is closed)
+        QTimer closer;
+        QObject::connect(&closer, &QTimer::timeout, [] {
+            if (QWidget *box = QApplication::activeModalWidget()) box->close();
+        });
+        closer.start(20);
+        for (const heldtext::Case &c : heldtext::notPlainText(headingsDocx(para(nullptr, "Some words."))))
+            for (const QString &name : heldtext::names()) {
+                const QByteArray label = (c.what + QStringLiteral(" named ") + name).toUtf8();
+                WriteWindow w;
+                Quiet quiet(w);
+                const bool did = w.openFile(heldtext::write(dir.path(), name, c.bytes));
+                if (did) ++opened;
+                if (c.textToWrite && name.endsWith(QLatin1String(".txt"))) continue;   // (shown as the text it is)
+                QVERIFY2(!did || w.isReadOnly(), label.constData());
+            }
+        QVERIFY(opened > 0);   // (the files are real: some are opened, and the hold is what is looked at)
+    }
+
+    // Plain text as a downloaded .txt opens for changes in every coding; the same text named .csv or .tsv is read by the other reader of this program, and stays held.
+    void aDownloadedTextFileOpensForChangesOnlyAsTxt()
+    {
+        struct Reset {
+            ~Reset() { trust::setOutsideStandIn({}); }
+        } reset;
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        trust::setOutsideStandIn([](const QString &) { return true; });
+        QTimer closer;
+        QObject::connect(&closer, &QTimer::timeout, [] {
+            if (QWidget *box = QApplication::activeModalWidget()) box->close();
+        });
+        closer.start(20);
+        for (const heldtext::Case &c : heldtext::plainTexts())
+            for (const QString &name : heldtext::names()) {
+                const QByteArray label = (c.what + QStringLiteral(" named ") + name).toUtf8();
+                WriteWindow w;
+                Quiet quiet(w);
+                const bool did = w.openFile(heldtext::write(dir.path(), name, c.bytes));
+                if (name.endsWith(QLatin1String(".txt"))) {
+                    QVERIFY2(did, label.constData());
+                    QVERIFY2(!w.isReadOnly(), label.constData());
+                } else {
+                    QVERIFY2(!did || w.isReadOnly(), label.constData());
+                }
+            }
     }
 
     // The bar of a document held back has Enable Editing: that file only, for the session (and the note is still there after the document is set).

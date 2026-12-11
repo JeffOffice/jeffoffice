@@ -1,5 +1,6 @@
 // What a save keeps (the keep-on-save audit of the beta): every part of a workbook that JeffCrunch does not edit is written back as it was, byte for byte, and the sheet that was edited
 // keeps all that is not a cell. Each kind of part is tried in a workbook made here, with a cell edited elsewhere; a macro project is kept as a macro project is.
+#include "../heldtext.h"
 #include "app/trust.h"
 #include "app/theme.h"
 #include "app/settings.h"
@@ -1880,6 +1881,44 @@ private Q_SLOTS:
             QVERIFY2(w.win.w.isReadOnly(), qPrintable(name));
             readonlybar::checkBarSays(&w.win.w, AppWindow::ReadOnlyWhy::Outside, true);
         }
+    }
+
+    // A downloaded file that this program does not read as delimited text is held back whatever it is called: the reader decides, so a package, an old workbook stream, a flat spreadsheet, rich text, or markup
+    // behind a text beginning (or a mark, or blank space) keeps the hold under every one of the three names.
+    void aDownloadedFileThatIsNotReadAsTextIsHeldWhateverItIsCalled()
+    {
+        struct Reset {
+            ~Reset() { trust::setOutsideStandIn({}); }
+        } reset;
+        trust::setOutsideStandIn([](const QString &) { return true; });   // (everything here was downloaded)
+        for (const heldtext::Case &c : heldtext::notPlainText(moreLinkBook()))
+            for (const QString &name : heldtext::names()) {
+                const QByteArray label = (c.what + QStringLiteral(" named ") + name).toUtf8();
+                EditWindow w;
+                QSignalSpy loaded(&w.win.w, &CrunchWindow::loadFinished);
+                QVERIFY2(w.win.w.openFile(w.folder.write(name, c.bytes)), label.constData());
+                QVERIFY2(w.win.w.isReadOnly(), label.constData());
+                QVERIFY2(readonlybar::barOf(&w.win.w), label.constData());
+                QTRY_VERIFY2_WITH_TIMEOUT(loaded.count() > 0, label.constData(), 60000);
+            }
+    }
+
+    // Text of values or words, as a downloaded .csv, .tsv, or .txt in any of the codings, opens for changes with no bar: it is the reader of text that read it.
+    void aDownloadedTextFileOpensForChangesInEveryCoding()
+    {
+        struct Reset {
+            ~Reset() { trust::setOutsideStandIn({}); }
+        } reset;
+        trust::setOutsideStandIn([](const QString &) { return true; });
+        for (const heldtext::Case &c : heldtext::plainTexts())
+            for (const QString &name : heldtext::names()) {
+                const QByteArray label = (c.what + QStringLiteral(" named ") + name).toUtf8();
+                EditWindow w;
+                QVERIFY2(w.open(c.bytes, name), label.constData());
+                QVERIFY2(!w.win.w.isReadOnly(), label.constData());
+                QVERIFY2(!readonlybar::barOf(&w.win.w), label.constData());
+                QVERIFY2(w.shownAt(QStringLiteral("A1")).startsWith(QStringLiteral("name")), label.constData());
+            }
     }
 
     // The bar of a workbook held back has Enable Editing: that file only, for the session.

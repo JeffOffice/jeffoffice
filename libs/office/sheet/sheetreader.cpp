@@ -2980,6 +2980,15 @@ bool Workbook::openApproved(const QString &place, QString *error, const Limits &
         all += piece;
     }
     file.close();
+    return openBytes(all, place, error, limits);
+}
+
+bool Workbook::openBytes(const QByteArray &all, const QString &place, QString *error, const Limits &limits)
+{
+    if (all.size() > limits.fileBytes) {
+        if (error) *error = tooLargeMessage();
+        return false;
+    }
     PasswordNeed need = PasswordNeed::None;
     bool usedDefault = false;
     Limits mine = limits;
@@ -2994,12 +3003,31 @@ bool Workbook::openApproved(const QString &place, QString *error, const Limits &
     return ok;
 }
 
+namespace {
+// The kind of reader a file's first 16 KB and its name pick: the one decision that opening a file by name, opening bytes already read, and the question of whether a file is read as delimited text all share.
+enum class ContentKind { Binary, Zip, FlatOpenDocument, Delimited, Html, Other };
+
+ContentKind contentKindOf(const QByteArray &head, const QString &path)
+{
+    // (a stream with no container: the forms before BIFF5, and a bare BIFF8 or BIFF5 stream, begin with the record of the start of a workbook)
+    const bool raw = head.size() >= 4 && quint8(head[0]) == 0x09 && (quint8(head[1]) == 0x00 || quint8(head[1]) == 0x02 || quint8(head[1]) == 0x04 || quint8(head[1]) == 0x08);
+    if (startsCompoundFile(head) || raw) return ContentKind::Binary;
+    // (a package begins with the signature of its first entry, or of an empty package's end; text that merely begins with the letters PK is not one)
+    if (head.startsWith(QByteArrayView("PK\x03\x04", 4)) || head.startsWith(QByteArrayView("PK\x05\x06", 4)) || head.startsWith(QByteArrayView("PK\x07\x08", 4))) return ContentKind::Zip;
+    // (an OpenDocument spreadsheet in its flat XML form, or a text file of delimited values by its name)
+    if (looksLikeFlatOpenDocument(head)) return ContentKind::FlatOpenDocument;
+    if (isDelimitedName(path)) return ContentKind::Delimited;
+    return isHtmlName(path) ? ContentKind::Html : ContentKind::Other;
+}
+} // namespace
+
+bool readsAsDelimitedText(const QByteArray &all, const QString &path) { return contentKindOf(all.left(16384), path) == ContentKind::Delimited; }
+
 // What openFileWith does with a file, for the bytes of one that is already read (the name is only for what its ending says).
 bool Workbook::openHeldWith(const QByteArray &all, const QString &path, QString *error, const Limits &limits)
 {
     const QByteArray head = all.left(16384);
-    const bool raw = head.size() >= 4 && quint8(head[0]) == 0x09 && (quint8(head[1]) == 0x00 || quint8(head[1]) == 0x02 || quint8(head[1]) == 0x04 || quint8(head[1]) == 0x08);
-    if (startsCompoundFile(head) || raw) {
+    if (contentKindOf(head, path) == ContentKind::Binary) {
         const bool ok = openBinaryWith(all, error, limits);
         if (ok && m_protected) m_fileDigest = QCryptographicHash::hash(all, QCryptographicHash::Sha256);
         return ok;
@@ -3089,15 +3117,14 @@ bool Workbook::openFileWith(const QString &path, QString *error, const Limits &l
 // bytes (only when they are needed); `size` is the file's size, for what is said of a file nothing is known of.
 bool Workbook::openByContent(const QByteArray &head, qint64 size, const std::function<bool(QByteArray *)> &whole, const QString &path, QString *error, const Limits &limits)
 {
-    // (a package begins with the signature of its first entry, or of an empty package's end; text that merely begins with the letters PK is not one)
-    const bool zip = head.startsWith(QByteArrayView("PK\x03\x04", 4)) || head.startsWith(QByteArrayView("PK\x05\x06", 4)) || head.startsWith(QByteArrayView("PK\x07\x08", 4));
+    const ContentKind kind = contentKindOf(head, path);
+    const bool zip = kind == ContentKind::Zip;
     if (!zip) {
-        // (an OpenDocument spreadsheet in its flat XML form, or a text file of delimited values by its name)
-        const bool flat = looksLikeFlatOpenDocument(head);
-        if (flat || isDelimitedName(path) || isHtmlName(path)) {
+        const bool flat = kind == ContentKind::FlatOpenDocument;
+        if (flat || kind == ContentKind::Delimited || kind == ContentKind::Html) {
             QByteArray text;
             if (!whole(&text)) return false;
-            if (!flat && isHtmlName(path)) return openHtml(text, path, error, limits);
+            if (kind == ContentKind::Html) return openHtml(text, path, error, limits);
             return flat ? openOpenDocument(text, true, error, limits) : openDelimited(text, path, error, limits);
         }
         // (a web page, or text, saved with an .xls name is opened as what it is: its tables are the sheets, or its lines are the rows; a spreadsheet written as XML is told apart and refused)

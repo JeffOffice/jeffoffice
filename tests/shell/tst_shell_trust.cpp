@@ -5,6 +5,7 @@
 #include "app/trust.h"
 #include "core/remotepath.h"
 #include "office/hyperlink.h"
+#include "../heldtext.h"
 #include "../testrunner.h"
 
 #include <QComboBox>
@@ -165,8 +166,9 @@ private Q_SLOTS:
         QVERIFY(!held);
     }
 
-    // Plain text (named .csv, .tsv, or .txt, text inside) is never held back; the same names on a package, an old binary file, a PDF, a rich text file, or markup are, and so is a file on another computer.
-    void plainTextIsNeverHeldBackButWhatIsNamedSoIs()
+    // A file is let open for changes only on the word of the app's reader: it read the very bytes as plain text (the bytes are given, and the name ends .csv, .tsv, or .txt). Given those bytes, the hold
+    // still refuses what is not text however it is called, and a file on another computer. Without the reader's word (null), nothing is let through by its name or what is inside.
+    void plainTextIsLetThroughOnlyOnTheReadersWord()
     {
         QTemporaryDir dir;
         QVERIFY(dir.isValid());
@@ -175,33 +177,45 @@ private Q_SLOTS:
             if (f.open(QIODevice::WriteOnly)) f.write(bytes);
             return dir.filePath(name);
         };
+        struct Reset {
+            ~Reset() { trust::setOutsideStandIn({}); }
+        } reset;
         trust::setOutsideStandIn([](const QString &) { return true; });
         bool held = false;
         for (const QString &name : {QStringLiteral("a.csv"), QStringLiteral("a.TSV"), QStringLiteral("a.txt")}) {
-            const QString p = make(name, "a,b\n=1+1,2\n");
-            QVERIFY2(trust::isPlainTextFile(p), qPrintable(name));
-            QCOMPARE(trust::openHowFor(p, OpenHow::Normal, &held), OpenHow::Normal);
+            const QByteArray bytes = "a,b\n=1+1,2\n";
+            const QString p = make(name, bytes);
+            QVERIFY2(trust::isPlainText(bytes, p), qPrintable(name));
+            QCOMPARE(trust::openHowFor(p, OpenHow::Normal, &held, &bytes), OpenHow::Normal);
             QVERIFY(!held);
+            QCOMPARE(trust::openHowFor(p, OpenHow::Normal, &held), OpenHow::ReadOnly);   // (no word from a reader: held, whatever the file is called or holds)
+            QVERIFY2(held, qPrintable(name));
         }
-        QVERIFY(trust::isPlainTextFile(make(QStringLiteral("bom.csv"), "\xEF\xBB\xBF" "a,b\n")));
-        QVERIFY(trust::isPlainTextFile(make(QStringLiteral("wide.csv"), QByteArray("\xFF\xFE" "a\0,\0b\0", 8))));
-        QVERIFY(trust::isPlainTextFile(make(QStringLiteral("empty.csv"), QByteArray())));
-        const QList<QPair<QString, QByteArray>> notText = {{QStringLiteral("zip.csv"), "PK\x03\x04 more"},
-                                                           {QStringLiteral("old.csv"), "\xD0\xCF\x11\xE0\xA1\xB1\x1A\xE1"},
-                                                           {QStringLiteral("pdf.txt"), "%PDF-1.7"},
-                                                           {QStringLiteral("rich.txt"), "{\\rtf1 hello}"},
-                                                           {QStringLiteral("page.csv"), "  \n<html><body>"},
-                                                           {QStringLiteral("binary.tsv"), QByteArray("a\0b", 3)},
-                                                           {QStringLiteral("name.xlsx"), "a,b\n"},
-                                                           {QStringLiteral("none"), "a,b\n"}};
+        for (const heldtext::Case &c : heldtext::plainTexts()) {
+            const QString p = make(QStringLiteral("t.csv"), c.bytes);
+            QVERIFY2(trust::isPlainText(c.bytes, p), qPrintable(c.what));
+            QCOMPARE(trust::openHowFor(p, OpenHow::Normal, &held, &c.bytes), OpenHow::Normal);
+        }
+        QVERIFY(trust::isPlainText(QByteArray(), make(QStringLiteral("empty.csv"), QByteArray())));
+        // (a reader that says it chose text for bytes that are something else is not believed: the hold may only refuse more than the reader)
+        for (const heldtext::Case &c : heldtext::notPlainText("PK\x03\x04 package")) {
+            const QString p = make(QStringLiteral("n.csv"), c.bytes);
+            if (c.readerOnly) continue;   // (only the app's reader sees what follows the text: its own tests open these through each app)
+            QVERIFY2(!trust::isPlainText(c.bytes, p), qPrintable(c.what));
+            QCOMPARE(trust::openHowFor(p, OpenHow::Normal, &held, &c.bytes), OpenHow::ReadOnly);
+            QVERIFY2(held, qPrintable(c.what));
+        }
+        const QList<QPair<QString, QByteArray>> notText = {{QStringLiteral("binary.tsv"), QByteArray("a\0b", 3)}, {QStringLiteral("name.xlsx"), "a,b\n"}, {QStringLiteral("none"), "a,b\n"}};
         for (const auto &c : notText) {
             const QString p = make(c.first, c.second);
-            QVERIFY2(!trust::isPlainTextFile(p), qPrintable(c.first));
-            QCOMPARE(trust::openHowFor(p, OpenHow::Normal, &held), OpenHow::ReadOnly);
+            QVERIFY2(!trust::isPlainText(c.second, p), qPrintable(c.first));
+            QCOMPARE(trust::openHowFor(p, OpenHow::Normal, &held, &c.second), OpenHow::ReadOnly);
             QVERIFY2(held, qPrintable(c.first));
         }
-        QVERIFY(!trust::isPlainTextFile(QStringLiteral("\\\\host\\share\\a.csv")));
-        QVERIFY(!trust::isPlainTextFile(dir.filePath(QStringLiteral("missing.csv"))));
+        QVERIFY(!trust::isPlainText("a,b\n", QStringLiteral("\\\\host\\share\\a.csv")));
+        // (the question a window asks before it reads a file only to decide this)
+        QVERIFY(trust::holdApplies(make(QStringLiteral("q.csv"), "a"), OpenHow::Normal));
+        QVERIFY(!trust::holdApplies(make(QStringLiteral("q.csv"), "a"), OpenHow::ReadOnly));
     }
 
     void aFileOnAnotherComputerIsFromOutsideByItsNameAlone()

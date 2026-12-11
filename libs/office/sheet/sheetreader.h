@@ -289,6 +289,8 @@ public:
     // The same for a place a person was shown and approved (core/approvedfile.h): opened without following a link at its end, and read, once, from that one handle. A place that is not
     // that file any more is refused with a message, and nothing of it is read.
     bool openApproved(const QString &place, QString *error = nullptr, const Limits &limits = Limits());
+    // The same for the whole bytes of a file that its reader already has (the name says only what its ending says): a window that read a file to decide how it may be opened reads those same bytes.
+    bool openBytes(const QByteArray &all, const QString &place, QString *error = nullptr, const Limits &limits = Limits());
     // The same for the bytes of a whole binary workbook file.
     bool openBinary(const QByteArray &file, QString *error = nullptr, const Limits &limits = Limits());
     // Why the last openFile or openBinary that failed did, if it was for a password (None for any other failure, and after one that worked).
@@ -694,5 +696,9 @@ private:
 // The bytes of all the pictures of a workbook (every sheet's background and header and footer pictures), the one count the limits on them are made from (a file is read back within
 // kMaxHeaderPictureBytesInBook): for a sheet `pageOf` gives the page setup that is to be, or null, and then the file's own pictures are counted. `skipSheet` is left out (-1: none).
 qint64 workbookPictureBytes(const Workbook &book, const std::function<const PageSetup *(int sheet)> &pageOf, int skipSheet = -1);
+
+// Whether the reader that opens these bytes (the first 16 KB of them, and the name) is the one for delimited text: not a binary workbook, a package, or a flat OpenDocument file, which a name of .csv, .tsv, or .txt does not
+// change. The same decision openBytes and openFile make, for a window that asks it before it reads.
+bool readsAsDelimitedText(const QByteArray &all, const QString &path);
 
 } // namespace jp::office::sheet

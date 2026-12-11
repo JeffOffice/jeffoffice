@@ -9,6 +9,7 @@
 #include "core/version.h"
 #include "deckhelpers.h"
 #include "../office/cfbdamage.h"
+#include "../heldtext.h"
 #include "app/trust.h"
 #include "../readonlybarchecks.h"
 #include "app/theme.h"
@@ -1032,6 +1033,38 @@ private Q_SLOTS:
         DeckWindow w;
         QVERIFY(w.openFile(path));
         QVERIFY(!w.isReadOnly());
+    }
+
+    // JeffDeck has no reader of plain text: a downloaded file named .csv or .tsv is held back whatever is inside (a package behind a text beginning, a mark, or blank space too).
+    void aDownloadedFileNamedAsTextIsHeldWhateverIsInside()
+    {
+        struct Reset {
+            ~Reset() { trust::setOutsideStandIn({}); }
+        } reset;
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        QByteArray package;
+        {
+            DeckWindow a;
+            a.newSlide();
+            const QString made = dir.filePath(QStringLiteral("made.pptx"));
+            QVERIFY(a.saveTo(made));
+            QFile f(made);
+            QVERIFY(f.open(QIODevice::ReadOnly));
+            package = f.readAll();
+        }
+        QVERIFY(!package.isEmpty());
+        trust::setOutsideStandIn([](const QString &) { return true; });
+        QList<heldtext::Case> all = heldtext::notPlainText(package);
+        all += heldtext::plainTexts();
+        for (const heldtext::Case &c : all)
+            for (const QString &name : {QStringLiteral("a.csv"), QStringLiteral("b.tsv")}) {
+                const QByteArray label = (c.what + QStringLiteral(" named ") + name).toUtf8();
+                DeckWindow w;
+                w.setNotifier([](const QString &, const QString &) {});
+                const bool did = w.openFile(heldtext::write(dir.path(), name, c.bytes));
+                QVERIFY2(!did || w.isReadOnly(), label.constData());
+            }
     }
 
     // The bar of a presentation held back has Enable Editing: that file only, for the session.

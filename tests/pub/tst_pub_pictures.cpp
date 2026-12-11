@@ -1,6 +1,7 @@
 // JeffPub's tests of pictures: linked, online, dropped, and the building blocks.
 #include <QtEndian>
 #include <QPushButton>
+#include "../heldtext.h"
 #include "core/svg.h"
 #include "render/pdfpage.h"
 #include "render/pictureguard.h"
@@ -5040,6 +5041,38 @@ private Q_SLOTS:
         jp::MainWindow again;
         QVERIFY(again.openFile(path));
         QCOMPARE(again.editor()->doc()->previewLinkCount(), 0);
+    }
+
+    // JeffPub has no reader of plain text: a downloaded file named .csv, .tsv, or .txt is held back whatever is inside (a package behind a text beginning, a mark, or blank space too).
+    void aDownloadedFileNamedAsTextIsHeldWhateverIsInside()
+    {
+        struct Reset {
+            ~Reset() { jp::trust::setOutsideStandIn({}); }
+        } reset;
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        QByteArray package;
+        {
+            jp::MainWindow w;
+            w.editor()->setDocument(jp::Document::blank(QSizeF(612, 792)));
+            const QString made = dir.filePath(QStringLiteral("made.jpub"));
+            QVERIFY(w.saveTo(made));
+            QFile f(made);
+            QVERIFY(f.open(QIODevice::ReadOnly));
+            package = f.readAll();
+        }
+        QVERIFY(!package.isEmpty());
+        jp::trust::setOutsideStandIn([](const QString &) { return true; });
+        QList<heldtext::Case> all = heldtext::notPlainText(package);
+        all += heldtext::plainTexts();
+        for (const heldtext::Case &c : all)
+            for (const QString &name : heldtext::names()) {
+                const QByteArray label = (c.what + QStringLiteral(" named ") + name).toUtf8();
+                jp::MainWindow w;
+                w.setNotifier([](const QString &, const QString &) {});
+                const bool did = w.openFile(heldtext::write(dir.path(), name, c.bytes));
+                QVERIFY2(!did || w.isReadOnly(), label.constData());
+            }
     }
 
     // A file from the internet or another computer opens for reading first, unless Options > Security says to open it as any other.

@@ -186,7 +186,7 @@ void WorkbookLoader::startThread(std::function<void()> work, const std::shared_p
     m_thread->start();
 }
 
-void WorkbookLoader::start(const QString &path, const std::shared_ptr<const jp::office::sheet::CsvImport> &csv, const QString &password) { begin(path, csv, QByteArray(), password); }
+void WorkbookLoader::start(const QString &path, const std::shared_ptr<const jp::office::sheet::CsvImport> &csv, const QString &password, const std::shared_ptr<const QByteArray> &held) { begin(path, csv, QByteArray(), password, held); }
 
 void WorkbookLoader::startBlank(const BlankDefaults &defaults)
 {
@@ -269,7 +269,7 @@ bool WorkbookLoader::startBytes(const QByteArray &bytes, QString *why)
     return true;
 }
 
-void WorkbookLoader::begin(const QString &path, const std::shared_ptr<const jp::office::sheet::CsvImport> &csv, const QByteArray &blank, const QString &password)
+void WorkbookLoader::begin(const QString &path, const std::shared_ptr<const jp::office::sheet::CsvImport> &csv, const QByteArray &blank, const QString &password, const std::shared_ptr<const QByteArray> &held)
 {
     cancel();
     m_state = std::make_shared<State>();
@@ -285,7 +285,7 @@ void WorkbookLoader::begin(const QString &path, const std::shared_ptr<const jp::
     const QPointer<WorkbookLoader> self(this);
     // (the worker holds the password for the read of the file and no longer)
     const auto secret = std::make_shared<QString>(password);
-    startThread([path, csv, blank, secret, result, state, self] { run(path, csv, blank, secret, result, state, self); }, state);
+    startThread([path, csv, blank, secret, held, result, state, self] { run(path, csv, blank, secret, held, result, state, self); }, state);
 }
 
 bool WorkbookLoader::recalculate()
@@ -396,7 +396,7 @@ QByteArray fileDigest(const QString &path)
 }
 
 bool loadFirstScreen(const QString &path, LoadedBook *out, const std::function<bool()> &cancelled, QString *why, const std::shared_ptr<const jp::office::sheet::CsvImport> &csv, const QByteArray &blank,
-                     const QString &password, bool inThread)
+                     const QString &password, bool inThread, const std::shared_ptr<const QByteArray> &held)
 {
     QElapsedTimer total;
     total.start();
@@ -417,7 +417,7 @@ bool loadFirstScreen(const QString &path, LoadedBook *out, const std::function<b
     if (!blank.isEmpty()) {
         office::Package package;
         if (!package.readLazy(blank, why, inThread ? kInThreadMaxInflated : Package::kLazyMaxInflated) || !book->open(package, why, limits)) return false;
-    } else if (!book->openFile(path, why, limits)) {
+    } else if (held ? !book->openBytes(*held, path, why, limits) : !book->openFile(path, why, limits)) {
         out->passwordNeed = book->passwordNeed();
         return false;   // (any kind: the package of XML parts, the older binary form, or another format)
     }
@@ -843,7 +843,7 @@ bool WorkbookLoader::runPassHere()
     return true;
 }
 
-void WorkbookLoader::run(const QString &path, const std::shared_ptr<const jp::office::sheet::CsvImport> &csv, const QByteArray &blank, const std::shared_ptr<QString> &password, std::shared_ptr<LoadedBook> result, std::shared_ptr<State> state, QPointer<WorkbookLoader> self)
+void WorkbookLoader::run(const QString &path, const std::shared_ptr<const jp::office::sheet::CsvImport> &csv, const QByteArray &blank, const std::shared_ptr<QString> &password, const std::shared_ptr<const QByteArray> &held, std::shared_ptr<LoadedBook> result, std::shared_ptr<State> state, QPointer<WorkbookLoader> self)
 {
     // A signal goes to the window only if the read has not been stopped (and the loader is still there), and is sent from the window's own thread.
     auto send = [state, self](const std::function<void()> &fn) {
@@ -864,7 +864,7 @@ void WorkbookLoader::run(const QString &path, const std::shared_ptr<const jp::of
         ~Done() { book->workerEnded = true; }
     } done{result};
     QString why;
-    const bool opened = loadFirstScreen(path, result.get(), cancelled, &why, csv, blank, *password);
+    const bool opened = loadFirstScreen(path, result.get(), cancelled, &why, csv, blank, *password, false, held);
     jp::crypto::wipe(*password);
     if (!opened) {
         send([self, why] { if (self) Q_EMIT self->finished(false, why); });

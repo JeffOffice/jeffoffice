@@ -114,12 +114,13 @@ constexpr qint64 kFirstScreenRows = 1000;
 // The two steps of a read, as the worker does them (and a tool does them one after the other). `cancelled` is asked every few thousand cells: true stops it.
 // The first: opens the package and the workbook's own parts, and reads the first kFirstScreenRows rows of the sheet to show first. False, with a message, if the file can't be opened.
 // `blank`, if not empty, is the package of a workbook made in memory (see blankWorkbookBytes) and is read in place of the file at `path`.
+// `held`, if given, is the whole file at `path`, already read: those bytes are read and the file is not read again.
 // The SHA-256 of the file's bytes (empty if it can't be read): how a protected file is told to be as this program last read or wrote it.
 QByteArray fileDigest(const QString &path);
 
 // `inThread` (the in-thread mode of WorkbookLoader: the small limits of kInThreadMax...) is for the package in `blank` only.
 bool loadFirstScreen(const QString &path, LoadedBook *out, const std::function<bool()> &cancelled, QString *why, const std::shared_ptr<const jp::office::sheet::CsvImport> &csv = nullptr, const QByteArray &blank = QByteArray(),
-                     const QString &password = QString(), bool inThread = false);
+                     const QString &password = QString(), bool inThread = false, const std::shared_ptr<const QByteArray> &held = nullptr);
 // The second: reads every sheet whole and registers the formulas in the calculation (out->calc). `progress` is told the sheet being read and the cells read of it. False if
 // stopped; what could not be read whole is in out->problem. `cancelFlag`, if given, is looked at as the formulas are registered too; `pace`, if given and above 0, is the microseconds
 // to wait at each step of the read (see WorkbookLoader::setPace).
@@ -143,7 +144,8 @@ public:
     // Begins reading `path` (the one being read, if any, is stopped first).
     // `csv`, if given, is what a person chose for a text file of values (how it is split into fields and columns); the file is detected without it.
     // `password` opens a file that is protected with one; the worker uses it once and wipes it.
-    void start(const QString &path, const std::shared_ptr<const jp::office::sheet::CsvImport> &csv = nullptr, const QString &password = QString());
+    // `held`, if given, is the whole file, which the window already read to decide how it opens: the worker reads those bytes and does not read the file again.
+    void start(const QString &path, const std::shared_ptr<const jp::office::sheet::CsvImport> &csv = nullptr, const QString &password = QString(), const std::shared_ptr<const QByteArray> &held = nullptr);
     // Stops the read and the calculation; the signals of one that was stopped are not sent. It does not wait for the worker (which sees it within a few thousand cells, or in the
     // step of a formula it is taking); a worker that is still going when the program ends is waited for then.
     void cancel();
@@ -296,7 +298,7 @@ private:
         PassBook book;                        // what the passes remember of each other (both ways of working share it)
         void updateHalt() { halt.store(stopCalc.load() || holds.load() > 0 || cancel.load()); }
     };
-    static void run(const QString &path, const std::shared_ptr<const jp::office::sheet::CsvImport> &csv, const QByteArray &blank, const std::shared_ptr<QString> &password, std::shared_ptr<LoadedBook> result, std::shared_ptr<State> state, QPointer<WorkbookLoader> self);
+    static void run(const QString &path, const std::shared_ptr<const jp::office::sheet::CsvImport> &csv, const QByteArray &blank, const std::shared_ptr<QString> &password, const std::shared_ptr<const QByteArray> &held, std::shared_ptr<LoadedBook> result, std::shared_ptr<State> state, QPointer<WorkbookLoader> self);
     static void serve(const std::shared_ptr<LoadedBook> &result, const std::shared_ptr<State> &state, const QPointer<WorkbookLoader> &self);
     // The rules of a pass, which the worker and the in-thread mode share: what is asked for and whether a pass is made now; what is remembered when it has been made; the batch that tells it; and the
     // hand-over of a batch to the window (the blocks spilled before it become the ones the window reads; the cells a block let go of are taken with the worker held back).
@@ -306,7 +308,7 @@ private:
                                                 std::vector<quint32> &&epochs);
     static void deliverBatch(const std::shared_ptr<LoadedBook> &result, WorkbookLoader *self, const std::shared_ptr<CalcBatch> &batch);
     bool runPassHere();   // (the in-thread mode: one pass)
-    void begin(const QString &path, const std::shared_ptr<const jp::office::sheet::CsvImport> &csv, const QByteArray &blank, const QString &password = QString());
+    void begin(const QString &path, const std::shared_ptr<const jp::office::sheet::CsvImport> &csv, const QByteArray &blank, const QString &password = QString(), const std::shared_ptr<const QByteArray> &held = nullptr);
     void startThread(std::function<void()> work, const std::shared_ptr<State> &state);
     // Everything the worker does stops (and it is woken to see so).
     static void stopAll(State &state);
