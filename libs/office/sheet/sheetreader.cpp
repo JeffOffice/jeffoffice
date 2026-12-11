@@ -2557,6 +2557,7 @@ bool Workbook::open(const Package &package, QString *error, const Limits &limits
     m_package = package;
     m_mainPart = main;
     prepareSheetList();
+    m_info.trackedChanges = countXlsxRevisions(package, main);
     // (the macro project a copy is made through is read only by the workbook the copy step makes itself: a file a person opens that has such a part is read as any other, and the part is ignored)
     if (m_readOldStorages) {
         for (const Relationship &rel : package.relationshipsOfType(main, QStringLiteral("/oldStorages"))) {
@@ -2922,6 +2923,8 @@ bool Workbook::openBinaryWith(const QByteArray &file, QString *error, const Limi
     const bool macros = holdsMacroProject([&](const QString &path) { return !container.stream(path).isEmpty(); });
     if (!openStream(stream, macros, error, limits)) return false;
     m_oldKept = keepOldStorages(container, &m_oldKeptNotes);
+    // (the stream of the change history of a shared workbook is not read or kept: it is told)
+    if (container.find(QString::fromLatin1(kXlsRevisionStream)) >= 0) m_info.trackedChanges.leftOut = true;
     for (int c : container.entries[0].children)
         if (isObjectStorageName(container.entries[c].name)) ++m_oldObjects;
     settleCodeNames();
@@ -3060,6 +3063,7 @@ bool Workbook::openFileWith(const QString &path, QString *error, const Limits &l
         // (the container is read whole only when its directory names the storage that is kept)
         const QStringList names = jp::cfb::rootNames(path);
         m_oldObjects = int(std::count_if(names.begin(), names.end(), isObjectStorageName));
+        if (names.contains(QString::fromLatin1(kXlsRevisionStream), Qt::CaseInsensitive)) m_info.trackedChanges.leftOut = true;
         if (std::any_of(names.begin(), names.end(), isKeptStorageName)) {
             QFile whole(path);
             QByteArray bytes;
@@ -3166,6 +3170,7 @@ QStringList Workbook::skippedFeatures() const
     // (the objects are only named: their storages are not kept)
     if (m_oldObjects > 0) out << QCoreApplication::translate("Sheet", "embedded objects");
     out << m_oldKeptNotes;
+    if (m_info.trackedChanges.any()) out << trackedChangesNotKeptText();
     out.removeDuplicates();
     return out;
 }

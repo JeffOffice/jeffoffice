@@ -1,6 +1,7 @@
 #include "sheet/ods.h"
 #include "office/odfcrypt.h"
 #include "sheet/sheetcrypt.h"
+#include "sheet/trackedchanges.h"
 
 #include "calc/dates.h"
 #include "io/zipindex.h"
@@ -127,6 +128,7 @@ struct Found {
     qint64 oleObjectCount = 0;   // the draw:object-ole elements of the document
     QHash<QString, OdsRule> validations;   // the rules of data validation, by name (at most kMaxValidations)
     qint64 validationsOver = 0;           // the rules past that
+    qint64 trackedRecords = 0;   // the records under table:tracked-changes (cell content changes, insertions, deletions, and movements)
     qint64 pivotCount = 0;   // the data-pilot-table elements of the document, counted to kMaxPivotsCounted (real workbooks have a handful)
     bool charts = false, oleObjects = false, drawings = false, comments = false, macros = false, conditional = false, styleMaps = false, validation = false;
     OdsPageDefs pages;   // the page styles, the print setup, and the database ranges (odsprint.h)
@@ -250,6 +252,15 @@ private:
     bool startTable(const QXmlStreamReader &x, const QXmlStreamAttributes &a, QStringView name, QString *error)
     {
         if (name == QLatin1String("table-cell") || name == QLatin1String("table-row") || name == QLatin1String("covered-table-cell") || name == QLatin1String("table-column")) return true;
+        // (the records of the tracked changes are counted where they stand, as children of the list; what is inside a record is not looked at)
+        if (name == QLatin1String("tracked-changes")) {
+            if (m_spreadsheetDepth > 0 && m_depth == m_spreadsheetDepth + 1) m_trackedDepth = m_depth;
+            return true;
+        }
+        if (m_trackedDepth > 0 && m_depth == m_trackedDepth + 1 && (name == QLatin1String("cell-content-change") || name == QLatin1String("insertion") || name == QLatin1String("deletion") || name == QLatin1String("movement"))) {
+            ++m_f.trackedRecords;
+            return true;
+        }
         if (name == QLatin1String("table")) {
             if (m_spreadsheetDepth == 0 || m_depth != m_spreadsheetDepth + 1) return true;
             if (m_f.tables.size() >= m_limits.sheets) return fail(error, QCoreApplication::translate("jp::office::sheet::Ods", "The workbook has more sheets than any real file has."));
@@ -568,6 +579,7 @@ private:
     {
         const QStringView ns = x.namespaceUri(), name = x.name();
         if (ns == NS_STYLE || ns == NS_TEXT || ns == NS_TABLE || ns == NS_DRAW) m_pages.end(ns, name);
+        if (m_trackedDepth > 0 && m_depth == m_trackedDepth && ns == NS_TABLE && name == QLatin1String("tracked-changes")) m_trackedDepth = 0;
         if (ns == NS_TEXT) {
             if (m_messageParagraph > 0 && m_messageParagraph == m_depth) m_messageParagraph = 0;
         } else if (ns == NS_STYLE) {
@@ -639,6 +651,7 @@ private:
     int m_depth = 0;
     qint64 m_events = 0;
     int m_spreadsheetDepth = 0;
+    int m_trackedDepth = 0;   // the depth of table:tracked-changes while inside it (0: not inside)
     int m_inScripts = 0;
     bool m_inTable = false;
     bool m_capture = false;
@@ -1361,6 +1374,9 @@ std::shared_ptr<const OdsBook> OdsBook::open(const QByteArray &file, bool flat, 
     // (the pivot tables are read now; those that can be held are made when the workbook's pivot tables are first asked for, and what is left is said then: Workbook::skippedFeatures)
     if (m.found.pivotCount > 0) m.pivotDefs = readOdsPivotDefs(m.content, m.head, m.tail, m.renames);
     if (m.found.macros) book->m_skipped << QCoreApplication::translate("jp::office::sheet::Ods", "macros");
+    // (the tracked changes are counted, and said not to be kept: the writer of an .ods makes the sheets from the model, which has no place for them yet)
+    info->trackedChanges.records = m.found.trackedRecords;
+    if (m.found.trackedRecords > 0) book->m_skipped << trackedChangesNotKeptText();
     // (the form on the cell styles is the older one: it is read only where the file has no other, and a file written by the other program has both)
     if (m.found.styleMaps && !m.found.conditional) book->m_skipped << QCoreApplication::translate("jp::office::sheet::Ods", "conditional formats saved the older way (inside each cell's style)");
     return book;

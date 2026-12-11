@@ -16,6 +16,7 @@
 #include "sheet/protection.h"
 #include "sheet/sheetmodel.h"
 #include "sheet/tables.h"
+#include "sheet/trackedchanges.h"
 #include "sheet/styles.h"
 
 #include <QHash>
@@ -208,6 +209,7 @@ struct WorkbookInfo {
     int openSheet = -1;     // the sheet a host that edits the workbook shows (setOpenSheet): the one open when it is saved, over `activeTab`; -1 for none
     WorkbookProtection protection;   // the protection of the workbook's structure (workbookProtection)
     QVector<CustomView> customViews; // the named views (customWorkbookViews)
+    TrackedChangesInfo trackedChanges;   // the tracked changes the file holds, counted (see trackedchanges.h): an .xlsx keeps them as parts, the other kinds are told
     // The language the text of cells that state none is checked in ("fr-FR"; empty: the program's own). An .ods keeps it as the language of its default cell style; an .xlsx in an extension of the
     // workbook part that no other program reads (see proofingext.h), as the form has no place for it; the old binary forms have none, so a copy in them leaves it out.
     QString proofingLanguage;

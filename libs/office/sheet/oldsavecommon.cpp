@@ -1,4 +1,5 @@
 #include "sheet/oldsavecommon.h"
+#include "sheet/trackedchanges.h"
 #include "sheet/odsprint.h"
 #include "sheet/odspivot.h"
 
@@ -225,6 +226,8 @@ QStringList Features::result() const
         if (threads) add(QT_TRANSLATE_NOOP("Sheet", "conversations of comments (each is kept as a plain note)"));
         if (richNotes) add(QT_TRANSLATE_NOOP("Sheet", "formatting inside the words of a note"));
         if (macros) add(QT_TRANSLATE_NOOP("Sheet", "macros"));
+        // (an .xlsx keeps its tracked changes as parts, in every save; neither kind of copy has them yet)
+        if (m_book.info().trackedChanges.any()) found.insert(trackedChangesNotKeptText());
         if (links && m_kind == CopyKind::Xls) add(QT_TRANSLATE_NOOP("Sheet", "links to other workbooks (the formulas and the addresses stay, but the copy does not keep the values they last read from the linked files)"));
         else if (links) add(QT_TRANSLATE_NOOP("Sheet", "links to other workbooks (their formulas keep the values they had)"));
         if (slicers) add(QT_TRANSLATE_NOOP("Sheet", "slicers and timelines"));
