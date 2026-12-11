@@ -910,6 +910,66 @@ private Q_SLOTS:
         QVERIFY(!now.value(QStringLiteral("xl/workbook.xml")).contains("externalReference"));
     }
 
+    // A copy kept for recovery is opened as unsaved work: it asks about no file its links name and reads none (the stored values show), whatever "update" the file or Options says; the status bar
+    // says why.
+    // (The same file opened the ordinary way does ask and read: theStartupChoiceDecidesWhatHappensWhenTheFileOpens.)
+    void aRecoveredCopyReadsNoLinkedFile()
+    {
+        struct Reset {
+            ~Reset()
+            {
+                trust::setLinkedFiles(trust::Choice::Ask);
+                recovery::setRoot(QString());
+            }
+        } reset;
+        QTemporaryDir root;
+        QVERIFY(root.isValid());
+        recovery::setRoot(root.path());
+        recovery::setCopySuffix(QStringLiteral(".xlsx"));
+        for (const trust::Choice choice : {trust::Choice::Ask, trust::Choice::Yes}) {
+            trust::setLinkedFiles(choice);
+            EditWindow o;
+            const QString prices = o.folder.write(QStringLiteral("prices.xlsx"), bookOfSheets({{"A1=7", "A2=8", "A3=9"}}));
+            QVERIFY(o.open(moreLinkBook(prices), QStringLiteral("links.xlsx")));
+            QVERIFY(o.settle());
+            o.select(QStringLiteral("F1"));
+            o.enter(QStringLiteral("5"));
+            QVERIFY(o.settle());
+            QSignalSpy written(&o.win.w, &CrunchWindow::recoveryWritten);
+            o.win.w.autoRecover();
+            QTRY_VERIFY_WITH_TIMEOUT(written.count() > 0, 60000);
+            jp::recovery::Recovered found;
+            found.file = o.win.w.recoveryCopy();
+            found.source = o.path;
+            found.title = QStringLiteral("links");
+            found.saved = QDateTime::currentDateTime();
+            Window host;
+            host.linksAnswer = true;   // (a yes is waiting: a question would be answered yes)
+            QVERIFY(host.w.newBlank());
+            QSignalSpy loaded(&host.w, &CrunchWindow::loadFinished);
+            QString err;
+            QVERIFY2(host.w.openRecovered(found, &err), qPrintable(err));
+            QTRY_VERIFY_WITH_TIMEOUT(loaded.count() > 0, 60000);
+            QTRY_VERIFY_WITH_TIMEOUT(!host.w.isCalculating(), 20000);
+            QTRY_VERIFY2_WITH_TIMEOUT(host.w.statusText().contains(QLatin1String("recovered copy")), qPrintable(host.w.statusText()), 10000);
+            QCOMPARE(host.linksAsked, 0);
+            QCOMPARE(host.w.session()->externals()->fileTouches(), 0);
+            const std::optional<grid::Cell> cell = host.w.view()->sheet().cellAt(5, 0);
+            QVERIFY(cell.has_value());
+            QCOMPARE(host.w.view()->sheet().textOf(5, 0, *cell), QStringLiteral("6"));
+            host.w.setAsker([](const QString &, const QString &) { return CrunchWindow::Answer::Discard; });
+            o.win.w.setAsker([](const QString &, const QString &) { return CrunchWindow::Answer::Discard; });
+        }
+    }
+    void probeUntouchedNotModified()
+    {
+        for (const bool answer : {false, true}) {
+            SentBook sent;
+            LinkRun r(sent.path, answer);
+            qInfo("PROBE untouched answer=%d: asked=%d modified=%d a6=%s touches=%d", answer, r.asked, r.win.w.isModified(), qPrintable(r.a6()), r.touches());
+        }
+    }
+
     // After a save that added a link part, Edit Links lists the link and Update Values works on it, and a second save writes one part (not two) with the values.
     void aLinkMadeByTypingIsAfterTheSaveAnOrdinaryLink()
     {

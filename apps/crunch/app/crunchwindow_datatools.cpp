@@ -108,6 +108,11 @@ void CrunchWindow::linksOnOpen()
     // (no file is touched before the person says yes: the box is made from the link parts of the workbook alone, since asking whether a file is there would reach a computer on a network)
     if (linksOpeningMode() == crunch::EditSession::UpdateLinks::Never) return;
     const std::vector<crunch::EditSession::ExternalSource> sources = m_session->externalLinkSources(false);
+    // (a copy a crash left is unsaved work, not a file the person chose to open: its links ask about nothing and read nothing, whatever "update" says; Edit Links is the person's own way to update)
+    if (m_linksFromRecovery) {
+        if (!all.empty()) setStatus(tr("This is a recovered copy, so its links to other workbooks are not updated. Use Edit Links to update them."));
+        return;
+    }
     jp::office::sheet::ExternalBooks *links = m_session->externals();
     if (sources.empty() || !links) return;
     std::vector<std::pair<int, QString>> local;   // (each link, and the place the person is shown for it)

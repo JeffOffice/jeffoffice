@@ -2035,6 +2035,7 @@ private:
     qint64 m_changesNoted = 0;             // the changes the worker has been sent that the window has taken note of (WorkbookLoader::changesMade)
     bool m_linksOnOpenPending = false;     // the links of a file that was just opened are looked at once its calculation is done
     bool m_refreshOnOpenPending = false;   // pivot tables that say so are read again once the calculation of a file that was just opened is done
+    bool m_linksFromRecovery = false;      // opened from a copy a crash left: its links are never asked about or read at open
     int m_sheet = -1;                            // the sheet in the grid, by its place in the workbook
     QVector<int> m_tabSheets;                    // the workbook's place of each tab
     QHash<int, grid::GridView::ViewState> m_views;   // what was done in each sheet, kept when another is shown
