@@ -2391,6 +2391,9 @@ private Q_SLOTS:
         QTest::addColumn<QString>("told");
         QTest::newRow("a note's formatted text is lost when its row is deleted") << "notes" << 0 << "formatted text";
         QTest::newRow("a note's formatted text is lost when its column is deleted") << "notes" << 1 << "formatted text";
+        QTest::newRow("the file keeps a table cut by a column delete") << "tables" << 1 << "column names";
+        QTest::newRow("the file keeps a table cut by a delete of the first column") << "tables" << 9 << "column names";
+        QTest::newRow("the file keeps the sort of cells shifted up") << "sort" << 2 << "sort";
     }
     void theFaultsFoundByTheMeaningProofStayTold()
     {
