@@ -542,14 +542,19 @@ TextBody Renderer::bodyOf(const Document &doc, const ShapeItem &s, QPointF *orig
     if (s.columns > 1) b.gap = s.columnGap;
     // A slide's shape shows all its text, running out of the shape that is too small for it, as a slide's text box does, and it isn't hyphenated.
     b.runsOver = doc.slideText;
-    b.hyphenate = !doc.slideText;
+    b.hyphenate = doc.shapesHyphenate();
     if (origin) *origin = tr.topLeft();
     // A shape that says its text shrinks to fit has it at the scale the file gives (and the spacing taken off), as a text box's does; unless the file's own fit is kept,
-    // it is fitted in the program's steps. (Only a slide's is drawn: elsewhere the setting is kept and the words are set at their size.)
-    if (doc.slideText && s.shrinks) {
-        b.fit.kind = s.fitAsStored ? FitRule::AsStored : FitRule::Steps;
-        b.fit.scale = std::clamp(s.fitScale, 0.01, 1.0);
-        b.fit.cut = std::clamp(s.fitLineCut, 0.0, 99.0);
+    // it is fitted in the program's steps. A document that is not a slide shrinks it by the search a text box's words are, if its policy says so
+    // (else the setting is kept and the words are set at their size).
+    if (doc.shapesShrinkWords() && s.shrinks) {
+        if (doc.slideText) {
+            b.fit.kind = s.fitAsStored ? FitRule::AsStored : FitRule::Steps;
+            b.fit.scale = std::clamp(s.fitScale, 0.01, 1.0);
+            b.fit.cut = std::clamp(s.fitLineCut, 0.0, 99.0);
+        } else {
+            b.fit.kind = FitRule::Search;
+        }
     }
     return b;
 }
@@ -730,7 +735,7 @@ const StoryLayout *LayoutCache::bodyBox(const Document &doc, const QString &stor
         env.fontScale = use.scale;
         env.lineCut = use.cut;
     }
-    const QString sig = QStringLiteral("%1/%2/").arg(story->serial).arg(story->doc->revision()) + (use.kind == FitRule::Steps ? QStringLiteral("fit/") : QString()) + specSig(spec, false)
+    const QString sig = QStringLiteral("%1/%2/").arg(story->serial).arg(story->doc->revision()) + (use.kind == FitRule::Steps ? QStringLiteral("fit/") : use.kind == FitRule::Search ? QStringLiteral("search%1/").arg(use.upTo) : QString()) + specSig(spec, false)
                         + fieldsKey(doc, *story, spec.ctx) + env.key();
     Entry &e = m_entries[key + QStringLiteral("#") + storyId];
     if (e.sig != sig || !e.layout) {
@@ -1529,6 +1534,14 @@ static void paintShape(QPainter *p, const PaintContext &ctx, const ShapeItem &s)
             if (ctx.opt.editStory == s.storyId) { po.selFrom = ctx.opt.selFrom; po.selTo = ctx.opt.selTo; }
             if (ctx.opt.found.contains(s.storyId)) po.found = ctx.opt.found.value(s.storyId);
             p->save();
+            if (ctx.doc->textPolicy.shapeUpright && (s.flipH || s.flipV)) {
+                // (The shape is mirrored but its words are not: they are set back the way round about the middle of their room, which stays where the flip put it.)
+                const QRectF whole(QPointF(0, 0), s.rect.size());
+                const QRectF room = s.customPath.isEmpty() ? shapeTextRect(s.shape, whole.size(), s.adj) : whole;
+                p->translate(room.center());
+                p->scale(s.flipH ? -1 : 1, s.flipV ? -1 : 1);
+                p->translate(-room.center());
+            }
             p->translate(origin);
             if (ctx.aroundText) ctx.aroundText(p, s, *lay, 0, [&](QPainter *pp) { lay->paint(pp, 0, po); });
             else lay->paint(p, 0, po);

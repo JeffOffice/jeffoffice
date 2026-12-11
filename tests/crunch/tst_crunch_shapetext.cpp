@@ -40,12 +40,12 @@ namespace {
 
 const char *kWords = "Alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho sigma tau upsilon phi chi psi omega alpha beta gamma delta epsilon zeta eta theta";
 
-// A workbook whose only drawing is one text box 240 by 120 points at the top left of the cells, with these body properties and words (no fill, black words, so the ink is the words).
-QByteArray boxBook(const QString &bodyAttributes, const QString &bodyChildren = QString(), const QString &words = QString::fromLatin1(kWords))
+// A workbook whose only drawing is one text box 240 by 120 points at the top left of the cells, with these body properties and words (no fill unless given, black words, so the ink is the words; a rectangle is a text box whatever it is called, so a shape is given another geometry: a rounded rectangle with no rounding).
+QByteArray boxBook(const QString &bodyAttributes, const QString &bodyChildren = QString(), const QString &words = QString::fromLatin1(kWords), bool textBox = true, const QString &frameAttributes = QString(), const QString &fill = QStringLiteral("<a:noFill/>"), const QString &geometry = QStringLiteral("<a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom>"))
 {
-    const QString sp = QStringLiteral("<xdr:sp macro=\"\" textlink=\"\"><xdr:nvSpPr><xdr:cNvPr id=\"2\" name=\"Box\"/><xdr:cNvSpPr txBox=\"1\"/></xdr:nvSpPr><xdr:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"3048000\" cy=\"1524000\"/></a:xfrm>"
-                                       "<a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom><a:noFill/></xdr:spPr><xdr:txBody><a:bodyPr %1>%2</a:bodyPr><a:lstStyle/><a:p><a:r><a:rPr lang=\"en-US\" sz=\"1000\"><a:solidFill><a:srgbClr val=\"000000\"/></a:solidFill></a:rPr><a:t>%3</a:t></a:r></a:p></xdr:txBody></xdr:sp>")
-                           .arg(bodyAttributes, bodyChildren, words);
+    const QString sp = QStringLiteral("<xdr:sp macro=\"\" textlink=\"\"><xdr:nvSpPr><xdr:cNvPr id=\"2\" name=\"Box\"/><xdr:cNvSpPr %4/></xdr:nvSpPr><xdr:spPr><a:xfrm %5><a:off x=\"0\" y=\"0\"/><a:ext cx=\"3048000\" cy=\"1524000\"/></a:xfrm>"
+                                       "%7%6</xdr:spPr><xdr:txBody><a:bodyPr %1>%2</a:bodyPr><a:lstStyle/><a:p><a:r><a:rPr lang=\"en-US\" sz=\"1000\"><a:solidFill><a:srgbClr val=\"000000\"/></a:solidFill></a:rPr><a:t>%3</a:t></a:r></a:p></xdr:txBody></xdr:sp>")
+                           .arg(bodyAttributes, bodyChildren, words, textBox ? QStringLiteral("txBox=\"1\"") : QString(), frameAttributes, fill, geometry);
     const QString rows = QStringLiteral("<row r=\"1\"><c r=\"Z1\"><v>1</v></c></row>");
     return bookWithDrawing({worksheet(rows)}, drawingPart(absolute(0, 0, 3048000, 1524000, sp)), {});
 }
@@ -431,6 +431,93 @@ private Q_SLOTS:
         e.win.w.objects()->layer()->select(-1);
         QVERIFY(e.settle());
         QTRY_VERIFY(!e.win.w.act(QStringLiteral("object.textOptions"))->isEnabled());
+    }
+
+    static QString square() { return QStringLiteral("<a:prstGeom prst=\"roundRect\"><a:avLst><a:gd name=\"adj\" fmla=\"val 0\"/></a:avLst></a:prstGeom>"); }
+    static QString white() { return QStringLiteral("<a:solidFill><a:srgbClr val=\"FFFFFF\"/></a:solidFill>"); }
+
+    // What the sheet draws inside the frame of the picked shape or box, for comparing two drawings of it.
+    static QImage frameImage(EditWindow &e)
+    {
+        e.win.w.objects()->layer()->prepareAll();
+        QApplication::processEvents();
+        e.view()->viewport()->repaint();
+        const QImage img = e.view()->viewport()->grab().toImage();
+        const QRect frame = e.win.w.objects()->layer()->deviceRect(liveId(e), grid::Pane::Body);
+        const qreal r = img.devicePixelRatio();
+        return img.copy(QRect(QPoint(qRound(frame.left() * r), qRound(frame.top() * r)), QSize(qRound(frame.width() * r), qRound(frame.height() * r))));
+    }
+
+    // The lines of words in a picture of a frame: the runs of rows that hold dark pixels.
+    static int linesIn(const QImage &img)
+    {
+        int lines = 0;
+        bool inLine = false;
+        for (int y = 4; y < img.height() - 4; ++y) {
+            int dark = 0;
+            for (int x = 4; x < img.width() - 4; ++x) dark += qGray(img.pixel(x, y)) <= 110 && qBlue(img.pixel(x, y)) - qRed(img.pixel(x, y)) <= 30;
+            if (dark >= 2 && !inLine) ++lines;
+            inLine = dark >= 2;
+        }
+        return lines;
+    }
+
+    // A shape's words shrink to fit it, as a text box's do (the choice was kept in the file but the sheet drew the words at their size).
+    void aShapesShrinkToFitIsDrawn()
+    {
+        const QString lots = QString::fromLatin1(kWords).repeated(8);
+        EditWindow e;
+        QVERIFY(open(e, boxBook(QString(), QString(), lots, false, QString(), white(), square())));
+        QVERIFY(pick(e));
+        QVERIFY(e.win.w.objects()->kindOf(0, liveId(e)) == ObjectKind::Shape);
+        QVERIFY(!elementOf(e, liveId(e)).contains(QStringLiteral("txBox")));
+        const int full = linesIn(frameImage(e));
+        QVERIFY(full > 3);
+        textOptions(e, [](QDialog *d) {
+            auto *fit = field<QComboBox>(d, "textFit");
+            QVERIFY(textoptions::choiceOn(fit, 1));
+            fit->setCurrentIndex(1);
+        });
+        QVERIFY(elementOf(e, liveId(e)).contains(QStringLiteral("normAutofit")));
+        const int shrunk = linesIn(frameImage(e));
+        // (the words that ran out past the foot of the shape are in it, set smaller: more lines)
+        QVERIFY2(shrunk > full + 3, qPrintable(QStringLiteral("%1 lines, was %2").arg(shrunk).arg(full)));
+        // the same words in a text box of the same size, shrunk, are the same picture
+        EditWindow box;
+        QVERIFY(open(box, boxBook(QString(), QStringLiteral("<a:normAutofit/>"), lots, true, QString(), white())));
+        QVERIFY(pick(box));
+        QCOMPARE(frameImage(e), frameImage(box));
+    }
+
+    // A shape's words are not hyphenated, as a text box's from a workbook are not.
+    void aShapesWordsAreNotHyphenated()
+    {
+        const QString words = QStringLiteral("Internationalization responsibilities characteristically misunderstanding electromagnetic unquestionably ").repeated(3);
+        EditWindow shape, box;
+        QVERIFY(open(shape, boxBook(QStringLiteral("rIns=\"1270000\""), QString(), words, false, QString(), white(), square())));
+        QVERIFY(open(box, boxBook(QStringLiteral("rIns=\"1270000\""), QString(), words, true, QString(), white())));
+        QVERIFY(pick(shape));
+        QVERIFY(pick(box));
+        QVERIFY(inkOf(box).dark > 0);
+        QCOMPARE(frameImage(shape), frameImage(box));
+    }
+
+    // A flipped shape is mirrored, and its words are not.
+    void aFlippedShapesWordsStayReadable()
+    {
+        const QString words = QStringLiteral("Lp Lp");
+        EditWindow plain, flipped;
+        QVERIFY(open(plain, boxBook(QStringLiteral("anchor=\"ctr\""), QString(), words, false, QString(), white(), square())));
+        QVERIFY(open(flipped, boxBook(QStringLiteral("anchor=\"ctr\""), QString(), words, false, QStringLiteral("flipH=\"1\""), white(), square())));
+        QVERIFY(pick(plain));
+        QVERIFY(pick(flipped));
+        QVERIFY(inkOf(plain).dark > 0);
+        QCOMPARE(frameImage(flipped), frameImage(plain));
+        // upside down: the same
+        EditWindow upside;
+        QVERIFY(open(upside, boxBook(QStringLiteral("anchor=\"ctr\""), QString(), words, false, QStringLiteral("flipV=\"1\""), white(), square())));
+        QVERIFY(pick(upside));
+        QCOMPARE(frameImage(upside), frameImage(plain));
     }
 
     // Pictures for a person to look at: the box and the sheet with a two-column text box (JO_SHOT_DIR names the folder; nothing is made without it).

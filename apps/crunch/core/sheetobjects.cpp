@@ -135,9 +135,20 @@ QImage nothing(const RenderRequest &q)
     return img;
 }
 
+// The document a sheet's drawings are set in. Its text policy is what a workbook's shapes do with their words: the words shrink where the shape says they do (as a text box's
+// do), are not hyphenated (a text box's from a workbook are not), and stay readable in a flipped shape.
+std::unique_ptr<jp::Document> newDrawingDocument()
+{
+    auto doc = std::make_unique<jp::Document>();
+    doc->textPolicy.shapeShrink = true;
+    doc->textPolicy.shapeHyphenate = false;
+    doc->textPolicy.shapeUpright = true;
+    return doc;
+}
+
 } // namespace
 
-SheetObjects::SheetObjects(QObject *parent) : QObject(parent), m_doc(std::make_unique<jp::Document>())
+SheetObjects::SheetObjects(QObject *parent) : QObject(parent), m_doc(newDrawingDocument())
 {
     // a control that changed (a cell it is linked to, an Undo): put in the layer if it is to be there, and drawn again
     connect(&m_controls, &SheetControls::changed, this, [this](int sheet, int id) {
@@ -265,7 +276,7 @@ void SheetObjects::open(const std::shared_ptr<Workbook> &book)
                 if (!r.external && !m_chartSheet.contains(r.target.toLower())) m_chartSheet.insert(r.target.toLower(), sheet);
         }
     }
-    m_doc = std::make_unique<jp::Document>();
+    m_doc = newDrawingDocument();
     m_layoutCache.clear();
     m_images.clear();
     m_budget = DrawingBudget();

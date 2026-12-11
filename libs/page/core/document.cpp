@@ -2597,6 +2597,7 @@ Document::Snapshot Document::snapshot() const
     s.slideText = slideText;
     s.wordText = wordText;
     s.slidePictures = slidePictures;
+    s.textPolicy = textPolicy;
     return s;
 }
 
@@ -2612,6 +2613,7 @@ std::unique_ptr<Document> Document::fromSnapshot(const Snapshot &s)
     d->slideText = s.slideText;
     d->wordText = s.wordText;
     d->slidePictures = s.slidePictures;
+    d->textPolicy = s.textPolicy;
     d->fromJson(s.json);
     return d;
 }

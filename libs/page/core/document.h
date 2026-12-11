@@ -422,6 +422,17 @@ public:
     // or hiding as a publication's does. Set by the app that makes the
     // document; not saved.
     bool slideText = false;
+    // Where the document kind draws the words in a shape (not a text box) as the others do not, said once here and read where the words are set (Renderer::bodyOf).
+    // A slide takes its values from slideText; any other kind is as set here. Set by the app that makes the document; not saved.
+    struct TextPolicy {
+        bool shapeShrink = false;     // a shape that says its words shrink to fit has them shrunk, by the search a text box's are (a slide's always are, in the program's steps)
+        bool shapeHyphenate = true;   // a shape's words are hyphenated at the end of a line (a slide's never are)
+        bool shapeUpright = false;    // a flip mirrors the shape and not its words, as a text box's `upright` does
+        bool operator==(const TextPolicy &o) const { return shapeShrink == o.shapeShrink && shapeHyphenate == o.shapeHyphenate && shapeUpright == o.shapeUpright; }
+    };
+    TextPolicy textPolicy;
+    bool shapesShrinkWords() const { return slideText || textPolicy.shapeShrink; }
+    bool shapesHyphenate() const { return !slideText && textPolicy.shapeHyphenate; }
     // The pages a flowing document (libs/flow) has, and the pages of the section this page is in, which its NUMPAGES and SECTIONPAGES fields show;
     // 0 leaves them to the document's own page count. Set by the app that makes the document; not saved.
     int flowPageTotal = 0, flowSectionPageTotal = 0;
@@ -643,6 +654,7 @@ public:
         int imagesLeftOut = 0;
         qint64 imageCacheBudget = kImageCacheBudget;
         bool slideText = false, wordText = false, slidePictures = false;
+        TextPolicy textPolicy;
     };
     Snapshot snapshot() const;
     static std::unique_ptr<Document> fromSnapshot(const Snapshot &s);
