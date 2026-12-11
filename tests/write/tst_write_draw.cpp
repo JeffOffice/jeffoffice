@@ -11,6 +11,7 @@
 #include "office/picturefx_blip.h"
 #include "../isolatesettings.h"
 #include "../withdialog.h"
+#include "../textoptionsdrive.h"
 #include "../chartsheethelpers.h"
 #include "../chartgrowthhelpers.h"
 #include "../chartmenu.h"
@@ -14540,6 +14541,30 @@ private Q_SLOTS:
         QCOMPARE(o.columns, 2);
         QCOMPARE(o.anchor, 1);
         QVERIFY(!o.wrap);
+    }
+
+    // The box is the same one as in the other programs: the direction is in it and goes with the other choices in one step, and what this program can't do for a shape is off, with the reason.
+    void textOptionsHasTheDirectionInTheSameStepAndShowsWhatCantBeDone()
+    {
+        Win win(optionsBody());
+        write::WriteDoc *doc = win.w.document();
+        QVERIFY(pickShape(win) >= 0);
+        QTRY_VERIFY(win.w.act("shape.textOptions")->isEnabled());
+        const QByteArray before = documentXml(doc->toDocx());
+        textOptionsFill(win, [](QDialog *d) {
+            auto *fit = optionBox<QComboBox>(d, "textFit");
+            QVERIFY(textoptions::choiceOn(fit, 0) && textoptions::choiceOn(fit, 1));
+            QVERIFY(!textoptions::choiceOn(fit, 2) && !textoptions::choiceOn(fit, 3));
+            auto *why = d->findChild<QLabel *>(QStringLiteral("textOptionsWhy"));
+            QVERIFY(why && !why->isHidden() && !why->text().isEmpty());
+            QVERIFY(optionBox<QComboBox>(d, "textDirection")->isEnabled());
+            optionBox<QComboBox>(d, "textDirection")->setCurrentIndex(2);
+            optionBox<QComboBox>(d, "textAnchor")->setCurrentIndex(2);
+        });
+        QCOMPARE(int(write::textBoxDirection(*doc, 6)), int(write::TextDirection::Rotate270));
+        QCOMPARE(write::textBoxOptions(*doc, 6).anchor, 2);
+        QVERIFY(doc->undo());   // (one step for both)
+        QCOMPARE(documentXml(doc->toDocx()), before);
     }
 
     void textOptionsKeepWhatTheBodyHoldsThatTheBoxDoesNotAskAndAnAcceptThatChangesNothingIsNoStep()

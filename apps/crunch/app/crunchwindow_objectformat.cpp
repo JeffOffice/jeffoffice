@@ -1,6 +1,7 @@
 // Format of the picture or shape that is picked: fill, outline, rotation, crop, and the text in a shape. The element the drawing holds for the object is copied, changed, and put back as
 // the object (the old one taken away and the new one made in its place, with its name, alternative text, place, and order among the objects), as one step of Undo. What a file's object holds
 // that these commands do not touch stays in the copy as it was.
+#include <algorithm>
 #include <memory>
 #include <QXmlStreamWriter>
 #include <QTextDocument>
@@ -1077,7 +1078,10 @@ bool CrunchWindow::pickedTextOptions(jp::office::TextBodyOptions *options)
     if (!doc.setContent(wrapped, QDomDocument::ParseOption::UseNamespaceProcessing)) return false;
     const QDomElement sp = doc.documentElement().firstChildElement();
     if (!takesTextOptions(sp)) return false;
-    if (options) *options = jp::office::readTextBodyOptions(childNamed(childNamed(sp, QStringLiteral("txBody")), QStringLiteral("bodyPr")));
+    if (options) {
+        *options = jp::office::readTextBodyOptions(childNamed(childNamed(sp, QStringLiteral("txBody")), QStringLiteral("bodyPr")));
+        options->direction = isTextBoxElement(sp) ? int(directionOfBody(sp)) : 0;
+    }
     return true;
 }
 
@@ -1100,7 +1104,15 @@ bool CrunchWindow::setTextOptions(const jp::office::TextBodyOptions &options)
             props = newA(doc, "bodyPr");
             body.insertBefore(props, body.firstChild());
         }
-        return jp::office::applyTextBodyOptions(props, options, [&](const QString &name) { return doc.createElementNS(kA, QStringLiteral("a:") + name); });
+        bool changed = jp::office::applyTextBodyOptions(props, options, [&](const QString &name) { return doc.createElementNS(kA, QStringLiteral("a:") + name); });
+        // (a text box's direction goes in the same step; a value that is none of ours reads as across and stays until a direction is picked)
+        if (isTextBoxElement(el) && options.direction != int(directionOfBody(el))) {
+            const TextDirection direction = TextDirection(std::clamp(options.direction, 0, 2));
+            if (direction == TextDirection::Horizontal) props.removeAttribute(QStringLiteral("vert"));
+            else props.setAttribute(QStringLiteral("vert"), QString::fromLatin1(textDirectionVert(direction)));
+            changed = true;
+        }
+        return changed;
     });
 }
 
@@ -1112,7 +1124,11 @@ void CrunchWindow::editTextOptions()
         return;
     }
     if (m_shapeEditor) endShapeTextEdit(true);
-    if (!jp::textOptionsDialog(this, &options)) return;
+    jp::TextOptionsAbilities can;
+    can.grow = jp::TextOptionsWhy::NoShapeResize;
+    TextDirection direction = TextDirection::Horizontal;
+    if (!pickedTextBoxDirection(&direction)) can.direction = jp::TextOptionsWhy::ShapeRunsAcross;
+    if (!jp::textOptionsDialog(this, &options, can)) return;
     setTextOptions(options);
 }
 

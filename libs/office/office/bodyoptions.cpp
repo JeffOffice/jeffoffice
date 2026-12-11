@@ -40,7 +40,7 @@ bool same(double a, double b) { return std::abs(a - b) < 0.005; }
 
 bool TextBodyOptions::operator==(const TextBodyOptions &o) const
 {
-    return anchor == o.anchor && fit == o.fit && wrap == o.wrap && columns == o.columns && same(columnSpacing, o.columnSpacing) && same(insets.left(), o.insets.left()) && same(insets.top(), o.insets.top())
+    return anchor == o.anchor && fit == o.fit && direction == o.direction && centerBlock == o.centerBlock && wrap == o.wrap && columns == o.columns && same(columnSpacing, o.columnSpacing) && same(insets.left(), o.insets.left()) && same(insets.top(), o.insets.top())
            && same(insets.right(), o.insets.right()) && same(insets.bottom(), o.insets.bottom());
 }
 
@@ -85,7 +85,7 @@ bool applyTextBodyOptions(QDomElement &bodyPr, const TextBodyOptions &want, cons
     else setLength("spcCol", now.columnSpacing, want.columnSpacing);
     if (now.fit != want.fit) {
         const QDomElement old = autofitOf(bodyPr);
-        const char *name = want.fit == TextBodyOptions::Fit::Shrink ? "normAutofit" : want.fit == TextBodyOptions::Fit::Grow ? "spAutoFit" : "noAutofit";
+        const char *name = want.fit == TextBodyOptions::Fit::Shrink || want.fit == TextBodyOptions::Fit::Best ? "normAutofit" : want.fit == TextBodyOptions::Fit::Grow ? "spAutoFit" : "noAutofit";
         QDomElement made = make(QString::fromLatin1(name));
         if (!old.isNull()) bodyPr.replaceChild(made, old);
         else {

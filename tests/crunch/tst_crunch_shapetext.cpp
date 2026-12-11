@@ -2,6 +2,7 @@
 #include "../sheet/drawinghelpers.h"
 #include "../testrunner.h"
 #include "../withdialog.h"
+#include "../textoptionsdrive.h"
 #include "savedok.h"
 #include "crunchbooks.h"
 #include "crunchwindowhelpers.h"
@@ -17,6 +18,7 @@
 #include <QDir>
 #include <functional>
 #include <QCheckBox>
+#include <QLabel>
 #include <QComboBox>
 #include <QDoubleSpinBox>
 #include <QFile>
@@ -232,13 +234,34 @@ private Q_SLOTS:
         QVERIFY(open(e, boxBook(QString(), QStringLiteral("<a:spAutoFit/>"))));
         QVERIFY(pick(e));
         textOptions(e, [](QDialog *d) {
-            QCOMPARE(field<QComboBox>(d, "textFit")->count(), 3);
-            QCOMPARE(field<QComboBox>(d, "textFit")->currentIndex(), 2);
+            auto *fit = field<QComboBox>(d, "textFit");
+            QCOMPARE(fit->count(), 4);
+            QCOMPARE(fit->currentIndex(), 2);
+            QVERIFY(fit->itemText(2).contains(QStringLiteral("the file says so")));
+            QVERIFY(textoptions::choiceOn(fit, 2) && !textoptions::choiceOn(fit, 3));
             field<QDoubleSpinBox>(d, "marginTop")->setValue(10);
         });
         QVERIFY(elementOf(e, liveId(e)).contains(QStringLiteral("spAutoFit")));
         textOptions(e, [](QDialog *d) { field<QComboBox>(d, "textFit")->setCurrentIndex(0); });
         QVERIFY2(!elementOf(e, liveId(e)).contains(QStringLiteral("spAutoFit")) && elementOf(e, liveId(e)).contains(QStringLiteral("noAutofit")), qPrintable(elementOf(e, liveId(e))));
+    }
+
+    // What this sheet can't do for a shape is shown off, with the reason under it, and not offered as if it worked.
+    void choicesThatCantBeDoneHereAreOffWithAReason()
+    {
+        EditWindow e;
+        QVERIFY(open(e, boxBook(QString())));
+        QVERIFY(pick(e));
+        textOptions(e, [](QDialog *d) {
+            auto *fit = field<QComboBox>(d, "textFit");
+            QVERIFY(textoptions::choiceOn(fit, 0) && textoptions::choiceOn(fit, 1));
+            QVERIFY(!textoptions::choiceOn(fit, 2) && !textoptions::choiceOn(fit, 3));
+            auto *why = d->findChild<QLabel *>(QStringLiteral("textOptionsWhy"));
+            QVERIFY(why && !why->isHidden());
+            QVERIFY(why->text().contains(QStringLiteral("make the shape fit the text")));
+            QVERIFY(!field<QComboBox>(d, "textDirection")->isEnabled());   // (a shape that is not a text box)
+            QVERIFY(!field<QCheckBox>(d, "textCenterBlock")->isEnabled());
+        });
     }
 
     void theCommandIsForAShapeThatHoldsWordsAndNoOther()

@@ -12,13 +12,18 @@
 namespace jp::office {
 
 struct TextBodyOptions {
-    enum class Fit { None, Shrink, Grow };
+    // Best only means something to a program that has it (a text box's Best Fit): a file has no such value, and writing one gives the shrinking choice.
+    enum class Fit { None, Shrink, Grow, Best };
     int anchor = 0;                                      // 0 top, 1 middle, 2 bottom
     Fit fit = Fit::None;
     bool wrap = true;
     QMarginsF insets = QMarginsF(7.2, 3.6, 7.2, 3.6);    // points: left, top, right, bottom
     int columns = 1;
     double columnSpacing = 0;                            // points
+    // Not part of the body's element: what the Text Options box shows and returns for the programs that keep these elsewhere (a text box's direction: 0 across, 1 turned 90, 2 turned 270;
+    // and a text box that centers the block of its words). The reading and writing here leave them alone.
+    int direction = 0;
+    bool centerBlock = false;
     bool operator==(const TextBodyOptions &o) const;
 };
 

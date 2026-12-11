@@ -11,6 +11,7 @@
 #include "app/pageview.h"
 #include "app/shapetools.h"
 #include "app/bodyoptionsdialog.h"
+#include <algorithm>
 #include "app/uistyle.h"
 #include "app/ribbon.h"
 #include "app/filedialogs.h"
@@ -216,8 +217,19 @@ void WriteWindow::createShapeActions()
         const int at = m_view->selectedPicture();
         if (!m_doc || at < 0 || !write::textBoxTakesOptions(*m_doc, at)) return;
         office::TextBodyOptions options = write::textBoxOptions(*m_doc, at);
-        if (!jp::textOptionsDialog(this, &options)) return;
-        m_view->changeSelectedPicture([options](write::WriteDoc &doc, int position) { return write::setTextBoxOptions(doc, position, options); });
+        const write::TextDirection was = write::textBoxDirection(*m_doc, at);
+        options.direction = int(was);
+        jp::TextOptionsAbilities can;
+        can.grow = jp::TextOptionsWhy::NoShapeResize;
+        can.direction = write::textBoxText(*m_doc, at).has_value() ? jp::TextOptionsWhy::None : jp::TextOptionsWhy::ShapeRunsAcross;
+        if (!jp::textOptionsDialog(this, &options, can)) return;
+        const write::TextDirection want = write::TextDirection(std::clamp(options.direction, 0, 2));
+        // (one step of Undo for the body's choices and the direction together)
+        m_view->changeSelectedPicture([options, want](write::WriteDoc &doc, int position) {
+            const bool body = write::setTextBoxOptions(doc, position, options);
+            const bool turned = write::setTextBoxDirection(doc, position, want);
+            return body || turned;
+        });
         m_view->setFocus(Qt::OtherFocusReason);
     });
     mk("shape.editPoints", tr("Edit Points"), "spline", QKeySequence(), [this] {

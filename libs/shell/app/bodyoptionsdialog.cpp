@@ -1,6 +1,10 @@
 #include "app/bodyoptionsdialog.h"
 #include "app/plaintext.h"
 #include "app/uistyle.h"
+#include "core/textdirection.h"
+
+#include <algorithm>
+#include <cmath>
 
 #include <QCheckBox>
 #include <QComboBox>
@@ -8,10 +12,14 @@
 #include <QDialog>
 #include <QDoubleSpinBox>
 #include <QFormLayout>
+#include <QLabel>
+#include <QStandardItemModel>
 #include <QSpinBox>
 #include <QVBoxLayout>
 
 namespace jp {
+
+#define TO(text) QCoreApplication::translate("jp::TextOptions", text)
 
 namespace {
 
@@ -21,71 +29,131 @@ QDoubleSpinBox *lengthBox(QDialog *d, const char *name, const QString &label, do
     box->setObjectName(QString::fromLatin1(name));
     box->setRange(0, office::kMaxBodyLength);
     box->setDecimals(1);
-    box->setSuffix(QCoreApplication::translate("jp::TextOptions", " pt"));
+    box->setSuffix(TO(" pt"));
     box->setValue(points);
     box->setAccessibleName(fieldName(label));
     return box;
 }
 
+void enableChoice(QComboBox *box, int index, bool on)
+{
+    if (auto *model = qobject_cast<QStandardItemModel *>(box->model())) model->item(index)->setEnabled(on);
+}
+
 } // namespace
 
-bool textOptionsDialog(QWidget *parent, office::TextBodyOptions *options)
+QString textOptionsWhyText(TextOptionsWhy why)
+{
+    switch (why) {
+    case TextOptionsWhy::None: return {};
+    case TextOptionsWhy::NoShapeResize: return QCoreApplication::translate("jp::TextOptions", "This program keeps a shape the size you gave it, so it can't make the shape fit the text.");
+    case TextOptionsWhy::ShapeNoShrink: return QCoreApplication::translate("jp::TextOptions", "Here, shrinking the text to fit works for text boxes, not for shapes.");
+    case TextOptionsWhy::BestFitBoxesOnly: return QCoreApplication::translate("jp::TextOptions", "Best Fit is only for text boxes in JeffPub.");
+    case TextOptionsWhy::ShapeRunsAcross: return QCoreApplication::translate("jp::TextOptions", "The words of a shape always run straight across it. Only a text box can turn them.");
+    case TextOptionsWhy::NoBlockCenter: return QCoreApplication::translate("jp::TextOptions", "This program can't center the block of words as a whole.");
+    }
+    return {};
+}
+
+bool textOptionsDialog(QWidget *parent, office::TextBodyOptions *options, const TextOptionsAbilities &abilities)
 {
     using office::TextBodyOptions;
+    using Why = TextOptionsWhy;
     QDialog d(parent);
     d.setObjectName(QStringLiteral("textOptionsDialog"));
-    d.setWindowTitle(QCoreApplication::translate("jp::TextOptions", "Text Options"));
+    d.setWindowTitle(TO("Text Options"));
     auto *layout = new QVBoxLayout(&d);
     auto *form = new QFormLayout;
     auto *anchor = new QComboBox(&d);
     anchor->setObjectName(QStringLiteral("textAnchor"));
-    anchor->addItems({QCoreApplication::translate("jp::TextOptions", "Top"), QCoreApplication::translate("jp::TextOptions", "Middle"), QCoreApplication::translate("jp::TextOptions", "Bottom")});
+    anchor->addItems({TO("Top"), TO("Middle"), TO("Bottom")});
     anchor->setCurrentIndex(options->anchor);
-    anchor->setAccessibleName(fieldName(QCoreApplication::translate("jp::TextOptions", "Up and down")));
-    form->addRow(QCoreApplication::translate("jp::TextOptions", "Up and down"), anchor);
+    anchor->setAccessibleName(fieldName(TO("Up and down")));
+    form->addRow(TO("Up and down"), anchor);
+    auto *center = new QCheckBox(TO("Center the block of words in the shape"), &d);
+    center->setObjectName(QStringLiteral("textCenterBlock"));
+    center->setChecked(options->centerBlock);
+    center->setEnabled(abilities.centerBlock == Why::None || options->centerBlock);
+    form->addRow(center);
+    auto *direction = new QComboBox(&d);
+    direction->setObjectName(QStringLiteral("textDirection"));
+    for (TextDirection dir : {TextDirection::Horizontal, TextDirection::Rotate90, TextDirection::Rotate270}) direction->addItem(textDirectionName(dir));
+    direction->setCurrentIndex(std::clamp(options->direction, 0, 2));
+    direction->setAccessibleName(fieldName(TO("Text direction")));
+    direction->setEnabled(abilities.direction == Why::None);
+    form->addRow(TO("Text direction"), direction);
     auto *fit = new QComboBox(&d);
     fit->setObjectName(QStringLiteral("textFit"));
-    fit->addItems({QCoreApplication::translate("jp::TextOptions", "Leave the text as it is"), QCoreApplication::translate("jp::TextOptions", "Shrink the text to fit the shape")});
-    // (A file that makes the shape fit its words keeps saying so, but neither app resizes a shape as the words change: the choice is shown only for a file that has it, and says what is so.)
-    if (options->fit == TextBodyOptions::Fit::Grow) fit->addItem(QCoreApplication::translate("jp::TextOptions", "Make the shape fit the text (the file says so; not done here)"));
-    fit->setCurrentIndex(int(options->fit));
-    fit->setAccessibleName(fieldName(QCoreApplication::translate("jp::TextOptions", "When the text doesn't fit")));
-    form->addRow(QCoreApplication::translate("jp::TextOptions", "When the text doesn't fit"), fit);
-    auto *wrap = new QCheckBox(QCoreApplication::translate("jp::TextOptions", "Break lines at the sides of the shape"), &d);
+    const int now = int(options->fit);
+    // (the four choices in the order of TextBodyOptions::Fit; a choice that is off is still the file's when the options say it now)
+    struct Choice { const char *name; Why why; };
+    const Choice choices[] = {{QT_TRANSLATE_NOOP("jp::TextOptions", "Leave the text as it is"), Why::None},
+                              {QT_TRANSLATE_NOOP("jp::TextOptions", "Shrink the text to fit the shape"), abilities.shrink},
+                              {QT_TRANSLATE_NOOP("jp::TextOptions", "Make the shape fit the text"), abilities.grow},
+                              {QT_TRANSLATE_NOOP("jp::TextOptions", "Best Fit: the biggest text that fits"), abilities.best}};
+    QStringList whys;
+    for (int i = 0; i < 4; ++i) {
+        QString text = QCoreApplication::translate("jp::TextOptions", choices[i].name);
+        const bool kept = choices[i].why != Why::None && now == i;
+        if (kept) text = TO("%1 (the file says so)").arg(text);
+        fit->addItem(text);
+        enableChoice(fit, i, choices[i].why == Why::None || kept);
+        if (choices[i].why != Why::None && !kept) whys << textOptionsWhyText(choices[i].why);
+    }
+    fit->setCurrentIndex(now);
+    fit->setAccessibleName(fieldName(TO("When the text doesn't fit")));
+    form->addRow(TO("When the text doesn't fit"), fit);
+    auto *why = new QLabel(&d);
+    why->setObjectName(QStringLiteral("textOptionsWhy"));
+    why->setWordWrap(true);
+    QStringList notes = whys;
+    if (abilities.direction != Why::None) notes << textOptionsWhyText(abilities.direction);
+    if (abilities.centerBlock != Why::None && !options->centerBlock) notes << textOptionsWhyText(abilities.centerBlock);
+    notes.removeDuplicates();
+    why->setText(notes.join(QLatin1Char('\n')));
+    why->setVisible(!notes.isEmpty());
+    auto *wrap = new QCheckBox(TO("Break lines at the sides of the shape"), &d);
     wrap->setObjectName(QStringLiteral("textWrap"));
     wrap->setChecked(options->wrap);
     form->addRow(wrap);
-    QDoubleSpinBox *left = lengthBox(&d, "marginLeft", QCoreApplication::translate("jp::TextOptions", "Left margin"), options->insets.left());
-    QDoubleSpinBox *right = lengthBox(&d, "marginRight", QCoreApplication::translate("jp::TextOptions", "Right margin"), options->insets.right());
-    QDoubleSpinBox *top = lengthBox(&d, "marginTop", QCoreApplication::translate("jp::TextOptions", "Top margin"), options->insets.top());
-    QDoubleSpinBox *bottom = lengthBox(&d, "marginBottom", QCoreApplication::translate("jp::TextOptions", "Bottom margin"), options->insets.bottom());
-    form->addRow(QCoreApplication::translate("jp::TextOptions", "Left margin"), left);
-    form->addRow(QCoreApplication::translate("jp::TextOptions", "Right margin"), right);
-    form->addRow(QCoreApplication::translate("jp::TextOptions", "Top margin"), top);
-    form->addRow(QCoreApplication::translate("jp::TextOptions", "Bottom margin"), bottom);
+    QDoubleSpinBox *left = lengthBox(&d, "marginLeft", TO("Left margin"), options->insets.left());
+    QDoubleSpinBox *right = lengthBox(&d, "marginRight", TO("Right margin"), options->insets.right());
+    QDoubleSpinBox *top = lengthBox(&d, "marginTop", TO("Top margin"), options->insets.top());
+    QDoubleSpinBox *bottom = lengthBox(&d, "marginBottom", TO("Bottom margin"), options->insets.bottom());
+    form->addRow(TO("Left margin"), left);
+    form->addRow(TO("Right margin"), right);
+    form->addRow(TO("Top margin"), top);
+    form->addRow(TO("Bottom margin"), bottom);
     auto *columns = new QSpinBox(&d);
     columns->setObjectName(QStringLiteral("textColumns"));
-    columns->setRange(1, office::kMaxBodyColumns);
+    columns->setRange(1, std::max(abilities.maxColumns, options->columns));
     columns->setValue(options->columns);
-    columns->setAccessibleName(fieldName(QCoreApplication::translate("jp::TextOptions", "Columns")));
-    form->addRow(QCoreApplication::translate("jp::TextOptions", "Columns"), columns);
-    QDoubleSpinBox *spacing = lengthBox(&d, "columnSpacing", QCoreApplication::translate("jp::TextOptions", "Space between columns"), options->columnSpacing);
+    columns->setAccessibleName(fieldName(TO("Columns")));
+    form->addRow(TO("Columns"), columns);
+    QDoubleSpinBox *spacing = lengthBox(&d, "columnSpacing", TO("Space between columns"), options->columnSpacing);
     spacing->setEnabled(options->columns > 1);
     QObject::connect(columns, &QSpinBox::valueChanged, spacing, [spacing](int n) { spacing->setEnabled(n > 1); });
-    form->addRow(QCoreApplication::translate("jp::TextOptions", "Space between columns"), spacing);
+    form->addRow(TO("Space between columns"), spacing);
     layout->addLayout(form);
+    layout->addWidget(why);
     auto *buttons = new ButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &d);
     layout->addWidget(buttons);
     QObject::connect(buttons, &QDialogButtonBox::accepted, &d, &QDialog::accept);
     QObject::connect(buttons, &QDialogButtonBox::rejected, &d, &QDialog::reject);
     if (d.exec() != QDialog::Accepted) return false;
     options->anchor = anchor->currentIndex();
+    options->centerBlock = center->isChecked();
+    options->direction = direction->currentIndex();
     options->fit = TextBodyOptions::Fit(fit->currentIndex());
     options->wrap = wrap->isChecked();
-    options->insets = QMarginsF(left->value(), top->value(), right->value(), bottom->value());
+    // (a box shows a length to a tenth of a point: one left as it was keeps its exact value, so that OK on a box with no change changes nothing)
+    const auto kept = [](const QDoubleSpinBox *box, double was) { return std::abs(box->value() - was) <= 0.05 + 1e-9 ? was : box->value(); };
+    options->insets = QMarginsF(kept(left, options->insets.left()), kept(top, options->insets.top()), kept(right, options->insets.right()), kept(bottom, options->insets.bottom()));
     options->columns = columns->value();
-    options->columnSpacing = spacing->value();
+    options->columnSpacing = kept(spacing, options->columnSpacing);
     return true;
 }
+
+#undef TO
 
 } // namespace jp
