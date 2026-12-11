@@ -220,6 +220,7 @@ EditSession::Outcome DataForm::change(qint64 record, const QStringList &typed)
     if (changed.isEmpty()) return ok;
     QUndoStack *stack = m_session->undoStack();
     const int before = stack->index();
+    const EditSession::PersonTyping person(m_session);   // (the fields are what the person typed in the form)
     stack->beginMacro(QCoreApplication::translate("jp::crunch::DataForm", "Edit Record"));
     for (int f : changed) {
         const EditSession::Outcome o = m_session->type(m_sheet, rowOf(record), m_fields[size_t(f)].col, typed[f]);
@@ -251,6 +252,7 @@ EditSession::Outcome DataForm::add(const QStringList &typed, bool *added)
             return refuse(QCoreApplication::translate("jp::crunch::DataForm", "The list can't be extended: there is something under it. Move it away, or insert a row."));
     QUndoStack *stack = m_session->undoStack();
     const int before = stack->index();
+    const EditSession::PersonTyping person(m_session);
     stack->beginMacro(QCoreApplication::translate("jp::crunch::DataForm", "New Record"));
     for (int f = 0; f < fieldCount() && f < typed.size(); ++f) {
         if (typed[f].isEmpty()) continue;

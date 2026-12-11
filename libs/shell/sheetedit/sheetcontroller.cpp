@@ -496,6 +496,7 @@ SheetController::Entered SheetController::enterEntry(const QString &text, CellEd
     const grid::GridRange block = m_p.view->selection().range;
     e.fill = way == CellEditor::Way::Fill && onShownSheet && !m_p.view->selection().isOneCell();
     auto enter = [&](bool checkRule) {
+        const EditSession::PersonTyping person(m_session);   // (the person's own typing: it may ask about a workbook that is not open)
         if (e.asArray) {
             // (the selected block, or the cell alone when the selection is elsewhere)
             const bool here = onShownSheet && block.contains(m_edit.row, m_edit.col);

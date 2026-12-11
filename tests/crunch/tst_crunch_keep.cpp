@@ -25,6 +25,9 @@
 #include "app/versionstore.h"
 #include "app/packandgo.h"
 #include "app/recovery.h"
+#include "core/dataform.h"
+#include "core/sheetcontrols.h"
+#include "core/sheetobjects.h"
 #include "sheet/sheetreader.h"
 #include "io/zip.h"
 #include "io/zipindex.h"
@@ -1213,6 +1216,130 @@ private Q_SLOTS:
             o.win.w.setAsker([](const QString &, const QString &) { return CrunchWindow::Answer::Discard; });
         }
     }
+    // Only a person's own typing may raise the question about a workbook that is not open: the cell entry and the data form. Every other route that puts text in a cell (a scenario's values, a form
+    // control, a fix, a choice in a list, a word of the thesaurus) is refused, whatever else was said yes to before: no question, no look at a file, nothing opened, no connection.
+    void aClosedWorkbookNamedByFileContentIsRefusedOnEveryOtherRoute_data()
+    {
+        QTest::addColumn<QString>("route");
+        QTest::newRow("scenario shown") << QStringLiteral("scenario");
+        QTest::newRow("form control") << QStringLiteral("control");
+        QTest::newRow("fix, list choice, thesaurus, summary") << QStringLiteral("direct");
+    }
+    void aClosedWorkbookNamedByFileContentIsRefusedOnEveryOtherRoute()
+    {
+        ApprovalsReset reset;
+        WebWatch web;
+        QVERIFY(web.start());
+        EditWindow e;
+        const QString prices = e.folder.write(QStringLiteral("prices.xlsx"), bookOfSheets({{"A1=7", "A2=8", "A3=9"}}));
+        QVERIFY(!prices.isEmpty());
+        QVERIFY(e.open(bookOfSheets({{"A1=Name", "B1=Qty", "A2=Ann", "B2=5", "A3=Bo", "B3=6"}}), QStringLiteral("main.xlsx")));
+        QVERIFY(e.settle());
+        crunch::EditSession *s = e.win.w.session();
+        int asked = 0;
+        QStringList shown;
+        e.win.w.setGetDataTrustAsker([&](const QStringList &paths, const QString &) {
+            ++asked;
+            shown = paths;
+            return true;   // (a yes is always waiting: a question would be answered yes)
+        });
+        const QString formula = QStringLiteral("=[prices.xlsx]Sheet1!A1*10");
+        const QString none = QStringLiteral("asked=0 looks=0 touches=0 reads=0 remote=0 connections=0");
+        int scenarios = 0;
+        auto cellF1IsEmpty = [&] { return s->editText(0, 0, 5).isEmpty(); };
+        // each route, the acts counted first and the words after
+        QFETCH(QString, route);
+        auto routes = [&](const QString &counts) {
+            if (route == QLatin1String("scenario")) {
+                // the Scenario Manager: a scenario's value is typed into the cell when it is shown
+                QVERIFY(e.win.w.addScenario(QStringLiteral("Link%1").arg(++scenarios), QStringLiteral("F1"), QString(), {formula}));
+                const bool scenarioShown = e.win.w.showScenario(int(s->scenariosOf(0).list.size()) - 1);
+                QCOMPARE(actCounts(s, asked, &web), counts);
+                QVERIFY(!scenarioShown);
+            } else if (route == QLatin1String("control")) {
+                // a form control that sets a cell
+                crunch::ControlOperation op;
+                op.setsCell = true;
+                op.cellSheet = 0;
+                op.row = 0;
+                op.col = 5;
+                op.text = formula;
+                Q_EMIT e.win.w.objects()->controls()->operated(op);
+                QVERIFY(e.settle());
+                QCOMPARE(actCounts(s, asked, &web), counts);
+            } else {
+                // the other callers of the same call (the fix of Error Checking, a choice in a list, a word of the thesaurus, the values Goal Seek and the Summary try)
+                const crunch::EditSession::Outcome o = s->type(0, 0, 5, formula, false);
+                QCOMPARE(actCounts(s, asked, &web), counts);
+                QVERIFY(!o.ok);
+                QVERIFY2(o.problem.contains(QLatin1String("yourself")) && o.problem.contains(QLatin1String("Nothing was entered")), qPrintable(o.problem));
+            }
+            QVERIFY(cellF1IsEmpty());
+            QCOMPARE(s->externals()->count(), counts == none ? 0 : 1);
+        };
+        routes(none);
+        // a yes given at the ordinary entry: that one file, once
+        e.select(QStringLiteral("F2"));
+        e.enter(formula);
+        QVERIFY(e.settle());
+        QCOMPARE(asked, 1);
+        QCOMPARE(QFileInfo(shown.first()).fileName(), QStringLiteral("prices.xlsx"));
+        QTRY_COMPARE(e.valueAt(QStringLiteral("F2")), QStringLiteral("n:70"));
+        const QString afterYes = actCounts(s, asked, &web);
+        QVERIFY2(afterYes.startsWith(QLatin1String("asked=1 looks=1 touches=")) && afterYes.contains(QLatin1String(" reads=1 remote=0 connections=0")), qPrintable(afterYes));
+        // ... and it is no wider on the other routes: they still ask nothing and look at nothing, though the file was said yes to for this window
+        routes(afterYes);
+        // ... nor wider at the entry: another file is asked about again, by its own path, and a no reads nothing of it
+        e.folder.write(QStringLiteral("other.xlsx"), bookOfSheets({{"A1=1"}}));
+        e.win.w.setGetDataTrustAsker([&](const QStringList &paths, const QString &) {
+            ++asked;
+            shown = paths;
+            return false;
+        });
+        e.select(QStringLiteral("F3"));
+        e.enter(QStringLiteral("=[other.xlsx]Sheet1!A1"));
+        QCOMPARE(asked, 2);
+        QCOMPARE(QFileInfo(shown.first()).fileName(), QStringLiteral("other.xlsx"));
+        QCOMPARE(s->externals()->fileReads(), 1);
+        QCOMPARE(s->externals()->count(), 1);
+        e.key(Qt::Key_Escape);
+    }
+
+    // The data form is a person's own typing: a name of a workbook that is not open asks, and reads nothing before a yes; the yes is for that one file.
+    void theDataFormAsksLikeTheEntryDoes()
+    {
+        ApprovalsReset reset;
+        EditWindow e;
+        e.folder.write(QStringLiteral("prices.xlsx"), bookOfSheets({{"A1=7", "A2=8", "A3=9"}}));
+        QVERIFY(e.open(bookOfSheets({{"A1=Name", "B1=Qty", "A2=Ann", "B2=5", "A3=Bo", "B3=6"}}), QStringLiteral("main.xlsx")));
+        QVERIFY(e.settle());
+        crunch::EditSession *s = e.win.w.session();
+        int asked = 0;
+        bool answer = false;
+        QStringList shown;
+        e.win.w.setGetDataTrustAsker([&](const QStringList &paths, const QString &) {
+            ++asked;
+            shown = paths;
+            return answer;
+        });
+        crunch::DataForm f;
+        QString why;
+        QVERIFY2(f.open(s, 0, 1, 1, &why), qPrintable(why));
+        // a no: nothing opened, nothing changed
+        crunch::EditSession::Outcome o = f.change(0, {QStringLiteral("Ann"), QStringLiteral("=[prices.xlsx]Sheet1!A1*10")});
+        QCOMPARE(actCounts(s, asked), QStringLiteral("asked=1 looks=1 touches=1 reads=0 remote=0 connections=0"));
+        QVERIFY(!o.ok);
+        QCOMPARE(s->editText(0, 1, 1), QStringLiteral("5"));
+        QCOMPARE(QFileInfo(shown.first()).fileName(), QStringLiteral("prices.xlsx"));
+        // a yes: the link, from that one place
+        answer = true;
+        o = f.change(0, {QStringLiteral("Ann"), QStringLiteral("=[prices.xlsx]Sheet1!A1*10")});
+        QVERIFY2(o.ok, qPrintable(o.problem));
+        QCOMPARE(asked, 2);
+        QCOMPARE(s->externals()->fileReads(), 1);
+        QCOMPARE(s->editText(0, 1, 1), QStringLiteral("=[1]Sheet1!A1*10"));
+    }
+
     void probeUntouchedNotModified()
     {
         for (const bool answer : {false, true}) {

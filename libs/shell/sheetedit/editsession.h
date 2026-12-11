@@ -1397,6 +1397,22 @@ public:
     // never when it is only checked. No finder, no link: the entry is refused as before.
     using ClosedBookFinder = std::function<QString(const QString &typedName, QString *why)>;
     void setClosedBookFinder(ClosedBookFinder finder) { m_closedBookFinder = std::move(finder); }
+    // Only text a person typed may raise that question. While one of these lives, entries are the person's own (the cell editor's entry, a field of the data form); any other entry of text, from a
+    // file or a tool (a scenario's value, a fix, a form control, a choice in a list, a word from the thesaurus), is refused when it names a workbook that is not open, and nothing is asked or read.
+    struct PersonTyping {
+        explicit PersonTyping(EditSession *s) : m_s(s), m_was(s ? s->m_personTyping : false)
+        {
+            if (m_s) m_s->m_personTyping = true;
+        }
+        ~PersonTyping()
+        {
+            if (m_s) m_s->m_personTyping = m_was;
+        }
+        PersonTyping(const PersonTyping &) = delete;
+        PersonTyping &operator=(const PersonTyping &) = delete;
+        EditSession *m_s;
+        bool m_was;
+    };
     // For a sheet that another program hosts (a sheet on a page, in the in-thread mode of the loader), both off by default, so that JeffCrunch's session is as it was. Links to other workbooks are never
     // followed: no file is asked about or read for a formula, and the cells keep the values the file stored for them, as a link that is not updated does. A formula that names a function which fetches
     // from the web (WEBSERVICE, STOCKHISTORY, IMAGE, RTD) is not accepted when typed: no function of the engine does fetch, and this keeps it so.
@@ -1912,6 +1928,7 @@ private:
     std::map<int, QString> m_externalTargets;   // the address each source was changed to (Change Source), by its number; the file's own is not in it
     std::function<QString(const QString &)> m_openBookFinder;
     ClosedBookFinder m_closedBookFinder;
+    bool m_personTyping = false;   // (see PersonTyping)
     std::map<QString, std::pair<QString, QString>> m_closedAnswers;   // (this entry: what the window said of each name typed, path and reason, so that one entry asks once)
     QString m_linkRefusal;   // why the last typed workbook was not read (told in place of "the formula can't be read")
     struct LinkPlan {

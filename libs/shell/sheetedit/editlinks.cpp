@@ -435,7 +435,10 @@ QString EditSession::linkTypedReferences(const QString &typed)
             const QString book = m.captured(isQuoted ? 2 : 1);
             QString path = folder.isEmpty() ? m_openBookFinder(book) : QString();   // (a folder in the name: not one of the open workbooks, which are told apart by their names)
             QString place;
-            if (path.isEmpty() && m_closedBookFinder) {
+            if (path.isEmpty() && m_closedBookFinder && !m_personTyping) {
+                // (text that is not the person's own typing never raises the question, and reads nothing)
+                if (m_linkRefusal.isEmpty()) m_linkRefusal = tr("A workbook that is not open can be linked only by typing its name in a cell yourself. Nothing was entered.");
+            } else if (path.isEmpty() && m_closedBookFinder) {
                 // (not open: the window asks the person, once for this entry, and reads the file ahead)
                 auto answer = m_closedAnswers.find((folder + book).toCaseFolded());
                 if (answer == m_closedAnswers.end()) {
