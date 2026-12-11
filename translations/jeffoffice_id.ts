@@ -22618,8 +22618,8 @@ Penerbitan desktop</translation>
 <context>
     <name>WriteWindow</name>
     <message>
-        <location filename="../apps/write/app/pageview_input.cpp" line="+556"/>
-        <location line="+143"/>
+        <location filename="../apps/write/app/pageview_input.cpp" line="+629"/>
+        <location line="+150"/>
         <source>The picture on the clipboard is too large to use.</source>
         <translation type="unfinished">Gambar pada papan klip terlalu besar untuk digunakan.</translation>
     </message>
@@ -68459,27 +68459,33 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     <message>
         <location filename="../apps/write/app/writewindow_controls.cpp" line="+29"/>
         <location filename="../apps/write/app/writewindow_home.cpp" line="+1"/>
-        <location line="+10"/>
+        <location line="+16"/>
         <source>Picture</source>
         <translation type="unfinished">Gambar</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writewindow_home.cpp" line="-9"/>
+        <location filename="../apps/write/app/writewindow_home.cpp" line="-15"/>
         <source>Paste Special…</source>
         <translation type="unfinished">Tempel Khusus…</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="+7"/>
         <source>Formatted text (RTF)</source>
         <translation type="unfinished">Teks Berformat (RTF)</translation>
     </message>
     <message>
         <location line="+1"/>
+        <location line="+2"/>
+        <source>Keep Source Formatting</source>
+        <translation type="unfinished">Pertahankan Format Sumber</translation>
+    </message>
+    <message>
+        <location line="+0"/>
         <source>Formatted text</source>
         <translation type="unfinished">Teks berformat</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+2"/>
         <source>Formatted text, merged with the formatting around it</source>
         <translation type="unfinished">Teks berformat, digabungkan dengan pemformatan di sekitarnya</translation>
     </message>
@@ -68494,7 +68500,12 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">HTML</translation>
     </message>
     <message>
-        <location line="+12"/>
+        <location line="+8"/>
+        <source>Match Destination Table Style</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
         <source>There is nothing on the clipboard to paste.</source>
         <translation type="unfinished">Tidak ada yang ada di papan klip untuk ditempel.</translation>
     </message>
@@ -90362,24 +90373,26 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">+%1 lagi</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/pageview_input.cpp" line="-527"/>
-        <location line="+645"/>
+        <location filename="../apps/write/app/pageview_input.cpp" line="-607"/>
+        <location line="+728"/>
+        <location line="+7"/>
         <source>Keep Source Formatting</source>
         <translation type="unfinished">Pertahankan Format Sumber</translation>
     </message>
     <message>
-        <location line="-537"/>
+        <location line="-622"/>
         <source>The Spike is full. Paste it to empty it.</source>
         <translation type="unfinished">Spike penuh. Tempel untuk mengosongkannya.</translation>
     </message>
     <message>
-        <location line="-107"/>
-        <location line="+645"/>
+        <location line="-112"/>
+        <location line="+729"/>
+        <location line="+6"/>
         <source>Merge Formatting</source>
         <translation type="unfinished">Gabungkan Format</translation>
     </message>
     <message>
-        <location line="-702"/>
+        <location line="-792"/>
         <source>The notes in this selection are too long to copy or cut. Select less of the text, and try again.</source>
         <translation type="unfinished">Catatan dalam pilihan ini terlalu panjang untuk disalin atau dipotong. Pilih lebih sedikit teks, lalu coba lagi.</translation>
     </message>
@@ -90400,12 +90413,13 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     </message>
     <message>
         <location line="+51"/>
-        <location line="+646"/>
+        <location line="+729"/>
+        <location line="+7"/>
         <source>Keep Text Only</source>
         <translation type="unfinished">Pertahankan Hanya Teks</translation>
     </message>
     <message>
-        <location line="-645"/>
+        <location line="-735"/>
         <source>Pasting within the same document</source>
         <translation type="unfinished">Menempel dalam dokumen yang sama</translation>
     </message>
@@ -90420,7 +90434,12 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Menempel dari program lain</translation>
     </message>
     <message>
-        <location line="+645"/>
+        <location line="+724"/>
+        <source>Match Destination Table Style</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+11"/>
         <location filename="../apps/write/app/writewindow_options.cpp" line="+20"/>
         <source>Continue List</source>
         <translation type="unfinished">Lanjutkan Daftar</translation>
@@ -90439,7 +90458,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     </message>
     <message>
         <location line="+4"/>
-        <location filename="../apps/write/app/writewindow_options.cpp" line="+7"/>
+        <location filename="../apps/write/app/writewindow_options.cpp" line="+8"/>
         <source>Nest Table</source>
         <translation type="unfinished">Sarangkan Tabel</translation>
     </message>
@@ -90729,7 +90748,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Opsi Koreksi Otomatis...</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writewindow_options.cpp" line="-9"/>
+        <location filename="../apps/write/app/writewindow_options.cpp" line="-10"/>
         <source>As they come</source>
         <translation type="unfinished">Seperti yang masuk</translation>
     </message>
@@ -90740,6 +90759,11 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     </message>
     <message>
         <location line="+3"/>
+        <source>With their look</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
         <source>As words</source>
         <translation type="unfinished">Sebagai kata</translation>
     </message>
@@ -91976,7 +92000,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Perubahan ini tidak dilakukan: baris berisi terlalu banyak tabel untuk ditandai sebagai dihapus.</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/pageview_input.cpp" line="-1108"/>
+        <location filename="../apps/write/app/pageview_input.cpp" line="-1118"/>
         <location filename="../apps/write/core/homeops.cpp" line="-62"/>
         <location line="+35"/>
         <source>To paste cells as new columns, click in a table that has room for them.</source>
@@ -91988,6 +92012,31 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <location line="+9"/>
         <source>There are no cells to paste.</source>
         <translation type="unfinished">Tidak ada sel untuk ditempel.</translation>
+    </message>
+    <message>
+        <location filename="../apps/write/core/insertops.cpp" line="+108"/>
+        <source>The table on the clipboard is larger than JeffWrite pastes as a table, so it was pasted as words.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+21"/>
+        <source>Pictures in the pasted cells were left out.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Some of the pasted cells were left out: a pasted table has at most %1 rows and %2 columns, and the tables of one paste at most %3 cells.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Some of the words in the pasted tables were left out: a paste can hold at most %1 characters and %2 paragraphs in its tables.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Some tables inside tables were left out: a table can stand at most %1 levels deep.</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>

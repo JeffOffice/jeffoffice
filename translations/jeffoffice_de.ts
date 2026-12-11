@@ -22660,8 +22660,8 @@ Desktop-Publishing</translation>
 <context>
     <name>WriteWindow</name>
     <message>
-        <location filename="../apps/write/app/pageview_input.cpp" line="+556"/>
-        <location line="+143"/>
+        <location filename="../apps/write/app/pageview_input.cpp" line="+629"/>
+        <location line="+150"/>
         <source>The picture on the clipboard is too large to use.</source>
         <translation type="unfinished">Das Bild in der Zwischenablage ist zu groß zum Verwenden.</translation>
     </message>
@@ -67984,7 +67984,7 @@ Ihr Webbrowser öffnet LibreTranslate, einen kostenlosen Open-Source-Übersetzun
         <translation type="unfinished">Text nach oben drehen</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writewindow_home.cpp" line="+159"/>
+        <location filename="../apps/write/app/writewindow_home.cpp" line="+165"/>
         <location filename="../apps/write/app/writewindow_tables.cpp" line="+3"/>
         <source>Bottom Border</source>
         <translation type="unfinished">Rahmenlinie unten</translation>
@@ -71911,7 +71911,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Zur Fußnote wechseln</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writewindow_home.cpp" line="-130"/>
+        <location filename="../apps/write/app/writewindow_home.cpp" line="-136"/>
         <source>Sentence case</source>
         <translation type="unfinished">Satzbeginn groß</translation>
     </message>
@@ -71948,27 +71948,33 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
     <message>
         <location filename="../apps/write/app/writewindow_controls.cpp" line="-39"/>
         <location filename="../apps/write/app/writewindow_home.cpp" line="+1"/>
-        <location line="+10"/>
+        <location line="+16"/>
         <source>Picture</source>
         <translation type="unfinished">Bild</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writewindow_home.cpp" line="-9"/>
+        <location filename="../apps/write/app/writewindow_home.cpp" line="-15"/>
         <source>Paste Special…</source>
         <translation type="unfinished">Inhalte einfügen…</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="+7"/>
         <source>Formatted text (RTF)</source>
         <translation type="unfinished">Formatierter Text (RTF)</translation>
     </message>
     <message>
         <location line="+1"/>
+        <location line="+2"/>
+        <source>Keep Source Formatting</source>
+        <translation type="unfinished">Quellformatierung beibehalten</translation>
+    </message>
+    <message>
+        <location line="+0"/>
         <source>Formatted text</source>
         <translation type="unfinished">Formatierter Text</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+2"/>
         <source>Formatted text, merged with the formatting around it</source>
         <translation type="unfinished">Formatierter Text, mit der umgebenden Formatierung zusammengeführt</translation>
     </message>
@@ -71983,7 +71989,12 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">HTML</translation>
     </message>
     <message>
-        <location line="+12"/>
+        <location line="+8"/>
+        <source>Match Destination Table Style</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
         <source>There is nothing on the clipboard to paste.</source>
         <translation type="unfinished">Die Zwischenablage ist leer; es gibt nichts einzufügen.</translation>
     </message>
@@ -90505,24 +90516,26 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">+%1 weitere</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/pageview_input.cpp" line="-527"/>
-        <location line="+645"/>
+        <location filename="../apps/write/app/pageview_input.cpp" line="-607"/>
+        <location line="+728"/>
+        <location line="+7"/>
         <source>Keep Source Formatting</source>
         <translation type="unfinished">Quellformatierung beibehalten</translation>
     </message>
     <message>
-        <location line="-537"/>
+        <location line="-622"/>
         <source>The Spike is full. Paste it to empty it.</source>
         <translation type="unfinished">Der Spike ist voll. Fügen Sie ihn ein, um ihn zu leeren.</translation>
     </message>
     <message>
-        <location line="-107"/>
-        <location line="+645"/>
+        <location line="-112"/>
+        <location line="+729"/>
+        <location line="+6"/>
         <source>Merge Formatting</source>
         <translation type="unfinished">Formatierung zusammenführen</translation>
     </message>
     <message>
-        <location line="-702"/>
+        <location line="-792"/>
         <source>The notes in this selection are too long to copy or cut. Select less of the text, and try again.</source>
         <translation type="unfinished">Die Notizen in dieser Auswahl sind zu lang zum Kopieren oder Ausschneiden. Wählen Sie weniger Text aus und versuchen Sie es erneut.</translation>
     </message>
@@ -90543,12 +90556,13 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
     </message>
     <message>
         <location line="+51"/>
-        <location line="+646"/>
+        <location line="+729"/>
+        <location line="+7"/>
         <source>Keep Text Only</source>
         <translation type="unfinished">Nur Text beibehalten</translation>
     </message>
     <message>
-        <location line="-645"/>
+        <location line="-735"/>
         <source>Pasting within the same document</source>
         <translation type="unfinished">Einfügen innerhalb desselben Dokuments</translation>
     </message>
@@ -90563,7 +90577,12 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Einfügen aus anderen Programmen</translation>
     </message>
     <message>
-        <location line="+645"/>
+        <location line="+724"/>
+        <source>Match Destination Table Style</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+11"/>
         <location filename="../apps/write/app/writewindow_options.cpp" line="+20"/>
         <source>Continue List</source>
         <translation type="unfinished">Liste fortsetzen</translation>
@@ -90582,7 +90601,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
     </message>
     <message>
         <location line="+4"/>
-        <location filename="../apps/write/app/writewindow_options.cpp" line="+7"/>
+        <location filename="../apps/write/app/writewindow_options.cpp" line="+8"/>
         <source>Nest Table</source>
         <translation type="unfinished">Tabelle verschachteln</translation>
     </message>
@@ -90872,7 +90891,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">AutoKorrektur-Optionen...</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writewindow_options.cpp" line="-9"/>
+        <location filename="../apps/write/app/writewindow_options.cpp" line="-10"/>
         <source>As they come</source>
         <translation type="unfinished">Unverändert</translation>
     </message>
@@ -90883,6 +90902,11 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
     </message>
     <message>
         <location line="+3"/>
+        <source>With their look</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
         <source>As words</source>
         <translation type="unfinished">Als Wörter</translation>
     </message>
@@ -92121,7 +92145,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Diese Änderung wurde nicht vorgenommen: Die Zeilen enthalten zu viele Tabellen, um sie als gelöscht zu markieren.</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/pageview_input.cpp" line="-1108"/>
+        <location filename="../apps/write/app/pageview_input.cpp" line="-1118"/>
         <location filename="../apps/write/core/homeops.cpp" line="-62"/>
         <location line="+35"/>
         <source>To paste cells as new columns, click in a table that has room for them.</source>
@@ -92133,6 +92157,31 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <location line="+9"/>
         <source>There are no cells to paste.</source>
         <translation type="unfinished">Es gibt keine Zellen zum Einfügen.</translation>
+    </message>
+    <message>
+        <location filename="../apps/write/core/insertops.cpp" line="+108"/>
+        <source>The table on the clipboard is larger than JeffWrite pastes as a table, so it was pasted as words.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+21"/>
+        <source>Pictures in the pasted cells were left out.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Some of the pasted cells were left out: a pasted table has at most %1 rows and %2 columns, and the tables of one paste at most %3 cells.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Some of the words in the pasted tables were left out: a paste can hold at most %1 characters and %2 paragraphs in its tables.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Some tables inside tables were left out: a table can stand at most %1 levels deep.</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
