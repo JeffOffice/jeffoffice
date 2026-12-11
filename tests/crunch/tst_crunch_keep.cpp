@@ -1899,6 +1899,7 @@ private Q_SLOTS:
         const QString c = chosen.folder.write(QStringLiteral("chosen.xlsx"), moreLinkBook());
         QVERIFY(chosen.win.open(c, OpenHow::ReadOnly));
         readonlybar::checkBarSays(&chosen.win.w, Why::Chosen, false);
+        readonlybar::checkBarLook(&chosen.win.w);
         // (the status line is still there for a refused change)
         chosen.win.w.refuseReadOnlyChange();
         QVERIFY(!chosen.win.w.statusBar()->currentMessage().isEmpty());

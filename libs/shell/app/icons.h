@@ -30,6 +30,8 @@ QColor uiText();
 QColor uiAccent();
 QColor uiMuted();          // grey detail lines and section headings (docs/design/STYLE.md)
 QColor uiDanger();         // the red of the Warning and Critical signs
+QColor uiNotice();         // the blue of the Information sign (the system's highlight in high contrast)
+QColor uiNoticeTint();     // a pale wash of it, the background of a bar that says something the person should not miss (text in uiText() reads on it at 4.5 to 1 or better)
 QColor focusRingColor();   // the ring around the control with the keyboard focus
 QColor uiWindow();         // behind cards (File pages)
 QColor uiPanel();          // side panels (File sidebar, page thumbnails)

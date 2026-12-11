@@ -5,6 +5,7 @@
 #include "app/filetasks.h"
 #include "app/trust.h"
 #include "app/icons.h"
+#include "app/theme.h"
 
 #include "app/ribbon.h"
 
@@ -344,6 +345,11 @@ void AppWindow::showHeldBack(const QString &path)
     setReadOnlyWhy(ReadOnlyWhy::Outside);
 }
 
+QString AppWindow::readOnlyLeadText()
+{
+    return QCoreApplication::translate("AppWindow", "Read-Only");
+}
+
 QString AppWindow::readOnlyWhyText(ReadOnlyWhy why)
 {
     switch (why) {
@@ -367,6 +373,17 @@ void AppWindow::setReadOnlyWhy(ReadOnlyWhy why)
 {
     m_readOnlyWhy = why;
     if (m_readOnly) updateReadOnlyBar();
+}
+
+// The look of the bar: a wash of the notice color, a thin line of it above and below, the text in the program's text color, and the Information sign drawn for the theme there is now.
+// (Made again whenever the theme changes, as the sign is a picture.)
+static void styleReadOnlyBar(QWidget *bar)
+{
+    bar->setAttribute(Qt::WA_StyledBackground, true);
+    const QString edge = (uiHighContrast() ? uiText() : uiNotice()).name();
+    bar->setStyleSheet(QStringLiteral("QWidget#readOnlyBar, QWidget#heldBackBar { background: %1; border-top: 1px solid %2; border-bottom: 1px solid %2; } QLabel { color: %3; }")
+                           .arg(uiNoticeTint().name(), edge, uiText().name()));
+    if (auto *icon = bar->findChild<QLabel *>(QStringLiteral("readOnlyIcon"))) icon->setPixmap(jp::icon(QStringLiteral("info")).pixmap(16, 16));
 }
 
 // The bar across the top of the document (below the ribbon, above the formula bar or ruler): what the document is held for, in a sentence, and Save a Copy. It is a dock with no title, as the
@@ -394,8 +411,15 @@ void AppWindow::updateReadOnlyBar()
         auto *row = new QHBoxLayout(bar);
         row->setContentsMargins(8, 2, 8, 2);
         auto *icon = new QLabel(bar);
-        icon->setPixmap(jp::icon(QStringLiteral("info")).pixmap(16, 16));
+        icon->setObjectName(QStringLiteral("readOnlyIcon"));
         row->addWidget(icon);
+        auto *lead = new QLabel(readOnlyLeadText(), bar);
+        lead->setObjectName(QStringLiteral("readOnlyLead"));
+        lead->setTextFormat(Qt::PlainText);
+        QFont bold = lead->font();
+        bold.setBold(true);
+        lead->setFont(bold);
+        row->addWidget(lead);
         auto *text = new QLabel(bar);
         text->setObjectName(QStringLiteral("readOnlyText"));
         text->setTextFormat(Qt::PlainText);
@@ -420,6 +444,9 @@ void AppWindow::updateReadOnlyBar()
         });
         dock->setWidget(bar);
         addDockWidget(Qt::TopDockWidgetArea, dock);
+        bar->setObjectName(QStringLiteral("readOnlyBar"));
+        styleReadOnlyBar(bar);
+        QObject::connect(UiTheme::instance(), &UiTheme::changed, bar, [bar] { styleReadOnlyBar(bar); });
     }
     QWidget *bar = dock->widget();
     auto *text = bar->findChild<QLabel *>(QStringLiteral("readOnlyText"));

@@ -3,8 +3,11 @@
 // and what each reason says.
 
 #include "app/appwindow.h"
+#include "app/icons.h"
+#include "app/theme.h"
 
 #include <QAccessible>
+#include <cmath>
 #include <QAction>
 #include <QApplication>
 #include <QDockWidget>
@@ -77,5 +80,60 @@ inline void checkBarSays(jp::AppWindow *w, jp::AppWindow::ReadOnlyWhy why, bool 
 
 // Taking the read-only state off takes the bar away.
 inline void checkBarGone(jp::AppWindow *w) { QTRY_VERIFY(!barOf(w)); }
+
+// Contrast ratio of two colors (the way the accessibility guidelines count it).
+inline double contrastOf(const QColor &a, const QColor &b)
+{
+    auto lum = [](const QColor &c) {
+        auto lin = [](double v) { return v <= 0.03928 ? v / 12.92 : std::pow((v + 0.055) / 1.055, 2.4); };
+        return 0.2126 * lin(c.redF()) + 0.7152 * lin(c.greenF()) + 0.0722 * lin(c.blueF());
+    };
+    const double x = lum(a), y = lum(b);
+    return (std::max(x, y) + 0.05) / (std::min(x, y) + 0.05);
+}
+
+// The bar stands out from the window around it, in the light theme, the dark theme, and high contrast: its background is the tint (not the window's own color), the text on it reads at
+// 4.5 to 1 or better (counted from the colors the bar's own labels use), the edge line shows against it, the lead word is bold, and the Information sign is drawn in the theme's text color
+// (a picture drawn for the other theme is invisible).
+inline void checkBarLook(jp::AppWindow *w)
+{
+    struct Restore {
+        ~Restore()
+        {
+            qunsetenv("JP_HIGH_CONTRAST");
+            jp::applyUiTheme(1);
+        }
+    } restore;
+    for (int mode = 0; mode < 3; ++mode) {   // light, dark, high contrast
+        if (mode == 2) qputenv("JP_HIGH_CONTRAST", "1");
+        jp::applyUiTheme(mode == 1 ? 2 : 1);
+        QWidget *bar = barOf(w);
+        QVERIFY(bar);
+        QVERIFY(jp::uiHighContrast() == (mode == 2));
+        auto *lead = bar->findChild<QLabel *>(QStringLiteral("readOnlyLead"));
+        auto *text = bar->findChild<QLabel *>(QStringLiteral("readOnlyText"));
+        auto *icon = bar->findChild<QLabel *>(QStringLiteral("readOnlyIcon"));
+        QVERIFY(lead && text && icon);
+        QCOMPARE(lead->text(), jp::AppWindow::readOnlyLeadText());
+        QVERIFY(lead->font().bold());
+        QVERIFY(!text->font().bold());
+        QVERIFY(lead->geometry().right() < text->geometry().left());
+        const QColor tint = jp::uiNoticeTint(), edge = mode == 2 ? jp::uiText() : jp::uiNotice();
+        QVERIFY2(contrastOf(jp::uiText(), tint) >= 4.5, qPrintable(QStringLiteral("text on tint, mode %1: %2").arg(mode).arg(contrastOf(jp::uiText(), tint))));
+        QVERIFY2(contrastOf(edge, tint) >= 3.0, qPrintable(QStringLiteral("edge on tint, mode %1: %2").arg(mode).arg(contrastOf(edge, tint))));
+        QTRY_VERIFY(bar->styleSheet().contains(tint.name()));
+        QVERIFY(bar->styleSheet().contains(jp::uiText().name()));
+        if (mode != 2) QVERIFY(tint != w->palette().color(QPalette::Window));
+        // (what is drawn: the bar's background in the middle of its left side, and a sign with pixels that differ from it)
+        const QImage shot = bar->grab().toImage();
+        QCOMPARE(QColor(shot.pixel(3, shot.height() / 2)).name(), tint.name());
+        const QImage sign = icon->pixmap().toImage();
+        bool seen = false;
+        for (int y = 0; y < sign.height() && !seen; ++y)
+            for (int x = 0; x < sign.width() && !seen; ++x)
+                if (QColor::fromRgba(sign.pixel(x, y)).alpha() > 128 && contrastOf(QColor::fromRgba(sign.pixel(x, y)), tint) >= 3.0) seen = true;
+        QVERIFY2(seen, qPrintable(QStringLiteral("the Information sign does not show on the tint, mode %1").arg(mode)));
+    }
+}
 
 } // namespace readonlybar

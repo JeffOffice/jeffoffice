@@ -724,7 +724,7 @@ QPixmap boxSign(QMessageBox::Icon kind, int size, qreal pixelRatio)
     p.scale(s / 32.0, s / 32.0);   // drawn on a 32 by 32 grid
     const bool red = kind == QMessageBox::Warning || kind == QMessageBox::Critical;
     // (blue for Information and Question whatever the app's own color is: the sign says what kind of box it is)
-    const QColor blue = uiHighContrast() ? uiAccent() : uiDark() ? QColor(0x7F, 0xB2, 0xFF) : QColor(0x1A, 0x5F, 0xD6);
+    const QColor blue = uiNotice();
     const QColor color = red ? uiDanger() : blue;
     p.setPen(Qt::NoPen);
     p.setBrush(color);

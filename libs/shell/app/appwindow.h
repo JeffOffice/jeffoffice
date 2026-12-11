@@ -83,6 +83,8 @@ public:
     void setReadOnlyWhy(ReadOnlyWhy why);
     ReadOnlyWhy readOnlyWhy() const { return m_readOnlyWhy; }
     static QString readOnlyWhyText(ReadOnlyWhy why);
+    // The bold word before the sentence, and what a screen reader hears when the bar comes: this word, then the sentence.
+    static QString readOnlyLeadText();
     // What the bar's Save a Copy button runs: the app's own Save a Copy command (an app whose command is not the action "file.saveCopy" overrides it). A test stands in for it.
     virtual void runSaveCopy();
     void setSaveCopyHookForTest(std::function<void()> hook) { m_saveCopyHook = std::move(hook); }

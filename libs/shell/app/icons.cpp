@@ -72,6 +72,22 @@ QColor uiCardPressed() { return g_highContrast ? role(QPalette::Base) : uiDark()
 // Borders; in high contrast as strong as the text, so they show.
 QColor uiLine() { return g_highContrast ? role(QPalette::WindowText) : uiDark() ? QColor(0x2F, 0x34, 0x3D) : QColor(0xE3, 0xE5, 0xEA); }
 
+// The blue of the Information sign, the one color the program uses for "something to know".
+QColor uiNotice()
+{
+    if (g_highContrast) return uiAccent();
+    return uiDark() ? QColor(0x7F, 0xB2, 0xFF) : QColor(0x1A, 0x5F, 0xD6);
+}
+
+// The notice color washed into the card color; in high contrast the system's plain window (its edge lines carry the bar).
+QColor uiNoticeTint()
+{
+    if (g_highContrast) return role(QPalette::Window);
+    const QColor n = uiNotice(), c = uiCard();
+    const double a = uiDark() ? 0.22 : 0.16;
+    return QColor::fromRgbF(c.redF() * (1 - a) + n.redF() * a, c.greenF() * (1 - a) + n.greenF() * a, c.blueF() * (1 - a) + n.blueF() * a);
+}
+
 QColor focusRingColor()
 {
     if (g_highContrast) return QGuiApplication::palette().color(QPalette::Highlight);

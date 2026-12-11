@@ -5143,6 +5143,7 @@ private Q_SLOTS:
         chosen.show();
         QVERIFY(chosen.openFile(b, jp::OpenHow::ReadOnly));
         readonlybar::checkBarSays(&chosen, Why::Chosen, false);
+        readonlybar::checkBarLook(&chosen);
         chosen.setReadOnlyWhy(Why::Final);
         readonlybar::checkBarSays(&chosen, Why::Final, false);
         chosen.setReadOnlyWhy(Why::ByChoice);
