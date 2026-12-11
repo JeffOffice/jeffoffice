@@ -5,6 +5,8 @@
 //                                                       with one, milliseconds to draw them all (the sum, and the longest), the chart sheets, the first sheet (from 1) that has an object
 //                                                       drawn, the references of the charts and how many name cells that are found (with --live: the whole workbook is read, so the
 //                                                       charts read its cells; else they have the numbers they store), and the reasons
+//   jcrunchtool grid-drawings-pngs <file.xlsx> <dir>    the same, and each shape and text box (the picture it is drawn as, as the window draws it) is written to <dir>/s<sheet>-o<number>.png,
+//                                                       for comparing two builds picture by picture
 //   jcrunchtool grid-drawings-bench [charts=400] [shapes=0]           a workbook made here (a sheet of numbers, that many charts down it, a picture and a shape beside each tenth) opened in the
 //                                                       window (1,280 by 800, offscreen): the milliseconds to the first screen, to the objects shown, and the pictures made; then 400
 //                                                       scrolls of three rows with charts on the screen, with the cells the charts read changed as it goes, and a whole-window draw: the
@@ -54,7 +56,7 @@ QTextStream &err()
     return s;
 }
 
-int drawingsOne(const QString &path, bool live)
+int drawingsOne(const QString &path, bool live, const QString &pngDir = QString())
 {
     std::shared_ptr<Workbook> book;
     std::unique_ptr<crunch::LoadedBook> loaded;
@@ -119,6 +121,7 @@ int drawingsOne(const QString &path, bool live)
                 img = o.render(q);
             }
             const double e = double(t.nsecsElapsed()) / 1e6;
+            if (!pngDir.isEmpty() && o.kind == ObjectKind::Shape && !img.isNull()) img.save(QStringLiteral("%1/s%2-o%3.png").arg(pngDir).arg(sheet + 1).arg(i));
             sumMs += e;
             maxMs = std::max(maxMs, e);
             if (img.isNull()) {
@@ -439,6 +442,7 @@ int drawingsMain(const QStringList &args)
         const bool live = args[1] == QLatin1String("--live");
         if (args.size() == (live ? 3 : 2)) return drawingsOne(args.last(), live);
     }
+    if (args.size() == 3 && args[0] == QLatin1String("grid-drawings-pngs")) return drawingsOne(args[1], false, args[2]);
     if (args.size() >= 3 && args.size() <= 5 && args[0] == QLatin1String("grid-drawings-shot")) {
         const QStringList wh = args.value(4, QStringLiteral("1280x800")).split(QLatin1Char('x'));
         return drawingsShot(args[1], args[2], args.value(3, QStringLiteral("0")).toInt(), QSize(wh.value(0).toInt() > 0 ? wh.value(0).toInt() : 1280, wh.value(1).toInt() > 0 ? wh.value(1).toInt() : 800));
