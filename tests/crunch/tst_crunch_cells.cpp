@@ -2510,6 +2510,46 @@ private Q_SLOTS:
         allParse("after the undo");
     }
 
+    // A carriage return, a tab, and a line feed in a note's words and in a font name of its runs are written in the form the format needs, so that they are the same when the saved file is opened again.
+    void aNotesCarriageReturnTabAndLineFeedSurviveASaveAndReopen()
+    {
+        const QByteArray comments = "<?xml version=\"1.0\"?><comments xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><authors><author>a</author></authors><commentList>"
+                                    "<comment ref=\"B2\" authorId=\"0\"><text><t>one</t></text></comment><comment ref=\"C3\" authorId=\"0\"><text><r><rPr><rFont val=\"Ta&#9;h&#10;o&#13;ma\"/></rPr><t xml:space=\"preserve\">a&#13;b&#9;c&#10;d</t></r></text></comment></commentList></comments>";
+        EditWindow e;
+        QVERIFY(e.open(kindBook(QStringLiteral("notes"), comments)));
+        crunch::EditSession *s = e.win.w.session();
+        s->setRestoredCuts(crunch::kRestoredCuts | cutBitOf(QStringLiteral("notes")));
+        QVERIFY(e.settle());
+        auto save = [&] {
+            QSignalSpy spy(&e.win.w, &CrunchWindow::saved);
+            return e.win.w.save() && savedOk(spy, 20000);
+        };
+        QVERIFY(s->type(0, 15, 15, QStringLiteral("9")).ok);
+        QVERIFY(e.settle());
+        QVERIFY(save());
+        Window original;
+        QVERIFY(original.open(e.copyOfFile()));
+        const office::sheet::NoteInfo was = original.w.session()->anchors().notes(0).at(office::sheet::noteKey(2, 2));
+        QVERIFY(was.text.contains(QLatin1Char('\r')) && was.text.contains(QLatin1Char('\t')) && was.text.contains(QLatin1Char('\n')));
+        QVERIFY(!was.runs.isEmpty());
+        QVERIFY(s->deleteRows(0, 1, 2).ok);
+        QVERIFY(e.settle());
+        QVERIFY(save());
+        QVERIFY(s->canUndo());
+        e.win.w.act(QStringLiteral("edit.undo"))->trigger();
+        QVERIFY(e.settle());
+        QVERIFY(s->type(0, 16, 16, QStringLiteral("1")).ok);
+        QVERIFY(e.settle());
+        QVERIFY(save());
+        Window again;
+        QVERIFY(again.open(e.copyOfFile()));
+        const std::map<quint64, office::sheet::NoteInfo> notes = again.w.session()->anchors().notes(0);
+        QVERIFY(notes.count(office::sheet::noteKey(2, 2)));
+        const office::sheet::NoteInfo &now = notes.at(office::sheet::noteKey(2, 2));
+        QCOMPARE(now.text, was.text);
+        QCOMPARE(now.runs, was.runs);
+    }
+
     // The compare of meaning is strict: after a delete is undone, each single field of what a kind holds is changed in a copy of the model, one at a time, and the compare tells it. (Nothing is
     // told for the copy that is not changed.)
     void theCompareOfMeaningSeesEverySingleFieldChange_data()

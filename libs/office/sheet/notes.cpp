@@ -409,7 +409,7 @@ QString notesDrawingPart(const Package &package, const QString &sheetPart, QByte
 }
 
 // Characters as markup has them (what a reader already unescaped is put back as it was: the file's own _xHHHH_ escapes are text to it and stay as they are).
-static QByteArray markupEscaped(QStringView text)
+static QByteArray markupEscaped(QStringView text, bool attribute = false)
 {
     QString out;
     out.reserve(text.size() + text.size() / 8);
@@ -419,6 +419,10 @@ static QByteArray markupEscaped(QStringView text)
         case '<': out += QLatin1String("&lt;"); break;
         case '>': out += QLatin1String("&gt;"); break;
         case '"': out += QLatin1String("&quot;"); break;
+        // (a carriage return is always written as a number, and a tab and a line feed in an attribute too: read as they are, they come back as a line feed and as spaces)
+        case '\r': out += QLatin1String("&#13;"); break;
+        case '\t': out += attribute ? QLatin1String("&#9;") : QLatin1String("\t"); break;
+        case '\n': out += attribute ? QLatin1String("&#10;") : QLatin1String("\n"); break;
         default: out += ch; break;
         }
     }
@@ -485,7 +489,7 @@ const std::map<quint64, NoteInfo> &commentsOf(const Workbook &book, const QStrin
                     runs += "<" + r.name().toUtf8();
                     for (const QXmlStreamAttribute &a : r.attributes()) {
                         if (!a.namespaceUri().isEmpty() && a.prefix() != QLatin1String("xml")) runsBad = true;
-                        runs += " " + a.qualifiedName().toUtf8() + "=\"" + markupEscaped(a.value()) + "\"";
+                        runs += " " + a.qualifiedName().toUtf8() + "=\"" + markupEscaped(a.value(), true) + "\"";
                     }
                     runs += ">";
                     if (runsBad || runs.size() > kMaxNoteRunBytesPerBook) {
