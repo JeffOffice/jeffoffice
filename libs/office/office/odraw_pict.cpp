@@ -247,7 +247,7 @@ private:
             p->setClipPath(path);
             return !r.bad;
         }
-        case 0x0002: bkPattern = pattern(); return true;
+        case 0x0002: bkPattern = pattern(); bkColor = QColor(); return true;
         case 0x0003: font = r.u16(); return true;
         case 0x0004: face = r.u8(); return true;
         case 0x0005: case 0x0008: case 0x0015: case 0x0016: r.skip(2); return true;
@@ -263,8 +263,18 @@ private:
             penSize = QSizeF(h, v);
             return true;
         }
-        case 0x0009: penPattern = pattern(); return true;
-        case 0x000A: fillPattern = pattern(); return true;
+        case 0x0009: penPattern = pattern(); penColor = QColor(); return true;
+        case 0x000A: fillPattern = pattern(); fillColor = QColor(); return true;
+        // A pixel pattern for the background, the pen, or the fill: one of the second kind is a pattern and the color it is made of, drawn as that
+        // color. One of the first kind is a picture of its own (a pixel map and a table of colors) and can't be followed.
+        case 0x0012: case 0x0013: case 0x0014: {
+            if (r.u16() != 2) return false;
+            r.skip(8);
+            const QColor c = color();
+            if (r.bad) return false;
+            (op == 0x0012 ? bkColor : op == 0x0013 ? penColor : fillColor) = c;
+            return true;
+        }
         case 0x000B: {
             const int v = r.i16(), h = r.i16();
             oval = QSizeF(h, v);
@@ -501,7 +511,7 @@ private:
         if (kind == Frame && (penSize.width() <= 0 || penSize.height() <= 0)) return true;
         if (!spend(box, fillWork(p, path) * (kind == Frame ? 3 : 1))) return false;
         if (kind == Frame) {
-            p->setPen(QPen(patternColor(penPattern, fore, back), penWidth(), Qt::SolidLine, Qt::SquareCap, Qt::MiterJoin));
+            p->setPen(QPen(penColor.isValid() ? penColor : patternColor(penPattern, fore, back), penWidth(), Qt::SolidLine, Qt::SquareCap, Qt::MiterJoin));
             p->setBrush(Qt::NoBrush);
             p->drawPath(path);
             return true;
@@ -509,7 +519,8 @@ private:
         const Pattern &used = kind == Erase ? bkPattern : kind == Fill ? fillPattern : penPattern;
         p->setPen(Qt::NoPen);
         if (crisp) p->setRenderHint(QPainter::Antialiasing, false);
-        p->fillPath(path, patternColor(used, fore, back));
+        const QColor &made = kind == Erase ? bkColor : kind == Fill ? fillColor : penColor;
+        p->fillPath(path, made.isValid() ? made : patternColor(used, fore, back));
         if (crisp) p->setRenderHint(QPainter::Antialiasing, true);
         return true;
     }
@@ -537,7 +548,7 @@ private:
         const QRectF box = QRectF(from, to).normalized().adjusted(-penSize.width(), -penSize.height(), penSize.width(), penSize.height());
         if (!spend(box)) return false;
         const QPointF half(penSize.width() / 2, penSize.height() / 2);
-        p->setPen(QPen(patternColor(penPattern, fore, back), penWidth(), Qt::SolidLine, Qt::SquareCap, Qt::MiterJoin));
+        p->setPen(QPen(penColor.isValid() ? penColor : patternColor(penPattern, fore, back), penWidth(), Qt::SolidLine, Qt::SquareCap, Qt::MiterJoin));
         p->drawLine(from + half, to + half);
         return true;
     }
@@ -713,6 +724,7 @@ private:
     qint64 bitmapPixels = 0;
     bool drew = false;
     QColor fore = Qt::black, back = Qt::white;
+    QColor penColor, fillColor, bkColor;   // what a pixel pattern of the second kind sets for the pen, the fill, and the background (invalid for none)
     Pattern penPattern = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF}, fillPattern = penPattern, bkPattern{};
     QSizeF penSize{1, 1}, oval{0, 0};
     QPointF pen, textAt;

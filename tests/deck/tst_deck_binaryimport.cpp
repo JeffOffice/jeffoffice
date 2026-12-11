@@ -1127,6 +1127,102 @@ private Q_SLOTS:
         QVERIFY2(!three.second.contains(QStringLiteral("were left out")), qPrintable(three.second));
     }
 
+    // ---- Macintosh pictures on an old presentation's slide: built whole, opened through the window, and saved and opened again
+
+private:
+    static QByteArray pictBE(int value)
+    {
+        QByteArray b(2, '\0');
+        qToBigEndian<quint16>(quint16(value), b.data());
+        return b;
+    }
+    static QByteArray pictRectOf(int top, int left, int bottom, int right) { return pictBE(top) + pictBE(left) + pictBE(bottom) + pictBE(right); }
+    // A picture of 200 by 100 points that does `ops`. `first` is the version operation and the header of a version 2 picture, or just that of a
+    // version 1 picture (version 1 has one-byte operations and no header).
+    static QByteArray pictOf(const QByteArray &ops, bool version1 = false)
+    {
+        const QByteArray frame = pictBE(0) + pictRectOf(0, 0, 100, 200);
+        if (version1) return frame + QByteArray("\x11\x01", 2) + ops + QByteArray(1, '\xFF');
+        return frame + pictBE(0x0011) + pictBE(0x02FF) + pictBE(0x0C00) + pictBE(0xFFFE) + pictBE(0) + QByteArray(8, '\0') + pictRectOf(0, 0, 100, 200) + QByteArray(4, '\0') + ops + pictBE(0x00FF);
+    }
+    // A file of one slide that holds one picture frame for each picture of `picts` (stored whole, as the file's own picture records).
+    static QByteArray pptOfMacintoshPictures(const QByteArrayList &picts)
+    {
+        QByteArray entries, frames;
+        for (int i = 0; i < picts.size(); ++i) {
+            const QByteArray &pict = picts.at(i);
+            const QByteArray one = pptRec(0xF01C, QByteArray(16, 'u') + le(quint32(pict.size()), 4) + le(0, 4) + le(0, 4) + le(200, 4) + le(100, 4) + le(0, 4) + le(0, 4) + le(quint32(pict.size()), 4)
+                                                      + QByteArray("\xFE\xFE", 2) + pict, 0x542);
+            entries += pptRec(0xF007, QByteArray(1, '\x04') + QByteArray(1, '\0') + QByteArray(16, char('a' + i)) + le(0xFF, 2) + le(quint32(one.size()), 4) + le(1, 4) + le(0xFFFFFFFF, 4) + le(0, 4) + one, 4, 2);
+            frames += pptPictureShape(i + 1);
+        }
+        const QByteArray group = pptBox(1035, pptBox(0xF000, pptRec(0xF006, QByteArray(16, '\0')) + pptBox(0xF001, entries, quint16(picts.size()))));
+        return pptOf(slidePersist(5, 0, 0x100), {{5, pptSlideOf(frames)}}, group);
+    }
+    // What a window makes of that file: opened, then the slide's first picture's color at its middle, as the slide is drawn; and the same after a Save As
+    // to `.pptx` and a new window. The colors are invalid when the picture is not there.
+    struct PictureShown {
+        QColor opened, reopened;
+        QStringList told;
+        int pictures = 0;
+    };
+    static PictureShown showMacintoshPicture(const QByteArray &file)
+    {
+        PictureShown out;
+        QTemporaryDir dir;
+        const QString oldPath = dir.filePath(QStringLiteral("mac.ppt")), newPath = dir.filePath(QStringLiteral("mac.pptx"));
+        QFile f(oldPath);
+        if (!f.open(QIODevice::WriteOnly)) return out;
+        f.write(file);
+        f.close();
+        auto middleOf = [](DeckWindow &w) {
+            Document *doc = w.editor()->doc();
+            for (const ItemPtr &it : doc->pages[0]->items) {
+                if (it->type() != ItemType::Picture) continue;
+                const auto &pic = static_cast<const PictureItem &>(*it);
+                if (pic.imageId.isEmpty()) return QColor();
+                LayoutCache cache;
+                const int width = 960;
+                const QImage shot = deck::slideImage(*doc, &cache, 0, width);
+                const double k = width / doc->pageSize().width();
+                return QColor(shot.pixel(int(pic.rect.center().x() * k), int(pic.rect.center().y() * k)));
+            }
+            return QColor();
+        };
+        {
+            DeckWindow w;
+            w.setNotifier([&](const QString &, const QString &text) { out.told << text; });
+            if (!w.openFile(oldPath)) return out;
+            for (const ItemPtr &it : w.editor()->doc()->pages[0]->items) out.pictures += it->type() == ItemType::Picture;
+            out.opened = middleOf(w);
+            w.setSavePathChooser([&](const QString &, const QString &) { return newPath; });
+            if (!w.save()) return out;
+            w.editor()->markSaved();
+        }
+        DeckWindow again;
+        if (again.openFile(newPath)) out.reopened = middleOf(again);
+        Settings::get().removeRecentFile(oldPath);
+        Settings::get().removeRecentFile(newPath);
+        return out;
+    }
+
+private Q_SLOTS:
+    // A picture whose pen pattern is one of the second kind (a pattern and its color, operation 0x0013) is drawn in that color: the rectangle it
+    // paints is red on the slide, and stays red through Save As to .pptx and a new window. (Before, the picture ended at that operation and the
+    // frame stayed empty, with nothing said.)
+    void aMacintoshPictureWithAPixelPatternShowsOnTheSlide()
+    {
+        const QByteArray pen = pictBE(0x0013) + pictBE(2) + QByteArray(8, '\xFF') + pictBE(0xFFFF) + pictBE(0) + pictBE(0);
+        const PictureShown r = showMacintoshPicture(pptOfMacintoshPictures({pictOf(pen + pictBE(0x0031) + pictRectOf(0, 0, 100, 200))}));
+        QCOMPARE(r.pictures, 1);
+        QVERIFY2(r.opened.isValid(), "the picture is not on the slide");
+        QCOMPARE(r.opened.red(), 255);
+        QCOMPARE(r.opened.green(), 0);
+        QCOMPARE(r.opened.blue(), 0);
+        QVERIFY2(r.reopened.isValid() && r.reopened.red() > 240 && r.reopened.green() < 10, "the saved file lost the picture");
+        QVERIFY2(r.told.isEmpty(), qPrintable(r.told.join(QLatin1Char('\n'))));
+    }
+
     // The notes pages that slides name are found by their slide id in one step: 8,000 slides naming pages in a list of 500,000 each had
     // the list gone through for it (a file of 15 MB took fifteen seconds).
     void binaryPresentationFindsNotesWithoutScanningTheList()
