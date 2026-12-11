@@ -19,6 +19,8 @@ JeffOffice is an independent project. Its goals are compatibility and interopera
 > - **Mac:** `JeffOffice-<version>.dmg` holds all four apps. It isn't signed yet, so macOS asks before opening each one the first time.
 > - **Linux:** `jeffoffice_<version>_amd64.deb` installs all four apps on Debian, Ubuntu, and their relatives (`sudo apt install ./jeffoffice_<version>_amd64.deb`; it replaces an earlier `jeffpub` package). Installing the `.deb` also adds our apt repository, so later versions come with your system updates ([steps, minimum versions, the signing key's fingerprint, and how to leave the repository out](docs/linux-install.md); Ubuntu 22.04+ or Debian 12+). For most other distributions there's an AppImage of each app (`JeffPub-<version>-x86_64.AppImage`, `JeffDeck-<version>-x86_64.AppImage`, `JeffWrite-<version>-x86_64.AppImage`, and `JeffCrunch-<version>-x86_64.AppImage`): make the file executable and run it.
 
+**What you need:** a 64-bit computer whose processor has SSE4.2, which every PC processor made since about 2010 does (every Mac that can run macOS 12 does too), and one of these systems: Windows 10 or 11, macOS 12 or newer, or 64-bit Linux with glibc 2.35 or newer (Ubuntu 22.04 or Debian 12 or newer). On an older processor JeffOffice shows a message saying so and does not start.
+
 ## JeffPub
 
 ### Why JeffPub exists
