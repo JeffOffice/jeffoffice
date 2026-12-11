@@ -369,7 +369,7 @@ unsigned cutBitOf(const QString &kind)
 
 // A book with one kind of thing in it that a delete of rows, columns, or cells can cut or shift (the names are those of crunch::kCutKinds). Sheet1 is a grid of numbers under a row of headings
 // (A1:E6, rows 2 and 3 and columns B and C are what the deletes take), with formulas that read it (column F, row 7, and Sheet2); the kind's own things are in, under, and across the deleted lines.
-QByteArray kindBook(const QString &kind)
+QByteArray kindBook(const QString &kind, const QByteArray &commentsPart = QByteArray())
 {
     QHash<int, QString> rowAttrs;
     QString head = QStringLiteral("<sheetViews><sheetView workbookViewId=\"0\"><pane ySplit=\"1\" topLeftCell=\"A2\" activePane=\"bottomLeft\" state=\"frozen\"/></sheetView></sheetViews>");
@@ -406,7 +406,7 @@ QByteArray kindBook(const QString &kind)
     } else if (kind == QLatin1String("links")) {
         after = QStringLiteral("<hyperlinks><hyperlink ref=\"B2\" location=\"Sheet1!A1\" display=\"x\"/><hyperlink ref=\"C3\" location=\"Sheet1!E5\" tooltip=\"t\"/><hyperlink ref=\"A5\" location=\"Sheet1!A1\"/></hyperlinks>");
     } else if (kind == QLatin1String("notes")) {
-        const QByteArray comments = "<?xml version=\"1.0\"?><comments xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><authors><author>a</author><author>b</author></authors><commentList>"
+        const QByteArray comments = !commentsPart.isEmpty() ? commentsPart : "<?xml version=\"1.0\"?><comments xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><authors><author>a</author><author>b</author></authors><commentList>"
                                     "<comment ref=\"B2\" authorId=\"0\"><text><t>one</t></text></comment><comment ref=\"C3\" authorId=\"0\"><text><r><rPr><b/><sz val=\"9\"/><color rgb=\"FFFF0000\"/><rFont val=\"Tahoma\"/></rPr><t>tw</t></r><r><rPr><i/><sz val=\"11\"/><rFont val=\"Arial\"/></rPr><t>o</t></r></text></comment><comment ref=\"A5\" authorId=\"1\"><text><t>three</t></text></comment></commentList></comments>";
         const QByteArray vml = ("<xml xmlns:v=\"urn:schemas-microsoft-com:vml\" xmlns:x=\"urn:schemas-microsoft-com:office:excel\">" + vmlNote(1, 1, 1) + vmlNote(2, 2, 2) + vmlNote(4, 0, 3) + "</xml>").toUtf8();
         after = QStringLiteral("<legacyDrawing r:id=\"rIdV\"/>");
@@ -2413,6 +2413,68 @@ private Q_SLOTS:
         if (QTest::currentTestFailed()) return;
         QVERIFY(!refused);
         QVERIFY2(difference.isEmpty(), qPrintable(difference));
+    }
+
+    // A comments part from a hostile file: what is inside a note's text is given back only as the program builds it. Whatever the text holds (the part's own element names, an end tag with no start, a start with no
+    // end, ten thousand nested elements), Delete, Save, Undo, Save writes comments parts that parse as XML.
+    void aNoteTextFromAHostileFileIsNeverWrittenAsBrokenMarkup_data()
+    {
+        QTest::addColumn<QString>("inside");
+        QTest::addColumn<bool>("wellFormed");
+        QTest::newRow("an authors element in a run") << QStringLiteral("<r><authors/><rPr><b/><sz val=\"9\"/></rPr><t>tw</t></r>") << true;
+        QTest::newRow("a comment and an author element in a run") << QStringLiteral("<r><comment ref=\"A1\"><text><t>zz</t></text></comment><author>x</author><t>tw</t></r>") << true;
+        QTest::newRow("an end tag with no start") << QStringLiteral("<r></rPr><t>tw</t></r>") << false;
+        QTest::newRow("a start with no end") << QStringLiteral("<r><rPr><b/><t>tw</t></r>") << false;
+        QTest::newRow("ten thousand nested elements") << QStringLiteral("<r>") + QStringLiteral("<b>").repeated(10000) + QStringLiteral("<t>tw</t>") + QStringLiteral("</b>").repeated(10000) + QStringLiteral("</r>") << true;
+    }
+    void aNoteTextFromAHostileFileIsNeverWrittenAsBrokenMarkup()
+    {
+        QFETCH(QString, inside);
+        QFETCH(bool, wellFormed);
+        const QByteArray comments = "<?xml version=\"1.0\"?><comments xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><authors><author>a</author></authors><commentList>"
+                                    "<comment ref=\"B2\" authorId=\"0\"><text><t>one</t></text></comment><comment ref=\"C3\" authorId=\"0\"><text>" + inside.toUtf8() + "</text></comment></commentList></comments>";
+        EditWindow e;
+        QVERIFY(e.open(kindBook(QStringLiteral("notes"), comments)));
+        crunch::EditSession *s = e.win.w.session();
+        s->setRestoredCuts(crunch::kRestoredCuts | cutBitOf(QStringLiteral("notes")));
+        QVERIFY(e.settle());
+        auto save = [&] {
+            QSignalSpy spy(&e.win.w, &CrunchWindow::saved);
+            return e.win.w.save() && savedOk(spy, 20000);
+        };
+        auto allParse = [&](const char *when) {
+            const QMap<QString, QByteArray> parts = savedParts(e.path);
+            int seen = 0;
+            for (auto it = parts.constBegin(); it != parts.constEnd(); ++it) {
+                if (!it.key().startsWith(QLatin1String("xl/comments")) || !it.key().endsWith(QLatin1String(".xml"))) continue;
+                ++seen;
+                if (!wellFormed && QLatin1String(when) == QLatin1String("after the first save")) continue;   // (a part that was not XML to begin with is kept as it was until a note on it changes)
+                QXmlStreamReader in(it.value());
+                while (!in.atEnd()) in.readNext();
+                QVERIFY2(!in.hasError(), qPrintable(QStringLiteral("%1: %2 %3").arg(QLatin1String(when), it.key(), in.errorString())));
+            }
+            QVERIFY2(seen > 0, when);
+        };
+        QVERIFY(s->type(0, 15, 15, QStringLiteral("9")).ok);
+        QVERIFY(e.settle());
+        QVERIFY(save());
+        allParse("after the first save");
+        if (QTest::currentTestFailed()) return;
+        if (!s->deleteRows(0, 1, 2).ok) QSKIP("the book refuses this delete");
+        QVERIFY(e.settle());
+        QVERIFY(save());
+        allParse("after the delete");
+        if (QTest::currentTestFailed()) return;
+        if (!s->canUndo()) {
+            QVERIFY2(!wellFormed, "Undo is off for a book whose notes are all readable");
+            return;
+        }
+        e.win.w.act(QStringLiteral("edit.undo"))->trigger();
+        QVERIFY(e.settle());
+        QVERIFY(s->type(0, 16, 16, QStringLiteral("1")).ok);
+        QVERIFY(e.settle());
+        QVERIFY(save());
+        allParse("after the undo");
     }
 
     // The compare of meaning is strict: after a delete is undone, each single field of what a kind holds is changed in a copy of the model, one at a time, and the compare tells it. (Nothing is
