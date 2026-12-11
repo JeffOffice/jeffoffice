@@ -1181,6 +1181,10 @@ void MainWindow::createActions()
     // Text Options: how the words sit in a text box or shape (up and down, fit, direction, wrap, margins, columns), the one box of the other programs. The quick commands below set the same
     // things through the same code.
     mk("shape.textOptions", tr("Text Options…"), "sliders-horizontal", QKeySequence(), [this] { jp::editTextOptions(this, m_ed, true); });
+    // Text Fit, the quick menu (the same choices as the box, one click each, through the same code).
+    for (const auto &[id, how] : {std::pair{"fit.best", 3}, {"fit.shrink", 1}, {"fit.grow", 2}, {"fit.none", 0}})
+        mk(id, jp::textFitChoiceName(how), "", QKeySequence(), [ed, how = how] { jp::setTextFitOf(ed, jp::textOptionTargets(ed), how, true); }, true);
+    mk("tb.textFit", tr("Text Fit"), "fold-vertical", QKeySequence(), [] {});
     mk("tb.direction", tr("Text Direction"), "arrow-down-wide-narrow", QKeySequence(), [ed] {
         Item *it = ed->isEditingText() ? ed->doc()->item(ed->textTarget().itemId) : ed->single();
         if (auto *t = dynamic_cast<TextItem *>(it)) {

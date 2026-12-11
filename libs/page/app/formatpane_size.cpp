@@ -201,17 +201,87 @@ void buildSizePage(FormatPane *pane, PanePage *page)
         QObject::connect(from, &QComboBox::currentIndexChanged, pane, [s] { s->refresh(); });
     }
 
-    // ---- text box: how the words sit in a text box or shape is the Text Options box, the one of every program
+    // ---- text box: the fields of how the words sit in a text box or shape, set through the same code as the Text Options box (and its button, for the rest of it)
     PaneSection *text = page->addSection(FormatPane::tr("Text Box"), true, QStringLiteral("textBox"));
     {
-        auto *open = new QPushButton(FormatPane::tr("Text Options…"), text->bodyWidget());
+        QWidget *w = text->bodyWidget();
+        const bool bestFit = pane->capabilities().bestFit;
+        auto *form = new QFormLayout();
+        form->setContentsMargins(0, 0, 0, 0);
+        auto *align = choices(w, "textAlign", {FormatPane::tr("Top"), FormatPane::tr("Top Centered"), FormatPane::tr("Middle"), FormatPane::tr("Middle Centered"),
+                                               FormatPane::tr("Bottom"), FormatPane::tr("Bottom Centered")});
+        auto *direction = choices(w, "textDirection", {FormatPane::tr("Horizontal"), FormatPane::tr("Rotate all text 90°"), FormatPane::tr("Rotate all text 270°")});
+        QStringList fits;
+        for (int how = 0; how < (bestFit ? 4 : 3); ++how) fits << textFitChoiceName(how);
+        auto *autofit = choices(w, "textAutofit", fits);
+        form->addRow(FormatPane::tr("Vertical alignment"), align);
+        form->addRow(FormatPane::tr("Text direction"), direction);
+        form->addRow(FormatPane::tr("Fit"), autofit);
+        auto *left = measure(w, "marginLeft", 0, 500), *right = measure(w, "marginRight", 0, 500);
+        auto *top = measure(w, "marginTop", 0, 500), *bottom = measure(w, "marginBottom", 0, 500);
+        form->addRow(FormatPane::tr("Left margin"), left);
+        form->addRow(FormatPane::tr("Right margin"), right);
+        form->addRow(FormatPane::tr("Top margin"), top);
+        form->addRow(FormatPane::tr("Bottom margin"), bottom);
+        auto *wrap = new QCheckBox(FormatPane::tr("Wrap text in shape"), w);
+        wrap->setObjectName(QStringLiteral("textWrap"));
+        auto *columns = plain(w, "textColumns", 1, 63, 0, QString());   // (a text box's most; a shape's are the file format's 16)
+        auto *spacing = measure(w, "columnSpacing", 0, 500);
+        text->body()->addLayout(form);
+        text->body()->addWidget(wrap);
+        auto *cform = new QFormLayout();
+        cform->setContentsMargins(0, 0, 0, 0);
+        cform->addRow(FormatPane::tr("Columns"), columns);
+        cform->addRow(FormatPane::tr("Spacing"), spacing);
+        text->body()->addLayout(cform);
+        auto *open = new QPushButton(FormatPane::tr("Text Options…"), w);
         open->setObjectName(QStringLiteral("textOptionsButton"));
         text->body()->addWidget(open);
-        QObject::connect(open, &QPushButton::clicked, pane, [pane, ed] { editTextOptions(pane, ed, pane->capabilities().bestFit); });
+        QObject::connect(open, &QPushButton::clicked, pane, [pane, ed, bestFit] { editTextOptions(pane, ed, bestFit); });
+
+        const QString label = FormatPane::tr("Text Box");
+        auto takes = [](const Item &it) { return it.type() == ItemType::Text || it.type() == ItemType::Shape; };
+        // Each field reads and writes the options of a box through textoptions.h, so that the pane, the box, and the quick commands set a box's words the same way.
+        auto number = [&](NumberField *field, const std::function<std::optional<double>(const office::TextBodyOptions &)> &get, const std::function<void(office::TextBodyOptions &, double)> &set) {
+            bindNumber(pane, field, label, [=](const Item &it) -> std::optional<double> { return takes(it) ? get(textOptionsOf(it, bestFit)) : nullopt; },
+                       [=](Item &it, double v) { if (takes(it)) setTextOptionsOf(ed, it, bestFit, [&](office::TextBodyOptions &o) { set(o, v); }); });
+        };
+        bindChoice(pane, align, label, [=](const Item &it) -> std::optional<int> {
+            if (!takes(it)) return nullopt;
+            const auto o = textOptionsOf(it, bestFit);
+            return o.anchor * 2 + (o.centerBlock ? 1 : 0);
+        }, [=](Item &it, int i) { if (takes(it)) setTextOptionsOf(ed, it, bestFit, [i](office::TextBodyOptions &o) { o.anchor = i / 2; o.centerBlock = i % 2; }); });
+        // Text turned a quarter is a text box's; a shape's text is laid out across it.
+        bindChoice(pane, direction, label, [=](const Item &it) -> std::optional<int> { return it.type() == ItemType::Text ? std::optional<int>(textOptionsOf(it, bestFit).direction) : nullopt; },
+                   [=](Item &it, int i) { if (it.type() == ItemType::Text) setTextOptionsOf(ed, it, bestFit, [i](office::TextBodyOptions &o) { o.direction = i; }); });
+        // Shrinking and growing for a text box and for a shape; Best Fit for a text box.
+        bindChoice(pane, autofit, label, [=](const Item &it) -> std::optional<int> {
+            const int how = Editor::textFitOf(it, bestFit);
+            return how < 0 ? nullopt : std::optional<int>(how);
+        }, [=](Item &it, int i) { if (takes(it) && i != Editor::textFitOf(it, bestFit)) applyTextFit(ed, it, i); });
+        number(left, [](const office::TextBodyOptions &o) { return std::optional<double>(o.insets.left()); }, [](office::TextBodyOptions &o, double v) { o.insets.setLeft(v); });
+        number(right, [](const office::TextBodyOptions &o) { return std::optional<double>(o.insets.right()); }, [](office::TextBodyOptions &o, double v) { o.insets.setRight(v); });
+        number(top, [](const office::TextBodyOptions &o) { return std::optional<double>(o.insets.top()); }, [](office::TextBodyOptions &o, double v) { o.insets.setTop(v); });
+        number(bottom, [](const office::TextBodyOptions &o) { return std::optional<double>(o.insets.bottom()); }, [](office::TextBodyOptions &o, double v) { o.insets.setBottom(v); });
+        bindCheck(pane, wrap, label, [=](const Item &it) -> std::optional<bool> { return takes(it) ? std::optional<bool>(textOptionsOf(it, bestFit).wrap) : nullopt; },
+                  [=](Item &it, bool on) { if (takes(it)) setTextOptionsOf(ed, it, bestFit, [on](office::TextBodyOptions &o) { o.wrap = on; }); });
+        number(columns, [](const office::TextBodyOptions &o) { return std::optional<double>(o.columns); }, [](office::TextBodyOptions &o, double v) { o.columns = int(std::lround(v)); });
+        number(spacing, [](const office::TextBodyOptions &o) { return o.columns > 1 ? std::optional<double>(o.columnSpacing) : nullopt; }, [](office::TextBodyOptions &o, double v) { o.columnSpacing = v; });
         s->enroll([=] {
-            bool any = false;
-            for (const Item *it : s->items()) any = any || takesTextOptions(*it);
+            bool any = false, texts = false, shapes = false;
+            for (const Item *it : s->items()) {
+                any = any || takesTextOptions(*it);
+                texts = texts || it->type() == ItemType::Text;
+                shapes = shapes || it->type() == ItemType::Shape;
+            }
             text->setVisible(any);
+            // (a choice works when it works for at least one of the boxes selected: it is set on those that can take it)
+            direction->setEnabled(texts);
+            if (auto *model = qobject_cast<QStandardItemModel *>(autofit->model())) {
+                const TextFitChoices can = textFitChoicesFor(ed, s->items(), bestFit);
+                for (int how = 0; how < autofit->count(); ++how) model->item(how)->setEnabled(can.can[how]);
+            }
+            Q_UNUSED(shapes);
         });
     }
 

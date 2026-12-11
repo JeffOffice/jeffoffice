@@ -64,7 +64,10 @@ QMenu *DeckWindow::slideContextMenu(QWidget *parent)
         if (holdsText) add(nullptr, {"edit.text"});
         // How the words sit in the text boxes and shapes selected: the one box, as in the other programs.
         act("shape.textOptions")->setEnabled(!jp::textOptionTargets(m_ed).isEmpty());
-        if (act("shape.textOptions")->isEnabled()) add(nullptr, {"shape.textOptions"});
+        if (act("shape.textOptions")->isEnabled()) {
+            add(nullptr, {"shape.textOptions"});
+            jp::addTextFitMenu(menu, m_ed, false);
+        }
         if (kind == "multi") add(nullptr, {"arr.group"});
         if (kind == "group") add(nullptr, {"arr.ungroup"});
         if (m_ed->canRegroup()) add(nullptr, {"arr.regroup"});

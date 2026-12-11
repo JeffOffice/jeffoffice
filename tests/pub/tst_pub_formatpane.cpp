@@ -2266,6 +2266,55 @@ private Q_SLOTS:
         }
     }
 
+    // The Text Box section has its fields again, set through the same code as the Text Options box; with a text box and a shape selected, each field goes to the boxes that can take it.
+    void theTextBoxFieldsAreBackAndTakeWhatEachBoxCan()
+    {
+        WindowPaneGuard guard;
+        jp::MainWindow w;
+        w.resize(1400, 900);
+        w.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&w));
+        jp::Editor *ed = w.editor();
+        auto box = longTextBox(ed, QRectF(72, 72, 300, 120));
+        auto shape = std::make_shared<ShapeItem>();
+        shape->rect = QRectF(72, 300, 200, 100);
+        shape->storyId = ed->doc()->createStory(QStringLiteral("Words"));
+        ed->addItem(shape, false);
+        ed->select(QStringList{box->id, shape->id});
+        w.formatSelection(jp::FormatPane::Tab::SizeProperties);
+        auto *left = paneChild<jp::NumberField>(w, "marginLeft");
+        auto *direction = paneChild<QComboBox>(w, "textDirection");
+        auto *fit = paneChild<QComboBox>(w, "textAutofit");
+        QVERIFY(left && direction && fit);
+        ed->undoStack()->clear();
+        left->box()->setValue(30);
+        w.formatPane()->session()->finish();
+        QCOMPARE(ed->undoStack()->count(), 1);
+        QCOMPARE(box->insets.left(), 30.0);
+        QCOMPARE(shape->insets.left(), 30.0);
+        // Turning the words is for the box (the field is on while one is picked, and the shape's words stay across).
+        QVERIFY(direction->isEnabled());
+        direction->setCurrentIndex(1);
+        w.formatPane()->session()->finish();
+        QVERIFY(box->vertical);
+        // Best Fit is the box's; the shape beside it keeps what it had.
+        auto *model = qobject_cast<QStandardItemModel *>(fit->model());
+        QVERIFY(model && model->item(3)->isEnabled());
+        fit->setCurrentIndex(3);
+        w.formatPane()->session()->finish();
+        QCOMPARE(int(box->autofit), int(jp::TextItem::BestFit));
+        QVERIFY(!shape->shrinks && !shape->growsBox);
+        // Make the shape fit its words goes to both.
+        fit->setCurrentIndex(2);
+        w.formatPane()->session()->finish();
+        QCOMPARE(int(box->autofit), int(jp::TextItem::GrowBox));
+        QVERIFY(shape->growsBox);
+        // A shape alone: no direction, no Best Fit.
+        ed->select(shape->id);
+        QTRY_VERIFY(!direction->isEnabled());
+        QVERIFY(!model->item(3)->isEnabled());
+    }
+
     // Choosing the fit a box already has changes nothing (an imported Best Fit box keeps its stored fit); changed away and back, it fits fully.
     void choosingTheFitTheFirstBoxAlreadyHasChangesNothing()
     {

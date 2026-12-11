@@ -3,6 +3,7 @@
 #include "app/commandsearch.h"
 #include "app/uistyle.h"
 #include "app/keymap.h"
+#include "app/textoptions.h"
 #include "app/sidepanes.h"
 #include "app/ribboncustom.h"
 #include "app/mainwindow.h"
@@ -2343,6 +2344,7 @@ void MainWindow::contextMenu(const QPoint &global)
         menu.addAction(act("ins.link"));
         menu.addAction(act("rev.thesaurus"));
         menu.addAction(act("shape.textOptions"));
+        jp::addTextFitMenu(&menu, m_ed, true);
         menu.addSeparator();
         menu.addAction(act(dynamic_cast<TableItem *>(m_ed->doc()->item(m_ed->textTarget().itemId)) ? "tbl.format" : "obj.format"));
     } else if (!kind.isEmpty()) {
@@ -2376,7 +2378,10 @@ void MainWindow::contextMenu(const QPoint &global)
             menu.addAction(act("tb.link"));
             menu.addAction(act("tb.break"));
         }
-        if (kind == "text" || kind == "shape") menu.addAction(act("shape.textOptions"));
+        if (kind == "text" || kind == "shape") {
+            menu.addAction(act("shape.textOptions"));
+            jp::addTextFitMenu(&menu, m_ed, true);
+        }
         if (kind == "shape") menu.addAction(act("shape.addText"));
         if (kind == "textart") menu.addAction(act("wa.edit"));
         menu.addSeparator();

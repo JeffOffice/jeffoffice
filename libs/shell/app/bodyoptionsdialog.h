@@ -6,6 +6,9 @@
 #include "core/export.h"
 #include "office/bodyoptions.h"
 
+#include <functional>
+
+class QMenu;
 class QWidget;
 
 namespace jp {
@@ -42,6 +45,17 @@ using TextOptionFields = unsigned;
 // the file says) stays shown as that, marked so, and can be left but not come back to. A choice in `mixed` is shown blank: the boxes picked do not agree on it, and it is left alone
 // (`options` keeps what it had for it) unless the person sets it; `touched` gets the choices the person set, whatever they were set to.
 JO_COMMON_EXPORT bool textOptionsDialog(QWidget *parent, office::TextBodyOptions *options, const TextOptionsAbilities &abilities = {}, TextOptionFields mixed = 0, TextOptionFields *touched = nullptr);
+
+// The Text Fit quick menu, the same everywhere it is offered (the right-click menus and JeffPub's ribbon): a submenu named "text.fit" of the fit choices that work for at least one thing picked
+// (0 leave the text as it is, 1 shrink it, 2 make the shape fit it, 3 Best Fit), one click each, the actions "text.fit0" to "text.fit3"; `current` is the choice every one picked has
+// (-1 where they differ) and is shown checked. `pick` is called with the choice. Returns the submenu.
+struct TextFitChoices {
+    bool can[4] = {true, false, false, false};
+    int current = -1;
+};
+JO_COMMON_EXPORT QMenu *addTextFitMenu(QMenu *menu, const TextFitChoices &choices, const std::function<void(int)> &pick);
+// The words of one choice of that menu and of the box's fit list ("Leave the text as it is", and so on).
+JO_COMMON_EXPORT QString textFitChoiceName(int choice);
 
 // The words of a reason (empty for None).
 JO_COMMON_EXPORT QString textOptionsWhyText(TextOptionsWhy why);

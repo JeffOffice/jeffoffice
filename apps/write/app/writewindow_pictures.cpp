@@ -2,6 +2,8 @@
 // the document is core/pictureops.h, core/pagesetup.h, and core/rulerops.h).
 
 #include "render/pictureguard.h"
+#include "app/bodyoptionsdialog.h"
+#include "core/textboxops.h"
 #include "app/plaintext.h"
 #include "app/writewindow.h"
 
@@ -447,7 +449,23 @@ void WriteWindow::addPictureContextMenu(QMenu &menu)
     menu.addAction(act("picture.altText"));
     menu.addAction(act("picture.decorative"));
     if (act("shape.editText")->isEnabled()) menu.addAction(act("shape.editText"));
-    if (act("shape.textOptions")->isEnabled()) menu.addAction(act("shape.textOptions"));
+    if (act("shape.textOptions")->isEnabled()) {
+        menu.addAction(act("shape.textOptions"));
+        // Text Fit, the quick menu of the other programs: leave the words, or shrink them (this program does not make a shape fit its words).
+        const int at = m_view->selectedPicture();
+        jp::TextFitChoices fits;
+        fits.can[1] = true;
+        fits.current = std::clamp(int(write::textBoxOptions(*m_doc, at).fit), 0, 3);
+        jp::addTextFitMenu(&menu, fits, [this](int fit) {
+            m_view->changeSelectedPicture([fit](write::WriteDoc &doc, int position) {
+                office::TextBodyOptions options = write::textBoxOptions(doc, position);
+                if (int(options.fit) == fit) return false;
+                options.fit = office::TextBodyOptions::Fit(fit);
+                return write::setTextBoxOptions(doc, position, options);
+            });
+            m_view->setFocus(Qt::OtherFocusReason);
+        });
+    }
 }
 
 // The side and the room round the picture, after the kinds of wrap in a menu.

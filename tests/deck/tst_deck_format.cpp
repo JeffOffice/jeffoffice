@@ -1279,13 +1279,21 @@ private Q_SLOTS:
         ed->addItem(shape, true);
         {
             std::unique_ptr<QMenu> menu(w.slideContextMenu());
-            int found = 0, oldMenus = 0;
+            int found = 0, fitMenus = 0;
+            QMenu *fit = nullptr;
             for (QAction *a : menu->actions()) {
                 if (a->objectName() == QLatin1String("shape.textOptions")) ++found;
-                if (a->menu() && a->menu()->menuAction()->objectName() == QLatin1String("text.fit")) ++oldMenus;
+                if (a->menu() && a->menu()->menuAction()->objectName() == QLatin1String("text.fit")) {
+                    ++fitMenus;
+                    fit = a->menu();
+                }
             }
             QCOMPARE(found, 1);
-            QCOMPARE(oldMenus, 0);
+            QCOMPARE(fitMenus, 1);   // (the Text Fit quick menu: a shape on a slide takes leave, shrink, and make the shape fit)
+            QVERIFY(fit->findChild<QAction *>(QStringLiteral("text.fit1")) && fit->findChild<QAction *>(QStringLiteral("text.fit2")) && !fit->findChild<QAction *>(QStringLiteral("text.fit3")));
+            fit->findChild<QAction *>(QStringLiteral("text.fit1"))->trigger();
+            QVERIFY(shape->shrinks);
+            shape->shrinks = false;
         }
         const int steps = ed->undoStack()->index();
         textoptions::setFit(w.act(QStringLiteral("shape.textOptions")), 1);

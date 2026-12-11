@@ -1224,6 +1224,16 @@ void MainWindow::refreshUi()
     // Object-specific checks.
     Item *one = editing ? d->item(ed->textTarget().itemId) : ed->single();
     act("shape.textOptions")->setEnabled(!jp::textOptionTargets(ed).isEmpty());
+    {
+        // (the Text Fit menu offers what works for at least one of the boxes, and shows the fit they all have)
+        const QVector<Item *> boxes = jp::textOptionTargets(ed);
+        const jp::TextFitChoices fits = jp::textFitChoicesFor(ed, boxes, true);
+        for (const auto &[id, how] : {std::pair{"fit.best", 3}, {"fit.shrink", 1}, {"fit.grow", 2}, {"fit.none", 0}}) {
+            act(id)->setEnabled(!boxes.isEmpty() && fits.can[how]);
+            act(id)->setChecked(fits.current == how);
+        }
+        act("tb.textFit")->setEnabled(!boxes.isEmpty());
+    }
     if (one) {
         const bool inText = ed->selectionIsInlineObject();
         for (const auto &[id, mode] : {std::pair{"wrap.none", Wrap::None}, {"wrap.square", Wrap::Square}, {"wrap.tight", Wrap::Tight}, {"wrap.through", Wrap::Through},

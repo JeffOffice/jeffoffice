@@ -525,6 +525,32 @@ private Q_SLOTS:
         for (int i = 0; i < 3; ++i) QCOMPARE(live(i)->insets.left(), 5.0);
     }
 
+    // The Text Fit quick menu (ribbon commands and right-click menu): with a text box and a shape picked it offers each fit that works for at least one of them and sets it on those that can take it, in one step.
+    void theTextFitMenuTakesWhatEachBoxCan()
+    {
+        MainWindow w;
+        w.resize(1200, 900);
+        w.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&w));
+        Editor *ed = w.editor();
+        auto box = std::static_pointer_cast<TextItem>(ed->newTextBox(QRectF(72, 72, 300, 100), QStringLiteral("One two three")));
+        ed->addItem(box);
+        auto shape = std::make_shared<ShapeItem>();
+        shape->rect = QRectF(72, 300, 200, 100);
+        shape->storyId = ed->doc()->createStory(QStringLiteral("Words"));
+        ed->addItem(shape, false);
+        ed->select(QStringList{box->id, shape->id});
+        QTRY_VERIFY(w.act(QStringLiteral("fit.best"))->isEnabled());   // (a text box takes it, though the shape does not)
+        QVERIFY(w.act(QStringLiteral("fit.grow"))->isEnabled() && w.act(QStringLiteral("fit.none"))->isChecked());
+        ed->undoStack()->clear();
+        w.act(QStringLiteral("fit.best"))->trigger();
+        QCOMPARE(int(box->autofit), int(TextItem::BestFit));
+        QVERIFY(!shape->shrinks && !shape->growsBox);
+        w.act(QStringLiteral("fit.grow"))->trigger();
+        QVERIFY(box->autofit == TextItem::GrowBox && shape->growsBox);
+        QCOMPARE(ed->undoStack()->count(), 2);
+    }
+
     // The lengths of the box are in the unit the program is set to: 0.04 inch shows as that, 0.5 inch typed is 36 points, and in centimeters the same box shows centimeters.
     void theBoxMeasuresInTheProgramsUnit()
     {
@@ -718,8 +744,8 @@ private Q_SLOTS:
         const TextItem *got = firstTextBox(*back.editor()->doc());
         QVERIFY(got);
         QVERIFY(got->valign == VAlign::Bottom && got->centerBlock && got->vertical && got->noWrap && got->columns == 2 && got->insets.left() == 20.0);
-        // The old ways are gone: no Text Fit menu on the right-click menu, no fit commands, and the Format Object page has no fit box of its own.
-        for (const char *old : {"fit.best", "fit.shrink", "fit.grow", "fit.none", "tb.textFit"}) QVERIFY2(!w.findChild<QAction *>(QLatin1String(old)), old);
+        // The quick Text Fit menu is back, set through the same code; the Format Object page has no fit box of its own.
+        for (const char *id : {"fit.best", "fit.shrink", "fit.grow", "fit.none", "tb.textFit"}) QVERIFY2(w.findChild<QAction *>(QLatin1String(id)), id);
         withDialog([&] { w.act(QStringLiteral("obj.format"))->trigger(); }, QStringLiteral("formatObjectDialog"), [&](QDialog *d) {
             QVERIFY(d->findChild<QPushButton *>(QStringLiteral("textOptionsButton")));
             for (QComboBox *c : d->findChildren<QComboBox *>()) QVERIFY(c->itemText(0) != QCoreApplication::translate("Dialogs", "Do Not Fit"));

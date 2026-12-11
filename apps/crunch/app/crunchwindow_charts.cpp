@@ -2,6 +2,7 @@
 // properties and the context menu of an object, and Copy, Cut, and Paste of a chart. Each change is one step of Undo (core/objectstate.h); the chart model it changes is
 // libs/office/sheet/chartedit.h's, and what it writes is libs/office/office/chart_write.h's.
 
+#include "app/bodyoptionsdialog.h"
 #include "app/plaintext.h"
 #include "app/equationtab.h"
 #include "app/uistyle.h"
@@ -1085,6 +1086,19 @@ QMenu *CrunchWindow::buildObjectMenu(int id, QWidget *owner)
     if (!chart && act(QStringLiteral("object.textOptions"))->isEnabled()) {
         menu->addSeparator();
         menu->addAction(act(QStringLiteral("object.textOptions")));
+        // Text Fit, the quick menu of the other programs: leave the words or shrink them (this program does not make a shape fit its words).
+        jp::office::TextBodyOptions now;
+        if (pickedTextOptions(&now)) {
+            jp::TextFitChoices fits;
+            fits.can[1] = true;
+            fits.current = std::clamp(int(now.fit), 0, 3);
+            jp::addTextFitMenu(menu, fits, [this](int fit) {
+                jp::office::TextBodyOptions options;
+                if (!pickedTextOptions(&options) || int(options.fit) == fit) return;
+                options.fit = jp::office::TextBodyOptions::Fit(fit);
+                setTextOptions(options);
+            });
+        }
     }
     menu->addSeparator();
     menu->addAction(act(QStringLiteral("object.properties")));

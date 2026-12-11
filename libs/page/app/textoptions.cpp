@@ -55,30 +55,69 @@ office::TextBodyOptions textOptionsOf(const Item &it, bool bestFit)
     return o;
 }
 
+// What a text box or shape can take (a shape's words are shrunk where the page is a slide; the layout of a page keeps them as they are; Best Fit and turning the words are a text box's).
+static bool takesFit(const Editor *ed, const Item &it, int fit, bool bestFit)
+{
+    if (it.type() == ItemType::Text) return fit != 3 || bestFit;
+    if (it.type() != ItemType::Shape) return false;
+    return fit == 0 || fit == 2 || (fit == 1 && ed->doc()->slideText);
+}
+
 TextOptionsAbilities textOptionsAbilitiesFor(Editor *ed, const QVector<Item *> &boxes, bool bestFit)
 {
+    // A choice works when it works for at least one of the boxes picked, and is made for those (the others are left as they are).
     TextOptionsAbilities can;
-    can.shrink = TextOptionsWhy::None;
-    can.grow = TextOptionsWhy::None;
-    can.best = bestFit ? TextOptionsWhy::None : TextOptionsWhy::BestFitBoxesOnly;
-    can.direction = TextOptionsWhy::None;
-    can.centerBlock = TextOptionsWhy::None;
-    can.maxColumns = kMostBoxColumns;
+    bool texts = false, shapes = false, shrinkable = false;
     for (const Item *it : boxes) {
-        if (it->type() != ItemType::Shape) continue;
-        // (a shape's words are shrunk where the page is a slide; the layout of a page keeps them as they are)
-        if (!ed->doc()->slideText) can.shrink = TextOptionsWhy::ShapeNoShrink;
-        can.best = TextOptionsWhy::BestFitBoxesOnly;
-        can.direction = TextOptionsWhy::ShapeRunsAcross;
-        can.maxColumns = std::min(can.maxColumns, office::kMaxBodyColumns);
+        texts = texts || it->type() == ItemType::Text;
+        shapes = shapes || it->type() == ItemType::Shape;
+        shrinkable = shrinkable || takesFit(ed, *it, 1, bestFit);
     }
+    can.shrink = shrinkable ? TextOptionsWhy::None : TextOptionsWhy::ShapeNoShrink;
+    can.grow = TextOptionsWhy::None;
+    can.best = bestFit && texts ? TextOptionsWhy::None : TextOptionsWhy::BestFitBoxesOnly;
+    can.direction = texts ? TextOptionsWhy::None : TextOptionsWhy::ShapeRunsAcross;
+    can.centerBlock = TextOptionsWhy::None;
+    can.maxColumns = texts || !shapes ? kMostBoxColumns : office::kMaxBodyColumns;
     return can;
+}
+
+TextFitChoices textFitChoicesFor(Editor *ed, const QVector<Item *> &boxes, bool bestFit)
+{
+    TextFitChoices c;
+    int current = -2;
+    for (const Item *it : boxes) {
+        for (int fit = 0; fit < 4; ++fit) c.can[fit] = c.can[fit] || takesFit(ed, *it, fit, bestFit);
+        const int how = Editor::textFitOf(*it, bestFit);
+        current = current == -2 || current == how ? how : -1;
+    }
+    c.current = current == -2 ? -1 : current;
+    return c;
+}
+
+bool setTextFitOf(Editor *ed, const QVector<Item *> &boxes, int fit, bool bestFit)
+{
+    bool any = false;
+    for (const Item *it : boxes) any = any || (takesFit(ed, *it, fit, bestFit) && Editor::textFitOf(*it, bestFit) != fit);
+    if (!any) return false;
+    ed->change(QCoreApplication::translate("jp::TextOptions", "Text Fit"), [&] {
+        for (Item *it : boxes)
+            if (takesFit(ed, *it, fit, bestFit) && Editor::textFitOf(*it, bestFit) != fit) ed->setTextFit(*it, fit);
+    });
+    return true;
+}
+
+QMenu *addTextFitMenu(QMenu *menu, Editor *ed, bool bestFit)
+{
+    const QVector<Item *> boxes = textOptionTargets(ed);
+    if (boxes.isEmpty()) return nullptr;
+    return addTextFitMenu(menu, textFitChoicesFor(ed, boxes, bestFit), [ed, bestFit](int fit) { setTextFitOf(ed, textOptionTargets(ed), fit, bestFit); });
 }
 
 void applyTextOptions(Editor *ed, Item &it, const office::TextBodyOptions &was, const office::TextBodyOptions &want)
 {
     if (it.type() != ItemType::Text && it.type() != ItemType::Shape) return;
-    if (want.fit != was.fit) ed->setTextFit(it, int(want.fit));
+    if (want.fit != was.fit && takesFit(ed, it, int(want.fit), true)) ed->setTextFit(it, int(want.fit));
     auto margins = [&](QMarginsF &m) {
         if (want.insets.left() != was.insets.left()) m.setLeft(want.insets.left());
         if (want.insets.top() != was.insets.top()) m.setTop(want.insets.top());
@@ -86,8 +125,9 @@ void applyTextOptions(Editor *ed, Item &it, const office::TextBodyOptions &was, 
         if (want.insets.bottom() != was.insets.bottom()) m.setBottom(want.insets.bottom());
     };
     // (the space between columns is kept only while there are columns; a box asking for them with none has the usual space)
+    const int mostColumns = it.type() == ItemType::Text ? kMostBoxColumns : office::kMaxBodyColumns;
     auto columns = [&](int &n, double &gap) {
-        if (want.columns != was.columns) n = std::clamp(want.columns, 1, kMostBoxColumns);
+        if (want.columns != was.columns) n = std::clamp(want.columns, 1, mostColumns);
         if (want.columnSpacing != was.columnSpacing) gap = want.columnSpacing;
         else if (n > 1 && gap <= 0) gap = kUsualColumnSpace;
     };
@@ -109,6 +149,19 @@ void applyTextOptions(Editor *ed, Item &it, const office::TextBodyOptions &was, 
         columns(s.columns, s.columnGap);
         if (s.growsBox) ed->autoGrowShape(&s);
     }
+}
+
+void setTextOptionsOf(Editor *ed, Item &it, bool bestFit, const std::function<void(office::TextBodyOptions &)> &edit)
+{
+    const office::TextBodyOptions was = textOptionsOf(it, bestFit);
+    office::TextBodyOptions want = was;
+    edit(want);
+    applyTextOptions(ed, it, was, want);
+}
+
+void applyTextFit(Editor *ed, Item &it, int fit)
+{
+    if (takesFit(ed, it, fit, true)) ed->setTextFit(it, fit);
 }
 
 void changeTextOptions(Editor *ed, const QVector<Item *> &boxes, const QString &label, const std::function<void(office::TextBodyOptions &)> &edit)

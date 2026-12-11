@@ -14,6 +14,8 @@
 #include <QDoubleSpinBox>
 #include <QFormLayout>
 #include <QLabel>
+#include <QMenu>
+#include <QActionGroup>
 #include <QStandardItemModel>
 #include <QSpinBox>
 #include <QVBoxLayout>
@@ -61,6 +63,32 @@ QString textOptionsWhyText(TextOptionsWhy why)
     case TextOptionsWhy::NoBlockCenter: return QCoreApplication::translate("jp::TextOptions", "This program can't center the block of words as a whole.");
     }
     return {};
+}
+
+QString textFitChoiceName(int choice)
+{
+    switch (choice) {
+    case 0: return TO("Leave the text as it is");
+    case 1: return TO("Shrink the text to fit the shape");
+    case 2: return TO("Make the shape fit the text");
+    default: return TO("Best Fit: the biggest text that fits");
+    }
+}
+
+QMenu *addTextFitMenu(QMenu *menu, const TextFitChoices &choices, const std::function<void(int)> &pick)
+{
+    QMenu *fits = menu->addMenu(QCoreApplication::translate("jp::TextOptions", "Text Fit"));
+    fits->menuAction()->setObjectName(QStringLiteral("text.fit"));
+    auto *group = new QActionGroup(fits);
+    for (int how = 0; how < 4; ++how) {
+        if (!choices.can[how]) continue;
+        QAction *a = fits->addAction(textFitChoiceName(how), fits, [pick, how] { pick(how); });
+        a->setObjectName(QStringLiteral("text.fit%1").arg(how));
+        a->setCheckable(true);
+        a->setChecked(choices.current == how);
+        group->addAction(a);
+    }
+    return fits;
 }
 
 bool textOptionsDialog(QWidget *parent, office::TextBodyOptions *options, const TextOptionsAbilities &abilities, TextOptionFields mixed, TextOptionFields *touchedOut)
