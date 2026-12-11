@@ -2572,6 +2572,12 @@ bool MSPUBCollector::go()
   librevenge::RVNGPropertyList docProps;
   if (m_defaultTabStopEmu)
     docProps.insert("jp:default-tab-stop", double(m_defaultTabStopEmu) / EMUS_IN_INCH);   // JeffPub
+  if (m_hasFontChoices)
+  {
+    docProps.insert("jp:embed-fonts", bool(m_fontChoices & 1));   // JeffPub: the publication's choices of Manage Embedded Fonts
+    docProps.insert("jp:embed-subset", bool(m_fontChoices & 2));
+    docProps.insert("jp:embed-common-fonts", bool(m_fontChoices & 4));
+  }
   // JeffPub: what the file holds, so a file that holds some and yields no object can be told from an empty one.
   {
     int stories = 0;

@@ -183,6 +183,9 @@ public:
         // The publication's default tab stop, within the 1 to 1,584 points Publisher takes.
         if (p["jp:stories"]) m_rep.fileStories = p["jp:stories"]->getInt();
         if (p["jp:records"]) m_rep.fileRecords = p["jp:records"]->getInt();
+        if (p["jp:embed-fonts"]) m_doc.pubEmbedFonts = p["jp:embed-fonts"]->getInt() != 0;
+        if (p["jp:embed-subset"]) m_doc.pubEmbedSubset = p["jp:embed-subset"]->getInt() != 0;
+        if (p["jp:embed-common-fonts"]) m_doc.pubEmbedCommonFonts = p["jp:embed-common-fonts"]->getInt() != 0;
         if (p["jp:default-tab-stop"]) m_doc.defaultTabStop = std::clamp(toPt(p["jp:default-tab-stop"]), 1.0, 1584.0);
     }
     void endDocument() override {}

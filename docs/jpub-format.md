@@ -15,7 +15,7 @@ A `.jpub` file is a ZIP archive holding:
 | `document.json` | The whole publication: pages, objects, text, styles, colors, and settings |
 | `images/<id>.<ext>` | Each picture the publication uses, as the original file (`.png`, `.jpg`, `.svg`, ...), except a picture linked to its file with no copy kept |
 | `previews/<id>.<ext>` | Optional: a small picture (`.jpg` or `.png`, at most 512 pixels on its long side) of each picture linked to its file with no copy kept |
-| `pubfonts.json` | Optional: the fonts a `.pub` file stored, when the publication came from one ([Stored fonts](#stored-fonts)) |
+| `pubfonts.json` | Optional: the fonts a `.pub` file stored and its embedded-font choices, when the publication came from one ([Stored fonts](#stored-fonts)) |
 | `pubfonts/<n>.eot` | Optional: each of those fonts, as the `.pub` file had it |
 | `thumbnail.png` | Optional: a small picture of the first page, for file browsers |
 
@@ -499,6 +499,9 @@ looked at). A face has `typeface` (the name the file gives it), `slot` (0 regula
 `entryType` (a number) and `before`, `head`, and `after` (base64: the bytes of the file's font table entry around the font). The font itself is
 `pubfonts/<n>.eot`, n counting from 0 in the order of `faces`, as the `.pub` file had it. A reader holds them to the limits it holds a `.pub` to (at most 64 fonts, 32 MB for one, 256 MB together) and
 leaves out what it can't use. A font whose license forbids embedding is kept as it came and never drawn with.
+
+`pubfonts.json` also holds the publication's choices of the `.pub` file's Manage Embedded Fonts box, each written only when on: `embedFonts` (embed TrueType fonts when saving), `embedSubset` (subset the fonts
+when embedding), and `embedCommonFonts` (the box "Do not embed common system fonts" turned off), so that a `.pub` saved later writes them as the file had them. They can be present with no `faces`.
 
 ## Pictures
 

@@ -2667,7 +2667,11 @@ QByteArray PubWriter::write(QStringList *skipped)
         textIndex << ref(0x05, inlineIndexSeq);
         cw.put(inlineIndexSeq, {0x70, 282, {u32(0x01, quint32(inlineIndex.size())), list(0x02, inlineIndex)}});
     }
+    // The choices of Manage Embedded Fonts, as the file had them (flag blocks in id order, as the program that makes these files writes them; none for the defaults).
+    if (m_doc.pubEmbedFonts) textIndex << flag(0x06);
+    if (m_doc.pubEmbedSubset) textIndex << flag(0x07);
     textIndex << rec(0x0a, {u32(0x01, 0x08000000)}, 0x98);
+    if (m_doc.pubEmbedCommonFonts) textIndex << flag(0x0b, 0x00);
     cw.put(282, {0x5b, 256, textIndex});
     // 0x61 maps each text id to its text box; 0x65 lists the stories.
     // Tables appear only in 0x65, with 03 = 0.

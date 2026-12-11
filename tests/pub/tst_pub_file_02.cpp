@@ -2890,6 +2890,97 @@ void PubFileTests::aStoredSubsetThatLacksTheTextsCharactersIsSaid()
     }
 }
 
+// The three choices of the publication's Manage Embedded Fonts box (embed fonts when saving, subset them, and "Do not embed common system fonts" turned off) are read from a .pub
+// and written back as they were: flag blocks in the text index chunk, in the layout the program that makes these files writes them (06 and 07 flags after the font table's
+// reference and before the 0a block, the 0b block last, the chunk's length counting each), and none for the defaults, so a publication made here is written as before.
+void PubFileTests::theEmbeddedFontChoicesOfAPubFileGoBackAsTheFileHadThem()
+{
+    const QByteArray run = QByteArray::fromHex("0a98") + le32(10) + QByteArray::fromHex("0120") + le32(0x08000000);
+    QTemporaryDir dir;
+    for (int bits = 0; bits < 8; ++bits) {
+        const bool embed = bits & 1, subset = bits & 2, common = bits & 4;
+        auto doc = publicationCarrying({}, QStringLiteral("Lato"));
+        doc->pubEmbedFonts = embed;
+        doc->pubEmbedSubset = subset;
+        doc->pubEmbedCommonFonts = common;
+        const QString one = dir.filePath(QStringLiteral("one%1.pub").arg(bits)), two = dir.filePath(QStringLiteral("two%1.pub").arg(bits));
+        QString err;
+        QVERIFY2(jp::exportPublisher(*doc, one, &err), qPrintable(err));
+        const QByteArray flags = QByteArray(embed ? "\x06\x08" : "", embed ? 2 : 0) + QByteArray(subset ? "\x07\x08" : "", subset ? 2 : 0);
+        const QByteArray expected = flags + run + QByteArray(common ? "\x0b\x00" : "", common ? 2 : 0);
+        const QByteArray c1 = pubContents(one);
+        const qsizetype at = c1.indexOf(run);
+        QVERIFY(at >= 0);
+        QCOMPARE(countOf(c1, run), 1);
+        // the font table's reference (id 04, type 70) comes right before the flags, the next block is the 0a one, and the chunk's length counts every flag
+        QCOMPARE(c1.mid(at - qsizetype(flags.size()) - 6, 2), QByteArray::fromHex("0470"));
+        QCOMPARE(c1.mid(at - qsizetype(flags.size()), expected.size()), expected);
+        QCOMPARE(c1.mid(at - qsizetype(flags.size()) - 6 - 12 - 4, 4), le32(quint32(4 + 12 + 6 + flags.size() + run.size() + (common ? 2 : 0))));   // (it counts its own 4 bytes)
+        // The app's own open: the choices are the file's, and a save writes them back.
+        {
+            jp::MainWindow w;
+            QVERIFY(w.openFile(one));
+            QCOMPARE(w.editor()->doc()->pubEmbedFonts, embed);
+            QCOMPARE(w.editor()->doc()->pubEmbedSubset, subset);
+            QCOMPARE(w.editor()->doc()->pubEmbedCommonFonts, common);
+            QVERIFY(w.saveTo(two));
+        }
+        const QByteArray c2 = pubContents(two);
+        QCOMPARE(countOf(c2, run), 1);
+        const qsizetype at2 = c2.indexOf(run);
+        QCOMPARE(c2.mid(at2 - qsizetype(flags.size()), expected.size()), expected);
+        {
+            jp::MainWindow w;
+            QVERIFY(w.openFile(two));
+            QCOMPARE(w.editor()->doc()->pubEmbedFonts, embed);
+            QCOMPARE(w.editor()->doc()->pubEmbedSubset, subset);
+            QCOMPARE(w.editor()->doc()->pubEmbedCommonFonts, common);
+        }
+    }
+}
+
+// A .jpub and an AutoRecover copy carry the choices too, so a .pub saved after them writes them as the file had them (also when no font is stored).
+void PubFileTests::theEmbeddedFontChoicesSurviveAJpubAndARecoveryCopy()
+{
+    QTemporaryDir dir;
+    const QByteArray run = QByteArray::fromHex("0a98") + le32(10) + QByteArray::fromHex("0120") + le32(0x08000000);
+    const QByteArray expected = QByteArray::fromHex("0608") + QByteArray::fromHex("0708") + run + QByteArray::fromHex("0b00");
+    const QString pub = dir.filePath(QStringLiteral("choices.pub")), jpub = dir.filePath(QStringLiteral("choices.jpub")), recovered = dir.filePath(QStringLiteral("choices 0123abcd.jpub"));
+    QString err;
+    {
+        auto doc = publicationCarrying({}, QStringLiteral("Lato"));
+        doc->pubEmbedFonts = doc->pubEmbedSubset = doc->pubEmbedCommonFonts = true;
+        QVERIFY2(jp::exportPublisher(*doc, pub, &err), qPrintable(err));
+    }
+    {
+        jp::MainWindow w;
+        QVERIFY(w.openFile(pub));
+        QVERIFY(w.saveTo(jpub));
+        QVERIFY(jp::saveRecoveryCopy(*w.editor()->doc(), recovered, pub, QStringLiteral("Copy")));
+    }
+    int n = 0;
+    for (const QString &file : {jpub, recovered}) {
+        const QString again = dir.filePath(QStringLiteral("again%1.pub").arg(n++));
+        jp::MainWindow w;
+        QVERIFY(w.openFile(file));
+        QVERIFY(w.editor()->doc()->pubEmbedFonts && w.editor()->doc()->pubEmbedSubset && w.editor()->doc()->pubEmbedCommonFonts);
+        QVERIFY(w.saveTo(again));
+        QCOMPARE(countOf(pubContents(again), expected), 1);
+    }
+    // (a .jpub of a publication with the defaults holds none of them)
+    {
+        auto doc = publicationCarrying({}, QStringLiteral("Lato"));
+        const QString plain = dir.filePath(QStringLiteral("plain.pub")), plainJpub = dir.filePath(QStringLiteral("plain.jpub"));
+        QVERIFY2(jp::exportPublisher(*doc, plain, &err), qPrintable(err));
+        jp::MainWindow w;
+        QVERIFY(w.openFile(plain));
+        QVERIFY(w.saveTo(plainJpub));
+        jp::MainWindow v;
+        QVERIFY(v.openFile(plainJpub));
+        QVERIFY(!v.editor()->doc()->pubEmbedFonts && !v.editor()->doc()->pubEmbedSubset && !v.editor()->doc()->pubEmbedCommonFonts);
+    }
+}
+
 // Nothing is stored that the file did not store: a publication set in a font the program ships, saved to .pub, holds no record.
 void PubFileTests::aPublicationWithNoStoredFontStoresNone()
 {

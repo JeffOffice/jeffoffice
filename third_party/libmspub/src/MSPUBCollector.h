@@ -149,6 +149,7 @@ public:
   void setTextNotHyphenated(unsigned textId) { m_notHyphenated.insert(textId); }
   void setTextHyphenationZone(unsigned textId, unsigned emu) { m_hyphenationZones[textId] = emu; }
   void setTextAutofit(unsigned textId, unsigned kind) { m_autofit[textId] = kind; }
+  void setFontChoices(unsigned bits) { if (!m_hasFontChoices) { m_fontChoices = bits; m_hasFontChoices = true; } }   // JeffPub patch: see parseFontChoicesChunk
   void setDefaultTabStop(unsigned emu) { m_defaultTabStopEmu = emu; }   // JeffPub patch: see go()
   void setShapeInlineNum(unsigned seqNum, unsigned num) { m_shapeInfosBySeqNum[seqNum].m_inlineNum = num; }
   // JeffPub patch: a field or hyperlink in a story (its TOKN entry): where it
@@ -242,6 +243,8 @@ private:
   void writeInlineShapes() const;
   unsigned m_publicationLayout = 0;       // JeffPub patch: Page Setup layout type (0 one page per sheet)
   unsigned m_firstPageNumber = 1;         // JeffPub patch: see setPageNumbering
+  unsigned m_fontChoices = 0;             // JeffPub patch: bits 1 embed, 2 subset, 4 common fonts too
+  bool m_hasFontChoices = false;
   unsigned m_defaultTabStopEmu = 0;       // JeffPub patch: the publication's default tab stop, when not 36 points (0 none)
   unsigned m_pageNumberStyle = 0;
   std::map<unsigned, std::pair<unsigned, unsigned>> m_sections;   // JeffPub patch: later sections by first page

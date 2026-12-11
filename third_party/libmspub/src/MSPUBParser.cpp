@@ -591,11 +591,13 @@ bool MSPUBParser::parseContents(librevenge::RVNGInputStream *input)
       for (unsigned int unknownChunkIndex : m_unknownChunkIndices)
       {
         const ContentChunkReference &storyChunk = m_contentChunks.at(unknownChunkIndex);
-        if (storyChunk.type != 0x65 && storyChunk.type != 0x75)
+        if (storyChunk.type != 0x65 && storyChunk.type != 0x75 && storyChunk.type != 0x5b)
           continue;
         input->seek(storyChunk.offset, librevenge::RVNG_SEEK_SET);
         if (storyChunk.type == 0x75)
           parseSectionChunk(input, storyChunk);
+        else if (storyChunk.type == 0x5b)
+          parseFontChoicesChunk(input, storyChunk);
         else
           parseStoryListChunk(input, storyChunk);
       }
@@ -3698,6 +3700,29 @@ PageType MSPUBParser::getPageTypeBySeqNum(unsigned seqNum)
   default:
     return NORMAL;
   }
+}
+
+// JeffPub patch: the text index chunk (0x5b) also holds the publication's choices of File > Info > Manage Embedded Fonts, each a block without data:
+// 06 (type 08) = embed TrueType fonts when saving, 07 (type 08) = subset the fonts when embedding, and 0b (type 00) = embed common system fonts too (the
+// box "Do not embed common system fonts", on by default, is on when 0b is absent). Found by saving one publication with each box changed in Publisher:
+// each change added or removed exactly that block and nothing else. Only the first such chunk is read.
+void MSPUBParser::parseFontChoicesChunk(librevenge::RVNGInputStream *input, const ContentChunkReference &chunk)
+{
+  const unsigned length = readU32(input);
+  const unsigned long long wanted = (unsigned long long)chunk.offset + length;   // (the chunk's length counts its own 4 bytes)
+  const unsigned long end = (unsigned long)(chunk.end && wanted > chunk.end ? chunk.end : wanted);
+  unsigned choices = 0;
+  while (stillReading(input, end))
+  {
+    const MSPUBBlockInfo info = parseBlock(input, true);
+    if (info.id == 0x06 && info.type == 0x08)
+      choices |= 1;
+    else if (info.id == 0x07 && info.type == 0x08)
+      choices |= 2;
+    else if (info.id == 0x0b && info.type == 0x00)
+      choices |= 4;
+  }
+  m_collector->setFontChoices(choices);
 }
 
 // JeffPub patch: each story's record: 01 = text id, a 04 flag when the

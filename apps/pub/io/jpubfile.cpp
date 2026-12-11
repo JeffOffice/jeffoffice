@@ -69,10 +69,13 @@ QByteArray publicationBytes(const Document &doc, const QImage &thumbnail, const 
             list << o;
             z.add("pubfonts/" + QByteArray::number(n++) + ".eot", f.part);
         }
-        if (!list.isEmpty() || !doc.pubFontsNotKept.isEmpty()) {
+        if (!list.isEmpty() || !doc.pubFontsNotKept.isEmpty() || doc.pubEmbedFonts || doc.pubEmbedSubset || doc.pubEmbedCommonFonts) {
             QJsonObject root;
             root["faces"] = list;
             root["notKept"] = QJsonArray::fromStringList(doc.pubFontsNotKept);
+            if (doc.pubEmbedFonts) root["embedFonts"] = true;
+            if (doc.pubEmbedSubset) root["embedSubset"] = true;
+            if (doc.pubEmbedCommonFonts) root["embedCommonFonts"] = true;
             z.add("pubfonts.json", QJsonDocument(root).toJson(QJsonDocument::Compact));
         }
     }
@@ -152,6 +155,9 @@ static void keepFontsOf(Document &doc, const QMap<QString, QByteArray> &entries)
     const QByteArray raw = entries.value(QStringLiteral("pubfonts.json"));
     if (raw.isEmpty()) return;
     const QJsonObject root = QJsonDocument::fromJson(raw).object();
+    doc.pubEmbedFonts = root.value(QLatin1String("embedFonts")).toBool();
+    doc.pubEmbedSubset = root.value(QLatin1String("embedSubset")).toBool();
+    doc.pubEmbedCommonFonts = root.value(QLatin1String("embedCommonFonts")).toBool();
     for (const QJsonValue &v : root.value(QLatin1String("notKept")).toArray())
         if (doc.pubFontsNotKept.size() < 2 * kMaxEmbeddedFonts) doc.pubFontsNotKept << v.toString().left(255);
     office::EmbeddedFontLimits limits;

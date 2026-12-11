@@ -396,6 +396,12 @@ public:
     // The fonts the .pub file this came from stores that a save back to .pub can't write as they were (a limit was past, or the record wasn't one this program understands): their names,
     // and an empty name when more were not looked at. Not saved.
     QStringList pubFontsNotKept;
+    // The publication's choices of File > Info > Manage Embedded Fonts, as the .pub file this came from had them, and saved back to .pub as they were (nothing is
+    // written for the defaults: no embedding, common system fonts not embedded, no subsetting): Embed TrueType fonts when saving, Subset fonts when embedding, and
+    // the box "Do not embed common system fonts" turned off.
+    bool pubEmbedFonts = false;
+    bool pubEmbedSubset = false;
+    bool pubEmbedCommonFonts = false;
     // Where the publication is saved, when it is: a linked picture's path
     // relative to it is kept, and wins when the publication and its pictures
     // were moved together.

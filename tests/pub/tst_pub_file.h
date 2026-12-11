@@ -202,5 +202,7 @@ private Q_SLOTS:
     void aJpubAndARecoveryCopyKeepStoredFontsForALaterPubSave();
     void aStoredSubsetThatLacksTheTextsCharactersIsSaid();
     void aPublicationWithNoStoredFontStoresNone();
+    void theEmbeddedFontChoicesOfAPubFileGoBackAsTheFileHadThem();
+    void theEmbeddedFontChoicesSurviveAJpubAndARecoveryCopy();
     void hostileStoredFontRecordsAreBounded();
 };
