@@ -19,6 +19,7 @@
 #include <functional>
 #include <QCheckBox>
 #include <QLabel>
+#include <QScopeGuard>
 #include <QComboBox>
 #include <QDoubleSpinBox>
 #include <QFile>
@@ -259,7 +260,7 @@ private Q_SLOTS:
             auto *why = d->findChild<QLabel *>(QStringLiteral("textOptionsWhy"));
             QVERIFY(why && !why->isHidden());
             QVERIFY(why->text().contains(QStringLiteral("make the shape fit the text")));
-            QVERIFY(!field<QComboBox>(d, "textDirection")->isEnabled());   // (a shape that is not a text box)
+            QVERIFY(field<QComboBox>(d, "textDirection")->isEnabled());   // (this shape is a text box)
             QVERIFY(!field<QCheckBox>(d, "textCenterBlock")->isEnabled());
         });
     }
@@ -281,6 +282,7 @@ private Q_SLOTS:
         const QString dir = qEnvironmentVariable("JO_SHOT_DIR");
         if (dir.isEmpty()) QSKIP("JO_SHOT_DIR is not set");
         jp::applyUiTheme(1);
+        const auto restoreTheme = qScopeGuard([] { jp::applyUiTheme(0); });
         QDir().mkpath(dir);
         EditWindow e;
         QVERIFY(open(e, boxBook(QString(), QString(), QString::fromLatin1(kWords).repeated(3))));

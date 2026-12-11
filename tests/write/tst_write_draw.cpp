@@ -4240,6 +4240,7 @@ private Q_SLOTS:
         const QString dir = qEnvironmentVariable("JO_SHOT_DIR");
         if (!dir.isEmpty()) {
             jp::applyUiTheme(1);
+        const auto restoreTheme = qScopeGuard([] { jp::applyUiTheme(0); });
             Win shot;
             shot.w.resize(1300, 900);
             for (const auto &one : {std::make_pair("Text Highlight Color", "write-highlight-menu-after.png"), std::make_pair("Character Shading", "write-shading-menu-after.png")}) {
@@ -4603,6 +4604,7 @@ private Q_SLOTS:
         const QString dir = qEnvironmentVariable("JO_SHOT_DIR");
         if (dir.isEmpty()) QSKIP("JO_SHOT_DIR is not set");
         jp::applyUiTheme(1);
+        const auto restoreTheme = qScopeGuard([] { jp::applyUiTheme(0); });
         Win win(mergeBody({mergePart(1, "rect", 100, 200, 100, 60, kMergeRed, QByteArray(), "Keep"), mergePart(2, "ellipse", 150, 240, 100, 60, kMergeBlue, " rot=\"1800000\""), mergePart(3, "rect", 120, 215, 40, 25, kMergeBlue)}));
         win.w.resize(1300, 900);
         win.w.view()->refresh();
@@ -4792,6 +4794,7 @@ private Q_SLOTS:
         const QString dir = qEnvironmentVariable("JW_SHOT_DIR");
         if (dir.isEmpty()) QSKIP("JW_SHOT_DIR is not set");
         jp::applyUiTheme(1);
+        const auto restoreTheme = qScopeGuard([] { jp::applyUiTheme(0); });
         QDir().mkpath(dir);
         auto reset = qScopeGuard([] { for (const char *key : {"write/drawingGrid", "write/snapToGrid", "write/alignmentGuides"}) Settings::get().setValue(QString::fromLatin1(key), false); });
         SnapPage page({QRectF(100, 100, 150, 90), QRectF(330, 260, 120, 70)});
@@ -7321,6 +7324,7 @@ private Q_SLOTS:
         w.resize(900, 1150);
         w.show();
         jp::applyUiTheme(1);
+        const auto restoreTheme = qScopeGuard([] { jp::applyUiTheme(0); });
         w.setDocument(std::move(doc), QString());
         w.view()->refresh();
         QVERIFY(w.grab().save(dir + QStringLiteral("/connsites.png")));
@@ -8884,6 +8888,7 @@ private Q_SLOTS:
         const QString sheet = qApp->styleSheet();
         const QPalette palette = qApp->palette();
         jp::applyUiTheme(1);
+        const auto restoreTheme = qScopeGuard([] { jp::applyUiTheme(0); });
         QDir().mkpath(dir);
         {
             WriteWindow w;
@@ -10616,6 +10621,7 @@ private Q_SLOTS:
         const QString dir = qEnvironmentVariable("JO_SHOT_DIR");
         if (dir.isEmpty()) QSKIP("JO_SHOT_DIR is not set");
         jp::applyUiTheme(1);
+        const auto restoreTheme = qScopeGuard([] { jp::applyUiTheme(0); });
         Win win(QByteArray("<w:p><w:r><w:t>Graphics in the text.</w:t></w:r></w:p>"));
         win.w.resize(1500, 800);
         WriteDoc *doc = win.w.document();
@@ -11891,6 +11897,7 @@ private Q_SLOTS:
             WriteScenarios::pictureOfThePanel(a, QStringLiteral("write"), theme == 1 ? QStringLiteral("light") : QStringLiteral("dark"));
         }
         jp::applyUiTheme(1);
+        const auto restoreTheme = qScopeGuard([] { jp::applyUiTheme(0); });
     }
     // A chart copied after a visit and pasted in a window of the same program arrives with its formulas and its grown block, and Edit Data there is the sheet.
     void aCopiedChartKeepsItsFormulasAndItsGrownBlockInWrite()
@@ -12535,6 +12542,7 @@ private Q_SLOTS:
         // (With JO_SHOT_DIR set: the Chart tab and two of its format panes, in the new look.)
         if (!qEnvironmentVariable("JO_SHOT_DIR").isEmpty()) {
             jp::applyUiTheme(1);
+        const auto restoreTheme = qScopeGuard([] { jp::applyUiTheme(0); });
             win.w.ribbon()->showTab(win.w.ribbon()->tab(QStringLiteral("Chart")));
             QApplication::processEvents();
             shotOf(&win.w, QStringLiteral("write-chart-design"));
@@ -13701,6 +13709,7 @@ private Q_SLOTS:
         const QString dir = qEnvironmentVariable("JW_SHOT_DIR");
         if (dir.isEmpty()) QSKIP("JW_SHOT_DIR is not set");
         jp::applyUiTheme(1);
+        const auto restoreTheme = qScopeGuard([] { jp::applyUiTheme(0); });
         QDir().mkpath(dir);
         Win win("<w:p><w:r><w:t xml:space=\"preserve\">Some words of the page, which go on and on so that there is text round the boxes that are drawn on it.</w:t></w:r></w:p>");
         write::WriteDoc *doc = win.w.document();
@@ -14456,6 +14465,7 @@ private Q_SLOTS:
         const QString dir = qEnvironmentVariable("JW_SHOT_DIR");
         if (dir.isEmpty()) QSKIP("JW_SHOT_DIR is not set");
         jp::applyUiTheme(1);
+        const auto restoreTheme = qScopeGuard([] { jp::applyUiTheme(0); });
         QString words;
         for (int i = 0; i < 60; ++i) words += QStringLiteral("The text goes round the outline of the ellipse and not round its frame. ");
         Win win("<w:p><w:r><w:t xml:space=\"preserve\">" + words.toUtf8() + "</w:t></w:r></w:p>");
@@ -14601,6 +14611,7 @@ private Q_SLOTS:
         const QString dir = qEnvironmentVariable("JO_SHOT_DIR");
         if (dir.isEmpty()) QSKIP("JO_SHOT_DIR is not set");
         jp::applyUiTheme(1);
+        const auto restoreTheme = qScopeGuard([] { jp::applyUiTheme(0); });
         QDir().mkpath(dir);
         Win win(optionsBody());
         QVERIFY(pickShape(win) >= 0);

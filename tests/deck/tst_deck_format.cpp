@@ -5,12 +5,15 @@
 #include "../clipboardpanechecks.h"
 #include "../textoptionsdrive.h"
 #include "app/textoptions.h"
+#include "app/theme.h"
 #include "app/pastedefaults.h"
 #include "app/pasteoffer.h"
 #include "../pasteofferchecks.h"
 #include "canvas/canvas.h"
 
 #include <QMimeData>
+#include <QDir>
+#include <QScopeGuard>
 #include <QScrollBar>
 #include <QToolButton>
 #include "../shell/shapetexttest.h"
@@ -1288,6 +1291,29 @@ private Q_SLOTS:
         textoptions::setFit(w.act(QStringLiteral("shape.textOptions")), 1);
         QVERIFY(shape->shrinks);
         QCOMPARE(ed->undoStack()->index(), steps + 1);
+    }
+
+    // A picture of the box for a person to look at (JO_SHOT_DIR names the folder; nothing is made without it).
+    void aTextOptionsPicture()
+    {
+        const QString dir = qEnvironmentVariable("JO_SHOT_DIR");
+        if (dir.isEmpty()) QSKIP("JO_SHOT_DIR is not set");
+        QDir().mkpath(dir);
+        jp::applyUiTheme(1);
+        const auto restore = qScopeGuard([] { jp::applyUiTheme(0); });
+        Rig r(0);
+        auto t = std::make_shared<TextItem>();
+        t->name = QStringLiteral("Text 1");
+        t->rect = QRectF(40, 60, 240, 120);
+        t->storyId = r.ed.doc()->createStory(QStringLiteral("One two three four five six seven eight nine ten"));
+        r.ed.addItem(t, false);
+        r.ids << t->id;
+        r.select({0});
+        textoptions::drive([&] { jp::editTextOptions(nullptr, &r.ed, false); }, [&](QDialog *d) {
+            textoptions::field<QSpinBox>(d, "textColumns")->setValue(2);
+            QCoreApplication::processEvents();
+            shotOf(d, QStringLiteral("deck-text-options"));
+        }, false);
     }
 
     // After Paste a Paste Options button is by what was pasted. A choice takes the paste back and does it again in that form, as one step of Undo; the button goes with the next edit, with Esc, and

@@ -1082,6 +1082,10 @@ QMenu *CrunchWindow::buildObjectMenu(int id, QWidget *owner)
             menu->addMenu(elements);
         }
     }
+    if (!chart && act(QStringLiteral("object.textOptions"))->isEnabled()) {
+        menu->addSeparator();
+        menu->addAction(act(QStringLiteral("object.textOptions")));
+    }
     menu->addSeparator();
     menu->addAction(act(QStringLiteral("object.properties")));
     return menu;

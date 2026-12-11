@@ -650,6 +650,30 @@ private Q_SLOTS:
             QVERIFY(!d->findChild<QLabel *>(QStringLiteral("textOptionsWhy"))->text().isEmpty());
         }, false);
     }
+
+    // A picture of the box for a person to look at (JO_SHOT_DIR names the folder; nothing is made without it).
+    void aTextOptionsPicture()
+    {
+        const QString dir = qEnvironmentVariable("JO_SHOT_DIR");
+        if (dir.isEmpty()) QSKIP("JO_SHOT_DIR is not set");
+        QDir().mkpath(dir);
+        jp::applyUiTheme(1);
+        const auto restore = qScopeGuard([] { jp::applyUiTheme(0); });
+        MainWindow w;
+        w.resize(1200, 900);
+        w.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&w));
+        Editor *ed = w.editor();
+        auto box = std::static_pointer_cast<TextItem>(ed->newTextBox(QRectF(72, 72, 300, 200), QStringLiteral("One two three four five six seven eight nine ten")));
+        box->autofit = TextItem::BestFit;
+        ed->addItem(box);
+        ed->select(box->id);
+        textoptions::drive(w.act(QStringLiteral("shape.textOptions")), [&](QDialog *d) {
+            textoptions::field<QSpinBox>(d, "textColumns")->setValue(2);
+            QCoreApplication::processEvents();
+            shotOf(d, QStringLiteral("pub-text-options"));
+        }, false);
+    }
 };
 
 JP_TEST_CLASS(PubTextBoxTests)

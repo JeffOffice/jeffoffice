@@ -226,8 +226,11 @@ void WriteWindow::createShapeActions()
         const write::TextDirection want = write::TextDirection(std::clamp(options.direction, 0, 2));
         // (one step of Undo for the body's choices and the direction together)
         m_view->changeSelectedPicture([options, want](write::WriteDoc &doc, int position) {
+            QTextCursor group(doc.story());
+            group.beginEditBlock();
             const bool body = write::setTextBoxOptions(doc, position, options);
             const bool turned = write::setTextBoxDirection(doc, position, want);
+            group.endEditBlock();
             return body || turned;
         });
         m_view->setFocus(Qt::OtherFocusReason);

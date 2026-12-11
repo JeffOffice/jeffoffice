@@ -447,6 +447,7 @@ void WriteWindow::addPictureContextMenu(QMenu &menu)
     menu.addAction(act("picture.altText"));
     menu.addAction(act("picture.decorative"));
     if (act("shape.editText")->isEnabled()) menu.addAction(act("shape.editText"));
+    if (act("shape.textOptions")->isEnabled()) menu.addAction(act("shape.textOptions"));
 }
 
 // The side and the room round the picture, after the kinds of wrap in a menu.
