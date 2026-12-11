@@ -32,6 +32,8 @@ public:
     // by cropDragged when the button is let go, and the window makes it one step. A shade of the cut is never negative here (the file's crop has no room round the picture). id -1 ends it.
     void setCrop(int id, const jp::CropShares &shares, const QImage &whole = QImage());
     int cropId() const { return m_cropId; }
+    // Ends crop mode as a click away does: what is cropped stays. Nothing happens when it is not on.
+    void endCrop();
 
     void paint(QPainter *painter, const grid::GridLayout &layout, grid::Pane pane, const QRect &clip) override;
     bool press(const QPoint &point, const grid::GridLayout &layout, Qt::KeyboardModifiers modifiers) override;
@@ -58,7 +60,6 @@ private:
     void changed(const std::vector<int> &ids);
     bool cropPress(const QPoint &point);
     void paintCropHandlesAndGhost(QPainter *painter) const;
-    void endCrop();
     jp::CropView cropStartView() const;
     grid::ObjectLayer *m_layer;
     int m_cropId = -1;

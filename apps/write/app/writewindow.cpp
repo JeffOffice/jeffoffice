@@ -269,6 +269,10 @@ bool WriteWindow::numbersLetGoBefore(const QString &id)
                                              QStringLiteral("fmt.shrink"),    QStringLiteral("fmt.clear"),          QStringLiteral("fmt.fontDialog"), QStringLiteral("edit.copy"),
                                              QStringLiteral("edit.undo"),     QStringLiteral("edit.redo"),          QStringLiteral("list.selectNumbers")};
     if (m_view && m_view->numbersPicked() && !forNumbers.contains(id)) m_view->releaseNumbers();
+    // (The crop frame: the crop commands, Undo, Redo, and zoom belong to cropping; any other command first ends it, which keeps the crop, and then runs as usual.)
+    if (m_view && m_view->cropMode() && !id.startsWith(QLatin1String("zoom.")) && id != QLatin1String("picture.cropHandles") && id != QLatin1String("picture.crop") &&
+        id != QLatin1String("edit.undo") && id != QLatin1String("edit.redo"))
+        m_view->setCropMode(false);
     return m_commandHookForTest && m_commandHookForTest(id, m_view && m_view->numbersPicked());
 }
 

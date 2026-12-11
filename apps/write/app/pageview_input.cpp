@@ -1284,6 +1284,13 @@ void PageView::keyPressEvent(QKeyEvent *e)
         }
         if (e->key() != Qt::Key_Shift && e->key() != Qt::Key_Control && e->key() != Qt::Key_Alt && e->key() != Qt::Key_Meta) releaseNumbers();
     }
+    if (cropOn()) {
+        // The crop frame is up: Esc and Enter are the crop's own, and the keys that only scroll or are only a modifier change nothing; any other key ends the crop first (it stays) and then acts as usual.
+        const int k = e->key();
+        const bool own = k == Qt::Key_Escape || k == Qt::Key_Return || k == Qt::Key_Enter || k == Qt::Key_PageUp || k == Qt::Key_PageDown || k == Qt::Key_Shift || k == Qt::Key_Control ||
+                         k == Qt::Key_Alt || k == Qt::Key_Meta;
+        if (!own) setCropMode(false);
+    }
     if (m_selectObjectsMode) {
         // Select Objects: the keys work on the chosen objects, never on the words. Delete and Backspace remove the chosen objects (one step); Select All chooses the objects of the page; the rest do nothing
         // (a shortcut with Ctrl goes on to the window's commands, and each of them ends the mode).

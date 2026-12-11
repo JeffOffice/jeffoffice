@@ -1,6 +1,7 @@
 #include "app/trust.h"
 #include "app/commandsearch.h"
 #include "core/invalidcells.h"
+#include "app/objectpicker.h"
 #include "app/sortdialog.h"
 #include "grid/pagelayoutview.h"
 #include "app/keymap.h"
@@ -356,6 +357,10 @@ QAction *CrunchWindow::mk(const QString &id, const QString &text, const QString 
     a->setEnabled(enabled);
     // Each command counts by its id for the usage statistics (when they're on).
     connect(a, &QAction::triggered, this, [this, fn, id, text] {
+        // (the crop frame: the crop commands, Undo, Redo, and zoom belong to cropping; any other command first ends it, which keeps the crop, and then runs as usual)
+        if (m_picker && m_picker->cropId() >= 0 && !id.startsWith(QLatin1String("object.crop")) && !id.startsWith(QLatin1String("zoom.")) && id != QLatin1String("edit.undo") && id != QLatin1String("edit.redo"))
+            m_picker->endCrop();
+        if (m_commandHookForTest && m_commandHookForTest(id)) return;
         if (isReadOnly() && !commandAllowedReadOnly(id)) {
             refuseReadOnlyChange();
             return;

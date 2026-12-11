@@ -272,6 +272,8 @@ public:
     bool goToSpecial(const jp::crunch::SpecialOptions &options);
     // What Go To asks for (a reference) and Select by Kind (the kind of cells): dialogs unless these stand in for them (tests); false gives it up.
     // Asked at open when the workbook says to ask about its links: the number of sources that can be read and of cells that read them; true updates the links.
+    // A hook that sees each command as it is dispatched (after the crop frame is let go) and runs nothing of it when it returns true: a test walks every command without a dialog or a save.
+    void setCommandHookForTest(std::function<bool(const QString &)> hook) { m_commandHookForTest = std::move(hook); }
     void setGoToAsker(const std::function<bool(QString *)> &asker) { m_goToAsker = asker; }
     // What a conditional formatting rule is asked for (a test answers in place of the window): the kind of rule, the one or two values, and how the cells look (a place in the ready-made looks).
     struct CondAnswer {
@@ -1717,6 +1719,7 @@ private:
     };
     QHash<int, EmbedEditing> m_objectEdits;   // an edit's number, and which object it is
     ObjectPicker *m_picker = nullptr;
+    std::function<bool(const QString &)> m_commandHookForTest;
     // The formatting inside the text of the entry being made, and as it was when the entry began (the entry's text is `m_editRich.text`).
     jp::office::sheet::RichText m_editRich, m_editRichFirst;
     void adjustEditRuns(const QString &now);

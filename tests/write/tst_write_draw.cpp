@@ -2886,6 +2886,75 @@ private Q_SLOTS:
         QVERIFY(!win.w.view()->cropMode());
     }
 
+    // With the crop frame up, a command is a crop command, Undo, Redo, or zoom, or it first ends the crop (which stays) and runs as usual.
+    void everyCommandOutsideCroppingEndsTheCropFrameBeforeItRuns()
+    {
+        Win win;
+        write::WriteDoc *doc = win.w.document();
+        QVERIFY(win.w.view()->insertPictureBytes(pngOf(240, 120), QStringLiteral("p")));
+        const int at = win.w.view()->selectedPicture();
+        QVERIFY(at >= 0);
+        const quint64 stepsBefore = doc->nextStepSerial();
+        // (The hook sees each command as it is dispatched and runs nothing of it: the walk reaches every command without a dialog or a save.)
+        QMap<QString, bool> cropAtRun;
+        win.w.setCommandHookForTest([&](const QString &id, bool) {
+            cropAtRun.insert(id, win.w.view()->cropMode());
+            return true;
+        });
+        QVector<QAction *> commands;
+        for (QAction *a : win.w.findChildren<QAction *>())
+            if (!a->objectName().isEmpty() && a->objectName().contains(QLatin1Char('.'))) commands << a;
+        QVERIFY(commands.size() > 200);
+        int outside = 0, inside = 0;
+        for (QAction *a : std::as_const(commands)) {
+            if (a->objectName() == QLatin1String("edit.repeat.ctrlY")) continue;   // (the key Repeat shares with Redo: no action of its own)
+            win.w.view()->selectPicture(at);
+            QVERIFY(win.w.view()->setCropMode(true));
+            const bool wasEnabled = a->isEnabled();
+            a->setEnabled(true);
+            a->trigger();
+            a->setEnabled(wasEnabled);
+            const QString id = a->objectName();
+            QVERIFY2(cropAtRun.contains(id), qPrintable(id + QStringLiteral(" skips the dispatch")));
+            const bool cropping = id.startsWith(QLatin1String("zoom.")) || id == QLatin1String("picture.cropHandles") || id == QLatin1String("picture.crop") || id == QLatin1String("edit.undo") ||
+                                  id == QLatin1String("edit.redo");
+            QVERIFY2(cropAtRun.value(id) == cropping, qPrintable(id));
+            cropping ? ++inside : ++outside;
+        }
+        QVERIFY(outside > 200);
+        QVERIFY(inside >= 6);
+        win.w.setCommandHookForTest(nullptr);
+        QCOMPARE(doc->nextStepSerial(), stepsBefore);   // (nothing ran)
+    }
+
+    // Flip and Rotate end the crop and leave a picture Crop refuses; Delete and a typed key end it too, with no crop left standing.
+    void flipRotateAndTheKeysEndTheCropFrame()
+    {
+        Win win;
+        write::WriteDoc *doc = win.w.document();
+        QVERIFY(win.w.view()->insertPictureBytes(pngOf(240, 120), QStringLiteral("p")));
+        const int at = win.w.view()->selectedPicture();
+        for (const char *id : {"arrange.flip.h", "arrange.flip.v", "shape.rotate.right", "shape.rotate.left"}) {
+            win.w.view()->selectPicture(at);
+            QVERIFY(win.w.view()->setCropMode(true));
+            QVERIFY2(win.w.act(QString::fromLatin1(id)), id);
+            QTRY_VERIFY2(win.w.act(QString::fromLatin1(id))->isEnabled(), id);
+            win.w.act(QString::fromLatin1(id))->trigger();
+            QVERIFY2(!win.w.view()->cropMode(), id);
+            win.w.view()->selectPicture(at);
+            win.w.act("picture.cropHandles")->trigger();
+            QVERIFY2(!win.w.view()->cropMode(), id);   // (a turned or flipped picture is told, not cropped)
+            QVERIFY(doc->undo());
+        }
+        win.w.view()->selectPicture(at);
+        QVERIFY(win.w.view()->setCropMode(true));
+        QTest::keyClick(win.w.view()->viewport(), Qt::Key_Delete);
+        QVERIFY(!win.w.view()->cropMode());
+        QVERIFY(doc->undo());
+        win.w.view()->selectPicture(at);
+        QVERIFY(!win.w.view()->cropMode());   // (the picture is back and picked: no crop comes with it)
+    }
+
     // A picture set at a place on the page keeps what shows where it is while the left or top handle moves.
     void aFloatingPictureKeepsWhatShowsInPlaceWhenItsLeftHandleIsDragged()
     {

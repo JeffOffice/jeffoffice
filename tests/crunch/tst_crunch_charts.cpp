@@ -4374,6 +4374,79 @@ private Q_SLOTS:
         QCOMPARE(picker->cropId(), -1);
     }
 
+    // With the crop frame up, a command is a crop command, Undo, Redo, or zoom, or it first ends the crop (which stays) and runs as usual.
+    void everyCommandOutsideCroppingEndsTheCropFrameBeforeItRuns()
+    {
+        EditWindow e;
+        QVERIFY(e.open(plainBook()));
+        QVERIFY(e.settle());
+        QTRY_VERIFY(e.win.w.objects()->shownSheet() == 0);
+        crunch::SheetObjects *o = e.win.w.objects();
+        QVERIFY(e.win.w.insertPictureFile(e.folder.write(QStringLiteral("wide.png"), pngBytes(960, 480, Qt::green))));
+        const int id = o->layer()->selectedId();
+        jp::ObjectPicker *picker = e.win.w.objectPicker();
+        const int steps = e.win.w.undoStack()->count();
+        // (The hook sees each command as it is dispatched and runs nothing of it: the walk reaches every command without a dialog or a save.)
+        QMap<QString, bool> cropAtRun;
+        e.win.w.setCommandHookForTest([&](const QString &name) {
+            cropAtRun.insert(name, picker->cropId() >= 0);
+            return true;
+        });
+        QVector<QAction *> commands;
+        for (QAction *a : e.win.w.findChildren<QAction *>())
+            if (!a->objectName().isEmpty() && a->objectName().contains(QLatin1Char('.'))) commands << a;
+        QVERIFY(commands.size() > 200);
+        int outside = 0, inside = 0;
+        for (QAction *a : std::as_const(commands)) {
+            o->layer()->select(id);
+            picker->setCrop(id, jp::CropShares());
+            QVERIFY(picker->cropId() >= 0);
+            const bool wasEnabled = a->isEnabled();
+            a->setEnabled(true);
+            a->trigger();
+            a->setEnabled(wasEnabled);
+            const QString name = a->objectName();
+            if (!cropAtRun.contains(name)) continue;   // (an action that is no command of the window: a menu's own, with its own route)
+            const bool cropping = name.startsWith(QLatin1String("object.crop")) || name.startsWith(QLatin1String("zoom.")) || name == QLatin1String("edit.undo") || name == QLatin1String("edit.redo");
+            QVERIFY2(cropAtRun.value(name) == cropping, qPrintable(name));
+            cropping ? ++inside : ++outside;
+        }
+        e.win.w.setCommandHookForTest(nullptr);
+        QVERIFY(outside > 200);
+        QVERIFY(inside >= 10);
+        QCOMPARE(e.win.w.undoStack()->count(), steps);
+    }
+
+    // The keys: Delete, a typed key, and an arrow end the crop (with no crop left standing); Esc, Enter, and a modifier on its own are the crop's own.
+    void keysWithTheCropFrameUpEndItBeforeTheyAct()
+    {
+        EditWindow e;
+        QVERIFY(e.open(plainBook()));
+        QVERIFY(e.settle());
+        QTRY_VERIFY(e.win.w.objects()->shownSheet() == 0);
+        crunch::SheetObjects *o = e.win.w.objects();
+        QVERIFY(e.win.w.insertPictureFile(e.folder.write(QStringLiteral("wide.png"), pngBytes(960, 480, Qt::green))));
+        jp::ObjectPicker *picker = e.win.w.objectPicker();
+        e.win.w.act(QStringLiteral("object.cropDrag"))->trigger();
+        QVERIFY(picker->cropId() >= 0);
+        QTest::keyClick(e.view(), Qt::Key_Shift);
+        QVERIFY(picker->cropId() >= 0);
+        QTest::keyClick(e.view(), Qt::Key_Delete);
+        QCOMPARE(picker->cropId(), -1);
+        pressUndo(&e.win.w);
+        for (const Qt::Key key : {Qt::Key_Right, Qt::Key_Down}) {
+            int live = -1;
+            for (int i = 0; i < o->layer()->count(); ++i)
+                if (!o->layer()->isDeleted(o->layer()->object(i).id)) live = o->layer()->object(i).id;
+            QVERIFY(live >= 0);
+            o->layer()->select(live);
+            e.win.w.act(QStringLiteral("object.cropDrag"))->trigger();
+            QVERIFY(picker->cropId() >= 0);
+            QTest::keyClick(e.view(), key);
+            QCOMPARE(picker->cropId(), -1);
+        }
+    }
+
     // A picture of the window with a picture mid-crop, when JC_SHOT_DIR names a folder.
     void cropWithHandlesPictureForTheDocs()
     {

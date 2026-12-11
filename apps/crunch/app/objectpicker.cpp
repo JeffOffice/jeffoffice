@@ -262,6 +262,11 @@ bool ObjectPicker::key(QKeyEvent *event)
         endCrop();
         return true;
     }
+    if (m_cropId >= 0) {
+        // (the crop frame is up: the keys that only scroll or are only a modifier change nothing; any other key ends the crop first, which stays, and then acts as usual)
+        const int k = event->key();
+        if (k != Qt::Key_PageUp && k != Qt::Key_PageDown && k != Qt::Key_Shift && k != Qt::Key_Control && k != Qt::Key_Alt && k != Qt::Key_Meta) endCrop();
+    }
     if (m_picked.size() > 1 && event->key() == Qt::Key_Delete) {
         Q_EMIT deleteRequested();
         return true;
