@@ -64,8 +64,8 @@ appdir() {
     install -Dm755 "$build/$name" "$dir/usr/bin/$name"
     # The desktop entry runs the lower-case command: the launcher (packaging/launcher), which tests the processor and then starts the program beside it (a processor
     # without SSE4.2 gets a message instead of the toolkit's silent stop).
-    [ -f "$build/$lower" ] && [ ! -L "$build/$lower" ] || { echo "build-packages: the launcher $build/$lower is missing (build the app's target; a build made with -DJO_BUILD_LAUNCHERS=OFF has none)" >&2; exit 1; }
-    install -Dm755 "$build/$lower" "$dir/usr/bin/$lower"
+    [ -f "$build/launchers/$lower" ] && [ ! -L "$build/launchers/$lower" ] || { echo "build-packages: the launcher $build/launchers/$lower is missing (build the app's target; a build made with -DJO_BUILD_LAUNCHERS=OFF has none)" >&2; exit 1; }
+    install -Dm755 "$build/launchers/$lower" "$dir/usr/bin/$lower"
     install -Dm644 "$here/$lower.desktop" "$dir/usr/share/applications/$lower.desktop"
     # AppStream data: software centers and the snap listing read it.
     "$here/gen-metainfo.sh" "$here/com.jeffoffice.$name.metainfo.xml" "$dir/usr/share/metainfo/com.jeffoffice.$name.metainfo.xml"

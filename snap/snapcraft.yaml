@@ -225,7 +225,7 @@ parts:
         lower=$(echo "$name" | tr '[:upper:]' '[:lower:]')
         install -Dm755 "$CRAFT_PART_BUILD/$name" "$d/usr/bin/$name"
         # The command (snapcraft's "command:") is the launcher, which tests the processor and then starts the program beside it.
-        install -Dm755 "$CRAFT_PART_BUILD/$lower" "$d/usr/bin/$lower"
+        install -Dm755 "$CRAFT_PART_BUILD/launchers/$lower" "$d/usr/bin/$lower"
         # PDFium and the shared library sit beside the programs' other libraries.
         patchelf --add-rpath '$ORIGIN/../lib/jeffoffice' "$d/usr/bin/$name"
         # The desktop entry: the snap rewrites Exec; the icon must be a path inside the snap.

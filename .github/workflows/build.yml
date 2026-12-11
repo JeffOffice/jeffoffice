@@ -1070,9 +1070,9 @@ jobs:
         run: |
           mkdir -p dist/JeffOffice
           # (each program with its launcher, which tests the processor and starts the program beside it)
-          cp build/JeffPub build/JeffDeck build/jeffpub build/jeffdeck LICENSE README.md dist/JeffOffice/
-          if [ "$SHIP_WRITE" = true ]; then cp build/JeffWrite build/jeffwrite dist/JeffOffice/; fi
-          if [ "$SHIP_CRUNCH" = true ]; then cp build/JeffCrunch build/jeffcrunch dist/JeffOffice/; fi
+          cp build/JeffPub build/JeffDeck build/launchers/jeffpub build/launchers/jeffdeck LICENSE README.md dist/JeffOffice/
+          if [ "$SHIP_WRITE" = true ]; then cp build/JeffWrite build/launchers/jeffwrite dist/JeffOffice/; fi
+          if [ "$SHIP_CRUNCH" = true ]; then cp build/JeffCrunch build/launchers/jeffcrunch dist/JeffOffice/; fi
           cp -r resources/fonts dist/JeffOffice/
           # The shared library (found beside the programs by $ORIGIN), and Help and the translations (beside them too).
           cp build/libjeffoffice-common.so build/_deps/pdfium/lib/libpdfium.so dist/JeffOffice/

@@ -2,7 +2,9 @@
 # at start on a processor without SSE4.1, SSE4.2, and POPCNT, before any of our code runs and with no window, so the test has to be made by a program that does not load
 # them. A launcher is compiled for the baseline 64-bit processor (the flags below) and uses only the system's own libraries.
 #
-#   Linux: <build>/jeffpub (and jeffdeck, jeffwrite, jeffcrunch), beside the real JeffPub: the command the desktop entries run; it execs the real program.
+#   Linux: <build>/launchers/jeffpub (and jeffdeck, jeffwrite, jeffcrunch): the command the desktop entries run; it execs the real program that the packaging puts beside it.
+#   They are in their own folder because ninja names a target by its output file: a file <build>/jeffpub would take the name of the target jeffpub (the app), and
+#   "ninja jeffpub" would build only the launcher and leave out the program.
 #   Windows and macOS: none. Windows keeps JeffPub.exe as the program itself (shortcuts, file types, pinned icons, and signing name it, and current Windows runs only on
 #   processors that have SSE4.2); every Intel Mac that runs a macOS we support has SSE4.2, and the Apple-silicon ones are another kind of processor.
 #
@@ -40,7 +42,7 @@ function(jo_add_launcher app real lower)
   set(name ${app}_launcher)
   add_executable(${name} ${JO_LAUNCHER_DIR}/launcher_linux.cpp)
   target_compile_definitions(${name} PRIVATE "JO_LAUNCH_REAL=\"${real}\"")
-  set_target_properties(${name} PROPERTIES OUTPUT_NAME ${lower} RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})
+  set_target_properties(${name} PROPERTIES OUTPUT_NAME ${lower} RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/launchers)
   jo_launcher_flags(${name})
   add_dependencies(${app} ${name})
   set(JO_LAUNCHERS ${JO_LAUNCHERS} ${name} PARENT_SCOPE)

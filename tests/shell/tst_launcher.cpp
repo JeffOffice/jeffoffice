@@ -17,6 +17,9 @@ constexpr int kWaitMs = 20000;   // one launcher run, at the most (it ends in mi
 
 QString testFolder() { return QCoreApplication::applicationDirPath() + QStringLiteral("/launchertest"); }
 
+// (the release launchers are in their own folder: cmake/launcher.cmake says why)
+QString launchersFolder() { return QCoreApplication::applicationDirPath() + QStringLiteral("/launchers"); }
+
 QString programIn(const QString &dir, const QString &name)
 {
     for (const QString &c : {dir + QLatin1Char('/') + name, dir + QLatin1Char('/') + name + QStringLiteral(".exe")})
@@ -146,7 +149,7 @@ private slots:
 #if !defined(__x86_64__)
         QSKIP("the baseline flags are for x86-64");
 #endif
-        const QString dir = QCoreApplication::applicationDirPath();
+        const QString dir = launchersFolder();
         const QString probe = programIn(testFolder(), QStringLiteral("jolaunch_probe"));
         QVERIFY2(!probe.isEmpty(), "the probe program was not built");
         bool haveTool = false;
@@ -167,7 +170,7 @@ private slots:
     // The launcher imports no library of the toolkit's or of ours (they are the ones that cannot load), and no C++ runtime.
     void releaseLaunchersLoadNothingOfOurs()
     {
-        const QString file = programIn(QCoreApplication::applicationDirPath(), QStringLiteral("jeffpub"));
+        const QString file = programIn(launchersFolder(), QStringLiteral("jeffpub"));
         QVERIFY(!file.isEmpty());
         QProcess p;
         p.start(QStringLiteral("readelf"), {QStringLiteral("-d"), file});
@@ -185,12 +188,22 @@ private slots:
         QVERIFY(fileBytes(programIn(testFolder(), QStringLiteral("jolaunch_hooked"))).contains(kHookName));
         int checked = 0;
         for (const QString &name : {QStringLiteral("jeffpub"), QStringLiteral("jeffdeck"), QStringLiteral("jeffwrite"), QStringLiteral("jeffcrunch")}) {
-            const QString file = programIn(QCoreApplication::applicationDirPath(), name);
+            const QString file = programIn(launchersFolder(), name);
             if (file.isEmpty()) continue;
             ++checked;
             QVERIFY2(!fileBytes(file).contains(kHookName), qPrintable(name + QStringLiteral(" has the test hook")));
         }
         QVERIFY(checked >= 2);
+    }
+
+    // ninja names a target by its output file, so a launcher file named like an app's target (jeffpub, jeffdeck, ...) in the build folder takes the target's name:
+    // "ninja jeffdeck" then builds the launcher and not the program, and the Package step finds no JeffDeck. The launchers have their own folder.
+    void noFileInTheBuildFolderTakesAnAppTargetsName()
+    {
+        const QString dir = QCoreApplication::applicationDirPath();
+        for (const char *name : {"jeffpub", "jeffdeck", "jeffwrite", "jeffcrunch"})
+            QVERIFY2(!QFileInfo::exists(dir + QLatin1Char('/') + QLatin1String(name)), name);
+        QVERIFY(!programIn(launchersFolder(), QStringLiteral("jeffpub")).isEmpty());
     }
 
     void supportedProcessorStartsTheRealProgram()
