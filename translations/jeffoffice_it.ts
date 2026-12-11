@@ -9302,12 +9302,12 @@ Aprili con il programma di posta elettronica per inviarli.</translation>
         <translation type="unfinished">%1  ·  Pagina %2 di %3  ·  %4</translation>
     </message>
     <message>
-        <location filename="../apps/pub/io/jpubfile.cpp" line="+137"/>
+        <location filename="../apps/pub/io/jpubfile.cpp" line="+140"/>
         <source>The file couldn&apos;t be protected with the password.</source>
         <translation type="unfinished">Impossibile proteggere il file con la password.</translation>
     </message>
     <message>
-        <location line="+59"/>
+        <location line="+62"/>
         <source>The file has no publication content.</source>
         <translation type="unfinished">Il file non contiene una pubblicazione.</translation>
     </message>
@@ -9317,7 +9317,7 @@ Aprili con il programma di posta elettronica per inviarli.</translation>
         <translation type="unfinished">Il contenuto della pubblicazione è danneggiato: %1</translation>
     </message>
     <message>
-        <location filename="../apps/pub/io/pubimport.cpp" line="+1323"/>
+        <location filename="../apps/pub/io/pubimport.cpp" line="+1326"/>
         <source>A %1 picture could not be displayed.</source>
         <translation type="unfinished">Impossibile visualizzare un&apos;immagine %1.</translation>
     </message>
@@ -60786,7 +60786,7 @@ Il browser web aprirà LibreTranslate, un servizio di traduzione gratuito e open
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+2553"/>
+        <location line="+2557"/>
         <source>the levels of list items (every item comes out on one level)</source>
         <translation type="unfinished">i livelli degli elementi di elenco (ogni elemento viene esportato su un unico livello)</translation>
     </message>

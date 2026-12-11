@@ -9279,12 +9279,12 @@ Open them with your email program to send.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../apps/pub/io/jpubfile.cpp" line="+137"/>
+        <location filename="../apps/pub/io/jpubfile.cpp" line="+140"/>
         <source>The file couldn&apos;t be protected with the password.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+59"/>
+        <location line="+62"/>
         <source>The file has no publication content.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -9294,7 +9294,7 @@ Open them with your email program to send.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../apps/pub/io/pubimport.cpp" line="+1323"/>
+        <location filename="../apps/pub/io/pubimport.cpp" line="+1326"/>
         <source>A %1 picture could not be displayed.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -60569,7 +60569,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+2553"/>
+        <location line="+2557"/>
         <source>the levels of list items (every item comes out on one level)</source>
         <translation type="unfinished"></translation>
     </message>

@@ -9302,12 +9302,12 @@ Abra-os com o seu programa de correio eletrónico para os enviar.</translation>
         <translation type="unfinished">%1  ·  Página %2 de %3  ·  %4</translation>
     </message>
     <message>
-        <location filename="../apps/pub/io/jpubfile.cpp" line="+137"/>
+        <location filename="../apps/pub/io/jpubfile.cpp" line="+140"/>
         <source>The file couldn&apos;t be protected with the password.</source>
         <translation type="unfinished">Não foi possível proteger o ficheiro com a palavra-passe.</translation>
     </message>
     <message>
-        <location line="+59"/>
+        <location line="+62"/>
         <source>The file has no publication content.</source>
         <translation type="unfinished">O ficheiro não tem conteúdo de publicação.</translation>
     </message>
@@ -9317,7 +9317,7 @@ Abra-os com o seu programa de correio eletrónico para os enviar.</translation>
         <translation type="unfinished">O conteúdo da publicação está danificado: %1</translation>
     </message>
     <message>
-        <location filename="../apps/pub/io/pubimport.cpp" line="+1323"/>
+        <location filename="../apps/pub/io/pubimport.cpp" line="+1326"/>
         <source>A %1 picture could not be displayed.</source>
         <translation type="unfinished">Não foi possível apresentar uma imagem %1.</translation>
     </message>
@@ -60786,7 +60786,7 @@ O seu browser irá abrir o LibreTranslate, um serviço de tradução gratuito e 
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+2553"/>
+        <location line="+2557"/>
         <source>the levels of list items (every item comes out on one level)</source>
         <translation type="unfinished">os níveis dos itens da lista (todos os itens ficam num único nível)</translation>
     </message>
