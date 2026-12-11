@@ -65,8 +65,6 @@ JO_COMMON_EXPORT bool isPlainText(const QByteArray &bytes, const QString &path);
 // The one exception: `readAsText`, the whole bytes of the file when the app's own reader has chosen its plain-text importer for those very bytes (and not otherwise: a null pointer), and they are plain text
 // (isPlainText). The window that gives them reads them, and no others: one read, one decision.
 JO_COMMON_EXPORT OpenHow openHowFor(const QString &path, OpenHow how, bool *held = nullptr, const QByteArray *readAsText = nullptr);
-// What the bar under a file held back says, for every app.
-JO_COMMON_EXPORT QString heldBackText();
 // "Enable Editing" on that bar: this file, until the program closes, opens as any file does (a window that has it open is made ordinary by the caller).
 JO_COMMON_EXPORT void allowEditing(const QString &path);
 JO_COMMON_EXPORT bool editingAllowed(const QString &path);

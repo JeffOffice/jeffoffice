@@ -352,16 +352,17 @@ QString AppWindow::readOnlyLeadText()
 
 QString AppWindow::readOnlyWhyText(ReadOnlyWhy why)
 {
+    // (each sentence says what happened, then what to do; the commands it names are the ones each app really has)
     switch (why) {
-    case ReadOnlyWhy::Chosen: return QCoreApplication::translate("AppWindow", "This file is open for reading only, because you opened it that way.");
-    case ReadOnlyWhy::Outside: return trust::heldBackText();
-    case ReadOnlyWhy::Final: return QCoreApplication::translate("AppWindow", "This file is marked as final, so it is open for reading only.");
-    case ReadOnlyWhy::ByChoice: return QCoreApplication::translate("AppWindow", "This file is set to always open for reading only.");
-    case ReadOnlyWhy::Protected: return QCoreApplication::translate("AppWindow", "This file is protected against changes, so it is open for reading only.");
-    case ReadOnlyWhy::SecondView: return QCoreApplication::translate("AppWindow", "This is a second window on a file that is open, so it is open for reading only.");
+    case ReadOnlyWhy::Chosen: return QCoreApplication::translate("AppWindow", "You opened this file with Open Read-Only. To make changes, use Save a Copy.");
+    case ReadOnlyWhy::Outside: return QCoreApplication::translate("AppWindow", "This file came from the internet or another computer. If you trust it, choose Enable Editing.");
+    case ReadOnlyWhy::Final: return QCoreApplication::translate("AppWindow", "The author marked this file as final. To make changes, go to File, Info, and choose Marked as Final.");
+    case ReadOnlyWhy::ByChoice: return QCoreApplication::translate("AppWindow", "This file is set to always open read-only. To make changes, go to File, Info, and choose Always Opens Read-Only.");
+    case ReadOnlyWhy::Protected: return QCoreApplication::translate("AppWindow", "This file is protected against changes. To make changes, go to Review, Restrict Editing, and choose Stop Protection.");
+    case ReadOnlyWhy::SecondView: return QCoreApplication::translate("AppWindow", "This file is already open in another window. Make your changes there.");
     case ReadOnlyWhy::Unknown: break;
     }
-    return QCoreApplication::translate("AppWindow", "This file is open for reading only.");
+    return QCoreApplication::translate("AppWindow", "This file can't be changed here. To make changes, use Save a Copy.");
 }
 
 void AppWindow::runSaveCopy()

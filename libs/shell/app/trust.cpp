@@ -228,11 +228,6 @@ OpenHow openHowFor(const QString &path, OpenHow how, bool *held, const QByteArra
     return OpenHow::ReadOnly;
 }
 
-QString heldBackText()
-{
-    return QCoreApplication::translate("Trust", "This file came from the internet or another computer, so it is open for reading only.");
-}
-
 namespace {
 QSet<QString> g_editingAllowed;
 QString canonicalOrClean(const QString &path)
