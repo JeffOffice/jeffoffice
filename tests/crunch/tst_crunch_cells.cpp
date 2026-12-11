@@ -4,6 +4,7 @@
 #include "app/crunchwindow.h"
 #include "savedok.h"
 #include "app/settings.h"
+#include "app/theme.h"
 #include "core/appinfo.h"
 #include "core/fonts.h"
 #include "crunchbooks.h"
@@ -205,6 +206,164 @@ QString packageDifference(const QMap<QString, QByteArray> &was, const QMap<QStri
     return out.join(QLatin1String(" ## "));
 }
 
+// What a book means for the kinds that are proven by meaning (not by the bytes of the file, which the writer may write in its own form): every field of every note, the filter of each sheet
+// (its range and every column's criteria), the sort the filter keeps, and every table (where it is, its columns, its style and marks, its totals, its own filter). Taken from the model; a
+// copy, so that a test can change one field of it.
+struct Meaning {
+    std::vector<std::map<quint64, office::sheet::NoteInfo>> notes;   // by sheet
+    std::vector<office::sheet::AutoFilter> filters;                  // by sheet
+    std::vector<office::sheet::Table> tables;
+    QMap<QString, QString> commentRuns;                              // the formatted text of each note as the saved file has it (by comments part and cell); empty for a book not read from a file
+};
+
+Meaning meaningOf(crunch::EditSession *s)
+{
+    Meaning m;
+    const office::sheet::Calculation *calc = s->calculation();
+    for (int sheet = 0; sheet < calc->sheetCount(); ++sheet) {
+        m.notes.push_back(s->anchors().notes(sheet));
+        m.filters.push_back(calc->autoFilterOf(sheet));
+    }
+    if (s->workbook())
+        for (const office::sheet::Table &t : s->workbook()->tables()) m.tables.push_back(t);
+    return m;
+}
+
+// The text of each comment of the saved file with its formatting (the runs, their fonts and sizes), by the part and the cell, and the author's name.
+QMap<QString, QString> commentRunsOf(const QMap<QString, QByteArray> &parts)
+{
+    QMap<QString, QString> out;
+    for (auto it = parts.constBegin(); it != parts.constEnd(); ++it) {
+        if (!it.key().startsWith(QLatin1String("xl/comments")) || !it.key().endsWith(QLatin1String(".xml"))) continue;
+        QXmlStreamReader in(it.value());
+        QStringList authors;
+        QString ref, author, text;
+        int inText = 0;
+        bool inAuthor = false;
+        QXmlStreamWriter w(&text);
+        while (!in.atEnd()) {
+            const QXmlStreamReader::TokenType t = in.readNext();
+            if (t == QXmlStreamReader::StartElement) {
+                const QString name = in.name().toString();
+                if (inText) {
+                    ++inText;
+                    w.writeStartElement(name);
+                    QList<QXmlStreamAttribute> attrs = in.attributes().toList();
+                    std::sort(attrs.begin(), attrs.end(), [](const QXmlStreamAttribute &a, const QXmlStreamAttribute &b) { return a.name() < b.name(); });
+                    for (const QXmlStreamAttribute &a : attrs)
+                        if (a.name() != QLatin1String("space")) w.writeAttribute(a.name().toString(), a.value().toString());   // (xml:space only keeps the spaces: no part of the meaning)
+                } else if (name == QLatin1String("author")) {
+                    inAuthor = true;
+                    authors << QString();
+                } else if (name == QLatin1String("comment")) {
+                    ref = in.attributes().value(QLatin1String("ref")).toString();
+                    const int id = in.attributes().value(QLatin1String("authorId")).toInt();
+                    author = id >= 0 && id < authors.size() ? authors[id] : QString();
+                } else if (name == QLatin1String("text")) {
+                    inText = 1;
+                    text.clear();
+                }
+            } else if (t == QXmlStreamReader::Characters) {
+                if (inAuthor) authors.last() += in.text().toString();
+                else if (inText) w.writeCharacters(in.text().toString());
+            } else if (t == QXmlStreamReader::EndElement) {
+                if (inText && --inText == 0) out.insert(it.key() + QLatin1Char('!') + ref, author + QLatin1Char('|') + text);
+                else if (inText) w.writeEndElement();
+                else if (in.name() == QLatin1String("author")) inAuthor = false;
+            }
+        }
+    }
+    return out;
+}
+
+// What differs in meaning between two books for one kind ("notes", "filter", "sort", or "tables"); empty when they agree. Every field is looked at one by one, so a change to any one is told.
+QString meaningDifference(const QString &kind, const Meaning &a, const Meaning &b)
+{
+    QStringList out;
+    auto add = [&](const QString &what) { if (out.size() < 12) out << what; };
+    if (kind == QLatin1String("notes")) {
+        if (a.notes.size() != b.notes.size()) return QStringLiteral("the number of sheets");
+        for (size_t sh = 0; sh < a.notes.size(); ++sh) {
+            for (const auto &[key, x] : a.notes[sh]) {
+                const QString at = QStringLiteral("note %1!%2").arg(sh).arg(cellName(quint32(key >> 32), quint32(key & 0xFFFFFFFFu)));
+                const auto found = b.notes[sh].find(key);
+                if (found == b.notes[sh].end()) {
+                    add(at + QStringLiteral(" is gone"));
+                    continue;
+                }
+                const office::sheet::NoteInfo &y = found->second;
+                if (x.author != y.author) add(at + QStringLiteral(" author"));
+                if (x.text != y.text) add(at + QStringLiteral(" text"));
+                if (x.date != y.date) add(at + QStringLiteral(" date"));
+                if (x.shown != y.shown) add(at + QStringLiteral(" shown"));
+                if (x.threaded != y.threaded) add(at + QStringLiteral(" threaded"));
+                if (x.threadCut != y.threadCut) add(at + QStringLiteral(" threadCut"));
+                if (!office::sheet::sameThread(x.thread, y.thread)) add(at + QStringLiteral(" thread"));
+                if (x.box.set != y.box.set) add(at + QStringLiteral(" box set"));
+                else if (x.box.set) {
+                    if (x.box.row1 != y.box.row1 || x.box.col1 != y.box.col1 || x.box.y1 != y.box.y1 || x.box.x1 != y.box.x1) add(at + QStringLiteral(" box position"));
+                    if (x.box.row2 != y.box.row2 || x.box.col2 != y.box.col2 || x.box.y2 != y.box.y2 || x.box.x2 != y.box.x2) add(at + QStringLiteral(" box size"));
+                }
+            }
+            for (const auto &[key, y] : b.notes[sh])
+                if (a.notes[sh].find(key) == a.notes[sh].end()) add(QStringLiteral("note %1!%2 is new").arg(sh).arg(cellName(quint32(key >> 32), quint32(key & 0xFFFFFFFFu))));
+        }
+        if (a.commentRuns != b.commentRuns) {
+            for (auto it = a.commentRuns.constBegin(); it != a.commentRuns.constEnd(); ++it)
+                if (b.commentRuns.value(it.key()) != it.value()) add(QStringLiteral("formatted text of %1: %2 against %3").arg(it.key(), it.value(), b.commentRuns.value(it.key(), QStringLiteral("none"))));
+            for (auto it = b.commentRuns.constBegin(); it != b.commentRuns.constEnd(); ++it)
+                if (!a.commentRuns.contains(it.key())) add(QStringLiteral("formatted text of %1 is new").arg(it.key()));
+        }
+    } else if (kind == QLatin1String("filter") || kind == QLatin1String("sort")) {
+        if (a.filters.size() != b.filters.size()) return QStringLiteral("the number of sheets");
+        for (size_t sh = 0; sh < a.filters.size(); ++sh) {
+            const office::sheet::AutoFilter &x = a.filters[sh], &y = b.filters[sh];
+            const QString at = QStringLiteral("filter of sheet %1: ").arg(sh);
+            if (kind == QLatin1String("sort")) {
+                if (x.sortState != y.sortState) add(at + QStringLiteral("sort %1 against %2").arg(x.sortState, y.sortState));
+                continue;
+            }
+            if (x.valid() != y.valid()) {
+                add(at + QStringLiteral("one has a filter and the other none"));
+                continue;
+            }
+            if (!x.valid()) continue;
+            if (x.ref.row1 != y.ref.row1 || x.ref.col1 != y.ref.col1 || x.ref.row2 != y.ref.row2 || x.ref.col2 != y.ref.col2) add(at + QStringLiteral("range %1 against %2").arg(rangeName(x.ref), rangeName(y.ref)));
+            if (x.columns.size() != y.columns.size()) add(at + QStringLiteral("%1 columns against %2").arg(x.columns.size()).arg(y.columns.size()));
+            for (int i = 0; i < std::min(x.columns.size(), y.columns.size()); ++i)
+                if (!(x.columns[i] == y.columns[i])) add(at + QStringLiteral("criteria of column %1").arg(x.columns[i].column));
+        }
+    } else if (kind == QLatin1String("tables")) {
+        if (a.tables.size() != b.tables.size()) return QStringLiteral("%1 tables against %2").arg(a.tables.size()).arg(b.tables.size());
+        for (size_t i = 0; i < a.tables.size(); ++i) {
+            const office::sheet::Table &x = a.tables[i], &y = b.tables[i];
+            const QString at = QStringLiteral("table %1: ").arg(x.name);
+            if (x.sheet != y.sheet) add(at + QStringLiteral("sheet"));
+            if (x.id != y.id) add(at + QStringLiteral("id"));
+            if (x.name != y.name) add(at + QStringLiteral("name %1 against %2").arg(x.name, y.name));
+            if (x.row1 != y.row1 || x.col1 != y.col1 || x.row2 != y.row2 || x.col2 != y.col2) add(at + QStringLiteral("cells"));
+            if (x.headerRows != y.headerRows) add(at + QStringLiteral("header row"));
+            if (x.totalsRows != y.totalsRows) add(at + QStringLiteral("totals row"));
+            if (x.columns != y.columns) add(at + QStringLiteral("column names %1 against %2").arg(x.columns.join('|'), y.columns.join('|')));
+            if (!(x.info == y.info)) add(at + QStringLiteral("column details"));
+            if (x.styleName != y.styleName) add(at + QStringLiteral("style"));
+            if (x.showFirstColumn != y.showFirstColumn || x.showLastColumn != y.showLastColumn || x.showRowStripes != y.showRowStripes || x.showColumnStripes != y.showColumnStripes) add(at + QStringLiteral("marks"));
+            if (x.filterButtons != y.filterButtons) add(at + QStringLiteral("filter buttons"));
+            if (!(x.filter == y.filter)) add(at + QStringLiteral("its filter (range %1 against %2)").arg(rangeName(x.filter.ref), rangeName(y.filter.ref)));
+            if (x.dataSource != y.dataSource) add(at + QStringLiteral("data source"));
+        }
+    }
+    return out.join(QStringLiteral("; "));
+}
+
+// The bit of a kind of crunch::kCutKinds by its name.
+unsigned cutBitOf(const QString &kind)
+{
+    for (const crunch::CutKindInfo &k : crunch::kCutKinds)
+        if (kind == QLatin1String(k.name)) return k.bit;
+    return 0;
+}
+
 // A book with one kind of thing in it that a delete of rows, columns, or cells can cut or shift (the names are those of crunch::kCutKinds). Sheet1 is a grid of numbers under a row of headings
 // (A1:E6, rows 2 and 3 and columns B and C are what the deletes take), with formulas that read it (column F, row 7, and Sheet2); the kind's own things are in, under, and across the deleted lines.
 QByteArray kindBook(const QString &kind)
@@ -244,8 +403,8 @@ QByteArray kindBook(const QString &kind)
     } else if (kind == QLatin1String("links")) {
         after = QStringLiteral("<hyperlinks><hyperlink ref=\"B2\" location=\"Sheet1!A1\" display=\"x\"/><hyperlink ref=\"C3\" location=\"Sheet1!E5\" tooltip=\"t\"/><hyperlink ref=\"A5\" location=\"Sheet1!A1\"/></hyperlinks>");
     } else if (kind == QLatin1String("notes")) {
-        const QByteArray comments = "<?xml version=\"1.0\"?><comments xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><authors><author>a</author></authors><commentList>"
-                                    "<comment ref=\"B2\" authorId=\"0\"><text><t>one</t></text></comment><comment ref=\"C3\" authorId=\"0\"><text><t>two</t></text></comment><comment ref=\"A5\" authorId=\"0\"><text><t>three</t></text></comment></commentList></comments>";
+        const QByteArray comments = "<?xml version=\"1.0\"?><comments xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><authors><author>a</author><author>b</author></authors><commentList>"
+                                    "<comment ref=\"B2\" authorId=\"0\"><text><t>one</t></text></comment><comment ref=\"C3\" authorId=\"0\"><text><r><rPr><b/><sz val=\"9\"/><color rgb=\"FFFF0000\"/><rFont val=\"Tahoma\"/></rPr><t>tw</t></r><r><rPr><i/><sz val=\"11\"/><rFont val=\"Arial\"/></rPr><t>o</t></r></text></comment><comment ref=\"A5\" authorId=\"1\"><text><t>three</t></text></comment></commentList></comments>";
         const QByteArray vml = ("<xml xmlns:v=\"urn:schemas-microsoft-com:vml\" xmlns:x=\"urn:schemas-microsoft-com:office:excel\">" + vmlNote(1, 1, 1) + vmlNote(2, 2, 2) + vmlNote(4, 0, 3) + "</xml>").toUtf8();
         after = QStringLiteral("<legacyDrawing r:id=\"rIdV\"/>");
         parts.append({QStringLiteral("xl/comments1.xml"), comments, QStringLiteral("application/vnd.openxmlformats-officedocument.spreadsheetml.comments+xml"), 0, QStringLiteral("rIdC"), QStringLiteral("comments"), QStringLiteral("../comments1.xml")});
@@ -260,10 +419,13 @@ QByteArray kindBook(const QString &kind)
     } else if (kind == QLatin1String("tables")) {
         tables << QStringLiteral("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<table xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" id=\"1\" name=\"T1\" displayName=\"T1\" ref=\"A1:C6\">"
                                  "<autoFilter ref=\"A1:C6\"/><tableColumns count=\"3\"><tableColumn id=\"1\" name=\"H1\"/><tableColumn id=\"2\" name=\"H2\"/><tableColumn id=\"3\" name=\"H3\"/></tableColumns></table>");
+        tables << QStringLiteral("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<table xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" id=\"2\" name=\"T2\" displayName=\"T2\" ref=\"D1:E6\">"
+                                 "<autoFilter ref=\"D1:E6\"><filterColumn colId=\"1\"><filters><filter val=\"14\"/></filters></filterColumn></autoFilter><tableColumns count=\"2\"><tableColumn id=\"1\" name=\"H4\"/><tableColumn id=\"2\" name=\"H5\"/></tableColumns>"
+                                 "<tableStyleInfo name=\"TableStyleMedium2\" showFirstColumn=\"1\" showLastColumn=\"0\" showRowStripes=\"0\" showColumnStripes=\"1\"/></table>");
     } else if (kind == QLatin1String("filter")) {
-        after = QStringLiteral("<autoFilter ref=\"A1:E6\"><filterColumn colId=\"2\"><customFilters><customFilter operator=\"equal\" val=\"x\"/></customFilters></filterColumn></autoFilter>");
+        after = QStringLiteral("<autoFilter ref=\"A1:E6\"><filterColumn colId=\"0\"><filters><filter val=\"10\"/><filter val=\"20\"/></filters></filterColumn><filterColumn colId=\"2\"><customFilters and=\"1\"><customFilter operator=\"greaterThan\" val=\"5\"/><customFilter operator=\"lessThan\" val=\"99\"/></customFilters></filterColumn><filterColumn colId=\"4\"><top10 top=\"0\" val=\"3\"/></filterColumn></autoFilter>");
     } else if (kind == QLatin1String("sort")) {
-        after = QStringLiteral("<autoFilter ref=\"A1:E6\"><sortState ref=\"A2:E6\"><sortCondition ref=\"B2:B6\"/></sortState></autoFilter>");
+        after = QStringLiteral("<autoFilter ref=\"A1:E6\"><sortState ref=\"A2:E6\"><sortCondition ref=\"B2:B6\"/><sortCondition descending=\"1\" ref=\"D2:D6\"/></sortState></autoFilter>");
     } else if (kind == QLatin1String("sparklines")) {
         after = sparks;
     } else if (kind == QLatin1String("controls")) {
@@ -2082,7 +2244,7 @@ private Q_SLOTS:
     {
         QTest::addColumn<QString>("kind");
         for (const crunch::CutKindInfo &k : crunch::kCutKinds)
-            if (k.proven) QTest::newRow(k.name) << QString::fromLatin1(k.name);
+            if (k.proven && QLatin1String(k.test) == QLatin1String("aKindOnTheListComesBackExactlyAfterADeleteUndoneAfterASave")) QTest::newRow(k.name) << QString::fromLatin1(k.name);
     }
     void aKindOnTheListComesBackExactlyAfterADeleteUndoneAfterASave()
     {
@@ -2127,6 +2289,266 @@ private Q_SLOTS:
             QCOMPARE(differences(e.win.w.calculation(), original.w.calculation(), {}), QString());
         }
         QVERIFY2(done > 0, qPrintable(kind));
+    }
+
+    // The kinds proven by meaning (the table names this test for them): the writer writes their parts in its own form, so the bytes are not compared; what they mean is, from the model (notes: every
+    // field of every note and the formatted text the file has; filter: its range and the criteria of every column; sort: the state the filter keeps; tables: every table). The delete is of whole
+    // rows, whole columns, cells shifted up and left, one that cuts through the middle of the range, and one that takes all of it; Save, Undo, Save, close, open: the model of the window and
+    // the model of the file read again mean what the book did before the delete.
+    void aKindProvenByMeaningComesBackEqualAfterADeleteUndoneAfterASave_data()
+    {
+        QTest::addColumn<QString>("kind");
+        QTest::addColumn<int>("way");
+        const char *ways[] = {"rows through the middle", "columns through the middle", "cells up", "cells left", "all rows", "all columns", "all cells up", "all cells left", "the first row", "the first column"};
+        for (const crunch::CutKindInfo &k : crunch::kCutKinds)
+            if (k.proven && QLatin1String(k.test) == QLatin1String("aKindProvenByMeaningComesBackEqualAfterADeleteUndoneAfterASave"))
+                for (int way = 0; way < 10; ++way) QTest::addRow("%s: %s", k.name, ways[way]) << QString::fromLatin1(k.name) << way;
+    }
+    void aKindProvenByMeaningComesBackEqualAfterADeleteUndoneAfterASave()
+    {
+        QFETCH(QString, kind);
+        QFETCH(int, way);
+        QString difference;
+        bool refused = false;
+        meaningCase(kind, way, &difference, &refused);
+        if (QTest::currentTestFailed()) return;
+        if (refused) QSKIP("the book refuses this delete: nothing was deleted");
+        QVERIFY2(difference.isEmpty(), qPrintable(kind + QLatin1Char('/') + QString::number(way) + QLatin1Char(' ') + difference));
+    }
+    // One case of the delete, Save, Undo, Save: `difference` is what the window's model or the saved file means other than the book did before the delete (empty: the same); `refused` when the book
+    // does not take the delete.
+    void meaningCase(const QString &kind, int way, QString *difference, bool *refused)
+    {
+        EditWindow e;
+        QVERIFY2(e.open(kindBook(kind)), qPrintable(kind));
+        crunch::EditSession *s = e.win.w.session();
+        s->setRestoredCuts(crunch::kRestoredCuts | cutBitOf(kind));   // (a kind not proven is looked at too: the proof is of what comes back)
+        QVERIFY(e.settle());
+        auto save = [&] {
+            QSignalSpy spy(&e.win.w, &CrunchWindow::saved);
+            return e.win.w.save() && savedOk(spy, 20000);
+        };
+        QVERIFY(s->type(0, 15, 15, QStringLiteral("9")).ok);   // (a file that is not changed is not saved)
+        QVERIFY(e.settle());
+        QVERIFY2(save(), qPrintable(kind));
+        Window original;
+        QVERIFY(original.open(e.copyOfFile()));
+        Meaning was = meaningOf(original.w.session());
+        was.commentRuns = commentRunsOf(savedParts(e.path));
+        {
+            Meaning open = meaningOf(s);
+            open.commentRuns = was.commentRuns;
+            QVERIFY2(meaningDifference(kind, was, open).isEmpty(), qPrintable(meaningDifference(kind, was, open)));
+        }
+        bool ok = false;
+        if (way == 0) ok = s->deleteRows(0, 1, 2).ok;
+        else if (way == 1) ok = s->deleteColumns(0, 1, 2).ok;
+        else if (way == 2) ok = s->deleteCells(0, rangeOf(QStringLiteral("A2:B3")), true).ok;
+        else if (way == 3) ok = s->deleteCells(0, rangeOf(QStringLiteral("B2:C3")), false).ok;
+        else if (way == 4) ok = s->deleteRows(0, 0, 7).ok;
+        else if (way == 5) ok = s->deleteColumns(0, 0, 6).ok;
+        else if (way == 6) ok = s->deleteCells(0, rangeOf(QStringLiteral("A1:E6")), true).ok;
+        else if (way == 7) ok = s->deleteCells(0, rangeOf(QStringLiteral("A1:E6")), false).ok;
+        else if (way == 8) ok = s->deleteRows(0, 0, 1).ok;
+        else ok = s->deleteColumns(0, 0, 1).ok;
+        if (!ok) {
+            *refused = true;
+            return;
+        }
+        QVERIFY(e.settle());
+        QVERIFY2(save(), qPrintable(kind));
+        Window deleted;
+        QVERIFY(deleted.open(e.copyOfFile()));
+        if (way == 4 || way == 5) QVERIFY2(!meaningDifference(kind, was, meaningOf(deleted.w.session())).isEmpty(), "the delete changed nothing of the kind: the case proves nothing");
+        QVERIFY2(s->canUndo(), qPrintable(kind));
+        e.win.w.act(QStringLiteral("edit.undo"))->trigger();
+        QVERIFY(e.settle());
+        Meaning live = meaningOf(s);
+        live.commentRuns = was.commentRuns;   // (the window holds no formatted text: the file's is compared below)
+        if (!meaningDifference(kind, was, live).isEmpty()) {
+            *difference = QStringLiteral("in the window: ") + meaningDifference(kind, was, live);
+            return;
+        }
+        QVERIFY2(save(), qPrintable(kind));
+        Window again;
+        QVERIFY(again.open(e.copyOfFile()));
+        Meaning back = meaningOf(again.w.session());
+        back.commentRuns = commentRunsOf(savedParts(e.path));
+        if (!meaningDifference(kind, was, back).isEmpty()) {
+            *difference = QStringLiteral("in the saved file: ") + meaningDifference(kind, was, back);
+            return;
+        }
+        QCOMPARE(differences(again.w.calculation(), original.w.calculation(), {}), QString());
+    }
+
+
+    // The faults this found (a kind not proven: the delete undone after a Save does not come back as it was) stay told: each case is still different in meaning. When one is fixed this fails,
+    // and the kind goes on the list (kCutKinds) with the test above.
+    void theFaultsFoundByTheMeaningProofStayTold_data()
+    {
+        QTest::addColumn<QString>("kind");
+        QTest::addColumn<int>("way");
+        QTest::addColumn<QString>("told");
+        QTest::newRow("a note's formatted text is lost when its row is deleted") << "notes" << 0 << "formatted text";
+        QTest::newRow("a note's formatted text is lost when its column is deleted") << "notes" << 1 << "formatted text";
+    }
+    void theFaultsFoundByTheMeaningProofStayTold()
+    {
+        QFETCH(QString, kind);
+        QFETCH(int, way);
+        QFETCH(QString, told);
+        QString difference;
+        bool refused = false;
+        meaningCase(kind, way, &difference, &refused);
+        if (QTest::currentTestFailed()) return;
+        QVERIFY(!refused);
+        QVERIFY2(difference.contains(told), qPrintable(difference));
+        QVERIFY2(difference.startsWith(QLatin1String("in the saved file")), qPrintable(difference));
+    }
+
+    // The compare of meaning is strict: after a delete is undone, each single field of what a kind holds is changed in a copy of the model, one at a time, and the compare tells it. (Nothing is
+    // told for the copy that is not changed.)
+    void theCompareOfMeaningSeesEverySingleFieldChange_data()
+    {
+        QTest::addColumn<QString>("kind");
+        for (const char *k : {"notes", "filter", "sort", "tables"}) QTest::newRow(k) << QString::fromLatin1(k);
+    }
+    void theCompareOfMeaningSeesEverySingleFieldChange()
+    {
+        using namespace office::sheet;
+        QFETCH(QString, kind);
+        EditWindow e;
+        QVERIFY(e.open(kindBook(kind)));
+        crunch::EditSession *s = e.win.w.session();
+        s->setRestoredCuts(crunch::kRestoredCuts | cutBitOf(kind));
+        QVERIFY(e.settle());
+        QVERIFY(s->type(0, 15, 15, QStringLiteral("9")).ok);
+        QVERIFY(e.settle());
+        {
+            QSignalSpy spy(&e.win.w, &CrunchWindow::saved);
+            QVERIFY(e.win.w.save() && savedOk(spy, 20000));
+        }
+        Meaning before = meaningOf(s);
+        before.commentRuns = commentRunsOf(savedParts(e.path));
+        QVERIFY(s->deleteRows(0, 1, 2).ok);
+        QVERIFY(e.settle());
+        QSignalSpy saved(&e.win.w, &CrunchWindow::saved);
+        QVERIFY(e.win.w.save() && savedOk(saved, 20000));
+        QVERIFY(s->canUndo());
+        e.win.w.act(QStringLiteral("edit.undo"))->trigger();
+        QVERIFY(e.settle());
+        Meaning now = meaningOf(s);
+        now.commentRuns = before.commentRuns;
+        QCOMPARE(meaningDifference(kind, before, now), QString());
+        int tried = 0;
+        auto sees = [&](const char *what, const std::function<void(Meaning &)> &change) {
+            Meaning m = now;
+            change(m);
+            ++tried;
+            QVERIFY2(!meaningDifference(kind, before, m).isEmpty(), what);
+        };
+        if (kind == QLatin1String("notes")) {
+            QVERIFY(now.notes[0].size() == 3);
+            const quint64 b2 = noteKey(1, 1), c3 = noteKey(2, 2);
+            auto note = [&](Meaning &m) -> NoteInfo & { return m.notes[0][c3]; };
+            sees("a note taken away", [&](Meaning &m) { m.notes[0].erase(b2); });
+            sees("a note added", [&](Meaning &m) { m.notes[0][noteKey(8, 8)] = NoteInfo(); });
+            sees("a note on another cell", [&](Meaning &m) { m.notes[0][noteKey(3, 3)] = m.notes[0][c3]; m.notes[0].erase(c3); });
+            sees("author", [&](Meaning &m) { note(m).author += QLatin1Char('x'); });
+            sees("text", [&](Meaning &m) { note(m).text += QLatin1Char('x'); });
+            sees("date", [&](Meaning &m) { note(m).date = QStringLiteral("2020-01-01"); });
+            sees("shown", [&](Meaning &m) { note(m).shown = !note(m).shown; });
+            sees("threaded", [&](Meaning &m) { note(m).threaded = !note(m).threaded; });
+            sees("threadCut", [&](Meaning &m) { note(m).threadCut = !note(m).threadCut; });
+            sees("thread", [&](Meaning &m) { note(m).thread = std::make_shared<const ThreadList>(ThreadList(1)); });
+            sees("box set", [&](Meaning &m) { note(m).box.set = !note(m).box.set; });
+            using BoxField = int NoteBox::*;
+            const std::pair<const char *, BoxField> fields[] = {{"row1", &NoteBox::row1}, {"col1", &NoteBox::col1}, {"y1", &NoteBox::y1}, {"x1", &NoteBox::x1},
+                                                                {"row2", &NoteBox::row2}, {"col2", &NoteBox::col2}, {"y2", &NoteBox::y2}, {"x2", &NoteBox::x2}};
+            QVERIFY(now.notes[0][c3].box.set);
+            for (const auto &f : fields) sees(f.first, [&](Meaning &m) { note(m).box.*(f.second) += 1; });
+            sees("a run's formatting", [&](Meaning &m) { for (auto it = m.commentRuns.begin(); it != m.commentRuns.end(); ++it) if (it.value().contains(QLatin1String("Tahoma"))) it.value().replace(QLatin1String("Tahoma"), QLatin1String("Arial")); });
+            sees("a comment's formatted text taken away", [&](Meaning &m) { m.commentRuns.remove(m.commentRuns.keys().first()); });
+            QVERIFY2(now.commentRuns.values().join(QString()).contains(QLatin1String("Tahoma")), "the book has a formatted note");
+        } else if (kind == QLatin1String("filter")) {
+            QVERIFY(now.filters[0].valid() && now.filters[0].columns.size() == 3);
+            sees("not valid", [&](Meaning &m) { m.filters[0].ref.valid = false; });
+            sees("range row1", [&](Meaning &m) { m.filters[0].ref.row1 += 1; });
+            sees("range col1", [&](Meaning &m) { m.filters[0].ref.col1 += 1; });
+            sees("range row2", [&](Meaning &m) { m.filters[0].ref.row2 += 1; });
+            sees("range col2", [&](Meaning &m) { m.filters[0].ref.col2 += 1; });
+            sees("a column taken away", [&](Meaning &m) { m.filters[0].columns.removeLast(); });
+            sees("a column added", [&](Meaning &m) { m.filters[0].columns.append(FilterColumn()); });
+            const std::pair<const char *, std::function<void(FilterColumn &)>> fields[] = {
+                {"kind", [](FilterColumn &c) { c.kind = c.kind == FilterColumn::Kind::Values ? FilterColumn::Kind::Custom : FilterColumn::Kind::Values; }},
+                {"column", [](FilterColumn &c) { c.column += 1; }},
+                {"hideButton", [](FilterColumn &c) { c.hideButton = !c.hideButton; }},
+                {"values", [](FilterColumn &c) { c.values << QStringLiteral("zz"); }},
+                {"blank", [](FilterColumn &c) { c.blank = !c.blank; }},
+                {"dates", [](FilterColumn &c) { c.dates.append(FilterColumn::DateGroup()); }},
+                {"conditions", [](FilterColumn &c) { c.conditions.append(FilterColumn::Condition()); }},
+                {"condition's value", [](FilterColumn &c) { if (c.conditions.isEmpty()) c.conditions.append(FilterColumn::Condition()); else c.conditions[0].value += QLatin1Char('x'); }},
+                {"condition's op", [](FilterColumn &c) { if (c.conditions.isEmpty()) c.conditions.append(FilterColumn::Condition()); else c.conditions[0].op = c.conditions[0].op == FilterColumn::Op::Less ? FilterColumn::Op::Greater : FilterColumn::Op::Less; }},
+                {"both", [](FilterColumn &c) { c.both = !c.both; }},
+                {"top", [](FilterColumn &c) { c.top = !c.top; }},
+                {"percent", [](FilterColumn &c) { c.percent = !c.percent; }},
+                {"count", [](FilterColumn &c) { c.count += 1; }},
+                {"limit", [](FilterColumn &c) { c.limit += 1; }},
+                {"hasLimit", [](FilterColumn &c) { c.hasLimit = !c.hasLimit; }},
+                {"dynamic", [](FilterColumn &c) { c.dynamic += QLatin1Char('x'); }},
+                {"dynVal", [](FilterColumn &c) { c.dynVal += 1; }},
+                {"dynMax", [](FilterColumn &c) { c.dynMax += 1; }},
+                {"hasDynVal", [](FilterColumn &c) { c.hasDynVal = !c.hasDynVal; }},
+                {"color", [](FilterColumn &c) { c.color = ColorSpec::fromRgb(0x123456u + c.color.rgb); }},
+                {"fontColor", [](FilterColumn &c) { c.fontColor = !c.fontColor; }},
+                {"dxf", [](FilterColumn &c) { c.dxf += 1; }},
+                {"iconSet", [](FilterColumn &c) { c.iconSet += QLatin1Char('x'); }},
+                {"iconId", [](FilterColumn &c) { c.iconId += 1; }},
+                {"iconBad", [](FilterColumn &c) { c.iconBad = !c.iconBad; }},
+                {"badIconSet", [](FilterColumn &c) { c.badIconSet += QLatin1Char('x'); }},
+                {"badIconId", [](FilterColumn &c) { c.badIconId += QLatin1Char('x'); }},
+            };
+            for (const auto &f : fields)
+                for (int col = 0; col < 3; ++col) sees(f.first, [&](Meaning &m) { f.second(m.filters[0].columns[col]); });
+        } else if (kind == QLatin1String("sort")) {
+            QVERIFY(now.filters[0].sortState.contains(QLatin1String("sortCondition")));
+            sees("sort state's text", [&](Meaning &m) { m.filters[0].sortState += QLatin1Char(' '); });
+            sees("sort state taken away", [&](Meaning &m) { m.filters[0].sortState.clear(); });
+            sees("a condition", [&](Meaning &m) { m.filters[0].sortState.replace(QLatin1String("descending=\"1\""), QLatin1String("")); });
+        } else {
+            QVERIFY(now.tables.size() == 2);
+            const std::pair<const char *, std::function<void(Table &)>> fields[] = {
+                {"sheet", [](Table &t) { t.sheet += 1; }},
+                {"id", [](Table &t) { t.id += 1; }},
+                {"name", [](Table &t) { t.name += QLatin1Char('x'); }},
+                {"row1", [](Table &t) { t.row1 += 1; }},
+                {"col1", [](Table &t) { t.col1 += 1; }},
+                {"row2", [](Table &t) { t.row2 += 1; }},
+                {"col2", [](Table &t) { t.col2 += 1; }},
+                {"headerRows", [](Table &t) { t.headerRows = 1 - t.headerRows; }},
+                {"totalsRows", [](Table &t) { t.totalsRows = 1 - t.totalsRows; }},
+                {"columns", [](Table &t) { t.columns[0] += QLatin1Char('x'); }},
+                {"column id", [](Table &t) { t.info[0].id += 1; }},
+                {"column totalsFunction", [](Table &t) { t.info[0].totalsFunction += QLatin1Char('x'); }},
+                {"column totalsLabel", [](Table &t) { t.info[0].totalsLabel += QLatin1Char('x'); }},
+                {"column totalsFormula", [](Table &t) { t.info[0].totalsFormula += QLatin1Char('x'); }},
+                {"column calcFormula", [](Table &t) { t.info[0].calcFormula += QLatin1Char('x'); }},
+                {"column calcArray", [](Table &t) { t.info[0].calcArray = !t.info[0].calcArray; }},
+                {"styleName", [](Table &t) { t.styleName += QLatin1Char('x'); }},
+                {"showFirstColumn", [](Table &t) { t.showFirstColumn = !t.showFirstColumn; }},
+                {"showLastColumn", [](Table &t) { t.showLastColumn = !t.showLastColumn; }},
+                {"showRowStripes", [](Table &t) { t.showRowStripes = !t.showRowStripes; }},
+                {"showColumnStripes", [](Table &t) { t.showColumnStripes = !t.showColumnStripes; }},
+                {"filterButtons", [](Table &t) { t.filterButtons = !t.filterButtons; }},
+                {"filter's range", [](Table &t) { t.filter.ref.row2 += 1; }},
+                {"filter's criteria", [](Table &t) { t.filter.columns.append(FilterColumn()); }},
+                {"dataSource", [](Table &t) { t.dataSource += QLatin1Char('x'); }},
+            };
+            for (const auto &f : fields)
+                for (size_t i = 0; i < now.tables.size(); ++i) sees(f.first, [&](Meaning &m) { f.second(m.tables[i]); });
+            sees("a table taken away", [&](Meaning &m) { m.tables.pop_back(); });
+        }
+        QVERIFY(tried > 2);
     }
 
     // A book that holds a kind that is not marked proven stops Undo at the save of a delete that is made in it: the delete, and the steps before it, are forgotten as they were before Undo went

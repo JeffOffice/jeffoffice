@@ -291,12 +291,12 @@ inline constexpr CutKindInfo kCutKinds[] = {
     {CutCondFormats, "condformats", true, "aKindOnTheListComesBackExactlyAfterADeleteUndoneAfterASave"},
     {CutValidation, "validation", true, "aKindOnTheListComesBackExactlyAfterADeleteUndoneAfterASave"},
     {CutLinks, "links", true, "aKindOnTheListComesBackExactlyAfterADeleteUndoneAfterASave"},
-    {CutNotes, "notes", false, "aBookHoldingAKindNotProvenStopsUndoAtTheSave"},   // NOT PROVEN: comes back with the same notes, but the boxes' part is written in the program's own form, not the file's
+    {CutNotes, "notes", false, "aBookHoldingAKindNotProvenStopsUndoAtTheSave"},   // NOT PROVEN (by meaning): the notes come back equal field by field, but a note's formatted text (runs, fonts, colors) is written plain after Undo of a delete that took it
     {CutNames, "names", true, "aKindOnTheListComesBackExactlyAfterADeleteUndoneAfterASave"},
     {CutPrintSetup, "printsetup", true, "aKindOnTheListComesBackExactlyAfterADeleteUndoneAfterASave"},
     {CutPageBreaks, "pagebreaks", true, "aKindOnTheListComesBackExactlyAfterADeleteUndoneAfterASave"},
     {CutTables, "tables", false, "aBookHoldingAKindNotProvenStopsUndoAtTheSave"},   // NOT PROVEN: comes back with a tableStyleInfo element added
-    {CutFilter, "filter", false, "aBookHoldingAKindNotProvenStopsUndoAtTheSave"},   // NOT PROVEN: comes back with the criteria, but with filterMode and the _FilterDatabase name added
+    {CutFilter, "filter", true, "aKindProvenByMeaningComesBackEqualAfterADeleteUndoneAfterASave"},   // by meaning: the range and every column's criteria come back equal (window and saved file) for rows, columns, cells up and left, a cut through the middle, and all of it; the writer adds filterMode and the _FilterDatabase name, equal in meaning
     {CutSort, "sort", false, "aBookHoldingAKindNotProvenStopsUndoAtTheSave"},   // NOT PROVEN: comes back with the _FilterDatabase name added
     {CutSparklines, "sparklines", false, "aBookHoldingAKindNotProvenStopsUndoAtTheSave"},   // NOT PROVEN: the sparkline part is kept as the file has it, and not given back
     {CutControls, "controls", false, "aBookHoldingAKindNotProvenStopsUndoAtTheSave"},   // NOT PROVEN: no code gives the controls' anchors back
