@@ -519,9 +519,25 @@ private Q_SLOTS:
         const QString diff = differences(e.win.w.calculation(), second.w.calculation(), {"Total", "_xlnm.Print_Area"});
         QVERIFY2(diff.isEmpty(), qPrintable(diff));
         QCOMPARE(second.w.calculation()->definedName(0, QStringLiteral("Total")), e.win.w.calculation()->definedName(0, QStringLiteral("Total")));
-        // Undo after the save goes back no further than the moves it holds
+        // Undo after the save goes back over every step, the deletes among them (the edits that undo them are made against the saved file), and the file saved after is the first one
         QVERIFY(!e.win.w.isModified());
-        QVERIFY(!e.win.w.session()->canUndo());
+        QVERIFY(e.win.w.session()->canUndo());
+        QCOMPARE(e.win.w.session()->stepsForgottenBySave(), 0);
+        while (e.win.w.session()->canUndo()) e.win.w.undoStack()->undo();
+        QVERIFY(e.settle());
+        QCOMPARE(e.win.w.undoStack()->index(), 0);
+        Window original;
+        QVERIFY(original.open(e.folder.write(QStringLiteral("original.xlsx"), richBook())));
+        {
+            const QString back = differences(e.win.w.calculation(), original.w.calculation(), {"Total"});
+            QVERIFY2(back.isEmpty(), qPrintable(back));
+        }
+        QVERIFY(e.win.w.save());
+        QVERIFY2(savedOk(saved), "the save failed");
+        Window third;
+        QVERIFY(third.open(e.copyOfFile()));
+        const QString again = differences(third.w.calculation(), original.w.calculation(), {"Total"});
+        QVERIFY2(again.isEmpty(), qPrintable(again));
     }
 
     // A formula that is its own row and column (ROW() and COLUMN()) shows the new place when an edit moves its cell, as it does for a cell that was moved by Undo, a cut, or a sort.
