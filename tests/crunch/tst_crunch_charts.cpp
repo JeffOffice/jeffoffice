@@ -4447,6 +4447,52 @@ private Q_SLOTS:
         }
     }
 
+    // A handle pulled back out reaches the picture's own edge exactly, however it was moved; a pull past 90 percent stops there, with the frame the size the saved crop gives (no squeeze).
+    void aHandlePulledPastTheEdgeOrTheLimitStopsThereExactly()
+    {
+        EditWindow e;
+        QVERIFY(e.open(plainBook()));
+        QVERIFY(e.settle());
+        QTRY_VERIFY(e.win.w.objects()->shownSheet() == 0);
+        crunch::SheetObjects *o = e.win.w.objects();
+        QVERIFY(e.win.w.insertPictureFile(e.folder.write(QStringLiteral("wide.png"), pngBytes(960, 480, Qt::green))));
+        const grid::ObjectBox was = o->layer()->boxNow(o->layer()->selectedId());
+        QWidget *vp = e.view()->viewport();
+        e.win.w.act(QStringLiteral("object.cropDrag"))->trigger();
+        auto frame = [&] { return o->layer()->deviceRect(o->layer()->selectedId(), grid::Pane::Body); };
+        auto drag = [&](const QPoint &from, const QPoint &to, int stepBy) {
+            QTest::mousePress(vp, Qt::LeftButton, Qt::NoModifier, from);
+            const QPoint way = to - from;
+            const int steps = std::max(1, std::max(std::abs(way.x()), std::abs(way.y())) / stepBy);
+            for (int i = 1; i <= steps; ++i) QTest::mouseMove(vp, from + way * i / steps);
+            QTest::mouseRelease(vp, Qt::LeftButton, Qt::NoModifier, to);
+        };
+        // The right side in by 100 pixels, then back out by far more than that, in small and in large steps: the whole picture, exactly.
+        for (const int stepBy : {5, 60}) {
+            QRect r = frame();
+            drag(QPoint(r.right() + 1, r.center().y()), QPoint(r.right() + 1 - 100, r.center().y()), 20);
+            QVERIFY(o->layer()->boxNow(o->layer()->selectedId()).w < was.w - 1);
+            r = frame();
+            drag(QPoint(r.right() + 1, r.center().y()), QPoint(r.right() + 1 + 400, r.center().y()), stepBy);
+            QVERIFY2(std::abs(o->layer()->boxNow(o->layer()->selectedId()).w - was.w) < 0.001, qPrintable(QString::number(stepBy) + QStringLiteral(": ") + QString::number(o->layer()->boxNow(o->layer()->selectedId()).w, 'f', 4) + QStringLiteral(" of ") + QString::number(was.w, 'f', 4)));
+        }
+        // The top handle far down: the picture's top 90 percent is cut, and the frame is the 10 percent that shows, as the saved crop gives it.
+        QRect r = frame();
+        drag(QPoint(r.center().x(), r.top()), QPoint(r.center().x(), r.top() + 5000), 100);
+        const grid::ObjectBox least = o->layer()->boxNow(o->layer()->selectedId());
+        QVERIFY2(std::abs(least.h - was.h * 0.1) < 0.01 * was.h, qPrintable(QString::number(least.h) + QStringLiteral(" of ") + QString::number(was.h)));
+        QVERIFY(std::abs(least.w - was.w) < 0.001);
+        QVERIFY(save(e));
+        const QString drawing = QString::fromUtf8(partsOf(e.path).value(QStringLiteral("xl/drawings/drawing1.xml")));
+        QVERIFY2(drawing.contains(QStringLiteral("t=\"90000\"")), qPrintable(drawing));
+        QVERIFY(!drawing.contains(QStringLiteral(" r=\"")) || !QRegularExpression(QStringLiteral("<a:srcRect[^>]* r=")).match(drawing).hasMatch());
+        // The left handle far in as well: two sides together stop at 90 percent too.
+        r = frame();
+        drag(QPoint(r.left(), r.center().y()), QPoint(r.left() + 5000, r.center().y()), 100);
+        const grid::ObjectBox narrow = o->layer()->boxNow(o->layer()->selectedId());
+        QVERIFY2(std::abs(narrow.w - was.w * 0.1) < 0.01 * was.w, qPrintable(QString::number(narrow.w)));
+    }
+
     // A picture of the window with a picture mid-crop, when JC_SHOT_DIR names a folder.
     void cropWithHandlesPictureForTheDocs()
     {

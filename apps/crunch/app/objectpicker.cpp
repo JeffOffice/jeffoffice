@@ -65,6 +65,7 @@ jp::CropView ObjectPicker::cropStartView() const
 
 namespace {
 constexpr Qt::CursorShape kCursors[8] = {Qt::SizeFDiagCursor, Qt::SizeVerCursor, Qt::SizeBDiagCursor, Qt::SizeHorCursor, Qt::SizeFDiagCursor, Qt::SizeVerCursor, Qt::SizeBDiagCursor, Qt::SizeHorCursor};
+constexpr double kMostCut = 0.9;   // the most of a picture a sheet's crop cuts off one side, or two sides together (what the saved file keeps)
 constexpr int kCropGrab = 6;   // how near a handle's middle a press takes it (pixels)
 }
 
@@ -181,11 +182,31 @@ bool ObjectPicker::press(const QPoint &point, const grid::GridLayout &layout, Qt
 bool ObjectPicker::mouseMove(const QPoint &point, const grid::GridLayout &layout, Qt::MouseButtons buttons, Qt::KeyboardModifiers modifiers)
 {
     if (m_cropDrag.active) {
-        const jp::CropView next = m_cropDrag.handle >= 0 ? jp::cropByHandle(m_cropDrag.start, m_cropDrag.handle, QPointF(point))
-                                                         : jp::cropMoveImage(m_cropDrag.start, QPointF(point - m_cropDrag.from));
+        auto held = [](double v, double low, double high) { return std::max(low, std::min(v, high)); };
+        // (a sheet's crop holds no room round the picture and no more than 90 percent cut off a side or two sides together: the pull stops at the picture's edge or at that limit, exactly,
+        // however far or fast the mouse goes past it)
+        const jp::CropView &first = m_cropDrag.start;
+        const double w = first.image.width(), h = first.image.height();
+        QPointF at(point);
+        QPointF shift = QPointF(point - m_cropDrag.from);
+        if (m_cropDrag.handle >= 0 && w > 0 && h > 0) {
+            const double left = (first.frame.left() - first.image.left()) / w, right = (first.image.right() - first.frame.right()) / w;
+            const double top = (first.frame.top() - first.image.top()) / h, bottom = (first.image.bottom() - first.frame.bottom()) / h;
+            const int handle = m_cropDrag.handle;
+            if (handle == 0 || handle == 6 || handle == 7) at.setX(held(at.x(), first.image.left(), first.image.left() + (kMostCut - right) * w));
+            if (handle >= 2 && handle <= 4) at.setX(held(at.x(), first.image.right() - (kMostCut - left) * w, first.image.right()));
+            if (handle >= 0 && handle <= 2) at.setY(held(at.y(), first.image.top(), first.image.top() + (kMostCut - bottom) * h));
+            if (handle >= 4 && handle <= 6) at.setY(held(at.y(), first.image.bottom() - (kMostCut - top) * h, first.image.bottom()));
+        } else if (m_cropDrag.handle < 0) {
+            // (the picture moves in its frame, and covers it still)
+            shift.setX(held(shift.x(), first.frame.right() - first.image.right(), first.frame.left() - first.image.left()));
+            shift.setY(held(shift.y(), first.frame.bottom() - first.image.bottom(), first.frame.top() - first.image.top()));
+        }
+        const jp::CropView next = m_cropDrag.handle >= 0 ? jp::cropByHandle(m_cropDrag.start, m_cropDrag.handle, at) : jp::cropMoveImage(m_cropDrag.start, shift);
         const jp::CropPlan plan = jp::cropPlanOf(next);
         const jp::CropShares &s = plan.shares;
-        if (plan.valid && s.left >= 0 && s.top >= 0 && s.right >= 0 && s.bottom >= 0) {
+        constexpr double kSlack = 1e-9;   // (a share that is nothing, worked out from pixels)
+        if (plan.valid && s.left >= -kSlack && s.top >= -kSlack && s.right >= -kSlack && s.bottom >= -kSlack) {
             m_cropDrag.now = next;
             m_cropDrag.changed = next.frame != m_cropDrag.start.frame || next.image != m_cropDrag.start.image;
             requestRepaint();
@@ -208,11 +229,16 @@ bool ObjectPicker::mouseRelease(const QPoint &point, const grid::GridLayout &lay
         requestRepaint();
         bool ok = false;
         const grid::ObjectBox box = m_layer->boxNow(m_cropId, &ok);
-        const QRectF now = d.now.frame, was = d.start.frame;
-        if (d.changed && ok && was.width() > 0 && was.height() > 0) {
-            const double sx = box.w / was.width(), sy = box.h / was.height();   // the grid's units for a pixel
-            const QRectF units(box.x + (now.left() - was.left()) * sx, box.y + (now.top() - was.top()) * sy, now.width() * sx, now.height() * sy);
-            Q_EMIT cropDragged(m_cropId, jp::cropPlanOf(d.now).shares, units);
+        const jp::CropPlan was = jp::cropPlanOf(d.start), now = jp::cropPlanOf(d.now);
+        if (d.changed && ok && was.valid && now.valid) {
+            // (worked from the shares, not the pixels: the whole picture in the grid's units is the frame's size over what shows of it, and a side that is back at the picture's edge is there exactly)
+            const double wholeW = box.w / (1.0 - was.shares.left - was.shares.right), wholeH = box.h / (1.0 - was.shares.top - was.shares.bottom);
+            const bool sides = d.handle >= 0;   // (a pull inside the frame moves the picture, not the frame)
+            // (the shares as the file keeps them, in hundred-thousandths: the frame is the size they give, so the next pull starts from the same whole picture)
+            auto kept = [](double v) { return std::round(std::max(0.0, v) * 100000.0) / 100000.0; };
+            const double l = kept(now.shares.left), t = kept(now.shares.top), r = kept(now.shares.right), b = kept(now.shares.bottom);
+            const QRectF units(box.x + (sides ? (l - was.shares.left) * wholeW : 0.0), box.y + (sides ? (t - was.shares.top) * wholeH : 0.0), wholeW * (1.0 - l - r), wholeH * (1.0 - t - b));
+            Q_EMIT cropDragged(m_cropId, jp::CropShares{l, t, r, b}, units);
         }
         return true;
     }
