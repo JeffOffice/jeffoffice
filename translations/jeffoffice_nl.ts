@@ -7411,7 +7411,12 @@ Artikel achterpagina	4</translation>
         <translation type="unfinished">geen PDF die door dit programma is gemaakt</translation>
     </message>
     <message>
-        <location filename="../apps/pub/io/pubexport.cpp" line="+2456"/>
+        <location filename="../apps/pub/io/pubexport.cpp" line="+2495"/>
+        <source>the stored fonts that do not have every character the text now uses (%1); they are saved as they were, so the other program shows those characters in another font</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
         <source>the fonts stored in the file that can&apos;t be kept (%1)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -9297,12 +9302,12 @@ Open deze bestanden in uw e-mailprogramma om ze te verzenden.</translation>
         <translation type="unfinished">%1  ·  Pagina %2 van %3  ·  %4</translation>
     </message>
     <message>
-        <location filename="../apps/pub/io/jpubfile.cpp" line="+111"/>
+        <location filename="../apps/pub/io/jpubfile.cpp" line="+137"/>
         <source>The file couldn&apos;t be protected with the password.</source>
         <translation type="unfinished">Het bestand kon niet met het wachtwoord worden beveiligd.</translation>
     </message>
     <message>
-        <location line="+16"/>
+        <location line="+59"/>
         <source>The file has no publication content.</source>
         <translation type="unfinished">Het bestand bevat geen publicatie-inhoud.</translation>
     </message>
@@ -60706,7 +60711,7 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
 <context>
     <name>jp::PubExport</name>
     <message>
-        <location filename="../apps/pub/io/pubexport.cpp" line="-1702"/>
+        <location filename="../apps/pub/io/pubexport.cpp" line="-1742"/>
         <source>some fonts</source>
         <translation type="unfinished"></translation>
     </message>
@@ -60716,7 +60721,7 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+2513"/>
+        <location line="+2553"/>
         <source>the levels of list items (every item comes out on one level)</source>
         <translation type="unfinished">de niveaus van lijstitems (elk item komt op één niveau)</translation>
     </message>
@@ -60766,17 +60771,12 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
         <translation type="unfinished">het macroproject dat in het bestand stond (het wordt nooit uitgevoerd, en een nieuw %1-bestand bewaart het niet)</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+2"/>
         <source>the fonts stored in the file that can&apos;t be kept (%1)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+2"/>
-        <source>the fonts stored in the file (they are used while it is open, and a new %1 file does not keep them)</source>
-        <translation type="unfinished">de lettertypen die in het bestand zijn opgeslagen (ze worden gebruikt terwijl het geopend is, en een nieuw %1-bestand bewaart ze niet)</translation>
-    </message>
-    <message>
-        <location line="+25"/>
+        <location line="+24"/>
         <source>worksheets and other embedded objects (the .pub format keeps the picture each one shows, not the object, so it can&apos;t be edited there)</source>
         <translation type="unfinished">rekenbladen en andere ingesloten objecten (het .pub-formaat bewaart de afbeelding die elk object toont, niet het object zelf, dus het kan daar niet worden bewerkt)</translation>
     </message>

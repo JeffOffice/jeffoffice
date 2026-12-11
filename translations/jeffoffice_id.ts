@@ -7409,7 +7409,12 @@ Berita halaman belakang	4</translation>
         <translation type="unfinished">bukan PDF yang ditulis program ini</translation>
     </message>
     <message>
-        <location filename="../apps/pub/io/pubexport.cpp" line="+2456"/>
+        <location filename="../apps/pub/io/pubexport.cpp" line="+2495"/>
+        <source>the stored fonts that do not have every character the text now uses (%1); they are saved as they were, so the other program shows those characters in another font</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
         <source>the fonts stored in the file that can&apos;t be kept (%1)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -9290,12 +9295,12 @@ Buka dengan program email Anda untuk mengirimnya.</translation>
         <translation type="unfinished">%1  ·  Halaman %2 dari %3  ·  %4</translation>
     </message>
     <message>
-        <location filename="../apps/pub/io/jpubfile.cpp" line="+111"/>
+        <location filename="../apps/pub/io/jpubfile.cpp" line="+137"/>
         <source>The file couldn&apos;t be protected with the password.</source>
         <translation type="unfinished">File tidak dapat dilindungi dengan kata sandi.</translation>
     </message>
     <message>
-        <location line="+16"/>
+        <location line="+59"/>
         <source>The file has no publication content.</source>
         <translation type="unfinished">File tidak memiliki konten publikasi.</translation>
     </message>
@@ -60618,7 +60623,7 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
 <context>
     <name>jp::PubExport</name>
     <message>
-        <location filename="../apps/pub/io/pubexport.cpp" line="-1702"/>
+        <location filename="../apps/pub/io/pubexport.cpp" line="-1742"/>
         <source>some fonts</source>
         <translation type="unfinished"></translation>
     </message>
@@ -60628,7 +60633,7 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+2513"/>
+        <location line="+2553"/>
         <source>the levels of list items (every item comes out on one level)</source>
         <translation type="unfinished">tingkat item daftar (setiap item keluar pada satu tingkat)</translation>
     </message>
@@ -60678,17 +60683,12 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
         <translation type="unfinished">proyek makro yang tersimpan dalam berkas (tidak pernah dijalankan, dan berkas %1 baru tidak menyimpannya)</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+2"/>
         <source>the fonts stored in the file that can&apos;t be kept (%1)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+2"/>
-        <source>the fonts stored in the file (they are used while it is open, and a new %1 file does not keep them)</source>
-        <translation type="unfinished">font yang tersimpan dalam berkas (digunakan selama berkas dibuka, dan berkas %1 baru tidak menyimpannya)</translation>
-    </message>
-    <message>
-        <location line="+25"/>
+        <location line="+24"/>
         <source>worksheets and other embedded objects (the .pub format keeps the picture each one shows, not the object, so it can&apos;t be edited there)</source>
         <translation type="unfinished">lembar kerja dan objek tersemat lainnya (format .pub menyimpan gambar yang ditampilkan masing-masing, bukan objek, sehingga tidak dapat diedit di sana)</translation>
     </message>

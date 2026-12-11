@@ -7411,7 +7411,12 @@ Article de dernière page	4</translation>
         <translation type="unfinished">ce PDF n&apos;a pas été créé par ce programme</translation>
     </message>
     <message>
-        <location filename="../apps/pub/io/pubexport.cpp" line="+2456"/>
+        <location filename="../apps/pub/io/pubexport.cpp" line="+2495"/>
+        <source>the stored fonts that do not have every character the text now uses (%1); they are saved as they were, so the other program shows those characters in another font</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
         <source>the fonts stored in the file that can&apos;t be kept (%1)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -9297,12 +9302,12 @@ Ouvrez-les avec votre programme de messagerie pour les envoyer.</translation>
         <translation type="unfinished">%1  ·  Page %2 sur %3  ·  %4</translation>
     </message>
     <message>
-        <location filename="../apps/pub/io/jpubfile.cpp" line="+111"/>
+        <location filename="../apps/pub/io/jpubfile.cpp" line="+137"/>
         <source>The file couldn&apos;t be protected with the password.</source>
         <translation type="unfinished">Le fichier n&apos;a pas pu être protégé par le mot de passe.</translation>
     </message>
     <message>
-        <location line="+16"/>
+        <location line="+59"/>
         <source>The file has no publication content.</source>
         <translation type="unfinished">Le fichier ne contient aucun contenu de composition.</translation>
     </message>
@@ -60706,7 +60711,7 @@ Votre navigateur web ouvrira LibreTranslate, un service de traduction gratuit et
 <context>
     <name>jp::PubExport</name>
     <message>
-        <location filename="../apps/pub/io/pubexport.cpp" line="-1702"/>
+        <location filename="../apps/pub/io/pubexport.cpp" line="-1742"/>
         <source>some fonts</source>
         <translation type="unfinished"></translation>
     </message>
@@ -60716,7 +60721,7 @@ Votre navigateur web ouvrira LibreTranslate, un service de traduction gratuit et
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+2513"/>
+        <location line="+2553"/>
         <source>the levels of list items (every item comes out on one level)</source>
         <translation type="unfinished">les niveaux des éléments de liste (chaque élément sort sur un seul niveau)</translation>
     </message>
@@ -60766,17 +60771,12 @@ Votre navigateur web ouvrira LibreTranslate, un service de traduction gratuit et
         <translation type="unfinished">le projet de macros contenu dans le fichier (il n&apos;est jamais exécuté, et un nouveau fichier %1 ne le conserve pas)</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+2"/>
         <source>the fonts stored in the file that can&apos;t be kept (%1)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+2"/>
-        <source>the fonts stored in the file (they are used while it is open, and a new %1 file does not keep them)</source>
-        <translation type="unfinished">les polices stockées dans le fichier (elles sont utilisées pendant son ouverture, et un nouveau fichier %1 ne les conserve pas)</translation>
-    </message>
-    <message>
-        <location line="+25"/>
+        <location line="+24"/>
         <source>worksheets and other embedded objects (the .pub format keeps the picture each one shows, not the object, so it can&apos;t be edited there)</source>
         <translation type="unfinished">feuilles de calcul et autres objets incorporés (le format .pub conserve l&apos;image affichée par chacun, et non l&apos;objet, si bien qu&apos;il ne peut pas y être modifié)</translation>
     </message>

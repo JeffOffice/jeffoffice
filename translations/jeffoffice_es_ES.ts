@@ -2655,10 +2655,6 @@ No se encontraron los ficheros de la Ayuda junto al programa. Volver a instalar 
         <source>the macro project the file held (it is never run, and a new %1 file does not keep it)</source>
         <translation type="unfinished">el proyecto de macros que contenía el fichero (nunca se ejecuta, y un nuevo fichero %1 no lo conserva)</translation>
     </message>
-    <message>
-        <source>the fonts stored in the file (they are used while it is open, and a new %1 file does not keep them)</source>
-        <translation type="unfinished">las fuentes almacenadas en el fichero (se usan mientras está abierto, y un nuevo fichero %1 no las conserva)</translation>
-    </message>
 </context>
 <context>
     <name>jp::ReusePane</name>

@@ -7411,7 +7411,12 @@ Artikel auf der Rückseite	4</translation>
         <translation type="unfinished">keine von diesem Programm erstellte PDF-Datei</translation>
     </message>
     <message>
-        <location filename="../apps/pub/io/pubexport.cpp" line="+2456"/>
+        <location filename="../apps/pub/io/pubexport.cpp" line="+2495"/>
+        <source>the stored fonts that do not have every character the text now uses (%1); they are saved as they were, so the other program shows those characters in another font</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
         <source>the fonts stored in the file that can&apos;t be kept (%1)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -9297,12 +9302,12 @@ Open them with your email program to send.</source>
         <translation type="unfinished">%1  ·  Seite %2 von %3  ·  %4</translation>
     </message>
     <message>
-        <location filename="../apps/pub/io/jpubfile.cpp" line="+111"/>
+        <location filename="../apps/pub/io/jpubfile.cpp" line="+137"/>
         <source>The file couldn&apos;t be protected with the password.</source>
         <translation type="unfinished">Die Datei konnte nicht mit dem Kennwort geschützt werden.</translation>
     </message>
     <message>
-        <location line="+16"/>
+        <location line="+59"/>
         <source>The file has no publication content.</source>
         <translation type="unfinished">Die Datei enthält keinen Publikationsinhalt.</translation>
     </message>
@@ -60706,7 +60711,7 @@ Ihr Webbrowser öffnet LibreTranslate, einen kostenlosen Open-Source-Übersetzun
 <context>
     <name>jp::PubExport</name>
     <message>
-        <location filename="../apps/pub/io/pubexport.cpp" line="-1702"/>
+        <location filename="../apps/pub/io/pubexport.cpp" line="-1742"/>
         <source>some fonts</source>
         <translation type="unfinished"></translation>
     </message>
@@ -60716,7 +60721,7 @@ Ihr Webbrowser öffnet LibreTranslate, einen kostenlosen Open-Source-Übersetzun
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+2513"/>
+        <location line="+2553"/>
         <source>the levels of list items (every item comes out on one level)</source>
         <translation type="unfinished">die Ebenen von Listenelementen (jedes Element wird auf einer Ebene ausgegeben)</translation>
     </message>
@@ -60766,17 +60771,12 @@ Ihr Webbrowser öffnet LibreTranslate, einen kostenlosen Open-Source-Übersetzun
         <translation type="unfinished">das Makroprojekt, das die Datei enthielt (es wird nie ausgeführt, und eine neue %1-Datei behält es nicht)</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+2"/>
         <source>the fonts stored in the file that can&apos;t be kept (%1)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+2"/>
-        <source>the fonts stored in the file (they are used while it is open, and a new %1 file does not keep them)</source>
-        <translation type="unfinished">die in der Datei gespeicherten Schriftarten (sie werden verwendet, während sie geöffnet ist, und eine neue %1-Datei behält sie nicht)</translation>
-    </message>
-    <message>
-        <location line="+25"/>
+        <location line="+24"/>
         <source>worksheets and other embedded objects (the .pub format keeps the picture each one shows, not the object, so it can&apos;t be edited there)</source>
         <translation type="unfinished">Arbeitsblätter und andere eingebettete Objekte (das .pub-Format speichert das Bild, das jedes anzeigt, nicht das Objekt, daher kann es dort nicht bearbeitet werden)</translation>
     </message>
