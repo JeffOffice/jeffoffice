@@ -813,10 +813,10 @@ bool EditSession::typedChange(int sheet, quint32 row, quint32 col, const QString
     const quint32 baseStyle = before.exists ? before.style : implicitStyle(sheet, row, col);
     const QString code = m_book->book->styles().formatCode(baseStyle, m_locale);
     const EntryResult r = readEntry(linkTypedReferences(typed), entryOptions(sheet, code == QLatin1String("@")));
-    if (!r.ok) {
+    if (!r.ok || !m_linkRefusal.isEmpty()) {  // (a quoted name that is a workbook not read is a sheet's name to the reader: refused all the same)
         problem->ok = false;
-        problem->problem = r.problem;
-        problem->problemAt = r.problemAt;
+        problem->problem = m_linkRefusal.isEmpty() ? r.problem : m_linkRefusal;
+        problem->problemAt = m_linkRefusal.isEmpty() ? r.problemAt : -1;
         return false;
     }
     if (m_noFetch && r.entry.kind == Entry::Kind::Formula) {
@@ -1317,10 +1317,10 @@ EditSession::Outcome EditSession::typeArray(int sheet, qint64 row1, qint64 col1,
     const quint32 baseStyle = first.exists ? first.style : implicitStyle(sheet, quint32(row1), quint32(col1));
     const QString code = m_book->book->styles().formatCode(baseStyle, m_locale);
     const EntryResult r = readEntry(linkTypedReferences(typed), entryOptions(sheet, code == QLatin1String("@")));
-    if (!r.ok) {
+    if (!r.ok || !m_linkRefusal.isEmpty()) {
         out.ok = false;
-        out.problem = r.problem;
-        out.problemAt = r.problemAt;
+        out.problem = m_linkRefusal.isEmpty() ? r.problem : m_linkRefusal;
+        out.problemAt = m_linkRefusal.isEmpty() ? r.problemAt : -1;
         return out;
     }
     if (r.entry.kind != Entry::Kind::Formula) return refuse(tr("An array formula starts with an equal sign. Type a formula, and press Ctrl+Shift+Enter again."));

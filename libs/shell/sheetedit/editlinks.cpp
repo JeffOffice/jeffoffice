@@ -2,6 +2,7 @@
 // the saver is told to leave the link parts out (libs/office/sheet/xlsxsave.h, dropExternalLinks).
 #include "sheetedit/editsession.h"
 #include "sheet/externalbooks.h"
+#include "sheet/datasource.h"
 #include "sheetedit/gotospecial.h"
 #include "office/package.h"
 #include "sheet/cellref.h"
@@ -401,15 +402,22 @@ QString EditSession::linkTypedReferences(const QString &typed)
     if (!trimmed.startsWith(QLatin1Char('=')) || !trimmed.contains(QLatin1Char('['))) return typed;
     // the link of an open workbook: the one of its file if there is one, else a new one (read at once)
     // (the number the link has or will have: the link is made when the entry is committed, not here; no file is asked about)
-    auto numberOf = [&](const QString &path) -> int {
+    auto numberOf = [&](const QString &path, const QString &place = QString()) -> int {
         auto *links = m_book->externals.get();
         if (!links) return 0;
         const QString clean = QDir::cleanPath(path);
+        // (a workbook that was not open reads only the place the person said yes to: a link already made for that file reads it from now, too)
         for (int i = 1; i <= links->count(); ++i)
-            if (!links->isNetwork(i) && QDir::cleanPath(links->localPath(i)) == clean) return i;
+            if (!links->isNetwork(i) && QDir::cleanPath(links->localPath(i)) == clean) {
+                if (!place.isEmpty()) {
+                    const auto planned = std::find_if(m_linkPlan.begin(), m_linkPlan.end(), [&](const LinkPlan &p) { return p.number == i; });
+                    if (planned == m_linkPlan.end()) m_linkPlan.push_back({clean, i, place});
+                }
+                return i;
+            }
         for (const LinkPlan &p : m_linkPlan)
             if (p.path == clean) return p.number;
-        m_linkPlan.push_back({clean, links->count() + int(m_linkPlan.size()) + 1});
+        m_linkPlan.push_back({clean, links->count() + int(m_linkPlan.size()) + 1, place});
         return m_linkPlan.back().number;
     };
     static const QRegularExpression quoted(QStringLiteral("'\\[([^\\]\\[']*[^\\]\\[\\d'][^\\]\\[']*)\\]((?:[^']|'')+)'!"));
@@ -423,9 +431,22 @@ QString EditSession::linkTypedReferences(const QString &typed)
             if (!m.hasMatch()) break;
             const bool isQuoted = m.regularExpression().pattern() == quoted.pattern();
             const QString book = m.captured(1);
-            const QString path = m_openBookFinder(book);
+            QString path = m_openBookFinder(book);
+            QString place;
+            if (path.isEmpty() && m_closedBookFinder) {
+                // (not open: the window asks the person, once for this entry, and reads the file ahead)
+                auto answer = m_closedAnswers.find(book.toCaseFolded());
+                if (answer == m_closedAnswers.end()) {
+                    QString why;
+                    const QString found = m_closedBookFinder(book, &why);
+                    answer = m_closedAnswers.emplace(book.toCaseFolded(), std::make_pair(found, why)).first;
+                }
+                path = answer->second.first;
+                if (path.isEmpty() && m_linkRefusal.isEmpty()) m_linkRefusal = answer->second.second;
+                if (!path.isEmpty()) place = jp::office::sheet::dataReadablePath(path);
+            }
             out += segment.mid(at, m.capturedStart() - at);
-            const int n = path.isEmpty() ? 0 : numberOf(path);
+            const int n = path.isEmpty() ? 0 : numberOf(path, place);
             if (n == 0) {
                 out += m.captured(0);
             } else {
@@ -468,9 +489,12 @@ void EditSession::commitLinkPlan()
         return;
     }
     for (const LinkPlan &p : m_linkPlan) {
-        const int n = m_book->externals->addLink(addressOf(p.path));
+        const bool existing = p.number <= m_book->externals->count();
+        const int n = existing ? p.number : m_book->externals->addLink(addressOf(p.path));
+        // (a workbook that was not open: read from the one place that was shown, the file the window read ahead)
+        if (!p.place.isEmpty()) m_book->externals->probeApproved(n, p.place, nullptr, false);
         m_book->externals->setLive(n, true);
-        m_newLinks.insert(n);
+        if (!existing) m_newLinks.insert(n);
     }
     m_linkPlan.clear();
 }

@@ -1262,6 +1262,8 @@ private:
     std::shared_ptr<void> armPivotFileGate();
     bool approveFiles(QWidget *parent, const QString &title, const std::vector<int> &pivots, bool withPivots, QStringList names, QStringList paths);
     bool askToReadFiles(QWidget *parent, const QString &title, const QStringList &names, const QStringList &paths);
+    // A formula typed with the name of a workbook that is not open (`[Budget.xlsx]Sheet1!A1`): the file beside this workbook, once the person has seen its whole path and said yes; the path, read ahead, or an empty text with the reason.
+    QString closedBookForTyped(const QString &typedName, QString *why);
     std::function<void(const std::atomic<bool> &)> m_getDataHold;
     std::function<bool(bool *)> m_pivotOptionsAsker;
     std::function<bool(QString *)> m_pivotFileAsker;
@@ -2033,9 +2035,9 @@ private:
     std::shared_ptr<std::atomic<bool>> m_compatCancel;            // its flag to stop
     qint64 m_compatStarted = 0;
     qint64 m_changesNoted = 0;             // the changes the worker has been sent that the window has taken note of (WorkbookLoader::changesMade)
+    bool m_linksFromRecovery = false;      // opened from a copy a crash left: its links are never asked about or read at open
     bool m_linksOnOpenPending = false;     // the links of a file that was just opened are looked at once its calculation is done
     bool m_refreshOnOpenPending = false;   // pivot tables that say so are read again once the calculation of a file that was just opened is done
-    bool m_linksFromRecovery = false;      // opened from a copy a crash left: its links are never asked about or read at open
     int m_sheet = -1;                            // the sheet in the grid, by its place in the workbook
     QVector<int> m_tabSheets;                    // the workbook's place of each tab
     QHash<int, grid::GridView::ViewState> m_views;   // what was done in each sheet, kept when another is shown

@@ -1,6 +1,7 @@
 // What a save keeps (the keep-on-save audit of the beta): every part of a workbook that JeffCrunch does not edit is written back as it was, byte for byte, and the sheet that was edited
 // keeps all that is not a cell. Each kind of part is tried in a workbook made here, with a cell edited elsewhere; a macro project is kept as a macro project is.
 #include "app/trust.h"
+#include "app/theme.h"
 #include "app/settings.h"
 #include "sheet/datasource.h"
 #include "findbooks.h"
@@ -32,6 +33,7 @@
 
 #include <QBuffer>
 #include <QLabel>
+#include <QMessageBox>
 #include <QTimer>
 #include <QScopeGuard>
 #include <QTcpServer>
@@ -908,6 +910,159 @@ private Q_SLOTS:
         readZip(f.readAll(), now);
         QVERIFY(!now.contains(QStringLiteral("xl/externalLinks/externalLink1.xml")));
         QVERIFY(!now.value(QStringLiteral("xl/workbook.xml")).contains("externalReference"));
+    }
+
+    // A formula typed with the name of a workbook that is NOT open (`=[prices.xlsx]Sheet1!A1*10`, the file beside this workbook): nothing is read until the person has seen the whole path and said yes; a yes
+    // makes the link (read from that one place), a no enters nothing and says why; the question is asked once for an entry, not at all for a check, and not again in this window for the same file.
+    void typingTheNameOfAClosedWorkbookAsksFirst()
+    {
+        struct Reset {
+            ~Reset() { trust::forgetApprovals(); }
+        } reset;
+        trust::forgetApprovals();
+        EditWindow e;
+        const QString prices = e.folder.write(QStringLiteral("prices.xlsx"), bookOfSheets({{"A1=7", "A2=8", "A3=9"}}));
+        QVERIFY(e.open(editBook(), QStringLiteral("main.xlsx")));
+        QVERIFY(e.settle());
+        crunch::EditSession *s = e.win.w.session();
+        int asked = 0;
+        bool answer = false;
+        QStringList shown;
+        e.win.w.setGetDataTrustAsker([&](const QStringList &paths, const QString &) {
+            ++asked;
+            shown = paths;
+            return answer;
+        });
+        // a check or a preview asks nothing and touches nothing
+        QCOMPARE(s->linkTypedReferences(QStringLiteral("=[prices.xlsx]Sheet1!A1")), QStringLiteral("=[prices.xlsx]Sheet1!A1"));
+        QCOMPARE(asked, 0);
+        // a no: nothing entered, nothing read, and the person is told
+        e.select(QStringLiteral("F1"));
+        e.enter(QStringLiteral("=[prices.xlsx]Sheet1!A1*10"));
+        QCOMPARE(asked, 1);
+        QCOMPARE(int(shown.size()), 1);
+        QCOMPARE(QFileInfo(shown.first()).fileName(), QStringLiteral("prices.xlsx"));
+        QCOMPARE(QFileInfo(shown.first()).absolutePath(), QFileInfo(jp::approvedPlaceOf(prices)).absolutePath());
+        QVERIFY2(!e.win.told.isEmpty() && e.win.told.last().contains(QLatin1String("did not allow it")), qPrintable(e.win.told.join(QLatin1Char('|'))));
+        QCOMPARE(s->externals()->count(), 0);
+        QCOMPARE(s->externals()->fileTouches(), 0);
+        QCOMPARE(s->editText(0, 0, 5), QString());
+        e.key(Qt::Key_Escape);
+        // a yes: the link, read from that place
+        answer = true;
+        e.select(QStringLiteral("F1"));
+        e.enter(QStringLiteral("=[prices.xlsx]Sheet1!A1*10+[prices.xlsx]Sheet1!A2"));
+        QVERIFY(e.settle());
+        QCOMPARE(asked, 2);   // (once for the entry, though the name is typed twice)
+        QTRY_COMPARE(e.valueAt(QStringLiteral("F1")), QStringLiteral("n:78"));
+        QCOMPARE(s->editText(0, 0, 5), QStringLiteral("=[1]Sheet1!A1*10+[1]Sheet1!A2"));
+        QCOMPARE(s->externals()->count(), 1);
+        QVERIFY(s->externals()->live(1));
+        // the same file again in this window: no new question, the same link
+        e.select(QStringLiteral("F2"));
+        e.enter(QStringLiteral("=SUM([prices.xlsx]Sheet1!A1:A3)"));
+        QVERIFY(e.settle());
+        QCOMPARE(asked, 2);
+        QTRY_COMPARE(e.valueAt(QStringLiteral("F2")), QStringLiteral("n:24"));
+        QCOMPARE(s->externals()->count(), 1);
+        // saved and opened again: the link and its values are in the file, and the open asks (and reads nothing on a no)
+        QSignalSpy saved(&e.win.w, &CrunchWindow::saved);
+        QVERIFY(e.win.w.save());
+        QVERIFY2(savedOk(saved), "the save failed");
+        QFile f(e.path);
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        const QByteArray bytes = f.readAll();
+        f.close();
+        Parts now;
+        readZip(bytes, now);
+        QVERIFY(now.value(QStringLiteral("xl/externalLinks/_rels/externalLink1.xml.rels")).contains("prices.xlsx"));
+        QVERIFY(now.value(QStringLiteral("xl/externalLinks/externalLink1.xml")).contains("<v>7</v>"));
+    }
+
+    // The words a typed name that is not read gives: a workbook never saved, one that is not beside this one, a folder in the name; each is told in plain words, asks nothing, and enters nothing.
+    void aTypedNameThatCannotBeReadIsToldAndAsksNothing()
+    {
+        EditWindow e;
+        QVERIFY(e.open(editBook(), QStringLiteral("main.xlsx")));
+        QVERIFY(e.settle());
+        int asked = 0;
+        e.win.w.setGetDataTrustAsker([&](const QStringList &, const QString &) {
+            ++asked;
+            return true;
+        });
+        const std::vector<std::pair<QString, QString>> cases = {{QStringLiteral("=[missing.xlsx]Sheet1!A1"), QStringLiteral("is not in the folder")},
+                                                                {QStringLiteral("='[../x.xlsx]Sheet1'!A1"), QStringLiteral("Type only the name")}};
+        int n = 0;
+        for (const auto &[text, words] : cases) {
+            e.win.told.clear();
+            e.select(QStringLiteral("F1"));
+            e.enter(text);
+            QVERIFY2(!e.win.told.isEmpty() && e.win.told.last().contains(words), qPrintable(text + QStringLiteral(": ") + e.win.told.join(QLatin1Char('|'))));
+            QVERIFY(e.win.told.last().contains(QLatin1String("Nothing was entered")));
+            QCOMPARE(e.win.w.session()->externals()->count(), 0);
+            e.key(Qt::Key_Escape);
+            ++n;
+        }
+        QCOMPARE(asked, 0);
+        QCOMPARE(n, 2);
+        // a workbook that was never saved has no folder to look in
+        EditWindow blank;
+        QVERIFY(blank.openBlank());
+        blank.win.w.setGetDataTrustAsker([&](const QStringList &, const QString &) {
+            ++asked;
+            return true;
+        });
+        blank.select(QStringLiteral("A1"));
+        blank.enter(QStringLiteral("=[prices.xlsx]Sheet1!A1"));
+        QVERIFY2(!blank.win.told.isEmpty() && blank.win.told.last().contains(QLatin1String("Save this workbook first")), qPrintable(blank.win.told.join(QLatin1Char('|'))));
+        QCOMPARE(asked, 0);
+    }
+
+    // Pictures of the window for the report (only when JC_SHOT_DIR names a folder): the question for a workbook that is not open, and the sheet after a yes.
+    void picturesOfTheTypedClosedWorkbook()
+    {
+        const QString shotDir = QString::fromLocal8Bit(qgetenv("JC_SHOT_DIR"));
+        if (shotDir.isEmpty()) QSKIP("set JC_SHOT_DIR to take the pictures");
+        jp::applyUiTheme(1);
+        struct Restore {
+            ~Restore()
+            {
+                jp::applyUiTheme(0);
+                trust::forgetApprovals();
+            }
+        } restore;
+        trust::forgetApprovals();
+        EditWindow e;
+        e.folder.write(QStringLiteral("prices.xlsx"), bookOfSheets({{"A1=7", "A2=8", "A3=9"}}));
+        QVERIFY(e.open(editBook(), QStringLiteral("main.xlsx")));
+        QVERIFY(e.settle());
+        e.win.w.show();
+        e.win.w.resize(1000, 640);
+        QVERIFY(QTest::qWaitForWindowExposed(&e.win.w));
+        bool grabbed = false;
+        QTimer look;
+        look.setInterval(20);
+        connect(&look, &QTimer::timeout, &look, [&] {
+            for (QWidget *top : QApplication::topLevelWidgets())
+                if (top->objectName() == QLatin1String("trustBox") && top->isVisible() && !grabbed) {
+                    grabbed = top->grab().save(shotDir + QStringLiteral("/typed-closed-workbook-question.png"));
+                    if (auto *box = qobject_cast<QDialog *>(top)) box->reject();
+                }
+        });
+        look.start();
+        e.win.w.setGetDataTrustAsker(nullptr);   // (the real box)
+        e.select(QStringLiteral("F1"));
+        e.enter(QStringLiteral("=[prices.xlsx]Sheet1!A1*10"));   // (the real question box: closed by the timer, so this is a no)
+        look.stop();
+        QVERIFY(grabbed);
+        QVERIFY(e.win.w.grab().save(shotDir + QStringLiteral("/typed-closed-workbook-refused.png")));
+        e.key(Qt::Key_Escape);
+        e.win.w.setGetDataTrustAsker([](const QStringList &, const QString &) { return true; });
+        e.select(QStringLiteral("F1"));
+        e.enter(QStringLiteral("=[prices.xlsx]Sheet1!A1*10"));
+        QVERIFY(e.settle());
+        QTRY_COMPARE(e.valueAt(QStringLiteral("F1")), QStringLiteral("n:70"));
+        QVERIFY(e.win.w.grab().save(shotDir + QStringLiteral("/typed-closed-workbook-after-yes.png")));
     }
 
     // A copy kept for recovery is opened as unsaved work: it asks about no file its links name and reads none (the stored values show), whatever "update" the file or Options says; the status bar

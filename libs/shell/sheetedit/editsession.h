@@ -1392,6 +1392,11 @@ public:
     // A formula typed with the name of another open workbook (`'[Book2.xlsx]Sheet1'!A1`, or `[Book2.xlsx]Sheet1!A1`) reads it through a link made then: the finder (set by the window) gives the file
     // of the open workbook of a file name, or an empty text; the text given back has the number of the link in place of the name. Not changed when no workbook of that name is open.
     void setOpenBookFinder(std::function<QString(const QString &fileName)> finder) { m_openBookFinder = std::move(finder); }
+    // The same typed name for a workbook that is not open (`[Budget.xlsx]Sheet1!A1`): the window turns it into a file on this computer, asks the person (naming the whole path), reads it ahead, and gives
+    // the path back; or gives an empty text and says in `why` why it is not read (not asked, not found, on the web or another computer, nothing saved yet). It is called when an entry is committed,
+    // never when it is only checked. No finder, no link: the entry is refused as before.
+    using ClosedBookFinder = std::function<QString(const QString &typedName, QString *why)>;
+    void setClosedBookFinder(ClosedBookFinder finder) { m_closedBookFinder = std::move(finder); }
     // For a sheet that another program hosts (a sheet on a page, in the in-thread mode of the loader), both off by default, so that JeffCrunch's session is as it was. Links to other workbooks are never
     // followed: no file is asked about or read for a formula, and the cells keep the values the file stored for them, as a link that is not updated does. A formula that names a function which fetches
     // from the web (WEBSERVICE, STOCKHISTORY, IMAGE, RTD) is not accepted when typed: no function of the engine does fetch, and this keeps it so.
@@ -1906,9 +1911,13 @@ private:
     bool m_dropCustomXml = false;
     std::map<int, QString> m_externalTargets;   // the address each source was changed to (Change Source), by its number; the file's own is not in it
     std::function<QString(const QString &)> m_openBookFinder;
+    ClosedBookFinder m_closedBookFinder;
+    std::map<QString, std::pair<QString, QString>> m_closedAnswers;   // (this entry: what the window said of each name typed, path and reason, so that one entry asks once)
+    QString m_linkRefusal;   // why the last typed workbook was not read (told in place of "the formula can't be read")
     struct LinkPlan {
         QString path;
         int number;
+        QString place;   // for a workbook that was not open: the place the person was shown and said yes to (the link reads that one place)
     };
     std::vector<LinkPlan> m_linkPlan;   // the links the entry being typed will make, with their numbers
     int m_planDepth = 0;
@@ -1916,7 +1925,11 @@ private:
         explicit PlanScope(EditSession *s) : m_s(s) { ++m_s->m_planDepth; }
         ~PlanScope()
         {
-            if (--m_s->m_planDepth == 0) m_s->m_linkPlan.clear();
+            if (--m_s->m_planDepth == 0) {
+                m_s->m_linkPlan.clear();
+                m_s->m_closedAnswers.clear();
+                m_s->m_linkRefusal.clear();
+            }
         }
         EditSession *m_s;
     };

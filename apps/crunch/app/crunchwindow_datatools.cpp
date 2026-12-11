@@ -11,8 +11,11 @@
 #include "app/removeduplicatesdialog.h"
 #include "app/trust.h"
 #include "sheet/cellref.h"
+#include "sheet/datasource.h"
+#include "sheet/externalbooks.h"
 
 #include <QAction>
+#include <QDir>
 #include <QFileInfo>
 #include <QMessageBox>
 
@@ -105,14 +108,14 @@ void CrunchWindow::linksOnOpen()
     // (a link to a web address is never fetched, whatever is chosen: the person is told once, in the status bar)
     const std::vector<crunch::EditSession::ExternalSource> all = m_session->externalLinkSources(false);
     if (std::any_of(all.begin(), all.end(), [](const crunch::EditSession::ExternalSource &s) { return s.web; })) setStatus(EditLinksDialog::webLinksNote());
-    // (no file is touched before the person says yes: the box is made from the link parts of the workbook alone, since asking whether a file is there would reach a computer on a network)
-    if (linksOpeningMode() == crunch::EditSession::UpdateLinks::Never) return;
-    const std::vector<crunch::EditSession::ExternalSource> sources = m_session->externalLinkSources(false);
     // (a copy a crash left is unsaved work, not a file the person chose to open: its links ask about nothing and read nothing, whatever "update" says; Edit Links is the person's own way to update)
     if (m_linksFromRecovery) {
         if (!all.empty()) setStatus(tr("This is a recovered copy, so its links to other workbooks are not updated. Use Edit Links to update them."));
         return;
     }
+    // (no file is touched before the person says yes: the box is made from the link parts of the workbook alone, since asking whether a file is there would reach a computer on a network)
+    if (linksOpeningMode() == crunch::EditSession::UpdateLinks::Never) return;
+    const std::vector<crunch::EditSession::ExternalSource> sources = m_session->externalLinkSources(false);
     jp::office::sheet::ExternalBooks *links = m_session->externals();
     if (sources.empty() || !links) return;
     std::vector<std::pair<int, QString>> local;   // (each link, and the place the person is shown for it)
@@ -154,6 +157,32 @@ void CrunchWindow::linksOnOpen()
     const crunch::EditSession::Outcome o = m_session->updateAllExternalLinks(&updated);
     updateEditActions();
     setStatus(!refusal.isEmpty() ? refusal : o.ok ? tr("Links updated: %1 cells.").arg(updated) : o.problem.section(QLatin1Char('\n'), 0, 0));
+}
+
+QString CrunchWindow::closedBookForTyped(const QString &typedName, QString *why)
+{
+    auto refuse = [&](const QString &text) {
+        if (why) *why = text;
+        return QString();
+    };
+    if (m_path.isEmpty()) return refuse(tr("Save this workbook first, so that \"%1\" can be looked for beside it. Nothing was entered.").arg(typedName));
+    if (typedName.contains(QLatin1Char('/')) || typedName.contains(QLatin1Char('\\')) || typedName.contains(QLatin1Char(':')))
+        return refuse(tr("Type only the name of the workbook, such as Budget.xlsx: it is looked for in the folder of this workbook. Nothing was entered."));
+    const QString path = QDir(QFileInfo(m_path).absolutePath()).filePath(typedName);
+    bool network = false;
+    if (jp::office::sheet::externalFilePath(path, QString(), &network).isEmpty() || network)
+        return refuse(tr("\"%1\" is not on this computer, so it is not read. Nothing was entered.").arg(typedName));
+    const QString key = jp::office::sheet::dataReadablePath(path);
+    if (key.isEmpty() || !QFileInfo(key).isFile()) return refuse(tr("\"%1\" is not in the folder of this workbook, so it can't be read. Open it, or put it in that folder. Nothing was entered.").arg(typedName));
+    // (the person sees the whole path and says yes; a yes for this file was kept for this workbook, and is asked again for another file or place)
+    if (!approvedFile(key) && !approveFiles(this, tr("Link to Another Workbook"), {}, false, {tr("Your formula")}, {key})) return refuse(tr("\"%1\" was not read, because you did not allow it. Nothing was entered.").arg(typedName));
+    jp::office::sheet::ExternalBooks *links = m_session ? m_session->externals() : nullptr;
+    if (!links) return refuse(tr("Nothing was entered."));
+    bool ok = false;
+    QString error;
+    if (!runLinkReads(this, links, tr("Reading \"%1\"...").arg(typedName), [&] { ok = links->prefetch(key, &error); })) return refuse(tr("Stopped. Nothing was entered."));
+    if (!ok) return refuse(tr("\"%1\" could not be read (%2). Nothing was entered.").arg(typedName, error));
+    return key;
 }
 
 void CrunchWindow::removeDuplicatesDialog()

@@ -55,6 +55,7 @@ void CrunchWindow::createEditing()
                 if (w != this && !w->filePath().isEmpty() && QFileInfo(w->filePath()).fileName().compare(name, Qt::CaseInsensitive) == 0) return w->filePath();
         return QString();
     });
+    m_session->setClosedBookFinder([this](const QString &name, QString *why) { return closedBookForTyped(name, why); });
     m_formatShown = FormatShown();   // (a workbook of its own: the buttons show its cell with the cursor)
     m_ctl.setSession(m_session.get(), &m_loader, false);   // (the window takes the batches and the changes of cells itself: it has more to do with them)
     connect(m_session.get(), &crunch::EditSession::cellsChanged, this, &CrunchWindow::onCellsChanged);
