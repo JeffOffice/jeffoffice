@@ -50,7 +50,7 @@ Click **Text Box > Text > Text Direction** and choose **Horizontal**, **Rotate a
 
 ## When the text does not fit
 
-Extra text is hidden, not deleted. Select the box and look at its lower-right corner. A small red box that says **A…** is the overflow indicator. Enlarge the box, choose a **Text Fit** option, or cut words. You can also click the red box to continue the story in another box. See [Flow text between text boxes](linked-text).
+Extra text is hidden, not deleted. Select the box and look at its lower-right corner. A small red box that says **A…** is the overflow indicator. Enlarge the box, choose an option from **Text Box > Text > Text Fit** (or **Text Fit** on the right-click menu), or cut words. You can also click the red box to continue the story in another box. See [Flow text between text boxes](linked-text).
 
 ## Related
 

@@ -65,14 +65,15 @@ An **effect** is a look added around an object. Each section has a box to turn i
 
 **Position**: **Horizontal position** and **Vertical position** say where the object is, measured from the top left corner of the slide. **Position from** chooses what is measured: the object's **Top left corner** or its **Centre**. A number you type puts that point there. The choice changes only what the boxes show; the object and the saved file are the same either way.
 
-**Text Box** shows for text boxes and shapes:
+**Text Box** shows for text boxes and shapes, and sets all that are picked:
 
 - **Vertical alignment** puts the text at the top, middle, or bottom. The **Centred** choices also put the block of text in the middle across the box.
-- **Text direction** turns all the text a quarter turn. It is for text boxes.
-- **Fit** says what happens when there is more text than room. **Do Not Fit** lets it run over. **Shrink text on overflow** makes the letters smaller to fit. **Resize shape to fit text** makes the box taller or shorter to fit. These two are for text boxes. The text in a shape keeps its size.
+- **Text direction** turns all the text a quarter turn. It is for text boxes, and dimmed when only shapes are picked.
+- **Fit** says what happens when there is more text than room: **Leave the text as it is** lets it run over, **Shrink the text to fit the shape** makes the letters smaller, and **Make the shape fit the text** makes the box taller or shorter. Each choice goes to the boxes and shapes that can take it.
 - **Left margin**, **Right margin**, **Top margin**, and **Bottom margin** are the room between the edge and the text.
 - **Wrap text in shape**: when it is on, a line of text breaks at the edge. When it is off, the line goes on until you press Enter.
 - **Columns** and **Spacing** set the number of columns of text, and the gap between them.
+- **Text Options…** opens the box that is the same in every JeffOffice program, with all of these in one place. You can also open it from **Home > Paragraph**, or by right-clicking the box, where **Text Fit** is a quick menu of the fit choices.
 
 **Alt Text** is for people who can't see the slide. A screen reader says it aloud.
 
