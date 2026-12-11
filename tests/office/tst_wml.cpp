@@ -165,6 +165,51 @@ QString lookText(const Look &l)
 }
 } // namespace
 
+namespace {
+// ---- a clipboard table that keeps the look its page gave it (the tests below)
+struct LookCell {
+    int span = 1;
+    QString vMerge, fill, vAlign, jc, text, font, color;
+    TableBorder top, left, bottom, right;
+    bool bold = false, italic = false, underline = false;
+    int size = 0, width = 0;
+};
+// The cells of the document's first table, in reading order, as the reader gave them.
+QVector<LookCell> lookCellsOf(const Document &d, QVector<int> *grid = nullptr)
+{
+    QVector<LookCell> out;
+    for (const Block &b : d.body) {
+        if (b.isRaw && b.table && b.table->kind == TableMark::Table && b.role == Inline::Open && grid && grid->isEmpty()) *grid = b.table->grid;
+        if (b.isRaw && b.table && b.table->kind == TableMark::Cell && b.role == Inline::Open) {
+            LookCell c;
+            const TableMark &m = *b.table;
+            c.span = m.span, c.vMerge = m.vMerge, c.fill = m.shdFill, c.vAlign = m.vAlign, c.top = m.top, c.left = m.left, c.bottom = m.bottom, c.right = m.right, c.width = m.cellWidth.w;
+            out.push_back(c);
+        } else if (!b.isRaw && !out.isEmpty()) {
+            LookCell &c = out.last();
+            if (!b.para.props.jc.isEmpty() && c.jc.isEmpty()) c.jc = b.para.props.jc;
+            for (const Inline &in : b.para.content) {
+                if (in.kind != Inline::Text) continue;
+                c.text += in.text;
+                if (in.props.bold.value_or(false)) c.bold = true;
+                if (in.props.italic.value_or(false)) c.italic = true;
+                if (in.props.underline) c.underline = true;
+                if (in.props.fonts) c.font = in.props.fonts->ascii;
+                if (in.props.size) c.size = *in.props.size;
+                if (in.props.color) c.color = in.props.color->val;
+            }
+        }
+    }
+    return out;
+}
+QString crunchCopy()
+{
+    return QStringLiteral("<html><body><table><tr><td style=\"font-weight:bold;background:#13773a;color:#ffffff;font-size:14pt;text-align:center;vertical-align:middle;\">Household Budget 2026</td><td></td></tr>"
+                          "<tr><td style=\"font-weight:bold;background:#e2f0e6;text-align:center;border-bottom:2px solid #13773a;\">Category</td><td style=\"font-style:italic;text-decoration:underline;text-align:right;font-family:Georgia;border-left:1px solid #000000;\">$100.00</td></tr></table></body></html>");
+}
+
+} // namespace
+
 class WmlTests : public QObject {
     Q_OBJECT
 private Q_SLOTS:
@@ -3620,6 +3665,152 @@ private Q_SLOTS:
         QVERIFY(t);
         QCOMPARE(t->rows.size(), kMostClipRows);
         QCOMPARE(t->rows[0][0].size(), kMostClipCellChars);
+    }
+
+    // ---- a clipboard table that keeps the look its page gave it
+    void aClipboardTableKeepsTheFontsFillsBordersAndAlignmentOfItsCells()
+    {
+        ClipPage page;
+        QVERIFY(readClipPage(crunchCopy(), &page));
+        const QVector<LookCell> cells = lookCellsOf(page.doc);
+        QCOMPARE(cells.size(), 4);
+        QCOMPARE(cells[0].text, QStringLiteral("Household Budget 2026"));
+        QVERIFY(cells[0].bold);
+        QCOMPARE(cells[0].fill, QStringLiteral("13773A"));
+        QCOMPARE(cells[0].color, QStringLiteral("FFFFFF"));
+        QCOMPARE(cells[0].size, 28);
+        QCOMPARE(cells[0].jc, QStringLiteral("center"));
+        QCOMPARE(cells[0].vAlign, QStringLiteral("center"));
+        QCOMPARE(cells[2].fill, QStringLiteral("E2F0E6"));
+        QVERIFY(cells[2].bottom.stated());
+        QCOMPARE(cells[2].bottom.val, QStringLiteral("single"));
+        QCOMPARE(cells[2].bottom.size, 12);   // (two pixels: a point and a half, in eighths)
+        QCOMPARE(cells[2].bottom.color, QStringLiteral("13773A"));
+        QVERIFY(!cells[2].top.stated());
+        QVERIFY(cells[3].italic && cells[3].underline);
+        QCOMPARE(cells[3].text, QStringLiteral("$100.00"));
+        QCOMPARE(cells[3].jc, QStringLiteral("right"));
+        QCOMPARE(cells[3].font, QStringLiteral("Georgia"));
+        QVERIFY(cells[3].left.stated());
+        QVERIFY(cells[1].fill.isEmpty() && cells[1].text.isEmpty() && !cells[1].bold);
+        QVERIFY(!page.truncated && !page.leftOutPictures);
+    }
+
+    void aClipboardTableOfTheOtherSuiteKeepsItsFontsFillsJoinedCellsAndColumnWidths()
+    {
+        // (what a spreadsheet of another suite puts on the clipboard: col groups, font tags, bgcolor, align, valign, a border in a style, a joined cell)
+        const QString html = QStringLiteral("<html><body><table cellspacing=\"0\" border=\"0\"><colgroup width=\"115\"></colgroup><colgroup span=\"2\" width=\"77\"></colgroup>"
+                                            "<tr><td style=\"border-bottom: 2px solid #13773a\" colspan=3 align=\"center\" valign=middle bgcolor=\"#E2F0E6\"><b><font face=\"Georgia\" size=3 color=\"#13773A\">Quarterly totals</font></b></td></tr>"
+                                            "<tr><td align=\"left\">Rent</td><td align=\"right\"><i>$1,234.50</i></td><td align=\"right\" rowspan=2>$99.00</td></tr>"
+                                            "<tr><td>Food</td><td>$5.00</td></tr></table></body></html>");
+        ClipPage page;
+        QVERIFY(readClipPage(html, &page));
+        QVector<int> grid;
+        const QVector<LookCell> cells = lookCellsOf(page.doc, &grid);
+        QCOMPARE(grid, (QVector<int>{115 * 15, 77 * 15, 77 * 15}));
+        QCOMPARE(cells.size(), 7);
+        QCOMPARE(cells[0].span, 3);
+        QCOMPARE(cells[0].width, 269 * 15);
+        QCOMPARE(cells[0].font, QStringLiteral("Georgia"));
+        QCOMPARE(cells[0].fill, QStringLiteral("E2F0E6"));
+        QCOMPARE(cells[0].vAlign, QStringLiteral("center"));
+        QVERIFY(cells[0].bold);
+        QCOMPARE(cells[0].size, 24);   // (a font tag of size 3 is 12 points: 24 half-points)
+        QVERIFY(cells[2].italic);
+        QCOMPARE(cells[2].jc, QStringLiteral("right"));
+        QCOMPARE(cells[3].vMerge, QStringLiteral("restart"));
+        QCOMPARE(cells[6].vMerge, QStringLiteral("continue"));
+        QVERIFY(cells[6].text.isEmpty());
+    }
+
+    void aClipboardTableWithoutWidthsHasEvenColumnsAndWidthsTooWideAreFitted()
+    {
+        ClipPage even;
+        QVERIFY(readClipPage(QStringLiteral("<table><tr><td>a</td><td>b</td><td>c</td></tr></table>"), &even));
+        QVector<int> grid;
+        lookCellsOf(even.doc, &grid);
+        QCOMPARE(grid.size(), 3);
+        QCOMPARE(grid[0], grid[1]);
+        QCOMPARE(grid[1], grid[2]);
+        ClipPage wide;
+        QVERIFY(readClipPage(QStringLiteral("<table><colgroup span=\"2\" width=\"2000\"></colgroup><tr><td>a</td><td>b</td></tr></table>"), &wide));
+        grid.clear();
+        lookCellsOf(wide.doc, &grid);
+        QCOMPARE(grid[0] + grid[1], 9360);
+        QCOMPARE(grid[0], grid[1]);
+    }
+
+    void aPageWithWordsAndATableIsBothAndAPictureInACellIsLeftOut()
+    {
+        ClipPage page;
+        QVERIFY(readClipPage(QStringLiteral("<p>Before</p><table><tr><td>a<img src=\"data:image/png;base64,iVBORw0KGgo=\"></td><td>b</td></tr></table><p>After</p>"), &page));
+        QVERIFY(page.leftOutPictures);
+        QVector<QString> texts;
+        for (const Block &b : page.doc.body)
+            if (!b.isRaw) {
+                QString t;
+                for (const Inline &in : b.para.content) t += in.text;
+                if (!t.isEmpty()) texts << t;
+            }
+        QCOMPARE(texts, (QVector<QString>{QStringLiteral("Before"), QStringLiteral("a"), QStringLiteral("b"), QStringLiteral("After")}));
+        QVERIFY(!readClipPage(QStringLiteral("<p>No table</p>"), &page));
+        QVERIFY(!readClipPage(QStringLiteral("<table><tr><td>one</td></tr></table>"), &page));
+    }
+
+    void aClipboardTableNeverNamesAnythingToFetchAndIgnoresScriptsAndStyleSheets()
+    {
+        ClipPage page;
+        QVERIFY(readClipPage(QStringLiteral("<html><head><link rel=\"stylesheet\" href=\"http://127.0.0.1:9/x.css\"><script>alert(1)</script></head><body onload=\"alert(2)\"><table background=\"http://127.0.0.1:9/b.png\">"
+                                            "<tr><td style=\"background:url(http://127.0.0.1:9/c.png)\" onclick=\"alert(3)\"><a href=\"http://127.0.0.1:9/l\">link</a><script>alert(4)</script></td><td>b</td></tr></table></body></html>"), &page));
+        const QVector<LookCell> cells = lookCellsOf(page.doc);
+        QCOMPARE(cells.size(), 2);
+        QCOMPARE(cells[0].text, QStringLiteral("link"));
+        QVERIFY(cells[0].fill.isEmpty());
+        for (const KeptPart &p : page.doc.parts) QVERIFY(!p.name.contains(QLatin1String("alert")));
+    }
+
+    void aClipboardTableIsBoundedAndEveryLimitHolds()
+    {
+        // rows, columns, characters of a cell, and paragraphs of a cell
+        QString h = QStringLiteral("<table>");
+        for (int r = 0; r < kMostClipRows + 40; ++r) {
+            h += QStringLiteral("<tr>");
+            for (int c = 0; c < kMostClipColumns + 20; ++c) h += QStringLiteral("<td>x</td>");
+            h += QStringLiteral("</tr>");
+        }
+        h += QStringLiteral("</table>");
+        ClipPage page;
+        QVERIFY(readClipPage(h, &page));
+        QVERIFY(page.truncated);
+        QCOMPARE(lookCellsOf(page.doc).size(), kMostClipRows * kMostClipColumns);
+        QString words = QStringLiteral("<table><tr><td>") + QString(kMostClipCellChars + 500, QLatin1Char('w')) + QStringLiteral("</td><td>");
+        for (int i = 0; i < kMostClipCellParagraphs + 50; ++i) words += QStringLiteral("<p>p</p>");
+        words += QStringLiteral("</td></tr></table>");
+        QVERIFY(readClipPage(words, &page));
+        QVERIFY(page.truncated);
+        const QVector<LookCell> cells = lookCellsOf(page.doc);
+        QCOMPARE(cells[0].text.size(), kMostClipCellChars);
+        QCOMPARE(cells[1].text.size(), kMostClipCellParagraphs);
+        // tables inside tables: deeper than three are left out, and the whole page is bounded by its size
+        QString deep;
+        for (int i = 0; i < 12; ++i) deep += QStringLiteral("<table><tr><td>d") + QString::number(i) + QStringLiteral("</td><td>");
+        deep += QStringLiteral("core");
+        for (int i = 0; i < 12; ++i) deep += QStringLiteral("</td></tr></table>");
+        QVERIFY(readClipPage(deep, &page));
+        QVERIFY(page.truncated);
+        QCOMPARE(lookCellsOf(page.doc).size(), 3 * 2);   // (three tables, two cells each: the fourth and the ones inside it are left out)
+        QVERIFY(!readClipPage(QString(kMostClipHtmlBytes + 1, QLatin1Char(' ')) + QStringLiteral("<table><tr><td>a</td><td>b</td></tr></table>"), &page));
+        // the count of cells of all the tables together is a limit of its own
+        QString many;
+        for (int i = 0; i < 70; ++i) {
+            many += QStringLiteral("<table>");
+            for (int r = 0; r < 500; ++r) many += QStringLiteral("<tr><td>1</td><td>2</td></tr>");
+            many += QStringLiteral("</table><p>x</p>");
+        }
+        const int before = clipLookParses();
+        QVERIFY(readClipPage(many, &page));
+        QCOMPARE(clipLookParses(), before + 1);
+        QVERIFY(lookCellsOf(page.doc).size() <= kMostClipLookCells);
     }
 
     // ---- a web page from outside is rewritten into a small form before the page's parser sees it (htmlguard.cpp)

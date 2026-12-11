@@ -52,5 +52,8 @@ QString safeClipHtml(const QString &html);
 constexpr qint64 kMostPastedTextChars = qint64(16) << 20;
 struct Clip;
 bool clipFromRtf(const QByteArray &bytes, Clip *out, QString *problem = nullptr);
+// A clipboard's HTML that has a table in it as a copy that pastes as a table with the look the page gave it (see office::wml::readClipPage). False when the HTML is not such a table.
+// `leftOut` is the words of what was left out (pictures in cells, cells past the limits), empty when nothing was.
+bool clipFromHtmlTable(const QString &html, Clip *out, QString *leftOut = nullptr);
 
 } // namespace jp::write

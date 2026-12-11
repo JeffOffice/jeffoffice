@@ -442,12 +442,35 @@ const QString &PageView::htmlOf(const PasteSource &from) const
         // (a mime object can't say how big a format is without reading it: the size is checked on the one read, before anything is converted or parsed)
         if (from.mime->data(QStringLiteral("text/html")).size() <= kMostPastedHtml) {
             // (what the parser is given is the guarded page, never the page as it came)
-            const office::wml::GuardedHtml guarded = office::wml::guardHtml(safeClipHtml(from.mime->html()));
+            const QString safe = safeClipHtml(from.mime->html());
+            const office::wml::GuardedHtml guarded = office::wml::guardHtml(safe);
             if (guarded.refusal != office::wml::HtmlRefusal::None) f.htmlRefused = true;
-            else f.html = guarded.html;
+            else {
+                f.html = guarded.html;
+                if (safe.size() <= office::wml::kMostClipHtmlBytes && safe.contains(QLatin1String("<table"), Qt::CaseInsensitive)) f.rawHtml = safe;
+            }
         }
     }
     return f.html;
+}
+
+const std::optional<Clip> &PageView::tableClipOf(const PasteSource &from) const
+{
+    static const std::optional<Clip> none;
+    if (!m_doc || !from.mime || !from.fetched || from.mime->hasFormat(fragmentFormat())) return none;
+    htmlOf(from);
+    Fetched &f = *from.fetched;
+    if (f.rawHtml.isEmpty()) return none;
+    if (!f.tableDone) {
+        f.tableDone = true;
+        Clip clip;
+        QString left;
+        if (clipFromHtmlTable(f.rawHtml, &clip, &left)) {
+            f.table = clip;
+            f.tableLeftOut = left;
+        }
+    }
+    return f.table;
 }
 
 bool PageView::htmlRefusedOf(const PasteSource &from) const
@@ -486,6 +509,12 @@ std::function<void()> PageView::putOf(const PasteSource &src)
     const QMimeData *mime = src.mime.get();
     PageView *self = this;
     if (src.ours()) return [self, &src] { pasteClip(*self->m_doc, self->m_cursor, src.clip); };
+    // A page with a table in it is a table in the document (with the look the page gave it), except in a table of the document, where its cells are the words that go in the cell.
+    if (!inTable(m_doc->story()->findBlock(m_cursor.selectionStart())))
+        if (const auto &table = tableClipOf(src)) {
+            const Clip clip = *table;
+            return [self, clip] { pasteClip(*self->m_doc, self->m_cursor, clip); };
+        }
     const bool cells = mime->hasText() && office::wml::mayBeClipTable(htmlOf(src), textOf(src));
     if (!cells) {
         if (const auto &rtf = rtfOf(src)) {
@@ -514,6 +543,7 @@ bool PageView::pasteSource(const PasteSource &src)
     if (htmlRefusedOf(src)) Q_EMIT notice(office::wml::htmlPasteRefusedNote());
     const bool ours = src.ours();
     runPaste(smartCutPaste() && (!ours || src.clipWhole), put, pasteFrom);
+    if (!startedInTable && !ours && tableClipOf(src) && !src.fetched->tableLeftOut.isEmpty()) Q_EMIT notice(src.fetched->tableLeftOut);
     notePaste(pasteFrom, pasteSelectionEnd, src, startedInTable);
     caretMoved();
     return true;
@@ -606,6 +636,13 @@ bool PageView::clipboardMayHaveCells() const
 bool PageView::clipboardHasCells() const
 {
     return m_doc && cellsOf(clipboardSource()).has_value();
+}
+
+bool PageView::clipboardHasStyledTable() const
+{
+    const QMimeData *mime = QApplication::clipboard()->mimeData();
+    if (!m_doc || m_shapeEditor || !mime || mime->hasFormat(fragmentFormat()) || !mime->hasHtml() || inTable(m_doc->story()->findBlock(m_cursor.selectionStart()))) return false;
+    return tableClipOf(clipboardSource()).has_value();
 }
 
 bool PageView::canPasteCellsAs(TablePaste how) const
@@ -726,7 +763,7 @@ void PageView::notePaste(int from, int selectionEnd, const PasteSource &made, bo
         auto copy = std::make_shared<QMimeData>();
         const QMimeData *mime = made.mime.get();
         if (mime->hasText()) copy->setText(textOf(made));
-        if (mime->hasHtml()) copy->setHtml(htmlOf(made));
+        if (mime->hasHtml()) copy->setHtml(!made.fetched || made.fetched->rawHtml.isEmpty() ? htmlOf(made) : made.fetched->rawHtml);
         if (made.fetched && !made.fetched->rtfBytes.isEmpty()) copy->setData(QStringLiteral("text/rtf"), made.fetched->rtfBytes);
         if (mime->hasImage()) {
             const QImage image = jp::pictureFromMimeWithinLimits(mime);
@@ -735,7 +772,8 @@ void PageView::notePaste(int from, int selectionEnd, const PasteSource &made, bo
         if (mime->hasFormat(fragmentFormat())) copy->setData(fragmentFormat(), mime->data(fragmentFormat()));
         kept.mime = copy;
     }
-    m_lastPaste = LastPaste{from, selectionEnd, m_cursor.position(), m_doc ? m_doc->story()->revision() : -1, m_doc ? m_doc->story() : nullptr, m_doc && listBesidePaste(*m_doc, from, m_cursor.position()), asCells, startedInTable, false, kept};
+    m_lastPaste = LastPaste{from, selectionEnd, m_cursor.position(), m_doc ? m_doc->story()->revision() : -1, m_doc ? m_doc->story() : nullptr, m_doc && listBesidePaste(*m_doc, from, m_cursor.position()), asCells, startedInTable, false, false, kept};
+    m_lastPaste.styledTable = !startedInTable && kept.mime && !kept.mime->hasFormat(fragmentFormat()) && tableClipOf(kept).has_value();
     if (kept.mime && !kept.mime->hasFormat(fragmentFormat()))
         m_lastPaste.offersCells = asCells || office::wml::mayBeClipTable(htmlOf(kept), textOf(kept));
 }
@@ -813,6 +851,13 @@ QVector<jp::PasteChoice> PageView::pasteOfferChoices()
     };
     // (The cells are parsed, once, when the menu opens: what may be cells is cells only when it parses.)
     const bool cells = m_lastPaste.cells || (m_lastPaste.offersCells && m_lastPaste.source && cellsOf(*m_lastPaste.source));
+    // A table that keeps the look the page gave it: that look, the document's own table style over the words, or the words alone.
+    if (m_lastPaste.styledTable) {
+        add(QT_TRANSLATE_NOOP("jp::write::PageView", "Keep Source Formatting"), "pasteOption", int(PasteKind::Keep), [this] { changeLastPaste(PasteKind::Keep); });
+        if (cells) add(QT_TRANSLATE_NOOP("jp::write::PageView", "Match Destination Table Style"), "pasteCells", int(TablePaste::NewTable), [this] { changeLastPasteCells(TablePaste::NewTable); });
+        add(QT_TRANSLATE_NOOP("jp::write::PageView", "Keep Text Only"), "pasteOption", int(PasteKind::TextOnly), [this] { changeLastPaste(PasteKind::TextOnly); });
+        return out;
+    }
     if (!m_lastPaste.cells) {
         add(QT_TRANSLATE_NOOP("jp::write::PageView", "Keep Source Formatting"), "pasteOption", int(PasteKind::Keep), [this] { changeLastPaste(PasteKind::Keep); });
         add(QT_TRANSLATE_NOOP("jp::write::PageView", "Merge Formatting"), "pasteOption", int(PasteKind::Merge), [this] { changeLastPaste(PasteKind::Merge); });

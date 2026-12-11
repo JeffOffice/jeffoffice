@@ -288,4 +288,25 @@ bool clipFromRtf(const QByteArray &bytes, Clip *out, QString *problem)
     return !out->isEmpty();
 }
 
+bool clipFromHtmlTable(const QString &html, Clip *out, QString *leftOut)
+{
+    office::wml::ClipPage table;
+    if (!office::wml::readClipPage(html, &table)) return false;
+    std::unique_ptr<WriteDoc> other = WriteDoc::fromWml(std::move(table.doc));
+    if (!other) return false;
+    QTextCursor all(other->story());
+    all.setPosition(0);
+    all.setPosition(editableEnd(other->story()), QTextCursor::KeepAnchor);
+    if (!all.hasSelection()) return false;
+    *out = copySelection(*other, all);
+    if (out->isEmpty() || out->tables.isEmpty()) return false;
+    if (leftOut) {
+        QStringList said;
+        if (table.leftOutPictures) said << QCoreApplication::translate("jp::write::Tables", "Pictures in the pasted cells were left out.");
+        if (table.truncated) said << QCoreApplication::translate("jp::write::Tables", "Some of the pasted cells were left out: a pasted table has at most 500 rows, 63 columns, and 4,000 characters in a cell.");
+        *leftOut = said.join(QLatin1Char(' '));
+    }
+    return true;
+}
+
 } // namespace jp::write

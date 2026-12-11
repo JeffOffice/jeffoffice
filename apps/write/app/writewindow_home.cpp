@@ -66,8 +66,14 @@ void WriteWindow::createHomeActions()
         if (!m_doc || refuseIfReadOnly()) return;
         struct Choice { Kind kind; QString name; QString command; };
         QVector<Choice> choices;
-        if (m_view->canPaste(Kind::Rtf)) choices.push_back({Kind::Rtf, tr("Formatted text (RTF)"), QString()});
-        else if (m_view->canPaste(Kind::Keep) && !QApplication::clipboard()->mimeData()->hasImage()) choices.push_back({Kind::Keep, tr("Formatted text"), QString()});
+        // A table the page gave a look to: pasted as it is (Keep Source Formatting), or with the document's own table style (the Table choice below, then called Match Destination Table Style).
+        const bool styledTable = m_view->clipboardHasStyledTable();
+        if (m_view->canPaste(Kind::Rtf)) {
+            choices.push_back({Kind::Rtf, tr("Formatted text (RTF)"), QString()});
+            if (styledTable) choices.push_back({Kind::Keep, tr("Keep Source Formatting"), QString()});
+        } else if (m_view->canPaste(Kind::Keep) && !QApplication::clipboard()->mimeData()->hasImage()) {
+            choices.push_back({Kind::Keep, styledTable ? tr("Keep Source Formatting") : tr("Formatted text"), QString()});
+        }
         if (m_view->canPaste(Kind::Merge)) choices.push_back({Kind::Merge, tr("Formatted text, merged with the formatting around it"), QString()});
         if (m_view->canPaste(Kind::TextOnly)) choices.push_back({Kind::TextOnly, tr("Unformatted text"), QString()});
         if (m_view->canPaste(Kind::Html)) choices.push_back({Kind::Html, tr("HTML"), QString()});
@@ -78,7 +84,7 @@ void WriteWindow::createHomeActions()
         }
         if (m_view->clipboardHasCells()) {
             for (const char *id : {"edit.pasteTable", "edit.pasteTableNest", "edit.pasteTableMerge", "edit.pasteTableRows", "edit.pasteTableColumns", "edit.pasteTableOverwrite"})
-                if (act(QString::fromLatin1(id))->isEnabled()) choices.push_back({Kind::Keep, act(QString::fromLatin1(id))->text(), QString::fromLatin1(id)});
+                if (act(QString::fromLatin1(id))->isEnabled()) choices.push_back({Kind::Keep, styledTable && QLatin1String(id) == QLatin1String("edit.pasteTable") ? tr("Match Destination Table Style") : act(QString::fromLatin1(id))->text(), QString::fromLatin1(id)});
         }
         if (act("edit.pasteObject")->isEnabled()) choices.push_back({Kind::Keep, act("edit.pasteObject")->text(), QStringLiteral("edit.pasteObject")});
         if (choices.isEmpty()) {

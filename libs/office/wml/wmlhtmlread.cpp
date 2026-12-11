@@ -8,6 +8,7 @@
 #include <QHash>
 #include <QImageReader>
 #include <QTextImageFormat>
+#include <QRegularExpression>
 #include <QUrl>
 #include <atomic>
 #include <QTextBlock>
@@ -26,6 +27,7 @@ namespace jp::office::wml {
 
 namespace {
 
+constexpr int kLookNesting = 3;   // tables inside tables of a clipboard table that are read
 const QString kRelBase = QStringLiteral("http://schemas.openxmlformats.org/officeDocument/2006/relationships/");
 
 struct Reader {
@@ -36,6 +38,12 @@ struct Reader {
     qint64 imageBytes = 0;
     QHash<const QTextList *, int> listNums;
     QHash<QString, QString> linkIds;   // an address, and the relationship that has it
+    // A clipboard table's look (readClipPage): cells keep their fills, borders, alignments, fonts, and sizes; a picture is left out; a cell and the cells all together are bounded.
+    bool lookTables = false;   // the page's tables are read with their look
+    bool look = false;         // reading inside a cell of such a table
+    bool truncated = false, leftOutPictures = false;
+    int lookCells = 0, cellChars = 0, cellParas = 0, tablesRead = 0;
+    QVector<double> sourceColumns;   // the widths (pixels) a page gives its columns in <col> tags (0: not given)
 
     // The bytes of a picture an address names: a data: address (base64), or a file under the page's folder that a relative or file: address names. Never the network.
     bool pictureBytes(const QString &src, QByteArray *bytes) const
@@ -149,7 +157,16 @@ struct Reader {
     void paragraph(const QTextBlock &b, QVector<Block> *out)
     {
         if (++blocks > kMostHtmlBlocks) return;
+        if (look && ++cellParas > kMostClipCellParagraphs) {
+            truncated = true;
+            return;
+        }
         Block blk;
+        if (look) {
+            // (a sheet's cell is tight: no space around its paragraph)
+            blk.para.props.before = 0;
+            blk.para.props.after = 0;
+        }
         const QTextBlockFormat bf = b.blockFormat();
         const int level = bf.headingLevel();
         if (level >= 1 && level <= 6) blk.para.props.style = QStringLiteral("Heading%1").arg(level);
@@ -193,6 +210,10 @@ struct Reader {
                     openHref = href;
                 }
             }
+            if (cf.isImageFormat() && look) {
+                leftOutPictures = true;
+                continue;
+            }
             if (cf.isImageFormat()) {
                 const QTextImageFormat image = cf.toImageFormat();
                 const QByteArray xml = drawing(image.name(), image.width(), image.height());
@@ -208,6 +229,13 @@ struct Reader {
             QString text = fr.text();
             text.remove(QChar::ObjectReplacementCharacter);
             text.replace(QChar::ParagraphSeparator, QChar(QChar::LineSeparator));
+            if (look) {
+                if (cellChars + text.size() > kMostClipCellChars) {
+                    text.truncate(std::max(0, kMostClipCellChars - cellChars));
+                    truncated = true;
+                }
+                cellChars += text.size();
+            }
             if (text.isEmpty()) continue;
             Inline in;
             in.kind = Inline::Text;
@@ -231,10 +259,32 @@ struct Reader {
                     in.props.color = col;
                 }
             }
+            if (look) lookRun(cf, &in.props);
             blk.para.content.push_back(in);
         }
         closeLink();
         out->push_back(blk);
+    }
+
+    // The font, size, and color a cell's words are given (only what the page states: the rest is the document's own).
+    static void lookRun(const QTextCharFormat &cf, RunProps *props)
+    {
+        QString family = cf.hasProperty(QTextFormat::FontFamilies) ? cf.fontFamilies().toStringList().value(0) : QString();
+        if (family.isEmpty() && cf.hasProperty(QTextFormat::FontFamily)) family = cf.fontFamily();
+        family = family.left(64);
+        if (!family.isEmpty() && family.compare(QLatin1String("monospace"), Qt::CaseInsensitive) != 0 && !family.contains(QLatin1Char('<'))) {
+            Fonts f;
+            f.ascii = f.hAnsi = family;
+            props->fonts = f;
+        }
+        double points = 0;
+        if (cf.hasProperty(QTextFormat::FontPointSize)) points = cf.fontPointSize();
+        else if (cf.hasProperty(QTextFormat::FontPixelSize)) points = cf.intProperty(QTextFormat::FontPixelSize) * 0.75;
+        else if (cf.hasProperty(QTextFormat::FontSizeAdjustment)) {
+            static const double sizes[] = {7.5, 10, 12, 13.5, 18, 24, 36};
+            points = sizes[std::clamp(cf.intProperty(QTextFormat::FontSizeAdjustment) + 2, 0, 6)];
+        }
+        if (points >= 1 && points <= 400) props->size = int(std::lround(points * 2));
     }
 
     static Block part(const QString &tag, Inline::Role role, const QByteArray &raw, std::shared_ptr<const TableMark> mark = nullptr)
@@ -255,9 +305,192 @@ struct Reader {
             if (it.currentBlock().isValid()) {
                 paragraph(it.currentBlock(), out);
             } else if (auto *table = qobject_cast<QTextTable *>(it.currentFrame())) {
-                if (depth < kMaxTableDepth) tableBlocks(table, out, depth + 1);
+                if (lookTables) {
+                    if (depth < kLookNesting) {
+                        const int cellChars0 = cellChars, cellParas0 = cellParas;
+                        lookTableBlocks(table, out, depth + 1);
+                        cellChars = cellChars0, cellParas = cellParas0;
+                    } else {
+                        truncated = true;
+                    }
+                } else if (depth < kMaxTableDepth) {
+                    tableBlocks(table, out, depth + 1);
+                }
             }
         }
+    }
+
+    // ---- a clipboard table with its look (readClipPage)
+    static QString colorHex(const QColor &c) { return c.name().mid(1).toUpper(); }
+
+    // A side of a cell: the border the page gave it (empty val: none).
+    static TableBorder sideOf(double widthPx, QTextFrameFormat::BorderStyle style, const QBrush &brush)
+    {
+        TableBorder b;
+        if (widthPx <= 0 || style == QTextFrameFormat::BorderStyle_None || brush.style() == Qt::NoBrush) return b;
+        switch (style) {
+        case QTextFrameFormat::BorderStyle_Dotted: b.val = QStringLiteral("dotted"); break;
+        case QTextFrameFormat::BorderStyle_Dashed: b.val = QStringLiteral("dashed"); break;
+        case QTextFrameFormat::BorderStyle_Double: b.val = QStringLiteral("double"); break;
+        case QTextFrameFormat::BorderStyle_DotDash: b.val = QStringLiteral("dotDash"); break;
+        case QTextFrameFormat::BorderStyle_DotDotDash: b.val = QStringLiteral("dotDotDash"); break;
+        default: b.val = QStringLiteral("single"); break;
+        }
+        b.size = std::clamp(int(std::lround(widthPx * 6)), 2, 96);   // (a pixel is three quarters of a point: eighths of a point)
+        const QColor c = brush.color();
+        b.color = brush.style() == Qt::SolidPattern && c.isValid() ? colorHex(c) : QStringLiteral("auto");
+        return b;
+    }
+
+    static QByteArray borderXml(const char *side, const TableBorder &b)
+    {
+        return QByteArray("<w:") + side + " w:val=\"" + b.val.toLatin1() + "\" w:sz=\"" + QByteArray::number(b.size) + "\" w:space=\"0\" w:color=\"" + b.color.toLatin1() + "\"/>";
+    }
+
+    // The columns' widths in twentieths of a point: the page's where it gives them, else even; no wider than 6.5 inches in all.
+    QVector<int> lookGrid(QTextTable *t, int cols) const
+    {
+        constexpr int total = 9360, least = 360;
+        QVector<double> want(cols, 0);
+        const QList<QTextLength> given = t->format().columnWidthConstraints();
+        for (int c = 0; c < cols; ++c) {
+            if (c < given.size() && given[c].type() == QTextLength::FixedLength && given[c].rawValue() > 0) want[c] = given[c].rawValue() * 15;
+            else if (c < given.size() && given[c].type() == QTextLength::PercentageLength && given[c].rawValue() > 0) want[c] = given[c].rawValue() * total / 100;
+            else if (c < sourceColumns.size() && sourceColumns[c] > 0) want[c] = sourceColumns[c] * 15;
+            want[c] = std::min(want[c], 1e6);
+        }
+        int known = 0;
+        double sum = 0;
+        for (double w : std::as_const(want))
+            if (w > 0) ++known, sum += w;
+        QVector<int> out(cols);
+        if (known == 0) {
+            for (int c = 0; c < cols; ++c) out[c] = std::max(least, total / cols);
+            return out;
+        }
+        // (a column the page gives nothing for takes what the given ones have on average)
+        const double share = sum / known;
+        for (double &w : want)
+            if (w <= 0) w = share;
+        double all = 0;
+        for (double w : std::as_const(want)) all += w;
+        const double scale = all > total ? total / all : 1.0;
+        for (int c = 0; c < cols; ++c) out[c] = std::max(least, int(want[c] * scale));
+        return out;
+    }
+
+    void lookCellBlocks(QTextTable *t, int r, int c, const QTextTableCell &cell, bool continued, int span, const QVector<int> &grid, QVector<Block> *out, int depth)
+    {
+        auto cm = std::make_shared<TableMark>();
+        cm->kind = TableMark::Cell;
+        cm->span = span;
+        int width = 0;
+        for (int k = c; k < c + span && k < grid.size(); ++k) width += grid[k];
+        cm->cellWidth.type = QStringLiteral("dxa");
+        cm->cellWidth.w = width;
+        QByteArray tc = "<w:tc><w:tcPr><w:tcW w:w=\"" + QByteArray::number(width) + "\" w:type=\"dxa\"/>";
+        if (span > 1) tc += "<w:gridSpan w:val=\"" + QByteArray::number(span) + "\"/>";
+        if (continued) {
+            cm->vMerge = QStringLiteral("continue");
+            tc += "<w:vMerge/>";
+        } else if (cell.rowSpan() > 1 && r + 1 < t->rows()) {
+            cm->vMerge = QStringLiteral("restart");
+            tc += "<w:vMerge w:val=\"restart\"/>";
+        }
+        if (!continued) {
+            const QTextTableCellFormat f = cell.format().toTableCellFormat();
+            const TableBorder top = sideOf(f.topBorder(), f.topBorderStyle(), f.topBorderBrush()), left = sideOf(f.leftBorder(), f.leftBorderStyle(), f.leftBorderBrush()),
+                              bottom = sideOf(f.bottomBorder(), f.bottomBorderStyle(), f.bottomBorderBrush()), right = sideOf(f.rightBorder(), f.rightBorderStyle(), f.rightBorderBrush());
+            if (top.stated() || left.stated() || bottom.stated() || right.stated()) {
+                tc += "<w:tcBorders>";
+                if (top.stated()) tc += borderXml("top", top), cm->top = top;
+                if (left.stated()) tc += borderXml("left", left), cm->left = left;
+                if (bottom.stated()) tc += borderXml("bottom", bottom), cm->bottom = bottom;
+                if (right.stated()) tc += borderXml("right", right), cm->right = right;
+                tc += "</w:tcBorders>";
+            }
+            const QBrush fill = f.background();
+            if (f.hasProperty(QTextFormat::BackgroundBrush) && fill.style() == Qt::SolidPattern && fill.color().alpha() > 0) {
+                cm->shdFill = colorHex(fill.color());
+                cm->shdVal = QStringLiteral("clear");
+                tc += "<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"" + cm->shdFill.toLatin1() + "\"/>";
+            }
+            if (f.hasProperty(QTextFormat::TextVerticalAlignment)) {
+                const QTextCharFormat::VerticalAlignment va = f.verticalAlignment();
+                if (va == QTextCharFormat::AlignMiddle) cm->vAlign = QStringLiteral("center");
+                else if (va == QTextCharFormat::AlignBottom) cm->vAlign = QStringLiteral("bottom");
+                if (!cm->vAlign.isEmpty()) tc += "<w:vAlign w:val=\"" + cm->vAlign.toLatin1() + "\"/>";
+            }
+        }
+        tc += "</w:tcPr>";
+        out->push_back(part(QStringLiteral("tc"), Inline::Open, tc, cm));
+        const qsizetype before = out->size();
+        cellChars = 0;
+        cellParas = 0;
+        const bool inCell = look;
+        look = true;
+        if (!continued) frameContent(cell.begin(), cell.end(), out, depth);
+        look = inCell;
+        bool content = false;
+        for (qsizetype i = before; i < out->size() && !content; ++i) content = !(*out)[i].isRaw;
+        if (!content) {
+            Block empty;
+            empty.para.props.before = 0;
+            empty.para.props.after = 0;
+            out->push_back(empty);
+        }
+        out->push_back(part(QStringLiteral("tc"), Inline::Close, "</w:tc>"));
+    }
+
+    void lookTableBlocks(QTextTable *t, QVector<Block> *out, int depth)
+    {
+        const int rows = std::min(t->rows(), kMostClipRows), cols = std::min(t->columns(), kMostClipColumns);
+        if (rows <= 0 || cols <= 0) return;
+        if (rows < t->rows() || cols < t->columns()) truncated = true;
+        if (lookCells + qint64(rows) * cols > kMostClipLookCells) {
+            truncated = true;
+            return;
+        }
+        lookCells += rows * cols;
+        ++tablesRead;
+        auto tm = std::make_shared<TableMark>();
+        tm->kind = TableMark::Table;
+        const QVector<int> grid = lookGrid(t, cols);
+        QByteArray gridXml = "<w:tblGrid>";
+        for (int w : grid) {
+            tm->grid << w;
+            gridXml += "<w:gridCol w:w=\"" + QByteArray::number(w) + "\"/>";
+        }
+        gridXml += "</w:tblGrid>";
+        const bool lines = t->format().border() > 0;
+        const QByteArray props = "<w:tblPr><w:tblW w:w=\"0\" w:type=\"auto\"/><w:tblLayout w:type=\"fixed\"/>" + QByteArray(lines ? "<w:tblBorders><w:top w:val=\"single\" w:sz=\"4\" w:space=\"0\" w:color=\"auto\"/><w:left w:val=\"single\" w:sz=\"4\" w:space=\"0\" w:color=\"auto\"/><w:bottom w:val=\"single\" w:sz=\"4\" w:space=\"0\" w:color=\"auto\"/><w:right w:val=\"single\" w:sz=\"4\" w:space=\"0\" w:color=\"auto\"/><w:insideH w:val=\"single\" w:sz=\"4\" w:space=\"0\" w:color=\"auto\"/><w:insideV w:val=\"single\" w:sz=\"4\" w:space=\"0\" w:color=\"auto\"/></w:tblBorders>" : "") + "</w:tblPr>";
+        tm->layout = QStringLiteral("fixed");
+        if (lines) {
+            TableBorder b;
+            b.val = QStringLiteral("single");
+            b.size = 4;
+            tm->top = tm->left = tm->bottom = tm->right = tm->insideH = tm->insideV = b;
+        }
+        QByteArray open = "<w:tbl>" + props;
+        tm->gridBegin = open.size();
+        open += gridXml;
+        tm->gridEnd = open.size();
+        out->push_back(part(QStringLiteral("tbl"), Inline::Open, open, tm));
+        for (int r = 0; r < rows; ++r) {
+            auto rm = std::make_shared<TableMark>();
+            rm->kind = TableMark::Row;
+            out->push_back(part(QStringLiteral("tr"), Inline::Open, "<w:tr>", rm));
+            for (int c = 0; c < cols; ++c) {
+                const QTextTableCell cell = t->cellAt(r, c);
+                if (!cell.isValid() || cell.column() != c) continue;   // (a cell a neighbor spans across is the neighbor's)
+                const bool continued = cell.row() != r;
+                const int span = std::max(1, std::min(cell.columnSpan(), cols - c));
+                lookCellBlocks(t, r, c, cell, continued, span, grid, out, depth);
+            }
+            out->push_back(part(QStringLiteral("tr"), Inline::Close, "</w:tr>"));
+        }
+        out->push_back(part(QStringLiteral("tbl"), Inline::Close, "</w:tbl>"));
+        out->push_back(Block());
     }
 
     void tableBlocks(QTextTable *t, QVector<Block> *out, int depth)
@@ -464,6 +697,99 @@ std::optional<ClipTable> clipTable(const QString &html, const QString &text)
             }
     }
     return out;
+}
+
+static std::atomic<int> g_clipLookParses{0};
+
+int clipLookParses() { return g_clipLookParses; }
+
+// The widths (pixels) the first table's <col> and <colgroup> tags give its columns (a tag that spans n columns counts n times; a group that holds <col> tags is the tags'), found by one pass over the
+// start of the page, which is cut short at the first row. Nothing here opens an address or runs anything: a number is read from a width attribute or a width style.
+static QVector<double> sourceColumnWidths(const QString &html)
+{
+    QVector<double> out;
+    const qsizetype first = html.indexOf(QLatin1String("<table"), 0, Qt::CaseInsensitive);
+    if (first < 0) return out;
+    qsizetype end = html.indexOf(QLatin1String("<tr"), first, Qt::CaseInsensitive);
+    if (end < 0) end = html.size();
+    end = std::min<qsizetype>(end, first + (256 << 10));
+    static const QRegularExpression tag(QStringLiteral("<(/?)(colgroup|col)(?![\\w-])([^>]{0,400})>"), QRegularExpression::CaseInsensitiveOption);
+    static const QRegularExpression widthAttr(QStringLiteral("(?<![\\w-])width\\s*[=:]\\s*[\"']?\\s*([0-9]{1,6}(?:\\.[0-9]{1,3})?)\\s*(px|pt|in|cm|mm)?"), QRegularExpression::CaseInsensitiveOption);
+    static const QRegularExpression spanAttr(QStringLiteral("(?<![\\w-])span\\s*=\\s*[\"']?([0-9]{1,3})"), QRegularExpression::CaseInsensitiveOption);
+    auto widthOf = [&](const QString &attrs) {
+        const QRegularExpressionMatch w = widthAttr.match(attrs);
+        if (!w.hasMatch()) return 0.0;
+        const double v = w.captured(1).toDouble();
+        const QString unit = w.captured(2).toLower();
+        return unit == QLatin1String("pt") ? v / 0.75 : unit == QLatin1String("in") ? v * 96 : unit == QLatin1String("cm") ? v * 96 / 2.54 : unit == QLatin1String("mm") ? v * 96 / 25.4 : v;
+    };
+    auto spanOf = [&](const QString &attrs) {
+        const QRegularExpressionMatch sp = spanAttr.match(attrs);
+        return sp.hasMatch() ? std::clamp(sp.captured(1).toInt(), 1, kMostClipColumns) : 1;
+    };
+    auto emit = [&](double px, int n) {
+        for (int i = 0; i < n && out.size() < kMostClipColumns; ++i) out.push_back(px);
+    };
+    bool inGroup = false, groupHasCols = false;
+    double groupPx = 0;
+    int groupSpan = 1;
+    auto closeGroup = [&] {
+        if (inGroup && !groupHasCols) emit(groupPx, groupSpan);
+        inGroup = groupHasCols = false;
+    };
+    const QStringView head = QStringView(html).mid(first, end - first);
+    auto it = tag.globalMatchView(head);
+    while (it.hasNext() && out.size() < kMostClipColumns) {
+        const QRegularExpressionMatch m = it.next();
+        const bool closing = !m.captured(1).isEmpty(), group = m.captured(2).compare(QLatin1String("colgroup"), Qt::CaseInsensitive) == 0;
+        const QString attrs = m.captured(3);
+        if (group) {
+            closeGroup();
+            if (!closing) inGroup = true, groupPx = widthOf(attrs), groupSpan = spanOf(attrs);
+        } else if (!closing) {
+            if (inGroup) groupHasCols = true;
+            emit(widthOf(attrs), spanOf(attrs));
+        }
+    }
+    closeGroup();
+    return out;
+}
+
+bool readClipPage(const QString &html, ClipPage *result)
+{
+    ++g_clipLookParses;
+    if (html.isEmpty() || html.size() > kMostClipHtmlBytes || !html.contains(QLatin1String("<table"), Qt::CaseInsensitive)) return false;
+    HtmlLimits limits;
+    limits.bytes = kMostClipHtmlBytes;
+    const GuardedHtml guarded = guardHtml(html, limits);
+    if (guarded.refusal != HtmlRefusal::None) return false;
+    QTextDocument page;
+    page.setUndoRedoEnabled(false);
+    page.setHtml(guarded.html);
+    // (a lone table with fewer than two cells is not worth a table: it is words)
+    int tables = 0;
+    qint64 most = 0;
+    for (QTextFrame::iterator it = page.rootFrame()->begin(); !it.atEnd(); ++it)
+        if (auto *table = qobject_cast<QTextTable *>(it.currentFrame())) {
+            ++tables;
+            most = std::max(most, qint64(std::min(table->rows(), kMostClipRows)) * std::min(table->columns(), kMostClipColumns));
+        }
+    if (tables == 0 || most < 2) return false;
+    ClipPage out;
+    out.doc = newDocument();
+    Reader r{&out.doc};
+    r.lookTables = true;
+    r.sourceColumns = sourceColumnWidths(html);
+    QVector<Block> body;
+    r.frameContent(page.rootFrame()->begin(), page.rootFrame()->end(), &body, 0);
+    if (r.tablesRead == 0) return false;
+    if (body.isEmpty()) body.push_back(Block());
+    out.doc.body = body;
+    out.truncated = r.truncated;
+    // (the guard keeps a picture only when it is held in the page: any other is gone before the reader sees it, and still is left out)
+    out.leftOutPictures = r.leftOutPictures || html.contains(QLatin1String("<img"), Qt::CaseInsensitive);
+    *result = std::move(out);
+    return true;
 }
 
 bool readHtml(const QByteArray &html, Document *out, QString *error, const QString &baseDir)

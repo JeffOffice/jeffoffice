@@ -44,6 +44,20 @@ std::optional<ClipTable> clipTable(const QString &html, const QString &text);
 bool mayBeClipTable(const QString &html, const QString &text);
 // How many times clipTable has parsed a clipboard (the tests count what a command costs).
 int clipTableParses();
+// A page of the clipboard that has a table in it, as a small document: the page's words and lists, and each of its tables with the look the page gave it: each cell's bold, italic, underline,
+// font, size, and color, its fill, its borders, its horizontal and vertical alignment, cells joined across and down, and the columns' widths where the page gives them (else the columns are
+// even). The same guard as every page, and nothing is fetched. A table is cut to kMostClipRows rows, kMostClipColumns columns, kMostClipCellChars characters and kMostClipCellParagraphs paragraphs
+// a cell, and kMostClipLookCells cells in all, tables stand no more than three deep (`truncated`); a picture in a cell is left out (`leftOutPictures`). False when the page has no table with two cells.
+struct ClipPage {
+    Document doc;
+    bool truncated = false;
+    bool leftOutPictures = false;
+};
+constexpr int kMostClipLookCells = 31500;       // cells of the page's tables together (a copy at the limits above is 500 rows of 63)
+constexpr int kMostClipCellParagraphs = 100;    // paragraphs of one cell
+bool readClipPage(const QString &html, ClipPage *out);
+// How many times readClipPage has parsed a clipboard (the tests count what a paste costs).
+int clipLookParses();
 // The page made into a new document (newDocument()'s styles and page); false, with the reason, when it is too large.
 // A picture is read only from a data: address, or from a file under `baseDir` (the page's own folder; empty: no files) that a relative address names (never a file: address), and no
 // address of the network is ever opened; a link is kept when it goes to http, https, or mailto.

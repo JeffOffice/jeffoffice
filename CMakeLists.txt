@@ -810,6 +810,7 @@ set_tests_properties(writedrawtests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offs
 qt_add_executable(writehometests tests/write/tst_write_home.cpp)
 target_link_libraries(writehometests PRIVATE jwcore Qt6::Test)
 set_target_properties(writehometests PROPERTIES WIN32_EXECUTABLE OFF)
+target_compile_definitions(writehometests PRIVATE JW_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 add_test(NAME writehometests COMMAND writehometests)
 set_tests_properties(writehometests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 qt_add_executable(writerepeattests tests/write/tst_write_repeat.cpp)

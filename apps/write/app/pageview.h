@@ -317,6 +317,8 @@ public:
     // Whether the clipboard may hold cells (a look that parses nothing, for commands to be on or off by), and whether it does (parsed once for every clipboard, and kept).
     bool clipboardMayHaveCells() const;
     bool clipboardHasCells() const;
+    // Whether a plain paste of the clipboard makes a table that keeps the look its page gave it (the caret is not in a table, and the page has one).
+    bool clipboardHasStyledTable() const;
     bool canPasteCellsAs(TablePaste how) const;
     void pasteCellsAs(TablePaste how);
     // The cells as new columns of the table the caret is in (after the caret's cell, filled from its row down).
@@ -961,6 +963,10 @@ private:
         QByteArray rtfBytes;
         std::optional<Clip> clip;
         QString html, text;
+        QString rawHtml;   // the page as it came (made safe, within the size a table is read from): a table's column widths are in the tags the guarded page leaves out
+        bool tableDone = false;
+        std::optional<Clip> table;   // the page's tables as a table that keeps their look, when it has one
+        QString tableLeftOut;        // what that left out, in words
     };
     struct PasteSource {
         std::shared_ptr<const QMimeData> mime;
@@ -977,6 +983,8 @@ private:
     // The formatted text (RTF) another program put on the clipboard or in a drop, read once; none when there is none or it can't be read.
     const std::optional<Clip> &rtfOf(const PasteSource &from) const;
     const QString &htmlOf(const PasteSource &from) const;   // empty when there is none, it is over the size limit, or it is refused
+    // The page's tables as a table with the look the page gave it (outside a table of the document), read once; none when the page has no table, or the caret is in a table.
+    const std::optional<Clip> &tableClipOf(const PasteSource &from) const;
     bool htmlRefusedOf(const PasteSource &from) const;
     const QString &textOf(const PasteSource &from) const;
     // What puts the source in, by the order: this program's own copy, spreadsheet cells as their words, RTF, HTML, the words; empty when there is nothing usable.
@@ -995,6 +1003,7 @@ private:
         QTextDocument *story = nullptr;
         bool lists = false, cells = false, inTable = false;   // it put list items beside a list, it made cells of the clipboard's table, it began in a table
         bool offersCells = false;                              // what it pasted may be cells, for the choices of cells to be offered
+        bool styledTable = false;                              // what it pasted has a table that keeps its look: Keep Source Formatting and Match Destination Table Style are offered
         std::optional<PasteSource> source;
     } m_lastPaste;
     struct PasteChoice {

@@ -558,6 +558,13 @@ std::unique_ptr<WriteDoc> WriteDoc::fromOdt(const QByteArray &bytes, QString *er
     return doc;
 }
 
+std::unique_ptr<WriteDoc> WriteDoc::fromWml(office::wml::Document &&d)
+{
+    std::unique_ptr<WriteDoc> doc(new WriteDoc());
+    doc->build(std::move(d));
+    return doc;
+}
+
 std::unique_ptr<WriteDoc> WriteDoc::fromRtf(const QByteArray &bytes, QString *error, QStringList *notes)
 {
     office::wml::Document d;

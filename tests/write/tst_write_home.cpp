@@ -25,6 +25,9 @@
 #include "text/textengine.h"
 #include "../pdfmarkcheck.h"
 #include <QBuffer>
+#include <QTcpServer>
+#include <QTcpSocket>
+#include <QListWidget>
 #include <atomic>
 #include <QSemaphore>
 #include <QScopeGuard>
@@ -2468,11 +2471,8 @@ private Q_SLOTS:
             QApplication::clipboard()->setMimeData(mime);
             w.view()->paste();
             QVERIFY(w.document()->story()->toPlainText().contains(QStringLiteral("linked")));
-            bool linked = false;
-            for (QTextBlock b = w.document()->story()->begin(); b.isValid(); b = b.next())
-                for (auto it = b.begin(); !it.atEnd(); ++it)
-                    if (it.fragment().charFormat().isAnchor() && it.fragment().text().contains(QStringLiteral("linked"))) linked = true;
-            QVERIFY(linked);
+            QVERIFY(savedBody(w).contains("<w:hyperlink"));   // (the link is kept as a link, and a table of its own)
+            QCOMPARE(count(w, "<w:tbl>"), 1);
             QVERIFY(!w.view()->lastPasteWasCells());
         }
     }
@@ -2617,7 +2617,7 @@ private Q_SLOTS:
             w.act(QStringLiteral("edit.paste"))->trigger();
             QCOMPARE(listOutcome(w), (QPair<int, int>(0, 1)));
         }
-        // Cells: as words (nothing set), a table, and a choice that does not fit where the caret is (nest, with the caret outside a table) goes as words.
+        // Cells: a table that keeps its look (nothing set), a table of the words (Table), and a choice that does not fit where the caret is (nest, with the caret outside a table) goes as the plain paste does.
         auto cellsWindow = [](WriteWindow &w) {
             w.setNotifier([](const QString &, const QString &) {});
             w.show();
@@ -2631,7 +2631,7 @@ private Q_SLOTS:
             WriteWindow w;
             cellsWindow(w);
             w.act(QStringLiteral("edit.paste"))->trigger();
-            QCOMPARE(cellTexts(w), QStringList());
+            QCOMPARE(cellTexts(w), (QStringList{QStringLiteral("a"), QStringLiteral("b"), QStringLiteral("c"), QStringLiteral("d")}));
         }
         {
             WriteWindow w;
@@ -2647,7 +2647,7 @@ private Q_SLOTS:
             cellsWindow(w);
             QVERIFY(choose(w, "pasteDefaultCells", int(TablePaste::Nest)));
             w.act(QStringLiteral("edit.paste"))->trigger();
-            QCOMPARE(cellTexts(w), QStringList());
+            QCOMPARE(cellTexts(w).size(), 4);
             QVERIFY(w.document()->story()->toPlainText().contains(QLatin1String("a")));
         }
     }
@@ -3766,7 +3766,7 @@ private Q_SLOTS:
         }
     }
 
-    void spreadsheetCellsPasteAsTheirWordsEvenWithRtfAndHtmlBesideThem()
+    void spreadsheetCellsPasteAsATableEvenWithRtfAndHtmlBesideThem()
     {
         WriteWindow w;
         emptyWindow(w);
@@ -3775,7 +3775,7 @@ private Q_SLOTS:
         mime->setText(QStringLiteral("a\tb\nc\td\n"));
         QApplication::clipboard()->setMimeData(mime);
         w.view()->paste();
-        QVERIFY(w.document()->story()->toPlainText().startsWith(QStringLiteral("a\tb")));
+        QCOMPARE(cellTexts(w), (QStringList{QStringLiteral("a"), QStringLiteral("b"), QStringLiteral("c"), QStringLiteral("d")}));
         QVERIFY(!w.document()->story()->toPlainText().contains(QStringLiteral("strong")));
     }
 
@@ -3888,6 +3888,300 @@ private Q_SLOTS:
     }
 
     // The Paste Options of a list and of cells, open, as pictures for the docs (only with JW_SHOT_DIR: a folder).
+    // ---- cells copied in a spreadsheet are a table in the document, with the look the copy gave them
+    // The copy of tests/data/crunch-copy (made by JeffCrunch's test of the same range) or of tests/data/other-suite-copy, as the clipboard holds it: the HTML and the words.
+    static bool putCopy(const char *folder, const char *name)
+    {
+        auto read = [&](const char *ext) {
+            QFile f(QStringLiteral(JW_SOURCE_DIR "/tests/data/") + QLatin1String(folder) + QLatin1Char('/') + QLatin1String(name) + QLatin1String(ext));
+            return f.open(QIODevice::ReadOnly) ? QString::fromUtf8(f.readAll()) : QString();
+        };
+        const QString html = read(".html"), text = read(".txt").replace(QStringLiteral("\r\n"), QStringLiteral("\n"));
+        if (html.isEmpty() || text.isEmpty()) return false;
+        auto *mime = new QMimeData;
+        mime->setHtml(html);
+        mime->setText(text);
+        QApplication::clipboard()->setMimeData(mime);
+        return true;
+    }
+
+    static QStringList optionsOf(WriteWindow &w)
+    {
+        QMenu *menu = nullptr;
+        openOptions(w, &menu);
+        QStringList names;
+        for (QAction *a : menu->actions())
+            if (!a->isSeparator()) names << a->text();
+        menu->close();
+        return names;
+    }
+
+    static void chooseInOptions(WriteWindow &w, const QString &name)
+    {
+        QMenu *menu = nullptr;
+        openOptions(w, &menu);
+        for (QAction *a : menu->actions())
+            if (a->text() == name) {
+                a->trigger();
+                menu->close();
+                return;
+            }
+        menu->close();
+        QFAIL(qPrintable(QStringLiteral("no choice named ") + name));
+    }
+
+    static QByteArray savedBody(WriteWindow &w) { return bodyXml(w.document()->toDocx()); }
+
+    // The window's own Ctrl+V on an empty paragraph.
+    static void pasteInWindow(WriteWindow &w)
+    {
+        w.act(QStringLiteral("edit.paste"))->trigger();
+    }
+
+    void aPlainPasteOfCellsCopiedInJeffCrunchIsATableWithTheLookOfTheCells()
+    {
+        WriteWindow w;
+        emptyWindow(w);
+        QVERIFY(putCopy("crunch-copy", "styled-range"));
+        pasteInWindow(w);
+        QCOMPARE(cellTexts(w), (QStringList{QStringLiteral("Item"), QStringLiteral("Q1"), QStringLiteral("Q2"), QStringLiteral("Rent"), QStringLiteral("$1,234.50"), QStringLiteral("$99.00"), QStringLiteral("Food"), QStringLiteral("$5.00"), QStringLiteral("$7.00")}));
+        const QByteArray xml = savedBody(w);
+        QCOMPARE(int(xml.count("<w:tbl>")), 1);
+        QCOMPARE(int(xml.count("<w:tr>")), 3);
+        QCOMPARE(int(xml.count("w:fill=\"13773A\"")), 3);       // the heading's three cells
+        QCOMPARE(int(xml.count("w:fill=\"E2F0E6\"")), 1);       // B3
+        QVERIFY(xml.count("<w:b/>") >= 3);
+        QVERIFY(xml.contains("<w:sz w:val=\"28\"/>"));
+        QVERIFY(xml.contains("<w:color w:val=\"FFFFFF\"/>"));
+        QVERIFY(xml.contains("<w:color w:val=\"C00000\"/>"));
+        QVERIFY(xml.contains("Georgia"));
+        QVERIFY(xml.contains("<w:i/>"));
+        QVERIFY(xml.contains("<w:u w:val=\"single\"/>"));
+        QVERIFY(xml.count("<w:jc w:val=\"center\"/>") >= 4);
+        QVERIFY(xml.contains("<w:tcBorders>") && xml.contains("<w:bottom "));
+        // one step of Undo, and Redo puts it back
+        QVERIFY(w.document()->undo());
+        QCOMPARE(cellTexts(w), QStringList());
+        QVERIFY(!w.document()->canUndo());
+        QVERIFY(w.document()->redo());
+        QCOMPARE(cellTexts(w).size(), 9);
+        QVERIFY(savedBody(w).contains("w:fill=\"13773A\""));
+    }
+
+    void thePasteOptionsOfAStyledTableAreKeepSourceFormattingMatchDestinationAndKeepTextOnly()
+    {
+        WriteWindow w;
+        emptyWindow(w);
+        QVERIFY(putCopy("crunch-copy", "styled-range"));
+        pasteInWindow(w);
+        QVERIFY(w.view()->pasteOptionsAvailable());
+        QCOMPARE(optionsOf(w), (QStringList{QStringLiteral("Keep Source Formatting"), QStringLiteral("Match Destination Table Style"), QStringLiteral("Keep Text Only")}));
+        // Match Destination Table Style: the cells' words in the table the document's own style gives
+        chooseInOptions(w, QStringLiteral("Match Destination Table Style"));
+        QCOMPARE(cellTexts(w).size(), 9);
+        QVERIFY(!savedBody(w).contains("w:fill=\"13773A\""));
+        QVERIFY(!savedBody(w).contains("<w:sz w:val=\"28\"/>"));
+        QCOMPARE(optionsOf(w), (QStringList{QStringLiteral("Keep Source Formatting"), QStringLiteral("Match Destination Table Style"), QStringLiteral("Keep Text Only")}));
+        // Keep Text Only: the words, tab separated, as ever
+        chooseInOptions(w, QStringLiteral("Keep Text Only"));
+        QCOMPARE(cellTexts(w), QStringList());
+        QVERIFY(w.document()->story()->toPlainText().startsWith(QStringLiteral("Item\tQ1\tQ2")));
+        // and back to the look the copy had
+        chooseInOptions(w, QStringLiteral("Keep Source Formatting"));
+        QCOMPARE(cellTexts(w).size(), 9);
+        QVERIFY(savedBody(w).contains("w:fill=\"13773A\""));
+        // each choice was one step in the end: Undo goes back to the empty document
+        QVERIFY(w.document()->undo());
+        QCOMPARE(cellTexts(w), QStringList());
+        QVERIFY(w.document()->story()->toPlainText().trimmed().isEmpty());
+    }
+
+    void aPlainPasteOfCellsOfTheOtherSuiteKeepsJoinedCellsFontsAndColumnWidths()
+    {
+        WriteWindow w;
+        emptyWindow(w);
+        QVERIFY(putCopy("other-suite-copy", "small-sheet"));
+        pasteInWindow(w);
+        QCOMPARE(cellTexts(w), (QStringList{QStringLiteral("Quarterly totals"), QStringLiteral("Item"), QStringLiteral("Q1"), QStringLiteral("Q2"), QStringLiteral("Rent"), QStringLiteral("$1,234.50"), QStringLiteral("$99.00")}));
+        const QByteArray xml = savedBody(w);
+        QVERIFY(xml.contains("<w:gridSpan w:val=\"3\"/>"));
+        QVERIFY(xml.contains("<w:gridCol w:w=\"1725\"/>"));   // 115 pixels, in twentieths of a point
+        QCOMPARE(int(xml.count("<w:gridCol w:w=\"1155\"/>")), 2);   // 77 pixels
+        QVERIFY(xml.contains("Georgia"));
+        QVERIFY(xml.contains("w:fill=\"E2F0E6\""));
+        QVERIFY(xml.contains("<w:vAlign w:val=\"center\"/>"));
+        QVERIFY(xml.count("<w:i/>") >= 2);
+        QVERIFY(xml.contains("<w:jc w:val=\"right\"/>"));
+        QVERIFY(w.document()->undo());
+        QCOMPARE(cellTexts(w), QStringList());
+    }
+
+    void aPageWithWordsAndATableIsPastedAsWordsAndATableAndTheTableKeepsItsLook()
+    {
+        WriteWindow w;
+        emptyWindow(w);
+        auto *mime = new QMimeData;
+        mime->setHtml(QStringLiteral("<html><body><p>Results of <b>June</b></p><table border=\"1\"><tr><th>Name</th><td bgcolor=\"#FFFF00\" colspan=\"2\">joined</td></tr><tr><td>a</td><td>b</td><td>c</td></tr></table><p>That is all.</p></body></html>"));
+        mime->setText(QStringLiteral("Results of June\nName\tjoined\na\tb\tc\nThat is all."));
+        QApplication::clipboard()->setMimeData(mime);
+        pasteInWindow(w);
+        QCOMPARE(cellTexts(w), (QStringList{QStringLiteral("Name"), QStringLiteral("joined"), QStringLiteral("a"), QStringLiteral("b"), QStringLiteral("c")}));
+        const QString text = w.document()->story()->toPlainText();
+        QVERIFY(text.startsWith(QStringLiteral("Results of June")));
+        QVERIFY(text.contains(QStringLiteral("That is all.")));
+        QVERIFY(boldAt(w, QStringLiteral("June")));
+        const QByteArray xml = savedBody(w);
+        QVERIFY(xml.contains("w:fill=\"FFFF00\""));
+        QVERIFY(xml.contains("<w:gridSpan w:val=\"2\"/>"));
+        QVERIFY(w.document()->undo());
+        QCOMPARE(cellTexts(w), QStringList());
+        QVERIFY(!w.document()->canUndo());
+    }
+
+    void inATableThePlainPasteOfStyledCellsIsStillTheWordsAndTheChoicesApply()
+    {
+        WriteWindow w;
+        tableWindow(w);
+        QVERIFY(putCopy("crunch-copy", "styled-range"));
+        const int parses = office::wml::clipLookParses();
+        pasteInWindow(w);
+        QCOMPARE(office::wml::clipLookParses(), parses);
+        QCOMPARE(count(w, "<w:tbl>"), 1);
+        QVERIFY(w.document()->story()->toPlainText().contains(QStringLiteral("Item\tQ1")));
+        QVERIFY(!savedBody(w).contains("w:fill=\"13773A\""));
+        QVERIFY(!w.view()->lastPasteWasCells());
+    }
+
+    // The Paste Special list: the table that keeps its look is Keep Source Formatting, and the words' table Match Destination Table Style.
+    void pasteSpecialListsTheStyledTableByTheWordsOfThePasteOptions()
+    {
+        WriteWindow w;
+        emptyWindow(w);
+        QVERIFY(putCopy("crunch-copy", "styled-range"));
+        QStringList names;
+        int found = 0;
+        auto *timer = new QTimer(&w);
+        timer->setInterval(20);
+        QObject::connect(timer, &QTimer::timeout, &w, [&] {
+            auto *dlg = w.findChild<QDialog *>(QStringLiteral("pasteSpecialDialog"));
+            if (!dlg) return;
+            auto *list = dlg->findChild<QListWidget *>(QStringLiteral("pasteChoices"));
+            for (int i = 0; i < list->count(); ++i) names << list->item(i)->text();
+            for (int i = 0; i < list->count(); ++i)
+                if (list->item(i)->text() == QStringLiteral("Keep Source Formatting")) found = i;
+            list->setCurrentRow(found);
+            dlg->accept();
+        });
+        timer->start();
+        w.act(QStringLiteral("edit.pasteSpecial"))->trigger();
+        timer->stop();
+        QVERIFY(names.contains(QStringLiteral("Keep Source Formatting")));
+        QVERIFY(names.contains(QStringLiteral("Match Destination Table Style")));
+        QVERIFY(!names.contains(QStringLiteral("Formatted text")));
+        QCOMPARE(cellTexts(w).size(), 9);
+        QVERIFY(savedBody(w).contains("w:fill=\"13773A\""));
+    }
+
+    void theTableAndItsLookStayWhenTheDocumentIsSavedAsDocxOrOdtAndOpenedAgain()
+    {
+        WriteWindow w;
+        emptyWindow(w);
+        QVERIFY(putCopy("other-suite-copy", "small-sheet"));
+        pasteInWindow(w);
+        QCOMPARE(cellTexts(w).size(), 7);
+        auto check = [&](const QByteArray &xml, const char *what) {
+            QVERIFY2(xml.contains("w:fill=\"E2F0E6\""), what);
+            QVERIFY2(xml.contains("Georgia"), what);
+            QVERIFY2(xml.contains("<w:gridSpan w:val=\"3\"/>"), what);
+            QVERIFY2(xml.contains("<w:i/>"), what);
+            QVERIFY2(xml.contains("<w:bottom "), what);
+            QVERIFY2(xml.contains("<w:vAlign w:val=\"center\"/>"), what);
+        };
+        const QByteArray docx = w.document()->toDocx();
+        QString error;
+        auto again = WriteDoc::fromDocx(docx, &error);
+        QVERIFY2(again, qPrintable(error));
+        check(bodyXml(again->toDocx()), "docx");
+        QStringList notes;
+        const QByteArray odt = w.document()->toOdt(&error, &notes);
+        QVERIFY2(!odt.isEmpty(), qPrintable(error));
+        auto fromOdt = WriteDoc::fromOdt(odt, &error);
+        QVERIFY2(fromOdt, qPrintable(error));
+        check(bodyXml(fromOdt->toDocx()), "odt");
+    }
+
+    // Nothing a pasted page names is fetched: a picture, a link, a style sheet, and a background that name this machine's own port are never connected to (and a counted probe shows the check can see one).
+    void nothingAPastedTableNamesIsFetchedAndScriptsAreIgnored()
+    {
+        QTcpServer server;
+        QVERIFY(server.listen(QHostAddress::LocalHost));
+        const QString base = QStringLiteral("http://127.0.0.1:") + QString::number(server.serverPort());
+        WriteWindow w;
+        emptyWindow(w);
+        auto *mime = new QMimeData;
+        mime->setHtml(QStringLiteral("<html><head><link rel=\"stylesheet\" href=\"%1/s.css\"><script src=\"%1/x.js\">alert(1)</script></head><body onload=\"alert(2)\"><table background=\"%1/b.png\">"
+                                     "<tr><td style=\"background:url(%1/c.png)\" onclick=\"alert(3)\"><img src=\"%1/p.png\">pic<a href=\"%1/l\">link</a></td><td>b</td></tr></table></body></html>").arg(base));
+        mime->setText(QStringLiteral("pic link\tb\n"));
+        QApplication::clipboard()->setMimeData(mime);
+        QStringList told;
+        w.setNotifier([&](const QString &, const QString &text) { told << text; });
+        QStringList notices;
+        QObject::connect(w.view(), &jp::write::PageView::notice, &w, [&](const QString &t) { notices << t; });
+        pasteInWindow(w);
+        QCOMPARE(cellTexts(w).size(), 2);
+        QVERIFY(cellTexts(w).first().contains(QStringLiteral("link")));
+        QVERIFY(!w.document()->story()->toPlainText().contains(QStringLiteral("alert")));
+        QTest::qWait(200);
+        QVERIFY(!server.hasPendingConnections());
+        // (a picture in a cell is left out, and the paste says so)
+        QVERIFY(notices.join(QLatin1Char(' ')).contains(QStringLiteral("Pictures in the pasted cells were left out.")));
+        // the probe: a real connection is seen
+        QTcpSocket probe;
+        probe.connectToHost(QHostAddress::LocalHost, server.serverPort());
+        QVERIFY(server.waitForNewConnection(2000));
+    }
+
+    // A hostile clipboard (more cells than a table may have, a style on every cell, tables nested deeper than a page could hold) is cut at its limits through the window's paste: counted work, one parse, one step.
+    void aHostileHtmlTableIsCutAtItsLimitsThroughThePaste()
+    {
+        WriteWindow w;
+        emptyWindow(w);
+        QString html = QStringLiteral("<html><body><table>");
+        for (int r = 0; r < office::wml::kMostClipRows + 30; ++r) {
+            html += QStringLiteral("<tr>");
+            for (int c = 0; c < 8; ++c) html += QStringLiteral("<td style=\"background:#aabbcc;font-weight:bold;border:1px solid #000000\">x</td>");
+            html += QStringLiteral("</tr>");
+        }
+        html += QStringLiteral("</table></body></html>");
+        auto *mime = new QMimeData;
+        mime->setHtml(html);
+        mime->setText(QStringLiteral("x\tx\nx\tx\n"));
+        QApplication::clipboard()->setMimeData(mime);
+        QStringList notices;
+        QObject::connect(w.view(), &jp::write::PageView::notice, &w, [&](const QString &t) { notices << t; });
+        const int parses = office::wml::clipLookParses();
+        pasteInWindow(w);
+        QCOMPARE(office::wml::clipLookParses(), parses + 1);
+        QCOMPARE(cellTexts(w).size(), office::wml::kMostClipRows * 8);
+        QVERIFY(notices.join(QLatin1Char(' ')).contains(QStringLiteral("Some of the pasted cells were left out")));
+        QVERIFY(w.document()->undo());
+        QCOMPARE(cellTexts(w), QStringList());
+        QVERIFY(!w.document()->canUndo());
+        // tables inside tables, a hundred deep, and a table of one cell: bounded, and the page's words are not lost
+        QString deep;
+        for (int i = 0; i < 100; ++i) deep += QStringLiteral("<table><tr><td>d</td><td>");
+        deep += QStringLiteral("core");
+        for (int i = 0; i < 100; ++i) deep += QStringLiteral("</td></tr></table>");
+        auto *m2 = new QMimeData;
+        m2->setHtml(deep);
+        m2->setText(QStringLiteral("d\tcore\n"));
+        QApplication::clipboard()->setMimeData(m2);
+        pasteInWindow(w);
+        QVERIFY(count(w, "<w:tbl>") >= 1 && count(w, "<w:tbl>") <= 3);
+        QVERIFY(w.document()->undo());
+        QCOMPARE(cellTexts(w), QStringList());
+    }
+
     void picturesOfThePasteOptions()
     {
         const QString dir = qEnvironmentVariable("JW_SHOT_DIR");

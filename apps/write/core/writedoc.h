@@ -168,6 +168,8 @@ public:
     // A document from an OpenDocument text (.odt, or the flat .fodt); null, with the reason, if it can't be read. `notes` get what was left out.
     static std::unique_ptr<WriteDoc> fromOdt(const QByteArray &bytes, QString *error = nullptr, QStringList *notes = nullptr);
     // A document from a Rich Text Format file (.rtf); null, with the reason, if it can't be read. `notes` get what was left out.
+    // A document made from a read one (the document a clipboard table is read into).
+    static std::unique_ptr<WriteDoc> fromWml(office::wml::Document &&doc);
     static std::unique_ptr<WriteDoc> fromRtf(const QByteArray &bytes, QString *error = nullptr, QStringList *notes = nullptr);
     // A document of plain text: a paragraph for each line, in the default style (the text of a .txt file once its characters are read).
     static std::unique_ptr<WriteDoc> fromText(const QString &text);
