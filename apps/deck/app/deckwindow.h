@@ -410,6 +410,7 @@ public:
     bool saveAs();
     // Save a Copy: asks for a name as Save As does, writes the presentation there, and goes on with the original (its name and unsaved changes).
     bool saveCopy();
+    void runSaveCopy() override { saveCopy(); }
     // Save as Template: asks for a name and puts a template (.potx) made from the presentation in My Templates (File > New); the presentation is as it was.
     bool saveAsTemplate();
     // Writes the file, and the presentation is saved and takes the file's name (not for a copy, which is only written).

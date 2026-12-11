@@ -252,6 +252,7 @@ bool WriteWindow::openFile(const QString &path, OpenHow how)
     const bool copy = how == OpenHow::Copy || repairing;   // (a repaired document is not the file it was repaired from: Save asks for a name)
     const bool leftOut = doc->leftSomethingOut();
     if (copy) target->m_untitled = (repairing ? tr("Repaired %1") : tr("Copy of %1")).arg(QFileInfo(path).completeBaseName());
+    target->setReadOnlyWhy(ReadOnlyWhy::Chosen);
     target->setReadOnly(how == OpenHow::ReadOnly);
     target->setDocument(std::move(doc), tmpl || copy ? QString() : path);
     if (heldBack) target->showHeldBack(path);   // (after the document is set: it clears the status bar)
@@ -269,11 +270,13 @@ bool WriteWindow::openFile(const QString &path, OpenHow how)
     crypto::wipe(openedWith);
     // A document marked as final opens for reading only (the Info page lets it be edited again).
     if (how == OpenHow::Normal && !tmpl && target->m_doc->markedAsFinal()) {
+        target->setReadOnlyWhy(ReadOnlyWhy::Final);
         target->setReadOnly(true);
         target->statusBar()->showMessage(tr("Marked as final: this document is open for reading only. Open File > Info and choose Marked as Final to edit it."), 12000);
     }
     // A document set to always open for reading only does (the Info page lets it be edited).
     else if (how == OpenHow::Normal && !tmpl && target->alwaysOpensReadOnly()) {
+        target->setReadOnlyWhy(ReadOnlyWhy::ByChoice);
         target->setReadOnly(true);
         target->m_readOnlyByChoice = true;
         target->statusBar()->showMessage(tr("This document is open for reading only, as you chose. Open File > Info and choose Always Opens Read-Only to edit it."), 12000);

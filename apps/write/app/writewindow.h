@@ -165,6 +165,7 @@ public:
     write::WriteDoc *document() const { return m_doc.get(); }
     // The one question for a change made by a pane or a view of its own: may the text be edited now (not held for reading only, and no search under way that holds it as it is)?
     bool mayEdit() const { return !isReadOnly() && !searchBlocked(); }
+    bool readOnlyBarWanted() const override { return !readOnlyOnlyForReadMode(); }
     // The window is read only only because Read Mode holds it so (a document that is open for reading, or protected, is read only in its own right): Save still saves it.
     bool readOnlyOnlyForReadMode() const { return m_readMode && !m_readOnlyOwn; }
     // Review > Compare: this document and the file at `revisedPath` made into a new document of tracked changes (this one is the original), shown in a window of its own. How many changes it
@@ -204,6 +205,7 @@ public:
     bool saveAs();
     // Save a Copy: asks for a name as Save As does, writes the document there, and goes on with the original (its name, and the changes it has not saved).
     bool saveCopy();
+    void runSaveCopy() override { saveCopy(); }
     // Save as Template: asks for a name and puts a template made from the document in My Templates (File > New); the document is as it was.
     bool saveAsTemplate();
     // Writes the file; the document is saved and takes the file's name (not for a copy, which is only written). On failure says why and leaves it unsaved.

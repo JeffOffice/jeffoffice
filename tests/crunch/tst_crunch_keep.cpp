@@ -22,6 +22,7 @@
 #include "office/package.h"
 #include "../privacyhooks.h"
 #include "../macrocopies.h"
+#include "../readonlybarchecks.h"
 #include "app/versionstore.h"
 #include "app/packandgo.h"
 #include "app/recovery.h"
@@ -1879,6 +1880,63 @@ private Q_SLOTS:
         QVERIFY(trust::editingAllowed(a));
         QCOMPARE(trust::openHowFor(a, OpenHow::Normal), OpenHow::Normal);
         QCOMPARE(trust::openHowFor(b, OpenHow::Normal), OpenHow::ReadOnly);
+    }
+
+    // A workbook open for reading only has a bar across the top that says why, with Save a Copy; a workbook that is not has none; the bar goes when the workbook can be changed.
+    void aWorkbookOpenForReadingOnlyHasABarThatSaysWhy()
+    {
+        struct Reset {
+            ~Reset() { trust::setOutsideStandIn({}); }
+        } reset;
+        using Why = AppWindow::ReadOnlyWhy;
+        readonlybar::checkSentencesAreOwn();
+        EditWindow plain;
+        const QString p = plain.folder.write(QStringLiteral("plain.xlsx"), moreLinkBook());
+        QVERIFY(plain.win.open(p));
+        QVERIFY(!plain.win.w.isReadOnly());
+        QVERIFY(!readonlybar::barOf(&plain.win.w));
+        EditWindow chosen;
+        const QString c = chosen.folder.write(QStringLiteral("chosen.xlsx"), moreLinkBook());
+        QVERIFY(chosen.win.open(c, OpenHow::ReadOnly));
+        readonlybar::checkBarSays(&chosen.win.w, Why::Chosen, false);
+        // (the status line is still there for a refused change)
+        chosen.win.w.refuseReadOnlyChange();
+        QVERIFY(!chosen.win.w.statusBar()->currentMessage().isEmpty());
+        chosen.win.w.setReadOnlyWhy(Why::Final);
+        readonlybar::checkBarSays(&chosen.win.w, Why::Final, false);
+        chosen.win.w.setReadOnlyWhy(Why::ByChoice);
+        readonlybar::checkBarSays(&chosen.win.w, Why::ByChoice, false);
+        chosen.win.w.setReadOnlyWhy(Why::SecondView);
+        readonlybar::checkBarSays(&chosen.win.w, Why::SecondView, false);
+        chosen.win.w.setReadOnly(false);
+        readonlybar::checkBarGone(&chosen.win.w);
+        EditWindow held;
+        const QString h = held.folder.write(QStringLiteral("held.xlsx"), moreLinkBook());
+        trust::setOutsideStandIn([&](const QString &q) { return q == h; });
+        QVERIFY(held.win.open(h));
+        readonlybar::checkBarSays(&held.win.w, Why::Outside, true);
+    }
+
+    // Pictures of the bar, light and dark (a developer tool: nothing is checked without JO_SHOT_DIR).
+    void grabTheReadOnlyBar()
+    {
+        EditWindow e;
+        const QString p = e.folder.write(QStringLiteral("shot.xlsx"), moreLinkBook());
+        QVERIFY(e.win.open(p, OpenHow::ReadOnly));
+        e.win.w.resize(1100, 700);
+        e.win.w.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&e.win.w));
+        const QString shots = qEnvironmentVariable("JO_SHOT_DIR");
+        if (shots.isEmpty()) QSKIP("JO_SHOT_DIR is not set");
+        QDir().mkpath(shots);
+        struct Light {
+            ~Light() { applyUiTheme(1); }
+        } light;
+        for (int theme : {1, 2}) {
+            applyUiTheme(theme);
+            QTest::qWait(50);
+            e.win.w.grab().save(shots + QStringLiteral("/crunch-readonly-%1.png").arg(theme == 1 ? QStringLiteral("light") : QStringLiteral("dark")));
+        }
     }
 
     // A link whose target is on another computer is neither asked about nor read when the file opens (the question is asked from the link parts alone), "update" leaves it, and Edit Links says it was not read.

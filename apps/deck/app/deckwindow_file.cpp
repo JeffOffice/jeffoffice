@@ -199,16 +199,19 @@ bool DeckWindow::openFile(const QString &path, OpenHow how)
         if (wasProtected) target->m_filePassword = openedWith;
         target->m_versions.reset(wasProtected ? openedWith : QString());
         if (how == OpenHow::ReadOnly) {
+            target->setReadOnlyWhy(ReadOnlyWhy::Chosen);
             target->setReadOnly(true);
             if (heldBack) target->showHeldBack(path);
         }
         // A presentation marked as final opens for reading only (the Info page lets it be edited again).
         else if (how == OpenHow::Normal && target->markedAsFinal() && deck::presentationKindOf(path) != deck::PresentationKind::Template) {
+            target->setReadOnlyWhy(ReadOnlyWhy::Final);
             target->setReadOnly(true);
             target->statusBar()->showMessage(tr("Marked as final: this presentation is open for reading only. Open File > Info and choose Marked as Final to edit it."), 12000);
         }
         // A presentation set to always open for reading only does (the Info page lets it be edited).
         else if (how == OpenHow::Normal && target->alwaysOpensReadOnly() && deck::presentationKindOf(path) != deck::PresentationKind::Template) {
+            target->setReadOnlyWhy(ReadOnlyWhy::ByChoice);
             target->setReadOnly(true);
             target->m_readOnlyByChoice = true;
             target->statusBar()->showMessage(tr("This presentation is open for reading only, as you chose. Open File > Info and choose Always Opens Read-Only to edit it."), 12000);

@@ -30,6 +30,7 @@
 #endif
 #include "io/jpubfile.h"
 #include "app/trust.h"
+#include "../readonlybarchecks.h"
 #ifdef Q_OS_LINUX
 #include <sys/xattr.h>
 #endif
@@ -5114,6 +5115,74 @@ private Q_SLOTS:
         jp::MainWindow other;
         QVERIFY(other.openFile(b));
         QVERIFY(other.isReadOnly());   // (and not the other one)
+    }
+
+    // A publication open for reading only has a bar across the top that says why, with Save a Copy; one that is not has none; the bar goes when it can be changed.
+    void aPublicationOpenForReadingOnlyHasABarThatSaysWhy()
+    {
+        using Why = jp::AppWindow::ReadOnlyWhy;
+        readonlybar::checkSentencesAreOwn();
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString a = dir.filePath(QStringLiteral("a.jpub")), b = dir.filePath(QStringLiteral("b.jpub"));
+        {
+            jp::MainWindow w;
+            w.editor()->setDocument(jp::Document::blank(QSizeF(612, 792)));
+            QVERIFY(w.saveTo(a));
+            QVERIFY(w.saveTo(b));
+        }
+        struct Reset {
+            ~Reset() { jp::trust::setOutsideStandIn({}); }
+        } reset;
+        jp::MainWindow plain;
+        plain.show();
+        QVERIFY(plain.openFile(a));
+        QVERIFY(!plain.isReadOnly());
+        QVERIFY(!readonlybar::barOf(&plain));
+        jp::MainWindow chosen;
+        chosen.show();
+        QVERIFY(chosen.openFile(b, jp::OpenHow::ReadOnly));
+        readonlybar::checkBarSays(&chosen, Why::Chosen, false);
+        chosen.setReadOnlyWhy(Why::Final);
+        readonlybar::checkBarSays(&chosen, Why::Final, false);
+        chosen.setReadOnlyWhy(Why::ByChoice);
+        readonlybar::checkBarSays(&chosen, Why::ByChoice, false);
+        chosen.setReadOnly(false);
+        readonlybar::checkBarGone(&chosen);
+        jp::trust::setOutsideStandIn([&](const QString &p) { return p == a; });
+        jp::MainWindow held;
+        held.show();
+        QVERIFY(held.openFile(a));
+        readonlybar::checkBarSays(&held, Why::Outside, true);
+    }
+
+    // Pictures of the bar, light and dark (a developer tool: nothing is checked without JO_SHOT_DIR).
+    void grabTheReadOnlyBar()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString a = dir.filePath(QStringLiteral("shot.jpub"));
+        {
+            jp::MainWindow w;
+            w.editor()->setDocument(jp::Document::blank(QSizeF(612, 792)));
+            QVERIFY(w.saveTo(a));
+        }
+        jp::MainWindow w;
+        w.resize(1100, 700);
+        w.show();
+        QVERIFY(w.openFile(a, jp::OpenHow::ReadOnly));
+        QVERIFY(QTest::qWaitForWindowExposed(&w));
+        const QString shots = qEnvironmentVariable("JO_SHOT_DIR");
+        if (shots.isEmpty()) QSKIP("JO_SHOT_DIR is not set");
+        QDir().mkpath(shots);
+        struct Light {
+            ~Light() { jp::applyUiTheme(1); }
+        } light;
+        for (int theme : {1, 2}) {
+            jp::applyUiTheme(theme);
+            QTest::qWait(50);
+            w.grab().save(shots + QStringLiteral("/pub-readonly-%1.png").arg(theme == 1 ? QStringLiteral("light") : QStringLiteral("dark")));
+        }
     }
 
     // A file with the system's real download mark is held back, and a save in place after Enable Editing leaves it without the mark.

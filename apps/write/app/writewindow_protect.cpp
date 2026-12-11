@@ -204,6 +204,7 @@ void WriteWindow::applyProtection()
     m_protectKind = holds || kind == QLatin1String("trackedChanges") ? kind : QString();
     if (holds && !m_readOnlyOwn) {
         m_readOnlyByProtection = true;
+        setReadOnlyWhy(ReadOnlyWhy::Protected);
         setReadOnly(true);
     } else if (!holds && m_readOnlyByProtection) {
         m_readOnlyByProtection = false;

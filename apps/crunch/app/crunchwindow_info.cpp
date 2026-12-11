@@ -192,6 +192,7 @@ void CrunchWindow::setMarkedFinal(bool on)
             return;
         }
         if (ok) {
+            setReadOnlyWhy(ReadOnlyWhy::Final);
             setReadOnly(true);
             setStatus(tr("Marked as final and saved. It opens for reading only."));
             if (m_fileScreen) showFileScreen(QStringLiteral("info"));

@@ -10,6 +10,8 @@
 #include "deckhelpers.h"
 #include "../office/cfbdamage.h"
 #include "app/trust.h"
+#include "../readonlybarchecks.h"
+#include "app/theme.h"
 #include "app/notespane.h"
 #include "app/outlineview.h"
 #include "app/slidespane.h"
@@ -1063,6 +1065,74 @@ private Q_SLOTS:
         DeckWindow other;
         QVERIFY(other.openFile(b));
         QVERIFY(other.isReadOnly());
+    }
+
+    // A presentation open for reading only has a bar across the top that says why, with Save a Copy; one that is not has none; the bar goes when it can be changed.
+    void aPresentationOpenForReadingOnlyHasABarThatSaysWhy()
+    {
+        using Why = AppWindow::ReadOnlyWhy;
+        readonlybar::checkSentencesAreOwn();
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString a = dir.filePath(QStringLiteral("a.pptx")), b = dir.filePath(QStringLiteral("b.pptx"));
+        {
+            DeckWindow w;
+            w.newSlide();
+            QVERIFY(w.saveTo(a));
+            QVERIFY(w.saveTo(b));
+        }
+        struct Reset {
+            ~Reset() { trust::setOutsideStandIn({}); }
+        } reset;
+        DeckWindow plain;
+        plain.show();
+        QVERIFY(plain.openFile(a));
+        QVERIFY(!plain.isReadOnly());
+        QVERIFY(!readonlybar::barOf(&plain));
+        DeckWindow chosen;
+        chosen.show();
+        QVERIFY(chosen.openFile(b, OpenHow::ReadOnly));
+        readonlybar::checkBarSays(&chosen, Why::Chosen, false);
+        chosen.setReadOnlyWhy(Why::Final);
+        readonlybar::checkBarSays(&chosen, Why::Final, false);
+        chosen.setReadOnlyWhy(Why::ByChoice);
+        readonlybar::checkBarSays(&chosen, Why::ByChoice, false);
+        chosen.setReadOnly(false);
+        readonlybar::checkBarGone(&chosen);
+        trust::setOutsideStandIn([&](const QString &p) { return p == a; });
+        DeckWindow held;
+        held.show();
+        QVERIFY(held.openFile(a));
+        readonlybar::checkBarSays(&held, Why::Outside, true);
+    }
+
+    // Pictures of the bar, light and dark (a developer tool: nothing is checked without JO_SHOT_DIR).
+    void grabTheReadOnlyBar()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString a = dir.filePath(QStringLiteral("shot.pptx"));
+        {
+            DeckWindow w;
+            w.newSlide();
+            QVERIFY(w.saveTo(a));
+        }
+        DeckWindow w;
+        w.resize(1100, 700);
+        w.show();
+        QVERIFY(w.openFile(a, OpenHow::ReadOnly));
+        QVERIFY(QTest::qWaitForWindowExposed(&w));
+        const QString shots = qEnvironmentVariable("JO_SHOT_DIR");
+        if (shots.isEmpty()) QSKIP("JO_SHOT_DIR is not set");
+        QDir().mkpath(shots);
+        struct Light {
+            ~Light() { jp::applyUiTheme(1); }
+        } light;
+        for (int theme : {1, 2}) {
+            jp::applyUiTheme(theme);
+            QTest::qWait(50);
+            w.grab().save(shots + QStringLiteral("/deck-readonly-%1.png").arg(theme == 1 ? QStringLiteral("light") : QStringLiteral("dark")));
+        }
     }
 
     // In a presentation open for reading only, nothing changes it: not the notes or the outline typed, not a change the editor is asked for (by a pane, a box, or a drag), not the slide

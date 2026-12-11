@@ -111,6 +111,7 @@ public:
     bool saveAs(const QString &format = QString());
     // Save a Copy: asks for a name (or takes `path`), writes the publication there, and goes on with the original (its name and unsaved changes).
     bool saveCopy(const QString &path = QString());
+    void runSaveCopy() override { saveCopy(); }
     // `asCopy`: only writes the file; the publication keeps its name and stays as saved or unsaved as it was.
     bool saveTo(const QString &path, bool asCopy = false);
     // A worksheet that is an object on the page is edited in place (see libs/page/app/pagesheetvisit.h); the visit is one undo step.

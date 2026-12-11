@@ -709,16 +709,19 @@ bool MainWindow::openFile(const QString &path, OpenHow how)
     } else {
         m_ed->setDocument(std::move(doc), path);
         if (how == OpenHow::ReadOnly) {
+            setReadOnlyWhy(ReadOnlyWhy::Chosen);
             setReadOnly(true);
             if (heldBack) showHeldBack(path);
         }
         // A publication marked as final opens for reading only (the Info page lets it be edited again).
         else if (how == OpenHow::Normal && markedAsFinal()) {
+            setReadOnlyWhy(ReadOnlyWhy::Final);
             setReadOnly(true);
             statusBar()->showMessage(tr("Marked as final: this publication is open for reading only. Open File > Info and choose Marked as Final to edit it."), 12000);
         }
         // A publication set to always open for reading only does (the Info page lets it be edited).
         else if (how == OpenHow::Normal && alwaysOpensReadOnly()) {
+            setReadOnlyWhy(ReadOnlyWhy::ByChoice);
             setReadOnly(true);
             m_readOnlyByChoice = true;
             statusBar()->showMessage(tr("This publication is open for reading only, as you chose. Open File > Info and choose Always Opens Read-Only to edit it."), 12000);

@@ -77,11 +77,20 @@ public:
     // setReadOnly to show it (the title, what it will not let be typed or dragged), and calls the base.
     bool isReadOnly() const { return m_readOnly; }
     virtual void setReadOnly(bool on);
+    // Why a document is open for reading only, in the words of the bar across the top of the document (one sentence for each). An app says why just before it calls setReadOnly(true); the bar
+    // is made, changed, or taken away by setReadOnly itself, so every app shows it the same way.
+    enum class ReadOnlyWhy { Unknown, Chosen, Outside, Final, ByChoice, Protected, SecondView };
+    void setReadOnlyWhy(ReadOnlyWhy why);
+    ReadOnlyWhy readOnlyWhy() const { return m_readOnlyWhy; }
+    static QString readOnlyWhyText(ReadOnlyWhy why);
+    // What the bar's Save a Copy button runs: the app's own Save a Copy command (an app whose command is not the action "file.saveCopy" overrides it). A test stands in for it.
+    virtual void runSaveCopy();
+    void setSaveCopyHookForTest(std::function<void()> hook) { m_saveCopyHook = std::move(hook); }
     // Whether a command (by its id) still works in a read-only document: the ones that only look, find, copy, or leave. Every other is refused.
     static bool commandAllowedReadOnly(const QString &id);
     // Whether a control of the ribbon that is not a command (named as the ribbon file names its widgets) may be used in a read-only document.
     static bool ribbonControlAllowedReadOnly(const QString &name);
-    // A file held back for reading because it came from the internet or another computer (Options > Security): a bar in the status bar says so, with Enable Editing for this file only (until
+    // A file held back for reading because it came from the internet or another computer (Options > Security): the bar across the top says so, with Enable Editing for this file only (until
     // the program closes). Enabling makes the window an ordinary one, and a save in place of that file takes the download mark off it (noteSaved, which each app's save calls).
     void showHeldBack(const QString &path);
     void noteSaved(const QString &path);
@@ -119,9 +128,13 @@ protected:
     void ribbonTabMade(RibbonTab *tab);
     // After the window brought the controls of tabs made late up to date (which can turn a control on that read-only turned off): turned off again.
     void keepRibbonReadOnly();
+    // Whether the bar across the top shows for the state the window is in (a window may be held for reading for a reason that is not the document's, as Read Mode is).
+    virtual bool readOnlyBarWanted() const { return true; }
+    void updateReadOnlyBar();
     bool m_readOnly = false;
+    ReadOnlyWhy m_readOnlyWhy = ReadOnlyWhy::Unknown;
+    std::function<void()> m_saveCopyHook;
     int m_searchBlocks = 0;
-    QWidget *m_heldBar = nullptr;
     QString m_heldPath, m_enabledPath;
     OptionsStart m_optionsStart = OptionsStart::Default;
     QString m_optionsPage;

@@ -19,6 +19,7 @@
 #include "app/printpage.h"
 #include "app/privacy.h"
 #include "app/trust.h"
+#include "../readonlybarchecks.h"
 #include "app/pageview.h"
 #include "app/writefindpane.h"
 #include "app/writeinfo.h"
@@ -4982,6 +4983,83 @@ private Q_SLOTS:
         QVERIFY(other.openFile(b));
         QVERIFY(other.isReadOnly());
     }
+    // A document open for reading only has a bar across the top that says why, with Save a Copy; one that is not has none; Read Mode alone brings none; the bar goes when it can be changed.
+    void aDocumentOpenForReadingOnlyHasABarThatSaysWhy()
+    {
+        struct Reset {
+            ~Reset() { trust::setOutsideStandIn({}); }
+        } reset;
+        using Why = AppWindow::ReadOnlyWhy;
+        readonlybar::checkSentencesAreOwn();
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        auto make = [&](const QString &name) {
+            QFile f(dir.filePath(name));
+            if (f.open(QIODevice::WriteOnly)) f.write(headingsDocx(para(nullptr, "Some words.")));
+            return dir.filePath(name);
+        };
+        const QString a = make(QStringLiteral("a.docx")), b = make(QStringLiteral("b.docx")), c = make(QStringLiteral("c.docx"));
+        QVERIFY(QFileInfo(a).size() > 0 && QFileInfo(b).size() > 0 && QFileInfo(c).size() > 0);
+        WriteWindow plain;
+        Quiet quietPlain(plain);
+        plain.show();
+        QVERIFY(plain.openFile(a));
+        QVERIFY(!plain.isReadOnly());
+        QVERIFY(!readonlybar::barOf(&plain));
+        WriteWindow chosen;
+        Quiet quietChosen(chosen);
+        chosen.show();
+        QVERIFY(chosen.openFile(b, OpenHow::ReadOnly));
+        readonlybar::checkBarSays(&chosen, Why::Chosen, false);
+        chosen.setReadOnlyWhy(Why::Final);
+        readonlybar::checkBarSays(&chosen, Why::Final, false);
+        chosen.setReadOnlyWhy(Why::ByChoice);
+        readonlybar::checkBarSays(&chosen, Why::ByChoice, false);
+        chosen.setReadOnlyWhy(Why::Protected);
+        readonlybar::checkBarSays(&chosen, Why::Protected, false);
+        chosen.setReadOnly(false);
+        readonlybar::checkBarGone(&chosen);
+        // (Read Mode holds the window, but the document is not read-only: no bar)
+        QVERIFY(!readonlybar::barOf(&plain));
+        plain.act(QStringLiteral("view.readMode"))->trigger();
+        QVERIFY(plain.isReadOnly());
+        QVERIFY(!readonlybar::barOf(&plain));
+        plain.act(QStringLiteral("view.readMode"))->trigger();
+        WriteWindow held;
+        Quiet quietHeld(held);
+        held.show();
+        trust::setOutsideStandIn([&](const QString &p) { return p == c; });
+        QVERIFY(held.openFile(c));
+        readonlybar::checkBarSays(&held, Why::Outside, true);
+    }
+    // Pictures of the bar, light and dark (a developer tool: nothing is checked without JO_SHOT_DIR).
+    void grabTheReadOnlyBar()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        QFile f(dir.filePath(QStringLiteral("shot.docx")));
+        QVERIFY(f.open(QIODevice::WriteOnly));
+        f.write(headingsDocx(para(nullptr, "Some words.")));
+        f.close();
+        WriteWindow w;
+        Quiet quiet(w);
+        w.resize(1100, 700);
+        w.show();
+        QVERIFY(w.openFile(dir.filePath(QStringLiteral("shot.docx")), OpenHow::ReadOnly));
+        QVERIFY(QTest::qWaitForWindowExposed(&w));
+        const QString shots = qEnvironmentVariable("JO_SHOT_DIR");
+        if (shots.isEmpty()) QSKIP("JO_SHOT_DIR is not set");
+        QDir().mkpath(shots);
+        struct Light {
+            ~Light() { jp::applyUiTheme(1); }
+        } light;
+        for (int theme : {1, 2}) {
+            jp::applyUiTheme(theme);
+            QTest::qWait(50);
+            w.grab().save(shots + QStringLiteral("/write-readonly-%1.png").arg(theme == 1 ? QStringLiteral("light") : QStringLiteral("dark")));
+        }
+    }
+
     // Pack and Go saves the document with the picture it links to and the files its fields name, and with the links moved inside the package, so that it opens from the new folder.
     void packAndGoTakesTheLinkedFilesAndMovesTheLinks()
     {

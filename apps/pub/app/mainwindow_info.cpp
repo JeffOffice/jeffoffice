@@ -233,6 +233,7 @@ void MainWindow::setMarkedFinal(bool on)
             statusBar()->showMessage(tr("The file that was saved can't hold the mark, so the publication is not marked as final."), 8000);
             return;
         }
+        setReadOnlyWhy(ReadOnlyWhy::Final);
         setReadOnly(true);
         statusBar()->showMessage(tr("Marked as final and saved. It opens for reading only."), 8000);
     } else {

@@ -4,6 +4,7 @@
 #include <QHBoxLayout>
 #include "app/filetasks.h"
 #include "app/trust.h"
+#include "app/icons.h"
 
 #include "app/ribbon.h"
 
@@ -24,6 +25,8 @@
 #include <QMenu>
 #include <QToolButton>
 #include <QStatusBar>
+#include <QDockWidget>
+#include <QAccessible>
 
 namespace jp {
 
@@ -311,10 +314,7 @@ bool AppWindow::ribbonControlAllowedReadOnly(const QString &name)
 void AppWindow::setReadOnly(bool on)
 {
     m_readOnly = on;
-    if (!on && m_heldBar) {
-        m_heldBar->deleteLater();
-        m_heldBar = nullptr;
-    }
+    updateReadOnlyBar();
     // The ribbon's controls that are not commands (the font box, the size box, color buttons, galleries, number boxes) and its menus of commands made in code are turned off in a
     // document open for reading only, and on again after; what a command's own button does is decided by the command's id.
     Ribbon *r = ribbon();
@@ -340,26 +340,99 @@ void AppWindow::ribbonTabMade(RibbonTab *tab)
 
 void AppWindow::showHeldBack(const QString &path)
 {
-    if (m_heldBar) m_heldBar->deleteLater();
     m_heldPath = path;
-    auto *bar = new QWidget(this);
-    bar->setObjectName(QStringLiteral("heldBackBar"));
-    auto *row = new QHBoxLayout(bar);
-    row->setContentsMargins(4, 0, 4, 0);
-    auto *text = new QLabel(trust::heldBackText(), bar);
-    text->setTextFormat(Qt::PlainText);
-    row->addWidget(text);
-    auto *enable = new QPushButton(QCoreApplication::translate("AppWindow", "Enable Editing"), bar);
-    enable->setObjectName(QStringLiteral("enableEditing"));
-    enable->setFlat(false);
-    row->addWidget(enable);
-    QObject::connect(enable, &QPushButton::clicked, this, [this] {
-        trust::allowEditing(m_heldPath);
-        m_enabledPath = m_heldPath;
-        setReadOnly(false);   // (the bar goes with the read-only state)
-    });
-    statusBar()->addWidget(bar);
-    m_heldBar = bar;
+    setReadOnlyWhy(ReadOnlyWhy::Outside);
+}
+
+QString AppWindow::readOnlyWhyText(ReadOnlyWhy why)
+{
+    switch (why) {
+    case ReadOnlyWhy::Chosen: return QCoreApplication::translate("AppWindow", "This file is open for reading only, because you opened it that way.");
+    case ReadOnlyWhy::Outside: return trust::heldBackText();
+    case ReadOnlyWhy::Final: return QCoreApplication::translate("AppWindow", "This file is marked as final, so it is open for reading only.");
+    case ReadOnlyWhy::ByChoice: return QCoreApplication::translate("AppWindow", "This file is set to always open for reading only.");
+    case ReadOnlyWhy::Protected: return QCoreApplication::translate("AppWindow", "This file is protected against changes, so it is open for reading only.");
+    case ReadOnlyWhy::SecondView: return QCoreApplication::translate("AppWindow", "This is a second window on a file that is open, so it is open for reading only.");
+    case ReadOnlyWhy::Unknown: break;
+    }
+    return QCoreApplication::translate("AppWindow", "This file is open for reading only.");
+}
+
+void AppWindow::runSaveCopy()
+{
+    if (QAction *a = act(QStringLiteral("file.saveCopy")); a && a->isEnabled()) a->trigger();
+}
+
+void AppWindow::setReadOnlyWhy(ReadOnlyWhy why)
+{
+    m_readOnlyWhy = why;
+    if (m_readOnly) updateReadOnlyBar();
+}
+
+// The bar across the top of the document (below the ribbon, above the formula bar or ruler): what the document is held for, in a sentence, and Save a Copy. It is a dock with no title, as the
+// missing fonts bar is, so it sits in the same place in every app. It takes no focus, and a screen reader is told when it comes or its sentence changes.
+void AppWindow::updateReadOnlyBar()
+{
+    QDockWidget *dock = findChild<QDockWidget *>(QStringLiteral("readOnlyDock"), Qt::FindDirectChildrenOnly);
+    if (!m_readOnly || !readOnlyBarWanted()) {
+        if (dock) {
+            dock->setObjectName(QStringLiteral("readOnlyDockGone"));   // (this may run from the bar's own button: it goes when that returns)
+            if (QWidget *bar = dock->widget()) bar->setObjectName(QStringLiteral("readOnlyBarGone"));
+            dock->hide();
+            dock->deleteLater();
+        }
+        return;
+    }
+    const bool outside = m_readOnlyWhy == ReadOnlyWhy::Outside;
+    const QString sentence = readOnlyWhyText(m_readOnlyWhy);
+    if (!dock) {
+        dock = new QDockWidget(this);
+        dock->setObjectName(QStringLiteral("readOnlyDock"));
+        dock->setFeatures(QDockWidget::NoDockWidgetFeatures);
+        dock->setTitleBarWidget(new QWidget(dock));
+        auto *bar = new QWidget(dock);
+        auto *row = new QHBoxLayout(bar);
+        row->setContentsMargins(8, 2, 8, 2);
+        auto *icon = new QLabel(bar);
+        icon->setPixmap(jp::icon(QStringLiteral("info")).pixmap(16, 16));
+        row->addWidget(icon);
+        auto *text = new QLabel(bar);
+        text->setObjectName(QStringLiteral("readOnlyText"));
+        text->setTextFormat(Qt::PlainText);
+        row->addWidget(text);
+        row->addStretch(1);
+        auto *enable = new QPushButton(QCoreApplication::translate("AppWindow", "Enable Editing"), bar);
+        enable->setObjectName(QStringLiteral("enableEditing"));
+        enable->setFocusPolicy(Qt::NoFocus);
+        row->addWidget(enable);
+        QObject::connect(enable, &QPushButton::clicked, this, [this] {
+            trust::allowEditing(m_heldPath);
+            m_enabledPath = m_heldPath;
+            setReadOnly(false);   // (the bar goes with the read-only state)
+        });
+        auto *copy = new QPushButton(QCoreApplication::translate("AppWindow", "Save a Copy"), bar);
+        copy->setObjectName(QStringLiteral("readOnlySaveCopy"));
+        copy->setFocusPolicy(Qt::NoFocus);
+        row->addWidget(copy);
+        QObject::connect(copy, &QPushButton::clicked, this, [this] {
+            if (m_saveCopyHook) m_saveCopyHook();
+            else runSaveCopy();
+        });
+        dock->setWidget(bar);
+        addDockWidget(Qt::TopDockWidgetArea, dock);
+    }
+    QWidget *bar = dock->widget();
+    auto *text = bar->findChild<QLabel *>(QStringLiteral("readOnlyText"));
+    const bool changed = text->text() != sentence;
+    text->setText(sentence);
+    bar->setObjectName(outside ? QStringLiteral("heldBackBar") : QStringLiteral("readOnlyBar"));
+    bar->findChild<QPushButton *>(QStringLiteral("enableEditing"))->setVisible(outside);
+    dock->show();
+    if (changed) {
+        bar->setAccessibleName(sentence);
+        QAccessibleEvent alert(bar, QAccessible::Alert);
+        QAccessible::updateAccessibility(&alert);
+    }
 }
 
 void AppWindow::noteSaved(const QString &path)
