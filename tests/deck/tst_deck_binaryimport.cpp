@@ -3,6 +3,7 @@
 #include "../office/cfbdamage.h"
 #include "../timing.h"
 
+#include "app/theme.h"
 #include "core/embeddedfonts.h"
 #include "core/fontfiles.h"
 #include "core/sfnt.h"
@@ -1156,7 +1157,9 @@ private:
             const QByteArray one = pptRec(0xF01C, QByteArray(16, 'u') + le(quint32(pict.size()), 4) + le(0, 4) + le(0, 4) + le(200, 4) + le(100, 4) + le(0, 4) + le(0, 4) + le(quint32(pict.size()), 4)
                                                       + QByteArray("\xFE\xFE", 2) + pict, 0x542);
             entries += pptRec(0xF007, QByteArray(1, '\x04') + QByteArray(1, '\0') + QByteArray(16, char('a' + i)) + le(0xFF, 2) + le(quint32(one.size()), 4) + le(1, 4) + le(0xFFFFFFFF, 4) + le(0, 4) + one, 4, 2);
-            frames += pptPictureShape(i + 1);
+            // (a frame of 7 by 4.5 inches, one under another by a half inch)
+            frames += pptBox(0xF004, pptRec(0xF00A, le(0x500, 4) + le(0xA00, 4), 75, 2) + pptRec(0xF00B, le(0x4104, 2) + le(quint32(i + 1), 4), 1, 3)
+                                         + pptRec(0xF010, le(600 + 288 * i, 2) + le(800, 2) + le(4800, 2) + le(3300 + 288 * i, 2)));
         }
         const QByteArray group = pptBox(1035, pptBox(0xF000, pptRec(0xF006, QByteArray(16, '\0')) + pptBox(0xF001, entries, quint16(picts.size()))));
         return pptOf(slidePersist(5, 0, 0x100), {{5, pptSlideOf(frames)}}, group);
@@ -1259,6 +1262,48 @@ private Q_SLOTS:
         const PictureShown single = showMacintoshPicture(pptOfMacintoshPictures({cannot}));
         QCOMPARE(single.told.size(), 1);
         QVERIFY2(single.told.first().contains(QStringLiteral("A picture was left out")), qPrintable(single.told.first()));
+    }
+
+    // Pictures for people to look at, made only when JD_SHOT_DIR names a folder: the window with each of the three old pictures on its slide, and
+    // the note of the one that can't be drawn (the same words in a box of its own, as the window's notice shows them).
+    void screenshotsOfOldMacintoshPictures()
+    {
+        const QString dir = qEnvironmentVariable("JD_SHOT_DIR");
+        if (dir.isEmpty()) QSKIP("JD_SHOT_DIR is not set");
+        jp::applyUiTheme(1);
+        const QByteArray red = QByteArray("\x0E", 1) + pictBE(0) + pictBE(205);
+        const QByteArray paint = pictBE(0x0031) + pictRectOf(0, 0, 100, 200);
+        const QByteArray pen = pictBE(0x0013) + pictBE(2) + QByteArray(8, '\xFF') + pictBE(0x0000) + pictBE(0x6666) + pictBE(0xFFFF);
+        const QByteArray cannot = pictOf(pictBE(0x0013) + pictBE(1) + QByteArray(40, '\0') + paint);
+        const QList<std::pair<QString, QByteArray>> files{{QStringLiteral("item1-second-kind-pixel-pattern"), pptOfMacintoshPictures({pictOf(pen + paint)})},
+                                                           {QStringLiteral("item2-first-kind-picture"), pptOfMacintoshPictures({pictOf(red + QByteArray("\x31", 1) + pictRectOf(0, 0, 100, 200), true)})},
+                                                           {QStringLiteral("item3-picture-that-cannot-be-drawn"), pptOfMacintoshPictures({cannot})}};
+        QTemporaryDir tmp;
+        for (const auto &[name, bytes] : files) {
+            const QString path = tmp.filePath(name + QStringLiteral(".ppt"));
+            QFile f(path);
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            f.write(bytes);
+            f.close();
+            DeckWindow w;
+            w.resize(1300, 800);
+            QString told;
+            w.setNotifier([&](const QString &, const QString &text) { told = text; });
+            QVERIFY(w.openFile(path));
+            w.show();
+            QVERIFY(QTest::qWaitForWindowExposed(&w));
+            QApplication::processEvents();
+            QVERIFY(w.grab().save(dir + QLatin1Char('/') + name + QStringLiteral(".png")));
+            if (!told.isEmpty()) {
+                QMessageBox box(QMessageBox::Warning, QStringLiteral("Open"), told);
+                box.setMinimumWidth(560);
+                box.show();
+                QVERIFY(QTest::qWaitForWindowExposed(&box));
+                QVERIFY(box.grab().save(dir + QLatin1Char('/') + name + QStringLiteral("-note.png")));
+            }
+            Settings::get().removeRecentFile(path);
+        }
+        jp::applyUiTheme(0);
     }
 
     // The notes pages that slides name are found by their slide id in one step: 8,000 slides naming pages in a list of 500,000 each had
