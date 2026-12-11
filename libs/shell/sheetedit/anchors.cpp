@@ -446,6 +446,7 @@ void CellAnchors::addToSave(SaveChanges *changes) const
                 op.text = n->second.text;
                 op.runs = n->second.runs;
                 op.runsFor = n->second.runsFor;
+                op.shape = n->second.shape;
                 op.date = n->second.date;
                 op.shown = n->second.shown;
                 op.box = n->second.box;

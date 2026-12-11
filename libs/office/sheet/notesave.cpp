@@ -293,6 +293,95 @@ QByteArray newNotesDrawing(const std::vector<NoteOp> &ops)
     return x;
 }
 
+namespace {
+
+// A note's shape as the change wants it: the anchor's numbers when `moveBox` (the box was moved or sized, or put back to the default; the shape keeps the rest as it has it), and whether it is shown.
+void adjustedShape(QByteArray *shapeBytes, const NoteOp &op, bool shown, bool moveBox)
+{
+    QByteArray &piece = *shapeBytes;
+    if (moveBox) {
+        Tag t;
+        qsizetype pos = 0;
+        while (xmlscan::nextTag(piece, pos, &t)) {
+            pos = t.end;
+            if (t.closing || t.local != "Anchor" || t.selfClosing) continue;
+            const qsizetype close = piece.indexOf('<', t.end);
+            if (close < 0) break;
+            piece.replace(t.end, close - t.end, op.box.set ? anchorText(op) : op.keepOdf ? QByteArray() : defaultAnchorText(op));
+            break;
+        }
+    }
+    if (shown != op.shown) {
+        // kept as it is, but for whether it is shown: the shape's style, and the element that says so
+        Tag open;
+        xmlscan::nextTag(piece, 0, &open);
+        QByteArray tag = piece.left(open.end);
+        if (op.shown) tag.replace("visibility:hidden", "visibility:visible");
+        else tag.replace("visibility:visible", "visibility:hidden");
+        QByteArray rest = piece.mid(open.end);
+        Tag t;
+        qsizetype pos = 0, visibleStart = -1, visibleEnd = -1, clientClose = -1;
+        QByteArray prefix;
+        while (xmlscan::nextTag(rest, pos, &t)) {
+            pos = t.end;
+            if (t.local == "Visible" && !t.closing) {
+                visibleStart = t.start;
+                visibleEnd = t.end;
+                if (!t.selfClosing) {
+                    Tag c;
+                    if (xmlscan::nextTag(rest, t.end, &c) && c.closing && c.local == "Visible") visibleEnd = c.end;
+                }
+            } else if (t.local == "ClientData" && t.closing) {
+                clientClose = t.start;
+                prefix = QByteArray(xmlscan::prefixOf(t.name));
+            }
+        }
+        if (op.shown) {
+            if (visibleStart < 0 && clientClose >= 0) rest.insert(clientClose, "<" + prefix + "Visible/>");
+        } else if (visibleStart >= 0) {
+            rest.remove(visibleStart, visibleEnd - visibleStart);
+        }
+        piece = tag + rest;
+    }
+}
+
+// The shape a note had when it was read, put where the note is now: its own number (`id`) and cell, its anchor in the cell's terms, and whether it is shown. False if the bytes are not a note's shape.
+bool shapeFromFile(const NoteOp &op, qint64 id, QByteArray *out)
+{
+    QByteArray piece = op.shape;
+    const DrawingShape whole{0, piece.size()};
+    quint32 row = 0, col = 0;
+    bool shown = false;
+    if (piece.isEmpty() || !shapeNote(piece, whole, &row, &col, &shown)) return false;
+    const NoteBox was = shapeBox(piece, whole, row, col);
+    Tag open;
+    if (!xmlscan::nextTag(piece, 0, &open) || open.closing) return false;
+    // its number and its cell
+    QByteArray tag = piece.left(open.end);
+    const qsizetype idAt = tag.indexOf(" id=\"");
+    if (idAt >= 0) {
+        const qsizetype from = idAt + 5, to = tag.indexOf('"', from);
+        if (to >= 0) tag.replace(from, to - from, "_x0000_s" + QByteArray::number(id));
+    }
+    piece = tag + piece.mid(open.end);
+    Tag t;
+    qsizetype pos = 0;
+    while (xmlscan::nextTag(piece, pos, &t)) {
+        pos = t.end;
+        if (t.closing || t.selfClosing || (t.local != "Row" && t.local != "Column")) continue;
+        const qsizetype close = piece.indexOf('<', t.end);
+        if (close < 0) break;
+        const QByteArray number = QByteArray::number(t.local == "Row" ? op.row : op.col);
+        piece.replace(t.end, close - t.end, number);
+        pos = t.end + number.size();
+    }
+    adjustedShape(&piece, op, shown, op.box.set || was.set);
+    *out = piece;
+    return true;
+}
+
+} // namespace
+
 bool applyNoteOpsToDrawing(const QByteArray &vml, const std::vector<NoteOp> &ops, QByteArray *out, QString *why)
 {
     if (qint64(ops.size()) > kMaxNoteOps) {
@@ -319,52 +408,8 @@ bool applyNoteOpsToDrawing(const QByteArray &vml, const std::vector<NoteOp> &ops
         QByteArray piece = vml.mid(shape.start, shape.end - shape.start);
         const NoteBox was = shapeBox(vml, shape, row, col);
         // (a note of a file made to be saved on as an OpenDocument one may have no box: it is given one when the change has one, and loses it when the change has none)
-        if (op->second->box.set ? ((was.set || op->second->keepOdf) && !(was == op->second->box)) : was.set) {
-            // the box was moved or sized, or put back to the default: the anchor's numbers (the shape keeps the rest as it has it)
-            Tag t;
-            qsizetype pos = 0;
-            while (xmlscan::nextTag(piece, pos, &t)) {
-                pos = t.end;
-                if (t.closing || t.local != "Anchor" || t.selfClosing) continue;
-                const qsizetype close = piece.indexOf('<', t.end);
-                if (close < 0) break;
-                piece.replace(t.end, close - t.end, op->second->box.set ? anchorText(*op->second) : op->second->keepOdf ? QByteArray() : defaultAnchorText(*op->second));
-                break;
-            }
-        }
-        if (shown != op->second->shown) {
-            // kept as it is, but for whether it is shown: the shape's style, and the element that says so
-            Tag open;
-            xmlscan::nextTag(piece, 0, &open);
-            QByteArray tag = piece.left(open.end);
-            if (op->second->shown) tag.replace("visibility:hidden", "visibility:visible");
-            else tag.replace("visibility:visible", "visibility:hidden");
-            QByteArray rest = piece.mid(open.end);
-            // the element
-            Tag t;
-            qsizetype pos = 0, visibleStart = -1, visibleEnd = -1, clientClose = -1;
-            QByteArray prefix;
-            while (xmlscan::nextTag(rest, pos, &t)) {
-                pos = t.end;
-                if (t.local == "Visible" && !t.closing) {
-                    visibleStart = t.start;
-                    visibleEnd = t.end;
-                    if (!t.selfClosing) {
-                        Tag c;
-                        if (xmlscan::nextTag(rest, t.end, &c) && c.closing && c.local == "Visible") visibleEnd = c.end;
-                    }
-                } else if (t.local == "ClientData" && t.closing) {
-                    clientClose = t.start;
-                    prefix = QByteArray(xmlscan::prefixOf(t.name));
-                }
-            }
-            if (op->second->shown) {
-                if (visibleStart < 0 && clientClose >= 0) rest.insert(clientClose, "<" + prefix + "Visible/>");
-            } else if (visibleStart >= 0) {
-                rest.remove(visibleStart, visibleEnd - visibleStart);
-            }
-            piece = tag + rest;
-        }
+        const bool moveBox = op->second->box.set ? ((was.set || op->second->keepOdf) && !(was == op->second->box)) : was.set;
+        adjustedShape(&piece, *op->second, shown, moveBox);
         result += piece;
     }
     // shapes for notes that were put where the drawing has none
@@ -387,7 +432,8 @@ bool applyNoteOpsToDrawing(const QByteArray &vml, const std::vector<NoteOp> &ops
                 return false;
             }
             taken.insert(id);
-            added += shapeXml(op, int(id));
+            QByteArray kept;
+            added += shapeFromFile(op, id, &kept) ? kept : shapeXml(op, int(id));
         }
     }
     result += vml.mid(at);

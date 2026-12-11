@@ -19,6 +19,7 @@ struct NoteOp {
     QString author, text;
     QByteArray runs;          // the note's formatted text (NoteInfo::runs), written instead of `text` while `text` is still `runsFor`
     QString runsFor;
+    QByteArray shape;         // the note's shape as the file had it (NoteInfo::shape: its fill, line, size, and alignment), put back when the note has none in the drawing; empty for a note that had none
     QString date;             // the date an OpenDocument note has (written in the comment only for a file made to be saved on as an OpenDocument one)
     bool keepOdf = false;     // the file is made to be saved on as an OpenDocument one: a note with no box of its own is written with no anchor (not the usual one), so that it has none when read
     bool shown = false;       // shown all the time

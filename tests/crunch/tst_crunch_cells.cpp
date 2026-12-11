@@ -217,6 +217,7 @@ struct Meaning {
     std::vector<office::sheet::AutoFilter> filters;                  // by sheet
     std::vector<office::sheet::Table> tables;
     QMap<QString, QString> commentRuns;                              // the formatted text of each note as the saved file has it (by comments part and cell); empty for a book not read from a file
+    QMap<QString, QString> noteShapes;                               // each note's shape in the saved file's drawing, whole (fill, line, picture, size, alignment), with its own number left out (by drawing part and cell)
 };
 
 Meaning meaningOf(crunch::EditSession *s)
@@ -279,6 +280,26 @@ QMap<QString, QString> commentRunsOf(const QMap<QString, QByteArray> &parts)
     return out;
 }
 
+// The shape of each note in the saved file's drawings, by the part and the cell, with the shape's number taken out (a shape put back is given a number of its own).
+QMap<QString, QString> noteShapesOf(const QMap<QString, QByteArray> &parts)
+{
+    using namespace office::sheet;
+    QMap<QString, QString> out;
+    static const QRegularExpression number(QStringLiteral(" id=\"[^\"]*\""));
+    for (auto it = parts.constBegin(); it != parts.constEnd(); ++it) {
+        if (!it.key().startsWith(QLatin1String("xl/drawings/vmlDrawing"))) continue;
+        for (const DrawingShape &sh : drawingShapes(it.value())) {
+            quint32 row = 0, col = 0;
+            bool shown = false;
+            if (!shapeNote(it.value(), sh, &row, &col, &shown)) continue;
+            QString shape = QString::fromUtf8(it.value().mid(sh.start, sh.end - sh.start));
+            shape.replace(number, QString());
+            out.insert(it.key() + QLatin1Char('!') + cellName(row, col), shape);
+        }
+    }
+    return out;
+}
+
 // What differs in meaning between two books for one kind ("notes", "filter", "sort", or "tables"); empty when they agree. Every field is looked at one by one, so a change to any one is told.
 QString meaningDifference(const QString &kind, const Meaning &a, const Meaning &b)
 {
@@ -316,6 +337,12 @@ QString meaningDifference(const QString &kind, const Meaning &a, const Meaning &
                 if (b.commentRuns.value(it.key()) != it.value()) add(QStringLiteral("formatted text of %1: %2 against %3").arg(it.key(), it.value(), b.commentRuns.value(it.key(), QStringLiteral("none"))));
             for (auto it = b.commentRuns.constBegin(); it != b.commentRuns.constEnd(); ++it)
                 if (!a.commentRuns.contains(it.key())) add(QStringLiteral("formatted text of %1 is new").arg(it.key()));
+        }
+        if (a.noteShapes != b.noteShapes) {
+            for (auto it = a.noteShapes.constBegin(); it != a.noteShapes.constEnd(); ++it)
+                if (b.noteShapes.value(it.key()) != it.value()) add(QStringLiteral("the box of %1 in the drawing: %2 against %3").arg(it.key(), it.value(), b.noteShapes.value(it.key(), QStringLiteral("none"))));
+            for (auto it = b.noteShapes.constBegin(); it != b.noteShapes.constEnd(); ++it)
+                if (!a.noteShapes.contains(it.key())) add(QStringLiteral("the box of %1 in the drawing is new").arg(it.key()));
         }
     } else if (kind == QLatin1String("filter") || kind == QLatin1String("sort")) {
         if (a.filters.size() != b.filters.size()) return QStringLiteral("the number of sheets");
@@ -383,8 +410,10 @@ QByteArray kindBook(const QString &kind, const QByteArray &commentsPart = QByteA
                                           "</x14:sparklines></x14:sparklineGroup></x14:sparklineGroups></ext></extLst>");
     const QString vmlType = QStringLiteral("application/vnd.openxmlformats-officedocument.vmlDrawing");
     auto vmlNote = [](int row, int col, int id) {
-        return QStringLiteral("<v:shape id=\"s%1\"><x:ClientData ObjectType=\"Note\"><x:Anchor>%2, 15, %3, 2, %4, 15, %5, 16</x:Anchor><x:Row>%3</x:Row><x:Column>%6</x:Column></x:ClientData></v:shape>")
-            .arg(id).arg(col + 1).arg(row).arg(col + 3).arg(row + 2).arg(col);
+        // (a box with a look of its own: fill, line, picture fill, size, and alignment)
+        return QStringLiteral("<v:shape id=\"s%1\" type=\"#_x0000_t202\" style=\"position:absolute;width:%7pt;height:44pt;z-index:%1;visibility:hidden\" fillcolor=\"#ccffcc\" strokecolor=\"#336699\"><v:fill color2=\"#ccffcc\" o:relid=\"rId9\" type=\"frame\"/>"
+                              "<v:textbox><div style=\"text-align:left\"></div></v:textbox><x:ClientData ObjectType=\"Note\"><x:Anchor>%2, 15, %3, 2, %4, 15, %5, 16</x:Anchor><x:TextHAlign>Center</x:TextHAlign><x:Row>%3</x:Row><x:Column>%6</x:Column></x:ClientData></v:shape>")
+            .arg(id).arg(col + 1).arg(row).arg(col + 3).arg(row + 2).arg(col).arg(90 + id);
     };
     if (kind == QLatin1String("sizes")) {
         head += QStringLiteral("<sheetFormatPr defaultRowHeight=\"15\" outlineLevelRow=\"1\" outlineLevelCol=\"1\"/>");
@@ -408,7 +437,7 @@ QByteArray kindBook(const QString &kind, const QByteArray &commentsPart = QByteA
     } else if (kind == QLatin1String("notes")) {
         const QByteArray comments = !commentsPart.isEmpty() ? commentsPart : "<?xml version=\"1.0\"?><comments xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><authors><author>a</author><author>b</author></authors><commentList>"
                                     "<comment ref=\"B2\" authorId=\"0\"><text><t>one</t></text></comment><comment ref=\"C3\" authorId=\"0\"><text><r><rPr><b/><sz val=\"9\"/><color rgb=\"FFFF0000\"/><rFont val=\"Tahoma\"/></rPr><t>tw</t></r><r><rPr><i/><sz val=\"11\"/><rFont val=\"Arial\"/></rPr><t>o</t></r></text></comment><comment ref=\"A5\" authorId=\"1\"><text><t>three</t></text></comment></commentList></comments>";
-        const QByteArray vml = ("<xml xmlns:v=\"urn:schemas-microsoft-com:vml\" xmlns:x=\"urn:schemas-microsoft-com:office:excel\">" + vmlNote(1, 1, 1) + vmlNote(2, 2, 2) + vmlNote(4, 0, 3) + "</xml>").toUtf8();
+        const QByteArray vml = ("<xml xmlns:v=\"urn:schemas-microsoft-com:vml\" xmlns:o=\"urn:schemas-microsoft-com:office:office\" xmlns:x=\"urn:schemas-microsoft-com:office:excel\">" + vmlNote(1, 1, 1) + vmlNote(2, 2, 2) + vmlNote(4, 0, 3) + "</xml>").toUtf8();
         after = QStringLiteral("<legacyDrawing r:id=\"rIdV\"/>");
         parts.append({QStringLiteral("xl/comments1.xml"), comments, QStringLiteral("application/vnd.openxmlformats-officedocument.spreadsheetml.comments+xml"), 0, QStringLiteral("rIdC"), QStringLiteral("comments"), QStringLiteral("../comments1.xml")});
         parts.append({QStringLiteral("xl/drawings/vmlDrawing1.vml"), vml, vmlType, 0, QStringLiteral("rIdV"), QStringLiteral("vmlDrawing"), QStringLiteral("../drawings/vmlDrawing1.vml")});
@@ -2338,9 +2367,11 @@ private Q_SLOTS:
         QVERIFY(original.open(e.copyOfFile()));
         Meaning was = meaningOf(original.w.session());
         was.commentRuns = commentRunsOf(savedParts(e.path));
+        was.noteShapes = noteShapesOf(savedParts(e.path));
         {
             Meaning open = meaningOf(s);
             open.commentRuns = was.commentRuns;
+            open.noteShapes = was.noteShapes;
             QVERIFY2(meaningDifference(kind, was, open).isEmpty(), qPrintable(meaningDifference(kind, was, open)));
         }
         bool ok = false;
@@ -2370,6 +2401,7 @@ private Q_SLOTS:
         QVERIFY(e.settle());
         Meaning live = meaningOf(s);
         live.commentRuns = was.commentRuns;   // (the window holds no formatted text: the file's is compared below)
+        live.noteShapes = was.noteShapes;
         if (!meaningDifference(kind, was, live).isEmpty()) {
             *difference = QStringLiteral("in the window: ") + meaningDifference(kind, was, live);
             return;
@@ -2383,6 +2415,7 @@ private Q_SLOTS:
         QVERIFY(again.open(e.copyOfFile()));
         Meaning back = meaningOf(again.w.session());
         back.commentRuns = commentRunsOf(savedParts(e.path));
+        back.noteShapes = noteShapesOf(savedParts(e.path));
         if (!meaningDifference(kind, was, back).isEmpty()) {
             *difference = QStringLiteral("in the saved file: ") + meaningDifference(kind, was, back);
             return;
@@ -2501,6 +2534,7 @@ private Q_SLOTS:
         }
         Meaning before = meaningOf(s);
         before.commentRuns = commentRunsOf(savedParts(e.path));
+        before.noteShapes = noteShapesOf(savedParts(e.path));
         QVERIFY(s->deleteRows(0, 1, 2).ok);
         QVERIFY(e.settle());
         QSignalSpy saved(&e.win.w, &CrunchWindow::saved);
@@ -2510,6 +2544,7 @@ private Q_SLOTS:
         QVERIFY(e.settle());
         Meaning now = meaningOf(s);
         now.commentRuns = before.commentRuns;
+        now.noteShapes = before.noteShapes;
         QCOMPARE(meaningDifference(kind, before, now), QString());
         int tried = 0;
         auto sees = [&](const char *what, const std::function<void(Meaning &)> &change) {
@@ -2540,6 +2575,12 @@ private Q_SLOTS:
             for (const auto &f : fields) sees(f.first, [&](Meaning &m) { note(m).box.*(f.second) += 1; });
             sees("a run's formatting", [&](Meaning &m) { for (auto it = m.commentRuns.begin(); it != m.commentRuns.end(); ++it) if (it.value().contains(QLatin1String("Tahoma"))) it.value().replace(QLatin1String("Tahoma"), QLatin1String("Arial")); });
             sees("a comment's formatted text taken away", [&](Meaning &m) { m.commentRuns.remove(m.commentRuns.keys().first()); });
+            sees("a box's fill color", [&](Meaning &m) { for (auto it = m.noteShapes.begin(); it != m.noteShapes.end(); ++it) it.value().replace(QLatin1String("#ccffcc"), QLatin1String("#ffffe1")); });
+            sees("a box's picture fill", [&](Meaning &m) { for (auto it = m.noteShapes.begin(); it != m.noteShapes.end(); ++it) it.value().remove(QLatin1String("o:relid=\"rId9\"")); });
+            sees("a box's size", [&](Meaning &m) { for (auto it = m.noteShapes.begin(); it != m.noteShapes.end(); ++it) it.value().replace(QLatin1String("width:"), QLatin1String("width:1")); });
+            sees("a box's alignment", [&](Meaning &m) { for (auto it = m.noteShapes.begin(); it != m.noteShapes.end(); ++it) it.value().remove(QLatin1String("<x:TextHAlign>Center</x:TextHAlign>")); });
+            sees("a box taken away", [&](Meaning &m) { m.noteShapes.remove(m.noteShapes.keys().first()); });
+            QVERIFY2(now.noteShapes.values().join(QString()).contains(QLatin1String("#ccffcc")), "the book has boxes with a look");
             QVERIFY2(now.commentRuns.values().join(QString()).contains(QLatin1String("Tahoma")), "the book has a formatted note");
         } else if (kind == QLatin1String("filter")) {
             QVERIFY(now.filters[0].valid() && now.filters[0].columns.size() == 3);

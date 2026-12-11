@@ -736,6 +736,17 @@ std::map<quint64, NoteInfo> readSheetNoteInfos(const Workbook &book, int sheet, 
             const auto b = boxes.find(n.first);
             if (b != boxes.end()) n.second.box = b->second;
         }
+        // the shapes themselves, so that a note taken away and put back has its own
+        for (const DrawingShape &sh : drawingShapes(vml)) {
+            quint32 row = 0, col = 0;
+            bool isShown = false;
+            if (!shapeNote(vml, sh, &row, &col, &isShown)) continue;
+            const auto n = out.find(noteKey(row, col));
+            const qint64 size = sh.end - sh.start;
+            if (n == out.end() || !n->second.shape.isEmpty() || size > kMaxNoteShapeBytes || c.shapeBytes + size > kMaxNoteShapeBytesPerBook) continue;
+            c.shapeBytes += size;
+            n->second.shape = vml.mid(sh.start, size);
+        }
     }
     return out;
 }
