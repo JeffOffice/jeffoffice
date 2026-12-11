@@ -199,7 +199,8 @@ bool EditSession::readExternalPivotSource(const QString &target, bool keeps, con
 
 bool EditSession::pivotNameRange(const QString &nameText, int *sheet, CellRange *range) const
 {
-    return pivotNameSource(*m_book->book, nameText, sheet, range);
+    // (the names are those the workbook holds now: they move with the rows and columns put in or taken out, which the file's own list does not)
+    return pivotNameSource(*m_book->book, nameText, sheet, range, [this](const QString &name, int scope, QString *text) { return m_book->calc && m_book->calc->nameText(scope, name, text); });
 }
 
 bool EditSession::parsePivotSource(const QString &where, int defaultSheet, int *sheet, CellRange *range, QString *name, QString *why) const

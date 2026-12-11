@@ -24,7 +24,10 @@ CellRange pivotPageArea(const PivotTable &table, const CellRange &location);
 
 // The cells a table or a defined name of a pivot table's data stands for: a table (without its row of totals), a name of one range of a sheet, or a name that is another name (followed up to 8 deep, so
 // that a name that names itself ends). False for what is not found, a sheet that is deleted or is not a worksheet, or a name that is not one range.
-bool pivotNameSource(const Workbook &book, const QString &name, int *sheet, CellRange *range, int depth = 0);
+// `nameText`, when given, says what a defined name of the workbook stands for NOW (the workbook's own list is as the file had it, and the names move with the rows and columns that are put in or taken
+// out): it gives false for a name that is gone. A table is as the workbook holds it.
+using PivotNameText = std::function<bool(const QString &name, int scope, QString *text)>;
+bool pivotNameSource(const Workbook &book, const QString &name, int *sheet, CellRange *range, const PivotNameText &nameText = {}, int depth = 0);
 
 struct PivotCacheEntry {
     QString definitionPart, recordsPart;           // the parts, as the package names them (no records part: the file does not keep the data)

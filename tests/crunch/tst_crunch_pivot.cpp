@@ -2501,6 +2501,124 @@ private Q_SLOTS:
         QCOMPARE(pivotShown(again, QStringLiteral("E4:H8")), start);
     }
 
+    // A pivot table whose data is a defined name, or a table, is worked out again from where that name or table is now: rows or columns put in above or left of the data move the name, and Refresh
+    // gives the table it gave before (it used to read the place the name had when the file was opened, and draw a blank table). The table is on the data's sheet or on another one; saved as .xlsx and as
+    // .ods, and opened again, it is still the same.
+    void aPivotTableOnANamedRangeRefreshesAfterRowsAndColumnsAreInserted() { namedSourceCase(false, false); }
+    void aPivotTableOnANamedRangeOfAnotherSheetRefreshesAfterRowsAndColumnsAreInserted() { namedSourceCase(false, true); }
+    void aPivotTableOnATableRefreshesAfterRowsAndColumnsAreInserted() { namedSourceCase(true, false); }
+    void aPivotTableOnATableOfAnotherSheetRefreshesAfterRowsAndColumnsAreInserted() { namedSourceCase(true, true); }
+
+private:
+    void namedSourceCase(bool table, bool otherSheet)
+    {
+        const QString start = QStringLiteral("Sum of Amount|Month||\nRegion|Jan|Feb|Grand Total\nEast|15|20|35\nWest|7|7|14\nGrand Total|22|27|49");
+        {
+        PivotBookOptions o;
+        o.otherSheet = otherSheet;
+                o.tweak = [table](Parts &p) {
+            p[QStringLiteral("xl/pivotCache/pivotCacheDefinition1.xml")].replace("<worksheetSource ref=\"A1:C7\" sheet=\"Sheet1\"/>", table ? "<worksheetSource name=\"SalesTable\"/>" : "<worksheetSource name=\"Sales\"/>");
+            if (table) {
+                p[QStringLiteral("xl/tables/table1.xml")] = QStringLiteral("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<table xmlns=\"%1\" id=\"1\" name=\"SalesTable\" displayName=\"SalesTable\" ref=\"A1:C7\">"
+                                                                           "<tableColumns count=\"3\"><tableColumn id=\"1\" name=\"Region\"/><tableColumn id=\"2\" name=\"Month\"/><tableColumn id=\"3\" name=\"Amount\"/></tableColumns></table>")
+                                                                   .arg(QLatin1String(kNs)).toUtf8();
+                addType(p, QStringLiteral("xl/tables/table1.xml"), QStringLiteral("application/vnd.openxmlformats-officedocument.spreadsheetml.table+xml"));
+                relate(p, QStringLiteral("xl/worksheets/_rels/sheet1.xml.rels"), QStringLiteral("rIdT1"), QStringLiteral("table"), QStringLiteral("../tables/table1.xml"));
+                p[kSheetPart].replace("</worksheet>", "<tableParts count=\"1\"><tablePart r:id=\"rIdT1\"/></tableParts></worksheet>");
+            } else {
+                p[QStringLiteral("xl/workbook.xml")].replace("</sheets>", "</sheets><definedNames><definedName name=\"Sales\">Sheet1!$A$1:$C$7</definedName></definedNames>");
+            }
+        };
+        const QByteArray book = pivotWorkbook(o);
+        const QString what = QString::fromLatin1(otherSheet ? (table ? "table, other sheet" : "name, other sheet") : (table ? "table, same sheet" : "name, same sheet"));
+        const int tableSheet = otherSheet ? 1 : 0;
+        auto shownOn = [&](EditWindow &w, const QString &range) {
+            CellRange r;
+            parseRangeRef(range, &r);
+            QStringList lines;
+            for (quint32 row = r.row1; row <= r.row2; ++row) {
+                QStringList cells;
+                for (quint32 col = r.col1; col <= r.col2; ++col) {
+                    const jp::calc::Value v = w.win.w.session()->valueAt(tableSheet, row, col);
+                    cells << (v.isEmpty() ? QString() : v.isNumber() ? QString::number(v.number()) : v.text());
+                }
+                lines << cells.join(QLatin1Char('|'));
+            }
+            return lines.join(QLatin1Char('\n'));
+        };
+        // Refresh with the cursor in the table, and what it shows at its place
+        auto refreshAndCheck = [&](EditWindow &w, const QString &place, const QString &inside) {
+            w.win.w.setActiveSheet(tableSheet);
+            w.select(inside);
+            const int told = int(w.win.told.size());
+            w.win.w.act(QStringLiteral("pivot.refresh"))->trigger();
+            finish(w);
+            QCOMPARE(w.win.told.size(), qsizetype(told));
+            QCOMPARE(rangeName(w.win.w.session()->workbook()->pivots().locationOf(0)), place);
+            QCOMPARE(shownOn(w, place), start);
+        };
+        EditWindow e;
+        QVERIFY2(e.open(book), qPrintable(what));
+        crunch::EditSession *s = e.win.w.session();
+        QCOMPARE(shownOn(e, QStringLiteral("E3:H7")), start);
+        const int steps = s->undoStack()->count();
+        // a row put in above the data
+        e.win.w.setActiveSheet(0);
+        e.view()->selectRows(0, 0);
+        e.win.w.act(QStringLiteral("cells.insert"))->trigger();
+        finish(e);
+        QCOMPARE(s->undoStack()->count(), steps + 1);
+        const QString rowPlace = otherSheet ? QStringLiteral("E3:H7") : QStringLiteral("E4:H8");
+        refreshAndCheck(e, rowPlace, otherSheet ? QStringLiteral("F5") : QStringLiteral("F6"));
+        // a column put in left of the data
+        e.win.w.setActiveSheet(0);
+        e.view()->selectColumns(0, 0);
+        e.win.w.act(QStringLiteral("cells.insert"))->trigger();
+        finish(e);
+        const QString colPlace = otherSheet ? QStringLiteral("E3:H7") : QStringLiteral("F4:I8");
+        refreshAndCheck(e, colPlace, otherSheet ? QStringLiteral("F5") : QStringLiteral("G6"));
+        // saved as .xlsx and opened again: the table is there and Refresh keeps it
+        QVERIFY2(saveNow(e), qPrintable(what));
+        checkShapes(readParts(e.path));
+        {
+            EditWindow again;
+            QFile in(e.path);
+            QVERIFY(in.open(QIODevice::ReadOnly));
+            QVERIFY2(again.open(in.readAll()), qPrintable(what));
+            QCOMPARE(shownOn(again, colPlace), start);
+            refreshAndCheck(again, colPlace, otherSheet ? QStringLiteral("F5") : QStringLiteral("G6"));
+        }
+        // a copy as .ods, opened again
+        {
+            QTemporaryDir dir;
+            QSignalSpy exported(&e.win.w, &CrunchWindow::copyExported);
+            QVERIFY(e.win.w.exportCopy(dir.filePath(QStringLiteral("copy.ods"))));
+            QVERIFY(exported.wait(60000) && exported.last().value(1).toBool());
+            EditWindow ods;
+            QFile in(dir.filePath(QStringLiteral("copy.ods")));
+            QVERIFY(in.open(QIODevice::ReadOnly));
+            QVERIFY2(ods.open(in.readAll(), QStringLiteral("copy.ods")), qPrintable(what));
+            QVERIFY2(ods.win.w.session()->workbook()->pivots().tableCount() >= 1, qPrintable(what));
+            QCOMPARE(rangeName(ods.win.w.session()->workbook()->pivots().locationOf(0)), colPlace);
+            QCOMPARE(shownOn(ods, colPlace), start);
+            // (an .ods table puts its items in order when it is worked out again, as that format does: February is before January)
+            ods.win.w.setActiveSheet(tableSheet);
+            ods.select(otherSheet ? QStringLiteral("F5") : QStringLiteral("G6"));
+            ods.win.w.act(QStringLiteral("pivot.refresh"))->trigger();
+            finish(ods);
+            QVERIFY2(ods.win.told.isEmpty(), qPrintable(ods.win.told.join('|')));
+            QCOMPARE(shownOn(ods, colPlace), QStringLiteral("Sum of Amount|Month||\nRegion|Feb|Jan|Grand Total\nEast|20|15|35\nWest|7|7|14\nGrand Total|27|22|49"));
+        }
+        // Undo takes the edits and the refreshes back, and Refresh then gives the table the file had
+        while (s->undoStack()->canUndo()) {
+            s->undoStack()->undo();
+            finish(e);
+        }
+        refreshAndCheck(e, QStringLiteral("E3:H7"), QStringLiteral("F5"));
+        }
+    }
+
+private Q_SLOTS:
     void anEditThatCutsThroughAPivotTableIsRefused()
     {
         EditWindow e;

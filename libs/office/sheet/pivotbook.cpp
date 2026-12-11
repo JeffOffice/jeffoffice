@@ -11,7 +11,7 @@
 
 namespace jp::office::sheet {
 
-bool pivotNameSource(const Workbook &book, const QString &name, int *sheet, CellRange *range, int depth)
+bool pivotNameSource(const Workbook &book, const QString &name, int *sheet, CellRange *range, const PivotNameText &nameText, int depth)
 {
     if (depth > 8) return false;
     const auto &sheets = book.info().sheets;
@@ -26,18 +26,18 @@ bool pivotNameSource(const Workbook &book, const QString &name, int *sheet, Cell
             range->col2 = t.col2;
             return usable(t.sheet);
         }
-    for (const DefinedName &n : book.info().definedNames) {
-        if (n.name.compare(name, Qt::CaseInsensitive) != 0) continue;
-        const int bang = n.ref.lastIndexOf(QLatin1Char('!'));
+    // what a name's text stands for: one range of a sheet, or another name
+    auto fromText = [&](QString text) {
+        text = text.trimmed();
+        if (text.startsWith(QLatin1Char('='))) text = text.mid(1).trimmed();
+        const int bang = text.lastIndexOf(QLatin1Char('!'));
         if (bang <= 0) {
             // (a name that stands for another name)
-            QString next = n.ref.trimmed();
-            if (next.startsWith(QLatin1Char('='))) next = next.mid(1).trimmed();
-            return !next.isEmpty() && next.compare(name, Qt::CaseInsensitive) != 0 && pivotNameSource(book, next, sheet, range, depth + 1);
+            return !text.isEmpty() && text.compare(name, Qt::CaseInsensitive) != 0 && pivotNameSource(book, text, sheet, range, nameText, depth + 1);
         }
-        QString sheetName = n.ref.left(bang);
+        QString sheetName = text.left(bang);
         if (sheetName.startsWith(QLatin1Char('\'')) && sheetName.endsWith(QLatin1Char('\'')) && sheetName.size() > 1) sheetName = sheetName.mid(1, sheetName.size() - 2).replace(QLatin1String("''"), QLatin1String("'"));
-        QString ref = n.ref.mid(bang + 1);
+        QString ref = text.mid(bang + 1);
         ref.remove(QLatin1Char('$'));
         CellRange r;
         if (!parseRangeRef(ref, &r)) return false;
@@ -48,7 +48,19 @@ bool pivotNameSource(const Workbook &book, const QString &name, int *sheet, Cell
                 return true;
             }
         return false;
+    };
+    bool listed = false;
+    for (const DefinedName &n : book.info().definedNames) {
+        if (n.name.compare(name, Qt::CaseInsensitive) != 0) continue;
+        listed = true;
+        // (the name as it is held now, when the caller says: the text the file had is where the name was before rows or columns were put in or taken out; a name that is gone is not there)
+        QString now;
+        if (nameText && !nameText(n.name, n.localSheet, &now)) continue;
+        return fromText(nameText ? now : n.ref);
     }
+    // (a name made since the file was read)
+    QString made;
+    if (!listed && nameText && nameText(name, -1, &made)) return fromText(made);
     return false;
 }
 
