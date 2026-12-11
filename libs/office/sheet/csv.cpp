@@ -12,6 +12,7 @@
 #include <QRegularExpression>
 
 #include <algorithm>
+#include <cmath>
 #include <cstring>
 #include <map>
 #include <vector>
@@ -643,6 +644,36 @@ bool dateInOrder(const QString &text, const QString &order, double *serial)
 
 // ---- the sheet's cells
 
+// ---- the width a column is given when a text file opens
+
+// A column is fitted to what its first rows show, so that a date or a number is not a column of #. The rows and the columns looked at, and the widest a fitted column is (in characters; a
+// real file's columns of names, notes, and codes are well inside it, and what is wider keeps its text running on over the empty cells beside it).
+constexpr int kFitRows = 1000;      // (the first screen reads the same rows: what it shows is what the whole read gives)
+constexpr int kFitColumns = 256;
+constexpr double kFitMaxWidth = 60;
+constexpr double kFitDefaultWidth = 8.43;   // (the width of a column the file says nothing of, as the grid draws it: no fitted column is narrower)
+
+// The width of a text in units of a digit's: a close estimate (the fonts of the machines differ, so a little over), for the first characters only.
+double fitUnits(QStringView text)
+{
+    double units = 0;
+    for (const QChar ch : text.left(256)) {
+        const char16_t c = ch.unicode();
+        if (c >= '0' && c <= '9') units += 1;
+        else if (c == ' ') units += 0.5;
+        else if (c == '.' || c == ',' || c == ':' || c == ';' || c == '\'' || c == '!' || c == '|' || c == 'i' || c == 'l' || c == 'j' || c == 'I') units += 0.55;
+        else if (c == '/' || c == '-' || c == '(' || c == ')' || c == 't' || c == 'f' || c == 'r') units += 0.7;
+        else if (c == 'm' || c == 'w' || c == 'M' || c == 'W' || c == '@' || c == '%') units += 1.5;
+        else if (ch.isHighSurrogate()) units += 2;
+        else if (ch.isLowSurrogate()) units += 0;
+        else if (c >= 0x2E80) units += 2;
+        else if (c < 32) units += 0.5;
+        else if (ch.isUpper()) units += 1.2;
+        else units += 1.05;
+    }
+    return units;
+}
+
 class SheetSink : public Sink {
 public:
     SheetSink(const QHash<QString, quint32> &formats, const QSet<QString> &words, const QSet<QString> &months, const EntryLocale &locale, const Limits &limits, const std::function<bool(qint64)> &progress, qint64 stopAfterRow,
@@ -662,6 +693,9 @@ public:
             if (c.kind == CsvColumn::Kind::Skip) ++skipped;
         }
         m_shiftRest = skipped;
+        for (auto it = m_formats.cbegin(); it != m_formats.cend(); ++it) m_codeOfStyle.insert(it.value(), it.key());
+        m_fitWidth.assign(kFitColumns, 0);
+        m_rowKind.assign(kFitColumns, 0);
     }
 
     bool field(quint32 col, QStringView text, bool quoted) override
@@ -701,6 +735,7 @@ public:
 
     bool endRecord() override
     {
+        foldRowFit();
         ++m_rec;
         if (m_stopAfter >= 0 && m_rec - m_choices.firstRow > m_stopAfter) {
             m_stoppedEarly = true;
@@ -718,8 +753,58 @@ public:
     // The cell the last field made (the guess of a column's kind reads what a field comes to).
     const Cell &lastCell() const { return m_last; }
     void forgetLast() { m_last = Cell(); }
+    // The widths of the columns that need more than the usual (in the order of the columns), for the sheet to keep as it keeps the widths a file gives.
+    void fillColumns(Sheet *out) const
+    {
+        for (int col = 0; col < kFitColumns; ++col) {
+            const double units = m_fitWidth[size_t(col)];
+            if (units <= 0) continue;
+            const double width = std::min(kFitMaxWidth, std::ceil((units * 1.1 + 1.3) * 4) / 4);
+            if (width <= kFitDefaultWidth) continue;
+            ColumnSpan span;
+            span.first = span.last = quint32(col);
+            span.width = width;
+            span.customWidth = true;
+            out->columns.append(span);
+        }
+    }
 
 private:
+    // What a cell made shows, for the width of its column (only the first rows and columns are looked at). A text whose neighbor to the right holds nothing runs on over it, so it asks no room.
+    void noteFit(quint32 row, quint32 col, const Cell &c)
+    {
+        if (row >= quint32(kFitRows) || col >= quint32(kFitColumns)) return;
+        double units = 0;
+        switch (c.type) {
+        case CellType::InlineString: units = fitUnits(m_s.texts.at(qsizetype(c.number))); break;
+        case CellType::Number: {
+            QString text;
+            const auto code = m_codeOfStyle.constFind(c.style);
+            if (code == m_codeOfStyle.cend() || code->isEmpty() || !jp::calc::formatTextFunction(c.number, *code, jp::calc::DateSystem::Date1900, &text)) text = QString::number(c.number, 'g', 10);
+            units = fitUnits(text);
+            break;
+        }
+        case CellType::Bool: units = 5; break;
+        case CellType::Error: units = 8; break;
+        default: return;
+        }
+        if (m_rowKind[col] == 0) m_rowTouched.push_back(int(col));
+        m_rowKind[col] = c.type == CellType::InlineString ? 2 : 1;
+        m_rowUnits[col] = units;
+    }
+
+    // The row is over: its cells count toward the widths of their columns.
+    void foldRowFit()
+    {
+        if (m_rowTouched.empty()) return;
+        for (const int col : m_rowTouched) {
+            const bool runsOn = m_rowKind[col] == 2 && col + 1 < kFitColumns && m_rowKind[col + 1] == 0;
+            if (!runsOn) m_fitWidth[size_t(col)] = std::max(m_fitWidth[size_t(col)], m_rowUnits[col]);
+        }
+        for (const int col : m_rowTouched) m_rowKind[col] = 0;
+        m_rowTouched.clear();
+    }
+
     bool add(quint32 row, quint32 col, Cell c, qint64 extra)
     {
         if (++m_cells > m_limits.cellsPerSheet) {
@@ -735,6 +820,7 @@ private:
         }
         m_last = c;
         m_s.cells.add(row, col, c);
+        noteFit(row, col, c);
         m_s.extentRows = std::max(m_s.extentRows, row + 1);
         m_s.extentCols = std::max(m_s.extentCols, col + 1);
         if (m_progress && m_cells % 4096 == 0 && !m_progress(m_cells)) {
@@ -904,6 +990,11 @@ private:
     CsvImport m_choices;
     QVector<int> m_shift;
     int m_shiftRest = 0;
+    QHash<quint32, QString> m_codeOfStyle;
+    std::vector<double> m_fitWidth;       // the most a column's cells ask, in digits
+    std::vector<double> m_rowUnits = std::vector<double>(kFitColumns, 0);
+    std::vector<quint8> m_rowKind;        // for the row being read: 0 no cell, 1 a value, 2 a text
+    std::vector<int> m_rowTouched;
     bool m_tooManyRows = false, m_tooManyColumns = false, m_stoppedEarly = false, m_failed = false;
 };
 
@@ -1149,6 +1240,7 @@ bool CsvBook::readSheet(int index, const Limits &limits, const std::function<boo
     const bool stoppedByRequest = sink.stoppedEarly() && !sink.failed() && !sink.tooManyRows();
     if (!whole && stoppedByRequest) out->partial = true;
     out->cells.finish();
+    sink.fillColumns(out);
     if (out->extentRows > 0) {
         out->dimension.row1 = 0;
         out->dimension.col1 = 0;

@@ -10,6 +10,7 @@
 #include "app/oldformat.h"
 #include "app/otherformats.h"
 #include "app/settings.h"
+#include "app/theme.h"
 #include "app/textimportdialog.h"
 #include "core/appinfo.h"
 #include "sheet/odsdraw.h"
@@ -458,6 +459,111 @@ private Q_SLOTS:
             QCOMPARE(o.folder.read(QStringLiteral("copy.csv")), bytes);
             QVERIFY(o.originalIsUntouched());
         }
+    }
+
+    // A text file of values has no widths of its own: each column is given the width its first rows need (a date is not a column of #), as the file's own widths are kept, without the file
+    // counting as changed, an Undo step, or a question when it closes; and saved back as a text file it is the same bytes. The columns of a title and of a line of spaces that run on over empty cells ask no room.
+    static QByteArray madeUpReport()
+    {
+        QByteArray t = "   Weekly figures made up for a test of the widths of columns\n      \nPart,Date,Name,Amount,Note\n";
+        t += "007,03/15/2024,\"Smith, Anna\",1234.50,\"first, \"\"quoted\"\" note\"\n";
+        t += "0042,12/01/2023,Lee,99,x\n";
+        t += "0100,11/30/2023 18:45,\"Nguyen, Bao-Tran Elizabeth\",-12345678.25,\n";
+        t += "Total,01/31/2024\n";
+        return t;
+    }
+    void aTextFileOpensWithColumnsWideEnoughToShowIt()
+    {
+        LocaleScope locale(QLocale(QLocale::English, QLocale::UnitedStates));
+        const QByteArray bytes = madeUpReport();
+        Win o;
+        int asked = 0;
+        o.w.setAsker([&asked](const QString &, const QString &) {
+            ++asked;
+            return CrunchWindow::Answer::Cancel;
+        });
+        QVERIFY(o.open(bytes, QStringLiteral("report.csv")));
+        QVERIFY(o.settle());
+        int cells = 0;
+        for (quint32 row = 0; row < 8; ++row)
+            for (quint32 col = 0; col < 6; ++col) {
+                const std::optional<grid::Cell> cell = o.view()->sheet().cellAt(row, col);
+                if (!cell) continue;
+                ++cells;
+                const grid::Shown shown = o.view()->sheet().shown(row, col, *cell);
+                QVERIFY2(!shown.hashes, qPrintable(QStringLiteral("row %1 column %2 shows %3").arg(row + 1).arg(col + 1).arg(shown.text)));
+            }
+        QVERIFY(cells >= 20);
+        const auto widthOf = [&](quint32 col) {
+            const auto runs = o.w.session()->calculation()->columnRuns(0, col, col);
+            return runs.empty() || runs.front().width < 0 ? 8.43 : runs.front().width;
+        };
+        QVERIFY2(widthOf(1) > 12 && widthOf(3) > 12, qPrintable(QStringLiteral("%1 %2").arg(widthOf(1)).arg(widthOf(3))));
+        QVERIFY2(widthOf(0) < 12, qPrintable(QString::number(widthOf(0))));   // (the title runs on over the empty cells: it does not widen the column it begins in)
+        QVERIFY2(widthOf(2) > 20 && widthOf(2) <= 60, qPrintable(QString::number(widthOf(2))));
+        QVERIFY(!o.w.isModified());
+        QCOMPARE(o.w.undoStack()->count(), 0);
+        QVERIFY(o.w.close());
+        QCOMPARE(asked, 0);
+    }
+    void aTextFileWithColumnWidthsIsSavedBackAsTheSameFile()
+    {
+        LocaleScope locale(QLocale(QLocale::English, QLocale::UnitedStates));
+        const QByteArray bytes = madeUpReport();
+        Win o;
+        QVERIFY(o.open(bytes, QStringLiteral("report.csv")));
+        o.answer = o.folder.dir.filePath(QStringLiteral("copy.csv"));
+        QSignalSpy exported(&o.w, &CrunchWindow::csvExported);
+        QVERIFY(o.w.save());
+        QVERIFY2(exported.count() > 0 || exported.wait(20000), qPrintable(o.told.join(QLatin1Char('|'))));
+        QVERIFY(exported.first().at(1).toBool());
+        QCOMPARE(o.folder.read(QStringLiteral("copy.csv")), bytes);
+        QVERIFY(o.originalIsUntouched());
+    }
+    // Only the first 1,000 rows and 256 columns are looked at, and a column is never wider than 60 characters: a wide value far down a big file costs nothing and widens nothing.
+    void theWidthsOfATextFileLookAtItsFirstRowsAndColumnsOnly()
+    {
+        LocaleScope locale(QLocale(QLocale::English, QLocale::UnitedStates));
+        auto build = [](bool late) {
+            QByteArray t = "id,amount,note,z\n";
+            t.reserve(4000000);
+            for (int c = 0; c < 300; ++c) t += (c == 299 ? "123456789012.123456\n" : "1,");   // (row 2: 300 columns)
+            for (int i = 1; i <= 200000; ++i) {
+                if (late && i == 150000) t += "1,123456789012345.5,";
+                else t += QByteArray::number(i) + ",1,";
+                t += QByteArray(i == 7 ? 300 : 1, 'x') + ",z\n";
+            }
+            return t;
+        };
+        QVector<double> widths[2];
+        for (int late = 0; late < 2; ++late) {
+            Win o;
+            QVERIFY(o.open(build(late != 0), QStringLiteral("big.csv")));
+            QVERIFY(o.settle());
+            for (quint32 col : {0u, 1u, 2u, 299u}) {
+                const auto runs = o.w.session()->calculation()->columnRuns(0, col, col);
+                widths[late].append(runs.empty() || runs.front().width < 0 ? 8.43 : runs.front().width);
+            }
+        }
+        QCOMPARE(widths[1], widths[0]);                    // (the late wide value changed nothing)
+        QVERIFY2(widths[0][1] <= 9, qPrintable(QString::number(widths[0][1])));   // (nothing in the first rows of column B is wide)
+        QVERIFY2(widths[0][3] <= 8.43, qPrintable(QString::number(widths[0][3])));   // (column 300 is past the 256 looked at)
+        QVERIFY2(widths[0][2] > 8.43 && widths[0][2] <= 60, qPrintable(QString::number(widths[0][2])));   // (a 300-character note in row 7 asks for the most a column gets, not more)
+    }
+
+    // A picture of the made-up report as it opens (a developer tool: nothing is checked without JO_SHOT_DIR; the name says which build it is).
+    void grabAMadeUpTextFileAsItOpens()
+    {
+        const QString shots = qEnvironmentVariable("JO_SHOT_DIR");
+        if (shots.isEmpty()) QSKIP("JO_SHOT_DIR is not set");
+        applyUiTheme(1);
+        Win o;
+        QVERIFY(o.open(madeUpReport(), QStringLiteral("report.csv")));
+        QVERIFY(o.settle());
+        o.w.resize(900, 520);
+        QTest::qWait(100);
+        QDir().mkpath(shots);
+        o.w.grab().save(shots + QStringLiteral("/crunch-text-widths-%1.png").arg(qEnvironmentVariable("JO_SHOT_NAME", QStringLiteral("after"))));
     }
 
     // Save As of a file of values asks how to write it, whether or not it was edited: the question's answer decides. The file's own bytes are copied only when the answer is the file's own form;

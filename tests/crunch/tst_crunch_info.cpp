@@ -678,7 +678,7 @@ private Q_SLOTS:
             {QStringLiteral("data validation"), [&](const Parts &p) { return sheets(p).contains(QLatin1String("<dataValidation ")); }, re("data validation")},
             {QStringLiteral("frozen panes"), [&](const Parts &p) { return sheets(p).contains(QLatin1String("state=\"frozen\"")); }, re("frozen|freeze")},
             {QStringLiteral("hyperlink"), [&](const Parts &p) { return sheets(p).contains(QLatin1String("<hyperlink ")); }, re("links")},
-            {QStringLiteral("column width"), [&](const Parts &p) { return sheets(p).contains(QLatin1String("customWidth=\"1\"")); }, re("column widths")},
+            {QStringLiteral("column width"), [&](const Parts &p) { return sheets(p).contains(QLatin1String("width=\"28\"")); }, re("column widths")},   // (the width the book gave: a text file's columns are fitted to their values when it opens, which is not the width that was kept)
             {QStringLiteral("print settings"), [&](const Parts &p) { return sheets(p).contains(QLatin1String("orientation=\"landscape\"")); }, re("print")},
             {QStringLiteral("spilled formula"), [&](const Parts &p) { return sheets(p).contains(QLatin1String("cm=\"")); }, re("fill the cells beside|(^|\\n)formulas \\(")},
         };
